@@ -195,6 +195,10 @@ func (x *rootSearch) references(m *sourceModule, fn *sitter.Node, u *functionUse
 			holder = holder.Parent()
 		}
 		switch {
+		case (kind == isCalled || kind == isConstructed) && at.m != m && x.inBrowser(at.m) && !x.inBrowser(m):
+			// Code for the browser runs where its user can change it: it calls from outside.
+			u.handed = append(u.handed, at.m.evidence("function_call", holder))
+			continue
 		case kind == isCalled, kind == isConstructed:
 			u.calls = append(u.calls, at.m.evidence("function_call", holder))
 		case kind == isArgument && x.set.languageCallback(at.m, holder.Parent()):

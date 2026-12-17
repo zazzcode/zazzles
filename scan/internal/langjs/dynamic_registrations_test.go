@@ -6,8 +6,11 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
 func TestDynamicHTTPRegistrations(t *testing.T) {
@@ -144,8 +147,11 @@ func TestDynamicHTTPBounds(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if len(r.Entries) > tc.max {
-				t.Fatalf("fabricated expansion: %d", len(r.Entries))
+			// The handler that the registration gets is a function that the project does
+			// not call: it can have an entry of its own (function_roots.go), never a route.
+			routes := slices.DeleteFunc(slices.Clone(r.Entries), func(e analysis.EntryPoint) bool { return e.Kind == analysis.FunctionEntryKind })
+			if len(routes) > tc.max {
+				t.Fatalf("fabricated expansion: %d", len(routes))
 			}
 			found := false
 			for _, g := range r.Gaps {

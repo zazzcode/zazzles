@@ -1,44 +1,61 @@
 package langjs
 
 import (
+	"cmp"
 	"fmt"
 	"maps"
 	"slices"
 	"sort"
+	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
-// functionRoots finds the dangerous calls that no entry reaches: in a GraphQL resolver, a
-// gRPC method, a job, a hook, in any framework. It starts at these calls and goes up to
-// the nearest function that the project does not call itself (function_uses.go). What the
-// parameters of that function receive is outside data until the model says otherwise, so
-// the entry has the limit function_origin_unread. A way up that ends in a known route
-// gives the record to that route.
+// functionRoots finds the functions that the project does not call itself and that reach a
+// dangerous call: a GraphQL resolver, a gRPC method, a job, a hook, in any framework. It
+// starts at every dangerous call, also one that a route already records, and goes up to the
+// roots and the known entries that lead to it (function_uses.go). What the parameters of a
+// root receive is outside data until the model says otherwise, so its entry has the limit
+// function_origin_unread. A record picker (function_records.go) decides which records stay:
+// each root keeps its own record at a call unless a record of another entry carries the same
+// values, and at most recordsPerCall roots keep one; a work_limit gap counts the others. A
+// call that a root or an entry leads to but whose way was not read (a limit of the way up, a
+// call by .call or .apply, a helper that is not followed) is read in its own function, with
+// a work_limit gap, so that no such call stays silent. A function of the project that a
+// call of the language gets by its name (forEach(handle), setTimeout(later, 10, f)) is read
+// as a call of the function around that place, and a call from code for the browser is a
+// call from outside.
 //
-// It runs after all readers of entries and adds only records for calls that have none.
-// No framework is named: .zazz/standards/general-detection.md.
+// It runs after all readers of entries. No framework is named:
+// .zazz/standards/general-detection.md.
 func (s *moduleSet) functionRoots(out *analysis.AnalysisReport, selected []string) {
 	if s.lookupOff {
 		return // the search finds callers with the lookup
 	}
-	x := &rootSearch{set: s, out: out, uses: map[nodeKey]*functionUse{}, way: map[nodeKey]bool{}, seen: map[nodeKey]bool{}, made: map[nodeKey]*madeEntry{}, byID: map[string]*madeEntry{}, browser: map[*sourceModule]bool{}, have: map[string]bool{}, resolved: map[uintptr][]originRef{}, targets: map[string]map[nodeKey][]originRef{}}
+	x := &rootSearch{set: s, out: out, uses: map[nodeKey]*functionUse{}, way: map[nodeKey]bool{}, seen: map[nodeKey]bool{}, made: map[nodeKey]*madeEntry{}, byID: map[string]*madeEntry{},
+		browser: map[*sourceModule]bool{}, started: map[string]*openCall{}, resolved: map[uintptr][]originRef{}, targets: map[string]map[nodeKey][]originRef{},
+		read1: map[nodeKey]bool{}, stale: map[nodeKey]bool{}, followed: map[nodeKey]map[placeKey]bool{}, sinks: map[placeKey]bool{}, entering: map[nodeKey]bool{}, names: map[nodeKey][]string{}, refs: map[nodeKey]originRef{}}
 	for _, file := range selected {
 		if m := s.modules[file]; m != nil && !testPath(file) && !m.tree.RootNode().HasError() {
 			x.files = append(x.files, m)
 		}
 	}
-	for _, u := range out.Uses {
-		x.have[dangerousCall(u)] = true
-	}
+	defer s.cacheScopes()()
+	defer s.keepSQLText()()
+	x.pick = newRecordPicker(out)
 	x.findKnown()
-	open := x.unreached()
-	for round := 0; len(open) > 0 && round < maxRootRounds && !x.full; round++ {
-		open = x.up(open)
+	calls := x.unreached()
+	open := slices.Clone(calls)
+	for round := 1; len(open) > 0 && round <= maxRootRounds && !x.full; round++ {
+		open = x.up(open, round)
 	}
-	x.finish(open)
+	for _, c := range open {
+		c.cut = fmt.Sprintf("the way up from this call is longer than %d functions", maxRootRounds)
+	}
+	x.unfollowed(calls)
+	x.finish(calls)
 }
 
 // maxFunctionRoots bounds the entries and the functions that are read for them. It is a
@@ -52,10 +69,17 @@ const (
 	maxCallers = 32
 )
 
-// dangerousKinds are the records of a dangerous call. A field without a check, a log line
-// or the HTML of an answer say little about a function that nobody knows.
-var dangerousKinds = map[string]bool{"command_execution_candidate": true, "path_traversal_candidate": true, "sql_query_candidate": true, "nosql_query_candidate": true,
-	"code_execution_candidate": true, "ssrf_candidate": true, "open_redirect_candidate": true, "prototype_write_candidate": true, "deserialization_candidate": true}
+// dangerousKind reports the records that a function root can give: every kind but a field
+// without a check and a log line that holds nothing sensitive, as in Python.
+func dangerousKind(u analysis.CandidateUse) bool {
+	switch u.Kind {
+	case "input_validation_candidate":
+		return false
+	case "log_sink_candidate":
+		return len(u.SensitiveFieldEntries) > 0 || slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool { return g.Kind == "log_protocol_credential" })
+	}
+	return true
+}
 
 // serverKinds cannot happen in a browser, so the file is not asked.
 var serverKinds = map[string]bool{"command_execution_candidate": true, "path_traversal_candidate": true, "sql_query_candidate": true, "nosql_query_candidate": true}
@@ -66,7 +90,7 @@ type rootSearch struct {
 	set       *moduleSet
 	out       *analysis.AnalysisReport
 	files     []*sourceModule
-	have      map[string]bool // the dangerous calls with a record
+	started   map[string]*openCall // the dangerous calls, by dangerousCall
 	uses      map[nodeKey]*functionUse
 	places    map[string][]originRef
 	targets   map[string]map[nodeKey][]originRef
@@ -80,9 +104,38 @@ type rootSearch struct {
 	way       map[nodeKey]bool // the functions on the way up from a dangerous call
 	made      map[nodeKey]*madeEntry
 	byID      map[string]*madeEntry
-	kept      []*madeEntry
+	pick      *recordPicker
 	reads     int  // the functions that were read after the first look
 	full      bool // the limit of entries or of functions to read is reached
+	// read1 are the functions that were read as a whole; stale those of them in which a
+	// function came on the way after the read.
+	read1, stale map[nodeKey]bool
+	// followed are, by the function read, the dangerous calls that its flow came to.
+	followed map[nodeKey]map[placeKey]bool
+	// sinks are the places of the dangerous calls; reached collects those that the flow
+	// being read comes to.
+	sinks   map[placeKey]bool
+	reached map[placeKey]bool
+	// forced is the function read for calls that no read way came to (unfollowed).
+	forced *forcedRead
+	// entering are the functions handed to the language that the flow is in.
+	entering map[nodeKey]bool
+	names    map[nodeKey][]string  // the names in a function (namesIn)
+	refs     map[nodeKey]originRef // the functions that were read as a whole
+}
+
+// placeKey is the place of a node.
+type placeKey struct {
+	file       string
+	start, end int
+}
+
+func spanPlace(at analysis.Span) placeKey { return placeKey{at.File, at.StartByte, at.EndByte} }
+
+// forcedRead is a function read as an entry of its own, with the limit that says why.
+type forcedRead struct {
+	key nodeKey
+	gap analysis.Gap
 }
 
 // madeEntry is the entry of a function. It is added to the report with its first record.
@@ -90,17 +143,21 @@ type madeEntry struct {
 	report     *analysis.AnalysisReport
 	entry      analysis.EntryPoint
 	invocation analysis.InvocationContext
-	kept       bool
 }
 
-// openCall is a dangerous call without a record.
+// openCall is a dangerous call.
 type openCall struct {
 	key     string
 	place   analysis.Span
+	fn      originRef   // the function around it
 	at      []originRef // the functions to look at next
 	seen    map[nodeKey]bool
 	way     []originRef // the functions that were looked at, the nearest first
 	reached bool        // a root or a known entry leads to it
+	// units are the functions read for it: roots and handlers of known entries, as a whole.
+	units []nodeKey
+	// cut says why its way up was not read to its end; "" when it was.
+	cut string
 }
 
 // dangerousCall identifies a call by its place, whatever entry reaches it.
@@ -110,7 +167,8 @@ func dangerousCall(u analysis.CandidateUse) string {
 
 // unreached looks at each function once, as if all its parameters were outside data and
 // without the functions that it calls. The families say what a dangerous call is, so
-// there is no second list of operations here.
+// there is no second list of operations here. It returns every dangerous call, also one
+// that a route records.
 func (x *rootSearch) unreached() []*openCall {
 	var open []*openCall
 	x.all = true
@@ -124,28 +182,26 @@ func (x *rootSearch) unreached() []*openCall {
 			}
 			for _, u := range x.read(m, n, false) {
 				key := dangerousCall(u)
-				if x.have[key] || !x.counts(m, u) {
+				if x.started[key] != nil || !x.counts(m, u) {
 					continue
 				}
-				x.have[key] = true
 				if sink := parse.NodeAt(m.tree.RootNode(), u.Sink.Span.StartByte, u.Sink.Span.EndByte); sink != nil {
 					if fn := functionAround(sink); fn != nil {
-						open = append(open, &openCall{key: key, place: u.Sink.Span, at: []originRef{{m: m, n: fn}}, seen: map[nodeKey]bool{}})
+						c := &openCall{key: key, place: u.Sink.Span, fn: originRef{m: m, n: fn}, at: []originRef{{m: m, n: fn}}, seen: map[nodeKey]bool{}}
+						x.started[key], x.sinks[spanPlace(u.Sink.Span)] = c, true
+						open = append(open, c)
 					}
 				}
 			}
 		})
 	}
 	x.all = false
-	for _, c := range open {
-		delete(x.have, c.key)
-	}
 	return open
 }
 
 // counts reports a record of a dangerous call in code that does not run in a browser.
 func (x *rootSearch) counts(m *sourceModule, u analysis.CandidateUse) bool {
-	return dangerousKinds[u.Kind] && len(u.Dependencies) > 0 && (serverKinds[u.Kind] || !x.inBrowser(m))
+	return dangerousKind(u) && len(u.Dependencies) > 0 && (serverKinds[u.Kind] || !x.inBrowser(m))
 }
 
 // loadsModules reports a file with a call of require or import.
@@ -174,10 +230,29 @@ func (x *rootSearch) inBrowser(m *sourceModule) bool {
 	return known
 }
 
+// onWay notes a function on the way up from a dangerous call. A function read before
+// without it is read again.
+func (x *rootSearch) onWay(m *sourceModule, fn *sitter.Node) {
+	if key := keyOf(m, fn); !x.way[key] {
+		x.way[key] = true
+		if unit := keyOf(m, outermost(fn)); x.read1[unit] {
+			x.stale[unit] = true
+		}
+	}
+}
+
+// outermost is the function that a function stands in, or itself.
+func outermost(fn *sitter.Node) *sitter.Node {
+	for p := functionAround(fn); p != nil; p = functionAround(p) {
+		fn = p
+	}
+	return fn
+}
+
 // up goes one step from each call to the functions that lead to it, reads those that are
-// roots or handlers of known entries, and returns the calls that still have no record.
-func (x *rootSearch) up(open []*openCall) []*openCall {
-	units, order := map[nodeKey]originRef{}, []nodeKey{}
+// roots or handlers of known entries, and returns the calls whose way goes on.
+func (x *rootSearch) up(open []*openCall, round int) []*openCall {
+	units, order, callsOf := map[nodeKey]originRef{}, []nodeKey{}, map[nodeKey][]*openCall{}
 	for _, c := range open {
 		var next []originRef
 		for _, fn := range c.at {
@@ -185,7 +260,8 @@ func (x *rootSearch) up(open []*openCall) []*openCall {
 			if c.seen[key] {
 				continue
 			}
-			c.seen[key], x.way[key] = true, true
+			c.seen[key] = true
+			x.onWay(fn.m, fn.n)
 			c.way = append(c.way, fn)
 			u := x.use(fn.m, fn.n)
 			_, known := x.entryOf(fn.m, fn.n)
@@ -193,14 +269,23 @@ func (x *rootSearch) up(open []*openCall) []*openCall {
 				c.reached = true
 				for p := functionAround(fn.n); p != nil; p = functionAround(p) {
 					fn.n = p
-					x.way[keyOf(fn.m, p)] = true
+					x.onWay(fn.m, p)
 				}
-				if unit := keyOf(fn.m, fn.n); units[unit].n == nil {
+				unit := keyOf(fn.m, fn.n)
+				x.refs[unit] = fn
+				if !slices.Contains(c.units, unit) {
+					c.units = append(c.units, unit)
+					callsOf[unit] = append(callsOf[unit], c)
+				}
+				if units[unit].n == nil {
 					units[unit] = fn
 					order = append(order, unit)
 				}
 			}
 			if !known { // nothing above a handler says more about it
+				if len(u.next) > maxCallers && c.cut == "" {
+					c.cut = fmt.Sprintf("a function on the way up from this call has more than %d callers", maxCallers)
+				}
 				next = append(next, u.next[:min(len(u.next), maxCallers)]...)
 			}
 		}
@@ -208,25 +293,94 @@ func (x *rootSearch) up(open []*openCall) []*openCall {
 			x.circle(c)
 		}
 	}
-	wanted := map[string]bool{}
-	for _, c := range open {
-		wanted[c.key] = true
-	}
-	for _, unit := range order {
-		if x.reads++; x.reads > maxFunctionRoots {
-			x.full = true
-		}
-		if x.full {
-			break
-		}
-		for _, u := range x.read(units[unit].m, units[unit].n, true) {
-			if key := dangerousCall(u); wanted[key] && len(u.Dependencies) > 0 && x.keep(u) {
-				delete(wanted, key)
-				x.have[key] = true
+	stale := slices.SortedFunc(maps.Keys(x.stale), func(a, b nodeKey) int { return cmp.Or(cmp.Compare(a.file, b.file), cmp.Compare(a.at, b.at)) })
+	for _, unit := range stale { // a function came on the way in one that was read
+		if units[unit].n == nil {
+			if ref, ok := x.unitRef(unit); ok {
+				units[unit] = ref
+				order = append(order, unit)
 			}
 		}
 	}
-	return slices.DeleteFunc(open, func(c *openCall) bool { return !wanted[c.key] || len(c.at) == 0 && !x.full })
+	for _, unit := range order {
+		if x.read1[unit] && !x.stale[unit] || x.knownRead(unit, callsOf[unit]) {
+			continue
+		}
+		if x.reads++; x.reads > maxFunctionRoots {
+			x.full = true
+			break
+		}
+		x.readUnit(units[unit], 0, round)
+	}
+	return slices.DeleteFunc(open, func(c *openCall) bool { return len(c.at) == 0 })
+}
+
+// unitRef is the function of a key that was on a way.
+func (x *rootSearch) unitRef(key nodeKey) (originRef, bool) {
+	ref, ok := x.refs[key]
+	return ref, ok
+}
+
+// knownRead reports the handler of a known entry whose records are there already: each
+// call that it leads to has a record of that entry. Its flow came to them.
+func (x *rootSearch) knownRead(unit nodeKey, calls []*openCall) bool {
+	if x.read1[unit] {
+		return false
+	}
+	ref, ok := x.unitRef(unit)
+	if !ok {
+		return false
+	}
+	entry, known := x.entryOf(ref.m, ref.n)
+	if !known || len(calls) == 0 {
+		return false
+	}
+	for _, c := range calls {
+		if !slices.ContainsFunc(x.pick.existing[c.key], func(u analysis.CandidateUse) bool { return u.EntryID == entry.ID }) {
+			return false
+		}
+	}
+	followed := x.followedBy(unit)
+	for _, c := range calls {
+		followed[spanPlace(c.place)] = true
+	}
+	return true
+}
+
+func (x *rootSearch) followedBy(unit nodeKey) map[placeKey]bool {
+	if x.followed[unit] == nil {
+		x.followed[unit] = map[placeKey]bool{}
+	}
+	return x.followed[unit]
+}
+
+// readUnit reads a function as a whole and gives its records to the picker. phase 0 is a
+// root or a known entry, phase 1 a function read for a call that no read way came to.
+func (x *rootSearch) readUnit(fn originRef, phase, round int) {
+	key := keyOf(fn.m, fn.n)
+	x.read1[key], x.refs[key] = true, fn
+	delete(x.stale, key)
+	x.reached = map[placeKey]bool{}
+	uses := x.read(fn.m, fn.n, true)
+	followed := x.followedBy(key)
+	for at := range x.reached {
+		followed[at] = true
+	}
+	x.reached = nil
+	for _, u := range uses {
+		followed[spanPlace(u.Sink.Span)] = true
+		if x.started[dangerousCall(u)] == nil || u.EntryID == "" || !dangerousKind(u) || len(u.Dependencies) == 0 {
+			continue
+		}
+		x.pick.add(u, phase, round, !inSpan(u.Sink.Span, parse.Span(fn.m.file, fn.n)))
+	}
+}
+
+// note marks a dangerous call that the flow being read comes to.
+func (x *rootSearch) note(m *sourceModule, n *sitter.Node) {
+	if at := (placeKey{m.file, int(n.StartByte()), int(n.EndByte())}); x.sinks[at] {
+		x.reached[at] = true
+	}
 }
 
 // circle makes the nearest function a root when all functions on the way call only each
@@ -249,35 +403,93 @@ func (x *rootSearch) circle(c *openCall) {
 	}
 }
 
-// keep adds the record, and with the first one its entry.
-func (x *rootSearch) keep(u analysis.CandidateUse) bool {
-	if u.EntryID == "" {
-		return false
-	}
-	if e := x.byID[u.EntryID]; e != nil && !e.kept {
-		if len(x.kept) >= maxFunctionRoots {
-			x.full = true
-			return false
+// unfollowed reads, in its own function, each dangerous call that a root or a known entry
+// leads to but whose way was not read: the way up was cut by a limit, or the flow of a
+// function that the way found did not come to the call (a call by .call or .apply, a helper
+// beyond the limit or not resolved). Its record has a work_limit gap, so the model is told.
+func (x *rootSearch) unfollowed(calls []*openCall) {
+	why := map[nodeKey]string{}
+	var fns []originRef
+	wanted := map[placeKey]bool{}
+	for _, c := range calls {
+		reason := c.cut
+		for _, unit := range c.units {
+			if reason == "" && !x.followed[unit][spanPlace(c.place)] {
+				reason = "an entry leads to this function, but its value flow did not come to the dangerous call: a call by .call or .apply, a helper that is not followed or beyond the limit"
+			}
 		}
-		e.kept = true
-		x.kept = append(x.kept, e)
+		if reason == "" {
+			continue
+		}
+		wanted[spanPlace(c.place)] = true
+		key := keyOf(c.fn.m, c.fn.n)
+		if _, ok := why[key]; !ok {
+			why[key] = reason
+			fns = append(fns, c.fn)
+		}
 	}
-	x.out.Uses = append(x.out.Uses, u)
-	return true
+	for _, fn := range fns {
+		if x.full {
+			return
+		}
+		if x.reads++; x.reads > maxFunctionRoots {
+			x.full = true
+			return
+		}
+		key := keyOf(fn.m, fn.n)
+		x.onWay(fn.m, fn.n)
+		x.forced = &forcedRead{key: key, gap: analysis.Gap{Kind: "work_limit", Detail: why[key], At: parse.Span(fn.m.file, fn.n)}}
+		before := len(x.pick.found)
+		x.readUnit(fn, 1, 0)
+		x.forced = nil
+		// Only the calls that no read way came to: the others have their records.
+		x.pick.found = slices.DeleteFunc(x.pick.found, func(f foundRecord) bool {
+			return f.n >= before && !wanted[spanPlace(f.use.Sink.Span)]
+		})
+	}
 }
 
-// finish adds the entries that have a record. open are the calls that still have none.
-func (x *rootSearch) finish(open []*openCall) {
+// finish adds the chosen records with their entries, and the gaps of the limits.
+func (x *rootSearch) finish(calls []*openCall) {
 	out := x.out
-	for _, e := range x.kept {
+	chosen, over, first := x.pick.commit()
+	kept, keptOrder := map[string]bool{}, []string{}
+	for _, u := range chosen {
+		if e := x.byID[u.EntryID]; e != nil && !kept[u.EntryID] {
+			if len(kept) >= maxFunctionRoots {
+				x.full = true
+				continue
+			}
+			kept[u.EntryID] = true
+			keptOrder = append(keptOrder, u.EntryID)
+		}
+		out.Uses = append(out.Uses, u)
+	}
+	for _, id := range keptOrder {
+		e := x.byID[id]
 		out.Entries = append(out.Entries, e.report.Entries...)
 		out.Registrations = append(out.Registrations, e.report.Registrations...)
 		out.DispatchBindings = append(out.DispatchBindings, e.report.DispatchBindings...)
 		out.Callables = append(out.Callables, e.report.Callables...)
 		out.InvocationContexts = append(out.InvocationContexts, e.report.InvocationContexts...)
 	}
-	if x.full && len(open) > 0 {
-		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", Detail: fmt.Sprintf("%d dangerous calls that no known entry reaches have no record: the limit is %d functions", len(open), maxFunctionRoots), At: open[0].place})
+	for _, key := range slices.Sorted(maps.Keys(over)) { // in one order, scan after scan
+		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", Detail: fmt.Sprintf("%d more functions that the project does not call reach this dangerous call; each of %d others has a record", over[key], recordsPerCall), At: first[key]})
+	}
+	if !x.full {
+		return
+	}
+	left := 0
+	var at analysis.Span
+	for _, c := range calls {
+		if len(x.pick.existing[c.key]) == 0 && !x.pick.kept[c.key] {
+			if left++; left == 1 {
+				at = c.place
+			}
+		}
+	}
+	if left > 0 {
+		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", Detail: fmt.Sprintf("%d dangerous calls that no known entry reaches have no record: the limit is %d functions", left, maxFunctionRoots), At: at})
 	}
 }
 
@@ -307,7 +519,7 @@ func (f *flow) enterClosure(fn *sitter.Node, from value) {
 	}
 	x.seen[key] = true
 	child := *f
-	child.env, child.uses, child.returns, child.conditions, child.work = maps.Clone(f.env), nil, nil, nil, 0
+	child.env, child.uses, child.returns, child.conditions, child.work = x.closureEnv(f.env, m, fn), nil, nil, nil, 0
 	child.context = append(slices.Clip(f.context), m.evidence("invoked_callable", body))
 	child.gaps = slices.Clip(f.gaps)
 	x.bind(&child, fn, from)
@@ -315,21 +527,125 @@ func (f *flow) enterClosure(fn *sitter.Node, from value) {
 	f.uses = append(f.uses, child.uses...)
 }
 
+// enterHanded reads a function of the project that a call of the language gets, as
+// items.forEach(handle) and setTimeout(later, 10, file) do: the function around the call
+// leads to it as a call would. from is what it is called with.
+func (f *flow) enterHanded(call *sitter.Node, ref originRef, from value) {
+	x, body := f.outside, ref.n.ChildByFieldName("body")
+	key := keyOf(ref.m, ref.n)
+	if body == nil || !x.way[key] || x.entering[key] {
+		return
+	}
+	if f.helpers != nil {
+		if f.helpers.budget <= 0 {
+			f.gaps = append(f.gaps, f.gap("helper_call_limit", "helper call expansion reached its depth or count limit: "+call.Utf8Text(f.module.src), call))
+			return
+		}
+		f.helpers.budget--
+	}
+	x.entering[key] = true
+	defer delete(x.entering, key)
+	var conditions []modeledCondition
+	child := flow{loggingReport: f.loggingReport, configuredLogs: f.configuredLogs, client: f.client, registration: f.registration, module: ref.m, set: f.set,
+		entry: f.entry, invocation: f.invocation, env: map[string]value{}, depth: f.depth + 1, helpers: f.helpers, facts: f.facts, web: f.web, outside: x, conditions: &conditions}
+	if ref.m == f.module && functionAround(ref.n) != nil {
+		child.env = x.closureEnv(f.env, ref.m, ref.n) // a function written in the one that is read
+	}
+	child.context = append(slices.Clip(f.context), f.module.evidence("helper_call", call), ref.m.evidence("invoked_callable", body))
+	child.gaps = slices.Clip(f.gaps)
+	x.bind(&child, ref.n, from)
+	child.statements(body)
+	f.uses = append(f.uses, child.uses...)
+}
+
+// closureEnv is the part of env that a function can use: the names that stand in it.
+// A copy of all names for each closure made the scan of a large file quadratic.
+func (x *rootSearch) closureEnv(env map[string]value, m *sourceModule, fn *sitter.Node) map[string]value {
+	out := map[string]value{}
+	if len(env) == 0 {
+		return out
+	}
+	for _, name := range x.namesIn(m, fn) {
+		if v, ok := env[name]; ok {
+			out[name] = v
+		}
+	}
+	return out
+}
+
+// namesIn lists the names that stand in a function, once.
+func (x *rootSearch) namesIn(m *sourceModule, fn *sitter.Node) []string {
+	key := keyOf(m, fn)
+	if names, ok := x.names[key]; ok {
+		return names
+	}
+	seen := map[string]bool{}
+	var names []string
+	walkNodes(fn, func(n *sitter.Node) {
+		switch n.Kind() {
+		case "identifier", "shorthand_property_identifier", "this":
+			if text := n.Utf8Text(m.src); !seen[text] {
+				seen[text] = true
+				names = append(names, text)
+			}
+		}
+	})
+	x.names[key] = names
+	return names
+}
+
 // bind gives the parameters of a function their values. Those of a root hold outside
 // data. A known entry stays the entry of what stands in its handler.
 func (x *rootSearch) bind(f *flow, fn *sitter.Node, from value) {
 	m, body := f.module, fn.ChildByFieldName("body")
 	inputs := generalInputs(m, body)
+	// As in a route known by its shape, the second parameter can be the response.
+	var response []analysis.InputBinding
+	if name := handlerParameter(body, 1, m.src); name != "" {
+		response = []analysis.InputBinding{parse.HTTPInput("http.response", name, parameterEvidence(m, body, 1))}
+	}
 	outside := x.all
 	if !x.all {
 		u := x.use(m, fn)
 		entry, known := x.entryOf(m, fn)
+		forced := x.forced != nil && x.forced.key == keyOf(m, fn)
 		switch {
 		case known:
 			f.entry, outside = entry, true
 			f.invocation = x.invocationOf(entry)
 			f.gaps = append(f.gaps, entry.Gaps...)
 			f.context = append(f.context, entry.Location)
+			if entry.HTTP != nil {
+				// The settings of the application, such as its templates, stand where the
+				// route is registered.
+				if file, _, ok := strings.Cut(entry.InstanceID, ":"); ok {
+					if owner := f.set.modules[file]; owner != nil {
+						f.registration = owner
+					}
+				}
+				// The route knows its response: it is no outside data.
+				name := ""
+				if len(response) > 0 {
+					name = response[0].Parameter
+				}
+				for _, i := range f.invocation.Inputs {
+					if i.Role == "http.response" {
+						name, response = i.Parameter, nil
+					}
+				}
+				inputs = slices.DeleteFunc(inputs, func(i analysis.InputBinding) bool { return i.Parameter == name })
+				response = slices.DeleteFunc(response, func(i analysis.InputBinding) bool { return i.Parameter != name })
+			}
+		case forced:
+			// The parameters of the functions around it can hold outside data too.
+			inputs = append(closureInputs(m, fn), inputs...)
+			e := x.make(m, fn, u, inputs, x.forced.gap)
+			f.entry, f.invocation, outside = e.entry, e.invocation, true
+			f.gaps = append(f.gaps, e.entry.Gaps...)
+			if !slices.Contains(f.gaps, x.forced.gap) {
+				f.gaps = append(f.gaps, x.forced.gap)
+			}
+			f.context = append(append(f.context, e.entry.Location), u.handed...)
 		case f.entry.ID != "" && f.entry.Kind != analysis.FunctionEntryKind:
 			if len(u.handed) > 0 {
 				f.gaps = append(f.gaps, analysis.FunctionOrigin(parse.Span(m.file, fn)))
@@ -350,12 +666,30 @@ func (x *rootSearch) bind(f *flow, fn *sitter.Node, from value) {
 			f.seedInvocation() // the fields of the request are known
 			return
 		}
-		f.invocation.Inputs = inputs
+		f.invocation.Inputs = append(inputs, response...)
 		f.seedInvocation()
+		if f.entry.ID != "" && !x.all {
+			x.pick.claim(f.entry.ID, inputs)
+		}
 	}
 }
 
-func (x *rootSearch) make(m *sourceModule, fn *sitter.Node, u *functionUse, inputs []analysis.InputBinding) *madeEntry {
+// closureInputs are the parameters of the functions around a function.
+func closureInputs(m *sourceModule, fn *sitter.Node) []analysis.InputBinding {
+	var around []*sitter.Node
+	for p := functionAround(fn); p != nil; p = functionAround(p) {
+		around = append(around, p)
+	}
+	var out []analysis.InputBinding
+	for i := len(around) - 1; i >= 0; i-- {
+		if body := around[i].ChildByFieldName("body"); body != nil {
+			out = append(out, generalInputs(m, body)...)
+		}
+	}
+	return out
+}
+
+func (x *rootSearch) make(m *sourceModule, fn *sitter.Node, u *functionUse, inputs []analysis.InputBinding, extra ...analysis.Gap) *madeEntry {
 	key := keyOf(m, fn)
 	if e := x.made[key]; e != nil {
 		return e
@@ -371,6 +705,7 @@ func (x *rootSearch) make(m *sourceModule, fn *sitter.Node, u *functionUse, inpu
 	location := m.evidence("function_definition", fn)
 	instance := m.file + ":" + m.hash
 	e := &madeEntry{report: &analysis.AnalysisReport{}, entry: analysis.NewFunctionEntry(parse.SnapshotID("entry", location, instance, "function"), instance, name, location, u.handed, u.calls)}
+	e.entry.Gaps = append(e.entry.Gaps, extra...)
 	handler := m.evidence("handler", fn.ChildByFieldName("body"))
 	e.invocation = parse.RegisterInvocation(e.report, e.entry, &handler, "called_from_outside", inputs, e.entry.Gaps)
 	x.made[key], x.byID[e.entry.ID] = e, e
@@ -449,4 +784,40 @@ func (x *rootSearch) invocationOf(e analysis.EntryPoint) analysis.InvocationCont
 		}
 	}
 	return analysis.InvocationContext{EntryID: e.ID}
+}
+
+// enterHandedArguments reads the functions of the project that a call of the language gets
+// by their names (handed are their places in values). They are called with what the call
+// works on and with its other arguments.
+func (f *flow) enterHandedArguments(call, fn, args *sitter.Node, chained value, values []value, handed []int) {
+	from := chained
+	if fn.Kind() == "member_expression" && len(chained.deps) == 0 {
+		from = f.eval(fn.ChildByFieldName("object"))
+	}
+	for i, v := range values {
+		if !slices.Contains(handed, i) {
+			from = combine(from, v)
+		}
+	}
+	for _, i := range handed {
+		for _, ref := range f.outside.functionsAt(f.module, args.NamedChild(uint(i))) {
+			f.enterHanded(call, ref, from)
+		}
+	}
+}
+
+// keepSQLText keeps what the SQL text records of the readers of entries hold. A known
+// entry that is read again makes the same records, with the same ids, in another setting;
+// the picker keeps the first ones, so their SQL text stays too.
+func (s *moduleSet) keepSQLText() func() {
+	s.sqlText.mu.Lock()
+	saved := maps.Clone(s.sqlText.infos)
+	s.sqlText.mu.Unlock()
+	return func() {
+		s.sqlText.mu.Lock()
+		defer s.sqlText.mu.Unlock()
+		for id, info := range saved {
+			s.sqlText.infos[id] = info
+		}
+	}
 }

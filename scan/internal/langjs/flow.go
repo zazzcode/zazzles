@@ -546,6 +546,9 @@ func (f *flow) eval(n *sitter.Node) value {
 		}
 		return value{gaps: []analysis.Gap{gap}}
 	}
+	if x := f.outside; x != nil && x.reached != nil {
+		x.note(f.module, n) // the flow comes to a dangerous call (function_roots.go)
+	}
 	src := f.module.src
 	if f.metaNavigation(n) {
 		return value{}
@@ -1097,10 +1100,14 @@ func (f *flow) evalCall(n *sitter.Node) value {
 	modelValue, modelCall := f.modelCallValue(n, fn, chained)
 	var values []value
 	var mapped *value
+	var handed []int
 	if args != nil {
 		for i := uint(0); i < args.NamedChildCount(); i++ {
 			arg := args.NamedChild(i)
-			if isFunction(arg) && f.outside != nil {
+			if f.outside != nil && !f.outside.all && (arg.Kind() == "identifier" || arg.Kind() == "member_expression") && f.set.languageCallback(f.module, n) && len(f.outside.functionsAt(f.module, arg)) > 0 {
+				handed = append(handed, len(values)) // read after the other arguments
+				values = append(values, f.eval(arg))
+			} else if isFunction(arg) && f.outside != nil {
 				from := chained
 				if fn.Kind() == "member_expression" && len(chained.deps) == 0 {
 					from = f.eval(fn.ChildByFieldName("object"))
@@ -1120,6 +1127,9 @@ func (f *flow) evalCall(n *sitter.Node) value {
 				values = append(values, f.eval(arg))
 			}
 		}
+	}
+	if len(handed) > 0 {
+		f.enterHandedArguments(n, fn, args, chained, values, handed)
 	}
 	if mapped != nil {
 		return f.transfer(*mapped, "collection_map", n)

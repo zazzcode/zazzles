@@ -176,16 +176,27 @@ read, so the entry has the gap `framework_unknown` too.
 
 ## Functions without a route
 
-A dangerous call that no route reaches is recorded under the nearest function that the project does not call itself: a GraphQL resolver, a gRPC
-method, a job, a message handler, a tool for an AI model. The entry has the kind `function`, for example `function ping (grpc/handlers.js:2)`, and the
-gap `function_origin_unread`. The decision model is asked who can set the values that the dangerous call receives
-([functions called from outside](../../../.zazz/specifications/scan/functions-called-from-outside.md)). A way up that ends in a route gives the
-record to that route.
+Each dangerous call is a starting point, also one that a route already records. The scan goes up from it to the functions that the project does
+not call itself: a GraphQL resolver, a gRPC method, a job, a message handler, a tool for an AI model. Each such function that reaches the call gets
+its own record there, with the entry kind `function`, for example `function ping (grpc/handlers.js:2)`, and the gap `function_origin_unread`.
+The decision model is asked who can set the values that the dangerous call receives
+([functions called from outside](../../../.zazz/specifications/scan/functions-called-from-outside.md)).
 
-- **Read:** commands, files, SQL and NoSQL text, requests to other servers, code, templates and deserialization. A field without a check, a log line or
-  the HTML of an answer say little about a function that nobody knows, so they give no record there.
-- **Limits:** 2,000 function entries for a scan, and a bounded way up from each call. A gap tells when one is reached.
-- **Time:** one look at each function. A generated file with thousands of functions takes about twice as long as before; applications do not.
+- **One record carries the others** when the values of one function pass through the parameter of another and take the same way after it.
+  A route that reaches the call keeps its record, and a function gets no second one there for the same values.
+- **At most 4 functions** get a record at one call. A `work_limit` gap says how many others reach it.
+- **A function handed to the language** (`items.forEach(handle)`, `setTimeout(later, 10, file)`, `p.then(done)`, `process.nextTick(run, pid)`)
+  is read as a call of the function around that place, also when another caller passes fixed text.
+- **A call from code for the browser** counts as a call from outside: a shared helper that only browser code calls gets the record.
+- **A way that is not read** still gives a record, under the function that holds the call, with `work_limit`: a way up longer than 8
+  functions, more than 32 callers, `run.call(...)` and `run.apply(...)`.
+- **Read:** every kind of record except a field without a check, and a log line without a secret. The second parameter can be the response, as in
+  a route known by its shape, so a page or a redirect is found too.
+- **A method found by its name only** gives its record the gap `callee_by_name`.
+- **Limits:** 2,000 function entries for a scan. A gap says how many dangerous calls stayed without a record when it is reached.
+- **Time:** Juice Shop takes about 15% longer than without this step. A large library file takes longer: `lodash.js` alone takes
+  about 1.6 s, where it took 0.2 s without this step, and the whole lodash package 3 s instead of 1 s. The work is bounded by the
+  limits above, not by a clock.
 
 ## Type facts and semantic judgment
 

@@ -33,7 +33,8 @@ AI model (owner, 2026-12-16). No rule below names one of them.
 
 ## Behavior
 
-1. **Routes come first.** Nothing of today's entries changes. This step runs last and looks only at dangerous calls without a record.
+1. **Routes come first.** Nothing of today's entries changes. This step runs last. It starts at every dangerous call, also one that a route already
+   records, and goes up to the roots that reach it; rule 3 decides which of them get a record.
 2. **Which functions are roots.** Each function with a parameter, except:
    - the project calls it, and uses it in no other way. Then its callers are looked at instead. A call counts only when it is resolved to this function;
    - it is a callback of the language or its standard library (`map`, `then`, `setTimeout`);
@@ -41,8 +42,11 @@ AI model (owner, 2026-12-16). No rule below names one of them.
    - it stands in a file of tests or in code for the browser, as today.
 
    The rule lists what is known to be safe to leave out, not the ways in which a function can be handed over. When it is not clear whether the project calls it, it is a root.
-3. **What it holds.** Each parameter can hold outside data, as in a route of an unknown framework. An entry is made only when a dangerous call without a record
-   is reached. One call gives one record, under the nearest root.
+3. **What it holds.** Each parameter can hold outside data, as in a route of an unknown framework. Each root that reaches a dangerous call gets its own
+   record there, unless a record of a route or of another root already carries the same values (they start in that root or pass through it). At most 4 roots
+   get a record at one call; a `work_limit` gap counts the others. A function that the language calls (`map`, `Thread`, `sorted(key=)`) is read again even
+   when its call has a record, unless every function that hands it over already has a record there whose values start in it. A call that the walk does not
+   reach under a root is recorded under its own function with `work_limit`.
 4. **What it is called.** Entry kind `function`, name `function show (routes/user.js:12)`, with the lines that hand the function over as evidence (at most 8). It is no HTTP
    route, and no path or method is claimed. The readers for GraphQL and gRPC that exist keep their entries and names (`Query.files`, `files.Files/List`). When such a reader knows the operation
    but not its code, the record goes under the known name.

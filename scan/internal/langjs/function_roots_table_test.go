@@ -95,13 +95,15 @@ func TestFunctionInKnownRoute(t *testing.T) {
 	if got := commandRecords(r); got != "GET /a" {
 		t.Errorf("records %q, want GET /a", got)
 	}
+	// Each function that the project does not call has its own callers: each keeps its record.
 	r = scanAll(t, map[string]string{"a.js": app + "function list(d) { exec('ls ' + d); }\nlater((d) => list(d));\nlater((d) => list(d));\n"})
-	if got := commandRecords(r); got != "function (no name) (a.js:3)" {
-		t.Errorf("records %q, want one", got)
+	if got := commandRecords(r); got != "function (no name) (a.js:3), function (no name) (a.js:4)" {
+		t.Errorf("records %q, want one of each", got)
 	}
+	// A route's record does not stand for the way of a function that a package calls.
 	r = scanAll(t, map[string]string{"a.js": app + "function list(d) { exec('ls ' + d); }\napp.get('/a', (req, res) => list(req.query.d));\nlater(list);\n"})
-	if got := commandRecords(r); got != "GET /a" {
-		t.Errorf("records %q, want only the one of the route", got)
+	if got := commandRecords(r); got != "GET /a, function list (a.js:2)" {
+		t.Errorf("records %q, want the one of the route and the one of list", got)
 	}
 }
 

@@ -188,6 +188,12 @@ func localInitializer(m *sourceModule, call *sitter.Node, name string) *sitter.N
 				}
 			}
 		}
+		if c := cachedScopes(m.src); c != nil && p.Kind() == "statement_block" {
+			if value, ok := c.declaredIdentifier(p, name, m.src); ok {
+				return value
+			}
+			continue
+		}
 		if p.Kind() == "statement_block" {
 			for i := uint(0); i < p.NamedChildCount(); i++ {
 				d := p.NamedChild(i)

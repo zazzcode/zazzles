@@ -30,21 +30,12 @@ func (f *pythonFlow) interpreterOperation(n, fn *sitter.Node, nodes []*sitter.No
 		if q == "mako.template.Template" {
 			keyword = "text"
 		}
-	case "flask.redirect", "django.shortcuts.redirect", "django.http.HttpResponseRedirect", "django.http.HttpResponsePermanentRedirect", "starlette.responses.RedirectResponse", "fastapi.responses.RedirectResponse", "aiohttp.web.HTTPFound", "aiohttp.web.HTTPMovedPermanently", "aiohttp.web.HTTPSeeOther":
-		family, contract, keyword = "redirect", "python-redirect-v1", "url"
+	}
+	if pythonRedirects[q] != "" {
+		family, contract, keyword = "redirect", "python-redirect-v1", pythonRedirects[q]
 	}
 	if family == "" {
 		return
-	}
-	if family == "redirect" {
-		switch q {
-		case "flask.redirect", "aiohttp.web.HTTPFound", "aiohttp.web.HTTPMovedPermanently", "aiohttp.web.HTTPSeeOther":
-			keyword = "location"
-		case "django.shortcuts.redirect":
-			keyword = "to"
-		case "django.http.HttpResponseRedirect", "django.http.HttpResponsePermanentRedirect":
-			keyword = "redirect_to"
-		}
 	}
 	if family == "code" && len(nodes) == 0 && name != "compile" {
 		return
@@ -64,6 +55,16 @@ func (f *pythonFlow) interpreterOperation(n, fn *sitter.Node, nodes []*sitter.No
 		return
 	}
 	f.pythonInterpreter(n, q, fn, operand, family, contract)
+}
+
+// knownRedirect reports a redirect that interpreterOperation records.
+func (f *pythonFlow) knownRedirect(q string) bool { return pythonRedirects[q] != "" }
+
+// pythonRedirects are the redirects of known frameworks, with the keyword of the URL.
+var pythonRedirects = map[string]string{
+	"flask.redirect": "location", "django.shortcuts.redirect": "to", "django.http.HttpResponseRedirect": "redirect_to", "django.http.HttpResponsePermanentRedirect": "redirect_to",
+	"starlette.responses.RedirectResponse": "url", "fastapi.responses.RedirectResponse": "url",
+	"aiohttp.web.HTTPFound": "location", "aiohttp.web.HTTPMovedPermanently": "location", "aiohttp.web.HTTPSeeOther": "location",
 }
 
 func (f *pythonFlow) pythonInterpreter(n *sitter.Node, q string, fn *sitter.Node, destination pythonValue, family, contract string) {

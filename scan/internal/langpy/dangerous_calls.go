@@ -28,6 +28,9 @@ var dangerousNames = func() map[string]bool {
 	for q := range pyArchiveOpens {
 		last(q)
 	}
+	for q := range pyDirectoryOps {
+		last(q)
+	}
 	for _, name := range strings.Fields("eval exec compile open remove unlink copy copy2 copyfile move extractall save send_file send_from_directory FileResponse " +
 		"load loads decode load_all unsafe_load unsafe_load_all full_load full_load_all execute executemany executescript " +
 		"Template from_string render render_template render_template_string HTMLResponse HttpResponse Response " +
@@ -102,7 +105,10 @@ func (s *pythonSet) dangerousName(m *pythonModule, fn *sitter.Node) bool {
 	}
 	last := func(q string) string { return q[strings.LastIndexByte(q, '.')+1:] }
 	q := s.qualified(m, name)
-	return dangerousNames[last(name)] || dangerousNames[last(q)] || clientCall.MatchString(q) || clientCall.MatchString(name)
+	if _, sends := clientMethods[last(name)]; sends && fn.Kind() == "attribute" && s.importsClient(m) {
+		return true
+	}
+	return dangerousNames[last(name)] || dangerousNames[last(q)] || clientCall.MatchString(q) || clientCall.MatchString(name) || redirectWord.MatchString(last(name)) || connectionClass.MatchString(name)
 }
 
 // statementNames are the names that hold the text of a database statement.
@@ -128,4 +134,22 @@ func enclosingFunctions(m *pythonModule, n *sitter.Node) []string {
 		}
 	}
 	return out
+}
+
+// clientImport is an import of an HTTP client, also inside of a function.
+var clientImport = regexp.MustCompile(`(?im)^\s*(from|import)\s[^\n]*(http|requests|urllib|fetch)`)
+
+// importsClient reports a file that imports an HTTP client, or a file of the project that
+// does: a client can be made there.
+func (s *pythonSet) importsClient(m *pythonModule) bool {
+	if m.client == nil {
+		found := clientImport.Match(m.src)
+		for name := range m.imports {
+			if target, _ := s.resolve(m, name, 0); !found && target != nil && target != m {
+				found = clientImport.Match(target.src)
+			}
+		}
+		m.client = &found
+	}
+	return *m.client
 }

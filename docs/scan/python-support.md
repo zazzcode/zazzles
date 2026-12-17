@@ -76,8 +76,8 @@ Log calls are not recorded for such a function.
 - Bottle: a method written as a string (`"POST"`) instead of a list (`["POST"]`) gives a `GET` entry.
 - The prefix of a router in an unknown framework: `Router(prefix='/v1')` with `/files` gives `/files`.
 - A function that the project calls only with constants, or finds by a name in a text (`globals()['job']`), gives no record.
-- `requests.Session()` that a module makes and a function uses, and HTML that a Flask application made inside a
-  function returns as text.
+- HTML that a Flask application made inside a function returns as text.
+- `marshal.loads`, the name of an archive given to `zipfile.ZipFile`, and parts of SQL in Django's `extra(...)`.
 - Quart: `session`.
 
 `--routes` lists Flask, Quart, FastAPI and RESTX routes only. The others appear with `--analyze`.
@@ -173,6 +173,18 @@ Details that apply to Python only:
 - **Logging.** `print`, the `logging` module and [loggers of installed
   packages](detection-capabilities/sensitive-data-logging.md#python-loggers) are read. A line that holds only the length or presence of a
   secret is not an exposure.
+
+### Operations that are known by their name
+
+A package that the scanner does not know can still send a request or redirect. These calls are recorded when the
+name says what they do, and the record then has the gap `operation_from_name` and is never Protected:
+
+- **Requests to other servers:** `get`, `post`, `request`, `stream` and the like on an object whose class or module
+  is named after HTTP, such as `requests.Session()`, `httpx.AsyncClient()` or `aiohttp.ClientSession()`. The object
+  can come from a `with` block, a typed parameter, a field of the class or another file.
+- **Redirects:** a function, method or class with `redirect` in its name.
+- **HTML:** in a route of an unknown framework, a text with markup that the handler returns or gives to a response.
+  The record has the gap `framework_unknown`.
 
 ### Families without Python support
 

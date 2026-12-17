@@ -27,6 +27,7 @@ type pythonImport struct {
 }
 type pythonModule struct {
 	witnessBindingsUnsafe *bool
+	client                *bool // importsClient
 	commentsReady         bool
 	comments              []parse.SourceComment
 	file                  string

@@ -13,6 +13,7 @@ In a judged scan, select this family with `--only-family redirect`.
 | Verified origin or relative path restriction | A check enforces a parsed allowed origin for the final unchanged destination | May be Protected when every relevant path has the restriction |
 | Weak raw URL checks | A raw prefix or substring is used as the restriction | Assess the form of the check and which destination forms remain possible |
 | Symfony redirects | `redirect()` and `RedirectResponse` consume a URL operand | Trace the destination and same-value controls on the path |
+| Redirect known by its name | `redirect(url)` of any Python package | The role comes from the name. Can be Confirmed, never Protected (`operation_from_name`) |
 
 ## Recorded in Review
 

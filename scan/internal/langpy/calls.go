@@ -46,6 +46,8 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	if object != nil {
 		receiver = f.eval(object)
 	}
+	f.clientCall(n, fn, q, method, object, nodes, values, kwNodes, kwValues)
+	f.namedRedirect(n, fn, object, method, receiver, nodes, values, kwNodes, kwValues)
 	// Recording a filesystem candidate is additive and precedes framework call
 	// models, which can consume a call such as send_from_directory whole.
 	f.pathCall(n, fn, receiver, object, method)
@@ -54,6 +56,9 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 		f.pythonInterpreter(n, "jinja2.Environment.from_string", fn, values[0], "code", "python-template-source-v1")
 	}
 	if v, ok := f.frameworkCall(n, q, nodes, values, all); ok {
+		return v
+	}
+	if v, ok := f.namedHTML(n, fn, object, method, receiver, values, all); ok {
 		return v
 	}
 	// Recording a process candidate is additive: the call is then handled exactly as

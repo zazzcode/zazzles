@@ -19,9 +19,11 @@ const (
 	PHPURLOpenContract        = "php-url-open-v1"
 	SymfonyHTTPClientContract = "symfony-http-client-v1"
 	PHPShellURLClient         = "php-shell-url-client-v1"
+	// PackageHTTPClientContract is a request of a client object of any package, in any language.
+	PackageHTTPClientContract = "package-http-client-v1"
 )
 
-var ssrfContractIDs = []string{FetchURLContract, AxiosURLContract, PythonHTTPURLContract, NodeHTTPURLContract, PHPURLOpenContract, SymfonyHTTPClientContract, PHPShellURLClient}
+var ssrfContractIDs = []string{FetchURLContract, AxiosURLContract, PythonHTTPURLContract, NodeHTTPURLContract, PHPURLOpenContract, SymfonyHTTPClientContract, PHPShellURLClient, PackageHTTPClientContract}
 
 // SSRFContract returns a copy of the supported operation contract by verified ID.
 func SSRFContract(id string) *analysis.APIModel {
@@ -36,6 +38,9 @@ func SSRFContract(id string) *analysis.APIModel {
 	case PythonHTTPURLContract:
 		return &analysis.APIModel{ID: id, Library: "python-http", Reference: "https://requests.readthedocs.io/en/latest/api/#requests.request",
 			Semantics: "requests.get/post/put/patch/delete/head/options(url, ...), requests.request(method, url, ...), the same httpx functions, and urllib.request.urlopen(url) request the URL given by the url argument; data, json, params and headers do not change the destination host. requests and urllib follow redirects by default (httpx does not unless follow_redirects=True), so a permitted first host can redirect elsewhere. urllib.request.urlopen also opens file: and ftp: URLs." + common}
+	case PackageHTTPClientContract:
+		return &analysis.APIModel{ID: id, Library: "http-client", Reference: "https://cwe.mitre.org/data/definitions/918.html",
+			Semantics: "An HTTP client object or function of a package gets the destination operand as the URL or host of a request. The sink_binding evidence shows the call and the line that makes or imports the client, when it was found. The role is taken from these names; the package itself was not read. A base URL that the client was made with applies only to a relative destination in most clients. Most clients follow redirects unless told otherwise, so a permitted first host can redirect elsewhere." + common}
 	case PHPURLOpenContract:
 		return &analysis.APIModel{ID: id, Library: "php/streams-curl", Reference: "https://www.php.net/manual/en/wrappers.php",
 			Semantics: "For file_get_contents, fopen, readfile, file and the source operand of copy, argument 0 is a path or stream-wrapper URL. A local path does not choose a network destination, and an enabled URL wrapper can open a remote destination. curl_init uses argument 0 as the URL, curl_setopt with CURLOPT_URL uses argument 2, and curl_setopt_array takes the CURLOPT_URL value of argument 1. cURL URL configuration establishes the destination selection; it does not prove a later transfer executes. Wrapper registration, redirect configuration and enabled protocols need their own runtime evidence." + common}
@@ -98,6 +103,7 @@ var ssrfOwners = map[string]string{
 	PHPURLOpenContract:        "internal/langphp/php_url_open.go",
 	SymfonyHTTPClientContract: "internal/langphp/php_url_open.go",
 	PHPShellURLClient:         "internal/langphp/php_shell_url_client.go",
+	PackageHTTPClientContract: "internal/langpy/http_clients.go",
 }
 
 // ssrfDescriptors creates every SSRF component. They are separate from the

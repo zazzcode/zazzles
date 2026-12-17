@@ -47,7 +47,8 @@ as an `unsupported_binding` gap.
   A registration can also stand behind others: `app.use(check).get('/x', a).post('/y', b)`. A guard counts for a handler only when
   it runs before it: an earlier handler of the same registration, or an earlier `use` call on the same application or router, or on one
   that mounts this router in the same file. The path of that `use` call has to be absent or read: in `app.use(config.adminPath, login)` the
-  path is not read, so no route is credited with `login`. The `use` call also has to run for sure: it is a plain statement before the route, or
+  path is not read, so no route is credited with `login`. A `use` call with a path is credited only to a route whose path the registering call
+  writes as text, `app.get('/admin/x', a)`; before `app.get(PATHS.x, a)` it perhaps runs. The `use` call also has to run for sure: it is a plain statement before the route, or
   before the mount, in the same block or in a function that such a statement calls. In a condition, a loop, a `try` block or a callback, or behind an
   early `return`, it perhaps does not run; the access is then `unresolved` and the gap `access_guard_uncertain` says why. The same holds when the
   router has a use that is not read and can be one more mount, such as `http.createServer(router)`, `router.listen(80)` or a setting, `router.set(name, value)`. A guard in a mount call,
@@ -139,10 +140,14 @@ file that is read first does not take all the routes of another one; no scan mak
 make them. A gap tells when one is reached; the mounts that are not followed get one
 note for each file, with their number. When a limit stops the routes of an Express call, or a limit of the scan those of any call, each route that the call already made carries
 that gap, and its login is not credited: a route that was not made, perhaps one without the login, is gone, so the access is `unresolved`
-with `access_guard_uncertain`. A login is credited to a route only when it is written in the call that registers the route, such as
-`app.get('/a', login, show)` or `app.get('/a', [login, show])`, and stands before any part of the call that is not read. A login that the call
+with `access_guard_uncertain`. The same holds for each route of a router when a limit leaves one of its mounts out, with the gap
+`router_mount_limit`. A login is credited to a route only when it is written in the call that registers the route, such as
+`app.get('/a', login, show)` or `app.get('/a', [login, show])`, and stands before any part of the call that is not read, or when a `use` call
+without a path, `app.use(login)`, surely runs before the route. A `use` call with a path, `app.use('/admin', login)`, counts only for a route
+whose path the registering call writes as text, `app.post('/admin/find', show)`. A login that the call
 reaches through a name, a list in a constant, a member, an import or a row, `app.get('/a', ...AUTH, show)`, perhaps runs: the code can change
-what the name holds. So does one behind a spread that is not read, or before a route with a pattern path. The access is then `unresolved`
+what the name holds. So does one behind a spread that is not read, and one of a `use` call with a path before a route whose path is a pattern
+or is not written in the call, such as `app.post(PATHS.find, show)`, a row or `app.route(PATHS.find)`. The access is then `unresolved`
 with the gap `access_guard_uncertain`.
 
 What is **not** read:

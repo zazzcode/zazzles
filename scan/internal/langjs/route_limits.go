@@ -1,6 +1,8 @@
 package langjs
 
 import (
+	"slices"
+
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
@@ -50,6 +52,22 @@ func (l *routeLimits) another(file string, made int) bool {
 
 func (l *routeLimits) note(file string, n *sitter.Node, detail string) {
 	l.notes = append(l.notes, analysis.Gap{Kind: "dynamic_registration_unresolved", Detail: detail, At: parse.Span(file, n)})
+}
+
+// stopped says of the entries that a call made before a limit stopped it that its other
+// routes are not made. One of them, perhaps one without the login, is gone, so a login of
+// these entries is never credited: required becomes unresolved.
+func stopped(entries []analysis.EntryPoint, gap analysis.Gap) {
+	for i := range entries {
+		e := &entries[i]
+		e.Gaps = append(e.Gaps, gap)
+		if e.Access != nil && e.Access.Authentication == analysis.AccessRequired {
+			access := *e.Access
+			access.Authentication, access.RejectsAll = analysis.AccessUnresolved, false
+			access.Gaps = append(slices.Clone(access.Gaps), analysis.Gap{Kind: uncertainGuard, Detail: "a limit stopped the other routes of this call; one of them perhaps has no login", At: gap.At})
+			e.Access = &access
+		}
+	}
 }
 
 // routeLimitGap says that a call makes more routes than are read.

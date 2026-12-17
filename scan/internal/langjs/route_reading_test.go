@@ -270,6 +270,80 @@ func TestRouteLimitOfAScan(t *testing.T) {
 	}
 }
 
+// TestRouteLimitKeepsNoLogin: when a limit stops the routes of a call, a route that the call
+// made before has lost a twin, perhaps one without the login. Its login is not credited, and
+// the entry says where the routes ended.
+func TestRouteLimitKeepsNoLogin(t *testing.T) {
+	paths := "'/p0'"
+	for i := 1; i < maxValues+2; i++ {
+		paths += fmt.Sprintf(", '/p%d'", i)
+	}
+	report := scanSources(t, map[string]string{"server.js": chainHeader + "app.use('/p0', signedIn);\napp.post([" + paths + "], readFirst);\n"})
+	if accessOf(report, "/p0") != "unresolved" || accessOf(report, fmt.Sprintf("/p%d", maxValues)) != "" {
+		t.Errorf("a list longer than the limit of a call: /p0 %q", accessOf(report, "/p0"))
+	}
+
+	defer func(limit, file, scan int) { maxDerivedRoutes, fileRoutes, maxScanRoutes = limit, file, scan }(maxDerivedRoutes, fileRoutes, maxScanRoutes)
+	maxDerivedRoutes, fileRoutes, maxScanRoutes = 2, 0, 2
+	const router = "import express from 'express'; import { exec } from 'node:child_process'; const r = express.Router();\n" +
+		"r.get('/x0', (req, res) => { exec('cat ' + req.query.f, () => res.end()); });\nr.get('/x1', (req, res) => { exec('cat ' + req.query.g, () => res.end()); });\nexport default r;\n"
+	files := map[string]string{}
+	app := chainHeader
+	for i := range 4 {
+		files[fmt.Sprintf("g%d.js", i)] = router
+		app += fmt.Sprintf("import g%d from './g%[1]d.js';\napp.use('/admin/g%[1]d', signedIn, g%[1]d);\napp.use('/v1/g%[1]d', g%[1]d);\n", i)
+	}
+	files["z_app.js"] = app
+	report = scanSources(t, files)
+	stoppedAt := 0
+	for _, e := range report.Entries {
+		if e.HTTP == nil || e.HTTP.Method == "USE" || !strings.HasPrefix(e.HTTP.Path, "/admin/") {
+			continue
+		}
+		twin := strings.Replace(e.HTTP.Path, "/admin/", "/v1/", 1)
+		if accessOf(report, twin) != "" {
+			continue
+		}
+		stoppedAt++
+		if access, _ := expressEntryAccess(e); access.Authentication != "unresolved" || !perhapsOpen(access) || !gapKind(e.Gaps, "dynamic_registration_unresolved") {
+			t.Errorf("%s without %s: login %q %v, gaps %v", e.HTTP.Path, twin, access.Authentication, access.Gaps, e.Gaps)
+		}
+	}
+	if stoppedAt == 0 {
+		t.Errorf("no route lost its twin: %s", entryNames(report))
+	}
+
+	maxScanRoutes = 0
+	for _, tt := range []struct{ name, source string }{
+		{"list", chainHeader + "app.use('/l1', signedIn);\napp.post(['/l1', '/l2'], readFirst);\n"},
+		{"rows", chainHeader + "const T = [{ p: '/l1' }, { p: '/l2' }];\nfor (const t of T) app.post(t.p, signedIn, readFirst);\n"},
+	} {
+		report := scanSources(t, map[string]string{"server.js": tt.source})
+		if accessOf(report, "/l1") != "unresolved" || accessOf(report, "/l2") != "" {
+			t.Errorf("%s: /l1 %q, /l2 %q", tt.name, accessOf(report, "/l1"), accessOf(report, "/l2"))
+		}
+		for _, e := range report.Entries {
+			if e.HTTP != nil && e.HTTP.Method != "USE" && e.HTTP.Path == "/l1" && !gapKind(e.Gaps, "dynamic_registration_unresolved") {
+				t.Errorf("%s: the entry does not say where the routes ended: %v", tt.name, e.Gaps)
+			}
+		}
+	}
+	for _, tt := range []struct{ name, source string }{
+		{"invented", routeValueServers[1].open + "site.post(['/l1', '/l2'], show);\n"},
+		{"hapi", "const Hapi = require('@hapi/hapi'); const site = Hapi.server();\nsite.route([{ method: 'GET', path: '/l1', handler: show }, { method: 'GET', path: '/l2', handler: show }]);\n"},
+	} {
+		report := scanSources(t, map[string]string{"server.js": routeValueRun + tt.source})
+		if !strings.Contains(entryNames(report), "/l1") {
+			t.Errorf("%s: routes %s", tt.name, entryNames(report))
+		}
+		for _, e := range report.Entries {
+			if e.HTTP != nil && e.HTTP.Path == "/l1" && !gapKind(e.Gaps, "dynamic_registration_unresolved") {
+				t.Errorf("%s: the entry does not say where the routes ended: %v", tt.name, e.Gaps)
+			}
+		}
+	}
+}
+
 // TestHandlerLimit: a list of handlers that is too long is one that is not read. A list
 // that holds another one twice, and so on, ends there too.
 func TestHandlerLimit(t *testing.T) {

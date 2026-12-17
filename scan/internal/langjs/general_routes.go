@@ -88,7 +88,7 @@ func (s *moduleSet) generalModuleRoutes(out *analysis.AnalysisReport, m *sourceM
 			return
 		}
 		servers[key] = true
-		whole, made := shape.whole, 0
+		whole, made, start := shape.whole, 0, len(out.Entries)
 		for _, p := range shape.parts {
 			if p.path == "" {
 				p.path = "/"
@@ -104,6 +104,7 @@ func (s *moduleSet) generalModuleRoutes(out *analysis.AnalysisReport, m *sourceM
 			for _, place := range s.placesOf(m, shape.receiver) {
 				if !s.routeLimits.another(m.file, made) {
 					addGap(out, routeLimitGap(gap.At))
+					stopped(out.Entries[start:], routeLimitGap(gap.At))
 					return
 				}
 				made++

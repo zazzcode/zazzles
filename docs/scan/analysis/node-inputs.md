@@ -137,7 +137,9 @@ nowhere keeps its own path. Limits are 128 routes for one call, 128 mounts for o
 beyond the first one of each call, made by rows, lists or mounts. The first 128 such routes of each file do not count toward the 2,000, so a
 file that is read first does not take all the routes of another one; no scan makes more than 3,300 such routes in all, however many files
 make them. A gap tells when one is reached; the mounts that are not followed get one
-note for each file, with their number. A login is credited to a route only when it is written in the call that registers the route, such as
+note for each file, with their number. When a limit stops the routes of an Express call, or a limit of the scan those of any call, each route that the call already made carries
+that gap, and its login is not credited: a route that was not made, perhaps one without the login, is gone, so the access is `unresolved`
+with `access_guard_uncertain`. A login is credited to a route only when it is written in the call that registers the route, such as
 `app.get('/a', login, show)` or `app.get('/a', [login, show])`, and stands before any part of the call that is not read. A login that the call
 reaches through a name, a list in a constant, a member, an import or a row, `app.get('/a', ...AUTH, show)`, perhaps runs: the code can change
 what the name holds. So does one behind a spread that is not read, or before a route with a pattern path. The access is then `unresolved`

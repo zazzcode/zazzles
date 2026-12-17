@@ -43,7 +43,8 @@ const r = express.Router(); r.get('/b', show); app.use('/a', r)  // GET /b, righ
    changed later (`push`, a second assignment) gives no route, only the note.
 8. **Limits:** 128 routes for a call, 64 handlers in one argument, 2,000 routes in a scan beyond the first one of each call (rows, lists
    and mounts), of which the first 128 of each file do not count, 3,300 such routes in a scan in all (review 3), 32 levels of mounts and 128 mounts for a router. A circle ends with a note; the mounts that are not followed get one note
-   for each file, with their number.
+   for each file, with their number. When a limit stops the routes of an Express call, or a limit of the scan those of any call, each route that the call already
+   made carries the limit gap on its entry, and its access is `unresolved` with `access_guard_uncertain`, never `required`: the route that was not made perhaps has no login (review 4).
 
 **Known limits,** without a note in the report:
 
@@ -113,15 +114,18 @@ stand there as `GET /dataerasure` and `POST /dataerasure`. With them 7 records g
 `render`, which existed because the template engine was not known without the mount. Under the right name the template is read: one route
 keeps two XSS records at its variables, and the other template shows no request value. So criterion 4 is met in substance and not to the letter.
 
+Times after review 4, on 2026-12-17, one scan at a time without a model; the parent as measured by review 4. The table it replaces was
+measured before reviews 1 to 3.
+
 | Time | Parent | Now |
 | --- | --- | --- |
-| `juice-shop` | 15.0 s | 16.0 s |
-| Table with 1,000 rows | 0.1 s, no route read | 0.7 s, 128 read |
-| 300 mounted router files | 1.8 s | 3.0 s |
-| Chain of 20 mounts | 0.1 s | 0.1 s |
-| 1,000 routes with constant paths | 3.2 s, 1,000 records | 17.7 s, 2,000 records |
-| 1,000 routes with literal paths | 15.5 s | 17.2 s |
-| 100 loops with 10 rows | 0.1 s, no route read | 8.1 s, 1,000 routes |
+| `juice-shop` | 15 s | 13 s |
+| 1,000 routes with constant paths | 3.6 s, 1,000 records | 4.6 s, 2,000 records |
+| 1,000 routes with literal paths | 24.7 s | 4.5 s |
+| 100 loops with 10 rows | 0.4 s, no route read | 0.7 s, 1,000 routes |
+| One router mounted 3,000 times | 7.2 s | 0.7 s, 128 mounts and a note |
+| A chain of 3,000 mounts | 63.4 s | 1.1 s, 32 levels and a note |
+| 200 generated router files, each mounted 5 times | 4.6 s, 1,000 entries, no record | 5.5 s, 4,500 entries, 1.1 GB |
+| 10 generated files, each with a table of rows | 0.2 s, no route read | 2.8 s, 3,480 routes, 1.1 GB |
 
-The last three grow with the square of the routes in a file, in `httpPredecessors` and `hasParamRegistration`, which are older. The last three were measured
-before the mounts were added.
+The last two reach the limit of 3,300 routes in a scan. Each route made costs about 0.3 MB.

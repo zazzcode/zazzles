@@ -10,20 +10,15 @@ import (
 
 // recordPicker chooses the records of the roots that were read. A record of one entry at a
 // call does not stand for another function's path to it: a protection holds for its own
-// claim only. So a root gets its own record at a call unless every value of it starts in,
-// or passes through, the own code of a function that has a record there already.
+// claim only. So a root gets its own record at a call unless each value of it starts at, or
+// passes through, a place where a value of a record at that call starts (covered).
 type recordPicker struct {
 	existing map[string][]analysis.CandidateUse
 	roots    map[string]*pickedRoot // by the id of the entry
 	failed   []analysis.Gap
-	// always are gaps that stay whether a root keeps a record or not: a call that its flow
-	// did not follow.
+	// always are gaps that stay whether a root keeps a record or not: a function that the
+	// flow of an entry stopped at and that was not read as a root.
 	always []analysis.Gap
-	// around names the function nearest around a place (phpSet.functionAround), and
-	// handlers the function of each entry that has a record already.
-	around   func(analysis.Span) string
-	handlers map[string]string
-	places   map[analysis.Span]string
 }
 
 // pickedRoot is a root that was read: its function, its list and the gaps of the set that
@@ -42,34 +37,12 @@ type foundRecord struct {
 	order int // 2 * the list, and one more when the call stands outside of the root
 }
 
-func newRecordPicker(out *analysis.AnalysisReport, around func(analysis.Span) string) *recordPicker {
-	p := &recordPicker{existing: map[string][]analysis.CandidateUse{}, roots: map[string]*pickedRoot{}, around: around, handlers: map[string]string{}, places: map[analysis.Span]string{}}
+func newRecordPicker(out *analysis.AnalysisReport) *recordPicker {
+	p := &recordPicker{existing: map[string][]analysis.CandidateUse{}, roots: map[string]*pickedRoot{}}
 	for _, u := range out.Uses {
 		p.existing[phpSinkKey(u)] = append(p.existing[phpSinkKey(u)], u)
 	}
-	callables := map[string]analysis.Span{}
-	for _, c := range out.Callables {
-		callables[c.ID] = c.Definition.Span
-	}
-	for _, b := range out.DispatchBindings {
-		if at, ok := callables[b.CallableID]; ok && p.handlers[b.EntryID] == "" {
-			p.handlers[b.EntryID] = p.place(at)
-		}
-	}
 	return p
-}
-
-// place is the function nearest around a place, or "" when it is not known.
-func (p *recordPicker) place(at analysis.Span) string {
-	if p.around == nil {
-		return ""
-	}
-	if key, ok := p.places[at]; ok {
-		return key
-	}
-	key := p.around(at)
-	p.places[at] = key
-	return key
 }
 
 // commit moves the chosen records into the report, with their entries and the gaps of
@@ -161,35 +134,46 @@ func (p *recordPicker) commit(out, scratch *analysis.AnalysisReport, imports fun
 }
 
 // covered reports a record that adds no path: an earlier record of the same entry, or one
-// of a function through whose own code every value of this record comes: the record of
-// that function already reads these values as data from outside.
+// each of whose values starts at, or passes through, a place where a value of another record
+// at this call starts. That record reads these values as data from outside already. For a
+// function, that place is its parameter, and a caller's value passes through it with the
+// argument. A value that comes to the call through a property, a global or a static does not
+// pass through such a place: its record stays.
 func (p *recordPicker) covered(f foundRecord, taken []foundRecord) bool {
 	for _, e := range p.existing[phpSinkKey(f.use)] {
-		if e.EntryID == f.use.EntryID || p.passesThrough(f.use, p.handlers[e.EntryID]) {
+		if e.EntryID == f.use.EntryID || passesThrough(f.use, e) {
 			return true
 		}
 	}
 	for _, t := range taken {
-		if t.use.EntryID == f.use.EntryID || p.passesThrough(f.use, t.root.key) {
+		if t.use.EntryID == f.use.EntryID || passesThrough(f.use, t.use) {
 			return true
 		}
 	}
 	return false
 }
 
-// passesThrough reports a record each of whose values starts in, or goes through, the own
-// code of this function: not in a closure inside it, which has parameters of its own.
-func (p *recordPicker) passesThrough(u analysis.CandidateUse, function string) bool {
-	if function == "" || len(u.Dependencies) == 0 {
+// passesThrough reports a record each of whose values starts at, or passes through, a place
+// where a value from outside of the other record starts.
+func passesThrough(u, by analysis.CandidateUse) bool {
+	starts := map[[3]any]bool{}
+	for _, d := range by.Dependencies {
+		if d.Source.Kind == "input_source" {
+			starts[phpPlaceKey(d.Source.Span)] = true
+		}
+	}
+	if len(starts) == 0 || len(u.Dependencies) == 0 {
 		return false
 	}
 	for _, d := range u.Dependencies {
-		if p.place(d.Source.Span) != function && !slices.ContainsFunc(d.Transfers, func(e analysis.Evidence) bool { return p.place(e.Span) == function }) {
+		if !starts[phpPlaceKey(d.Source.Span)] && !slices.ContainsFunc(d.Transfers, func(e analysis.Evidence) bool { return starts[phpPlaceKey(e.Span)] }) {
 			return false
 		}
 	}
 	return true
 }
+
+func phpPlaceKey(at analysis.Span) [3]any { return [3]any{at.File, at.StartByte, at.EndByte} }
 
 func rootGaps(root *pickedRoot) []analysis.Gap {
 	if root == nil {

@@ -152,7 +152,7 @@ func TestFunctionRootFailure(t *testing.T) {
 	h := phpFunction{module: s.modules["a.php"], fn: s.functionUses().functions["a.php"][0]}
 	s.uses.uses = nil // the root fails as it reads its uses
 	scratch := &analysis.AnalysisReport{}
-	pick := newRecordPicker(&analysis.AnalysisReport{}, s.functionAround)
+	pick := newRecordPicker(&analysis.AnalysisReport{})
 	s.readSafely(scratch, h, 0, pick)
 	if len(pick.failed) != 1 || pick.failed[0].Kind != "php_analysis_failed" || len(scratch.Entries) != 0 || len(pick.roots) != 0 {
 		t.Errorf("failed %v, entries %d, roots %d", pick.failed, len(scratch.Entries), len(pick.roots))
@@ -173,8 +173,8 @@ func TestFunctionRootSetGaps(t *testing.T) {
 
 // A root whose flow stops at a call, past the limit of functions that it follows, did not
 // read what the called function does with its value. The called function is read as a root
-// of its own, also when a page has read it with a constant, and the stop is a gap of the
-// report although the root keeps no record.
+// of its own, also when a page has read it with a constant. Its record stands for the path
+// past the stop, so the stop is no gap.
 func TestFunctionRootStoppedCall(t *testing.T) {
 	code := "<?php\nfunction exec_tool($c) { passthru('tool ' . $c); }\nfunction step($c) { $c = strtolower($c); if ($c) { exec_tool($c); } }\nfunction outer_step($c) { $c = ltrim($c); if ($c) { step($c); } }\n"
 	body := ""
@@ -190,10 +190,114 @@ func TestFunctionRootStoppedCall(t *testing.T) {
 	if !slices.ContainsFunc(names, func(n string) bool { return strings.Contains(n, "function ") }) {
 		t.Errorf("no record under a function at the call that the stopped flow leads to: %q", names)
 	}
+	if slices.ContainsFunc(report.Gaps, func(g analysis.Gap) bool { return strings.Contains(g.Detail, "stopped") }) {
+		t.Errorf("a gap for a stop whose function was read as a root of its own: %v", report.Gaps)
+	}
+}
+
+// The flow of a page stops too: here at the fifth method of a chain, past the depth. Another
+// page calls that method with a constant, so no flow has read it with data from outside. It
+// is read as a root of its own, and its record stands for the page's path past the stop.
+func TestFunctionRootStoppedPage(t *testing.T) {
+	names, _, report := functionRecords(t, stoppedPageFiles(), "command_execution_candidate")
+	if !slices.ContainsFunc(names, func(n string) bool { return strings.HasPrefix(n, "function Svc::s") }) {
+		t.Errorf("no record under a method past the stop of the page: %q, gaps %v", names, report.Gaps)
+	}
+}
+
+// A function that the flow of an entry stopped at and that is not read as a root, here
+// because the scan reads one entry file, is one gap at that function with the number of
+// calls.
+func TestFunctionRootStoppedUnread(t *testing.T) {
+	report := phpAnalyze(t, phpFixture(t, stoppedPageFiles()), "index.php")
+	var stops []analysis.Gap
+	for _, g := range report.Gaps {
+		if g.Kind == "work_limit" && strings.Contains(g.Detail, "stopped") {
+			stops = append(stops, g)
+		}
+	}
+	if len(stops) != 1 || stops[0].At.File != "src/Svc.php" || stops[0].At.StartLine != 7 || !strings.Contains(stops[0].Detail, "stopped at 1 calls") {
+		t.Errorf("gaps for the stopped calls %v", stops)
+	}
+}
+
+// Past the bound of work, a function that a flow stopped at is counted in the gap of the
+// functions that were left out.
+func TestFunctionRootStoppedPastTheBound(t *testing.T) {
+	code := "<?php\n"
+	for i := range 700 {
+		for j, name := range []string{"f", "g", "h", "k", "l"} {
+			code += fmt.Sprintf("function %s%d($x) { $x = ltrim($x); if ($x) { %s%d($x); } }\n", name, i, "ghkln"[j:j+1], i)
+		}
+		code += fmt.Sprintf("function n%d($x) { $x = strtolower($x); if ($x) { exec('tool ' . $x); } }\n", i)
+	}
+	_, _, report := functionRecords(t, map[string]string{"a.php": code}, "command_execution_candidate")
 	if !slices.ContainsFunc(report.Gaps, func(g analysis.Gap) bool {
-		return g.Kind == "work_limit" && strings.Contains(g.Detail, "stopped at this call")
+		return g.Kind == "work_limit" && strings.Contains(g.Detail, "were not read") && strings.Contains(g.Detail, "where the flow of an entry stopped")
 	}) {
-		t.Errorf("no gap for the call where the flow stopped in %v", report.Gaps)
+		t.Errorf("the stopped functions past the bound are not counted: %v", report.Gaps)
+	}
+}
+
+func stoppedPageFiles() map[string]string {
+	methods := "<?php\nclass Svc {\n"
+	for i := 1; i <= 6; i++ {
+		next := fmt.Sprintf("$this->s%d($v);", i+1)
+		if i == 6 {
+			next = "system('ls ' . $v);"
+		}
+		methods += fmt.Sprintf("  public function s%d($v) { $v = trim($v); %s }\n", i, next)
+	}
+	return map[string]string{
+		"src/Svc.php": methods + "}\n",
+		"index.php":   "<?php\nrequire_once 'src/Svc.php';\n$s = new Svc();\n$s->s1($_GET['c']);\n",
+		"other.php":   "<?php\nrequire_once 'src/Svc.php';\n$s = new Svc();\n$s->s5('x');\n",
+	}
+}
+
+// A record stands for another only where each value of the other starts at, or passes
+// through, a place where one of its values starts: for a function, its parameter. F::go
+// hands its value to T::run through a property, not through the parameter of T::run, so
+// the record of T::run, which a hook calls, does not stand for it.
+func TestFunctionRootCoveredOnlyThroughAStart(t *testing.T) {
+	names, _, _ := functionRecords(t, map[string]string{
+		"src/T.php": "<?php\nclass T {\n  public $cmd = 'ls';\n  public function run($arg) { system($this->cmd . ' ' . escapeshellarg($arg)); }\n}\n",
+		"src/F.php": "<?php\nclass F {\n  public function go($input) { $t = new T(); $t->cmd = $input; $t->run('x'); }\n}\n",
+		"src/H.php": "<?php\nclass H {\n  public function boot() { add_action('x', [new T(), 'run']); }\n}\n",
+	}, "command_execution_candidate")
+	if !slices.ContainsFunc(names, func(n string) bool { return strings.HasPrefix(n, "function F::go") }) || !slices.ContainsFunc(names, func(n string) bool { return strings.HasPrefix(n, "function T::run") }) {
+		t.Errorf("records under %q, want F::go and T::run", names)
+	}
+	// Through the parameter, the record of T::run stands for F::go's.
+	names, _, _ = functionRecords(t, map[string]string{
+		"src/T.php": "<?php\nclass T {\n  public function run($arg) { system('ls ' . $arg); }\n}\n",
+		"src/F.php": "<?php\nclass F {\n  public function go($input) { $t = new T(); $t->run(strtolower($input)); }\n}\n",
+		"src/H.php": "<?php\nclass H {\n  public function boot() { add_action('x', [new T(), 'run']); }\n}\n",
+	}, "command_execution_candidate")
+	if len(names) != 1 || !strings.HasPrefix(names[0], "function T::run") {
+		t.Errorf("records under %q, want T::run alone", names)
+	}
+}
+
+// Where the values of a function's record start at the same read as those of a page's
+// record, the page's record stands for it: here the read of the request inside readit, which
+// the page reaches and a job reaches past the stop of its flow.
+func TestFunctionRootSameStartAsAPage(t *testing.T) {
+	chain := ""
+	for i := 1; i <= 6; i++ {
+		next := fmt.Sprintf("b%d($v);", i+1)
+		if i == 6 {
+			next = "readit_wrap($v);"
+		}
+		chain += fmt.Sprintf("function b%d($v) { $v = trim($v); %s }\n", i, next)
+	}
+	names, _, _ := functionRecords(t, map[string]string{
+		"lib.php":   "<?php\nfunction readit() { system('ls ' . $_GET['q']); }\n" + chain + "function readit_wrap($v) { readit(); }\n",
+		"src/J.php": "<?php\nclass J { public function handle($d) { b1($d); } }\n",
+		"page.php":  "<?php\nrequire_once 'lib.php';\nb5('x');\n",
+	}, "command_execution_candidate")
+	if len(names) != 1 || names[0] != "FILE /page.php" {
+		t.Errorf("records under %q, want the page alone", names)
 	}
 }
 

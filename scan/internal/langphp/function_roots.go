@@ -44,10 +44,11 @@ func (s *phpSet) functionRoots(out *analysis.AnalysisReport, entry string) {
 	reach := s.functionUses().leadTo(holds)
 	lists := s.rootCandidates(entry, reach)
 	r := s.forRoots()
-	pick := newRecordPicker(out, s.functionAround)
+	pick := newRecordPicker(out)
 	scratch := &analysis.AnalysisReport{Entries: []analysis.EntryPoint{}, Uses: []analysis.CandidateUse{}, Gaps: []analysis.Gap{}}
 	read, left := 0, 0
-	rooted := map[string]bool{}
+	// rooted are the functions given to readOne, and readRoots those that it read.
+	rooted, readRoots := map[string]bool{}, map[string]bool{}
 	var limit analysis.Span
 	readOne := func(h phpFunction, phase int) {
 		if read >= analysis.MaxFunctionEntries || r.rootWork >= phpRootWork {
@@ -57,6 +58,7 @@ func (s *phpSet) functionRoots(out *analysis.AnalysisReport, entry string) {
 			return
 		}
 		read++
+		readRoots[h.key()] = true
 		r.readSafely(scratch, h, phase, pick)
 	}
 	for phase, list := range lists {
@@ -68,12 +70,13 @@ func (s *phpSet) functionRoots(out *analysis.AnalysisReport, entry string) {
 			readOne(h, phase)
 		}
 	}
-	// A root whose flow stopped at a call, past the limit of functions or their depth, did
-	// not read what the called function does with its values. When that function leads to a
-	// dangerous call, it is read as a root of its own, also when another flow has read it
-	// with other values; the stop stays a gap. A cycle is no such stop: the flow is reading
-	// that function already.
-	stopped := map[string]bool{}
+	// The flow of an entry (a page, a route, a root) that stopped at a call, past the limit
+	// of functions or their depth, did not read what the called function does with its
+	// values. When that function leads to a dangerous call, it is read as a root of its own,
+	// also when another flow has read it with other values: its record stands for the path
+	// past the stop. A cycle is no such stop: the flow is reading that function already.
+	stopped, calls := map[string]bool{}, map[string]int{}
+	var callees []phpFunction
 	for i := 0; i < len(r.stops); i++ {
 		stop := r.stops[i]
 		key := stop.callee.key()
@@ -81,7 +84,9 @@ func (s *phpSet) functionRoots(out *analysis.AnalysisReport, entry string) {
 			continue
 		}
 		stopped[stop.at.File+fmt.Sprint(stop.at.StartByte)+key] = true
-		pick.always = append(pick.always, analysis.Gap{Kind: "work_limit", Detail: "The flow of a function that the project does not call stopped at this call: the limit of functions that it follows, or of their depth. The function that it calls leads to a dangerous call and is read as a function of its own.", At: stop.at})
+		if calls[key]++; calls[key] == 1 {
+			callees = append(callees, stop.callee)
+		}
 		if rooted[key] || entry != "" && entry != stop.callee.module.file {
 			continue
 		}
@@ -91,44 +96,46 @@ func (s *phpSet) functionRoots(out *analysis.AnalysisReport, entry string) {
 		}
 		readOne(stop.callee, 1)
 	}
+	// A stopped function that was not read is a gap: past the bound of work it is counted
+	// with the functions that were left out; outside the entry of the scan it is a gap of its
+	// own.
+	leftStopped, leftCalls := 0, 0
+	for _, c := range callees {
+		switch key := c.key(); {
+		case readRoots[key]:
+		case rooted[key]:
+			leftStopped, leftCalls = leftStopped+1, leftCalls+calls[key]
+		default:
+			pick.always = append(pick.always, analysis.Gap{Kind: "work_limit", Detail: fmt.Sprintf("The flow of an entry stopped at %d calls to this function, at the limit of functions that it follows or of their depth. The function leads to a dangerous call and is not read as a function of its own: the scan reads one entry file.", calls[key]), At: parse.Span(c.module.file, c.fn)})
+		}
+	}
 	r.finalizeSymfonyResponses(scratch)
 	r.linkStorage(scratch)
 	parse.AssembleXSSClaims(scratch)
 	pick.commit(out, scratch, s.withImports)
 	if left > 0 {
-		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", Detail: fmt.Sprintf("%d more functions that the project does not call were not read: the limit is %d functions or %d steps", left, analysis.MaxFunctionEntries, phpRootWork), At: limit})
+		detail := fmt.Sprintf("%d more functions that the project does not call were not read: the limit is %d functions or %d steps", left, analysis.MaxFunctionEntries, phpRootWork)
+		if leftStopped > 0 {
+			detail += fmt.Sprintf(". Among them, %d functions lead to a dangerous call from %d calls where the flow of an entry stopped", leftStopped, leftCalls)
+		}
+		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", Detail: detail, At: limit})
 	}
 	s.inputs = r.inputs
 }
 
-// phpRootStop is a call that the flow of a root did not follow, and the function it calls.
+// phpRootStop is a call that the flow of an entry did not follow, and the function it calls.
 type phpRootStop struct {
 	callee phpFunction
 	at     analysis.Span
 }
 
-// rootStop notes a call that the flow of a root does not follow, past the limit of functions
-// or their depth (functionRoots).
+// rootStop notes a call that the flow of an entry (a page, a route, a root) does not follow,
+// past the limit of functions or their depth (functionRoots). A flow without an entry, or
+// one that only collects what closures take (readEnclosing), notes nothing.
 func (f *phpFlow) rootStop(call *sitter.Node, m *phpModule, fn *sitter.Node) {
-	if f.entry.Function != nil {
+	if f.entry.ID != "" && f.capture == nil {
 		f.set.stops = append(f.set.stops, phpRootStop{callee: phpFunction{module: m, fn: fn}, at: parse.Span(f.module.file, call)})
 	}
-}
-
-// functionAround returns the function that is nearest around a place: the function, method
-// or closure whose own body holds it, or the code of its file outside of any function.
-func (s *phpSet) functionAround(at analysis.Span) string {
-	m := s.modules[at.File]
-	if m == nil {
-		return ""
-	}
-	n := m.tree.RootNode().DescendantForByteRange(uint(at.StartByte), uint(at.EndByte))
-	for p := n; p != nil; p = p.Parent() {
-		if phpIsFunction(p) {
-			return phpFunctionPlace(m, p)
-		}
-	}
-	return at.File + ":file"
 }
 
 // forRoots returns the set with a state of its own. What a root stores must not change

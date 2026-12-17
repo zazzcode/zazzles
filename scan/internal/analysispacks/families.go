@@ -2,6 +2,7 @@ package analysispacks
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/lang"
@@ -68,7 +69,7 @@ func (f Family) rootIDs() []string {
 	for _, language := range f.Languages {
 		ids = append(ids, languageID(&f, language))
 	}
-	for _, entry := range f.Entries {
+	for _, entry := range f.entryIDs() {
 		if f.Name == "pollution" {
 			entry = "entry.pollution." + entry[len("entry."):]
 		} else if entry == "entry.browser" && operandFamily(f.Name) {
@@ -85,6 +86,15 @@ func (f Family) rootIDs() []string {
 		}
 	}
 	return ids
+}
+
+// entryIDs are the kinds of entries that the family reads. A function that the project
+// does not call is read like any of them.
+func (f Family) entryIDs() []string {
+	if len(f.Entries) == 0 {
+		return nil
+	}
+	return append(slices.Clone(f.Entries), "entry."+analysis.FunctionEntryKind)
 }
 
 func languageID(f *Family, language lang.Language) string {

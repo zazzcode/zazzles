@@ -16,6 +16,10 @@ import (
 // when it is made. Which login a route has stays a question of guard_order.go.
 
 func expressConstructor(m *sourceModule, fn *sitter.Node) bool {
+	// require('express')() and require('express').Router() name the module where they call it.
+	if path, member, ok := requireBinding(m, fn); ok {
+		return path == "express" && (member == "*" || member == "Router")
+	}
 	if fn.Kind() == "identifier" {
 		imp := m.imports[fn.Utf8Text(m.src)]
 		return m.express[fn.Utf8Text(m.src)] || (imp.module == "express" && imp.name == "Router")

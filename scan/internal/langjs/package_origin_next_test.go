@@ -90,12 +90,12 @@ export async function list(criteria) {
 			}
 		})
 	}
-	// A value that never comes from the package, and a helper that does more than
-	// pass the handler on, record nothing.
-	for _, c := range []struct{ name, handler string }{
-		{"address is not a handle", "export default post(async (req, res) => res.json((await address()).split(req.body.sep)));"},
-		{"result data is not a handle", "export default post(async (req, res) => {\n  const local = { findOne() {} };\n  return res.json(await local.findOne({ name: req.body.name }));\n});"},
-		{"helper calls the handler twice", "export default twice(async (req, res) => res.json(await (await database()).collection('items').findOne({ name: req.body.name })));"},
+	// A value that never comes from the package records nothing. A helper that does more
+	// than pass the handler on leaves the record with a limit that says so.
+	for _, c := range []struct{ name, handler, limit string }{
+		{"address is not a handle", "export default post(async (req, res) => res.json((await address()).split(req.body.sep)));", ""},
+		{"result data is not a handle", "export default post(async (req, res) => {\n  const local = { findOne() {} };\n  return res.json(await local.findOne({ name: req.body.name }));\n});", ""},
+		{"helper calls the handler twice", "export default twice(async (req, res) => res.json(await (await database()).collection('items').findOne({ name: req.body.name })));", "unresolved_wrapper"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			root := nextRepo(t, map[string]string{"lib/client.js": client, "lib/route.js": route, "lib/http.cjs": endpoint, "lib/repository.js": repository, "lib/queries.js": queries, "pages/api/r.js": head + c.handler + "\n"})
@@ -103,10 +103,17 @@ export async function list(criteria) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			recorded := false
 			for _, u := range r.Uses {
 				if u.Kind == "nosql_query_candidate" {
-					t.Errorf("recorded %q", u.Sink.Text)
+					recorded = true
+					if c.limit == "" || !gapKind(u.Completeness.Blockers, c.limit) {
+						t.Errorf("recorded %q with the limits %v", u.Sink.Text, u.Completeness.Blockers)
+					}
 				}
+			}
+			if recorded != (c.limit != "") {
+				t.Errorf("recorded is %t", recorded)
 			}
 		})
 	}

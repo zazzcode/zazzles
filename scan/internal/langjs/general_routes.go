@@ -318,10 +318,25 @@ func generalInputs(m *sourceModule, body *sitter.Node) []analysis.InputBinding {
 	return inputs
 }
 
+// heldBy is the value of the object that a method call starts from, when it is a name.
+func (f *flow) heldBy(fn *sitter.Node) value {
+	for fn != nil && fn.Kind() == "member_expression" {
+		fn = fn.ChildByFieldName("object")
+	}
+	if fn == nil || fn.Kind() != "identifier" {
+		return value{}
+	}
+	return f.env[fn.Utf8Text(f.module.src)]
+}
+
 // generalRequestCall returns the request value behind a call such as c.req.query('d')
 // in a route that is known by its shape only: what a method of a handler parameter
 // returns can hold input, whatever the name of the method is.
 func (f *flow) generalRequestCall(fn *sitter.Node) (value, bool) {
+	if f.outside != nil {
+		v := f.heldBy(fn)
+		return v, len(v.deps) > 0
+	}
 	if f.entry.HTTP == nil || f.entry.HTTP.Framework != generalFramework || fn.Kind() != "member_expression" {
 		return value{}, false
 	}

@@ -127,7 +127,9 @@ func (s *moduleSet) javascriptReport(selected []string, entry string, checks []a
 	}
 	s.remainingNodeEntries(out, selected)
 	s.generalRoutes(out, selected)
+	s.markedRoutes(out, selected)
 	s.mountGaps(out)
+	s.functionRoots(out, selected)
 	s.exposureCandidates(out, selected)
 	s.configurationCandidates(out, selected)
 	s.passwordHashCandidates(out, selected)
@@ -202,11 +204,14 @@ func (s *moduleSet) javascriptReport(selected []string, entry string, checks []a
 
 // keepUnreadAround gives each record the limits around the handler of its entry. The
 // families assemble their claims in different ways, and the policy reads the limit here.
+// Each record of a function that the project does not call carries all limits of its
+// entry in its own gaps, also when its family judges them apart, as SQL text does.
 func keepUnreadAround(out *analysis.AnalysisReport) {
-	limits := map[string][]analysis.Gap{}
+	limits, function := map[string][]analysis.Gap{}, map[string]bool{}
 	for _, e := range out.Entries {
+		function[e.ID] = e.Kind == analysis.FunctionEntryKind
 		for _, g := range e.Gaps {
-			if analysis.AroundHandler(g) {
+			if analysis.AroundHandler(g) || function[e.ID] {
 				limits[e.ID] = append(limits[e.ID], g)
 			}
 		}
@@ -214,6 +219,9 @@ func keepUnreadAround(out *analysis.AnalysisReport) {
 	for i := range out.Uses {
 		u := &out.Uses[i]
 		have := analysis.UnreadAround(*u)
+		if function[u.EntryID] {
+			have = u.Gaps
+		}
 		for _, g := range limits[u.EntryID] {
 			if !slices.Contains(have, g) {
 				u.Gaps = append(slices.Clip(u.Gaps), g)
@@ -395,6 +403,9 @@ func (s *moduleSet) localFunction(m *sourceModule, id *sitter.Node) (bool, []ori
 }
 
 func shadowed(call *sitter.Node, name string, src []byte) bool {
+	if c := cachedScopes(src); c != nil {
+		return c.shadowed(call, name, src)
+	}
 	for p := call.Parent(); p != nil; p = p.Parent() {
 		params := p.ChildByFieldName("parameters")
 		if params != nil {

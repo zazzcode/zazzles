@@ -1,10 +1,12 @@
 package langjs
 
 import (
+	"slices"
 	"sort"
 	"strings"
 	"testing"
 
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
@@ -53,6 +55,13 @@ func TestSQLTextTagForms(t *testing.T) {
 		"/template-strings": {"SQL", "{1}: outside quotes", false},
 	}
 	uses := sqlTextRecords(t, "testdata/sql-text/tags")
+	// The query in the tag function run is read on its own as well: the route's flow
+	// records the tagged call and does not enter run (function_roots.go, unfollowed).
+	inRun := func(u analysis.CandidateUse) bool { return strings.HasPrefix(u.Sink.Text, "pool.query(String.raw(") }
+	if i := slices.IndexFunc(uses, inRun); i < 0 || !gapKind(uses[i].Gaps, "work_limit") || !gapKind(uses[i].Gaps, analysis.FunctionOriginGap) {
+		t.Errorf("no record in the tag function run with its limits: %v", sinks(uses))
+	}
+	uses = slices.DeleteFunc(uses, inRun)
 	if len(uses) != len(want) {
 		t.Fatalf("records %d, want %d: %v", len(uses), len(want), sinks(uses))
 	}

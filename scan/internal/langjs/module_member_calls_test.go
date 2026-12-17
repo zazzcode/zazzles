@@ -113,7 +113,7 @@ func analyzeMemberFiles(t *testing.T, files map[string]string) *analysis.Analysi
 	if err != nil {
 		t.Fatal(err)
 	}
-	return r
+	return knownEntries(r)
 }
 
 // memberSignature keeps the facts that must not depend on how the function was

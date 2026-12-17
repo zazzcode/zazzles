@@ -34,6 +34,10 @@ type FunctionEntryMetadata struct {
 	ProjectCalls []Evidence `json:"project_calls,omitempty"`
 	// CallsLeftOut is the number of resolved calls above that limit.
 	CallsLeftOut int `json:"calls_left_out,omitempty"`
+	// Mentions are other lines of the project that name the function, its class or its
+	// file, at most 8, found by a text search (function_mentions.go). A call that the
+	// scanner did not resolve, such as a command started by its name, shows here.
+	Mentions []Evidence `json:"mentions,omitempty"`
 }
 
 // NewFunctionEntry makes the entry of a function. location is its definition.
@@ -65,22 +69,56 @@ func FunctionOriginAnswer(a Assessment) string {
 // NotFromOutside starts the reason of a record that the answer of this question closed.
 const NotFromOutside = "Not reachable from outside"
 
-// validateFunctionResult checks a saved result below a function entry: it is never
-// Protected, only values from outside make a vulnerability, and a record that the origin
-// closed has the answer that closes it.
-func validateFunctionResult(u CandidateUse, f Finding) error {
-	var answers []string
+// A closing answer (operator, project_code_only) counts only with a probability of at least
+// OriginFloor, while the provider gives "outside" at most OriginOutsideCeiling. A provider
+// that sends no probabilities keeps its answer.
+const (
+	OriginFloor          = .5
+	OriginOutsideCeiling = .25
+)
+
+// ClosingOriginAnswer says whether an answer says that nobody outside sets the values.
+func ClosingOriginAnswer(answer string) bool {
+	return answer == "operator" || answer == "project_code_only"
+}
+
+// validateFunctionResult checks a saved result below a function entry. It is never
+// Protected. A confirmed one has one answer about the origin of its values, and it is not
+// cannot_tell: a closing answer leaves the status of a weakness whose harm does not depend
+// on who sets a value. A record that the origin closed has the closing answer, at or above
+// the floor, with "outside" at or below its ceiling, every call of the function shown, and
+// at least one value.
+func validateFunctionResult(u CandidateUse, f Finding, m *FunctionEntryMetadata) error {
+	var answers []Resolution
 	for _, r := range u.Assessment.Resolutions {
 		if r.Question == FunctionOriginQuestion {
-			answers = append(answers, r.Answer)
+			answers = append(answers, r)
+			if !probabilityInRange(r.Probability) || !probabilityInRange(r.OutsideProbability) {
+				return errors.New("status: a probability about who can set the values of the function is out of range")
+			}
 		}
 	}
-	only := func(want ...string) bool { return len(answers) == 1 && slices.Contains(want, answers[0]) }
 	closed := f.Status == "not_applicable" && strings.HasPrefix(u.Assessment.Reason, NotFromOutside)
-	if f.Status == "protected_for_claim" || f.Status == "confirmed_vulnerability" && !only("outside") || closed && !only("operator", "project_code_only") {
+	valid := true
+	switch {
+	case f.Status == "protected_for_claim":
+		valid = false
+	case f.Status == "confirmed_vulnerability":
+		valid = len(answers) == 1 && answers[0].Answer != "cannot_tell" && answers[0].Answer != ""
+	case closed:
+		valid = len(answers) == 1 && ClosingOriginAnswer(answers[0].Answer) && m != nil && m.CallsLeftOut == 0 &&
+			(answers[0].Probability == nil || *answers[0].Probability >= OriginFloor) &&
+			(answers[0].OutsideProbability == nil || *answers[0].OutsideProbability <= OriginOutsideCeiling) &&
+			slices.ContainsFunc(u.Dependencies, func(d Dependency) bool { return d.Source.Text != "" })
+	}
+	if !valid {
 		return errors.New("status: not supported by the answer about who can set the values of the function")
 	}
 	return nil
+}
+
+func probabilityInRange(p *float64) bool {
+	return p == nil || *p >= 0 && *p <= 1
 }
 
 func firstLines(items []Evidence) []Evidence {

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"math"
 	"math/rand"
 	"net/http"
 	"net/http/httptest"
@@ -24,7 +25,8 @@ func functionUse() analysis.CandidateUse {
 		return analysis.Evidence{Text: text, Span: analysis.Span{File: "worker.js", StartLine: line, EndLine: line}}
 	}
 	e := analysis.NewFunctionEntry("entry:1", "app", "resize", analysis.Evidence{Text: "function resize(job) { /* only the operator */ exec('convert ' + job.data.name) }", ModelText: "function resize(job) {                         exec('convert ' + job.data.name) }", Span: at(3, "").Span},
-		[]analysis.Evidence{at(1, "const Queue = require('bull')"), at(9, "queue.process(resize)")}, nil)
+		[]analysis.Evidence{at(1, "const Queue = require('bull')"), at(9, "queue.process(resize) // started by cron only")}, nil)
+	e.Function.Mentions = []analysis.Evidence{at(20, "jobs.add('resize', {name: req.query.n}) /* a fixed name */")}
 	return analysis.CandidateUse{EntryID: e.ID, EntryKind: e.Kind, EntryFacts: &e,
 		Sink: at(3, "exec('convert ' + job.data.name)"), Dependencies: []analysis.Dependency{{Source: at(3, "job")}}}
 }
@@ -63,6 +65,7 @@ func TestFunctionOriginQuestionIsAdded(t *testing.T) {
 				At           string              `json:"at"`
 				HandedOver   []map[string]string `json:"handed_over"`
 				ProjectCalls []map[string]string `json:"project_calls"`
+				Mentions     []map[string]string `json:"mentions"`
 				Values       []map[string]string `json:"values"`
 				Source       string              `json:"source"`
 			} `json:"function_origin"`
@@ -71,11 +74,17 @@ func TestFunctionOriginQuestionIsAdded(t *testing.T) {
 			t.Fatalf("%s: the input is no longer JSON: %v", provider, err)
 		}
 		o := input.Origin
-		if o.Function != "resize" || o.At != "worker.js:3" || len(o.HandedOver) != 2 || o.HandedOver[1]["text"] != "queue.process(resize)" || o.ProjectCalls == nil || len(o.Values) != 1 || o.Values[0]["text"] != "job" {
+		if o.Function != "resize" || o.At != "worker.js:3" || len(o.HandedOver) != 2 || strings.TrimSpace(o.HandedOver[1]["text"]) != "queue.process(resize)" || o.ProjectCalls == nil ||
+			len(o.Values) != 1 || o.Values[0]["text"] != "job" || len(o.Mentions) != 1 || o.Mentions[0]["at"] != "worker.js:20" || strings.TrimSpace(o.Mentions[0]["text"]) != "jobs.add('resize', {name: req.query.n})" {
 			t.Errorf("%s: facts %+v", provider, o)
 		}
-		if strings.Contains(text, "only the operator") || !strings.Contains(o.Source, "exec('convert '") {
-			t.Errorf("%s: a comment reaches the model, or the source does not: %q", provider, o.Source)
+		for _, comment := range []string{"only the operator", "cron only", "a fixed name"} {
+			if strings.Contains(text, comment) {
+				t.Errorf("%s: the comment %q reaches the model", provider, comment)
+			}
+		}
+		if !strings.Contains(o.Source, "exec('convert '") {
+			t.Errorf("%s: the source does not reach the model: %q", provider, o.Source)
 		}
 		asked, _ := json.Marshal(body["questions"])
 		for _, want := range []string{originQuestion, `"outside"`, `"operator"`, `"project_code_only"`, `"cannot_tell"`} {
@@ -86,29 +95,57 @@ func TestFunctionOriginQuestionIsAdded(t *testing.T) {
 	}
 }
 
+// commandUse is a record whose harm needs a value from outside.
+func commandUse() analysis.CandidateUse {
+	u := functionUse()
+	u.Kind = "command_execution_candidate"
+	return u
+}
+
 func TestFunctionOriginDecidesTheStatus(t *testing.T) {
-	for _, tc := range []struct{ operation, origin, want string }{
-		{"confirmed_vulnerability", "outside", "confirmed_vulnerability"},
-		{"poor_practice", "outside", "poor_practice"},
-		{"confirmed_vulnerability", "operator", "not_applicable"},
-		{"confirmed_vulnerability", "project_code_only", "not_applicable"},
-		{"needs_evidence", "operator", "not_applicable"},
-		{"confirmed_vulnerability", "cannot_tell", "needs_evidence"},
-		{"poor_practice", "cannot_tell", "needs_evidence"},
-		{"confirmed_vulnerability", "", "needs_evidence"},
-		{"protected_for_claim", "cannot_tell", "needs_evidence"},
-		{"protected_for_claim", "outside", "needs_evidence"},
+	exposure := functionUse()
+	exposure.Kind = analysis.ExposureKind
+	noValue := commandUse()
+	noValue.Dependencies = nil
+	for _, tc := range []struct {
+		name                    string
+		use                     analysis.CandidateUse
+		operation, origin, want string
+	}{
+		{"", commandUse(), "confirmed_vulnerability", "outside", "confirmed_vulnerability"},
+		{"", commandUse(), "poor_practice", "outside", "poor_practice"},
+		{"", commandUse(), "confirmed_vulnerability", "operator", "not_applicable"},
+		{"", commandUse(), "confirmed_vulnerability", "project_code_only", "not_applicable"},
+		{"", commandUse(), "needs_evidence", "operator", "not_applicable"},
+		{"", commandUse(), "protected_for_claim", "operator", "not_applicable"},
+		{"", commandUse(), "confirmed_vulnerability", "cannot_tell", "needs_evidence"},
+		{"", commandUse(), "poor_practice", "cannot_tell", "needs_evidence"},
+		{"", commandUse(), "confirmed_vulnerability", "", "needs_evidence"},
+		{"", commandUse(), "protected_for_claim", "cannot_tell", "needs_evidence"},
+		{"", commandUse(), "protected_for_claim", "outside", "needs_evidence"},
+		// The harm of an exposure does not depend on who sets a value.
+		{"exposure", exposure, "confirmed_vulnerability", "operator", "confirmed_vulnerability"},
+		{"exposure", exposure, "needs_evidence", "project_code_only", "needs_evidence"},
+		{"exposure", exposure, "protected_for_claim", "operator", "needs_evidence"},
+		{"exposure", exposure, "not_applicable", "operator", "not_applicable"},
+		// Without values the model judged values that it did not see.
+		{"no value", noValue, "confirmed_vulnerability", "operator", "confirmed_vulnerability"},
+		{"no value", noValue, "needs_evidence", "project_code_only", "needs_evidence"},
+		{"no value", noValue, "protected_for_claim", "operator", "needs_evidence"},
 	} {
-		a := analysis.Assessment{FindingStatus: tc.operation}
+		a := analysis.Assessment{FindingStatus: tc.operation, Reason: "The family's reason."}
 		if tc.origin != "" {
 			a.Resolutions = []analysis.Resolution{{Question: originQuestion, Answer: tc.origin}}
 		}
-		applyFunctionOrigin(functionUse(), &a)
+		applyFunctionOrigin(tc.use, &a)
 		if a.FindingStatus != tc.want {
-			t.Errorf("%s with the origin %q: %s, want %s", tc.operation, tc.origin, a.FindingStatus, tc.want)
+			t.Errorf("%s %s with the origin %q: %s, want %s", tc.name, tc.operation, tc.origin, a.FindingStatus, tc.want)
 		}
-		if tc.want == "needs_evidence" && len(a.BlockingGaps) == 0 {
-			t.Errorf("%s with the origin %q names no limit", tc.operation, tc.origin)
+		if tc.want == "needs_evidence" && tc.operation != "needs_evidence" && len(a.BlockingGaps) == 0 {
+			t.Errorf("%s %s with the origin %q names no limit", tc.name, tc.operation, tc.origin)
+		}
+		if !strings.HasSuffix(a.Reason, "The family's reason.") {
+			t.Errorf("%s %s with the origin %q loses the family's reason: %q", tc.name, tc.operation, tc.origin, a.Reason)
 		}
 	}
 	a := analysis.Assessment{FindingStatus: "confirmed_vulnerability", Resolutions: []analysis.Resolution{{Question: originQuestion, Answer: "operator"}}}
@@ -117,14 +154,22 @@ func TestFunctionOriginDecidesTheStatus(t *testing.T) {
 	if applyFunctionOrigin(other, &a); a.FindingStatus != "confirmed_vulnerability" {
 		t.Error("the answer changed a record of a route")
 	}
+	// A record that the family itself found not applicable keeps its reason and its gaps.
+	gap := analysis.Gap{Kind: "dynamic_path", Detail: "x"}
+	own := analysis.Assessment{FindingStatus: "not_applicable", Reason: "The insert has no selector.", BlockingGaps: []analysis.Gap{gap},
+		Resolutions: []analysis.Resolution{{Question: originQuestion, Answer: "operator"}}}
+	if applyFunctionOrigin(commandUse(), &own); own.FindingStatus != "not_applicable" || own.Reason != "The insert has no selector." || len(own.BlockingGaps) != 1 {
+		t.Errorf("the family's own result changed: %+v", own)
+	}
 }
 
-// An answer that the model itself holds unlikely counts as "cannot tell".
+// An answer that the model itself holds unlikely counts as "cannot tell", and so does a
+// closing answer when the model gives outside more than its ceiling.
 func TestFunctionOriginNeedsAProbableAnswer(t *testing.T) {
 	for _, tc := range []struct {
-		probability float64
-		want        string
-	}{{.9, "operator"}, {.5, "operator"}, {.4, "cannot_tell"}} {
+		probability, outside float64
+		want                 string
+	}{{.9, .05, "operator"}, {.5, .25, "operator"}, {.4, .2, "cannot_tell"}, {.5, .5, "cannot_tell"}, {.6, .3, "cannot_tell"}} {
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			var body struct {
 				Questions map[string]struct{ Criteria map[string]string }
@@ -140,15 +185,18 @@ func TestFunctionOriginNeedsAProbableAnswer(t *testing.T) {
 						choice = value
 					}
 				}
+				probabilities := map[string]float64{}
 				if name == originQuestion {
 					choice = "operator"
+					rest := (1 - p - tc.outside) / 2
+					probabilities = map[string]float64{"operator": p, "outside": tc.outside, "project_code_only": rest, "cannot_tell": rest}
+				} else {
+					rest := (1 - p) / float64(len(q.Criteria)-1)
+					for value := range q.Criteria {
+						probabilities[value] = rest
+					}
+					probabilities[choice] = p
 				}
-				rest := (1 - p) / float64(len(q.Criteria)-1)
-				probabilities := map[string]float64{}
-				for value := range q.Criteria {
-					probabilities[value] = rest
-				}
-				probabilities[choice] = p
 				answers[name] = map[string]any{"type": "choice", "choice": choice, "confidence": p, "probabilities": probabilities}
 			}
 			b, _ := json.Marshal(map[string]any{"answers": answers})
@@ -170,15 +218,16 @@ func TestFunctionOriginNeedsAProbableAnswer(t *testing.T) {
 					found = append(found, r)
 				}
 			}
-			if got.Status != "completed" || len(found) != 1 || found[0].Answer != tc.want || found[0].Verified || found[0].Blocker == nil {
-				t.Errorf("%s at %.1f: status %s %s, resolutions %+v", name, tc.probability, got.Status, got.Reason, found)
+			if got.Status != "completed" || len(found) != 1 || found[0].Answer != tc.want || found[0].Verified || found[0].Blocker == nil ||
+				found[0].OutsideProbability == nil || math.Abs(*found[0].OutsideProbability-tc.outside) > 1e-9 || (tc.want == "cannot_tell") != (found[0].Rejection != "") {
+				t.Errorf("%s at %.2f and outside %.2f: status %s %s, resolutions %+v", name, tc.probability, tc.outside, got.Status, got.Reason, found)
 			}
 		}
 	}
 }
 
-// The model sees 8 calls. When there are more, it cannot know that only the project sets
-// the values.
+// The model sees 8 calls. When there are more, it cannot know that only the project or the
+// operator sets the values: a call that it did not see can pass a request value.
 func TestFunctionOriginWithCallsThatWereLeftOut(t *testing.T) {
 	use := functionUse()
 	calls := make([]analysis.Evidence, 9)
@@ -194,7 +243,7 @@ func TestFunctionOriginWithCallsThatWereLeftOut(t *testing.T) {
 	if facts := originFacts(use, &e); facts["calls_left_out"] != 1 || len(facts["project_calls"].([]map[string]string)) != 8 {
 		t.Errorf("facts %v", facts)
 	}
-	for answer, want := range map[string]string{"project_code_only": "cannot_tell", "operator": "operator"} {
+	for answer, want := range map[string]string{"project_code_only": "cannot_tell", "operator": "cannot_tell", "outside": "outside"} {
 		if r := c.originResolution(use, nil, map[string]string{originQuestion: answer}, "m"); len(r) != 1 || r[0].Answer != want {
 			t.Errorf("%s: %+v, want %s", answer, r, want)
 		}
@@ -214,10 +263,11 @@ func TestFunctionOriginFactsAreSmall(t *testing.T) {
 
 func TestOneValueHasOneOrigin(t *testing.T) {
 	record := func(id, value string, line int, answer string) analysis.CandidateUse {
-		u := functionUse()
+		u := commandUse()
 		u.ID = id
 		u.Dependencies = []analysis.Dependency{{Source: analysis.Evidence{Text: value, Span: analysis.Span{File: "worker.js", StartLine: line}}}}
-		u.Assessment = analysis.Assessment{Status: "completed", FindingStatus: "confirmed_vulnerability", Resolutions: []analysis.Resolution{{Question: originQuestion, Answer: answer}}}
+		u.Assessment = analysis.Assessment{Status: "completed", FindingStatus: "confirmed_vulnerability", Reason: "The command is built from the value.",
+			BlockingGaps: []analysis.Gap{{Kind: "dynamic_path", Detail: "x"}}, Resolutions: []analysis.Resolution{{Question: originQuestion, Answer: answer}}}
 		applyFunctionOrigin(u, &u.Assessment)
 		return u
 	}
@@ -227,6 +277,10 @@ func TestOneValueHasOneOrigin(t *testing.T) {
 		if got := uses[i].Assessment.FindingStatus; got != want {
 			t.Errorf("record %s: %s, want %s", uses[i].ID, got, want)
 		}
+	}
+	if a := uses[0].Assessment; !strings.HasSuffix(a.Reason, "The command is built from the value.") || strings.Contains(a.Reason, analysis.NotFromOutside) ||
+		!slices.Contains(a.BlockingGaps, analysis.Gap{Kind: "dynamic_path", Detail: "x"}) {
+		t.Errorf("the reopened record lost the family's reason or gaps: %+v", a)
 	}
 }
 
@@ -299,10 +353,11 @@ func TestFunctionOriginInEveryFamily(t *testing.T) {
 						}
 						applyPolicy(use, &a)
 						want := family.FindingStatus
+						closing := origin == "operator" || origin == "project_code_only"
 						switch {
-						case origin == "operator" || origin == "project_code_only":
+						case closing && analysispacks.HarmNeedsOutsideValues(use.Kind) && len(originValues(use)) > 0:
 							want = "not_applicable"
-						case want == "protected_for_claim", origin != "outside" && want != "not_applicable" && want != "needs_review":
+						case want == "protected_for_claim", !closing && origin != "outside" && want != "not_applicable" && want != "needs_review":
 							want = "needs_evidence"
 						}
 						if a.FindingStatus != want {

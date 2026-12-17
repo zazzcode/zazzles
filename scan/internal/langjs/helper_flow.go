@@ -23,6 +23,11 @@ type helperExpansion struct {
 	aliases map[string]value
 	// aliasWalk marks a side walk that already reads the aliases.
 	aliasWalk bool
+	// pageLimit is the first use of this in a class page that is not read (next_class_pages.go).
+	pageLimit *analysis.Gap
+	// pageMethods and pageEntered hold the methods of a class page by name, and those read by place.
+	pageMethods map[string]originRef
+	pageEntered map[string]bool
 }
 
 type boundParam struct {
@@ -49,6 +54,10 @@ func (f *flow) enterHelper(call *sitter.Node, name string, args []value) (ret va
 	// An object method is entered only when the shared module lookup alone finds
 	// it; its result is then not used (lookupOnlyCall).
 	method := helper != nil && helper.Kind() == "method_definition" && f.set.lookupOnlyCall(f.module, call)
+	page, ofPage := f.pageCallee(call)
+	if ofPage {
+		hm, helper, method = page.m, page.n, true
+	}
 	if hm == nil || helper == nil || !supportedCallee(helper) && !method {
 		return value{}, false, false
 	}
@@ -107,6 +116,14 @@ func (f *flow) enterHelper(call *sitter.Node, name string, args []value) (ret va
 	}
 	var conditions []modeledCondition
 	child.conditions = &conditions
+	if ofPage {
+		if f.helpers.pageEntered == nil {
+			f.helpers.pageEntered = map[string]bool{}
+		}
+		f.helpers.pageEntered[key] = true
+		child.pageClasses, child.env["this"] = f.pageClasses, f.env["this"]
+		child.unreadThis(helper)
+	}
 	unbound := false
 	for i, p := range params {
 		arg := call.ChildByFieldName("arguments").NamedChild(uint(i))

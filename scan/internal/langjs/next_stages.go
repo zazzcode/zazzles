@@ -47,36 +47,3 @@ func (s *moduleSet) pageLayoutStages(out *analysis.AnalysisReport, m *sourceModu
 		}
 	}
 }
-
-func (s *moduleSet) pagesInitialProps(m *sourceModule, component *nextExport) *nextExport {
-	if component == nil || component.value == nil {
-		return nil
-	}
-	name := ""
-	value := component.value
-	if value.Kind() == "identifier" {
-		name = value.Utf8Text(m.src)
-	} else if id := value.ChildByFieldName("name"); id != nil {
-		name = id.Utf8Text(m.src)
-	}
-	if name == "" {
-		return nil
-	}
-	var found *nextExport
-	root := m.tree.RootNode()
-	for i := uint(0); i < root.NamedChildCount(); i++ {
-		n := root.NamedChild(i)
-		if n.Kind() != "expression_statement" || n.NamedChildCount() != 1 {
-			continue
-		}
-		assign := n.NamedChild(0)
-		if assign.Kind() != "assignment_expression" {
-			continue
-		}
-		left, right := assign.ChildByFieldName("left"), assign.ChildByFieldName("right")
-		if left != nil && right != nil && left.Utf8Text(m.src) == name+".getInitialProps" {
-			found = &nextExport{name: "getInitialProps", decl: n, value: right, owner: m}
-		}
-	}
-	return found
-}

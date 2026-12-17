@@ -2,6 +2,7 @@ package langjs
 
 import (
 	"path"
+	"slices"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -53,8 +54,24 @@ func (s *moduleSet) pagesPageEntries(out *analysis.AnalysisReport, m *sourceModu
 		ps := &practiceSet{out: out, seen: map[string]bool{}}
 		ps.add("NEXT-BUILD", "Build-time page data", "observed", "getStaticProps executes at build/revalidation time; it is not a per-request input entry", pattern, m.evidence("build_time_entry", static.decl))
 	}
+	page := pageComponent{}
+	if component != nil {
+		page = s.pageComponent(component.owner, component.value, 0)
+	}
 	if gssp == nil {
-		gssp = s.pagesInitialProps(m, component)
+		gssp = s.pagesInitialProps(m, component, page)
+	}
+	if component != nil {
+		if cres := s.nextHandler(component.owner, component.value, 0); cres.fn != nil {
+			page = pageComponent{fn: originRef{m: cres.module, n: cres.fn}} // a wrapper that is read
+		}
+	}
+	// The code around the component does not run before the data function. Only the records of
+	// the render get its limit; the entry says that it was not read.
+	around := []analysis.Gap{}
+	for _, g := range page.gaps {
+		g.Kind = "unresolved_handler"
+		around = append(around, g)
 	}
 	if gssp == nil {
 		return
@@ -70,14 +87,19 @@ func (s *moduleSet) pagesPageEntries(out *analysis.AnalysisReport, m *sourceModu
 	e.HTTP.Aliases = s.nextAliases(p, pattern)
 	e.Gaps = append([]analysis.Gap{}, gssp.gaps...)
 	res := nextResolved{gaps: []analysis.Gap{}}
-	if gssp.value != nil {
+	if gssp.value != nil && gssp.value.Kind() == "method_definition" {
+		res.module, res.fn = gssp.owner, gssp.value
+	} else if gssp.value != nil {
 		res = s.nextHandler(gssp.owner, gssp.value, 0)
+	} else if gssp.name == "getInitialProps" {
+		res.gaps = append(res.gaps, analysis.Gap{Kind: "unresolved_handler", Detail: "getInitialProps of the page class is not read", At: parse.Span(m.file, gssp.decl)})
 	}
 	e.Gaps = append(e.Gaps, res.gaps...)
 	if res.fn == nil || res.module == nil || res.module.tree.RootNode().HasError() {
 		if res.module != nil && res.module.tree.RootNode().HasError() {
 			e.Gaps = append(e.Gaps, analysis.Gap{Kind: "parse_error", Detail: "page module has syntax errors", At: parse.Span(res.module.file, res.fn)})
 		}
+		e.Gaps = append(e.Gaps, around...)
 		parse.RegisterInvocation(out, e, nil, "filesystem_route", nil, e.Gaps)
 		noteHTTPDeclaration(out, r, nil)
 		return
@@ -122,11 +144,14 @@ func (s *moduleSet) pagesPageEntries(out *analysis.AnalysisReport, m *sourceModu
 		gaps: append([]analysis.Gap{}, e.Gaps...), helpers: &helperExpansion{budget: 24, stack: map[string]bool{}}, facts: newInputFacts()}
 	f.seedInvocation()
 	f.nextData = true
+	if gssp.name == "getInitialProps" {
+		f.unreadThis(fn)
+	}
 	f.statements(body)
 	f.nextData = false
 	// Stage 2: the page component renders with the returned props.
 	if component != nil && component.value != nil {
-		if cres := s.nextHandler(component.owner, component.value, 0); cres.fn != nil && cres.module == hm {
+		if page.found() {
 			props := value{}
 			for _, ret := range f.returns {
 				if gssp.name == "getInitialProps" {
@@ -139,36 +164,50 @@ func (s *moduleSet) pagesPageEntries(out *analysis.AnalysisReport, m *sourceModu
 			f.request, f.response, f.parts = "", "", nil
 			f.env = map[string]value{}
 			f.web = &webState{project: p, segments: map[string]nextSegment{}, framework: r.Framework, surface: "page"}
-			f.context = append(f.context, hm.evidence("page_component", cres.fn))
-			cparams := nextParams(cres.fn, hm.src)
-			if len(cparams) > 0 {
-				switch {
-				case cparams[0].name != "":
-					f.env[cparams[0].name] = props
-				case cparams[0].fields != nil:
-					for key, local := range cparams[0].fields {
-						if v, ok := props.fields[key]; ok {
-							f.env[local] = f.transfer(v, "page_props", cparams[0].node)
-						} else {
-							f.env[local] = value{}
-						}
-					}
-				}
+			before := len(f.uses)
+			f.renderPage(page, props)
+			for i := range f.uses[before:] {
+				u := &f.uses[before+i]
+				u.Gaps = append(slices.Clip(u.Gaps), page.gaps...)
 			}
-			if cbody := cres.fn.ChildByFieldName("body"); cbody != nil {
-				if cbody.Kind() == "statement_block" {
-					f.statements(cbody)
-				} else {
-					f.eval(cbody)
-				}
-			}
+		} else {
+			f.gaps = append(f.gaps, analysis.Gap{Kind: "unresolved_handler", Detail: "the page component is not read", At: parse.Span(component.owner.file, component.value)})
 		}
 	}
 	f.finishValidation()
 	out.Uses = append(out.Uses, f.uses...)
-	e.Gaps = append(e.Gaps, f.gaps[len(e.Gaps):]...)
+	e.Gaps = append(append(e.Gaps, f.gaps[len(e.Gaps):]...), around...)
+	if f.helpers.pageLimit != nil {
+		e.Gaps = append(e.Gaps, *f.helpers.pageLimit)
+	}
 	out.Entries[entryIndex].Gaps = e.Gaps
 	noteHTTPDeclaration(out, r, context)
+}
+
+// renderFunction reads a page component that is a function with the props of the server.
+func (f *flow) renderFunction(fn *sitter.Node, props value) {
+	f.context = append(f.context, f.module.evidence("page_component", fn))
+	if params := nextParams(fn, f.module.src); len(params) > 0 {
+		switch {
+		case params[0].name != "":
+			f.env[params[0].name] = props
+		case params[0].fields != nil:
+			for key, local := range params[0].fields {
+				if v, ok := props.fields[key]; ok {
+					f.env[local] = f.transfer(v, "page_props", params[0].node)
+				} else {
+					f.env[local] = value{}
+				}
+			}
+		}
+	}
+	if body := fn.ChildByFieldName("body"); body != nil {
+		if body.Kind() == "statement_block" {
+			f.statements(body)
+		} else {
+			f.eval(body)
+		}
+	}
 }
 
 // serverReactState binds `const [x, setX] = useState(init)` during a server

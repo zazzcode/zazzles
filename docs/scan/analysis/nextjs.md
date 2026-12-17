@@ -71,7 +71,7 @@ model request would reject fails the test offline.
 Pages handler try/catch/finally bodies retain separate normal and exceptional bindings; catch guards
 are never borrowed from the try arm. One imported JSX component hop transfers explicit props, including
 browser effects. Layouts/templates are stages of their page invocation. `getInitialProps` supplies
-per-request props; `getStaticProps` is a build-time observation without request-source claims.
+per-request props, also as a static method of a class page; `getStaticProps` is a build-time observation without request-source claims.
 Literal App Router export-star declarations expand bounded re-exports.
 
 React context, Redux and verified Zustand hooks are browser state sources; provider/reducer/updater

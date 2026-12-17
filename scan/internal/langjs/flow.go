@@ -86,6 +86,8 @@ type flow struct {
 	// methodThis marks the flow of an entered object method, where this is the
 	// object it was called on and is not modeled.
 	methodThis bool
+	// pageClasses are the classes of a Next.js page whose render method is read.
+	pageClasses []originRef
 }
 
 // modeledCondition is one conditional the flow modeled precisely: its test and
@@ -1288,6 +1290,9 @@ func (f *flow) evalCall(n *sitter.Node) value {
 		return value{} // a verified database client; its setup is not request flow
 	}
 	ret, entered, precise := f.enterHelper(n, name, values)
+	if _, ok := f.pageCallee(n); ok && !entered {
+		f.notePageLimit(n)
+	}
 	// A call that only the shared module lookup follows is entered so that the
 	// operations in its helper are recorded; its value stays the one a call that
 	// is not followed gets, plus the dependencies the followed result adds.

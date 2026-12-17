@@ -102,6 +102,16 @@ type nextExport struct {
 	gaps  []analysis.Gap
 }
 
+// isDefaultExport reports export default, also behind a decorator.
+func isDefaultExport(n *sitter.Node) bool {
+	for i := uint(0); i < n.ChildCount(); i++ {
+		if n.Child(i).Kind() == "default" {
+			return true
+		}
+	}
+	return false
+}
+
 // nextExports lists the named exports of m that a Next.js file convention
 // consumes: direct function and const declarations, export clauses with
 // aliases, and one level of `export { X } from "./y"`.
@@ -114,7 +124,7 @@ func (s *moduleSet) nextExports(m *sourceModule, depth int) []nextExport {
 			continue
 		}
 		if decl := n.ChildByFieldName("declaration"); decl != nil {
-			if strings.HasPrefix(n.Utf8Text(m.src), "export default") {
+			if isDefaultExport(n) {
 				out = append(out, nextExport{name: "default", decl: n, value: decl, owner: m})
 				continue
 			}

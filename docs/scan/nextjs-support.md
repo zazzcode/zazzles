@@ -47,9 +47,12 @@ Folder segments convert to the shared route syntax: `[id]` â†’ `:id`, `[...p]` â
 segment is a Next.js build error and is reported as `next_route_conflict` instead of either entry.
 Literal `rewrites()` in `next.config` add public alias paths to the entries they reach.
 
-`getInitialProps` of a Pages Router page supplies request values when it is written as
-`Page.getInitialProps = ...`. As a static method of a class it is not found: the page gives no server entry
-and no gap. `getStaticProps` runs at build time and supplies none. `export * from` in a `route.ts` is followed. Layouts and templates belong to
+`getInitialProps` of a Pages Router page supplies request values, as `Page.getInitialProps = ...` and as a static method or
+field of a class, also of a class of the project that the page extends. `render()` of the class is then read with
+`this.props`, and so are the methods that it calls. A page can stand inside a function such as `withRouter(Page)`, behind a decorator, or on a base
+class that is not read. Then the entry has the gap `unresolved_handler`, and what `render()` writes is never Protected. Other values of `this`, such as
+`this.state`, and methods that `render()` does not call, such as `componentDidMount`, are not followed and leave the gap `unknown_value`. A component that stands in another file than `getServerSideProps` leaves `unresolved_handler`. A `getInitialProps` that
+a wrapper adds is not seen. `getStaticProps` runs at build time and supplies none. `export * from` in a `route.ts` is followed. Layouts and templates belong to
 the page they wrap and are not entries of their own.
 
 `--routes` lists route handlers and `pages/api` only. Pages and Server Actions appear with `--analyze`. A client call such as `api.post("/api/cart", body)` is not a

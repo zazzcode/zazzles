@@ -56,7 +56,8 @@ app.use(`/admin`, login); app.get('/x', h)
 7. **A handler is credited only with what runs before it:** the earlier handlers of its own registration, also in the direct form, and the
    `use` calls of rule 8. The same holds for the middleware that a request to the model shows.
 8. **A `use` call counts when it is on the receiver of the route and runs before the route, or on a receiver that mounts this router in
-   the same file and runs before the mount.** With two mounts it has to run before both. A mount counts in each form: `(router)`,
+   the same file and runs before the mount, when the router is also made in that file.** A router that arrives as a parameter
+   or an import perhaps has the login (review 3 of PR 311, see [node route values](node-route-values.md)). With two mounts it has to run before both. A mount counts in each form: `(router)`,
    `[router]`, and a function that calls the router. Any other use of the router by name, such as `http.createServer(router)` or
    `server.use('/open', router)` on a server that is not read, can be one more mount, so the guard is then not sure. What is read are
    registrations on the router, its declaration, and a function that gets it when each use in that function is read too. An export is

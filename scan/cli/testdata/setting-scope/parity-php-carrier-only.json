@@ -1,0 +1,139 @@
+{
+ "entries": [
+  "entry:v1:9c1871d7f530264df256b425a70970cd3c8d45a86830fd3979ee05f66192f630"
+ ],
+ "records": [
+  {
+   "use": "candidate:v1:0de9f3cc0c562952774eefcf705617fad38b9aaabf9985841fceb391deb01edf",
+   "entry": "entry:v1:9c1871d7f530264df256b425a70970cd3c8d45a86830fd3979ee05f66192f630",
+   "invocation": "invocation:v1:f25505224c02e7ccb826efba8a4a7b0f3ce620ef774f65cbab045aa0809f1462",
+   "finding": "finding:candidate:v1:0de9f3cc0c562952774eefcf705617fad38b9aaabf9985841fceb391deb01edf",
+   "kind": "configuration_candidate",
+   "record_type": "analysis",
+   "status": "needs_evidence",
+   "assessment": "completed",
+   "request_digest": "b1b05c679a65fef71d90e8a28e9ba5fc30b7f4e562d5dcdeeac847c12866ff28"
+  },
+  {
+   "use": "candidate:v1:1bf1aa506194a2603e8219750a872fcd989a64ca9868381abf90906c7b494ba2",
+   "entry": "entry:v1:9c1871d7f530264df256b425a70970cd3c8d45a86830fd3979ee05f66192f630",
+   "invocation": "invocation:v1:f25505224c02e7ccb826efba8a4a7b0f3ce620ef774f65cbab045aa0809f1462",
+   "finding": "finding:candidate:v1:1bf1aa506194a2603e8219750a872fcd989a64ca9868381abf90906c7b494ba2",
+   "kind": "configuration_candidate",
+   "record_type": "analysis",
+   "status": "needs_evidence",
+   "assessment": "completed",
+   "request_digest": "b0ef32bfffe39429f719995e0c53b2f94bf4920fd5d3206925e869a21d718a33"
+  },
+  {
+   "use": "candidate:v1:22f54c564c60a761f235c513a6adc95c17624baea518c898c89d84e6c04557f7",
+   "entry": "entry:v1:9c1871d7f530264df256b425a70970cd3c8d45a86830fd3979ee05f66192f630",
+   "invocation": "invocation:v1:f25505224c02e7ccb826efba8a4a7b0f3ce620ef774f65cbab045aa0809f1462",
+   "finding": "finding:candidate:v1:22f54c564c60a761f235c513a6adc95c17624baea518c898c89d84e6c04557f7",
+   "kind": "configuration_candidate",
+   "record_type": "analysis",
+   "status": "needs_evidence",
+   "assessment": "completed",
+   "request_digest": "812da3578c61e991433886f91c9564ad8decce64026af828ad9ad9dbbf8851d0"
+  },
+  {
+   "use": "candidate:v1:51153d555fcfa298fcd0f268d0b56a2e304e675aaa7f61928e71b515ad49e35a",
+   "entry": "entry:v1:9c1871d7f530264df256b425a70970cd3c8d45a86830fd3979ee05f66192f630",
+   "invocation": "invocation:v1:f25505224c02e7ccb826efba8a4a7b0f3ce620ef774f65cbab045aa0809f1462",
+   "finding": "finding:candidate:v1:51153d555fcfa298fcd0f268d0b56a2e304e675aaa7f61928e71b515ad49e35a",
+   "kind": "configuration_candidate",
+   "record_type": "analysis",
+   "status": "needs_evidence",
+   "assessment": "completed",
+   "request_digest": "f664bd96acba99207cf1a1a3beb3dd564313d491c9610a35e2cb68e4c993cc20"
+  },
+  {
+   "use": "candidate:v1:69fa87e8c949a582b56d33bce94648fcd4a5370e87e6aa0a7398ebfa84980a4b",
+   "entry": "entry:v1:9c1871d7f530264df256b425a70970cd3c8d45a86830fd3979ee05f66192f630",
+   "invocation": "invocation:v1:f25505224c02e7ccb826efba8a4a7b0f3ce620ef774f65cbab045aa0809f1462",
+   "finding": "finding:candidate:v1:69fa87e8c949a582b56d33bce94648fcd4a5370e87e6aa0a7398ebfa84980a4b",
+   "kind": "configuration_candidate",
+   "record_type": "analysis",
+   "status": "needs_evidence",
+   "assessment": "completed",
+   "request_digest": "bd8e8793b7eb57d40ad044ed0ad81b5372481ae1ac0bf070931c8bc69efc3047"
+  },
+  {
+   "use": "candidate:v1:6d9b43a46b6c576c31a7738f25726357a6e190694a4fbefb7cd37876911f822d",
+   "entry": "entry:v1:9c1871d7f530264df256b425a70970cd3c8d45a86830fd3979ee05f66192f630",
+   "invocation": "invocation:v1:f25505224c02e7ccb826efba8a4a7b0f3ce620ef774f65cbab045aa0809f1462",
+   "finding": "finding:candidate:v1:6d9b43a46b6c576c31a7738f25726357a6e190694a4fbefb7cd37876911f822d",
+   "kind": "configuration_candidate",
+   "record_type": "analysis",
+   "status": "needs_evidence",
+   "assessment": "completed",
+   "request_digest": "6ddc705984983b9c98969470026d6303d7108cce3d00391e8833acda8dfb9d1d"
+  },
+  {
+   "use": "candidate:v1:8d8f904c914eefebc3213745719cc3a5e63ebf875940f8f5b17460e2020bf10c",
+   "entry": "entry:v1:9c1871d7f530264df256b425a70970cd3c8d45a86830fd3979ee05f66192f630",
+   "invocation": "invocation:v1:f25505224c02e7ccb826efba8a4a7b0f3ce620ef774f65cbab045aa0809f1462",
+   "finding": "finding:candidate:v1:8d8f904c914eefebc3213745719cc3a5e63ebf875940f8f5b17460e2020bf10c",
+   "kind": "configuration_candidate",
+   "record_type": "analysis",
+   "status": "needs_evidence",
+   "assessment": "completed",
+   "request_digest": "3720fd96ab7116d541dcc68b0067ffee261816b6dc626c3a016e8356fff880a6"
+  },
+  {
+   "use": "candidate:v1:96549596907fdd8df8f56ce43ca9d632a3950a44c127dc31c993aec68b124b8a",
+   "entry": "entry:v1:9c1871d7f530264df256b425a70970cd3c8d45a86830fd3979ee05f66192f630",
+   "invocation": "invocation:v1:f25505224c02e7ccb826efba8a4a7b0f3ce620ef774f65cbab045aa0809f1462",
+   "finding": "finding:candidate:v1:96549596907fdd8df8f56ce43ca9d632a3950a44c127dc31c993aec68b124b8a",
+   "kind": "xss_candidate",
+   "record_type": "finding",
+   "status": "poor_practice",
+   "assessment": "not_run"
+  },
+  {
+   "use": "candidate:v1:af01b1962aaa516872f5279cd550e095b7b14738bae953c377eded803275ac34",
+   "entry": "entry:v1:9c1871d7f530264df256b425a70970cd3c8d45a86830fd3979ee05f66192f630",
+   "invocation": "invocation:v1:f25505224c02e7ccb826efba8a4a7b0f3ce620ef774f65cbab045aa0809f1462",
+   "finding": "finding:candidate:v1:af01b1962aaa516872f5279cd550e095b7b14738bae953c377eded803275ac34",
+   "kind": "configuration_candidate",
+   "record_type": "analysis",
+   "status": "needs_evidence",
+   "assessment": "completed",
+   "request_digest": "1353825e65035fd90cb01f6a828ce6407a55880bafc57cbc274eeb57bcefe118"
+  },
+  {
+   "use": "candidate:v1:d2fd6a507863d8b2521c83b3e6cb63b8b22c1444570b4feae14d1b069b357754",
+   "entry": "entry:v1:9c1871d7f530264df256b425a70970cd3c8d45a86830fd3979ee05f66192f630",
+   "invocation": "invocation:v1:f25505224c02e7ccb826efba8a4a7b0f3ce620ef774f65cbab045aa0809f1462",
+   "finding": "finding:candidate:v1:d2fd6a507863d8b2521c83b3e6cb63b8b22c1444570b4feae14d1b069b357754",
+   "kind": "configuration_candidate",
+   "record_type": "analysis",
+   "status": "needs_evidence",
+   "assessment": "completed",
+   "request_digest": "df1cac3f9d34ace9f4395779692a3afb6a947d6667a04b1a24e8ad58a6be607f"
+  },
+  {
+   "use": "candidate:v1:f27f3d4df8e24c5dff29036c24247a74e6cfcda6b5653dfe760971599f4abbba",
+   "entry": "entry:v1:9c1871d7f530264df256b425a70970cd3c8d45a86830fd3979ee05f66192f630",
+   "invocation": "invocation:v1:f25505224c02e7ccb826efba8a4a7b0f3ce620ef774f65cbab045aa0809f1462",
+   "finding": "finding:candidate:v1:f27f3d4df8e24c5dff29036c24247a74e6cfcda6b5653dfe760971599f4abbba",
+   "kind": "configuration_candidate",
+   "record_type": "analysis",
+   "status": "needs_evidence",
+   "assessment": "completed",
+   "request_digest": "380d4494bbbc04e59077bcba00154d5ce1f40adef037d73faa4c131343166e9f"
+  }
+ ],
+ "requests": [
+  "1353825e65035fd90cb01f6a828ce6407a55880bafc57cbc274eeb57bcefe118",
+  "3720fd96ab7116d541dcc68b0067ffee261816b6dc626c3a016e8356fff880a6",
+  "380d4494bbbc04e59077bcba00154d5ce1f40adef037d73faa4c131343166e9f",
+  "6ddc705984983b9c98969470026d6303d7108cce3d00391e8833acda8dfb9d1d",
+  "812da3578c61e991433886f91c9564ad8decce64026af828ad9ad9dbbf8851d0",
+  "b0ef32bfffe39429f719995e0c53b2f94bf4920fd5d3206925e869a21d718a33",
+  "b1b05c679a65fef71d90e8a28e9ba5fc30b7f4e562d5dcdeeac847c12866ff28",
+  "bd8e8793b7eb57d40ad044ed0ad81b5372481ae1ac0bf070931c8bc69efc3047",
+  "df1cac3f9d34ace9f4395779692a3afb6a947d6667a04b1a24e8ad58a6be607f",
+  "f664bd96acba99207cf1a1a3beb3dd564313d491c9610a35e2cb68e4c993cc20"
+ ]
+}

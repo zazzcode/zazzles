@@ -1,0 +1,43 @@
+{
+ "entries": [
+  "entry:v1:04ef608540246fb5fbf5449f309589e735d3d1b43afae7f4baa71bd3c4078604"
+ ],
+ "records": [
+  {
+   "use": "candidate:v1:15eb4bc05e3bcbf39f554f318624db15a29ded70eb71535371043d3d5820a75f",
+   "entry": "entry:v1:04ef608540246fb5fbf5449f309589e735d3d1b43afae7f4baa71bd3c4078604",
+   "invocation": "invocation:v1:4d40c5078064830bc46e3b42e9d5e3c7bb92d81453a0d1955b56efe8408e1d41",
+   "finding": "finding:candidate:v1:15eb4bc05e3bcbf39f554f318624db15a29ded70eb71535371043d3d5820a75f",
+   "kind": "xss_candidate",
+   "record_type": "finding",
+   "status": "poor_practice",
+   "assessment": "not_run"
+  },
+  {
+   "use": "candidate:v1:91945a3c0c9ef087a717553880a119cf79a8aab8891c73e57991517696784cd0",
+   "entry": "entry:v1:04ef608540246fb5fbf5449f309589e735d3d1b43afae7f4baa71bd3c4078604",
+   "invocation": "invocation:v1:4d40c5078064830bc46e3b42e9d5e3c7bb92d81453a0d1955b56efe8408e1d41",
+   "finding": "finding:candidate:v1:91945a3c0c9ef087a717553880a119cf79a8aab8891c73e57991517696784cd0",
+   "kind": "configuration_candidate",
+   "record_type": "analysis",
+   "status": "needs_evidence",
+   "assessment": "completed",
+   "request_digest": "e5ee0c8b40bb944e1a8cedeb84c81e8fc1af7ddd6bcb01beff49c5ab3ac98300"
+  },
+  {
+   "use": "candidate:v1:d114600c56e5ca35f7582e51978ab8e06f4ca592f3fe1e062781301aadc33967",
+   "entry": "entry:v1:04ef608540246fb5fbf5449f309589e735d3d1b43afae7f4baa71bd3c4078604",
+   "invocation": "invocation:v1:4d40c5078064830bc46e3b42e9d5e3c7bb92d81453a0d1955b56efe8408e1d41",
+   "finding": "finding:candidate:v1:d114600c56e5ca35f7582e51978ab8e06f4ca592f3fe1e062781301aadc33967",
+   "kind": "configuration_candidate",
+   "record_type": "analysis",
+   "status": "needs_evidence",
+   "assessment": "completed",
+   "request_digest": "daed394d97216c62a36bb313fddd35b42bf40ca764a73a4fe73fb192ddbbd9dc"
+  }
+ ],
+ "requests": [
+  "daed394d97216c62a36bb313fddd35b42bf40ca764a73a4fe73fb192ddbbd9dc",
+  "e5ee0c8b40bb944e1a8cedeb84c81e8fc1af7ddd6bcb01beff49c5ab3ac98300"
+ ]
+}

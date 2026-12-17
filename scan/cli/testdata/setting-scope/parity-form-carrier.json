@@ -1,0 +1,33 @@
+{
+ "entries": [
+  "entry:v1:41b273a6958f8d7aea91f2042e7723b3542e0c48547f1c64197ec2ac1ecc3999"
+ ],
+ "records": [
+  {
+   "use": "candidate:v1:52040fbf87622a8c82e6c5aa0b4fbc3cb3f87d2b977848df112b0772791dc9a6",
+   "entry": "entry:v1:41b273a6958f8d7aea91f2042e7723b3542e0c48547f1c64197ec2ac1ecc3999",
+   "invocation": "invocation:v1:d5f0927c6b610660270750c487a7c36c389b7938db310d3b17f3d1a8f88e7be1",
+   "finding": "finding:candidate:v1:52040fbf87622a8c82e6c5aa0b4fbc3cb3f87d2b977848df112b0772791dc9a6",
+   "kind": "configuration_candidate",
+   "record_type": "analysis",
+   "status": "needs_evidence",
+   "assessment": "completed",
+   "request_digest": "f9097e21bcfd20dd88e7153f53fa654a20c8a1cfbcaf09beb698704f1bd3183f"
+  },
+  {
+   "use": "candidate:v1:69f6b471ca0ece09b322495d709074767fdd8472fe823ed21ca85df648807385",
+   "entry": "entry:v1:41b273a6958f8d7aea91f2042e7723b3542e0c48547f1c64197ec2ac1ecc3999",
+   "invocation": "invocation:v1:d5f0927c6b610660270750c487a7c36c389b7938db310d3b17f3d1a8f88e7be1",
+   "finding": "finding:candidate:v1:69f6b471ca0ece09b322495d709074767fdd8472fe823ed21ca85df648807385",
+   "kind": "configuration_candidate",
+   "record_type": "analysis",
+   "status": "needs_evidence",
+   "assessment": "completed",
+   "request_digest": "8779a117aee5c45c3ad6daf8f78336676b978eab8eab403d19ef27a66cbd7b87"
+  }
+ ],
+ "requests": [
+  "8779a117aee5c45c3ad6daf8f78336676b978eab8eab403d19ef27a66cbd7b87",
+  "f9097e21bcfd20dd88e7153f53fa654a20c8a1cfbcaf09beb698704f1bd3183f"
+ ]
+}

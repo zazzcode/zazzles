@@ -311,6 +311,9 @@ func (f *pythonFlow) sqlTextRecord(n, fn *sitter.Node, nodes []*sitter.Node, val
 // dropNamedWithin drops the records of SQL known by a name that the call made on its way
 // and that the call's own SQL text record holds already: fetch_all(sql) records the text,
 // and cursor.execute(sql) in fetch_all is the same data on its way, with less evidence.
+// Only a source in the SQL text of the record counts: a value that the call binds as a
+// parameter can still be the whole text of another call inside (run('… %s', q) with
+// cursor.execute(q)).
 func (f *pythonFlow) dropNamedWithin(start int, text *analysis.CandidateUse) {
 	uses := f.report.Uses
 	if start < 0 || start >= len(uses) {
@@ -318,7 +321,9 @@ func (f *pythonFlow) dropNamedWithin(start int, text *analysis.CandidateUse) {
 	}
 	sources := map[analysis.Span]bool{}
 	for _, d := range text.Dependencies {
-		sources[d.Source.Span] = true
+		if d.SinkSlot == parse.SQLTextSlot {
+			sources[d.Source.Span] = true
+		}
 	}
 	invocation, named := text.InvocationContextID, analysis.OperationFromNameGap("", analysis.Span{}).Kind
 	covered := func(u analysis.CandidateUse) bool {

@@ -238,6 +238,9 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	if v, ok := f.finiteCall(n, name, q, values, all); ok {
 		return v
 	}
+	if pyTrustedHTMLName(name) || pyTrustedHTMLName(q) {
+		return pyTransfer(all, m.evidence("trusted_html_wrapper", n))
+	}
 
 	v := pyCombine(receiver, all)
 	if v.binding == wsgiItemBinding {
@@ -274,6 +277,19 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	}
 	return v
 }
+
+// pyTrustedHTMLName reports a name of a call that is not read whose last part is that of
+// the wrapper that marks text as trusted HTML: Markup, mark_safe, SafeString, SafeText. A
+// package re-exports the wrapper under its own name (flask.Markup, jinja2.Markup,
+// django.utils.html.mark_safe), and an output that escapes passes such a value as it is.
+func pyTrustedHTMLName(name string) bool {
+	switch name[strings.LastIndexByte(name, '.')+1:] {
+	case "Markup", "mark_safe", "SafeString", "SafeText":
+		return true
+	}
+	return false
+}
+
 func (f *pythonFlow) builtin(name string) bool {
 	_, local := f.env[name]
 	return !local && f.module.vars[name] == nil && f.module.funcs[name] == nil && f.module.imports[name].node == nil

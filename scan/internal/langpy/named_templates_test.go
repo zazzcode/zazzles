@@ -108,6 +108,35 @@ func TestNamedTemplatesEscaping(t *testing.T) {
 			"site/settings.py": "TEMPLATES = [{'BACKEND': 'django.template.backends.django.DjangoTemplates', 'APP_DIRS': True, 'OPTIONS': {'autoescape': False}}]\n",
 		}), []string{"unknown html_text"}},
 		{"Jinja environment without escaping", django(plain, map[string]string{"site/jinja.py": "import jinja2\nenv = jinja2.Environment(autoescape=False)\n"}), []string{"unknown html_text"}},
+		// A wrapper under a name that another package gives it, and under an alias.
+		{"mark_safe of django.utils.html", django("from django.utils.html import mark_safe as trusted\ndef a(request):\n    return render(request, 'shop/plain.html', {'q': trusted(request.GET['q'])})\n", nil), []string{"raw html_text"}},
+		{"SafeText", django("from django.utils.safestring import SafeText\ndef a(request):\n    return render(request, 'shop/plain.html', {'q': SafeText(request.GET['q'])})\n", nil), []string{"raw html_text"}},
+		{"safe filter as a function", django("from django.template.defaultfilters import safe\ndef a(request):\n    return render(request, 'shop/plain.html', {'q': safe(request.GET['q'])})\n", nil), []string{"raw html_text"}},
+		// A helper past the limit can mark the value: its limit keeps the output.
+		{"helper past the limit", django("def h1(x):\n    return h2(x)\ndef h2(x):\n    return h3(x)\ndef h3(x):\n    return h4(x)\ndef h4(x):\n    return mark_safe(x)\n"+
+			"def a(request):\n    return render(request, 'shop/plain.html', {'q': h1(request.GET['q'])})\n", nil), []string{"unknown html_text"}},
+		// The parent places the block of the output.
+		{"parent places the block in a script", django(child, map[string]string{
+			"templates/base.html":            "<html><script>{% block js %}{% endblock %}</script></html>",
+			"shop/templates/shop/child.html": "{% extends 'base.html' %}{% block js %}var q = {{ q }};{% endblock %}",
+		}), []string{"unknown script"}},
+		{"parent places the block in an unquoted attribute", django(child, map[string]string{
+			"templates/base.html":            "<html><body class={% block cls %}{% endblock %}></body></html>",
+			"shop/templates/shop/child.html": "{% extends 'base.html' %}{% block cls %}{{ q }}{% endblock %}",
+		}), []string{"unknown unquoted_attribute"}},
+		{"parent places the block in a quoted attribute", django(child, map[string]string{
+			"templates/base.html":            "<html><body class=\"{% block cls %}{% endblock %}\"></body></html>",
+			"shop/templates/shop/child.html": "{% extends 'base.html' %}{% block cls %}{{ q }}{% endblock %}",
+		}), nil},
+		{"no parent places the block", django(child, map[string]string{
+			"templates/base.html":            "<html>{% block body %}{% endblock %}</html>",
+			"shop/templates/shop/child.html": "{% extends 'base.html' %}{% block other %}<p>{{ q }}</p>{% endblock %}",
+		}), []string{"unknown html_text"}},
+		// A name from a table of constants is any of its values: each template is read.
+		{"table of template names", django("PAGES = {'a': 'shop/plain.html', 'b': 'shop/raw.html'}\ndef a(request):\n    name = PAGES.get(request.GET['p'], 'shop/plain.html')\n    return render(request, name, {'q': request.GET['q']})\n",
+			map[string]string{"shop/templates/shop/raw.html": "<p>{{ q|safe }}</p>"}), []string{"raw html_text"}},
+		{"table of template names in the call", django("PAGES = {'a': 'shop/plain.html', 'b': 'shop/raw.html'}\ndef a(request):\n    return render(request, PAGES[request.GET['p']], {'q': request.GET['q']})\n",
+			map[string]string{"shop/templates/shop/raw.html": "<p>{{ q|safe }}</p>"}), []string{"raw html_text"}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			r, err := Analyze(pythonFixture(t, tt.files), "")
@@ -120,6 +149,42 @@ func TestNamedTemplatesEscaping(t *testing.T) {
 			}
 			if fmt.Sprint(got) != fmt.Sprint(tt.want) {
 				t.Errorf("records %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+// TestTemplateOutputWrappers: in Flask too, a wrapper that another package gives its own
+// name passes the value unescaped, and a helper past the limit keeps the output unknown.
+func TestTemplateOutputWrappers(t *testing.T) {
+	flask := func(imports, helpers, expr string) map[string]string {
+		return map[string]string{
+			"app.py":               "from flask import Flask, request, render_template\n" + imports + "app = Flask(__name__)\n" + helpers + "@app.get('/a')\ndef a():\n    return render_template('plain.html', q=" + expr + ")\n",
+			"templates/plain.html": "<p>{{ q }}</p>",
+		}
+	}
+	const deep = "def h1(x):\n    return h2(x)\ndef h2(x):\n    return h3(x)\ndef h3(x):\n    return h4(x)\ndef h4(x):\n    return Markup(x)\n"
+	for _, tt := range []struct {
+		name  string
+		files map[string]string
+		want  string
+	}{
+		{"escaped", flask("", "", "request.args['q']"), "[encoded html_text]"},
+		{"flask.Markup", flask("from flask import Markup\n", "", "Markup(request.args['q'])"), "[raw html_text]"},
+		{"jinja2.Markup", flask("import jinja2\n", "", "jinja2.Markup(request.args['q'])"), "[raw html_text]"},
+		{"helper past the limit", flask("from markupsafe import Markup\n", deep, "h1(request.args['q'])"), "[unknown html_text]"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			r, err := Analyze(pythonFixture(t, tt.files), "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got []string
+			for _, u := range pythonXSSOnly(r.Uses) {
+				got = append(got, u.XSS.Protection+" "+u.XSS.OutputContext)
+			}
+			if fmt.Sprint(got) != tt.want {
+				t.Errorf("records %v, want %s", got, tt.want)
 			}
 		})
 	}

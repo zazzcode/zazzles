@@ -3,6 +3,7 @@ package langpy
 import (
 	"bytes"
 	"regexp"
+	"slices"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -23,37 +24,42 @@ import (
 // (globals(), vars(), __dict__, setattr, getattr, 'TABLE'). Anything else keeps the
 // request data.
 
-// constantTable reports the first value of the table that n names, when it is one.
-func (f *pythonFlow) constantTable(n *sitter.Node) (string, bool) {
+// constantTable reports the distinct values of the table that n names, when it is one.
+func (f *pythonFlow) constantTable(n *sitter.Node) ([]string, bool) {
 	m := f.module
 	if n == nil || n.Kind() != "identifier" {
-		return "", false
+		return nil, false
 	}
 	name := pyText(m, n)
 	if _, local := f.env[name]; local {
-		return "", false
+		return nil, false
 	}
 	table := m.vars[name]
 	if table == nil || table.Kind() != "dictionary" || table.NamedChildCount() == 0 {
-		return "", false
+		return nil, false
 	}
-	first, ok := "", true
-	for i := uint(0); i < table.NamedChildCount() && ok; i++ {
+	texts := []string{}
+	for i := uint(0); i < table.NamedChildCount(); i++ {
 		pair := table.NamedChild(i)
 		if pair.Kind() != "pair" {
-			return "", false // **other, or a comment
+			return nil, false // **other, or a comment
 		}
 		text, isConst := pyConstantText(m, pair.ChildByFieldName("value"))
-		if i == 0 {
-			first = text
+		if !isConst {
+			return nil, false
 		}
-		ok = isConst
+		if !slices.Contains(texts, text) {
+			texts = append(texts, text)
+		}
 	}
-	if !ok || !f.set.tableOnlyRead(m, name) {
-		return "", false
+	if !f.set.tableOnlyRead(m, name) {
+		return nil, false
 	}
-	return first, true
+	return texts, true
 }
+
+// pyTableChoices is how many distinct values of a table a constant keeps as its choices.
+const pyTableChoices = 8
 
 func pyConstantText(m *pythonModule, n *sitter.Node) (string, bool) {
 	if text, ok := pyStaticString(m, n); ok {
@@ -204,32 +210,52 @@ func pySameNode(a, b *sitter.Node) bool {
 	return a != nil && b != nil && a.Id() == b.Id()
 }
 
+// pyLookupParts are the table, the key and the default of TABLE.get(key[, default]) or
+// TABLE[key]; the table is nil for another node.
+func pyLookupParts(m *pythonModule, n *sitter.Node) (table, key, fallback *sitter.Node) {
+	switch n.Kind() {
+	case "subscript":
+		return n.ChildByFieldName("value"), n.ChildByFieldName("subscript"), nil
+	case "call":
+		fn := n.ChildByFieldName("function")
+		args := pyArgs(n)
+		if fn == nil || fn.Kind() != "attribute" || pyText(m, fn.ChildByFieldName("attribute")) != "get" || len(args) == 0 || len(args) > 2 {
+			return nil, nil, nil
+		}
+		if len(args) == 2 {
+			fallback = args[1]
+		}
+		return fn.ChildByFieldName("object"), args[0], fallback
+	}
+	return nil, nil, nil
+}
+
+// lookupTexts are the texts that a lookup in a table of constants written at n can give,
+// read without running the key.
+func (f *pythonFlow) lookupTexts(n *sitter.Node) ([]string, bool) {
+	table, _, fallback := pyLookupParts(f.module, n)
+	texts, ok := f.constantTable(table)
+	if !ok {
+		return nil, false
+	}
+	if fallback != nil {
+		text, literal := pyLiteral(f.module, fallback)
+		if !literal {
+			return nil, false
+		}
+		if !slices.Contains(texts, text) {
+			texts = append(texts, text)
+		}
+	}
+	return texts, len(texts) <= pyTableChoices
+}
+
 // constantLookup is the value of TABLE.get(key[, default]) or TABLE[key] for a constant
 // table; ok is false for any other expression.
 func (f *pythonFlow) constantLookup(n *sitter.Node) (pythonValue, bool) {
 	m := f.module
-	var table, key, fallback *sitter.Node
-	switch n.Kind() {
-	case "subscript":
-		table, key = n.ChildByFieldName("value"), n.ChildByFieldName("subscript")
-	case "call":
-		fn := n.ChildByFieldName("function")
-		if fn == nil || fn.Kind() != "attribute" || pyText(m, fn.ChildByFieldName("attribute")) != "get" {
-			return pythonValue{}, false
-		}
-		table = fn.ChildByFieldName("object")
-		args := pyArgs(n)
-		if len(args) == 0 || len(args) > 2 {
-			return pythonValue{}, false
-		}
-		key = args[0]
-		if len(args) == 2 {
-			fallback = args[1]
-		}
-	default:
-		return pythonValue{}, false
-	}
-	first, ok := f.constantTable(table)
+	table, key, fallback := pyLookupParts(m, n)
+	texts, ok := f.constantTable(table)
 	if !ok {
 		return pythonValue{}, false
 	}
@@ -238,11 +264,23 @@ func (f *pythonFlow) constantLookup(n *sitter.Node) (pythonValue, bool) {
 	if key != nil {
 		f.eval(key)
 	}
-	v := pythonValue{literal: first, constant: true, evidence: []analysis.Evidence{m.evidence("constant_binding", table)}}
+	v := pythonValue{constant: true, evidence: []analysis.Evidence{m.evidence("constant_binding", table)}}
 	if fallback != nil {
-		if d := f.eval(fallback); !d.constant {
+		d := f.eval(fallback)
+		if !d.constant || len(d.choices) > 0 {
 			return pyCombine(v, d), true
 		}
+		if !slices.Contains(texts, d.literal) {
+			texts = append(texts, d.literal)
+		}
+	}
+	// The value is one of the texts, and no single one of them: one text is its literal,
+	// several are its choices, and too many leave it without either.
+	switch {
+	case len(texts) == 1:
+		v.literal = texts[0]
+	case len(texts) <= pyTableChoices:
+		v.choices = texts
 	}
 	return v, true
 }

@@ -52,6 +52,9 @@ func TestSQLByNameAfterText(t *testing.T) {
 	}{
 		{"text at the call", "def a(request):\n    sql = \"SELECT * FROM t WHERE a = '%s'\" % request.GET['q']\n    return HttpResponse(str(fetch_all(sql)))\n", "[12]"},
 		{"no text at the call", "def a(request):\n    return HttpResponse(str(fetch_all(request.GET['q'])))\n", "[5 7]"},
+		// The call binds the value as a parameter, and the function it calls runs it as text
+		// (fetch_all, which no route calls here, keeps its records 5 and 7).
+		{"bound at the call, text inside", "def run(sql, extra):\n    with connection.cursor() as c:\n        c.execute(extra)\n    return 1\ndef a(request):\n    return HttpResponse(str(run('SELECT * FROM t WHERE a = %s', request.GET['q'])))\n", "[5 7 12 15]"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			files := map[string]string{

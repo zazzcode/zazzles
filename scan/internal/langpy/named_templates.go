@@ -7,6 +7,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 // A call that names a template file of the project and hands values over renders that
@@ -18,17 +19,37 @@ import (
 // templateFileExt lists the endings of template files whose outputs are HTML.
 var templateFileExt = map[string]bool{".html": true, ".htm": true, ".xhtml": true, ".xml": true, ".svg": true, ".jinja": true, ".jinja2": true, ".j2": true}
 
-// namedTemplate returns the template that the call names, read from the project.
-func (f *pythonFlow) namedTemplate(n *sitter.Node) (analysis.Evidence, bool) {
-	try := func(a *sitter.Node) (analysis.Evidence, bool) {
+// namedTemplate returns the templates that the call names, read from the project. A name
+// from a lookup in a table of constants is any of its values: every one is read, or none.
+func (f *pythonFlow) namedTemplate(n *sitter.Node) ([]analysis.Evidence, bool) {
+	try := func(a *sitter.Node) ([]analysis.Evidence, bool) {
 		name, ok := pyLiteral(f.module, a)
+		names := []string{name}
 		if v, bound := f.env[pyText(f.module, a)]; !ok && a.Kind() == "identifier" && bound && v.constant && len(v.deps) == 0 {
-			name, ok = v.literal, true // a name that a function of the project got
+			// a name that a function of the project got, or one of a table
+			names, ok = []string{v.literal}, true
+			if len(v.choices) > 0 {
+				names = v.choices
+			}
 		}
-		if !ok || !templateFileExt[strings.ToLower(path.Ext(name))] || strings.ContainsAny(name, "\n{") {
-			return analysis.Evidence{}, false
+		if !ok {
+			names, ok = f.lookupTexts(a)
 		}
-		return f.set.templateFile(name)
+		if !ok {
+			return nil, false
+		}
+		files := []analysis.Evidence{}
+		for _, name := range names {
+			if !templateFileExt[strings.ToLower(path.Ext(name))] || strings.ContainsAny(name, "\n{") {
+				return nil, false
+			}
+			file, found := f.set.templateFile(name)
+			if !found {
+				return nil, false
+			}
+			files = append(files, file)
+		}
+		return files, true
 	}
 	for _, a := range pyArgs(n) {
 		if e, ok := try(a); ok {
@@ -42,7 +63,7 @@ func (f *pythonFlow) namedTemplate(n *sitter.Node) (analysis.Evidence, bool) {
 			}
 		}
 	}
-	return analysis.Evidence{}, false
+	return nil, false
 }
 
 // templateFile finds name in a folder named templates: beside a module of the project or
@@ -91,7 +112,7 @@ func (f *pythonFlow) projectCallee(fn *sitter.Node, name string) bool {
 // renderNamed reads the template that the call names, with the keywords and the fields of
 // the dictionaries the call hands over. It reports whether the call names one.
 func (f *pythonFlow) renderNamed(n *sitter.Node) bool {
-	file, ok := f.namedTemplate(n)
+	files, ok := f.namedTemplate(n)
 	if fn := n.ChildByFieldName("function"); !ok || fn == nil || f.projectCallee(fn, pyText(f.module, fn)) {
 		return false
 	}
@@ -114,43 +135,101 @@ func (f *pythonFlow) renderNamed(n *sitter.Node) bool {
 		// get_template('a.html') hands no values over: the call that renders comes later.
 		return false
 	}
-	auto := true
-	switch strings.ToLower(path.Ext(file.Span.File)) {
-	case ".jinja", ".jinja2", ".j2":
-		auto = false // autoescape of a Jinja environment is set in code that is not read here
-	}
 	f.settledQuiet = true
-	f.templateOutputs(n, file, locals, auto)
+	for _, file := range files {
+		auto := true
+		switch strings.ToLower(path.Ext(file.Span.File)) {
+		case ".jinja", ".jinja2", ".j2":
+			auto = false // autoescape of a Jinja environment is set in code that is not read here
+		}
+		f.templateOutputs(n, file, locals, auto)
+	}
 	f.settledQuiet = false
 	return true
 }
 
-// parentEscapes reports that the templates the text extends, up to pyExtendsLevels of
-// them, can be read and do not change escaping, so its outputs keep the escaping of the
-// child. A parent that cannot be read, or a chain that goes on, leaves escaping unknown.
-func (f *pythonFlow) parentEscapes(command string) bool {
+// parentContext is the HTML context of the output at the position at of a template that
+// extends others (command is its extends tag). The output stands in a block; the parents,
+// up to pyExtendsLevels of them, are read for the place of that block, and the context is
+// that of the place followed by the text of the block before the output. A parent that
+// cannot be read or that changes escaping, an output outside a block, a block that no
+// parent places, or a chain that goes on, leaves the context unknown.
+func (f *pythonFlow) parentContext(command, text string, at int) (string, bool) {
+	block, from, ok := pyOuterBlock(text, at)
+	if !ok {
+		return "", false
+	}
+	prefix := text[from:at]
 	for level := 0; level < pyExtendsLevels; level++ {
 		name, ok := strings.CutPrefix(command, "extends ")
 		if !ok {
-			return false
+			return "", false
 		}
 		name = strings.Trim(strings.TrimSpace(name), `"'`)
 		parent, found := f.set.templateFile(name)
 		if !found || strings.Contains(parent.Text, "autoescape") {
-			return false
+			return "", false
 		}
 		command = ""
 		for _, tag := range pythonJinjaTag.FindAllStringSubmatch(parent.Text, -1) {
-			if c := strings.TrimSpace(tag[1]); strings.HasPrefix(c, "extends ") {
+			if c := pyTagCommand(tag[1]); strings.HasPrefix(c, "extends ") {
 				command = c
 				break
 			}
 		}
-		if command == "" {
-			return true
+		at, ok := pyBlockAt(parent.Text, block)
+		switch {
+		case ok && command == "":
+			return parse.HTMLOutputContext(parent.Text[:at] + prefix), true
+		case ok:
+			// A block inside another block of a parent that extends one more is placed
+			// with that block; a block at the top of it replaces the same block above.
+			if outer, start, inside := pyOuterBlock(parent.Text, at); inside {
+				block, prefix = outer, parent.Text[start:at]+prefix
+			}
+		case command == "":
+			return "", false
 		}
 	}
-	return false
+	return "", false
+}
+
+// pyTagCommand is the command of a template tag without whitespace control.
+func pyTagCommand(tag string) string {
+	return strings.TrimSpace(strings.Trim(strings.TrimSpace(tag), "-+"))
+}
+
+// pyOuterBlock is the outermost block open at the position at of a template: its name and
+// where its text starts.
+func pyOuterBlock(text string, at int) (string, int, bool) {
+	type open struct {
+		name string
+		from int
+	}
+	stack := []open{}
+	for _, m := range pythonJinjaTag.FindAllStringSubmatchIndex(text[:at], -1) {
+		fields := strings.Fields(pyTagCommand(text[m[2]:m[3]]))
+		switch {
+		case len(fields) >= 2 && fields[0] == "block":
+			stack = append(stack, open{fields[1], m[1]})
+		case len(fields) >= 1 && fields[0] == "endblock" && len(stack) > 0:
+			stack = stack[:len(stack)-1]
+		}
+	}
+	if len(stack) == 0 {
+		return "", 0, false
+	}
+	return stack[0].name, stack[0].from, true
+}
+
+// pyBlockAt is the position of the tag that opens the block name in a template.
+func pyBlockAt(text, name string) (int, bool) {
+	for _, m := range pythonJinjaTag.FindAllStringSubmatchIndex(text, -1) {
+		if fields := strings.Fields(pyTagCommand(text[m[2]:m[3]])); len(fields) >= 2 && fields[0] == "block" && fields[1] == name {
+			return m[0], true
+		}
+	}
+	return 0, false
 }
 
 // pyExtendsLevels is how many templates up an extends chain is read.

@@ -191,15 +191,21 @@ Details that apply to Python only:
   `where`, `select`, `order_by`, `having`, `group_by` or `tables` part of a query (`extra(where=[...])`; a `tables`
   part only when its text compares or orders); the record has the gap `operation_from_name`. When a call of the project
   gets SQL text, `fetch_all(sql)`, its record holds the data, and a call named `execute` inside it with the same data
-  gets no record of its own.
+  gets no record of its own. That holds only for data in the SQL text of the call: a value that it binds as a parameter,
+  `run('… = %s', q)`, keeps the record of a call inside that runs it as text.
 - **Templates by name.** A call that names a template file and hands values over renders it in any framework:
   `render(request, 'polls/x.html', {'q': q})` in Django, `TemplateResponse('x.html', {...})` in FastAPI. The file is
-  looked up in the folders named `templates`. A call of a function of the project is followed instead, and a template
-  name that the function gets is read where it renders. An output that the template escapes in HTML text or a quoted
-  attribute gives no record. These do: `|safe`, `{% autoescape off %}`, a value marked as markup (`mark_safe`,
-  `SafeString`, `Markup`), outputs in scripts, URLs and unquoted attributes, and outputs whose escaping is not known:
-  a template that extends one that changes escaping, cannot be read or is more than 4 levels up, or a project whose
-  code sets `autoescape` to `False`.
+  looked up in the folders named `templates`. A name from a table of constants, `PAGES.get(key, 'a.html')`, is any of
+  its values, and each template is read. A call of a function of the project is followed instead, and a template
+  name that the function gets is read where it renders. In a template read this way, an output that the template
+  escapes in HTML text or a quoted attribute gives no record; Flask's `render_template` keeps a record of such an
+  output, marked as escaped. These do: `|safe`, `{% autoescape off %}`, a value marked
+  as markup (`mark_safe`, `SafeString`, `SafeText`, `Markup`, the `safe` filter called as a function, also under the
+  name another package gives it, such as `flask.Markup`), a value that passes a function past the limit of followed
+  calls, outputs in scripts, URLs and unquoted attributes, and outputs whose escaping or place is not known: a template
+  that extends one that changes escaping, cannot be read or is more than 4 levels up, an output whose block no parent
+  places, or a project whose code sets `autoescape` to `False`. In a template that extends another, an output is where
+  the parents place its block: in a `<script>` it is a script output.
 - **HTML output.** These are read: string returns in Flask, Quart and Bottle, Jinja templates,
   FastAPI HTML responses, Django and Pyramid responses, aiohttp and Falcon responses with a literal
   HTML content type, and WSGI output with a literal HTML type.
@@ -207,6 +213,8 @@ Details that apply to Python only:
   run code, and only when autoescaping is on. A constant template rendered with `.render()` alone is
   not protected. Script, URL and style positions and custom filters stay in Review. `Markup` and
   `|safe` mark text as trusted, and `escape` does not escape such a value again; `forceescape` does.
+  An output that escapes decides only when the value's own way was read: a value that passes a function past the
+  limit of followed calls, or more paths or steps than are followed, stays unknown.
 - **Browser code in templates.** Inline scripts are read like other browser code. jQuery is
   recognized when a versioned `code.jquery.com` script tag loads it.
 - **Logging.** `print`, the `logging` module and [loggers of installed
@@ -238,6 +246,7 @@ Audit](../audit/README.md).
 
 A lookup in a table of the module whose values are all constants, `COLUMNS.get(request.GET['sort'], 'votes')` or
 `COLUMNS[key]`, gives one of those constants, so it carries no request data; a call in the key keeps its own records.
+It is no single one of them: a template name from it is each of its values, up to 8.
 The table must only be read: every use of its name in every module of the scan is its definition, an import,
 `TABLE[key]` that nothing assigns or deletes, `TABLE.get(...)` or `key in TABLE`, and no module that sees it uses
 `globals()`, `vars()`, `__dict__`, `setattr`, `getattr` or the name in a text. Any other use, such as an alias or

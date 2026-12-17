@@ -38,6 +38,7 @@ type pythonValue struct {
 	fields          map[string]pythonValue
 	literal         string
 	constant        bool
+	choices         []string // the texts of a constant with no single one (constantLookup)
 	binding, table  string
 	driver          string
 	templateEscape  string

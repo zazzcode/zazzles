@@ -23,9 +23,10 @@ func pyCombine(a, b pythonValue) pythonValue {
 	}
 	a.configuration = parse.JoinConfiguration(a.configuration, b.configuration)
 	a.finite = nil
-	if !a.constant || !b.constant || a.literal != b.literal {
+	if !a.constant || !b.constant || a.literal != b.literal || !slices.Equal(a.choices, b.choices) {
 		a.constant = false
 		a.literal = ""
+		a.choices = nil
 	}
 	if len(b.deps) > 0 && a.binding != b.binding {
 		a.binding = ""

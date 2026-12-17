@@ -111,6 +111,9 @@ Specifications live in [`scan/`](scan/).
 | 78.5 | [Every branch of a Python elif chain is followed](scan/python-elif-chains.md) | Operations in the later branches of an `elif` chain are recorded | 2026-12-16 | Merged (PR #255) |
 | 78.6 | [Missed log calls in Python, and no false "Protected"](scan/python-log-calls.md) | More Python log calls are found, and only a harmless call itself is Protected | 2026-12-16 | Merged (PR #258) |
 | 78.7 | [One project list of sensitive field names](scan/project-sensitive-fields.md) | Code Scan and the Agent read one editable list, and no names stand in the code | 2026-12-16 | Merged (PR #260) |
+| 78.8 | [Express routes that are dropped, and logins that do not run before the handler](scan/express-dropped-routes.md) | No Express route is lost without a note, and a login counts only where it runs | 2026-12-16 | Merged (PR #262) |
+| 78.9 | [Routes of Node servers without the name of a framework](scan/general-node-routes.md), with the [Fastify and Hapi plugins](scan/fastify-hapi-plugins.md) | A route is found by the form of its call in every Node framework | 2026-12-16 | Merged (PR #263) |
+| 78.10 | [The parts of a Node route are values](scan/node-route-values.md) | Path, verb and handler are read from constants, lists, tables and mounts | 2026-12-16 | In work |
 
 ### Planned
 

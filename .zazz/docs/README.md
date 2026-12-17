@@ -23,7 +23,7 @@ automatic context bundle. Orientation is the session entry point, execution disc
 work, and worktree setup owns layout/operations. The cheat sheet is for Worktrunk commands only.
 
 - [zazzles-agent-orientation.md](zazzles-agent-orientation.md) — **first-read** agent orientation: repo layout, branch model, routing (repo-specific)
-- [openai-decisions-setup.md](openai-decisions-setup.md) — current GPT decision API key and Go setup
+- [openai-decisions-setup.md](openai-decisions-setup.md) — key and Go setup for the OpenAI decision API
 - [gopls-setup.md](gopls-setup.md) — gopls benefits and setup for Claude Code and Codex (repo-specific)
 - [agent-tool-integrations.md](agent-tool-integrations.md) — per-tool session and worktree settings that keep each tool inside the sibling-worktree layout (repo-specific)
 - [agent-execution-discipline.md](agent-execution-discipline.md) — agent execution discipline (vendored)

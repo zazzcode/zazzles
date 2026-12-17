@@ -1,5 +1,5 @@
 ---
-last_updated_at: 2026-12-15
+last_updated_at: 2026-12-16
 ---
 
 # Requests to the decision model
@@ -12,7 +12,8 @@ scanner records, when a status is given and how experiments are run is in [scan 
 Each rule links the learning that supports it. The learning holds the measurements, the failed attempts and the limits.
 Every rule applies to every judge. "Measured on `gpt-6-luna` only" tells where the evidence comes from: measure again before
 relying on such a rule for another judge, and do not relax it for any judge without a measurement. A new measurement can change a
-rule: change it here, with the date, and record the measurement in the learning.
+rule: change it here, with the date, and record the measurement in the learning. The standard model of the project is
+`gemini-decision-1` since 2026-12-16: measure a new wording on it first.
 
 ## State the binding, ask about the operation
 

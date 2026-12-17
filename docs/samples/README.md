@@ -65,9 +65,12 @@ use a checkout of the sample pinned to `7f8b240a2f02beba099da3632d1ba679ff8bc32f
 From the scanner checkout, run this scoped scan after
 [configuring the decision provider](../scan/decision-models.md#credentials-and-local-environment).
 
+The saved report was judged by OpenAI `gpt-6-luna`, so the command uses it too. Unset `JUDGE_DECISION_MODEL`
+or set it to `gpt-6-luna` first.
+
 ```bash
 ./bin/scan --analyze --entry src/server.ts --route /api/ping \
-  --only-family command --judge openai \
+  --only-family command --judge openai --judge-model gpt-6-luna \
   --output-dir "$HOME/zazzles-findings" /path/to/vulnerable-typescript-app
 ```
 

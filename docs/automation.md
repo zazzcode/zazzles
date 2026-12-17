@@ -65,8 +65,8 @@ Nothing checks that the repository is private; set it only there.
 
 ## Keep the provider key secret
 
-- Store the key in the CI secret store and give it only to the scan step: `OPENAI_API_KEY`,
-  `GEMINI_API_KEY`, or `TYPESAFE_API_KEY` for `--judge jev`.
+- Store the key in the CI secret store and give it only to the scan step: `GEMINI_API_KEY`,
+  `OPENAI_API_KEY` for `--judge openai`, or `TYPESAFE_API_KEY` for `--judge jev`.
   [Provider setup](scan/decision-models.md#credentials-and-local-environment)
 - Never put it in a file, a command argument, a log or a coding-agent session.
 - Forks and Dependabot pull requests get no secrets, so the examples skip Code Scan for them and say
@@ -106,7 +106,7 @@ the first run:
 
 1. Set the repository variable `ZAZZLES_REF` to the full commit ID (the 40-character SHA) of a Zazzles
    version you trust. The job fails until it is set.
-2. Add the secret `OPENAI_API_KEY`.
+2. Add the secret `GEMINI_API_KEY`.
 3. In a private repository only, set `ZAZZLES_PRIVATE_ARTIFACTS` to `true` to keep the reports for
    14 days. Keep that longer than the time between two runs.
 4. Change the schedule to your team's. The example runs on Mondays at 03:17 UTC. GitHub turns off
@@ -163,9 +163,9 @@ jobs:
         id: scan
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
-          "$RUNNER_TEMP/bin/scan" --analyze --judge openai --run-manifest \
+          "$RUNNER_TEMP/bin/scan" --analyze --judge gemini --run-manifest \
             --repository-id "$GITHUB_REPOSITORY" --output-dir "$RUNNER_TEMP/scan" app
       - name: Check that Code Scan covered the application
         if: ${{ !cancelled() && steps.scan.outcome != 'skipped' }}
@@ -267,9 +267,9 @@ jobs:
         id: scan
         if: ${{ !cancelled() && steps.build.outcome == 'success' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' }}
         env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
-          "$RUNNER_TEMP/bin/scan" --analyze --judge openai --run-manifest \
+          "$RUNNER_TEMP/bin/scan" --analyze --judge gemini --run-manifest \
             --repository-id "$GITHUB_REPOSITORY" --output-dir "$RUNNER_TEMP/scan" app
       - name: Say that Code Scan was skipped
         if: ${{ !cancelled() && steps.scan.outcome == 'skipped' }}
@@ -345,9 +345,9 @@ audit_exit=$?
 [ -z "$prev" ] || "$BIN/audit" compare --before "$prev" --after "$OUT/audit" --format jsonl \
   > "$OUT/audit-compare.jsonl" 2> "$OUT/audit-compare.stderr" ||
   echo "app-security: audit compare failed; see $OUT/audit-compare.stderr" >&2
-key=$(secret-tool lookup service zazzles provider openai) ||
+key=$(secret-tool lookup service zazzles provider gemini) ||
   echo "app-security: no provider key in the credential store" >&2
-OPENAI_API_KEY=$key "$BIN/scan" --analyze --judge openai --run-manifest --repository-id app \
+GEMINI_API_KEY=$key "$BIN/scan" --analyze --judge gemini --run-manifest --repository-id app \
   --output-dir "$OUT/scan" "$APP" > "$OUT/scan.stdout" 2> "$OUT/scan.stderr"
 scan_exit=$?
 m=$(ls "$OUT"/scan/*/run-*/scan-run.json 2>/dev/null | tail -n 1)

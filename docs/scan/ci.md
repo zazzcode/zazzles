@@ -20,9 +20,9 @@ built and the target is checked out at `target/` with its entry file at `server.
 - name: Scan target
   env:
     SCAN_FINDINGS_DIR: ${{ runner.temp }}/scan-findings
-    OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-    JUDGE_DECISION_MODEL: gpt-6-luna
-  run: ./bin/scan --analyze --judge openai --entry server.ts target
+    GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+    JUDGE_DECISION_MODEL: gemini-decision-1
+  run: ./bin/scan --analyze --judge gemini --entry server.ts target
 
 # Nothing checks that the repository is private. Set ZAZZLES_PRIVATE_ARTIFACTS only in a private repository.
 - name: Save scan reports (private repositories only)
@@ -35,8 +35,8 @@ built and the target is checked out at `target/` with its entry file at `server.
     retention-days: 7
 ```
 
-For Google Gemini, use the `GEMINI_API_KEY` secret, `JUDGE_DECISION_MODEL=gemini-decision-1`,
-and `--judge gemini`. Evidence-only development jobs can omit `--judge` to avoid paid requests.
+For OpenAI, use the `OPENAI_API_KEY` secret, `JUDGE_DECISION_MODEL=gpt-6-luna`,
+and `--judge openai`. Evidence-only development jobs can omit `--judge` to avoid paid requests.
 Those jobs leave semantic assessments unrun. [Provider setup](decision-models.md#credentials-and-local-environment)
 
 Download the artifact to open the HTML locally and retain JSON for agent analysis. Uploading an

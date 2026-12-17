@@ -16,7 +16,7 @@ recorded, statuses, experiments) and [requests to the decision model](../../stan
 question is written, how a change is measured). Nothing here approves work.
 
 **What is still open.** Precision. The series bar is 95% of Confirmed records true. On the MongoDB lab Gemini reached 93% and
-`gpt-6-luna`, the standing judge, 75%; no vulnerable route was Protected on either
+`gpt-6-luna` 75%; no vulnerable route was Protected on either
 ([judge model comparison](judge-model-comparison.md)). Lab results do not show accuracy on other code.
 
 ## When something is not detected: how to decide

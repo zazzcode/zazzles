@@ -1,5 +1,5 @@
 id: zazzles.ssrf.python
-version: 1
+version: 2
 languages: python
 
 # Python server-side request forgery guidelines
@@ -20,7 +20,7 @@ The whole request value passed as the URL controls scheme, host, port and path. 
 
 ## Restriction
 
-A restriction must parse the same value (`urllib.parse.urlparse(value)`) and compare its `hostname` (and scheme) with trusted constants, or compare the whole URL with a finite allow-list, and reject before the call. `startswith`, `in` and regular expressions on the raw string are prefix-only: userinfo, alternative IP forms and encodings pass them. A type check, a `try`/`except` around the request, a status or content-type check of the response and an error after the request are not restrictions. A deny-list of internal hosts is incomplete unless it is applied to the resolved address.
+A restriction must parse the same value (`urllib.parse.urlparse(value)`) and compare its `hostname` (and scheme) with trusted constants, or compare the whole URL with a finite allow-list, and reject before the call. `startswith`, `in` and regular expressions on the raw string are prefix-only: userinfo, alternative IP forms and encodings pass them. A type check, a `try`/`except` around the request, a status or content-type check of the response and an error after the request are not restrictions. A deny-list of internal hosts is incomplete unless it is applied to the resolved address. The trusted host must come from the code or its configuration. A comparison with a value that the same request sends, such as its Host, X-Forwarded-Host, Origin or Referer header, is no restriction: the caller sets both sides.
 
 ## Protection coverage
 

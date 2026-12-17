@@ -41,11 +41,17 @@ Choose one provider and one model for the whole scan:
 
 | Provider | Key | Scan with | Model |
 |---|---|---|---|
+| Google Gemini Decisions (recommended) | `GEMINI_API_KEY` | `--judge gemini` | `gemini-decision-1`, the only one accepted |
 | OpenAI Decisions | `OPENAI_API_KEY` | `--judge openai` | `gpt-6-luna` unless you set another |
-| Google Gemini Decisions | `GEMINI_API_KEY` | `--judge gemini` | `gemini-decision-1`, the only one accepted |
 | TypeSafe Jev | `TYPESAFE_API_KEY` | `--judge jev` | No default. Set one, such as `jev-1.14.0` |
 
-OpenAI and Gemini are the main providers. The Jev adapter was tested with local stubs only.
+**Why Gemini is recommended.** On 2026-12-16 both models judged the same 602 requests from 11 sample applications. They gave
+the same result for five of six. Where they differed, Gemini confirmed 12 of 19 real weaknesses and OpenAI 5, and Gemini
+confirmed no safe code while OpenAI confirmed 6. Gemini also called two real weaknesses Protected, OpenAI none. The guidance in this version
+corrects one. The other is still not shown: a check of a file ending that a null byte gets around
+([issue 274](https://github.com/zazzcode/zazzles/issues/274)). These applications were also used to develop Code Scan, and mistakes that both models make were not counted.
+
+OpenAI stays supported. The Jev adapter was tested with local stubs only.
 Get a key from the provider: [Google AI Studio](https://aistudio.google.com/api-keys) ·
 [TypeSafe console](https://console.typesafe.ai/) · [TypeSafe models](https://docs.typesafe.ai/models)
 
@@ -64,7 +70,9 @@ environment variables and does not load `.env` itself
   of them set stops with an error.
 
 **Switch provider** by changing `JUDGE_DECISION_MODEL` and `--judge`. A line that you delete from
-`.env` stays set in a shell that loaded it before: unset it.
+`.env` stays set in a shell that loaded it before: unset it. If the two do not fit, for example
+`JUDGE_DECISION_MODEL=gpt-6-luna` from an older `.env.sample` and `--judge gemini`, the scan stops with
+an error before it sends anything.
 
 ## Scope a live run
 
@@ -76,7 +84,7 @@ selection and whether this source may be sent:
   set -a
   . ./.env
   set +a
-  ./bin/scan --analyze --judge openai --entry server.ts --route /rest/user/login \
+  ./bin/scan --analyze --judge gemini --entry server.ts --route /rest/user/login \
     --output-dir "$HOME/zazzles-findings" /path/to/app
 )
 ```

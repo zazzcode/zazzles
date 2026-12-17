@@ -1,6 +1,6 @@
 # Judge model comparison: Gemini and gpt-6-luna
 
-2026-11-26 to 2026-12-15. What was measured when the same requests were judged by OpenAI `gpt-6-luna` and Gemini `gemini-decision-1`.
+2026-11-26 to 2026-12-16. What was measured when the same requests were judged by OpenAI `gpt-6-luna` and Gemini `gemini-decision-1`.
 Supports [measure a change on the judge that runs it](../../standards/decision-model-requests.md#measure-a-change-to-a-request-or-question)
 and [one judge per scan](../../standards/scan-design.md#one-judge-per-scan). [Results](../../evaluation/detection-generalization-results/19.md) own the tables; this page owns the reading.
 The first table applies to native MongoDB driver records only.
@@ -8,7 +8,8 @@ The first table applies to native MongoDB driver records only.
 ## The finding
 
 **On the native-driver lab Gemini was more accurate than gpt-6-luna on identical requests.** For other applications and
-families the evidence is [below](#four-applications-all-families-with-a-label-2026-12-15) and limited. OpenAI `gpt-6-luna` remains the project's standing judge until the owner decides otherwise.
+families the evidence is [below](#four-applications-all-families-with-a-label-2026-12-15) and limited. Since 2026-12-16
+`gemini-decision-1` is the standard model, by the owner's decision on [eleven applications](#eleven-applications-all-families-2026-12-16).
 
 | Same requests | gpt-6-luna | Gemini |
 |---|---|---|
@@ -57,6 +58,36 @@ fewer false ones. DVWA lost one of 37. Two applications show no fewer false find
 between them. A false finding that only Gemini makes outside the lab is not counted at all. Only one family has ten or more
 false records: MongoDB on the lab. Juice Shop above still stands at 36 of 41 against 41.
 
+## Eleven applications, all families (2026-12-16)
+
+602 requests for each model, the same records of one scanner build. Both gave the same answer on 501 records. The others were labeled
+from the source before the answers were shown. A mistake that both models make is not seen here.
+
+| Where they differ | `gpt-6-luna` | Gemini |
+|---|---:|---:|
+| True weaknesses (19): Confirmed | 5 | 12 |
+| Poor practice | 5 | 2 |
+| Review | 9 | 3 |
+| Protected, wrongly | 0 | 2 |
+| Safe code (59): Confirmed, wrongly | 6 | 0 |
+| Protected, rightly | 1 | 40 |
+
+24 more are debatable; 19 of them are a cookie value printed on a DVWA page. One record of the table had the same own answer on both models;
+only the answer about a neighboring record made its result different.
+
+**The rule fixed before the run asked for no wrong Protected that only Gemini gives, and two records broke it.**
+
+- `vuln-nextjs` `pages/secure/ssrf.js:26` compares the allowed host with the `Host` header, which the caller sets. One sentence in the SSRF
+  guidance fixes it: the trusted host must come from the code or its configuration. With it all 3 wrong Protected of the test are gone and all 4
+  safe ones stay. Of the 12 SSRF records of the eleven applications only this one changes.
+  The new answer for this record is weak: "no restriction" at 0.55 against "incomplete" at 0.42.
+  On `gpt-6-luna` the sentence helps some cases and hurts others. The test had JavaScript and Python only: no PHP check of a host was measured.
+- `juice-shop` `routes/fileServer.ts:32` cannot leave its folder, so Protected is right for the question. Its real weakness is a check of the file ending that a
+  null byte gets around, and no question asks for that
+  ([issue 274](https://github.com/zazzcode/zazzles/issues/274)). Two sentences for the path guidance were tested and dropped: safe cases lost their protection.
+
+The owner decided for Gemini with the second one open: until issue 274 is done, that weakness of Juice Shop is not shown.
+
 ## What makes the comparison fair, and what does not
 
 | Point | Detail |
@@ -88,15 +119,15 @@ false records: MongoDB on the lab. Juice Shop above still stands at 36 of 41 aga
 3. Measure a wording on the model that will run it. A wording is not portable.
 4. A scan uses one judge. Changing the project's judge needs every family measured on the new one, not this family alone.
 
-**The standing judge is safe and noisier** (measured 2026-11-26, 128 requests). On gpt-6-luna no vulnerable route is
+**`gpt-6-luna` is safe and noisier** (measured 2026-11-26, 128 requests). On it no vulnerable route is
 Protected, so the earlier concern about a wrong clear at 0.98 is closed. About one Confirmed in four is a safe control there.
 The 93% holds only for a scan judged by Gemini. The series bar is 95%: for Gemini on a lab of near twins that is a difference of one
 route, for gpt-6-luna it is not close.
 
 ## Not measured
 
-- False findings that only Gemini makes outside the lab. A full Gemini scan of one application with its new findings labeled
-  from source would show it.
+- False findings that both models make outside the lab. The run over eleven applications labeled only the records where the
+  two differ.
 - Families with fewer than ten true or ten false records. Outside MongoDB and SQL most have one to five.
 - Cost and speed side by side. The owner states the cost is equivalent (2026-11-26).
 - A third model.

@@ -12,7 +12,7 @@ database.
 
 ```sh
 ./bin/scan --routes /path/to/python-app
-./bin/scan --analyze --judge openai --output-dir /path/to/findings /path/to/python-app
+./bin/scan --analyze --judge gemini --output-dir /path/to/findings /path/to/python-app
 ```
 
 ## Entries and request values

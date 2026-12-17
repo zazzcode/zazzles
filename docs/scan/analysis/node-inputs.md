@@ -176,7 +176,8 @@ The framework of the entry is `unknown`, and the entry has the gap `framework_un
 - **Each parameter of the handler counts as request data,** also what its methods return.
 - **The result is never Protected,** because logins, hooks and validation before the handler are not read. An unsafe call can be Confirmed.
 - **The decision model is asked who can set the values** of each record, as for a function that the project does not call: the same form can hand a
-  function to something that is no web server. It sees the name and the source of the handler, the registration as the line that hands it over, and
+  function to something that is no web server. It sees the handler's whole function and the name by which the code knows it (`show`, `ctrl.show`,
+  `Ctl.run`, `exports.ping`; none for a function written in the call), the registration as the line that hands it over, and
   that the scanner took it for a route only by that form. With `operator` or `project_code_only` the record is Not Applicable, with `cannot_tell` it is Review.
 - **The path has the prefix** of each [mount that is read](#values-of-a-route).
 - **Some checks are missing** for such an entry ([issue 269](https://github.com/zazzcode/zazzles/issues/269)): login, authorization, field validation, passwords in

@@ -324,25 +324,24 @@ func reviewFunction(use analysis.CandidateUse, a *analysis.Assessment, reason st
 
 // reopenFunctionRecords runs when every record is judged. One value has one origin: when
 // another record of the same function says that the same value comes from outside, or the
-// model saw no clear answer there, no record is closed because of that value.
+// model saw no clear answer there, no record is closed because of that value. The value is
+// known by its place, whatever entry the record has: the record of a route known only by its
+// form and the function entry of its handler, which shows the other lines that hand it over,
+// have the same values (review 2 of pull request 315).
 func reopenFunctionRecords(uses []analysis.CandidateUse) {
-	type value struct {
-		entry string
-		at    analysis.Span
-	}
-	open := map[value]bool{}
+	open := map[analysis.Span]bool{}
 	for _, u := range uses {
 		if answer := analysis.FunctionOriginAnswer(u.Assessment); answer != "outside" && answer != "cannot_tell" {
 			continue
 		}
 		for _, v := range originValues(u) {
-			open[value{u.EntryID, v.Span}] = true
+			open[v.Span] = true
 		}
 	}
 	for i := range uses {
 		u := &uses[i]
 		if a := &u.Assessment; strings.HasPrefix(a.Reason, analysis.NotFromOutside) && functionEntry(*u) != nil &&
-			slices.ContainsFunc(originValues(*u), func(v analysis.Evidence) bool { return open[value{u.EntryID, v.Span}] }) {
+			slices.ContainsFunc(originValues(*u), func(v analysis.Evidence) bool { return open[v.Span] }) {
 			a.Reason = strings.TrimSpace(strings.TrimPrefix(a.Reason, closingReason(analysis.FunctionOriginAnswer(*a))))
 			reviewFunction(*u, a, "The answers about this function do not agree: for another record of it, the same value can come from outside. ")
 		}

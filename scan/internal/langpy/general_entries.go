@@ -40,6 +40,38 @@ func (s *pythonSet) generalEntries(out *analysis.AnalysisReport, known []pythonR
 	}
 }
 
+// handlerName is the name of the handler of a route that is known by its form, as the
+// question about who calls it shows it: show, or PingView.get for a method. A lambda has
+// none.
+func handlerName(d pythonDefinition) string {
+	if d.node.Kind() != "function_definition" {
+		return ""
+	}
+	name := functionName(d)
+	for p := d.node.Parent(); p != nil; p = p.Parent() {
+		switch p.Kind() {
+		case "class_definition":
+			return functionName(pythonDefinition{d.module, p}) + "." + name
+		case "function_definition", "lambda":
+			return name
+		}
+	}
+	return name
+}
+
+// nameHandler gives the callable of the last dispatch binding its name.
+func nameHandler(out *analysis.AnalysisReport, name string) {
+	if name == "" || len(out.DispatchBindings) == 0 {
+		return
+	}
+	id := out.DispatchBindings[len(out.DispatchBindings)-1].CallableID
+	for i := range out.Callables {
+		if c := &out.Callables[i]; c.ID == id && c.Name == "" {
+			c.Name = name
+		}
+	}
+}
+
 func generalInstance(m *pythonModule) string {
 	return m.file + ":" + m.hash + ":" + generalFramework
 }

@@ -95,10 +95,12 @@ and the lines that name it elsewhere (`function_mentions.go`, filled by the pipe
 status. `operator` and `project_code_only` give Not Applicable only when the family's harm needs a value from outside (`HarmNeedsOutsideValues` in `analysispacks/families.go`) and the request showed
 the values; the family's reason and gaps stay. Otherwise they keep the status as `outside` does. Every other answer turns Confirmed and Poor practice into Review.
 An answer with a probability below 0.50 counts as `cannot_tell`, and so does a closing answer when `outside` has more than 0.25 or calls of the function were left out. After the last record, `reopenFunctionRecords` gives
-Review to a closed record when another record of the same function has the same value as `outside` or `cannot_tell`. Nothing is Protected ([specification](../specifications/scan/functions-called-from-outside.md)).
+Review to a closed record when another record of the same function has the same value as `outside` or `cannot_tell`, whatever its entry: a value is known by
+its place. Nothing is Protected ([specification](../specifications/scan/functions-called-from-outside.md)).
 A record of a route known only by its form (`analysis.FormRoute`: framework `unknown` with `framework_unknown`) gets the same question and the same table about its
-handler (`functionEntry`): the request names the handler and shows its source (`CandidateUse.CallableFacts`, bound by `BindUses`), gives the registration as the line that
-hands it over and says that the route was found by its form (`function-origin-v4`). Its limit is `framework_unknown`. Both readers check such a record once it has the answer
+handler (`functionEntry`): the request names the handler and shows its whole source (`CandidateUse.CallableFacts`, bound by `BindUses`; the readers of the languages
+save the whole function and its name in the callable of such a route), gives the registration as the line that hands it over and says that the route was found by its
+form (`function-origin-v4`). In Python, a handler that the project also hands over elsewhere keeps its own function entry beside the route (`usedBeyond`). Its limit is `framework_unknown`. Both readers check such a record once it has the answer
 or the closing reason (`analysis.OriginChecked`, `codescan.originChecked`).
 
 | Records | Policy | Statuses it can give besides Review |

@@ -339,3 +339,92 @@ func (f *flow) generalRequestCall(fn *sitter.Node) (value, bool) {
 	}
 	return value{}, false
 }
+
+// routeHandlerName is the name by which the code knows the handler of a route that is known
+// by its form: its own name, or the name of what holds it, as in ctrl.show, Ctl.run and
+// exports.ping. A function that is written in the call without a name has none.
+func routeHandlerName(m *sourceModule, fn *sitter.Node) string {
+	name, constructor := callableName(m, fn)
+	if name == "" || constructor {
+		return name
+	}
+	holder := fn.Parent()
+	switch {
+	case fn.Kind() == "method_definition":
+		if holder != nil && holder.Kind() == "class_body" {
+			holder = holder.Parent()
+		}
+	case holder != nil && holder.Kind() == "pair":
+		holder = holder.Parent()
+	case holder != nil && holder.Kind() == "assignment_expression":
+		if left := holder.ChildByFieldName("left"); left != nil && left.Kind() == "member_expression" && dottedName(left) {
+			return textNode(left, m.src)
+		}
+		return name
+	default:
+		return name
+	}
+	if owner := holderName(m, holder); owner != "" {
+		return owner + "." + name
+	}
+	return name
+}
+
+// holderName is the name of a class or an object: its own, or the one it is assigned to.
+func holderName(m *sourceModule, n *sitter.Node) string {
+	if n == nil {
+		return ""
+	}
+	if id := n.ChildByFieldName("name"); id != nil && (n.Kind() == "class_declaration" || n.Kind() == "class") {
+		return textNode(id, m.src)
+	}
+	switch p := n.Parent(); {
+	case p == nil:
+	case p.Kind() == "variable_declarator":
+		if id := p.ChildByFieldName("name"); id != nil && id.Kind() == "identifier" {
+			return textNode(id, m.src)
+		}
+	case p.Kind() == "assignment_expression":
+		if left := p.ChildByFieldName("left"); left != nil && dottedName(left) {
+			return textNode(left, m.src)
+		}
+	}
+	return ""
+}
+
+// dottedName reports a name such as exports.ping or module.exports.
+func dottedName(n *sitter.Node) bool {
+	for n != nil && n.Kind() == "member_expression" {
+		if p := n.ChildByFieldName("property"); p == nil || p.Kind() != "property_identifier" {
+			return false
+		}
+		n = n.ChildByFieldName("object")
+	}
+	return n != nil && n.Kind() == "identifier"
+}
+
+// describeHandler gives the callable of the last dispatch binding, the handler of a route
+// known by its form, its name and its whole function. Its ID stays the one of its body, so
+// that no ID of a record changes. A callable that a route of a known framework also has
+// keeps its body: the readers of that framework look for the body there.
+func describeHandler(out *analysis.AnalysisReport, name string, function analysis.Evidence) {
+	if len(out.DispatchBindings) == 0 {
+		return
+	}
+	id := out.DispatchBindings[len(out.DispatchBindings)-1].CallableID
+	form := map[string]bool{}
+	for _, e := range out.Entries {
+		form[e.ID] = e.HTTP != nil && e.HTTP.Framework == generalFramework
+	}
+	shared := slices.ContainsFunc(out.DispatchBindings, func(b analysis.DispatchBinding) bool { return b.CallableID == id && !form[b.EntryID] })
+	for i := range out.Callables {
+		if c := &out.Callables[i]; c.ID == id {
+			if c.Name == "" {
+				c.Name = name
+			}
+			if !shared {
+				c.Definition = function
+			}
+		}
+	}
+}

@@ -55,9 +55,12 @@ Protected. A route whose handler is inherited from a package also has the gap `u
 The same form also hands a function to something that is no web server: `pool.submit(process, '/data/in.csv')`,
 `atexit.register(cleanup, '/tmp/work')`. So the decision model is asked about each record of such a route what it is
 asked about a [function without a route](#functions-without-a-route): who can set the values that the dangerous call
-receives. It sees the name and the source of the handler, the registration as the line that hands it over, and that
-the scanner took it for a route only by that form. With `operator` or `project_code_only` the record is Not
-Applicable, with `cannot_tell` it is Review. A route of a framework with its own reader is not asked.
+receives. It sees the name and the source of the handler (`show`, or `PingView.get` for a method), the registration as
+the line that hands it over, and that the scanner took it for a route only by that form. With `operator` or
+`project_code_only` the record is Not Applicable, with `cannot_tell` it is Review. A route of a framework with its own
+reader is not asked. When the project also hands the handler over in another way (`channel.basic_consume('jobs',
+process)` beside `pool.submit(process, '/data/in.csv')`), or code outside of any function calls it, the handler also
+gets its own record as a [function without a route](#functions-without-a-route), which shows each of these lines.
 
 ### Functions without a route
 
@@ -82,7 +85,9 @@ fixed values: the code around the call can change them (`CMD += input()`, `globa
 `if` and `else`), and a stub often calls a handler that a platform calls when the program runs
 (`lambda_handler({'d': '.'}, None)`). The model sees the call among the calls of the function and decides who sets
 the values: `build('all')` is `project_code_only` and its record Not Applicable, a command line tool is `operator`.
-Only a decorator is no such call: it gets a function and no data.
+A decorator with arguments is such a call too (`@register(sys.argv[1])`), and so is a line that hands the function to the
+language there: `Thread(target=handle, args=(c,))` in a loop that accepts connections, `map(run, sys.stdin)`,
+`atexit.register(cleanup)`. Only a decorator without arguments gets a function and no data.
 
 A method of a class with a route that the project calls itself, as a view calls `self._export('csv')`, is such a
 function as well: its parameters are set by its callers, not by the request. The model sees the registration of the

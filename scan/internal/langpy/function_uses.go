@@ -21,10 +21,14 @@ type functionUse struct {
 	unclear bool
 	// module is set when code outside of any function calls it.
 	module bool
-	// moduleOpen is set when such a call is no decorator. No code outside of a function is
-	// read, so such a function is a root, also when the call passes fixed values: whether
-	// they are fixed is the model's question (rule 2 of functions-called-from-outside.md).
+	// moduleOpen is set when such code calls it with data, also as a decorator with
+	// arguments does, or hands it to the language: Thread(target=f, args=(c,)), map(f, items).
+	// No code outside of a function is read, so such a function is a root, also when the
+	// call passes fixed values: whether they are fixed is the model's question (rule 2 of
+	// functions-called-from-outside.md).
 	moduleOpen bool
+	// openLines are the places of these calls.
+	openLines []analysis.Span
 	// unresolved are calls that can name this method or function but are not resolved to
 	// it: get_service().run(c), an import inside a function. At most maxUnresolvedLines.
 	unresolved []analysis.Evidence
@@ -147,14 +151,23 @@ func (s *pythonSet) functionUses() *functionGraph {
 					}
 					callers[d.key()] = append(callers[d.key()], around...)
 					u.module = u.module || len(around) == 0
-					u.moduleOpen = u.moduleOpen || len(around) == 0 && openModuleCall(n.Parent())
+					if len(around) == 0 && openModuleCall(n.Parent()) {
+						u.moduleOpen, u.openLines = true, append(u.openLines, parse.Span(m.file, n.Parent()))
+					}
 					u.calls = append(u.calls, m.evidence("function_call", n.Parent()))
 				case use == isArgument && s.languageCallback(m, call):
 					// The language calls it for the function around: Thread(target=f),
 					// map(f, items). That function leads to it, although the value flow
-					// does not follow the call; see unfollowedCalls.
+					// does not follow the call; see unfollowedCalls. Code outside of any
+					// function is not read: there the call is the one that the model sees,
+					// as a call of the function itself (openModuleCall).
 					u.language = true
-					if around := enclosingFunctions(m, n); !slices.Contains(around, d.key()) {
+					around := enclosingFunctions(m, n)
+					if len(around) == 0 {
+						u.module, u.moduleOpen, u.openLines = true, true, append(u.openLines, parse.Span(m.file, call))
+						u.calls = append(u.calls, m.evidence("function_call", call))
+					}
+					if !slices.Contains(around, d.key()) {
 						callers[d.key()] = append(callers[d.key()], around...)
 						if fn := nearestFunction(n); fn != nil {
 							callbacks[d.key()] = append(callbacks[d.key()], parse.Span(m.file, fn))
@@ -202,13 +215,14 @@ func appendLines(to, lines []analysis.Evidence) []analysis.Evidence {
 }
 
 // openModuleCall reports a call outside of any function that hands data to the function it
-// calls. Only a decorator does not: it gets a function and no data. Whether a call passes
-// fixed values is not decided here. The code around it can change them in many ways
-// (CMD += input(), global CMD, ARGS.append(sys.argv[1]), if and else), and a handler that a
-// platform calls often has a local stub that calls it with fixed values. The function is
-// a root, and the model reads the call among its project calls.
+// calls, also as a decorator with arguments does: @register(sys.argv[1]) calls register with
+// them. Only a decorator without arguments is no such call: it gets a function and no data.
+// Whether a call passes fixed values is not decided here. The code around it can change
+// them in many ways (CMD += input(), global CMD, ARGS.append(sys.argv[1]), if and else), and
+// a handler that a platform calls often has a local stub that calls it with fixed values.
+// The function is a root, and the model reads the call among its project calls.
 func openModuleCall(call *sitter.Node) bool {
-	return call != nil && call.Kind() == "call" && (call.Parent() == nil || call.Parent().Kind() != "decorator")
+	return call != nil && call.Kind() == "call"
 }
 
 // nearestFunction returns the function or lambda around a node, as enclosingFunctions

@@ -50,7 +50,8 @@ Code that runs before the handler is not read. Its results are never Protected.
 The same form can hand a function to something that is no web server. So the decision model is asked about each
 record of such a route what it is asked about a [function without a route](#functions-without-a-route): who can set
 the values that the dangerous call receives. It sees the name and the source of the handler, the registration as the
-line that hands it over, and that the scanner took it for a route only by that form. With `operator` or
+line that hands it over, and that the scanner took it for a route only by that form. A method is named with its class
+(`PingCtl::show`); a function written in the call has no name. With `operator` or
 `project_code_only` the record is Not Applicable, with `cannot_tell` it is Review.
 
 ### Functions without a route

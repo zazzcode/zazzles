@@ -168,6 +168,9 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 		registered = append(registered[:1], entry.Function.HandedOver...)
 	}
 	invocation := parse.RegisterInvocation(out, entry, &handler, mechanism, nil, r.gaps)
+	if r.function == nil && r.route.Framework == generalFramework {
+		nameHandler(out, handlerName(pythonDefinition{m, r.fn}))
+	}
 	if r.generated {
 		out.Registrations[len(out.Registrations)-1].DerivedFrom = r.provenance
 	}

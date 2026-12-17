@@ -40,9 +40,12 @@ AI model (owner, 2026-12-16). No rule below names one of them.
      In Python, a call from code outside of any function does not count, also when it passes fixed values: nobody reads that code, the code around the
      call can change the values (`CMD += input()`, `global CMD`, `ARGS.append(sys.argv[1])`, `if` and `else`), and a local stub calls a handler that a
      platform calls (`lambda_handler({'d': '.'}, None)`). The model sees the call among the project's calls and closes `build('all')` with
-     `project_code_only`. A decorator is no such call: it gets a function and no data (review 1 of pull request 309, which dropped the earlier exception
-     for fixed values). JavaScript, TypeScript and PHP do not have this rule yet: there a call from code outside of any function counts like any other;
-   - it is a callback of the language or its standard library (`map`, `then`, `setTimeout`);
+     `project_code_only` (review 1 of pull request 309, which dropped the earlier exception for fixed values). A decorator with arguments is such a call:
+     `@register(sys.argv[1])` calls `register` with them. Only a decorator without arguments gets a function and no data. A function that such code hands to the
+     language counts the same way, with that line as its call: `Thread(target=f, args=(c,))` under `if __name__ == '__main__':`, `map(f, sys.stdin)`,
+     `atexit.register(f)` (review 2 of pull request 315). JavaScript, TypeScript and PHP do not have this rule yet: there a call from code outside of any
+     function counts like any other;
+   - it is a callback of the language or its standard library (`map`, `then`, `setTimeout`), handed over inside a function;
    - nothing refers to it and it is not exported: dead code;
    - it stands in a file of tests or in code for the browser, as today.
 
@@ -51,7 +54,10 @@ AI model (owner, 2026-12-16). No rule below names one of them.
    record there, unless a record of a route or of another root already carries the same values (they start in that root or pass through it). At most 4 roots
    get a record at one call; a `work_limit` gap counts the others. A function that the language calls (`map`, `Thread`, `sorted(key=)`) is read again even
    when its call has a record, unless every function that hands it over already has a record there whose values start in it. A call that the walk does not
-   reach under a root is recorded under its own function with `work_limit`.
+   reach under a root is recorded under its own function with `work_limit`. A record of a route known only by its form (rule 6) shows only its registration. So
+   it does not carry the values of its handler when the project also hands the handler over elsewhere or calls it from code outside of any function: in
+   Python the handler then gets its own record, which shows each of these lines (`pool.submit(process, '/data/in.csv')` beside
+   `channel.basic_consume('jobs', process)`, review 2 of pull request 315). A decorator beside the registration, as a login check, does not count.
 4. **What it is called.** Entry kind `function`, name `function show (routes/user.js:12)`, with the lines that hand the function over as evidence (at most 8). It is no HTTP
    route, and no path or method is claimed. A method of a class with a route that the project calls itself (`self._export('csv')` in a view) is such an entry:
    its parameters are set by its callers. What the request brings in it stays with the route, and the registration of the route is its first mention. The readers for GraphQL and gRPC that exist keep their entries and names (`Query.files`, `files.Files/List`). When such a reader knows the operation
@@ -60,8 +66,9 @@ AI model (owner, 2026-12-16). No rule below names one of them.
    the handler like `framework_unknown`: the record is sent, and it is never Protected.
 6. **Question.** Each request of such a record, whatever its family, gets one more question and the lines of rule 4. So does each request of a record of a route that is
    known only by its form (framework `unknown`, gap `framework_unknown`): the same form hands a function to a pool of threads or to `atexit`
-   (`pool.submit(process, '/data/in.csv')`). The function is the handler, with its name and its source; its registration is the line that hands it over,
-   and a sentence says that the scanner took it for a route only by that form (review 1 of pull request 309). The status table of rule 7 applies, with
+   (`pool.submit(process, '/data/in.csv')`). The function is the handler, with its whole source and the name by which the code knows it (`PingView.get`,
+   `ctrl.show`, `exports.ping`; none for a function written in the call); its registration is the line that hands it over, and a sentence says that the
+   scanner took it for a route only by that form (review 1 of pull request 309; names, methods with their class and JavaScript in review 2 of pull request 315). The status table of rule 7 applies, with
    `framework_unknown` as its limit (review 5 of pull request 279). No request is added. Requests of all other records keep their bytes.
 
    > Who can set the values that the dangerous call of this record receives?
@@ -80,7 +87,8 @@ AI model (owner, 2026-12-16). No rule below names one of them.
    - an answer whose probability is below 0.50 counts as `cannot_tell`, and so does `operator` or `project_code_only` when the provider gives `outside` more than 0.25
      (0.50 against 0.50 is no clear answer). A provider that sends no probabilities keeps its answer.
 
-   When two records of one function get different answers about the same value, the closed one goes to Review.
+   When two records of one function get different answers about the same value, the closed one goes to Review. This holds whatever their entries are:
+   the record of a route known only by its form and the function entry of its handler (rule 3) have the same values (review 2 of pull request 315).
 
 7. **Status.** The family's own policy decides first. Then the table below, for a weakness whose harm needs a value from outside: SQL, NoSQL, command, path, SSRF, code and template, deserialization,
    XSS, redirect, prototype pollution, upload, mass assignment and field validation (`HarmNeedsOutsideValues`, one row for each family). For the others (exposure, authorization, account security, configuration,
@@ -146,7 +154,8 @@ language link here and keep only their own limits.
 
 1. Every Node form of issue 271 with a parameter gives a record at its dangerous call, and all 12 forms that no list had.
    The 16 JavaScript and TypeScript forms of GraphQL, gRPC, messages, jobs and tools (14 give no record today) are in the same table.
-2. A callback of `map`, dead code and test files give no entry. In Python, a helper that only a script calls with a fixed text gets an entry, and the model closes it.
+2. A callback of `map` inside a function, dead code and test files give no entry. In Python, a helper that only a script calls with a fixed text gets an entry, and the
+   model closes it; so does one that a script hands to `map`, `Thread` or `atexit`, or that a decorator with arguments calls.
 3. A function that is called by the project and is also handed over is a root. A method that cannot be resolved to its caller is a root.
 4. The 13 saved applications and the 396 review samples: no record is lost or changed. New records are listed, each read by the lead.
 5. Requests of records that are not below a function entry and not of a route known only by its form are byte equal to the parent.

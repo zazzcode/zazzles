@@ -99,10 +99,10 @@ func TestFunctionsThatTheProjectDoesNotCall(t *testing.T) {
 		"ring that is started with a constant":  {"def one(a):\n    two(a)\ndef two(a):\n" + run + "    one(a)\none('b')\n", []string{"function one 5"}},
 		"calls itself, started with a constant": {"def walk(a):\n" + run + "    walk(a + '/b')\nwalk('/c')\n", []string{"function walk 3"}},
 		"called with a constant":                {"def job(a):\n" + run + "job('b')\n", []string{"function job 3"}},
+		"callback of the language":              {"def job(a):\n    return os.popen(a).read()\nprint(sorted(['b'], key=job))\n", []string{"function job 3"}},
 
 		"private":                   {"def _job(a):\n" + run, []string{}},
 		"inner function, not used":  {"def start():\n    def job(a):\n        os.system(a)\n", []string{}},
-		"callback of the language":  {"def job(a):\n    return os.popen(a).read()\nprint(sorted(['b'], key=job))\n", []string{}},
 		"decorator of the language": {"import functools\n@functools.lru_cache\ndef _job(a):\n" + run, []string{}},
 		"nothing from outside":      {"def job():\n    os.system('ls')\n", []string{}},
 		"a log call only":           {"import logging\ndef job(a):\n    logging.info(a)\n", []string{}},

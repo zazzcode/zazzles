@@ -117,6 +117,10 @@ for the floor of 0.95, so a look-alike stays in Review and never becomes Not App
 - 13 applications offline: no record lost, new or changed, the same time (Juice Shop 14 s and 13 s, vulnpy 5 s both); no
   request of a parse fixture changes.
 
+### Standard-library network clients
+
+2026-12-17, `gemini-decision-1`, 2 requests, one Flask app with two records of `python-network-client-v1`: `smtplib.SMTP(request.form["smtp_host"], 25)` is Confirmed, and `socket.create_connection((host, 443))` after `if host not in ALLOWED: return` is Protected for its claim. Both are right.
+
 ## Limits
 
 - `httplib2.Http().request(url, 'POST')`: the URL is argument 0 of `request` there, the name rule takes argument 1.

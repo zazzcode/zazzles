@@ -92,7 +92,7 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 		return v
 	}
 
-	suppressSymfonyPath := f.symfonyURLBuiltin(n, qname, nodes, values)
+	fixedHost := f.phpURLBuiltin(n, qname, nodes, values)
 	if f.symfony == nil {
 		f.plainConfiguredOutbound(n, qname, nodes, values)
 	}
@@ -268,7 +268,7 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 			if text, ok := phpStringLiteral(f.module, nodes[0]); ok && text == "php://input" {
 				return f.source(n, "INPUT", "http.body", "")
 			}
-			if !suppressSymfonyPath {
+			if !fixedHost {
 				f.pathUse(n, "file_get_contents", nodes, values, "php-filesystem-v1", "read")
 			}
 			// The returned content derives from the file the path selects:
@@ -290,7 +290,7 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 			case "file_put_contents", "unlink":
 				role = "write"
 			}
-			if !suppressSymfonyPath {
+			if !fixedHost {
 				f.pathUse(n, qname, nodes, values, "php-filesystem-v1", role)
 			}
 			if qname == "file_put_contents" || qname == "unlink" {
@@ -357,6 +357,9 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 		return f.boundHelper(n, target, values)
 	}
 
+	if !strings.HasPrefix(qname, "$") {
+		f.namedCall(n, phpValue{}, nodes, values)
+	}
 	if f.general && phpRequestName(qname) {
 		return f.outsideRequest(n, phpConstantKey(values))
 	}
@@ -585,6 +588,7 @@ func (f *phpFlow) methodCall(n *sitter.Node, nodes []*sitter.Node, values []phpV
 		out.binding = ""
 		return out
 	}
+	f.namedCall(n, receiver, nodes, values)
 	if v, ok := f.outsideCall(n, receiver, method, values); ok {
 		return v
 	}
@@ -648,6 +652,9 @@ func (f *phpFlow) staticCall(n *sitter.Node, nodes []*sitter.Node, values []phpV
 		if v, ok := f.classMethodCall(n, decl, method, object, values); ok {
 			return v
 		}
+	}
+	if decl == nil {
+		f.namedCall(n, phpValue{}, nodes, values)
 	}
 	if f.general && decl == nil && (phpRequestName(method) || phpRequestName(clsName[strings.LastIndex(clsName, `\`)+1:])) {
 		return f.outsideRequest(n, phpConstantKey(values))
@@ -734,13 +741,18 @@ func (f *phpFlow) objectCreation(n *sitter.Node) phpValue {
 		f.evalChildren(n)
 		return phpValue{unknown: true, evidence: []analysis.Evidence{m.evidence("object_creation", n)}, gaps: []analysis.Gap{f.classGap("class "+cls+" is not resolved: "+reason, n)}}
 	}
-	f.evalChildren(n)
+	var nodes []*sitter.Node
+	var values []phpValue
+	for _, arg := range phpArguments(m, firstChildOfKind(n, "arguments")) {
+		nodes, values = append(nodes, arg.value), append(values, f.eval(arg.value))
+	}
 	// An out-of-repository class keeps its qualified name so verified
 	// library contracts can match it.
 	external := ""
-	if clsNode != nil {
-		external = f.set.classIndex().qualify(m, cls, clsNode.StartByte())
+	if name := phpClassNode(n); name != nil {
+		external = f.set.classIndex().qualify(m, phpText(m, name), name.StartByte())
 	}
+	f.namedCreation(n, external, nodes, values)
 	return phpValue{unknown: true, class: external, evidence: []analysis.Evidence{m.evidence("object_creation", n)}}
 }
 

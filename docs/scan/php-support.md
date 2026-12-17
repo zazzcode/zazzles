@@ -79,8 +79,9 @@ Details that apply to PHP only:
   `urlencode` protects only in markup and URL positions, not in a script.
 - **Files.** A variable `include` or `require` is a path operation. `move_uploaded_file` gives an
   upload record and a path record. `basename` and a fixed list of names are controls.
-- **SSRF.** In plain PHP only a literal `curl` or `wget` shell command is recorded.
-  `file_get_contents`, `fopen` and the cURL functions give an SSRF record only in a Symfony project.
+- **SSRF.** `file_get_contents`, `fopen` and the cURL functions with a value from the request, and a literal `curl`
+  or `wget` shell command, in every framework. In a function that nobody calls, a file opened for reading asks
+  SSRF only when its name is a request value or an address.
 - **Mass assignment.** `foreach ($_POST as $k => $v) { $obj->$k = $v; }` and the same with `set…`
   methods of a class of the project. Which fields are sensitive is only a hint from their names.
 - **Authorization.** An address check as the only guard of a file that writes to the database or to
@@ -89,6 +90,25 @@ Details that apply to PHP only:
 - **Accounts.** Different answers after a lookup of an account, recovery secrets sent with `mail()`,
   and fast password digests.
 - **Logging.** `error_log`, and PSR-3 and Monolog loggers.
+
+### Operations that are known by their name
+
+A package that the scanner does not know can still redirect, send a request, use a file, write HTML or a log. These
+calls are recorded in every framework when the words of the name say what they do, and the record has the gap
+`operation_from_name` and is never Protected. The decision model sees the code. A function of the project is read
+instead.
+
+- **Redirects:** `redirect($url)`, `->withLocation($url)`, `new RedirectResponse($url)`.
+- **Requests to other servers:** `get`, `post`, `request` and the like on an object whose class or variable is named
+  after HTTP, such as `$client->get($url)` of Guzzle.
+- **Files:** `response()->download($path)`, `File::put($path, ...)`, `new LazyOpenStream($path, 'r')`. A cache or a
+  stream alone is no file.
+- **HTML:** `new HtmlResponse($html)`, and a text with markup given to a response.
+- **SQL parts:** `whereRaw('a = ' . $x)`, `DB::raw(...)`, and `where("a = '$x'")` when the text compares. A value
+  in another argument is bound.
+- **Logs:** `debug`, `info`, `warning`, `error` and the like on an object named after a logger.
+
+Laravel's `e()` is not read as escaping yet, so such output stays in Review.
 
 ## How values are followed
 

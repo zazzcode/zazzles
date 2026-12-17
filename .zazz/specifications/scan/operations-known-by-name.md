@@ -47,3 +47,16 @@ Logs, SQL and files of packages. `marshal.loads`, the name of an archive given t
 | Django sample | 1 new record, `redirect_to_login(request.get_full_path())`, harmless, in Review |
 
 The first slice is the shared part and Python. PHP and JavaScript follow in their own pull requests.
+
+### PHP slice
+
+PHP reads redirects, requests, files, HTML, SQL parts and logs by name (`langphp/named_operations.go`, `sql_fragment.go`). Files use the contract
+`php-named-file-v1`, which only PHP needs so far; it becomes a shared name when a second language uses it. `file_get_contents`, `fopen` and cURL
+ask SSRF in every framework, not only in Symfony.
+
+| Check | Result |
+| --- | --- |
+| 49 weaknesses in plain PHP, Symfony, Laravel and Slim | 49 of 49 (35 before) |
+| Two batches of own forms written before the build | 14 of 14 and 11 of 12 found; 11 of 12 and 12 of 12 quiet |
+| 13 applications, vuln-drupal, VulnerableSymfony, php-goof | no record lost, new or changed; same time |
+| Golden | 4 new records in `path`, `shell-url-client` and `symfony/logging`, all right |

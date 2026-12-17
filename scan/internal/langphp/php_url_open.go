@@ -2,6 +2,7 @@ package langphp
 
 import (
 	"net/url"
+	"slices"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -14,11 +15,12 @@ const phpCurlURLField = "\x00CURLOPT_URL"
 
 const symfonyHTTPClientInterface = `Symfony\Contracts\HttpClient\HttpClientInterface`
 
-// symfonyURLBuiltin records only the destination operand. The boolean
+// phpURLBuiltin records only the destination operand. The boolean
 // suppresses the stream's existing filesystem record when the prefix fixes
-// its scheme and authority.
-func (f *phpFlow) symfonyURLBuiltin(n *sitter.Node, name string, nodes []*sitter.Node, values []phpValue) bool {
-	if f.symfony == nil || len(values) == 0 || !f.set.phpDeserializationBuiltin(f.module, phpCallee(n)) {
+// its scheme and authority. Outside a Symfony project there is a record only
+// when outside text chooses the host: each of these functions also opens files.
+func (f *phpFlow) phpURLBuiltin(n *sitter.Node, name string, nodes []*sitter.Node, values []phpValue) bool {
+	if len(values) == 0 || !f.set.phpDeserializationBuiltin(f.module, phpCallee(n)) {
 		return false
 	}
 	operand := 0
@@ -30,7 +32,7 @@ func (f *phpFlow) symfonyURLBuiltin(n *sitter.Node, name string, nodes []*sitter
 			prefix, _ = phpSQLText(destination)
 		}
 		remote := phpFixedAuthority(prefix)
-		if !phpLocalPathPrefix(prefix) {
+		if f.symfony != nil && !phpLocalPathPrefix(prefix) || f.symfony == nil && f.opensURL(nodes, destination) {
 			f.phpDestinationUse(n, nodes[0], name, analysispacks.PHPURLOpenContract, destination, remote)
 		}
 		if name == "copy" && !remote {
@@ -45,7 +47,7 @@ func (f *phpFlow) symfonyURLBuiltin(n *sitter.Node, name string, nodes []*sitter
 		operand = 2
 	case "curl_setopt_array":
 		if len(values) >= 2 {
-			if destination, ok := values[1].fields[phpCurlURLField]; ok {
+			if destination, ok := values[1].fields[phpCurlURLField]; ok && (f.symfony != nil || phpChoosesHost(destination, false)) {
 				f.phpDestinationUse(n, nodes[1], name, analysispacks.PHPURLOpenContract, destination, phpFixedAuthority(destination.prefix))
 			}
 		}
@@ -53,8 +55,34 @@ func (f *phpFlow) symfonyURLBuiltin(n *sitter.Node, name string, nodes []*sitter
 	default:
 		return false
 	}
+	if f.symfony == nil && !phpChoosesHost(values[operand], false) {
+		return false
+	}
 	f.phpDestinationUse(n, nodes[operand], name, analysispacks.PHPURLOpenContract, values[operand], phpFixedAuthority(values[operand].prefix))
 	return false
+}
+
+// opensURL reports that a function that opens files can get a URL from outside. A function
+// that the project does not call mostly gets the name of a file, and the record of the path
+// asks about that: there the value has to come from a request or be named as an address.
+func (f *phpFlow) opensURL(nodes []*sitter.Node, v phpValue) bool {
+	if !phpChoosesHost(v, false) {
+		return false
+	}
+	if len(nodes) > 1 {
+		if mode, ok := phpStringLiteral(f.module, nodes[1]); ok && strings.ContainsAny(mode, "waxc") {
+			return false // fopen for writing, which HTTP does not have
+		}
+	}
+	if lead, _ := phpLead(v); f.entry.Function == nil || lead != "" {
+		return true
+	}
+	address := func(text string) bool {
+		return phpHas(phpWords(text), "url", "urls", "uri", "link", "href", "host", "endpoint", "address", "remote", "feed", "webhook", "src")
+	}
+	return address(phpText(f.module, nodes[0])) || slices.ContainsFunc(v.deps, func(d phpDep) bool {
+		return d.container == "http.value" || address(d.dep.Source.Text)
+	})
 }
 
 func phpCurlURLKey(m *phpModule, n *sitter.Node) bool {
@@ -118,7 +146,7 @@ func (f *phpFlow) symfonyHTTPClient(receiver phpValue) bool {
 }
 
 func (f *phpFlow) phpDestinationUse(n, operand *sitter.Node, operation, contract string, destination phpValue, fixedAuthority bool) {
-	if contract == analysispacks.SymfonyHTTPClientContract || strings.HasPrefix(operation, "curl_") || phpConfiguredHTTPStream(destination) {
+	if f.symfony != nil && (contract == analysispacks.SymfonyHTTPClientContract || strings.HasPrefix(operation, "curl_") || phpConfiguredHTTPStream(destination)) { // plainConfiguredOutbound does it elsewhere
 		f.phpConfiguredRole(n, operand, destination.configured, analysis.ConfiguredDestination)
 	}
 	var deps []phpDep

@@ -151,8 +151,8 @@ func TestRouteValuesNotRead(t *testing.T) {
 }
 
 // TestRouteRowsStayTogether holds that path and handler of one route come from the same
-// element, and that a login is credited only to the row and the place that has it. A list
-// with a part that is not read gives its handler, and no login.
+// element, and that a login perhaps runs only for the row and the place that has it: a login
+// of a row is not written in the call. A list with a part that is not read gives its handler.
 func TestRouteRowsStayTogether(t *testing.T) {
 	report := scanSources(t, map[string]string{"server.js": chainHeader + `
 const T = [{ path: '/first', run: [signedIn, readFirst] }, { path: '/second', run: [readSecond, signedIn] }, { path: '/third', run: [...load(), signedIn, readFirst] }];
@@ -170,10 +170,10 @@ for (const r of T) app.post(r.path, r.run);
 		t.Errorf("records %v", sinks)
 	}
 	for _, e := range report.Entries {
-		if e.HTTP.Path == "/first" && (e.Access == nil || e.Access.Authentication != analysis.AccessRequired) {
-			t.Errorf("%s: the login before the handler is not credited", e.ID)
+		if e.HTTP.Path == "/first" && (e.Access == nil || e.Access.Authentication != analysis.AccessUnresolved) {
+			t.Errorf("%s: the login before the handler is not there, or credited: %+v", e.ID, e.Access)
 		}
-		if e.HTTP.Path != "/first" && e.Access != nil && (e.HTTP.Path != "/third" || e.Access.Authentication != analysis.AccessUnresolved) {
+		if e.HTTP.Path == "/second" && e.Access != nil || e.Access != nil && e.Access.Authentication == analysis.AccessRequired {
 			t.Errorf("%s: a login is credited that does not surely run before the handler: %+v", e.Name, e.Access)
 		}
 	}

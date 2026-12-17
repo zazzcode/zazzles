@@ -71,9 +71,11 @@ func (s *moduleSet) nodeRoute(out *analysis.AnalysisReport, m *sourceModule, cal
 		return
 	}
 	receiver := textNode(serverObject(m.src, unwrapTS(call.ChildByFieldName("function")).ChildByFieldName("object")), m.src)
+	start := len(out.Entries)
 	for i, p := range shape.parts {
-		if !s.routeLimits.another(i) {
+		if !s.routeLimits.another(m.file, i) {
 			addNodeGap(out, routeLimitGap(m.callSpan(call)))
+			stopped(out.Entries[start:], routeLimitGap(m.callSpan(call)))
 			return
 		}
 		s.nodeServerRoute(out, m, server, p, receiver)

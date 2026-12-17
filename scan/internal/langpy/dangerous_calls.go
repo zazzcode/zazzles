@@ -118,7 +118,7 @@ func (s *pythonSet) dangerousFunctions() (map[string]bool, map[string][]analysis
 			case "call":
 				found = s.dangerousName(m, n.ChildByFieldName("function")) || s.sensitiveLogCall(m, n)
 			case "string":
-				found = statementWords.MatchString(pyText(m, n))
+				found = !docstring(n) && statementWords.MatchString(pyText(m, n))
 			case "aliased_import": // from subprocess import run as r, inside of a function
 				found = s.dangerousName(m, n.ChildByFieldName("name"))
 			case "identifier":
@@ -224,6 +224,16 @@ func enclosingFunctions(m *pythonModule, n *sitter.Node) []string {
 		}
 	}
 	return out
+}
+
+// docstring reports a text that is a statement by itself, as the description of a function
+// is: it is handed to nobody, so its words say nothing about a database.
+func docstring(n *sitter.Node) bool {
+	p := n.Parent()
+	if p != nil && p.Kind() == "concatenated_string" {
+		p = p.Parent()
+	}
+	return p != nil && p.Kind() == "expression_statement" && p.NamedChildCount() == 1
 }
 
 // clientImport is an import of an HTTP client, also inside of a function.

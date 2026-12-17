@@ -69,6 +69,7 @@ type mountPlace struct {
 	prefix string
 	mounts []*routerMount // outermost first
 	open   bool           // a part of the prefix is not read
+	cut    *routerMount   // a mount that a limit left out of the ways to the router, nil when there is none
 }
 
 // routerMounts is what is known about the routers of one scan.
@@ -84,7 +85,8 @@ type routerMounts struct {
 	found      []mountCandidate
 	handed     map[routerID]bool // what can be a router and is handed to a call
 	tooDeep    []*routerMount
-	cut, steps int // ways that ended at a limit, and all that were followed
+	last       *routerMount // the mount that was left out last
+	cut, steps int          // ways that ended at a limit, and all that were followed
 }
 
 // mountCandidate is a mount when one of its routers has routes.
@@ -92,7 +94,7 @@ type mountCandidate struct {
 	mount   *routerMount
 	row     *loopRow
 	on      *sitter.Node   // the object of the call
-	routers []routerOrigin // the first one with routes is meant
+	routers []routerOrigin // each one with routes is meant
 	alone   bool           // without a path beside it
 }
 
@@ -138,14 +140,19 @@ func (s *moduleSet) findMounts(selected []string) {
 		again = false
 		var next []mountCandidate
 		for _, c := range left {
-			i := slices.IndexFunc(c.routers, func(o routerOrigin) bool { return s.mounts.routes[o.id()] })
-			if i < 0 || c.alone && !s.isRouter(s.finish(c)) {
+			with := slices.DeleteFunc(slices.Clone(c.routers), func(o routerOrigin) bool { return !s.mounts.routes[o.id()] })
+			if len(with) == 0 || c.alone && !s.isRouter(s.finish(c)) {
 				next = append(next, c)
 				continue
 			}
 			again = true
 			s.finish(c)
-			s.mounts.of[c.routers[i].id()] = append(s.mounts.of[c.routers[i].id()], c.mount)
+			for _, o := range with { // each router of a condition
+				s.mounts.of[o.id()] = append(s.mounts.of[o.id()], c.mount)
+			}
+			if c.routers = slices.DeleteFunc(slices.Clone(c.routers), func(o routerOrigin) bool { return s.mounts.routes[o.id()] }); len(c.routers) > 0 {
+				next = append(next, c) // one that gets routes later
+			}
 			if at := c.mount.call.Id(); !slices.ContainsFunc(s.mounts.calls[at], func(n *sitter.Node) bool { return sameNode(n, c.mount.router) }) {
 				s.mounts.calls[at] = append(s.mounts.calls[at], c.mount.router)
 			}
@@ -390,7 +397,11 @@ func (s *moduleSet) placesOf(m *sourceModule, receiver *sitter.Node) []mountPlac
 		}
 	}
 	if len(out) == 0 {
-		return []mountPlace{{open: lost}}
+		place := mountPlace{open: lost}
+		if lost {
+			place.cut = s.mounts.last
+		}
+		return []mountPlace{place}
 	}
 	return out
 }
@@ -402,6 +413,12 @@ func (s *moduleSet) placesAt(o routerOrigin, way []routerID) (out []mountPlace) 
 	}
 	own, ownOpen := s.ownPrefix(o)
 	cut := s.mounts.cut
+	var left *routerMount // a mount of this router, or of one above, that a limit left out
+	leave := func(mount *routerMount) {
+		if s.mounts.leaveOut(mount); left == nil {
+			left = mount
+		}
+	}
 	for _, mount := range s.mounts.of[id] {
 		if s.mounts.steps++; slices.Contains(way, id) || len(way) >= maxRouterDepth || s.mounts.steps > maxMountSteps {
 			s.mounts.leaveOut(mount)
@@ -410,7 +427,10 @@ func (s *moduleSet) placesAt(o routerOrigin, way []routerID) (out []mountPlace) 
 		}
 		above := []mountPlace{{}}
 		if len(mount.parents) > 0 {
-			above = s.placesAt(mount.parents[0], append(slices.Clone(way), id))
+			before := s.mounts.cut
+			if above = s.placesAt(mount.parents[0], append(slices.Clone(way), id)); s.mounts.cut != before && left == nil {
+				left = s.mounts.last // a way above ended at a limit
+			}
 		}
 		paths, open := []string{""}, false
 		if mount.path.n != nil {
@@ -418,21 +438,28 @@ func (s *moduleSet) placesAt(o routerOrigin, way []routerID) (out []mountPlace) 
 		}
 		mount.start = mount.m.callSpan(mount.call).StartByte
 		for _, p := range above {
+			if p.cut != nil && left == nil {
+				left = p.cut
+			}
 			if len(p.mounts) >= maxRouterDepth {
-				s.mounts.leaveOut(mount) // found on a short way, from a router that was read before
+				leave(mount) // found on a short way, from a router that was read before
 				continue
 			}
 			for _, path := range paths {
 				if len(out) == maxValues {
-					s.mounts.leaveOut(mount)
+					leave(mount)
 					break
 				}
-				out = append(out, mountPlace{joinPath(joinPath(p.prefix, path), own), append(slices.Clone(p.mounts), mount), p.open || open || ownOpen})
+				out = append(out, mountPlace{prefix: joinPath(joinPath(p.prefix, path), own), mounts: append(slices.Clone(p.mounts), mount), open: p.open || open || ownOpen})
 			}
 		}
 	}
 	if len(s.mounts.of[id]) == 0 {
 		out = []mountPlace{{prefix: own, open: ownOpen}}
+	}
+	// Each way that is kept has lost a twin, perhaps one without a login (see stopped).
+	for i := range out {
+		out[i].cut = left
 	}
 	// What a circle cut off here can be whole on another way.
 	if len(way) == 0 || cut == s.mounts.cut {
@@ -442,6 +469,7 @@ func (s *moduleSet) placesAt(o routerOrigin, way []routerID) (out []mountPlace) 
 }
 
 func (x *routerMounts) leaveOut(mount *routerMount) {
+	x.last = mount
 	if !slices.Contains(x.tooDeep, mount) {
 		x.tooDeep = append(x.tooDeep, mount)
 	}
@@ -510,33 +538,57 @@ func (p mountPlace) evidence() []analysis.Evidence {
 	return out
 }
 
-// creditedMount is the mount that carries a route: the innermost one. credited says that
-// its middleware counts as the login of the route. That needs exactly one way to read the
-// call: it hands on one router, of another file and as its last argument, on a name that its
-// file makes an application or router.
-func (s *moduleSet) creditedMount(context []analysis.Evidence) (m *sourceModule, mount routeRegistration, credited bool) {
+// creditedMount is the mount that carries a route: the innermost one. router is the place of
+// the argument that hands on the router of the route, on the name on of module m. credited
+// says that the middleware in front of that argument counts as the login of the route. That
+// needs one way to read the call: the router is of another file, named by its import, and
+// the call is made on a name that its file makes an application or router. Any other login
+// of the call perhaps runs before the route.
+func (s *moduleSet) creditedMount(context []analysis.Evidence, m *sourceModule, on *sitter.Node) (mm *sourceModule, mount routeRegistration, router int, credited bool) {
 	for i := len(context) - 1; i >= 0; i-- {
 		if context[i].Kind != "router_mount" {
 			continue
 		}
-		m := s.modules[context[i].Span.File]
-		if m == nil {
+		mm = s.modules[context[i].Span.File]
+		if mm == nil {
 			break
 		}
-		mount, ok := m.registrationAt(context[i].Span)
+		mount, ok := mm.registrationAt(context[i].Span)
 		if !ok || mount.receiver == nil {
 			break
 		}
 		args := unwrappedCallArgs(mount.call)
-		if len(args) == 0 {
-			break
+		router = s.routerPlace(mm, mount.call, args, m, on)
+		if router < 0 {
+			return mm, mount, len(args), false
 		}
-		name, last := mount.receiver.Utf8Text(m.src), args[len(args)-1]
-		routers := s.mounts.calls[mount.call.Id()]
-		imp, imported := m.imports[last.Utf8Text(m.src)]
-		return m, mount, len(routers) == 1 && sameNode(routers[0], last) && imported && (imp.name == "*" || imp.name == "default") && m.receivers[name] && !shadowed(mount.call, name, m.src)
+		name := mount.receiver.Utf8Text(mm.src)
+		imp, imported := mm.imports[args[router].Utf8Text(mm.src)]
+		return mm, mount, router, imported && (imp.name == "*" || imp.name == "default") && mm.receivers[name] && !shadowed(mount.call, name, mm.src)
 	}
-	return nil, routeRegistration{}, false
+	return nil, routeRegistration{}, 0, false
+}
+
+// routerPlace is the place of the argument of a mounting call that hands on the router that
+// the name on stands for, or -1 when that is not one place.
+func (s *moduleSet) routerPlace(mm *sourceModule, call *sitter.Node, args []*sitter.Node, m *sourceModule, on *sitter.Node) int {
+	if on == nil || s.mounts == nil {
+		return -1
+	}
+	at := -1
+	for _, o := range s.routersAt(routeValue{m: m, n: on}, 0) {
+		for _, mount := range s.mounts.of[o.id()] {
+			if mount.m != mm || !sameNode(mount.call, call) {
+				continue
+			}
+			i := slices.IndexFunc(args, func(a *sitter.Node) bool { return sameNode(a, mount.router) })
+			if i < 0 || at >= 0 && i != at {
+				return -1
+			}
+			at = i
+		}
+	}
+	return at
 }
 
 // owner is the module of the application that the route ends at.
@@ -547,19 +599,43 @@ func (p mountPlace) owner(m *sourceModule) *sourceModule {
 	return m
 }
 
-// noteOpen says that the path of the newest entry lacks a prefix that is not read.
+// noteOpen says that the path of the newest entries lacks a prefix that is not read, and
+// that a limit left a mount of the router out: then a way to the route is not followed,
+// perhaps one without a login, and a login of these entries is not credited.
 func (p mountPlace) noteOpen(out *analysis.AnalysisReport, before int, at analysis.Span) {
 	for i := before; p.open && i < len(out.Entries); i++ {
 		out.Entries[i].Gaps = append(out.Entries[i].Gaps, analysis.Gap{Kind: "dynamic_path", Detail: "the path that the router is mounted at is not read; the path is shown without it", At: at})
 	}
+	if p.cut != nil {
+		stopped(out.Entries[before:], mountLimitGap(p.cut.m.callSpan(p.cut.call)))
+	}
 }
 
-// mountGaps reports the mounts that are not followed, and the limits that were reached.
+// mountLimitGap says that a mount of a router is not followed.
+func mountLimitGap(at analysis.Span) analysis.Gap {
+	return analysis.Gap{Kind: "router_mount_limit", Detail: mountLimitDetail + "; this route is not made for that mount", At: at}
+}
+
+const mountLimitDetail = "Router mount nesting is cyclic, or exceeds 32 levels or 128 places"
+
+// mountGaps reports the limits that were reached, and the mounts that are not followed: for
+// those one note for each file, at the first place, with the number of places.
 func (s *moduleSet) mountGaps(out *analysis.AnalysisReport) {
 	for _, gap := range s.routeLimits.notes {
 		addGap(out, gap)
 	}
+	count := map[string]int{}
+	var first []*routerMount
 	for _, mount := range s.mounts.tooDeep {
-		addGap(out, analysis.Gap{Kind: "router_mount_limit", Detail: "Router mount nesting is cyclic, or exceeds 32 levels or 128 places", At: mount.m.callSpan(mount.call)})
+		if count[mount.m.file]++; count[mount.m.file] == 1 {
+			first = append(first, mount)
+		}
+	}
+	for _, mount := range first {
+		detail := mountLimitDetail
+		if n := count[mount.m.file]; n > 1 {
+			detail += fmt.Sprintf(" (%d mounts in this file)", n)
+		}
+		addGap(out, analysis.Gap{Kind: "router_mount_limit", Detail: detail, At: mount.m.callSpan(mount.call)})
 	}
 }

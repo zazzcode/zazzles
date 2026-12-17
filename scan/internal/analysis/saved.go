@@ -38,13 +38,15 @@ func ValidateSaved(r *AnalysisReport) error {
 	for _, e := range r.Entries {
 		if e.Kind == FunctionEntryKind {
 			function[e.ID] = e.Function
+		} else if FormRoute(&e) {
+			function[e.ID] = &FunctionEntryMetadata{} // checked when the record was asked, see below
 		}
 	}
 	for i, f := range r.Findings {
 		if err := index.validateFinding(r, i, f); err != nil {
 			return err
 		}
-		if m, ok := function[f.EntryID]; ok {
+		if m, ok := function[f.EntryID]; ok && (m == nil || m.Name != "" || FunctionOriginAnswer(r.Uses[index.uses[f.UseID]].Assessment) != "") {
 			if err := validateFunctionResult(r.Uses[index.uses[f.UseID]], f, m); err != nil {
 				return fmt.Errorf("findings[%d].%w", i, err)
 			}

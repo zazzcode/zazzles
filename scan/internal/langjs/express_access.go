@@ -34,12 +34,15 @@ const maxAuthWrapperDepth = 3
 // expressAccess builds the EntryAccess record of one Express route
 // registration, for its handler at argument index stage. rel is the route path
 // relative to the registering receiver; mounts are the router mount calls
-// (outermost first) that carry the route.
+// (outermost first) that carry the route. A pattern, and a path that the call
+// does not write as text, are unknownPath: the code can change what a name, a
+// member, an import or a row holds, so a use call with a path perhaps covers
+// the route.
 func (s *moduleSet) expressAccess(m *sourceModule, reg routeRegistration, stage uint, rel string, context []analysis.Evidence) analysis.EntryAccess {
-	if s.isPattern(routeValue{m: m, n: reg.path, row: reg.row}, rel) {
+	if reg.path != nil && !writtenPath(m, reg.path) { // a mount without a path keeps the rel it is given
 		rel = unknownPath
 	}
-	return s.expressAccessForNodes(m, reg.call, reg.receiver.Utf8Text(m.src), rel, context, 0, 0, s.stagesBefore(m, reg, stage))
+	return s.accessOf(m, reg.call, reg.receiver, rel, context, 0, 0, s.stagesBefore(m, reg, stage))
 }
 
 // expressAccessFor is expressAccess with the middleware arguments of the
@@ -49,12 +52,31 @@ func (s *moduleSet) expressAccessFor(m *sourceModule, call *sitter.Node, receive
 	return s.expressAccessForNodes(m, call, receiver, rel, context, from, to, nil)
 }
 
-// unknownPath stands for the path of a route that is a regular expression: no path of a
-// middleware is known to cover it.
+// unknownPath stands for the path of a route that is a regular expression, or that the
+// registering call does not write: no path of a middleware is known to cover it.
 const unknownPath = ""
+
+// writtenPath reports a path argument that is text in the call itself: a string, a
+// template without a value, a list of them, or a condition between two such paths.
+func writtenPath(m *sourceModule, path *sitter.Node) bool {
+	if path = unwrapTS(path); path != nil && path.Kind() == "ternary_expression" {
+		return writtenPath(m, path.ChildByFieldName("consequence")) && writtenPath(m, path.ChildByFieldName("alternative"))
+	}
+	paths, dynamic, matched := pathArgs(path, m.src)
+	return matched && !dynamic && len(paths) > 0
+}
 
 // expressAccessForNodes also reads extra middleware arguments, such as those of earlier registrations of the same method and path.
 func (s *moduleSet) expressAccessForNodes(m *sourceModule, call *sitter.Node, receiver, rel string, context []analysis.Evidence, from, to uint, extra []routeValue) analysis.EntryAccess {
+	return s.accessOf(m, call, nil, rel, context, from, to, extra, receiver)
+}
+
+// accessOf is expressAccessForNodes for the route that a registration on the name on makes.
+func (s *moduleSet) accessOf(m *sourceModule, call, on *sitter.Node, rel string, context []analysis.Evidence, from, to uint, extra []routeValue, name ...string) analysis.EntryAccess {
+	receiver := textNode(on, m.src)
+	if len(name) > 0 {
+		receiver = name[0]
+	}
 	access := analysis.EntryAccess{Authentication: analysis.AccessNone, Sources: []analysis.Evidence{}}
 	var required []analysis.Evidence
 	var guarded []analysis.Evidence
@@ -78,12 +100,13 @@ func (s *moduleSet) expressAccessForNodes(m *sourceModule, call *sitter.Node, re
 
 	// The mount that carries this route, then the earlier app.use calls that
 	// guard it (guard_order.go), then the route call's own middleware arguments.
-	if mm, mount, credited := s.creditedMount(context); mount.call != nil {
+	if mm, mount, router, credited := s.creditedMount(context, m, on); mount.call != nil {
+		unread := s.firstUnread(mm, mount.call)
 		for _, item := range s.useChain(mm, mount.call, "", true) {
-			if credited {
+			if credited && item.arg < router && item.arg < unread {
 				note(item)
-			} else if len(s.mounts.calls[mount.call.Id()]) > 1 && item.kind == chainAuth {
-				note(item.perhaps()) // pub, login, priv: which router the login guards is not read
+			} else {
+				note(item.perhaps()) // it stands behind the router or a part that is not read, or the call is not read in one way
 			}
 		}
 	}
@@ -111,7 +134,7 @@ func (s *moduleSet) expressAccessForNodes(m *sourceModule, call *sitter.Node, re
 	for _, at := range extra {
 		items := s.chainItems(at.m, at.n, call)
 		for _, item := range items {
-			if at.partly {
+			if at.partly || at.named {
 				item = item.perhaps()
 			}
 			note(item)
@@ -142,6 +165,35 @@ func (s *moduleSet) expressAccessForNodes(m *sourceModule, call *sitter.Node, re
 	return access
 }
 
+// firstUnread is the place from which the arguments of a mounting call stand behind a part
+// that is not read: a spread, or a call that is not a listed login. What that part hands
+// on is not known, perhaps the router itself, so a login behind it perhaps runs after the
+// routes of the router. A list is read as its elements, as Express reads it.
+func (s *moduleSet) firstUnread(m *sourceModule, call *sitter.Node) int {
+	args := unwrappedCallArgs(call)
+	for i, arg := range args {
+		if arg.Kind() == "array" && slices.ContainsFunc(namedArgs(arg), func(e *sitter.Node) bool { return s.unreadPart(m, unwrapTS(e)) }) {
+			return i
+		}
+		if s.unreadPart(m, arg) {
+			return i + 1
+		}
+	}
+	return len(args)
+}
+
+// unreadPart reports a spread, or a call that is not a listed login.
+func (s *moduleSet) unreadPart(m *sourceModule, n *sitter.Node) bool {
+	switch n.Kind() {
+	case "spread_element":
+		return true
+	case "call_expression":
+		_, login := s.authMiddleware(m, n, 0)
+		return !login
+	}
+	return false
+}
+
 // uncertainGuard is the gap of a login that stands before a route and perhaps does
 // not run.
 const uncertainGuard = "access_guard_uncertain"
@@ -165,6 +217,7 @@ const (
 type chainItem struct {
 	kind     chainKind
 	evidence []analysis.Evidence
+	arg      int // the place of its argument in a mounting call
 }
 
 func (i chainItem) perhaps() chainItem {
@@ -216,8 +269,9 @@ func (s *moduleSet) useChain(m *sourceModule, use *sitter.Node, rel string, unco
 		kind = chainPattern
 	}
 	var out []chainItem
-	for _, arg := range args[first:] {
+	for i, arg := range args[first:] {
 		for _, item := range s.chainItems(m, arg, use) {
+			item.arg = first + i
 			switch {
 			case kind == chainPerhaps:
 				item = item.perhaps()

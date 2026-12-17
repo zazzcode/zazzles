@@ -110,7 +110,8 @@ package parse
 // SSRF, logging and syntax helpers (ssrf_completeness.go, log_data_class.go, check_context.go):
 //   - SSRFCompleteness: claim-scoped SSRF completeness shared by every adapter.
 //   - LogDataClass: classifies a logged request container and key.
-//   - LexiconHint: classifies a key name as credential or personal data.
+//   - FieldHint: classifies a key name as credential or personal data by the project's list.
+//   - AddFieldEntry: adds the entry that found a name to those of a record.
 //   - NodeAt: the smallest named node that spans a byte range.
 //
 // Used by internal/pipeline rather than the adapters (inventory.go, assemble.go):

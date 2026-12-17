@@ -4,17 +4,22 @@ import (
 	"regexp"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/internal/sensitivefields"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
-var keyToken = regexp.MustCompile(`[A-Za-z0-9_$-]+`)
+var (
+	keyToken = regexp.MustCompile(`[\p{L}\p{N}_$-]+`)
+	// quotedKey is a key that can have any character: body["member code"].
+	quotedKey = regexp.MustCompile(`^\s*(?:\?\.)?\s*\[\s*(?:"([^"\\]+)"|'([^'\\]+)'|` + "`([^`$\\\\]+)`" + `)\s*\]`)
+)
 
 // classifyLogDeps turns the classified request dependencies of a logger call into
-// claim gaps. Each dependency is judged on its own transfers.
-func (f *flow) classifyLogDeps(deps []analysis.Dependency, at *sitter.Node) []analysis.Gap {
+// claim gaps, with the entries of the list that found a name. Each dependency is
+// judged on its own transfers.
+func (f *flow) classifyLogDeps(deps []analysis.Dependency, at *sitter.Node) (out []analysis.Gap, entries []string) {
 	seen := map[string]bool{}
-	var out []analysis.Gap
 	add := func(kind, detail string) {
 		if seen[kind+"\x00"+detail] {
 			return
@@ -27,10 +32,11 @@ func (f *flow) classifyLogDeps(deps []analysis.Dependency, at *sitter.Node) []an
 			continue
 		}
 		container, key := requestKey(d)
-		class, hint := parse.LogDataClass(container, key)
+		class, hint, entry := parse.LogDataClass(f.sensitiveFields(), container, key)
 		if class == "" {
 			continue
 		}
+		entries = parse.AddFieldEntry(entries, entry)
 		label := "request " + container
 		if key != "" {
 			label += " field " + key
@@ -52,23 +58,35 @@ func (f *flow) classifyLogDeps(deps []analysis.Dependency, at *sitter.Node) []an
 			add("log_sensitive_field_hint", label+" has a "+hint+" field-name hint and its content is written to the log")
 		}
 	}
-	return out
+	return out, entries
+}
+
+// sensitiveFields is the list of the target; a flow without a module set uses
+// the foundation list.
+func (f *flow) sensitiveFields() *sensitivefields.List {
+	if f.set == nil {
+		return nil
+	}
+	return f.set.sensitiveFields
 }
 
 // requestKey returns the request container and field key of a dependency. A
 // destructured binding supplies the key through its field_projection transfer.
 func requestKey(d analysis.Dependency) (string, string) {
-	tokens := keyToken.FindAllString(d.Source.Text, -1)
+	text := d.Source.Text
+	places := keyToken.FindAllStringIndex(text, 3)
 	container, key := "", ""
-	for i, t := range tokens {
+	for i, at := range places {
 		if i > 1 {
 			break
 		}
 		// req.body.x has the container second; a destructured query.x has it first.
-		if requestContainers[t] {
+		if t := text[at[0]:at[1]]; requestContainers[t] {
 			container = t
-			if i+1 < len(tokens) {
-				key = tokens[i+1]
+			if quoted := quotedKey.FindStringSubmatch(text[at[1]:]); quoted != nil {
+				key = quoted[1] + quoted[2] + quoted[3]
+			} else if i+1 < len(places) {
+				key = text[places[i+1][0]:places[i+1][1]]
 			}
 			break
 		}

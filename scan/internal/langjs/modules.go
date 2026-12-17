@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/internal/sensitivefields"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
@@ -89,6 +90,7 @@ type moduleSet struct {
 	// plainParameters says of a parameter that a router passed for it is mounted
 	// nowhere; see plainParameter.
 	plainParameters         map[string]bool
+	sensitiveFields         *sensitivefields.List // the list of names that counts for the target
 	inputs                  *analysis.InputRecorder
 	swaggerInitializerScope *bool
 	disclosurePending       []disclosureEmission

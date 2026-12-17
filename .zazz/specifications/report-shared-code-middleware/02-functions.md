@@ -1,0 +1,234 @@
+# 02 · Record the function or method around an operation
+
+Shared code in Code Scan results · A · 2026-12-16. The project owner is the deliverable
+owner. One tracked contract, one future draft from `report-functions` to `stage`, human merge
+only. Lead with bounded contributors, local series log, no tracker.
+
+## 0. Capability
+
+### Why we need this
+
+Two operations in one helper can look unrelated in a saved report. For instance, the
+saved expression of a function assigned to `notify` starts after its name. A reader
+would have to reopen the source to recognize that lines 18 and 40 belong together.
+
+### What changes
+
+A saved use can point at the smallest named callable containing its whole operation.
+Two operations inside a bound arrow can now refer to one `send` definition. Readers without
+the source can locate it. The function is distinct from the entry handler and from any helper
+that merely passed a value along.
+
+### Review model
+
+A sibling against `stage`. It can land before the other sibling. It owns syntax and provenance. UI decisions and the unrelated setting producers can be reviewed separately.
+Use the assigned sibling worktree for the whole lane. See [branch ownership](README.md#pull-requests)
+for the sequence diagram, bases, estimates and propagation rules. Reconcile common schema and fixture paths before the second sibling lands.
+
+## 1. Required reading
+
+Read this file through section 13. Use [delivery order](README.md#delivery-order),
+[implementation gates](README.md#implementation-gates) for the linked orientation, standards
+and repository checks, [performance](00-performance.md#7-test-strategy), [saved results](../../architecture/saved-results.md#the-two-readers)
+and [research](research-scan-data.md#1-where-does-each-fact-go).
+Check [the index](../../standards/index.yaml) again against section 3 before editing.
+Prior contracts · No preceding implementation.
+Read [adapter tenets](../../standards/analyzers.md#tenets).
+Read [function JSON](design.md#22-the-function-containing-an-operation), [identity](design.md#25-identity-validation-and-compatibility)
+and [language inventory](research-scan-data.md#2-what-can-each-language-supply).
+Inspect `parse.Assemble`, `AnalysisReport.SelectEntries` and `RegisterInvocation` in
+`scan/internal/parse/entry_context.go`.
+Use section 3 for the source entry points and section 7 for existing examples.
+
+## 2. Invariants and cross-branch contract
+
+Preserve each entry, use, invocation and finding ID, raw status, judgment, evidence, fold,
+strategy and exact model request. Preserve verification per item. No paid calls, new detection,
+manifest keys or changes to comparison identity. Work IDs are stable on identical input bytes.
+`functions[]` holds `id`, `name`, `span` and `sha256` once. `uses[].function_id`
+is optional. `fn:v1:` identifies the coordinate in design 2.5. Missing table and present
+empty table are distinct. No change to rule 1, handler metadata, exported route inventory,
+`helper_definition`, `context` or `caller`. 03 consumes these exact references.
+
+## 3. Scope
+
+**Approved shape** · Only this step's row of the [slice table](README.md#pull-requests).
+No other branch's implementation belongs here. Paths below are relative to the repository
+root. `A` means `scan/internal/analysis`, `R` means `scan/internal/report`, `C` means
+`agent/internal/codescan`. Braces enumerate files. Change only listed paths and their
+explicitly scoped fixtures. M means modify and N means new.
+
+| Change | Files | Purpose |
+| --- | --- | --- |
+| M | `scan/internal/langjs/{analysis,inline_scripts}.go`, `scan/internal/{langpy,langphp}/modules.go` | Hand off spans before the existing sets close. |
+| N | `scan/internal/{langjs,langpy,langphp}/{operation_function,operation_function_test}.go` | Name lexical declarations in each adapter. |
+| N | `scan/internal/parse/operation_function.go` | Neutral position and lexical-boundary walk over already parsed data. |
+| M | `A/{analysis,report_entries}.go` and `scan/internal/parse/assemble.go` | Table and use reference, merge, prune, canonicalize. |
+| N | `A/{functions,functions_test}.go`, `C/{wire_functions,wire_functions_test}.go` | Identity, containment, validation. |
+| N | `scan/cli/operation_function_test.go`, `agent/cli/scan_function_test.go` | Parity and both CLI journeys. |
+| M | `A/{saved.go,saved_wire.go,saved_schema_test.go}`, `C/{wire_scan.go,wire_report.go,wire_shape_test.go}` | Native presence, reference accounting, schema and independent Agent validation. |
+| M | `docs/scan/schema/zazzles.scan.findings.v4.schema.json`, `docs/scan/findings-schema.md` | Optional fields, version conditions and legacy examples. |
+| M | `scan/cli/{shared_code_test.go,architecture_baseline_test.go,shared_helper_test.go,strategy_test.go}`, `scan/internal/judge/outbound_components_test.go` | Isolate additive bytes and keep old controls. Only affected captures in `scan/cli/testdata/{shared-code-capture/,strategy-capture/,architecture-baseline.json}` may change. |
+
+**Excluded** · Expanding call coverage, reading files again, changing titles or producing cards. No unrelated cleanup or refresh of published samples.
+
+## 4. Decisions
+
+- Follow the [language-independent terms](design.md#shared-code-across-languages).
+  Record the declaration name or a single directly assigned identifier. Include a method's
+  proven declaring owner with the language's familiar separator when available. Retain a qualified name as display
+  text. Names alone collide across files and nested scopes.
+- Use the function node span, including its signature. For a bound expression take the name
+  from the enclosing binding and the span from the expression. Ignore call-site aliases and
+  computed properties. Stop at an unbound anonymous callable. Do not attribute its work to
+  a named wrapper outside it.
+- Resolve only source-backed sinks. For generated, inline or translated coordinates require
+  a matching original digest and exact remapping. Otherwise leave the use without a reference.
+  Unknown is preferable to a misleading declaration. Inconsistent saved facts fail validation.
+- For example `{"id":"u1","function_id":"fn:v1:abc…"}` references a definition shared
+  with `u2`. No extra copy of the function body or handler is allowed.
+
+## 5. Agent implementation rules
+
+Work from the verified repository root. Read `AGENTS.md` and apply `spec-driven`. Use the
+[series gates](README.md#implementation-gates) for checks, scope, tracking and base pinning.
+Check the account before a scoped green commit. Only publish a draft with owner permission.
+Never merge into integration or force-push. Only the owner accepts contract or review changes.
+
+| Assignment | Ownership and return |
+| --- | --- |
+| Lead | Contract, shared files, ordered integration, local log and final commands |
+| Contributor, if used | One language-specific pair of files after the neutral interface is fixed. Return paths, results and risks before integration. |
+| Independent verifier | Read-only check of section 6 against the integrated tip and its parent |
+
+Use explicit model labels and report the agent table. Serialize overlapping work in this checkout.
+Adapt helper names and test mechanics within scope. Stop for an unresolved decision, missing
+reference input, unmatched standard, out-of-scope need or diff, three consecutive failures of
+the same test, two failed formatting fixes, changed invariant, lost or duplicate home or
+contract drift. Record the issue. Obtain owner direction and update the affected section and
+change log before a material change. A cost signal alone calls for investigation.
+
+## 6. Acceptance criteria
+
+| ID | Observable result | Verifier |
+| --- | --- | --- |
+| 02.1 | JS and TS declarations, typed bound arrows, methods, nested and anonymous callbacks select exactly the intended name and bytes, or no name. | `TestOperationFunctionJS` |
+| 02.2 | Python functions, qualified methods, assigned and unbound lambdas, PHP functions, methods, arrows and closures follow the same rule. Top-level operations have no reference. | `TestOperationFunctionPython` and `TestOperationFunctionPHP` |
+| 02.3 | Two lines share one definition. Same names in different files or distinct declarations remain distinct. Mixed-language assembly, single-language and filtered paths leave no orphan references. | `TestOperationFunctionJourney` |
+| 02.4 | Both readers accept absence or an empty table and valid references. They reject unknown IDs, unused rows, conflicting holders, bad labels, wrong digest and a sink crossing the boundary. v1 packet caller stays the dispatched callable. | `TestFunctionReaders` and `TestScanFunctionCapture` |
+| 02.5 | Repeated input is deterministic. Editing above the declaration changes its snapshot ID. Existing records and exact request bodies match the same-source parent. | `TestOperationFunctionParity` |
+| 02.6 | A source inventory, the original scan and the candidate account for each expected, extra, missing and unresolved caller separately by language. No new or lost caller pair. Each supported named operation has the correct enclosing definition. | Caller coverage audit and `TestOperationFunctionJourney` |
+| 02.D | A reader can locate the definition behind two operations and explain a missing function reference. | [User guide walkthrough](README.md#user-guide-walkthrough) 02 |
+| 02.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
+| 02.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
+
+## 7. Test strategy
+
+**User guide walkthrough 02.** Use the saved findings guide and the 02.3 capture. Resolve two
+use references to one method and compare its range with the route handler. Explain why
+matching names alone are insufficient and why an edit can change the ID. Verify the guide
+makes no promise of new UI yet.
+Record the [public guide check](README.md#user-guide-walkthrough) before sign-off.
+
+**Caller coverage audit.** Before implementation, review small neutral examples in
+JavaScript, TypeScript, Python and PHP. Use the existing [baseline](research-scan-data.md#how-well-does-code-scan-recognize-shared-code-today)
+and the fixtures below. Include a direct helper, a bound alias, two methods of one
+service, a repeated use by one entry and an unresolved callback. For each supported
+case write the expected entry, operation range and enclosing definition from source
+before reading the result. Include an entry that does not use the operation. Match
+entries by their registrations, accounting for selection and duplicate display names.
+Restrict the comparison to operations the existing scan is intended to record.
+
+Compare the expected pairs of entry and operation with the parent's saved uses, then
+the candidate's. Record exact matches, expected pairs missing, unexpected pairs and
+unresolved cases by language. Keep unsupported forms, parser-only checks and filtered
+entries separate. Never count them as passes. Then compare definition references for
+the recorded operations. Two different failure modes need different responses.
+
+- A pre-existing missing or extra pair needs a minimal example and a stated coverage
+  limit. Raise a separate scope decision if addressing it would change the original
+  records. Never add a caller in the report to compensate.
+- An unexplained difference, a changed pair between builds or an incorrect definition
+  on a supported case fails 02.6. Check the original records before measuring cards.
+
+Use the JS, Python and PHP `scan/cli/testdata/shared-code/` forms plus synthetic TS bindings.
+Where current analysis emits no use for a language form, test naming against a parsed span
+in the adapter. Include two service methods with different callers and same-named methods
+on different types. Assert qualified labels, separate span identities and unchanged dispatch
+in `TestOperationFunctionJourney`. Compare the same relationship across JavaScript,
+TypeScript, Python and PHP with neutral records where necessary. Do not add discoveries to satisfy the test. Include identical names, nested
+definitions, a wrapper, no helpers in context, synthetic inline locations and a multiline sink.
+Keep an independently pinned capture with no table. In the TS journey assert one name,
+two spans and the same ID at both without opening the target during export. Reuse existing
+`TestSharedCodePlaceIDs` for place behavior and add the definition-specific edit check.
+
+Start with a small synthetic application and the local stub pattern in `scan/cli/shared_code_test.go`. Pin a new capture alongside the legacy control. Feed identical bytes to `analysis.ReadSaved` and the Agent via `scan-inspect` and `scan-packet`, following `agent/cli/scan_packet_shared_test.go`. Mutate one relation at a time in an unpaired copy so a manifest digest failure cannot mask a reader bug. Also validate an intact pair. Reuse `TestSavedReportSchema`, `TestManifestClosedShapeAndAppliedScope` and the parity gates. Verify redacted diagnostics and no partial success.
+
+**Use and cost** · Measure nodes visited, distinct definitions, reference bytes and peak memory. Confirm no extra file acquisitions or grammar passes. Do not retain syntax trees past close. Inspect a many-use helper and a file with no uses. Run [00](00-performance.md#7-test-strategy) before and after.
+Record elapsed time, peak RSS and affected output sizes, compare an unchanged control and
+investigate improvements. Use `go test ./scan/internal/langjs ./scan/internal/langpy ./scan/internal/langphp ./scan/internal/analysis ./scan/cli ./agent/cli ./agent/internal/codescan -count=1` for the focused run.
+Names in section 6 are proposed tests unless identified as existing or manual.
+
+## 8. TDD entry point and prescriptive execution sequence
+
+1. Record the source inventory and parent results for the caller coverage audit. Fail `TestOperationFunctionJourney` on two operations in one assigned arrow without the binding in its saved helper evidence.
+2. Introduce the optional use reference and definition table. Index pending sinks by file and
+   position. Walk existing trees in source order, retaining a bounded callable stack.
+3. Bind the adapters at `javascriptReport`, `pythonSet.report` and `phpSet.report` before
+   tree disposal. Preserve partial and inline paths. Intern by coordinate and prune after selection.
+4. Validate in both readers and schema. Reject conflicting names for the same coordinate.
+5. Pin the emitted capture, finish the caller coverage audit, check the Agent's original caller and run parity and performance checks.
+
+**Starting shapes** · `parse/operation_function.go` takes sink positions and callable boundaries,
+emitting the innermost admissible identity. Each `operation_function.go` adapter supplies
+`nameOfCallable(node) → name, known` using its local syntax. `A/functions.go` interns
+`Function{ID, Name, Span, SHA256}` and resolves references. `C/wire_functions.go` checks
+the independent representation by ID and coordinate. Internal names are adaptable. Section 2 is binding.
+
+## 9. Definition of done
+
+- [ ] Public guidance ships with this change. The walkthrough in 02.D matches actual output.
+- [ ] Required reading and freshly matched standards recorded. No open scope question.
+- [ ] Every section 6 row has passing evidence, including the focused command and manual checks.
+- [ ] Lower-layer tests and combined contract pass. Diff, size report and all series gates reviewed.
+- [ ] Comparative measurements and deviations logged. A fresh verifier reports no unresolved defect.
+- [ ] Draft review text links this contract and names evidence by criterion. Human acceptance stays with the owner.
+
+## 10. Open questions
+
+None for this bounded step. Report any contradiction with an owner decision before proceeding.
+
+## 11. Run log protocol
+
+Read the entire ignored [series log convention](README.md#implementation-gates) and latest
+commits before resuming. Append under 02 after each phase. Include standards verification,
+dated decisions, phase commits and commands, deviations, evidence locations, QA and rework,
+issues and recoveries, contributor results and the verifier report. No tracking service.
+
+## 12. Agent implementation prompt
+
+```text
+Lead only 02 in the assigned sibling checkout at its root on report-functions.
+Read AGENTS.md, .zazz/specifications/report-shared-code-middleware/02-functions.md,
+the linked prerequisites in section 1 and the full local report-shared-code-middleware
+series log. Confirm path, branch, parent, standards, scope and answers before editing.
+Use section 5 for halts and assignments. Give explicitly labelled helpers disjoint files
+in this same checkout. Serialize overlaps, integrate their evidence and record each phase.
+Run 00 before and after. Start with section 8's failing case. Verify every criterion on
+the combined tip. Dispatch a fresh, explicitly modelled verifier with this prompt.
+“Read this step, its prerequisites and private evidence. Inspect the parent-to-tip diff,
+repeat the focused checks and assess each acceptance row, compatibility, costs and scope.
+Return PASS or FAIL with evidence, effects and corrections per row. Change nothing.”
+Resolve findings. Return scoped work, test evidence, log updates and draft PR text.
+No paid calls, push, PR creation, merge or following step without owner instruction.
+```
+
+## 13. Implementation and review change log
+
+2026-12-16 · Owner guidance · Require a public guide walkthrough in 02.D.
+
+2026-12-16 · Owner guidance · Compare source callers to both scans before treating
+correct grouping as evidence of caller coverage.
+
+2026-12-16 · Owner guidance · Sections 4 and 7 distinguish enclosing methods from
+entry handlers and cover service members across the current language adapters.

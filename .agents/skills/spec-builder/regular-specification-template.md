@@ -1,4 +1,4 @@
-<!--
+```text
   TEMPLATE — Regular / Non-Stacked Deliverable Specification (spec-builder skill)
 
   Copy this file to:
@@ -23,9 +23,9 @@
   The specification also defines the approved review shape before implementation:
     one PR, one milestone PR, sibling PRs, stacked PRs, or a large exception.
 
-  Replace every `{{ ... }}` placeholder. Resolve every `<!-- TBD: ... -->`
-  marker. Delete this template comment block when filling in for a real deliverable.
--->
+  Replace every `{{ ... }}` placeholder. Resolve every open drafting note.
+  Remove this instruction block from the completed specification.
+```
 
 # {{ Deliverable Name }} — Deliverable Specification
 
@@ -51,6 +51,13 @@
 
 ## 0. Capability
 
+### Why we need this
+
+{{ Name the person or system affected. Show a concrete problem today and its consequence.
+Link the relevant work bundle decision or example if there is one. }}
+
+### What changes
+
 {{ One concise paragraph stating what this deliverable does. Bounded. Concrete. }}
 
 ---
@@ -71,7 +78,7 @@ Read this specification end to end first.
 
 ### 1.c Prior Specifications In This Delivery Effort
 
-<!-- Use when this specification follows another specification in the same milestone branch. Otherwise say N/A. -->
+{{ Link the earlier specifications in this milestone, or state N/A. }}
 
 - `{{ <DOCS_ROOT>/specifications/prior-spec.md }}` — read {{ sections }}.
 
@@ -360,10 +367,14 @@ deviations.
 
 **Phase 1: {{ phase title }}**
 
+**Why we need this** · {{ What is still missing and why this phase comes next. }}
+
 1.1. {{ step }}
 1.2. Run: `{{ command }}`. Expect {{ result }}.
 
 **Phase 2: {{ phase title }}**
+
+**Why we need this** · {{ What is still missing and why this phase comes next. }}
 
 2.1. {{ step }}
 2.2. Run: `{{ command }}`. Expect {{ result }}.

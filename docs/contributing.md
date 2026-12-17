@@ -63,6 +63,7 @@ or scheduled jobs. Go's `internal` package rule enforces the Code Scan boundary 
 | `scan/internal/report/` | Findings, HTML, JSON, SARIF, and output bundles |
 | `scan/internal/walk/`, `scan/internal/lang/` | Target file inventory and file-extension language registry |
 | `scan/internal/lang*/testdata/`, `scan/internal/pipeline/testdata/` | Small source fixtures and regression repositories (multi-language fixtures in `pipeline`) |
+| `internal/sensitivefields/` | List of sensitive field names that Code Scan and the Remediation Framework share, with its foundation list |
 | `.github/workflows/` | Zazzles development CI and sample publication |
 | `docs/` | Shared user guides, module guides (`docs/audit/`, `docs/agent/`, `docs/scan/`) and curated sample reports (`docs/samples/`) |
 | `.zazz/` | Internal architecture, plans, implementation contracts, and evaluation evidence |

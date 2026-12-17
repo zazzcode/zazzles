@@ -74,9 +74,11 @@ AI model (owner, 2026-12-16). No rule below names one of them.
    counted with the functions left out. A function that the language calls (`map`, `Thread`, `sorted(key=)`) is read again even
    when its call has a record, unless every function that hands it over already has a record there whose values start in it. A call that the walk does not
    reach under a root is recorded under its own function with `work_limit`.
-   In JavaScript, a dangerous call that has no record after the way up, whose way holds a function that the language calls, is read from the nearest such
-   function, also when the call stands in a helper below it (`stream.forEach((msg) => run(msg.value))`, one or more helpers down; review 6); when that read does
-   not come to the call, in its own function. Its record has `function_origin_unread` only, and shows the statement that hands the function, so the model sorts out a fixed list (`[1, 2].forEach(f)`) or a
+   In JavaScript, a dangerous call that has no record after the way up, whose way holds a function that the language calls, is read from each such
+   function on its way, also when the call stands in a helper below it (`stream.forEach((msg) => run(msg.value))`, one or more helpers down; review 6). Each
+   gives its own record at the call, at most 4 with the gap of the cap: a helper that a fixed list and a stream both call has a record under each, so an answer
+   about the list cannot close the call that the stream feeds (pull request 332). A call that none of these reads comes to (a call by `.call`) is read in its own
+   function, for that call only: a second call of the helper with a fixed text does not take the first one from its callback. Its record has `function_origin_unread` only, and shows the statement that hands the function, so the model sorts out a fixed list (`[1, 2].forEach(f)`) or a
    folder that `fs` lists from a stream of a package (`stream.forEach(f)`). A call with a record at its place, also one through the function around the
    callback (`exports.c = (job) => job.items.forEach((k) => exec(k))`) or through a callback around it, which is read first, gets no second one. So a dangerous call that takes a parameter does not end without a
    record, and no list of the values that a method of the language is called on is kept (review 5 of pull request 284). A prototype write in a callback of a
@@ -86,8 +88,8 @@ AI model (owner, 2026-12-16). No rule below names one of them.
    (statements, helpers, the location and the registration of an entry around it), the heads of the functions and statements that enclose it (a function up to its
    body, also over several lines; a statement up to its block; a `catch`, `else` or `case` by its own head; the statement that hands the root, with what follows the
    root on its line), the statements that hand it by its name, then each statement of a function around it that writes, in its own code, a name that the root or
-   the statement that hands it uses: a declaration, a later assignment (`let mode; mode = startMode;`) or a destructuring (`const { only } = opts`), the nearest
-   to the root first, and then the other statements there that use such a name that a function around writes. A name that no function around writes (`exec`,
+   the statement that hands it uses: a declaration, a later assignment (`let mode; mode = startMode;`), a destructuring (`const { only } = opts`) or a function
+   that it declares and that writes the name (`function setMode(m) { mode = m; }`), the nearest to the root first, and then the other statements there that use such a name that a function around writes. A name that no function around writes (`exec`,
    `logger`, `console`) needs no statement: 38 lines of `logger.info` do not push out `const allow = new Set(...)` (review 6). A statement that uses a name and
    hands another function written in it is left out: it is the place of another root. A part that encloses the root is cut to its head; another part is shown whole
    when it fits, else its first line. What the budget cuts or leaves out is named in one `work_limit` gap of the record. The record is about the values of the root's

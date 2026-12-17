@@ -540,9 +540,9 @@ func (x *rootSearch) circle(c *openCall) {
 // beyond the limit or not resolved). Its record has a work_limit gap, so the model is told.
 // It reads so too a call that has no record after the way up, whose way holds a function
 // that the language calls (list.forEach(f), stream.forEach(f), bot.catch(f)): the language
-// method can stand for a package's, and nothing that was read gives the call a value. The
-// nearest such function is read, also for a call in a helper below it (review 6). Its
-// record has the question of the origin of the function only, and shows the statement that
+// method can stand for a package's, and nothing that was read gives the call a value. Each
+// such function on the way is read, also for a call in a helper below it, and each record
+// counts in the cap (review 6 and pull request 332). Its record has the question of the origin of the function only, and shows the statement that
 // hands the function: the model sorts out a fixed list from a stream of messages. One rule
 // with no list of receivers, so a dangerous call that takes a parameter does not end
 // without a record (review 5 of pull request 284).
@@ -556,29 +556,7 @@ func (x *rootSearch) unfollowed(calls []*openCall) {
 	wanted := map[placeKey]bool{}
 	callsOf := map[nodeKey][]string{} // the calls for which a function is read
 	var below []*openCall             // calls in a helper below a function that the language calls
-	for _, c := range calls {
-		reason, limit := c.cut, true
-		for _, unit := range c.units {
-			if reason == "" && !x.followed[unit][spanPlace(c.place)] {
-				reason = "an entry leads to this function, but its value flow did not come to the dangerous call: a call by .call or .apply, a helper that is not followed or beyond the limit"
-			}
-		}
-		language := slices.IndexFunc(c.way, func(fn originRef) bool { return x.use(fn.m, fn.n).language })
-		if reason == "" && len(x.pick.existing[c.key]) == 0 && !have[c.key] && language >= 0 {
-			reason, limit = "", false
-		} else if reason == "" {
-			continue
-		}
-		wanted[spanPlace(c.place)] = true
-		// The question alone is asked of the nearest function on the way that the language
-		// calls: its record shows the statement that hands it, also when the call stands in a
-		// helper below it (stream.forEach((msg) => run(msg.value))).
-		fn := c.fn
-		if !limit {
-			if fn = c.way[language]; keyOf(fn.m, fn.n) != keyOf(c.fn.m, c.fn.n) {
-				below = append(below, c)
-			}
-		}
+	add := func(fn originRef, c *openCall, reason string, limit bool) {
 		key := keyOf(fn.m, fn.n)
 		known, ok := why[key]
 		if !ok {
@@ -589,12 +567,49 @@ func (x *rootSearch) unfollowed(calls []*openCall) {
 		}
 		callsOf[key] = append(callsOf[key], c.key)
 	}
+	for _, c := range calls {
+		reason := c.cut
+		for _, unit := range c.units {
+			if reason == "" && !x.followed[unit][spanPlace(c.place)] {
+				reason = "an entry leads to this function, but its value flow did not come to the dangerous call: a call by .call or .apply, a helper that is not followed or beyond the limit"
+			}
+		}
+		if reason != "" {
+			wanted[spanPlace(c.place)] = true
+			add(c.fn, c, reason, true)
+			continue
+		}
+		if len(x.pick.existing[c.key]) > 0 || have[c.key] {
+			continue
+		}
+		// The question alone is asked of each function on the way that the language calls:
+		// its record shows the statement that hands it, also when the call stands in a helper
+		// below it (stream.forEach((msg) => run(msg.value))). A helper that a fixed list and
+		// a stream both call gets a record under each, up to the cap (review 6 of pull
+		// request 284).
+		var languageFns []originRef
+		for _, fn := range c.way {
+			if x.use(fn.m, fn.n).language {
+				languageFns = append(languageFns, fn)
+			}
+		}
+		if len(languageFns) == 0 {
+			continue
+		}
+		wanted[spanPlace(c.place)] = true
+		for _, fn := range languageFns {
+			add(fn, c, "", false)
+		}
+		if !slices.ContainsFunc(languageFns, func(fn originRef) bool { return keyOf(fn.m, fn.n) == keyOf(c.fn.m, c.fn.n) }) {
+			below = append(below, c)
+		}
+	}
 	if !x.readOwn(fns, why, callsOf, wanted, have) {
 		return
 	}
-	// A call that the read of the function above it did not come to (a helper beyond the
-	// limit, a call by .call or .apply) is read in its own function.
-	fns, callsOf = nil, map[nodeKey][]string{}
+	// A call that no read of a function above it came to (a helper beyond the limit, a call
+	// by .call or .apply) is read in its own function, for that call only.
+	fns, callsOf, wanted = nil, map[nodeKey][]string{}, map[placeKey]bool{}
 	for _, c := range below {
 		if key := keyOf(c.fn.m, c.fn.n); !have[c.key] {
 			if _, ok := callsOf[key]; !ok {
@@ -602,26 +617,30 @@ func (x *rootSearch) unfollowed(calls []*openCall) {
 			}
 			why[key] = ""
 			callsOf[key] = append(callsOf[key], c.key)
+			wanted[spanPlace(c.place)] = true
 		}
 	}
 	x.readOwn(fns, why, callsOf, wanted, have)
 }
 
 // readOwn reads each function of fns as an entry of its own, with the limit that why gives
-// for it, for the calls of callsOf; have are the calls with a record. It reports false when
-// the limit of functions is reached.
+// for it, for the calls of callsOf, and keeps the records at the places of wanted; have are
+// the calls with a record. It reports false when the limit of functions is reached.
 func (x *rootSearch) readOwn(fns []originRef, why map[nodeKey]string, callsOf map[nodeKey][]string, wanted map[placeKey]bool, have map[string]bool) bool {
 	// A function around another is read first: a callback in a callback whose calls the
-	// read of the outer one gave records gets no second record.
+	// read of the outer one gave records gets no record of its own.
 	slices.SortStableFunc(fns, func(a, b originRef) int {
 		return cmp.Or(strings.Compare(a.m.file, b.m.file), cmp.Compare(a.n.StartByte(), b.n.StartByte()))
 	})
+	by := map[string][]originRef{} // the functions read here whose record has the call
 	for _, fn := range fns {
 		if x.full {
 			return false
 		}
 		key := keyOf(fn.m, fn.n)
-		if why[key] == "" && !slices.ContainsFunc(callsOf[key], func(call string) bool { return !have[call] }) {
+		if why[key] == "" && !slices.ContainsFunc(callsOf[key], func(call string) bool {
+			return !slices.ContainsFunc(by[call], func(r originRef) bool { return r.m == fn.m && !sameNode(r.n, fn.n) && encloses(r.n, fn.n) })
+		}) {
 			continue
 		}
 		if x.reads++; x.reads > maxFunctionRoots {
@@ -633,9 +652,10 @@ func (x *rootSearch) readOwn(fns []originRef, why map[nodeKey]string, callsOf ma
 		if why[key] != "" {
 			x.forced.gap = analysis.Gap{Kind: "work_limit", Detail: why[key], At: parse.Span(fn.m.file, fn.n)}
 		}
+		x.pick.question = why[key] == ""
 		before := x.pick.next // the order of the first record of this read
 		x.readUnit(fn, 1, 0)
-		x.forced = nil
+		x.forced, x.pick.question = nil, false
 		// Only the calls that no read way came to: the others have their records.
 		x.pick.remove(func(f foundRecord) bool {
 			return f.n >= before && !wanted[spanPlace(f.use.Sink.Span)]
@@ -643,6 +663,7 @@ func (x *rootSearch) readOwn(fns []originRef, why map[nodeKey]string, callsOf ma
 		for _, f := range x.pick.found {
 			if f.n >= before {
 				have[dangerousCall(f.use)] = true
+				by[dangerousCall(f.use)] = append(by[dangerousCall(f.use)], fn)
 			}
 		}
 	}
@@ -1191,9 +1212,10 @@ func statementAround(n *sitter.Node) *sitter.Node {
 // namingStatements are the statements of the function p, outside of the functions in it
 // and of those that enclose the root fn, that name a wanted name in their own code: one
 // closed rule for a declaration, a later assignment or any other use. A statement that
-// hands a function written in it to a call is left out unless it writes a wanted name: it
-// is the place of another root, as the other 2,099 handlers of bus.on('e1', (m) => ...)
-// beside the root.
+// writes a wanted name is taken, also in a function that it declares (function setMode(m)
+// { mode = m; }). Another statement that hands a function written in it to a call is left
+// out: it is the place of another root, as the other 2,099 handlers of
+// bus.on('e1', (m) => ...) beside the root.
 func (x *rootSearch) namingStatements(m *sourceModule, p, fn *sitter.Node, wanted map[string]bool) []*sitter.Node {
 	var out []*sitter.Node
 	var walk func(n *sitter.Node)
@@ -1205,8 +1227,9 @@ func (x *rootSearch) namingStatements(m *sourceModule, p, fn *sitter.Node, wante
 				if !aFunction(c) {
 					walk(c) // it encloses the root: the statements in it are of p too
 				}
-			case statementNode(c) && slices.ContainsFunc(x.ownNames(m, c, nil), func(name string) bool { return wanted[name] }) &&
-				(!x.handsFunction(c) || slices.ContainsFunc(x.writtenNames(m, c), func(name string) bool { return wanted[name] })):
+			case statementNode(c) && slices.ContainsFunc(x.writtenNames(m, c), func(name string) bool { return wanted[name] }):
+				out = append(out, c) // it writes a wanted name, also in a function that it declares
+			case statementNode(c) && !x.handsFunction(c) && slices.ContainsFunc(x.ownNames(m, c, nil), func(name string) bool { return wanted[name] }):
 				out = append(out, c)
 			}
 		}
@@ -1227,7 +1250,8 @@ func distance(stmt, fn *sitter.Node) uint {
 
 // writtenNames lists, once for a statement, the names that its own code writes: those that
 // it declares (const allow = ..., let mode, function run() {}) or assigns (mode = ...,
-// ({ a } = o), n++), not in the functions in it.
+// ({ a } = o), n++), not in the functions in it but in the one that it declares
+// (function setMode(m) { mode = m; }).
 func (x *rootSearch) writtenNames(m *sourceModule, stmt *sitter.Node) []string {
 	if names, ok := x.stmtWrites[stmt.Id()]; ok {
 		return names

@@ -2,8 +2,11 @@ package langjs
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
 // TestFunctionRootHelperBelowCallback: a dangerous call in a helper below a function that
@@ -81,5 +84,78 @@ func TestFunctionRecordBudgetKept(t *testing.T) {
 		if g.Kind == "work_limit" && strings.Contains(g.Detail, "left out") {
 			t.Errorf("gap %q: the records of the route are in the report", g.Detail)
 		}
+	}
+}
+
+// TestFunctionRootHelperSeveralCallbacks: a helper that a fixed list and a stream both call
+// gets a record under each callback, in either order, each with the statement that hands it.
+// A truthful answer about the fixed list cannot close the call that the stream feeds (pass 1
+// of pull request 332).
+func TestFunctionRootHelperSeveralCallbacks(t *testing.T) {
+	head := "const { exec } = require('child_process');\nconst stream = require('kafka-streams').getKStream('t');\nfunction shared(c) {\n  exec('s ' + c);\n}\n"
+	list, feed := "['status', 'uptime'].forEach((n) => shared(n));\n", "stream.forEach((m) => shared(m.cmd));\n"
+	for _, tt := range []struct{ name, src, want string }{
+		{"list first", head + list + feed, "function (no name) (a.js:6), function (no name) (a.js:7)"},
+		{"stream first", head + feed + list, "function (no name) (a.js:6), function (no name) (a.js:7)"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			r := scanAll(t, map[string]string{"a.js": tt.src})
+			if got := recordsOf(r, "command_execution_candidate"); got != tt.want {
+				t.Fatalf("records %q, want %q", got, tt.want)
+			}
+			hands := map[string]bool{}
+			for _, u := range commandUses(r) {
+				for _, h := range []string{"['status', 'uptime'].forEach(", "stream.forEach("} {
+					if contextHas(&u, h) {
+						hands[h] = true
+					}
+				}
+			}
+			if len(hands) != 2 {
+				t.Errorf("handing statements shown %v, want the list and the stream", hands)
+			}
+		})
+	}
+	// Five callbacks: four records and the counted gap of the cap.
+	src := head
+	for i := range 5 {
+		src += fmt.Sprintf("stream.forEach((m%d) => shared(m%d.cmd));\n", i, i)
+	}
+	r := scanAll(t, map[string]string{"a.js": src})
+	if n := len(commandUses(r)); n != 4 {
+		t.Errorf("%d records, want 4: %s", n, commandRecords(r))
+	}
+	if !strings.Contains(fmt.Sprint(r.Gaps), "1 more functions that the project does not call reach this dangerous call") {
+		t.Errorf("gaps %v, want the gap of the cap", r.Gaps)
+	}
+}
+
+// TestFunctionRootHelperSecondCall: a helper with two dangerous calls, one fed by the
+// callback and one by a fixed text. The first goes under the callback; only the second,
+// which the callback's read does not come to, is read in the helper (pass 1 of pull
+// request 332).
+func TestFunctionRootHelperSecondCall(t *testing.T) {
+	src := "const { exec } = require('child_process');\nconst stream = require('kafka-streams').getKStream('t');\nfunction mixed(c, d) {\n  exec('m1 ' + c);\n  exec('m2 ' + d);\n}\nstream.forEach((msg) => mixed(msg.value, 'fixed'));\n"
+	r := scanAll(t, map[string]string{"a.js": src})
+	got := map[int]string{}
+	for _, u := range commandUses(r) {
+		got[u.Sink.Span.StartLine] = r.Entries[slices.IndexFunc(r.Entries, func(e analysis.EntryPoint) bool { return e.ID == u.EntryID })].Name
+		if u.Sink.Span.StartLine == 4 && !contextHas(&u, "stream.forEach(") {
+			t.Errorf("m1: context %q, want stream.forEach(", texts(u.Context))
+		}
+	}
+	if got[4] != "function (no name) (a.js:7)" || got[5] != "function mixed (a.js:3)" {
+		t.Errorf("records by line %v, want m1 under the callback and m2 under mixed", got)
+	}
+}
+
+// TestFunctionRootAroundWriterFunction: a function around the root that writes a name
+// the root uses is shown (pass 1 of pull request 332).
+func TestFunctionRootAroundWriterFunction(t *testing.T) {
+	src := "const { exec } = require('child_process');\nmodule.exports = function setup(bus) {\n  let mode = 'on';\n  function setMode(m) { mode = m; }\n  bus.on('a', (msg) => { if (mode === 'off') return; exec(msg.cmd); });\n  return setMode;\n};\n"
+	r := scanAll(t, map[string]string{"a.js": src})
+	uses := commandUses(r)
+	if len(uses) != 1 || !contextHas(&uses[0], "function setMode(m) { mode = m; }") {
+		t.Errorf("records %s, want the one under the handler with setMode shown", commandRecords(r))
 	}
 }

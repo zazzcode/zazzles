@@ -37,6 +37,9 @@ type recordPicker struct {
 	overBudget int
 	overAt     analysis.Span
 	dropped    map[string]bool // the calls of the records left out by the budget
+	// question is set while a function that the language calls is read for the question of
+	// its origin alone: its records count in the cap of recordsPerCall (commit).
+	question bool
 }
 
 // The budget of the evidence of the records that the search takes, in bytes of text: per
@@ -73,6 +76,7 @@ type foundRecord struct {
 	outside      bool
 	n            int // the order in which it was found
 	size         int // the text charged to the budget for it
+	question     bool
 }
 
 func newRecordPicker(out *analysis.AnalysisReport, function func(entry string) bool) *recordPicker {
@@ -98,7 +102,7 @@ func (p *recordPicker) add(u analysis.CandidateUse, phase, round int, outside bo
 	if slices.ContainsFunc(p.existing[call], func(e analysis.CandidateUse) bool { return e.EntryID == u.EntryID }) {
 		return // covered: commit would leave it out
 	}
-	f := foundRecord{use: u, phase: phase, round: round, outside: outside}
+	f := foundRecord{use: u, phase: phase, round: round, outside: outside, question: p.question}
 	if at := u.EntryID + "|" + call; p.function(u.EntryID) && !p.charged[at] {
 		f.size = evidenceText(u)
 		if p.spent[u.EntryID]+f.size > maxEntryEvidence || p.all+f.size > maxScanEvidence {
@@ -154,7 +158,9 @@ type overCap struct {
 // commit returns the chosen records in the order in which they were found, and the calls
 // over the cap. A record of a function read for a call that no read way came to (phase 1)
 // is outside the cap: it is the call's own function, which says why the way was not read,
-// as "has 40 callers". It is not counted with the functions that the cap leaves out.
+// as "has 40 callers". It is not counted with the functions that the cap leaves out. The
+// records of the functions that the language calls, read for the question of their origin
+// alone, are in the cap: a helper that ten callbacks call gets four records and the gap.
 func (p *recordPicker) commit() ([]analysis.CandidateUse, map[string]*overCap) {
 	order := slices.Clone(p.found)
 	slices.SortStableFunc(order, func(a, b foundRecord) int {
@@ -167,7 +173,7 @@ func (p *recordPicker) commit() ([]analysis.CandidateUse, map[string]*overCap) {
 		if p.covered(f, append(slices.Clip(taken[key]), own[key]...)) {
 			continue
 		}
-		if f.phase == 1 {
+		if f.phase == 1 && !f.question {
 			own[key] = append(own[key], f)
 			chosen[f.n] = true
 			continue

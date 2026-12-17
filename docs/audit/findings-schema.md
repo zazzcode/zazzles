@@ -1,6 +1,20 @@
 # Dependency Audit data formats
 
-[Dependency Audit documentation](README.md)
+[Dependency Audit](README.md)
+
+Use [`audit query`](query.md) for targeted answers. For direct readers, start with
+[schemas and encoding](#schemas-and-encoding) and check project coverage before using totals.
+
+| File or topic | Fields |
+|---|---|
+| `findings.json` | [Root](#findings-schema) · [Provenance](#run-provenance) · [Totals](#repository-totals) · [Copies](#installed-copy-evidence) |
+| Project inputs | [Projects](#projects) · [Python](#python-inputs) · [Composer](#composer-inputs) · [Libraries](#libraries-and-paths) |
+| Advisories | [Fixes](#advisories-and-fixes) · [Enrichment and ordering](#enrichment-and-ordering) |
+| Platform | [Declarations](#database-and-image-declarations) · [OS evidence](#container-os-evidence) · [Lifecycle](#runtime-lifecycle) · [Maintenance](#runtime-and-package-maintenance) |
+| `remediation.json` | <a id="candidate-evidence"></a>[Candidate evidence](reference/candidate-data.md#candidate-evidence) · [Trace](reference/candidate-data.md#evaluation-trace) · [Inputs](reference/candidate-data.md#saved-candidate-inputs) |
+| `digest.md` and `dependencies.jsonl` | <a id="digest-and-dependency-records"></a>[Record fields](reference/records.md#digest-and-dependency-records) · [When files are absent](reference/manifest.md#digest-availability) |
+| Saved evidence | <a id="run-evidence"></a>[Run evidence](reference/records.md#run-evidence) · <a id="usage-evidence"></a>[Usage](reference/records.md#usage-evidence) · <a id="comparison-evidence"></a>[Comparison](reference/records.md#comparison-evidence) |
+| `raw/run.json` | <a id="run-manifest-schema"></a>[Run manifest](reference/manifest.md#run-manifest-schema) · [Replay inputs](reference/manifest.md#replay-inputs) |
 
 ## Findings schema
 
@@ -22,6 +36,7 @@ project status and discovery coverage before interpreting counts.
 | `ecosystems` | Sorted ecosystems detected, including excluded projects |
 | `limits` | Run and project limitations |
 | `projects` | Sorted by target-relative directory, then ecosystem |
+| `advisory_details` | [Enrichment state](#enrichment-and-ordering) when recorded. Check each advisory for the evidence available to it. |
 | `run` | Effective options, producer and tool provenance, and subsequent enrichment steps |
 | `totals` | Repository counts with each unit identified |
 | `remediation` | Installed copy assessment states and the optional companion reference |
@@ -33,8 +48,8 @@ strictly validate fields may reject newer bundles.
 
 ### Schemas and encoding
 
-Each JSON file of a bundle has a JSON Schema (draft 2020-12), published under
-[`schema/`](schema/) and embedded in the audit binary:
+The [schema directory](schema/) contains draft 2020-12 schemas for saved and exchanged data.
+See [`audit query schema`](query.md#schema-kind) for the kinds available from the binary.
 
 | File | Schema |
 |---|---|
@@ -45,23 +60,28 @@ Each JSON file of a bundle has a JSON Schema (draft 2020-12), published under
 | `runtime_schedules.snapshot` in `raw/run.json` | [`zazzles.audit.runtime-schedules.v1.schema.json`](schema/zazzles.audit.runtime-schedules.v1.schema.json) |
 | Each line of `dependencies.jsonl` | [`zazzles.audit.dependency.v1.schema.json`](schema/zazzles.audit.dependency.v1.schema.json) |
 | `raw/comparison-context.json`, and the `--comparison-context` declaration | [`zazzles.audit.comparison-context.v1.schema.json`](schema/zazzles.audit.comparison-context.v1.schema.json) |
-| Each line `audit compare` prints | [`zazzles.audit.comparison.v1.schema.json`](schema/zazzles.audit.comparison.v1.schema.json) |
+| `audit compare` summary and detail records | [`zazzles.audit.comparison.v1.schema.json`](schema/zazzles.audit.comparison.v1.schema.json) |
 | The `audit compare --objective` file | [`zazzles.audit.comparison-objective.v1.schema.json`](schema/zazzles.audit.comparison-objective.v1.schema.json) |
 | `evidence.json` | [`zazzles.audit.evidence.v1.schema.json`](schema/zazzles.audit.evidence.v1.schema.json) |
 | `audit compare --format evidence`, and its `--advisory` or `--library` lookup | [`zazzles.audit.comparison-evidence.v1.schema.json`](schema/zazzles.audit.comparison-evidence.v1.schema.json) |
+| Each saved `usage.json` | [`zazzles.audit.usage.v1.schema.json`](schema/zazzles.audit.usage.v1.schema.json) |
+| `runtime_lifecycle` in `raw/run.json` | [`zazzles.audit.runtime-lifecycle.v1.schema.json`](schema/zazzles.audit.runtime-lifecycle.v1.schema.json) |
+| `--runtime-evidence` input | [`zazzles.audit.runtime-observation.v1.schema.json`](schema/zazzles.audit.runtime-observation.v1.schema.json) |
 
 The schemas use only `$schema`, `$id`, `$defs`, local `$ref`, `type`, `properties`, `required`,
 `additionalProperties`, `items`, `enum`, `const`, `oneOf` discriminated by a `const` property,
-`minimum`, `maxItems`, `pattern` and `description`. Objects are closed
-(`additionalProperties: false`), except the input records `inputs[]`, `python_inputs[]` and
-`python_markers` of `findings.json`. Fields that are deprecated keep their schema entry, and the
+`minimum`, `maxItems`, `pattern` and `description`. Most objects are closed
+(`additionalProperties: false`). The `Input`, `PythonInput` and `PythonMarkers` definitions
+allow extra properties in both the findings and run schemas. The dependency schema
+also leaves `ecosystem_detail` open for tool-specific fields.
+Fields that are deprecated keep their schema entry, and the
 entry's description begins with or contains `Deprecated:`.
 
 A bundle is validated in one of two modes chosen from its own `raw/run.json`. It is **current**
-when it uses the single-copy layout below and its `candidate_evaluation_version` equals the
+when it uses the [single-copy layout](reference/manifest.md#layout-and-saved-inputs) and its `candidate_evaluation_version` equals the
 build's evaluator or is absent. Otherwise it is **legacy**: every object accepts unknown
 properties and only the top-level `schema` is required, while the types, enums and patterns of
-known properties still apply. No command refuses a bundle that is valid in legacy mode.
+known properties still apply. A valid legacy record can still require [evaluator migration](guides/saved-audits.md#compatibility) for a particular command.
 
 `findings.json` and `remediation.json` are compact: `encoding/json` without indentation and one
 trailing newline. `--pretty` on `run`, `ingest` and `enrich` indents both by two spaces and is
@@ -75,7 +95,7 @@ recorded as `run.options.pretty`; `ingest --raw` writes a bundle the way its rec
 | Key | Meaning |
 |---|---|
 | `command` | Original `run` or external-file `ingest` command |
-| `options` | Effective `scope`, `ecosystems` filter, `fail_on`, `sources`, `offline`, `max_age`, `remediation_facts`, `min_release_age` (with remediation facts), `inspect_artifacts`, `package_freshness`, and `package_freshness_include`. Live runs also record `timeout` and `no_input`. Durations use Go duration syntax. |
+| `options` | Effective `scope`, `ecosystems` filter, `fail_on`, `sources`, `offline`, `max_age`, `remediation_facts`, `min_release_age` (with remediation facts), `inspect_artifacts`, `package_freshness`, `package_freshness_include` and `pretty`. Live runs also record `timeout` and `no_input`. Durations use Go duration syntax. |
 | `args` | Equivalent normalized option tokens. Supply target, output and external input arguments separately. The same options can produce updated results when sources change. |
 | `build` | Binary `audit_version`, and `vcs_revision` and `vcs_modified` when carried by the build |
 | `tools` | Version evidence for tools with captured passes. `origin` is `observed` or `supplied`. Optional `runtime` has a `name` and `version` when the audit has existing runtime evidence. |
@@ -123,7 +143,7 @@ manifests. Unresolved or excluded copies include a reason. The optional `bundle_
 `override` properties carry only supported evidence. A declared override's `verified` flag
 distinguishes a projected constraint from evidence it produced the lockfile. The raw manifest
 references a bounded `copy_declarations` projection when captured, and the project's usage
-scan as `usage_evidence` ([Usage evidence](#usage-evidence)). Raw replay checks the
+scan as `usage_evidence` ([Usage evidence](reference/records.md#usage-evidence)). Raw replay checks the
 companion digest and the original evidence used to produce the copy assessment.
 
 Each copy carries a version-free `id` and the `anchor` it is built from, so a copy keeps its ID
@@ -143,467 +163,6 @@ sorted by directory. Directories are relative to the project and include the roo
 Each assessed project records `member_closures` with the member and the linked members it
 reaches. When the graph cannot distinguish member reach, the project may record
 `member_attribution_unavailable` with the reason.
-
-### Candidate evidence
-
-With `--remediation-facts`, project coverage includes `candidates`. The companion can
-include one assessment per affected copy and groups keyed to an exact proposed release.
-The `action` describes what changes, `change_size` describes the version difference, and
-`status` describes the availability of evidence. A `none-available` result means the
-eligible releases were exhausted with evidence. An `unknown` result identifies a gap through
-its `reason`. Each group identifies covered and uncovered copy locations. The groups are
-deprecated in favour of recommendations.
-
-The evaluator's ledger, each release's outcome in search order, is not written to
-`remediation.json` any more; the deprecated `ledger` field remains in the schema for older
-companions. With `--evaluation-trace`, `run`, `ingest` and `enrich` write
-`raw/evaluation-trace.jsonl.gz` and record its `path` and `sha256` as `evaluation_trace` in
-`raw/run.json`. Each line holds one outcome per project, `action`, package, `version`,
-`result`, `reason`, `basis`, `integrity` and edge results, with the `copies` (IDs, or
-`locations` for copies without an ID) that share it; each edge is written once as its own line
-with an `e-` ID. Read it with `gunzip -c`. No command reads the trace and a replay does not
-reproduce it.
-
-Evaluator version 2 adds `edge_gaps` and `recommendations` to evaluated candidate sections.
-An absent field means the saved evaluator did not compute it. A gap identifies its
-declaration, scope, evidence reason, and next step. An optional edge with a proved platform
-or marker exclusion also carries `excluded_by`. An npm optional peer that nothing installs has
-reason `optional_peer_absent` and `excluded_by` `npm-optional-peer`; the edge is listed as
-excluded evidence, not as an unresolved edge. Assessments and recommendations link
-applicable gaps by ID.
-
-A recommendation identifies the controller and its manifest declaration. The ordered
-`actions` include exact child and intermediate targets, the selectors those targets must
-satisfy, and any manifest edits. `covered` and `remaining` identify unique locked locations,
-applicable advisory IDs, and selecting edges, and each entry carries the `copy` ID beside its
-`location`. An observed copy whose finding record could
-not be matched can appear in `remaining` without a `record` reference. A
-`dependency-resolution` action names a dependency of a changed release that the package
-manager resolves afresh, with the selector it must satisfy. It needs no command of its
-own: the install that applies the other actions resolves it, and an empty `current`
-means no copy is locked today. Such a recommendation sets
-`requires_resolution`, keeps `coverage` partial and uses the reason `requires_resolution`
-when nothing else holds it. `conditional_copies`
-counts the covered locations that require a named child resolution. A complete path result
-describes known copies under the listed actions. Verify installed clearance in a
-package-manager preview and an audit of the resulting lockfile.
-
-`status`, `coverage`, `eligibility` and `advisory_scope` address different evidence.
-A published candidate can have partial path coverage. `evaluated` records held reasons
-for earlier controller releases, `minimum_known` describes the completeness of the
-minimum search, and `alternatives` describes evaluated higher releases on the same
-line. The target is the highest compatible release: on the same major line as the lowest
-release with the best coverage (the same minor for a 0.x release), eligible, covering at least
-as many copies, and needing no more actions, resolutions or conditional copies. That lowest
-release is listed as `alternatives[kind=minimum]`. `minimum_known` is `true` only when every
-lower release was evaluated and no edge gap applies, so the minimum is proven. It is `false`
-when the search was bounded or an edge gap leaves a lower release unproven. When the search is bounded or metadata is incomplete, the companion records the
-reason. Candidate release and advisory source status is separate from native finding totals.
-
-Evaluator version 3 adds planner-facing fields, and version 4 adds the rows from `resolves_to`
-onward and checks every target against every published advisory:
-
-| Field | Meaning |
-|---|---|
-| `alternatives[].kind` | `minimum` names the lowest candidate release that covers the controller's own copy when the chosen target is higher; patch alternatives omit it |
-| `runtime_option` | The lowest controller release that clears the controller's own affected copy but needs a newer runtime, with its `engines`; only when the controller is itself affected |
-| `remaining[].next_steps` | What would clear a copy the recommendation leaves: `refresh`, `manifest-edit`, `parent-upgrade`, `override` (npm and pnpm only), `upgrade-blocked` or `replace`, each with the package, location, exact target, blocking selectors and reason |
-| `plan` | One project plan built from the recommendations: picked recommendation IDs, deduplicated `actions` with the recommendations each serves, `conflicts` naming a recommendation left out because it wants a different target for a package an earlier pick changes, `covered` locations, `covered_copies` (the copy ID of each covered location, in the same order) and `remaining` copies |
-| `next_steps[].resolves_to`, `resolves_status` | On a `refresh` step and a `range-refresh` action: the release the package manager selects today, the highest stable release every selector admits, and whether it `clears`, is `affected` or is `unknown` against every captured advisory |
-| `plan.excluded` | Each recommendation the plan leaves out, with `conflict`, `no_added_coverage` or the recommendation's own status |
-| `evaluated[].blockers` | For a controller release held by `range_excludes`, the excluding selectors as `<declaring package> → <package> <range>`, at most five and a `+N more` entry |
-| `installed_deprecated` | The registry's deprecation flag for the controller's installed release, when known |
-| `covered[].reason: removed_by_target` | The copy leaves the install because no changed release declares its package |
-| `runtime` | The project's runtime baseline. `current`, `current_source`, `current_basis` and `current_status` describe the binding. `recommended`, `recommended_reason` and `recommended_eol` describe the target. `fallback` holds its own `line`, `end`, `end_precision`, `impact` and any Python `projection`. `evaluated` records the runtime for package recommendations. `impact` covers the target, stepped-over lines and the bound version for Node.js and PHP. `projections` holds the selected target's Python assessment. `conflicts` and `observed` preserve declarations that disagree and measured releases without changing the binding. |
-
-The baseline's `current_basis` is `exact`, `line`, `floor` or `unbound`. A Python
-`.python-version` or lock record and a floor as written are never padded. A local and
-lock value on different lines adds `python_current_conflict:<local>|<lock>`. PHP
-`current_source: platform-disabled` marks `config.platform.php: false`. The current and
-target end dates are the first unsupported day or month, as named by
-`current_end_precision` and `recommended_end_precision`. `schedule_id`, `schedule_sha256` and
-`schedule_retrieved` identify the snapshot in `raw/run.json`. The legacy snapshot has no
-retrieval date.
-
-For Node.js and PHP, `impact_unavailable` marks unreadable lock evidence. Each impact
-row names the line and a reason: `requires_newer`, `requires_newer_patch` for a later patch
-of the bound line, or `excludes_line`. `recommended_below_locked_minimum` applies to a
-locked requirement on the target. `no_line_with_twelve_months` means the fallback support
-horizon is unavailable. `no_compatible_fallback` means locked requirements rule out the
-fallback. `no_maintained_line` means there is no target. `every_maintained_line_excluded`
-and `no_compatible_maintained_line` keep the newest target with diagnostics. Schedule
-and lifecycle limits identify assumed, future, stale or unavailable sources.
-
-A Python projection records `line`, `tested`, `status`, recommendation `changes`,
-`blockers`, marker `edges`, `regeneration` and `limits`. Baseline limits
-`projection_blocked:<line>` and `projection_lines_bounded` describe blocked lines
-and the three-line bound. `no_forward_runtime_target` means bound Python's selected
-projection is on the current line. Audit records that projection and keeps the current plan
-actions. The fallback projection carries its own results. The current package assessment
-stays on its recorded environment. See the
-[selection and impact rules](rules.md#how-targets-are-chosen-on-real-graphs).
-
-A step names the highest compatible clearing release. A `refresh` keeps its target within what
-the current selectors admit. An `upgrade-blocked` step names the lowest clearing release that cannot be installed as the
-project stands and why, such as `runtime_unbound:ext-xml`. A `replace` step means no release
-clears the copy; its reason ends in `_deprecated`
-when the newest release is deprecated. A `parent-upgrade` step names the lowest parent release
-whose declaration admits a clearing version, and its reason names that version. When the bound
-runtime is end-of-life, ending or unbound, a forward Node.js or PHP move evaluates
-recommendations on the target line and starts the plan with a `runtime-upgrade` action.
-The target is the newest compatible maintained line at the assessment time. The fallback
-has at least a year of remaining security support. Python keeps its binding and evaluates
-targets through projections. Evaluator version 11
-saves the schedule snapshot in the bundle and replays on it. Evaluator 11 also adds the baseline
-fields `current_basis`, `conflicts` and `observed`, `line` and `reason` on `impact` rows with
-rows for the current line, the limits `recommended_below_locked_minimum` and
-`runtime_lifecycle_unavailable`, a visible baseline for a disabled PHP platform, the plan
-action fields `basis`, `prerequisite` and `prerequisite_reason`, the Python current binding and
-the Python `projections`.
-[Schedule rules](rules.md#how-targets-are-chosen-on-real-graphs)
-
-Evaluator version 5 judges next steps on the graph each recommendation's plan produces and
-adds these fields. [Real-target rules](rules.md#how-targets-are-chosen-on-real-graphs)
-
-| Field | Meaning |
-|---|---|
-| `candidates[].release_age` | The effective minimum release age for an npm or pnpm project, as `minutes` and `source`: `zazzles-floor`, `pnpm-workspace.yaml`, `.npmrc` or `pnpm-11-default`. Absent when no minimum applies. When present it equals the project's [`release_age_policy.effective`](#projects) |
-| `actions[].change_size`, `refactor_required` | `change_size` is the version difference on every action with a current and target release. `refactor_required` is `true` on the controller's own action, unless it is a range refresh, when the change crosses a major or a minor below 1.0 |
-| `actions[].unmet_peers` | Peers that a release the plan installs requires and an installed copy does not satisfy, as `dependent version → peer selector (installed version)`. Reported only; they do not hold the recommendation |
-| `next_steps[].current`, `change_size`, `refactor_required` | The installed release the step changes (for a parent upgrade, the parent's release once the plan is applied) and the difference to `target`, on every step with a target. The refactor flag is set on a `manifest-edit`, `parent-upgrade`, `override` or `upgrade-blocked` step that crosses a major or a minor below 1.0 |
-| `next_steps[].through` | On a `parent-upgrade` of a grandparent: the releases the package manager is expected to install below it, as `name version`, down to the clearing copy |
-| `next_steps[].reason: release_too_new:<published>` | The lowest clearing release is younger than the minimum release age; the reason ends with its publish time |
-| `remaining[].reason: becomes_locked_copy`, `becomes` | Once the plan is applied the copy resolves to another locked copy that is still affected; `becomes` names that location and `target` its version, and that copy's entry carries the steps |
-
-Evaluator version 6 judges the plan on the graph all its picked recommendations produce
-together and adds these fields; the individual recommendations are unchanged.
-[Plan rule](rules.md#how-targets-are-chosen-on-real-graphs)
-
-| Field | Meaning |
-|---|---|
-| `plan.reconciled` | Locations, in location order, whose disposition or plan action changed on the combined graph: `location`, `copy`, `name`, `version`, `change` (`covered`, `uncovered` or `retargeted`), `reason` (the clearing rule's reason) and `recommendations` (the picked recommendations whose changed releases select the location). A covered entry whose every selector is a changed controller or intermediate release names the first such recommendation in `moved_by`. An appended or retargeted plan action carries the same `recommendations`. Omitted when empty |
-| `plan.remaining[].hold` | The combined graph could not answer for the copy: `consolidated_graph_unknown`, `consolidated_conflict`, `consolidated_limit` or `consolidated_identity_ambiguous`. The entry keeps its own reason and has no step; `consolidated_limit` is also a project reason |
-| `next_steps[].remaining_selectors` | Only on `parent-upgrade` and `manifest-edit` steps in `plan.remaining`: the copy's other selectors on the combined graph that exclude every clearing release, so the step alone does not clear the copy |
-
-Evaluator version 7 projects the tree a newer controller release would install from captured
-registry metadata and adds these fields. Individual recommendations change only where a
-release was projected. [Projection rule](rules.md#how-targets-are-chosen-on-real-graphs)
-
-| Field | Meaning |
-|---|---|
-| `recommendations[].projection` | Present when the selected target rests on a projected tree: `target`, `packages` (projected package versions, reused locked copies and their subtrees included), `reused` (locked copies reused where a dependency would be resolved, each with its locked subtree, whose packages count in `packages`), `fetched` (packages looked up outside the lock), `introduces` (`name`, `version`, `advisory_ids` of projected versions installed afresh, not reused locked copies, that captured advisories affect, even when the same version is locked elsewhere; empty on a selected target) and `unmet_peers` |
-| `evaluated[].projected`, `evaluated[].remaining` | The trial was judged on its projected tree, which replaces the release's entry; `remaining` counts the copies it leaves and `covered` those it clears. Its `held` codes may include `projection_limit`, `projection_metadata_incomplete`, `projection_opaque_dependency`, `projection_selector_unknown`, `projection_conflict`, `projection_peer_unresolved` or `advisory_scope_partial` |
-| `covered[].reason: replaced_by_target`, `target`, `becomes` | The projected tree holds the copy's package only at versions captured advisories do not affect: `target` is the projected version, and `becomes` names the reused locked copy when the clean version is one. `becomes` keeps its meaning, a locked location, on this covered entry whose replacement is clean |
-| `remaining[].reason: projected_affected`, `target` | The projected tree holds an affected version of the copy's package; `target` is that version |
-| `alternatives[].projected`, `kind: within_line` | An alternative judged on its projected tree: `within_line` is the installed line's newest projected release and `full_coverage` a later line's; `reason` is `introduces_affected` or `advisory_scope_partial` when the projection could not be selected for that |
-| `candidates[].limits`, `projection_lookups` | `limits` names `projection_lookups` (the projection lookup allowance of 2,000, separate from the capture's) or `projection_time` (120 seconds of projection fetches) when a projection of the project reached it; `projection_lookups` counts the packages outside the lock the project looked up for projection |
-
-The candidate inputs gain `projection_stops`: each package a projection could not look up
-because the projection allowance was spent (`projection_lookups`) or its wall time had passed
-(`projection_time`), keyed by npm name or registry key. A raw replay reads them and stops at
-the same package, so it reproduces the live run exactly. The record notes `projected_tree`
-(the row's target rests on a projection; `basis` is `plan` unless the projection has unmet
-peers) and `introduces_affected` (the row was chosen over, or offers, a projection that
-introduces affected versions, set only when such an alternative is listed), and the alternative reasons `introduces_affected` and
-`advisory_scope_partial`, come from these fields.
-
-Evaluator version 8 tries two or three controllers moved together and adds these fields.
-Single recommendations are unchanged; `plan.actions` changes only where a picked joint target
-replaces a member's action. [Joint rule](rules.md#how-targets-are-chosen-on-real-graphs)
-
-| Field | Meaning |
-|---|---|
-| `candidates[].joint` | Every tried set: `id` (`j-` and 12 hex digits of the SHA-256 of the sorted controller identities and targets), `controllers` (`manifest`, `name`, `location`, `current`, and on a successful entry the `target` it moves to), `origin` (`shared_residual`, `peer_link` or `sibling_target`), `status` (`candidate-found`, `none-available` or `unknown`), `reason` on a failed set (the furthest combination's, such as `no_added_coverage`, `introduces_affected`, `uncovers_planned`, `peer_incompatible`, `range_excludes` or `no_trial_release`), `covered` (the copies the combination clears that the plan's single recommendations do not), `added` (their number), `remaining` (copies in the controllers' subtrees it leaves), `actions`, `unmet_peers` (judged with every controller moved), `trials` (combinations tried), `requires_resolution` and `release_evidence` (each target release). Omitted when no set was tried |
-| `plan.joint` | The IDs of the joint recommendations the plan picked, in set order |
-| `plan.actions[].joint` | The picked joint recommendation the action belongs to; its actions must be applied together |
-| `plan.actions[].basis`, `prerequisite`, `prerequisite_reason` | Set on a package action of a plan that moves Node.js or PHP when the action's target release is not shown to work on the current runtime: `basis: runtime` and `prerequisite: runtime-upgrade`, with `prerequisite_reason: current_runtime_unknown` when the current runtime is unbound and `release_requirement_unknown` when the target release has no release evidence or its requirement cannot be matched; no reason when the release is admitted only on the moved line. On a Python plan with a projection, an action only the projection finds is appended with `basis: projected` and `prerequisite: runtime-upgrade`. Absent on an action admitted on the current line, on one whose target release declares no runtime requirement (under any current runtime) and on the runtime action |
-| `plan.excluded[].reason: superseded_by_joint` | A picked single recommendation whose lower target a joint pick replaced |
-| `candidates[].reasons: joint_limit` | More than 32 sets existed; the first 32 in set order were tried |
-
-Evaluator version 9 routes copies vendored inside another package at the declared dependencies
-that bring their owner. [Vendored copies](rules.md#how-targets-are-chosen-on-real-graphs)
-
-| Field | Meaning |
-|---|---|
-| `candidates[].vendored` | One entry per owner of affected vendored copies: `owner` (`name`, `version`, `location`, and `copy`, the owner's own copy ID when it is affected), `copies`, `copy_ids` (at most 50) and `more`, `worst_band`, `controllers` (`manifest`, `name`, `chain` of package names from the declaration to the owner, `outcome` and `target`), `outcome` (`owner_removed`, `owner_updated_verified`, `owner_updated_unverified`, `owner_overridden`, `owner_kept`, `no_later_release`, `shared_owner` or `unknown`) and `route` (`kind` `controller-upgrade`, `owner-override`, `replace-controller` or `none`, with `controller`, `package`, `target`, `outcome` and `reason`). Omitted when the project has none |
-| `covered[].reason: vendored_owner_removed` | The release no longer reaches the copy's owner on any path and installs no other release of it |
-| `plan.remaining[].reason` of a vendored copy | `vendored_owner_removed` (with a `parent-upgrade` step to a controller release above the plan's target that removes the owner but is not the controller's target), `vendored_owner_update_unverified`, `vendored_owner_override_unverified`, `vendored_owner_kept`, `vendored_no_route`, `vendored_owner_shared`, `verified_archive`, `affected_release`, a projection stop reason, or `bundle_unverified` when no controller of the group was projected |
-| `next_steps[].action: owner-upgrade` | Move the controller (`package`) to `target`, which installs the owner at `owner` (`name`, `version`); `verify: "inspect-artifacts"` |
-| `next_steps[].action: owner-override` | Force the owner (`package`) to `target`; `verify: "inspect-artifacts"` while its archive is unverified |
-
-Evaluator version 10 treats a verified root npm or plain pnpm override as the selector of the
-package it names, skips a parent release that keeps the locked child, forecasts a refresh by the
-override's range, and prefers an in-range refresh verified by resolving the refreshed child's
-own dependencies to a breaking release that covers no more copies, which stays as the
-`full_coverage` alternative; it adds no field. [Overrides](rules.md#how-targets-are-chosen-on-real-graphs)
-
-A deprecated npm release is never a new target or step. The run's `options.min_release_age`
-records the floor (`--min-release-age`, default `24h`), and replay uses it with the saved
-assessment time, so the answer does not change as releases age.
-
-The raw manifest binds normalized release and artifact evidence through `candidate_inputs`:
-`raw/remediation-inputs.json.gz`, gzip without a file name or time, whose digest covers the
-compressed bytes and whose 256 MiB limit applies to the decompressed bytes. The inputs leave
-out only unknown values; a known-empty map or list is written as `{}` or `[]`, and `integrity`
-and `tarball` are kept as captured. Inputs written before this layout are uncompressed, use
-explicit `null` for unknown and list `omitted_fields`, which are read as known-empty. The
-decompressed inputs are described by
-[`zazzles.audit.candidate-inputs.v1.schema.json`](schema/zazzles.audit.candidate-inputs.v1.schema.json).
-With OSV selected, each package entry in those inputs also carries `advisories`, every
-non-withdrawn OSV advisory published for the package, with `advisories_checked` or an
-`advisory_reason` such as `advisories_offline`, `advisories_unavailable` or `advisories_limit`.
-The checked flag requires a valid OSV response for every page, including valid empty results.
-If a page is invalid, the package records `advisories_unavailable` and omits partial advisory
-results. An npm release records its registry `published` time, and `publish_times_read` marks a package
-entry read by a build that captures them; a cached entry without it is fetched again, or
-expires when offline. A package entry records `repository`, the packument's `repository` (npm),
-`project_urls` (PyPI) or `source.url` (Packagist), only when it is an `https` URL with a host
-and no user information, query or fragment, at most 200 bytes, with `git+` and `.git` removed.
-Versions 2 to 5 capture `candidate_evaluation_version` and `candidate_assessed_at`, and
-versions 3 to 5 also record `candidate_evaluation_version` in the companion. `ingest --raw`
-reads only its own evaluator version. `ingest --raw <dir> --reevaluate --out <new>` accepts a
-saved bundle of another evaluator, runs the current evaluator on its saved inputs with the saved
-assessment time and options, makes no request, answers a package the inputs lack as
-`metadata_limit` and records that answer in the new inputs, and stamps `reevaluated_from` with
-the saved `candidate_evaluation_version` and the `run_sha256` of the saved `raw/run.json`. Replay
-checks the saved options and evidence times, selects the recorded evaluator, and re-derives
-the companion before validating its bytes. An absent evaluator marker identifies the
-original evaluator. Replay and report regeneration use saved evidence and make
-no registry requests. Report regeneration needs the raw bundle to validate recommendations. Registry documents are cached in the shared cache, not in the bundle.
-Legacy npm cache records carry npm public-registry identity through their original schema
-and still require proof of public provenance from the locked input. PyPI and Packagist
-records use distinct registry and package keys. A Packagist release records its `conflicts`
-constraints and sorted `provides` and `replaces` names. A conflict with a locked version
-holds the release as `conflicting_dependency`, and a change to the names its installed
-release provides or replaces holds it as `virtual_dependency_changed`. The copy declarations
-record `uncaptured_overrides`, the packages a scoped or nested root override can pin. Their
-copies are held as unverified overrides. `environment_sources` records where each runtime
-binding came from: `pin`, `engines`, `ancestor-pin:<dir>` or `ancestor-engines:<dir>` for
-Node.js; a nested project inherits the nearest version file or `engines.node` up to the
-target root. For PHP, `runtime.current_source` reports `platform`, `require` or `platform-disabled`.
-
-### Digest and dependency records
-
-`digest.md` (format `zazzles.audit.digest/v1`) and `dependencies.jsonl` are built from
-`findings.json`, `remediation.json`, the saved lockfile and the saved candidate inputs, so
-`ingest --raw` reproduces both byte for byte. `dependencies.jsonl` holds one compact object
-per line, each valid against
-[`zazzles.audit.dependency.v1.schema.json`](schema/zazzles.audit.dependency.v1.schema.json).
-A record has a 4,096-byte budget for fields other than the workspace member lists.
-`other_members`, `clears.members`, `leaves.members` and `group.members` can extend the
-whole line to 64 KiB. The file uses this order: per project in directory order, the table rows by `order`, then `package`
-records by ID, then `residual-group` records by ID.
-
-| Kind | ID | Kind-specific object |
-| --- | --- | --- |
-| `dependency` | `dep:<manifest path>:<name>` | the fields sit at the top level: `name`, `declared`, `declared_in`, `installed`, `installed_deprecated`, `own_copy_affected`, `opaque`, `usage`, `target`, `code_change`, `alternatives`, `residual`, `joint_clears`, `fallback` |
-| `runtime` | `rt:<dir>:<runtime>` | `runtime`: `name`, `current`, `current_status`, `recommended`, `recommended_eol`, `impact`, `impact_more` |
-| `set` | `set:<dir>:refresh`, `:parent`, `:override` | `set`: `members`, `members_more`, `packages`, `locations` |
-| `package` | `pkg:<dir>:<set>:<name>` | `package`: `name`, `from`, `to` (the one target, when every location has it) or `moves` (`from`, `to`, `locations`, at most 20, `moves_more`), `locations`, `predicted_status`, `controllers`, `controllers_more`, `set_id` |
-| `residual-group` | `res:<dir>:shared:<package>`, `res:<dir>:vendored:<owner>`, `res:<dir>:unattributed`, `res:<dir>:selection:<package>` | `group`: `by`, `controllers`, `owner`, `packages`, `packages_more`, `by_reason`, `worst_band`, `route`, `refs`, `more` |
-
-No ID holds a version. The common fields are `schema`, `kind`, `id`, `order`, `project`
-(`dir`, `ecosystem`, `tool`, `manifest`), `scope`, `affected` (`copies`, `by_band`, `prod`,
-`dev`, `unknown`, `shared`), `advisories` (`ids`, `more`, `kev`, `epss_max`), `action`
-(`class`, `target`, `change`, `manifest_edit`, `commands`, `commands_more`, `command_reason`, `cwd`,
-`requires`, `with`, `recommendation`), `standalone_clears`, `clears` (`copies`, `by_band`,
-`via`, `refs`, `more`), `leaves` (`copies`, `by_band`, `by_reason`, `groups`, `groups_more`,
-`refs`, `more`), `open_after`, `basis` (`plan`, `step`, `usage`), `notes` and
-`ecosystem_detail`; a `package` record has no `order`, `standalone_clears`, `leaves` or
-`open_after`, and a `residual-group` record no `action`, `clears`, `leaves` or `basis`. Each
-bounded preview list carries a sibling count of what was cut. Workspace member lists remain complete. A set record's `action.commands`
-is cut only when the record would otherwise exceed its byte budget: a refresh or parent set's
-update command is first split into commands of at most 20 names in member order, then
-commands are dropped from the end, an override set keeping its closing lockfile command last,
-and `action.commands_more` counts what was dropped. Every member `package` record carries its
-own commands, and `digest.md` always prints the set's whole command. As the last step, a record still over its byte budget
-is cut one item at a time from the end of a list into its sibling count: a dependency
-record cuts `ecosystem_detail.vendored_owners`, then `residual[].packages` (the entry listing the most first), then `residual[].refs`
-(the same way), `leaves.refs`, `joint_clears.refs` and `clears.refs`, then folds its last `residual[]` entry into
-`other` as the eight-entry cap does; a package record cuts `clears.refs`,
-`ecosystem_detail.locations`, `package.controllers`, then `package.moves`; a set record cuts
-`clears.refs`, then `set.members`; a runtime record cuts `runtime.impact`; a residual group
-cuts `group.packages`, then `group.controllers`; a dependency record whose residual list is
-already folded then cuts `usage.mentions`, then the last `usage.surfaces[*].where` location of
-the last surface in the `Used` order. Every copy stays counted. A record that still
-does not fit writes neither file and `limits` records `digest_record_over_cap`. A residual `route` is `class`,
-`package`, `target` and `change`, and each `residual[]` entry records `scope` from its own left
-copies by the rule rows use; reason codes match `^[a-z0-9_]+$` and never hold package
-text. The members of a picked joint recommendation keep their rows; `action.with` names the
-other members, and `joint_clears` (`copies`, `by_band`, `refs` at most 20 in copy ID order,
-`more`) appears only on the member last in canonical order, counting the copies only the
-combination clears, which are part of its `clears`. That record carries the note
-`joint_clears_counted_here` and the earlier members `joint_clears_counted_at_last`. A vendored
-group left open is a `residual-group` with `group.by: vendored-owner`, ID
-`res:<dir>:vendored:<owner name>` and `group.owner`; its `route` is `override` of the owner, a
-`major` or `parent-led` move of the controller, `replace` of the controller or `none`. The
-record of the controller a group's route names carries `vendored_owner_no_later_release` or
-`vendored_owner_kept`, and every dependency reaching an open group lists
-`ecosystem_detail.vendored_owners` (`owner`, `version`, `copies`, at most 20, with
-`vendored_owners_more`), which the byte fit cuts first. The full
-contract is section 7 of the Audit 13 initiative.
-
-`clears.members`, `leaves.members` and `group.members` list the workspace members that
-reach the copies counted by those objects. The lists cover all counted copies, including
-copies omitted from the bounded reference lists. A selected action record can also carry
-`other_members`, the project-relative directories outside the selected closure that the
-action reaches.
-
-### Run evidence
-
-`evidence.json` (schema `zazzles.audit.evidence/v1`, `kind` `run`, `algorithm`
-`audit-evidence-1`) states, in one compact file, what is exposed in which unit and scope, which
-sources support it and in what state, and where sources disagree. `run`, `ingest`, `enrich` and
-`report` build it from the folder's own files and nothing else, so a moved folder rebuilds to
-the same bytes; `report.html` and `summary.md` render the same values. `raw/run.json` does not
-bind it; [`audit query validate`](query.md#validate) rebuilds it to check it.
-
-| Key | Meaning |
-| --- | --- |
-| `bundle` | `target_revision`, `generated_at`, `mode`, `audit_version`, `findings_sha256` and `remediation_sha256` (null without a companion) |
-| `complete` | False when an actionable condition remains: a null count, native total or overlap fact other than `record_scope_not_tracked` or `scope_not_audited`, a source state that is not final, an excluded member lock, a cut, or a limit other than the informational `single_detector`, `response_not_captured:<source>` and `scope_not_audited:<scope>` |
-| `limits` | Closed codes: `copies_not_computed:<dir>`, `locations_record_precision:<dir>`, `locations_cap`, `section_cut:<name>`, `single_detector`, `osv_ranges_absent`, `response_not_captured:<source>`, `excluded_lock:<owner>:<member>`, `scope_not_audited:<scope>`, `legacy_bundle:<missing input>` |
-| `exposure` | `units` with their definitions, `association_precision` per project, `scopes`, `native`, `overlap`, `not_covered` and `excluded_locks` |
-| `locations` | `rows`: each affected or unknown-status copy with `roots` and `parents` (five each, with totals), `advisories` and `origin` (`lockfile` or `native_report`); `locations_omitted` beyond 2,000 rows and `cut` |
-| `sources` | One row per project, pass scope and source (the detector, `osv`, `nvd`, `kev`, `epss`): `role`, `state`, `reason`, `tool_version`, `acquired`, `feed`, `response_sha256`, `response_granularity`, `gaps` and `next_step` |
-| `disagreements` | Open rows per installed tuple where saved sources do not support one claim, with `claims`, `alias_basis`, `reason` and `next_step`; `disagreements_cut` |
-| `graph` | `inconsistent_edges`, `unchecked_edges` and `gaps` counts by reason, and `cut` |
-| `evidence_needs` | What Audit does not observe: `installation`, `graph_validation`, `tests`, `hosted_checks`, `installed_inventory`, and `deployment_context` when a member lock was excluded; `status` `not_observed_by_audit`, `owner` `framework` |
-
-**Units.** `affected_copies` (affected installed locations, npm and pnpm),
-`advisory_associations` (advisory and affected copy pairs, or record pairs at record precision),
-`affected_records` (package name and version with an advisory), `distinct_advisories` (primary
-IDs) and `native_records` (the native tool's own total). `scopes.all`, `prod`, `dev` and
-`unknown` hold one count per unit except `native_records`: `{value, reason,
-projects_covered, projects_total}`. No figure adds two units. A count a covered project cannot
-supply is null with `copies_not_computed`, `detector_not_complete`, `record_scope_not_tracked`
-(records in the unknown scope) or `scope_not_audited` (every other scope of a `--scope prod`
-run). `native[]` gives each project's tool, version, pass scope, unit and value: npm's
-`vulnerable_packages` with `reconciliation` (`advisory_entries`, `derived_entries`, and
-`native_total_mismatch` when their sum differs from the total), pnpm's `advisories` with
-`native_unit_unreconciled`, and null with `native_total_absent` for other tools. `overlap` holds
-four facts that relate units without adding them.
-
-**Source states.** `matches`, `no_matches`, `missing_input` (`provide_input`, `install_tool` or
-`enable_source`), `failed` (`rerun_source`), `stale` (`recapture`) and `partial`
-(`rerun_source`). Failure text maps to a reason by a fixed table of prefixes; unmatched text is
-`unclassified_failure`. `acquired` is `{from, to, basis}`, with `to` the folder's
-`generated_at` as an upper bound and basis `upper_bound_bundle_written` or `cache_window`; it is
-null for supplied output. `feed` names the feed's `identity` and its `snapshot` (the KEV catalog
-version, the newest NVD modification, or a frozen fixture's digest), or `live_source`.
-Enrichment rows have `response_sha256` null with `response_not_captured`.
-
-**Disagreement reasons.** `range_excludes_reported_version`, `range_invalid_interval`,
-`range_unsupported_syntax`, `advisory_absent_from_source`, `alias_unlinked` and
-`fix_version_disagrees`. Each claim has `source`, `advisory`, `aliases`, `range`, `range_state`
-(`valid`, `invalid_interval`, `unsupported_syntax`, `absent`) and `claim` (`affected`,
-`not_affected`, `unknown`). Inconsistent edges have reason `range_unsatisfied` or
-`declared_not_locked`; unchecked edges count `override`, `alias_spec`, `local_spec`,
-`vcs_or_tarball_spec`, `bundled`, `excluded` and `unparseable_range`.
-
-**Excluded member locks.** `exposure.excluded_locks[]` names each workspace member lock Audit
-did not audit, beside the totals it never changes: `owner`, `member`, target-relative `path`,
-`size` and `sha256` (null for an older folder), `declared_not_locked` (null for an older
-folder), `reason` `member_lock_not_audited`, `deployment_gap` `open` and `next_step`
-`audit_member_separately`.
-
-Rows sort by project, then section key, then ID. The file is capped at 2 MiB: `locations`,
-then `disagreements`, then `graph` rows are cut from the end, each cut counted and named by a
-`section_cut` limit; the header and `exposure` are never cut. When the sections that are never
-cut exceed the cap alone, no `evidence.json` is written, `report.html` and `summary.md` state
-"Evidence not written: `evidence_limit`", and `audit query evidence` exits 3 with
-`evidence_limit`. Exported text is sanitized, and local absolute paths are replaced.
-
-### Comparison evidence
-
-`audit compare --format evidence` prints one compact object (schema
-`zazzles.audit.comparison-evidence/v1`, `algorithm` `audit-comparison-evidence-1`) built from
-the comparator's own rows and tallies, both saved lock inventories and each folder's run
-evidence. `--format html` renders the same object. One schema file holds three documents,
-discriminated by `kind`:
-
-| `kind` | Document |
-| --- | --- |
-| `pair` | `comparisons[]` holds one comparison, role `pair` |
-| `chain` | `comparisons[]` holds `parent_step`, `immediate` and `full_stack`, each computed on its own; no field adds counts across them |
-| `tracking` | A lookup: `query`, `alias_coverage` (`complete` or `incomplete`) and, per comparison, `role`, `comparison_id`, `status`, `binding`, `clearance_claim`, the matching `advisories` (each with `matched_by`: `id`, `alias` or `library`), `libraries`, `units` and the `rows` of matched `new` advisories |
-
-`complete` is true when both sides' run evidence is complete and no actionable `limits` code
-applies. The sides' informational codes (`single_detector`, `response_not_captured:<source>`,
-`scope_not_audited:<scope>`) are listed but leave it complete; `side_evidence_unavailable:<side>`,
-`units_cap`, `section_cut:<name>` and every other code make it false.
-
-| Comparison key | Meaning |
-| --- | --- |
-| `role`, `comparison_id`, `status`, `status_reasons`, `binding` | Copied from the comparator |
-| `sides` | `before` and `after`: `side_id`, `target_revision`, `baseline_revision`, `lineage_present`, `generated_at`, `feed_fixture`, `locks[]`, `receipts[]` (one per project and pass scope, never merged), `scopes` and `excluded_locks` from the run evidence, `sources_by_state`, `open_qualifications` (run-evidence disagreement IDs whose reason is `range_*`) and `evidence_reason` |
-| `graph_delta[]` | Per project, `advisory_units` (`basis` `lineage`, `precision` `copy` or `record`: `added`, `replaced`, `removed`, `unchanged`, `moved`, `changed`, `ambiguous`) and `whole_lock` (`basis` `placement`: `added`, `removed`, `replaced`, `unchanged`, `moved`, `parent_changed`); each category a `count` with up to eight `examples`, or a null table with its reason |
-| `movement_counts`, `movement_counts_unit` | The comparator's movement tallies, per `package_name` |
-| `associations` | Transitions `cleared`, `remaining`, `new` and `inconclusive`, `whole` and `selected` (null with `selected_reason` when descriptive) |
-| `basis_counts` | Clears by `+frozen_source`, `+common_predicate`, `+before_predicate`, `route_removed` and `record_removed` |
-| `units[]` | Per baseline-affected unit: `before_unit`, `after_units`, `match_basis`, `unit_result`, `advisories[]` (`id`, `key`, `aliases`, `outcome`, `basis`, `row_id`, `successor_only`) and `runtime_floor` (`candidate_engines`, `declared_runtime`, `observed_runtime`, `compatibility` `not_inferred`) or `runtime_floor_reason`; `units_omitted` past 5,000 and `units_cut` |
-| `inconclusive[]`, `inconclusive_rows_total` | Rows by mapped reason: `count`, `non_additive`, `row_ids` (up to 50), `evidence_needed` and `next_step` |
-| `source_disagreement` | For identical locks: `rows[]` with `same_lock_claims_differ`, `sources_differ`, `recovery` (`replay_on_frozen_snapshot` naming the frozen side, or `preserve_both_observations`) and `linked_disagreements` |
-| `clearance_claim` | `value` (`complete_for_scope`, `partial`, `none` or `no_baseline_association`), `scope`, `reasons` and `statement` |
-| `evidence_needs` | The after side's run-evidence needs |
-| `tracking` | `advisories[]`, `libraries[]`, `advisories_cut`, `libraries_cut` and `aliases_enriched` per side |
-
-Each `tracking.advisories[]` entry has `project`, `key` (the comparator's advisory key, never
-parsed), `ecosystem`, `package`, `ids` (both sides' tool IDs), `aliases` (display and lookup
-only), `band_before`, `band_after`, `scope_before`, `scope_after`, `units_before`,
-`units_after`, `units_unknown_before` and `units_unknown_after` (`units_basis` `row_units`),
-`outcomes` (row counts by outcome, `outcomes_basis` `comparator_rows`), `rows_total`,
-`basis_counts`, `status` (`new`, `partially_remediated`, `open`, `unverified` or `remediated`),
-`strength` (`frozen_source`, `two_sided_predicate`, `removal` or `live_feed_range`; null without
-a clear), `reasons`, `row_ids` (up to 50) and `row_ids_omitted`. Each `tracking.libraries[]`
-entry has `project`, `ecosystem`, `package`, `versions_before`, `versions_after`, the four unit
-counts, `advisories[]` (`key`, `status`, `strength`), `status` and `strength`.
-
-The object and a lookup are capped at 4 MiB each. Example keys and row-ID lists are cut first,
-then `source_disagreement.rows`, `units` and tracking entries, each counted; tallies, deltas and
-claims are never cut, and a lookup reads the uncut tracking.
-
-### Usage evidence
-
-`run` scans the files of each npm and pnpm project with affected copies (`--usage-scan=auto`,
-the default) and captures the result as `raw/projects/<n>/usage.json`, referenced by the
-project's `usage_evidence` entry in `raw/run.json` and described by
-[`zazzles.audit.usage.v1.schema.json`](schema/zazzles.audit.usage.v1.schema.json). It holds
-`schema`, `confidence` (always `hint`), `complete`, `limit` (`file_limit`, `byte_limit`,
-`file_size`, `unreadable` or `symlink`, only when incomplete), `files` (text files read), `skipped`,
-`categories` (the reference categories evaluated: `import`, `loader`, `bin`, `argument`,
-`path`, `config-key`, `mention`) and `dependencies`, keyed by the name of each declared direct
-dependency that starts an affected copy's path. Each entry has a `status` (`referenced`,
-`not-found` or `inconclusive`), `surfaces` for a referenced one (keyed by `code`, `scripts`,
-`ci`, `config`, `markup`, `other`, each with `count` matched lines, `files` distinct files, up
-to three `where` locations as `path:line` in path order, and the matched `categories`),
-`guards` for an inconclusive one, and `mentions` (up to three `path:line` locations) with the
-guard `mention_only`, and, for a dependency declared in a manifest below the project root,
-`members`: for each declaring manifest directory (repository-relative, `.` for the repository
-root) the `where` samples of each surface in that manifest's order, written only where that
-order differs from `where`. A dependency record shows the samples of its own manifest's
-directory; `count` and `files` stay project-wide. Guard codes: `scan_incomplete`, `mention_only`, `bin_unknown`,
-`dynamic_load`, `peer_provider`, `convention_loaded`, `types_package`, `has_install_script`,
-`workspace_sibling`, `opaque_declaration`, `category_unscanned`. No file content is stored.
-`ingest --raw` restores the file, so the digest replays without the target; a stored
-`not-found` from an incomplete scan, with fewer than seven categories or with guards is read as
-`inconclusive` with `scan_incomplete` or `category_unscanned`; `ingest` of
-supplied tool files and `--usage-scan=off` write none, and every record then says
-`not-assessed`.
-
-A dependency record's `usage` copies the status, adds `confidence: hint`, and keeps three
-`where` locations for the first surface in the `Used` order and one for each further surface;
-`count` and `files` keep the totals. A `not-found` dependency is a `remove-unused` row with
-`basis: usage`, no target, the remove command when its template is confirmed, `code_change`
-`unlikely` with reason `removal`, and `fallback`, the action (`class`, `target`, `change`,
-`commands`, `command_reason`) the class ladder gives without the removal rule; `fallback`
-changes no count. An `inconclusive` dependency keeps its other class, with the note
-`usage_inconclusive`, its `guards` and the flag `usage?`; a `referenced` one matched only on
-`ci` or `scripts` carries the note `referenced_by_tooling_only`. A removal clears an affected
-copy when every one of its `paths` starts at a removed declaration, and no copy of a project
-whose paths were cut by `route_limit`. A copy that a removed dependency's own upgrade would
-have cleared, but that a kept declaration still reaches, stays open with the reason
-`own_action_removed`.
 
 ### Database and image declarations
 
@@ -656,7 +215,7 @@ Trivy inputs and their image configuration are excluded from the run bundle. The
 
 `runtimes` is derived only from the `runtime_lifecycle` object in `raw/run.json`, the schedule
 snapshot saved beside it and its `assessed_at`, so replay with a later clock or binary
-reproduces it. It is never a finding. [Rules](rules.md#runtime-lifecycle)
+reproduces it. It is never a finding. [Rules](reference/rules/lifecycle.md#runtime-lifecycle)
 
 | Key | Meaning |
 |---|---|
@@ -732,7 +291,7 @@ in the target.
   not captured, as in a bundle written before this field whose saved declaration records no
   release age; replay never infers one. The run conditions then name the companion's
   `candidates[].release_age`, when present, as the effective minimum. It holds no raw
-  configuration text. [Release age](rules.md#how-targets-are-chosen-on-real-graphs)
+  configuration text. [Release age](reference/rules/candidates.md#release-age)
 
 | Field | Meaning |
 |---|---|
@@ -802,13 +361,21 @@ enrichment.
 
 ### Enrichment and ordering
 
-These fields are additive in `zazzles.audit/v1`. `advisory_details` at the top level is `enabled`
-after enrichment or `offline` when lookups were disabled. An offline run that answered lookups
-from the shared cache records `cached` when the cache answered every lookup and `partial` when it
-answered some. All three count as enriched: totals, the summary and `--fail-on` use the ordering
-band. In a `partial` run an advisory the cache answered nothing for has no `ordering` and keeps
-its tool band. Older findings can omit it. The run
-manifest retains `advisory_details` and, for enriched output, an `advisory_evidence` declaration
+Check `advisory_details` in `findings.json` before interpreting severity totals.
+Older files can omit the field.
+
+| State | Advisory lookups |
+|---|---|
+| `enabled` | Online enrichment was enabled. Check each source's status for failures. |
+| `offline` | Lookups were disabled and no cached answers were used. |
+| `cached` | The shared cache answered every offline lookup. |
+| `partial` | The shared cache answered only some offline lookups. |
+
+For `enabled`, `cached` and `partial`, totals, the summary and `--fail-on` use the
+ordering band where available. An advisory without ordering evidence keeps its
+tool band. Use `totals.band_source` to identify how a saved run counted severities.
+
+The run manifest retains `advisory_details` and, for enriched output, an `advisory_evidence` declaration
 with the `path` and `sha256` of `findings.json` itself (`raw/enrichment.json`, a copy, in
 bundles written before the single-copy layout). Replay verifies that digest and compares
 the snapshot’s unaugmented tool facts against the raw audit evidence before restoring the
@@ -834,7 +401,7 @@ enriched findings, including failed or skipped lookups.
 
 The tool's original severity and project counts stay in the saved findings. Reports count the
 ordering bands and `--fail-on` uses the CVSS band when a score exists. See
-[Advisory enrichment](rules.md#advisory-enrichment) for precedence and the gate semantics.
+[Advisory enrichment](reference/rules/advisories.md#advisory-enrichment) for precedence and the gate semantics.
 
 ### Runtime and package maintenance
 
@@ -867,117 +434,3 @@ The manifest's optional `package_freshness` flag indicates that the digested enr
 contains maintenance results. The replay snapshot supplies the evaluated findings. Older bundles
 may hold a `package-metadata.json`, `candidate-metadata.json` or `advisories/` cache; a
 replacement run or refresh removes them, and new bundles never write them.
-
-## Run manifest schema
-
-When a run selects workspace members, `raw/run.json` adds `selection.projects[]`.
-Each entry identifies a project by `dir` and `ecosystem`, records the selected
-project-relative `members` and linked-workspace `closure`, and gives `counts.prod`,
-`counts.dev`, `counts.exclusive` and `affected_outside`. The counts describe affected
-copies and use each copy's strongest scope across the selected members. Whole-project
-totals are retained in `findings.json` and displayed alongside the selection in the
-digest.
-
-
-`raw/run.json` uses `zazzles.audit.run/v1`, described by
-[`zazzles.audit.run.v1.schema.json`](schema/zazzles.audit.run.v1.schema.json). It shares the
-findings metadata fields and records `mode` (`run` or `external`) and `ecosystem_filter`. Its
-`limits` records pre-normalization limits. Their parser-derived counterparts are reconstructed
-from evidence during replay.
-
-A bundle holds each file once: `findings.json` and `remediation.json` at the top level, and
-under `raw/` the manifest, tool evidence, `remediation-inputs.json.gz` and, with
-`--evaluation-trace`, `evaluation-trace.jsonl.gz`. When a runtime baseline was evaluated or a
-project was recognized, the manifest holds the schedule snapshot inline as `runtime_schedules`:
-the `snapshot` object and the `sha256` of its canonical bytes. The snapshot
-([`zazzles.audit.runtime-schedules.v1.schema.json`](schema/zazzles.audit.runtime-schedules.v1.schema.json))
-lists each runtime's `boundary` rule, the `interpretation` of its source's end dates, its
-`sources` (`url`, `revision`, `sha256`, `retrieved`) and its `lines`: each `line` with its
-`release`, `prerelease_start`, `lts_start` when recorded for a Node.js line, `active_end` and
-`security_end` (the first unsupported day or
-month) and `provisional`. Bundles written before this layout also kept
-`raw/enrichment.json`, `raw/remediation.json` and an uncompressed `raw/remediation-inputs.json`;
-they are still read, and a bundle that shows both layouts is rejected. For such a bundle,
-replay verifies the saved companion against its digest and compares it with the re-derived one
-as decoded values, without the `id`, `copy`, `covered_copies`, `anchor` and `anchor_fallback`
-fields the newer build adds and the `ledger` it no longer writes.
-
-`audit ingest --raw` accepts the bundle directory or its `raw/` child; it reads `run.json` from
-`raw/` and `findings.json` and `remediation.json` from the bundle directory. A `raw/` folder
-copied alone replays only when its manifest names neither file; otherwise ingest fails naming
-the missing file. `reevaluated_from` and `evaluation_trace` appear only on bundles that
-`--reevaluate` and `--evaluation-trace` wrote.
-
-For every recognized project the manifest holds `runtime_lifecycle` inline
-([`zazzles.audit.runtime-lifecycle.v1.schema.json`](schema/zazzles.audit.runtime-lifecycle.v1.schema.json)):
-its `schema`, `algorithm`, `assessed_at`, `captured_by` (`run` or `external`), the `schedule`
-`id` and `sha256` it is read against, the recognized `projects`, the `declarations` and the
-discovery `limits` (`runtime_declaration_cap`, `runtime_declaration_unreadable:<file>`,
-`runtime_discovery_limit`, `runtime_project_excluded:<dir>`). `lifecycle_replayed_by` is
-`ingest_raw` or `enrich` when that command derived the rows again from a saved object; fresh
-runs and external ingests omit it. A `reevaluated_from` written for an older lifecycle algorithm
-records it as `lifecycle_algorithm`, and omits `candidate_evaluation_version` when the bundle
-has no saved candidate assessment. A `--runtime-evidence` record follows
-[`zazzles.audit.runtime-observation.v1.schema.json`](schema/zazzles.audit.runtime-observation.v1.schema.json);
-the bundle keeps its digest, not the file.
-
-`digest` records `digest.md` as `path` and `sha256`, with `over_cap` when the file still
-exceeds 32 KB after the overflow rules and was written whole, and `dependencies` records
-`dependencies.jsonl`. Both are absent when a covered location or remaining entry could not be
-placed in any row, or when a record still exceeds its byte budget after every cut: then neither
-file is written, `limits` gains `digest_unbalanced` or `digest_record_over_cap`, the console
-prints one line saying so, and the exit code is unchanged. Both codes describe the publish,
-not the evidence, and are dropped when a bundle is read again.
-
-`comparison_context` is present only on a run given `--comparison-context`. It records the path
-`raw/comparison-context.json` and its SHA-256. That file (`kind` `capture`) keeps the caller's
-`declared` context apart from what the audit `observed`: audit version and evaluator, assessment
-time, scope, threshold, ecosystem filter, release-age floor, discovery, each project's tool,
-version and pass results, and the inventory of regular inputs (`path`, `role`, `state`
-`present`, `absent` or `unsupported`, `size`, `sha256`) hashed before and after the audit, with
-`inputs_stable`. Validation, ingest and replay check the file against its digest; `audit
-compare` uses it to bind two run folders. See
-[Compare two saved audits](query.md#compare-two-saved-audits).
-
-`excluded_locks` is present only when discovery excluded a workspace member's own lock. Each
-entry has the `owner` project directory, the `member` directory, the target-relative `path`, and
-the lock's `size` and `sha256` as read at run time, with `declared_not_locked`: the names the
-member's `package.json` declares that the lock's root entry lacks. A project's
-`manifest_drift`, present only when not empty, lists the declarations of the project's manifests
-(`manifest`, `name`, and `range` for a plain range) that the saved lock's root or importer entry
-lacks. Neither records file content.
-
-`timings` and `cache` describe the run that wrote the manifest. They are not evidence: a raw
-replay writes its own `timings` and omits `cache`, because it consults no source.
-
-| Field | Meaning |
-| --- | --- |
-| `timings.total_ms` | Milliseconds from the start of the command until the manifest was written |
-| `timings.phases[]` | `name` and `ms` for each phase that ran, in this order: `discover`, `native_audit`, `copy_graph`, `advisories`, `freshness`, `candidate_capture`, `candidate_evaluation`, `usage_scan`, `digest`, `projection`, `render`, `publish`. `candidate_capture` is time inside registry and package advisory fetches, prefetch included; `candidate_evaluation` is the rest of evaluation |
-| `cache.dir` | How the shared cache directory was chosen: `user-cache`, `env` (`ZAZZLES_AUDIT_CACHE`) or `flag` (`--cache-dir`). The path is never recorded |
-| `cache.enabled`, `cache.disabled_reason` | Whether the cache was used; when not, `flag` (`--no-cache`) or `unwritable` |
-| `cache.sources[]` | One entry for each source the run consulted, from `osv`, `nvd`, `epss`, `kev`, `registry` and `schedules`, with network `requests`, cache `hits`, `oldest_hit_age_s` when there were hits, the age limit `limit_s` applied in this run, and for `nvd` whether requests were `keyed` |
-
-Each projects entry holds the discovered `project` and any coverage decision made before parsing,
-the computed `outcome` with optional `outcome_reason`, and the attempted `passes`. A pass has
-`scope`, tool `exit` (`-1` for an abnormal invocation or `-2` for an externally supplied file),
-an optional process `reason`, and an `input` describing stdout. A missing pass has no entry.
-`lock_evidence` identifies the captured lockfile and uses `scope` equal to `lockfile`.
-`lockfile_consent` and `lockfile_action` record the response and any approved action.
-
-Evidence lives under `raw/projects/<key>/`, with a numeric key assigned in project order.
-A digest covers the exact file bytes. Replay checks the manifest and every declared digest.
-Revision metadata from external ingest describes the checkout that was read. It cannot
-establish the origin of evidence supplied by the caller.
-
-Composer projects retain the exact `composer.json` as `composer_manifest` with scope
-`manifest`, alongside `lock_evidence` for the exact `composer.lock`. Live Composer passes
-include a separate `stderr` reference and digest, even when stderr is empty. The stdout
-and exit are recorded separately. Replay validates those inputs and results without
-Composer or the checkout.
-
-Python projects in the manifest carry a `python` array. Each entry stores the project-relative
-`source`, `scope`, prepared `snapshot`, original files in `sources` with their `raw` evidence
-references, the tool `pass` with its exit status and stdout digest, and optional `diagnostics`
-with the stderr digest. Raw replay checks these digests, then reads the saved JSON and snapshot
-without invoking either tool. Raw evidence can contain paths and other private input details.

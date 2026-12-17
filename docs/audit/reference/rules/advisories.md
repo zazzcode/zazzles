@@ -1,0 +1,119 @@
+# Advisory enrichment rules
+
+[Dependency Audit](../../README.md) · [Rules index](../../rules.md)
+
+## Advisory enrichment
+
+[Four public advisory sources](#four-public-advisory-sources) · [Source provenance](#source-provenance) · [CVSS ordering and the CI gate](#cvss-ordering-and-the-ci-gate) · [Known exploitation and EPSS](#known-exploitation-and-epss) · [Missing advisory evidence](#missing-advisory-evidence) · [Mechanisms, functions, and NVD links](#mechanisms-functions-and-nvd-links) · [Exact fixed releases](#exact-fixed-releases) · [Offline and cached results](#offline-and-cached-results) · [NVD access and retries](#nvd-access-and-retries)
+
+### Four public advisory sources
+
+OSV resolves public advisory IDs and supplies aliases. NVD, KEV, and EPSS use the CVEs. For these enrichment requests, only
+the identifiers leave Audit, and KEV is matched locally. Internal registry IDs stay in the
+tool evidence. See [Advisory sources](../../advisory-sources.md) and the
+[findings schema](../../findings-schema.md#enrichment-and-ordering).
+
+**What we recommend.** Leave enrichment enabled for normal runs.
+
+**Why.** The tools often provide a GitHub advisory without a CVE. OSV can connect it to the other sources
+without sending target files, package names, or versions. A project in which the detection
+tool found no advisory sends no identifier, so the run conditions state each source as `none to
+look up: no advisories found`, which does not limit trust; `no captured advisory lookups` remains
+for a project that was not audited or whose lookups were not recorded.
+
+### Source provenance
+
+Audit keeps advisory-source evidence beside the audit tool's fields. Each source's severity, vector,
+and references appear with their provenance. The ordering score comes from one source.
+
+**What we recommend.** When labels disagree, use the ordering source to understand the row's position and open the
+source details to compare their evidence.
+
+**Why.** Different sources may score the same issue differently. Keeping each answer visible preserves
+the evidence behind each point of view.
+
+### CVSS ordering and the CI gate
+
+Audit uses NVD CVSS 3.1, then NVD 4.0, then an available OSV or tool score, then the tool's severity
+label. Each scope table lists critical and high findings first. Within a band, higher scores
+come first. KEV membership, higher EPSS, and package name break ties. A library takes its highest
+advisory and receives a `rank`. With a score, `--fail-on` compares the CVSS band, mapping medium
+to the flag's `moderate` value. An [offline run](#offline-and-cached-results) can still use
+[cached scores](../../findings-schema.md#enrichment-and-ordering). When an advisory
+has no usable score, Audit falls back to its tool label. Unknown severity meets every threshold.
+
+**What we recommend.** Work critical then high findings in report order. Use the saved `rank` when scheduling fixes
+with Remediation Skills.
+
+**Why.** The report and CI use the same severity evidence. The ordering makes ties predictable without
+combining different kinds of scores.
+
+### Known exploitation and EPSS
+
+Audit shows CISA's KEV date added, due date, known ransomware use, and required action for listed CVEs.
+EPSS provides the estimated 30-day exploitation probability, percentile, and score date.
+
+**What we recommend.** Among equal scores, address KEV-listed vulnerabilities first. Meet CISA's due date where your
+policy follows it.
+
+**Why.** Observed exploitation helps prioritize issues with similar severity. EPSS adds a separate
+probability estimate.
+
+### Missing advisory evidence
+
+Audit records fetched, inapplicable, skipped, missing, or failed answers by source. Failures appear
+in limits and the summary. The bulk KEV lookup can establish that a CVE is unlisted.
+
+**What we recommend.** Treat failed or missing answers as unknown. Use `audit enrich` after recovering service access.
+
+**Why.** An unsuccessful lookup leaves the tool's vulnerability evidence in place and cannot establish
+whether a detail would have been present at the source.
+
+### Mechanisms, functions, and NVD links
+
+Audit shows the source description, the names explicitly tied to an affected package and release
+where available, and one NVD page link per known CVE. Each mechanism and symbol includes where
+the source named it.
+
+**What we recommend.** Read those descriptions and named functions before inspecting dependency use. Open the CVE's NVD
+record to check its details and references.
+
+**Why.** The description explains the vulnerability in the source's terms. Named APIs give you specific
+calls to inspect in the application.
+
+### Exact fixed releases
+
+Audit fills an unresolved fix from a matching OSV range with an explicit fixed release. A matching NVD
+record can supply a single exact fixed release for the affected line if OSV has none. Audit then
+recomputes the library target from the highest minimum and saves its provenance.
+
+**What we recommend.** Check `fix.source` and the advisory's version evidence before planning an upgrade.
+
+**Why.** A patch or affected-version bound can help explain an issue, while an exact applicable release
+is required for an actionable upgrade target.
+
+### Offline and cached results
+
+Audit reuses responses from the [shared cache](../../advisory-sources.md#shared-cache) outside the output directory:
+24 hours for OSV, EPSS, KEV and registry documents and 168 hours for NVD, or an explicit
+`--max-age` for every source. `--offline` makes no advisory request; lookups the cache answers
+get the status `cached`, the rest `skipped`, and `advisory_details` is `cached` or `partial`.
+`--offline --no-cache` skips shared responses. `audit report` redraws findings, and `audit ingest --raw`
+replays tool evidence without a network or the cache. A fresh package-manager audit has its
+usual registry behavior.
+
+**What we recommend.** Use `--offline` when advisory network access is unavailable. Run `audit enrich` when saved
+answers exceed their source’s age limit or use `--max-age 0` to fetch immediately. Delete the cache
+directory at any time to reclaim space.
+
+**Why.** A shared cache lets runs in different output directories reuse responses.
+The run folder keeps the evidence it used, so it never needs the cache to be replayed.
+
+### NVD access and retries
+
+Audit paces NVD to five requests per 30 seconds without a key and 50 with one. The advisory client
+retries only transient failures and respects the service's retry delay.
+
+**What we recommend.** Follow the [NVD API key setup](../../advisory-sources.md#setup-nvd-api-key) to use the higher quota for routine runs.
+
+**Why.** Keyless runs take longer when many advisories need NVD lookups. Pacing protects both quotas.

@@ -1,0 +1,109 @@
+# Save, replay and import audits
+
+[Dependency Audit](../README.md)
+
+Keep the [whole run folder](../how-it-works.md#files-in-a-run) in restricted storage.
+Use `report` to render the saved results, `ingest --raw` to rebuild a run in a new
+folder, or `enrich` to refresh evidence in an existing folder. Copy the original
+before refreshing it if you need to retain the earlier state.
+
+## Replay or render without a network
+
+To regenerate a report in place, use `./bin/audit report --out ./audit-results`.
+To rebuild in a new folder, use the replay example below. Neither operation
+requires the original target. Choose a fresh `--out` directory for `ingest` or
+review [what `--replace` manages](../reference/rules/evidence.md#run-folders) first.
+
+When a run includes enrichment, the raw manifest records the digest of `findings.json` for the
+network-free replay. `--raw` takes the run folder or its `raw/` child; a `raw/` folder copied
+alone lacks `findings.json` and `remediation.json` and replays only when the run needed neither.
+
+```bash
+./bin/audit ingest --raw ./audit-results --out ./audit-replay
+./bin/audit report --out ./audit-replay
+```
+
+`findings.json` and `remediation.json` are compact JSON; add `--pretty` to `run`, `ingest` or
+`enrich` to indent them, and a replay keeps the recorded choice. See [schemas and encoding](../findings-schema.md#schemas-and-encoding)
+and check [compatibility](#compatibility) before replaying an older run.
+
+To credit an upstream project in exported HTML, add
+`--source-url https://github.com/OWNER/REPO` to `audit report`.
+
+## Compatibility
+
+| Task | Older bundles |
+|---|---|
+| [Validate](../query.md#validate) | Legacy validation tolerates additional properties. Check each file’s result and notices. |
+| [Read saved records](../query.md#older-run-folders) | Missing records can be rebuilt in memory. Without the saved graph, paths and copy IDs can be less precise. |
+| [Explain a release](../query.md#release-name-version) | An evaluator mismatch exits 3. Migrate the bundle first. |
+| Replay | A different candidate evaluator requires `--reevaluate`. Keep the original and compare provenance. |
+| Render recommendations | Retain the [raw evidence](../reference/candidate-data.md#replay-and-registry-provenance) for validation. |
+| [Compare](../reference/compare.md#output) | Inspect binding and legacy downgrades before claiming clearance. |
+
+### Evaluator migration
+
+To reevaluate saved inputs with the current evaluator, write to a new folder.
+
+```bash
+./bin/audit ingest --raw ./audit-results/raw --reevaluate --out ./audit-results-migrated
+```
+
+The new folder holds the reevaluated companion and records `reevaluated_from`; the original
+folder is not changed. Reevaluation reads only the saved inputs and needs no network.
+
+## Import tool output
+
+Set `TARGET` to the checkout that produced the reports. Audit records the revision
+of that checkout at import time. Use a fresh output directory and replace the
+example filenames and tool versions with the ones from your capture. Supply
+`--tool-version` only for versions you know.
+
+External-file ingest has no usage scan. It can contact [advisory services](../advisory-sources.md#network-activity).
+The examples use `--offline` to skip advisory requests. Eligible cached answers can still contribute.
+
+### npm and pnpm
+
+Use the original project and lockfile. For the default scope or `--scope dev`,
+supply [both passes](../reference/rules/discovery.md#production-and-development).
+For `--scope prod`, supply just the production report.
+
+```bash
+./bin/audit ingest --target "$TARGET" --out ./audit-saved-npm --offline \
+  --npm-all npm-all.json --npm-prod npm-prod.json --tool-version npm=12.2.0
+```
+
+For pnpm, use `--pnpm-all` and `--pnpm-prod` with pnpm's reports and version.
+For a nested project, prefix each filename with its target-relative directory
+and `=`, for example `--pnpm-prod 'apps/web=web-prod.json'`.
+
+### Python
+
+To ingest saved Python JSON, select each file with `project::input=output.json`. Paths in
+`input` are relative to the project, and `.` selects the target root.
+
+```bash
+./bin/audit ingest --target "$TARGET" --out ./audit-saved --offline \
+  --osv-python 'services/api::uv.lock=uv.json' \
+  --osv-python 'services/api::poetry.lock=poetry.json' \
+  --pip-prod 'workers::requirements.txt=worker.json'
+```
+
+Use `--pip-all` for a saved requirements report from either scope and `--pip-prod` for a
+production input. The `[dir=]file` shorthand works when only one matching input exists.
+Raw replay reconstructs the same coverage without running either tool.
+
+### Composer
+
+Keep the matching `composer.json` and `composer.lock` under `--target`.
+For the default scope, supply `--composer-all [dir=]file` and `--composer-prod [dir=]file`.
+For a production-only import, use just the production pass with `--scope prod`.
+
+```bash
+./bin/audit ingest --target "$TARGET" --out ./audit-saved-php --offline \
+  --scope prod --composer-prod composer-prod.json --tool-version composer=2.11.4
+```
+
+After any import, [check coverage](results.md#check-coverage-before-counting)
+and confirm the recorded project, scope and [tool versions](../findings-schema.md#run-provenance)
+match the captured reports.

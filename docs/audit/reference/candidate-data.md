@@ -1,0 +1,272 @@
+# Candidate and plan fields
+
+[Dependency Audit](../README.md) · [Data formats](../findings-schema.md)
+
+[Candidate evidence](#candidate-evidence) · [Evaluation trace](#evaluation-trace) · [Edge gaps and recommendations](#edge-gaps-and-recommendations) · [Coverage and minimum releases](#coverage-and-minimum-releases) · [Actions and resolution](#actions-and-resolution) · [Runtime baseline and impact](#runtime-baseline-and-impact) · [Next steps and schedule](#next-steps-and-schedule) · [Planned graph](#planned-graph) · [Combined plan](#combined-plan) · [Projected dependencies](#projected-dependencies) · [Joint recommendations](#joint-recommendations) · [Vendored copies](#vendored-copies) · [Overrides and eligibility](#overrides-and-eligibility) · [Saved candidate inputs](#saved-candidate-inputs) · [Replay and registry provenance](#replay-and-registry-provenance)
+
+## Candidate evidence
+
+With `--remediation-facts`, project coverage includes `candidates`. The companion can
+include one assessment per affected copy and groups keyed to an exact proposed release.
+The `action` describes what changes, `change_size` describes the version difference, and
+`status` describes the availability of evidence. A `none-available` result means the
+eligible releases were exhausted with evidence. An `unknown` result identifies a gap through
+its `reason`. Each group identifies covered and uncovered copy locations. The groups are
+deprecated in favour of recommendations.
+
+## Evaluation trace
+
+The evaluator's ledger, each release's outcome in search order, is not written to
+`remediation.json` any more; the deprecated `ledger` field remains in the schema for older
+companions. With `--evaluation-trace`, `run`, `ingest` and `enrich` write
+`raw/evaluation-trace.jsonl.gz` and record its `path` and `sha256` as `evaluation_trace` in
+`raw/run.json`. Each line holds one outcome per project, `action`, package, `version`,
+`result`, `reason`, `basis`, `integrity` and edge results, with the `copies` (IDs, or
+`locations` for copies without an ID) that share it; each edge is written once as its own line
+with an `e-` ID. Read it with `gunzip -c`. No command reads the trace and a replay does not
+reproduce it.
+
+## Edge gaps and recommendations
+
+Evaluator version 2 adds `edge_gaps` and `recommendations` to evaluated candidate sections.
+An absent field means the saved evaluator did not compute it. A gap identifies its
+declaration, scope, evidence reason, and next step. An optional edge with a proved platform
+or marker exclusion also carries `excluded_by`. An npm optional peer that nothing installs has
+reason `optional_peer_absent` and `excluded_by` `npm-optional-peer`; the edge is listed as
+excluded evidence, not as an unresolved edge. Assessments and recommendations link
+applicable gaps by ID.
+
+A recommendation identifies the controller and its manifest declaration. The ordered
+`actions` include exact child and intermediate targets, the selectors those targets must
+satisfy, and any manifest edits. `covered` and `remaining` identify unique locked locations,
+applicable advisory IDs, and selecting edges, and each entry carries the `copy` ID beside its
+`location`. An observed copy whose finding record could
+not be matched can appear in `remaining` without a `record` reference. A
+`dependency-resolution` action names a dependency of a changed release that the package
+manager resolves afresh, with the selector it must satisfy. It needs no command of its
+own: the install that applies the other actions resolves it, and an empty `current`
+means no copy is locked today. Such a recommendation sets
+`requires_resolution`, keeps `coverage` partial and uses the reason `requires_resolution`
+when nothing else holds it. `conditional_copies`
+counts the covered locations that require a named child resolution. A complete path result
+describes known copies under the listed actions. Verify installed clearance in a
+package-manager preview and an audit of the resulting lockfile.
+
+## Coverage and minimum releases
+
+`status`, `coverage`, `eligibility` and `advisory_scope` address different evidence.
+A published candidate can have partial path coverage. `evaluated` records held reasons
+for earlier controller releases, `minimum_known` describes the completeness of the
+minimum search, and `alternatives` describes evaluated higher releases on the same
+line. The target is the highest compatible release: on the same major line as the lowest
+release with the best coverage (the same minor for a 0.x release), eligible, covering at least
+as many copies, and needing no more actions, resolutions or conditional copies. That lowest
+release is listed as `alternatives[kind=minimum]`. `minimum_known` is `true` only when every
+lower release was evaluated and no edge gap applies, so the minimum is proven. It is `false`
+when the search was bounded or an edge gap leaves a lower release unproven. When the search is bounded or metadata is incomplete, the companion records the
+reason. Candidate release and advisory source status is separate from native finding totals.
+
+## Actions and resolution
+
+Evaluator version 3 adds planner-facing fields, and version 4 adds the rows from `resolves_to`
+onward and checks every target against every published advisory:
+
+| Field | Meaning |
+|---|---|
+| `alternatives[].kind` | `minimum` names the lowest candidate release that covers the controller's own copy when the chosen target is higher; patch alternatives omit it |
+| `runtime_option` | The lowest controller release that clears the controller's own affected copy but needs a newer runtime, with its `engines`; only when the controller is itself affected |
+| `remaining[].next_steps` | What would clear a copy the recommendation leaves: `refresh`, `manifest-edit`, `parent-upgrade`, `override` (npm and pnpm only), `upgrade-blocked` or `replace`, each with the package, location, exact target, blocking selectors and reason |
+| `plan` | One project plan built from the recommendations: picked recommendation IDs, deduplicated `actions` with the recommendations each serves, `conflicts` naming a recommendation left out because it wants a different target for a package an earlier pick changes, `covered` locations, `covered_copies` (the copy ID of each covered location, in the same order) and `remaining` copies |
+| `next_steps[].resolves_to`, `resolves_status` | On a `refresh` step and a `range-refresh` action: the release the package manager selects today, the highest stable release every selector admits, and whether it `clears`, is `affected` or is `unknown` against every captured advisory |
+| `plan.excluded` | Each recommendation the plan leaves out, with `conflict`, `no_added_coverage` or the recommendation's own status |
+| `evaluated[].blockers` | For a controller release held by `range_excludes`, the excluding selectors as `<declaring package> → <package> <range>`, at most five and a `+N more` entry |
+| `installed_deprecated` | The registry's deprecation flag for the controller's installed release, when known |
+| `covered[].reason: removed_by_target` | The copy leaves the install because no changed release declares its package |
+| `runtime` | The project's runtime baseline. `current`, `current_source`, `current_basis` and `current_status` describe the binding. `recommended`, `recommended_reason` and `recommended_eol` describe the target. `fallback` holds its own `line`, `end`, `end_precision`, `impact` and any Python `projection`. `evaluated` records the runtime for package recommendations. `impact` covers the target, stepped-over lines and the bound version for Node.js and PHP. `projections` holds the selected target's Python assessment. `conflicts` and `observed` preserve declarations that disagree and measured releases without changing the binding. |
+
+## Runtime baseline and impact
+
+The baseline's `current_basis` is `exact`, `line`, `floor` or `unbound`. A Python
+`.python-version` or lock record and a floor as written are never padded. A local and
+lock value on different lines adds `python_current_conflict:<local>|<lock>`. PHP
+`current_source: platform-disabled` marks `config.platform.php: false`. The current and
+target end dates are the first unsupported day or month, as named by
+`current_end_precision` and `recommended_end_precision`. `schedule_id`, `schedule_sha256` and
+`schedule_retrieved` identify the snapshot in `raw/run.json`. The legacy snapshot has no
+retrieval date.
+
+For Node.js and PHP, `impact_unavailable` marks unreadable lock evidence. Each impact
+row names the line and a reason: `requires_newer`, `requires_newer_patch` for a later patch
+of the bound line, or `excludes_line`. `recommended_below_locked_minimum` applies to a
+locked requirement on the target. `no_line_with_twelve_months` means the fallback support
+horizon is unavailable. `no_compatible_fallback` means locked requirements rule out the
+fallback. `no_maintained_line` means there is no target. `every_maintained_line_excluded`
+and `no_compatible_maintained_line` keep the newest target with diagnostics. Schedule
+and lifecycle limits identify assumed, future, stale or unavailable sources.
+
+A Python projection records `line`, `tested`, `status`, recommendation `changes`,
+`blockers`, marker `edges`, `regeneration` and `limits`. Baseline limits
+`projection_blocked:<line>` and `projection_lines_bounded` describe blocked lines
+and the three-line bound. `no_forward_runtime_target` means bound Python's selected
+projection is on the current line. Audit records that projection and keeps the current plan
+actions. The fallback projection carries its own results. The current package assessment
+stays on its recorded environment. See the
+[selection and impact rules](rules/runtime.md#runtime-target-and-fallback).
+
+## Next steps and schedule
+
+A step names the highest compatible clearing release. A `refresh` keeps its target within what
+the current selectors admit. An `upgrade-blocked` step names the lowest clearing release that cannot be installed as the
+project stands and why, such as `runtime_unbound:ext-xml`. A `replace` step means no release
+clears the copy; its reason ends in `_deprecated`
+when the newest release is deprecated. A `parent-upgrade` step names the lowest parent release
+whose declaration admits a clearing version, and its reason names that version. When the bound
+runtime is end-of-life, ending or unbound, a forward Node.js or PHP move evaluates
+recommendations on the target line and starts the plan with a `runtime-upgrade` action.
+The target is the newest compatible maintained line at the assessment time. The fallback
+has at least a year of remaining security support. Python keeps its binding and evaluates
+targets through projections. Evaluator version 11
+saves the schedule snapshot in the bundle and replays on it. Evaluator 11 also adds the baseline
+fields `current_basis`, `conflicts` and `observed`, `line` and `reason` on `impact` rows with
+rows for the current line, the limits `recommended_below_locked_minimum` and
+`runtime_lifecycle_unavailable`, a visible baseline for a disabled PHP platform, the plan
+action fields `basis`, `prerequisite` and `prerequisite_reason`, the Python current binding and
+the Python `projections`.
+[Schedule rules](rules/runtime.md#runtime-schedule-boundary)
+
+## Planned graph
+
+Evaluator version 5 judges next steps on the graph each recommendation's plan produces and
+adds these fields. [Real-target rules](rules/planning.md#steps-on-the-planned-graph)
+
+| Field | Meaning |
+|---|---|
+| `candidates[].release_age` | The effective minimum release age for an npm or pnpm project, as `minutes` and `source`: `zazzles-floor`, `pnpm-workspace.yaml`, `.npmrc` or `pnpm-11-default`. Absent when no minimum applies. When present it equals the project's [`release_age_policy.effective`](../findings-schema.md#projects) |
+| `actions[].change_size`, `refactor_required` | `change_size` is the version difference on every action with a current and target release. `refactor_required` is `true` on the controller's own action, unless it is a range refresh, when the change crosses a major or a minor below 1.0 |
+| `actions[].unmet_peers` | Peers that a release the plan installs requires and an installed copy does not satisfy, as `dependent version → peer selector (installed version)`. Reported only; they do not hold the recommendation |
+| `next_steps[].current`, `change_size`, `refactor_required` | The installed release the step changes (for a parent upgrade, the parent's release once the plan is applied) and the difference to `target`, on every step with a target. The refactor flag is set on a `manifest-edit`, `parent-upgrade`, `override` or `upgrade-blocked` step that crosses a major or a minor below 1.0 |
+| `next_steps[].through` | On a `parent-upgrade` of a grandparent: the releases the package manager is expected to install below it, as `name version`, down to the clearing copy |
+| `next_steps[].reason: release_too_new:<published>` | The lowest clearing release is younger than the minimum release age; the reason ends with its publish time |
+| `remaining[].reason: becomes_locked_copy`, `becomes` | Once the plan is applied the copy resolves to another locked copy that is still affected; `becomes` names that location and `target` its version, and that copy's entry carries the steps |
+
+## Combined plan
+
+Evaluator version 6 judges the plan on the graph all its picked recommendations produce
+together and adds these fields; the individual recommendations are unchanged.
+[Plan rule](rules/planning.md#plan-on-the-combined-graph)
+
+| Field | Meaning |
+|---|---|
+| `plan.reconciled` | Locations, in location order, whose disposition or plan action changed on the combined graph: `location`, `copy`, `name`, `version`, `change` (`covered`, `uncovered` or `retargeted`), `reason` (the clearing rule's reason) and `recommendations` (the picked recommendations whose changed releases select the location). A covered entry whose every selector is a changed controller or intermediate release names the first such recommendation in `moved_by`. An appended or retargeted plan action carries the same `recommendations`. Omitted when empty |
+| `plan.remaining[].hold` | The combined graph could not answer for the copy: `consolidated_graph_unknown`, `consolidated_conflict`, `consolidated_limit` or `consolidated_identity_ambiguous`. The entry keeps its own reason and has no step; `consolidated_limit` is also a project reason |
+| `next_steps[].remaining_selectors` | Only on `parent-upgrade` and `manifest-edit` steps in `plan.remaining`: the copy's other selectors on the combined graph that exclude every clearing release, so the step alone does not clear the copy |
+
+## Projected dependencies
+
+Evaluator version 7 projects the tree a newer controller release would install from captured
+registry metadata and adds these fields. Individual recommendations change only where a
+release was projected. [Projection rule](rules/candidates.md#projected-trees)
+
+| Field | Meaning |
+|---|---|
+| `recommendations[].projection` | Present when the selected target rests on a projected tree: `target`, `packages` (projected package versions, reused locked copies and their subtrees included), `reused` (locked copies reused where a dependency would be resolved, each with its locked subtree, whose packages count in `packages`), `fetched` (packages looked up outside the lock), `introduces` (`name`, `version`, `advisory_ids` of projected versions installed afresh, not reused locked copies, that captured advisories affect, even when the same version is locked elsewhere; empty on a selected target) and `unmet_peers` |
+| `evaluated[].projected`, `evaluated[].remaining` | The trial was judged on its projected tree, which replaces the release's entry; `remaining` counts the copies it leaves and `covered` those it clears. Its `held` codes may include `projection_limit`, `projection_metadata_incomplete`, `projection_opaque_dependency`, `projection_selector_unknown`, `projection_conflict`, `projection_peer_unresolved` or `advisory_scope_partial` |
+| `covered[].reason: replaced_by_target`, `target`, `becomes` | The projected tree holds the copy's package only at versions captured advisories do not affect: `target` is the projected version, and `becomes` names the reused locked copy when the clean version is one. `becomes` keeps its meaning, a locked location, on this covered entry whose replacement is clean |
+| `remaining[].reason: projected_affected`, `target` | The projected tree holds an affected version of the copy's package; `target` is that version |
+| `alternatives[].projected`, `kind: within_line` | An alternative judged on its projected tree: `within_line` is the installed line's newest projected release and `full_coverage` a later line's; `reason` is `introduces_affected` or `advisory_scope_partial` when the projection could not be selected for that |
+| `candidates[].limits`, `projection_lookups` | `limits` names `projection_lookups` (the projection lookup allowance of 2,000, separate from the capture's) or `projection_time` (120 seconds of projection fetches) when a projection of the project reached it; `projection_lookups` counts the packages outside the lock the project looked up for projection |
+
+The candidate inputs gain `projection_stops`: each package a projection could not look up
+because the projection allowance was spent (`projection_lookups`) or its wall time had passed
+(`projection_time`), keyed by npm name or registry key. A raw replay reads them and stops at
+the same package, so it reproduces the live run exactly. The record notes `projected_tree`
+(the row's target rests on a projection; `basis` is `plan` unless the projection has unmet
+peers) and `introduces_affected` (the row was chosen over, or offers, a projection that
+introduces affected versions, set only when such an alternative is listed), and the alternative reasons `introduces_affected` and
+`advisory_scope_partial`, come from these fields.
+
+## Joint recommendations
+
+Evaluator version 8 tries two or three controllers moved together and adds these fields.
+Single recommendations are unchanged; `plan.actions` changes only where a picked joint target
+replaces a member's action. [Joint rule](rules/planning.md#controllers-moved-together)
+
+| Field | Meaning |
+|---|---|
+| `candidates[].joint` | Every tried set: `id` (`j-` and 12 hex digits of the SHA-256 of the sorted controller identities and targets), `controllers` (`manifest`, `name`, `location`, `current`, and on a successful entry the `target` it moves to), `origin` (`shared_residual`, `peer_link` or `sibling_target`), `status` (`candidate-found`, `none-available` or `unknown`), `reason` on a failed set (the furthest combination's, such as `no_added_coverage`, `introduces_affected`, `uncovers_planned`, `peer_incompatible`, `range_excludes` or `no_trial_release`), `covered` (the copies the combination clears that the plan's single recommendations do not), `added` (their number), `remaining` (copies in the controllers' subtrees it leaves), `actions`, `unmet_peers` (judged with every controller moved), `trials` (combinations tried), `requires_resolution` and `release_evidence` (each target release). Omitted when no set was tried |
+| `plan.joint` | The IDs of the joint recommendations the plan picked, in set order |
+| `plan.actions[].joint` | The picked joint recommendation the action belongs to; its actions must be applied together |
+| `plan.actions[].basis`, `prerequisite`, `prerequisite_reason` | Set on a package action of a plan that moves Node.js or PHP when the action's target release is not shown to work on the current runtime: `basis: runtime` and `prerequisite: runtime-upgrade`, with `prerequisite_reason: current_runtime_unknown` when the current runtime is unbound and `release_requirement_unknown` when the target release has no release evidence or its requirement cannot be matched; no reason when the release is admitted only on the moved line. On a Python plan with a projection, an action only the projection finds is appended with `basis: projected` and `prerequisite: runtime-upgrade`. Absent on an action admitted on the current line, on one whose target release declares no runtime requirement (under any current runtime) and on the runtime action |
+| `plan.excluded[].reason: superseded_by_joint` | A picked single recommendation whose lower target a joint pick replaced |
+| `candidates[].reasons: joint_limit` | More than 32 sets existed; the first 32 in set order were tried |
+
+## Vendored copies
+
+Evaluator version 9 routes copies vendored inside another package at the declared dependencies
+that bring their owner. [Vendored copies](rules/planning.md#vendored-copies)
+
+| Field | Meaning |
+|---|---|
+| `candidates[].vendored` | One entry per owner of affected vendored copies: `owner` (`name`, `version`, `location`, and `copy`, the owner's own copy ID when it is affected), `copies`, `copy_ids` (at most 50) and `more`, `worst_band`, `controllers` (`manifest`, `name`, `chain` of package names from the declaration to the owner, `outcome` and `target`), `outcome` (`owner_removed`, `owner_updated_verified`, `owner_updated_unverified`, `owner_overridden`, `owner_kept`, `no_later_release`, `shared_owner` or `unknown`) and `route` (`kind` `controller-upgrade`, `owner-override`, `replace-controller` or `none`, with `controller`, `package`, `target`, `outcome` and `reason`). Omitted when the project has none |
+| `covered[].reason: vendored_owner_removed` | The release no longer reaches the copy's owner on any path and installs no other release of it |
+| `plan.remaining[].reason` of a vendored copy | `vendored_owner_removed` (with a `parent-upgrade` step to a controller release above the plan's target that removes the owner but is not the controller's target), `vendored_owner_update_unverified`, `vendored_owner_override_unverified`, `vendored_owner_kept`, `vendored_no_route`, `vendored_owner_shared`, `verified_archive`, `affected_release`, a projection stop reason, or `bundle_unverified` when no controller of the group was projected |
+| `next_steps[].action: owner-upgrade` | Move the controller (`package`) to `target`, which installs the owner at `owner` (`name`, `version`); `verify: "inspect-artifacts"` |
+| `next_steps[].action: owner-override` | Force the owner (`package`) to `target`; `verify: "inspect-artifacts"` while its archive is unverified |
+
+## Overrides and eligibility
+
+Evaluator version 10 treats a verified root npm or plain pnpm override as the selector of the
+package it names, skips a parent release that keeps the locked child, forecasts a refresh by the
+override's range, and prefers an in-range refresh verified by resolving the refreshed child's
+own dependencies to a breaking release that covers no more copies, which stays as the
+`full_coverage` alternative; it adds no field. [Overrides](rules/candidates.md#overrides)
+
+A deprecated npm release is never a new target or step. The run's `options.min_release_age`
+records the floor (`--min-release-age`, default `24h`), and replay uses it with the saved
+assessment time, so the answer does not change as releases age.
+
+## Saved candidate inputs
+
+The raw manifest binds normalized release and artifact evidence through `candidate_inputs`:
+`raw/remediation-inputs.json.gz`, gzip without a file name or time, whose digest covers the
+compressed bytes and whose 256 MiB limit applies to the decompressed bytes. The inputs leave
+out only unknown values; a known-empty map or list is written as `{}` or `[]`, and `integrity`
+and `tarball` are kept as captured. Inputs written before this layout are uncompressed, use
+explicit `null` for unknown and list `omitted_fields`, which are read as known-empty. The
+decompressed inputs are described by
+[`zazzles.audit.candidate-inputs.v1.schema.json`](../schema/zazzles.audit.candidate-inputs.v1.schema.json).
+With OSV selected, each package entry in those inputs also carries `advisories`, every
+non-withdrawn OSV advisory published for the package, with `advisories_checked` or an
+`advisory_reason` such as `advisories_offline`, `advisories_unavailable` or `advisories_limit`.
+The checked flag requires a valid OSV response for every page, including valid empty results.
+If a page is invalid, the package records `advisories_unavailable` and omits partial advisory
+results. An npm release records its registry `published` time, and `publish_times_read` marks a package
+entry read by a build that captures them; a cached entry without it is fetched again, or
+expires when offline. A package entry records `repository`, the packument's `repository` (npm),
+`project_urls` (PyPI) or `source.url` (Packagist), only when it is an `https` URL with a host
+and no user information, query or fragment, at most 200 bytes, with `git+` and `.git` removed.
+
+## Replay and registry provenance
+
+Versions 2 to 5 capture `candidate_evaluation_version` and `candidate_assessed_at`, and
+versions 3 to 5 also record `candidate_evaluation_version` in the companion. `ingest --raw`
+reads only its own evaluator version. `ingest --raw <dir> --reevaluate --out <new>` accepts a
+saved bundle of another evaluator, runs the current evaluator on its saved inputs with the saved
+assessment time and options, makes no request, answers a package the inputs lack as
+`metadata_limit` and records that answer in the new inputs, and stamps `reevaluated_from` with
+the saved `candidate_evaluation_version` and the `run_sha256` of the saved `raw/run.json`. Replay
+checks the saved options and evidence times, selects the recorded evaluator, and re-derives
+the companion before validating its bytes. An absent evaluator marker identifies the
+original evaluator. Replay and report regeneration use saved evidence and make
+no registry requests. Report regeneration needs the raw bundle to validate recommendations. Registry documents are cached in the shared cache, not in the bundle.
+Legacy npm cache records carry npm public-registry identity through their original schema
+and still require proof of public provenance from the locked input. PyPI and Packagist
+records use distinct registry and package keys. A Packagist release records its `conflicts`
+constraints and sorted `provides` and `replaces` names. A conflict with a locked version
+holds the release as `conflicting_dependency`, and a change to the names its installed
+release provides or replaces holds it as `virtual_dependency_changed`. The copy declarations
+record `uncaptured_overrides`, the packages a scoped or nested root override can pin. Their
+copies are held as unverified overrides. `environment_sources` records where each runtime
+binding came from: `pin`, `engines`, `ancestor-pin:<dir>` or `ancestor-engines:<dir>` for
+Node.js; a nested project inherits the nearest version file or `engines.node` up to the
+target root. For PHP, `runtime.current_source` reports `platform`, `require` or `platform-disabled`.

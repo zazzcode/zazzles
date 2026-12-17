@@ -1,5 +1,5 @@
 id: zazzles.ssrf.php
-version: 1
+version: 2
 languages: php
 
 # PHP server-side request forgery guidelines
@@ -18,7 +18,7 @@ Distinguish a request-selected URL, a request-selected authority, and a fixed sc
 
 ## Restriction
 
-A source-backed restriction must apply to the same destination value before the request. URL syntax validation establishes format. A literal prefix only fixes the scheme and authority when the prefix completes the authority component.
+A source-backed restriction must apply to the same destination value before the request. URL syntax validation establishes format. A literal prefix only fixes the scheme and authority when the prefix completes the authority component. The trusted host must come from the code or its configuration. A comparison with a value that the same request sends, such as its Host, X-Forwarded-Host, Origin or Referer header, is no restriction: the caller sets both sides.
 
 ## Protection coverage
 

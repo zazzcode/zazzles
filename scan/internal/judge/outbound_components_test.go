@@ -54,10 +54,11 @@ func TestOutboundComponentEvidenceParity(t *testing.T) {
 			// Verified Node observations carry destination provenance. The
 			// Review explanations list destination gaps separately from response coverage.
 			// The limitation text about Express routes changed (2026-12-15, 2026-12-16).
+			// The SSRF guidance names values of the same request as no restriction (2026-12-16).
 			want := map[string]string{
-				"javascript/outbound":  "9b35d846969168eb2e1e950a9cb7c0aece44f10f95fd5746aeb713737ec7d117",
-				"typescript/outbound":  "d8a910cfc1050ad761cff3d5171a246681d23fc73c0680d263f886781c4e29db",
-				"python/outbound":      "756efab30ebbfc3b710be1064f32a7b4014ca5153013dcb3d055d8c4fef3be04",
+				"javascript/outbound":  "c6e0b67b07374bf90e19761953c4ac62d8db9242b7957a25072239a3c5643d31",
+				"typescript/outbound":  "66989ba6dff5a20b19cc16d48fbbf07dc697cb3424d34fa0ac338e0337a8ad8b",
+				"python/outbound":      "193a3eef2c567c892f44dfa764448cb95af11e2fbaad3f960f218c539fa71b75",
 				"javascript/xss-fetch": "c88e5e09ddb21aee18cac61eefef77930df5eb3d923d5d5f6b14d65978e0a408",
 			}[fixture]
 			if got := fmt.Sprintf("%x", sha256.Sum256(b)); got != want {

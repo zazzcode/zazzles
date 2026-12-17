@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -486,19 +487,16 @@ func automationScan(t *testing.T, tc automationCase, step guideStep) string {
 			return
 		}
 		var request struct {
-			Questions []struct {
-				Name    string
-				Choices []struct{ Value string }
-			}
+			Questions map[string]struct{ Criteria map[string]string }
 		}
 		if err := json.Unmarshal(body, &request); err != nil {
 			t.Error(err)
 		}
-		answers := []map[string]string{}
-		for _, q := range request.Questions {
-			answers = append(answers, map[string]string{"type": "choice", "name": q.Name, "choice": q.Choices[0].Value})
+		answers := map[string]map[string]string{}
+		for name, q := range request.Questions {
+			answers[name] = map[string]string{"type": "choice", "choice": slices.Min(slices.Collect(maps.Keys(q.Criteria)))}
 		}
-		json.NewEncoder(w).Encode(map[string]any{"model": "gpt-6-luna", "answers": answers, "usage": map[string]int{"input_tokens": 10}})
+		json.NewEncoder(w).Encode(map[string]any{"answers": answers, "usage": map[string]int{"total_input_tokens": 10}})
 	}))
 	t.Cleanup(server.Close)
 	old := newJudgeClient

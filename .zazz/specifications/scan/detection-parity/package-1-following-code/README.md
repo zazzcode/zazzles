@@ -88,6 +88,15 @@ After the last merge of the package, on `stage`, against the commit where the pa
 | 3 | The general rule of 13a also gives entries for Django views in other modules and for `include`, tested on synthetic forms only; the Django line and the real test wait in 13c | Yes. Leaving Django out of a general rule would need Django-specific code to exclude it |
 | 4 | 13a counts a literal as a path only by its shape, for every package (lead default, 2026-12-15): empty, starting with `/` or `^`, containing `/`, or holding a placeholder; other texts only inside a table. It costs entries such as Django `urlpatterns.append(path("about", v))`, which no reader finds today either | Yes |
 
+**Answers of the owner, 2026-12-16.** The package may start.
+
+- Decision 1: yes for 13a, which may correct paths and verbs that are wrong today. 08 and 11 were not part of the question; ask before wave 5.
+- Decision 2: yes, at most 800 paid requests.
+- Decision 3: yes, Django included. The owner's Django sample application is in work, so 13c still waits.
+- Decision 4 stays the default of the lead.
+- **The JavaScript part of 13a, with the loops of 06a that it needs, comes first:** all ways to register a route in Express, then in Hapi, with general rules and no
+  code for each framework ([issue 271](https://github.com/zazzcode/zazzles/issues/271)).
+
 ## Start prompt
 
 Paste into a new session in the worktree for this package. Replace each `<...>` first.
@@ -111,3 +120,4 @@ Start: tell me the state in five sentences with the agents table for waves 0 to 
 - 2026-12-15 · Review 4: 03 split into 03a and 03b. Review 5: the key of the merge; `recorddiff` matches renamed entries.
 - 2026-12-15 · Review 6 and the owner's decision: the merge compares operations, not call paths; 03b is refined, prototyped and reviewed
   before it is built.
+- 2026-12-16 · Owner: the package may start, with up to 800 paid requests. Routes of Express and Hapi come first (issue 271).

@@ -69,3 +69,38 @@ func TestGeneralRouteHandlerSharedWithExpress(t *testing.T) {
 		t.Errorf("definitions %q, want %q", got, want)
 	}
 }
+
+// A handler keeps the record that it has on stage: a handler of a route known by its form
+// only gets no second record as a function, and a handler of a known framework whose body
+// is itself a function is not taken for its body (review 4 of pull request 315).
+func TestHandlerRecordsAsOnStage(t *testing.T) {
+	for _, row := range []struct{ name, src, want string }{
+		{"form route", "const { exec } = require('child_process');\nconst Router = require('@koa/router');\nconst router = new Router();\n" +
+			"router.get('/k', async (ctx) => { exec('ping ' + ctx.query.h); });\nmodule.exports = router;\n",
+			"GET /k candidate:v1:b748fe492503b06dd39f234449e263f363a4d7fe1dfc654e0d74d7838190fd86"},
+		{"express handler whose body is a function", "const { exec } = require('child_process');\nconst express = require('express');\nconst app = express();\n" +
+			"app.get('/e', (req, res) => function inner(x) { exec('ls ' + req.query.d + x); });\n",
+			"GET /e candidate:v1:2398d679969a2afd1de635164c072aa21be74738863e6c73182c59ae9f7e9216"},
+	} {
+		report := scanSources(t, map[string]string{"app.js": row.src})
+		names := map[string]string{}
+		for _, e := range report.Entries {
+			names[e.ID] = e.Name
+		}
+		got := []string{}
+		for _, u := range report.Uses {
+			if u.Kind != "command_execution_candidate" {
+				continue
+			}
+			got = append(got, names[u.EntryID]+" "+u.ID)
+			for _, g := range u.Gaps {
+				if g.Kind == "function_origin_unread" {
+					t.Errorf("%s: %s has function_origin_unread", row.name, u.ID)
+				}
+			}
+		}
+		if strings.Join(got, ", ") != row.want {
+			t.Errorf("%s: records %q, want %q", row.name, got, row.want)
+		}
+	}
+}

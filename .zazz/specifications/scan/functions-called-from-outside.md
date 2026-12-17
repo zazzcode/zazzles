@@ -258,8 +258,8 @@ language link here and keep only their own limits.
   | 4. JavaScript and PHP routes known by their form: `outside`, none Not Applicable | Passed: 13 Confirmed; one held by the evidence gate in Review |
   | 5. `run(sys.argv[1])`: reported | `operator` 0.75, Not Applicable, as documented |
 
-  Not in the rule: `os.system(cfg.get('/etc/app.conf', fallback))`, a route known by its form whose value is read from a configuration file, was `outside` at 0.71 and
-  Confirmed. That is a false Confirmed ([issue 326](https://github.com/zazzcode/zazzles/issues/326)).
+  Not in the rule: `cfg.get('/etc/app.conf', fallback)` where `Cfg.get` only returns the function: `outside` 0.71, Confirmed (false)
+  ([issue 326](https://github.com/zazzcode/zazzles/issues/326)).
 
 ## The decision model first
 

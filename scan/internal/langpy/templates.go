@@ -165,6 +165,9 @@ func (f *pythonFlow) templateOutputs(call *sitter.Node, file analysis.Evidence, 
 		}
 		keys := strings.Split(field, ".")
 		v, ok := locals[keys[0]]
+		if ok && f.templateUsed != nil {
+			f.templateUsed[keys[0]] = true
+		}
 		if !ok {
 			f.report.Gaps = append(f.report.Gaps, analysis.Gap{Kind: "template_binding_unresolved", Detail: "No supported render-local/loop/global binding for " + keys[0], At: parse.TextRange(file, match[0], match[1], "template_output").Span})
 			continue

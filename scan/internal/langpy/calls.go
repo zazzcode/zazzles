@@ -27,7 +27,11 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	if v, ok := f.constantLookup(n); ok {
 		return v
 	}
-	if f.renderNamed(n) {
+	if ok, rest := f.renderNamed(n); ok {
+		if len(rest.deps) > 0 {
+			// data that no read output writes goes on as through a call that is not read
+			return pyProtect(rest, "unknown")
+		}
 		return pythonValue{rendered: true}
 	}
 	uses := len(f.report.Uses)

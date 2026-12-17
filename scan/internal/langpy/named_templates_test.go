@@ -273,3 +273,47 @@ func TestNamedTemplatesHandedOver(t *testing.T) {
 		})
 	}
 }
+
+// Data handed to a named template that no read output writes goes on like the result of a
+// call that is not read: an include, a parent's own output, a loop, a with, a dictionary
+// built by dict() or with a key that is not a literal.
+func TestNamedTemplatesDataNotWritten(t *testing.T) {
+	django := func(view string, templates map[string]string) map[string]string {
+		files := map[string]string{
+			"shop/urls.py":                 "from django.urls import path\nfrom . import views\nurlpatterns = [path('a/', views.a)]\n",
+			"shop/views.py":                "from django.http import HttpResponse\nfrom django.template.loader import render_to_string\n" + view,
+			"shop/templates/shop/raw.html": "<p>{{ q|safe }}</p>",
+		}
+		for k, v := range templates {
+			files[k] = v
+		}
+		return files
+	}
+	const unknown = "[unknown html_text shop/views.py]"
+	for _, tt := range []struct {
+		name  string
+		files map[string]string
+		want  string
+	}{
+		{"dict() in a name", django("def a(request):\n    ctx = dict(q=request.GET['q'])\n    return HttpResponse(render_to_string('shop/raw.html', ctx, request=request))\n", nil), unknown},
+		{"a key that is not a literal", django("def a(request):\n    k = 'q'\n    return HttpResponse(render_to_string('shop/raw.html', {k: request.GET['q']}, request=request))\n", nil), unknown},
+		{"an include", django("def a(request):\n    return HttpResponse(render_to_string('shop/inc.html', {'q': request.GET['q']}))\n", map[string]string{"shop/templates/shop/inc.html": "<div>{% include 'shop/raw.html' %}</div>"}), unknown},
+		{"a loop", django("def a(request):\n    return HttpResponse(render_to_string('shop/l.html', {'tags': request.GET.getlist('t')}))\n", map[string]string{"shop/templates/shop/l.html": "{% for t in tags %}<li>{{ t|safe }}</li>{% endfor %}"}), unknown},
+		{"a with", django("def a(request):\n    return HttpResponse(render_to_string('shop/w.html', {'q': request.GET['q']}))\n", map[string]string{"shop/templates/shop/w.html": "{% with x=q %}<p>{{ x|safe }}</p>{% endwith %}"}), unknown},
+		{"written by a read output", django("def a(request):\n    return HttpResponse(render_to_string('shop/raw.html', {'q': request.GET['q']}))\n", nil), "[raw html_text shop/templates/shop/raw.html]"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			r, err := Analyze(pythonFixture(t, tt.files), "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got []string
+			for _, u := range pythonXSSOnly(r.Uses) {
+				got = append(got, u.XSS.Protection+" "+u.XSS.OutputContext+" "+u.Sink.Span.File)
+			}
+			if fmt.Sprint(got) != tt.want {
+				t.Errorf("records %v, want %s", got, tt.want)
+			}
+		})
+	}
+}

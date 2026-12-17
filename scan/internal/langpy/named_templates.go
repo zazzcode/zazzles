@@ -112,17 +112,18 @@ func (f *pythonFlow) projectCallee(fn *sitter.Node, name string) bool {
 // renderNamed reads the template that the call names, with the values the call hands over
 // (handedOver). It reports whether the call names one; when it does not, or when a value
 // cannot be read into the template's names, the call keeps its data on its way.
-func (f *pythonFlow) renderNamed(n *sitter.Node) bool {
+func (f *pythonFlow) renderNamed(n *sitter.Node) (bool, pythonValue) {
 	files, ok := f.namedTemplate(n)
 	if fn := n.ChildByFieldName("function"); !ok || fn == nil || f.projectCallee(fn, pyText(f.module, fn)) {
-		return false
+		return false, pythonValue{}
 	}
-	locals, ok := f.handedOver(n)
+	locals, rest, ok := f.handedOver(n)
 	if !ok || len(locals) == 0 {
 		// get_template('a.html') hands no values over: the call that renders comes later.
-		return false
+		return false, pythonValue{}
 	}
 	f.settledQuiet = true
+	f.templateUsed = map[string]bool{}
 	for _, file := range files {
 		auto := true
 		switch strings.ToLower(path.Ext(file.Span.File)) {
@@ -132,7 +133,13 @@ func (f *pythonFlow) renderNamed(n *sitter.Node) bool {
 		f.templateOutputs(n, file, locals, auto)
 	}
 	f.settledQuiet = false
-	return true
+	for k, v := range locals {
+		if !f.templateUsed[k] && len(v.deps) > 0 && v.fields == nil { // a mapping hands over its fields
+			rest = pyCombine(rest, v)
+		}
+	}
+	f.templateUsed = nil
+	return true, rest
 }
 
 // handedOver is what a call that names a template gives the template: each keyword under
@@ -141,7 +148,7 @@ func (f *pythonFlow) renderNamed(n *sitter.Node) bool {
 // no keyword has the name. Only names, literals and dictionaries are read so; ok is false
 // when a value is anything else (a call, dict(...), a splat, a name whose value is not
 // known): its fields are not known, and the template is not read by name.
-func (f *pythonFlow) handedOver(n *sitter.Node) (map[string]pythonValue, bool) {
+func (f *pythonFlow) handedOver(n *sitter.Node) (map[string]pythonValue, pythonValue, bool) {
 	m := f.module
 	type handed struct {
 		key   string
@@ -158,7 +165,7 @@ func (f *pythonFlow) handedOver(n *sitter.Node) (map[string]pythonValue, bool) {
 			key, a = pyText(m, a.ChildByFieldName("name")), a.ChildByFieldName("value")
 		}
 		if a == nil {
-			return nil, false
+			return nil, pythonValue{}, false
 		}
 		if _, table := f.lookupTexts(a); table {
 			continue // the name of the template
@@ -168,22 +175,34 @@ func (f *pythonFlow) handedOver(n *sitter.Node) (map[string]pythonValue, bool) {
 		case "dictionary":
 			for j := uint(0); j < a.NamedChildCount(); j++ {
 				if a.NamedChild(j).Kind() == "dictionary_splat" {
-					return nil, false
+					return nil, pythonValue{}, false
 				}
 			}
 		case "identifier", "attribute":
 			if f.eval(a).unknown {
-				return nil, false
+				return nil, pythonValue{}, false
 			}
 		default:
-			return nil, false
+			return nil, pythonValue{}, false
 		}
 		values = append(values, handed{key, a})
 	}
 	locals := map[string]pythonValue{}
 	mappings := []pythonValue{}
+	var rest pythonValue
 	for _, h := range values {
 		v := f.eval(h.value)
+		whole := h.key == "" && v.fields == nil
+		if h.value.Kind() == "dictionary" {
+			for j := uint(0); j < h.value.NamedChildCount(); j++ {
+				if _, lit := pyLiteral(m, h.value.NamedChild(j).ChildByFieldName("key")); !lit {
+					whole = true
+				}
+			}
+		}
+		if whole && len(v.deps) > 0 {
+			rest = pyCombine(rest, v)
+		}
 		if h.key != "" {
 			locals[h.key] = v
 		}
@@ -201,7 +220,7 @@ func (f *pythonFlow) handedOver(n *sitter.Node) (map[string]pythonValue, bool) {
 			}
 		}
 	}
-	return locals, true
+	return locals, rest, true
 }
 
 // parentContext is the HTML context of the output at the position at of a template that

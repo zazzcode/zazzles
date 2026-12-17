@@ -76,6 +76,7 @@ type pythonFlow struct {
 	outputEscapes bool
 	// settledQuiet drops the records of such outputs: a template found by its name.
 	settledQuiet  bool
+	templateUsed  map[string]bool
 	witnessValues map[uintptr]pythonValue
 	set           *pythonSet
 	module        *pythonModule

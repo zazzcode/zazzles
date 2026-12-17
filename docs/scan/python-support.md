@@ -203,7 +203,9 @@ Details that apply to Python only:
   looked up in the folders named `templates`. When a value handed over is not a name, a literal or a dictionary,
   such as a call (`build(request)`), `dict(q=...)`, a splat (`**ctx`, `{**extra}`) or a name whose value is not
   known, its names are not known: the template is not read by name, and the call keeps the data on its way, as a
-  call that is not read. A name from a table of constants, `PAGES.get(key, 'a.html')`, is any of
+  call that is not read. Data that no read output writes goes on the same way: a name written only in an
+  `{% include %}`, a parent's own output, a loop or a `with`, a value built by `dict(...)`, or a dictionary
+  key that is not a literal. A name from a table of constants, `PAGES.get(key, 'a.html')`, is any of
   its values, and each template is read. A call of a function of the project is followed instead, and a template
   name that the function gets is read where it renders. In a template read this way, an output that the template
   escapes in HTML text or a quoted attribute gives no record; Flask's `render_template` keeps a record of such an

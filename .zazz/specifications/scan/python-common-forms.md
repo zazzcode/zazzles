@@ -28,7 +28,9 @@ logger.info('sign-in %s', request.POST.dict())           # nothing: request.POST
    modules and above them. Django's `render`, FastAPI's `TemplateResponse` and others are read so; no framework is named. The template is read
    by name only when every value handed over is a name, a literal or a dictionary; a call (`build(request)`), `dict(...)`, a splat (`**ctx`,
    `{**extra}`) or a name whose value is not known (`ctx = pkg.make(request.GET)`) has fields that are not known, and the call keeps its data on
-   its way, as a call that is not read. A call of a function of the project is followed instead, and a
+   its way, as a call that is not read. Data handed over that no read output writes goes on the same way: a name that no read output uses
+   (written only in an `{% include %}`, a parent's own output, a loop or a `with`), a value without fields (`ctx = dict(q=...)`) and a
+   dictionary with a key that is not a literal. A dictionary counts as used through its fields. A call of a function of the project is followed instead, and a
    template name that the function gets as a constant is read where it renders. A name from a table of constants (rule 5) is each of its
    values, up to 8: every template is read, or, when one is no template that can be read, none.
 2. **Escaping decides at the output.** `{% autoescape off %}` and `on` are read like `false` and `true`; every tag and output is read without

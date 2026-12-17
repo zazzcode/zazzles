@@ -1,7 +1,8 @@
 package langpy
 
 import (
-	"encoding/json"
+	"maps"
+
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
@@ -75,16 +76,21 @@ func pyEmpty(v pythonValue) bool {
 	return len(v.configuration) == 0 && len(v.deps) == 0 && len(v.gaps) == 0 && v.fields == nil && !v.constant && v.binding == "" && len(v.evidence) == 0 && !v.built && !v.rendered && !v.unknown && v.callable == nil
 }
 func pyMergeDeps(a, b []pythonDep) []pythonDep {
-	out := []pythonDep{}
-	seen := map[string]int{}
-	for _, d := range append(append([]pythonDep{}, a...), b...) {
-		raw, _ := json.Marshal(d.dep)
-		key := string(raw) + d.protection + d.container + d.key + d.entry
-		if i, ok := seen[key]; !ok {
-			seen[key] = len(out)
-			out = append(out, d)
-		} else if !d.late {
-			out[i].late = false
+	out := make([]pythonDep, 0, len(a)+len(b))
+	seen := make(map[uint64][]int, len(a)+len(b))
+	for _, list := range [][]pythonDep{a, b} {
+		for _, d := range list {
+			hash := dependencyHash(&d.dep)
+			at := slices.IndexFunc(seen[hash], func(i int) bool {
+				o := &out[i]
+				return o.protection == d.protection && o.container == d.container && o.key == d.key && o.entry == d.entry && sameDependency(&o.dep, &d.dep)
+			})
+			if at < 0 {
+				seen[hash] = append(seen[hash], len(out))
+				out = append(out, d)
+			} else if !d.late {
+				out[seen[hash][at]].late = false
+			}
 		}
 	}
 	return out
@@ -117,7 +123,10 @@ func pyTransfer(v pythonValue, e analysis.Evidence) pythonValue {
 		v.deps[i].dep.Transfers = append(append([]analysis.Evidence{}, v.deps[i].dep.Transfers...), e)
 		if len(v.deps[i].dep.Transfers) > 48 {
 			v.deps[i].dep.Transfers = v.deps[i].dep.Transfers[:48]
-			v.gaps = append(v.gaps, analysis.Gap{Kind: "transfer_limit", Detail: "Python path exceeds 48 transfers", At: e.Span})
+			// One gap says it: a gap for each further step made 'x' + a + a + ... quadratic.
+			if !slices.ContainsFunc(v.gaps, func(g analysis.Gap) bool { return g.Kind == "transfer_limit" }) {
+				v.gaps = append(v.gaps, analysis.Gap{Kind: "transfer_limit", Detail: "Python path exceeds 48 transfers", At: e.Span})
+			}
 		}
 
 	}
@@ -245,10 +254,8 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 		return pythonValue{gaps: []analysis.Gap{f.gap("python_expression_unresolved", "unsupported conditional shape", n)}}
 	case "binary_operator", "boolean_operator", "comparison_operator":
 		if n.Kind() == "binary_operator" && pyText(m, n.ChildByFieldName("operator")) == "+" {
-			a, aok := pyStaticString(m, n.ChildByFieldName("left"))
-			b, bok := pyStaticString(m, n.ChildByFieldName("right"))
-			if aok && bok {
-				return pythonValue{literal: a + b, constant: true, evidence: []analysis.Evidence{m.evidence("literal", n)}}
+			if text, ok := pyStaticString(m, n); ok {
+				return pythonValue{literal: text, constant: true, evidence: []analysis.Evidence{m.evidence("literal", n)}}
 			}
 		}
 
@@ -272,18 +279,27 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 		return pyTransfer(v, m.evidence("expression", n))
 	case "dictionary":
 		v := pythonValue{fields: map[string]pythonValue{}}
+		var constants []analysis.Evidence
+		plain := true // each value so far is a constant
 		for i := uint(0); i < n.NamedChildCount(); i++ {
 			pair := n.NamedChild(i)
 			key, ok := pyLiteral(m, pair.ChildByFieldName("key"))
 			value := f.eval(pair.ChildByFieldName("value"))
-			v = pyCombine(v, value)
+			if plain = plain && plainConstant(value); plain && i > pyKeepOnceAbove {
+				// In a long table one more constant only adds the place where it stands.
+				constants = append(constants, value.evidence...)
+			} else {
+				v, constants = pyCombine(withEvidence(v, constants), value), nil
+			}
 			if ok {
 				v.fields[key] = value
 			}
 		}
-		return v
+		return withEvidence(v, constants)
+	case "set_comprehension":
+		return f.comprehension(n)
 	case "list_comprehension", "dictionary_comprehension", "generator_expression":
-		v := f.evalChildren(n)
+		v := f.comprehension(n)
 		v.gaps = append(v.gaps, f.gap("python_comprehension_unresolved", "iteration, key restrictions and comprehensions require review", n))
 		v.built = true
 		return v
@@ -297,6 +313,126 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 		return f.evalChildren(n)
 	}
 }
+
+// comprehension reads a comprehension as before, but first gives each loop variable what
+// its loop goes over (see loopItems): the call in [run(c) for c in request.args.getlist('c')]
+// then gets the request value. The loops are read once, in their own order. The value of
+// the comprehension has what its loops go over; see withoutLoopCopies.
+func (f *pythonFlow) comprehension(n *sitter.Node) pythonValue {
+	env, own := f.env, false
+	defer func() { f.env = env }()
+	items, bound := map[uintptr]pythonValue{}, map[uintptr]bool{}
+	var targets []*sitter.Node
+	for i := uint(1); i < n.NamedChildCount(); i++ {
+		if c := n.NamedChild(i); c.Kind() == "for_in_clause" {
+			if right := c.ChildByFieldName("right"); right != nil {
+				v := f.eval(right)
+				items[right.Id()] = v
+				if len(v.deps) > 0 && !own {
+					f.env, own = maps.Clone(env), true // the loop variables live in the comprehension
+					if f.env == nil {
+						f.env = map[string]pythonValue{}
+					}
+				}
+				if left := c.ChildByFieldName("left"); left != nil && len(v.deps) > 0 {
+					bound[left.Id()] = true
+					targets = append(targets, left)
+				}
+				f.loopItems(c.ChildByFieldName("left"), v)
+			}
+		}
+	}
+	var v pythonValue
+	for i := uint(0); i < n.NamedChildCount(); i++ {
+		c := n.NamedChild(i)
+		if c.Kind() != "for_in_clause" {
+			v = pyCombine(v, f.eval(c))
+			continue
+		}
+		for j := uint(0); j < c.NamedChildCount(); j++ {
+			part := c.NamedChild(j)
+			if read, ok := items[part.Id()]; ok {
+				v = pyCombine(v, read)
+			} else if !bound[part.Id()] {
+				v = pyCombine(v, f.eval(part))
+			}
+		}
+	}
+	return f.withoutLoopCopies(v, targets)
+}
+
+// withoutLoopCopies drops the paths that reach the value of a comprehension through one of
+// its loop variables when the comprehension has another path from the same source: the
+// loop variable holds what its loop goes over, and that was read already. Each reading of
+// it, in the element, a condition, a key and its value, added one more path and no source.
+// A call in the element still gets the value of the loop variable when it is read.
+func (f *pythonFlow) withoutLoopCopies(v pythonValue, targets []*sitter.Node) pythonValue {
+	if len(targets) == 0 || len(v.deps) < 2 {
+		return v
+	}
+	through := func(d pythonDep) bool {
+		return slices.ContainsFunc(d.dep.Transfers, func(e analysis.Evidence) bool {
+			return e.Kind == "loop_item" && e.Span.File == f.module.file && slices.ContainsFunc(targets, func(t *sitter.Node) bool {
+				return uint(e.Span.StartByte) >= t.StartByte() && uint(e.Span.EndByte) <= t.EndByte()
+			})
+		})
+	}
+	source := func(d pythonDep) analysis.Span { return d.dep.Source.Span }
+	direct := map[analysis.Span]bool{}
+	for _, d := range v.deps {
+		if !through(d) {
+			direct[source(d)] = true
+		}
+	}
+	kept := make([]pythonDep, 0, len(v.deps))
+	for _, d := range v.deps {
+		if !through(d) || !direct[source(d)] {
+			kept = append(kept, d)
+		}
+	}
+	v.deps = kept
+	return v
+}
+
+// loopItems gives the variables of a loop the sources of what the loop goes over: an item
+// of request.args.getlist('c') carries the request value. What a name held before stays
+// possible, gaps included, so a loop that is read now only adds sources. A loop over values
+// without a source changes nothing.
+func (f *pythonFlow) loopItems(left *sitter.Node, items pythonValue) {
+	if left == nil || len(items.deps) == 0 {
+		return
+	}
+	m := f.module
+	var bind func(*sitter.Node)
+	bind = func(t *sitter.Node) {
+		switch t.Kind() {
+		case "identifier":
+			item := pyCombine(f.evalNative(t), pythonValue{deps: items.deps})
+			f.env[pyText(m, t)] = f.keepLate(pyTransfer(item, m.evidence("loop_item", t)))
+		case "pattern_list", "tuple_pattern", "list_pattern", "parenthesized_expression", "tuple", "list", "list_splat_pattern":
+			for i := uint(0); i < t.NamedChildCount(); i++ {
+				bind(t.NamedChild(i))
+			}
+		}
+	}
+	bind(left)
+}
+
+// plainConstant reports a literal that carries nothing but the place where it stands.
+func plainConstant(v pythonValue) bool {
+	return v.constant && len(v.deps) == 0 && len(v.gaps) == 0 && len(v.configuration) == 0 && v.fields == nil && v.binding == "" && !v.built && !v.rendered && !v.unknown && v.callable == nil
+}
+
+func withEvidence(v pythonValue, more []analysis.Evidence) pythonValue {
+	if len(more) > 0 {
+		v.evidence = append(slices.Clip(v.evidence), more...)
+		if len(v.evidence) > pyKeepOnceAbove {
+			v.evidence = pythonMergeEvidence(v.evidence, nil)
+		}
+	}
+	return v
+}
+
 func (f *pythonFlow) project(n *sitter.Node) pythonValue {
 	m := f.module
 	text := pyText(m, n)
@@ -306,8 +442,17 @@ func (f *pythonFlow) project(n *sitter.Node) pythonValue {
 		key := pyText(m, n.ChildByFieldName("attribute"))
 		if f.qualified(pyText(m, obj)) == "flask.request" {
 			switch key {
-			case "args", "form", "values", "json", "cookies", "headers", "data", "files", "GET", "POST", "META", "_params":
+			case "args", "form", "values", "json", "cookies", "headers", "data", "files", "GET", "POST", "META", "_params", "forms", "query", "params":
 				return f.source(n, key, "")
+			case "method", "app", "remote_addr", "scheme", "is_secure", "endpoint", "url_rule", "blueprint", "resolver_match":
+				// The server sets these from its own state: the peer address, the matched
+				// rule. The client sends a path, a header, a body. request.user stays outside
+				// data: a user chooses the name and the address at sign-up.
+			default:
+				// A reader that is not known here is still one: request.match_info, request.path.
+				if f.route.route.Framework != "wsgi" {
+					return f.source(n, generalContainer, key)
+				}
 			}
 		}
 		if f.qualified(pyText(m, obj)) == "flask.session" {
@@ -320,6 +465,9 @@ func (f *pythonFlow) project(n *sitter.Node) pythonValue {
 			return f.source(n, "json", "")
 		}
 		v := f.eval(obj)
+		if v.binding == ownerBinding {
+			return f.ownerField(n, key)
+		}
 		if table := f.wsgiTableName(n); table != "" {
 			v.binding = table
 			return v
@@ -378,13 +526,13 @@ func (f *pythonFlow) projectValue(v pythonValue, key string, n *sitter.Node) pyt
 	}
 	v.deps = append([]pythonDep{}, v.deps...)
 	for i := range v.deps {
-		if v.deps[i].key == "" {
+		if v.deps[i].key == "" || v.deps[i].container == generalContainer && key != "" {
 			v.deps[i].key = key
 			v.deps[i].dep.Transfers = append(v.deps[i].dep.Transfers, analysis.Evidence{Kind: "field_projection", Text: key, Span: parse.Span(f.module.file, n), SHA256: f.module.hash})
 		}
 	}
 	for _, d := range v.deps {
-		if d.key != "" && d.container != "session" && d.dep.Source.Kind == "input_source" && f.inputs != nil {
+		if d.key != "" && d.container != "session" && d.container != generalContainer && d.dep.Source.Kind == "input_source" && f.inputs != nil {
 			f.inputs[d.container+"."+d.key] = pythonValue{deps: []pythonDep{d}}
 		}
 	}
@@ -399,6 +547,9 @@ func (f *pythonFlow) qualified(name string) string {
 		if q == proxy || strings.HasPrefix(q, proxy+".") {
 			return "flask.request" + strings.TrimPrefix(q, proxy)
 		}
+	}
+	if f.general() {
+		return packageRequest(q)
 	}
 	return q
 }

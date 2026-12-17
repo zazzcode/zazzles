@@ -76,7 +76,7 @@ func (f *pythonFlow) recordXSS(sink analysis.Evidence, v pythonValue, context st
 		kind = "stored"
 	}
 	u := analysis.CandidateUse{ID: "use:" + f.invocation.ID + ":" + sink.Span.File + ":" + fmtInt(sink.Span.StartByte) + ":xss", EntryID: f.invocation.EntryID, InvocationContextID: f.invocation.ID, Kind: "xss_candidate", Sink: sink, Dependencies: deps, Context: append(append([]analysis.Evidence{}, f.context...), extra...), Gaps: append(append([]analysis.Gap{}, f.gaps...), v.gaps...), Assessment: analysis.Assessment{Status: "not_run"}, XSS: &analysis.XSSFacts{Type: kind, EntryKind: "server", OutputContext: context, ContentType: "text/html", Protection: p, ProtectionReason: reason, OriginResolved: !stored, Paths: paths}, APIModel: analysispacks.XSSContract("python-html-output-v1", f.route.route.Framework)}
-	u.Context = append(u.Context, f.route.module.evidence("render_binding", f.route.decorator))
+	u.Context = append(u.Context, f.route.registeredIn().evidence("render_binding", f.route.decorator))
 	f.report.Uses = append(f.report.Uses, u)
 }
 func fmtInt(n int) string { return strconv.Itoa(n) }
@@ -242,9 +242,14 @@ func pyStaticString(m *pythonModule, n *sitter.Node) (string, bool) {
 		return text, true
 	}
 	if n != nil && n.Kind() == "binary_operator" && pyText(m, n.ChildByFieldName("operator")) == "+" {
-		a, aok := pyStaticString(m, n.ChildByFieldName("left"))
+		// The right side first, and no further when it is not a text: 'x' + a + a + ...
+		// nests to the left, and reading the left side at each level was quadratic.
 		b, bok := pyStaticString(m, n.ChildByFieldName("right"))
-		return a + b, aok && bok
+		if !bok {
+			return "", false
+		}
+		a, aok := pyStaticString(m, n.ChildByFieldName("left"))
+		return a + b, aok
 	}
 	return "", false
 }

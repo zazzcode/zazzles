@@ -48,6 +48,7 @@ func wsgiReport(t *testing.T, files map[string]string) *analysis.AnalysisReport 
 	if err != nil {
 		t.Fatal(err)
 	}
+	withoutFunctionEntries(r)
 	raw, err := json.Marshal(r)
 	if err != nil {
 		t.Fatal(err)

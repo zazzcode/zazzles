@@ -45,6 +45,11 @@ type pythonModule struct {
 	bindings *pythonBindingIndex
 	// names is the lazily built index of the names that the file binds; see pyLine.
 	names *parse.Bindings
+	// locals and owners are lazily built; see function_uses.go.
+	locals map[uintptr]*localNames
+	owners map[uintptr]*pythonOwner
+	// clients is lazily built; see clientObjects.
+	clients map[string]bool
 }
 type pythonSet struct {
 	acquisition   *analysis.InputRecorder
@@ -70,6 +75,10 @@ type pythonSet struct {
 	completeUses int
 	// sensitiveFields is the list of names that counts for the target.
 	sensitiveFields *sensitivefields.List
+	// followed are the calls that the value flow of an entry has read; see unfollowedCalls.
+	followed map[callSite]bool
+	// private is read once; see namedElsewhere.
+	private *privateText
 }
 
 // Run analyzes the inventory's Python files. A full scan of an inventory
@@ -210,6 +219,9 @@ func pyField(n *sitter.Node, key string) *sitter.Node {
 func pyArgs(n *sitter.Node) []*sitter.Node {
 	a := pyField(n, "arguments")
 	var out []*sitter.Node
+	if a != nil && a.Kind() == "generator_expression" {
+		return []*sitter.Node{a}
+	}
 	if a != nil {
 		for i := uint(0); i < a.NamedChildCount(); i++ {
 			c := a.NamedChild(i)
@@ -406,6 +418,7 @@ func (s *pythonSet) report(entry string, checks []analysis.Check) (*analysis.Ana
 		gaps = append(gaps, g)
 	}
 	s.gaps = gaps
+	before := len(s.gaps)
 	out := &analysis.AnalysisReport{SchemaVersion: analysis.ReportSchemaVersion, Root: s.root, Entries: []analysis.EntryPoint{}, Uses: []analysis.CandidateUse{}, Gaps: append([]analysis.Gap{}, s.gaps...), Files: []analysis.Evidence{}, Limitations: []string{
 		"Python supports static Flask/Blueprint, RESTX Resource and FastAPI routes plus bounded source-derived Flask/FastAPI generation; runtime registry mutation, unsupported decorators and response overrides remain gaps",
 		"Python helper expansion is bounded to depth 3 and 24 calls per route; loops, comprehensions, mutation, exceptions and external dispatch are conservative",
@@ -418,6 +431,14 @@ func (s *pythonSet) report(entry string, checks []analysis.Check) (*analysis.Ana
 			continue
 		}
 		s.analyzeEntry(out, r)
+	}
+	s.generalEntries(out, routes, entry)
+	// A limit or a failure that the steps above noted belongs in the report too. Other notes
+	// of a later step, such as those of a static reading, stay where they were.
+	for _, g := range s.gaps[before:] {
+		if g.Kind == "work_limit" || g.Kind == "python_analysis_failed" {
+			out.Gaps = append(out.Gaps, g)
+		}
 	}
 	if err := s.browserTemplates(out); err != nil {
 		return nil, err

@@ -55,8 +55,13 @@ func (f *pythonFlow) stmt(n *sitter.Node) bool {
 	case "try_statement":
 		return f.tryBlock(n)
 	case "for_statement", "while_statement":
+		var items pythonValue
+		if n.Kind() == "for_statement" {
+			items = f.eval(n.ChildByFieldName("right")) // it runs once, whether the body runs or not
+		}
 		b := f.clone()
 		b.gaps = append(b.gaps, f.gap("python_loop_unresolved", "loop execution and mutation are not fully modeled", n))
+		b.loopItems(n.ChildByFieldName("left"), items)
 		b.wsgiLoop(n)
 		b.block(n.ChildByFieldName("body"))
 		f.merge(f.clone(), b)
@@ -311,6 +316,9 @@ func (f *pythonFlow) methodCondition(n *sitter.Node) (bool, bool) {
 		literal, ok = pyLiteral(f.module, b)
 	}
 	if !ok || f.qualified(pyText(f.module, a)) != "flask.request.method" {
+		return false, false
+	}
+	if f.route.route.Method == anyMethod {
 		return false, false
 	}
 	op := pyText(f.module, n.ChildByFieldName("operators"))

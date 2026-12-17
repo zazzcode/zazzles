@@ -18,10 +18,14 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	name := pyText(m, fn)
 	q := f.qualified(name)
 	if q == "flask.render_template" {
+		f.set.followedCall(m, n)
 		f.renderTemplate(n)
 		return pythonValue{rendered: true}
 	}
 	nodes, values, all, kwNodes, kwValues := f.callArgumentsKW(n)
+	if givenValues(values) && givenValues(kwValues) {
+		f.set.followedCall(m, n)
+	}
 	defer f.sqlTextRecord(n, fn, nodes, values, kwNodes, kwValues)
 	if len(nodes) > 0 && (q == "os.getenv" || q == "os.environ.get") {
 		if key, literal := pyLiteral(m, nodes[0]); literal && key != "" {
@@ -121,7 +125,10 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	}
 	if callable := receiver.methods[method]; callable != nil && object != nil && object.Kind() == "identifier" {
 		// self.<method>(...) in a class-based handler resolves to the registered class's method.
-		return f.boundHelper(n, callable, append([]pythonValue{{}}, values...), kwValues...)
+		return f.boundHelper(n, callable, f.ownArguments(receiver, callable, values), kwValues...)
+	}
+	if v, ok := f.generalRequestCall(n, receiver, object, method, nodes, values); ok {
+		return v
 	}
 	if q == "threading.Thread" {
 		return f.threadValue(n)

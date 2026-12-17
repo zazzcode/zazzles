@@ -237,6 +237,7 @@ func (s *moduleSet) stagesOf(m *sourceModule, r routeRegistration) []routeValue 
 	for _, h := range r.handlers() {
 		out = append(out, s.handlersOf(routeValue{m: m, n: h, row: r.row})...)
 	}
+	afterUnread(out)
 	if len(out) > 0 {
 		out[len(out)-1] = s.routeHandler(out[len(out)-1])
 	}

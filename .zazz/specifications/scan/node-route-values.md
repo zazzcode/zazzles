@@ -41,11 +41,14 @@ const r = express.Router(); r.get('/b', show); app.use('/a', r)  // GET /b, righ
    read gives the route with the path that is known, and a note.
 7. **What is not complete leaves a note** at the call, as today, beside the routes that are read. A list or constant that is
    changed later (`push`, a second assignment) gives no route, only the note.
-8. **Limits:** 128 routes for a call, 10,000 derived records for a scan, 32 levels of mounts and 128 mounts for a router. A circle ends with a note.
+8. **Limits:** 128 routes for a call, 64 handlers in one argument, 2,000 routes in a scan beyond the first one of each call (rows, lists
+   and mounts), of which the first 128 of each file do not count, 32 levels of mounts and 128 mounts for a router. A circle ends with a note; the mounts that are not followed get one note
+   for each file, with their number.
 
 **Known limits,** without a note in the report:
 
 - A list that is changed under another name, `const K = L; K.pop()`, or by a function that gets it, `strip(L)`, is read as it was written.
+  A login in it is not credited (see below).
 - In a loop with `break` each element counts as registered.
 - A mount is read in a function that gets application and router only when a name is called that another file exports, and only for Express. In
   `m(app, r)` with a function of the same file, in `require('./m')(app, r)` and in `app.group('/v1', (g) => {})` the path stays without the prefix.
@@ -53,8 +56,14 @@ const r = express.Router(); r.get('/b', show); app.use('/a', r)  // GET /b, righ
 The special readers keep what only they can know: the order of logins and hooks, the request parts, the prefix of Fastify and Hapi plugins. The older
 readers of literal tables and of mounts, `finiteRoutesAt`, `scanMounts` and `pathConfiguredMounts`, are replaced and removed.
 
-**A login in a mounting call** counts only where it did before: in the innermost mount, for a router that is the default export of another file and the
-last argument. In a mount that is read newly it is not credited.
+**A login is credited** to a route only when it is written in the call that registers the route and stands before any part of that call that is
+not read, as before. A login that the call reaches through a name, a list in a constant, a member, an import or a row, perhaps runs: the code can
+change what a name holds in more ways than a list of them would hold (owner, 2026-12-17, review 2). Its access is `unresolved` with the gap
+`access_guard_uncertain`; the route and its records stay.
+
+**A login in a mounting call** counts in the innermost mount, for the routers behind it that are named by their import of another file. Any
+other login of that call, behind the router, or of a mount of a router of the same file, of `require('./r')` or of a router chosen by a
+condition, perhaps runs. Each router of a condition is mounted. In outer mounts a login is not credited.
 
 **Entries get a new name** where today's path or verb is wrong (owner, 2026-12-16). Everything else about them stays, and the comparison lists old and
 new names.
@@ -77,14 +86,14 @@ new names.
 3. Forms that must not give a route or a wrong pair stay without: `api.post(url, body)` of a client, `cache.get(KEY, done)`, a table whose rows
    are data, a list that is changed later.
 4. Nothing that could hide a weakness: no record of the 13 saved applications or the 396 review samples is lost or moves closer to Protected. Renamed entries are listed. A login
-   is credited to a route only as before.
+   is credited to a route only when it is written in the registering call, and in a mount only for the routers behind it.
 5. 1,000 routes from a table, 300 mounted router files and a chain of 20 mounts stay within twice the time of the parent commit.
 6. Full tests, `go vet`, and the documents that state the old limits are corrected.
 
 ## Tests
 
 `route_values_test.go` (criteria 1 to 3) and the existing route, mount, guard and dynamic registration tests. `router_mounts_test.go` holds
-rule 6, the logins of mounts and mounts that grow.
+rule 6, the logins of mounts and mounts that grow. `route_reading_test.go` holds which login is credited, the limits and their notes.
 
 ## Results
 

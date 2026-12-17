@@ -60,7 +60,7 @@ func (s *moduleSet) expressModule(out *analysis.AnalysisReport, m *sourceModule,
 		for _, r := range s.expressRoutes(out, m, reg, locals, expanded) {
 			seeds := s.seedsOf(m, r.reg.row)
 			for _, place := range places {
-				if !s.routeLimits.another(made) {
+				if !s.routeLimits.another(m.file, made) {
 					addGap(out, routeLimitGap(reg.span(m.file)))
 					return
 				}

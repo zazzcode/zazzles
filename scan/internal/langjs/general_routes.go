@@ -102,7 +102,7 @@ func (s *moduleSet) generalModuleRoutes(out *analysis.AnalysisReport, m *sourceM
 			seeds := s.seedsOf(handler.m, p.reg.row)
 			pattern := s.isPattern(p.pathAt(m), p.path)
 			for _, place := range s.placesOf(m, shape.receiver) {
-				if !s.routeLimits.another(made) {
+				if !s.routeLimits.another(m.file, made) {
 					addGap(out, routeLimitGap(gap.At))
 					return
 				}

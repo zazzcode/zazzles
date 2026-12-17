@@ -51,8 +51,9 @@ as an `unsupported_binding` gap.
   before the mount, in the same block or in a function that such a statement calls. In a condition, a loop, a `try` block or a callback, or behind an
   early `return`, it perhaps does not run; the access is then `unresolved` and the gap `access_guard_uncertain` says why. The same holds when the
   router has a use that is not read and can be one more mount, such as `http.createServer(router)`, `router.listen(80)` or a setting, `router.set(name, value)`. A guard in a mount call,
-  `app.use('/v1', login, router)`, is credited when the router is the default export of another file and the last argument, and only for
-  the innermost mount. In other mounts it is not credited. Parentheses and TypeScript assertions around a handler are read through. A handler that is not
+  `app.use('/v1', login, router)`, is credited for the routers behind it when such a router is named by its import of another file, and only
+  in the innermost mount. A guard behind the router, or one of a mount that hands on a router of the same file, `require('./r')` or a router
+  chosen by a condition, perhaps runs: the access is `unresolved` with the gap `access_guard_uncertain`. In outer mounts it is not credited. Parentheses and TypeScript assertions around a handler are read through. A handler that is not
   read gives the entry with the gap `unresolved_handler`.
   On an application or router of Express, a registration that is not read leaves a gap in the report:
   `dynamic_path` for a path that is not read, or one without `/` at its start;
@@ -131,14 +132,21 @@ Path, verb and handler of a route are read wherever they stand. This holds for e
 | Mounted router, in the same or another file, nested, at a list of paths | `app.use('/v1', r)`, `app.use(r.routes())`, `new Router({ prefix: '/v1' })` |
 
 Path, verb and handler of one route always come from the same row. A router with two mounts gives each route twice, and one that is mounted
-nowhere keeps its own path. Limits are 128 routes for one call, 128 mounts for one router, 32 levels of mounts, 64 handlers in one argument and 2,000 routes made by mounts in one scan. A gap tells when one is reached. A login counts for a route only when the code can be read in one way: several routers in one mount, a spread that is not read or a guard with a pattern path leave the access unresolved.
+nowhere keeps its own path. Limits are 128 routes for one call, 128 mounts for one router, 32 levels of mounts, 64 handlers in one argument and 2,000 routes in one scan
+beyond the first one of each call, made by rows, lists or mounts. The first 128 such routes of each file do not count toward the 2,000, so a
+file that is read first does not take all the routes of another one. A gap tells when one is reached; the mounts that are not followed get one
+note for each file, with their number. A login is credited to a route only when it is written in the call that registers the route, such as
+`app.get('/a', login, show)` or `app.get('/a', [login, show])`, and stands before any part of the call that is not read. A login that the call
+reaches through a name, a list in a constant, a member, an import or a row, `app.get('/a', ...AUTH, show)`, perhaps runs: the code can change
+what the name holds. So does one behind a spread that is not read, or before a route with a pattern path. The access is then `unresolved`
+with the gap `access_guard_uncertain`.
 
 What is **not** read:
 
 | Form | In the report |
 | --- | --- |
 | A list or constant that the code changes, such as `LIST.push(x)`; a path from the environment | gap `dynamic_path`, `dynamic_registration_unresolved` or `node_route_unresolved` |
-| A list that is changed under another name, `const k = LIST; k.pop()`, or by a function that gets it; a loop with `break` | **nothing:** each element counts as registered |
+| A list that is changed under another name, `const k = LIST; k.pop()`, or by a function that gets it; a loop with `break` | **nothing:** each element counts as registered. A login in such a list is never credited |
 | A table as an object, `Object.entries(ROUTES)`; a default value in the pattern of a loop; a row by its index, `ROWS[i].path` | a gap at the call |
 | A router given to a function of the same file, or to `require('./mount')(app, r)`, that mounts it there; for a framework other than Express, to any function | **nothing:** the path is shown without the prefix |
 | A group with a function, `app.group('/v1', (g) => { g.get('/x', h) })` | **nothing:** the path is shown without the prefix |

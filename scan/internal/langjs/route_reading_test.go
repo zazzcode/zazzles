@@ -2,6 +2,7 @@ package langjs
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -21,18 +22,41 @@ func accessOf(report *analysis.AnalysisReport, path string) string {
 	return out
 }
 
-// TestLoginWithOneReading: a login is credited only when there is exactly one way to read
-// that it runs before the route. Everything else is unresolved or none, and the route and
-// its record stay.
+// TestLoginWithOneReading: a login is credited only when it is written in the call that
+// registers the route, and there is exactly one way to read that it runs before the route.
+// Everything else is unresolved or none, and the route and its record stay.
 func TestLoginWithOneReading(t *testing.T) {
 	const router = "import express from 'express'; import { exec } from 'node:child_process'; const r = express.Router(); r.get('/p', (req, res) => { exec('cat ' + req.query.f, () => res.end()); }); export default r;"
-	routers := map[string]string{"pub.js": router, "priv.js": strings.ReplaceAll(router, "/p", "/q"), "last.js": "export default (req, res) => res.end();"}
-	const imports = "import pub from './pub.js'; import priv from './priv.js'; import last from './last.js';\n"
+	routers := map[string]string{"pub.js": router, "priv.js": strings.ReplaceAll(router, "/p", "/q"), "last.js": "export default (req, res) => res.end();",
+		"empty.js": "import express from 'express'; export default express.Router();",
+		"auth.js":  "import { expressjwt } from 'express-jwt'; export const mw = [expressjwt({ secret: 'k', algorithms: ['HS256'] })]; export const cfg = { mw };",
+		"open.js":  "import { mw, cfg } from './auth.js'; if (process.env.OPEN) { mw.length = 0; Object.assign(cfg, { mw: [] }); }"}
+	const imports = "import pub from './pub.js'; import priv from './priv.js'; import last from './last.js'; import empty from './empty.js'; import { mw, cfg } from './auth.js'; import './open.js';\n"
 	for _, tt := range []struct{ name, source, path, want string }{
+		{"login", "app.get('/x', signedIn, readFirst);", "/x", "required"},
 		{"list", "app.get('/x', [signedIn, readFirst]);", "/x", "required"},
-		{"spread", "const L = [signedIn]; app.get('/x', ...L, readFirst);", "/x", "required"},
-		{"list in a list", "const L = [signedIn]; app.get('/x', [...L, readFirst]);", "/x", "required"},
-		{"concat", "const L = [signedIn]; app.get('/x', L.concat(readFirst));", "/x", "required"},
+		{"list in a list", "app.get('/x', [[signedIn], readFirst]);", "/x", "required"},
+		{"concat", "app.get('/x', [signedIn].concat(readFirst));", "/x", "required"},
+
+		// A login that the call reaches through a name: the code can change what the name holds.
+		{"spread", "const L = [signedIn]; app.get('/x', ...L, readFirst);", "/x", "unresolved"},
+		{"constant", "const L = [signedIn]; app.get('/x', L, readFirst);", "/x", "unresolved"},
+		{"spread in a list", "const L = [signedIn]; app.get('/x', [...L, readFirst]);", "/x", "unresolved"},
+		{"concat of a constant", "const L = [signedIn]; app.get('/x', L.concat(readFirst));", "/x", "unresolved"},
+		{"member written over", "const C = { mw: [signedIn] }; if (process.env.OPEN) C['mw'] = []; app.get('/x', ...C.mw, readFirst);", "/x", "unresolved"},
+		{"member given by assign", "const C = { mw: [signedIn] }; Object.assign(C, { mw: [] }); app.get('/x', ...C.mw, readFirst);", "/x", "unresolved"},
+		{"list emptied later", "const L = [signedIn]; function off() { L.splice(0); } app.get('/x', ...L, readFirst);", "/x", "none"}, // not read
+		{"import emptied in another file", "app.get('/x', ...mw, readFirst);", "/x", "unresolved"},
+		{"member of an import", "app.get('/x', ...cfg.mw, readFirst);", "/x", "unresolved"},
+		{"part of a row", "for (const r of [{ p: '/x', m: signedIn }]) app.get(r.p, r.m, readFirst);", "/x", "unresolved"},
+		{"list of a row", "for (const r of [{ p: '/x', m: [signedIn] }]) app.get(r.p, ...r.m, readFirst);", "/x", "unresolved"},
+		{"row changed by assign", "const T = [{ p: '/x', m: [signedIn] }]; if (process.env.OPEN) Object.assign(T[0], { m: [] }); for (const r of T) app.get(r.p, ...r.m, readFirst);", "/x", "unresolved"},
+
+		// Position decides: a login after a part that is not read perhaps does not stand where it is written.
+		{"login before a spread of a call", "function more() { return []; } app.get('/x', [signedIn, ...more()], readFirst);", "/x", "required"},
+		{"login after a spread of a call", "function more() { return []; } app.get('/x', [...more(), signedIn], readFirst);", "/x", "unresolved"},
+		{"login argument after a spread", "function more() { return []; } app.get('/x', ...more(), signedIn, readFirst);", "/x", "unresolved"},
+		{"login before a spread of a parameter", "function add(extra) { app.get('/x', [signedIn, ...extra], readFirst); } add([]);", "/x", "required"},
 
 		{"spread by a condition", "app.get('/x', ...(process.env.AUTH ? [signedIn] : []), readFirst);", "/x", "unresolved"},
 		{"list with such a spread", "const L = [...(process.env.AUTH ? [signedIn] : []), readFirst]; app.get('/x', L);", "/x", "unresolved"},
@@ -47,11 +71,19 @@ func TestLoginWithOneReading(t *testing.T) {
 		{"pattern behind a middleware without a path", "app.use(signedIn); app.get(/admin/, readFirst);", "/admin/", "required"},
 		{"pattern behind the root", "app.use('/', signedIn); app.get(/admin/, readFirst);", "/admin/", "required"},
 
+		// A login in a mounting call counts for a router of another file behind it.
 		{"router behind the login", "app.use('/api', signedIn, pub);", "/api/p", "required"},
-		{"router before the login", "app.use('/api', pub, signedIn);", "/api/p", "none"},
-		{"router, login and a function", "app.use('/api', pub, signedIn, last);", "/api/p", "none"},
+		{"router before the login", "app.use('/api', pub, signedIn);", "/api/p", "unresolved"},
+		{"router, login and a function", "app.use('/api', pub, signedIn, last);", "/api/p", "unresolved"},
 		{"first of two routers", "app.use('/api', pub, signedIn, priv);", "/api/p", "unresolved"},
-		{"second of two routers", "app.use('/api', pub, signedIn, priv);", "/api/q", "unresolved"},
+		{"second of two routers", "app.use('/api', pub, signedIn, priv);", "/api/q", "required"},
+		{"first behind the login", "app.use('/api', signedIn, pub, priv);", "/api/p", "required"},
+		{"second behind the login", "app.use('/api', signedIn, pub, priv);", "/api/q", "required"},
+		{"router and an empty one", "app.use('/api', signedIn, pub, empty);", "/api/p", "required"},
+		{"required router", "app.use('/api', signedIn, require('./pub.js'));", "/api/p", "unresolved"},
+		{"router of the same file", "const own = express.Router(); own.get('/p', readFirst); app.use('/api', signedIn, own);", "/api/p", "unresolved"},
+		{"router by a condition", "app.use('/api', signedIn, process.env.X ? pub : priv);", "/api/p", "unresolved"},
+		{"other router by a condition", "app.use('/api', signedIn, process.env.X ? pub : priv);", "/api/q", "unresolved"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			files := map[string]string{"server.js": imports + chainHeader + tt.source + "\n"}
@@ -61,6 +93,11 @@ func TestLoginWithOneReading(t *testing.T) {
 			report := scanSources(t, files)
 			if got := accessOf(report, tt.path); got != tt.want {
 				t.Errorf("login %q, want %q", got, tt.want)
+			}
+			if tt.want == "unresolved" && !slices.ContainsFunc(report.Entries, func(e analysis.EntryPoint) bool {
+				return e.HTTP.Path == tt.path && e.Access != nil && gapKind(e.Access.Gaps, uncertainGuard)
+			}) {
+				t.Errorf("no gap %s", uncertainGuard)
 			}
 			if !strings.Contains(commandRecords(report), " "+tt.path) {
 				t.Errorf("no record of %s: %s", tt.path, commandRecords(report))
@@ -82,17 +119,21 @@ async function look(req, res) { const u = await User.findOne({ where: { email: r
 const app = express();
 app.post('/a', ...(process.env.AUTH ? [signedIn] : []), look);
 app.post('/b', signedIn, look);
+const C = { mw: [signedIn] };
+if (process.env.OPEN) C['mw'] = [];
+app.post('/c', ...C.mw, look);
 `})
-	got := ""
+	var names []string
 	for _, u := range report.Uses {
 		for _, e := range report.Entries {
 			if e.ID == u.EntryID && u.Kind == "account_enumeration_candidate" {
-				got += e.Name
+				names = append(names, e.Name)
 			}
 		}
 	}
-	if got != "POST /a" {
-		t.Errorf("records of %q, want POST /a", got)
+	slices.Sort(names)
+	if got := strings.Join(names, ", "); got != "POST /a, POST /c" {
+		t.Errorf("records of %q, want POST /a and POST /c", got)
 	}
 }
 
@@ -146,8 +187,8 @@ func TestRouteReading(t *testing.T) {
 // TestRouteLimits: lists, loops and mounts multiply. Each server has one limit for what is
 // beyond the first route of a call, and says where it ended.
 func TestRouteLimits(t *testing.T) {
-	defer func(limit int) { maxDerivedRoutes = limit }(maxDerivedRoutes)
-	maxDerivedRoutes = 6
+	defer func(limit, file int) { maxDerivedRoutes, fileRoutes = limit, file }(maxDerivedRoutes, fileRoutes)
+	maxDerivedRoutes, fileRoutes = 6, 0
 	rows := "const T = ["
 	mounts := ""
 	for i := range 5 {
@@ -174,6 +215,24 @@ func TestRouteLimits(t *testing.T) {
 		if !gapKind(report.Gaps, "dynamic_registration_unresolved") {
 			t.Errorf("%s: the limit leaves no note: %v", tt.name, report.Gaps)
 		}
+	}
+}
+
+// TestRouteLimitOfAFile: a file that makes many routes does not take all those of another
+// file. It is read first, by the order of the names.
+func TestRouteLimitOfAFile(t *testing.T) {
+	defer func(limit, file int) { maxDerivedRoutes, fileRoutes = limit, file }(maxDerivedRoutes, fileRoutes)
+	maxDerivedRoutes, fileRoutes = 6, 2
+	rows := "const T = ["
+	for i := range 20 {
+		rows += fmt.Sprintf("{ p: '/r%d' }, ", i)
+	}
+	report := scanSources(t, map[string]string{
+		"a_gen.js": chainHeader + rows + "];\nfor (const r of T) app.get(r.p, readFirst);\n",
+		"z_app.js": chainHeader + "const U = [{ p: '/x', m: [signedIn] }, { p: '/y', m: [] }];\nfor (const r of U) app.put(r.p, ...r.m, readSecond);\n",
+	})
+	if !strings.Contains(entryNames(report), "PUT /y") || !gapKind(report.Gaps, "dynamic_registration_unresolved") {
+		t.Errorf("routes %s, notes %v", entryNames(report), report.Gaps)
 	}
 }
 
@@ -219,5 +278,8 @@ func TestDeepMounts(t *testing.T) {
 	report := scanSources(t, map[string]string{"server.js": chainHeader + source + "r40.get('/x', readFirst); app.use('/a', r0);\n"})
 	if commandRecords(report) == "" || !gapKind(report.Gaps, "router_mount_limit") {
 		t.Errorf("records %q, notes %v", commandRecords(report), report.Gaps)
+	}
+	if notes := slices.DeleteFunc(slices.Clone(report.Gaps), func(g analysis.Gap) bool { return g.Kind != "router_mount_limit" }); len(notes) != 1 {
+		t.Errorf("%d notes of the limit, want one for the file: %v", len(notes), notes)
 	}
 }

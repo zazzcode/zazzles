@@ -152,21 +152,22 @@ func TestMountThatIsNone(t *testing.T) {
 }
 
 // TestMountLogin holds which login in a mounting call counts: one that stands before a
-// router of another file, for the routes of that call only. A login in another mount
-// is not credited.
+// router of another file, for the routes of that call only. Any other login of the
+// innermost mount perhaps runs: the access is unresolved. A login in an outer mount is not
+// credited.
 func TestMountLogin(t *testing.T) {
 	for source, want := range map[string]string{
 		"app.use('/1', signedIn, r); app.use('/2', r);":               "GET /1/b required, GET /2/b none",
-		"app.use('/1', r, signedIn);":                                 "GET /1/b none",
-		"app.use('/1', [signedIn, r]);":                               "GET /1/b none",
+		"app.use('/1', r, signedIn);":                                 "GET /1/b unresolved",
+		"app.use('/1', [signedIn, r]);":                               "GET /1/b unresolved",
 		"app.use('/1', mark, r);":                                     "GET /1/b none",
 		"app.use('/1', c); c.use('/2', signedIn, r); c.use('/3', r);": "GET /1/2/b required, GET /1/3/b none",
 		"app.use('/1', signedIn, c); app.use('/1', r);":               "GET /1/b none",
 		"app.use('/1', r); app.use(signedIn);":                        "GET /1/b none",
 		"app.use('/1', signedIn); app.use('/2', r);":                  "GET /2/b none",
-		"app.use('/1', signedIn, c); c.use('/2', r);":                 "GET /1/2/b none", // an outer mount
-		"app.use('/1', signedIn, a);":                                 "GET /1/b none",   // a router of the same file
-		"function add(s) { s.use('/1', signedIn, r); } add(app);":     "GET /1/b none",   // in a function that gets it
+		"app.use('/1', signedIn, c); c.use('/2', r);":                 "GET /1/2/b none",     // an outer mount
+		"app.use('/1', signedIn, a);":                                 "GET /1/b unresolved", // a router of the same file
+		"function add(s) { s.use('/1', signedIn, r); } add(app);":     "GET /1/b unresolved", // in a function that gets it
 	} {
 		files := map[string]string{
 			"server.js": "import r from './r.js';\n" + mountServers + source + "\n",
@@ -217,6 +218,9 @@ func TestMountsThatGrow(t *testing.T) {
 		}
 		if !gapKind(report.Gaps, "router_mount_limit") || gapKind(report.Gaps, "dynamic_path") {
 			t.Errorf("%s: gaps %.200s", name, gapKinds(report.Gaps))
+		}
+		if notes := strings.Count(gapKinds(report.Gaps), "router_mount_limit"); notes != 1 { // one for the file, with a count
+			t.Errorf("%s: %d notes of the limit", name, notes)
 		}
 		if !strings.Contains(entryNames(report), "GET /") {
 			t.Errorf("%s: the route is lost", name)

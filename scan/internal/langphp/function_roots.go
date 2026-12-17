@@ -96,18 +96,21 @@ func (s *phpSet) functionRoots(out *analysis.AnalysisReport, entry string) {
 		}
 		readOne(stop.callee, 1)
 	}
-	// A stopped function that was not read is a gap: past the bound of work it is counted
-	// with the functions that were left out; outside the entry of the scan it is a gap of its
-	// own.
+	// A stopped function that was not read is a gap at that function with the number of calls
+	// where flows stopped: past the bound of work, or outside the entry of the scan. Past the
+	// bound, the gap of the functions that were left out counts them too.
 	leftStopped, leftCalls := 0, 0
 	for _, c := range callees {
-		switch key := c.key(); {
-		case readRoots[key]:
-		case rooted[key]:
-			leftStopped, leftCalls = leftStopped+1, leftCalls+calls[key]
-		default:
-			pick.always = append(pick.always, analysis.Gap{Kind: "work_limit", Detail: fmt.Sprintf("The flow of an entry stopped at %d calls to this function, at the limit of functions that it follows or of their depth. The function leads to a dangerous call and is not read as a function of its own: the scan reads one entry file.", calls[key]), At: parse.Span(c.module.file, c.fn)})
+		key := c.key()
+		if readRoots[key] {
+			continue
 		}
+		why := "the scan reads one entry file"
+		if rooted[key] {
+			leftStopped, leftCalls = leftStopped+1, leftCalls+calls[key]
+			why = fmt.Sprintf("the limit of %d functions or %d steps for functions that the project does not call was reached", analysis.MaxFunctionEntries, phpRootWork)
+		}
+		pick.always = append(pick.always, analysis.Gap{Kind: "work_limit", Detail: fmt.Sprintf("The flow of an entry stopped at %d calls to this function, at the limit of functions that it follows or of their depth. The function leads to a dangerous call and is not read as a function of its own: %s.", calls[key], why), At: parse.Span(c.module.file, c.fn)})
 	}
 	r.finalizeSymfonyResponses(scratch)
 	r.linkStorage(scratch)

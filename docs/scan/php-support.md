@@ -68,10 +68,12 @@ out.
 
 A record of a page, a route or another function does not stand for the path of a function: each function that
 reaches a call gets its own record there, up to 4; a gap `work_limit` counts the others. A function has no record of
-its own only where each value of its record starts at, or passes through, a place where a value of a record there
-already starts: the same read of the request, or the parameter of a function whose record reads it as data from
-outside, which a caller's value passes with the argument. A value that reaches the call through a property, a global
-or a static passes no such place, and its record stays. A closure has parameters of its own: the record of the
+its own only where each value of its record takes the same way to the call as a value of a record there, from where
+that value starts: the same read of the request, or the parameter of a function whose record reads it as data from
+outside, which a caller's value passes with the argument, and from there the same steps to the call. A value that
+reaches the call through a property, a global or a static passes no such place, and one that leaves a shared read by
+another way, such as a helper that two callers use with their own code before the call, takes another way: its record
+stays. A closure has parameters of its own: the record of the
 function around it does not stand for it. The reading of all such functions of a scan is bounded (2,000 steps, each
 function and each helper that it follows one step; 24 helpers for each function); a gap `work_limit` counts the
 functions that were left out. Where the flow of a page, a route or a function stops at a call, past its helpers or the

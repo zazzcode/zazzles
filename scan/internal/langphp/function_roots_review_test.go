@@ -221,8 +221,9 @@ func TestFunctionRootStoppedUnread(t *testing.T) {
 	}
 }
 
-// Past the bound of work, a function that a flow stopped at is counted in the gap of the
-// functions that were left out.
+// Past the bound of work, a function that a flow stopped at and that was not read is a gap
+// at that function with the number of calls, and the gap of the functions that were left
+// out counts them all.
 func TestFunctionRootStoppedPastTheBound(t *testing.T) {
 	code := "<?php\n"
 	for i := range 700 {
@@ -232,10 +233,22 @@ func TestFunctionRootStoppedPastTheBound(t *testing.T) {
 		code += fmt.Sprintf("function n%d($x) { $x = strtolower($x); if ($x) { exec('tool ' . $x); } }\n", i)
 	}
 	_, _, report := functionRecords(t, map[string]string{"a.php": code}, "command_execution_candidate")
-	if !slices.ContainsFunc(report.Gaps, func(g analysis.Gap) bool {
-		return g.Kind == "work_limit" && strings.Contains(g.Detail, "were not read") && strings.Contains(g.Detail, "where the flow of an entry stopped")
-	}) {
-		t.Errorf("the stopped functions past the bound are not counted: %v", report.Gaps)
+	var bound *analysis.Gap
+	at := map[int]bool{}
+	for i, g := range report.Gaps {
+		switch {
+		case g.Kind != "work_limit":
+		case strings.Contains(g.Detail, "were not read"):
+			bound = &report.Gaps[i]
+		case strings.Contains(g.Detail, "stopped at 1 calls") && strings.Contains(g.Detail, "limit of"):
+			if g.At.File != "a.php" || at[g.At.StartLine] {
+				t.Fatalf("a gap of a stopped call out of place: %v", g)
+			}
+			at[g.At.StartLine] = true
+		}
+	}
+	if bound == nil || !strings.Contains(bound.Detail, fmt.Sprintf("Among them, %d functions lead to a dangerous call from %d calls where the flow of an entry stopped", len(at), len(at))) || len(at) == 0 {
+		t.Errorf("%d gaps at the stopped functions past the bound; the gap of the bound: %v", len(at), bound)
 	}
 }
 
@@ -277,6 +290,17 @@ func TestFunctionRootCoveredOnlyThroughAStart(t *testing.T) {
 	if len(names) != 1 || !strings.HasPrefix(names[0], "function T::run") {
 		t.Errorf("records under %q, want T::run alone", names)
 	}
+	// Here the record of A::run starts at the parameter of its constructor, where the
+	// argument that fills it is a step too. B::go's value passes that parameter and takes
+	// the same steps after it: the record of A::run stands for it.
+	names, _, _ = functionRecords(t, map[string]string{
+		"src/A.php": "<?php\nclass A {\n  protected $out;\n  public function __construct($out = null) {\n    $this->out = $out;\n  }\n  public function run() { readfile($this->out); }\n}\n",
+		"src/B.php": "<?php\nclass B extends A {\n  public function __construct($o = null, $v = false) {\n    parent::__construct($o);\n  }\n  public function go() { $this->run(); }\n}\n",
+		"src/H.php": "<?php\nclass H { public function boot() { add_action('x', [new A(), 'run']); } }\n",
+	}, "path_traversal_candidate")
+	if len(names) != 1 || !strings.HasPrefix(names[0], "function A::run") {
+		t.Errorf("records under %q, want A::run alone", names)
+	}
 }
 
 // Where the values of a function's record start at the same read as those of a page's
@@ -298,6 +322,44 @@ func TestFunctionRootSameStartAsAPage(t *testing.T) {
 	}, "command_execution_candidate")
 	if len(names) != 1 || names[0] != "FILE /page.php" {
 		t.Errorf("records under %q, want the page alone", names)
+	}
+}
+
+// A shared read of the request covers a record only where the way from it to the call is
+// the same. Here the read is in a helper that two callers use, each with its own code before
+// the call: the record of one caller does not stand for the other's.
+func TestFunctionRootSharedStartOtherWay(t *testing.T) {
+	helper := "<?php\nfunction input($k) { return $_GET[$k]; }\nfunction q($sql) { global $db; return mysqli_query($db, $sql); }\n"
+	for _, c := range []struct {
+		name  string
+		files map[string]string
+		kind  string
+		want  []string
+	}{
+		{"a page casts, a function does not", map[string]string{
+			"lib.php":         helper,
+			"page.php":        "<?php\nrequire_once 'lib.php';\nq('SELECT * FROM u WHERE id=' . (int)input('id'));\n",
+			"src/Account.php": "<?php\nclass Account { public function find() { return q(\"SELECT * FROM u WHERE name='\" . input('name') . \"'\"); } }\n",
+		}, "sql_query_candidate", []string{"FILE /page.php", "function Account::find"}},
+		{"one function casts, another does not", map[string]string{
+			"lib.php":   helper,
+			"src/A.php": "<?php\nclass A { public function a() { return q('SELECT * FROM u WHERE id=' . intval(input('id'))); } }\n",
+			"src/B.php": "<?php\nclass B { public function b() { return q(\"SELECT * FROM u WHERE n='\" . input('n') . \"'\"); } }\n",
+		}, "sql_query_candidate", []string{"function A::a", "function B::b"}},
+		{"a command from the body of the request", map[string]string{
+			"lib.php":   "<?php\nfunction body() { return json_decode(file_get_contents('php://input'), true); }\nfunction run($c) { return shell_exec($c); }\n",
+			"src/A.php": "<?php\nclass A { public function a() { $b = body(); return run('ls ' . escapeshellarg($b['d'])); } }\n",
+			"src/B.php": "<?php\nclass B { public function b() { $b = body(); return run('ls ' . $b['d']); } }\n",
+		}, "command_execution_candidate", []string{"function A::a", "function B::b"}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			names, _, _ := functionRecords(t, c.files, c.kind)
+			for _, want := range c.want {
+				if !slices.ContainsFunc(names, func(n string) bool { return strings.HasPrefix(n, want) }) {
+					t.Errorf("no record under %s: %q", want, names)
+				}
+			}
+		})
 	}
 }
 

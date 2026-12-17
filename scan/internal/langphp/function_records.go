@@ -10,8 +10,8 @@ import (
 
 // recordPicker chooses the records of the roots that were read. A record of one entry at a
 // call does not stand for another function's path to it: a protection holds for its own
-// claim only. So a root gets its own record at a call unless each value of it starts at, or
-// passes through, a place where a value of a record at that call starts (covered).
+// claim only. So a root gets its own record at a call unless each value of it takes the same
+// way to the call as a value of a record there, from where that value starts (covered).
 type recordPicker struct {
 	existing map[string][]analysis.CandidateUse
 	roots    map[string]*pickedRoot // by the id of the entry
@@ -134,43 +134,73 @@ func (p *recordPicker) commit(out, scratch *analysis.AnalysisReport, imports fun
 }
 
 // covered reports a record that adds no path: an earlier record of the same entry, or one
-// each of whose values starts at, or passes through, a place where a value of another record
-// at this call starts. That record reads these values as data from outside already. For a
-// function, that place is its parameter, and a caller's value passes through it with the
-// argument. A value that comes to the call through a property, a global or a static does not
-// pass through such a place: its record stays.
+// each of whose values takes the same way to the call as a value of another record there,
+// from where that value starts (sameWay). For a function, that place is its parameter, and a
+// caller's value passes it with the argument. A value that comes to the call through a
+// property, a global or a static does not pass such a place, and one whose way from there
+// differs, as through another caller of a shared helper, may meet other code: its record stays.
 func (p *recordPicker) covered(f foundRecord, taken []foundRecord) bool {
 	for _, e := range p.existing[phpSinkKey(f.use)] {
-		if e.EntryID == f.use.EntryID || passesThrough(f.use, e) {
+		if e.EntryID == f.use.EntryID || sameWay(f.use, e) {
 			return true
 		}
 	}
 	for _, t := range taken {
-		if t.use.EntryID == f.use.EntryID || passesThrough(f.use, t.use) {
+		if t.use.EntryID == f.use.EntryID || sameWay(f.use, t.use) {
 			return true
 		}
 	}
 	return false
 }
 
-// passesThrough reports a record each of whose values starts at, or passes through, a place
-// where a value from outside of the other record starts.
-func passesThrough(u, by analysis.CandidateUse) bool {
-	starts := map[[3]any]bool{}
+// sameWay reports a record each of whose values starts where a value from outside of the
+// other record starts, or passes that place, and then takes the same transfers to the call
+// as that value. A shared start alone says nothing about the code between it and the call.
+func sameWay(u, by analysis.CandidateUse) bool {
+	var starts []analysis.Dependency
 	for _, d := range by.Dependencies {
 		if d.Source.Kind == "input_source" {
-			starts[phpPlaceKey(d.Source.Span)] = true
+			starts = append(starts, d)
 		}
 	}
 	if len(starts) == 0 || len(u.Dependencies) == 0 {
 		return false
 	}
 	for _, d := range u.Dependencies {
-		if !starts[phpPlaceKey(d.Source.Span)] && !slices.ContainsFunc(d.Transfers, func(e analysis.Evidence) bool { return starts[phpPlaceKey(e.Span)] }) {
+		if !slices.ContainsFunc(starts, func(b analysis.Dependency) bool { return sameWayFrom(d, b) }) {
 			return false
 		}
 	}
 	return true
+}
+
+// sameWayFrom reports a value d that starts at the start of b, or passes it, with the same
+// transfers after that place as b. A transfer at that place itself, such as the argument
+// that fills the parameter where b starts, is not a step after it.
+func sameWayFrom(d, b analysis.Dependency) bool {
+	start := phpPlaceKey(b.Source.Span)
+	after := func(ts []analysis.Evidence) []analysis.Evidence {
+		for len(ts) > 0 && phpPlaceKey(ts[0].Span) == start {
+			ts = ts[1:]
+		}
+		return ts
+	}
+	way := after(b.Transfers)
+	if phpPlaceKey(d.Source.Span) == start && sameTransfers(after(d.Transfers), way) {
+		return true
+	}
+	for i, e := range d.Transfers {
+		if phpPlaceKey(e.Span) == start && sameTransfers(after(d.Transfers[i:]), way) {
+			return true
+		}
+	}
+	return false
+}
+
+func sameTransfers(a, b []analysis.Evidence) bool {
+	return slices.EqualFunc(a, b, func(x, y analysis.Evidence) bool {
+		return x.Kind == y.Kind && phpPlaceKey(x.Span) == phpPlaceKey(y.Span)
+	})
 }
 
 func phpPlaceKey(at analysis.Span) [3]any { return [3]any{at.File, at.StartByte, at.EndByte} }

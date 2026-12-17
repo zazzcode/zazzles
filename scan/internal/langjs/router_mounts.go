@@ -66,6 +66,15 @@ type mountPlace struct {
 	mounts []*routerMount // outermost first
 	open   bool           // a part of the prefix is not read
 	cut    *routerMount   // a mount that a limit left out of the ways to the router, nil when there is none
+	alone  bool           // the last mount is the only one of the router: every way to the router passes it
+}
+
+// routerWays is what is kept of a router: its ways, and a mount that a limit left out of
+// the ways to it, its own or one of a router above it. That a way was lost is a fact of the
+// router, also when no way is left: a router below it inherits it.
+type routerWays struct {
+	places []mountPlace
+	cut    *routerMount
 }
 
 // routerMounts is what is known about the routers of one scan.
@@ -74,7 +83,7 @@ type routerMounts struct {
 	of         map[routerID][]*routerMount
 	calls      map[uintptr][]*sitter.Node // the arguments of a call that are routers with routes
 	prefixes   map[routerID][]routeValue  // what router.prefix(path) gets
-	places     map[routerID][]mountPlace
+	places     map[routerID]routerWays
 	modules    map[*sourceModule]bool
 	queue      []*sourceModule
 	known      map[string][]routerOrigin // by module, function and text
@@ -109,7 +118,7 @@ func (s *moduleSet) finish(c mountCandidate) *routerMount {
 
 // findMounts reads the calls of the selected files, and of each file that a router comes from.
 func (s *moduleSet) findMounts(selected []string) {
-	s.mounts = &routerMounts{routes: map[routerID]bool{}, of: map[routerID][]*routerMount{}, calls: map[uintptr][]*sitter.Node{}, prefixes: map[routerID][]routeValue{}, places: map[routerID][]mountPlace{}, modules: map[*sourceModule]bool{}, known: map[string][]routerOrigin{}, handed: map[routerID]bool{}}
+	s.mounts = &routerMounts{routes: map[routerID]bool{}, of: map[routerID][]*routerMount{}, calls: map[uintptr][]*sitter.Node{}, prefixes: map[routerID][]routeValue{}, places: map[routerID]routerWays{}, modules: map[*sourceModule]bool{}, known: map[string][]routerOrigin{}, handed: map[routerID]bool{}}
 	loaded, loads := map[string]bool{}, map[*sourceModule][]string{}
 	for _, file := range selected {
 		if m, err := s.load(file); err == nil {
@@ -379,10 +388,16 @@ func (s *moduleSet) passedRouters(v routeValue, depth int) (out []routerOrigin) 
 // mounted nowhere has one, with no prefix but its own.
 func (s *moduleSet) placesOf(m *sourceModule, receiver *sitter.Node) []mountPlace {
 	var out []mountPlace
-	lost := false // each way to the router ended at a limit
+	lost := false        // each way to the router ended at a limit
+	var cut *routerMount // a limit left out a way to one of the routers
+	var origins []routerOrigin
 	if s.mounts != nil && receiver != nil {
-		for _, o := range s.routersAt(routeValue{m: m, n: receiver}, 0) {
-			places := s.placesAt(o, nil)
+		origins = s.routersAt(routeValue{m: m, n: receiver}, 0)
+		for _, o := range origins {
+			places, left := s.placesAt(o, nil)
+			if cut == nil {
+				cut = left
+			}
 			lost = lost || len(places) == 0
 			for _, p := range places {
 				// A function that gets two applications registers its route once.
@@ -392,24 +407,36 @@ func (s *moduleSet) placesOf(m *sourceModule, receiver *sitter.Node) []mountPlac
 			}
 		}
 	}
+	if len(origins) > 1 {
+		for i := range out {
+			out[i].alone = false // a way to another router skips the mount
+		}
+	}
 	if len(out) == 0 {
 		place := mountPlace{open: lost}
 		if lost {
-			place.cut = s.mounts.last
+			if place.cut = cut; cut == nil {
+				place.cut = s.mounts.last
+			}
 		}
 		return []mountPlace{place}
+	}
+	for i := range out {
+		if out[i].cut == nil {
+			out[i].cut = cut
+		}
 	}
 	return out
 }
 
-func (s *moduleSet) placesAt(o routerOrigin, way []routerID) (out []mountPlace) {
+// placesAt also gives a mount of the router, or of one above it, that a limit left out.
+func (s *moduleSet) placesAt(o routerOrigin, way []routerID) (out []mountPlace, left *routerMount) {
 	id := o.id()
 	if known, ok := s.mounts.places[id]; ok {
-		return known
+		return known.places, known.cut
 	}
 	own, ownOpen := s.ownPrefix(o)
 	cut := s.mounts.cut
-	var left *routerMount // a mount of this router, or of one above, that a limit left out
 	leave := func(mount *routerMount) {
 		if s.mounts.leaveOut(mount); left == nil {
 			left = mount
@@ -419,13 +446,14 @@ func (s *moduleSet) placesAt(o routerOrigin, way []routerID) (out []mountPlace) 
 		if s.mounts.steps++; slices.Contains(way, id) || len(way) >= maxRouterDepth || s.mounts.steps > maxMountSteps {
 			s.mounts.leaveOut(mount)
 			s.mounts.cut++
-			return nil
+			return nil, mount
 		}
 		above := []mountPlace{{}}
 		if len(mount.parents) > 0 {
-			before := s.mounts.cut
-			if above = s.placesAt(mount.parents[0], append(slices.Clone(way), id)); s.mounts.cut != before && left == nil {
-				left = s.mounts.last // a way above ended at a limit
+			var lost *routerMount
+			// A way above ended at a limit, also when no way above is left.
+			if above, lost = s.placesAt(mount.parents[0], append(slices.Clone(way), id)); left == nil {
+				left = lost
 			}
 		}
 		paths, open := []string{""}, false
@@ -434,9 +462,6 @@ func (s *moduleSet) placesAt(o routerOrigin, way []routerID) (out []mountPlace) 
 		}
 		mount.start = mount.m.callSpan(mount.call).StartByte
 		for _, p := range above {
-			if p.cut != nil && left == nil {
-				left = p.cut
-			}
 			if len(p.mounts) >= maxRouterDepth {
 				leave(mount) // found on a short way, from a router that was read before
 				continue
@@ -446,7 +471,7 @@ func (s *moduleSet) placesAt(o routerOrigin, way []routerID) (out []mountPlace) 
 					leave(mount)
 					break
 				}
-				out = append(out, mountPlace{prefix: joinPath(joinPath(p.prefix, path), own), mounts: append(slices.Clone(p.mounts), mount), open: p.open || open || ownOpen})
+				out = append(out, mountPlace{prefix: joinPath(joinPath(p.prefix, path), own), mounts: append(slices.Clone(p.mounts), mount), open: p.open || open || ownOpen, alone: len(s.mounts.of[id]) == 1})
 			}
 		}
 	}
@@ -459,9 +484,9 @@ func (s *moduleSet) placesAt(o routerOrigin, way []routerID) (out []mountPlace) 
 	}
 	// What a circle cut off here can be whole on another way.
 	if len(way) == 0 || cut == s.mounts.cut {
-		s.mounts.places[id] = out
+		s.mounts.places[id] = routerWays{places: out, cut: left}
 	}
-	return out
+	return out, left
 }
 
 func (x *routerMounts) leaveOut(mount *routerMount) {
@@ -603,8 +628,31 @@ func (p mountPlace) noteOpen(out *analysis.AnalysisReport, before int, at analys
 		out.Entries[i].Gaps = append(out.Entries[i].Gaps, analysis.Gap{Kind: "dynamic_path", Detail: "the path that the router is mounted at is not read; the path is shown without it", At: at})
 	}
 	if p.cut != nil {
-		stopped(out.Entries[before:], mountLimitGap(p.cut.m.callSpan(p.cut.call)))
+		gap := mountLimitGap(p.cut.m.callSpan(p.cut.call))
+		for i := before; i < len(out.Entries); i++ {
+			if p.lostWayRuns(out.Entries[i].Access) {
+				out.Entries[i].Gaps = append(out.Entries[i].Gaps, gap)
+			} else {
+				stopped(out.Entries[i:i+1], gap)
+			}
+		}
 	}
+}
+
+// lostWayRuns reports a login that also runs on a way to the router that a limit left out.
+// That way reaches the router through one of its mounts, and passes the code of the router
+// and of the route: a login outside the last mount call runs on it, such as one in the
+// route's own call or in a use of the router. The login of the last mount runs on it only
+// when that mount is the router's only one.
+func (p mountPlace) lostWayRuns(access *analysis.EntryAccess) bool {
+	if access == nil || access.Authentication != analysis.AccessRequired || len(p.mounts) == 0 || p.alone {
+		return true
+	}
+	last := p.mounts[len(p.mounts)-1]
+	start, end := int(last.call.StartByte()), int(last.call.EndByte())
+	return slices.ContainsFunc(access.Sources, func(ev analysis.Evidence) bool {
+		return ev.Kind == "access_middleware" && (ev.Span.File != last.m.file || ev.Span.StartByte < start || ev.Span.EndByte > end)
+	})
 }
 
 // mountLimitGap says that a mount of a router is not followed.

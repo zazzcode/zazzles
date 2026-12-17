@@ -56,6 +56,12 @@ func (s *moduleSet) expressAccessFor(m *sourceModule, call *sitter.Node, receive
 // registering call does not write: no path of a middleware is known to cover it.
 const unknownPath = ""
 
+// routePatternMarks make Express read a written route path as a pattern: /admin/?x also
+// matches /x, and a path with | names more than one. Such a path is never covered by the
+// text of a use path, only by a use without one. A * or :name behind the prefix of the use
+// path keeps the route under it; /admin/:id? loses its login (see node-route-values).
+const routePatternMarks = "?|(+["
+
 // writtenPath reports a path argument that is text in the call itself: a string, a
 // template without a value, a list of them, or a condition between two such paths.
 func writtenPath(m *sourceModule, path *sitter.Node) bool {
@@ -86,7 +92,7 @@ func (s *moduleSet) accessOf(m *sourceModule, call, on *sitter.Node, rel string,
 		switch item.kind {
 		case chainPerhaps:
 			guarded = append(guarded, item.evidence...)
-			gaps = append(gaps, analysis.Gap{Kind: uncertainGuard, Detail: "There is more than one way to read whether this middleware runs before this route: a condition, several routers in one call, or a path pattern", At: item.evidence[0].Span})
+			gaps = append(gaps, analysis.Gap{Kind: uncertainGuard, Detail: "There is more than one way to read whether this middleware runs before this route: a condition, several routers in one call, a path pattern, or the route's path is not written as text in the call", At: item.evidence[0].Span})
 		case chainAuth:
 			required = append(required, item.evidence...)
 		case chainGuard:
@@ -243,10 +249,10 @@ func (s *moduleSet) useChain(m *sourceModule, use *sitter.Node, rel string, unco
 		first = 1
 		if !unconditional {
 			switch {
-			case rel == unknownPath && path != "/":
-				kind = chainPerhaps
 			case path == rel:
 				// The same pattern text matches the same requests.
+			case path != "/" && (rel == unknownPath || strings.ContainsAny(rel, routePatternMarks)):
+				kind = chainPerhaps
 			case strings.ContainsAny(path, "*:?()+[]"):
 				prefix := path
 				for i, c := range path {

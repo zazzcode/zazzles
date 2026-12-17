@@ -141,13 +141,18 @@ make them. A gap tells when one is reached; the mounts that are not followed get
 note for each file, with their number. When a limit stops the routes of an Express call, or a limit of the scan those of any call, each route that the call already made carries
 that gap, and its login is not credited: a route that was not made, perhaps one without the login, is gone, so the access is `unresolved`
 with `access_guard_uncertain`. The same holds for each route of a router when a limit leaves one of its mounts out, with the gap
-`router_mount_limit`. A login is credited to a route only when it is written in the call that registers the route, such as
+`router_mount_limit`, whichever file is read first and also for the routers mounted below it. The way that is not followed still reaches the
+router through one of its mounts, so a login in the route's own call, `r.post('/x', login, show)`, in the router's own `r.use(login)`, or in a
+mount that is the router's only one, stays `required`; only a login of one mount among several is not credited.
+A login is credited to a route only when it is written in the call that registers the route, such as
 `app.get('/a', login, show)` or `app.get('/a', [login, show])`, and stands before any part of the call that is not read, or when a `use` call
 without a path, `app.use(login)`, surely runs before the route. A `use` call with a path, `app.use('/admin', login)`, counts only for a route
 whose path the registering call writes as text, `app.post('/admin/find', show)`. A login that the call
 reaches through a name, a list in a constant, a member, an import or a row, `app.get('/a', ...AUTH, show)`, perhaps runs: the code can change
 what the name holds. So does one behind a spread that is not read, and one of a `use` call with a path before a route whose path is a pattern
-or is not written in the call, such as `app.post(PATHS.find, show)`, a row or `app.route(PATHS.find)`. The access is then `unresolved`
+or is not written in the call, such as `app.post(PATHS.find, show)`, a row or `app.route(PATHS.find)`. A written path with `?`, `|`, `(`, `+` or
+`[` is a pattern for Express: `/admin/?x` also matches `/x`, so `app.use('/admin', login)` perhaps does not run before it, and neither before
+`/admin/:id?`. A `*` or `:name` behind the prefix, `/admin/:id`, keeps the route under it. The access is then `unresolved`
 with the gap `access_guard_uncertain`.
 
 What is **not** read:

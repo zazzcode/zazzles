@@ -286,6 +286,9 @@
         "grpc": {
           "anyOf": [{"type": "object", "properties": {"package": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "service": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "method": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "client_streaming": {"anyOf": [{"type": "boolean"}, {"type": "null"}]}, "server_streaming": {"anyOf": [{"type": "boolean"}, {"type": "null"}]}}}, {"type": "null"}]
         },
+        "function": {
+          "anyOf": [{"type": "object", "required": ["name"], "properties": {"name": {"type": "string", "minLength": 1}, "handed_over": {"anyOf": [{"type": "array", "items": {"$ref": "#/$defs/evidence"}}, {"type": "null"}]}, "project_calls": {"anyOf": [{"type": "array", "items": {"$ref": "#/$defs/evidence"}}, {"type": "null"}]}}}, {"type": "null"}]
+        },
         "transports": {
           "anyOf": [{"type": "array", "items": {"type": "object", "properties": {"kind": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "entry_id": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "evidence": {"anyOf": [{"type": "array", "items": {"$ref": "#/$defs/evidence"}}, {"type": "null"}]}}}}, {"type": "null"}]
         }

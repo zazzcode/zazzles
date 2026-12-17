@@ -63,6 +63,14 @@ func typedIngress(e entry) (ingressKey, bool) {
 			key.Category, key.Event, key.Target, key.Framework = b.Category, b.Event, b.Target, b.Framework
 			return key, b.Category == "event" && b.Event != "" && b.Target != ""
 		}
+	case "function":
+		if f := e.Function; f != nil {
+			key.Source = e.Location.Span.File
+			if f.Name != noFunctionName && safeLabel(f.Name, 128) {
+				key.Operation = f.Name
+			}
+			return key, key.Source != "" && key.Operation != ""
+		}
 	}
 	return key, false
 }

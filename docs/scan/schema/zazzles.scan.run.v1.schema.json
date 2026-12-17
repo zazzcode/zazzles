@@ -430,7 +430,7 @@
             {"type": "null"}
           ]
         },
-        "entry_kind": {"enum": [null, "http", "graphql", "grpc", "browser"]},
+        "entry_kind": {"enum": [null, "http", "graphql", "grpc", "browser", "function"]},
         "entry_id": {"anyOf": [{"$ref": "#/$defs/entryID"}, {"type": "null"}]},
         "checks_sha256": {"anyOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
         "check_ids": {"type": "array", "items": {"$ref": "#/$defs/inputLabel"}, "uniqueItems": true, "maxItems": 20},
@@ -508,7 +508,7 @@
             {"type": "null"}
           ]
         },
-        "entry_kind": {"enum": [null, "http", "graphql", "grpc", "browser"]},
+        "entry_kind": {"enum": [null, "http", "graphql", "grpc", "browser", "function"]},
         "entry_id": {"anyOf": [{"$ref": "#/$defs/entryID"}, {"type": "null"}]},
         "checks_sha256": {"anyOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
         "check_ids": {"type": "array", "items": {"$ref": "#/$defs/inputLabel"}, "uniqueItems": true, "maxItems": 20},
@@ -1000,7 +1000,7 @@
         {
           "properties": {
             "state": {"const": "context_observed"},
-            "surface": {"enum": ["http", "browser", "graphql", "grpc", "unknown"]},
+            "surface": {"enum": ["http", "browser", "graphql", "grpc", "function", "unknown"]},
             "entry_id": {"type": "string", "minLength": 1}
           }
         },

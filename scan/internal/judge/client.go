@@ -149,6 +149,7 @@ func (c *Client) assess(ctx context.Context, use analysis.CandidateUse, trace *D
 	a.Model = model
 	a.Usage = usage
 	a.Resolutions = resolveAnswers(use, payload, answers, c.provider, model)
+	a.Resolutions = append(a.Resolutions, c.originResolution(use, data, answers, model)...)
 	a.FollowUp = neededFollowUp(answers)
 	splitResolutionAnswers(&a)
 	applyPolicy(use, &a)
@@ -209,6 +210,14 @@ func (c *Client) payloadForm(use analysis.CandidateUse, compact bool) ([]byte, e
 // payloadWith builds the request; resolve false leaves out the resolution
 // questions, the last reduction for a request that does not otherwise fit.
 func (c *Client) payloadWith(use analysis.CandidateUse, compact, resolve bool) ([]byte, error) {
+	payload, err := c.familyPayload(use, compact, resolve)
+	if err != nil {
+		return nil, err
+	}
+	return c.withOriginQuestion(payload, use)
+}
+
+func (c *Client) familyPayload(use analysis.CandidateUse, compact, resolve bool) ([]byte, error) {
 	if documentOperation(use) {
 		return c.documentPayload(use)
 	}

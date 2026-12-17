@@ -96,12 +96,15 @@ func validateNativeCatalog(r report, i reportIndex) error {
 }
 
 func nativeEntryKind(e entry) bool {
-	flags := map[string]bool{"http": e.HTTP != nil, "browser": e.Browser != nil, "graphql": e.GraphQL != nil, "grpc": e.GRPC != nil}
+	flags := map[string]bool{"http": e.HTTP != nil, "browser": e.Browser != nil, "graphql": e.GraphQL != nil, "grpc": e.GRPC != nil, "function": e.Function != nil}
 	has := 0
 	for _, v := range flags {
 		if v {
 			has++
 		}
+	}
+	if f := e.Function; f != nil && (!nativeSources(f.HandedOver) || !nativeSources(f.ProjectCalls)) {
+		return false
 	}
 	if flag, known := flags[e.Kind]; known {
 		return flag && has == 1 && len(e.UnknownMetadata) == 0

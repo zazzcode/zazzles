@@ -78,6 +78,11 @@ starts in Review. It stays there unless a rule for another status holds, and the
 Two gaps say that the code around a handler was not read: `framework_unknown` and `unresolved_wrapper`. `judgeUnreadAround` takes them out of the
 blockers, so the record is sent and an unsafe answer can be Confirmed. `applyPolicy` then turns Protected into Review.
 
+A third one, `function_origin_unread`, marks the records below a function that the project does not call (entry kind `function`). It works the same way, and the request of
+such a record gets one more question: who can set the values of the function (`function_origin.go`). `applyFunctionOrigin` runs after the policy of the family: `outside` keeps the
+status, `operator` and `project_code_only` give Not Applicable, and every other answer turns Confirmed and Poor practice into Review.
+An answer with a probability below 0.50 counts as `cannot_tell` ([specification](../specifications/scan/functions-called-from-outside.md)).
+
 | Records | Policy | Statuses it can give besides Review |
 | --- | --- | --- |
 | SQL and NoSQL with a driver contract | `applyPolicy` | Confirmed, Protected, Not Applicable |

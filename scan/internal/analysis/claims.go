@@ -284,6 +284,13 @@ func claimEntry(e EntryPoint, id string) ClaimEntry {
 				v.SourcePath = claimRef(e.Location.Span.File)
 			}
 		}
+	case FunctionEntryKind:
+		if e.Function != nil && e.Function.Name != noFunctionName {
+			v.Operation = claimLabel(e.Function.Name)
+		}
+		if SafeInputPath(e.Location.Span.File) {
+			v.SourcePath = claimRef(e.Location.Span.File)
+		}
 	}
 	return v
 }
@@ -300,6 +307,8 @@ func completeClaimEntry(e ClaimEntry) bool {
 		return e.Operation != nil && e.Type != nil && e.Field != nil
 	case "grpc":
 		return e.Service != nil && e.Method != nil
+	case FunctionEntryKind:
+		return e.SourcePath != nil && e.Operation != nil
 	case "browser":
 		switch inputString(e.Category) {
 		case "event":

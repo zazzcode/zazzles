@@ -24,6 +24,7 @@ var nativeRequiredFields = map[reflect.Type][]string{
 	reflect.TypeFor[scanUse]():                                    {"id", "entry_id", "invocation_context_id", "kind", "sink", "assessment"},
 	reflect.TypeFor[assessment]():                                 {"status"},
 	reflect.TypeFor[entry]():                                      {"id", "kind", "instance_id", "location"},
+	reflect.TypeFor[savedFunction]():                              {"name"},
 	reflect.TypeFor[registration]():                               {"id", "entry_id", "origin"},
 	reflect.TypeFor[dispatch]():                                   {"id", "entry_id", "registration_id", "mechanism", "resolution"},
 	reflect.TypeFor[invocation]():                                 {"id", "entry_id", "dispatch_binding_id"},

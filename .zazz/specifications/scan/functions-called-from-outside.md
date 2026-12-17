@@ -1,0 +1,151 @@
+# Functions that are called from outside the project
+
+## Capability and authorization
+
+A dangerous call is found although nobody understood how its function is registered. Ordered by the owner on 2026-12-16 as a condition for release 1.1.0
+([issue 271](https://github.com/zazzcode/zazzles/issues/271), [issue 272](https://github.com/zazzcode/zazzles/issues/272)). The owner approved the new question to the
+model the same day. JavaScript and TypeScript, Python and PHP use the same rules and the same saved form.
+The bar is at least 80% of the known forms in each framework, and at most 25% more scan time. One or two percent more forms for a much longer scan is no good trade (owner, 2026-12-16).
+Forms that are missed are listed for the user.
+
+## Required reading
+
+[Agent rules](../../../AGENTS.md#authorization-and-delivery), [general detection](../../standards/general-detection.md), [tracing](../../standards/tracing.md),
+[requests to the decision model](../../standards/decision-model-requests.md), [saved records are contracts](../../standards/scan-design.md#saved-records-are-contracts),
+[how a status is decided](../../architecture/decisions.md), [saved results](../../architecture/saved-results.md), [testing](../../standards/testing.md).
+
+## Problem
+
+```js
+const reg = app.get.bind(app); reg('/a', show)                          // nothing in the report, show() runs exec(req.query.d)
+new Worker('jobs', async (job) => { exec('ls ' + job.data.dir) })       // nothing: a job is no route
+```
+
+A dangerous call gets a record only below an entry. So a registration that is not read hides everything below it, and code can register a function in endless ways.
+
+The same holds for everything else that is called from outside and is no HTTP route: GraphQL resolvers, gRPC methods, WebSocket and queue messages, jobs, cloud functions, tools for an
+AI model (owner, 2026-12-16). No rule below names one of them.
+
+## Words
+
+- **Root:** a function with a parameter that the project itself does not call. Nobody in the project gives the parameter its value.
+- **Function entry:** the entry that is made for a root.
+
+## Behavior
+
+1. **Routes come first.** Nothing of today's entries changes. This step runs last and looks only at dangerous calls without a record.
+2. **Which functions are roots.** Each function with a parameter, except:
+   - the project calls it, and uses it in no other way. Then its callers are looked at instead. A call counts only when it is resolved to this function;
+   - it is a callback of the language or its standard library (`map`, `then`, `setTimeout`);
+   - nothing refers to it and it is not exported: dead code;
+   - it stands in a file of tests or in code for the browser, as today.
+
+   The rule lists what is known to be safe to leave out, not the ways in which a function can be handed over. When it is not clear whether the project calls it, it is a root.
+3. **What it holds.** Each parameter can hold outside data, as in a route of an unknown framework. An entry is made only when a dangerous call without a record
+   is reached. One call gives one record, under the nearest root.
+4. **What it is called.** Entry kind `function`, name `function show (routes/user.js:12)`, with the lines that hand the function over as evidence (at most 8). It is no HTTP
+   route, and no path or method is claimed. The readers for GraphQL and gRPC that exist keep their entries and names (`Query.files`, `files.Files/List`). When such a reader knows the operation
+   but not its code, the record goes under the known name.
+5. **Limit.** The entry and each of its records carry the gap `function_origin_unread`: how the function is called, and what runs before it, was not read. It is a limit around
+   the handler like `framework_unknown`: the record is sent, and it is never Protected.
+6. **Question.** Each request of such a record, whatever its family, gets one more question and the lines of rule 4. No request is added. Requests of all other records keep
+   their bytes.
+
+   > Who can set the values that the parameters of this function receive?
+
+   Answers: `outside`, `operator`, `project_code_only`, `cannot_tell`, in the second wording of the test. Three parts of it are needed:
+   - Go sends `project_calls`, the lines in which the project itself calls the function. Empty is a fact, not a gap;
+   - the arguments of a command line belong to `operator`, and a queue belongs to `outside` unless the source shows that only fixed values are queued;
+   - an answer whose probability is below 0.50 counts as `cannot_tell`. A provider that sends no probabilities keeps its answer.
+
+7. **Status.** The family's own policy decides first. Then:
+
+   | Family says | `outside` | `cannot_tell`, or no answer | `operator`, `project_code_only` |
+   | --- | --- | --- | --- |
+   | Confirmed | Confirmed | Review | Not Applicable, with the reason |
+   | Poor practice, from an answer | Poor practice | Review | Not Applicable, with the reason |
+   | Poor practice, that the scanner itself established | stays | stays | stays |
+   | Review | Review | Review | Not Applicable, with the reason |
+   | Protected | Review | Review | Not Applicable, with the reason |
+
+   A scan without a model gives Review. A Not Applicable one has the title "Not reachable from outside" and the reason, so that a wrong answer can be seen.
+8. **The model follows where the scanner cannot.** A dangerous call that no entry reaches and whose value is not fixed in the code becomes a record too, under the function
+   that holds it or under the file. It gets the family's question and the same second question, put to the value: "Who can set the value that this call receives?", with the same four answers and the status table of rule 7.
+   Go sends the call, its function and the definitions that they use. This settles `this.ctx.query.d` of a base class from a package, a store for the request, and a value that is kept and used later,
+   with no rule for any of them.
+   The report says at its top how many dangerous calls there are and how many stayed open (`cannot_tell`, no model, or source that was not sent). Those carry the gap `dangerous_call_unreached`.
+9. **Limits.** At most 2,000 function entries for a scan and one look at each function. Above it a gap gives the number that was left out. Scan time grows by at most a quarter.
+
+## Saved form
+
+Entry kind `function` is new in `findings.json`, with both readers, the schema, `--entry-kind function`, HTML, SARIF and the Agent packet. The answer is saved beside the family's
+answers with its own question version, as the resolution questions are; the family's version does not change. Older reports stay valid.
+
+## Slices
+
+| Slice | Branch | Delivers |
+| --- | --- | --- |
+| 1 | `scan-function-entry-kind` | The entry kind, the question, its answer and the status in both readers. No scanner makes such an entry; every saved report of today stays byte equal |
+| 2 | `scan-python-function-entries` | Python: routes by the form of their call or mark, and functions that the project does not call |
+| 3 | `scan-php-function-entries` | The same for PHP |
+| 4 | `scan-node-function-entries` | Functions that the project does not call, for JavaScript and TypeScript |
+| 5 | `scan-how-it-works` | The user page |
+| 6 | `scan-unreached-calls` | Rule 8. Later |
+
+## User page "How Code Scan works"
+
+Ordered by the owner on 2026-12-16: the approach is documented in full, for several web frameworks. New page `docs/scan/how-it-works.md`, beside the pages of the same
+name for the Audit and the Agent. It comes after the three languages, so that it never promises what is not built.
+
+1. One finding from start to end, with one small application.
+2. Start at the dangerous call: what counts as one, and how the scan goes up to the function that the project does not call.
+3. Where routes come from: a call, a mark on the function, a table or a file. Then one short example each for Express, Next.js, Hapi, Fastify, Koa, Hono, Restify, NestJS, Flask,
+   FastAPI, Django, Symfony, Laravel and Slim: the code, what the report shows, and what only this framework adds.
+4. What is no route: GraphQL resolvers, gRPC methods, messages, jobs, AI tools, each with an example in two languages. Then a framework that nobody knows.
+5. What the scanner does and what the model is asked, with both questions.
+6. From the answers to Confirmed, Review, Protected and Not Applicable.
+7. What is not found, and where the report says so.
+
+Each example is the source of a test, so the page cannot drift from the scanner. Rules of a weakness, flags and statuses are linked, not repeated. The support pages for each
+language link here and keep only their own limits.
+
+## Out of scope
+
+- Checks without a dangerous call: login, authorization, field validation, HTML answers of an unknown framework ([issue 269](https://github.com/zazzcode/zazzles/issues/269)).
+
+## Acceptance criteria
+
+1. Every Node form of issue 271 with a parameter gives a record at its dangerous call, and all 12 forms that no list had.
+   The 16 JavaScript and TypeScript forms of GraphQL, gRPC, messages, jobs and tools (14 give no record today) are in the same table.
+2. A callback of `map`, a helper that only a script calls with a fixed text, dead code and test files give no entry.
+3. A function that is called by the project and is also handed over is a root. A method that cannot be resolved to its caller is a root.
+4. The 13 saved applications and the 396 review samples: no record is lost or changed. New records are listed, each read by the lead.
+5. Requests of records that are not below a function entry are byte equal to the parent.
+6. Table test of rule 7 for each family. No cell gives Protected.
+7. The breaking forms of the analysis with a dangerous call give a record by rule 8; without a model they carry its gap. The number at the top is right. The pull request lists how many requests rule 8
+   adds for each saved application; when it is more than a fifth for one of them, the owner is asked before it is merged.
+8. `docs/scan/how-it-works.md` has the sections above for what is built, and a test scans each of its examples and compares route, record and gap.
+9. Paid check with `gemini-decision-1`, the standard model, at most 100 requests, rule fixed before: the 12 forms and the AI tool in `juice-shop/routes/chat.ts` are Confirmed or Review, none Not Applicable; no
+   noise form is Confirmed; the family's own answers on known unsafe forms do not change with the question added.
+
+## Measured before building
+
+- Trial of rule 2: 67 of 68 forms without a record today get one; the last is `request.pre` of Hapi, a known route whose value is not a source. Seven saved applications: 54 new
+  calls, 35 of them in files that nothing loads. The trial looked at every name of the project and took 55 s instead of 15 s for the largest; the build has to start at the dangerous calls.
+- Trial of the question: 30 requests, pass rule written before. 12 of 12 forms and the AI tool `outside`; none of the 12 cases that only an operator or the project sets `outside`.
+- Trial of rule 8: 16 requests, pass rule written before. 7 of 7 calls whose value comes from outside in a way that the scanner does not follow were `outside` (inherited context, async storage, a list and a table
+  that are read later, a helper of a package, Python and PHP request objects). None of 6 fixed or operator values was. Where the source did not show it, no answer closed the call.
+
+- Other entries than HTTP: 25 forms. JavaScript and TypeScript 16: 2 give a record today, 5 a note, 9 nothing; the trial of rule 2 finds the other 14. Python 5 and PHP 4: none gives a record or a note
+  today, and all have the value as a parameter of a function that the project does not call. Not tried there yet.
+
+- Trial on two models, 256 requests, pass rule written before each round. The first wording passed with `gemini-decision-1` on the 34 cases of other entries and failed with `gpt-6-luna`: a Celery task was
+  `project_code_only`, two console commands `outside`. Second wording, 22 new cases that were written before any answer: Gemini 22 of 22 right. Luna 12 of 12 outside cases right and nothing hidden, but one of 10 harmless ones
+  wrong (a gulp build step was `outside`), so it misses the strict rule by that case. On all old cases the second wording hides nothing with either model where it ran.
+  Accepted limit: a build step can be shown as Confirmed. It is the safe direction, and the wording is not tuned to that case.
+
+## The decision model first
+
+Owner, 2026-12-16: "always remember we do have the decision model we can always use as part of our solution". When a form is not read, the first choice is to send the code and ask a closed question, not to
+add a rule in Go. Two more places where this is tried next, each with a test before it is built: the path and method of a handler whose registration is not read (the model names the line,
+Go checks that it stands there), and the checks without a dangerous call for an unknown framework (issue 269).

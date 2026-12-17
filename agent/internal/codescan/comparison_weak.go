@@ -60,6 +60,8 @@ func weakAnchor(key ingressKey) weakIngressAnchor {
 		return weakIngressAnchor{key.Kind, key.Service}
 	case "browser":
 		return weakIngressAnchor{key.Kind, key.Target}
+	case "function":
+		return weakIngressAnchor{key.Kind, key.Source}
 	default:
 		return weakIngressAnchor{kind: key.Kind}
 	}

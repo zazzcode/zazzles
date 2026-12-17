@@ -3,6 +3,7 @@ package analysis
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 )
 
 type entryCatalogIndex struct {
@@ -130,7 +131,7 @@ func validateEntryPoint(e EntryPoint, index entryCatalogIndex) error {
 
 func validateEntryMetadata(e EntryPoint) error {
 	count := 0
-	for _, present := range []bool{e.HTTP != nil, e.Browser != nil, e.GraphQL != nil, e.GRPC != nil} {
+	for _, present := range []bool{e.HTTP != nil, e.Browser != nil, e.GraphQL != nil, e.GRPC != nil, e.Function != nil} {
 		if present {
 			count++
 		}
@@ -145,6 +146,13 @@ func validateEntryMetadata(e EntryPoint) error {
 		matches = e.GraphQL != nil
 	case "grpc":
 		matches = e.GRPC != nil
+	case FunctionEntryKind:
+		matches = e.Function != nil && e.Function.Name != ""
+		if matches {
+			if err := validateEntryEvidence(slices.Concat(e.Function.HandedOver, e.Function.ProjectCalls)); err != nil {
+				return err
+			}
+		}
 	default:
 		if count != 0 {
 			return fmt.Errorf("unknown kind cannot use another kind's typed metadata")

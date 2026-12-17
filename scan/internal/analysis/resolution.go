@@ -4,7 +4,10 @@ package analysis
 // unresolved point, the model's answer, the evidence items it cited and the
 // scanner's verification of that citation. Every family uses this one shape.
 // A resolution changes a record's evidence only when Verified is true; an
-// unverified or rejected answer is kept for review and changes nothing.
+// unverified or rejected answer is kept for review and changes nothing. One
+// question is no fact about the evidence and cites nothing: who can set the values of
+// a function that the project does not call. Its answer is used after the policy of the
+// family (judge.applyFunctionOrigin).
 type Resolution struct {
 	// Question is the request question that asked about this point.
 	Question string `json:"question"`

@@ -311,19 +311,24 @@ func (f *pythonFlow) sqlTextRecord(n, fn *sitter.Node, nodes []*sitter.Node, val
 // dropNamedWithin drops the records of SQL known by a name that the call made on its way
 // and that the call's own SQL text record holds already: fetch_all(sql) records the text,
 // and cursor.execute(sql) in fetch_all is the same data on its way, with less evidence.
-// Only a source in the SQL text of the record counts: a value that the call binds as a
-// parameter can still be the whole text of another call inside (run('… %s', q) with
-// cursor.execute(q)).
+// Only data in the SQL text of the record counts, and only the same data: each path of the
+// inner record goes on from a path of the text (the same source, field and steps, then
+// the steps inside). A value that the call binds as a parameter can still be the whole
+// text of another call inside (run('… %s', q) with cursor.execute(q)), and another field
+// of the same request is other data (in a Django view every field has the source request).
 func (f *pythonFlow) dropNamedWithin(start int, text *analysis.CandidateUse) {
 	uses := f.report.Uses
 	if start < 0 || start >= len(uses) {
 		return
 	}
-	sources := map[analysis.Span]bool{}
+	paths := []analysis.Dependency{}
 	for _, d := range text.Dependencies {
 		if d.SinkSlot == parse.SQLTextSlot {
-			sources[d.Source.Span] = true
+			paths = append(paths, d)
 		}
+	}
+	within := func(d analysis.Dependency) bool {
+		return slices.ContainsFunc(paths, func(p analysis.Dependency) bool { return pyPathGoesOn(p, d) })
 	}
 	invocation, named := text.InvocationContextID, analysis.OperationFromNameGap("", analysis.Span{}).Kind
 	covered := func(u analysis.CandidateUse) bool {
@@ -331,7 +336,7 @@ func (f *pythonFlow) dropNamedWithin(start int, text *analysis.CandidateUse) {
 			!slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool { return g.Kind == named }) {
 			return false
 		}
-		return !slices.ContainsFunc(u.Dependencies, func(d analysis.Dependency) bool { return !sources[d.Source.Span] })
+		return !slices.ContainsFunc(u.Dependencies, func(d analysis.Dependency) bool { return !within(d) })
 	}
 	kept := start
 	for i := start; i < len(uses); i++ {
@@ -345,6 +350,20 @@ func (f *pythonFlow) dropNamedWithin(start int, text *analysis.CandidateUse) {
 		kept++
 	}
 	f.report.Uses = uses[:kept]
+}
+
+// pyPathGoesOn reports that the path d is the path p and then, maybe, more steps: the same
+// source and the same steps first.
+func pyPathGoesOn(p, d analysis.Dependency) bool {
+	if p.Source.Span != d.Source.Span || len(d.Transfers) < len(p.Transfers) {
+		return false
+	}
+	for i := range p.Transfers {
+		if p.Transfers[i].Span != d.Transfers[i].Span {
+			return false
+		}
+	}
+	return true
 }
 
 // sqlTextSourceExcerpts returns a source excerpt for the source of every

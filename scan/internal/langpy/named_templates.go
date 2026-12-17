@@ -109,29 +109,16 @@ func (f *pythonFlow) projectCallee(fn *sitter.Node, name string) bool {
 	return target != nil && target.funcs[key] != nil
 }
 
-// renderNamed reads the template that the call names, with the keywords and the fields of
-// the dictionaries the call hands over. It reports whether the call names one.
+// renderNamed reads the template that the call names, with the values the call hands over
+// (handedOver). It reports whether the call names one; when it does not, or when a value
+// cannot be read into the template's names, the call keeps its data on its way.
 func (f *pythonFlow) renderNamed(n *sitter.Node) bool {
 	files, ok := f.namedTemplate(n)
 	if fn := n.ChildByFieldName("function"); !ok || fn == nil || f.projectCallee(fn, pyText(f.module, fn)) {
 		return false
 	}
-	locals := f.templateLocals(n)
-	for _, key := range []string{"template_name", "name", "template"} {
-		delete(locals, key)
-	}
-	for _, a := range pyArgs(n) {
-		if a.Kind() != "dictionary" && a.Kind() != "identifier" {
-			continue
-		}
-		v := f.eval(a)
-		for k, field := range v.fields {
-			if _, set := locals[k]; !set {
-				locals[k] = field
-			}
-		}
-	}
-	if len(locals) == 0 {
+	locals, ok := f.handedOver(n)
+	if !ok || len(locals) == 0 {
 		// get_template('a.html') hands no values over: the call that renders comes later.
 		return false
 	}
@@ -146,6 +133,75 @@ func (f *pythonFlow) renderNamed(n *sitter.Node) bool {
 	}
 	f.settledQuiet = false
 	return true
+}
+
+// handedOver is what a call that names a template gives the template: each keyword under
+// its name, and the fields of each dictionary handed over, by position or by keyword
+// (render(request, 'x.html', {'q': q}), render(request, 'x.html', context={'q': q})), where
+// no keyword has the name. Only names, literals and dictionaries are read so; ok is false
+// when a value is anything else (a call, dict(...), a splat, a name whose value is not
+// known): its fields are not known, and the template is not read by name.
+func (f *pythonFlow) handedOver(n *sitter.Node) (map[string]pythonValue, bool) {
+	m := f.module
+	type handed struct {
+		key   string
+		value *sitter.Node
+	}
+	values := []handed{}
+	args := n.ChildByFieldName("arguments")
+	for i := uint(0); args != nil && i < args.NamedChildCount(); i++ {
+		a, key := args.NamedChild(i), ""
+		if a.Kind() == "comment" {
+			continue
+		}
+		if a.Kind() == "keyword_argument" {
+			key, a = pyText(m, a.ChildByFieldName("name")), a.ChildByFieldName("value")
+		}
+		if a == nil {
+			return nil, false
+		}
+		if _, table := f.lookupTexts(a); table {
+			continue // the name of the template
+		}
+		switch a.Kind() {
+		case "string", "concatenated_string", "integer", "float", "true", "false", "none":
+		case "dictionary":
+			for j := uint(0); j < a.NamedChildCount(); j++ {
+				if a.NamedChild(j).Kind() == "dictionary_splat" {
+					return nil, false
+				}
+			}
+		case "identifier", "attribute":
+			if f.eval(a).unknown {
+				return nil, false
+			}
+		default:
+			return nil, false
+		}
+		values = append(values, handed{key, a})
+	}
+	locals := map[string]pythonValue{}
+	mappings := []pythonValue{}
+	for _, h := range values {
+		v := f.eval(h.value)
+		if h.key != "" {
+			locals[h.key] = v
+		}
+		if v.fields != nil {
+			mappings = append(mappings, v)
+		}
+	}
+	for _, key := range []string{"template_name", "name", "template"} {
+		delete(locals, key)
+	}
+	for _, v := range mappings {
+		for k, field := range v.fields {
+			if _, set := locals[k]; !set {
+				locals[k] = field
+			}
+		}
+	}
+	return locals, true
 }
 
 // parentContext is the HTML context of the output at the position at of a template that

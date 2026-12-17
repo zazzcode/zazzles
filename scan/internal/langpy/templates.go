@@ -154,7 +154,7 @@ func (f *pythonFlow) templateOutputs(call *sitter.Node, file analysis.Evidence, 
 	matches := pythonJinjaOutput.FindAllStringSubmatchIndex(file.Text, -1)
 	configUnknown := f.rendererUnknown()
 	for _, match := range matches {
-		expr := strings.TrimSpace(file.Text[match[2]:match[3]])
+		expr := pyTagCommand(file.Text[match[2]:match[3]]) // {{- q -}} is {{ q }}
 		parts := strings.Split(expr, "|")
 		field := strings.TrimSpace(parts[0])
 		if !parse.SimpleTemplateField.MatchString(field) {
@@ -184,7 +184,7 @@ func (f *pythonFlow) templateOutputs(call *sitter.Node, file analysis.Evidence, 
 		unsupported := false
 		context := parse.HTMLOutputContext(file.Text[:match[0]])
 		for _, tag := range pythonJinjaTag.FindAllStringSubmatch(file.Text[:match[0]], -1) {
-			command := strings.TrimSpace(tag[1])
+			command := pyTagCommand(tag[1])
 			switch {
 			case command == "autoescape false" || command == "autoescape off":
 				stack = append(stack, escaped)

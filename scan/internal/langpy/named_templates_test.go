@@ -221,3 +221,55 @@ func TestNamedTemplatesThroughProjectFunctions(t *testing.T) {
 		t.Errorf("records of the route %v", got)
 	}
 }
+
+// TestNamedTemplatesHandedOver: a dictionary handed over by keyword gives its fields like
+// one handed over by position, and a template named by keyword is read. When a value
+// handed over is not a name, a literal or a dictionary (a call, dict(...), a splat), its
+// fields are not known: the template is not read by name, and the call keeps the data on
+// its way (a record at the call).
+func TestNamedTemplatesHandedOver(t *testing.T) {
+	django := func(view string) map[string]string {
+		return map[string]string{
+			"shop/urls.py":                 "from django.urls import path\nfrom . import views\nurlpatterns = [path('a/', views.a)]\n",
+			"shop/views.py":                "from django.shortcuts import render\nfrom django.http import HttpResponse\nfrom django.template.loader import render_to_string\nimport pkgx\n" + view,
+			"shop/templates/shop/raw.html": "<p>{{ q|safe }}</p>",
+		}
+	}
+	fastapi := func(call, template string) map[string]string {
+		return map[string]string{
+			"main.py":          "from fastapi import FastAPI, Request\nfrom fastapi.templating import Jinja2Templates\napp = FastAPI()\ntemplates = Jinja2Templates(directory=\"templates\")\n@app.get(\"/a\")\ndef a(request: Request, q: str):\n    return " + call + "\n",
+			"templates/t.html": template,
+		}
+	}
+	const build = "def build(request):\n    return {'q': request.GET['q']}\n"
+	for _, tt := range []struct {
+		name  string
+		files map[string]string
+		want  string // protection, context and file of each record
+	}{
+		{"context by keyword", django("def a(request):\n    return render(request, 'shop/raw.html', context={'q': request.GET['q']})\n"), "[raw html_text shop/templates/shop/raw.html]"},
+		{"template and context by keyword", django("def a(request):\n    return render(request, template_name='shop/raw.html', context={'q': request.GET['q']})\n"), "[raw html_text shop/templates/shop/raw.html]"},
+		{"render_to_string with context by keyword", django("def a(request):\n    return HttpResponse(render_to_string('shop/raw.html', context={'q': request.GET['q']}))\n"), "[raw html_text shop/templates/shop/raw.html]"},
+		{"fastapi, every value by keyword", fastapi("templates.TemplateResponse(request=request, name=\"t.html\", context={\"q\": q})", "{{ q|safe }}"), "[raw html_text templates/t.html]"},
+		{"a call that builds the context", django(build + "def a(request):\n    return HttpResponse(render_to_string('shop/raw.html', build(request), request=request))\n"), "[unknown html_text shop/views.py]"},
+		{"dict()", django("def a(request):\n    return HttpResponse(render_to_string('shop/raw.html', dict(q=request.GET['q']), request=request))\n"), "[unknown html_text shop/views.py]"},
+		{"a splat in the dictionary", django("def a(request):\n    extra = {'q': request.GET['q']}\n    return HttpResponse(render_to_string('shop/raw.html', {**extra, 'a': 1}, request=request))\n"), "[unknown html_text shop/views.py]"},
+		{"a name from a call of a package", django("def a(request):\n    ctx = pkgx.make(request.GET)\n    return HttpResponse(render_to_string('shop/raw.html', ctx, request=request))\n"), "[unknown html_text shop/views.py]"},
+		// Jinja whitespace control is read in every tag.
+		{"autoescape false with whitespace control", fastapi("templates.TemplateResponse(\"t.html\", {\"request\": request, \"q\": q})", "{%- autoescape false -%}<p>{{- q -}}</p>{%- endautoescape -%}"), "[raw html_text templates/t.html]"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			r, err := Analyze(pythonFixture(t, tt.files), "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got []string
+			for _, u := range pythonXSSOnly(r.Uses) {
+				got = append(got, u.XSS.Protection+" "+u.XSS.OutputContext+" "+u.Sink.Span.File)
+			}
+			if fmt.Sprint(got) != tt.want {
+				t.Errorf("records %v, want %s", got, tt.want)
+			}
+		})
+	}
+}

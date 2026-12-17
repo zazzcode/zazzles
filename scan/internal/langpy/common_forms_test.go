@@ -73,3 +73,47 @@ func TestSQLByNameAfterText(t *testing.T) {
 		})
 	}
 }
+
+// TestSQLByNameOtherField: the record of a call named execute inside is dropped only for
+// the same data as the SQL text of the outer call's record. In a Django view every field
+// of the request has the source request; another field is other data and keeps its record.
+func TestSQLByNameOtherField(t *testing.T) {
+	for _, tt := range []struct {
+		name, view string
+		want       string
+	}{
+		{"another field as a parameter", "def run(sql, p):\n    c = connection.cursor()\n    c.execute(sql, [1])\n    c.execute(p)\n" +
+			"def a(request):\n    run(\"SELECT * FROM t WHERE a = '\" + request.GET['a'] + \"'\", request.GET['b'])\n    return HttpResponse('x')\n", "[6 8]"},
+		{"another field read inside", "def run(sql, request):\n    c = connection.cursor()\n    c.execute(sql, [1])\n    c.execute(request.GET['b'])\n" +
+			"def a(request):\n    run(\"SELECT * FROM t WHERE a = '\" + request.GET['a'] + \"'\", request)\n    return HttpResponse('x')\n", "[6 8]"},
+		{"the same data", "def run(sql):\n    c = connection.cursor()\n    c.execute(sql)\n" +
+			"def a(request):\n    run(\"SELECT * FROM t WHERE a = '\" + request.GET['a'] + \"'\")\n    return HttpResponse('x')\n", "[7]"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			files := map[string]string{
+				"shop/urls.py":  "from django.urls import path\nfrom . import views\nurlpatterns = [path('a/', views.a)]\n",
+				"shop/views.py": "from django.db import connection\nfrom django.http import HttpResponse\n" + tt.view,
+			}
+			r, err := Analyze(pythonFixture(t, files), "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			route := ""
+			for _, e := range r.Entries {
+				if e.Kind != "function" {
+					route = e.ID
+				}
+			}
+			var lines []int
+			for _, u := range r.Uses {
+				if u.EntryID == route && u.Kind == "sql_query_candidate" {
+					lines = append(lines, u.Sink.Span.StartLine)
+				}
+			}
+			sort.Ints(lines)
+			if s := fmt.Sprint(lines); s != tt.want {
+				t.Errorf("SQL records of the route at lines %s, want %s", s, tt.want)
+			}
+		})
+	}
+}

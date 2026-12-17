@@ -192,14 +192,23 @@ Details that apply to Python only:
   part only when its text compares or orders); the record has the gap `operation_from_name`. When a call of the project
   gets SQL text, `fetch_all(sql)`, its record holds the data, and a call named `execute` inside it with the same data
   gets no record of its own. That holds only for data in the SQL text of the call: a value that it binds as a parameter,
-  `run('… = %s', q)`, keeps the record of a call inside that runs it as text.
+  `run('… = %s', q)`, keeps the record of a call inside that runs it as text, and so does another field of the
+  request, `run("… '" + request.GET['a'] + "'", request.GET['b'])`: only the same field on the same way is the
+  same data.
 - **Templates by name.** A call that names a template file and hands values over renders it in any framework:
-  `render(request, 'polls/x.html', {'q': q})` in Django, `TemplateResponse('x.html', {...})` in FastAPI. The file is
-  looked up in the folders named `templates`. A name from a table of constants, `PAGES.get(key, 'a.html')`, is any of
+  `render(request, 'polls/x.html', {'q': q})` in Django, `TemplateResponse('x.html', {...})` in FastAPI. The template
+  name may be a keyword (`template_name=`, `name=`), and a dictionary may come by keyword as well as by position:
+  `render(request, 'x.html', context={'q': q})` and
+  `TemplateResponse(request=request, name='t.html', context={...})` give the template the name `q`. The file is
+  looked up in the folders named `templates`. When a value handed over is not a name, a literal or a dictionary,
+  such as a call (`build(request)`), `dict(q=...)`, a splat (`**ctx`, `{**extra}`) or a name whose value is not
+  known, its names are not known: the template is not read by name, and the call keeps the data on its way, as a
+  call that is not read. A name from a table of constants, `PAGES.get(key, 'a.html')`, is any of
   its values, and each template is read. A call of a function of the project is followed instead, and a template
   name that the function gets is read where it renders. In a template read this way, an output that the template
   escapes in HTML text or a quoted attribute gives no record; Flask's `render_template` keeps a record of such an
-  output, marked as escaped. These do: `|safe`, `{% autoescape off %}`, a value marked
+  output, marked as escaped. Tags and outputs are read with and without Jinja's whitespace control
+  (`{%- autoescape false -%}`). These do: `|safe`, `{% autoescape off %}`, a value marked
   as markup (`mark_safe`, `SafeString`, `SafeText`, `Markup`, the `safe` filter called as a function, also under the
   name another package gives it, such as `flask.Markup`), a value that passes a function past the limit of followed
   calls, outputs in scripts, URLs and unquoted attributes, and outputs whose escaping or place is not known: a template

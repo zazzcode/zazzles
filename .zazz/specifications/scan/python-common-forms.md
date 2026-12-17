@@ -21,12 +21,18 @@ logger.info('sign-in %s', request.POST.dict())           # nothing: request.POST
 
 ## Behavior
 
-1. **A template that a call names.** A call that names a template file of the project in a text argument, and hands values over as keywords or in a
-   dictionary, renders that file. The file is looked up in the folders named `templates` beside the modules and above them. Django's `render`,
-   FastAPI's `TemplateResponse` and others are read so; no framework is named. A call of a function of the project is followed instead, and a
+1. **A template that a call names.** A call that names a template file of the project in a text argument, by position or as the keyword
+   `template_name`, `name` or `template`, and hands values over as keywords or in a dictionary, renders that file. The template's names are the
+   keywords and the fields of each dictionary handed over, by position or by keyword (`render(request, 'x.html', context={'q': q})`,
+   `TemplateResponse(request=request, name='t.html', context={'q': q})`). The file is looked up in the folders named `templates` beside the
+   modules and above them. Django's `render`, FastAPI's `TemplateResponse` and others are read so; no framework is named. The template is read
+   by name only when every value handed over is a name, a literal or a dictionary; a call (`build(request)`), `dict(...)`, a splat (`**ctx`,
+   `{**extra}`) or a name whose value is not known (`ctx = pkg.make(request.GET)`) has fields that are not known, and the call keeps its data on
+   its way, as a call that is not read. A call of a function of the project is followed instead, and a
    template name that the function gets as a constant is read where it renders. A name from a table of constants (rule 5) is each of its
    values, up to 8: every template is read, or, when one is no template that can be read, none.
-2. **Escaping decides at the output.** `{% autoescape off %}` and `on` are read like `false` and `true`. In a template of rule 1, an output that
+2. **Escaping decides at the output.** `{% autoescape off %}` and `on` are read like `false` and `true`; every tag and output is read without
+   Jinja's whitespace control (`{%- autoescape false -%}`, `{{- q -}}`). In a template of rule 1, an output that
    escapes in HTML text or a quoted attribute, with no value marked as markup, gets no record: it is settled where it is written. Other outputs
    keep their records; Flask's `render_template` keeps a record of an escaped output too. The output decides only when the value's own way was
    read: a `work_limit`, `dependency_limit` or `transfer_limit` on the value (a function past the limit of followed calls) leaves it unknown;
@@ -43,6 +49,9 @@ logger.info('sign-in %s', request.POST.dict())           # nothing: request.POST
    `sql-text-v1` and the gap `operation_from_name`. When a call gets SQL text and has the text record, a call known by its name in the function
    it calls, with the same data, gets no record of its own (`fetch_all(sql)` and its `cursor.execute(sql)`). Only data in the SQL text of the
    text record counts: a value that the call binds as a parameter (`run('… = %s', q)` with `cursor.execute(q)` inside) keeps the inner record.
+   The same data is the same path: the inner record's path goes on from a path of the SQL text (the same source, field and steps). Another
+   field of the same request is other data (`run("… '" + request.GET['a'] + "'", request.GET['b'])`), also in Django, where every field has
+   the source `request`.
 4. **Whole parts of a request.** In a route of a framework found by its form, `request.POST`, `GET`, `form`, `data`, `body`, `json`, `args`,
    `query`, `query_params`, `params`, `query_string`, `headers`, `META`, `environ` and `cookies` are the whole part when that attribute is the
    last step that selects a field (`request.POST`, `request.POST.dict()`). Logging one is logging every field of it. `request.POST['data']` and
@@ -60,7 +69,8 @@ logger.info('sign-in %s', request.POST.dict())           # nothing: request.POST
 
 ## Out of scope
 
-Values stored in the database and shown later (`{{ comment.body }}` of a model), `mark_safe` in code that is not read, template values handed on
+A context dictionary changed after it is written (`ctx['q'] = …`, `ctx.update(…)`) and a whole part of a request handed over as the
+context (`render_to_string('x.html', request.GET)`): their fields are not read. Values stored in the database and shown later (`{{ comment.body }}` of a model), `mark_safe` in code that is not read, template values handed on
 with `**kwargs` (`env.get_template(name).render(**kw)` in a function of the project), Django `Template(text)`, the
 values of `TemplateView.get_context_data`, `FilteredRelation` aliases, `Func(function=...)`, `importlib` and zip members (issue 282), and log
 injection (CWE-117).
@@ -77,6 +87,9 @@ injection (CWE-117).
 | Review 2, limits and places | a helper past the limit that marks markup: unknown, was encoded or no record; a parent that puts the block in `<script>` or an unquoted attribute: unknown with that context, was no record; a quoted attribute: no record |
 | Review 2, SQL and names | `run('… = %s', q)` with `cursor.execute(q)` inside keeps the inner record; a template name from a table reads every template (`raw.html` beside `plain.html`) |
 | Review 2, Django sample and 13 applications offline | Django 122 → 122; 13 applications: no record lost, new or changed; same time |
+| Review 3, values handed over | `context={...}` by keyword (Django `render`, `render_to_string`, FastAPI `TemplateResponse(request=…, name=…, context=…)`): raw, was no record; a call, `dict(...)`, a splat or a name from a package call: a record at the call (unknown), was no record; `{%- autoescape false -%}`: raw, was no record |
+| Review 3, SQL of another field | `run("… '" + request.GET['a'] + "'", request.GET['b'])` and a helper that reads `request.GET['b']` keep the inner record, was dropped |
+| Review 3, Django sample and 13 applications offline | Django 122 → 122; 13 applications: no record lost, new or changed; same time; golden unchanged |
 | Look-alikes | `parse_raw_body(request.body)`, `get_raw(x)`, `pool.submit(x)`, `filter(title=x)`, a single plain field in a log: no record |
 | 13 sample applications | no record lost, new or changed; same time |
-| Tests | `TestNamedTemplates` (Django and FastAPI), `TestNamedTemplatesEscaping`, `TestNamedTemplatesThroughProjectFunctions`, `TestConstantTables`, `TestConstantTableKey`, `TestRequestPartsInLogs`, `TestSQLByNameAfterText`, `TestPythonSQLTextPastTheHelpers`, `TestTemplateOutputWrappers`, updated SQL text and log tests |
+| Tests | `TestNamedTemplates` (Django and FastAPI), `TestNamedTemplatesEscaping`, `TestNamedTemplatesThroughProjectFunctions`, `TestConstantTables`, `TestConstantTableKey`, `TestRequestPartsInLogs`, `TestSQLByNameAfterText`, `TestPythonSQLTextPastTheHelpers`, `TestTemplateOutputWrappers`, `TestNamedTemplatesHandedOver`, `TestSQLByNameOtherField`, updated SQL text and log tests |

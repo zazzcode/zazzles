@@ -26,7 +26,7 @@ Everything here is the Go part; no question to the model changes, apart from the
 | 08 | [Standard functions](08-standard-operations.md) | `scan-standard-operations` | 07 | 28 | 07, decision 1 | 150 | Shape rule blocks Protected |
 | 09 | [Helper results](09-helper-results.md) | `scan-helper-results` | 08 | 16 | 08 | 40 | 24 result forms |
 | 11 | [Fixed choices](11-fixed-choices.md) | `scan-fixed-choices` | 09 | 18 | 09, decision 1 | 60 | Every removed source read to its end |
-| 13b | [Unknown frameworks](13-handler-registration.md#6-13b-a-framework-nobody-knows) | `scan-unknown-frameworks` | 11 | 16 | 11, 13a | 30 | Status stops at Review |
+| 13b | [Unknown frameworks](13-handler-registration.md#6-13b-a-framework-nobody-knows) | `scan-unknown-frameworks` | 11 | 16 | 11, 13a | 30 | Never Protected; an unsafe answer can be Confirmed |
 | | Validation of the package | | | | all above | 100 | See below |
 
 A base given as a number means the branch of that specification; once it is merged, the base is `stage`. 03b builds the two walks and
@@ -37,7 +37,7 @@ its following on in the second walk only. Paid total: 800. Pull requests: 14.
 
 | Wave | Lane A (value flow) | Lane B (entries) | Gate before the next wave |
 | --- | --- | --- | --- |
-| 0 | Open standalone fixes S3 and S5, one at a time; S9 if the owner wants it now | | Merged, or moved into this package by the owner |
+| 0 | Standalone fix S5, the one that is open (S3 is merged); S9 if the owner wants it now | | Merged, or moved into this package by the owner |
 | 1 | 02 | | Table runs; `recorddiff` shows zero differences on two equal scans |
 | 2 | 03a, then 03b | 13a may start after 03a | Every form of the measured table in 03 under 2 seconds; no record lost; the property test holds on all saved applications |
 | 3 | 05, then 06a after 13a | 13a | Rows of patterns 1, 3, 12, 13 and 14 have no `now`; no record lost apart from the renamed entries of 13a |
@@ -88,6 +88,18 @@ After the last merge of the package, on `stage`, against the commit where the pa
 | 3 | The general rule of 13a also gives entries for Django views in other modules and for `include`, tested on synthetic forms only; the Django line and the real test wait in 13c | Yes. Leaving Django out of a general rule would need Django-specific code to exclude it |
 | 4 | 13a counts a literal as a path only by its shape, for every package (lead default, 2026-12-15): empty, starting with `/` or `^`, containing `/`, or holding a placeholder; other texts only inside a table. It costs entries such as Django `urlpatterns.append(path("about", v))`, which no reader finds today either | Yes |
 
+**Answers of the owner, 2026-12-16.** The package may start.
+
+- Decision 1: yes for 13a, which may correct paths and verbs that are wrong today. 08 and 11 were not part of the question; ask before wave 5.
+- Decision 2: yes, at most 800 paid requests.
+- Decision 3: yes, Django included. The owner's Django sample application is in work, so 13c still waits.
+- Decision 4 stays the default of the lead.
+- **Release 1.1.0 waits until routes are reliable in all three languages, Node, Python and PHP. Node is built first:** Express above all, then Next.js, Hapi, Fastify and the others, with general rules
+  and as little as possible for a single framework. Next.js is supported explicitly, because its routes come from files ([issue 271](https://github.com/zazzcode/zazzles/issues/271)). This is the JavaScript part of 13a with the loops of 06a that it needs.
+  Before it is built, an analysis compares the approaches and says what "reliable" is measured by.
+- **The same general solution is wanted for Python and PHP,** Symfony included, and is part of the release condition ([issue 272](https://github.com/zazzcode/zazzles/issues/272)). The analysis covers the three languages together, so that
+  the rule is one and only its reading of the syntax differs.
+
 ## Start prompt
 
 Paste into a new session in the worktree for this package. Replace each `<...>` first.
@@ -111,3 +123,4 @@ Start: tell me the state in five sentences with the agents table for waves 0 to 
 - 2026-12-15 · Review 4: 03 split into 03a and 03b. Review 5: the key of the merge; `recorddiff` matches renamed entries.
 - 2026-12-15 · Review 6 and the owner's decision: the merge compares operations, not call paths; 03b is refined, prototyped and reviewed
   before it is built.
+- 2026-12-16 · Owner: the package may start, with up to 800 paid requests. Routes of Express and Hapi come first (issue 271).

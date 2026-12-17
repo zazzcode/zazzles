@@ -26,6 +26,7 @@ func TestLogSinkClassification(t *testing.T) {
 		{"authorization header", "console.log('auth', req.headers.authorization)", "log_protocol_credential", "headers field authorization"},
 		{"subscript header", "console.info(req.headers['authorization'])", "log_protocol_credential", "authorization"},
 		{"password in SQL text", "const {username,password}=req.body;const q=`SELECT '${username}' '${password}'`;console.log('Query:', q)", "log_sensitive_field_hint", "field password"},
+		{"user name", "console.log(req.body.username)", "log_sensitive_field_hint", "personal-data"},
 		{"personal data", "console.warn('user', req.body.email)", "log_sensitive_field_hint", "personal-data"},
 		{"cookie value", "console.log(req.cookies.session)", "log_sensitive_field_hint", "cookie"},
 		{"whole body", "console.log(req.body)", "log_request_container", "whole request body"},
@@ -78,7 +79,7 @@ func TestLogSinkNegativeControls(t *testing.T) {
 	tests := []struct{ name, prefix, body string }{
 		{"constant message", "", "console.log('started')"},
 		{"non-sensitive field", "", "console.log('page', req.query.page)"},
-		{"username is not a credential hint", "", "console.log(req.body.username)"},
+		{"name outside the list", "", "console.log(req.body.name)"},
 		{"handler-shadowed console", "", "const console={log(){}};console.log(req.headers.authorization)"},
 		{"module-shadowed console", "const console={log(){}};", "console.log(req.headers.authorization)"},
 		{"local fake logger", "", "const logger={info(){}};logger.info(req.headers.authorization)"},

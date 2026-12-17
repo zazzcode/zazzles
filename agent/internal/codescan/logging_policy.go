@@ -1,17 +1,15 @@
 package codescan
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
-	"io"
 	"os"
 	"reflect"
 	"regexp"
 	"slices"
 	"strings"
 
-	"gopkg.in/yaml.v3"
+	"github.com/zazzcode/zazzles/internal/sensitivefields"
 )
 
 // loggingRequest contains reviewed names and a static event format only.
@@ -39,18 +37,10 @@ type projectSettings struct {
 	}
 }
 
-type fieldCatalog struct {
-	Version     int
-	Credentials []string
-	Identifiers []string
-	TaxIDs      []string `yaml:"tax_ids"`
-}
-
 var (
 	markerPattern   = regexp.MustCompile(`^[a-zA-Z0-9_*\[\] -]{1,40}$`)
 	invalidSettings = errors.New("invalid or missing .zazzles/settings.yaml logging policy")
-	invalidCatalog  = errors.New("invalid or missing .zazzles/policies/redacted-fields.yaml field catalog")
-	invalidTemplate = errors.New("invalid logging declaration or unreviewed field")
+	invalidTemplate = errors.New("invalid logging declaration, or a field that " + sensitivefields.File + " does not have")
 )
 
 // LoggingCheck emits the exact --checks input. It never takes field values,
@@ -68,26 +58,17 @@ func LoggingCheck(repository, requestPath string) (any, error) {
 	}
 	defer root.Close()
 	var settings projectSettings
-	if !loadPolicy(root, ".zazzles/settings.yaml", &settings) || settings.Version != 1 {
+	if sensitivefields.Decode(root, ".zazzles/settings.yaml", &settings) != nil || settings.Version != 1 {
 		return nil, invalidSettings
 	}
 	marker := settings.Logging.Marker
 	if !markerPattern.MatchString(marker) || strings.TrimSpace(marker) != marker {
 		return nil, invalidSettings
 	}
-	var catalog fieldCatalog
-	if !loadPolicy(root, ".zazzles/policies/redacted-fields.yaml", &catalog) || catalog.Version != 1 ||
-		catalog.Credentials == nil || catalog.Identifiers == nil || catalog.TaxIDs == nil {
-		return nil, invalidCatalog
-	}
-	allowed := map[string]bool{}
-	for _, group := range [][]string{catalog.Credentials, catalog.Identifiers, catalog.TaxIDs} {
-		for _, key := range group {
-			if !loggingField.MatchString(key) || allowed[key] {
-				return nil, invalidCatalog
-			}
-			allowed[key] = true
-		}
+	catalog := sensitivefields.Load(root, nil)
+	// The check has no report for a problem, so a file that cannot be used stops it.
+	if problem := catalog.Summary().Problem; problem != "" {
+		return nil, errors.New(problem)
 	}
 	if !strings.HasPrefix(req.ID, loggingPrefix) || req.ID == loggingPrefix || !safeLabel(req.ID, 128) || !req.Selector.valid() ||
 		len(req.Fields) < 1 || len(req.Fields) > 12 || len(req.Template) > 1024 {
@@ -108,7 +89,8 @@ func LoggingCheck(repository, requestPath string) (any, error) {
 	}
 	event := req.Template
 	for n, key := range fields {
-		if !allowed[key] || n > 0 && key == fields[n-1] {
+		_, reviewed := catalog.Match(key)
+		if !reviewed || !loggingField.MatchString(key) || n > 0 && key == fields[n-1] {
 			return nil, invalidTemplate
 		}
 		event = strings.ReplaceAll(event, "{{"+key+"}}", marker)
@@ -125,61 +107,4 @@ func LoggingCheck(repository, requestPath string) (any, error) {
 		return nil, invalidTemplate
 	}
 	return checks, nil
-}
-
-// Reject symlink components and non-regular files before opening a policy.
-// Never surface decoder diagnostics that include user-provided content.
-func loadPolicy(root *os.Root, name string, dst any) bool {
-	for i, c := range name {
-		if c == '/' {
-			info, err := root.Lstat(name[:i])
-			if err != nil || !info.IsDir() {
-				return false
-			}
-		}
-	}
-	const limit = 64 << 10
-	info, err := root.Lstat(name)
-	if err != nil || !info.Mode().IsRegular() || info.Size() > limit {
-		return false
-	}
-	f, err := root.Open(name)
-	if err != nil {
-		return false
-	}
-	defer f.Close()
-	actual, err := f.Stat()
-	if err != nil || !os.SameFile(info, actual) {
-		return false
-	}
-	raw, err := io.ReadAll(io.LimitReader(f, limit+1))
-	if err != nil || len(raw) > limit {
-		return false
-	}
-	var doc yaml.Node
-	dec := yaml.NewDecoder(bytes.NewReader(raw))
-	if dec.Decode(&doc) != nil || !policyNode(&doc, 0) || dec.Decode(&yaml.Node{}) != io.EOF {
-		return false
-	}
-	strict := yaml.NewDecoder(bytes.NewReader(raw))
-	strict.KnownFields(true)
-	return strict.Decode(dst) == nil
-}
-
-func policyNode(n *yaml.Node, depth int) bool {
-	if depth > 5 || n.Anchor != "" || n.Kind == yaml.AliasNode || n.Style&yaml.TaggedStyle != 0 {
-		return false
-	}
-	switch n.Kind {
-	case yaml.DocumentNode, yaml.SequenceNode, yaml.MappingNode:
-		for _, child := range n.Content {
-			if !policyNode(child, depth+1) {
-				return false
-			}
-		}
-		return true
-	case yaml.ScalarNode:
-		return n.Tag == "!!str" || depth == 2 && n.Tag == "!!int" && n.Value == "1"
-	}
-	return false
 }

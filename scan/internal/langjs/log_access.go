@@ -19,8 +19,9 @@ var requestContainers = map[string]bool{
 var urlLogFormats = map[string]bool{"combined": true, "common": true, "dev": true, "short": true, "tiny": true}
 
 type credentialDestination struct {
-	dep  analysis.Dependency
-	pair analysis.Evidence
+	dep   analysis.Dependency
+	pair  analysis.Evidence
+	entry string
 }
 
 // requestParts resolves a destructured request parameter such as
@@ -151,7 +152,8 @@ func (f *flow) noteCredentialDestination(pair *sitter.Node, v value) {
 		return
 	}
 	name := strings.Trim(key.Utf8Text(f.module.src), `'"`)
-	if parse.LexiconHint(name) != "credential" {
+	hint, entry := parse.FieldHint(f.sensitiveFields(), name)
+	if hint != "credential" {
 		return
 	}
 	for _, d := range v.deps {
@@ -161,7 +163,7 @@ func (f *flow) noteCredentialDestination(pair *sitter.Node, v value) {
 		container, field := requestKey(d)
 		id := container + "\x00" + field
 		if _, ok := f.facts.credentialDest[id]; !ok {
-			f.facts.credentialDest[id] = credentialDestination{dep: d, pair: f.module.evidence("credential_destination", pair)}
+			f.facts.credentialDest[id] = credentialDestination{dep: d, pair: f.module.evidence("credential_destination", pair), entry: entry}
 		}
 	}
 }
@@ -186,7 +188,11 @@ func (f *flow) noteCredentialComparison(n, left *sitter.Node, l value, right *si
 			continue
 		}
 		prop := side.other.ChildByFieldName("property")
-		if prop == nil || parse.LexiconHint(prop.Utf8Text(f.module.src)) != "credential" {
+		if prop == nil {
+			continue
+		}
+		hint, entry := parse.FieldHint(f.sensitiveFields(), prop.Utf8Text(f.module.src))
+		if hint != "credential" {
 			continue
 		}
 		for _, d := range side.v.deps {
@@ -196,7 +202,7 @@ func (f *flow) noteCredentialComparison(n, left *sitter.Node, l value, right *si
 			container, field := requestKey(d)
 			id := container + "\x00" + field
 			if _, ok := f.facts.credentialDest[id]; !ok {
-				f.facts.credentialDest[id] = credentialDestination{dep: d, pair: f.module.evidence("credential_comparison", n)}
+				f.facts.credentialDest[id] = credentialDestination{dep: d, pair: f.module.evidence("credential_comparison", n), entry: entry}
 			}
 		}
 	}
@@ -215,6 +221,7 @@ func (s *moduleSet) requestLineLogs(f *flow, m *sourceModule, route *sitter.Node
 	}
 	var claims []analysis.Gap
 	var deps []analysis.Dependency
+	var entries []string
 	context := append([]analysis.Evidence{}, f.context...)
 	context = append(context, binding, format)
 	claimed := map[string]bool{}
@@ -230,6 +237,7 @@ func (s *moduleSet) requestLineLogs(f *flow, m *sourceModule, route *sitter.Node
 			continue
 		}
 		claimed[field] = true
+		entries = parse.AddFieldEntry(entries, dest.entry)
 		deps = append(deps, dest.dep)
 		context = append(context, dest.pair)
 		claims = append(claims, analysis.Gap{Kind: "log_request_line_credential", Detail: fmt.Sprintf("request query field %s reaches credential evidence %q and the URL with its query string is recorded by request logging (%s)", field, dest.pair.Text, format.Text), At: dest.pair.Span})
@@ -242,12 +250,17 @@ func (s *moduleSet) requestLineLogs(f *flow, m *sourceModule, route *sitter.Node
 	for _, k := range inputs {
 		source := f.facts.inputs[k]
 		container, field := requestKey(analysis.Dependency{Source: source})
-		if container != "query" || field == "" || claimed[field] || parse.LexiconHint(field) == "" {
+		if container != "query" || field == "" || claimed[field] {
+			continue
+		}
+		hint, entry := parse.FieldHint(s.sensitiveFields, field)
+		if hint == "" {
 			continue
 		}
 		claimed[field] = true
+		entries = parse.AddFieldEntry(entries, entry)
 		deps = append(deps, analysis.Dependency{Source: source, Transfers: []analysis.Evidence{}})
-		claims = append(claims, analysis.Gap{Kind: "log_request_line_hint", Detail: fmt.Sprintf("request query field %s has a %s field-name hint and the URL with its query string is recorded by request logging (%s)", field, parse.LexiconHint(field), format.Text), At: source.Span})
+		claims = append(claims, analysis.Gap{Kind: "log_request_line_hint", Detail: fmt.Sprintf("request query field %s has a %s field-name hint and the URL with its query string is recorded by request logging (%s)", field, hint, format.Text), At: source.Span})
 	}
 	if len(claims) == 0 {
 		return
@@ -255,7 +268,7 @@ func (s *moduleSet) requestLineLogs(f *flow, m *sourceModule, route *sitter.Node
 	gaps := append(append([]analysis.Gap{}, f.gaps...), claims...)
 	gaps = append(gaps, notes...)
 	gaps = append(gaps, analysis.Gap{Kind: "log_destination_unresolved", Detail: "access-log stream destination, retention and readers are not modeled", At: parse.Span(m.file, use)})
-	f.uses = append(f.uses, analysis.CandidateUse{ID: fmt.Sprintf("log:%s:%s:%d", f.invocation.ID, m.file, use.StartByte()), EntryID: f.entry.ID, InvocationContextID: f.invocation.ID, Kind: "log_sink_candidate", Sink: m.evidence("log_sink_candidate", use), Dependencies: deps, Context: context, Gaps: gaps, Assessment: analysis.Assessment{Status: "not_run"}})
+	f.uses = append(f.uses, analysis.CandidateUse{ID: fmt.Sprintf("log:%s:%s:%d", f.invocation.ID, m.file, use.StartByte()), EntryID: f.entry.ID, InvocationContextID: f.invocation.ID, Kind: "log_sink_candidate", SensitiveFieldEntries: entries, Sink: m.evidence("log_sink_candidate", use), Dependencies: deps, Context: context, Gaps: gaps, Assessment: analysis.Assessment{Status: "not_run"}})
 }
 
 // requestLogger finds `<receiver>.use(morgan(format))` in the route's own function

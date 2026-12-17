@@ -211,6 +211,12 @@ language has its own binding and tests.
 Packages such as `flow`, `trace`, `policy` or `findings` do not exist. A new package needs a real user and an approved contract
 ([code structure](../standards/code-structure.md#1-package-layout)).
 
+### Shared by Code Scan and the Remediation Framework
+
+| Package | Responsibility |
+| --- | --- |
+| `internal/sensitivefields` | The list of sensitive field names: the embedded foundation list, safe reading of the project's file, matching. It imports neither tool |
+
 ### Dependency Audit
 
 | Package | Responsibility |

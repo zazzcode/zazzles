@@ -5,6 +5,8 @@ import (
 	"errors"
 	"slices"
 	"strings"
+
+	"github.com/zazzcode/zazzles/internal/sensitivefields"
 )
 
 type reportIndex struct {
@@ -67,6 +69,9 @@ func index(r report) (i reportIndex, err error) {
 	if err := validateNativeEvidence(r); err != nil {
 		return i, err
 	}
+	if r.SensitiveFields.Validate() != nil {
+		return i, errors.New("invalid_schema: invalid summary of the list of sensitive fields")
+	}
 	matches := map[[2]string]int{}
 	for _, m := range r.CheckMatches {
 		k := [2]string{m.InvocationID, m.CheckID}
@@ -90,6 +95,9 @@ func index(r report) (i reportIndex, err error) {
 				return i, referenceError("reserved logging check on generic use")
 			}
 			tagged[[2]string{u.InvocationID, u.Check.ID}]++
+		}
+		if sensitivefields.ValidateEntries(u.SensitiveFieldEntries) != nil {
+			return i, errors.New("invalid_schema: invalid entries of the list of sensitive fields")
 		}
 		if f.AssessmentState != u.Assessment.Status {
 			return i, referenceError("assessment state is inconsistent")

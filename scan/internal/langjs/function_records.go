@@ -24,7 +24,6 @@ type recordPicker struct {
 	// claims are, by entry, the parameters where its flow takes data from outside by claim:
 	// those of a root, and of a handler whose framework is not known.
 	claims map[string]map[placeKey]bool
-	kept   map[string]bool // the calls with a chosen record
 }
 
 type foundRecord struct {
@@ -38,7 +37,7 @@ type foundRecord struct {
 }
 
 func newRecordPicker(out *analysis.AnalysisReport) *recordPicker {
-	p := &recordPicker{existing: map[string][]analysis.CandidateUse{}, ids: map[string]bool{}, claims: map[string]map[placeKey]bool{}, kept: map[string]bool{}}
+	p := &recordPicker{existing: map[string][]analysis.CandidateUse{}, ids: map[string]bool{}, claims: map[string]map[placeKey]bool{}}
 	for _, u := range out.Uses {
 		p.existing[dangerousCall(u)] = append(p.existing[dangerousCall(u)], u)
 	}
@@ -67,14 +66,21 @@ func (p *recordPicker) claim(entry string, inputs []analysis.InputBinding) {
 	}
 }
 
-// commit returns the chosen records in the order in which they were found, the number of
-// functions left out at each call over the cap, and the place of each such call.
-func (p *recordPicker) commit() ([]analysis.CandidateUse, map[string]int, map[string]analysis.Span) {
+// overCap is a call at which more functions than recordsPerCall have a record.
+type overCap struct {
+	left   int           // the functions left out
+	others int           // the routes and functions that keep a record there
+	at     analysis.Span // the place of the call
+}
+
+// commit returns the chosen records in the order in which they were found, and the calls
+// over the cap.
+func (p *recordPicker) commit() ([]analysis.CandidateUse, map[string]*overCap) {
 	order := slices.Clone(p.found)
 	slices.SortStableFunc(order, func(a, b foundRecord) int {
 		return cmp.Or(cmp.Compare(a.phase, b.phase), cmp.Compare(a.round, b.round), cmp.Compare(boolInt(a.outside), boolInt(b.outside)), cmp.Compare(a.n, b.n))
 	})
-	taken, over, first := map[string][]foundRecord{}, map[string]int{}, map[string]analysis.Span{}
+	taken, over := map[string][]foundRecord{}, map[string]*overCap{}
 	chosen := map[int]bool{}
 	for _, f := range order {
 		key := dangerousCall(f.use)
@@ -82,13 +88,14 @@ func (p *recordPicker) commit() ([]analysis.CandidateUse, map[string]int, map[st
 			continue
 		}
 		if len(taken[key]) >= recordsPerCall {
-			over[key]++
-			first[key] = taken[key][0].use.Sink.Span
+			if over[key] == nil {
+				over[key] = &overCap{others: len(taken[key]) + len(p.existing[key]), at: taken[key][0].use.Sink.Span}
+			}
+			over[key].left++
 			continue
 		}
 		taken[key] = append(taken[key], f)
 		chosen[f.n] = true
-		p.kept[key] = true
 	}
 	var out []analysis.CandidateUse
 	for _, f := range p.found {
@@ -96,7 +103,7 @@ func (p *recordPicker) commit() ([]analysis.CandidateUse, map[string]int, map[st
 			out = append(out, f.use)
 		}
 	}
-	return out, over, first
+	return out, over
 }
 
 func boolInt(b bool) int {

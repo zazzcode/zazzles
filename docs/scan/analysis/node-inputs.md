@@ -201,10 +201,18 @@ The decision model is asked who can set the values that the dangerous call recei
 
 - **One record carries the others** when the values of one function pass through the parameter of another and take the same way after it.
   A route that reaches the call keeps its record, and a function gets no second one there for the same values.
-- **At most 4 functions** get a record at one call. A `work_limit` gap says how many others reach it.
+- **At most 4 functions** get a record at one call. A `work_limit` gap says how many others reach it, how many callers on the way up were
+  not read (more than 32 callers of one function), and how many routes or functions keep a record there.
 - **A function handed to the language** (`items.forEach(handle)`, `setTimeout(later, 10, file)`, `p.then(done)`, `process.nextTick(run, pid)`)
   is read as a call of the function around that place, also when another caller passes fixed text. Its parameters get what the call works on
   and the other arguments, whether it is handed by its name or written in place: `f` in `setTimeout((f) => exec(f), 10, file)` gets `file`.
+  A method with such a name (`forEach`, `map`, `filter`, `find`, `every`, `then`, `catch`, `replace` and the others of the list) is the
+  language's only when what it is called on holds a value or is a literal: a literal, `this`, a parameter, a variable or module of the project,
+  a value of the runtime (`Object.keys(o)`, `fetch(u)`, `new Set(l)`, `process`, and what `fs`, `zlib`, `crypto` and `timers` make:
+  `(await readdir('i18n')).map(f)`), or what a call makes from a value that is not fixed (`axios.get(url).then(f)`). On what a package gives
+  from fixed arguments only the callback is a root, and the decision model decides who calls it: `stream.forEach(f)` after
+  `stream = require('kafka-streams').getKStream('t')`, `bot.catch(f)` of telegraf, `agenda.every('5 minutes', f)`, `client.get('k').then(f)`
+  of redis.
 - **Node's own modules** count as the language only for a completion callback whose parameters carry the result of the project's own call:
   - a one-shot call of `fs`, `zlib` or `crypto`, with or without `node:`, that names the function of the module (`fs.readFile`,
     `require('fs').readFile`, `readFile` of `import { readFile } from 'fs'`), stands alone (a statement of its own, awaited or not) and gets
@@ -221,12 +229,18 @@ The decision model is asked who can set the values that the dangerous call recei
   exports, is a root wherever it stands, also in the handler of a route, a resolver or a gRPC method:
   `app.get('/watch', (req, res) => { bus.on('job', (msg) => exec('run ' + msg.cmd)) })`, or a tool of an AI model in a route. The route keeps
   its own records there; the function gets one only for the values of its own parameters.
-- **Code for the browser** is a file that says so, or a function that only code for the browser uses: a shared `lib/api.ts` wrapper of `fetch`
-  that only `'use client'` files call gives no SSRF record. In code for the browser only commands, file paths, SQL and NoSQL give a record. A
-  function that nothing in the project uses keeps the rule of its file, and a server action stays a route. A call from code for the browser to a
-  function that other code uses too counts as a call from outside.
+- **Code for the browser** is a `'use client'` file, a plain script of the browser (a file that uses `window` or `document` and loads no
+  module), or a function that only code for the browser uses: a shared `lib/api.ts` wrapper of `fetch` that only `'use client'` files call gives
+  no SSRF record. A file that loads modules runs on the server too, so it keeps its records when it checks for a window
+  (`typeof window === 'undefined'`), imports `react` or `next/navigation` (`cache` of React in a server file, a component of the pages router), or
+  hands a function to a headless browser (`page.evaluate(() => document.title)` of puppeteer). In code for the browser only commands, file
+  paths, SQL and NoSQL give a record. A function that nothing in the project uses keeps the rule of its file, and a server action stays a route.
+  A call from code for the browser to a function that other code uses too counts as a call from outside.
 - **A way that is not read** still gives a record, under the function that holds the call, with `work_limit`: a way up longer than 8
-  functions, more than 32 callers, `run.call(...)` and `run.apply(...)`.
+  functions, more than 32 callers (the gap says how many), `run.call(...)` and `run.apply(...)`, and a private method that its class names but
+  whose call is not resolved to it (`other.#run(job)`). `this.#run(job)` is resolved like `this.run(job)`.
+- **A function handed by its name to a one-shot `fs` call** (`fs.readFile(req.query.p, after)`) is read under the route or function around
+  the call, with the other arguments, also where the call itself is read as a file read: `data` of `after(err, data)` gets `p`.
 - **Read:** every kind of record except a field without a check, and a log line without a secret. The second parameter can be the response, as in
   a route known by its shape, so a page or a redirect is found too.
 - **A method found by its name only** gives its record the gap `callee_by_name`.
@@ -236,7 +250,9 @@ The decision model is asked who can set the values that the dangerous call recei
     `get output() { return exec('run ' + this.cmd) }`. The route does not follow the read into the getter, and a getter has no parameter;
     it gets a record of its own only when its class takes values in its constructor;
   - a handler of `window` messages is no root: the browser calls it, as it calls other handlers of `window` and `document`. The entry
-    `message on window` reads it as code for the browser, so a page that it writes gives a record, a `fetch` does not.
+    `message on window` reads it as code for the browser, so a page that it writes gives a record, a `fetch` does not;
+  - a value of a `for…of` variable or array pattern: `for (const j of req.body.items) exec(j)` gives `j` no value, in a route as in a
+    function ([issue 307](https://github.com/zazzcode/zazzles/issues/307)).
 - **Records too many, which the decision model sorts out:**
   - tests in folders that are not named as tests, such as `cypress/` and `e2e/`: their functions are read as code of the project. Only
     `test`, `tests`, `__tests__` and `__mocks__` folders and `.test.` and `.spec.` files are tests;
@@ -245,7 +261,10 @@ The decision model is asked who can set the values that the dangerous call recei
     (`user.getName()`);
   - a `.query(...)` of an object that is no database gives an SQL record (`tree.inventory.query('packageName', arg)` in the npm package);
     the model's question about the family of the call decides whether it is SQL.
-- **Limits:** 2,000 function entries for a scan. A gap says how many dangerous calls stayed without a record when it is reached.
+- **Limits:** 2,000 function entries for a scan. A gap says how many dangerous calls stayed without a record, and how many records of
+  functions were left out, when it is reached. A record of a function shows that function whole, but of each function around it only the
+  head and the statements that declare a name it uses, at most 40 lines and 4 KB for all of them: 2,100 handlers in one function gave
+  556 MB of findings and 4 GB of memory when each record carried that function whole, and give 53 MB and 0.5 GB.
 - **Time:** Juice Shop takes about 15% longer than without this step. A library takes longer: `lodash.js` alone takes about 1.4 s, where
   it took 0.2 s without this step, the whole lodash package 3.3 s instead of 1 s, the npm package 1.8 s instead of 0.9 s, and
   `corepack.cjs` 3.2 s instead of 2.2 s. The work is bounded by the limits above, not by a clock.

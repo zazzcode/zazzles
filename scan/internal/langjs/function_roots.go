@@ -1,6 +1,7 @@
 package langjs
 
 import (
+	"bytes"
 	"cmp"
 	"fmt"
 	"maps"
@@ -38,7 +39,8 @@ func (s *moduleSet) functionRoots(out *analysis.AnalysisReport, selected []strin
 	}
 	x := &rootSearch{set: s, out: out, uses: map[nodeKey]*functionUse{}, way: map[nodeKey]bool{}, seen: map[nodeKey]bool{}, made: map[nodeKey]*madeEntry{}, byID: map[string]*madeEntry{},
 		browser: map[*sourceModule]bool{}, browserFns: map[nodeKey]bool{}, started: map[string]*openCall{}, resolved: map[uintptr][]originRef{}, targets: map[string]map[nodeKey][]originRef{},
-		read1: map[nodeKey]bool{}, stale: map[nodeKey]bool{}, followed: map[nodeKey]map[placeKey]bool{}, sinks: map[placeKey]bool{}, entering: map[nodeKey]bool{}, names: map[nodeKey][]string{}, refs: map[nodeKey]originRef{}}
+		read1: map[nodeKey]bool{}, stale: map[nodeKey]bool{}, followed: map[nodeKey]map[placeKey]bool{}, sinks: map[placeKey]bool{}, entering: map[nodeKey]bool{}, names: map[nodeKey][]string{}, refs: map[nodeKey]originRef{},
+		declared: map[nodeKey]map[string][]*sitter.Node{}}
 	for _, file := range selected {
 		if m := s.modules[file]; m != nil && !testPath(file) && !m.tree.RootNode().HasError() {
 			x.files = append(x.files, m)
@@ -126,6 +128,8 @@ type rootSearch struct {
 	entering map[nodeKey]bool
 	names    map[nodeKey][]string  // the names in a function (namesIn)
 	refs     map[nodeKey]originRef // the functions that were read as a whole
+	// declared are, by function, the statements in it that declare a name (aroundContext).
+	declared map[nodeKey]map[string][]*sitter.Node
 }
 
 // placeKey is the place of a node.
@@ -162,6 +166,8 @@ type openCall struct {
 	units []nodeKey
 	// cut says why its way up was not read to its end; "" when it was.
 	cut string
+	// unread counts the callers that the limit maxCallers left out on its way up.
+	unread int
 }
 
 // dangerousCall identifies a call by its place, whatever entry reaches it.
@@ -258,15 +264,20 @@ func loadsModules(m *sourceModule) bool {
 	return found
 }
 
-// inBrowser reports a file that says it is for the browser, or that uses its window or
-// document.
+// inBrowser reports a file for the browser: one that says so with 'use client', or a plain
+// script of the browser, which uses its window or document and loads no module. A file
+// that loads modules runs on the server too, also when it checks for a window
+// (typeof window === 'undefined'), imports react or next/navigation, or hands a function to
+// a headless browser (page.evaluate(() => document.title)).
 func (x *rootSearch) inBrowser(m *sourceModule) bool {
 	known, asked := x.browser[m]
 	if !asked {
-		known = reactClientModule(m)
-		for _, name := range []string{"window", "document"} {
-			for _, id := range m.identifiers(name) {
-				known = known || len(x.set.nameDefs(m, id)) == 0
+		known = moduleDirective(m) == "use client"
+		if !known && len(m.imports) == 0 && !loadsModules(m) {
+			for _, name := range []string{"window", "document"} {
+				for _, id := range m.identifiers(name) {
+					known = known || len(x.set.nameDefs(m, id)) == 0
+				}
 			}
 		}
 		x.browser[m] = known
@@ -308,6 +319,9 @@ func (x *rootSearch) up(open []*openCall, round int) []*openCall {
 			x.onWay(fn.m, fn.n)
 			c.way = append(c.way, fn)
 			u := x.use(fn.m, fn.n)
+			if u.unresolved && c.cut == "" {
+				c.cut = "a private method that its class names, but whose call was not resolved to it"
+			}
 			_, known := x.entryOf(fn.m, fn.n)
 			if known || u.root {
 				c.reached = true
@@ -327,8 +341,11 @@ func (x *rootSearch) up(open []*openCall, round int) []*openCall {
 				}
 			}
 			if !known { // nothing above a handler says more about it
-				if len(u.next) > maxCallers && c.cut == "" {
-					c.cut = fmt.Sprintf("a function on the way up from this call has more than %d callers", maxCallers)
+				if len(u.next) > maxCallers {
+					if c.cut == "" {
+						c.cut = fmt.Sprintf("a function on the way up from this call has %d callers; the first %d were read", len(u.next), maxCallers)
+					}
+					c.unread += len(u.next) - maxCallers
 				}
 				next = append(next, u.next[:min(len(u.next), maxCallers)]...)
 			}
@@ -507,17 +524,23 @@ func (x *rootSearch) unfollowed(calls []*openCall) {
 // finish adds the chosen records with their entries, and the gaps of the limits.
 func (x *rootSearch) finish(calls []*openCall) {
 	out := x.out
-	chosen, over, first := x.pick.commit()
+	chosen, over := x.pick.commit()
 	kept, keptOrder := map[string]bool{}, []string{}
+	recorded, skipped := map[string]bool{}, 0 // the calls with a record; the records left out
+	var skippedAt analysis.Span
 	for _, u := range chosen {
 		if e := x.byID[u.EntryID]; e != nil && !kept[u.EntryID] {
 			if len(kept) >= maxFunctionRoots {
 				x.full = true
+				if skipped++; skipped == 1 {
+					skippedAt = u.Sink.Span
+				}
 				continue
 			}
 			kept[u.EntryID] = true
 			keptOrder = append(keptOrder, u.EntryID)
 		}
+		recorded[dangerousCall(u)] = true
 		out.Uses = append(out.Uses, u)
 	}
 	for _, id := range keptOrder {
@@ -528,8 +551,16 @@ func (x *rootSearch) finish(calls []*openCall) {
 		out.Callables = append(out.Callables, e.report.Callables...)
 		out.InvocationContexts = append(out.InvocationContexts, e.report.InvocationContexts...)
 	}
+	unread := map[string]int{}
+	for _, c := range calls {
+		unread[c.key] = c.unread
+	}
 	for _, key := range slices.Sorted(maps.Keys(over)) { // in one order, scan after scan
-		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", Detail: fmt.Sprintf("%d more functions that the project does not call reach this dangerous call; each of %d others has a record", over[key], recordsPerCall), At: first[key]})
+		o, more := over[key], ""
+		if unread[key] > 0 {
+			more = fmt.Sprintf(", and %d more callers on its way up were not read", unread[key])
+		}
+		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", Detail: fmt.Sprintf("%d more functions that the project does not call reach this dangerous call%s; each of %d other routes or functions has a record", o.left, more, o.others), At: o.at})
 	}
 	if !x.full {
 		return
@@ -537,13 +568,19 @@ func (x *rootSearch) finish(calls []*openCall) {
 	left := 0
 	var at analysis.Span
 	for _, c := range calls {
-		if len(x.pick.existing[c.key]) == 0 && !x.pick.kept[c.key] {
+		if len(x.pick.existing[c.key]) == 0 && !recorded[c.key] {
 			if left++; left == 1 {
 				at = c.place
 			}
 		}
 	}
-	if left > 0 {
+	switch {
+	case skipped > 0:
+		if left == 0 {
+			at = skippedAt
+		}
+		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", Detail: fmt.Sprintf("%d dangerous calls that no known entry reaches have no record, and %d records of functions were left out: the limit is %d functions", left, skipped, maxFunctionRoots), At: at})
+	case left > 0:
 		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", Detail: fmt.Sprintf("%d dangerous calls that no known entry reaches have no record: the limit is %d functions", left, maxFunctionRoots), At: at})
 	}
 }
@@ -582,6 +619,9 @@ func (f *flow) enterClosureAs(fn *sitter.Node, from value, errorFirst bool) {
 	child.context = append(slices.Clip(f.context), m.evidence("invoked_callable", body))
 	child.gaps = slices.Clip(f.gaps)
 	x.bind(&child, fn, from)
+	if !x.all && child.entry.ID != f.entry.ID && child.entry.Kind == analysis.FunctionEntryKind {
+		child.context = x.aroundContext(m, fn, child.context) // the records are the root's own
+	}
 	if errorFirst {
 		child.withoutError(fn)
 	}
@@ -615,7 +655,7 @@ func (x *rootSearch) readOwnRoot(f *flow, fn *sitter.Node, from value) []analysi
 	child := *f
 	child.entry, child.invocation = analysis.EntryPoint{}, analysis.InvocationContext{}
 	child.env, child.uses, child.returns, child.conditions, child.work = x.closureEnv(f.env, m, fn), nil, nil, nil, 0
-	child.context = append(slices.Clip(f.context), m.evidence("invoked_callable", fn.ChildByFieldName("body")))
+	child.context = append(slices.Clip(x.aroundContext(m, fn, f.context)), m.evidence("invoked_callable", fn.ChildByFieldName("body")))
 	// The limits of the entry are not those of the root.
 	child.gaps = slices.DeleteFunc(slices.Clone(f.gaps), func(g analysis.Gap) bool { return slices.Contains(f.entry.Gaps, g) })
 	x.bind(&child, fn, from)
@@ -669,6 +709,136 @@ func (f *flow) withoutError(fn *sitter.Node) {
 	if params := parameterPatterns(fn); len(params) > 0 && params[0] != nil && params[0].Kind() == "identifier" {
 		f.env[params[0].Utf8Text(f.module.src)] = value{}
 	}
+}
+
+// The evidence of the functions around a root is bounded: their head, and the statements
+// in them that declare a name that the root uses, at most aroundLines lines and aroundBytes
+// bytes for all of them. The root itself is shown whole. 2,100 handlers in one function each
+// carried that whole function, twice: 18 s, 4 GB and 556 MB of findings (review 4 of pull
+// request 284).
+const (
+	aroundLines = 40
+	aroundBytes = 4096
+)
+
+// aroundContext is context with the body of each function around the root fn bounded:
+// the record of a root is about the values of its own parameters, and the model needs from
+// the code around it only where the names that it uses come from.
+func (x *rootSearch) aroundContext(m *sourceModule, fn *sitter.Node, context []analysis.Evidence) []analysis.Evidence {
+	bodies := map[placeKey]*sitter.Node{} // the function, by its place and that of its body
+	for p := functionAround(fn); p != nil; p = functionAround(p) {
+		if body := p.ChildByFieldName("body"); body != nil {
+			bodies[placeKey{m.file, int(body.StartByte()), int(body.EndByte())}] = p
+			bodies[placeKey{m.file, int(p.StartByte()), int(p.EndByte())}] = p
+		}
+	}
+	if len(bodies) == 0 {
+		return context
+	}
+	lines, size := aroundLines, aroundBytes
+	add := func(out []analysis.Evidence, kind string, start, end uint, startRow, endRow uint) []analysis.Evidence {
+		n := int(endRow-startRow) + 1
+		if n > lines || int(end-start) > size {
+			return out
+		}
+		lines, size = lines-n, size-int(end-start)
+		return append(out, m.excerpt(kind, start, end, startRow, endRow))
+	}
+	out := make([]analysis.Evidence, 0, len(context))
+	shown := map[*sitter.Node]bool{}
+	for _, e := range context {
+		around := bodies[spanPlace(e.Span)]
+		if around == nil || e.Kind != "invoked_callable" && e.Kind != "handler" && e.Kind != "function_definition" || e.Span.File != m.file {
+			out = append(out, e)
+			continue
+		}
+		if shown[around] { // its body, and its place as the entry of an outer root
+			continue
+		}
+		shown[around] = true
+		body := around.ChildByFieldName("body")
+		head, headRow := body.StartByte(), body.StartPosition().Row
+		if body.Kind() == "statement_block" {
+			head++ // with its {
+		}
+		if line := m.lineEnd(around.StartByte()); line < head {
+			head, headRow = line, around.StartPosition().Row // the first line of a long head
+		}
+		out = add(out, "invoked_callable", around.StartByte(), head, around.StartPosition().Row, headRow)
+		declared := x.declarations(m, around)
+		var stmts []*sitter.Node
+		for _, name := range x.namesIn(m, fn) {
+			for _, stmt := range declared[name] {
+				if !(stmt.StartByte() <= fn.StartByte() && fn.EndByte() <= stmt.EndByte()) && !slices.ContainsFunc(stmts, func(s *sitter.Node) bool { return sameNode(s, stmt) }) {
+					stmts = append(stmts, stmt)
+				}
+			}
+		}
+		slices.SortFunc(stmts, func(a, b *sitter.Node) int { return cmp.Compare(a.StartByte(), b.StartByte()) })
+		for _, stmt := range stmts {
+			out = add(out, "invoked_callable", stmt.StartByte(), stmt.EndByte(), stmt.StartPosition().Row, stmt.EndPosition().Row)
+		}
+	}
+	return out
+}
+
+// declarations indexes, once for a function, the statements in it that declare a name: a
+// variable, a function or a class, outside of the functions in it.
+func (x *rootSearch) declarations(m *sourceModule, fn *sitter.Node) map[string][]*sitter.Node {
+	key := keyOf(m, fn)
+	if known, ok := x.declared[key]; ok {
+		return known
+	}
+	out := map[string][]*sitter.Node{}
+	var walk func(n *sitter.Node)
+	walk = func(n *sitter.Node) {
+		switch n.Kind() {
+		case "lexical_declaration", "variable_declaration":
+			for i := uint(0); i < n.NamedChildCount(); i++ {
+				if d := n.NamedChild(i); d.Kind() == "variable_declarator" {
+					walkNodes(d.ChildByFieldName("name"), func(id *sitter.Node) {
+						if id.Kind() == "identifier" || id.Kind() == "shorthand_property_identifier_pattern" {
+							out[id.Utf8Text(m.src)] = append(out[id.Utf8Text(m.src)], n)
+						}
+					})
+				}
+			}
+		case "function_declaration", "generator_function_declaration", "class_declaration":
+			if id := n.ChildByFieldName("name"); id != nil {
+				out[id.Utf8Text(m.src)] = append(out[id.Utf8Text(m.src)], n)
+			}
+			return
+		}
+		for i := uint(0); i < n.NamedChildCount(); i++ {
+			if c := n.NamedChild(i); !aFunction(c) {
+				walk(c)
+			}
+		}
+	}
+	if body := fn.ChildByFieldName("body"); body != nil {
+		walk(body)
+	}
+	x.declared[key] = out
+	return out
+}
+
+// lineEnd is the end of the line in which at stands.
+func (m *sourceModule) lineEnd(at uint) uint {
+	if i := bytes.IndexByte(m.src[at:], '\n'); i >= 0 {
+		return at + uint(i)
+	}
+	return uint(len(m.src))
+}
+
+// excerpt is the evidence of the source from start to end, on the lines (rows from 0) of
+// both.
+func (m *sourceModule) excerpt(kind string, start, end, startRow, endRow uint) analysis.Evidence {
+	if !m.commentsReady {
+		m.comments = parse.SourceComments(m.tree.RootNode(), m.src, false)
+		m.commentsReady = true
+	}
+	return analysis.Evidence{Kind: kind, Text: string(m.src[start:end]), ModelText: parse.ModelSource(m.src, start, end, m.comments), SHA256: m.hash,
+		Span: analysis.Span{File: m.file, StartByte: int(start), EndByte: int(end), StartLine: int(startRow) + 1, EndLine: int(endRow) + 1}}
 }
 
 // closureEnv is the part of env that a function can use: the names that stand in it.
@@ -923,6 +1093,32 @@ func (f *flow) enterHandedArguments(call, fn, args *sitter.Node, chained value, 
 			f.enterHanded(call, ref, from, errorFirst)
 		}
 	}
+}
+
+// handedByName runs the step of enterHandedArguments for a call that templateCall models
+// whole, such as fs.readFile(p, after): its value is returned before the arguments are read,
+// so a function handed to it by its name would not be read under the function around it.
+// The function gets the other arguments, as for any other call of the language.
+func (f *flow) handedByName(call, fn, args *sitter.Node) {
+	if f.outside == nil || f.outside.all || args == nil {
+		return
+	}
+	var handed []int
+	for i := uint(0); i < args.NamedChildCount(); i++ {
+		if arg := args.NamedChild(i); (arg.Kind() == "identifier" || arg.Kind() == "member_expression") && f.set.languageCallback(f.module, call, arg) && len(f.outside.functionsAt(f.module, arg)) > 0 {
+			handed = append(handed, int(i))
+		}
+	}
+	if len(handed) == 0 {
+		return
+	}
+	values := make([]value, args.NamedChildCount())
+	for i := range values {
+		if !slices.Contains(handed, i) {
+			values[i] = f.eval(args.NamedChild(uint(i)))
+		}
+	}
+	f.enterHandedArguments(call, fn, args, value{}, values, handed)
 }
 
 // keepSQLText keeps what the SQL text records of the readers of entries hold. A known

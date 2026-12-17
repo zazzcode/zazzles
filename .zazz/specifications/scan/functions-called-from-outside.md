@@ -47,11 +47,21 @@ AI model (owner, 2026-12-16). No rule below names one of them.
      argument, but not `fs.watch` or `fs.watchFile`; and `setTimeout`, `setInterval` and `setImmediate` of `timers`. The first parameter of an `fs`, `zlib` or
      `crypto` callback is the error and gets none of the values. Every other callback of Node stays a root, and the closed question decides who sets its values: servers and sockets, emitters, streams, `readline`, `process`
      messages, `worker_threads`, `child_process`, `cluster`, `dns`, `util.deprecate(f)`, `promisify(f)`, `AsyncResource.bind(f)`, and whatever a call returns
-     (`fs.createReadStream(p).on('data', f)`). So do a subclass of `EventEmitter` in the project, an emitter that another file exports and one of a package;
-   - nothing refers to it and it is not exported: dead code;
-   - it stands in a file of tests or in code for the browser, as today. In JavaScript, code for the browser is a file that says so, or a function that only code for
-     the browser uses (a shared `fetch` wrapper that only `'use client'` files call). A function that nothing in the project uses keeps the rule of its file, and a
-     server action stays a route. In code for the browser only commands, file paths, SQL and NoSQL give a record.
+     (`fs.createReadStream(p).on('data', f)`). So do a subclass of `EventEmitter` in the project, an emitter that another file exports and one of a package.
+     In JavaScript a method named like a callback of the language (`forEach`, `map`, `filter`, `find`, `every`, `then`, `catch`, `replace` and the others of the
+     list) is the language's only when what it is called on holds a value or is a literal: a literal, `this`, a parameter, a variable or module of the project,
+     a value of the runtime (`Object.keys(o)`, `fetch(u)`, `new Set(l)`, `process`, and what the modules of Node above make: `readdir('i18n')`), or what a
+     call makes from a value that is not fixed (`axios.get(url)`).
+     What a package gives from fixed arguments only is none: `stream.forEach(f)` after `stream = require('kafka-streams').getKStream('t')`, `bot.catch(f)` of
+     telegraf, `agenda.every('5 minutes', f)`, `client.get('k').then(f)`. Then the callback is a root, and the closed question decides who sets its values;
+   - nothing refers to it and it is not exported: dead code. A private method that its class names, but whose call is not resolved to it (`other.#run(job)`), is
+     no dead code: its calls get records under it with `work_limit` (rule 3). In JavaScript `this.#run(job)` is resolved like `this.run(job)`;
+   - it stands in a file of tests or in code for the browser, as today. In JavaScript, code for the browser is a `'use client'` file, a plain script of the browser
+     (a file that uses `window` or `document` and loads no module), or a function that only code for the browser uses (a shared `fetch` wrapper that only
+     `'use client'` files call). A file that loads modules runs on the server too: a check for a window (`typeof window === 'undefined'`), an import of `react`
+     or `next/navigation`, or a function handed to a headless browser (`page.evaluate(() => document.title)`) does not make it code for the browser. A function
+     that nothing in the project uses keeps the rule of its file, and a server action stays a route. In code for the browser only commands, file paths, SQL and
+     NoSQL give a record.
 
    The rule lists what is known to be safe to leave out, not the ways in which a function can be handed over. When it is not clear whether the project calls it, it is a root.
    A function handed to anything other than the language, an argument of a call of a package, is a root wherever it stands, also in the handler of a known entry
@@ -59,10 +69,13 @@ AI model (owner, 2026-12-16). No rule below names one of them.
    root gets a record only for the values of its own parameters.
 3. **What it holds.** Each parameter can hold outside data, as in a route of an unknown framework. Each root that reaches a dangerous call gets its own
    record there, unless a record of a route or of another root already carries the same values (they start in that root or pass through it). At most 4 roots
-   get a record at one call; a `work_limit` gap counts the others. A function that the language calls (`map`, `Thread`, `sorted(key=)`) is read again even
+   get a record at one call; a `work_limit` gap counts the others, and the callers that the limit of callers (rule 9) left out on the way, and says how many routes
+   or functions keep a record there. A function that the language calls (`map`, `Thread`, `sorted(key=)`) is read again even
    when its call has a record, unless every function that hands it over already has a record there whose values start in it. A call that the walk does not
    reach under a root is recorded under its own function with `work_limit`.
-4. **What it is called.** Entry kind `function`, name `function show (routes/user.js:12)`, with the lines that hand the function over as evidence (at most 8). It is no HTTP
+4. **What it is called.** Entry kind `function`, name `function show (routes/user.js:12)`, with the lines that hand the function over as evidence (at most 8). A record of
+   a root shows the root whole, but of each function around it only the head and the statements in it that declare a name that the root uses, at most 40 lines and
+   4 KB for all of them: the record is about the values of the root's own parameters (2,100 handlers in one function each carried that function whole). It is no HTTP
    route, and no path or method is claimed. A method of a class with a route that the project calls itself (`self._export('csv')` in a view) is such an entry:
    its parameters are set by its callers. What the request brings in it stays with the route, and the registration of the route is its first mention. The readers for GraphQL and gRPC that exist keep their entries and names (`Query.files`, `files.Files/List`). When such a reader knows the operation
    but not its code, the record goes under the known name.
@@ -109,7 +122,9 @@ AI model (owner, 2026-12-16). No rule below names one of them.
    Go sends the call, its function and the definitions that they use. This settles `this.ctx.query.d` of a base class from a package, a store for the request, and a value that is kept and used later,
    with no rule for any of them.
    The report says at its top how many dangerous calls there are and how many stayed open (`cannot_tell`, no model, or source that was not sent). Those carry the gap `dangerous_call_unreached`.
-9. **Limits.** At most 2,000 function entries for a scan and one look at each function. Above it a gap gives the number that was left out. Scan time grows by at most a quarter.
+9. **Limits.** At most 2,000 function entries for a scan and one look at each function. Above it a gap gives the number of dangerous calls left without a record
+   and of records left out. At most 32 callers of one function are read on the way up from a call, and at most 8 functions; a record of that call under its own
+   function says why, with the number of callers, and the gap of rule 3 counts the callers left out. Scan time grows by at most a quarter.
 
 ## Saved form
 

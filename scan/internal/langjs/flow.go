@@ -1083,6 +1083,7 @@ func (f *flow) evalCall(n *sitter.Node) value {
 		f.pathCall(n, fn, args)
 	}
 	if modeled, handled := f.templateCall(n, fn, args); handled {
+		f.handedByName(n, fn, args)
 		return modeled
 	}
 	if inner := jsonRoundTrip(f.module, n); inner != nil {

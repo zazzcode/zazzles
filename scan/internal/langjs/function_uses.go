@@ -50,6 +50,9 @@ type functionUse struct {
 	// passed is set when the function is an argument of a call that is not of the
 	// language: a package, a module of Node or the project calls it, wherever it stands.
 	passed bool
+	// unresolved is set for a private method that its class names, where no name was
+	// resolved to it: who calls it is not read, so it is no dead code (rule 3).
+	unresolved bool
 }
 
 // languageCallbacks call a function with data that the project gives them. The list says
@@ -80,9 +83,103 @@ func (s *moduleSet) languageCallback(m *sourceModule, call, arg *sitter.Node) bo
 				return true
 			}
 		}
-		return languageCallbacks[textNode(callee.ChildByFieldName("property"), m.src)] && len(s.functionsOf(m, callee)) == 0
+		return languageCallbacks[textNode(callee.ChildByFieldName("property"), m.src)] && len(s.functionsOf(m, callee)) == 0 &&
+			s.valueReceiver(m, callee.ChildByFieldName("object"), 0)
 	}
 	return callee.Kind() == "identifier" && languageCallbacks[callee.Utf8Text(m.src)] && len(s.nameDefs(m, callee)) == 0
+}
+
+// valueReceiver reports what a method named like a callback of the language is called on,
+// when that method is the language's: a literal, this, a parameter, a value that a call
+// makes from a value that is not fixed (readdir(dir), axios.get(url)), a variable or module
+// of the project, or a value of the runtime (Object.keys(o), fetch(u), new Set(l),
+// process, readdir('dir') of fs and what zlib, crypto and timers make, as nodeCompletion
+// counts them). What a package gives from fixed arguments only is none: stream.forEach(f)
+// after stream = require('kafka-streams').getKStream('t'), bot.catch(f) of telegraf,
+// agenda.every('5 minutes', f). Then the callback is a root, and the model decides who
+// calls it (closed rule, review 4 of pull request 284).
+func (s *moduleSet) valueReceiver(m *sourceModule, n *sitter.Node, depth int) bool {
+	if n = unwrapTS(n); n == nil || depth > maxValueDepth {
+		return false
+	}
+	switch n.Kind() {
+	case "await_expression":
+		return n.NamedChildCount() > 0 && s.valueReceiver(m, n.NamedChild(0), depth)
+	case "member_expression", "subscript_expression":
+		return s.valueReceiver(m, n.ChildByFieldName("object"), depth)
+	case "call_expression", "new_expression":
+		if path, loads := moduleLoad(m, n); loads {
+			return s.projectModule(m, path)
+		}
+		if module, _ := s.nodeFunctionOf(m, calleeOf(n)); module != "" {
+			return true // what fs, zlib, crypto or timers make for the project: readdir('dir')
+		}
+		if s.notFixed(m, n.ChildByFieldName("arguments"), depth, map[uintptr]bool{}) {
+			return true
+		}
+		return s.valueReceiver(m, calleeOf(n), depth)
+	case "identifier":
+		for _, d := range s.nameDefs(m, n) { // none: a value of the runtime, such as Object or process
+			switch {
+			case d.param != nil:
+			case d.imp != nil:
+				if !s.projectModule(m, d.imp.module) {
+					return false
+				}
+			case d.ref.n != nil:
+				if !s.valueReceiver(cmp.Or(d.ref.m, m), d.ref.n, depth+1) {
+					return false
+				}
+			}
+		}
+	}
+	return true // a literal, this, a function, or a value that the project computes
+}
+
+// notFixed reports an expression that holds a value that is not fixed in the code: a
+// parameter or this, or what is made from them. A literal, a module, a function and a
+// value of the runtime are fixed. seen holds the definitions that were looked at.
+func (s *moduleSet) notFixed(m *sourceModule, n *sitter.Node, depth int, seen map[uintptr]bool) bool {
+	if n == nil || depth > maxValueDepth {
+		return false
+	}
+	switch n.Kind() {
+	case "string", "number", "regex", "true", "false", "null", "undefined", "comment":
+		return false
+	case "this", "super":
+		return true
+	case "identifier":
+		for _, d := range s.nameDefs(m, n) {
+			switch {
+			case d.param != nil:
+				return true
+			case d.ref.n != nil && !seen[d.ref.n.Id()]:
+				if seen[d.ref.n.Id()] = true; s.notFixed(cmp.Or(d.ref.m, m), d.ref.n, depth+1, seen) {
+					return true
+				}
+			}
+		}
+		return false
+	}
+	if isFunction(n) {
+		return false
+	}
+	if n.Kind() == "call_expression" {
+		if _, loads := moduleLoad(m, n); loads {
+			return false
+		}
+	}
+	for i := uint(0); i < n.NamedChildCount(); i++ {
+		if s.notFixed(m, n.NamedChild(i), depth, seen) { // depth counts the names followed
+			return true
+		}
+	}
+	return false
+}
+
+// projectModule reports a module path of the project, not of a package.
+func (s *moduleSet) projectModule(m *sourceModule, path string) bool {
+	return strings.HasPrefix(path, ".") || strings.HasPrefix(path, "/") || s.importModule(m, path) != nil
 }
 
 // argumentOf is the argument of a call that holds n: n, or what wraps it.
@@ -132,6 +229,9 @@ func (x *rootSearch) use(m *sourceModule, fn *sitter.Node) *functionUse {
 	around := functionAround(fn)
 	placed := method && !privateMethod(m, fn) || !method && x.placed(m, fn, u)
 	placed = x.references(m, fn, u) || placed
+	if method && privateMethod(m, fn) && len(u.calls)+len(u.handed)+len(u.users) == 0 && !u.language {
+		u.unresolved = x.namedInClass(m, fn)
+	}
 	given := len(u.handed) > 0 || method && len(decoratorsOf(fn)) > 0
 	own := len(parameterPatterns(fn)) > 0 || x.readsConstructor(m, fn)
 	u.root = own && (given || len(u.calls) == 0 && !u.language && placed)
@@ -142,6 +242,22 @@ func (x *rootSearch) use(m *sourceModule, fn *sitter.Node) *functionUse {
 		u.next = append(u.next, originRef{m: m, n: around})
 	}
 	return u
+}
+
+// namedInClass reports a method whose name stands in its class elsewhere: this.#run or
+// this.run, also where the name was not resolved to the method.
+func (x *rootSearch) namedInClass(m *sourceModule, fn *sitter.Node) bool {
+	name, _ := callableName(m, fn)
+	class := fn.Parent()
+	if name == "" || class == nil {
+		return false
+	}
+	for _, at := range x.named(name) {
+		if at.m == m && at.n.StartByte() >= class.StartByte() && at.n.EndByte() <= class.EndByte() && !sameNode(at.n, fn.ChildByFieldName("name")) {
+			return true
+		}
+	}
+	return false
 }
 
 // privateMethod reports a method that only its class can call.
@@ -377,7 +493,7 @@ func (x *rootSearch) named(name string) []originRef {
 			walkNodes(m.tree.RootNode(), func(n *sitter.Node) {
 				switch n.Kind() {
 				case "identifier", "shorthand_property_identifier":
-				case "property_identifier":
+				case "property_identifier", "private_property_identifier": // this.#run(job) like this.run(job)
 					if n.Parent().Kind() != "member_expression" {
 						return
 					}

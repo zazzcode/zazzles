@@ -17,7 +17,7 @@ receiving code does, and Go would need to know each framework to tell. Three row
 | --- | --- |
 | `bus.before(check_token)` · 2 entries on `bus` | Does it run before both handlers? |
 | `'accounts.middleware.Trace'` in a list of strings · no tie | Does it run for every request? |
-| `fastify.addHook('onRequest', publicScope)` · no entry names `fastify` | Is this the server of all 140 routes? |
+| `fastify.addHook('onRequest', publicScope)` · no entry names `fastify` | Does it run before the handlers? Its count stays not established: no saved line links `fastify` to the routes |
 
 The decision model knows many frameworks and can read the lines. The scanner asks it one
 closed question for each such row. No Go code learns a name.
@@ -32,7 +32,7 @@ Entries registered on bus:             bus.route("/orders", list_orders)   bus.r
 Head of the function:                  def check_token(request): ...
 
 Does this line make the function run for requests to the entries of this application?
-runs:   before_the_handler | after_the_handler | not_for_requests | cannot_tell
+runs:   before_the_handler | after_the_handler | is_the_handler | not_for_requests | cannot_tell
 reach:  these_entries | every_entry | cannot_tell
 ```
 
@@ -126,20 +126,35 @@ the existing transport rules. No unrelated cleanup or refresh of published sampl
   another object, the import lines that the collector already attaches, and the head of the
   function up to the existing size limit. Nothing else. The kind of each tied entry is
   stated in neutral words: route, resolver, service method, function entry.
+- **An untied row is asked with its application's entries.** It has no tied entry to show.
+  Its request carries its own lines, its object, and the entries of its application: at most
+  eight entry registration lines, chosen in source order across kinds and objects, with the
+  totals by kind and by object. Eight is the bound of the tied lines above. The application
+  is the one of [01](01-app-wide-settings.md) whose proven root holds the site's file; the
+  report and the Agent find it the same way. **When the application cannot be determined,
+  the row is not asked** and its count stays “not established”.
 - **Two closed answers.** `runs` is `before_the_handler`, `after_the_handler`,
-  `not_for_requests` or `cannot_tell`. `reach` is `these_entries`, `every_entry` or
+  `is_the_handler`, `not_for_requests` or `cannot_tell`. `is_the_handler` means that the
+  function is itself the handler of an entry, as a resolver or a queue consumer handed to an
+  unknown library is. `reach` is `these_entries`, `every_entry` or
   `cannot_tell`. A function that wraps the handler is `before_the_handler`. The question
   names kinds of entry and no framework. An answer below the existing confidence floor
   counts as `cannot_tell`.
 - **What an answer changes.** Only the row: its words and the number of entries behind it.
-  `these_entries` keeps the tied entries. `every_entry` counts the recorded entries of the
-  row's application when [01](01-app-wide-settings.md) knows it, otherwise the recorded
-  entries of the scan, and says “application not identified”. `not_for_requests` folds the
-  row. Every count says “recorded entries”. The neighbors of 07 stay as they are. In the
-  packet the same answer sets `entries_total` and `count_source` (`model_application` or
-  `model_scan`) of the context row of [07](07-middleware-report.md#the-packet-shape) and moves
-  its `repair_order` row. The Agent derives them from the saved placement itself, as the
-  report does. `these_entries` and `cannot_tell` leave the count of the ties.
+  `these_entries` keeps the tied entries. `is_the_handler` keeps the row's own entry, gives
+  no count and does not move the row. `not_for_requests` folds the row. `every_entry`
+  counts only entries of the same application that the row's object reaches through a line
+  the scanner saved: the entries on the object and on objects handed to it through saved
+  `handed_to` links, followed inside the application, without the function's own entry. The
+  row says “up to N recorded entries (model answer)”, with the kinds when they are mixed.
+  **An untied row of a function entry never gets `every_entry`:** its count stays “not
+  established”, whatever the answer, because nothing saved shows which entries it could run
+  for. A tied row whose application is not known treats `every_entry` as `these_entries`.
+  Every count says “recorded entries”. The neighbors of 07 stay as they are. In the packet
+  the same answer sets `entries_total` and `count_source` (`model`) of the context row of
+  [07](07-middleware-report.md#the-packet-shape) and moves its `repair_order` row. The Agent
+  derives them from the saved placement and the saved rows itself, as the report does.
+  `these_entries`, `is_the_handler` and `cannot_tell` leave the count of the ties.
 - **Limits are kept.** A row with `lines_left_out`, `conditional` or `object_unresolved`
   is asked with that limit stated, and its answer is shown with the limit beside it.
 - **No answer protects.** `before_the_handler` on a function named like a login check does
@@ -176,7 +191,7 @@ same test or contract drift. Record the issue and obtain owner direction.
 | 08.4 | An offline scan and a scan with a judge that is not asked give the rows of 07 unchanged. | `TestRegistrationQuestionOff` |
 | 08.5 | The paid check of section 7 passed, with its count of requests and its table in the pull request. | Paid check record |
 | 08.6 | The held-out result passed under the rule of the held-out check, or the pull request says “held out: failed” or “not held out”. Neither of the two is a pass: acceptance then needs the owner's recorded word. | [Held-out check](00-performance.md#held-out-check) |
-| 08.7 | For each answer pair, including `every_entry` with and without a known application, the packet's `entries_total`, `count_source`, wording source and `repair_order` equal the report's on the same input. | `TestPacketV2RegistrationAnswers` |
+| 08.7 | For each answer pair, including `every_entry` with and without a known application, `is_the_handler` and an untied function-entry row, the packet's `entries_total`, `count_source`, wording source and `repair_order` equal the report's on the same input. Both readers find the same application for each row, and an untied row without one is not asked. | `TestPacketV2RegistrationAnswers` |
 | 08.D | A reader can tell a model answer from a fact and knows that it protects nothing. | [User guide walkthrough](README.md#user-guide-walkthrough) 08 |
 | 08.P | Requests, added time and added bytes for each timed application recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 08.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
@@ -189,15 +204,18 @@ Before any code of this step, count the candidates of section 4 on each pinned a
 from the rule 3 reports of 07. **Pass rule:** on every application the candidates are at
 most 15% of the requests that a judged scan of it sends today, and at most 60 in absolute
 number. Above that, lower the starting value of 32 or narrow the first candidate row, and
-report it. Estimate from the source read for this plan: about 30 for the largest Express
-application, about 20 for the NestJS sample, fewer than 10 for each other one.
+report it. Count rows of function entries apart, and state that count before any request.
+Estimate from the source read for this plan: about 30 for the largest Express application,
+about 20 for the NestJS development application before its function-entry rows, fewer than
+10 for each other one. The function-entry rows of that application are not estimated: of its
+26 function entries, those handed to an object give a row, and the free count states them.
 
 ### The paid check
 
 **The pass rule, written before any request.**
 
-1. **Labels first.** A labeller writes `runs` and `reach` for every candidate row of the
-   check from the source, before a request is sent. The labels are not changed afterwards.
+1. **Labels first.** A labeller writes `runs` and `reach`, and the entries the row runs for,
+   for every candidate row of the check from the source, before a request is sent. The labels are not changed afterwards.
 2. **Right where it matters.** Of the rows labelled before or after the handler, at least
    nine of ten get that answer at or above the floor. None of them gets `not_for_requests`.
 3. **No invented coverage.** Of the rows labelled `not_for_requests`, none gets a before or
@@ -205,14 +223,19 @@ application, about 20 for the NestJS sample, fewer than 10 for each other one.
    behind a function that never runs for them.
 4. **Unknown frameworks.** On the three blind fixtures of 06 every answer equals its label
    or is `cannot_tell`.
-5. **Nothing else moves.** No existing request, status or finding differs from the run
+5. **Handlers stay handlers.** No row labelled `is_the_handler` gets a before or after answer
+   at or above the floor. The rows of `listOrders` and `pay` in the G1 fixture of
+   [06](06-middleware.md#7-test-strategy) are required rows.
+6. **No over-count.** For every row whose labels list its entries, the count shown after the
+   answer does not exceed the number of labelled entries. One row above fails the rule.
+7. **Nothing else moves.** No existing request, status or finding differs from the run
    without the question.
-6. **Cost.** At most 100 requests for the whole check. Report the number sent, the time and
+8. **Cost.** At most 100 requests for the whole check. Report the number sent, the time and
    the share of each scan.
 
 The check uses the applications of the [06 inventory](06-middleware.md#7-test-strategy) that
 have candidates and the three blind fixtures. Rows that must be right include the function
-handed to the server object of the NestJS gateway, the five names in the list of strings
+handed to the server object of the NestJS development application, the two resolvers of G1, the five names in the list of strings
 of the Django sample, one start callback and one receiver of a data signal as controls.
 A failed point means the step is not merged. The facts of 07 stay.
 
@@ -290,3 +313,9 @@ three withdrawn adapters would have known by name with one closed question to th
 
 2026-12-17 · Review pass 1 · The Agent's packet files and 08.7 added, so that the packet and
 the report give the same count and order after an answer. The held-out result has a pass rule.
+
+2026-12-17 · Review pass 2 · `runs` has `is_the_handler`. `every_entry` counts only entries
+that the object reaches through saved lines in the same application, never for an untied
+function-entry row. An untied row is asked with a bounded list of its application's entries,
+or not at all when the application is unknown. The paid check has points for handlers and
+for over-count, and the free count states function-entry rows apart.

@@ -157,7 +157,10 @@ inspection of what a function checks. No unrelated cleanup or refresh of publish
      all when the whole call expression stands where a name would be collected, as in
      `app.use(limit(10))` or `providers: [new Guard()]`. The row then says that the result
      of the call is handed over (`result_handed`). A type, a parameter and a declaration are
-     no expression, so they need no exclusion.
+     no expression, so they need no exclusion. The name of a project definition in a
+     decorator or attribute on another definition, with or without arguments, counts as
+     standing as a value, also where the grammar does not call it an expression, as in a PHP
+     attribute: `#[UseGuard(AuthGuard::class)]` on a controller method is a line for `AuthGuard`.
   2. **Mark on the definition.** Every decorator or attribute written on the definition or
      on its class, and every base class or interface in the class's own header. The line of
      the mark is the row's line. `@bus.before` on `check_token` is such a line, with the object `bus`.
@@ -193,34 +196,55 @@ inspection of what a function checks. No unrelated cleanup or refresh of publish
   is bound to: `server = make_server(interceptors=[audit])` gives `server`. Two names are the
   same object only when the language reader already resolves them to one binding. Otherwise
   they stay two objects and the row carries the limit `object_unresolved`.
-- **An entry's own handler is no registration of it.** A definition is never tied to an entry
-  whose recorded handler it is. At the registration line of an entry that has one of its own
-  (a route, including one known by its form, a resolver, a service method), that entry's
-  handler gives no row: `bus.route("/pay", pay)` gives no row for `pay`. A function entry has
-  no such line. The lines that hand it over give rows for it like for any other function, and
-  its own function entry is left out of its ties. **Two function entries are never tied to
-  each other.** Syntax cannot tell a hook from a handler when both are handed to one object
-  (`gql.use(audit)` beside `gql.resolve("Query.orders", listOrders)`), so a tie between them
-  would count every resolver as behind every other one. A function entry is tied only to
-  entries with a registration of their own. Two edge cases, both in 06.2:
+- **One exclusion by span, and how deep the collector reads.** The collector reads
+  top-level statements and the bodies of functions that are not entry handlers. Nothing more.
+  - **No row from inside an entry.** No line inside the span of the recorded handler of any
+    entry is saved as a registration row, and no line inside a class or object whose methods
+    are themselves entries. This covers a marked controller or resolver class and every inline
+    callback inside a handler. Code inside a handler is the handler's own code. The trace reads
+    it from the dangerous call; the collector does not.
+  - **No row for the entry itself.** A definition whose span contains the recorded handler of
+    an entry with a registration of its own (a route, including one known by its form, a
+    resolver, a service method) gives no row, tied or untied: the handler, its class, and an
+    object literal whose methods are entries. An object on which entries are registered,
+    such as `bus`, is no such definition. A function entry is the exception below.
+    At an entry's registration line its handler gives no row: `bus.route("/pay", pay)` gives
+    none for `pay`.
+  - **An entry's own lines** are the direct arguments of its registration call and the marks
+    on its handler and on the handler's class, never a line inside the body of a function
+    written there. The marks on a controller class are its routes' own lines, so a guard
+    class named in such a mark gives a row tied to those routes, while the class itself gives none.
+  - **A function entry** has no registration line of that kind. The lines that hand it over
+    give rows for it, and its own function entry is left out of its ties. **Two function
+    entries are never tied to each other.** Syntax cannot tell a hook from a handler when
+    both are handed to one object (`gql.use(audit)` beside `gql.resolve("Query.orders", listOrders)`),
+    so a tie between them would count every resolver as behind every other one. A function
+    entry is tied only to entries with a registration of their own.
+  - **Inside the bodies that are read,** a value or inline function handed over can give a
+    row, tied or untied, like one at top level. The free measurement reports rows at top
+    level and rows inside bodies apart.
+  - **When a review finds yet another form** of an entry's own code being saved as a row,
+    the answer is a closed question in [08](08-registration-question.md), not a new case or
+    a new exclusion here.
+
+  Two edge cases, both in 06.2:
   - One handler in two registrations, `bus.route("/a", pay)` and `bus.route("/b", pay)`: no
     row at either line. `pay` is the handler of both entries.
   - A handler that is also handed to the object without a route, `bus.before(pay)` beside
-    `bus.route("/pay", pay)`: `bus.before(pay)` gives a row for `pay`, tied through `bus` to the
-    entries on `bus` except `/pay`. The report subtracts the entries whose handler it is from
-    the roster. It never stores a second roster.
+    `bus.route("/pay", pay)`: no row either. `pay` is the handler of `/pay`, and a handler
+    gives no row. Whether it also runs before the other handlers on `bus` is a limit of
+    this rule, written in the guide, and the trace still reads `pay` from its dangerous calls.
 - **Record one link between objects.** A line that hands an object with entries to another
   object is saved as `handed_to` on the first one: `app.use("/orders", ordersRouter)`. The
   report can then say “12 entries on `app` and 30 on objects handed to it”. Go does not
   decide that a function on `app` runs for the entries of `ordersRouter`.
 - **Save a line only when it can matter.** Save every tied line. Save an untied line only
-  when the project never calls the definition and the definition neither is nor holds the
-  handler of an entry with a registration of its own. Example · `{ provide: GUARD, useClass: SessionGuard }`
+  when the project never calls the definition and the line passes the span rule above. Example · `{ provide: GUARD, useClass: SessionGuard }`
   names a class that no project code constructs. No entry shares its line or object. It is
   saved as untied. A service class that holds a route handler is not saved: it is the entry.
   An untied line of a function entry is saved when it names an object: such a function is
   reached from outside only through lines like this one, and the object is the one fact the
-  function entry does not already carry. `publicScope` in the NestJS gateway is such a row. A
+  function entry does not already carry. `publicScope` in the NestJS development application is such a row. A
   function entry's line with no object gives no untied row.
 - **Keep budgets and show every cut.** At most 64 saved lines for one definition and 512
   untied rows for one scan, in source order. Each cut is a count on the row or the scan
@@ -249,9 +273,11 @@ inspection of what a function checks. No unrelated cleanup or refresh of publish
   attribute is no miss: the mark is a line of the first case. A function entry
   already covers such a function when it holds a dangerous call, and [08](08-registration-question.md)
   asks about it. Anything beyond that is a Feature issue with a measured example.
-- **Selection.** `SelectEntries` keeps only present entry IDs on objects and rows. A row that
-  loses every tie stays, as untied in this selection, when it would have been saved untied.
-  Otherwise it goes. Never move a row to another entry.
+- **Selection.** `SelectEntries` keeps only present entry IDs on objects and rows, and counts
+  on each object the entries it removed, `entries_outside_selection`. A row that loses every
+  tie stays, as untied in this selection, when it would have been saved untied. Otherwise it
+  goes. Never move a row to another entry. The page then says that entries outside the
+  selection are not shown, never that no entry shares the object.
 
 ## 5. Agent implementation rules
 
@@ -279,9 +305,9 @@ the affected section and change log before a material change. A cost signal alon
 | ID | Observable result | Verifier |
 | --- | --- | --- |
 | 06.1 | The three blind fixtures, with invented interface names, give exactly their expected rows, objects and ties in all three languages. | `TestRegistrationsBlindFixtures` |
-| 06.2 | Each collection case and each tie has a positive and a negative example in each language: a called factory, an inline function, a mark through an object, a mark on a handler's class, a base class or interface, a full name in a list of strings and in a file that is no program. Each of the three exclusions of the first case gives no row: the definition, an import or export, a call whose result is not handed over. An equal word that is no full name gives no row. An entry's own handler gives no row at its registration line, also when one handler serves two registrations. A handler also handed to the object gives a row tied to the other entries on it. Two function entries handed to one object are tied neither to each other nor to themselves, and a definition on that object that is no entry is tied to both. | `TestRegistrationLines`, `TestRegistrationTies` |
+| 06.2 | Each collection case and each tie has a positive and a negative example in each language: a called factory, an inline function, a mark through an object, a mark on a handler's class, a base class or interface, a full name in a list of strings and in a file that is no program. Each of the three exclusions of the first case gives no row: the definition, an import or export, a call whose result is not handed over. An equal word that is no full name gives no row. An entry's own handler gives no row at its registration line, also when one handler serves two registrations or is also handed to the object. A marked controller class with two routes gives no row, and a guard class named in a mark on it gives one, tied to both routes. An inline callback inside an inline handler gives no row. A value handed over inside the body of a setup function gives a row. The PHP attribute form `#[UseGuard(AuthGuard::class)]` gives a row for `AuthGuard`. Two function entries handed to one object are tied neither to each other nor to themselves, and a definition on that object that is no entry is tied to both. | `TestRegistrationLines`, `TestRegistrationTies` |
 | 06.3 | Identical original IDs, statuses, request bytes, access, gaps, stages, evidence and rule 2 card links on the same inputs. | `TestRegistrationsChangeNothingElse` |
-| 06.4 | Untied rows appear only for a definition that the project never calls and that neither is nor holds the handler of an entry with a registration of its own. A function entry handed to an object with no other entries gives an untied row. A function entry's line with no object gives none. Budgets cut in source order and every cut is counted. Each limit of the closed list is produced by one fixture. | `TestRegistrationBudgets`, `TestRegistrationLimits` |
+| 06.4 | Untied rows appear only for a definition that the project never calls and only for lines that pass the span rule: none inside a handler or inside a class or object whose methods are entries, none for a definition that holds the handler of an entry with a registration of its own. A function entry handed to an object with no other entries gives an untied row. A function entry's line with no object gives none. Budgets cut in source order and every cut is counted. Each limit of the closed list is produced by one fixture. | `TestRegistrationBudgets`, `TestRegistrationLimits` |
 | 06.5 | Both readers accept an absent, an empty and a valid rule 3 and reject each mutation of ID, digest, reference, order, duplicate, unknown kind, unknown limit and stray field. Earlier and future rules keep their notices. | `TestSharedCodeRegistrations`, existing `TestReadSharedCode` |
 | 06.6 | With the readers of the last phase turned off, the Express fixture keeps every row and tie and loses only `placement`. With them on, order and mount reach equal what the access evidence already records. The Next.js project file gives one row of kind `reader`. No existing stage or access result changes. | `TestRegistrationReaders` |
 | 06.7 | The free measurement of section 7 passed before the saved shape was built, and its table is in the pull request. The held-out result passed under the rule of the [held-out check](00-performance.md#held-out-check), or the pull request says “held out: failed” or “not held out”. Neither of the two is a pass: acceptance then needs the owner's recorded word, and no guide calls the design general. | Measurement record and [held-out check](00-performance.md#held-out-check) |
@@ -306,7 +332,10 @@ rows on standard error. No saved field, no reader. Then:
 2. **True.** Every tie is true as stated: the entry's own line really names that object or
    really holds that function. One false tie fails the rule.
 3. **Quiet enough.** At most one saved row in four is a line that a person reading it calls
-   “clearly not for requests”, such as a callback of a start call. Count tied and untied rows apart.
+   “clearly not for requests”, such as a callback of a start call. Count tied and untied rows
+   apart, and report the point for each case and direction, for class rows apart from function
+   rows, and for rows at top level apart from rows inside bodies. A failed point is answered by
+   narrowing a case by grammar or by dropping it, never by names.
 4. **Affordable.** No timed application reaches a stop of [00](00-performance.md). The scan
    time and peak memory of each are reported against the base. The saved rows add at most
    1% to `findings.json`.
@@ -336,12 +365,12 @@ rows are the minimum. They name sample code for the measurement only and enter n
 | vulnerable-typescript-app | The two inline functions on `app` in `src/server.ts` | Inline, same object |
 | vuln-django-play-plus | The five project names in the `MIDDLEWARE` list of `vuln_django/settings.py` | Full name in text, untied |
 | vulnerable-python-app | The function under `@app.errorhandler` in `app.py` | Mark through an object |
-| VCX-nestjs-key | `publicScope` and the two inline hooks on `fastify` in `apps/gateway/src/edge/edge.ts`. `SessionGuard`, `AuthGuard` and `RolesGuard` in their provider lists. `LegacyTokenGuard` as a mark on a resolver. `JsonBodyMiddleware` in `consumer.apply(…)`. | Name as a value, untied. Inline, untied. Name as a value, untied. Mark, own lines. Name as a value, untied. |
+| VCX-nestjs-key | `publicScope` and the two inline hooks on `fastify` in `apps/gateway/src/edge/edge.ts`. `SessionGuard`, `AuthGuard` and `RolesGuard` in their provider lists. `LegacyTokenGuard` named in a decorator on a resolver method. `JsonBodyMiddleware` in `consumer.apply(…)`. | Name as a value, untied. Inline, untied. Name as a value, untied. Name as a value, own lines. Name as a value, untied. |
 | oss-oopssec-store | `middleware.ts` | **Expected miss** of the general rule. Found by the existing reader in the last phase. |
 | vuln-nextjs | The exported `middleware` in `pages/secure/csp-enabled.js` | **Control.** No tie to any entry. |
 | dvwa, vuln-symfony, ThreatByte | No registration found by hand | **Control.** Every row is read and explained. |
 
-The NestJS gateway shows why the count matters and where the ties stop. Its hook `publicScope`
+The NestJS development application shows why the count matters and where the ties stop. Its hook `publicScope`
 removes the security headers and answers any origin. It is handed to the server object once
 and, read by hand, runs for every route of the gateway, 140 recorded routes in a free scan
 of today. No route calls it, and no route's own line names the server object. The collector
@@ -350,8 +379,9 @@ model's answer of 08 can count them. Point 5 records this case.
 
 **Blind fixtures.** Three small applications, one for each language, with invented names
 such as `bus.before`, `hub.attach` and `Pipeline::guard`. Each has a registration on an
-object, one in an entry's own line, a full name in text, a start callback as a control and
-two unrelated objects in one file. Their author follows [the held-out check](00-performance.md#held-out-check).
+object, one in an entry's own line, a full name in text, a start callback as a control,
+two unrelated objects in one file, a marked handler class with a mark that names a guard
+class, an inline handler with a callback inside, and a value handed over inside a setup function. Their author follows [the held-out check](00-performance.md#held-out-check).
 
 **Other kinds of entry.** A registration can stand before a resolver, a service method or a
 queue consumer as well as before a route. `TestRegistrationTies` therefore repeats the two
@@ -473,3 +503,11 @@ tied to it, and two function entries are not tied to each other. The capability 
 issue 328 is stated and checked first. The pass rule counts ties (point 5), excludes
 expected misses and controls from point 1, and the GraphQL fixtures have expected rows.
 The name test covers the four collector files. 06.9 keeps all outputs unchanged under rule 3.
+
+2026-12-17 · Review pass 2 · One exclusion by span and one depth rule replace the rules on
+an entry's own handler: no row from inside a handler or a class whose methods are entries,
+no row for a definition that holds such a handler, own lines are the direct arguments and
+marks, and the collector reads top-level statements and bodies of functions that are not
+handlers. A further form is answered by a closed question in 08. A name in a decorator or
+attribute on another definition stands as a value. Point 3 reports by case, direction, class
+and depth. Selection counts the entries it removed.

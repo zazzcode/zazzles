@@ -226,7 +226,7 @@ entries stand beside it, for any framework, without a reader that knows the fram
 
 Step 6 owns rule **3**. It keeps rule 2 cards and adds two required arrays, `shared_code.registrations` and `shared_code.objects`. This replaces the unbuilt
 [06c section 7](../scan/remediation-strategies/06-shared-code.md#7-semantics-middleware-definitions-06c), including its proposed version number, role storage and
-sibling lists. Sections describing the implemented 06a and 06b remain historical contracts. [Step 06](06-middleware.md#4-decisions) owns the rules of collection, including the two that keep rows meaningful: an entry's own handler is no registration of it, and two function entries are never tied to each other.
+sibling lists. Sections describing the implemented 06a and 06b remain historical contracts. [Step 06](06-middleware.md#4-decisions) owns the rules of collection, including the two that keep rows meaningful: no row from inside an entry's handler or from a class whose methods are entries, nor for a definition that holds the handler of an entry with a registration of its own; and two function entries are never tied to each other.
 
 ```python
 bus = Pipeline()                    # app.py line 1
@@ -241,7 +241,7 @@ bus.route("/pay", pay)              # line 4, entry e2
     "objects":[
       {"id":"obj:v1:9a…","label":"bus","sha256":"abcd…",
        "span":{"file":"app.py","start_line":1,"end_line":1,"start_byte":0,"end_byte":3},
-       "entry_ids":["e1","e2"],"entries_left_out":0,"handed_to":[],
+       "entry_ids":["e1","e2"],"entries_left_out":0,"entries_outside_selection":0,"handed_to":[],
        "package_values":{"total":0,"lines":[]}}
     ],
     "registrations":[
@@ -261,13 +261,14 @@ bus.route("/pay", pay)              # line 4, entry e2
 | `definition` | The function, method, class or inline function of the project: display name or null, span and file digest. `result_handed` is true when the line calls it and hands over the result of the call, as in `app.use(limit(10))`. Null with the limit `definition_unresolved`. |
 | `object_id` | The object the call is made on, or null. An object row is saved once and holds the entries whose own lines name it. |
 | `entry_ids` | Only the entries tied by their **own lines**: the registration of the entry or a mark on its handler. Entries tied through the object are read from the object row. |
-| `placement` | Null, or `{"source":"reader","runs":"before_the_handler","reach":"these_entries","order":0}`. `source` is `reader` or `model`. `runs` is `before_the_handler`, `after_the_handler`, `not_for_requests` or `cannot_tell`. `reach` is `these_entries`, `every_entry` or `cannot_tell`. `order` is a number only from a reader that knows a whole chain. |
+| `placement` | Null, or `{"source":"reader","runs":"before_the_handler","reach":"these_entries","order":0}`. `source` is `reader` or `model`. `runs` is `before_the_handler`, `after_the_handler`, `is_the_handler` (the function is itself the handler of an entry), `not_for_requests` or `cannot_tell`. `reach` is `these_entries`, `every_entry` or `cannot_tell`. `order` is a number only from a reader that knows a whole chain. |
 | `limits` | A subset of `conditional`, `object_unresolved`, `definition_unresolved`, `lines_left_out` and `entries_left_out`. |
+| `entries_outside_selection` | On an object: the number of its entries that `SelectEntries` removed. Zero in a scan of all entries. The page then says that they are not shown, never that no entry shares the object. |
 | `handed_to` | On an object: `[{"object_id":"obj:v1:…","span":{…},"sha256":"…"}]` for each line that hands this object to another one. |
 
 All keys of a row are required. Go fills everything except a `placement` with the source `model`, which only [step 08](08-registration-question.md) writes.
 A `placement` with the source `reader` comes from the existing Express and Next.js readers and from no new one. There is no list of framework phases: the
-four values of `runs` describe an entry of any kind, a route, a resolver, a service method or a queue handler.
+five values of `runs` describe an entry of any kind, a route, a resolver, a service method or a queue handler.
 
 A registration describes a line. It does not prove that the function is invoked for any request. It is no finding, gives no status and never makes a result
 Protected. It stays out of ID inputs, dispatch, `EntryAccess`, controls, gaps and request serialization. A function that checks the login protects, at most, its
@@ -408,8 +409,8 @@ read-back verification. A regenerated view must rebuild its derived membership f
 ### First screen and order
 
 Keep the report title, run identity, limitations and limited-run warning prominent. Explain
-the three homes in one sentence. The page has four parts: settings, shared code, middleware and registered functions, then routes. The third part is a view
-of registered functions with links to their problems. It is no fourth home and has no total of its own in the headline. Lead with the active sum, then part links and a separate
+the three homes in one sentence. The page has three parts, as on the owner's mock-ups: settings, shared code, then routes
+([decision 14](README.md#owner-decisions), decided by the owner on 2026-12-17). Middleware is no part of its own and no home. Lead with the active sum, then part links and a separate
 route count. Example · “90 problems to check · 2 settings · 6 shared · 82 local · 174 routes”.
 “Start here” links to the worst active problem with location and recorded reach. Within
 one priority rank known counts first, descending, then unknown reach. Break remaining ties
@@ -431,18 +432,30 @@ and definitions separately.
    and status words with their distinct route counts. Opening it reveals operations in line
    order, then problems, worst status first within each, origins and routes. Put an explicit
    “First problem” link to the worst line in a multi-line card.
-3. **Middleware and registered functions** comes with [step 07](07-middleware-report.md). One row for each registered function, class or inline function,
-   with the lines that hand it over, the entries behind it and a link to each problem inside. Rows with an active problem inside come first. Before rule 3
-   exists the part says that registered functions were not recorded. Whether this is a part of its own or lives inside the shared code part, as on
-   the owner's mock-ups, is a pending owner decision ([decision 14](README.md#owner-decisions)). Either way only this page layout changes, as
-   [07](07-middleware-report.md#4-decisions) owns it. The saved rule, the packet and the repair order stay.
-4. **Routes** retains server/API and browser subdivisions, other entry kinds, registration
+   With [step 07](07-middleware-report.md#4-decisions) a registered function with a problem inside and tied entries is a card here too, with
+   “Also used by” and “Similar routes without it”. A flaw inside a middleware or protection stands on that card. Before rule 3 exists the
+   part says once that registered functions were not recorded.
+3. **Routes** retains server/API and browser subdivisions, other entry kinds, registration
    locations, sorting, gaps and entries with no local problem. Sort by worst reachable active
    result, then local count, shared count, label and ID. Keep routes with shared links visible.
    Fold entries with neither local nor shared active work behind a count. Each still has an
-   addressable summary, its own gaps and access to settings.
+   addressable summary, its own gaps and access to settings. With step 07 each route record also shows the registered functions of its own
+   lines and its object, whether they run (“not established” or “conditional” unless a placement says so), and a function that similar routes
+   on its object have and it does not. A registered function whose entries are not established and a registered function without a problem
+   inside have no card: their facts stand here.
 
-Keep framework observations, scope and limitations and glossary after the four parts. Reuse current label colors and words. Red means Confirmed, orange Poor
+**The look of the page** (owner, 2026-12-17: the page looks like the owner's mock-up, colors included). The three parts each open with a
+heading and one muted line under it. Cards and routes are white panels (`--paper`) with a thin border (`--line`) and rounded corners on the
+light page background (`--bg`). A card's summary is one row of three columns: the name in monospace with a green disclosure marker
+(`--green`), the counts, then the status chips. Opening it shows the operations and problems, separated by thin rules. Status chips are
+rounded pills with a light tint, a darker border and dark text of the same hue: red for Confirmed, amber for Poor practice, blue for
+Review, green for Protected and grey for Not applicable. Route links are green monospace. “Show more” is a small rounded button. A row
+gets a faint tint on hover, and a link target gets a teal outline. Narrow screens stack the columns. There is one palette: the report's
+existing base variables in `:root` stay, and each new color, such as the tint, border and text of each chip, the hover tint and the
+target outline, becomes a variable there. Step 01 styles the settings part this way, step 03 brings the cards and the rest of the page
+to it, and step 07 adds facts only, with no new styling.
+
+Keep framework observations, scope and limitations and glossary after the three parts. Reuse current label colors and words. Red means Confirmed, orange Poor
 practice, blue Review, green Protected for the named claim only. Use neutral labels for Not applicable and for facts. “None found in this scan”, “Not recorded” and
 “Only selected entries were scanned” have different meanings. Always say “Recorded routes only. Other callers may exist.” Use `sharedEntryScoped`, `only_families`,
 `skipped_families` and available run coverage to qualify the counts. A single selected route can have a local home without establishing exclusive use.
@@ -465,19 +478,20 @@ handler reaches one. A person or the repair Agent who orders the work needs that
   repair inside the function reaches each of them. Its two numbers are therefore equal. Example · a card with 50 entries, 3 of them
   with an active outcome, stands below a registered function with 10 tied entries of the same worst outcome.
 - Unknown reach is a limit, not zero. A registered function whose entries are not established stands after every place of the same
-  worst outcome with a known count, in the part, in the list below and in `repair_order`, and its row says why.
+  worst outcome with a known count, in the list below and in `repair_order`, and its entry's record says why.
 - Head the shared code part with one list, “Repair once, check each caller”: the first ten places in that order, each with its count and a link.
-  [Step 03](03-shared-cards.md#4-decisions) lists cards. [Step 07](07-middleware-report.md#4-decisions) adds registered functions with a problem inside.
+  [Step 03](03-shared-cards.md#4-decisions) lists cards. [Step 07](07-middleware-report.md#4-decisions) adds registered functions with a problem
+  inside, each as its own item. There is no separate list for middleware.
   Broad settings keep their own part above and their own counts. The packet carries the same order as `repair_order`.
 - With several applications in one scan, such as a gateway and three services, give each known application its own subtotal in the list, so that the work of
   one service can be planned alone.
 - The count orders work. It never says that one repair is enough, and a tie through an object never says that the function runs for those entries.
 
 Example · a hook that removes security headers has two problems inside and is handed to the server object. No route's own line names that
-object, so steps 06 and 07 tie no entry to it: it says “Entries behind it: not established” and stands after a helper of the same outcome with
-two callers. A function in the registration of nine routes with a problem of the same outcome stands above both. When step 08 is built and the
-model answers that the hook runs for every entry, its row counts the recorded entries of its application, marked “model answer”, and the hook stands first. Each entry is
-still checked after the repair.
+object, so steps 06 and 07 tie no entry to it: it gets no card, its entry says “Entries behind it: not established”, and it stands after a
+helper of the same outcome with two callers. A function in the registration of nine routes with a problem of the same outcome is a card and
+stands above both. Step 08 can add whether the hook runs before the handlers. It cannot count the routes: the hook is an untied function entry,
+and no saved line links its object to them. Each entry is still checked after every repair.
 
 ### Reading and returning
 
@@ -642,7 +656,9 @@ requested entries with no work items. Keep the empty-selection and hold semantic
 
 Step 05 reserves four nullable fields and fixes no inner shape: `registrations`, `objects` and `registration_context` on the response and
 `registration_ids` on each entry. They are null before rule 3 and before [step 07](07-middleware-report.md#4-decisions), which defines their shape in the
-change that first writes them. [Step 07](07-middleware-report.md#the-packet-shape) gives every key, type and nullability, with a worked
+change that first writes them. Step 05 also names the optional keys that step 07 adds: `registered_in` on a selected item, the
+`repair_order` kind `registered` with `count_source`, and null counts there for a function whose entries are not established.
+[Step 07](07-middleware-report.md#the-packet-shape) gives every key, type and nullability, with a worked
 example. In short, `registrations` and `objects` hold the rows and objects that the requested entries and the selected items' enclosing
 definitions refer to, once each. `registration_context` has one row for each registered definition, keyed by the `fn:v1:` ID of its span, with
 the three counts of entries kept apart, its limits and its placement. The Agent computes these rows from the saved rule independently of the

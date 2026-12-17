@@ -103,6 +103,9 @@ explicitly scoped fixtures. M means modify and N means new.
   Omit a group roster reduced below two and retain the group qualifier. Never narrow its kind.
   If selection drops the record's carrier, respect `SelectEntries`. Never recreate the use
   on a remaining entry. Qualify an empty settings section in a filtered scan.
+- **The settings part takes the mock-up's look** ([design](design.md#first-screen-and-order)):
+  heading and muted line, white panels with a thin border, status chips as tinted pills. Use
+  the report's base variables. A new color becomes a variable in `:root`. There is one palette.
 - Unknown settings remain in a labelled subsection so an incidental entry does not inherit
   the finding. Deduplicate by setting coordinates, primary type and effective target. Retain
   every check, status and per-use claim behind the one setting, including folded members.
@@ -242,3 +245,6 @@ No paid calls, push, PR creation, merge or following step without owner instruct
 2026-12-17 · Design review against `fef2aa39` and owner direction on general detection · Section 3
 lists the producer tests and the architecture page. Section 4 says that the producer sets the kind.
 Section 7 adds a carrier that is a function entry or a route known by its form.
+
+2026-12-17 · Owner direction on the look of the page · Section 4: the settings part takes the
+mock-up's look with one palette in `:root`.

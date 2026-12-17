@@ -246,6 +246,6 @@ Readers that name a framework exist and stay. They are not extended or removed b
 | `langjs/{next_config,next_stages}.go` | The Next.js project middleware file and its matcher |
 | `langjs/{graphql_entries,grpc_entries}.go` | Resolvers and service methods of the libraries they read |
 
-A free scan of the NestJS gateway sample of 2026-12-17 gives 166 entries: 140 routes known
+A free scan of the NestJS development application of 2026-12-17 gives 166 entries: 140 routes known
 only by their form and 26 function entries. No reader names NestJS. None of the seven
 settings in the sample's own catalog is recorded.

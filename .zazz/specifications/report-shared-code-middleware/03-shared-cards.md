@@ -88,6 +88,12 @@ explicitly scoped fixtures. M means modify and N means new.
   active outcome, then by entries with an active outcome, then by all entries. Head the part
   with “Repair once, check each caller” and the first ten cards in that order, each with a
   link. The count orders work. It never says that one repair is enough.
+- **The page takes the mock-up's look** ([design](design.md#first-screen-and-order)). This
+  step brings the cards, the routes and the rest of the page to it: the three parts with a
+  heading and muted line, cards as white panels with a three-column summary, status chips as
+  tinted pills, green monospace route links and a rounded “Show more”. Use the report's base
+  variables. Each new color becomes a variable in `:root`. There is one palette. Settings
+  already have the look from 01.
 - Give every finding occurrence exactly one home before using `grouped_into`. Use the design's
   ordered partition and problem key. Count active problems once across outcomes. Show distinct
   entries per outcome and let overlaps be visible. Keep primary type separate from extra labels.
@@ -154,6 +160,7 @@ change log before a material change. A cost signal alone calls for investigation
 | 03.12 | Distinct caller sets inside one function survive grouping. Disjoint one-entry lines stay local. Duplicate uses from one entry never establish sharing. Identical text at another location stays separate. | `TestHomeFunctionRoster` and Caller audit |
 | 03.13 | One route and one function entry at the same operation give a card with “2 recorded entries · 1 route · 1 function entry”. Two routes say “2 recorded routes”. A closed function entry stays on the roster as quiet. No rule reads the entry kind to decide the home. | `TestHomeEntryKinds` and Caller audit |
 | 03.14 | Each card states distinct entries and distinct entries for each outcome, each entry once by its worst outcome. Cards and the list of ten follow the stated order on shuffled input. HTML and text agree. No sentence says that one repair is enough. | `TestHomeImpact` |
+| 03.15 | The page matches the look of the owner's mock-up: a page regenerated for an application that has a mock-up, viewed next to that mock-up, has the same three parts, card layout, status chips and tints, and every new color is a variable in `:root`. Screenshots go in the local record, not in the pull request. | Side-by-side view and `report.html` review |
 | 03.D | From the scan index a reader can explain one shared problem, find the exceptional caller and return without losing its outcome. | [User guide walkthrough](README.md#user-guide-walkthrough) 03 |
 | 03.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 03.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
@@ -280,3 +287,6 @@ definition identity in 03.12.
 
 2026-12-17 · Owner goals of 2026-12-17 · Sections 0, 4, 6 and 7 count an entry of any kind as a
 caller and show the impact of each card first, for the order of repair.
+
+2026-12-17 · Owner direction on the look of the page · Section 4 and 03.15: the page takes
+the mock-up's look with one palette in `:root`.

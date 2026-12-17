@@ -40,7 +40,7 @@ The proxy configuration is outside this scan.” This statement carries no new v
 ## Settings of frameworks no reader knows
 
 **Why we need this.** [01](01-app-wide-settings.md) gives each recorded setting its place.
-It records no new setting. In the NestJS gateway sample the GraphQL server is told to answer
+It records no new setting. In the NestJS development application the GraphQL server is told to answer
 introspection, to accept a list of operations in one request and to send stack traces. These
 are options in an object handed to a package. No reader names that package, so a scan of
 today records none of them, and the new settings part stays empty for that application.

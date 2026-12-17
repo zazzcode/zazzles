@@ -117,6 +117,14 @@ explicitly scoped fixtures. M means modify and N means new.
   The installed guide and the binary ship together, so a client of this step never meets a
   value that is not null. Admit the rule 3 notice of [07](07-middleware-report.md#4-decisions)
   from the outset, alongside legacy and future notices. Use the same term for unrecorded facts throughout.
+- **Optional keys that 07 adds.** The four reserved fields stay as they are. Step 07 also adds,
+  in the change that first writes them, optional keys that this step does not emit: a nullable
+  `registered_in` on a selected item, the `repair_order` kind `registered` with its
+  `count_source`, and null for `entries_active` and `entries_total` in such a row when the
+  entries behind it are not established. Both packet readers, the v2 schema check and
+  `ReadSavedPacket`, validate them in 07. This step's schema does not carry them and its
+  writer never emits them. The installed guide and the binary ship together, so a client of
+  this step never meets them.
 - **Carry the impact** ([design](design.md#impact-what-to-repair-first)). Each `cards`,
   `applications` and `setting_groups` row has `entries_total` and an `outcomes` object with
   distinct entries for each outcome over the full recorded roster, each entry counted once by
@@ -280,3 +288,6 @@ No paid calls, push, PR creation, merge or following step without owner instruct
 2026-12-17 · Owner direction on general detection and repair order · Section 4 reserves the
 registration fields as null and no longer fixes a list of framework phases. Sections 0, 4 and 6
 carry the impact counts and the repair order.
+
+2026-12-17 · Review pass 2 of the revision · Section 4 names the optional keys that 07 adds
+to v2 and says that both packet readers validate them there.

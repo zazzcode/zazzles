@@ -30,9 +30,19 @@ func (f *phpFlow) call(n *sitter.Node) phpValue {
 	nodes := phpArgs(n)
 	values := make([]phpValue, len(nodes))
 	var all phpValue
+	callback := n.Kind() == "function_call_expression" && phpLanguageCallback(f.callName(n))
 	for i, a := range nodes {
+		if callback && phpIsClosure(a) {
+			continue // it gets the other arguments
+		}
 		values[i] = f.eval(a)
 		all = phpCombine(all, values[i])
+	}
+	for i, a := range nodes {
+		if callback && phpIsClosure(a) {
+			values[i] = f.callback(a, all)
+			all = phpCombine(all, values[i])
+		}
 	}
 	f.massAssignmentCall(n, nodes, values)
 	recorded, expansions := 0, 0
@@ -347,6 +357,10 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 		return f.boundHelper(n, target, values)
 	}
 
+	if f.general && phpRequestName(qname) {
+		return f.outsideRequest(n, phpConstantKey(values))
+	}
+
 	// Keep the fallback's dependency/protection/evidence shape. The table closes
 	// only the missing content effect; it does not turn a transform into protection.
 	if effect, ok := analysispacks.PHPBuiltinContentEffect(qname); ok && f.phpBuiltinEffectName(qname) && len(values) >= effect.MinArgs && len(values) <= effect.MaxArgs && len(all.deps) > 0 {
@@ -571,6 +585,9 @@ func (f *phpFlow) methodCall(n *sitter.Node, nodes []*sitter.Node, values []phpV
 		out.binding = ""
 		return out
 	}
+	if v, ok := f.outsideCall(n, receiver, method, values); ok {
+		return v
+	}
 	// Method of a tracked object: its class, used traits and in-repository
 	// parents (D-9).
 	if receiver.classDecl != nil {
@@ -631,6 +648,9 @@ func (f *phpFlow) staticCall(n *sitter.Node, nodes []*sitter.Node, values []phpV
 		if v, ok := f.classMethodCall(n, decl, method, object, values); ok {
 			return v
 		}
+	}
+	if f.general && decl == nil && (phpRequestName(method) || phpRequestName(clsName[strings.LastIndex(clsName, `\`)+1:])) {
+		return f.outsideRequest(n, phpConstantKey(values))
 	}
 	return sliceFrom(values, 0)
 }
@@ -758,6 +778,7 @@ func (f *phpFlow) boundHelper(call *sitter.Node, callable *phpBoundCallable, val
 		return v
 	}
 	*f.work++
+	f.set.markRun(m, fn)
 	f.stack[key] = true
 	defer delete(f.stack, key)
 	f.context = append(f.context, m.evidence("helper_definition", fn), f.module.evidence("call_binding", call))

@@ -99,6 +99,16 @@ type phpSet struct {
 	deployViews    map[string]*deployView
 	sourceSettings map[string]*phpSourceSettings
 	trustCache     map[string]*addressTrustFacts
+	// general are the routes that are known by their shape. handlers are the functions that
+	// are an entry because of their route, also those of Symfony.
+	general  *[]generalRoute
+	handlers map[string]bool
+	// run are the functions that the flow has read, and captured the values that a closure
+	// takes from the code around it. uses is how the project uses its functions.
+	run        map[string]bool
+	captured   map[string]map[string]phpValue
+	uses       *phpFunctionUses
+	shortNames map[string][]*phpClassDecl
 }
 
 type phpWrite struct {
@@ -395,6 +405,7 @@ func (s *phpSet) report(entry string, checks []analysis.Check) (*analysis.Analys
 	}}
 	out.LoggingPrivacyChecks = logging
 	before := len(s.gaps)
+	s.generalRoutes()
 	if len(s.symfony) > 0 {
 		out.Limitations = append(out.Limitations, "Symfony route discovery covers source-backed attributes, annotations and YAML registrations")
 		for _, project := range s.symfony {
@@ -426,6 +437,7 @@ func (s *phpSet) report(entry string, checks []analysis.Check) (*analysis.Analys
 		}
 		s.analyzeEntry(out, m)
 	}
+	s.analyzeGeneralRoutes(out, entry)
 	// Class-resolution gaps found while walking entries are report coverage.
 	out.Gaps = append(out.Gaps, s.gaps[before:]...)
 	s.finalizeSymfonyResponses(out)
@@ -433,6 +445,8 @@ func (s *phpSet) report(entry string, checks []analysis.Check) (*analysis.Analys
 	s.linkStorage(out)
 	s.linkStoredOnlySessions(out)
 	parse.AssembleXSSClaims(out)
+	s.functionRoots(out, entry)
+	keepUnreadAround(out)
 	if len(checks) > 0 {
 		s.attachChecks(out, checks)
 	}

@@ -4,9 +4,8 @@
 
 This page lists which entries and request values Code Scan reads in plain PHP, how it follows
 values, what is checked there, and the limits. Routes, services and Doctrine are in
-[Symfony](symfony-support.md). No other framework has its own support: Laravel or Drupal routes, for
-example, are not found, and their files count only as files that the server can serve. The scan
-reads source only. It does not run PHP, install packages or open a database.
+[Symfony](symfony-support.md). Routes of every other framework, such as Laravel or Slim, are found
+[by their form](#routes-of-any-framework). The scan reads source only. It does not run PHP, install packages or open a database.
 
 [Build the scanner](getting-started.md#compile) and
 [set the key of a provider](decision-models.md#credentials-and-local-environment). Then
@@ -23,10 +22,45 @@ Without `--entry` every `.php` and `.phtml` file that a web server can serve is 
 
 | What | What is read |
 | --- | --- |
-| Entries | Each served `.php` and `.phtml` file |
+| Entries | Each served `.php` and `.phtml` file, [routes of any framework](#routes-of-any-framework) and [functions without a route](#functions-without-a-route) |
 | Request values | `$_GET`, `$_POST`, `$_REQUEST`, `$_COOKIE`, `$_SERVER` and `$_FILES`, by key or as a whole, such as `foreach ($_POST as …)`; the body from `php://input`, also after `json_decode` |
 | Stored values | `$_SESSION`, linked to the writes of every entry; database columns, when the statements are literal |
 | Configuration files | A fixed list: Apache, nginx, Dockerfile, cron and `php.ini` files, and two environment keys ([insecure configuration](detection-capabilities/insecure-configuration.md)) |
+
+### Routes of any framework
+
+A route is also found by the form of the code, whatever the framework is called:
+
+| Form | Example |
+| --- | --- |
+| A mark with a path | `#[Get('/files')]` on a method |
+| A call with a path and a handler | `Route::get('/files', [Files::class, 'show'])`, `$app->post('/files', function ($request) { ... })` |
+| A group around calls | `Route::prefix('v1')->group(...)`, `$app->group('/v1', ...)` |
+
+Such an entry carries the gap `framework_unknown`: each parameter of the handler can hold data from outside, and
+so can what `request()`, `$this->request` or `Request::input('name')` gives where the project does not define it.
+Code that runs before the handler is not read. Its results are never Protected.
+
+### Functions without a route
+
+A dangerous call that no page and no route reaches is recorded under the nearest function that the project does
+not call itself: a controller whose route is not read, a job, a message handler, a GraphQL resolver, a gRPC
+method, a hook of WordPress. The entry has the kind `function`, for example
+`function App\Jobs\Resize::handle (app/Jobs/Resize.php:6)`, and the gap `function_origin_unread`. The decision
+model is asked [who can set its parameters](findings-schema.md). A value that the constructor takes counts as a
+parameter of the class.
+
+**Found under the function instead of the route:** `Route::resource`, `Route::controller(...)->group(...)`,
+routing by the name of the class (CodeIgniter, Yii, CakePHP), and routes in YAML files or comments outside Symfony.
+
+**Not found:**
+
+- A field that only a setter fills, or that the constructor of a subclass fills for a method of the base class.
+- A public field of a class that extends no class of a package, and a field that the base class of a package makes
+  (`class Job extends Model`, then `$this->dir`).
+- An object in the constructor of a class that the project does not make: `__construct(private Video $v)`, then `$this->v->path`.
+- Data that a service gives, such as `$this->queue->pop()`, and the arguments of a command line (`$argv`).
+- Functions of a file with a syntax error.
 
 ## What is checked
 

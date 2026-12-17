@@ -68,6 +68,9 @@ type phpValue struct {
 	classDecl    *phpClassDecl
 	props        map[string]phpValue
 	propsUnknown bool
+	// outside marks an object that code outside the project gives to an entry: what its
+	// methods and fields give is outside data too (outside_entry.go).
+	outside bool
 	// objectID identifies one created object so aliases see its writes.
 	objectID int
 	// prefix is the literal text a concatenated string starts with.

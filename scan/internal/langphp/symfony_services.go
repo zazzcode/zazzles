@@ -105,6 +105,8 @@ func (f *phpFlow) symfonyServiceObject(decl *phpClassDecl, at *sitter.Node) phpV
 		name := phpVarName(module, phpField(p, "name"))
 		if value, ok := f.symfonyServiceArgument(decl.fqn, name); ok {
 			values = append(values, value)
+		} else if value, ok := source.constructorData(decl, len(values), p); ok {
+			values = append(values, value)
 		} else {
 			values = append(values, source.symfonyParameter("", p, false))
 		}
@@ -115,6 +117,9 @@ func (f *phpFlow) symfonyServiceObject(decl *phpClassDecl, at *sitter.Node) phpV
 }
 
 func (f *phpFlow) symfonyServiceArgument(class, name string) (phpValue, bool) {
+	if f.symfony == nil {
+		return phpValue{}, false
+	}
 	config := f.symfony.configs[path.Join(f.symfony.root, "config/services.yaml")]
 	services := symfonyYAMLValue(config.value, "services")
 	service := symfonyYAMLValue(services, class)

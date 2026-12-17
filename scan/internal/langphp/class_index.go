@@ -506,8 +506,18 @@ func (f *phpFlow) propertyRead(n *sitter.Node) (phpValue, bool) {
 	if p, ok := base.props[key]; ok && !base.propsUnknown {
 		return phpTransfer(p, m.evidence("property_read", n)), true
 	}
+	if base.outside {
+		v := f.outsidePart(n, base, key)
+		if typ := phpPropertyType(base.classDecl, key); typ != nil {
+			v = f.symfonyScalarArgument(n, phpText(base.classDecl.module, typ), v)
+		}
+		return v, true
+	}
 	if base.propsUnknown {
 		return phpValue{unknown: true, gaps: []analysis.Gap{f.gap("php_value_unresolved", "Property is not resolved: ->"+key+" (the object's properties are not all established)", n)}}, true
+	}
+	if f.openProperty(base, key) {
+		return f.outsideRequest(n, key), true
 	}
 	if v, modeled := f.doctrineProperty(n, base, key); modeled {
 		return v, true
@@ -519,6 +529,9 @@ func (f *phpFlow) propertyRead(n *sitter.Node) (phpValue, bool) {
 		h := f.clone()
 		h.module = decl.module
 		return phpTransfer(h.eval(def), m.evidence("property_read", n)), true
+	}
+	if f.general && phpRequestName(key) {
+		return f.outsideRequest(n, ""), true
 	}
 	return phpValue{unknown: true, gaps: []analysis.Gap{f.gap("php_value_unresolved", "Property is not declared or written: ->"+key, n)}}, true
 }

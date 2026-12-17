@@ -61,6 +61,8 @@ type phpFlow struct {
 	authzSite       *sitter.Node
 	authzSiteModule *phpModule
 	authzGuards     []analysis.AuthorizationGuard
+	// general marks an entry whose caller was not read (outside_entry.go).
+	general bool
 }
 
 func (f *phpFlow) gap(kind, detail string, n *sitter.Node) analysis.Gap {
@@ -268,7 +270,12 @@ func (f *phpFlow) eval(n *sitter.Node) phpValue {
 		if v, ok := f.propertyRead(n); ok {
 			return v
 		}
+		if v, ok := f.outsideProperty(n); ok {
+			return v
+		}
 		return f.evalChildren(n)
+	case "anonymous_function", "arrow_function":
+		return f.closure(n)
 	case "scoped_property_access_expression":
 		return f.evalChildren(n)
 	default:

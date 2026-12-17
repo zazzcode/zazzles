@@ -201,14 +201,21 @@ Details that apply to Python only:
 ### Operations that are known by their name
 
 A package that the scanner does not know can still send a request or redirect. These calls are recorded when the
-name says what they do, and the record then has the gap `operation_from_name` and is never Protected:
+name says what they do, and the record then has the gap `operation_from_name` and is never Protected. The model is asked
+whether the call is that operation; a sure "no" makes the record Not Applicable
+([SSRF](analysis/ssrf.md#verified-clients)):
 
 - **Requests to other servers:** `get`, `post`, `request`, `stream` and the like on an object whose class or module
-  is named after HTTP, such as `requests.Session()`, `httpx.AsyncClient()` or `aiohttp.ClientSession()`. The object
-  can come from a `with` block, a typed parameter, a field of the class or another file.
+  is named after HTTP, `requests`, `urllib` or `fetch`, such as `requests.Session()`, `httpx.AsyncClient()` or
+  `aiohttp.ClientSession()`. The object can come from a `with` block, a typed parameter, a field of the class or another
+  file. What a request returned, such as `requests.get(url).json()`, is not a client.
 - **Redirects:** a function, method or class with `redirect` in its name.
-- **HTML:** in a route of an unknown framework, a text with markup that the handler returns or gives to a response.
-  The record has the gap `framework_unknown`.
+- **HTML:** in a route of an unknown framework, a text whose string literals hold a tag, which the handler returns or
+  gives to a response; a returned dictionary is JSON. The record has the gap `framework_unknown`.
+
+Names of the standard library keep their meaning and are not read by name: `contextlib.redirect_stdout` is no redirect
+and `http.cookies.SimpleCookie` no client. The standard library's own clients in `http.client` and `urllib.request` are
+read as clients.
 
 ### Families without Python support
 

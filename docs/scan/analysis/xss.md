@@ -227,6 +227,15 @@ render values (`render.php-html-output-v1`): reflected claims from superglobal H
 claims linked through `php-sql:<table>.<column>` keys with exact-count-or-skip INSERT attribution,
 and `htmlspecialchars`/`htmlentities` transforms as encoding evidence on the value paths.
 
+In a route of a framework that the scanner does not know (gap `framework_unknown`), HTML output is known by its form
+(`unknown-framework-html-v1`): the handler returns a text whose string literals hold a tag, or hands such a text to a call
+of a package named `html`, `HTMLResponse`, `Response` or `make_response`; a call whose name says HTML needs no tag. A
+comparison such as `len(n)<limit` is no markup, and a returned dictionary is sent as JSON, so neither gives a record. Whether the browser renders the text as HTML depends on the framework, so the
+request asks one more closed question, `resolve_named_operation` (`named-operation-v1`): is this value written to the HTTP
+response as HTML (`writes_html`, `not_this_operation`, `unknown`)? `not_this_operation` with a probability of 0.95 or more
+gives Not Applicable; `unknown`, a weaker answer or no answer turns a finding into Review. When the value is HTML, the XSS
+questions decide, and the record is never Protected.
+
 Finite Express table registrations and local literal-argument handler factories retain separate
 closure/control contexts. A factory's encoded branch cannot protect a raw sibling registration.
 Bounded generated Flask/FastAPI handlers also resolve source-backed registry names before evaluating

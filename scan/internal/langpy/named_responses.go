@@ -15,12 +15,14 @@ import (
 // HTML is a text with markup that the handler returns or gives to a response.
 
 var (
+	// redirectWord is the name rule of a redirect. A name that only says something about a
+	// redirect, such as is_redirect(url), is left to the question about the operation.
 	redirectWord = regexp.MustCompile(`(?i)redirect`)
-	// asksAboutRedirect are names that only say something about a redirect: is_redirect, allow_redirects.
-	asksAboutRedirect = regexp.MustCompile(`(?i)^(is|has|allow|follow|get|max|validate|check|safe|no|on|handle)_?redirect|redirect_?(uri|url|to|slashes)?s$|redirect_?ur[il]$|middleware|error|exception`)
-	responseName      = regexp.MustCompile(`(?i)^(html|html_?response|\w*html\w*response|response|make_response)$`)
-	otherContent      = regexp.MustCompile(`(?i)json|text/plain|octet-stream`)
-	markup            = regexp.MustCompile(`<[a-zA-Z!][^<]*`)
+	responseName = regexp.MustCompile(`(?i)^(html|html_?response|\w*html\w*response|response|make_response)$`)
+	otherContent = regexp.MustCompile(`(?i)json|text/plain|octet-stream`)
+	markup       = regexp.MustCompile(`<[a-zA-Z!][^<]*`)
+	// stringLiteral is a string literal of Python, with or without a prefix.
+	stringLiteral = regexp.MustCompile(`(?s)'''.*?'''|""".*?"""|'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"`)
 )
 
 // packageCall reports a call whose code is not in the project. A function or a method of
@@ -43,7 +45,7 @@ func (f *pythonFlow) packageCall(n, fn, object *sitter.Node, method string, rece
 func (f *pythonFlow) namedRedirect(n, fn, object *sitter.Node, method string, receiver pythonValue, nodes []*sitter.Node, values []pythonValue, kwNodes []*sitter.Node, kwValues []pythonValue) {
 	name := pyText(f.module, fn)
 	last := name[strings.LastIndexByte(name, '.')+1:]
-	if !redirectWord.MatchString(last) || asksAboutRedirect.MatchString(last) || f.knownRedirect(f.qualified(name)) || !f.packageCall(n, fn, object, method, receiver) {
+	if !redirectWord.MatchString(last) || f.knownRedirect(f.qualified(name)) || standardName(f.qualified(name)) || !f.packageCall(n, fn, object, method, receiver) {
 		return
 	}
 	var destination pythonValue
@@ -73,7 +75,7 @@ func (f *pythonFlow) namedHTML(n, fn, object *sitter.Node, method string, receiv
 		return pythonValue{}, false
 	}
 	name := pyText(f.module, fn)
-	if !responseName.MatchString(name[strings.LastIndexByte(name, '.')+1:]) || !f.packageCall(n, fn, object, method, receiver) {
+	if !responseName.MatchString(name[strings.LastIndexByte(name, '.')+1:]) || standardName(f.qualified(name)) || !f.packageCall(n, fn, object, method, receiver) {
 		return pythonValue{}, false
 	}
 	if otherContent.MatchString(pyText(f.module, n)) {
@@ -89,14 +91,25 @@ func (f *pythonFlow) namedHTML(n, fn, object *sitter.Node, method string, receiv
 // namedHTMLKind is the sink of HTML in a route whose framework is not known.
 const namedHTMLKind = "html_markup"
 
-// hasMarkup reports a text that was built with HTML markup.
+// hasMarkup reports a text that was built with HTML markup: a string literal of a step
+// on its way holds a tag. A comparison such as len(n)<limit is no markup.
 func hasMarkup(v pythonValue) bool {
 	for _, d := range v.deps {
 		for _, t := range d.dep.Transfers {
-			if markup.MatchString(t.Text) {
-				return true
+			for _, literal := range stringLiteral.FindAllString(t.Text, -1) {
+				if markup.MatchString(literal) {
+					return true
+				}
 			}
 		}
 	}
 	return false
+}
+
+// returnsData reports a returned dictionary: frameworks send it as JSON, not as HTML.
+func returnsData(expr *sitter.Node) bool {
+	for expr != nil && expr.Kind() == "parenthesized_expression" {
+		expr = expr.NamedChild(0)
+	}
+	return expr != nil && (expr.Kind() == "dictionary" || expr.Kind() == "dictionary_comprehension")
 }

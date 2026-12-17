@@ -1,0 +1,103 @@
+package judge
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
+)
+
+// A record whose operation the scanner knows by a name only (analysispacks.NamedOperation)
+// is asked one more closed question with its family's questions: is the code this
+// operation? The answer is a resolution. applyNamedOperation reads it after the policy of
+// the family, which judged the operation as if it were one:
+//
+//   - the operation itself keeps the family's status;
+//   - not_this_operation at documentProtectedFloor or above, the floor of the SQL text
+//     request, gives Not Applicable: the named call is not this operation;
+//   - any other answer, or a weaker one, turns a finding into Review.
+//
+// Nothing is Protected: what the package does was not read.
+
+const namedQuestion = analysispacks.NamedOperationQuestion
+
+// maxNamedCode bounds the code of the record that the question names. The request shows
+// the source around it already.
+const maxNamedCode = 400
+
+// namedOperation reports a record whose contract is known by a name only.
+func namedOperation(use analysis.CandidateUse) bool {
+	return use.APIModel != nil && analysispacks.NamedOperation(use.APIModel.ID)
+}
+
+// withNamedQuestion adds the question and the code that it names to a finished request.
+// Other requests keep their bytes.
+func (c *Client) withNamedQuestion(payload []byte, use analysis.CandidateUse) ([]byte, error) {
+	if !namedOperation(use) {
+		return payload, nil
+	}
+	id := use.APIModel.ID
+	code := map[string]string{"at": fmt.Sprintf("%s:%d", use.Sink.Span.File, use.Sink.Span.StartLine), "code": shortText(use.Sink, maxNamedCode)}
+	return c.withQuestion(payload, "named_operation", code, namedQuestion, analysispacks.NamedOperationInstructions(id), analysispacks.NamedOperationChoices(id))
+}
+
+// namedResolution records the answer, with its probability when the provider sends one.
+// It cites nothing: it says what the code is.
+func (c *Client) namedResolution(use analysis.CandidateUse, data []byte, answers map[string]string, model string) []analysis.Resolution {
+	choice := answers[namedQuestion]
+	if !namedOperation(use) || choice == "" {
+		return nil
+	}
+	r := analysis.Resolution{Question: namedQuestion, QuestionVersion: analysispacks.NamedOperationVersion, Answer: choice, Provider: c.provider, Model: model}
+	if limits := analysis.UnreadAround(use); len(limits) > 0 {
+		r.Blocker = &limits[0]
+	}
+	if p, ok := c.choiceProbability(data, namedQuestion, choice); ok {
+		r.Probability = &p
+	}
+	if choice == analysispacks.NotThisOperation && (r.Probability == nil || *r.Probability < documentProtectedFloor) {
+		p := 0.0
+		if r.Probability != nil {
+			p = *r.Probability
+		}
+		r.Rejection = fmt.Sprintf("the answer %s has a probability of %.2f, and below %.2f it does not close the record", choice, p, documentProtectedFloor)
+	}
+	return []analysis.Resolution{r}
+}
+
+// namedAnswer returns the saved resolution of the question, if there is one.
+func namedAnswer(a analysis.Assessment) (analysis.Resolution, bool) {
+	for _, r := range a.Resolutions {
+		if r.Question == namedQuestion {
+			return r, true
+		}
+	}
+	return analysis.Resolution{}, false
+}
+
+// applyNamedOperation runs after the policy of the family.
+func applyNamedOperation(use analysis.CandidateUse, a *analysis.Assessment) {
+	if !namedOperation(use) || a.Status != "completed" {
+		return
+	}
+	r, ok := namedAnswer(*a)
+	switch {
+	case ok && analysispacks.IsNamedOperation(use.APIModel.ID, r.Answer):
+		return
+	case ok && r.Answer == analysispacks.NotThisOperation && r.Rejection == "":
+		a.FindingStatus, a.Protection = "not_applicable", "not_applicable"
+		a.Reason = "The named call is not this operation: the model answered that the code does not do what its name suggests."
+		return
+	}
+	if slices.Contains([]string{"confirmed_vulnerability", "poor_practice", "supported_potential", "protected_for_claim"}, a.FindingStatus) {
+		a.FindingStatus, a.Protection = "needs_evidence", "uncertain"
+		a.Reason = strings.TrimSpace("The model could not tell whether the named call is this operation. " + a.Reason)
+		for _, g := range analysis.UnreadAround(use) {
+			if !slices.Contains(a.BlockingGaps, g) {
+				a.BlockingGaps = append(a.BlockingGaps, g)
+			}
+		}
+	}
+}

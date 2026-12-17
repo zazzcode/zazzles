@@ -26,10 +26,26 @@ func TestOperationsKnownByTheirName(t *testing.T) {
 		"import requests\ndef job(a):\n    web = requests.Session()\n    web.headers.get(a)":                                                   "",
 		"import redis\ndef job(a):\n    redis.Redis().get(a)":                                                                                  "",
 		"import http.cookies\ndef job(a):\n    http.cookies.SimpleCookie().get(a)":                                                             "",
-		"from kit import is_redirect\ndef job(a):\n    is_redirect(a)":                                                                         "",
-		"def redirect(a):\n    return [a]\ndef job(a):\n    return redirect(a)":                                                                "",
-		"import kit\n@kit.get('/a')\ndef page(a):\n    return a":                                                                               "",
-		"import kit, json\n@kit.get('/a')\ndef page(a):\n    return json.dumps({'b': '<b>' + a})":                                              "",
+		// A name that only looks like the operation is left to the question about the operation.
+		"from kit import is_redirect\ndef job(a):\n    is_redirect(a)":                                      "open_redirect",
+		"import requests\nCACHE = requests.structures.CaseInsensitiveDict()\ndef job(a):\n    CACHE.get(a)": "ssrf",
+		// The standard library keeps its meaning: its own clients are clients, other names are not.
+		"import urllib.request\ndef job(a):\n    urllib.request.urlretrieve(a, 'f')":    "ssrf",
+		"import urllib.request\ndef job(a):\n    urllib.request.build_opener().open(a)": "ssrf",
+		"import contextlib\ndef job(a):\n    contextlib.redirect_stdout(a)":             "",
+		"from contextlib import redirect_stderr\ndef job(a):\n    redirect_stderr(a)":   "",
+		"import urllib.parse\ndef job(a):\n    urllib.parse.urlparse(a).get(a)":         "",
+		// What a request returns is a response, not a client.
+		"import requests\ndef job(a):\n    requests.get('https://b.example/').json().get(a)":                         "",
+		"import requests\ndef job(a):\n    data = requests.get('https://b.example/').json()\n    return data.get(a)": "",
+		"import requests\ndef job(a):\n    r = requests.Session().get('https://b.example/')\n    return r.get(a)":    "",
+		// Markup is a tag in a string literal; a dictionary is sent as JSON.
+		"import kit\n@kit.get('/a')\ndef page(a):\n    return a if len(a)<limit else 'x'":         "",
+		"import kit\n@kit.get('/a')\ndef page(a):\n    return {'html': '<b>' + a + '</b>'}":       "",
+		"import kit\n@kit.get('/a')\ndef page(a):\n    body = \"<p>\" + a\n    return body":       "xss",
+		"def redirect(a):\n    return [a]\ndef job(a):\n    return redirect(a)":                   "",
+		"import kit\n@kit.get('/a')\ndef page(a):\n    return a":                                  "",
+		"import kit, json\n@kit.get('/a')\ndef page(a):\n    return json.dumps({'b': '<b>' + a})": "",
 	} {
 		t.Run(source, func(t *testing.T) {
 			r := pythonReport(t, map[string]string{"main.py": source + "\n"})

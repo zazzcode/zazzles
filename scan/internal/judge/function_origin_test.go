@@ -342,14 +342,20 @@ func TestFunctionOriginInEveryFamily(t *testing.T) {
 						details[name] = analysis.AnswerDetail{Choice: answers[name], Probabilities: []analysis.ChoiceProbability{{Value: answers[name], Probability: .99}}}
 					}
 					completed := func() analysis.Assessment {
-						return analysis.Assessment{Status: "completed", Answers: maps.Clone(answers), AnswerDetails: details, QuestionVersion: protocolVersion(use), Provider: "gemini", Model: "m"}
+						a := analysis.Assessment{Status: "completed", Answers: maps.Clone(answers), AnswerDetails: details, QuestionVersion: protocolVersion(use), Provider: "gemini", Model: "m"}
+						if namedOperation(use) {
+							// A call known by its name is the operation; named_operation_test.go
+							// tests the other answers.
+							a.Resolutions = []analysis.Resolution{{Question: namedQuestion, Answer: analysispacks.NamedOperationChoices(use.APIModel.ID)[0]["value"]}}
+						}
+						return a
 					}
 					family := completed()
 					applyHandlerPolicy(use, &family)
 					for _, origin := range []string{"outside", "operator", "project_code_only", "cannot_tell", ""} {
 						a := completed()
 						if origin != "" {
-							a.Resolutions = []analysis.Resolution{{Question: originQuestion, Answer: origin}}
+							a.Resolutions = append(a.Resolutions, analysis.Resolution{Question: originQuestion, Answer: origin})
 						}
 						applyPolicy(use, &a)
 						want := family.FindingStatus

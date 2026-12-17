@@ -15,7 +15,7 @@ In a judged scan, select this family with `--only-family ssrf`.
 | PHP URL operations and Symfony HttpClient | In a Symfony project, a URL-capable PHP function (`file_get_contents`, `fopen`, `readfile`, `file`, `copy`), cURL or a verified HttpClient call receives a request destination | Record the verified destination slot independently of file paths and request data |
 | `curl` or `wget` through a shell | A request value is a URL argument of a literal `curl` or `wget` command (`api.php-shell-url-client-v1`) | A second record at the command sink, in plain PHP and in Symfony projects. Quoting the argument does not remove the request. The value of an option that takes one (`-o`, `-H`, `--user-agent`, `--output-document=…` and the rest of a closed list) is not a destination, except the value of `-x`, `--proxy` and `--url`. The program must be a literal `curl` or `wget`. A command passed through another call, `-K` config files, `xargs` and a URL read from a file are not covered |
 | Address-guarded endpoint | An authorization record with an address check in the same report | The authorization finding links to the SSRF finding in `related_findings`. After SSRF judgment, its finding also links back. The SSRF judge request is unchanged |
-| Client object of any package | `httpx.AsyncClient().get(url)`, `session.post(url)` in Python | The role comes from the names. Can be Confirmed, never Protected (`operation_from_name`) |
+| Client object of any package | `httpx.AsyncClient().get(url)`, `session.post(url)` in Python | The role comes from the names, and the model is asked whether the call sends a request. Can be Confirmed or Not Applicable, never Protected (`operation_from_name`) |
 
 ## Recorded in Review
 

@@ -37,7 +37,7 @@ func (f *pythonFlow) stmt(n *sitter.Node) bool {
 			expr := n.NamedChild(0)
 			v := f.eval(expr)
 			f.returns = pyCombine(f.returns, f.keepLate(v))
-			if f.depth == 0 && !v.rendered && f.general() && f.route.function == nil && fromOutside(v) && hasMarkup(v) && !otherContent.MatchString(pyText(f.module, expr)) {
+			if f.depth == 0 && !v.rendered && f.general() && f.route.function == nil && fromOutside(v) && hasMarkup(v) && !otherContent.MatchString(pyText(f.module, expr)) && !returnsData(expr) {
 				f.recordXSS(f.module.evidence(namedHTMLKind, expr), v, "html_text", nil)
 			}
 			if f.depth == 0 && !v.rendered && f.returnsHTML() {

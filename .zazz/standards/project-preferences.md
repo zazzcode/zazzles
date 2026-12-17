@@ -58,6 +58,9 @@ Write it with the change that passes, not before (owner direction, 2026-11-25).
   ([AGENTS.md](../../AGENTS.md#authorization-and-delivery); [spec hygiene](spec-hygiene.md)).
 - Review, stacking, drafts, merging and pushing follow [PR process](pr-process.md#review-before-stacking).
 - [Review passes run in series](pr-process.md#review-passes-run-in-series) (owner direction, 2026-12-15).
+- **Every review finding but sand is fixed in the same pull request; an extension becomes a Feature issue** (owner, 2026-12-17;
+  [PR process](pr-process.md#review-passes-run-in-series)). The rule below is for limits outside the change, never for a
+  defect of it.
 - **A known gap is fixed or has an issue.** A limit that a pull request, a review or a specification names and does not fix gets a GitHub
   issue before the pull request is called ready, and the pull request links it. The issue has the type Feature, or Bug when something
   that should work does not, and the labels `enhancement` and `code scan`. It shows small examples that were checked with the current
@@ -68,8 +71,9 @@ Write it with the change that passes, not before (owner direction, 2026-11-25).
 Implementation and review are done by different agents. An independent review of real code paths found defects that
 tests and implementers missed in almost every slice
 ([working with agents](../learnings/remediation-framework/working-with-agents.md)). Every agent's model is visible
-([AGENTS.md](../../AGENTS.md#delegated-agents)). Which models to use is the owner's personal configuration, not a rule of
-this repository.
+([AGENTS.md](../../AGENTS.md#delegated-agents)). Reviews and the architecture or strategy analysis run on Fable, and Opus
+implements and fixes ([PR process](pr-process.md#review-passes-run-in-series), owner, 2026-12-17). Other model choices are
+the owner's personal configuration.
 
 ## Remediation
 

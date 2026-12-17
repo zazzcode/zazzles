@@ -29,6 +29,7 @@ func (s *moduleSet) middlewareContext(m *sourceModule, route analysis.Route, reg
 	if reg.receiver != nil {
 		receiver = reg.receiver.Utf8Text(m.src)
 	}
+	pattern := s.isPattern(routeValue{m: m, n: reg.path, row: reg.row}, route.PathPattern)
 	for _, use := range s.usesBefore(m, reg.call, receiver) {
 		call := use.call
 		args := unwrappedArgs(call)
@@ -37,6 +38,9 @@ func (s *moduleSet) middlewareContext(m *sourceModule, route analysis.Route, reg
 		switch {
 		case read == unreadPath:
 			gaps = append(gaps, analysis.Gap{Kind: "middleware_mount_unresolved", Detail: "the path of the middleware is not read", At: m.callSpan(call)})
+			continue
+		case read == readPath && pattern && path != "/":
+			gaps = append(gaps, analysis.Gap{Kind: "middleware_mount_unresolved", Detail: "pattern middleware applicability requires a framework path model", At: m.callSpan(call)})
 			continue
 		case read == readPath && path == "":
 			paths, _, _ := pathArgs(args[0], m.src)

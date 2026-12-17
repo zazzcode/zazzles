@@ -7,6 +7,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 // A list gives one route for each element. This file reads the loop around a
@@ -46,6 +47,10 @@ func (s *moduleSet) rowsOf(m *sourceModule, call *sitter.Node) (rows []*loopRow,
 	for _, l := range loops {
 		var next []*loopRow
 		for _, up := range rows {
+			if len(next) > maxValues {
+				whole = false
+				break
+			}
 			elements, read := s.elementsOf(routeValue{m: m, n: l.list, row: up}, 0)
 			whole = whole && read
 			if len(elements) == 0 {
@@ -149,8 +154,11 @@ func (s *moduleSet) inRow(v routeValue, depth int) (out routeValue, bound bool) 
 				}
 			}
 		}
+		if v.row == nil {
+			return v, false
+		}
 		// const { path, handler } = row, written inside the loop
-		if defs := s.nameDefs(v.m, v.n); v.row != nil && len(defs) == 1 && defs[0].imp == nil && defs[0].param == nil && defs[0].ref.n != nil && defs[0].ref.m == v.m && !sameNode(defs[0].ref.n, v.n) {
+		if defs := s.nameDefs(v.m, v.n); len(defs) == 1 && defs[0].imp == nil && defs[0].param == nil && defs[0].ref.n != nil && defs[0].ref.m == v.m && !sameNode(defs[0].ref.n, v.n) {
 			if at, bound := s.inRow(v.at(defs[0].ref.n), depth+1); bound {
 				for _, key := range defs[0].ref.fields {
 					at = s.memberOf(at, key)
@@ -221,7 +229,21 @@ func (s *moduleSet) memberOf(v routeValue, key string) routeValue {
 	return none
 }
 
-// membersOf lists what an object or list has at key, as it is written there.
+// partOf is memberOf for a part of a route object. With whole unset the object perhaps has
+// another value there: { handler: show, ...options }. The route is still one to show.
+func (s *moduleSet) partOf(v routeValue, key string) (part routeValue, whole bool) {
+	if v.n != nil {
+		if objects, read := s.valuesOf(v); read && len(objects) == 1 {
+			if members, read := s.membersOf(objects[0], key); len(members) == 1 {
+				return members[0], read
+			}
+		}
+	}
+	return routeValue{m: v.m}, false
+}
+
+// membersOf lists what an object or list has at key, as it is written there. whole is
+// false when that can be replaced by a spread that is not read.
 func (s *moduleSet) membersOf(o routeValue, key string) ([]routeValue, bool) {
 	switch o.n.Kind() {
 	case "array":
@@ -232,29 +254,8 @@ func (s *moduleSet) membersOf(o routeValue, key string) ([]routeValue, bool) {
 		}
 		return elements[i : i+1], true
 	case "object":
-		var found *sitter.Node
-		for i := uint(0); i < o.n.NamedChildCount(); i++ {
-			switch p := o.n.NamedChild(i); p.Kind() {
-			case "spread_element":
-				found = nil // it can replace what stands before it
-			case "pair":
-				if strings.Trim(textNode(p.ChildByFieldName("key"), o.m.src), `"'`) == key {
-					found = p.ChildByFieldName("value")
-				}
-			case "method_definition":
-				if textNode(p.ChildByFieldName("name"), o.m.src) == key {
-					found = p
-				}
-			case "shorthand_property_identifier":
-				if p.Utf8Text(o.m.src) == key {
-					found = p
-				}
-			}
-		}
-		if found == nil {
-			return nil, false
-		}
-		return []routeValue{o.at(found)}, true
+		found, whole := s.writtenAt(o, key, 0)
+		return found, whole && len(found) > 0
 	}
 	refs := distinct(s.resolveRefs(o.m, o.n, []string{key}, 0))
 	if len(refs) != 1 || len(refs[0].fields) > 0 {
@@ -263,12 +264,57 @@ func (s *moduleSet) membersOf(o routeValue, key string) ([]routeValue, bool) {
 	return []routeValue{{m: refs[0].m, n: refs[0].n}}, true
 }
 
+// writtenAt reads the members of an object literal in their order: a later one replaces an
+// earlier one, also when it comes from a spread. whole with no value says that the object
+// does not have the key.
+func (s *moduleSet) writtenAt(o routeValue, key string, depth int) (found []routeValue, whole bool) {
+	whole = true
+	for i := uint(0); i < o.n.NamedChildCount(); i++ {
+		var at *sitter.Node
+		switch p := o.n.NamedChild(i); p.Kind() {
+		case "spread_element":
+			below, read := s.valuesOf(o.at(p.NamedChild(0)))
+			if !read || len(below) != 1 || below[0].n.Kind() != "object" || depth > maxValueDepth {
+				whole = false
+				continue
+			}
+			if more, read := s.writtenAt(below[0], key, depth+1); !read {
+				whole = false
+			} else if len(more) > 0 {
+				found, whole = more, true
+			}
+			continue
+		case "pair":
+			if strings.Trim(textNode(p.ChildByFieldName("key"), o.m.src), `"'`) == key {
+				at = p.ChildByFieldName("value")
+			}
+		case "method_definition":
+			if textNode(p.ChildByFieldName("name"), o.m.src) == key {
+				at = p
+			}
+		case "shorthand_property_identifier":
+			if p.Utf8Text(o.m.src) == key {
+				at = p
+			}
+		}
+		if at != nil {
+			found, whole = []routeValue{o.at(at)}, true
+		}
+	}
+	return found, whole
+}
+
 // routePart is one route that a call makes.
 type routePart struct {
 	verb, path string
 	reg        routeRegistration // with the row and the handlers of this route
 	index      int               // the round of the loops
 	option     int               // the choice of the handler
+}
+
+// pathAt is the path as this route reads it.
+func (p routePart) pathAt(m *sourceModule) routeValue {
+	return routeValue{m: m, n: p.reg.path, row: p.reg.row}
 }
 
 // choice tells the routes apart that a condition gives one call.
@@ -293,11 +339,14 @@ func (s *moduleSet) routeParts(m *sourceModule, reg routeRegistration, verbs fun
 		return nil, false, false
 	}
 	rows, whole := s.rowsOf(m, reg.call)
+	others := 0
 	for i, row := range rows {
 		names, read := verbs(row)
 		paths, also, not := s.pathsOf(routeValue{m: m, n: reg.path, row: row})
 		if not {
-			return nil, false, true
+			others++ // one row says nothing about the other ones
+			whole = false
+			continue
 		}
 		whole = whole && read && also
 		reg.row, reg.stages = row, nil
@@ -324,7 +373,7 @@ func (s *moduleSet) routeParts(m *sourceModule, reg routeRegistration, verbs fun
 			}
 		}
 	}
-	return parts, whole, false
+	return parts, whole, others == len(rows)
 }
 
 // sameRoute reports two rounds that register the same handler again. A function written
@@ -353,15 +402,19 @@ func (s *moduleSet) objectParts(m *sourceModule, reg routeRegistration, arg *sit
 					whole = false
 					continue
 				}
-				handler := s.memberOf(object, "handler")
+				handler, one := s.partOf(object, "handler")
 				for _, below := range []string{"options", "config"} {
 					if handler.n == nil {
-						handler = s.memberOf(s.memberOf(object, below), "handler")
+						options, read := s.partOf(object, below)
+						handler, one = s.partOf(options, "handler")
+						one = one && read
 					}
 				}
+				whole = whole && one
 				var path routeValue
 				for _, key := range pathKeys {
-					if p := s.memberOf(object, key); p.n != nil {
+					if p, one := s.partOf(object, key); p.n != nil {
+						whole = whole && one
 						if path.n != nil && textNode(p.n, p.m.src) != textNode(path.n, path.m.src) {
 							path.n = nil // two different paths
 							break
@@ -373,11 +426,12 @@ func (s *moduleSet) objectParts(m *sourceModule, reg routeRegistration, arg *sit
 					whole = false
 					continue
 				}
-				verbs, read := s.verbsOf(s.memberOf(object, "method"))
-				paths, also, other := s.pathsOf(path)
-				whole = whole && read && also && !other
+				method, one := s.partOf(object, "method")
+				verbs, read := s.verbsOf(method)
+				paths, also, _ := s.pathsOf(path)
+				whole = whole && one && read && also
 				reg.row, reg.object = row, object
-				for o, choice := range s.choicesOf(s.handlerValue(handler)) {
+				for o, choice := range s.choicesOf(s.routeHandler(handler)) {
 					reg.stages = []routeValue{choice}
 					for _, verb := range verbs {
 						for _, path := range paths {
@@ -417,6 +471,73 @@ func (s *moduleSet) seedsOf(m *sourceModule, row *loopRow) registrationSeeds {
 		})
 	}
 	return seeds
+}
+
+// passedOn gives the handler of the row for a function of the loop that only calls it with
+// its own parameters: (req, res) => row.handler(req, res).
+func (s *moduleSet) passedOn(v routeValue) routeValue {
+	if v.row == nil || v.n == nil || !isFunction(v.n) || !inside(v.n, v.row.loop) {
+		return v
+	}
+	body := v.n.ChildByFieldName("body")
+	for body != nil && body.NamedChildCount() == 1 && (body.Kind() == "statement_block" || body.Kind() == "return_statement" || body.Kind() == "expression_statement" || body.Kind() == "await_expression") {
+		body = body.NamedChild(0)
+	}
+	if body == nil || body.Kind() != "call_expression" {
+		return v
+	}
+	parameters, args := plainParameters(v.n, v.m.src), namedArgs(body.ChildByFieldName("arguments"))
+	if len(args) == 0 || len(args) > len(parameters) {
+		return v
+	}
+	for i, arg := range args {
+		if arg.Utf8Text(v.m.src) != parameters[i] {
+			return v
+		}
+	}
+	if called, bound := s.inRow(v.at(body.ChildByFieldName("function")), 0); bound && called.n != nil {
+		if handler := s.handlerValue(called); s.hasBody(handler) {
+			return handler
+		}
+	}
+	return v
+}
+
+// unreadRowCalls says that a function written in a loop calls something of its row, which is
+// read only where the function does nothing else; see passedOn.
+func (s *moduleSet) unreadRowCalls(h routeValue) (gaps []analysis.Gap) {
+	if h.row == nil || h.n == nil || !inside(h.n, h.row.loop) {
+		return nil
+	}
+	walkCalls(h.n, func(call *sitter.Node) {
+		fn := call.ChildByFieldName("function")
+		if at, bound := s.inRow(h.at(fn), 0); len(gaps) == 0 && bound && (at.n == nil || s.hasBody(s.handlerValue(at))) {
+			gaps = append(gaps, analysis.Gap{Kind: "unresolved_handler", Detail: "the handler calls a function of the row, which is not read here", At: parse.Span(h.m.file, call)})
+		}
+	})
+	return gaps
+}
+
+// seedsIn leaves the seeds that a handler reads: it is written inside the loop, and the name
+// is none of its own parameters. For const c of list says nothing about (c) => c.query.
+func (r *loopRow) seedsIn(m *sourceModule, body *sitter.Node, seeds registrationSeeds) registrationSeeds {
+	if r == nil || body == nil {
+		return seeds
+	}
+	out := registrationSeeds{}
+	for name, node := range seeds {
+		for at := r; at != nil; at = at.up {
+			if _, ok := patternPath(at.pattern, name, at.m.src); !ok {
+				continue
+			}
+			own := slices.ContainsFunc(parameterPatterns(body.Parent()), func(p *sitter.Node) bool { _, ok := patternPath(p, name, m.src); return ok })
+			if at.m == m && inside(body, at.loop) && !own {
+				out[name] = node
+			}
+			break
+		}
+	}
+	return out
 }
 
 // rowEvidence shows the loops and the elements that a route comes from.

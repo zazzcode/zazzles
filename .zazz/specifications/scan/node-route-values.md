@@ -71,8 +71,10 @@ perhaps runs, unless the `use` path is the same text; a route whose text does no
 Express 5 optional part, `/admin/x{/:id}`, is `unresolved`, not `required` (owner, 2026-12-17, review 1 of PR 311). A `use` call on a receiver
 that mounts the router counts only when every mount that the scan knows of the router, also one that a limit left out, is one that it guards
 in that file. An export no longer counts as surely no mount: another file can mount the router without the login (review 1 of PR 311).
-The router is found where the code makes it, also through a parameter (`setup(app, router)`); when that fails the `use` perhaps runs
-(review 2 of PR 311). Such a `use` also loses its middleware records: before an exported router a body parser or an input check of
+Such a `use` counts only for a router made in the file of that `use`: a router that arrives as a parameter or an import perhaps has
+the login, because the file that makes it can also serve it or mount it without the `use` (owner, review 3 of PR 311). The cost: the
+`setup(app, router)` style, a function that gets the application and the router and adds the login and the mount, gives `unresolved`
+with `access_guard_uncertain`, also when nothing else mounts the router. Such a `use` also loses its middleware records: before an exported router a body parser or an input check of
 `app.use` is not shown with the route's records, so a check of the input reads as `input_validation_unresolved` (review 2 of PR 311).
 A login that the call reaches through a name, a list in a constant, a member, an import or a row, perhaps runs: the code can
 change what a name holds in more ways than a list of them would hold (owner, 2026-12-17, review 2). Its access is `unresolved` with the gap
@@ -157,3 +159,7 @@ mount limit (the route's call and its router's `use` stay `required`, a mount ca
 After review 2 of PR 311 the 13 applications are still byte-identical to stage (`juice-shop` 14 s, stage 16 s in the same run), two runs
 are identical, and of the reviewer's cases only the router handed to a function in another file changes: its routes, open mount or not,
 are `unresolved` instead of `required`.
+
+After review 3 of PR 311 the 13 applications are still byte-identical to stage (`juice-shop` 13 s, stage 14 s in the same run), two runs
+are identical, and of the reviewer's cases only the routers that arrive as a parameter change: `setup(app, router)` with the router served
+or mounted through a function elsewhere, and without anything else, is `unresolved` instead of `required`.

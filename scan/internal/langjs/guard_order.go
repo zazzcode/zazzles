@@ -318,8 +318,8 @@ func (s *moduleSet) before(m *sourceModule, c receiverCall, target *sitter.Node,
 // guardsMounts reports that c runs before every mount of the router in this file.
 // Below a mount path the paths of both receivers differ, so a use call that has a
 // path of its own is not taken over. With sure, the router has no use that is not read,
-// and every mount that the scan knows of it, also one that a limit left out, is one of
-// these: a mount in another file perhaps opens it without c.
+// it is made in this file, and every mount that the scan knows of it, also one that a limit
+// left out, is one of these: a mount in another file perhaps opens it without c.
 func (s *moduleSet) guardsMounts(m *sourceModule, c receiverCall, router string, depth int, sure bool) bool {
 	if depth == 0 {
 		return false
@@ -336,10 +336,11 @@ func (s *moduleSet) guardsMounts(m *sourceModule, c receiverCall, router string,
 	return len(mounts) > 0
 }
 
-// mountedOnlyBy reports that every mount the scan knows of the router, also one that a limit
-// left out, is one of the calls of this file. The router is the one that the code makes, found
-// from the names in the arguments of each call, also through a parameter; when a call leads to
-// no such router, the answer is no. A call that mounts it through a function that calls it,
+// mountedOnlyBy reports that the router is made in this file and that every mount the scan
+// knows of it, also one that a limit left out, is one of the calls of this file. The router is
+// found from the names in the arguments of each call; a router that comes from a parameter or
+// an import is made elsewhere, where other code can hand it on without these calls, and the
+// answer is no. When a call leads to no router, the answer is no too. A call that mounts it through a function that calls it,
 // (q, s, n) => r(q, s, n), is no mount of the scan; its router is still found. The answer is
 // kept for each file and router.
 func (s *moduleSet) mountedOnlyBy(m *sourceModule, router string, calls []receiverCall) bool {
@@ -368,6 +369,7 @@ func (s *moduleSet) mountedOnlyBy(m *sourceModule, router string, calls []receiv
 			}
 			for _, o := range s.routersAt(routeValue{m: m, n: id}, 0) {
 				matched = true
+				only = only && o.m.file == m.file
 				for _, mount := range s.mounts.of[o.id()] {
 					only = only && mount.m == m && guarded[mount.call.Id()]
 				}

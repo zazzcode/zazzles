@@ -47,7 +47,8 @@ as an `unsupported_binding` gap.
   A registration can also stand behind others: `app.use(check).get('/x', a).post('/y', b)`. A guard counts for a handler only when
   it runs before it: an earlier handler of the same registration, or an earlier `use` call on the same application or router, or on one
   that mounts this router in the same file, when every mount of the router that the scan knows is one that it guards there; an exported router
-  can be mounted elsewhere without it. A router that a function gets, `setup(app, router)`, is followed to where it is made. Such a `use`
+  can be mounted elsewhere without it. Such a `use` counts only for a router made in its own file: a router that arrives as a parameter or an
+  import perhaps has the login, so `setup(app, router)` gives `unresolved`, also when nothing else mounts the router. Such a `use`
   call also loses its middleware records: a body parser or an input check of `app.use` before an exported router is not shown with the
   route's records, and a check of the input then reads as `input_validation_unresolved`. The path of that `use` call has to be absent or read: in `app.use(config.adminPath, login)` the
   path is not read, so no route is credited with `login`. A `use` call with a path is credited only to a route whose path the registering call

@@ -53,8 +53,12 @@ func (s *moduleSet) pagesPageEntries(out *analysis.AnalysisReport, m *sourceModu
 		ps := &practiceSet{out: out, seen: map[string]bool{}}
 		ps.add("NEXT-BUILD", "Build-time page data", "observed", "getStaticProps executes at build/revalidation time; it is not a per-request input entry", pattern, m.evidence("build_time_entry", static.decl))
 	}
+	page := pageComponent{}
+	if component != nil {
+		page = s.pageComponent(component.owner, component.value, 0)
+	}
 	if gssp == nil {
-		gssp = s.pagesInitialProps(m, component)
+		gssp = s.pagesInitialProps(m, component, page)
 	}
 	if gssp == nil {
 		return
@@ -68,12 +72,14 @@ func (s *moduleSet) pagesPageEntries(out *analysis.AnalysisReport, m *sourceModu
 		e.HTTP.Segments = append(e.HTTP.Segments, seg.raw)
 	}
 	e.HTTP.Aliases = s.nextAliases(p, pattern)
-	e.Gaps = append([]analysis.Gap{}, gssp.gaps...)
+	e.Gaps = append(append([]analysis.Gap{}, gssp.gaps...), page.gaps...)
 	res := nextResolved{gaps: []analysis.Gap{}}
 	if gssp.value != nil && gssp.value.Kind() == "method_definition" {
 		res.module, res.fn = gssp.owner, gssp.value
 	} else if gssp.value != nil {
 		res = s.nextHandler(gssp.owner, gssp.value, 0)
+	} else if gssp.name == "getInitialProps" {
+		res.gaps = append(res.gaps, analysis.Gap{Kind: "unresolved_handler", Detail: "getInitialProps of the page class is not read", At: parse.Span(m.file, gssp.decl)})
 	}
 	e.Gaps = append(e.Gaps, res.gaps...)
 	if res.fn == nil || res.module == nil || res.module.tree.RootNode().HasError() {
@@ -124,13 +130,17 @@ func (s *moduleSet) pagesPageEntries(out *analysis.AnalysisReport, m *sourceModu
 		gaps: append([]analysis.Gap{}, e.Gaps...), helpers: &helperExpansion{budget: 24, stack: map[string]bool{}}, facts: newInputFacts()}
 	f.seedInvocation()
 	f.nextData = true
+	if gssp.name == "getInitialProps" {
+		f.unreadThis(fn)
+	}
 	f.statements(body)
 	f.nextData = false
 	// Stage 2: the page component renders with the returned props.
 	if component != nil && component.value != nil {
-		classes, _ := s.pageClasses(component.owner, component.value, 0)
-		cres := s.nextHandler(component.owner, component.value, 0)
-		if len(classes) > 0 || cres.fn != nil && cres.module == hm {
+		if cres := s.nextHandler(component.owner, component.value, 0); cres.fn != nil {
+			page = pageComponent{fn: originRef{m: cres.module, n: cres.fn}} // a wrapper that is read
+		}
+		if page.found() {
 			props := value{}
 			for _, ret := range f.returns {
 				if gssp.name == "getInitialProps" {
@@ -143,16 +153,17 @@ func (s *moduleSet) pagesPageEntries(out *analysis.AnalysisReport, m *sourceModu
 			f.request, f.response, f.parts = "", "", nil
 			f.env = map[string]value{}
 			f.web = &webState{project: p, segments: map[string]nextSegment{}, framework: r.Framework, surface: "page"}
-			if len(classes) > 0 {
-				f.renderClass(classes, props)
-			} else {
-				f.renderFunction(cres.fn, props)
-			}
+			f.renderPage(page, props)
+		} else {
+			f.gaps = append(f.gaps, analysis.Gap{Kind: "unresolved_handler", Detail: "the page component is not read", At: parse.Span(component.owner.file, component.value)})
 		}
 	}
 	f.finishValidation()
 	out.Uses = append(out.Uses, f.uses...)
 	e.Gaps = append(e.Gaps, f.gaps[len(e.Gaps):]...)
+	if f.helpers.pageLimit != nil {
+		e.Gaps = append(e.Gaps, *f.helpers.pageLimit)
+	}
 	out.Entries[entryIndex].Gaps = e.Gaps
 	noteHTTPDeclaration(out, r, context)
 }

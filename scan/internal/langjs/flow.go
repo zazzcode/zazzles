@@ -1037,9 +1037,6 @@ func (f *flow) evalCall(n *sitter.Node) value {
 		return value{}
 	}
 	name := fn.Utf8Text(f.module.src)
-	if v, ok := f.pageMethod(fn, args); ok {
-		return v
-	}
 	f.interpreterCall(n, fn, args)
 	if f.pageEffect(n, fn, args) {
 		return value{}
@@ -1293,6 +1290,9 @@ func (f *flow) evalCall(n *sitter.Node) value {
 		return value{} // a verified database client; its setup is not request flow
 	}
 	ret, entered, precise := f.enterHelper(n, name, values)
+	if _, ok := f.pageCallee(n); ok && !entered {
+		f.notePageLimit(n)
+	}
 	// A call that only the shared module lookup follows is entered so that the
 	// operations in its helper are recorded; its value stays the one a call that
 	// is not followed gets, plus the dependencies the followed result adds.

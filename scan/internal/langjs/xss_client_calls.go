@@ -191,11 +191,6 @@ func (f *flow) clientMethod(call *sitter.Node, method string, args *sitter.Node)
 	if fn == nil || f.depth >= 3 {
 		return value{}, false
 	}
-	return f.runMethod(fn, args)
-}
-
-// runMethod reads the body of a method of the same object with the arguments of a call.
-func (f *flow) runMethod(fn, args *sitter.Node) (value, bool) {
 	params, ok := functionParameters(fn, f.module.src)
 	if !ok {
 		return value{}, false

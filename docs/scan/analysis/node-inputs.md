@@ -255,7 +255,7 @@ not on a real gRPC application.
 ## Opt-in model-assisted discovery
 
 ```bash
-./bin/scan --analyze --json --judge openai --judge-model gpt-6-luna \
+./bin/scan --analyze --json --judge gemini --judge-model gemini-decision-1 \
   --discover-routes --discovery-limit 3 --trace-dir /external/traces /path/to/app
 ```
 

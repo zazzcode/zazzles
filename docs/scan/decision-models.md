@@ -47,8 +47,9 @@ Choose one provider and one model for the whole scan:
 
 **Why Gemini is recommended.** On 2026-12-16 both models judged the same 602 requests from 11 sample applications. They gave
 the same result for five of six. Where they differed, Gemini confirmed 12 of 19 real weaknesses and OpenAI 5, and Gemini
-confirmed no safe code while OpenAI confirmed 6. Gemini also called one real weakness Protected; the guidance that corrects it is in this
-version. These applications were also used to develop Code Scan, and mistakes that both models make were not counted.
+confirmed no safe code while OpenAI confirmed 6. Gemini also called two real weaknesses Protected, OpenAI none. The guidance in this version
+corrects one. The other is still not shown: a check of a file ending that a null byte gets around
+([issue 274](https://github.com/zazzcode/zazzles/issues/274)). These applications were also used to develop Code Scan, and mistakes that both models make were not counted.
 
 OpenAI stays supported. The Jev adapter was tested with local stubs only.
 Get a key from the provider: [Google AI Studio](https://aistudio.google.com/api-keys) ·
@@ -69,7 +70,9 @@ environment variables and does not load `.env` itself
   of them set stops with an error.
 
 **Switch provider** by changing `JUDGE_DECISION_MODEL` and `--judge`. A line that you delete from
-`.env` stays set in a shell that loaded it before: unset it.
+`.env` stays set in a shell that loaded it before: unset it. If the two do not fit, for example
+`JUDGE_DECISION_MODEL=gpt-6-luna` from an older `.env.sample` and `--judge gemini`, the scan stops with
+an error before it sends anything.
 
 ## Scope a live run
 

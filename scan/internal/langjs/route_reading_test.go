@@ -522,30 +522,87 @@ func TestLoginBeforeEveryMount(t *testing.T) {
 	const other = "import express from 'express'; import { r } from './app.js';\nexport const admin = express();\n"
 	const routes = "export const mid = express.Router(); mid.use(signedIn);\nexport const r = express.Router(); r.post('/x', show);\nmid.use('/m', r);\n"
 	const server = "import express from 'express'; import { r, mid } from './routes.js';\nconst app = express(); app.use('/mid', mid);\n"
+	const setup = "export function setup(a, r) { a.use(signedIn); r.post('/x', show); a.use('/a', r); }\n"
+	const main = "import express from 'express'; import { setup } from './setup.js';\nconst app = express(); const shared = express.Router();\nsetup(app, shared);\nconst admin = express();\n"
+	perhaps := []string{"unresolved", "none"}
 	for _, tt := range []struct {
-		name  string
-		files map[string]string
-		path  string
-		want  []string // either is right
+		name     string
+		files    map[string]string
+		path     string
+		want     []string // either is right
+		open     string   // a route of an open mount, perhaps none
+		openWant []string
 	}{
-		{"one file", map[string]string{"app.js": head + "const app = express(); app.use(signedIn);\nconst r = express.Router(); r.post('/x', show);\napp.use('/a', r);\n"}, "/a/x", []string{"required"}},
-		{"not exported, open mount here", map[string]string{"app.js": head + "const app = express(); app.use(signedIn);\nconst r = express.Router(); r.post('/x', show);\napp.use('/a', r);\nconst admin = express(); admin.use('/open', r);\n"}, "/a/x", []string{"unresolved", "none"}},
-		{"exported, open mount elsewhere", map[string]string{"app.js": head + guarded, "other.js": other + "admin.use('/open', r);\n"}, "/a/x", []string{"unresolved", "none"}},
+		{"one file", map[string]string{"app.js": head + "const app = express(); app.use(signedIn);\nconst r = express.Router(); r.post('/x', show);\napp.use('/a', r);\n"}, "/a/x", []string{"required"}, "", nil},
+		{"not exported, open mount here", map[string]string{"app.js": head + "const app = express(); app.use(signedIn);\nconst r = express.Router(); r.post('/x', show);\napp.use('/a', r);\nconst admin = express(); admin.use('/open', r);\n"}, "/a/x", perhaps, "/open/x", []string{"none"}},
+		{"exported, open mount elsewhere", map[string]string{"app.js": head + guarded, "other.js": other + "admin.use('/open', r);\n"}, "/a/x", perhaps, "/open/x", perhaps},
 		{"module.exports, open mount elsewhere", map[string]string{"app.js": cjs + "const app = express(); app.use(signedIn);\nconst r = express.Router(); r.post('/x', show);\napp.use('/a', r);\nmodule.exports = { r };\n",
-			"other.js": "const express = require('express'); const { r } = require('./app');\nconst admin = express(); admin.use('/open', r); admin.listen(81);\n"}, "/a/x", []string{"unresolved", "none"}},
+			"other.js": "const express = require('express'); const { r } = require('./app');\nconst admin = express(); admin.use('/open', r); admin.listen(81);\n"}, "/a/x", perhaps, "/open/x", perhaps},
 		{"export default, open mount elsewhere", map[string]string{"app.js": head + "export const app = express(); app.use(signedIn);\nconst r = express.Router(); r.post('/x', show);\napp.use('/a', r);\nexport default r;\n",
-			"other.js": "import express from 'express'; import r from './app.js';\nexport const admin = express(); admin.use('/open', r);\n"}, "/a/x", []string{"unresolved", "none"}},
-		{"use of the router above, open mount elsewhere", map[string]string{"routes.js": head + routes, "server.js": server + "app.use('/open', r);\n"}, "/mid/m/x", []string{"unresolved", "none"}},
-		{"limit: open mounts elsewhere", map[string]string{"app.js": head + guarded, "other.js": other + strings.ReplaceAll(many("r", "open", maxValues), "app.use", "admin.use")}, "/a/x", []string{"unresolved", "none"}},
-		{"limit: use of the router above", map[string]string{"routes.js": head + routes, "server.js": server + many("r", "a", maxValues)}, "/mid/m/x", []string{"unresolved", "none"}},
-		{"limit: every mount here after the login", map[string]string{"app.js": head + "const app = express(); app.use(signedIn);\nconst r = express.Router(); r.post('/x', show);\n" + many("r", "b", maxValues+1)}, "/b0/x", []string{"required"}},
+			"other.js": "import express from 'express'; import r from './app.js';\nexport const admin = express(); admin.use('/open', r);\n"}, "/a/x", perhaps, "/open/x", perhaps},
+		{"use of the router above, open mount elsewhere", map[string]string{"routes.js": head + routes, "server.js": server + "app.use('/open', r);\n"}, "/mid/m/x", perhaps, "/open/x", perhaps},
+		{"router as a parameter, open mount elsewhere", map[string]string{"setup.js": head + setup, "main.js": main + "admin.use('/open', shared);\n"}, "/a/x", perhaps, "/open/x", perhaps},
+		{"limit: open mounts elsewhere", map[string]string{"app.js": head + guarded, "other.js": other + strings.ReplaceAll(many("r", "open", maxValues), "app.use", "admin.use")}, "/a/x", perhaps, "/open0/x", perhaps},
+		{"limit: use of the router above", map[string]string{"routes.js": head + routes, "server.js": server + many("r", "a", maxValues)}, "/mid/m/x", perhaps, "/a0/x", perhaps},
+		{"limit: router as a parameter", map[string]string{"setup.js": head + setup, "main.js": main + strings.ReplaceAll(many("shared", "open", maxValues), "app.use", "admin.use")}, "", nil, "/open0/x", perhaps},
+		{"limit: every mount here after the login", map[string]string{"app.js": head + "const app = express(); app.use(signedIn);\nconst r = express.Router(); r.post('/x', show);\n" + many("r", "b", maxValues+1)}, "/b0/x", []string{"required"}, "", nil},
 	} {
 		report := scanSources(t, tt.files)
-		if got := accessOf(report, tt.path); !slices.Contains(tt.want, cmp.Or(got, "none")) {
-			t.Errorf("%s: %s login %q, want %v: %s", tt.name, tt.path, got, tt.want, entryNames(report))
+		for _, route := range []struct {
+			path string
+			want []string
+		}{{tt.path, tt.want}, {tt.open, tt.openWant}} {
+			if route.path == "" {
+				continue
+			}
+			if got := accessOf(report, route.path); !slices.Contains(route.want, cmp.Or(got, "none")) {
+				t.Errorf("%s: %s login %q, want %v: %s", tt.name, route.path, got, route.want, entryNames(report))
+			}
+			if !strings.Contains(commandRecords(report), "POST "+route.path) {
+				t.Errorf("%s: no record of %s: %s", tt.name, route.path, commandRecords(report))
+			}
 		}
-		if !strings.Contains(commandRecords(report), "POST "+tt.path) {
-			t.Errorf("%s: no record of %s: %s", tt.name, tt.path, commandRecords(report))
+	}
+}
+
+// TestManyMountsAfterALogin: whether a use call runs before every mount of a router is
+// answered once for each file and router, not again for each route and mount.
+func TestManyMountsAfterALogin(t *testing.T) {
+	source := "app.use(signedIn);\nconst r = express.Router(); r.post('/x', readFirst);\n"
+	for i := range 200 {
+		source += fmt.Sprintf("app.use('/b%d', r);\n", i)
+	}
+	start := time.Now()
+	report := scanSources(t, map[string]string{"server.js": chainHeader + source})
+	if took := time.Since(start); took > 5*time.Second { // 0.1 s; more than two minutes before
+		t.Errorf("the scan took %s", took)
+	}
+	if accessOf(report, "/b0/x") != "required" {
+		t.Errorf("/b0/x login %q", accessOf(report, "/b0/x"))
+	}
+}
+
+// TestExportedRouterLosesPerhapsMiddleware: the middleware of a use call that perhaps runs
+// before an exported router is not shown with its records: a body parser and a check of the
+// input before the mount are then not read for the route.
+func TestExportedRouterLosesPerhapsMiddleware(t *testing.T) {
+	const source = "import express from 'express'; import { exec } from 'node:child_process';\nexport const app = express();\napp.use(express.json());\n" +
+		"app.use((req, res, next) => { if (!/^[a-z]+$/.test(req.body.cmd)) return res.status(400).end(); next(); });\n" +
+		"%sconst r = express.Router();\nr.post('/x', (req, res) => { exec('ls ' + req.body.cmd, () => res.end()); });\napp.use('/a', r);\n"
+	for _, exported := range []bool{false, true} {
+		report := scanSources(t, map[string]string{"app.js": fmt.Sprintf(source, map[bool]string{true: "export ", false: ""}[exported])})
+		found := false
+		for _, u := range report.Uses {
+			if u.Kind != "command_execution_candidate" || u.Completeness == nil {
+				continue
+			}
+			found = true
+			if got := len(u.Completeness.Evidence["middleware_registration"]) > 0; got == exported {
+				t.Errorf("exported %v: middleware with the record %v", exported, got)
+			}
+		}
+		if !found {
+			t.Errorf("exported %v: no command record: %s", exported, commandRecords(report))
 		}
 	}
 }

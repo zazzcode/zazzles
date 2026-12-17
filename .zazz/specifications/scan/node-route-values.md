@@ -71,6 +71,9 @@ perhaps runs, unless the `use` path is the same text; a route whose text does no
 Express 5 optional part, `/admin/x{/:id}`, is `unresolved`, not `required` (owner, 2026-12-17, review 1 of PR 311). A `use` call on a receiver
 that mounts the router counts only when every mount that the scan knows of the router, also one that a limit left out, is one that it guards
 in that file. An export no longer counts as surely no mount: another file can mount the router without the login (review 1 of PR 311).
+The router is found where the code makes it, also through a parameter (`setup(app, router)`); when that fails the `use` perhaps runs
+(review 2 of PR 311). Such a `use` also loses its middleware records: before an exported router a body parser or an input check of
+`app.use` is not shown with the route's records, so a check of the input reads as `input_validation_unresolved` (review 2 of PR 311).
 A login that the call reaches through a name, a list in a constant, a member, an import or a row, perhaps runs: the code can
 change what a name holds in more ways than a list of them would hold (owner, 2026-12-17, review 2). Its access is `unresolved` with the gap
 `access_guard_uncertain`; the route and its records stay.
@@ -138,6 +141,7 @@ measured before reviews 1 to 3.
 | 100 loops with 10 rows | 0.4 s, no route read | 0.7 s, 1,000 routes |
 | One router mounted 3,000 times | 7.2 s | 0.7 s, 128 mounts and a note |
 | A chain of 3,000 mounts | 63.4 s | 1.1 s, 32 levels and a note |
+| One router mounted 200 times after `app.use(login)` (review 2 of PR 311; stage at 48421c3b as the parent) | 0.4 s | 0.1 s, 128 mounts and a note (over 120 s before the fix) |
 | 200 generated router files of 5 routes, each imported with `require` and mounted 5 times (200 × 5 × 5) | 7.1 s, 5,000 routes, 10,000 records, 1.6 GB | 2.8 s, 4,300 routes, 8,600 records, 1.2 GB, 175 notes |
 | 10 generated files, each with a table of rows | 0.2 s, no route read | 2.8 s, 3,480 routes, 1.1 GB |
 
@@ -149,3 +153,7 @@ After review 1 of PR 308 and review 1 of PR 311 (2026-12-17) the 13 saved applic
 13 s as before, and two runs are identical. The reviewers' cases change only where they should: the deep chain read in any file order, route
 text that is not plain behind a `use` path, a `use` before the mounts of a router that is exported or mounted elsewhere, and the logins past a
 mount limit (the route's call and its router's `use` stay `required`, a mount call's login does not).
+
+After review 2 of PR 311 the 13 applications are still byte-identical to stage (`juice-shop` 14 s, stage 16 s in the same run), two runs
+are identical, and of the reviewer's cases only the router handed to a function in another file changes: its routes, open mount or not,
+are `unresolved` instead of `required`.

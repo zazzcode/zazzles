@@ -336,36 +336,52 @@ func (s *moduleSet) guardsMounts(m *sourceModule, c receiverCall, router string,
 	return len(mounts) > 0
 }
 
-// mountedOnlyBy reports that each mount the scan knows of the router is one of the calls.
+// mountedOnlyBy reports that every mount the scan knows of the router, also one that a limit
+// left out, is one of the calls of this file. The router is the one that the code makes, found
+// from the names in the arguments of each call, also through a parameter; when a call leads to
+// no such router, the answer is no. A call that mounts it through a function that calls it,
+// (q, s, n) => r(q, s, n), is no mount of the scan; its router is still found. The answer is
+// kept for each file and router.
 func (s *moduleSet) mountedOnlyBy(m *sourceModule, router string, calls []receiverCall) bool {
-	if s.mounts == nil {
-		return true
+	if s.mounts == nil || len(calls) == 0 {
+		return false
 	}
-	if s.mounts.byCall == nil {
-		s.mounts.byCall = map[uintptr][]routerID{}
-		for id, list := range s.mounts.of {
-			for _, mount := range list {
-				s.mounts.byCall[mount.call.Id()] = append(s.mounts.byCall[mount.call.Id()], id)
-			}
+	key := m.file + "\x00" + router
+	if known, ok := s.mounts.onlyBy[key]; ok {
+		return known
+	}
+	guarded := map[uintptr]bool{}
+	for _, c := range calls {
+		guarded[c.call.Id()] = true
+	}
+	only := true
+	for _, c := range calls {
+		matched := false
+		args := c.call.ChildByFieldName("arguments")
+		if args == nil {
+			only = false
+			break
 		}
-	}
-	name, _, _ := strings.Cut(strings.TrimPrefix(router, m.file+":"), ":")
-	for _, call := range calls {
-		for _, id := range s.mounts.byCall[call.call.Id()] {
-			list := s.mounts.of[id]
-			if !slices.ContainsFunc(list, func(mount *routerMount) bool {
-				return sameNode(mount.call, call.call) && textNode(mount.router, mount.m.src) == name
-			}) {
-				continue // another router of the same call
+		walkNodes(args, func(id *sitter.Node) {
+			if id.Kind() != "identifier" || !slices.ContainsFunc(receiverPlaces(m, id, id.Utf8Text(m.src)), func(p receiverPlace) bool { return p.object == router }) {
+				return
 			}
-			for _, mount := range list {
-				if mount.m != m || !slices.ContainsFunc(calls, func(c receiverCall) bool { return sameNode(c.call, mount.call) }) {
-					return false
+			for _, o := range s.routersAt(routeValue{m: m, n: id}, 0) {
+				matched = true
+				for _, mount := range s.mounts.of[o.id()] {
+					only = only && mount.m == m && guarded[mount.call.Id()]
 				}
 			}
+		})
+		if only = only && matched; !only {
+			break
 		}
 	}
-	return true
+	if s.mounts.onlyBy == nil {
+		s.mounts.onlyBy = map[string]bool{}
+	}
+	s.mounts.onlyBy[key] = only
+	return only
 }
 
 func (s *moduleSet) limitedToPath(m *sourceModule, c receiverCall) bool {

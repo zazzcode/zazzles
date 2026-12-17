@@ -89,9 +89,9 @@ type routerMounts struct {
 	found      []mountCandidate
 	handed     map[routerID]bool // what can be a router and is handed to a call
 	tooDeep    []*routerMount
-	byCall     map[uintptr][]routerID // the routers that each mounting call hands on, made when first asked
-	last       *routerMount           // the mount that was left out last
-	cut, steps int                    // ways that ended at a limit, and all that were followed
+	onlyBy     map[string]bool // mountedOnlyBy, for each file and router
+	last       *routerMount    // the mount that was left out last
+	cut, steps int             // ways that ended at a limit, and all that were followed
 }
 
 // mountCandidate is a mount when one of its routers has routes.

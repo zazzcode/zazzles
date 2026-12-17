@@ -34,7 +34,7 @@ func TestCommandPredecessorRequests(t *testing.T) {
 		"javascript/dynamic-dispatch": {4, "624d11b5057798e312b8e4856ef5adc8e2d9336aef71376a2e9376072d2f5602"},
 		"typescript/dynamic-dispatch": {4, "37d1411d299977b2477d769def9648d0bf701e40b4e59cb4a5c0d53058733055"},
 		"python/routes":               {5, "389a404d9af4f20a4c5cdcd4e2c6f0d987c3f1d57c6a034cdf212e320ac24540"},
-		"python/dynamic-vulnpy":       {34, "1dc17c6433e93d08bdabac4ba54eacbfc84dd600fe000a15ccc1221f03d89f37"},
+		"python/dynamic-vulnpy":       {34, "2aa582abd0eeb6f5d90a256e737236d5d2d76b4c29a33065639befbd644d455e"},
 		"javascript/xss-fetch":        {5, "b0270cc80f7cd1685b91153348fd1800b9148cffebe7778962475e33bee00745"},
 		"javascript/outbound":         {4, "7616f13e1350e438c8ff872759a2b58a948bf45f08379401a1f0a6c5c341718b"},
 	}

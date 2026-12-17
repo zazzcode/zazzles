@@ -205,8 +205,10 @@ Details that apply to Python only:
   known, its names are not known: the template is not read by name, and the call keeps the data on its way, as a
   call that is not read. Data that no read output writes goes on the same way: a name written only in an
   `{% include %}`, a parent's own output, a loop or a `with`, a value built by `dict(...)`, or a dictionary
-  key that is not a literal; a list of dictionaries or a nested dictionary counts as data, only the context itself
-  is read through its fields. A name from a table of constants, `PAGES.get(key, 'a.html')`, is any of
+  key that is not a literal; a list of dictionaries or a nested dictionary counts as data, only the context
+  dictionary is read through its fields. A template settles data only when it is read whole: its tags write
+  nothing and pull in no other text, its outputs are fields with literal filter arguments, and no parent writes a
+  value handed over. A template with an include, a loop or a `with` lets every value go on as unknown. A name from a table of constants, `PAGES.get(key, 'a.html')`, is any of
   its values, and each template is read. A call of a function of the project is followed instead, and a template
   name that the function gets is read where it renders. In a template read this way, an output that the template
   escapes in HTML text or a quoted attribute gives no record; Flask's `render_template` keeps a record of such an

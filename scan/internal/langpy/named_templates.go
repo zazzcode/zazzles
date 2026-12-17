@@ -2,6 +2,7 @@ package langpy
 
 import (
 	"path"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -133,8 +134,12 @@ func (f *pythonFlow) renderNamed(n *sitter.Node) (bool, pythonValue) {
 		f.templateOutputs(n, file, locals, auto)
 	}
 	f.settledQuiet = false
+	whole := true
+	for _, file := range files {
+		whole = whole && f.templateWhole(file.Text, locals, 0)
+	}
 	for k, v := range locals {
-		if !f.templateUsed[k] && len(v.deps) > 0 && !mapped[k] { // a mapping handed over gives its fields
+		if len(v.deps) > 0 && (!whole || !f.templateUsed[k] && !mapped[k]) { // a mapping handed over gives its fields
 			rest = pyCombine(rest, v)
 		}
 	}
@@ -311,3 +316,46 @@ func pyBlockAt(text, name string) (int, bool) {
 
 // pyExtendsLevels is how many templates up an extends chain is read.
 const pyExtendsLevels = 4
+
+// pyWholeTags are the tags that pull in no other text and write no value.
+var pyWholeTags = map[string]bool{"block": true, "endblock": true, "extends": true, "autoescape": true, "endautoescape": true,
+	"comment": true, "endcomment": true, "load": true, "csrf_token": true, "if": true, "elif": true, "else": true, "endif": true}
+
+// pyPlainOutput is an output that the reader reads: a field and filters with literal arguments.
+var pyPlainOutput = regexp.MustCompile(`^[A-Za-z_]\w*(?:\.\w+)*(?:\s*\|\s*\w+(?::\s*(?:"[^"]*"|'[^']*'|[\d.]+))?)*$`)
+
+// templateWhole reports a template read whole: each tag is one of pyWholeTags, each
+// output is plain, and each parent is read whole and writes no value handed over.
+func (f *pythonFlow) templateWhole(text string, locals map[string]pythonValue, level int) bool {
+	for _, tag := range pythonJinjaTag.FindAllStringSubmatch(text, -1) {
+		c := pyTagCommand(tag[1])
+		fields := strings.Fields(c)
+		if len(fields) == 0 {
+			continue
+		}
+		if !pyWholeTags[fields[0]] {
+			return false
+		}
+		if fields[0] == "extends" {
+			name := strings.TrimSpace(strings.TrimPrefix(c, "extends"))
+			if level >= pyExtendsLevels || len(name) < 2 || !strings.ContainsAny(name[:1], `"'`) {
+				return false
+			}
+			parent, found := f.set.templateFile(strings.Trim(name, `"'`))
+			if !found || !f.templateWhole(parent.Text, locals, level+1) {
+				return false
+			}
+		}
+	}
+	for _, o := range pythonJinjaOutput.FindAllStringSubmatch(text, -1) {
+		expr := pyTagCommand(o[1])
+		if !pyPlainOutput.MatchString(expr) {
+			return false
+		}
+		key := strings.Split(strings.TrimSpace(strings.Split(expr, "|")[0]), ".")[0]
+		if _, handed := locals[key]; handed && level > 0 {
+			return false // a parent's own output is not read
+		}
+	}
+	return true
+}

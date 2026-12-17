@@ -300,6 +300,8 @@ func TestNamedTemplatesDataNotWritten(t *testing.T) {
 		{"an include", django("def a(request):\n    return HttpResponse(render_to_string('shop/inc.html', {'q': request.GET['q']}))\n", map[string]string{"shop/templates/shop/inc.html": "<div>{% include 'shop/raw.html' %}</div>"}), unknown},
 		{"a loop", django("def a(request):\n    return HttpResponse(render_to_string('shop/l.html', {'tags': request.GET.getlist('t')}))\n", map[string]string{"shop/templates/shop/l.html": "{% for t in tags %}<li>{{ t|safe }}</li>{% endfor %}"}), unknown},
 		{"a with", django("def a(request):\n    return HttpResponse(render_to_string('shop/w.html', {'q': request.GET['q']}))\n", map[string]string{"shop/templates/shop/w.html": "{% with x=q %}<p>{{ x|safe }}</p>{% endwith %}"}), unknown},
+		{"a list of dictionaries in a loop", django("def a(request):\n    rows = [{'n': request.GET['q']}]\n    return HttpResponse(render_to_string('shop/l.html', {'rows': rows}))\n", map[string]string{"shop/templates/shop/l.html": "{% for r in rows %}{{ r.n|safe }}{% endfor %}"}), unknown},
+		{"a nested dictionary written in an include", django("def a(request):\n    return HttpResponse(render_to_string('shop/inc.html', {'form': {'q': request.GET['q']}}))\n", map[string]string{"shop/templates/shop/inc.html": "{% include 'shop/p.html' %}", "shop/templates/shop/p.html": "{{ form.q|safe }}"}), unknown},
 		{"written by a read output", django("def a(request):\n    return HttpResponse(render_to_string('shop/raw.html', {'q': request.GET['q']}))\n", nil), "[raw html_text shop/templates/shop/raw.html]"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

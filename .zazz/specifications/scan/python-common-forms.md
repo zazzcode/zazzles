@@ -30,7 +30,7 @@ logger.info('sign-in %s', request.POST.dict())           # nothing: request.POST
    `{**extra}`) or a name whose value is not known (`ctx = pkg.make(request.GET)`) has fields that are not known, and the call keeps its data on
    its way, as a call that is not read. Data handed over that no read output writes goes on the same way: a name that no read output uses
    (written only in an `{% include %}`, a parent's own output, a loop or a `with`), a value without fields (`ctx = dict(q=...)`) and a
-   dictionary with a key that is not a literal. A dictionary counts as used through its fields. A call of a function of the project is followed instead, and a
+   dictionary with a key that is not a literal. A dictionary that is merged into the template's names (the context itself) counts as used through its fields; any other value with data that no read output uses goes on, also a list of dictionaries or a nested dictionary. A call of a function of the project is followed instead, and a
    template name that the function gets as a constant is read where it renders. A name from a table of constants (rule 5) is each of its
    values, up to 8: every template is read, or, when one is no template that can be read, none.
 2. **Escaping decides at the output.** `{% autoescape off %}` and `on` are read like `false` and `true`; every tag and output is read without
@@ -92,6 +92,8 @@ injection (CWE-117).
 | Review 3, values handed over | `context={...}` by keyword (Django `render`, `render_to_string`, FastAPI `TemplateResponse(request=…, name=…, context=…)`): raw, was no record; a call, `dict(...)`, a splat or a name from a package call: a record at the call (unknown), was no record; `{%- autoescape false -%}`: raw, was no record |
 | Review 3, SQL of another field | `run("… '" + request.GET['a'] + "'", request.GET['b'])` and a helper that reads `request.GET['b']` keep the inner record, was dropped |
 | Review 3, Django sample and 13 applications offline | Django 122 → 122; 13 applications: no record lost, new or changed; same time; golden unchanged |
+| Review 4, data no read output writes | `HttpResponse(render_to_string(...))` with the value in an include, a parent's output, a loop, a `with`, `dict(...)` or a key that is not a literal: unknown at the call, as the base (11 of 11); Django 122 → 122; 13 applications unchanged |
+| Review 5, data inside other values | a list of dictionaries in a loop, a nested dictionary in an include, a value from a call that took a dictionary: unknown at the call, as the base (11 of 11); Django 122 → 122; 13 applications unchanged |
 | Look-alikes | `parse_raw_body(request.body)`, `get_raw(x)`, `pool.submit(x)`, `filter(title=x)`, a single plain field in a log: no record |
 | 13 sample applications | no record lost, new or changed; same time |
-| Tests | `TestNamedTemplates` (Django and FastAPI), `TestNamedTemplatesEscaping`, `TestNamedTemplatesThroughProjectFunctions`, `TestConstantTables`, `TestConstantTableKey`, `TestRequestPartsInLogs`, `TestSQLByNameAfterText`, `TestPythonSQLTextPastTheHelpers`, `TestTemplateOutputWrappers`, `TestNamedTemplatesHandedOver`, `TestSQLByNameOtherField`, updated SQL text and log tests |
+| Tests | `TestNamedTemplates` (Django and FastAPI), `TestNamedTemplatesEscaping`, `TestNamedTemplatesThroughProjectFunctions`, `TestConstantTables`, `TestConstantTableKey`, `TestRequestPartsInLogs`, `TestSQLByNameAfterText`, `TestPythonSQLTextPastTheHelpers`, `TestTemplateOutputWrappers`, `TestNamedTemplatesHandedOver`, `TestSQLByNameOtherField`, `TestNamedTemplatesDataNotWritten`, updated SQL text and log tests |

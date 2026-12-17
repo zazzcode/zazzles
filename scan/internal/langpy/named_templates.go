@@ -117,7 +117,7 @@ func (f *pythonFlow) renderNamed(n *sitter.Node) (bool, pythonValue) {
 	if fn := n.ChildByFieldName("function"); !ok || fn == nil || f.projectCallee(fn, pyText(f.module, fn)) {
 		return false, pythonValue{}
 	}
-	locals, rest, ok := f.handedOver(n)
+	locals, rest, mapped, ok := f.handedOver(n)
 	if !ok || len(locals) == 0 {
 		// get_template('a.html') hands no values over: the call that renders comes later.
 		return false, pythonValue{}
@@ -134,7 +134,7 @@ func (f *pythonFlow) renderNamed(n *sitter.Node) (bool, pythonValue) {
 	}
 	f.settledQuiet = false
 	for k, v := range locals {
-		if !f.templateUsed[k] && len(v.deps) > 0 && v.fields == nil { // a mapping hands over its fields
+		if !f.templateUsed[k] && len(v.deps) > 0 && !mapped[k] { // a mapping handed over gives its fields
 			rest = pyCombine(rest, v)
 		}
 	}
@@ -148,7 +148,7 @@ func (f *pythonFlow) renderNamed(n *sitter.Node) (bool, pythonValue) {
 // no keyword has the name. Only names, literals and dictionaries are read so; ok is false
 // when a value is anything else (a call, dict(...), a splat, a name whose value is not
 // known): its fields are not known, and the template is not read by name.
-func (f *pythonFlow) handedOver(n *sitter.Node) (map[string]pythonValue, pythonValue, bool) {
+func (f *pythonFlow) handedOver(n *sitter.Node) (map[string]pythonValue, pythonValue, map[string]bool, bool) {
 	m := f.module
 	type handed struct {
 		key   string
@@ -165,7 +165,7 @@ func (f *pythonFlow) handedOver(n *sitter.Node) (map[string]pythonValue, pythonV
 			key, a = pyText(m, a.ChildByFieldName("name")), a.ChildByFieldName("value")
 		}
 		if a == nil {
-			return nil, pythonValue{}, false
+			return nil, pythonValue{}, nil, false
 		}
 		if _, table := f.lookupTexts(a); table {
 			continue // the name of the template
@@ -175,21 +175,22 @@ func (f *pythonFlow) handedOver(n *sitter.Node) (map[string]pythonValue, pythonV
 		case "dictionary":
 			for j := uint(0); j < a.NamedChildCount(); j++ {
 				if a.NamedChild(j).Kind() == "dictionary_splat" {
-					return nil, pythonValue{}, false
+					return nil, pythonValue{}, nil, false
 				}
 			}
 		case "identifier", "attribute":
 			if f.eval(a).unknown {
-				return nil, pythonValue{}, false
+				return nil, pythonValue{}, nil, false
 			}
 		default:
-			return nil, pythonValue{}, false
+			return nil, pythonValue{}, nil, false
 		}
 		values = append(values, handed{key, a})
 	}
 	locals := map[string]pythonValue{}
 	mappings := []pythonValue{}
 	var rest pythonValue
+	mapped := map[string]bool{}
 	for _, h := range values {
 		v := f.eval(h.value)
 		whole := h.key == "" && v.fields == nil
@@ -207,6 +208,7 @@ func (f *pythonFlow) handedOver(n *sitter.Node) (map[string]pythonValue, pythonV
 			locals[h.key] = v
 		}
 		if v.fields != nil {
+			mapped[h.key] = true
 			mappings = append(mappings, v)
 		}
 	}
@@ -220,7 +222,7 @@ func (f *pythonFlow) handedOver(n *sitter.Node) (map[string]pythonValue, pythonV
 			}
 		}
 	}
-	return locals, rest, true
+	return locals, rest, mapped, true
 }
 
 // parentContext is the HTML context of the output at the position at of a template that

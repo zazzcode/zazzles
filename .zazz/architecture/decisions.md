@@ -82,7 +82,8 @@ blockers, so the record is sent and an unsafe answer can be Confirmed. `applyPol
 `function_origin_unread` marks the records below a function that the project does not call (entry kind `function`). The request of
 such a record gets one more question: who can set the values of the function (`function_origin.go`). `applyFunctionOrigin` runs after the policy of the family: `outside` keeps the
 status, `operator` and `project_code_only` give Not Applicable, and every other answer turns Confirmed and Poor practice into Review.
-An answer with a probability below 0.50 counts as `cannot_tell` ([specification](../specifications/scan/functions-called-from-outside.md)).
+An answer with a probability below 0.50 counts as `cannot_tell`, and so does `project_code_only` when calls of the function were left out. After the last record, `reopenFunctionRecords` gives
+Review to a closed record when another record of the same function has the same value as `outside` or `cannot_tell`. Nothing is Protected ([specification](../specifications/scan/functions-called-from-outside.md)).
 
 | Records | Policy | Statuses it can give besides Review |
 | --- | --- | --- |
@@ -144,7 +145,7 @@ figure for how sure the model was. `answer_details.go` and `gemini.go` check tha
 never compare them between providers.
 
 - **Confidence decides nothing.** No code reads it to set, hide, skip, close or order a record.
-- **A probability decides in one place.** For native MongoDB calls and SQL text with no driver contract, Protected needs a
+- **A probability decides in two places.** The answer about the origin of a function's values counts from 0.50 (`originFloor`); below it, it is `cannot_tell`. And for native MongoDB calls and SQL text with no driver contract, Protected needs a
   probability of at least 0.95 for `data_only` (`documentProtectedFloor`). A missing probability counts as below. It only
   separates Protected from Review; a finding never depends on it.
 - **The readers do not check the floor.** A saved Protected record of these two kinds is checked for its contract, its protocol,

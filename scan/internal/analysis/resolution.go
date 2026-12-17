@@ -36,7 +36,10 @@ type Resolution struct {
 	Verifier string `json:"verifier,omitempty"`
 	// Provider and Model name who answered.
 	Provider string `json:"provider,omitempty"`
-	Model    string `json:"model,omitempty"`
+	// Probability belongs to the model's own choice, saved where it takes part in the
+	// decision.
+	Probability *float64 `json:"probability,omitempty"`
+	Model       string   `json:"model,omitempty"`
 }
 
 // ModelResolved reports whether policy used any verified resolution to reach

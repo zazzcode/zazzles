@@ -106,7 +106,7 @@ func index(r report) (i reportIndex, err error) {
 			return i, err
 		}
 
-		if !validSavedResult(u, f, i.entries[u.EntryID].Access) {
+		if !validSavedResult(u, f, i.entries[u.EntryID].Access) || i.entries[u.EntryID].Kind == "function" && !validFunctionResult(u, f) {
 			return i, referenceError("presented finding status lacks saved support; if an earlier version wrote this report, scan the project again")
 		}
 		if !validSavedStrategy(f.Strategy, f.Status, u.Assessment) {

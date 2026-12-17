@@ -36,6 +36,9 @@ func TestFunctionEntry(t *testing.T) {
 		"no metadata":         func(e *EntryPoint) { e.Function = nil },
 		"no name":             func(e *EntryPoint) { e.Function = &FunctionEntryMetadata{} },
 		"metadata of a route": func(e *EntryPoint) { e.HTTP = &HTTPEntryMetadata{} },
+		"more lines than are saved": func(e *EntryPoint) {
+			e.Function = &FunctionEntryMetadata{Name: "resize", ProjectCalls: many}
+		},
 		"a line without a place": func(e *EntryPoint) {
 			e.Function = &FunctionEntryMetadata{Name: "resize", HandedOver: []Evidence{{Text: "x"}}}
 		},
@@ -47,5 +50,39 @@ func TestFunctionEntry(t *testing.T) {
 	}
 	if !KnownEntryKind("function") {
 		t.Error("the kind cannot be selected")
+	}
+}
+
+// The reader of the Agent has the same table (TestFunctionResult).
+func TestFunctionResult(t *testing.T) {
+	const closed = NotFromOutside + ": only code of the project sets the values of this function."
+	for _, tc := range []struct {
+		status, reason string
+		answers        []string
+		valid          bool
+	}{
+		{"confirmed_vulnerability", "", []string{"outside"}, true},
+		{"confirmed_vulnerability", "", []string{"operator"}, false},
+		{"confirmed_vulnerability", "", nil, false},
+		{"confirmed_vulnerability", "", []string{"outside", "operator"}, false},
+		{"protected_for_claim", "", []string{"outside"}, false},
+		{"protected_for_claim", "", nil, false},
+		{"not_applicable", closed, []string{"operator"}, true},
+		{"not_applicable", closed, []string{"project_code_only"}, true},
+		{"not_applicable", closed, []string{"outside"}, false},
+		{"not_applicable", closed, []string{"cannot_tell"}, false},
+		{"not_applicable", closed, nil, false},
+		{"not_applicable", closed, []string{"operator", "operator"}, false},
+		{"not_applicable", "The insert has no selector.", nil, true},
+		{"needs_evidence", "", nil, true},
+		{"needs_evidence", "", []string{"cannot_tell"}, true},
+	} {
+		u := CandidateUse{Assessment: Assessment{Status: "completed", Reason: tc.reason}}
+		for _, answer := range tc.answers {
+			u.Assessment.Resolutions = append(u.Assessment.Resolutions, Resolution{Question: FunctionOriginQuestion, Answer: answer})
+		}
+		if err := validateFunctionResult(u, Finding{Status: tc.status}); (err == nil) != tc.valid {
+			t.Errorf("%s with %v: %v", tc.status, tc.answers, err)
+		}
 	}
 }

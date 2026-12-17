@@ -58,6 +58,24 @@ const FetchResponseLibrary = "fetch-response"
 // NamedHTMLContract is the HTML output of a handler whose framework is not known, in any language.
 const NamedHTMLContract = "unknown-framework-html-v1"
 
+// The first sentence of NamedHTMLContract: namedHTMLUnknownLead for a record whose route is
+// known by its form only (the gap framework_unknown), namedHTMLByNameLead for one where a
+// call named after a response gets the markup.
+const (
+	namedHTMLUnknownLead = "The handler of a framework that the scanner does not know returns text with HTML markup, or hands it to a response."
+	namedHTMLByNameLead  = "A call named after a response gets text with HTML markup."
+)
+
+// NamedHTMLText gives a text that holds the contract of NamedHTMLContract the first
+// sentence that fits the record, as NamedOperationInstructions chooses the basis. The
+// record keeps its own contract; only its request says it so. Other texts are unchanged.
+func NamedHTMLText(text string, frameworkUnknown bool) string {
+	if frameworkUnknown {
+		return text
+	}
+	return strings.Replace(text, namedHTMLUnknownLead, namedHTMLByNameLead, 1)
+}
+
 // XSSContract returns the primary verified rendering contract. Library is supplied
 // by the compiled adapter; it is evidence metadata, never name-based selection.
 func XSSContract(id, library string) *analysis.APIModel {
@@ -72,7 +90,7 @@ func XSSContract(id, library string) *analysis.APIModel {
 	case "python-html-output-v1":
 		return &analysis.APIModel{ID: id, Library: library, Semantics: "Flask string returns use HTML; FastAPI HTML is explicit. Jinja autoescape protects template variables, not request text compiled as template source.", Reference: "https://flask.palletsprojects.com/en/stable/templating/"}
 	case NamedHTMLContract:
-		return &analysis.APIModel{ID: id, Library: library, Semantics: "The handler of a framework that the scanner does not know returns text with HTML markup, or hands it to a response. Whether the browser gets it as HTML depends on the content type that the source sets or that the framework uses for text. A JSON or plain text response is no HTML output.", Reference: "https://cwe.mitre.org/data/definitions/79.html"}
+		return &analysis.APIModel{ID: id, Library: library, Semantics: namedHTMLUnknownLead + " Whether the browser gets it as HTML depends on the content type that the source sets or that the framework uses for text. A JSON or plain text response is no HTML output.", Reference: "https://cwe.mitre.org/data/definitions/79.html"}
 	case "symfony-response-v1":
 		return &analysis.APIModel{ID: id, Library: "symfony/http-foundation", Semantics: "Response argument 0 is the body. Without an overriding Content-Type, the response is HTML. Argument 2 contains headers. A literal non-HTML content type removes the HTML rendering claim. Content reaches this response without output encoding by the constructor.", Reference: "https://symfony.com/doc/6.4/components/http_foundation.html#response"}
 	case "twig-html-output-v1":

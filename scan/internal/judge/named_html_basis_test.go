@@ -36,10 +36,10 @@ func namedHTMLUses(t *testing.T, files map[string]string) []analysis.CandidateUs
 	return out
 }
 
-// The question about HTML says that the framework is not known only for a record whose route
-// is known by its form. A record of plain PHP, where a call named after a response gets the
-// markup, is told so; the requests of Python and of a PHP route found by its form keep their
-// bytes.
+// The question about HTML, and the contract text in the guidance and in the record, say that
+// the framework is not known only for a record whose route is known by its form. A record of
+// plain PHP, where a call named after a response gets the markup, is told so in both; the
+// requests of Python and of a PHP route found by its form keep their bytes.
 func TestNamedHTMLBasisFollowsTheGap(t *testing.T) {
 	c, err := New("gemini", "", "key")
 	if err != nil {
@@ -47,6 +47,8 @@ func TestNamedHTMLBasisFollowsTheGap(t *testing.T) {
 	}
 	unknownFramework := "The handler belongs to a framework that the scanner does not know."
 	byName := "a call named after a response gets it and it holds markup"
+	unknownContract := "The handler of a framework that the scanner does not know returns text with HTML markup"
+	byNameContract := "A call named after a response gets text with HTML markup."
 	for name, tc := range map[string]struct {
 		files  map[string]string
 		digest string // the Gemini request before the change, "" for a record whose request changes
@@ -72,6 +74,10 @@ func TestNamedHTMLBasisFollowsTheGap(t *testing.T) {
 			t.Errorf("%s: the question does not say that the framework is not known", name)
 		case tc.digest == "" && (strings.Contains(text, unknownFramework) || !strings.Contains(text, byName)):
 			t.Errorf("%s: the question gives the wrong basis", name)
+		case tc.digest != "" && strings.Count(text, unknownContract) != 2:
+			t.Errorf("%s: the guidance and the record do not both say that the framework is not known", name)
+		case tc.digest == "" && (strings.Contains(text, unknownContract) || strings.Count(text, byNameContract) != 2):
+			t.Errorf("%s: the contract text of the guidance or of the record is wrong: %d of 2", name, strings.Count(text, byNameContract))
 		}
 	}
 }

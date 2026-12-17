@@ -5,10 +5,10 @@ The PHP slice of [operations known by their name](../../specifications/scan/oper
 does. These are the sets it was checked against, what was found, what stays quiet, and what reviews 1 to 3 changed.
 
 **How firm.** Every set was written by the implementer or the reviewer, for this work; none is an application. The applications
-below show only that nothing was lost. The sets were scanned without a model. Four small paid checks on `gemini-decision-1`
+below show only that nothing was lost. The sets were scanned without a model. Five small paid checks on `gemini-decision-1`
 asked the model about forms written for them: [SQL parts](#paid-check), [the file question](#the-file-question), and in
-review 3 [redirects, requests and HTML](#paid-check-of-redirects-requests-and-html) and [a wording round for the file
-question](#a-wording-round-for-the-file-question).
+review 3 [redirects, requests and HTML](#paid-check-of-redirects-requests-and-html) (sent again for HTML in review 4) and
+[a wording round for the file question](#a-wording-round-for-the-file-question).
 
 ## The sets
 
@@ -181,8 +181,9 @@ after the others, with what is left of the root work, so no record that the list
 **The HTML question** says that the framework is not known only for a record with the gap `framework_unknown`. Otherwise
 it says: "The scanner took this value for HTML because a call named after a response gets it and it holds markup; the code
 of that call was not read." The requests of Python and of PHP routes found by their form keep their bytes (pinned by a
-test). The contract text of `unknown-framework-html-v1` still says "the handler of a framework that the scanner does not
-know"; it is shared by every record of the contract and was not changed.
+test). Review 4 does the same for the contract text of `unknown-framework-html-v1`, in the guidance and in the record of the
+request: without `framework_unknown` its first sentence is "A call named after a response gets text with HTML markup."
+The saved record keeps its contract; only the request changes, as for the sentences of coded facts.
 
 ### Paid check of redirects, requests and HTML
 
@@ -204,6 +205,10 @@ call answers the operation, each look-alike `not_this_operation`.
 
 10 of 10 pass. The three HTML requests carried the new basis. `redirectOutput` answered 0.949, just below the floor of 0.95,
 so it stays in Review.
+
+Review 4 sent the three HTML forms again with the new contract text, 3 requests (3 transport attempts), same rule:
+`HtmlResponse` `writes_html` 0.91, `response('<p>' ...)` `writes_html` 0.63, the `text/plain` body `not_this_operation` 0.94.
+3 of 3 pass; the answers and shown statuses are the same as with the old contract text.
 
 ### A wording round for the file question
 
@@ -238,7 +243,7 @@ export file) for content made for the browser, so a true finding would drop to R
 other changes are a result of the wording. Today's wording stays; a download name of a package is a known false finding in
 Review or Confirmed, which the recall-first rule accepts.
 
-Paid requests in review 3: 10 + 3 + 10 + 10 = 33 of the 40 allowed.
+Paid requests in review 3: 10 + 3 + 10 + 10 = 33 of the 40 allowed; review 4: 3.
 
 ## Open
 

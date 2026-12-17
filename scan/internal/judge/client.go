@@ -232,6 +232,12 @@ func (c *Client) familyPayload(use analysis.CandidateUse, compact, resolve bool)
 	if err != nil {
 		return nil, err
 	}
+	named, unknown := namedHTML(use)
+	if named {
+		model := *wired.APIModel
+		model.Semantics = analysispacks.NamedHTMLText(model.Semantics, unknown)
+		wired.APIModel = &model
+	}
 	bundle := wireBundle(wired)
 	var asks []resolutionAsk
 	if compact {
@@ -276,6 +282,11 @@ func (c *Client) familyPayload(use analysis.CandidateUse, compact, resolve bool)
 	}
 	if selected != nil {
 		guidance = &selected.Guidelines
+		if named {
+			text := *guidance
+			text.Body = analysispacks.NamedHTMLText(text.Body, unknown)
+			guidance = &text
+		}
 	}
 	// Coded model facts carry only their candidate-specific part; their fixed
 	// interpretation is the guidance-owned fact note, sent only when named.

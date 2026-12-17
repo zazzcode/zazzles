@@ -41,8 +41,21 @@ func (c *Client) withNamedQuestion(payload []byte, use analysis.CandidateUse) ([
 	}
 	id := use.APIModel.ID
 	code := map[string]string{"at": fmt.Sprintf("%s:%d", use.Sink.Span.File, use.Sink.Span.StartLine), "code": shortText(use.Sink, maxNamedCode)}
-	unknown := slices.ContainsFunc(analysis.UnreadAround(use), func(g analysis.Gap) bool { return g.Kind == "framework_unknown" })
-	return c.withQuestion(payload, "named_operation", code, namedQuestion, analysispacks.NamedOperationInstructions(id, unknown), analysispacks.NamedOperationChoices(id))
+	return c.withQuestion(payload, "named_operation", code, namedQuestion, analysispacks.NamedOperationInstructions(id, frameworkUnknown(use)), analysispacks.NamedOperationChoices(id))
+}
+
+// frameworkUnknown reports a record whose route is known by its form only.
+func frameworkUnknown(use analysis.CandidateUse) bool {
+	return slices.ContainsFunc(analysis.UnreadAround(use), func(g analysis.Gap) bool { return g.Kind == "framework_unknown" })
+}
+
+// namedHTML reports a record of HTML known by a name whose request says how the scanner
+// knows it: by its route (framework_unknown) or by a call named after a response.
+func namedHTML(use analysis.CandidateUse) (named, unknown bool) {
+	if use.APIModel == nil || use.APIModel.ID != analysispacks.NamedHTMLContract {
+		return false, false
+	}
+	return true, frameworkUnknown(use)
 }
 
 // namedResolution records the answer, with its probability when the provider sends one.

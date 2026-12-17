@@ -17,7 +17,7 @@ receiving code does, and Go would need to know each framework to tell. Three row
 | --- | --- |
 | `bus.before(check_token)` · 2 entries on `bus` | Does it run before both handlers? |
 | `'accounts.middleware.Trace'` in a list of strings · no tie | Does it run for every request? |
-| `fastify.addHook('onRequest', publicScope)` · no entry names `fastify` | Does it run before the handlers? Its count stays not established: no saved line links `fastify` to the routes |
+| `fastify.addHook('onRequest', publicScope)` · no entry names `fastify` | Does it run for every route of the gateway application, all 140? |
 
 The decision model knows many frameworks and can read the lines. The scanner asks it one
 closed question for each such row. No Go code learns a name.
@@ -129,10 +129,11 @@ the existing transport rules. No unrelated cleanup or refresh of published sampl
 - **An untied row is asked with its application's entries.** It has no tied entry to show.
   Its request carries its own lines, its object, and the entries of its application: at most
   eight entry registration lines, chosen in source order across kinds and objects, with the
-  totals by kind and by object. Eight is the bound of the tied lines above. The application
-  is the one of [01](01-app-wide-settings.md) whose proven root holds the site's file; the
-  report and the Agent find it the same way. **When the application cannot be determined,
-  the row is not asked** and its count stays “not established”.
+  totals by kind and by object. Eight is the bound of the tied lines above. The row's
+  application is the one whose entry lines name the same object, when one does. Otherwise
+  it is the application of [01](01-app-wide-settings.md) at the scanned root. The report and
+  the Agent find it the same way. **When the application cannot be determined, the row is
+  not asked** and its count stays “not established”.
 - **Two closed answers.** `runs` is `before_the_handler`, `after_the_handler`,
   `is_the_handler`, `not_for_requests` or `cannot_tell`. `is_the_handler` means that the
   function is itself the handler of an entry, as a resolver or a queue consumer handed to an
@@ -147,9 +148,12 @@ the existing transport rules. No unrelated cleanup or refresh of published sampl
   the scanner saved: the entries on the object and on objects handed to it through saved
   `handed_to` links, followed inside the application, without the function's own entry. The
   row says “up to N recorded entries (model answer)”, with the kinds when they are mixed.
-  **An untied row of a function entry never gets `every_entry`:** its count stays “not
-  established”, whatever the answer, because nothing saved shows which entries it could run
-  for. A tied row whose application is not known treats `every_entry` as `these_entries`.
+  **An untied row, also of a function entry,** counts on `every_entry` only when `runs` is
+  not `is_the_handler` and the answer is at or above the floor. The count is then the
+  recorded entries of the row's application, without the function's own entry, and the row
+  says “N recorded entries of the application (count from the model)”. `is_the_handler`
+  keeps a resolver from counting the other resolvers. A tied row whose application is not
+  known treats `every_entry` as `these_entries`.
   Every count says “recorded entries”. The neighbors of 07 stay as they are. In the packet
   the same answer sets `entries_total` and `count_source` (`model`) of the context row of
   [07](07-middleware-report.md#the-packet-shape) and moves its `repair_order` row. The Agent
@@ -223,9 +227,11 @@ about 20 for the NestJS development application before its function-entry rows, 
    behind a function that never runs for them.
 4. **Unknown frameworks.** On the three blind fixtures of 06 every answer equals its label
    or is `cannot_tell`.
-5. **Handlers stay handlers.** No row labelled `is_the_handler` gets a before or after answer
-   at or above the floor. The rows of `listOrders` and `pay` in the G1 fixture of
-   [06](06-middleware.md#7-test-strategy) are required rows.
+5. **Handlers stay handlers, hooks are counted.** No row labelled `is_the_handler` gets a
+   before or after answer at or above the floor. The rows of `listOrders` and `pay` in the G1
+   fixture of [06](06-middleware.md#7-test-strategy) and one resolver of the NestJS
+   development application must get `is_the_handler`. `publicScope` on that application
+   must get `every_entry` at or above the floor. The controls show no over-count (point 6).
 6. **No over-count.** For every row whose labels list its entries, the count shown after the
    answer does not exceed the number of labelled entries. One row above fails the rule.
 7. **Nothing else moves.** No existing request, status or finding differs from the run
@@ -319,3 +325,8 @@ that the object reaches through saved lines in the same application, never for a
 function-entry row. An untied row is asked with a bounded list of its application's entries,
 or not at all when the application is unknown. The paid check has points for handlers and
 for over-count, and the free count states function-entry rows apart.
+
+2026-12-17 · Lead decision after pass 2 · An untied row, also of a function entry, may count
+on `every_entry` when `runs` is not `is_the_handler` and the answer is at or above the
+floor: the entries of its application, labelled “count from the model”. The paid check
+requires `every_entry` for `publicScope` and `is_the_handler` for a resolver.

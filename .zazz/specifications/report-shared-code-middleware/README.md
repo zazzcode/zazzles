@@ -46,10 +46,11 @@ With steps 06 and 07 the record of that function entry says: two problems inside
 registered function, handed to the server object, entries behind it not established. No
 route's own line names that object, so the syntax ties no entry to it, and the report does
 not invent a count. Read by hand, the hook runs for all 140 recorded routes of the gateway.
-The optional step 08 can add whether it runs before the handlers, as a model answer, but no
-saved line links the server object to the routes, so the count stays not established. The
-hook therefore gets no card and stands in the repair list after places of the same outcome
-with a known count. Services such as a webhook client that several resolvers and routes use
+Without step 08 the hook therefore gets no card and stands in the repair list after places
+of the same outcome with a known count. The optional step 08 asks the model whether it runs
+for the entries of the gateway application. An answer of every entry, at or above the floor,
+gives “140 recorded entries of the application (count from the model)”, a card, and the
+first place in the repair list. Services such as a webhook client that several resolvers and routes use
 are shared code cards in the same report.
 
 ### What changes for readers and the repair Agent
@@ -262,7 +263,8 @@ repair Agent's packet is then ready for the remediation framework to plan by the
 - VCX-nestjs-key is a development and measurement application only. It is not one of the
   published sample applications (owner, 2026-12-17).
 - What the remediation framework needs from this plan: packet v2 of 05 with `cards`, callers,
-  `entries_total`, `outcomes` and `repair_order`, then `registrations`, `objects` and
+  `entries_total`, `outcomes`, `repair_order` as the list of what to fix and `protections`
+  with an effect for each record, then `registrations`, `objects` and
   `registration_context` of 07. v1 stays for old reports. Omissions and “not established”
   are stated, never filled in.
 
@@ -324,7 +326,7 @@ The rows after the two document rows describe future implementation only. Perfor
 | 02 | `report-functions` | `stage` | 36 | Revision and baseline | Four language forms, both readers | Definition references available independently of 01 |
 | 03 | `report-cards` | `stage` | 27 | 01 and 02 merged | ID partition, impact order and accessible links | New HTML and text, old JSON membership and SARIF |
 | 04 | `report-card-index` | `report-cards` | 49 | 03 | Corruptions, SARIF membership and export parity | Rule 2 checked, old packet still usable |
-| 05 | `report-packet` | `report-card-index` | 30 | 04 | Old and compact packets, impact counts, installed guidance | v2 available, registration fields null |
+| 05 | `report-packet` | `report-card-index` | 32 | 04 | Old and compact packets, impact counts, installed guidance | v2 available, registration fields null |
 | 06 | `report-registrations` | `report-packet` | 42 | 05, the collection of [issue 328](https://github.com/zazzcode/zazzles/issues/328) merged, the free measurement passed | Rule 3, old reports, blind fixtures, no framework name | Registrations saved and validated. No page change |
 | 07 | `report-middleware` | `report-registrations` | 34 | 06 | Wording of every state, unchanged homes, packet limits | Both audiences get registered functions on cards and routes, and the repair order |
 | 08, optional | `report-registration-question` | `stage` | 19 | 07 merged, the owner's request, the paid check passed | Request parity, no status from an answer | Open rows carry a model answer in judged scans |
@@ -390,8 +392,9 @@ Decisions of 2026-12-17.
 | 14 | The report keeps three parts, as on the owner's mock-ups: settings, shared code, routes. Middleware is no part of its own. A flaw inside a middleware or protection is a shared code card with “Also used by” and “Similar routes without it”. A route without a function that its similar routes have shows that fact at the route. A registered function without a problem, or whose entries are not established, has no card: its facts stand on the route records and in the packet. One repair list. Saved rule 3, the packet, the counts and the order do not depend on the layout ([07](07-middleware-report.md#4-decisions)). |
 | 15 | Every place that is repaired once for many entries shows how many entries stand behind it and their outcomes, in the report and in the packet, or says that the number is not established. The count orders the work, and an unknown count stands after known ones of the same outcome. Each caller is still checked. |
 | 16 | No application is held out. The NestJS development application is the main development example for Node.js with several services and GraphQL. Steps 06 and 08 follow the [held-out check](00-performance.md#held-out-check). |
+| 17 | The repair Agent gets a list of what to fix, not a query interface: `repair_order`, grouped by item and ordered as the report. An item is a shared code card (also a flaw inside middleware), a route's own problem, or a route that lacks a function its similar routes have. A protection is never a blanket: each protection line names, for each record it concerns, whether the saved judgment says it protects that record's claim. Running for a route is a separate fact. |
 
-The owner confirmed decision 12 and decided decision 14 on 2026-12-17. The held-out
+The owner confirmed decision 12 and decided decisions 14 and 17 on 2026-12-17. The held-out
 procedure of decision 16 is the architect's recommendation, recorded here for the owner's
 review with the revision. The others are the owner's. The missing header proposal stays an outline. Every slice begins with the
 problem it solves.

@@ -455,6 +455,9 @@ existing base variables in `:root` stay, and each new color, such as the tint, b
 target outline, becomes a variable there. Step 01 styles the settings part this way, step 03 brings the cards and the rest of the page
 to it, and step 07 adds facts only, with no new styling.
 
+A protection fact on the page names its claim: “Protects against SQL injection here; not against reflected output”, or “Not judged”. Never
+“protected” without the claim.
+
 Keep framework observations, scope and limitations and glossary after the three parts. Reuse current label colors and words. Red means Confirmed, orange Poor
 practice, blue Review, green Protected for the named claim only. Use neutral labels for Not applicable and for facts. “None found in this scan”, “Not recorded” and
 “Only selected entries were scanned” have different meanings. Always say “Recorded routes only. Other callers may exist.” Use `sharedEntryScoped`, `only_families`,
@@ -490,8 +493,8 @@ handler reaches one. A person or the repair Agent who orders the work needs that
 Example · a hook that removes security headers has two problems inside and is handed to the server object. No route's own line names that
 object, so steps 06 and 07 tie no entry to it: it gets no card, its entry says “Entries behind it: not established”, and it stands after a
 helper of the same outcome with two callers. A function in the registration of nine routes with a problem of the same outcome is a card and
-stands above both. Step 08 can add whether the hook runs before the handlers. It cannot count the routes: the hook is an untied function entry,
-and no saved line links its object to them. Each entry is still checked after every repair.
+stands above both. When step 08 is built and the model answers that the hook runs for every entry of its application, at or above the floor,
+the row counts those entries, labelled “count from the model”, the hook gets a card and stands first. Each entry is still checked after every repair.
 
 ### Reading and returning
 
@@ -666,8 +669,19 @@ scanner. Include selected entries plus up to 128 others for each object within t
 HTML report when available. It never authorizes opening an external URL. Avoid recursive expansion of registrations reached only through context.
 
 Each `cards`, `applications` and `setting_groups` row carries `entries_total` and `outcomes` over the full recorded roster, as
-[impact](#impact-what-to-repair-first) defines them, and `kinds` when the roster is mixed. `repair_order` lists the referenced places in the order of the
-report. These counts do not shrink when context is omitted.
+[impact](#impact-what-to-repair-first) defines them, and `kinds` when the roster is mixed. These counts do not shrink when context is omitted.
+
+**A list of what to fix, not a query interface** (owner, 2026-12-17). `repair_order` is the Agent's list: the referenced items in the order of
+the report, each grouping its records by `work_ids`. Step 05 writes the kinds `card` (a shared code card, also a flaw inside middleware: one
+repair, then a check of each caller) and `route` (a route's own problems). Step 07 adds `registered` and `route_gap` (a route that lacks a
+function its similar routes have, a fact with no work ID and no status). Selection stays `work_ids` or `entry_ids`.
+
+**A protection is never a blanket.** It holds for some attacks and not others. `protections` lists each protection line once with
+`effects`, one `{"work_id","family","effect"}` for each record it concerns. `effect` is `protects`, `does_not_protect` or `not_judged`, read
+from the saved judgment of that record and never computed in Go. `runs` is `every_entry`, `conditional` or `not_established` and only says
+whether the line runs for the entry. Example · `checkToken` runs for 40 routes. For “SQL injection at orders.js:12” its effect is
+`does_not_protect`, for “missing authorization at orders.js:12” it is `protects`. [Step 05](05-agent-packet.md#4-decisions) owns the shape,
+and [step 07](07-middleware-report.md#4-decisions) adds lines with the source `registration`.
 
 Selecting one member pulls in the card's other problems, their recorded callers and their statuses, without selecting them for work. Link other local problems in
 the same function. For `notify` the card lists 42 entries once, with 112 member references split by operation. For a large selection retain all selected items and

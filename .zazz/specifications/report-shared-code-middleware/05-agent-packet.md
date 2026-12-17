@@ -23,6 +23,18 @@ The packet also tells the repair Agent **what to repair first**. Each card, appl
 setting group carries the number of entries behind it and their outcomes over the whole
 recorded roster, also when the packet lists only some of them.
 
+**A list of what to fix, not a query interface** (owner, 2026-12-17: “reporting the vulns
+to fix is easier”). `repair_order` is that list. Each item groups its records by work ID
+and is one of three kinds: a shared code card (one repair, then a check of each caller), a
+route's own problem, or, from [07](07-middleware-report.md#4-decisions), a route that lacks
+a function its similar routes have. Selection stays `work_ids` or `entry_ids`.
+
+**A protection is never a blanket.** It holds for some attacks and not others. The packet
+shows each protection line once, with the records it concerns and, for each, whether it
+protects that record's claim, as the saved judgment of that record says. Example · the
+parameterized query at `orders.js:12` protects against SQL injection there, and does not
+protect against the reflected output on the same line.
+
 ### Review model
 
 One upper layer. Target the immediate parent while open and `stage` after it lands. The installed guidance, selection protocol and response shape must work together.
@@ -65,6 +77,7 @@ explicitly scoped fixtures. M means modify and N means new.
 | --- | --- | --- |
 | M | `C/{packet,packet_saved,packet_shared,packet_locations,packet_prose,wire_scan,wire_descriptor,wire_report,wire_shape}.go` | Protocol dispatch, access decoding, common evidence and indexed joins. |
 | N | `C/{packet_v2,packet_context,packet_v2_test}.go` | Compact response types, selection and limits. |
+| N | `C/{packet_protections,packet_protections_test}.go` | Protection lines once, with the effect for each record read from its saved judgment. |
 | M | `C/{packet,wire_shape}_test.go`, `agent/cli/{scan_packet,scan_packet_shared}_test.go` | Closed v1 compatibility, schema and integration. |
 | N | `agent/cli/{scan_packet_v2,review_packet_versions}_test.go`, `docs/agent/schema/zazzles.agent.scan-packet.v2.schema.json` | Paired request and response tests and closed schema. |
 | M | `docs/agent/code-scan-evidence.md`, `agent/assets/remediate/{SKILL.md,references/shared-code.md,references/sources.md,references/review-log.md}` | Select by version and explain evidence and omissions. |
@@ -119,9 +132,10 @@ explicitly scoped fixtures. M means modify and N means new.
   from the outset, alongside legacy and future notices. Use the same term for unrecorded facts throughout.
 - **Optional keys that 07 adds.** The four reserved fields stay as they are. Step 07 also adds,
   in the change that first writes them, optional keys that this step does not emit: a nullable
-  `registered_in` on a selected item, the `repair_order` kind `registered` with its
-  `count_source`, and null for `entries_active` and `entries_total` in such a row when the
-  entries behind it are not established. Both packet readers, the v2 schema check and
+  `registered_in` on a selected item, the `repair_order` kinds `registered` (with its
+  `count_source`) and `route_gap` (with `function_id`), null for `entries_active` and `entries_total` in a
+  `registered` row when the entries behind it are not established, and protection lines
+  with the source `registration`. Both packet readers, the v2 schema check and
   `ReadSavedPacket`, validate them in 07. This step's schema does not carry them and its
   writer never emits them. The installed guide and the binary ship together, so a client of
   this step never meets them.
@@ -129,8 +143,28 @@ explicitly scoped fixtures. M means modify and N means new.
   `applications` and `setting_groups` row has `entries_total` and an `outcomes` object with
   distinct entries for each outcome over the full recorded roster, each entry counted once by
   its worst outcome there. A mixed roster adds `kinds` with distinct entries for each entry
-  kind. The response has `repair_order`, the referenced cards in the order
-  of the report. Example · `{"kind":"card","id":"c1","worst":"needs_review","entries_active":42,"entries_total":44}`.
+  kind.
+- **The list of what to fix.** The response has `repair_order`: the referenced items in the
+  order of the report, by the key of [impact](design.md#impact-what-to-repair-first). Each row
+  has `kind`, `id`, `worst`, `entries_active`, `entries_total` and `work_ids`, the referenced
+  records it groups. This step writes two kinds: `card`, a shared code card, and `route`, a
+  route's own problems, with the entry ID as `id` and 1 entry. Example ·
+  `{"kind":"card","id":"c1","worst":"needs_review","entries_active":42,"entries_total":44,"work_ids":["w1","w3"]}`.
+  The Agent finds what to fix in this list and selects by `work_ids` or `entry_ids` as
+  before. No new selector and no listing request.
+- **Protections per claim, never a blanket.** The response has `protections`: each
+  protection line of the referenced records once, `{"id","path","start_line","label","source","runs","effects"}`.
+  `effects` lists `{"work_id","family","effect"}` for each referenced record the line
+  concerns. `effect` is `protects`, `does_not_protect` or `not_judged`, read from the saved
+  judgment of that record and never computed in Go: `protects` when the judgment cites the
+  line as the protection that holds the record's claim, `does_not_protect` when the record
+  was judged with the line in its evidence and the judgment does not hold its claim there,
+  `not_judged` otherwise. `runs` is `every_entry`, `conditional` or `not_established`:
+  `conditional` when saved evidence records a condition, `every_entry` only when a saved
+  placement or an existing reader's access fact says so, otherwise `not_established`. The
+  lines come from the records' saved evidence and the recorded access sources. A line in
+  the protections of one record says nothing about another record at the same place. The
+  guide says: never call a route protected without naming the claim.
   The counts come from the saved report and do not shrink when context is omitted. The guide
   says that the order helps to plan and that every selected item is still verified alone.
 - For `same_operation` cache the first 65 in work-ID order plus selected items. Filter self
@@ -190,6 +224,8 @@ change log before a material change. A cost signal alone calls for investigation
 | 05.8 | Save each packet version. Review check, record and report preserve selected items and entry fields. Reject dangling entries, duplicates and context-only selection. | `TestReviewPacketVersions` and installed review-log journey |
 | 05.9 | A selected local line returns its enclosing function and bounded other work with and without a shared card. Caller and home stay unchanged. Legacy, unknown and truncated cases are distinct. | `TestPacketV2LocalFunction` |
 | 05.10 | A card with 44 entries, 129 unselected members and a selected member past the cutoff reports `entries_total` 44 and the same outcome counts as the report. `repair_order` matches the order of the report on shuffled input. The registration keys are `null` and the schema rejects any other value for them. | `TestPacketV2Impact` |
+| 05.11 | One protection line at one place protects one record and not another: a parameterized query is `protects` for the SQL injection record and `does_not_protect` for the output record on the same line, each read from its saved judgment. A record without a judgment is `not_judged`. No text calls the route protected without the claim. | `TestPacketV2ProtectionPerClaim` |
+| 05.12 | `repair_order` is grouped and ordered: each card and route item lists the work IDs it groups, every referenced record is in exactly one item, and the order equals the report's on shuffled input. Selection by `work_ids` and `entry_ids` is unchanged, and any other selector is rejected. | `TestPacketV2RepairList` |
 | 05.D | A reader can separate packet context from assigned work and find omitted callers in the full result. | [User guide walkthrough](README.md#user-guide-walkthrough) 05 |
 | 05.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 05.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
@@ -291,3 +327,8 @@ carry the impact counts and the repair order.
 
 2026-12-17 · Review pass 2 of the revision · Section 4 names the optional keys that 07 adds
 to v2 and says that both packet readers validate them there.
+
+2026-12-17 · Owner direction on the repair list and on protections · Sections 0, 3, 4 and 6:
+`repair_order` is the list of what to fix, each item grouping its work IDs, with no new
+selector. Protection lines appear once, each with an effect per record read from its saved
+judgment. 05.11 and 05.12 test both.

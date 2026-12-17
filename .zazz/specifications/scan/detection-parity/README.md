@@ -93,7 +93,7 @@ Each package README has its own decisions. These hold for the whole plan.
 | # | Decision | Recommendation |
 | --- | --- | --- |
 | 1 | Approve the split into three packages, the cuts above, and paid checks of at most 2,860 requests during the work (2,710 in the packages, 150 in standalone fixes), each specification under its own cap. The final validation (90) needs its own approval | Yes |
-| 2 | Records of an unknown framework or library stop at Review | Yes. The source cannot show which value is request data |
+| 2 | Records of an unknown framework or library stop at Review | **Decided for routes of an unknown framework (owner, 2026-12-16): no.** An unsafe answer of the model is Confirmed, and the record is never Protected. For calls of an unknown library it stays at Review, until the owner says otherwise |
 | 3 | Remove old framework code inside a package, once the comparison shows no loss | Yes. Otherwise both ways must be kept up |
 | 4 | One or two worktrees for each package | One: the repository rules want no extra worktree for steps of one task. Finish lane A of a wave, then lane B. Two lanes at once save time and need the owner's word |
 | 5 | Publish the report of vulnerable-python-app without a licence | No, unless its author agrees ([90](90-final-validation.md#6-published-samples)) |

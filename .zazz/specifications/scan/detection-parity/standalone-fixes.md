@@ -11,12 +11,12 @@ package.
 | # | Fix | Needed before | Paid, at most | State, 2026-12-16 |
 | --- | --- | --- | ---: | --- |
 | S1 | A function called through its module | | | Merged, pull request 231. Its follow-ups: 1b is [09](package-1-following-code/09-helper-results.md), 1c is [03](package-1-following-code/03-work-budget.md) |
-| S2 | Password record protected against its own facts | 20 | 0, replay only | Done on branch scan-password-record-basis |
+| S2 | Password record protected against its own facts | 20 | 0, replay only | Merged, pull request 253 |
 | S3 | Chained route registration | 13a | 30 | Merged, pull request 251 |
 | S5 | PHP fields at a branch join | 05 | 20 | Open, not small |
-| S6 | WSGI: fixed registry name and a crash | 13a | 30 | Done on branch scan-wsgi-path-registry |
+| S6 | WSGI: fixed registry name and a crash | 13a | 30 | Merged, pull request 252 |
 | S7 | Compiling code is not running it | none | 0 | Open, not small |
-| S8 | Run manifest over its size limit | 90 | 0 | Done on branch scan-manifest-limit |
+| S8 | Run manifest over its size limit | 90 | 0 | Merged, pull request 254 |
 | S9 | A web project without entries says so | none | 0 | Open |
 | S10 | URL fetches by functions of PHP in every project | none | 30 | Open |
 | S11 | Deployment files read in every project | 22 | 20 | Open |
@@ -26,22 +26,25 @@ package.
 | S15 | Fastify and Hapi: routes in a plugin or on a server made in a function | 13a | 30 | Open |
 | S16 | Next.js: a page that is a class | none | 20 | Open |
 | S17 | The limit of references | 90 | 0 | Open |
-| S18 | Python: missed log calls, and a log record that is Protected beside a raw secret | none | 0 | Done, pull request 258, [specification](../python-log-calls.md) |
-| S19 | One project list of sensitive field names for Code Scan and the Agent | none | 0 | Open, pull request 260, specification `project-sensitive-fields.md` |
+| S18 | Python: missed log calls, and a log record that is Protected beside a raw secret | none | 0 | Merged, pull request 258, [specification](../python-log-calls.md) |
+| S19 | One project list of sensitive field names for Code Scan and the Agent | none | 0 | Merged, pull request 260, [specification](../project-sensitive-fields.md) |
+
+The review of S6 found one more fix, which has no number: [every branch of a Python `elif` chain](../python-elif-chains.md) is followed,
+pull request 255.
 
 S4 is not used: the helper depth in Python is owned by [04](package-1-following-code/04-visible-stops.md). Paid total, if all are open:
 230. S13 to S16 were found on 2026-12-15, after the plan was counted; their 80 requests are not part of its approval.
 
 ## S2 Password record protected against its own facts
 
-Done on branch scan-password-record-basis, with its own [specification](../password-record-basis.md). Before it, the answer "not a
+Merged in pull request 253, with its own [specification](../password-record-basis.md). Before it, the answer "not a
 password" made every password record Protected. In the first scan round that cleared the `md5` hasher of a sample application.
 Now no answer clears such a record: it stays in Review, for every basis. The SQL column and the JavaScript setter are weak evidence
 that the value is a password; [20](package-3-check-families/20-credential-storage.md) tightens them.
 
 ## S3 Chained route registration
 
-Done on branch scan-express-route-chains, with its own [specification](../express-route-chains.md).
+Merged in pull request 251, with its own [specification](../express-route-chains.md).
 Before it, `app.route("/x").get(f).put(g)` gave no entry, so whole handlers were invisible.
 
 - One entry for each verb in the chain, with the path, for an application and a router, with several handlers for each verb and with
@@ -76,7 +79,7 @@ Two neighbors: `$o["x"] = …` without an earlier `$o` is not followed at all, a
 
 ## S6 WSGI: fixed registry name and a crash
 
-Done on branch `scan-wsgi-path-registry`; the [specification](../wsgi-path-registry.md) owns the behavior. Before it, the reader found
+Merged in pull request 252; the [specification](../wsgi-path-registry.md) owns the behavior. Before it, the reader found
 paths only through a registry with one fixed name from a sample, and evidence built with a node of another module could crash the whole
 scan.
 
@@ -101,7 +104,7 @@ Python `compile(text, ...)` is recorded as code execution (`langpy/code_redirect
 
 ## S8 Run manifest over its size limit
 
-Done on branch scan-manifest-limit, with its own [specification](../run-manifest-limit.md): the limit is now 128 MiB.
+Merged in pull request 254, with its own [specification](../run-manifest-limit.md): the limit is now 128 MiB.
 
 ## S9 A web project without entries says so
 

@@ -510,7 +510,7 @@ either, while the same model through an ES `import` does (lead, 2026-12-15). 15 
 | Library name and version in the request (pattern 30) | Cut: evidence only |
 | A limit far from the operand in PHP deserialization (pattern 37) | Cut: it moves records toward Protected |
 | Hard-coded secrets, login attempt limits, container user, missing CSRF protection, resource limits | In no language. The owner put them out of scope |
-| A precise connector for one more framework | Each is work of its own. Specification 13 gives the routes of any framework general entries; without a framework line their records stop at Review |
+| A precise connector for one more framework | Each is work of its own. Specification 13 gives the routes of any framework general entries; without a framework line their records are never Protected |
 | Flaws inside a dependency | Dependency Audit, or a version contract of its own |
 | One sink shown several times | Presentation |
 | Values kept in module or global variables between two requests | Needs a state model. No measured miss |

@@ -45,6 +45,7 @@ the general ways before specific code. This is what each has given so far:
 | Decide what to send, or make a request smaller | [Judge requests](judge-requests.md#size) |
 | Add a fact to a request | [Before you add a fact](facts-in-requests.md#before-you-add-a-fact) |
 | Change a question or its choices | [What wording does](request-wording-and-agreement.md#the-findings) |
+| Let the model judge a whole log line | [One question about a log line](log-line-question.md#the-question) (tested, not built) |
 | Judge a record that has no library contract | [SQL without a contract](sql-request-without-contract.md#what-it-shows) |
 | Use or compare confidence | [Confidence](false-confirmations.md#confidence), [certainty](judge-requests.md#certainty) |
 | Ask who may reach a stored record | [Record reach](record-reach.md#what-it-teaches) (the first attempt failed) |
@@ -92,6 +93,7 @@ these pages were used for development unless a page says otherwise.
 | [False confirmations](false-confirmations.md) | Why safe code is confirmed; confidence; the failed second question | `gpt-6-luna`, four applications, three languages, mostly one labeler | 2026-12-15 | |
 | [Record reach](record-reach.md) | One question on record access that failed its test | Both models, 91 check records, mostly PHP | 2026-12-15 | |
 | [Judge model comparison](judge-model-comparison.md) | Gemini and `gpt-6-luna` on identical requests | Lab, NodeGoat, then 245 requests in four applications | 2026-11-26 to 2026-12-15 | The 2026-12-15 section replaces "one family only" |
+| [One question about a log line](log-line-question.md) | Whether the model can judge everything that a log call writes | `gpt-6-luna`, 101 requests, one wording, cases by the author of the question, no control | 2026-12-16 | |
 | [Experiment method](experiment-method.md) | How a result becomes believable, and the mistakes made | Practice of all rounds | 2026-11-25, 2026-12-15 | Held-out applications are no longer required (2026-11-27) |
 | [Open leads](open-leads.md) | What could become a change, with its state | Ideas | 2026-11-26, state of 2026-12-15 | The state column |
 

@@ -1,6 +1,7 @@
 package langjs
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -130,6 +131,26 @@ func TestPathLoginOfAWrittenPath(t *testing.T) {
 		{"chain with a member", "const P = { x: '/admin/x' };\n" + guarded + "app.route(P.x).get(readFirst).post(readSecond);", "/admin/x", "unresolved"},
 		{"router with a member", "const r = express.Router(); const P = { x: '/admin/x' };\nr.use('/admin', signedIn); r.get(P.x, readFirst); app.use('/v1', r);", "/v1/admin/x", "unresolved"},
 		{"pattern", guarded + "app.post(/admin\\/x/, readFirst);", "/admin\\/x/", "unresolved"},
+		// A use path counts only for plain route text behind it: letters, digits, / - _ . ~ %, :name
+		// (with ? at the end) and *. Express reads anything else perhaps as a pattern: /admin/?x
+		// also matches /adminx.
+		{"optional slash", guarded + "app.post('/admin/?x', readFirst);", "/admin/?x", "unresolved"},
+		{"two paths in one", guarded + "app.post('/admin/x|/open', readFirst);", "/admin/x|/open", "unresolved"},
+		{"group", guarded + "app.post('/admin/(x)?', readFirst);", "/admin/(x)?", "unresolved"},
+		{"repeat", guarded + "app.post('/admin/x+', readFirst);", "/admin/x+", "unresolved"},
+		{"class", guarded + "app.post('/admin/[x]', readFirst);", "/admin/[x]", "unresolved"},
+		{"optional name at the end", guarded + "app.post('/admin/:id?', readFirst);", "/admin/:id?", "required"},
+		{"optional name before more text", guarded + "app.post('/admin/:id?/x', readFirst);", "/admin/:id?/x", "unresolved"},
+		{"count in braces", guarded + "app.post('/admin/{0}x', readFirst);", "/admin/{0}x", "unresolved"},
+		{"open count in braces", guarded + "app.post('/admin/{0,}y', readFirst);", "/admin/{0,}y", "unresolved"},
+		{"escaped mark", guarded + "app.post('/admin/\\x3fx', readFirst);", "/admin/\\x3fx", "unresolved"},
+		{"optional part of Express 5", guarded + "app.post('/admin/x{/:id}', readFirst);", "/admin/x{/:id}", "unresolved"},
+		{"plain marks", guarded + "app.post('/admin/a-b_c.d~e%20f', readFirst);", "/admin/a-b_c.d~e%20f", "required"},
+		{"pattern under another use path", "app.use('/api', signedIn);\napp.post('/health/:id?', readFirst);", "/health/:id?", "none"},
+		{"name behind the prefix", guarded + "app.post('/admin/:id', readFirst);", "/admin/:id", "required"},
+		{"star behind the prefix", guarded + "app.post('/admin/*', readFirst);", "/admin/*", "required"},
+		{"pattern under the root", "app.use('/', signedIn);\napp.post('/admin/?x', readFirst);", "/admin/?x", "required"},
+		{"pattern under the same pattern", "app.use('/admin/?x', signedIn);\napp.post('/admin/?x', readFirst);", "/admin/?x", "required"},
 
 		{"member under a login without a path", "const P = { x: '/admin/x' };\napp.use(signedIn);\napp.post(P.x, readFirst);", "/admin/x", "required"},
 		{"member under the root", "const P = { x: '/admin/x' };\napp.use('/', signedIn);\napp.post(P.x, readFirst);", "/admin/x", "required"},
@@ -143,9 +164,11 @@ func TestPathLoginOfAWrittenPath(t *testing.T) {
 				t.Errorf("login %q, want %q: %s", got, tt.want, entryNames(report))
 			}
 			if tt.want == "unresolved" && !slices.ContainsFunc(report.Entries, func(e analysis.EntryPoint) bool {
-				return e.HTTP.Path == tt.path && e.Access != nil && gapKind(e.Access.Gaps, uncertainGuard)
+				return e.HTTP.Path == tt.path && e.Access != nil && slices.ContainsFunc(e.Access.Gaps, func(g analysis.Gap) bool {
+					return g.Kind == uncertainGuard && strings.Contains(g.Detail, "the route's path is not written as text in the call")
+				})
 			}) {
-				t.Errorf("no gap %s", uncertainGuard)
+				t.Errorf("no gap %s that names a path not written as text", uncertainGuard)
 			}
 			if !strings.Contains(commandRecords(report), " "+tt.path) {
 				t.Errorf("no record of %s: %s", tt.path, commandRecords(report))
@@ -437,6 +460,194 @@ func TestMountLimitKeepsNoLogin(t *testing.T) {
 	report := scanSources(t, map[string]string{"server.js": chainHeader + "import r from './r.js';\napp.use('/a0', signedIn, r);\napp.use('/open', r);\n", "r.js": router})
 	if accessOf(report, "/a0/x") != "required" || accessOf(report, "/open/x") != "none" && accessOf(report, "/open/x") != "" {
 		t.Errorf("two mounts: /a0/x %q, /open/x %q", accessOf(report, "/a0/x"), accessOf(report, "/open/x"))
+	}
+}
+
+// TestMountLimitKeepsLoginsOnEveryWay: a way that a limit left out reaches the router through
+// one of its mounts. A login in the route's own call, or in a use of the router, runs on that
+// way too and stays required (so does one before every mount, see TestLoginBeforeEveryMount).
+// A login of a mount call is perhaps not on it.
+func TestMountLimitKeepsLoginsOnEveryWay(t *testing.T) {
+	const handler = "(req, res) => { exec('cat ' + req.query.f, () => res.end()); }"
+	router := func(body string) string {
+		return "import express from 'express'; import { exec } from 'node:child_process'; import { expressjwt } from 'express-jwt';\n" +
+			"const signedIn = expressjwt({ secret: 'k', algorithms: ['HS256'] }); const r = express.Router();\n" + body + "\nexport default r;"
+	}
+	mounts := func(on, prefix string) string {
+		out := ""
+		for i := range maxValues + 1 {
+			out += fmt.Sprintf("%s.use('/%s%d', %s);\n", "app", prefix, i, on)
+		}
+		return out
+	}
+	for _, tt := range []struct{ name, router, source, path, want string }{
+		{"login in the route's call", router("r.post('/x', signedIn, " + handler + ");"), mounts("r", "a"), "/a0/x", "required"},
+		{"login in a use of the router", router("r.use(signedIn); r.post('/x', " + handler + ");"), mounts("r", "a"), "/a0/x", "required"},
+		{"login in the only mount", router("r.post('/x', " + handler + ");"), "const mid = express.Router(); mid.use('/m', signedIn, r);\n" + mounts("mid", "a"), "/a0/m/x", "unresolved"},
+		{"login in one mount of two", router("r.post('/x', " + handler + ");"), "const mid = express.Router(); mid.use('/m', signedIn, r);\napp.use('/open', r);\n" + mounts("mid", "a"), "/a0/m/x", "unresolved"},
+	} {
+		report := scanSources(t, map[string]string{"server.js": chainHeader + "import r from './r.js';\n" + tt.source, "r.js": tt.router})
+		found := 0
+		for _, e := range report.Entries {
+			if e.HTTP == nil || e.HTTP.Path != tt.path {
+				continue
+			}
+			found++
+			if access, _ := expressEntryAccess(e); access.Authentication != tt.want || !gapKind(e.Gaps, "router_mount_limit") {
+				t.Errorf("%s: %s login %q, want %q; %v, gaps %v", tt.name, tt.path, access.Authentication, tt.want, access.Gaps, e.Gaps)
+			}
+		}
+		if found != 1 || !strings.Contains(commandRecords(report), "POST "+tt.path) {
+			t.Errorf("%s: %d entries %s, records %s", tt.name, found, tt.path, commandRecords(report))
+		}
+	}
+}
+
+// TestLoginBeforeEveryMount: a use call on a receiver that mounts the router counts only when
+// every mount that the scan knows of the router, also one that a limit left out, is one that
+// it guards in this file. An export can be mounted elsewhere, so it perhaps runs then.
+func TestLoginBeforeEveryMount(t *testing.T) {
+	const head = "import express from 'express'; import { exec } from 'node:child_process'; import { expressjwt } from 'express-jwt';\n" +
+		"const signedIn = expressjwt({ secret: 'k', algorithms: ['HS256'] }); const show = (req, res) => { exec('cat ' + req.query.f, () => res.end()); };\n"
+	const cjs = "const express = require('express'); const { exec } = require('node:child_process'); const { expressjwt } = require('express-jwt');\n" +
+		"const signedIn = expressjwt({ secret: 'k', algorithms: ['HS256'] }); const show = (req, res) => { exec('cat ' + req.query.f, () => res.end()); };\n"
+	many := func(on, prefix string, n int) string {
+		out := ""
+		for i := range n {
+			out += fmt.Sprintf("app.use('/%s%d', %s);\n", prefix, i, on)
+		}
+		return out
+	}
+	const guarded = "export const app = express(); app.use(signedIn);\nexport const r = express.Router(); r.post('/x', show);\napp.use('/a', r);\n"
+	const other = "import express from 'express'; import { r } from './app.js';\nexport const admin = express();\n"
+	const routes = "export const mid = express.Router(); mid.use(signedIn);\nexport const r = express.Router(); r.post('/x', show);\nmid.use('/m', r);\n"
+	const server = "import express from 'express'; import { r, mid } from './routes.js';\nconst app = express(); app.use('/mid', mid);\n"
+	const setup = "export function setup(a, r) { a.use(signedIn); r.post('/x', show); a.use('/a', r); }\n"
+	const main = "import express from 'express'; import { setup } from './setup.js';\nconst app = express(); const shared = express.Router();\nsetup(app, shared);\nconst admin = express();\n"
+	perhaps := []string{"unresolved", "none"}
+	for _, tt := range []struct {
+		name     string
+		files    map[string]string
+		path     string
+		want     []string // either is right
+		open     string   // a route of an open mount, perhaps none
+		openWant []string
+	}{
+		{"one file", map[string]string{"app.js": head + "const app = express(); app.use(signedIn);\nconst r = express.Router(); r.post('/x', show);\napp.use('/a', r);\n"}, "/a/x", []string{"required"}, "", nil},
+		{"not exported, open mount here", map[string]string{"app.js": head + "const app = express(); app.use(signedIn);\nconst r = express.Router(); r.post('/x', show);\napp.use('/a', r);\nconst admin = express(); admin.use('/open', r);\n"}, "/a/x", perhaps, "/open/x", []string{"none"}},
+		{"exported, open mount elsewhere", map[string]string{"app.js": head + guarded, "other.js": other + "admin.use('/open', r);\n"}, "/a/x", perhaps, "/open/x", perhaps},
+		{"module.exports, open mount elsewhere", map[string]string{"app.js": cjs + "const app = express(); app.use(signedIn);\nconst r = express.Router(); r.post('/x', show);\napp.use('/a', r);\nmodule.exports = { r };\n",
+			"other.js": "const express = require('express'); const { r } = require('./app');\nconst admin = express(); admin.use('/open', r); admin.listen(81);\n"}, "/a/x", perhaps, "/open/x", perhaps},
+		{"export default, open mount elsewhere", map[string]string{"app.js": head + "export const app = express(); app.use(signedIn);\nconst r = express.Router(); r.post('/x', show);\napp.use('/a', r);\nexport default r;\n",
+			"other.js": "import express from 'express'; import r from './app.js';\nexport const admin = express(); admin.use('/open', r);\n"}, "/a/x", perhaps, "/open/x", perhaps},
+		{"use of the router above, open mount elsewhere", map[string]string{"routes.js": head + routes, "server.js": server + "app.use('/open', r);\n"}, "/mid/m/x", perhaps, "/open/x", perhaps},
+		{"router as a parameter, nothing else", map[string]string{"setup.js": head + setup, "main.js": main}, "/a/x", []string{"unresolved"}, "", nil},
+		{"router as a parameter, mounted through a function elsewhere", map[string]string{"setup.js": head + setup, "main.js": main + "admin.use('/open', (q, s, n) => shared(q, s, n));\n"}, "/a/x", []string{"unresolved"}, "", nil},
+		{"router as a parameter, served elsewhere", map[string]string{"setup.js": head + setup, "main.js": "import http from 'node:http';\n" + main + "http.createServer(shared).listen(81);\n"}, "/a/x", []string{"unresolved"}, "", nil},
+		{"router made in the file, mounted in a loop after the login", map[string]string{"app.js": head + "const app = express(); app.use(signedIn);\nconst r = express.Router(); r.post('/x', show);\nfor (const p of ['/a', '/b']) app.use(p, r);\n"}, "/a/x", []string{"required"}, "/b/x", []string{"required"}},
+		{"router as a parameter, open mount elsewhere", map[string]string{"setup.js": head + setup, "main.js": main + "admin.use('/open', shared);\n"}, "/a/x", perhaps, "/open/x", perhaps},
+		{"limit: open mounts elsewhere", map[string]string{"app.js": head + guarded, "other.js": other + strings.ReplaceAll(many("r", "open", maxValues), "app.use", "admin.use")}, "/a/x", perhaps, "/open0/x", perhaps},
+		{"limit: use of the router above", map[string]string{"routes.js": head + routes, "server.js": server + many("r", "a", maxValues)}, "/mid/m/x", perhaps, "/a0/x", perhaps},
+		{"limit: router as a parameter", map[string]string{"setup.js": head + setup, "main.js": main + strings.ReplaceAll(many("shared", "open", maxValues), "app.use", "admin.use")}, "", nil, "/open0/x", perhaps},
+		{"limit: every mount here after the login", map[string]string{"app.js": head + "const app = express(); app.use(signedIn);\nconst r = express.Router(); r.post('/x', show);\n" + many("r", "b", maxValues+1)}, "/b0/x", []string{"required"}, "", nil},
+	} {
+		report := scanSources(t, tt.files)
+		for _, route := range []struct {
+			path string
+			want []string
+		}{{tt.path, tt.want}, {tt.open, tt.openWant}} {
+			if route.path == "" {
+				continue
+			}
+			if got := accessOf(report, route.path); !slices.Contains(route.want, cmp.Or(got, "none")) {
+				t.Errorf("%s: %s login %q, want %v: %s", tt.name, route.path, got, route.want, entryNames(report))
+			}
+			if !strings.Contains(commandRecords(report), "POST "+route.path) {
+				t.Errorf("%s: no record of %s: %s", tt.name, route.path, commandRecords(report))
+			}
+		}
+	}
+}
+
+// TestManyMountsAfterALogin: whether a use call runs before every mount of a router is
+// answered once for each file and router, not again for each route and mount.
+func TestManyMountsAfterALogin(t *testing.T) {
+	source := "app.use(signedIn);\nconst r = express.Router(); r.post('/x', readFirst);\n"
+	for i := range 200 {
+		source += fmt.Sprintf("app.use('/b%d', r);\n", i)
+	}
+	start := time.Now()
+	report := scanSources(t, map[string]string{"server.js": chainHeader + source})
+	if took := time.Since(start); took > 5*time.Second { // 0.1 s; more than two minutes before
+		t.Errorf("the scan took %s", took)
+	}
+	if accessOf(report, "/b0/x") != "required" {
+		t.Errorf("/b0/x login %q", accessOf(report, "/b0/x"))
+	}
+}
+
+// TestExportedRouterLosesPerhapsMiddleware: the middleware of a use call that perhaps runs
+// before an exported router is not shown with its records: a body parser and a check of the
+// input before the mount are then not read for the route.
+func TestExportedRouterLosesPerhapsMiddleware(t *testing.T) {
+	const source = "import express from 'express'; import { exec } from 'node:child_process';\nexport const app = express();\napp.use(express.json());\n" +
+		"app.use((req, res, next) => { if (!/^[a-z]+$/.test(req.body.cmd)) return res.status(400).end(); next(); });\n" +
+		"%sconst r = express.Router();\nr.post('/x', (req, res) => { exec('ls ' + req.body.cmd, () => res.end()); });\napp.use('/a', r);\n"
+	for _, exported := range []bool{false, true} {
+		report := scanSources(t, map[string]string{"app.js": fmt.Sprintf(source, map[bool]string{true: "export ", false: ""}[exported])})
+		found := false
+		for _, u := range report.Uses {
+			if u.Kind != "command_execution_candidate" || u.Completeness == nil {
+				continue
+			}
+			found = true
+			if got := len(u.Completeness.Evidence["middleware_registration"]) > 0; got == exported {
+				t.Errorf("exported %v: middleware with the record %v", exported, got)
+			}
+		}
+		if !found {
+			t.Errorf("exported %v: no command record: %s", exported, commandRecords(report))
+		}
+	}
+}
+
+// TestDeepMountKeepsTheLostWay: a router mounted with a login, and also at the end of a chain
+// of routers that is too long, keeps the gap of the limit whichever file is read first. The
+// routers of the chain have routes of their own, so their ways are known before its own:
+// the last ones have no way left, and that a way was lost is kept for the routers below them.
+func TestDeepMountKeepsTheLostWay(t *testing.T) {
+	const router = "import express from 'express'; import { exec } from 'node:child_process'; const r = express.Router(); r.post('/x', (req, res) => { exec('cat ' + req.query.f, () => res.end()); }); export default r;"
+	for _, file := range []string{"zz.js", "aa.js"} {
+		for _, loginFirst := range []bool{true, false} {
+			source := fmt.Sprintf("import r from './%s';\n", file)
+			for i := range 40 {
+				source += fmt.Sprintf("const c%d = express.Router(); c%[1]d.get('/h%[1]d', readSecond);\n", i)
+			}
+			chain := "app.use('/c', c0);\n"
+			for i := range 39 {
+				chain += fmt.Sprintf("c%d.use('/n', c%d);\n", i, i+1)
+			}
+			chain += "c39.use('/deep', r);\n"
+			if loginFirst {
+				source += "app.use('/a', signedIn, r);\n" + chain
+			} else {
+				source += chain + "app.use('/a', signedIn, r);\n"
+			}
+			report := scanSources(t, map[string]string{"server.js": chainHeader + source, file: router})
+			found := 0
+			for _, e := range report.Entries {
+				if e.HTTP == nil || e.HTTP.Path != "/a/x" {
+					continue
+				}
+				found++
+				if access, _ := expressEntryAccess(e); access.Authentication != "unresolved" || !perhapsOpen(access) || !gapKind(e.Gaps, "router_mount_limit") {
+					t.Errorf("%s, login first %v: /a/x login %q %v, gaps %v", file, loginFirst, access.Authentication, access.Gaps, e.Gaps)
+				}
+			}
+			if found != 1 || !strings.Contains(commandRecords(report), "POST /a/x") || !gapKind(report.Gaps, "router_mount_limit") {
+				t.Errorf("%s, login first %v: %d entries /a/x, records %s, notes %v", file, loginFirst, found, commandRecords(report), report.Gaps)
+			}
+		}
 	}
 }
 

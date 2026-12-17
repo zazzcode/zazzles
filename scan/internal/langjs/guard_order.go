@@ -147,13 +147,11 @@ func mountAround(id *sitter.Node, uses map[uintptr]receiverCall) (receiverCall, 
 }
 
 // plainUse reports a use of the router by name that is surely no mount: a
-// registration on it, its declaration, its export, a type, and a call that passes it to
-// a function in which each use is plain too. Everything else can be a mount that is not
-// read, also admin.listen(80). seen holds the functions that are already being read.
+// registration on it, its declaration, a type, and a call that passes it to a function in
+// which each use is plain too. Everything else can be a mount that is not read, also
+// admin.listen(80) and an export: another file can mount the router. seen holds the
+// functions that are already being read.
 func (s *moduleSet) plainUse(m *sourceModule, id *sitter.Node, seen map[string]bool) bool {
-	if exported(m, id) {
-		return true
-	}
 	p := id.Parent()
 	switch p.Kind() {
 	case "member_expression":
@@ -168,7 +166,8 @@ func (s *moduleSet) plainUse(m *sourceModule, id *sitter.Node, seen map[string]b
 		}
 		return p.Kind() == "expression_statement"
 	case "variable_declarator":
-		return sameNode(p.ChildByFieldName("name"), id)
+		declaration := p.Parent()
+		return sameNode(p.ChildByFieldName("name"), id) && (declaration == nil || declaration.Parent() == nil || declaration.Parent().Kind() != "export_statement")
 	case "assignment_expression":
 		return sameNode(p.ChildByFieldName("left"), id)
 	case "arrow_function":
@@ -318,13 +317,15 @@ func (s *moduleSet) before(m *sourceModule, c receiverCall, target *sitter.Node,
 
 // guardsMounts reports that c runs before every mount of the router in this file.
 // Below a mount path the paths of both receivers differ, so a use call that has a
-// path of its own is not taken over. With sure, the router has no use that is not read.
+// path of its own is not taken over. With sure, the router has no use that is not read,
+// it is made in this file, and every mount that the scan knows of it, also one that a limit
+// left out, is one of these: a mount in another file perhaps opens it without c.
 func (s *moduleSet) guardsMounts(m *sourceModule, c receiverCall, router string, depth int, sure bool) bool {
 	if depth == 0 {
 		return false
 	}
 	mounts, read := s.mountsOf(m, router)
-	if sure && !read {
+	if sure && (!read || !s.mountedOnlyBy(m, router, mounts)) {
 		return false
 	}
 	for _, mount := range mounts {
@@ -333,6 +334,56 @@ func (s *moduleSet) guardsMounts(m *sourceModule, c receiverCall, router string,
 		}
 	}
 	return len(mounts) > 0
+}
+
+// mountedOnlyBy reports that the router is made in this file and that every mount the scan
+// knows of it, also one that a limit left out, is one of the calls of this file. The router is
+// found from the names in the arguments of each call; a router that comes from a parameter or
+// an import is made elsewhere, where other code can hand it on without these calls, and the
+// answer is no. When a call leads to no router, the answer is no too. A call that mounts it through a function that calls it,
+// (q, s, n) => r(q, s, n), is no mount of the scan; its router is still found. The answer is
+// kept for each file and router.
+func (s *moduleSet) mountedOnlyBy(m *sourceModule, router string, calls []receiverCall) bool {
+	if s.mounts == nil || len(calls) == 0 {
+		return false
+	}
+	key := m.file + "\x00" + router
+	if known, ok := s.mounts.onlyBy[key]; ok {
+		return known
+	}
+	guarded := map[uintptr]bool{}
+	for _, c := range calls {
+		guarded[c.call.Id()] = true
+	}
+	only := true
+	for _, c := range calls {
+		matched := false
+		args := c.call.ChildByFieldName("arguments")
+		if args == nil {
+			only = false
+			break
+		}
+		walkNodes(args, func(id *sitter.Node) {
+			if id.Kind() != "identifier" || !slices.ContainsFunc(receiverPlaces(m, id, id.Utf8Text(m.src)), func(p receiverPlace) bool { return p.object == router }) {
+				return
+			}
+			for _, o := range s.routersAt(routeValue{m: m, n: id}, 0) {
+				matched = true
+				only = only && o.m.file == m.file
+				for _, mount := range s.mounts.of[o.id()] {
+					only = only && mount.m == m && guarded[mount.call.Id()]
+				}
+			}
+		})
+		if only = only && matched; !only {
+			break
+		}
+	}
+	if s.mounts.onlyBy == nil {
+		s.mounts.onlyBy = map[string]bool{}
+	}
+	s.mounts.onlyBy[key] = only
+	return only
 }
 
 func (s *moduleSet) limitedToPath(m *sourceModule, c receiverCall) bool {

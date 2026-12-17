@@ -111,7 +111,7 @@ func (s *moduleSet) generalModuleRoutes(out *analysis.AnalysisReport, m *sourceM
 				before, from, full := len(out.Entries), append(p.reg.row.rowEvidence(), place.evidence()...), place.mounted(r, pattern)
 				s.analyzeHTTPHandler(out, m, place.owner(m), full, p.reg, key.receiver, from, p.path, place.prefix, seeds, handler)
 				s.analyzePathChainHandlers(out, m, place.owner(m), full, p.reg, key.receiver, from, p.path, place.prefix, seeds)
-				place.noteOpen(out, before, r.Registration)
+				place.noteOpen(out, before, r.Registration, nil)
 			}
 		}
 		if !whole && !told[gap.At] {

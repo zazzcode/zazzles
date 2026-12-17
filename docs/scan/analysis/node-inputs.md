@@ -46,7 +46,11 @@ as an `unsupported_binding` gap.
   that registration.
   A registration can also stand behind others: `app.use(check).get('/x', a).post('/y', b)`. A guard counts for a handler only when
   it runs before it: an earlier handler of the same registration, or an earlier `use` call on the same application or router, or on one
-  that mounts this router in the same file. The path of that `use` call has to be absent or read: in `app.use(config.adminPath, login)` the
+  that mounts this router in the same file, when every mount of the router that the scan knows is one that it guards there; an exported router
+  can be mounted elsewhere without it. Such a `use` counts only for a router made in its own file: a router that arrives as a parameter or an
+  import perhaps has the login, so `setup(app, router)` gives `unresolved`, also when nothing else mounts the router. Such a `use`
+  call also loses its middleware records: a body parser or an input check of `app.use` before an exported router is not shown with the
+  route's records, and a check of the input then reads as `input_validation_unresolved`. The path of that `use` call has to be absent or read: in `app.use(config.adminPath, login)` the
   path is not read, so no route is credited with `login`. A `use` call with a path is credited only to a route whose path the registering call
   writes as text, `app.get('/admin/x', a)`; before `app.get(PATHS.x, a)` it perhaps runs. The `use` call also has to run for sure: it is a plain statement before the route, or
   before the mount, in the same block or in a function that such a statement calls. In a condition, a loop, a `try` block or a callback, or behind an
@@ -141,13 +145,19 @@ make them. A gap tells when one is reached; the mounts that are not followed get
 note for each file, with their number. When a limit stops the routes of an Express call, or a limit of the scan those of any call, each route that the call already made carries
 that gap, and its login is not credited: a route that was not made, perhaps one without the login, is gone, so the access is `unresolved`
 with `access_guard_uncertain`. The same holds for each route of a router when a limit leaves one of its mounts out, with the gap
-`router_mount_limit`. A login is credited to a route only when it is written in the call that registers the route, such as
+`router_mount_limit`, whichever file is read first and also for the routers mounted below it. The way that is not followed still reaches the
+router through one of its mounts, so a login in the route's own call, `r.post('/x', login, show)`, in the router's own `r.use(login)`, or
+in a `use` call before every mount of the router stays `required`; the login of a mount call is not credited.
+A login is credited to a route only when it is written in the call that registers the route, such as
 `app.get('/a', login, show)` or `app.get('/a', [login, show])`, and stands before any part of the call that is not read, or when a `use` call
 without a path, `app.use(login)`, surely runs before the route. A `use` call with a path, `app.use('/admin', login)`, counts only for a route
 whose path the registering call writes as text, `app.post('/admin/find', show)`. A login that the call
 reaches through a name, a list in a constant, a member, an import or a row, `app.get('/a', ...AUTH, show)`, perhaps runs: the code can change
 what the name holds. So does one behind a spread that is not read, and one of a `use` call with a path before a route whose path is a pattern
-or is not written in the call, such as `app.post(PATHS.find, show)`, a row or `app.route(PATHS.find)`. The access is then `unresolved`
+or is not written in the call, such as `app.post(PATHS.find, show)`, a row or `app.route(PATHS.find)`. Behind the `use` path the route text
+has to be plain: letters, digits, `/ - _ . ~ %`, `:name` (with `?` only at the end) and `*`, as in `/admin/:id` or `/admin/*`. Express reads
+anything else perhaps as a pattern: `/admin/?x` also matches `/adminx`. The cost is that an Express 5 optional part, `/admin/x{/:id}`, is not
+credited either. The access is then `unresolved`
 with the gap `access_guard_uncertain`.
 
 What is **not** read:

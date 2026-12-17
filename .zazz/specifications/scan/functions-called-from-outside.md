@@ -36,7 +36,10 @@ AI model (owner, 2026-12-16). No rule below names one of them.
 1. **Routes come first.** Nothing of today's entries changes. This step runs last. It starts at every dangerous call, also one that a route already
    records, and goes up to the roots that reach it; rule 3 decides which of them get a record.
 2. **Which functions are roots.** Each function with a parameter, except:
-   - the project calls it, and uses it in no other way. Then its callers are looked at instead. A call counts only when it is resolved to this function;
+   - the project calls it, and uses it in no other way. Then its callers are looked at instead. A call counts only when it is resolved to this function.
+     Code outside of any function is read by nobody: its call counts only when it passes fixed values and, in Python, does not stand under
+     `if __name__ == '__main__':`, where a local stub calls a handler that a platform calls (`lambda_handler({'d': '.'}, None)`). A call without
+     arguments, such as `asyncio.run(main())`, does not count either;
    - it is a callback of the language or its standard library (`map`, `then`, `setTimeout`);
    - nothing refers to it and it is not exported: dead code;
    - it stands in a file of tests or in code for the browser, as today.
@@ -48,12 +51,15 @@ AI model (owner, 2026-12-16). No rule below names one of them.
    when its call has a record, unless every function that hands it over already has a record there whose values start in it. A call that the walk does not
    reach under a root is recorded under its own function with `work_limit`.
 4. **What it is called.** Entry kind `function`, name `function show (routes/user.js:12)`, with the lines that hand the function over as evidence (at most 8). It is no HTTP
-   route, and no path or method is claimed. The readers for GraphQL and gRPC that exist keep their entries and names (`Query.files`, `files.Files/List`). When such a reader knows the operation
+   route, and no path or method is claimed. A method of a class with a route that the project calls itself (`self._export('csv')` in a view) is such an entry:
+   its parameters are set by its callers. What the request brings in it stays with the route, and the registration of the route is its first mention. The readers for GraphQL and gRPC that exist keep their entries and names (`Query.files`, `files.Files/List`). When such a reader knows the operation
    but not its code, the record goes under the known name.
 5. **Limit.** The entry and each of its records carry the gap `function_origin_unread`: how the function is called, and what runs before it, was not read. It is a limit around
    the handler like `framework_unknown`: the record is sent, and it is never Protected.
-6. **Question.** Each request of such a record, whatever its family, gets one more question and the lines of rule 4. No request is added. Requests of all other records keep
-   their bytes.
+6. **Question.** Each request of such a record, whatever its family, gets one more question and the lines of rule 4. So does each request of a record of a route that is
+   known only by its form (framework `unknown`, gap `framework_unknown`): the same form hands a function to a pool of threads or to `atexit`
+   (`pool.submit(process, '/data/in.csv')`). Its registration is the line that hands the function over, and the status table of rule 7 applies, with
+   `framework_unknown` as its limit (review 5 of pull request 279). No request is added. Requests of all other records keep their bytes.
 
    > Who can set the values that the dangerous call of this record receives?
 
@@ -63,7 +69,8 @@ AI model (owner, 2026-12-16). No rule below names one of them.
    - Go sends `project_calls`, the calls that it resolved to this function, and says that there can be others. Calls above the limit of 8 are counted, and then
      `operator` and `project_code_only` count as `cannot_tell`: a call that the model did not see can pass a request value;
    - Go sends `mentions`: at most 8 lines elsewhere in the project that name the function, its class or its file, from one text search for every language in the pipeline
-     (`call_command('export', path=request.GET['p'])`, `Artisan::call('export', ...)`). A command that the project starts by its name has no resolved call, so without them `operator` would be a truthful answer;
+     (`call_command('export', path=request.GET['p'])`, `Artisan::call('export', ...)`). A command that the project starts by its name has no resolved call, so without them `operator` would be a truthful answer.
+     Before them come the lines that the reader of the language gives: calls that can name the function but are not resolved (`get_service().run(c)`), and the route of its class;
    - comments are masked in every line, as in the rest of the request;
    - the arguments of a command line belong to `operator`, and a queue belongs to `outside` unless the source shows that only fixed values are queued;
    - an answer whose probability is below 0.50 counts as `cannot_tell`, and so does `operator` or `project_code_only` when the provider gives `outside` more than 0.25

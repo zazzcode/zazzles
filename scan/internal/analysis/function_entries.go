@@ -51,6 +51,29 @@ func NewFunctionEntry(id, instance, name string, location Evidence, handedOver, 
 		Gaps:     []Gap{FunctionOrigin(location.Span)}}
 }
 
+// FormRoute reports a route that is known only by the form of its registration, in a
+// framework that no reader knows: a path beside a function. Who calls the function is as
+// open as for a function entry: pool.submit(process, '/data/in.csv') has that form too. So
+// its records get the same question, with the registration as the line that hands the
+// function over.
+func FormRoute(e *EntryPoint) bool {
+	return e != nil && e.Kind == "http" && e.HTTP != nil && e.HTTP.Framework == "unknown" &&
+		slices.ContainsFunc(e.Gaps, func(g Gap) bool { return g.Kind == "framework_unknown" })
+}
+
+// OriginLimit is the limit around the function of a record that gets the question: the
+// gap of a function entry, or framework_unknown of a route known by its form.
+func OriginLimit(e *EntryPoint) Gap {
+	if e.Kind != FunctionEntryKind {
+		for _, g := range e.Gaps {
+			if g.Kind == "framework_unknown" {
+				return g
+			}
+		}
+	}
+	return FunctionOrigin(e.Location.Span)
+}
+
 // FunctionOrigin is the limit at a function.
 func FunctionOrigin(at Span) Gap {
 	return Gap{Kind: FunctionOriginGap, Detail: "the project does not call this function itself: how it is called, and what runs before it, was not read", At: at}

@@ -1,6 +1,7 @@
 package langpy
 
 import (
+	"regexp"
 	"slices"
 	"strings"
 
@@ -21,6 +22,14 @@ type functionUse struct {
 	unclear bool
 	// module is set when code outside of any function calls it.
 	module bool
+	// moduleOpen is set when such a call does not settle the values: it passes a value that
+	// is not fixed, or none, or it stands under if __name__ == '__main__':, where a local
+	// stub often calls a handler that something else calls when the program runs. No code
+	// outside of a function is read, so such a function is a root.
+	moduleOpen bool
+	// unresolved are calls that can name this method or function but are not resolved to
+	// it: get_service().run(c), an import inside a function. At most maxUnresolvedLines.
+	unresolved []analysis.Evidence
 	// language is set when only the language itself calls it, as sorted(key=f) does.
 	language bool
 }
@@ -67,6 +76,18 @@ func (s *pythonSet) functionUses() *functionGraph {
 	}
 	family, names := s.methodFamily()
 	methodUnclear := map[string]bool{}
+	// unresolvedLines keeps the first lines of the calls that are not resolved, by name. They
+	// go to the functions of that name at the end: x.get stands in many places.
+	unresolvedLines := map[string][]analysis.Evidence{}
+	keepLine := func(name string, m *pythonModule, n *sitter.Node) {
+		if len(unresolvedLines[name]) < maxUnresolvedLines {
+			at := n
+			if p := n.Parent(); p != nil && p.Kind() == "call" {
+				at = p
+			}
+			unresolvedLines[name] = append(unresolvedLines[name], m.evidence(analysis.FunctionMentionKind, at))
+		}
+	}
 	unclear := func(name string) {
 		for _, d := range names.top[name] {
 			of(d).unclear = true
@@ -101,11 +122,14 @@ func (s *pythonSet) functionUses() *functionGraph {
 				// get_service().run(c), registry.get('svc').run(c), svc.run(c) with a
 				// parameter svc: each method of that name can be the one, public or private,
 				// although the project also calls it with a constant elsewhere.
-				if name := pyText(m, n.ChildByFieldName("attribute")); !strings.HasPrefix(name, "__") && !methodUnclear[name] {
-					methodUnclear[name] = true // once for each name: x.get stands in many places
-					for _, o := range family[name] {
-						bound := o.methods[name]
-						of(pythonDefinition{bound.module, bound.fn}).unclear = true
+				if name := pyText(m, n.ChildByFieldName("attribute")); !strings.HasPrefix(name, "__") && family[name] != nil {
+					keepLine("."+name, m, n)
+					if !methodUnclear[name] {
+						methodUnclear[name] = true // once for each name: x.get stands in many places
+						for _, o := range family[name] {
+							bound := o.methods[name]
+							of(pythonDefinition{bound.module, bound.fn}).unclear = true
+						}
 					}
 				}
 			}
@@ -113,6 +137,7 @@ func (s *pythonSet) functionUses() *functionGraph {
 				// from app.utils import run, an import inside a function, import *: the
 				// project can call its own function here, but the name is not resolved.
 				unclear(lastName(m, n))
+				keepLine(lastName(m, n), m, n)
 			}
 			for _, d := range named {
 				u := of(d)
@@ -124,6 +149,7 @@ func (s *pythonSet) functionUses() *functionGraph {
 					}
 					callers[d.key()] = append(callers[d.key()], around...)
 					u.module = u.module || len(around) == 0
+					u.moduleOpen = u.moduleOpen || len(around) == 0 && openModuleCall(m, n.Parent())
 					u.calls = append(u.calls, m.evidence("function_call", n.Parent()))
 				case use == isArgument && s.languageCallback(m, call):
 					// The language calls it for the function around: Thread(target=f),
@@ -146,7 +172,104 @@ func (s *pythonSet) functionUses() *functionGraph {
 			}
 		})
 	}
+	// The lines of calls that are not resolved go to each function that they can name.
+	for name, lines := range unresolvedLines {
+		if method, ok := strings.CutPrefix(name, "."); ok {
+			for _, o := range family[method] {
+				bound := o.methods[method]
+				u := of(pythonDefinition{bound.module, bound.fn})
+				u.unresolved = appendLines(u.unresolved, lines)
+			}
+			continue
+		}
+		for _, d := range names.top[name] {
+			u := of(d)
+			u.unresolved = appendLines(u.unresolved, lines)
+		}
+	}
 	return &functionGraph{uses, callers, callbacks, built}
+}
+
+// maxUnresolvedLines bounds the lines of calls that are not resolved, for one function.
+const maxUnresolvedLines = 8
+
+// appendLines adds lines that are not there yet, up to maxUnresolvedLines.
+func appendLines(to, lines []analysis.Evidence) []analysis.Evidence {
+	for _, l := range lines {
+		if len(to) < maxUnresolvedLines && !slices.ContainsFunc(to, func(e analysis.Evidence) bool { return e.Span == l.Span }) {
+			to = append(to, l)
+		}
+	}
+	return to
+}
+
+// openModuleCall reports a call outside of any function that does not settle the values of
+// the function it calls. Only a call that passes fixed values, and does not stand under
+// if __name__ == '__main__':, settles them, as a script does with run('b'). A decorator
+// gets a function and no data. A call that passes nothing settles nothing: the function
+// takes its values itself, as asyncio.run(main()) does with a loop that reads messages.
+func openModuleCall(m *pythonModule, call *sitter.Node) bool {
+	if call == nil || call.Kind() != "call" || call.Parent() != nil && call.Parent().Kind() == "decorator" {
+		return false
+	}
+	args := call.ChildByFieldName("arguments")
+	if args == nil || args.Kind() != "argument_list" || args.NamedChildCount() == 0 || underMain(m, call) {
+		return true
+	}
+	for i := uint(0); i < args.NamedChildCount(); i++ {
+		a := args.NamedChild(i)
+		if a.Kind() == "keyword_argument" {
+			a = a.ChildByFieldName("value")
+		}
+		if !settledValue(m, a, 0) {
+			return true
+		}
+	}
+	return false
+}
+
+// underMain reports a node in the body of if __name__ == '__main__':.
+func underMain(m *pythonModule, n *sitter.Node) bool {
+	for child, p := n, n.Parent(); p != nil; child, p = p, p.Parent() {
+		if p.Kind() != "if_statement" {
+			continue
+		}
+		if body := p.ChildByFieldName("consequence"); body != nil && body.Id() == child.Id() && mainCondition.MatchString(pyText(m, p.ChildByFieldName("condition"))) {
+			return true
+		}
+	}
+	return false
+}
+
+var mainCondition = regexp.MustCompile(`^(__name__\s*==\s*['"]__main__['"]|['"]__main__['"]\s*==\s*__name__)$`)
+
+// settledValue reports a value that the code fixes: a constant, a text without a value in
+// it, a container of such, or a name of the module that holds one.
+func settledValue(m *pythonModule, n *sitter.Node, depth int) bool {
+	if n == nil || depth > 4 {
+		return false
+	}
+	switch n.Kind() {
+	case "integer", "float", "true", "false", "none", "ellipsis":
+		return true
+	case "string":
+		_, ok := pyLiteral(m, n)
+		return ok
+	case "concatenated_string", "list", "tuple", "set", "dictionary", "pair", "parenthesized_expression", "unary_operator":
+		for i := uint(0); i < n.NamedChildCount(); i++ {
+			if c := n.NamedChild(i); c.Kind() != "comment" && !settledValue(m, c, depth+1) {
+				return false
+			}
+		}
+		return true
+	case "identifier":
+		name := pyText(m, n)
+		if name == "__name__" || name == "__file__" {
+			return true
+		}
+		return m.vars[name] != nil && m.funcs[name] == nil && settledValue(m, m.vars[name], depth+1)
+	}
+	return false
 }
 
 // nearestFunction returns the function or lambda around a node, as enclosingFunctions

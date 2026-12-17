@@ -61,7 +61,8 @@ func TestPrivateFunctionsThatAreNotDead(t *testing.T) {
 
 // A dangerous call that an entry leads to, but that its value flow does not reach, gets a
 // record in its own function: a callback, a thread, a comprehension, a method that a
-// subclass replaces, a helper beyond the limit. A script that calls it leads to nothing.
+// subclass replaces, a helper beyond the limit. A script that calls it with fixed values
+// leads to nothing.
 func TestCallsThatTheValueFlowDoesNotReach(t *testing.T) {
 	const task = "from kit import q\n@q.task\n"
 	chain := strings.Builder{}
@@ -87,7 +88,7 @@ func TestCallsThatTheValueFlowDoesNotReach(t *testing.T) {
 		"a chain of 30 helpers":           {chain.String(), []string{"m.py:67"}},
 
 		"map in a script":                 {"def _go(a):\n    os.system(a)\nlist(map(_go, ['b']))\n", []string{}},
-		"helper of a script":              {"def run(a):\n    os.system(a)\nif __name__ == '__main__':\n    run('b')\n", []string{}},
+		"helper of a script":              {"def run(a):\n    os.system(a)\nrun('b')\n", []string{}},
 		"inner function that is not used": {"def start(a):\n    def job():\n        os.system(a)\n", []string{}},
 	} {
 		t.Run(name, func(t *testing.T) {

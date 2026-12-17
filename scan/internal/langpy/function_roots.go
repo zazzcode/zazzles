@@ -22,7 +22,7 @@ const recordsPerCall = 4
 // record and goes up to the functions that the project does not call itself. It reads these
 // as if their parameters held data from outside, with the limit function_origin_unread.
 // Who can set the values is asked later. A method of a class that has a route belongs
-// to that route. Then each dangerous call that an entry leads to but that its value flow
+// to that route, except the values that its parameters bring when the project calls it. Then each dangerous call that an entry leads to but that its value flow
 // did not reach (a callback, a thread, a helper beyond the limit) is read in its own
 // function, so that no such call stays silent. It returns the routes that got a record.
 func (s *pythonSet) functionRoots(out *analysis.AnalysisReport, classes map[string]pythonRoute, known []pythonRoute, entry string) map[string]bool {
@@ -52,8 +52,21 @@ func (s *pythonSet) functionRoots(out *analysis.AnalysisReport, classes map[stri
 			return
 		}
 		read[d.key()] = true
-		tmp, route := s.readSafely(d, graph, classes, extra)
-		pick.add(parse.Span(d.module.file, d.node), tmp, route, phase)
+		at := parse.Span(d.module.file, d.node)
+		tmp, route := s.readSafely(d, graph, classes, extra, false)
+		if use := uses[d.key()]; route != "" && use != nil && len(use.calls) > 0 {
+			// A method of a class with a route that the project calls itself, as a view calls
+			// self._export('csv'): what the request brings in it belongs to the route, but its
+			// parameters are set by its callers. Their records go to the method as a function
+			// entry, with the route shown to the model; see readFunction.
+			if own := slices.ContainsFunc(tmp.Uses, func(u analysis.CandidateUse) bool { return fromParameters(u, d) }); own {
+				fn, _ := s.readSafely(d, graph, classes, extra, true)
+				fn.Uses = slices.DeleteFunc(fn.Uses, func(u analysis.CandidateUse) bool { return !fromParameters(u, d) })
+				tmp.Uses = slices.DeleteFunc(tmp.Uses, func(u analysis.CandidateUse) bool { return fromParameters(u, d) })
+				pick.add(at, fn, "", phase)
+			}
+		}
+		pick.add(at, tmp, route, phase)
 	}
 	rings := s.rings(functions, graph, done)
 	for _, d := range functions {
@@ -81,8 +94,9 @@ func (s *pythonSet) functionRoots(out *analysis.AnalysisReport, classes map[stri
 // that gave run('ls') or run(shlex.quote(c)) elsewhere says nothing about the items of map.
 // Only when each function that hands it to the language already has a record there whose
 // values start in it, as a route that follows Thread(target=run, args=(c,)) has, is the
-// call left to that record. A function that only code outside of any function calls, as a
-// script does, leads to nothing here, and neither does dead code.
+// call left to that record. A function that only code outside of any function calls with
+// fixed values, as a script does with run('b'), leads to nothing here, and neither does dead
+// code; any other call there makes it a root (isRoot).
 func (s *pythonSet) unfollowedCalls(out *analysis.AnalysisReport, sites map[string][]analysis.Span, graph *functionGraph, done, read map[string]bool, entry string) ([]pythonDefinition, map[string][]analysis.Span) {
 	recorded := map[callSite][]analysis.CandidateUse{}
 	for _, u := range out.Uses {
@@ -187,15 +201,26 @@ func recordsStartIn(uses []analysis.CandidateUse, functions []analysis.Span) boo
 	return true
 }
 
+// fromParameters reports a record with a value that comes in through a parameter of the
+// function.
+func fromParameters(u analysis.CandidateUse, d pythonDefinition) bool {
+	params := d.node.ChildByFieldName("parameters")
+	if params == nil {
+		return false
+	}
+	at := parse.Span(d.module.file, params)
+	return slices.ContainsFunc(u.Dependencies, func(dep analysis.Dependency) bool { return inSpan(dep.Source.Span, at) })
+}
+
 // readSafely is readFunction; a failure leaves a gap instead of ending the scan.
-func (s *pythonSet) readSafely(d pythonDefinition, graph *functionGraph, classes map[string]pythonRoute, extra []analysis.Gap) (tmp *analysis.AnalysisReport, route string) {
+func (s *pythonSet) readSafely(d pythonDefinition, graph *functionGraph, classes map[string]pythonRoute, extra []analysis.Gap, alone bool) (tmp *analysis.AnalysisReport, route string) {
 	defer func() {
 		if cause := recover(); cause != nil {
 			tmp = &analysis.AnalysisReport{Gaps: []analysis.Gap{s.failed("reading a function that the project does not call", cause, parse.Span(d.module.file, d.node))}}
 			route = ""
 		}
 	}()
-	return s.readFunction(d, graph, classes, extra)
+	return s.readFunction(d, graph, classes, extra, alone)
 }
 
 // recordPicker chooses the records of the functions that were read. A record of one entry
@@ -299,19 +324,35 @@ func sensitiveLog(u analysis.CandidateUse) bool {
 }
 
 // covered reports a record that adds no path: an earlier record of the same entry, or one
-// whose values start in this function.
+// whose values start in this function and that carries each value of this record. run(x)
+// that reads the request itself has a record of the route that calls run('ls '), but the
+// record of run as a root also carries x, which its other callers set: it stays.
 func (p *recordPicker) covered(f foundRecord, taken []foundRecord) bool {
 	for _, e := range p.existing[dangerousCall(f.use)] {
-		if e.EntryID == f.use.EntryID || startsIn(e, f.root) {
+		if e.EntryID == f.use.EntryID || carries(e, f) {
 			return true
 		}
 	}
 	for _, t := range taken {
-		if t.use.EntryID == f.use.EntryID || startsIn(t.use, f.root) {
+		if t.use.EntryID == f.use.EntryID || carries(t.use, f) {
 			return true
 		}
 	}
 	return false
+}
+
+// carries reports a record whose values start in the function of the found one and that
+// has each source of it.
+func carries(by analysis.CandidateUse, f foundRecord) bool {
+	if !startsIn(by, f.root) {
+		return false
+	}
+	for _, d := range f.use.Dependencies {
+		if !slices.ContainsFunc(by.Dependencies, func(b analysis.Dependency) bool { return b.Source.Span == d.Source.Span }) {
+			return false
+		}
+	}
+	return true
 }
 
 // startsIn reports a record whose values come from this place.
@@ -354,8 +395,11 @@ func (s *pythonSet) functionsIn(keys map[string]bool) []pythonDefinition {
 // isRoot reports a function that something outside the project can call. When that is not
 // clear, it is one: the cases here are those that can be left out.
 func (s *pythonSet) isRoot(d pythonDefinition, use *functionUse) bool {
-	if use != nil && (len(use.handed) > 0 || use.unclear || s.namedInText(d)) {
-		return true // handed over, also by its path in a text: send_task('tasks.job')
+	if use != nil && (len(use.handed) > 0 || use.unclear || use.moduleOpen || s.namedInText(d)) {
+		// Handed over, also by its path in a text: send_task('tasks.job'). Or called by code
+		// outside of any function that nothing reads, as a handler with a local stub under
+		// if __name__ == '__main__': is; see openModuleCall.
+		return true
 	}
 	if d.node.Kind() == "lambda" {
 		return false // its callers lead to it, or nothing uses it
@@ -472,11 +516,12 @@ func nestedFunction(n *sitter.Node) bool {
 // readFunction follows one function in a report of its own. What it stores is forgotten:
 // a record of another entry must not change because of it. It also returns the route of
 // the class when the function is a method of one. extra are gaps of the entry beside
-// function_origin_unread.
-func (s *pythonSet) readFunction(d pythonDefinition, graph *functionGraph, classes map[string]pythonRoute, extra []analysis.Gap) (*analysis.AnalysisReport, string) {
+// function_origin_unread. alone reads a method of a class with a route as a function entry.
+func (s *pythonSet) readFunction(d pythonDefinition, graph *functionGraph, classes map[string]pythonRoute, extra []analysis.Gap, alone bool) (*analysis.AnalysisReport, string) {
 	m := d.module
-	var handed, calls []analysis.Evidence
-	if use := graph.uses[d.key()]; use != nil {
+	var handed, calls, mentions []analysis.Evidence
+	use := graph.uses[d.key()]
+	if use != nil {
 		handed, calls = use.handed, use.calls
 	}
 	r := pythonRoute{module: m, fn: d.node, decorator: d.node, owner: s.methodOwner(d),
@@ -492,11 +537,26 @@ func (s *pythonSet) readFunction(d pythonDefinition, graph *functionGraph, class
 	}
 	location := m.evidence("function_definition", d.node)
 	instance, route := generalInstance(m), ""
+	known, routed := pythonRoute{}, false
+	if r.owner != nil {
+		known, routed = classes[r.owner.classes[0].key()]
+	}
+	if use != nil && len(use.handed) == 0 && (r.owner == nil || !r.owner.outside) && !s.namedInText(d) {
+		mentions = use.unresolved // calls that are not resolved make it a root: the model sees them
+	}
+	if routed && alone {
+		// The method is read on its own, with its parameters as data from outside, and the
+		// route of its class is shown to the model beside the calls.
+		mentions = append([]analysis.Evidence{known.site.evidence(analysis.FunctionMentionKind, known.decorator)}, mentions...)
+	}
 	e := analysis.NewFunctionEntry(parse.SnapshotID("entry", location, instance, r.route.ID), instance, name, location, handed, calls)
+	e.Function.Mentions = firstMentions(mentions)
 	e.Gaps = append(e.Gaps, extra...)
 	r.function, r.gaps = &e, e.Gaps
 	if r.owner != nil {
-		if known, ok := classes[r.owner.classes[0].key()]; ok {
+		if routed && !alone {
+			// Read for the route of its class: the package calls it, as get_queryset of a view,
+			// and what the request brings in it belongs to that route.
 			route = known.route.ID
 			r = known.handledBy(d, r.owner)
 		}
@@ -512,6 +572,17 @@ func (s *pythonSet) readFunction(d pythonDefinition, graph *functionGraph, class
 		s.writes[key] = w[:writes[key]]
 	}
 	return tmp, route
+}
+
+// firstMentions keeps the first lines that are not there yet, as many as an entry holds.
+func firstMentions(lines []analysis.Evidence) []analysis.Evidence {
+	var out []analysis.Evidence
+	for _, l := range lines {
+		if len(out) < maxUnresolvedLines && !slices.ContainsFunc(out, func(e analysis.Evidence) bool { return e.Span == l.Span }) {
+			out = append(out, l)
+		}
+	}
+	return out
 }
 
 // closureInputs binds the parameters of the functions around a nested function that is read

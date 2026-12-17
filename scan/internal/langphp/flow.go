@@ -2,6 +2,7 @@ package langphp
 
 import (
 	"fmt"
+	"maps"
 	"strconv"
 	"strings"
 
@@ -253,7 +254,7 @@ func (f *phpFlow) eval(n *sitter.Node) phpValue {
 			value := f.eval(valueNode)
 			v = phpCombine(v, value)
 			if key != "" {
-				v.fields[key] = value
+				v.fields[key] = f.held(value, valueNode)
 			}
 		}
 		if allStrings && len(elements) > 0 {
@@ -416,10 +417,14 @@ func (f *phpFlow) assignValue(n, left *sitter.Node, v phpValue) phpValue {
 				f.markDirty(name)
 				updated := base
 				if key != "" {
-					if updated.fields == nil {
+					part := f.held(v, left)
+					switch {
+					case updated.fields == nil:
 						updated.fields = map[string]phpValue{}
+					case phpHolds(part, base.fields): // $a['x'] = $a
+						updated.fields = maps.Clone(base.fields)
 					}
-					updated.fields[key] = v
+					updated.fields[key] = part
 				}
 				updated = phpCombine(updated, v)
 				f.env[name] = updated

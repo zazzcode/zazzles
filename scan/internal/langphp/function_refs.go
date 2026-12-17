@@ -279,7 +279,7 @@ func (s *phpSet) functionOf(m *phpModule, n *sitter.Node, depth int) *phpFunctio
 		return s.invoked(s.classOf(m, n, 0))
 	case "function_call_expression", "member_call_expression", "scoped_call_expression":
 		if phpCallablePlaceholder(n) {
-			return s.calledFunction(m, n)
+			return s.calledFunctionAt(m, n, depth+1)
 		}
 		// Closure::fromCallable([$this, 'm']) and other code around a function.
 		for _, a := range phpArgs(n) {
@@ -339,6 +339,11 @@ func phpCallablePlaceholder(n *sitter.Node) bool {
 // calledFunction returns the function of the project that a call runs. It is nil when the
 // code around the call does not say it.
 func (s *phpSet) calledFunction(m *phpModule, call *sitter.Node) *phpFunction {
+	return s.calledFunctionAt(m, call, 0)
+}
+
+// calledFunctionAt keeps the depth of functionOf: in $f = $f(...) each asks the other.
+func (s *phpSet) calledFunctionAt(m *phpModule, call *sitter.Node, depth int) *phpFunction {
 	name := phpText(m, phpField(call, "name"))
 	switch call.Kind() {
 	case "function_call_expression":
@@ -353,7 +358,7 @@ func (s *phpSet) calledFunction(m *phpModule, call *sitter.Node) *phpFunction {
 			}
 			return nil
 		}
-		return s.functionOf(m, callee, 0)
+		return s.functionOf(m, callee, depth)
 	case "scoped_call_expression":
 		if scope := phpField(call, "scope"); scope != nil && (scope.Kind() == "name" || scope.Kind() == "qualified_name" || scope.Kind() == "relative_scope") {
 			return s.methodOf(s.classNamed(m, phpText(m, scope), scope, false), name)
@@ -402,12 +407,22 @@ func phpArguments(m *phpModule, args *sitter.Node) []phpElement {
 // a function over, without the function.
 func (m *phpModule) lineEvidence(kind string, at *sitter.Node) analysis.Evidence {
 	end, inner := at.EndByte(), false
-	phpWalk(at, func(n *sitter.Node) {
+	// Only the code before the first body counts: an array can hold thousands of functions.
+	var walk func(n *sitter.Node)
+	walk = func(n *sitter.Node) {
 		body := phpField(n, "body")
 		if body != nil && (phpIsFunction(n) || strings.HasSuffix(n.Kind(), "_declaration")) && body.StartByte() < end {
 			end, inner = body.StartByte(), true
 		}
-	})
+		for i := uint(0); i < n.NamedChildCount(); i++ {
+			c := n.NamedChild(i)
+			if c.StartByte() >= end {
+				return
+			}
+			walk(c)
+		}
+	}
+	walk(at)
 	e := m.evidence(kind, at)
 	if !inner {
 		return e

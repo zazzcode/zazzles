@@ -22,6 +22,8 @@ type phpClassDecl struct {
 	kind   string // class, interface, trait, enum
 	module *phpModule
 	node   *sitter.Node
+	// methods holds the first method of each lower-cased name, read once.
+	methods map[string]*sitter.Node
 }
 
 // phpNamespaceScope is the namespace and use clauses in effect from start
@@ -259,14 +261,21 @@ func (x *phpClassIndex) traitsOf(d *phpClassDecl) (traits []*phpClassDecl, unres
 
 // phpOwnMethod returns a method declared directly in a class-like body.
 func phpOwnMethod(d *phpClassDecl, name string) *sitter.Node {
-	body := phpField(d.node, "body")
-	for i := uint(0); body != nil && i < body.NamedChildCount(); i++ {
-		c := body.NamedChild(i)
-		if c.Kind() == "method_declaration" && strings.EqualFold(phpText(d.module, phpField(c, "name")), name) {
-			return c
+	if d.methods == nil {
+		d.methods = map[string]*sitter.Node{}
+		body := phpField(d.node, "body")
+		for i := uint(0); body != nil && i < body.NamedChildCount(); i++ {
+			c := body.NamedChild(i)
+			if c.Kind() != "method_declaration" {
+				continue
+			}
+			key := strings.ToLower(phpText(d.module, phpField(c, "name")))
+			if d.methods[key] == nil {
+				d.methods[key] = c
+			}
 		}
 	}
-	return nil
+	return d.methods[strings.ToLower(name)]
 }
 
 // method finds a method through the class, its used traits and its
@@ -468,7 +477,7 @@ func (f *phpFlow) propertyWrite(left *sitter.Node, v phpValue) {
 		props[k] = p
 	}
 	if name.Kind() == "name" {
-		props[phpText(m, name)] = phpTransfer(v, m.evidence("property_write", left))
+		props[phpText(m, name)] = phpTransfer(f.held(v, left), m.evidence("property_write", left))
 	} else {
 		base.propsUnknown = true
 	}

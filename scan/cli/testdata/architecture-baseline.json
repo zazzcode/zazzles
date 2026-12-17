@@ -4320,18 +4320,18 @@
       {
         "id": "candidate:v1:27d320db3a96f44230d62d6f1106dd135180d68f84bfbf7614140e7f766980e4",
         "kind": "command_execution_candidate",
-        "request_sha256": "3041df88aa4fe55fdd01be2e27e66f307803e75341fa965c355eb179e3750f8e",
-        "signature_sha256": "e1015638bb752e76438323deb107f49565aebca3f647ab136ac83b0f251ff083"
+        "request_sha256": "466b0e47235a18634a1767c6602eb231427ec40785a2e1232d30adc87fac28e7",
+        "signature_sha256": "5846ff07abcaa482dcf5c0fea935f69013872872346fa01a8bffd88e625578e9"
       },
       {
         "id": "candidate:v1:c1924c3f0a5c8bcb958dc984d40c1ae5b6d8a659d555da5df05b1cf923267a36",
         "kind": "command_execution_candidate",
-        "request_sha256": "d8646224261554b8a874d93ffdaccc3d0de89ee4798a3f3f1d57758e3aeb0301",
-        "signature_sha256": "431f42f7939ef30f8876da055c1b39587dbf8bf2703835589f1583a99aed5f79"
+        "request_sha256": "589375fbc268e52d636ba140f3146da0ea1479a4f2c631542a1ad1e00f518a97",
+        "signature_sha256": "cb6dcc15990aaa92ee350c86bb08b163da603dd3042b90f8bc4f19c2ffda308d"
       }
     ],
-    "report_sha256": "15ad638b21ac65d1915cdd03a997b37752e75edc71a23118da070aa64efbd69a",
-    "sarif_sha256": "a87c0274536dee0b24fbff6e672b9422cd245ce48fcc7162deaa018d4e7375c9",
+    "report_sha256": "f904a3a810a2c9e7ba18f601758b1e8af6c291ea3d1dca6665ba6e494059731f",
+    "sarif_sha256": "6f1fe52e3147b2f01f15c2142fb99657ae9e8616904723b6f702dc39f19445b8",
     "strategy_sha256": "7ca4a9d76779ae386267a53a627e09bc5d8f125b0a9af868897f05d29267024f",
     "shared_code_sha256": "183f7aa0fb93878440e19f96755339279773e847f7141910fd691624160355cb",
     "entries": 14,
@@ -8392,18 +8392,36 @@
         "kind": "input_validation_candidate",
         "request_sha256": "d43d0374d42e9ce00cb3dd9ff83611e5cdcaed0c76cb1edc75b2c297c60cfa56",
         "signature_sha256": "e13a6e1abb4f269228b3f8b9ad82259006fb9ec111cb58612861ebe77f17ef7c"
+      },
+      {
+        "id": "candidate:v1:a9f6e4597780a830b4347b0cd14b2b86a3788e65022b4458a58bf8735aab9f89",
+        "kind": "sql_query_candidate",
+        "request_sha256": "7e293d6768e752581e291764bf0872ab2be19e5cfe39f0532cbcd007daf75d10",
+        "signature_sha256": "7631de0f0df9405420119a5d3458024126caf91e681d6c01dfe3186f6fa82a94"
+      },
+      {
+        "id": "candidate:v1:55a5964b20c7ae39e3e36e444c43cd5808abba754b8e970a8efc1c2c0d5ea5b0",
+        "kind": "sql_query_candidate",
+        "request_sha256": "b98df1e11d256d7ccc2984ac0fc1d6e77377bf1043300ab8e8b52fee5a4367b7",
+        "signature_sha256": "389a9fcf13bc10ce187883a285d8c1262a13a61f21f46e291aadd2811690ec28"
+      },
+      {
+        "id": "candidate:v1:4daa1583b533446cf63a7a3a7bd25da5342f8163b415388cf31fa133af34b57c",
+        "kind": "sql_query_candidate",
+        "request_sha256": "f8d4bab81e5d20c36b82d65df4e0689bcc0091fdeb18931c201d2d913d16d3c5",
+        "signature_sha256": "b8d41caef989e58f4d22a8d3a16a0ad68ca9a2be22cc17c9ed2ad5a7b8f32f54"
       }
     ],
-    "report_sha256": "95ac400c81782544ae6b38d3151f5f475003bf003994ab612fbdcea6ab9300ba",
-    "sarif_sha256": "54ae1fa9d730307a4eee64b4a401bd6d5d74a3a6c5a85aea3cbbd150acf278c1",
-    "strategy_sha256": "01bcca6ecb56b53d78ed45c2fb34f3491e1f01e73bb089118c58ab20aeeecf4e",
-    "shared_code_sha256": "1c6947cada5a3b42acb10fb9060da0d5d58ad36034eac22fa2d63dd64da41c55",
-    "entries": 38,
-    "registrations": 38,
-    "dispatch_bindings": 38,
-    "callables": 15,
-    "invocation_contexts": 38,
-    "uses_count": 32,
+    "report_sha256": "e3c3411ae227cb37284fb62abf964812893646429848e691824af114dd0e8697",
+    "sarif_sha256": "f0f921480bd5ff494cb92067b02062473e7959fac8e241519c4e66e8b14bad6b",
+    "strategy_sha256": "c086594e2dadde467ad38e5a819224b6fa0e5af2fe09a36dc8e5de0813730bda",
+    "shared_code_sha256": "100fd1ae5507bff63c0a1f875468c9c2d63db4194813fb6e6f1ffe20a1b6a23d",
+    "entries": 41,
+    "registrations": 41,
+    "dispatch_bindings": 41,
+    "callables": 18,
+    "invocation_contexts": 41,
+    "uses_count": 35,
     "gaps": 0
   },
   "internal/langpy/testdata/form-routes": {
@@ -9692,14 +9710,14 @@
       {
         "id": "candidate:v1:e7cd9ec7bdf51e36e21c894c762759867bc3c38844262c36fe91bed41040f2c3",
         "kind": "sql_query_candidate",
-        "request_sha256": "4176035b3cef55c7abccf01927befb3e21f3fa7909b75f189e845bb82f960a4f",
-        "signature_sha256": "59789a13b1fb2dfccb20693352edde0be9a828f69bfda0de4fdd9174f8bc090b"
+        "request_sha256": "dc5dfb72cb3185b743a5e3ab70109a2f456eec3f7ca2380b532f0acd295b5334",
+        "signature_sha256": "8c639005b37e4190b668dce44544002a95d5b620969d57d42919021f204544d8"
       },
       {
         "id": "candidate:v1:e0fc8723993ee02979bda3b261a63618f1db2f4da9bad593e9e6008344a3260b",
         "kind": "sql_query_candidate",
-        "request_sha256": "e5bc093d11ab88039e5497228c840116eb691f2c29d3deba7003c5c33facc96f",
-        "signature_sha256": "a0f466fe6025cad0ed88fa1823fffcadc444f3a24f7193e4043b0d0e9eebb6b3"
+        "request_sha256": "a6d6cccfb068e44bbf8e9a90e928f3dacbc42eb9d3264a69e909323ee780b694",
+        "signature_sha256": "bf9160220f9b78b6a1ddee03a2490c29881f6df977226d982c4d52095d8404fd"
       }
     ],
     "report_sha256": "ae12385f6cab320517499e708f3655c60f69c4a54f5bb28b2c51051ec9847d76",

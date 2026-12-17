@@ -14,6 +14,9 @@ import (
 
 func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	m := f.module
+	if !f.unbound {
+		f.set.followedCall(m, n)
+	}
 	fn := n.ChildByFieldName("function")
 	name := pyText(m, fn)
 	q := f.qualified(name)

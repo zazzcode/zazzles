@@ -191,7 +191,7 @@ result, and a question that stays open becomes Review, never a safe result.
 
 [Build `scan`](docs/scan/getting-started.md), put it on your PATH and
 [set the key of one provider](docs/scan/decision-models.md#credentials-and-local-environment). The example uses Gemini;
-with an OpenAI key write `--judge openai`. If you also
+with an OpenAI key write `--judge openai` and set `JUDGE_DECISION_MODEL=gpt-6-luna`. If you also
 update dependencies, do that first and scan the updated revision.
 
 ```bash

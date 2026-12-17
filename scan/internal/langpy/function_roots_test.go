@@ -87,7 +87,7 @@ func TestFunctionsThatTheProjectDoesNotCall(t *testing.T) {
 		"method of a class of a package": {"import kit\nclass Jobs(kit.Base):\n    def run_one(self, a):\n        os.system(a)\n", []string{"function Jobs.run_one 5"}},
 		"helper of a function":           {"def job(a):\n    _do(a)\ndef _do(a):\n" + run, []string{"function job 5"}},
 		"helper method":                  {"import kit\nclass Jobs(kit.Base):\n    def one(self, a):\n        self._do(a)\n    def _do(self, a):\n        os.system(a)\n", []string{"function Jobs.one 7"}},
-		"one record for two ways to it":  {"def job(a):\n    _do(a)\ndef other(a):\n    _do(a)\ndef _do(a):\n" + run, []string{"function job 7"}},
+		"a record for each way to it":    {"def job(a):\n    _do(a)\ndef other(a):\n    _do(a)\ndef _do(a):\n" + run, []string{"function job 7", "function other 7"}},
 		"the nearest function":           {"import kit\ndef far(a):\n    near(a)\n@kit.task\ndef near(a):\n" + run, []string{"function near 7"}},
 
 		"calls itself":                                  {"def walk(a):\n" + run + "    walk(a + '/b')\n", []string{"function walk 3"}},
@@ -122,8 +122,9 @@ func TestFunctionsOfTestFilesAreNotRead(t *testing.T) {
 	}
 }
 
-// A record of a route is not repeated below a function that also leads to it.
-func TestADangerousCallOfARouteHasNoFunctionEntry(t *testing.T) {
+// A function that also leads to the dangerous call of a route gets its own record: who
+// sets its values is another question than for the route.
+func TestADangerousCallOfARouteAndOfAFunction(t *testing.T) {
 	r := pythonReport(t, map[string]string{"main.py": `import os
 import kit
 from flask import Flask, request
@@ -137,7 +138,7 @@ def job(q):
 def run(q):
     os.system(q)
 `})
-	if got, want := entryRecords(t, r), []string{"GET /a 12"}; !slices.Equal(got, want) {
+	if got, want := entryRecords(t, r), []string{"GET /a 12", "function job 12"}; !slices.Equal(got, want) {
 		t.Errorf("entries %q, want %q", got, want)
 	}
 }

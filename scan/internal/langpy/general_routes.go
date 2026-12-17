@@ -60,6 +60,7 @@ type generalReader struct {
 	later     []unreadCall
 	mounts    []pathMount
 	mountsSet bool
+	full      bool // the limit of routes is reached, and the report says so
 }
 
 // unreadCall is a call with a path and something that is not read, such as
@@ -258,7 +259,10 @@ func (g *generalReader) add(m *pythonModule, at *sitter.Node, paths, verbs []str
 				g.taken[key] = true
 			}
 			if len(g.routes)+len(g.unread) >= 3333 {
-				g.set.gaps = append(g.set.gaps, analysis.Gap{Kind: "work_limit", Detail: "more than 3333 routes are known by their shape; the rest is not read", At: parse.Span(m.file, at)})
+				if !g.full {
+					g.full = true
+					g.set.gaps = append(g.set.gaps, analysis.Gap{Kind: "work_limit", Detail: "more than 3333 routes are known by their shape; the rest is not read", At: parse.Span(m.file, at)})
+				}
 				return
 			}
 			g.read["now:"+site] = true

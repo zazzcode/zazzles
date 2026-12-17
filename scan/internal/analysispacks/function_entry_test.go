@@ -29,3 +29,29 @@ func TestFunctionEntryFamilies(t *testing.T) {
 		}
 	}
 }
+
+// Each family says whether an answer that nobody outside sets the values can close its
+// records, and no row names a family that does not exist.
+func TestEveryFamilyHasAnOriginRow(t *testing.T) {
+	names := map[string]bool{}
+	for _, f := range Families() {
+		names[f.Name] = true
+		if _, ok := harmNeedsOutsideValues[f.Name]; !ok {
+			t.Errorf("%s has no row in harmNeedsOutsideValues", f.Name)
+		}
+	}
+	for name := range harmNeedsOutsideValues {
+		if !names[name] {
+			t.Errorf("harmNeedsOutsideValues names %s, which is no family", name)
+		}
+	}
+	for kind, want := range map[string]bool{
+		"sql_query_candidate": true, "command_execution_candidate": true, "xss_candidate": true, analysis.PollutionKind: true,
+		analysis.ExposureKind: false, analysis.AuthorizationKind: false, analysis.PasswordHashKind: false, analysis.RecoveryDeliveryKind: false,
+		analysis.AccountEnumerationKind: false, analysis.ConfigurationKind: false, "log_sink_candidate": false, "no_such_kind": false,
+	} {
+		if HarmNeedsOutsideValues(kind) != want {
+			t.Errorf("%s: %v, want %v", kind, !want, want)
+		}
+	}
+}

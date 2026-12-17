@@ -104,7 +104,7 @@ func nativeEntryKind(e entry) bool {
 		}
 	}
 	if f := e.Function; f != nil && (f.Name == "" || f.CallsLeftOut < 0 || len(f.HandedOver) > maxFunctionLines || len(f.ProjectCalls) > maxFunctionLines ||
-		!nativeSources(f.HandedOver) || !nativeSources(f.ProjectCalls)) {
+		len(f.Mentions) > maxFunctionLines || !nativeSources(f.HandedOver) || !nativeSources(f.ProjectCalls) || !nativeSources(f.Mentions)) {
 		return false
 	}
 	if flag, known := flags[e.Kind]; known {

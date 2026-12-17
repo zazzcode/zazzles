@@ -161,7 +161,10 @@ wrong and sure: in one test it answered "can only supply a value" at 0.98 for a 
 could change. So 0.95 is not a guarantee either, and Protected always also needs the scanner's evidence.
 
 The second place is a function that the project does not call itself. The model also says who can set its
-values. Below 0.50 that answer does not count, and the result is Review. The report shows the probability.
+values. Below 0.50 that answer does not count. An answer that nobody outside sets them does not count either
+when the model gives "someone outside" a probability above 0.25. The result is then Review. Such an answer
+closes only a weakness that needs a value from outside, such as an injection; an exposed `phpinfo()` page or
+a password hash with `md5` stays. The report shows the probability.
 
 The complete rules, for every weakness, are in
 [how a status is decided](../../.zazz/architecture/decisions.md).

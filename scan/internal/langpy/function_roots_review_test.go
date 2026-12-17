@@ -247,15 +247,22 @@ func TestDangerousNamesKnowEachRecordedOperation(t *testing.T) {
 
 // A long sum of a parameter ('x' + a + a + ...) is read in a time that grows with its
 // length, not with its square: each level read both sides, and each step past the
-// limit of transfers added one more gap.
+// limit of transfers added one more gap. The test compares a sum with its quarter, so a
+// slow machine or the race detector does not change the answer: four times the length
+// may take about four times as long, not sixteen.
 func TestALongSumIsReadInBoundedTime(t *testing.T) {
-	src := "import os\nfrom kit import q\n@q.task\ndef job(a):\n    os.system('x'" + strings.Repeat(" + a", 8000) + ")\n"
-	start := time.Now()
-	r := pythonReport(t, map[string]string{"m.py": src})
-	if took := time.Since(start); took > 15*time.Second {
-		t.Errorf("took %s", took)
+	read := func(n int) (time.Duration, []string) {
+		src := "import os\nfrom kit import q\n@q.task\ndef job(a):\n    os.system('x'" + strings.Repeat(" + a", n) + ")\n"
+		start := time.Now()
+		r := pythonReport(t, map[string]string{"m.py": src})
+		return time.Since(start), recordLines(r)
 	}
-	if got := recordLines(r); !slices.Equal(got, []string{"m.py:5"}) {
+	short, _ := read(2000)
+	long, got := read(8000)
+	if long > 8*short+time.Second {
+		t.Errorf("2,000 terms took %s, 8,000 took %s: more than linear", short, long)
+	}
+	if !slices.Equal(got, []string{"m.py:5"}) {
 		t.Errorf("records %q", got)
 	}
 }

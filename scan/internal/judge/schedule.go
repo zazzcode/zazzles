@@ -372,6 +372,7 @@ func (c *Client) finalize(ctx context.Context, report *analysis.AnalysisReport, 
 	if sent, unresolved := c.followUps(ctx, report, order, opts, calls, byIndex); sent+unresolved > 0 {
 		report.Limitations = append(report.Limitations, fmt.Sprintf("Evidence follow-ups: %d sent beside %d assessment requests, at most one per record; %d named items the snapshot did not resolve exactly.", sent, calls, unresolved))
 	}
+	reopenFunctionRecords(report.Uses)
 	if len(opts.SkippedFamilies) > 0 || len(opts.OnlyFamilies) > 0 {
 		report.Limitations = append(report.Limitations, "Analyzer family selection: skipped ["+strings.Join(opts.SkippedFamilies, ",")+"], only ["+strings.Join(opts.OnlyFamilies, ",")+"]. Excluded records remain unassessed; existing deterministic findings are retained. This scope choice is not an assessment.")
 	}

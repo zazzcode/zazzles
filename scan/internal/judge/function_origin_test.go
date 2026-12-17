@@ -4,22 +4,29 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
+	"math/rand"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
+	"github.com/zazzcode/zazzles/scan/internal/pipeline"
 )
 
 func functionUse() analysis.CandidateUse {
 	at := func(line int, text string) analysis.Evidence {
 		return analysis.Evidence{Text: text, Span: analysis.Span{File: "worker.js", StartLine: line, EndLine: line}}
 	}
-	e := analysis.NewFunctionEntry("entry:1", "app", "resize", at(3, "function resize(job) { exec('convert ' + job.data.name) }"),
+	e := analysis.NewFunctionEntry("entry:1", "app", "resize", analysis.Evidence{Text: "function resize(job) { /* only the operator */ exec('convert ' + job.data.name) }", ModelText: "function resize(job) {                         exec('convert ' + job.data.name) }", Span: at(3, "").Span},
 		[]analysis.Evidence{at(1, "const Queue = require('bull')"), at(9, "queue.process(resize)")}, nil)
 	return analysis.CandidateUse{EntryID: e.ID, EntryKind: e.Kind, EntryFacts: &e,
-		Sink: at(3, "exec('convert ' + job.data.name)")}
+		Sink: at(3, "exec('convert ' + job.data.name)"), Dependencies: []analysis.Dependency{{Source: at(3, "job")}}}
 }
 
 func TestFunctionOriginQuestionIsAdded(t *testing.T) {
@@ -56,14 +63,19 @@ func TestFunctionOriginQuestionIsAdded(t *testing.T) {
 				At           string              `json:"at"`
 				HandedOver   []map[string]string `json:"handed_over"`
 				ProjectCalls []map[string]string `json:"project_calls"`
+				Values       []map[string]string `json:"values"`
+				Source       string              `json:"source"`
 			} `json:"function_origin"`
 		}
 		if err := json.Unmarshal([]byte(text), &input); err != nil {
 			t.Fatalf("%s: the input is no longer JSON: %v", provider, err)
 		}
 		o := input.Origin
-		if o.Function != "resize" || o.At != "worker.js:3" || len(o.HandedOver) != 2 || o.HandedOver[1]["text"] != "queue.process(resize)" || o.ProjectCalls == nil {
+		if o.Function != "resize" || o.At != "worker.js:3" || len(o.HandedOver) != 2 || o.HandedOver[1]["text"] != "queue.process(resize)" || o.ProjectCalls == nil || len(o.Values) != 1 || o.Values[0]["text"] != "job" {
 			t.Errorf("%s: facts %+v", provider, o)
+		}
+		if strings.Contains(text, "only the operator") || !strings.Contains(o.Source, "exec('convert '") {
+			t.Errorf("%s: a comment reaches the model, or the source does not: %q", provider, o.Source)
 		}
 		asked, _ := json.Marshal(body["questions"])
 		for _, want := range []string{originQuestion, `"outside"`, `"operator"`, `"project_code_only"`, `"cannot_tell"`} {
@@ -84,7 +96,8 @@ func TestFunctionOriginDecidesTheStatus(t *testing.T) {
 		{"confirmed_vulnerability", "cannot_tell", "needs_evidence"},
 		{"poor_practice", "cannot_tell", "needs_evidence"},
 		{"confirmed_vulnerability", "", "needs_evidence"},
-		{"protected_for_claim", "cannot_tell", "protected_for_claim"},
+		{"protected_for_claim", "cannot_tell", "needs_evidence"},
+		{"protected_for_claim", "outside", "needs_evidence"},
 	} {
 		a := analysis.Assessment{FindingStatus: tc.operation}
 		if tc.origin != "" {
@@ -161,5 +174,147 @@ func TestFunctionOriginNeedsAProbableAnswer(t *testing.T) {
 				t.Errorf("%s at %.1f: status %s %s, resolutions %+v", name, tc.probability, got.Status, got.Reason, found)
 			}
 		}
+	}
+}
+
+// The model sees 8 calls. When there are more, it cannot know that only the project sets
+// the values.
+func TestFunctionOriginWithCallsThatWereLeftOut(t *testing.T) {
+	use := functionUse()
+	calls := make([]analysis.Evidence, 9)
+	for i := range calls {
+		calls[i] = analysis.Evidence{Text: "resize('a')", Span: analysis.Span{File: "app.js", StartLine: i + 1}}
+	}
+	e := analysis.NewFunctionEntry("entry:1", "app", "resize", use.EntryFacts.Location, nil, calls)
+	use.EntryFacts = &e
+	c, err := New("gemini", "", "key")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if facts := originFacts(use, &e); facts["calls_left_out"] != 1 || len(facts["project_calls"].([]map[string]string)) != 8 {
+		t.Errorf("facts %v", facts)
+	}
+	for answer, want := range map[string]string{"project_code_only": "cannot_tell", "operator": "operator"} {
+		if r := c.originResolution(use, nil, map[string]string{originQuestion: answer}, "m"); len(r) != 1 || r[0].Answer != want {
+			t.Errorf("%s: %+v, want %s", answer, r, want)
+		}
+	}
+}
+
+// Long lines around a function never use up the space of the evidence.
+func TestFunctionOriginFactsAreSmall(t *testing.T) {
+	use := functionUse()
+	long := analysis.Evidence{Text: strings.Repeat("x", 5000), Span: use.Sink.Span}
+	lines := slices.Repeat([]analysis.Evidence{long}, 8)
+	e := analysis.NewFunctionEntry("entry:1", "app", "resize", long, lines, lines)
+	if facts, _ := json.Marshal(originFacts(use, &e)); len(facts) > 12000 {
+		t.Errorf("%d bytes", len(facts))
+	}
+}
+
+func TestOneValueHasOneOrigin(t *testing.T) {
+	record := func(id, value string, line int, answer string) analysis.CandidateUse {
+		u := functionUse()
+		u.ID = id
+		u.Dependencies = []analysis.Dependency{{Source: analysis.Evidence{Text: value, Span: analysis.Span{File: "worker.js", StartLine: line}}}}
+		u.Assessment = analysis.Assessment{Status: "completed", FindingStatus: "confirmed_vulnerability", Resolutions: []analysis.Resolution{{Question: originQuestion, Answer: answer}}}
+		applyFunctionOrigin(u, &u.Assessment)
+		return u
+	}
+	uses := []analysis.CandidateUse{record("a", "name", 3, "operator"), record("b", "name", 3, "outside"), record("c", "verbose", 4, "operator")}
+	reopenFunctionRecords(uses)
+	for i, want := range []string{"needs_evidence", "confirmed_vulnerability", "not_applicable"} {
+		if got := uses[i].Assessment.FindingStatus; got != want {
+			t.Errorf("record %s: %s, want %s", uses[i].ID, got, want)
+		}
+	}
+}
+
+// Every family below a function: one record for each kind and contract of the fixtures,
+// with many combinations of the family's answers. The status table of the specification
+// "Functions that are called from outside the project" holds for all.
+func TestFunctionOriginInEveryFamily(t *testing.T) {
+	c, err := New("gemini", "", "key")
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := map[string]bool{}
+	random := rand.New(rand.NewSource(1))
+	for _, root := range []string{"../langjs/testdata/javascript", "../langjs/testdata/typescript", "../langpy/testdata", "../langphp/testdata"} {
+		dirs, err := os.ReadDir(root)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, dir := range dirs {
+			r, err := pipeline.Analyze(filepath.Join(root, dir.Name()), "")
+			if err != nil {
+				continue // a fixture of one file
+			}
+			for _, use := range r.Uses {
+				key := use.Kind
+				if use.APIModel != nil {
+					key += " " + use.APIModel.ID
+				}
+				if seen[key] || !AssessableUse(use) || use.EntryFacts == nil || use.EntryFacts.Location.Text == "" {
+					continue
+				}
+				e := analysis.NewFunctionEntry("f:1", "app", "job", use.EntryFacts.Location, nil, nil)
+				use.EntryFacts, use.EntryKind, use.InputFacts = &e, e.Kind, nil
+				use.Gaps = append(slices.Clone(use.Gaps), e.Gaps...)
+				if use.Components, err = analysispacks.Select(use); err != nil {
+					t.Errorf("%s: no components below a function: %v", key, err)
+					continue
+				}
+				seen[key] = true
+				payload, err := c.payload(use)
+				if err != nil {
+					t.Errorf("%s: %v", key, err)
+					continue
+				}
+				asked := false
+				choices := map[string][]map[string]string{}
+				for _, q := range requestQuestions(use, payload) {
+					if asked = asked || q.name == originQuestion; !strings.HasPrefix(q.name, resolvePrefix) {
+						choices[q.name] = questionChoices(q)
+					}
+				}
+				if !asked {
+					t.Errorf("%s: the request lacks the question about the function", key)
+				}
+				for range 150 {
+					answers, details := map[string]string{}, map[string]analysis.AnswerDetail{}
+					for name, list := range choices {
+						answers[name] = list[random.Intn(len(list))]["value"]
+						details[name] = analysis.AnswerDetail{Choice: answers[name], Probabilities: []analysis.ChoiceProbability{{Value: answers[name], Probability: .99}}}
+					}
+					completed := func() analysis.Assessment {
+						return analysis.Assessment{Status: "completed", Answers: maps.Clone(answers), AnswerDetails: details, QuestionVersion: protocolVersion(use), Provider: "gemini", Model: "m"}
+					}
+					family := completed()
+					applyHandlerPolicy(use, &family)
+					for _, origin := range []string{"outside", "operator", "project_code_only", "cannot_tell", ""} {
+						a := completed()
+						if origin != "" {
+							a.Resolutions = []analysis.Resolution{{Question: originQuestion, Answer: origin}}
+						}
+						applyPolicy(use, &a)
+						want := family.FindingStatus
+						switch {
+						case origin == "operator" || origin == "project_code_only":
+							want = "not_applicable"
+						case want == "protected_for_claim", origin != "outside" && want != "not_applicable" && want != "needs_review":
+							want = "needs_evidence"
+						}
+						if a.FindingStatus != want {
+							t.Errorf("%s: the family says %s and the origin is %q: %s, want %s (answers %v)", key, family.FindingStatus, origin, a.FindingStatus, want, answers)
+						}
+					}
+				}
+			}
+		}
+	}
+	t.Logf("%d kinds and contracts", len(seen))
+	if len(seen) < 25 {
+		t.Errorf("only %d kinds and contracts were tested: %v", len(seen), slices.Sorted(maps.Keys(seen)))
 	}
 }

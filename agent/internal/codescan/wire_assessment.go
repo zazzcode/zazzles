@@ -1,5 +1,7 @@
 package codescan
 
+import "strings"
+
 type savedResolution struct {
 	Question        string   `json:"question"`
 	Blocker         *gap     `json:"blocker"`
@@ -14,6 +16,7 @@ type savedResolution struct {
 	Answer          string   `json:"answer"`
 	Provider        string   `json:"provider"`
 	Model           string   `json:"model"`
+	Probability     *float64 `json:"probability"`
 }
 
 type savedOmission struct {
@@ -88,6 +91,31 @@ func validateNativeAssessment(use scanUse, uses map[string]scanUse) error {
 		}
 	}
 	return nil
+}
+
+// maxFunctionLines is how many lines of each kind the scanner saves with a function.
+const maxFunctionLines = 8
+
+// validFunctionResult checks a result below a function that the project does not call. It
+// is never Protected, only values from outside make a vulnerability, and a record that the
+// origin of its values closed has the answer that closes it.
+func validFunctionResult(u scanUse, f scanFinding) bool {
+	var answers []string
+	for _, r := range u.Assessment.Resolutions {
+		if r.Question == "resolve_function_origin" {
+			answers = append(answers, r.Answer)
+		}
+	}
+	only := func(want ...string) bool { return len(answers) == 1 && oneOf(answers[0], want...) }
+	switch f.Status {
+	case "protected_for_claim":
+		return false
+	case "confirmed_vulnerability":
+		return only("outside")
+	case "not_applicable":
+		return !strings.HasPrefix(u.Assessment.Reason, "Not reachable from outside") || only("operator", "project_code_only")
+	}
+	return true
 }
 
 func validNativeAssessmentState(state string) bool {

@@ -147,7 +147,8 @@ func validateEntryMetadata(e EntryPoint) error {
 	case "grpc":
 		matches = e.GRPC != nil
 	case FunctionEntryKind:
-		matches = e.Function != nil && e.Function.Name != ""
+		matches = e.Function != nil && e.Function.Name != "" && e.Function.CallsLeftOut >= 0 &&
+			len(e.Function.HandedOver) <= maxFunctionLines && len(e.Function.ProjectCalls) <= maxFunctionLines
 		if matches {
 			if err := validateEntryEvidence(slices.Concat(e.Function.HandedOver, e.Function.ProjectCalls)); err != nil {
 				return err

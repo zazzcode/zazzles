@@ -552,12 +552,16 @@ condition and branch polarity when verifying a control on a later run.
 ### A function that the project does not call
 
 An entry of kind `function` is a function whose registration was not read, for example a job, a message handler or a route of an unknown framework. `function.name` is its name,
-`function.handed_over` the lines that mark it or hand it over, and `function.project_calls` the lines in which the project calls it itself, at most 8 of each. It claims no path and no method.
+`function.handed_over` the lines that mark it or hand it over, and `function.project_calls` the calls in the project's own code that the scanner found, at most 8 of each. There can be calls that it did not recognize, and `function.calls_left_out`
+counts found calls that are not listed. The entry claims no path and no method.
 
 - The entry and its records carry the gap `function_origin_unread`, so none of them is Protected.
-- A judged record has one more item in `assessment.resolutions`, with the question `resolve_function_origin`: who can set the values of the function. `outside` keeps the status of the
-  weakness. `operator` and `project_code_only` give Not Applicable with the reason. `cannot_tell` and a missing answer give Review. A poor practice that the scanner itself
-  established stays. The answer cites no evidence, so `verified` is false.
+- A judged record has one more item in `assessment.resolutions`, with the question `resolve_function_origin`: who can set the values that the
+  dangerous call receives. `outside` keeps the status of the weakness. `operator` and `project_code_only` give Not Applicable with the reason. `cannot_tell` and a missing answer give Review. A poor practice that the scanner itself
+  established stays. The answer cites no evidence, so `verified` is false. `probability` is the one that the provider reported for the answer. Below 0.50 the answer is saved as
+  `cannot_tell`, and `rejection` says why.
+- When two records of one function get different answers about the same value, neither is closed.
+- Both readers refuse a report with a Protected record below such an entry, with a confirmed one without `outside`, or with one closed for this reason without the answer that closes it.
 
 ### Review by ingress and invocation
 

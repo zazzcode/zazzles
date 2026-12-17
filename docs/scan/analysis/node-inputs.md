@@ -131,7 +131,7 @@ Path, verb and handler of a route are read wherever they stand. This holds for e
 | Mounted router, in the same or another file, nested, at a list of paths | `app.use('/v1', r)`, `app.use(r.routes())`, `new Router({ prefix: '/v1' })` |
 
 Path, verb and handler of one route always come from the same row. A router with two mounts gives each route twice, and one that is mounted
-nowhere keeps its own path. Limits are 128 routes for one call, 128 mounts for one router and 32 levels of mounts. A gap tells when one is reached.
+nowhere keeps its own path. Limits are 128 routes for one call, 128 mounts for one router, 32 levels of mounts, 64 handlers in one argument and 2,000 routes made by mounts in one scan. A gap tells when one is reached. A login counts for a route only when the code can be read in one way: several routers in one mount, a spread that is not read or a guard with a pattern path leave the access unresolved.
 
 What is **not** read:
 

@@ -88,7 +88,7 @@ func (s *moduleSet) generalModuleRoutes(out *analysis.AnalysisReport, m *sourceM
 			return
 		}
 		servers[key] = true
-		whole := shape.whole
+		whole, made := shape.whole, 0
 		for _, p := range shape.parts {
 			if p.path == "" {
 				p.path = "/"
@@ -100,8 +100,14 @@ func (s *moduleSet) generalModuleRoutes(out *analysis.AnalysisReport, m *sourceM
 			r := analysis.Route{ID: fmt.Sprintf("%s:%s:%s:%s:%d%s", m.file, key.receiver, p.verb, p.path, call.StartByte(), p.choice()), Method: p.verb, PathPattern: p.path, Framework: generalFramework, Registration: m.callSpan(call),
 				Steps: []analysis.Step{{Kind: "registration", Symbol: analysis.Symbol{Name: handler.name(), Kind: "function", Span: parse.Span(handler.m.file, handler.n)}}}}
 			seeds := s.seedsOf(handler.m, p.reg.row)
+			pattern := s.isPattern(p.pathAt(m), p.path)
 			for _, place := range s.placesOf(m, shape.receiver) {
-				before, from, full := len(out.Entries), append(p.reg.row.rowEvidence(), place.evidence()...), place.mounted(r)
+				if !s.routeLimits.another(made) {
+					addGap(out, routeLimitGap(gap.At))
+					return
+				}
+				made++
+				before, from, full := len(out.Entries), append(p.reg.row.rowEvidence(), place.evidence()...), place.mounted(r, pattern)
 				s.analyzeHTTPHandler(out, m, place.owner(m), full, p.reg, key.receiver, from, p.path, place.prefix, seeds, handler)
 				s.analyzePathChainHandlers(out, m, place.owner(m), full, p.reg, key.receiver, from, p.path, place.prefix, seeds)
 				place.noteOpen(out, before, r.Registration)
@@ -197,7 +203,7 @@ func (s *moduleSet) readRouteShape(m *sourceModule, call *sitter.Node, pathKeys 
 	for i := range shape.parts {
 		s.handlerBelow(m, &shape.parts[i].reg)
 	}
-	shape.handler = s.handlerValue(routeValue{m: m, n: handlers[len(handlers)-1]})
+	shape.handler = s.routeHandler(routeValue{m: m, n: handlers[len(handlers)-1]})
 	paths, _, _ := s.pathsOf(routeValue{m: m, n: reg.path})
 	shape.slash = strings.Join(paths, "") != "" || reg.path.Kind() == "template_string" && strings.HasPrefix(reg.path.Utf8Text(m.src), "`/")
 	return shape, true
@@ -210,7 +216,7 @@ func (s *moduleSet) handlerBelow(m *sourceModule, reg *routeRegistration) {
 	if values, whole := s.valuesOf(last); whole && len(values) == 1 && values[0].n.Kind() == "object" {
 		if inner := s.memberOf(values[0], "handler"); inner.n != nil {
 			reg.object = values[0]
-			reg.stages = append(slices.Clone(stages[:len(stages)-1]), s.handlerValue(inner))
+			reg.stages = append(slices.Clone(stages[:len(stages)-1]), s.routeHandler(inner))
 		}
 	}
 }

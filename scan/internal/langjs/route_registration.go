@@ -235,7 +235,10 @@ func (s *moduleSet) stagesOf(m *sourceModule, r routeRegistration) []routeValue 
 	}
 	out := []routeValue{}
 	for _, h := range r.handlers() {
-		out = append(out, s.handlersOf(routeValue{m: m, n: h, row: r.row}, 0)...)
+		out = append(out, s.handlersOf(routeValue{m: m, n: h, row: r.row})...)
+	}
+	if len(out) > 0 {
+		out[len(out)-1] = s.routeHandler(out[len(out)-1])
 	}
 	if m.stages == nil {
 		m.stages = map[stageKey][]routeValue{}
@@ -366,7 +369,7 @@ func (s *moduleSet) registrationGap(out *analysis.AnalysisReport, m *sourceModul
 	gap := analysis.Gap{Kind: "dynamic_path", Detail: "path is not a string literal starting with /", At: reg.span(m.file)}
 	switch {
 	case loop:
-		gap.Kind, gap.Detail = "dynamic_registration_unresolved", "Only finite for-of registration is modeled"
+		gap.Kind, gap.Detail = "dynamic_registration_unresolved", "the list of the loop, or what a round takes from it, is not read"
 	case reg.receiver.Kind() != "identifier":
 		gap.Kind, gap.Detail = "dynamic_registration_unresolved", "the registration stands behind a call that is not read"
 	}

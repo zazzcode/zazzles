@@ -36,6 +36,9 @@ const maxAuthWrapperDepth = 3
 // relative to the registering receiver; mounts are the router mount calls
 // (outermost first) that carry the route.
 func (s *moduleSet) expressAccess(m *sourceModule, reg routeRegistration, stage uint, rel string, context []analysis.Evidence) analysis.EntryAccess {
+	if s.isPattern(routeValue{m: m, n: reg.path, row: reg.row}, rel) {
+		rel = unknownPath
+	}
 	return s.expressAccessForNodes(m, reg.call, reg.receiver.Utf8Text(m.src), rel, context, 0, 0, s.stagesBefore(m, reg, stage))
 }
 
@@ -46,6 +49,10 @@ func (s *moduleSet) expressAccessFor(m *sourceModule, call *sitter.Node, receive
 	return s.expressAccessForNodes(m, call, receiver, rel, context, from, to, nil)
 }
 
+// unknownPath stands for the path of a route that is a regular expression: no path of a
+// middleware is known to cover it.
+const unknownPath = ""
+
 // expressAccessForNodes also reads extra middleware arguments, such as those of earlier registrations of the same method and path.
 func (s *moduleSet) expressAccessForNodes(m *sourceModule, call *sitter.Node, receiver, rel string, context []analysis.Evidence, from, to uint, extra []routeValue) analysis.EntryAccess {
 	access := analysis.EntryAccess{Authentication: analysis.AccessNone, Sources: []analysis.Evidence{}}
@@ -55,6 +62,9 @@ func (s *moduleSet) expressAccessForNodes(m *sourceModule, call *sitter.Node, re
 
 	note := func(item chainItem) {
 		switch item.kind {
+		case chainPerhaps:
+			guarded = append(guarded, item.evidence...)
+			gaps = append(gaps, analysis.Gap{Kind: uncertainGuard, Detail: "There is more than one way to read whether this middleware runs before this route: a condition, several routers in one call, or a path pattern", At: item.evidence[0].Span})
 		case chainAuth:
 			required = append(required, item.evidence...)
 		case chainGuard:
@@ -68,9 +78,13 @@ func (s *moduleSet) expressAccessForNodes(m *sourceModule, call *sitter.Node, re
 
 	// The mount that carries this route, then the earlier app.use calls that
 	// guard it (guard_order.go), then the route call's own middleware arguments.
-	if mm, mount, ok := s.creditedMount(context); ok {
+	if mm, mount, credited := s.creditedMount(context); mount.call != nil {
 		for _, item := range s.useChain(mm, mount.call, "", true) {
-			note(item)
+			if credited {
+				note(item)
+			} else if len(s.mounts.calls[mount.call.Id()]) > 1 && item.kind == chainAuth {
+				note(item.perhaps()) // pub, login, priv: which router the login guards is not read
+			}
 		}
 	}
 	for _, use := range s.usesBefore(m, call, receiver) {
@@ -95,8 +109,20 @@ func (s *moduleSet) expressAccessForNodes(m *sourceModule, call *sitter.Node, re
 	}
 
 	for _, at := range extra {
-		for _, item := range s.chainItems(at.m, at.n, call) {
+		items := s.chainItems(at.m, at.n, call)
+		for _, item := range items {
+			if at.partly {
+				item = item.perhaps()
+			}
 			note(item)
+		}
+		if len(items) > 0 || s.hasBody(at) {
+			continue
+		}
+		for _, way := range s.everyHandler(at) { // more than one way to read it
+			for _, item := range s.chainItems(way.m, way.n, call) {
+				note(item.perhaps())
+			}
 		}
 	}
 	switch {
@@ -133,11 +159,19 @@ const (
 	chainAuth
 	chainGuard
 	chainPattern
+	chainPerhaps // it stands before the route, and perhaps does not run
 )
 
 type chainItem struct {
 	kind     chainKind
 	evidence []analysis.Evidence
+}
+
+func (i chainItem) perhaps() chainItem {
+	if i.kind != chainNone {
+		i.kind = chainPerhaps
+	}
+	return i
 }
 
 // useChain returns the chain items of one app.use or router mount call. With
@@ -156,6 +190,8 @@ func (s *moduleSet) useChain(m *sourceModule, use *sitter.Node, rel string, unco
 		first = 1
 		if !unconditional {
 			switch {
+			case rel == unknownPath && path != "/":
+				kind = chainPerhaps
 			case path == rel:
 				// The same pattern text matches the same requests.
 			case strings.ContainsAny(path, "*:?()+[]"):
@@ -182,7 +218,10 @@ func (s *moduleSet) useChain(m *sourceModule, use *sitter.Node, rel string, unco
 	var out []chainItem
 	for _, arg := range args[first:] {
 		for _, item := range s.chainItems(m, arg, use) {
-			if item.kind == chainAuth && kind == chainPattern {
+			switch {
+			case kind == chainPerhaps:
+				item = item.perhaps()
+			case item.kind == chainAuth && kind == chainPattern:
 				item.kind = chainPattern
 			}
 			if item.kind == chainAuth {

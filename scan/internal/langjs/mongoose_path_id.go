@@ -1,6 +1,7 @@
 package langjs
 
 import (
+	"slices"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -41,16 +42,10 @@ func (s *moduleSet) mongoosePathIDFacts(use *analysis.CandidateUse) {
 // app.param callbacks run before route handlers and can replace a captured
 // string. They are outside this bounded contract even when their body is known.
 func hasParamRegistration(m *sourceModule) bool {
-	found := false
-	walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
+	return slices.ContainsFunc(m.originIndex().calls["param"], func(call *sitter.Node) bool {
 		fn := call.ChildByFieldName("function")
-		if fn != nil && fn.Kind() == "member_expression" {
-			if prop := fn.ChildByFieldName("property"); prop != nil && prop.Utf8Text(m.src) == "param" {
-				found = true
-			}
-		}
+		return fn != nil && fn.Kind() == "member_expression"
 	})
-	return found
 }
 
 // Only the one-argument literal schema constructor with no explicit _id has

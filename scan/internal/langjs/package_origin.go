@@ -621,6 +621,7 @@ func callableName(m *sourceModule, fn *sitter.Node) (string, bool) {
 // originIndex holds the assignments, calls and constructions of a module.
 type originIndex struct {
 	assignments []*sitter.Node
+	assigned    map[string][]*sitter.Node // those to a plain name
 	// calls maps the last name of a callee to its call and new expressions.
 	calls map[string][]*sitter.Node
 }
@@ -629,12 +630,16 @@ func (m *sourceModule) originIndex() *originIndex {
 	if m.origins != nil {
 		return m.origins
 	}
-	idx := &originIndex{calls: map[string][]*sitter.Node{}}
+	idx := &originIndex{calls: map[string][]*sitter.Node{}, assigned: map[string][]*sitter.Node{}}
 	var walk func(*sitter.Node)
 	walk = func(n *sitter.Node) {
 		switch n.Kind() {
 		case "assignment_expression", "augmented_assignment_expression":
 			idx.assignments = append(idx.assignments, n)
+			if left := n.ChildByFieldName("left"); left != nil && left.Kind() == "identifier" {
+				name := left.Utf8Text(m.src)
+				idx.assigned[name] = append(idx.assigned[name], n)
+			}
 		case "call_expression", "new_expression":
 			callee := n.ChildByFieldName("function")
 			if n.Kind() == "new_expression" {
@@ -742,44 +747,15 @@ func (s *moduleSet) nameDefs(m *sourceModule, id *sitter.Node) []originDef {
 // defsOf is nameDefs for a name that stands at id.
 func defsOf(m *sourceModule, id *sitter.Node, name string) []originDef {
 	var defs []originDef
-	declarators := func(decl *sitter.Node) {
-		if decl == nil || (decl.Kind() != "lexical_declaration" && decl.Kind() != "variable_declaration") {
-			return
-		}
-		for i := uint(0); i < decl.NamedChildCount(); i++ {
-			d := decl.NamedChild(i)
-			if d.Kind() != "variable_declarator" {
-				continue
-			}
-			if path, ok := patternPath(d.ChildByFieldName("name"), name, m.src); ok {
-				defs = append(defs, originDef{ref: originRef{m, d.ChildByFieldName("value"), path}, at: d})
-			}
-		}
-	}
-	statement := func(c *sitter.Node) {
-		if c.Kind() == "export_statement" {
-			if d := c.ChildByFieldName("declaration"); d != nil {
-				c = d
-			}
-		}
-		switch c.Kind() {
-		case "lexical_declaration", "variable_declaration":
-			declarators(c)
-		case "function_declaration", "class_declaration", "generator_function_declaration":
-			if n := c.ChildByFieldName("name"); n != nil && n.Utf8Text(m.src) == name {
-				defs = append(defs, originDef{ref: originRef{m: m, n: c}})
-			}
-		}
-	}
 	var scope *sitter.Node
 	for p := id.Parent(); p != nil && scope == nil; p = p.Parent() {
 		switch p.Kind() {
 		case "statement_block", "program", "switch_case", "switch_default":
-			for i := uint(0); i < p.NamedChildCount(); i++ {
-				statement(p.NamedChild(i))
-			}
+			defs = append(defs, m.blockNames(p)[name]...)
 		case "for_statement":
-			declarators(p.ChildByFieldName("initializer"))
+			names := map[string][]originDef{}
+			m.declaredBy(names, p.ChildByFieldName("initializer"))
+			defs = append(defs, names[name]...)
 		case "for_in_statement":
 			if left := p.ChildByFieldName("left"); left != nil {
 				if _, ok := patternPath(left, name, m.src); ok {
@@ -801,20 +777,7 @@ func defsOf(m *sourceModule, id *sitter.Node, name string) []originDef {
 				}
 			}
 			if len(defs) == 0 {
-				// A var declared in a nested block of this function.
-				var walk func(*sitter.Node)
-				walk = func(n *sitter.Node) {
-					if n != p && scopeFunction(n) {
-						return
-					}
-					if n.Kind() == "variable_declaration" {
-						declarators(n)
-					}
-					for i := uint(0); i < n.NamedChildCount(); i++ {
-						walk(n.NamedChild(i))
-					}
-				}
-				walk(p)
+				defs = append(defs, m.varNames(p)[name]...)
 			}
 		}
 		if len(defs) > 0 || p.Kind() == "program" {
@@ -833,35 +796,12 @@ func defsOf(m *sourceModule, id *sitter.Node, name string) []originDef {
 		}
 		return nil
 	}
-	for _, a := range m.originIndex().assignments {
-		left := a.ChildByFieldName("left")
-		if left == nil || left.Kind() != "identifier" || left.Utf8Text(m.src) != name || a.StartByte() < scope.StartByte() || a.EndByte() > scope.EndByte() {
-			continue
+	for _, a := range m.originIndex().assigned[name] {
+		if a.StartByte() >= scope.StartByte() && a.EndByte() <= scope.EndByte() {
+			defs = append(defs, originDef{ref: originRef{m: m, n: a.ChildByFieldName("right")}, at: a})
 		}
-		defs = append(defs, originDef{ref: originRef{m: m, n: a.ChildByFieldName("right")}, at: a})
 	}
 	return defs
-}
-
-// importEquals reads TypeScript's `import name = require('module')`.
-func importEquals(m *sourceModule, name string) (importBinding, bool) {
-	root := m.tree.RootNode()
-	for i := uint(0); i < root.NamedChildCount(); i++ {
-		n := root.NamedChild(i)
-		if n.Kind() != "import_statement" {
-			continue
-		}
-		for j := uint(0); j < n.NamedChildCount(); j++ {
-			clause := n.NamedChild(j)
-			if clause.Kind() != "import_require_clause" || clause.NamedChildCount() < 2 || clause.NamedChild(0).Utf8Text(m.src) != name {
-				continue
-			}
-			if path, ok := stringLiteral(clause.ChildByFieldName("source"), m.src); ok {
-				return importBinding{path, "*", n}, true
-			}
-		}
-	}
-	return importBinding{}, false
 }
 
 // enclosingClass is the body that defines the instance `this` names at n: the
@@ -887,49 +827,6 @@ func instanceBody(ctor *sitter.Node) *sitter.Node {
 		return ctor.ChildByFieldName("body")
 	}
 	return nil
-}
-
-// classMembers lists what a class gives the member key of its instances: a
-// method, a field value, and every assignment to this.key in the class.
-func classMembers(m *sourceModule, body *sitter.Node, key string) []originRef {
-	if body == nil {
-		return nil
-	}
-	var out []originRef
-	for i := uint(0); i < body.NamedChildCount(); i++ {
-		c := body.NamedChild(i)
-		name := c.ChildByFieldName("name")
-		if name == nil {
-			name = c.ChildByFieldName("property")
-		}
-		if name == nil || name.Utf8Text(m.src) != key {
-			continue
-		}
-		switch c.Kind() {
-		case "method_definition":
-			out = append(out, originRef{m: m, n: c})
-		case "field_definition", "public_field_definition":
-			if v := c.ChildByFieldName("value"); v != nil {
-				out = append(out, originRef{m: m, n: v})
-			}
-		}
-	}
-	var walk func(*sitter.Node)
-	walk = func(n *sitter.Node) {
-		if n.Kind() == "assignment_expression" || n.Kind() == "augmented_assignment_expression" {
-			if left := n.ChildByFieldName("left"); left != nil && left.Kind() == "member_expression" {
-				obj, prop := left.ChildByFieldName("object"), left.ChildByFieldName("property")
-				if obj != nil && prop != nil && obj.Kind() == "this" && prop.Utf8Text(m.src) == key {
-					out = append(out, originRef{m: m, n: n.ChildByFieldName("right")})
-				}
-			}
-		}
-		for i := uint(0); i < n.NamedChildCount(); i++ {
-			walk(n.NamedChild(i))
-		}
-	}
-	walk(body)
-	return out
 }
 
 // importRefs lists the values an import of name from a module path of the

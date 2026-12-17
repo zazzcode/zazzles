@@ -186,13 +186,20 @@ The decision model is asked who can set the values that the dangerous call recei
   A route that reaches the call keeps its record, and a function gets no second one there for the same values.
 - **At most 4 functions** get a record at one call. A `work_limit` gap says how many others reach it.
 - **A function handed to the language** (`items.forEach(handle)`, `setTimeout(later, 10, file)`, `p.then(done)`, `process.nextTick(run, pid)`)
-  is read as a call of the function around that place, also when another caller passes fixed text. A call on a module of Node itself counts as
-  the language, whatever its name: `fs.writeFile(p, d, (err) => res.json({ ok: !err }))` in a route is read as part of the route. The
-  modules are those of `require('module').builtinModules` in Node 24, with or without `node:`. Modules whose callbacks get a message from
-  elsewhere are left out, and their callbacks stay roots: `http`, `https`, `http2`, `net`, `tls`, `dgram`, `events`, `worker_threads`,
-  `child_process` and `cluster`. So `http.createServer((req, res) => ...)`, `dgram.createSocket('udp4').on('message', f)`, a handler of
-  `bus.on('job', f)` on a `new EventEmitter()` and `parentPort.on('message', f)` are read as roots: what the project emits
-  (`bus.emit('job', req.body)`) is not followed to the handler, and the root records the handler's own call.
+  is read as a call of the function around that place, also when another caller passes fixed text. Its parameters get what the call works on
+  and the other arguments, whether it is handed by its name or written in place: `f` in `setTimeout((f) => exec(f), 10, file)` gets `file`.
+- **Node's own modules** count as the language only for a completion callback whose parameters carry the result of the project's own call:
+  - a one-shot call of `fs`, `zlib` or `crypto`, with or without `node:`, that names the function of the module (`fs.readFile`,
+    `require('fs').readFile`, `readFile` of `import { readFile } from 'fs'`), stands alone (a statement of its own, awaited or not) and gets
+    the callback as its last argument. `fs.watch` and `fs.watchFile` are not one-shot. The first parameter is the error and gets none of the
+    values: `fs.writeFile(p, d, (err) => res.json({ ok: !err }))` in a route is read as part of the route and sends neither `p` nor `d`;
+  - `setTimeout`, `setInterval` and `setImmediate` of `timers`.
+
+  Every other callback of Node stays a root, and the decision model decides who sets its values: `http.createServer((req, res) => ...)`, a
+  socket's `on('message', f)`, a handler of `bus.on('job', f)` on a `new EventEmitter()`, `parentPort.on('message', f)`,
+  `process.on('message', f)` (also of `require('process')`), `rl.on('line', f)` of `readline`, a stream's `on('data', f)`, also one that
+  `req.pipe(stream)` feeds, `fs.createReadStream(p).on('data', f)`, `fs.watch(dir, f)`, `dns.lookup(host, f)`, `util.deprecate(f)`,
+  `promisify(f)` and `AsyncResource.bind(f)`. What the project emits (`bus.emit('job', req.body)`) is not followed to the handler.
 - **A function handed to a package**, or to a value of the project such as a subclass of `EventEmitter` or an emitter that another file
   exports, is a root wherever it stands, also in the handler of a route, a resolver or a gRPC method:
   `app.get('/watch', (req, res) => { bus.on('job', (msg) => exec('run ' + msg.cmd)) })`, or a tool of an AI model in a route. The route keeps
@@ -206,8 +213,21 @@ The decision model is asked who can set the values that the dangerous call recei
 - **Read:** every kind of record except a field without a check, and a log line without a secret. The second parameter can be the response, as in
   a route known by its shape, so a page or a redirect is found too.
 - **A method found by its name only** gives its record the gap `callee_by_name`.
-- **Known limit:** in such a function, any method called on a value that holds outside data returns that value, whatever the method does
-  (`user.getName()`). That can give a record too many, never one too few.
+- **Not found:**
+  - a dangerous call at the top of a file, outside of all functions, in a file that no route uses: `exec('ls ' + process.argv[2])` in a script;
+  - what reaches a getter only through a property read: `job.cmd = req.query.c; res.send(job.output)` with
+    `get output() { return exec('run ' + this.cmd) }`. The route does not follow the read into the getter, and a getter has no parameter;
+    it gets a record of its own only when its class takes values in its constructor;
+  - a handler of `window` messages is no root: the browser calls it, as it calls other handlers of `window` and `document`. The entry
+    `message on window` reads it as code for the browser, so a page that it writes gives a record, a `fetch` does not.
+- **Records too many, which the decision model sorts out:**
+  - tests in folders that are not named as tests, such as `cypress/` and `e2e/`: their functions are read as code of the project. Only
+    `test`, `tests`, `__tests__` and `__mocks__` folders and `.test.` and `.spec.` files are tests;
+  - a file of snippets that nothing loads still gives its functions records, as the spec accepts: whether it runs is not read;
+  - in such a function, any method called on a value that holds outside data returns that value, whatever the method does
+    (`user.getName()`);
+  - a `.query(...)` of an object that is no database gives an SQL record (`tree.inventory.query('packageName', arg)` in the npm package);
+    the model's question about the family of the call decides whether it is SQL.
 - **Limits:** 2,000 function entries for a scan. A gap says how many dangerous calls stayed without a record when it is reached.
 - **Time:** Juice Shop takes about 15% longer than without this step. A library takes longer: `lodash.js` alone takes about 1.4 s, where
   it took 0.2 s without this step, the whole lodash package 3.3 s instead of 1 s, the npm package 1.8 s instead of 0.9 s, and

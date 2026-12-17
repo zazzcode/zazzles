@@ -206,9 +206,9 @@ func TestFunctionRootInKnownHandler(t *testing.T) {
 	}
 }
 
-// TestFunctionRootNodeModuleCallback: a function handed to a module of Node itself is a
-// callback of the language, read under the function around it, in a route or anywhere
-// else. One handed to a network module of Node, to a package or to a value of the project
+// TestFunctionRootNodeModuleCallback: only a one-shot callback of fs, zlib, crypto or timers
+// is a callback of the language, read under the function around it, in a route or anywhere
+// else. Every other callback of Node, one of a package and one of a value of the project
 // stays a root.
 func TestFunctionRootNodeModuleCallback(t *testing.T) {
 	const app = "const express = require('express'); const { exec } = require('child_process'); const app = express();\n"
@@ -225,6 +225,22 @@ func TestFunctionRootNodeModuleCallback(t *testing.T) {
 		{"a server of http", "const http = require('http');\nhttp.createServer((req, res) => { exec('ls ' + req.url); }).listen(3000);\n", "function (no name) (a.js:3)"},
 		{"a socket of node:dgram", "const dgram = require('node:dgram');\nconst udp = dgram.createSocket('udp4');\nudp.on('message', (msg) => { exec('udp ' + msg); });\n", "function (no name) (a.js:4)"},
 		{"an emitter of another file", "const bus = require('./bus');\nbus.on('job', (msg) => { exec('run ' + msg.cmd); });\n", "function (no name) (a.js:3)"},
+		// Review 3: what Node calls with data that the project does not give it stays a root.
+		{"util.deprecate, exported", "const util = require('util');\nexports.clean = util.deprecate(function clean(dir) { exec('rm -rf ' + dir); }, 'old');\n", "function clean (a.js:3)"},
+		{"promisify, exported", "const { promisify } = require('node:util');\nconst runAsync = promisify(function run(cmd, cb) { exec('sh -c ' + cmd, cb); });\nmodule.exports = { runAsync };\n", "function run (a.js:3)"},
+		{"process of require, on message", "const process = require('process');\nprocess.on('message', (m) => { exec('run ' + m.cmd); });\n", "function (no name) (a.js:3)"},
+		{"readline, on line", "const readline = require('readline');\nconst rl = readline.createInterface({ input: process.stdin });\nrl.on('line', (line) => { exec('ls ' + line); });\n", "function (no name) (a.js:4)"},
+		{"a stream fed by req.pipe", "const { PassThrough } = require('stream');\napp.post('/p', (req, res) => {\n  const pass = new PassThrough();\n  req.pipe(pass);\n  pass.on('data', (c) => { exec('p ' + c); });\n  res.send('ok');\n});\n", "function (no name) (a.js:6)"},
+		{"fs.watch", "const fs = require('fs');\nfs.watch('/uploads', (event, name) => { exec('scan ' + name); });\n", "function (no name) (a.js:3)"},
+		{"a stream of fs", "const fs = require('fs');\nfs.createReadStream('/var/q').on('data', (chunk) => { exec('do ' + chunk); });\n", "function (no name) (a.js:3)"},
+		{"fs result kept", "const fs = require('fs');\nconst w = fs.watchFile('/q', (cur) => { exec('do ' + cur.size); });\n", "function (no name) (a.js:3)"},
+		// An inline callback of the language gets the receiver and the other arguments, as a
+		// named one does.
+		{"setTimeout inline", "module.exports = function c(file) { setTimeout((f) => { exec('c ' + f); }, 10, file); };\n", "function c (a.js:2)"},
+		{"timers inline", "const timers = require('node:timers');\nmodule.exports = function c(file) { timers.setTimeout((f) => { exec('c ' + f); }, 10, file); };\n", "function c (a.js:3)"},
+		{"zlib inline", "const zlib = require('zlib');\nmodule.exports = function a(buf) { zlib.inflate(buf, (err, out) => { exec('a ' + out); }); };\n", "function a (a.js:3)"},
+		{"crypto inline, awaited", "const crypto = require('crypto');\nmodule.exports = async function b(buf) { await crypto.pbkdf2(buf, 's', 1, 32, 'sha256', (err, key) => { exec('b ' + key); }); };\n", "function b (a.js:3)"},
+		{"zlib inline in a route", "const zlib = require('zlib');\napp.post('/z', (req, res) => {\n  zlib.gunzip(req.body.blob, (err, out) => { exec('z ' + out); res.send('ok'); });\n});\n", "POST /z"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			r := scanAll(t, map[string]string{"a.js": app + tt.source, "bus.js": "const EventEmitter = require('events');\nmodule.exports = new EventEmitter();\n"})
@@ -233,13 +249,17 @@ func TestFunctionRootNodeModuleCallback(t *testing.T) {
 			}
 		})
 	}
-	// The form of the golden fixture: the callback answers with the route's response.
+	// The form of the golden fixture: the callback answers with the route's response. It is
+	// read as part of the route and gets no record of its own.
 	r := scanAll(t, map[string]string{"a.ts": "import express, { Request, Response } from 'express';\nimport fs from 'fs';\nconst app = express();\n" +
 		"app.post('/v/write', (req: Request, res: Response) => {\n  fs.writeFile('/tmp/' + req.body.name, req.body.data, (err) => res.json({ ok: !err }));\n});\n"})
 	for _, e := range r.Entries {
 		if e.Kind == analysis.FunctionEntryKind {
 			t.Errorf("function entry %q for a callback of fs", e.Name)
 		}
+	}
+	if got := recordsOf(r, "xss_data_candidate"); got != "" {
+		t.Errorf("xss records %q for a callback of fs", got)
 	}
 }
 

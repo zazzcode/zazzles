@@ -566,7 +566,11 @@ func (x *rootSearch) read(m *sourceModule, fn *sitter.Node, helpers bool) []anal
 
 // enterClosure reads a function that stands in the body, with the values around it. from
 // is what the call works on that gets the function: the list of list.map(f).
-func (f *flow) enterClosure(fn *sitter.Node, from value) {
+func (f *flow) enterClosure(fn *sitter.Node, from value) { f.enterClosureAs(fn, from, false) }
+
+// enterClosureAs is enterClosure. errorFirst says that the first parameter is the error of a
+// completion callback of Node (nodeErrorFirst), which gets none of from.
+func (f *flow) enterClosureAs(fn *sitter.Node, from value, errorFirst bool) {
 	x, m, body := f.outside, f.module, fn.ChildByFieldName("body")
 	key := keyOf(m, fn)
 	if body == nil || x.all && x.seen[key] || !x.all && !x.way[key] {
@@ -578,6 +582,9 @@ func (f *flow) enterClosure(fn *sitter.Node, from value) {
 	child.context = append(slices.Clip(f.context), m.evidence("invoked_callable", body))
 	child.gaps = slices.Clip(f.gaps)
 	x.bind(&child, fn, from)
+	if errorFirst {
+		child.withoutError(fn)
+	}
 	child.statements(body)
 	f.uses = append(f.uses, child.uses...)
 	if x.ownRoot(f, fn) {
@@ -624,7 +631,7 @@ func (x *rootSearch) readOwnRoot(f *flow, fn *sitter.Node, from value) []analysi
 // enterHanded reads a function of the project that a call of the language gets, as
 // items.forEach(handle) and setTimeout(later, 10, file) do: the function around the call
 // leads to it as a call would. from is what it is called with.
-func (f *flow) enterHanded(call *sitter.Node, ref originRef, from value) {
+func (f *flow) enterHanded(call *sitter.Node, ref originRef, from value, errorFirst bool) {
 	x, body := f.outside, ref.n.ChildByFieldName("body")
 	key := keyOf(ref.m, ref.n)
 	if body == nil || !x.way[key] || x.entering[key] {
@@ -648,8 +655,20 @@ func (f *flow) enterHanded(call *sitter.Node, ref originRef, from value) {
 	child.context = append(slices.Clip(f.context), f.module.evidence("helper_call", call), ref.m.evidence("invoked_callable", body))
 	child.gaps = slices.Clip(f.gaps)
 	x.bind(&child, ref.n, from)
+	if errorFirst {
+		child.withoutError(ref.n)
+	}
 	child.statements(body)
 	f.uses = append(f.uses, child.uses...)
+}
+
+// withoutError takes from the first parameter of a completion callback of Node the values
+// that bind gave it: it is the error of the call, so fs.writeFile(p, d, (err) => res.json({
+// ok: !err })) sends none of p and d.
+func (f *flow) withoutError(fn *sitter.Node) {
+	if params := parameterPatterns(fn); len(params) > 0 && params[0] != nil && params[0].Kind() == "identifier" {
+		f.env[params[0].Utf8Text(f.module.src)] = value{}
+	}
 }
 
 // closureEnv is the part of env that a function can use: the names that stand in it.
@@ -880,10 +899,12 @@ func (x *rootSearch) invocationOf(e analysis.EntryPoint) analysis.InvocationCont
 	return analysis.InvocationContext{EntryID: e.ID}
 }
 
-// enterHandedArguments reads the functions of the project that a call of the language gets
-// by their names (handed are their places in values). They are called with what the call
-// works on and with its other arguments.
+// enterHandedArguments reads the functions of the project that a call of the language gets,
+// by their names or written in place (handed are their places in values). They are called
+// with what the call works on and with its other arguments: f in setTimeout((f) => ..., 10,
+// file) gets file, out in zlib.inflate(buf, (err, out) => ...) gets buf.
 func (f *flow) enterHandedArguments(call, fn, args *sitter.Node, chained value, values []value, handed []int) {
+	errorFirst := f.set.nodeErrorFirst(f.module, call)
 	from := chained
 	if fn.Kind() == "member_expression" && len(chained.deps) == 0 {
 		from = f.eval(fn.ChildByFieldName("object"))
@@ -894,8 +915,12 @@ func (f *flow) enterHandedArguments(call, fn, args *sitter.Node, chained value, 
 		}
 	}
 	for _, i := range handed {
+		if arg := args.NamedChild(uint(i)); isFunction(arg) {
+			f.enterClosureAs(arg, from, errorFirst)
+			continue
+		}
 		for _, ref := range f.outside.functionsAt(f.module, args.NamedChild(uint(i))) {
-			f.enterHanded(call, ref, from)
+			f.enterHanded(call, ref, from, errorFirst)
 		}
 	}
 }

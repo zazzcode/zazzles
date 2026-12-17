@@ -1104,9 +1104,13 @@ func (f *flow) evalCall(n *sitter.Node) value {
 	if args != nil {
 		for i := uint(0); i < args.NamedChildCount(); i++ {
 			arg := args.NamedChild(i)
-			if f.outside != nil && !f.outside.all && (arg.Kind() == "identifier" || arg.Kind() == "member_expression") && f.set.languageCallback(f.module, n) && len(f.outside.functionsAt(f.module, arg)) > 0 {
+			if f.outside != nil && !f.outside.all && (arg.Kind() == "identifier" || arg.Kind() == "member_expression") && f.set.languageCallback(f.module, n, arg) && len(f.outside.functionsAt(f.module, arg)) > 0 {
 				handed = append(handed, len(values)) // read after the other arguments
 				values = append(values, f.eval(arg))
+			} else if isFunction(arg) && f.outside != nil && !f.outside.all && f.set.languageCallback(f.module, n, arg) {
+				// Written in place, it gets the same values as one handed by its name.
+				handed = append(handed, len(values))
+				values = append(values, value{})
 			} else if isFunction(arg) && f.outside != nil {
 				from := chained
 				if fn.Kind() == "member_expression" && len(chained.deps) == 0 {

@@ -48,29 +48,30 @@ type functionUse struct {
 	// is code for the browser (browserCode).
 	users []originRef
 	// passed is set when the function is an argument of a call that is not of the
-	// language, nor of a module of Node itself: a package calls it, wherever it stands.
+	// language: a package, a module of Node or the project calls it, wherever it stands.
 	passed bool
 }
 
 // languageCallbacks call a function with data that the project gives them. The list says
-// what may be left out, with the modules of Node itself (node_builtins.go); a function that
-// is handed to anything else can be a root.
+// what may be left out, with the one-shot callbacks of fs, zlib, crypto and timers
+// (nodeCompletion); a function that is handed to anything else can be a root.
 var languageCallbacks = map[string]bool{"map": true, "forEach": true, "filter": true, "some": true, "every": true, "reduce": true, "reduceRight": true, "find": true,
 	"findIndex": true, "findLast": true, "findLastIndex": true, "flatMap": true, "sort": true, "toSorted": true, "from": true, "replace": true, "replaceAll": true, "then": true, "catch": true, "finally": true,
 	"setTimeout": true, "setInterval": true, "setImmediate": true, "queueMicrotask": true, "nextTick": true, "Promise": true}
 
 // languageCallback reports a call whose callbacks only the language calls, or the browser
-// for window.addEventListener(f). A function of the project with such a name is none. A
-// call on a module of Node itself is of the language too, whatever its name:
-// fs.writeFile(p, d, (err) => ...), bus.on('job', f) after bus = new EventEmitter() of
-// events. One on a network module of Node (http.createServer(f)), on a package or on a
-// value of the project, a subclass of EventEmitter included, is not.
-func (s *moduleSet) languageCallback(m *sourceModule, call *sitter.Node) bool {
+// for window.addEventListener(f). A function of the project with such a name is none. arg,
+// the argument that holds the callback, may be nil. A one-shot callback of fs, zlib, crypto
+// or timers is of the language too (nodeCompletion): fs.writeFile(p, d, (err) => ...). Any
+// other callback of a module of Node is not: http.createServer(f), bus.on('job', f) after
+// bus = new EventEmitter(), util.deprecate(f), rl.on('line', f). Nor is one of a package or
+// of a value of the project.
+func (s *moduleSet) languageCallback(m *sourceModule, call, arg *sitter.Node) bool {
 	callee := calleeOf(call)
 	if callee == nil {
 		return false
 	}
-	if s.languageModuleValue(m, callee) {
+	if s.nodeCompletion(m, call, arg) {
 		return true
 	}
 	if callee.Kind() == "member_expression" {
@@ -82,6 +83,16 @@ func (s *moduleSet) languageCallback(m *sourceModule, call *sitter.Node) bool {
 		return languageCallbacks[textNode(callee.ChildByFieldName("property"), m.src)] && len(s.functionsOf(m, callee)) == 0
 	}
 	return callee.Kind() == "identifier" && languageCallbacks[callee.Utf8Text(m.src)] && len(s.nameDefs(m, callee)) == 0
+}
+
+// argumentOf is the argument of a call that holds n: n, or what wraps it.
+func argumentOf(n *sitter.Node) *sitter.Node {
+	for p := n.Parent(); p != nil; n, p = p, p.Parent() {
+		if p.Kind() == "arguments" {
+			return n
+		}
+	}
+	return nil
 }
 
 func calleeOf(call *sitter.Node) *sitter.Node {
@@ -157,7 +168,7 @@ func (x *rootSearch) placed(m *sourceModule, fn *sitter.Node, u *functionUse) bo
 			inObject = true
 		case "arguments":
 			call := p.Parent()
-			if !inObject && x.set.languageCallback(m, call) {
+			if !inObject && x.set.languageCallback(m, call, n) {
 				u.language = true
 				return false
 			}
@@ -220,7 +231,7 @@ func (x *rootSearch) references(m *sourceModule, fn *sitter.Node, u *functionUse
 			continue
 		case kind == isCalled, kind == isConstructed:
 			u.calls = append(u.calls, at.m.evidence("function_call", holder))
-		case kind == isArgument && x.set.languageCallback(at.m, holder.Parent()):
+		case kind == isArgument && x.set.languageCallback(at.m, holder.Parent(), argumentOf(expr)):
 			u.language = true
 		case kind == isArgument:
 			u.handed = append(append(u.handed, at.m.evidence("function_reference", holder.Parent())), x.importOf(at.m, calleeOf(holder.Parent()))...)
@@ -228,9 +239,10 @@ func (x *rootSearch) references(m *sourceModule, fn *sitter.Node, u *functionUse
 			continue
 		default:
 			if call := holder.Parent(); holder.Kind() == "call_expression" && call != nil && call.Kind() == "arguments" {
+				arg := holder
 				holder = call.Parent() // on(show.bind(this))
 				u.handed = append(u.handed, x.importOf(at.m, calleeOf(holder))...)
-				u.passed = u.passed || !x.set.languageCallback(at.m, holder)
+				u.passed = u.passed || !x.set.languageCallback(at.m, holder, arg)
 			}
 			u.handed = append(u.handed, at.m.evidence("function_reference", holder))
 			continue

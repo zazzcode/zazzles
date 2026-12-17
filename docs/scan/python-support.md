@@ -52,6 +52,12 @@ Such an entry carries the gap `framework_unknown`: each parameter of the handler
 package, can hold data from outside, and code that runs before the handler is not read. Its results are never
 Protected. A route whose handler is inherited from a package also has the gap `unresolved_handler`.
 
+The same form also hands a function to something that is no web server: `pool.submit(process, '/data/in.csv')`,
+`atexit.register(cleanup, '/tmp/work')`. So the decision model is asked about each record of such a route what it is
+asked about a [function without a route](#functions-without-a-route): who can set the values that the dangerous call
+receives. It sees the registration as the line that hands the function over. With `operator` or `project_code_only`
+the record is Not Applicable, with `cannot_tell` it is Review. A route of a framework with its own reader is not asked.
+
 ### Functions without a route
 
 A dangerous call that no route reaches is recorded under the nearest function that the project does not call
@@ -66,8 +72,20 @@ method of a class whose base comes from a package (`_run` of a tool as well as `
 itself), or by its module and name in a text (`send_task('tasks.job')`). A call that is not resolved but can be the
 project's own (an import inside a function, a package that is not placed, `import *`) counts as handing it over, and so
 does a method that is called on an object that is not resolved: `get_service().run(c)` and `svc.run(c)` with a
-parameter `svc` can reach each method `run` of the project, public or private. A private function (`_name`) is left
-out only when its name stands nowhere else in the project and no text starts it (`'_run_' + name`).
+parameter `svc` can reach each method `run` of the project, public or private. The model sees up to 8 such calls as
+mentions. A private function (`_name`) is left out only when its name stands nowhere else in the project and no text
+starts it (`'_run_' + name`).
+
+Code outside of any function is not read. A function that it calls is such a function too, unless each of these calls
+passes fixed values (`build('all')`, a constant of the module) and does not stand under `if __name__ == '__main__':`.
+A stub there often calls a handler that a platform calls when the program runs (`lambda_handler({'d': '.'}, None)`),
+and a call without arguments, such as `asyncio.run(main())`, leaves the function to take its values itself, from a
+queue or a socket. The model sees the call, so a command line tool is `operator`.
+
+A method of a class with a route that the project calls itself, as a view calls `self._export('csv')`, is such a
+function as well: its parameters are set by its callers, not by the request. The model sees the registration of the
+route as a mention. What the request brings in such a method (`self.request.POST`) stays with the route, and so does a
+method that only the package calls, such as `get_context_data`.
 
 A dangerous call that an entry leads to, but that its value flow does not give a value, is recorded under its own
 function with the gap `work_limit`: a callback (`map`, `Thread(target=...)`, `re.sub`, `sort(key=...)`), a lambda,
@@ -98,10 +116,11 @@ call that was not read (the gap `log_transform_unresolved`).
 - The prefix of a router in an unknown framework: `Router(prefix='/v1')` with `/files` gives `/files`.
 - A function that the project calls only with constants gives no record, also when a text names it without its
   module (`globals()['job']`).
-- A function that only code outside of any function leads to gives no record. That is more than the helpers of a
-  script that get constants or `sys.argv`: a server that a script starts, such as `main()` under
-  `if __name__ == '__main__':` that hands each connection of a socket to `Thread(target=handle, args=(conn,))`, is
-  not read either.
+- A function that code outside of any function calls with fixed values, outside of `if __name__ == '__main__':`,
+  gives no record, also when it reads data from outside itself: `poll('https://x')` at the level of the module that
+  runs the commands of the answer.
+- A dangerous call whose value a root reads itself from a package, with no helper in between, gives no record:
+  `serve(9000)` under `if __name__ == '__main__':` with `os.system(conn.recv(1024).decode())` in `serve`.
 - A field of a class that no constructor takes from a parameter, such as a field of a dataclass or of a Pydantic model,
   or `self.host = host or 'b'`, is not data from outside in a method that has no other parameter.
 - A call that a route has read with fixed values, or has a record of, is not read again for another way to it
@@ -323,9 +342,10 @@ time, an unresolved callback or a member from another package leaves a gap.
 - Helper calls are followed to depth 3 and 24 calls per route. A source file can have 2 MiB, a value
   64 paths with 48 steps each. At most 2,000 functions without a route are read, each once. Generated routes: 128 for each registration site, loops of 128
   members, 8 factory levels and 10,000 steps per module.
-- **Packages take longer than applications.** A package without routes has many functions that the project does
-  not call: pip, setuptools, conda and pydantic scan in 4 to 7 times the time without them, at most 2,000 such
-  functions for each scan. Applications with routes take about the same time.
+- **The time follows the number of functions that the project does not call**, at most 2,000 for a scan. A package
+  without routes has many: pip, setuptools, conda and pydantic scan in 4 to 7 times the time without them. So does an
+  application with many service methods: 300 routes and 3,000 such methods took 2.3 s instead of 0.5 s, and 495 MB
+  instead of 135 MB. The 13 sample applications take the same time.
 - **Generated files are slower.** One expression of 20,000 terms takes about 6 seconds, and a file of 10,000
   functions about 3 GB of memory.
 - **Scan time grows with optional conditions.** A handler that adds 22 optional filters to one query

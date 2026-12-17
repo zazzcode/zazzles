@@ -36,7 +36,8 @@ const maxMentionBytes = 400
 // the project, the better it names this function, so the lines of the name found in the
 // fewest files come first (Command names every command of Django, 'export' one). The file
 // of the function and the lines that are already listed with it are left out, and so are
-// files of another language; a file of no known language can name any function.
+// files of another language; a file of no known language can name any function. Mentions
+// that the entry already has stay first.
 func AddFunctionMentions(entries []EntryPoint, paths []string, read func(path string) ([]byte, error)) {
 	var functions []*EntryPoint
 	for i := range entries {
@@ -91,7 +92,9 @@ func AddFunctionMentions(entries []EntryPoint, paths []string, read func(path st
 	for i, e := range functions {
 		slices.SortStableFunc(terms[i], func(a, b mentionTerm) int { return hits[a].files - hits[b].files })
 		declared := declarationStart(e)
-		var out []Evidence
+		// Lines that the reader of the language gave come first: calls that it did not
+		// resolve, the route of a class.
+		out := e.Function.Mentions[:min(len(e.Function.Mentions), maxFunctionLines):min(len(e.Function.Mentions), maxFunctionLines)]
 		for _, t := range terms[i] {
 			for _, line := range hits[t].lines {
 				if len(out) < maxFunctionLines && !otherFunctionLine(e, out, line.Span) && (declared == "" || !strings.HasPrefix(line.Text, declared)) {

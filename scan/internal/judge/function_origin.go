@@ -48,12 +48,21 @@ func FunctionOriginChoices() []map[string]string {
 	}
 }
 
-// functionEntry returns the function of a record whose entry is a function.
+// functionEntry returns the function of a record whose entry is a function, or of a route
+// that is known only by its form (analysis.FormRoute). The handler of such a route is not
+// saved with it: its registration stands for the function and is the line that hands it
+// over; the request shows the code on the way to the call.
 func functionEntry(use analysis.CandidateUse) *analysis.EntryPoint {
-	if e := use.EntryFacts; e != nil && e.Kind == analysis.FunctionEntryKind && e.Function != nil {
+	e := use.EntryFacts
+	if e != nil && e.Kind == analysis.FunctionEntryKind && e.Function != nil {
 		return e
 	}
-	return nil
+	if !analysis.FormRoute(e) {
+		return nil
+	}
+	route := *e
+	route.Function = &analysis.FunctionEntryMetadata{Name: e.Name, HandedOver: []analysis.Evidence{e.Location}}
+	return &route
 }
 
 // withOriginQuestion adds the question and its lines to a finished request. It is the
@@ -169,7 +178,7 @@ func (c *Client) originResolution(use analysis.CandidateUse, data []byte, answer
 	if e == nil || choice == "" {
 		return nil
 	}
-	gap := analysis.FunctionOrigin(e.Location.Span)
+	gap := analysis.OriginLimit(e)
 	r := analysis.Resolution{Question: originQuestion, QuestionVersion: FunctionOriginQuestionVersion, Blocker: &gap, Answer: choice, Provider: c.provider, Model: model}
 	if p, ok := c.choiceProbability(data, originQuestion, choice); ok {
 		r.Probability = &p
@@ -270,7 +279,7 @@ func closingReason(answer string) string {
 
 func reviewFunction(use analysis.CandidateUse, a *analysis.Assessment, reason string) {
 	a.FindingStatus, a.Reason = "needs_evidence", strings.TrimSpace(reason+a.Reason)
-	if limit := analysis.FunctionOrigin(use.EntryFacts.Location.Span); !slices.Contains(a.BlockingGaps, limit) {
+	if limit := analysis.OriginLimit(use.EntryFacts); !slices.Contains(a.BlockingGaps, limit) {
 		a.BlockingGaps = append(a.BlockingGaps, limit)
 	}
 }

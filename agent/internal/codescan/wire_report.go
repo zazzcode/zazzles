@@ -106,7 +106,8 @@ func index(r report) (i reportIndex, err error) {
 			return i, err
 		}
 
-		if !validSavedResult(u, f, i.entries[u.EntryID].Access) || i.entries[u.EntryID].Kind == "function" && !validFunctionResult(u, f, i.entries[u.EntryID].Function) {
+		if !validSavedResult(u, f, i.entries[u.EntryID].Access) || i.entries[u.EntryID].Kind == "function" && !validFunctionResult(u, f, i.entries[u.EntryID].Function) ||
+			formRoute(i.entries[u.EntryID]) && originAsked(u) && !validFunctionResult(u, f, &savedFunction{}) {
 			return i, referenceError("presented finding status lacks saved support; if an earlier version wrote this report, scan the project again")
 		}
 		if !validSavedStrategy(f.Strategy, f.Status, u.Assessment) {
@@ -352,4 +353,15 @@ func validProducerLabel(s string) bool {
 		}
 	}
 	return true
+}
+
+// formRoute is a route that is known only by the form of its registration. Its records get
+// the question about who can set the values, as those of a function do, and are checked the
+// same way when it was asked (analysis.FormRoute).
+func formRoute(e entry) bool {
+	return e.Kind == "http" && e.HTTP != nil && e.HTTP.Framework == "unknown" && slices.ContainsFunc(e.Gaps, func(g gap) bool { return g.Kind == "framework_unknown" })
+}
+
+func originAsked(u scanUse) bool {
+	return slices.ContainsFunc(u.Assessment.Resolutions, func(r savedResolution) bool { return r.Question == "resolve_function_origin" })
 }

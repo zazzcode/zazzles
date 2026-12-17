@@ -38,6 +38,7 @@ type pythonValue struct {
 	fields          map[string]pythonValue
 	literal         string
 	constant        bool
+	choices         []string // the texts of a constant with no single one (constantLookup)
 	binding, table  string
 	driver          string
 	templateEscape  string
@@ -71,18 +72,23 @@ type pythonWrite struct {
 type pythonFlow struct {
 	configuredLogs  *parse.ConfiguredLogging
 	selectionActive bool
-	witnessValues   map[uintptr]pythonValue
-	set             *pythonSet
-	module          *pythonModule
-	route           pythonRoute
-	invocation      analysis.InvocationContext
-	report          *analysis.AnalysisReport
-	env             map[string]pythonValue
-	context         []analysis.Evidence
-	gaps            []analysis.Gap
-	depth           int
-	work            *int
-	followed        *wsgiFollowed
+	// outputEscapes is set while a template output that escapes is recorded.
+	outputEscapes bool
+	// settledQuiet drops the records of such outputs: a template found by its name.
+	settledQuiet  bool
+	templateUsed  map[string]bool
+	witnessValues map[uintptr]pythonValue
+	set           *pythonSet
+	module        *pythonModule
+	route         pythonRoute
+	invocation    analysis.InvocationContext
+	report        *analysis.AnalysisReport
+	env           map[string]pythonValue
+	context       []analysis.Evidence
+	gaps          []analysis.Gap
+	depth         int
+	work          *int
+	followed      *wsgiFollowed
 	// late is set in the branches after the first elif of a chain. They have
 	// their own limit of helper calls, so that they take none from the code that
 	// follows the chain.

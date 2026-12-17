@@ -22,11 +22,22 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 		f.renderTemplate(n)
 		return pythonValue{rendered: true}
 	}
+	if v, ok := f.constantLookup(n); ok {
+		return v
+	}
+	if ok, rest := f.renderNamed(n); ok {
+		if len(rest.deps) > 0 {
+			// data that no read output writes goes on as through a call that is not read
+			return pyProtect(rest, "unknown")
+		}
+		return pythonValue{rendered: true}
+	}
+	uses := len(f.report.Uses)
 	nodes, values, all, kwNodes, kwValues := f.callArgumentsKW(n)
 	if givenValues(values) && givenValues(kwValues) {
 		f.set.followedCall(m, n)
 	}
-	defer f.sqlTextRecord(n, fn, nodes, values, kwNodes, kwValues)
+	defer f.sqlTextRecord(n, fn, nodes, values, kwNodes, kwValues, uses)
 	if len(nodes) > 0 && (q == "os.getenv" || q == "os.environ.get") {
 		if key, literal := pyLiteral(m, nodes[0]); literal && key != "" {
 			return f.pythonConfigurationRead(n)
@@ -233,6 +244,9 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	if v, ok := f.finiteCall(n, name, q, values, all); ok {
 		return v
 	}
+	if pyTrustedHTMLName(name) || pyTrustedHTMLName(q) {
+		return pyTransfer(all, m.evidence("trusted_html_wrapper", n))
+	}
 
 	v := pyCombine(receiver, all)
 	if v.binding == wsgiItemBinding {
@@ -269,6 +283,19 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	}
 	return v
 }
+
+// pyTrustedHTMLName reports a name of a call that is not read whose last part is that of
+// the wrapper that marks text as trusted HTML: Markup, mark_safe, SafeString, SafeText. A
+// package re-exports the wrapper under its own name (flask.Markup, jinja2.Markup,
+// django.utils.html.mark_safe), and an output that escapes passes such a value as it is.
+func pyTrustedHTMLName(name string) bool {
+	switch name[strings.LastIndexByte(name, '.')+1:] {
+	case "Markup", "mark_safe", "SafeString", "SafeText":
+		return true
+	}
+	return false
+}
+
 func (f *pythonFlow) builtin(name string) bool {
 	_, local := f.env[name]
 	return !local && f.module.vars[name] == nil && f.module.funcs[name] == nil && f.module.imports[name].node == nil
@@ -464,7 +491,11 @@ func (f *pythonFlow) log(n *sitter.Node, v pythonValue) {
 	var claims []analysis.Gap
 	var entries []string
 	for _, d := range v.deps {
-		class, hint, entry := parse.LogDataClass(f.set.sensitiveFields, pyLogContainer(d), d.key)
+		key := d.key
+		if pyWholePart(d) != "" {
+			key = "" // the whole part, every field of it
+		}
+		class, hint, entry := parse.LogDataClass(f.set.sensitiveFields, pyLogContainer(d), key)
 		if d.container == "session" {
 			class = "container"
 		}

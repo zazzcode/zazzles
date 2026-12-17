@@ -2,6 +2,7 @@ package langpy
 
 import (
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -120,10 +121,11 @@ func TestPythonSQLTextForms(t *testing.T) {
 		73: {text, "sql_text"},       // keyword text on a contract driver: no contract record, one text record
 		74: {"python-sqlite3-dbapi-v1", "sql_parameters"},
 		81: {text, "sql_text"}, 82: {text, "sql_text"}, 83: {text, "sql_text"}, 84: {text, "sql_text"},
+		// Not statements, but text from outside that a call named execute runs: SQL by name.
+		85: {text, "sql_text"}, 86: {text, "sql_text"},
 	})
-	// No request data and no SQL text statements: /nodeps (line 55) and the
-	// non-statements at the end of /stmts (lines 85, 86).
-	for _, line := range []int{55, 85, 86} {
+	// No request data: /nodeps (line 55).
+	for _, line := range []int{55} {
 		if len(got[line]) != 0 {
 			t.Errorf("line %d: recorded", line)
 		}
@@ -149,7 +151,7 @@ func TestPythonSQLTextNoRecord(t *testing.T) {
 	for name, body := range map[string]string{
 		"SQL text, no request data": "    db.execute(\"SELECT * FROM users WHERE name = 'a'\")\n    return 'ok'\n",
 		"prose, not SQL":            "    print('Select a file from the list ' + request.args.get('n'))\n    print('Update your settings, ' + request.args.get('n'))\n    return 'ok'\n",
-		"request data, no text":     "    db.execute(request.args.get('n'))\n    return 'ok'\n",
+		"request data, other name":  "    db.submit(request.args.get('n'))\n    return 'ok'\n",
 	} {
 		t.Run(name, func(t *testing.T) {
 			if got := sqlTextAnalyze(t, pythonFixture(t, map[string]string{"main.py": sqlTextHead + body})); len(got) != 0 {
@@ -376,6 +378,16 @@ func TestPythonSQLTextFollow(t *testing.T) {
 	}
 }
 
+// Past the helper depth the text is not read, but a request value still reaches a call
+// named execute: it is SQL by that name, with the limit that says so.
+func TestPythonSQLTextPastTheHelpers(t *testing.T) {
+	body := "    def inner(n):\n        return \"SELECT * FROM users WHERE name = '\" + n + \"'\"\n\n    def outer(n):\n        return inner(n, 1)\n    return str(db.execute(outer(request.args.get('n'))).fetchall())\n"
+	u := sqlTextSingle(t, map[string]string{"main.py": sqlTextHead + body})
+	if sqlTextModelID(u) != analysispacks.SQLTextContract || !slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool { return g.Kind == "operation_from_name" }) {
+		t.Fatalf("contract %q gaps %v", sqlTextModelID(u), u.Gaps)
+	}
+}
+
 // TestPythonSQLTextFollowNoRecord: the followed forms give nothing without request
 // data, for prose, and past the helper depth.
 func TestPythonSQLTextFollowNoRecord(t *testing.T) {
@@ -384,7 +396,6 @@ func TestPythonSQLTextFollowNoRecord(t *testing.T) {
 		"join of prose":           "    print(' '.join(['Select a file from the list', request.args.get('n')]))\n    return 'ok'\n",
 		"helper, no request data": "    def build():\n        return \"SELECT * FROM users WHERE name = 'a'\"\n    return str(db.execute(build()).fetchall())\n",
 		"helper of prose":         "    def build(n):\n        return 'Select a file from the list ' + n\n    print(build(request.args.get('n')))\n    return 'ok'\n",
-		"two helper levels":       "    def inner(n):\n        return \"SELECT * FROM users WHERE name = '\" + n + \"'\"\n\n    def outer(n):\n        return inner(n, 1)\n    return str(db.execute(outer(request.args.get('n'))).fetchall())\n",
 	} {
 		t.Run(name, func(t *testing.T) {
 			if got := sqlTextAnalyze(t, pythonFixture(t, map[string]string{"main.py": sqlTextHead + body})); len(got) != 0 {

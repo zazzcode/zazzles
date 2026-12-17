@@ -228,8 +228,8 @@ func newRecordPicker(out *analysis.AnalysisReport) *recordPicker {
 func (p *recordPicker) add(root analysis.Span, tmp *analysis.AnalysisReport, route string, phase int) {
 	p.found = append(p.found, foundRecord{root: root, tmp: tmp, route: route, order: -1})
 	for _, u := range tmp.Uses {
-		if u.Kind == "input_validation_candidate" || u.Kind == "log_sink_candidate" {
-			continue // a parameter without a check and a log are no dangerous calls
+		if u.Kind == "input_validation_candidate" || u.Kind == "log_sink_candidate" && !sensitiveLog(u) {
+			continue // a parameter without a check, and a log of no sensitive value, are no dangerous calls
 		}
 		order := 2 * phase
 		if !inSpan(u.Sink.Span, root) {
@@ -288,6 +288,14 @@ func (p *recordPicker) commit(out *analysis.AnalysisReport) map[string]bool {
 		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", Detail: fmt.Sprintf("%d more functions that the project does not call reach this dangerous call; each of %d others has a record", n, recordsPerCall), At: at})
 	}
 	return used
+}
+
+// sensitiveLog reports a log that writes a credential, a field whose name is sensitive or
+// a whole part of a request, as middleware that a framework calls does.
+func sensitiveLog(u analysis.CandidateUse) bool {
+	return slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool {
+		return g.Kind == "log_protocol_credential" || g.Kind == "log_request_container" || g.Kind == "log_sensitive_field_hint" || g.Kind == "log_transform_unresolved"
+	})
 }
 
 // covered reports a record that adds no path: an earlier record of the same entry, or one

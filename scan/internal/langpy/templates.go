@@ -58,11 +58,24 @@ func (f *pythonFlow) recordXSS(sink analysis.Evidence, v pythonValue, context st
 	if hasRaw {
 		p, reason = "raw", "A supported source path reaches HTML without context-appropriate escaping; unknown siblings remain explicit."
 	}
-	for _, g := range append(append([]analysis.Gap{}, f.gaps...), v.gaps...) {
+	// An output that escapes what it writes protects it in plain text and quoted
+	// attributes, whatever else in the function was not read. The value's own way is
+	// not skipped: a part of it that was not read (a helper past the limit) can mark it
+	// as markup, so its limits keep the output unknown.
+	escapes := f.outputEscapes && p == "encoded" && (context == "html_text" || context == "html_attribute")
+	for i, g := range append(append([]analysis.Gap{}, f.gaps...), v.gaps...) {
+		if escapes && (i < len(f.gaps) || !pyValueLimit(g.Kind)) {
+			continue
+		}
 		switch g.Kind {
 		case "python_decorator_unresolved", "route_mount_unresolved", "render_configuration_unresolved", "template_parse_unresolved", "python_loop_unresolved", "dependency_limit", "transfer_limit", "work_limit", "input_helper_unresolved", "python_finally_unresolved":
 			p, reason = "unknown", "A relevant Python control, registration or renderer contract is unresolved."
 		}
+	}
+	if escapes && p == "encoded" && f.settledQuiet {
+		// Settled where it is written: the output escapes it, and no value is marked as
+		// markup. A record would only ask the model to repeat that.
+		return
 	}
 	if v.unknown && !hasRaw {
 		p = "unknown"
@@ -82,6 +95,12 @@ func (f *pythonFlow) recordXSS(sink analysis.Evidence, v pythonValue, context st
 	u.Context = append(u.Context, f.route.registeredIn().evidence("render_binding", f.route.decorator))
 	f.report.Uses = append(f.report.Uses, u)
 }
+
+// pyValueLimit is a limit on the way of a value: a part of it that was not read.
+func pyValueLimit(kind string) bool {
+	return kind == "work_limit" || kind == "dependency_limit" || kind == "transfer_limit"
+}
+
 func fmtInt(n int) string { return strconv.Itoa(n) }
 func (f *pythonFlow) renderTemplate(n *sitter.Node) {
 	args := pyArgs(n)
@@ -135,7 +154,7 @@ func (f *pythonFlow) templateOutputs(call *sitter.Node, file analysis.Evidence, 
 	matches := pythonJinjaOutput.FindAllStringSubmatchIndex(file.Text, -1)
 	configUnknown := f.rendererUnknown()
 	for _, match := range matches {
-		expr := strings.TrimSpace(file.Text[match[2]:match[3]])
+		expr := pyTagCommand(file.Text[match[2]:match[3]]) // {{- q -}} is {{ q }}
 		parts := strings.Split(expr, "|")
 		field := strings.TrimSpace(parts[0])
 		if !parse.SimpleTemplateField.MatchString(field) {
@@ -146,6 +165,9 @@ func (f *pythonFlow) templateOutputs(call *sitter.Node, file analysis.Evidence, 
 		}
 		keys := strings.Split(field, ".")
 		v, ok := locals[keys[0]]
+		if ok && f.templateUsed != nil {
+			f.templateUsed[keys[0]] = true
+		}
 		if !ok {
 			f.report.Gaps = append(f.report.Gaps, analysis.Gap{Kind: "template_binding_unresolved", Detail: "No supported render-local/loop/global binding for " + keys[0], At: parse.TextRange(file, match[0], match[1], "template_output").Span})
 			continue
@@ -163,13 +185,14 @@ func (f *pythonFlow) templateOutputs(call *sitter.Node, file analysis.Evidence, 
 		}
 		stack := []bool{}
 		unsupported := false
+		context := parse.HTMLOutputContext(file.Text[:match[0]])
 		for _, tag := range pythonJinjaTag.FindAllStringSubmatch(file.Text[:match[0]], -1) {
-			command := strings.TrimSpace(tag[1])
+			command := pyTagCommand(tag[1])
 			switch {
-			case command == "autoescape false":
+			case command == "autoescape false" || command == "autoescape off":
 				stack = append(stack, escaped)
 				escaped = false
-			case command == "autoescape true":
+			case command == "autoescape true" || command == "autoescape on":
 				stack = append(stack, escaped)
 				escaped = true
 			case command == "endautoescape":
@@ -179,7 +202,14 @@ func (f *pythonFlow) templateOutputs(call *sitter.Node, file analysis.Evidence, 
 				}
 			case strings.HasPrefix(command, "autoescape "):
 				unsupported = true
-			case strings.HasPrefix(command, "include ") || strings.HasPrefix(command, "extends ") || strings.HasPrefix(command, "macro ") || strings.HasPrefix(command, "set "):
+			case strings.HasPrefix(command, "extends "):
+				// The output is written where the parents place its block.
+				if c, ok := f.parentContext(command, file.Text, match[0]); ok {
+					context = c
+				} else {
+					unsupported = true
+				}
+			case strings.HasPrefix(command, "include ") || strings.HasPrefix(command, "macro ") || strings.HasPrefix(command, "set "):
 				unsupported = true
 			}
 		}
@@ -202,7 +232,9 @@ func (f *pythonFlow) templateOutputs(call *sitter.Node, file analysis.Evidence, 
 		if escaped {
 			v.deps = append([]pythonDep{}, v.deps...)
 			for i := range v.deps {
-				if v.deps[i].protection != "unknown" && (force || (!markedSafe && !pythonMarkupPath(v.deps[i].dep))) {
+				// The output escapes what it writes, whatever the value went through, as a
+				// Twig output does; only a value marked as markup passes unescaped.
+				if force || (!markedSafe && !pythonMarkupPath(v.deps[i].dep)) {
 					v.deps[i].protection = "encoded"
 				}
 			}
@@ -219,7 +251,9 @@ func (f *pythonFlow) templateOutputs(call *sitter.Node, file analysis.Evidence, 
 			markup = f.module.evidence("render_markup_context", pyArgs(call)[0])
 			sourceContext = f.module.evidence("inline_template", pyArgs(call)[0])
 		}
-		f.recordXSS(sink, v, parse.HTMLOutputContext(file.Text[:match[0]]), []analysis.Evidence{f.module.evidence("render_binding", call), markup, sourceContext})
+		f.outputEscapes = escaped && !unsupported && !configUnknown
+		f.recordXSS(sink, v, context, []analysis.Evidence{f.module.evidence("render_binding", call), markup, sourceContext})
+		f.outputEscapes = false
 	}
 }
 func pythonMarkupPath(d analysis.Dependency) bool {
@@ -230,14 +264,26 @@ func pythonMarkupPath(d analysis.Dependency) bool {
 	}
 	return false
 }
+
+// pyAutoescapeOff is code that turns escaping off for a renderer: 'autoescape': False in
+// the template settings of Django, autoescape=False for a Jinja environment.
+var pyAutoescapeOff = regexp.MustCompile(`(?:['"]autoescape['"]\s*:|\bautoescape\s*=)\s*False\b`)
+
+// rendererUnknown reports code of the project that changes how templates escape. It is
+// read once for the scan.
 func (f *pythonFlow) rendererUnknown() bool {
-	for _, m := range f.set.modules {
-		text := string(m.src)
-		if strings.Contains(text, "jinja_env") || strings.Contains(text, "jinja_options") || strings.Contains(text, "select_jinja_autoescape") {
-			return true
+	s := f.set
+	if !s.forms.rendererRead {
+		s.forms.rendererRead = true
+		for _, m := range s.modules {
+			text := string(m.src)
+			if strings.Contains(text, "jinja_env") || strings.Contains(text, "jinja_options") || strings.Contains(text, "select_jinja_autoescape") || pyAutoescapeOff.MatchString(text) {
+				s.forms.rendererOff = true
+				break
+			}
 		}
 	}
-	return false
+	return s.forms.rendererOff
 }
 
 func pyStaticString(m *pythonModule, n *sitter.Node) (string, bool) {

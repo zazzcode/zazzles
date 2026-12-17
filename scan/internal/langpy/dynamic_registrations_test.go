@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"os"
 	"path/filepath"
 	"strings"
@@ -290,11 +291,15 @@ register('/unresolved')
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(r.Entries) != 1 {
+	// The callback that an unknown wrapper hides is a function that the project does not
+	// call (rule B); the route itself gets no record through it.
+	if len(r.Entries) != 2 || r.Entries[1].Kind != "function" {
 		t.Fatalf("lost zero-use registration: %d", len(r.Entries))
 	}
-	if len(r.Uses) != 0 {
-		t.Fatalf("unknown callback created uses: %d", len(r.Uses))
+	for _, u := range r.Uses {
+		if u.EntryID == r.Entries[0].ID {
+			t.Fatalf("unknown callback created a use under the route: %s", u.Kind)
+		}
 	}
 	found := false
 	for _, g := range r.Entries[0].Gaps {
@@ -304,7 +309,7 @@ register('/unresolved')
 		t.Fatal("unresolved callback gap hidden")
 	}
 	for _, u := range r.Uses {
-		if u.Kind == "sql_query_candidate" {
+		if u.Kind == "sql_query_candidate" && (u.EntryID == r.Entries[0].ID || u.APIModel == nil || u.APIModel.ID != analysispacks.SQLTextContract) {
 			t.Fatal("unknown wrapper fabricated a callback/cursor binding")
 		}
 	}

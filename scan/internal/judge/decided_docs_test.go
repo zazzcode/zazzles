@@ -62,8 +62,9 @@ func decidedSection(t *testing.T) string {
 }
 
 // The limit the user documentation states for Protected is the one the two
-// database policies apply. The only other figure in the section is the
-// measured wrong answer it cites as the reason for the limit.
+// database policies apply. The only other figures in the section are the
+// measured wrong answer it cites as the reason for the limit, and the limit for
+// the origin of a function's values.
 func TestDecidedDocsStateProtectedFloor(t *testing.T) {
 	floor := strconv.FormatFloat(documentProtectedFloor, 'f', -1, 64)
 	section := decidedSection(t)
@@ -75,8 +76,12 @@ func TestDecidedDocsStateProtectedFloor(t *testing.T) {
 	if n := docPercent.FindString(section); n != "" {
 		t.Errorf("%s states %q; the limit is a probability, written as %s", resultsDoc, n, floor)
 	}
+	origin := strconv.FormatFloat(originFloor, 'f', 2, 64)
+	if !strings.Contains(section, "Below "+origin) {
+		t.Errorf("%s omits the limit %s for the origin of a function's values", resultsDoc, origin)
+	}
 	for _, n := range docNumber.FindAllString(section, -1) {
-		if n != floor && n != "0.98" {
+		if n != floor && n != origin && n != "0.98" {
 			t.Errorf("%s states %s, which is not the Protected limit %s", resultsDoc, n, floor)
 		}
 	}

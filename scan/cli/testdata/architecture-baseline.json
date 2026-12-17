@@ -4281,14 +4281,14 @@
       {
         "id": "candidate:v1:27d320db3a96f44230d62d6f1106dd135180d68f84bfbf7614140e7f766980e4",
         "kind": "command_execution_candidate",
-        "request_sha256": "ecb052085484fcd7ef06e659e922f883e34f4baf0392f41278689ccfbe6ed674",
-        "signature_sha256": "b0c7b029aa13d114a44980d51fd7cfbd28d1f70a6ad11f5699d96c2fa9795aa5"
+        "request_sha256": "3041df88aa4fe55fdd01be2e27e66f307803e75341fa965c355eb179e3750f8e",
+        "signature_sha256": "e1015638bb752e76438323deb107f49565aebca3f647ab136ac83b0f251ff083"
       },
       {
         "id": "candidate:v1:c1924c3f0a5c8bcb958dc984d40c1ae5b6d8a659d555da5df05b1cf923267a36",
         "kind": "command_execution_candidate",
-        "request_sha256": "807ad91a333a0b6479cc679725c522c9e445af5676daadfb09085b921f1e00ee",
-        "signature_sha256": "86c419670a2fe2a14f859c1b9a1c8bf90697b5d034e8247bf3782d263887e3d7"
+        "request_sha256": "d8646224261554b8a874d93ffdaccc3d0de89ee4798a3f3f1d57758e3aeb0301",
+        "signature_sha256": "431f42f7939ef30f8876da055c1b39587dbf8bf2703835589f1583a99aed5f79"
       }
     ],
     "report_sha256": "15ad638b21ac65d1915cdd03a997b37752e75edc71a23118da070aa64efbd69a",
@@ -9581,14 +9581,14 @@
       {
         "id": "candidate:v1:e7cd9ec7bdf51e36e21c894c762759867bc3c38844262c36fe91bed41040f2c3",
         "kind": "sql_query_candidate",
-        "request_sha256": "e92d57766550b38650cc3a88dae36e14e3b2e4a4682fc1d5055b0d073ec7547d",
-        "signature_sha256": "ff4b9f9b669d5e981b4e9d202f246207326a2035bd70139dd36545fec5af7019"
+        "request_sha256": "4176035b3cef55c7abccf01927befb3e21f3fa7909b75f189e845bb82f960a4f",
+        "signature_sha256": "59789a13b1fb2dfccb20693352edde0be9a828f69bfda0de4fdd9174f8bc090b"
       },
       {
         "id": "candidate:v1:e0fc8723993ee02979bda3b261a63618f1db2f4da9bad593e9e6008344a3260b",
         "kind": "sql_query_candidate",
-        "request_sha256": "6c216e2984841bbda1ba136891c97ea6071b2b9aac1dc9f5b428a1fb6a2fbe36",
-        "signature_sha256": "d5b338c7315a73f6f30e5b9b5dcd4868d1231893a448127b3dfdacb89a45ac52"
+        "request_sha256": "e5bc093d11ab88039e5497228c840116eb691f2c29d3deba7003c5c33facc96f",
+        "signature_sha256": "a0f466fe6025cad0ed88fa1823fffcadc444f3a24f7193e4043b0d0e9eebb6b3"
       }
     ],
     "report_sha256": "e4fb5835d778f0014d73e9124df22d26a930665c281333c97a8170882a070400",

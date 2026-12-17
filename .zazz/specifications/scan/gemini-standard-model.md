@@ -30,5 +30,7 @@ Saved sample reports and measured numbers keep the name of the model that gave t
 
 ## Known limit
 
+The SSRF sentence was measured with JavaScript and Python. PHP has the same sentence, but no PHP check of a host was measured.
+
 Gemini answers rightly that `routes/fileServer.ts` of Juice Shop stays in its folder. That its check of the file ending can be bypassed is a question
 that Code Scan does not ask yet ([issue 274](https://github.com/zazzcode/zazzles/issues/274)).

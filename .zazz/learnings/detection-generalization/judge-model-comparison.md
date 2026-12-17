@@ -72,14 +72,16 @@ from the source before the answers were shown. A mistake that both models make i
 | Safe code (59): Confirmed, wrongly | 6 | 0 |
 | Protected, rightly | 1 | 40 |
 
-24 more are debatable; 19 of them are a cookie value printed on a DVWA page.
+24 more are debatable; 19 of them are a cookie value printed on a DVWA page. One record of the table had the same own answer on both models;
+only the answer about a neighboring record made its result different.
 
 **The rule fixed before the run asked for no wrong Protected that only Gemini gives, and two records broke it.**
 
 - `vuln-nextjs` `pages/secure/ssrf.js:26` compares the allowed host with the `Host` header, which the caller sets. One sentence in the SSRF
   guidance fixes it: the trusted host must come from the code or its configuration. With it all 3 wrong Protected of the test are gone and all 4
   safe ones stay. Of the 12 SSRF records of the eleven applications only this one changes.
-  On `gpt-6-luna` the sentence helps some cases and hurts others.
+  The new answer for this record is weak: "no restriction" at 0.55 against "incomplete" at 0.42.
+  On `gpt-6-luna` the sentence helps some cases and hurts others. The test had JavaScript and Python only: no PHP check of a host was measured.
 - `juice-shop` `routes/fileServer.ts:32` cannot leave its folder, so Protected is right for the question. Its real weakness is a check of the file ending that a
   null byte gets around, and no question asks for that
   ([issue 274](https://github.com/zazzcode/zazzles/issues/274)). Two sentences for the path guidance were tested and dropped: safe cases lost their protection.
@@ -124,8 +126,8 @@ route, for gpt-6-luna it is not close.
 
 ## Not measured
 
-- False findings that only Gemini makes outside the lab. A full Gemini scan of one application with its new findings labeled
-  from source would show it.
+- False findings that both models make outside the lab. The run over eleven applications labeled only the records where the
+  two differ.
 - Families with fewer than ten true or ten false records. Outside MongoDB and SQL most have one to five.
 - Cost and speed side by side. The owner states the cost is equivalent (2026-11-26).
 - A third model.

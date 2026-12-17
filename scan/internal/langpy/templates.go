@@ -245,9 +245,14 @@ func pyStaticString(m *pythonModule, n *sitter.Node) (string, bool) {
 		return text, true
 	}
 	if n != nil && n.Kind() == "binary_operator" && pyText(m, n.ChildByFieldName("operator")) == "+" {
-		a, aok := pyStaticString(m, n.ChildByFieldName("left"))
+		// The right side first, and no further when it is not a text: 'x' + a + a + ...
+		// nests to the left, and reading the left side at each level was quadratic.
 		b, bok := pyStaticString(m, n.ChildByFieldName("right"))
-		return a + b, aok && bok
+		if !bok {
+			return "", false
+		}
+		a, aok := pyStaticString(m, n.ChildByFieldName("left"))
+		return a + b, aok
 	}
 	return "", false
 }

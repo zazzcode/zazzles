@@ -42,6 +42,12 @@ func TestFunctionEntry(t *testing.T) {
 		"a line without a place": func(e *EntryPoint) {
 			e.Function = &FunctionEntryMetadata{Name: "resize", HandedOver: []Evidence{{Text: "x"}}}
 		},
+		"more mentions than are saved": func(e *EntryPoint) {
+			e.Function = &FunctionEntryMetadata{Name: "resize", Mentions: many}
+		},
+		"a mention without a place": func(e *EntryPoint) {
+			e.Function = &FunctionEntryMetadata{Name: "resize", Mentions: []Evidence{{Text: "x"}}}
+		},
 	} {
 		v := e
 		if broken(&v); validateEntryPoint(v, entryCatalogIndex{}) == nil {
@@ -56,33 +62,51 @@ func TestFunctionEntry(t *testing.T) {
 // The reader of the Agent has the same table (TestFunctionResult).
 func TestFunctionResult(t *testing.T) {
 	const closed = NotFromOutside + ": only code of the project sets the values of this function."
+	p := func(v float64) *float64 { return &v }
+	type answer struct {
+		value           string
+		chosen, outside *float64
+	}
 	for _, tc := range []struct {
-		status, reason string
-		answers        []string
-		valid          bool
+		name, status, reason string
+		answers              []answer
+		left                 int
+		noValue              bool
+		valid                bool
 	}{
-		{"confirmed_vulnerability", "", []string{"outside"}, true},
-		{"confirmed_vulnerability", "", []string{"operator"}, false},
-		{"confirmed_vulnerability", "", nil, false},
-		{"confirmed_vulnerability", "", []string{"outside", "operator"}, false},
-		{"protected_for_claim", "", []string{"outside"}, false},
-		{"protected_for_claim", "", nil, false},
-		{"not_applicable", closed, []string{"operator"}, true},
-		{"not_applicable", closed, []string{"project_code_only"}, true},
-		{"not_applicable", closed, []string{"outside"}, false},
-		{"not_applicable", closed, []string{"cannot_tell"}, false},
-		{"not_applicable", closed, nil, false},
-		{"not_applicable", closed, []string{"operator", "operator"}, false},
-		{"not_applicable", "The insert has no selector.", nil, true},
-		{"needs_evidence", "", nil, true},
-		{"needs_evidence", "", []string{"cannot_tell"}, true},
+		{"outside confirms", "confirmed_vulnerability", "", []answer{{value: "outside"}}, 0, false, true},
+		{"a closing answer keeps a weakness that needs no outside value", "confirmed_vulnerability", "", []answer{{value: "operator"}}, 0, false, true},
+		{"cannot_tell does not confirm", "confirmed_vulnerability", "", []answer{{value: "cannot_tell"}}, 0, false, false},
+		{"no answer does not confirm", "confirmed_vulnerability", "", nil, 0, false, false},
+		{"two answers", "confirmed_vulnerability", "", []answer{{value: "outside"}, {value: "operator"}}, 0, false, false},
+		{"protected with outside", "protected_for_claim", "", []answer{{value: "outside"}}, 0, false, false},
+		{"protected without an answer", "protected_for_claim", "", nil, 0, false, false},
+		{"closed by operator", "not_applicable", closed, []answer{{value: "operator"}}, 0, false, true},
+		{"closed by project_code_only", "not_applicable", closed, []answer{{"project_code_only", p(.9), p(.05)}}, 0, false, true},
+		{"closed at the limits", "not_applicable", closed, []answer{{"operator", p(.5), p(.25)}}, 0, false, true},
+		{"closed by outside", "not_applicable", closed, []answer{{value: "outside"}}, 0, false, false},
+		{"closed by cannot_tell", "not_applicable", closed, []answer{{value: "cannot_tell"}}, 0, false, false},
+		{"closed without an answer", "not_applicable", closed, nil, 0, false, false},
+		{"closed twice", "not_applicable", closed, []answer{{value: "operator"}, {value: "operator"}}, 0, false, false},
+		{"closed with calls left out", "not_applicable", closed, []answer{{value: "operator"}}, 1, false, false},
+		{"closed below the floor", "not_applicable", closed, []answer{{"operator", p(.49), p(.1)}}, 0, false, false},
+		{"closed with outside above its ceiling", "not_applicable", closed, []answer{{"operator", p(.5), p(.5)}}, 0, false, false},
+		{"closed without a value", "not_applicable", closed, []answer{{value: "operator"}}, 0, true, false},
+		{"a probability above one", "needs_evidence", "", []answer{{"cannot_tell", p(1.5), nil}}, 0, false, false},
+		{"a negative probability", "needs_evidence", "", []answer{{"cannot_tell", p(.9), p(-.1)}}, 0, false, false},
+		{"the family's own reason", "not_applicable", "The insert has no selector.", nil, 0, false, true},
+		{"review without an answer", "needs_evidence", "", nil, 0, false, true},
+		{"review with cannot_tell", "needs_evidence", "", []answer{{value: "cannot_tell"}}, 0, false, true},
 	} {
 		u := CandidateUse{Assessment: Assessment{Status: "completed", Reason: tc.reason}}
-		for _, answer := range tc.answers {
-			u.Assessment.Resolutions = append(u.Assessment.Resolutions, Resolution{Question: FunctionOriginQuestion, Answer: answer})
+		if !tc.noValue {
+			u.Dependencies = []Dependency{{Source: Evidence{Text: "job"}}}
 		}
-		if err := validateFunctionResult(u, Finding{Status: tc.status}); (err == nil) != tc.valid {
-			t.Errorf("%s with %v: %v", tc.status, tc.answers, err)
+		for _, a := range tc.answers {
+			u.Assessment.Resolutions = append(u.Assessment.Resolutions, Resolution{Question: FunctionOriginQuestion, Answer: a.value, Probability: a.chosen, OutsideProbability: a.outside})
+		}
+		if err := validateFunctionResult(u, Finding{Status: tc.status}, &FunctionEntryMetadata{Name: "f", CallsLeftOut: tc.left}); (err == nil) != tc.valid {
+			t.Errorf("%s: %v", tc.name, err)
 		}
 	}
 }

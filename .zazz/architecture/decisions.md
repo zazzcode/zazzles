@@ -79,10 +79,12 @@ Four gaps say that something around the dangerous call was not read: `framework_
 and `operation_from_name`, an operation of a package that is known by its name only. `judgeUnreadAround` takes them out of the
 blockers, so the record is sent and an unsafe answer can be Confirmed. `applyPolicy` then turns Protected into Review.
 
-`function_origin_unread` marks the records below a function that the project does not call (entry kind `function`). The request of
-such a record gets one more question: who can set the values of the function (`function_origin.go`). `applyFunctionOrigin` runs after the policy of the family: `outside` keeps the
-status, `operator` and `project_code_only` give Not Applicable, and every other answer turns Confirmed and Poor practice into Review.
-An answer with a probability below 0.50 counts as `cannot_tell`, and so does `project_code_only` when calls of the function were left out. After the last record, `reopenFunctionRecords` gives
+A third one, `function_origin_unread`, marks the records below a function that the project does not call (entry kind `function`). It works the same way, and the request of
+such a record gets one more question: who can set the values of the function (`function_origin.go`). The request shows the values, the lines that hand the function over, its calls
+and the lines that name it elsewhere (`function_mentions.go`, filled by the pipeline for every language), with comments masked. `applyFunctionOrigin` runs after the policy of the family: `outside` keeps the
+status. `operator` and `project_code_only` give Not Applicable only when the family's harm needs a value from outside (`HarmNeedsOutsideValues` in `analysispacks/families.go`) and the request showed
+the values; the family's reason and gaps stay. Otherwise they keep the status as `outside` does. Every other answer turns Confirmed and Poor practice into Review.
+An answer with a probability below 0.50 counts as `cannot_tell`, and so does a closing answer when `outside` has more than 0.25 or calls of the function were left out. After the last record, `reopenFunctionRecords` gives
 Review to a closed record when another record of the same function has the same value as `outside` or `cannot_tell`. Nothing is Protected ([specification](../specifications/scan/functions-called-from-outside.md)).
 
 | Records | Policy | Statuses it can give besides Review |
@@ -145,11 +147,13 @@ figure for how sure the model was. `answer_details.go` and `gemini.go` check tha
 never compare them between providers.
 
 - **Confidence decides nothing.** No code reads it to set, hide, skip, close or order a record.
-- **A probability decides in two places.** The answer about the origin of a function's values counts from 0.50 (`originFloor`); below it, it is `cannot_tell`. And for native MongoDB calls and SQL text with no driver contract, Protected needs a
+- **A probability decides in two places.** The answer about the origin of a function's values counts from 0.50 (`originFloor`); below it, it is `cannot_tell`. A closing answer also
+  needs `outside` at or below 0.25 (`originOutsideCeiling`). And for native MongoDB calls and SQL text with no driver contract, Protected needs a
   probability of at least 0.95 for `data_only` (`documentProtectedFloor`). A missing probability counts as below. It only
   separates Protected from Review; a finding never depends on it.
-- **The readers do not check the floor.** A saved Protected record of these two kinds is checked for its contract, its protocol,
-  its answers and its roles, not for the probability.
+- **The readers do not check the floor of Protected.** A saved Protected record of these two kinds is checked for its contract, its protocol,
+  its answers and its roles, not for the probability. A record that the origin of its values closed is checked for both limits of that answer
+  ([saved results](saved-results.md#the-two-readers)).
 
 Both numbers are shown beside the answer in HTML and in the Agent packet. Why no other floor exists is in
 [confidence informs](../standards/scan-design.md#recall-first-confidence-informs).

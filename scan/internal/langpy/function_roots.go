@@ -2,6 +2,7 @@ package langpy
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -10,84 +11,214 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
+// recordsPerCall is the number of functions that can each give a record at one dangerous
+// call. Each has its own callers, so one record says nothing about the values of another.
+// Above it, a gap counts the functions that were left out.
+const recordsPerCall = 4
+
 // functionRoots finds the dangerous calls that no entry reaches: in a GraphQL resolver, a
 // gRPC method, a job, a hook, in any framework. It starts at the dangerous calls without a
 // record and goes up to the functions that the project does not call itself. It reads these
-// as if their parameters held data from outside. Only a dangerous call that has no record
-// yet gives one, under the nearest such function, with the limit function_origin_unread.
-// Who can set the parameters is asked later. A method of a class that has a route belongs
-// to that route. It returns the routes that got such a record.
+// as if their parameters held data from outside, with the limit function_origin_unread.
+// Who can set the values is asked later. A method of a class that has a route belongs
+// to that route. Then each dangerous call that an entry leads to but that its value flow
+// did not reach (a callback, a thread, a helper beyond the limit) is read in its own
+// function, so that no such call stays silent. It returns the routes that got a record.
 func (s *pythonSet) functionRoots(out *analysis.AnalysisReport, classes map[string]pythonRoute, known []pythonRoute, entry string) map[string]bool {
-	holds := s.dangerousFunctions(out)
+	holds, sites := s.dangerousFunctions(out)
 	if len(holds) == 0 {
 		return nil
 	}
 	graph := s.functionUses()
 	uses, reach := graph.uses, graph.leadTo(holds)
 	functions := s.functionsIn(reach)
-	have, done := map[string]bool{}, map[string]bool{}
-	for _, u := range out.Uses {
-		have[dangerousCall(u)] = true
-	}
+	done := map[string]bool{}
 	for _, r := range known {
 		done[pythonDefinition{r.module, r.fn}.key()] = true
 		if r.dispatch != nil { // the function that a table of paths selects
 			done[pythonDefinition{r.dispatch.module, r.dispatch.fn}.key()] = true
 		}
 	}
-	type found struct {
-		tmp   *analysis.AnalysisReport
-		route string
-		use   analysis.CandidateUse
-	}
-	var near, far []found // the function holds the call itself, or calls the one that does
-	rings := s.rings(functions, graph, done)
-	roots, left := 0, 0
+	pick := newRecordPicker(out)
+	read := map[string]bool{}
+	left := 0
 	var limit analysis.Span
+	readOne := func(d pythonDefinition, phase int, extra []analysis.Gap) {
+		if len(read) >= analysis.MaxFunctionEntries {
+			if left++; left == 1 {
+				limit = parse.Span(d.module.file, d.node)
+			}
+			return
+		}
+		read[d.key()] = true
+		tmp, route := s.readSafely(d, graph, classes, extra)
+		pick.add(parse.Span(d.module.file, d.node), tmp, route, phase)
+	}
+	rings := s.rings(functions, graph, done)
 	for _, d := range functions {
 		if entry != "" && entry != d.module.file || done[d.key()] || !rings[d.key()] && !s.isRoot(d, uses[d.key()]) {
 			continue
 		}
-		if roots++; roots > analysis.MaxFunctionEntries {
-			if left++; left == 1 {
-				limit = parse.Span(d.module.file, d.node)
+		readOne(d, 0, nil)
+	}
+	unread, calls := s.unfollowedCalls(out, sites, graph, done, read, entry)
+	pick.unfollowed = calls
+	for _, d := range unread {
+		readOne(d, 1, []analysis.Gap{{Kind: "work_limit", Detail: "An entry leads to this function, but its value flow did not reach the dangerous call: a callback, a thread, a call that is not resolved, or a helper beyond the limit", At: parse.Span(d.module.file, d.node)}})
+	}
+	used := pick.commit(out)
+	if left > 0 {
+		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", Detail: fmt.Sprintf("%d functions that the project does not call are not read: the limit is %d", left, analysis.MaxFunctionEntries), At: limit})
+	}
+	return used
+}
+
+// unfollowedCalls returns the functions whose dangerous calls an entry or a root leads to in
+// the graph of calls, but which no value flow has read, with the spans of these calls.
+// A function that only code outside of any function calls, as a script does, leads to
+// nothing here, and neither does dead code.
+func (s *pythonSet) unfollowedCalls(out *analysis.AnalysisReport, sites map[string][]analysis.Span, graph *functionGraph, done, read map[string]bool, entry string) ([]pythonDefinition, map[string][]analysis.Span) {
+	recorded := map[callSite]bool{}
+	for _, u := range out.Uses {
+		recorded[callSite{u.Sink.Span.File, uint(u.Sink.Span.StartByte)}] = true
+	}
+	callees := map[string][]string{}
+	for called, callers := range graph.callers {
+		for _, caller := range callers {
+			callees[caller] = append(callees[caller], called)
+		}
+	}
+	reached, queue := map[string]bool{}, []string{}
+	for _, start := range []map[string]bool{done, read} {
+		for key := range start {
+			if !reached[key] {
+				reached[key] = true
+				queue = append(queue, key)
+			}
+		}
+	}
+	for len(queue) > 0 {
+		for _, key := range callees[queue[0]] {
+			if !reached[key] {
+				reached[key] = true
+				queue = append(queue, key)
+			}
+		}
+		queue = queue[1:]
+	}
+	keys, calls := map[string]bool{}, map[string][]analysis.Span{}
+	for key, spans := range sites {
+		if !reached[key] || read[key] || done[key] {
+			continue
+		}
+		for _, at := range spans {
+			if site := (callSite{at.File, uint(at.StartByte)}); !s.followed[site] && !recorded[site] && (entry == "" || entry == at.File) {
+				keys[key] = true
+				calls[at.File] = append(calls[at.File], at)
+			}
+		}
+	}
+	return s.functionsIn(keys), calls
+}
+
+// readSafely is readFunction; a failure leaves a gap instead of ending the scan.
+func (s *pythonSet) readSafely(d pythonDefinition, graph *functionGraph, classes map[string]pythonRoute, extra []analysis.Gap) (tmp *analysis.AnalysisReport, route string) {
+	defer func() {
+		if cause := recover(); cause != nil {
+			tmp = &analysis.AnalysisReport{Gaps: []analysis.Gap{s.failed("reading a function that the project does not call", cause, parse.Span(d.module.file, d.node))}}
+			route = ""
+		}
+	}()
+	return s.readFunction(d, graph, classes, extra)
+}
+
+// recordPicker chooses the records of the functions that were read. A record of one entry
+// at a call does not stand for another function's path to it: a protection holds for its
+// own claim only. So a function gets its own record at a call unless a record there already
+// starts in it, or its path passes through a function that has one.
+type recordPicker struct {
+	existing   map[string][]analysis.CandidateUse
+	found      []foundRecord
+	unfollowed map[string][]analysis.Span
+}
+
+type foundRecord struct {
+	root  analysis.Span
+	tmp   *analysis.AnalysisReport
+	route string
+	use   analysis.CandidateUse
+	order int // 0 and 1 for a root that holds the call or calls it; 2 and 3 for an unfollowed call
+}
+
+func newRecordPicker(out *analysis.AnalysisReport) *recordPicker {
+	p := &recordPicker{existing: map[string][]analysis.CandidateUse{}}
+	for _, u := range out.Uses {
+		p.existing[dangerousCall(u)] = append(p.existing[dangerousCall(u)], u)
+	}
+	return p
+}
+
+func (p *recordPicker) add(root analysis.Span, tmp *analysis.AnalysisReport, route string, phase int) {
+	p.found = append(p.found, foundRecord{root: root, tmp: tmp, route: route, order: -1})
+	for _, u := range tmp.Uses {
+		if u.Kind == "input_validation_candidate" || u.Kind == "log_sink_candidate" && !sensitiveLog(u) {
+			continue // a parameter without a check, and a log of no sensitive value, are no dangerous calls
+		}
+		order := 2 * phase
+		if !inSpan(u.Sink.Span, root) {
+			order++
+		}
+		p.found = append(p.found, foundRecord{root, tmp, route, u, order})
+	}
+}
+
+// commit adds the chosen records with their entries, and the gaps of each function that
+// was read: a failure always, the rest with the records.
+func (p *recordPicker) commit(out *analysis.AnalysisReport) map[string]bool {
+	slices.SortStableFunc(p.found, func(a, b foundRecord) int { return a.order - b.order })
+	taken, over := map[string][]foundRecord{}, map[string]int{}
+	used, keep := map[string]bool{}, map[*analysis.AnalysisReport][]analysis.CandidateUse{}
+	var order []*analysis.AnalysisReport
+	for _, f := range p.found {
+		if f.order < 0 {
+			order = append(order, f.tmp)
+			continue
+		}
+		key := dangerousCall(f.use)
+		if f.order >= 2 && !slices.ContainsFunc(p.unfollowed[f.use.Sink.Span.File], func(at analysis.Span) bool { return inSpan(f.use.Sink.Span, at) }) {
+			continue // read for another call, which a value flow did not reach
+		}
+		if p.covered(f, taken[key]) {
+			continue
+		}
+		if len(taken[key]) >= recordsPerCall {
+			over[key]++
+			continue
+		}
+		taken[key] = append(taken[key], f)
+		used[f.route] = true
+		keep[f.tmp] = append(keep[f.tmp], f.use)
+	}
+	for _, tmp := range order {
+		if keep[tmp] == nil {
+			for _, g := range tmp.Gaps {
+				if g.Kind == "python_analysis_failed" {
+					out.Gaps = append(out.Gaps, g)
+				}
 			}
 			continue
 		}
-		tmp, route := s.readFunction(d, graph, classes)
-		span := parse.Span(d.module.file, d.node)
-		for _, u := range tmp.Uses {
-			if have[dangerousCall(u)] || u.Kind == "input_validation_candidate" || u.Kind == "log_sink_candidate" && !sensitiveLog(u) {
-				continue // a parameter without a check, and a log of no sensitive value, are no dangerous calls
-			}
-			if at := u.Sink.Span; at.File == span.File && at.StartByte >= span.StartByte && at.EndByte <= span.EndByte {
-				near = append(near, found{tmp, route, u})
-			} else {
-				far = append(far, found{tmp, route, u})
-			}
-		}
-	}
-	used, keep := map[string]bool{}, map[*analysis.AnalysisReport][]analysis.CandidateUse{}
-	var order []*analysis.AnalysisReport
-	for _, f := range append(near, far...) {
-		if key := dangerousCall(f.use); !have[key] {
-			have[key], used[f.route] = true, true
-			if keep[f.tmp] == nil {
-				order = append(order, f.tmp)
-			}
-			keep[f.tmp] = append(keep[f.tmp], f.use)
-		}
-	}
-	for _, tmp := range order {
 		out.Entries = append(out.Entries, tmp.Entries...)
 		out.Registrations = append(out.Registrations, tmp.Registrations...)
 		out.DispatchBindings = append(out.DispatchBindings, tmp.DispatchBindings...)
 		out.Callables = append(out.Callables, tmp.Callables...)
 		out.InvocationContexts = append(out.InvocationContexts, tmp.InvocationContexts...)
 		out.Uses = append(out.Uses, keep[tmp]...)
+		out.Gaps = append(out.Gaps, tmp.Gaps...)
 	}
-	if left > 0 {
-		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", Detail: fmt.Sprintf("%d functions that the project does not call are not read: the limit is %d", left, analysis.MaxFunctionEntries), At: limit})
+	for key, n := range over {
+		at := taken[key][0].use.Sink.Span
+		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", Detail: fmt.Sprintf("%d more functions that the project does not call reach this dangerous call; each of %d others has a record", n, recordsPerCall), At: at})
 	}
 	return used
 }
@@ -98,6 +229,38 @@ func sensitiveLog(u analysis.CandidateUse) bool {
 	return slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool {
 		return g.Kind == "log_protocol_credential" || g.Kind == "log_request_container" || g.Kind == "log_sensitive_field_hint" || g.Kind == "log_transform_unresolved"
 	})
+}
+
+// covered reports a record that adds no path: an earlier record of the same entry, one
+// whose values start in this function, or one of a function that this path goes through.
+func (p *recordPicker) covered(f foundRecord, taken []foundRecord) bool {
+	for _, e := range p.existing[dangerousCall(f.use)] {
+		if e.EntryID == f.use.EntryID || startsIn(e, f.root) {
+			return true
+		}
+	}
+	for _, t := range taken {
+		if t.use.EntryID == f.use.EntryID || startsIn(t.use, f.root) || passesThrough(f.use, t.root) {
+			return true
+		}
+	}
+	return false
+}
+
+// startsIn reports a record whose values come from this place.
+func startsIn(u analysis.CandidateUse, at analysis.Span) bool {
+	return slices.ContainsFunc(u.Dependencies, func(d analysis.Dependency) bool { return inSpan(d.Source.Span, at) })
+}
+
+// passesThrough reports a record whose values go through this place on their way.
+func passesThrough(u analysis.CandidateUse, at analysis.Span) bool {
+	return slices.ContainsFunc(u.Dependencies, func(d analysis.Dependency) bool {
+		return slices.ContainsFunc(d.Transfers, func(e analysis.Evidence) bool { return inSpan(e.Span, at) })
+	})
+}
+
+func inSpan(in, at analysis.Span) bool {
+	return in.File == at.File && in.StartByte >= at.StartByte && in.EndByte <= at.EndByte
 }
 
 // dangerousCall identifies a call by its place, whatever entry reaches it.
@@ -132,8 +295,8 @@ func (s *pythonSet) functionsIn(keys map[string]bool) []pythonDefinition {
 // clear, it is one: the cases here are those that can be left out.
 func (s *pythonSet) isRoot(d pythonDefinition, use *functionUse) bool {
 	if use != nil {
-		if len(use.handed) > 0 || use.unclear {
-			return true
+		if len(use.handed) > 0 || use.unclear || s.namedInText(d) {
+			return true // handed over, also by its path in a text: send_task('tasks.job')
 		}
 		if len(use.calls) > 0 || use.language {
 			return false // its callers are read, and they lead to it
@@ -142,11 +305,55 @@ func (s *pythonSet) isRoot(d pythonDefinition, use *functionUse) bool {
 	if d.node.Kind() == "lambda" {
 		return false // nothing uses its name
 	}
-	if s.methodOwner(d) == nil && nestedFunction(d.node) {
+	owner := s.methodOwner(d)
+	if owner == nil && nestedFunction(d.node) {
 		return false // nothing can reach it
 	}
+	if owner != nil && owner.outside {
+		return true // the package of a base class calls its methods, _run as well as run
+	}
 	name := functionName(d)
-	return !strings.HasPrefix(name, "_") || strings.HasSuffix(name, "__")
+	return !strings.HasPrefix(name, "_") || strings.HasSuffix(name, "__") || s.namedElsewhere(name)
+}
+
+// privateText is what the project's text says about names: how often each private one
+// occurs, the texts that start one, as '_run_' + name does, and the module paths that
+// texts name, as 'tasks.job' and 'app.cli:main' do (the last two names).
+type privateText struct {
+	count    map[string]int
+	prefixes []string
+	paths    map[string]bool
+}
+
+var (
+	privateWord   = regexp.MustCompile(`\b_\w+`)
+	privatePrefix = regexp.MustCompile(`['"](_\w+)['"]`)
+	modulePath    = regexp.MustCompile(`['"](?:[A-Za-z_][\w.]*\.)?([A-Za-z_]\w*)[.:]([A-Za-z_]\w*)['"]`)
+)
+
+// namedInText reports a function that a text names by its module and its name.
+func (s *pythonSet) namedInText(d pythonDefinition) bool {
+	if d.node.Kind() != "function_definition" || s.methodOwner(d) != nil {
+		return false
+	}
+	s.readText()
+	module := strings.TrimSuffix(d.module.file[strings.LastIndexByte(d.module.file, '/')+1:], ".py")
+	if module == "__init__" {
+		dir := strings.TrimSuffix(d.module.file, "/__init__.py")
+		module = dir[strings.LastIndexByte(dir, '/')+1:]
+	}
+	return s.private.paths[module+"."+functionName(d)]
+}
+
+// namedElsewhere reports a private name that the project's code, outside of tests, writes
+// more than once, or builds from a text: getattr(self, '_do_' + name). Only a private
+// function whose name stands nowhere else is dead.
+func (s *pythonSet) namedElsewhere(name string) bool {
+	s.readText()
+	if s.private.count[name] > 1 {
+		return true
+	}
+	return slices.ContainsFunc(s.private.prefixes, func(p string) bool { return p != name && strings.HasPrefix(name, p) })
 }
 
 // rings returns the functions that only call each other. None of them is a root, and
@@ -204,8 +411,9 @@ func nestedFunction(n *sitter.Node) bool {
 
 // readFunction follows one function in a report of its own. What it stores is forgotten:
 // a record of another entry must not change because of it. It also returns the route of
-// the class when the function is a method of one.
-func (s *pythonSet) readFunction(d pythonDefinition, graph *functionGraph, classes map[string]pythonRoute) (*analysis.AnalysisReport, string) {
+// the class when the function is a method of one. extra are gaps of the entry beside
+// function_origin_unread.
+func (s *pythonSet) readFunction(d pythonDefinition, graph *functionGraph, classes map[string]pythonRoute, extra []analysis.Gap) (*analysis.AnalysisReport, string) {
 	m := d.module
 	var handed, calls []analysis.Evidence
 	if use := graph.uses[d.key()]; use != nil {
@@ -225,6 +433,7 @@ func (s *pythonSet) readFunction(d pythonDefinition, graph *functionGraph, class
 	location := m.evidence("function_definition", d.node)
 	instance, route := generalInstance(m), ""
 	e := analysis.NewFunctionEntry(parse.SnapshotID("entry", location, instance, r.route.ID), instance, name, location, handed, calls)
+	e.Gaps = append(e.Gaps, extra...)
 	r.function, r.gaps = &e, e.Gaps
 	if r.owner != nil {
 		if known, ok := classes[r.owner.classes[0].key()]; ok {
@@ -243,4 +452,55 @@ func (s *pythonSet) readFunction(d pythonDefinition, graph *functionGraph, class
 		s.writes[key] = w[:writes[key]]
 	}
 	return tmp, route
+}
+
+// closureInputs binds the parameters of the functions around a nested function that is read
+// on its own, as Thread(target=inner) runs it: inner uses them, and they can hold data
+// from outside as its own parameters can.
+func (f *pythonFlow) closureInputs(fn *sitter.Node) {
+	for p := fn.Parent(); p != nil; p = p.Parent() {
+		if p.Kind() != "function_definition" && p.Kind() != "lambda" {
+			continue
+		}
+		params := p.ChildByFieldName("parameters")
+		for i := uint(0); params != nil && i < params.NamedChildCount(); i++ {
+			name := params.NamedChild(i)
+			if name.Kind() != "identifier" {
+				name = name.ChildByFieldName("name")
+			}
+			if name == nil || name.Kind() != "identifier" {
+				continue
+			}
+			if key := pyText(f.module, name); key != "self" && key != "cls" && f.env[key].deps == nil {
+				f.env[key] = f.generalInput(name, key)
+			}
+		}
+	}
+}
+
+// readText reads the project's text for privateText once. Tests do not count.
+func (s *pythonSet) readText() {
+	if s.private != nil {
+		return
+	}
+	s.private = &privateText{count: map[string]int{}, paths: map[string]bool{}}
+	seen := map[string]bool{}
+	for _, file := range s.files {
+		m := s.modules[file]
+		if m == nil || testCode(file) {
+			continue
+		}
+		for _, w := range privateWord.FindAll(m.src, -1) {
+			s.private.count[string(w)]++
+		}
+		for _, p := range privatePrefix.FindAllSubmatch(m.src, -1) {
+			if text := string(p[1]); len(text) > 1 && !seen[text] {
+				seen[text] = true
+				s.private.prefixes = append(s.private.prefixes, text)
+			}
+		}
+		for _, p := range modulePath.FindAllSubmatch(m.src, -1) {
+			s.private.paths[string(p[1])+"."+string(p[2])] = true
+		}
+	}
 }

@@ -97,6 +97,10 @@ rule exists twice, and nothing in the compiler keeps the copies equal:
   ([what must not break](decisions.md#what-must-not-break)).
 - Both accept a well-formed strategy ID that they do not know, and reject a strategy that breaks its rules.
 - Neither checks the [probability floor](decisions.md#probability-and-confidence) of the two database protocols.
+- Both check a record below a function that the project does not call: `validateFunctionResult` in `function_entries.go`, called from `saved.go`, and
+  `validFunctionResult` in `wire_assessment.go`, called from `wire_report.go`. A record closed by the answer about who sets its values needs that answer at or
+  above its floor of 0.50, `outside` at or below 0.25 when saved, no calls left out and a value; a confirmed one needs an answer that is not `cannot_tell`.
+  The bound 0 to 1 of these probabilities is checked there; the schema states only the minimum, because its validator has no `maximum`.
 - `strategies.json` and `answer_meanings.json` of the Agent are written by tests from the scanner's catalogs
   ([command](../standards/analyzers.md#create-a-new-analyzer)).
 

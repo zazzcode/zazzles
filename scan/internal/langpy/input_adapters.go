@@ -44,6 +44,9 @@ func (f *pythonFlow) source(n *sitter.Node, container, key string) pythonValue {
 	return v
 }
 func (f *pythonFlow) parameters(fn *sitter.Node) {
+	if f.route.function != nil {
+		f.closureInputs(fn)
+	}
 	params := fn.ChildByFieldName("parameters")
 	if params == nil {
 		return
@@ -75,7 +78,9 @@ func (f *pythonFlow) parameters(fn *sitter.Node) {
 			}
 			continue
 		}
-		if f.route.route.Framework == "fastapi" || strings.Contains(f.route.route.PathPattern, "<"+key+">") || strings.Contains(f.route.route.PathPattern, ":"+key+">") {
+		// A name of the path template: <x>, <int:x>, {x}, {x:int}.
+		if path := f.route.route.PathPattern; f.route.route.Framework == "fastapi" || strings.Contains(path, "<"+key+">") || strings.Contains(path, ":"+key+">") ||
+			strings.Contains(path, "{"+key+"}") || strings.Contains(path, "{"+key+":") {
 			container := "query"
 			paramText := pyText(f.module, p)
 			typ := pyText(f.module, p.ChildByFieldName("type"))

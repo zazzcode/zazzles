@@ -71,11 +71,11 @@ func TestEntryProtectionCoverage(t *testing.T) {
 				predecessorUses++
 			}
 		}
-		if len(r.Entries) != 68 || predecessorUses != 53 {
-			t.Fatal("mixed source inventory changed")
+		if len(r.Entries) != 71 || predecessorUses != 56 {
+			t.Fatalf("mixed source inventory changed: %d entries, %d records", len(r.Entries), predecessorUses)
 		}
 		counts := assessEntryControls(t, r, true)
-		if counts["confirmed_vulnerability"] != 22 || counts["protected_for_claim"] != 8 || counts["needs_evidence"] != 6 {
+		if counts["confirmed_vulnerability"] != 22 || counts["protected_for_claim"] != 8 || counts["needs_evidence"] != 9 {
 			t.Fatalf("mixed source-reviewed outcomes changed: %v", counts)
 		}
 		if artifacts := os.Getenv("ZAZZ_TEST_ACCEPTANCE_REPORTS"); artifacts != "" {
@@ -144,6 +144,9 @@ func assessEntryControls(t *testing.T, r *analysis.AnalysisReport, wantZero bool
 		}
 		if u.XSS != nil && u.XSS.Protection == "unknown" || strings.Contains(strings.ToLower(report.EntryLabel(*u.EntryFacts)), "unknown") {
 			want = "needs_evidence"
+		}
+		if u.EntryFacts.Function != nil {
+			want = "needs_evidence" // the stub does not say who can set the values of the function
 		}
 		got, trace := c.AssessTrace(context.Background(), *u)
 		if got.Status != "completed" || got.FindingStatus != want {

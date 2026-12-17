@@ -24,6 +24,23 @@ type functionUse struct {
 	language bool
 }
 
+// nameIndex says which names of a module can stand for a function of the project. A name
+// that none of them is cannot, and is not resolved: resolving walks up the tree, and that
+// made a line of 2,000 names take half a minute.
+type nameIndex struct {
+	// defined are the names of the functions and classes in each module, at any depth.
+	defined map[*pythonModule]map[string]bool
+	// imported are the names that an import binds anywhere in a module, also inside a
+	// function, with the module they come from. star are the modules of import *.
+	imported map[*pythonModule]map[string]string
+	star     map[*pythonModule][]string
+	// top are the functions of the project that stand on the level of a module, by name.
+	top map[string][]pythonDefinition
+	// folders are the folder names and file names of the project: a module that starts
+	// with one of them can be the project's own, although it is not resolved.
+	folders map[string]bool
+}
+
 // functionGraph has the uses of each function by its key, and the functions that call it.
 type functionGraph struct {
 	uses    map[string]*functionUse
@@ -43,7 +60,12 @@ func (s *pythonSet) functionUses() *functionGraph {
 		}
 		return u
 	}
-	family := s.methodFamily()
+	family, names := s.methodFamily()
+	unclear := func(name string) {
+		for _, d := range names.top[name] {
+			of(d).unclear = true
+		}
+	}
 	for _, file := range s.files {
 		m := s.modules[file]
 		if m == nil || testCode(file) || m.tree.RootNode().HasError() {
@@ -62,7 +84,7 @@ func (s *pythonSet) functionUses() *functionGraph {
 				return
 			}
 			use := useOf(n)
-			if use == notAUse {
+			if use == notAUse || n.Kind() != "lambda" && !names.mayName(m, n, family) {
 				return
 			}
 			if use == isCalled && n.Parent().Kind() == "call" {
@@ -78,6 +100,11 @@ func (s *pythonSet) functionUses() *functionGraph {
 					}
 				}
 			}
+			if len(named) == 0 && names.ownImport(m, n) {
+				// from app.utils import run, an import inside a function, import *: the
+				// project can call its own function here, but the name is not resolved.
+				unclear(lastName(m, n))
+			}
 			for _, d := range named {
 				u := of(d)
 				switch call := enclosingCall(n); {
@@ -90,7 +117,13 @@ func (s *pythonSet) functionUses() *functionGraph {
 					u.module = u.module || len(around) == 0
 					u.calls = append(u.calls, m.evidence("function_call", n.Parent()))
 				case use == isArgument && s.languageCallback(m, call):
+					// The language calls it for the function around: Thread(target=f),
+					// map(f, items). That function leads to it, although the value flow
+					// does not follow the call; see unfollowedCalls.
 					u.language = true
+					if around := enclosingFunctions(m, n); !slices.Contains(around, d.key()) {
+						callers[d.key()] = append(callers[d.key()], around...)
+					}
 				default:
 					at := n.Parent()
 					for at.Kind() == "attribute" || use == isArgument && at.Kind() != "call" && at.Parent() != nil {
@@ -229,10 +262,85 @@ func (s *pythonSet) plainDecorator(m *pythonModule, d *sitter.Node) bool {
 		return true
 	}
 	if wrapper, ok := s.definition(m, d); ok {
-		// A project function that keeps the function in a table registers it.
-		return wrapper.node.Kind() == "function_definition" && returnsOwnFunction(wrapper)
+		// A project function that wraps the function hands it to nobody, unless it also
+		// keeps it somewhere: REG[f.__name__] = f.
+		return wrapper.node.Kind() == "function_definition" && returnsOwnFunction(wrapper) && !keepsFunction(wrapper)
 	}
 	return false
+}
+
+// keepsFunction reports a decorator that does more with the function it gets than call it,
+// wrap it or return it: it stores it or hands it on. In a decorator with arguments, the
+// function is the parameter of the inner function that is returned.
+func keepsFunction(d pythonDefinition) bool {
+	m := d.module
+	firstParameter := func(fn *sitter.Node) string {
+		ps := fn.ChildByFieldName("parameters")
+		if ps == nil || ps.NamedChildCount() == 0 {
+			return ""
+		}
+		p := ps.NamedChild(0)
+		if p.Kind() == "typed_parameter" && p.NamedChildCount() > 0 {
+			p = p.NamedChild(0)
+		} else if p.Kind() != "identifier" {
+			p = p.ChildByFieldName("name")
+		}
+		if p == nil || p.Kind() != "identifier" {
+			return ""
+		}
+		return pyText(m, p)
+	}
+	returnsOwn := func(fn *sitter.Node) bool {
+		own := firstParameter(fn)
+		found := returnsOwnFunction(pythonDefinition{m, fn})
+		pyWalk(pyBody(fn), func(n *sitter.Node) {
+			found = found || n.Kind() == "return_statement" && n.NamedChildCount() == 1 && own != "" && pyText(m, n.NamedChild(0)) == own
+		})
+		return found
+	}
+	functions := map[string]bool{}
+	inner := map[string]*sitter.Node{}
+	pyWalk(pyBody(d.node), func(n *sitter.Node) {
+		if n.Kind() == "function_definition" {
+			inner[pyText(m, n.ChildByFieldName("name"))] = n
+		}
+	})
+	pyWalk(pyBody(d.node), func(n *sitter.Node) {
+		if n.Kind() == "return_statement" && n.NamedChildCount() == 1 {
+			if fn := inner[pyText(m, n.NamedChild(0))]; fn != nil && returnsOwn(fn) {
+				functions[firstParameter(fn)] = true // def task(name): def deco(f): ... return f
+			}
+		}
+	})
+	if len(functions) == 0 {
+		functions[firstParameter(d.node)] = true
+	}
+	keeps := false
+	pyWalk(pyBody(d.node), func(n *sitter.Node) {
+		if keeps || n.Kind() != "identifier" || !functions[pyText(m, n)] {
+			return
+		}
+		p := n.Parent()
+		at := func(field string) bool { f := p.ChildByFieldName(field); return f != nil && f.Id() == n.Id() }
+		switch p.Kind() {
+		case "call":
+			keeps = !at("function")
+		case "attribute", "return_statement", "parameters", "default_parameter", "typed_parameter", "typed_default_parameter":
+		case "argument_list", "keyword_argument":
+			call := p
+			for call != nil && call.Kind() != "call" {
+				call = call.Parent()
+			}
+			name := ""
+			if call != nil {
+				name = pyText(m, call.ChildByFieldName("function"))
+			}
+			keeps = !strings.HasSuffix(name, "wraps") && !strings.HasSuffix(name, "update_wrapper")
+		default:
+			keeps = true
+		}
+	})
+	return keeps
 }
 
 // returnsOwnFunction reports a function that returns a function which it defines.
@@ -348,26 +456,110 @@ func (m *pythonModule) localNamesOf(fn *sitter.Node) *localNames {
 }
 
 // methodFamily groups the methods of the project by name, each with the class that
-// defines it and its bases.
-func (s *pythonSet) methodFamily() map[string][]*pythonOwner {
+// defines it and its bases. It also returns the index of the names that can stand for a
+// function of the project.
+func (s *pythonSet) methodFamily() (map[string][]*pythonOwner, *nameIndex) {
 	family := map[string][]*pythonOwner{}
+	names := &nameIndex{defined: map[*pythonModule]map[string]bool{}, imported: map[*pythonModule]map[string]string{},
+		star: map[*pythonModule][]string{}, top: map[string][]pythonDefinition{}, folders: map[string]bool{}}
 	for _, file := range s.files {
+		for _, part := range strings.Split(strings.TrimSuffix(file, ".py"), "/") {
+			names.folders[part] = true
+		}
 		m := s.modules[file]
 		if m == nil || testCode(file) || m.tree.RootNode().HasError() {
 			continue
 		}
+		for name, fn := range m.funcs {
+			names.top[name] = append(names.top[name], pythonDefinition{m, fn})
+		}
+		defined, imported := map[string]bool{}, map[string]string{}
+		names.defined[m], names.imported[m] = defined, imported
 		s.walkModule("finding the classes", m, func(n *sitter.Node) {
-			if n.Kind() != "class_definition" {
-				return
-			}
-			o := s.ownerOf(pythonDefinition{m, n})
-			for _, fn := range classFunctions(n) {
-				name := pyText(m, fn.ChildByFieldName("name"))
-				family[name] = append(family[name], o)
+			switch n.Kind() {
+			case "function_definition":
+				defined[pyText(m, n.ChildByFieldName("name"))] = true
+			case "import_statement", "import_from_statement":
+				from := n.ChildByFieldName("module_name")
+				for i := uint(0); i < n.NamedChildCount(); i++ {
+					c := n.NamedChild(i)
+					switch {
+					case from != nil && c.Id() == from.Id():
+					case c.Kind() == "wildcard_import":
+						names.star[m] = append(names.star[m], pyText(m, from))
+					case c.Kind() == "aliased_import":
+						imported[pyText(m, c.ChildByFieldName("alias"))] = pyText(m, from) + "." + pyText(m, c.ChildByFieldName("name"))
+					case c.Kind() == "dotted_name" && from != nil:
+						imported[pyText(m, c)] = pyText(m, from) + "." + pyText(m, c)
+					case c.Kind() == "dotted_name":
+						imported[strings.Split(pyText(m, c), ".")[0]] = pyText(m, c)
+					}
+				}
+			case "class_definition":
+				defined[pyText(m, n.ChildByFieldName("name"))] = true
+				o := s.ownerOf(pythonDefinition{m, n})
+				for _, fn := range classFunctions(n) {
+					name := pyText(m, fn.ChildByFieldName("name"))
+					family[name] = append(family[name], o)
+				}
 			}
 		})
 	}
-	return family
+	return family, names
+}
+
+// mayName reports a name or a dotted name that can stand for a function of the project:
+// its first name is bound by the module, by a function in it, or it is a method name.
+func (x *nameIndex) mayName(m *pythonModule, n *sitter.Node, family map[string][]*pythonOwner) bool {
+	root := n
+	for root.Kind() == "attribute" {
+		root = root.ChildByFieldName("object")
+	}
+	if n.Kind() == "attribute" && family[lastName(m, n)] != nil {
+		return true // self.run, and a method of an object that is not known
+	}
+	if root.Kind() != "identifier" {
+		return false
+	}
+	name := pyText(m, root)
+	_, imported := m.imports[name]
+	return imported || m.funcs[name] != nil || m.vars[name] != nil || x.defined[m][name] || x.imported[m][name] != "" ||
+		len(x.star[m]) > 0 && x.top[name] != nil
+}
+
+// ownImport reports a name that is not resolved but comes from a module of the project:
+// an import inside a function, a package that is not placed, or import *.
+func (x *nameIndex) ownImport(m *pythonModule, n *sitter.Node) bool {
+	root := n
+	for root.Kind() == "attribute" {
+		root = root.ChildByFieldName("object")
+	}
+	if root.Kind() != "identifier" || x.top[lastName(m, n)] == nil {
+		return false
+	}
+	from := x.imported[m][pyText(m, root)]
+	if from == "" && n.Kind() == "identifier" {
+		for _, module := range x.star[m] {
+			if x.own(module) {
+				return true
+			}
+		}
+	}
+	return from != "" && x.own(from)
+}
+
+// own reports a module that can be the project's: a relative one, or one whose first
+// name is a folder or a file of the project.
+func (x *nameIndex) own(module string) bool {
+	return strings.HasPrefix(module, ".") || x.folders[strings.Split(module, ".")[0]]
+}
+
+// lastName is the name itself, or the last name of a dotted one.
+func lastName(m *pythonModule, n *sitter.Node) string {
+	if n.Kind() == "attribute" {
+		return pyText(m, n.ChildByFieldName("attribute"))
+	}
+	return pyText(m, n)
 }
 
 // methodsNamed returns the methods that self.name can mean: those of the class, of its

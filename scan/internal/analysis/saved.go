@@ -34,16 +34,18 @@ func ValidateSaved(r *AnalysisReport) error {
 	if err := r.BindUses(); err != nil {
 		return errors.New("uses[].invocation_context_id: invalid entry or dispatch association")
 	}
-	function := map[string]bool{}
+	function := map[string]*FunctionEntryMetadata{}
 	for _, e := range r.Entries {
-		function[e.ID] = e.Kind == FunctionEntryKind
+		if e.Kind == FunctionEntryKind {
+			function[e.ID] = e.Function
+		}
 	}
 	for i, f := range r.Findings {
 		if err := index.validateFinding(r, i, f); err != nil {
 			return err
 		}
-		if function[f.EntryID] {
-			if err := validateFunctionResult(r.Uses[index.uses[f.UseID]], f); err != nil {
+		if m, ok := function[f.EntryID]; ok {
+			if err := validateFunctionResult(r.Uses[index.uses[f.UseID]], f, m); err != nil {
 				return fmt.Errorf("findings[%d].%w", i, err)
 			}
 		}

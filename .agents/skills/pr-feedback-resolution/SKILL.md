@@ -50,12 +50,14 @@ it, then decide.
 |---|---|---|
 | Fixed | The finding holds and the fix belongs in this PR | What changed, the test or check that proves it, the commit |
 | Fixed differently | The finding holds, but the proposed fix is wrong or incomplete | The fix made and why the proposal was not used as is |
-| Challenged: deferred | The finding holds, but fixing it now costs more than it saves (for example, churn on files a stacked branch is editing) | Where and when it will be done, and who owns it |
+| Left as sand | A `[sand]` finding: style or opinion that changes no behavior, result, user text or rule | Why it stays; nothing else |
+| Moved to an issue | Only a proposed extension beyond the PR's scope, never a defect of this change | The Feature issue (label `enhancement` plus the area) with the case, a checked example, today and expected, an approach |
 | Challenged: rejected | The finding is wrong, out of scope, or conflicts with the spec, an owner decision or a standard | The evidence: a file and line, a spec clause, a test result, an owner decision |
 
-Severity guides urgency, not disposition. A challenge, whether deferred or rejected and of any
-severity, is a proposal to the owner (the person who committed or owns the PR), not a final
-decision. A challenged `[rock]` or `[boulder]` keeps the PR unapprovable until the owner agrees.
+Every `[boulder]`, `[rock]` and `[pebble]` is fixed in this PR; none is deferred to later work (owner, 2026-12-17). When a
+fix would churn files a stacked branch is editing, fix it on the lowest branch and merge it upward. A rejection, of any
+severity, is a proposal to the owner (the person who committed or owns the PR), not a final decision. A rejected
+`[boulder]`, `[rock]` or `[pebble]` keeps the PR unapprovable until the owner agrees.
 
 ## Where to work
 
@@ -121,7 +123,7 @@ done once at the end of the lane instead of in every upper branch.
 7. **Publish.** Re-verify the branch, the Git identity and authentication. Then push the head
    branch only. Edit the PR title or body when a finding is about them.
 8. **Reply on the PR.** Post one comment that lists the fixed findings, each with its commit and
-   evidence. When any finding is challenged, whether deferred or rejected, post a second, separate
+   evidence. When any finding is rejected or moved to an issue, post a second, separate
    comment that lists those findings and the rationale for each, so the owner can decide on them
    apart from the fixes.
 9. **Clean up.** Remove any temporary worktree you created, as described in "Where to work".

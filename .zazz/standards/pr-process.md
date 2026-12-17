@@ -190,13 +190,19 @@ Standards and Spec axes of one pass may run side by side. Different pull request
   fixes are committed and pushed, and the outcome is posted.
 - **The next pass starts from the fixed head.** Its reviewer reads the posted findings of all earlier passes, checks in the code that
   each is really fixed, and then reviews what changed since the last pass and what earlier passes may have missed.
-- **A pass that found something blocking is followed by another one.** The reviews end with a pass that has no blocking finding.
+- **A blocking finding is a `[boulder]`, `[rock]` or `[pebble]`** of the [`pr-review` sizes](../../.agents/skills/pr-review/shared-rules.md#review-priorities--finding-sizing).
+  All of them are fixed in the same pull request; only `[sand]` may stay (owner, 2026-12-17).
+- **A pass that found a `[boulder]` or `[rock]` is followed by another one.** The fixes of a pass that found only `[pebble]` are
+  checked by the lead (tests and the reviewer's cases) without another pass. The reviews end with a pass that has no `[boulder]`
+  or `[rock]` and every pebble fixed.
+- **Aim for two passes** (owner's trial, 2026-12-17): pass 1, fixes, pass 2 that checks the fixes and looks for new problems.
+  Record per pull request how many passes it took and what each found, so the owner can judge the trial.
 - **The fifth pass, and each one after it, is a checkpoint, not a maximum** (owner, 2026-12-15). If it still has a blocking finding, stop. Tell the owner why
   in a few lines and propose one of three ways: split the change, simplify it, or do one more pass. A pull request with an open
   blocking finding is never called ready, whatever the number of passes.
-- **Opus reviews first. When the third pass still has a blocking finding, Fable does the next passes** (owner, 2026-12-16). Its reviewer also
-  says whether the approach is right, not only whether the code is. The owner's yes to this rule covers these passes; any other use of
-  Fable still needs the owner's word.
+- **Fable reviews; Opus fixes** (owner, 2026-12-17, replacing the rule of 2026-12-16). Every independent review pass, and the
+  architecture or strategy analysis before a change is built, runs on Fable. Its reviewer also says whether the approach is
+  right, not only whether the code is. Implementers and fix agents run on Opus.
 - **When a third pass finds one more form of the same problem, do not fix that form: change the approach.** Use a
   simpler rule that accepts only known safe forms, record less, or split that part off, and post the decision. A fix that had to prove
   what a function's result contains lost one more form in each of three passes; the version that stopped proving it lost none in the

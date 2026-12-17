@@ -26,19 +26,28 @@ and never enter a PR's review scope.)
 
 Lead with actionable findings, not a summary. Tag **every** finding with the team's geological sizing analogy. The tag
 encodes the finding's **severity, importance, impact, and blast radius**, and draws a sharp line: a finding either
-**must be fixed** (blocks approval) or it is the **author's discretion** (does not block). Largest → smallest:
+**must be fixed** (blocks approval) or it is the **author's discretion** (does not block). The project is young, so it takes on no
+review debt: everything but sand is fixed in the same pull request (owner, 2026-12-17). Largest → smallest:
 
 - **`[boulder]`** — critical: data loss, security vulnerability, production outage, or a broken core flow; large blast
   radius. **Must be fixed to gain approval.**
 - **`[rock]`** — significant defect or standards violation: acceptance criterion not met, clear regression, unsafe
   migration, broken contract, missing required auth/authz, or a serious test gap. **Must be fixed to gain approval.**
   (If a finding is genuinely *expected to be addressed*, that expectation is a block — it is a rock, not a pebble.)
-- **`[pebble]`** — recommended improvement or cleanup that improves clarity: maintainability, edge-case, scope, or
-  reviewability. **Optional — author's discretion.** Does not block approval and carries no obligation.
-- **`[sand]`** — suggestion: style or formatting only. Does not block approval.
+- **`[pebble]`** — smaller defect or cleanup: maintainability, an edge case, scope, reviewability or clarity.
+  **Must be fixed to gain approval.** It is small to fix, so it is fixed now rather than left as debt.
+- **`[sand]`** — style, formatting, or a matter of opinion: another way to write the same thing that changes no behavior,
+  result, text a user sees, or documented rule. **Author's discretion.** Does not block approval; the fix comment says
+  which sand stayed and why.
 
-**Approval rule:** any open `[boulder]` or `[rock]` ⇒ the PR is **not approvable** until resolved. `[pebble]` and
-`[sand]` never block approval.
+**Approval rule:** any open `[boulder]`, `[rock]` or `[pebble]` ⇒ the PR is **not approvable** until resolved. Only
+`[sand]` never blocks approval. "Blocking finding" in the review guides means boulder, rock or pebble.
+
+**Not a finding: an extension.** When a reviewer sees an obvious extension or enhancement that goes beyond the PR's scope
+(a new form, framework or capability the change was not meant to cover), it is not sized. List it apart from the findings
+as a proposed GitHub issue: type Feature, label `enhancement` plus the area label, with the case, a small checked example,
+what happens today, what should happen, and a proposed general approach. A defect of the change itself is never moved to
+an issue.
 
 **Sizing spans axes — escalate when one finding hits more than one.** The tags above name a finding's worst *single*
 dimension, but a defect often lives on several at once: a standards violation that is *also* a performance regression

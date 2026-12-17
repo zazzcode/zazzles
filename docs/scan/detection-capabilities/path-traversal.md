@@ -15,7 +15,7 @@ In a judged scan, select this family with `--only-family path`.
 | Single-component file responses | A checked filename is shortened by a verified helper and resolved under a fixed POSIX base | Carries the separator constraint through the helper into the file-only response claim |
 | Weak containment tests | A raw prefix check does not enforce a path separator boundary | Can support a construction-practice finding |
 | Symfony file responses | A controller `file()` call or `BinaryFileResponse` reads argument 0 | Trace the request or stored path to the verified read |
-| PHP file call known by its name | `response()->download($path)`, `File::put($path, $data)`, `new LazyOpenStream($path, 'r')` of any package | The role comes from the name (`php-named-file-v1`). Can be Confirmed, never Protected (`operation_from_name`). A cache is no file, and a name given to the browser for a download (`$pdf->download($name)`) needs a directory in the text |
+| PHP file call known by its name | `response()->download($path)`, `File::put($path, $data)`, `new LazyOpenStream($path, 'r')` of any package | The role comes from the name (`php-named-file-v1`), and the model is asked whether the call uses a file in the file system at that path. Can be Confirmed or Not Applicable, never Protected (`operation_from_name`). A cache is no file, and a name given to the browser for a download (`$pdf->download($name)`) needs a directory in the text |
 
 ## Recorded in Review
 

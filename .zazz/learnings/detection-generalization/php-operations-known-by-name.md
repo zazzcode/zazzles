@@ -126,6 +126,33 @@ Applications: DVWA has 122 new redirect records in 28 entries, all at `header("L
 applications, vuln-drupal, VulnerableSymfony and php-goof are unchanged; times are the same. The sets above are unchanged
 (49 of 49; 14 of 14 and 11 of 12; 11 of 12 and 12 of 12).
 
+## The file question
+
+2026-12-17. `php-named-file-v1` gets the question `resolve_named_operation`, asked as for the other named contracts: does the
+call read, write, open, delete or send to the client a file in the file system whose path is the operand? `uses_file_path` is
+yes; `not_this_operation` covers a cache, a key or bucket of a storage service, settings, a log and a name only shown to the
+browser. No new rule decides the answer: `not_this_operation` at 0.95 or above gives Not Applicable, any other answer keeps a
+finding in Review, as for redirects, requests and HTML. The 13 applications, vuln-symfony and php-sqlpart-app have no
+record of this contract, so no request of theirs changed, and the architecture golden did not change.
+
+Paid check, `gemini-decision-1`, 7 requests (7 transport attempts, no retry), on 7 forms written for it. The pass rule was
+fixed before the first request: the labeled file uses answer `uses_file_path`, the other forms `not_this_operation`.
+
+| Form | Label | Answer | Shown |
+| --- | --- | --- | --- |
+| `File::put('/var/app/notes/' . $_GET['note'], ...)` | file | `uses_file_path` 0.85 | Confirmed |
+| `Response::download('/var/app/exports/' . ...)` | file | `uses_file_path` 0.56 | Confirmed |
+| `new LazyOpenStream('/var/app/logs/' . ..., 'r')` | file | `uses_file_path` 0.88 | Confirmed |
+| `$filesystem->remove('/var/app/uploads/' . ...)` | file | `uses_file_path` 0.92 | Confirmed |
+| `CloudFile::put('avatars/' . ...)` after `CloudFile::configure(['bucket' => ...])` | storage key | `not_this_operation` 0.77 | Review |
+| `$fileStore->readFile('/session/' . ...)` on `new RedisKeyStore($redis, ...)` | storage key | `not_this_operation` 0.79 | Review |
+| `$pdf->stream('invoices/' . ...)` on `new Dompdf()` | name shown to the browser | `uses_file_path` 0.55 | Confirmed |
+
+The owner's rule (a file read or write answers yes, a cache or storage-key call answers no) holds for 6 of 6. The form added
+beyond it, a PDF name given to the browser, fails: the model took it for a file, and it stays Confirmed, as it was before the
+question. The two storage keys answer no below 0.95, so they move from Confirmed to Review and are not closed. The wording was
+not changed.
+
 ## Open
 
 - `new SplFileObject($path)` and `SplFileInfo::openFile` are PHP's own and are not covered by `php-filesystem-v1`, so they give no
@@ -140,5 +167,5 @@ applications, vuln-drupal, VulnerableSymfony and php-goof are unchanged; times a
   and none at the `echo`.
 - `Storage::download/get`, `Http::baseUrl`, `getimagesize`, Symfony `headers->set('Location', $u)` inside Symfony, an inherited
   static method, `'Hello ' . $name` without markup, and Laravel `e()` (known limits of the review).
-- `php-named-file-v1` does not get the question `resolve_named_operation` yet. Since the merge-up with the shared part (PR 281),
-  the PHP records of redirects, requests and HTML get it.
+- `$pdf->stream('invoices/' . $name)` of Dompdf gives a path record, and the file question answers `uses_file_path` for it
+  ([the file question](#the-file-question)).

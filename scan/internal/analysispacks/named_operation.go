@@ -29,7 +29,8 @@ type namedOperation struct {
 }
 
 // namedOperations are the contracts whose operation is known by a name only. Each one
-// is shared by every language. The texts name no package.
+// is shared by every language, except php-named-file-v1, which is PHP's until a second
+// language uses it. The texts name no package.
 var namedOperations = map[string]namedOperation{
 	PackageHTTPClientContract: {
 		basis:    "The scanner took this call for a network request from its name and from the name of what made or imported its object, as the sink_binding evidence shows; the code of that package was not read.",
@@ -51,6 +52,13 @@ var namedOperations = map[string]namedOperation{
 		is:       "writes_html",
 		isText:   "The value becomes the body of a response that the browser renders as HTML: the framework sends text as HTML, or the source sets an HTML content type.",
 		notText:  "The value does not reach the browser as HTML: it is sent as JSON, as plain text or with another content type, it is written to a file or a log, or it is not sent in a response.",
+	},
+	PHPNamedFileContract: {
+		basis:    "The scanner took this call for a use of a file from its name and from the name of its object; the code of that package was not read.",
+		question: "Does this call read, write, open, delete or send to the client a file in the file system whose path is the operand that the request value reaches?",
+		is:       "uses_file_path",
+		isText:   "The call reads, writes, opens, deletes or sends to the client a file in the file system, and the operand is its path or a part of its path.",
+		notText:  "The call uses no file in the file system at this operand: it reads or writes a cache, a key or bucket of a storage service, settings or a log, the operand is a name that is only shown to the browser, or it does something else.",
 	},
 }
 

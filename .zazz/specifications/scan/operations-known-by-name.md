@@ -81,7 +81,9 @@ The first slice is the shared part and Python. PHP and JavaScript follow in thei
 PHP reads redirects, requests, files, HTML, SQL parts and logs by name (`langphp/named_operations.go`, `sql_fragment.go`). Files use the contract
 `php-named-file-v1`, which only PHP needs so far; it becomes a shared name when a second language uses it. `file_get_contents`, `fopen` and cURL
 ask SSRF in every framework, not only in Symfony. Redirects, requests and HTML use the shared contracts of 7, so their records get the question
-of 6; `php-named-file-v1` does not get it yet.
+of 6. `php-named-file-v1` gets it too: does the call read, write, open, delete or send to the client a file in the file
+system whose path is the operand (`uses_file_path`)? A cache, a key or bucket of a storage service, settings, a log or a
+name only shown to the browser is `not_this_operation`. The answers decide as in 6.
 
 Rules from review 1 of the PHP slice:
 
@@ -118,3 +120,4 @@ Rules from review 2:
 | Golden | 4 new records in `path`, `shell-url-client` and `symfony/logging`, all right |
 | Review 1 | 49 of 49, own forms unchanged; 13 applications, vuln-drupal, VulnerableSymfony, php-goof and UnSAFE_Bank unchanged; golden unchanged. [Sets and changes](../../learnings/detection-generalization/php-operations-known-by-name.md) |
 | Review 2 | 49 of 49, own forms unchanged; DVWA 122 new redirect records at `header("Location: {$pLocation}")`, all in Review; UnSAFE_Bank 155 before the slice, 166 after, none lost; other applications unchanged; same times. A paid check of two SQL part records: both Confirmed. [Sets and changes](../../learnings/detection-generalization/php-operations-known-by-name.md) |
+| File question | `php-named-file-v1` asks `resolve_named_operation`; offline stubs: `uses_file_path` keeps the path status, `not_this_operation` at 0.97 gives Not Applicable, at 0.80 or `unknown` Review. Only file records change their request; 13 applications, vuln-symfony and php-sqlpart-app have none, golden unchanged. Paid, `gemini-decision-1`, 7 requests: 4 of 4 file uses `uses_file_path`, 2 of 2 storage keys `not_this_operation` (0.77, 0.79: Review), a Dompdf name `uses_file_path`. [Results](../../learnings/detection-generalization/php-operations-known-by-name.md#the-file-question) |

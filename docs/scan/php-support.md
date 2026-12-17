@@ -136,8 +136,8 @@ Details that apply to PHP only:
 
 A package that the scanner does not know can still redirect, send a request, use a file, write HTML or a log. These
 calls are recorded in every framework when the words of the name say what they do, and the record has the gap
-`operation_from_name` and is never Protected. The decision model sees the code. For a redirect, a request or HTML it is
-also asked whether the call is that operation; a sure "no" makes the record Not Applicable
+`operation_from_name` and is never Protected. The decision model sees the code. For a redirect, a request, a file or HTML it
+is also asked whether the call is that operation; a sure "no" makes the record Not Applicable
 ([SSRF](analysis/ssrf.md#verified-clients)). A function of the project is read instead, and so is a function or class of
 PHP itself (`syslog`, `SplFileObject`): its meaning is fixed.
 
@@ -159,7 +159,8 @@ PHP itself (`syslog`, `SplFileObject`): its meaning is fixed.
   (`$search->get(['index' => 'u', 'id' => $id])`). Without such a name, the value has to start with fixed text before
   outside text, as in `$api->get('https://' . $host . '/a')`.
 - **Files:** `response()->download($path)`, `File::put($path, ...)`, `new LazyOpenStream($path, 'r')`. A cache or a
-  stream alone is no file.
+  stream alone is no file. The model is asked whether the call reads, writes, opens, deletes or sends a file in the file
+  system at that path; a cache, a key of a storage service or a name only shown to the browser is not.
 - **HTML:** `new HtmlResponse($html)`, and a text with markup given to a response, in every framework and in plain PHP,
   unless the reader of a framework records that call itself: Symfony's own `Response` in a Symfony project keeps its
   own record. A text with markup that a handler returns counts only in a route found by its form.

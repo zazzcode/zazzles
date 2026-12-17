@@ -144,14 +144,14 @@ func TestNamedOperationQuestionIsAdded(t *testing.T) {
 // Every named contract has the question, and its answers: the operation, not this
 // operation and unknown.
 func TestNamedOperationQuestionOfEachContract(t *testing.T) {
-	for _, id := range []string{analysispacks.PackageHTTPClientContract, analysispacks.NamedRedirectContract, analysispacks.NamedHTMLContract} {
+	for _, id := range []string{analysispacks.PackageHTTPClientContract, analysispacks.NamedRedirectContract, analysispacks.NamedHTMLContract, analysispacks.PHPNamedFileContract} {
 		choices := analysispacks.NamedOperationChoices(id)
 		if len(choices) != 3 || choices[1]["value"] != analysispacks.NotThisOperation || choices[2]["value"] != analysispacks.OperationUnknown ||
 			!analysispacks.IsNamedOperation(id, choices[0]["value"]) || analysispacks.NamedOperationInstructions(id) == "" {
 			t.Errorf("%s: %v", id, choices)
 		}
 	}
-	for _, id := range []string{analysispacks.SQLTextContract, analysispacks.PythonHTTPURLContract, "python-redirect-v1", "python-html-output-v1"} {
+	for _, id := range []string{analysispacks.SQLTextContract, analysispacks.PythonHTTPURLContract, "python-redirect-v1", "python-html-output-v1", analysispacks.PHPFilesystemContract} {
 		if analysispacks.NamedOperation(id) {
 			t.Errorf("%s is asked about its operation", id)
 		}

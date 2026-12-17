@@ -70,7 +70,7 @@ This is a direction, not the state of every check. Most other operations, reques
 recognized by the framework or library, and code that uses another one can give no record.
 Such specific support also stays where it computes evidence that a question cannot, such as which argument of a call is
 bound. The order in which a missing detection is solved is in
-[scan design](../.zazz/standards/general-detection.md#when-something-is-not-detected), and what has been learned so far is in the
+[general detection](../.zazz/standards/general-detection.md#when-something-is-not-detected), and what has been learned so far is in the
 [learnings](../.zazz/learnings/detection-generalization/README.md).
 
 ## Design choices and their limits

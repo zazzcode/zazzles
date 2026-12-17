@@ -15,7 +15,7 @@ an end (owner, 2026-12-16). So before code names a framework or library, the spe
 - **Which pattern is this, and which rule finds it without the name?** Build and test that rule first, on at least three libraries that
   share the pattern.
 - **What does the name add?** Specific code MAY add precision, such as the order in which hooks run. It MUST NOT be needed to find an entry
-  or a dangerous call: without it the result stands in Review.
+  or a dangerous call. Without it the result is never Protected, because what the name would add was not read.
 
 This holds for connectors too, where data enters or leaves. Those that exist keep their support
 ([boundary](../learnings/detection-generalization/README.md#boundary-owner-2026-11-25), owner, 2026-11-25); a new one needs the two answers.

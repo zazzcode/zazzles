@@ -112,7 +112,8 @@ the framework](#routes-of-other-frameworks):
 | Form | Entry | In the report |
 | --- | --- | --- |
 | A server in a class field, assigned later, or out of an object; plugins for `fastify-cli`; a scan of one plugin file alone | yes, without prefix and hooks | gap `framework_unknown` on the entry |
-| A route object with a spread, a Hapi list of routes, `app[verb]('/x', h)` | no | gap `node_route_unresolved` |
+| A route object with a spread, a Hapi list of routes on a server that is followed, `app[verb]('/x', h)` | no | gap `node_route_unresolved` |
+| A Hapi list of routes on a server that is not followed, `(server) => server.route(routes)` | no | **nothing** |
 | A plugin that is not read: one of a package (also one that loads files, such as `@fastify/autoload`), from a loop, or from a missing file; the server given to a package | no | gap `node_route_unresolved` at that call, and `http_hook_unresolved` on the entries of that server |
 | A plugin behind a function that is not `fastify-plugin`, such as `once(routes)`, and a name with two definitions | yes | `http_hook_unresolved`, and for the function also `node_route_unresolved` |
 | A `prefix` that is not a literal with a `/` at its start | yes, with the path without it | gap `dynamic_path` on the entry |
@@ -134,10 +135,15 @@ The framework of the entry is `unknown`, and the entry has the gap `framework_un
 - **Each parameter of the handler counts as request data,** also what its methods return.
 - **The result is never Protected,** because logins, hooks and validation before the handler are not read. An unsafe call can be Confirmed.
 - **The path has no prefix** of a router above it.
-- Login, authorization and field validation are not checked for such an entry. A page that is written with `ctx.body` or `c.html()` gives no record.
+- **Some checks are missing** for such an entry ([issue 269](https://github.com/zazzcode/zazzles/issues/269)): login, authorization, field validation, passwords in
+  logs, a whole body that is stored, redirects with `ctx.redirect`, and a page that is written with `ctx.body` or `c.html()`.
 
-The gap `node_route_unresolved` says that a call looks like a route, but its handler, path or verb is not read. Review that handler by hand. A path from a
-loop on such an object leaves nothing. Calls of HTTP clients, objects and classes of the project, and files of tests are left out.
+The gap `node_route_unresolved` says that a call looks like a route, but its handler, path or verb is not read. Review that handler by hand. These forms
+on such an object leave **nothing**: a path from a loop, a list of paths or handlers, a handler from a condition or a table, a name before the path
+(`router.get('user', '/users/:id', show)`), `del`, and an object of a project class that extends a server.
+
+Objects and classes of the project, files of tests, and calls whose result is used, `await api.get('/x')`, are left out. An HTTP client that gets a
+callback, `client.get('/x', (error, data) => {})`, looks like a server and gives an entry. That is an entry too many, not a finding.
 
 ## Type facts and semantic judgment
 

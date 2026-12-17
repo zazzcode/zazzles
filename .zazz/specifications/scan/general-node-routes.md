@@ -38,9 +38,12 @@ And `app.get('/a', asyncHandler(async (req, res) => {}))` gave an entry whose ha
 5. **Each such record has the gap `framework_unknown`.** What runs before the handler is not read, so the result is never Protected and never Not
    Applicable because of a safe answer. An unsafe answer stands: the model saw the handler.
 6. **A handler inside a function that is not read** is read, for Express too: `asyncHandler(fn)`, `validate(schema, fn)`. The gap
-   `unresolved_wrapper` follows the same rule as in 5. A handler can also be a method, `this.show` or `this.show.bind(this)`.
+   `unresolved_wrapper` follows the same rule as in 5. The function can also stand at the definition, `const show = asyncHandler(fn)`. A handler can
+   also be a method, `this.show` or `this.show.bind(this)`. With more bound arguments, `show.bind(null, db)`, it is not read and leaves a gap.
 7. **A handler, path or verb that is not read** leaves the gap `node_route_unresolved`. A path that does not show a `/` counts only when the same object
    has a route that is read. A call whose result is used, `return api.post('/login', body)`, is a request and not a route.
+
+8. **The limit stands on each record of the entry,** whatever its family, and one place in the policy and one in the report read it.
 
 Both gaps no longer stop the question to the model. That changes the older rule that an unread wrapper alone gives Review, and follows the
 tracing standard: the model decides, and unread code is a limit.
@@ -53,15 +56,20 @@ No question, answer choice, protocol or saved field changes.
 ## Out of scope
 
 - Paths from a loop or a table on an unknown object, `for (const p of PATHS) x.get(p, handler)`: nothing is shown. Package 1 owns loops.
+- Nothing is shown either for a list of paths or handlers, a handler from a condition or a table, a name before the path, `del`, a Hapi list of routes,
+  and an object of a project class that extends a server, each on an object that is not followed. A simpler rule, a gap for each such call whose last
+  argument is not plainly data, shows most of them. It waits for the owner.
+- An HTTP client that gets a callback gives an entry too many.
 - The prefix of a router that is not followed: the path is shown without it.
 - Responses of other frameworks, such as `ctx.body = html` or `c.html(html)`: no record for XSS.
-- Login, authorization and field validation of an entry with framework `unknown`.
+- Login, authorization, field validation, sensitive values in logs, mass assignment and other redirects of an entry with framework `unknown`
+  ([issue 269](https://github.com/zazzcode/zazzles/issues/269)).
 - Frameworks with decorators ([issue 237](https://github.com/zazzcode/zazzles/issues/237)), and other languages.
 
 ## Tests
 
 `general_routes_test.go` in `scan/internal/langjs`: five frameworks and an invented one, the forms above, calls that look the same and are no route, twelve
-dangerous calls that all carry the limit, wrapped handlers, files of tests. `unread_around_test.go` and the policy tables in `scan/internal/judge`: no
+dangerous calls that carry the limit on each record, for both gaps, wrapped handlers, files of tests. `unread_around_test.go` and the policy tables in `scan/internal/judge`: no
 Protected with either gap. The tests of Fastify, Hapi and Express pass; where one expected a gap at a route that is now read, it expects the route.
 
 ## Results
@@ -71,5 +79,6 @@ Protected with either gap. The tests of Fastify, Hapi and Express pass; where on
   program without a shell, a query with a parameter, a checked value) is.
 - One early build confirmed a checked value, because a method of the request counted twice. That is fixed, and the repeated check passed.
 - The 37 forms that were taken from issue 266: 36 give the route with its record; only the loop gives nothing.
-- 13 saved applications: no entry, record or gap changed.
-- Generated files: 1,000 routes in one file 4.3 s and 190 MB, 300 route files with 5 routes each 1 s and 420 MB.
+- 13 saved applications: no entry or record is lost or new. One record in `juice-shop` now carries the limit of its wrapper.
+- Generated files: 1,000 routes in one file 4.3 s and 190 MB, 300 route files with 5 routes each 1 s and 420 MB. Time grows much faster than
+  the length inside one function: a chain of 400 routes takes 25 s, and 2,000 calls in one function 24 s ([issue 256](https://github.com/zazzcode/zazzles/issues/256)).

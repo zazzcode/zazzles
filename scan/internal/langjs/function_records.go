@@ -40,6 +40,9 @@ type recordPicker struct {
 	// question is set while a function that the language calls is read for the question of
 	// its origin alone: its records count in the cap of recordsPerCall (commit).
 	question bool
+	// uncovered is set while the call's own function is read beside the functions that the
+	// language calls, because a caller of it is not covered by them (coveredByLanguage).
+	uncovered bool
 }
 
 // The budget of the evidence of the records that the search takes, in bytes of text: per
@@ -77,6 +80,7 @@ type foundRecord struct {
 	n            int // the order in which it was found
 	size         int // the text charged to the budget for it
 	question     bool
+	uncovered    bool // read because a caller is not covered (recordPicker.uncovered)
 }
 
 func newRecordPicker(out *analysis.AnalysisReport, function func(entry string) bool) *recordPicker {
@@ -102,7 +106,7 @@ func (p *recordPicker) add(u analysis.CandidateUse, phase, round int, outside bo
 	if slices.ContainsFunc(p.existing[call], func(e analysis.CandidateUse) bool { return e.EntryID == u.EntryID }) {
 		return // covered: commit would leave it out
 	}
-	f := foundRecord{use: u, phase: phase, round: round, outside: outside, question: p.question}
+	f := foundRecord{use: u, phase: phase, round: round, outside: outside, question: p.question, uncovered: p.uncovered}
 	if at := u.EntryID + "|" + call; p.function(u.EntryID) && !p.charged[at] {
 		f.size = evidenceText(u)
 		if p.spent[u.EntryID]+f.size > maxEntryEvidence || p.all+f.size > maxScanEvidence {
@@ -219,7 +223,9 @@ func (p *recordPicker) covered(f foundRecord, taken []foundRecord) bool {
 		}
 	}
 	for _, t := range taken {
-		if t.use.EntryID == f.use.EntryID || p.sameWay(f.use, t.use) {
+		// The record under a helper whose callers no callback covers lists the calls that
+		// the callback records do not show: neither covers the other (pull request 332).
+		if t.use.EntryID == f.use.EntryID || p.sameWay(f.use, t.use) && !f.uncovered && !t.uncovered {
 			return true
 		}
 	}

@@ -159,3 +159,21 @@ func TestFunctionRootAroundWriterFunction(t *testing.T) {
 		t.Errorf("records %s, want the one under the handler with setMode shown", commandRecords(r))
 	}
 }
+
+// TestFunctionRootHelperPlainCaller: a helper that a stream callback and a plain function
+// both call keeps its own record, with all the calls of the project, beside the record
+// under the callback: no record hides a caller that no callback read covers (lead decision
+// on pass 1 of pull request 332).
+func TestFunctionRootHelperPlainCaller(t *testing.T) {
+	src := "const { exec } = require('child_process');\nconst stream = require('kafka-streams').getKStream('t');\nfunction shared(c) {\n  exec('s ' + c);\n}\n" +
+		"stream.forEach((m) => shared(m.cmd));\nfunction plain(x) { shared(x); }\nplain(process.argv[2]);\n"
+	r := scanAll(t, map[string]string{"a.js": src})
+	if got := recordsOf(r, "command_execution_candidate"); got != "function (no name) (a.js:6), function shared (a.js:3)" {
+		t.Fatalf("records %q, want the callback and shared", got)
+	}
+	for _, e := range r.Entries {
+		if e.Name == "function shared (a.js:3)" && (e.Function == nil || len(e.Function.ProjectCalls) != 2) {
+			t.Errorf("entry %s: want both calls of the project listed: %+v", e.Name, e.Function)
+		}
+	}
+}

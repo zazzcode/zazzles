@@ -77,7 +77,10 @@ AI model (owner, 2026-12-16). No rule below names one of them.
    In JavaScript, a dangerous call that has no record after the way up, whose way holds a function that the language calls, is read from each such
    function on its way, also when the call stands in a helper below it (`stream.forEach((msg) => run(msg.value))`, one or more helpers down; review 6). Each
    gives its own record at the call, at most 4 with the gap of the cap: a helper that a fixed list and a stream both call has a record under each, so an answer
-   about the list cannot close the call that the stream feeds (pull request 332). A call that none of these reads comes to (a call by `.call`) is read in its own
+   about the list cannot close the call that the stream feeds (pull request 332). When the call's own function has a caller that no
+   such function covers (a plain function that startup code calls), its record under that function, with all the calls of the project, stays beside them in the
+   cap: a record hides no caller that the model would otherwise see (rule 6). A function is covered when the language calls it or every function that leads to
+   it is covered; the callers are compared with the callbacks, with no list of kinds of callers. A call that none of these reads comes to (a call by `.call`) is read in its own
    function, for that call only: a second call of the helper with a fixed text does not take the first one from its callback. Its record has `function_origin_unread` only, and shows the statement that hands the function, so the model sorts out a fixed list (`[1, 2].forEach(f)`) or a
    folder that `fs` lists from a stream of a package (`stream.forEach(f)`). A call with a record at its place, also one through the function around the
    callback (`exports.c = (job) => job.items.forEach((k) => exec(k))`) or through a callback around it, which is read first, gets no second one. So a dangerous call that takes a parameter does not end without a

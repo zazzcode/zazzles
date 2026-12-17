@@ -542,7 +542,8 @@ func (x *rootSearch) circle(c *openCall) {
 // that the language calls (list.forEach(f), stream.forEach(f), bot.catch(f)): the language
 // method can stand for a package's, and nothing that was read gives the call a value. Each
 // such function on the way is read, also for a call in a helper below it, and each record
-// counts in the cap (review 6 and pull request 332). Its record has the question of the origin of the function only, and shows the statement that
+// counts in the cap (review 6 and pull request 332); the call's own function keeps its
+// record too when a caller of it is not covered (coveredByLanguage). Its record has the question of the origin of the function only, and shows the statement that
 // hands the function: the model sorts out a fixed list from a stream of messages. One rule
 // with no list of receivers, so a dangerous call that takes a parameter does not end
 // without a record (review 5 of pull request 284).
@@ -556,6 +557,7 @@ func (x *rootSearch) unfollowed(calls []*openCall) {
 	wanted := map[placeKey]bool{}
 	callsOf := map[nodeKey][]string{} // the calls for which a function is read
 	var below []*openCall             // calls in a helper below a function that the language calls
+	uncovered := map[nodeKey]bool{}   // own functions with a caller that no callback covers
 	add := func(fn originRef, c *openCall, reason string, limit bool) {
 		key := keyOf(fn.m, fn.n)
 		known, ok := why[key]
@@ -600,11 +602,18 @@ func (x *rootSearch) unfollowed(calls []*openCall) {
 		for _, fn := range languageFns {
 			add(fn, c, "", false)
 		}
-		if !slices.ContainsFunc(languageFns, func(fn originRef) bool { return keyOf(fn.m, fn.n) == keyOf(c.fn.m, c.fn.n) }) {
+		switch {
+		case !x.coveredByLanguage(c.fn, map[nodeKey]bool{}, new(int)):
+			// A caller that no callback read covers (a plain function that startup code
+			// calls): the record under the call's own function, with all the calls of the
+			// project, stays beside the callback records (spec rule 6; pull request 332).
+			add(c.fn, c, "", false)
+			uncovered[keyOf(c.fn.m, c.fn.n)] = true
+		case !slices.ContainsFunc(languageFns, func(fn originRef) bool { return keyOf(fn.m, fn.n) == keyOf(c.fn.m, c.fn.n) }):
 			below = append(below, c)
 		}
 	}
-	if !x.readOwn(fns, why, callsOf, wanted, have) {
+	if !x.readOwn(fns, why, callsOf, wanted, have, uncovered) {
 		return
 	}
 	// A call that no read of a function above it came to (a helper beyond the limit, a call
@@ -620,13 +629,47 @@ func (x *rootSearch) unfollowed(calls []*openCall) {
 			wanted[spanPlace(c.place)] = true
 		}
 	}
-	x.readOwn(fns, why, callsOf, wanted, have)
+	x.readOwn(fns, why, callsOf, wanted, have, nil)
 }
+
+// coveredByLanguage reports a function that only functions that the language calls lead
+// to: it is one, or each function in next (its callers, and the function around it) is
+// covered. A function that code outside of all functions calls, that is handed to code
+// that is not read, that has no caller or more than maxCallers, is not; nor is a walk
+// longer than maxCovered functions. One closed rule: the callers are compared with the
+// callbacks, with no list of kinds of callers.
+func (x *rootSearch) coveredByLanguage(fn originRef, seen map[nodeKey]bool, walked *int) bool {
+	key := keyOf(fn.m, fn.n)
+	if seen[key] {
+		return true // a circle adds no caller
+	}
+	seen[key] = true
+	if *walked++; *walked > maxCovered {
+		return false
+	}
+	u := x.use(fn.m, fn.n)
+	switch {
+	case u.language:
+		return true
+	case u.script || u.passed || u.unresolved || u.root || len(u.next) == 0 || len(u.next) > maxCallers:
+		return false
+	}
+	for _, next := range u.next {
+		if !x.coveredByLanguage(next, seen, walked) {
+			return false
+		}
+	}
+	return true
+}
+
+// maxCovered bounds the walk of coveredByLanguage.
+const maxCovered = 64
 
 // readOwn reads each function of fns as an entry of its own, with the limit that why gives
 // for it, for the calls of callsOf, and keeps the records at the places of wanted; have are
-// the calls with a record. It reports false when the limit of functions is reached.
-func (x *rootSearch) readOwn(fns []originRef, why map[nodeKey]string, callsOf map[nodeKey][]string, wanted map[placeKey]bool, have map[string]bool) bool {
+// the calls with a record; uncovered are the call's own functions read because a caller is
+// not covered. It reports false when the limit of functions is reached.
+func (x *rootSearch) readOwn(fns []originRef, why map[nodeKey]string, callsOf map[nodeKey][]string, wanted map[placeKey]bool, have map[string]bool, uncovered map[nodeKey]bool) bool {
 	// A function around another is read first: a callback in a callback whose calls the
 	// read of the outer one gave records gets no record of its own.
 	slices.SortStableFunc(fns, func(a, b originRef) int {
@@ -652,10 +695,10 @@ func (x *rootSearch) readOwn(fns []originRef, why map[nodeKey]string, callsOf ma
 		if why[key] != "" {
 			x.forced.gap = analysis.Gap{Kind: "work_limit", Detail: why[key], At: parse.Span(fn.m.file, fn.n)}
 		}
-		x.pick.question = why[key] == ""
+		x.pick.question, x.pick.uncovered = why[key] == "", uncovered[key]
 		before := x.pick.next // the order of the first record of this read
 		x.readUnit(fn, 1, 0)
-		x.forced, x.pick.question = nil, false
+		x.forced, x.pick.question, x.pick.uncovered = nil, false, false
 		// Only the calls that no read way came to: the others have their records.
 		x.pick.remove(func(f foundRecord) bool {
 			return f.n >= before && !wanted[spanPlace(f.use.Sink.Span)]

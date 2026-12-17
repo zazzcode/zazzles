@@ -224,7 +224,8 @@ The decision model is asked who can set the values that the dangerous call recei
   dangerous call that takes a parameter does not end without a record. A call in a helper below a callback is read from each callback on its
   way, one or more helpers down: `stream.forEach((msg) => run(msg.value))` with `function run(c) { exec(c) }` gives the record under the
   callback. A helper that `['status', 'uptime'].forEach(...)` and `stream.forEach(...)` both call has a record under each, at most 4 with the
-  gap of the cap. A call that no callback's read comes to is read in its own helper, for that call only. Its record shows the statement that hands the function
+  gap of the cap. When the helper also has a caller that no callback leads to (a plain function that startup code calls), its own record
+  with all its calls stays beside the callback records, inside the cap. A call that no callback's read comes to is read in its own helper, for that call only. Its record shows the statement that hands the function
   (`stream.forEach(`), and the decision model decides who sets its values. A call that has a record, also one through the function around the
   callback (`exports.c = (job) => job.items.forEach((k) => exec(k))`) or through a callback around it, which is read first,
   gets no second one.

@@ -94,7 +94,7 @@ such a record gets one more question: who can set the values of the function (`f
 and the lines that name it elsewhere (`function_mentions.go`, filled by the pipeline for every language), with comments masked. `applyFunctionOrigin` runs after the policy of the family: `outside` keeps the
 status. `operator` and `project_code_only` give Not Applicable only when the family's harm needs a value from outside (`HarmNeedsOutsideValues` in `analysispacks/families.go`) and the request showed
 the values; the family's reason and gaps stay. Otherwise they keep the status as `outside` does. Every other answer turns Confirmed and Poor practice into Review.
-An answer with a probability below 0.50 counts as `cannot_tell`, and so does a closing answer when `outside` has more than 0.25 or calls of the function were left out. After the last record, `reopenFunctionRecords` gives
+An answer with a probability below 0.50 counts as `cannot_tell`, and so does a closing answer when `outside` has more than 0.25. After the last record, `reopenFunctionRecords` gives
 Review to a closed record when another record of the same function has the same value as `outside` or `cannot_tell`, whatever its entry: a value is known by
 its place. Nothing is Protected ([specification](../specifications/scan/functions-called-from-outside.md)).
 A record of a route known only by its form (`analysis.FormRoute`: framework `unknown` with `framework_unknown`) gets the same question and the same table about its
@@ -103,7 +103,7 @@ save the whole function and its name in the callable of such a route), gives the
 form (`function-origin-v4`). It does not show other lines that hand the handler over ([issue 328](https://github.com/zazzcode/zazzles/issues/328)). Its limit is `framework_unknown`. Both readers check such a record once it has the answer
 or the closing reason (`analysis.OriginChecked`, `codescan.originChecked`).
 A closing answer closes only a record that shows every use of its function (`analysis.OriginUses`, `analysis.UsesShown`; the Agent's `codescan.usesShown`):
-where it would close another record (`originCloses`), `originResolution` saves it as `cannot_tell`, and both readers refuse such a record that it closed. Where it would not
+where the answer would close a record that does not show every use (`originCloses`), `originResolution` saves it as `cannot_tell`, and both readers refuse such a record that it closed. Where it would not
 close the record, it is saved as given and the status stays. A route known only by its form carries no uses yet, so it is never closed.
 
 | Records | Policy | Statuses it can give besides Review |

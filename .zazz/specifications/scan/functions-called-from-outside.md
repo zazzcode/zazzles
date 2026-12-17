@@ -51,12 +51,18 @@ AI model (owner, 2026-12-16). No rule below names one of them.
 6. **Question.** Each request of such a record, whatever its family, gets one more question and the lines of rule 4. No request is added. Requests of all other records keep
    their bytes.
 
-   > Who can set the values that the parameters of this function receive?
+   > Who can set the values that the dangerous call of this record receives?
 
-   Answers: `outside`, `operator`, `project_code_only`, `cannot_tell`, in the second wording of the test. Three parts of it are needed:
-   - Go sends `project_calls`, the lines in which the project itself calls the function. Empty is a fact, not a gap;
+   Answers: `outside`, `operator`, `project_code_only`, `cannot_tell`, in the third wording (`function-origin-v2`). The second one asked about the parameters of the function: a truthful answer about
+   a parameter then closed a call that reads the request itself (review of pull request 277). These parts are needed:
+   - Go sends `values`, the places where the values of the call come into the function;
+   - Go sends `project_calls`, the calls that it resolved to this function, and says that there can be others. Calls above the limit of 8 are counted, and then
+     `project_code_only` counts as `cannot_tell`;
+   - comments are masked, as in the rest of the request;
    - the arguments of a command line belong to `operator`, and a queue belongs to `outside` unless the source shows that only fixed values are queued;
    - an answer whose probability is below 0.50 counts as `cannot_tell`. A provider that sends no probabilities keeps its answer.
+
+   When two records of one function get different answers about the same value, the closed one goes to Review.
 
 7. **Status.** The family's own policy decides first. Then:
 
@@ -133,6 +139,8 @@ language link here and keep only their own limits.
 - Trial of rule 2: 67 of 68 forms without a record today get one; the last is `request.pre` of Hapi, a known route whose value is not a source. Seven saved applications: 54 new
   calls, 35 of them in files that nothing loads. The trial looked at every name of the project and took 55 s instead of 15 s for the largest; the build has to start at the dangerous calls.
 - Trial of the question: 30 requests, pass rule written before. 12 of 12 forms and the AI tool `outside`; none of the 12 cases that only an operator or the project sets `outside`.
+- Third wording, through the scanner with `gemini-decision-1`: 19 function records in Python and PHP, pass rule written before. 14 of 15 with outside values are Confirmed and one is in Review; among them a request read inside
+  the function, comments that name the wrong answer, and a ninth call that the model does not see. The four commands that only an operator runs are Not Applicable.
 - Trial of rule 8: 16 requests, pass rule written before. 7 of 7 calls whose value comes from outside in a way that the scanner does not follow were `outside` (inherited context, async storage, a list and a table
   that are read later, a helper of a package, Python and PHP request objects). None of 6 fixed or operator values was. Where the source did not show it, no answer closed the call.
 

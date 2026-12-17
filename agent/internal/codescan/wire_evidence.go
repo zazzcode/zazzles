@@ -103,7 +103,8 @@ func nativeEntryKind(e entry) bool {
 			has++
 		}
 	}
-	if f := e.Function; f != nil && (!nativeSources(f.HandedOver) || !nativeSources(f.ProjectCalls)) {
+	if f := e.Function; f != nil && (f.Name == "" || f.CallsLeftOut < 0 || len(f.HandedOver) > maxFunctionLines || len(f.ProjectCalls) > maxFunctionLines ||
+		!nativeSources(f.HandedOver) || !nativeSources(f.ProjectCalls)) {
 		return false
 	}
 	if flag, known := flags[e.Kind]; known {

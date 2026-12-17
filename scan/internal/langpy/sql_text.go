@@ -176,6 +176,11 @@ func (f *pythonFlow) sqlTextRecord(n, fn *sitter.Node, nodes []*sitter.Node, val
 		return
 	}
 	idx, node, textPieces, hole := f.sqlTextArgument(nodes, values, kwNodes, kwValues)
+	named := false
+	if idx < 0 {
+		idx, node, textPieces, hole = f.sqlNamedArgument(fn, nodes, values, kwNodes, kwValues)
+		named = idx >= 0
+	}
 	if idx < 0 || f.sqlTextOperationElsewhere(n, fn, node) {
 		return
 	}
@@ -193,6 +198,9 @@ func (f *pythonFlow) sqlTextRecord(n, fn *sitter.Node, nodes []*sitter.Node, val
 		return kwNodes[i-len(nodes)]
 	}
 	textValue := argValue(idx)
+	if named && node != argNode(idx) {
+		textValue = f.eval(node) // one part of a clause argument
+	}
 	var others pythonValue
 	for i := 0; i < total; i++ {
 		if i != idx {
@@ -217,6 +225,9 @@ func (f *pythonFlow) sqlTextRecord(n, fn *sitter.Node, nodes []*sitter.Node, val
 	}
 	u.Context = append(u.Context, f.sqlTextSourceExcerpts(u, all)...)
 	u.Context = append(u.Context, f.sqlTextDefinitions(u)...)
+	if named {
+		u.Gaps = append(u.Gaps, f.sqlNamedGap(fn))
+	}
 	if built && hasText {
 		u.Gaps = append(u.Gaps, f.gap("query_text_interpolated", "Python expression constructs executable SQL text; parameter tuple protects only separate value slots", n))
 	}

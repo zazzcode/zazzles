@@ -1,6 +1,7 @@
 package langpy
 
 import (
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"strings"
 	"testing"
 )
@@ -133,7 +134,8 @@ def entry():
 		t.Fatal(err)
 	}
 	for _, u := range r.Uses {
-		if u.Kind == "sql_query_candidate" {
+		// The call is SQL by its name only (sql-text-v1 with a name limit), not a driver's.
+		if u.Kind == "sql_query_candidate" && (u.APIModel == nil || u.APIModel.ID != analysispacks.SQLTextContract) {
 			t.Fatal("shadowed driver became verified SQL")
 		}
 	}

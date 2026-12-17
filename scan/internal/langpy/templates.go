@@ -58,11 +58,22 @@ func (f *pythonFlow) recordXSS(sink analysis.Evidence, v pythonValue, context st
 	if hasRaw {
 		p, reason = "raw", "A supported source path reaches HTML without context-appropriate escaping; unknown siblings remain explicit."
 	}
+	// An output that escapes what it writes protects it in plain text and quoted
+	// attributes, whatever else in the function was not read.
+	escapes := f.outputEscapes && p == "encoded" && (context == "html_text" || context == "html_attribute")
 	for _, g := range append(append([]analysis.Gap{}, f.gaps...), v.gaps...) {
+		if escapes {
+			break
+		}
 		switch g.Kind {
 		case "python_decorator_unresolved", "route_mount_unresolved", "render_configuration_unresolved", "template_parse_unresolved", "python_loop_unresolved", "dependency_limit", "transfer_limit", "work_limit", "input_helper_unresolved", "python_finally_unresolved":
 			p, reason = "unknown", "A relevant Python control, registration or renderer contract is unresolved."
 		}
+	}
+	if escapes && f.settledQuiet {
+		// Settled where it is written: the output escapes it, and no value is marked as
+		// markup. A record would only ask the model to repeat that.
+		return
 	}
 	if v.unknown && !hasRaw {
 		p = "unknown"
@@ -166,10 +177,10 @@ func (f *pythonFlow) templateOutputs(call *sitter.Node, file analysis.Evidence, 
 		for _, tag := range pythonJinjaTag.FindAllStringSubmatch(file.Text[:match[0]], -1) {
 			command := strings.TrimSpace(tag[1])
 			switch {
-			case command == "autoescape false":
+			case command == "autoescape false" || command == "autoescape off":
 				stack = append(stack, escaped)
 				escaped = false
-			case command == "autoescape true":
+			case command == "autoescape true" || command == "autoescape on":
 				stack = append(stack, escaped)
 				escaped = true
 			case command == "endautoescape":
@@ -179,6 +190,7 @@ func (f *pythonFlow) templateOutputs(call *sitter.Node, file analysis.Evidence, 
 				}
 			case strings.HasPrefix(command, "autoescape "):
 				unsupported = true
+			case strings.HasPrefix(command, "extends ") && f.parentEscapes(command):
 			case strings.HasPrefix(command, "include ") || strings.HasPrefix(command, "extends ") || strings.HasPrefix(command, "macro ") || strings.HasPrefix(command, "set "):
 				unsupported = true
 			}
@@ -202,7 +214,9 @@ func (f *pythonFlow) templateOutputs(call *sitter.Node, file analysis.Evidence, 
 		if escaped {
 			v.deps = append([]pythonDep{}, v.deps...)
 			for i := range v.deps {
-				if v.deps[i].protection != "unknown" && (force || (!markedSafe && !pythonMarkupPath(v.deps[i].dep))) {
+				// The output escapes what it writes, whatever the value went through, as a
+				// Twig output does; only a value marked as markup passes unescaped.
+				if force || (!markedSafe && !pythonMarkupPath(v.deps[i].dep)) {
 					v.deps[i].protection = "encoded"
 				}
 			}
@@ -219,7 +233,9 @@ func (f *pythonFlow) templateOutputs(call *sitter.Node, file analysis.Evidence, 
 			markup = f.module.evidence("render_markup_context", pyArgs(call)[0])
 			sourceContext = f.module.evidence("inline_template", pyArgs(call)[0])
 		}
+		f.outputEscapes = escaped && !unsupported && !configUnknown
 		f.recordXSS(sink, v, parse.HTMLOutputContext(file.Text[:match[0]]), []analysis.Evidence{f.module.evidence("render_binding", call), markup, sourceContext})
+		f.outputEscapes = false
 	}
 }
 func pythonMarkupPath(d analysis.Dependency) bool {

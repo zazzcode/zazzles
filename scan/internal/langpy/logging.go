@@ -175,6 +175,11 @@ func pyLogFields(m *pythonModule, nodes []*sitter.Node, values []pythonValue) []
 	return out
 }
 
+// pyWholeRequestPart maps the names under which frameworks offer a whole part of a request.
+var pyWholeRequestPart = map[string]string{"post": "body", "form": "body", "data": "body", "body": "body", "json": "body",
+	"get": "query", "args": "query", "query": "query", "query_params": "query", "params": "query", "query_string": "query",
+	"headers": "headers", "meta": "headers", "environ": "headers", "cookies": "cookies"}
+
 // pyLogContainer names the part of a request that a logged value comes from with
 // the words of LogDataClass. A field with an unknown name is not the whole part;
 // only a header or cookie of unknown name is recorded like all of them, as before.
@@ -182,6 +187,12 @@ func pyLogContainer(d pythonDep) string {
 	switch d.container {
 	case "body", "query", "headers", "cookies":
 		return d.container
+	case "value":
+		// A request of a framework found by its form: an attribute that names a whole
+		// part of the request, such as request.POST or request.headers, is that part.
+		if part := pyWholeRequestPart[strings.ToLower(d.key)]; part != "" {
+			return part
+		}
 	}
 	part := map[string]string{"http.query": "query", "http.form": "body", "http.body": "body", "http.query_or_form": "body", "http.headers": "headers"}[pythonInputOrigin(d.container, d.key)]
 	if part == "" || d.key == "" && slices.ContainsFunc(d.dep.Transfers, func(e analysis.Evidence) bool { return e.Kind == "field_projection" }) {

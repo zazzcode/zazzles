@@ -2,6 +2,7 @@ package langpy
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -56,8 +57,8 @@ func (s *pythonSet) functionRoots(out *analysis.AnalysisReport, classes map[stri
 		tmp, route := s.readFunction(d, graph, classes)
 		span := parse.Span(d.module.file, d.node)
 		for _, u := range tmp.Uses {
-			if have[dangerousCall(u)] || u.Kind == "input_validation_candidate" || u.Kind == "log_sink_candidate" {
-				continue // a parameter without a check and a log are no dangerous calls
+			if have[dangerousCall(u)] || u.Kind == "input_validation_candidate" || u.Kind == "log_sink_candidate" && !sensitiveLog(u) {
+				continue // a parameter without a check, and a log of no sensitive value, are no dangerous calls
 			}
 			if at := u.Sink.Span; at.File == span.File && at.StartByte >= span.StartByte && at.EndByte <= span.EndByte {
 				near = append(near, found{tmp, route, u})
@@ -89,6 +90,14 @@ func (s *pythonSet) functionRoots(out *analysis.AnalysisReport, classes map[stri
 		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", Detail: fmt.Sprintf("%d functions that the project does not call are not read: the limit is %d", left, analysis.MaxFunctionEntries), At: limit})
 	}
 	return used
+}
+
+// sensitiveLog reports a log that writes a credential, a field whose name is sensitive or
+// a whole part of a request, as middleware that a framework calls does.
+func sensitiveLog(u analysis.CandidateUse) bool {
+	return slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool {
+		return g.Kind == "log_protocol_credential" || g.Kind == "log_request_container" || g.Kind == "log_sensitive_field_hint" || g.Kind == "log_transform_unresolved"
+	})
 }
 
 // dangerousCall identifies a call by its place, whatever entry reaches it.

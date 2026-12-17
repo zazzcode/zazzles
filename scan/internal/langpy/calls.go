@@ -21,6 +21,9 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 		f.renderTemplate(n)
 		return pythonValue{rendered: true}
 	}
+	if f.renderNamed(n) {
+		return pythonValue{rendered: true}
+	}
 	nodes, values, all, kwNodes, kwValues := f.callArgumentsKW(n)
 	defer f.sqlTextRecord(n, fn, nodes, values, kwNodes, kwValues)
 	if len(nodes) > 0 && (q == "os.getenv" || q == "os.environ.get") {
@@ -425,7 +428,11 @@ func (f *pythonFlow) log(n *sitter.Node, v pythonValue) {
 	var claims []analysis.Gap
 	var entries []string
 	for _, d := range v.deps {
-		class, hint, entry := parse.LogDataClass(f.set.sensitiveFields, pyLogContainer(d), d.key)
+		key := d.key
+		if d.container == "value" && pyWholeRequestPart[strings.ToLower(key)] != "" {
+			key = "" // the whole part, every field of it
+		}
+		class, hint, entry := parse.LogDataClass(f.set.sensitiveFields, pyLogContainer(d), key)
 		if d.container == "session" {
 			class = "container"
 		}

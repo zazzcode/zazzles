@@ -160,7 +160,13 @@ Details that apply to Python only:
 
 - **SQL.** `sqlite3`, Psycopg 2 and 3, PyMySQL and MySQL Connector are known drivers. The text and
   the parameters are separate: a bound parameter does not repair a name that was put into the text.
-  A call of another driver is recorded when its text looks like SQL.
+  A call of another driver is recorded when its text looks like SQL. Text from outside without SQL of its own
+  is recorded when the call's name says SQL (`cursor.execute(q)`, `objects.raw(q)`, `RawSQL(q)`) or when it is a
+  `where`, `select` or `order_by` part of a query (`extra(where=[...])`); the record has the gap `operation_from_name`.
+- **Templates by name.** A call that names a template file and hands values over renders it in any framework:
+  `render(request, 'polls/x.html', {'q': q})` in Django, `TemplateResponse('x.html', {...})` in FastAPI. The file is
+  looked up in the folders named `templates`. An output that the template escapes in HTML text or a quoted
+  attribute gives no record; `|safe`, `{% autoescape off %}` and outputs in scripts, URLs and unquoted attributes do.
 - **HTML output.** These are read: string returns in Flask, Quart and Bottle, Jinja templates,
   FastAPI HTML responses, Django and Pyramid responses, aiohttp and Falcon responses with a literal
   HTML content type, and WSGI output with a literal HTML type.
@@ -172,7 +178,8 @@ Details that apply to Python only:
   recognized when a versioned `code.jquery.com` script tag loads it.
 - **Logging.** `print`, the `logging` module and [loggers of installed
   packages](detection-capabilities/sensitive-data-logging.md#python-loggers) are read. A line that holds only the length or presence of a
-  secret is not an exposure.
+  secret is not an exposure. A whole part of a request, such as `request.POST` or `request.headers`, counts as every field
+  of it, and a log in middleware that the framework calls is read when it writes a credential or such a part.
 
 ### Operations that are known by their name
 

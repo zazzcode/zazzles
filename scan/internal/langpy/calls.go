@@ -21,6 +21,9 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 		f.renderTemplate(n)
 		return pythonValue{rendered: true}
 	}
+	if v, ok := f.constantLookup(n); ok {
+		return v
+	}
 	if f.renderNamed(n) {
 		return pythonValue{rendered: true}
 	}

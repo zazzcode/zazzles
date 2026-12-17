@@ -380,6 +380,9 @@ func (f *pythonFlow) project(n *sitter.Node) pythonValue {
 	if key != "" && f.qualified(pyText(m, obj)) == "os.environ" {
 		return f.pythonConfigurationRead(n)
 	}
+	if v, ok := f.constantLookup(n); ok {
+		return v
+	}
 	v := f.eval(obj)
 	if f.route.route.Framework == "wsgi" && f.qualified(pyText(m, obj)) == "flask.request" && wsgiInput(key) {
 		return f.source(n, "environ", key)

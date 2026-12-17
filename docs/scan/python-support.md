@@ -202,6 +202,10 @@ Audit](../audit/README.md).
 
 ## How values are followed
 
+A lookup in a table of the module whose values are all constants, `COLUMNS.get(request.GET['sort'], 'votes')` or
+`COLUMNS[key]`, gives one of those constants, so it carries no request data. A table that the module changes is not
+such a table.
+
 Values are followed through assignments, string building (f-strings, `%`, `format`, `+`),
 conditions, direct helper calls and imports of local modules. A check of the request method removes
 the branches that cannot run. The text of an HTTP response is a separate kind of source.

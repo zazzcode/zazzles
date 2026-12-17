@@ -188,8 +188,8 @@ standards finding:
 - The review MUST also run the counter without the pull request body. When only the `generated`
   declarations keep the pull request under the cap, the review says so and checks each entry
   as closely as an exception.
-- In the warning band, the review MUST report a non-blocking finding unless the pull request
-  body records the planned split or the small-remainder reason.
+- In the warning band, the review MUST report a `[pebble]` unless the pull request body records
+  the planned split or the small-remainder reason. Recording one of them is the fix.
 - A count well above the slice's planned estimate is reported even below the warning, so the
   next slice is planned better.
 

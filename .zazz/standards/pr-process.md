@@ -186,23 +186,30 @@ distinct from the excluded product capability of scanning target repositories fo
 A pull request gets one review pass at a time (owner direction, 2026-12-15). A pass is one complete review of one head commit; the
 Standards and Spec axes of one pass may run side by side. Different pull requests may be reviewed at the same time.
 
-- **Finish a pass before the next one starts.** Its findings are posted on the pull request. Each one is fixed or challenged, the
+- **Finish a pass before the next one starts.** Its findings are posted on the pull request. Each one is fixed or rejected, the
   fixes are committed and pushed, and the outcome is posted.
 - **The next pass starts from the fixed head.** Its reviewer reads the posted findings of all earlier passes, checks in the code that
   each is really fixed, and then reviews what changed since the last pass and what earlier passes may have missed.
-- **A blocking finding is a `[boulder]`, `[rock]` or `[pebble]`** of the [`pr-review` sizes](../../.agents/skills/pr-review/shared-rules.md#review-priorities--finding-sizing).
-  All of them are fixed in the same pull request; only `[sand]` may stay (owner, 2026-12-17).
-- **A pass that found a `[boulder]` or `[rock]` is followed by another one.** The fixes of a pass that found only `[pebble]` are
-  checked by the lead (tests and the reviewer's cases) without another pass. The reviews end with a pass that has no `[boulder]`
-  or `[rock]` and every pebble fixed.
-- **Aim for two passes** (owner's trial, 2026-12-17): pass 1, fixes, pass 2 that checks the fixes and looks for new problems.
-  Record per pull request how many passes it took and what each found, so the owner can judge the trial.
-- **The fifth pass, and each one after it, is a checkpoint, not a maximum** (owner, 2026-12-15). If it still has a blocking finding, stop. Tell the owner why
+- **Every finding but sand MUST be fixed in the same pull request** (owner, 2026-12-17: the project is too young to carry
+  review debt). A blocking finding is a `[boulder]`, `[rock]` or `[pebble]` of the
+  [`pr-review` sizes](../../.agents/skills/pr-review/shared-rules.md#review-priorities--finding-sizing); only `[sand]` may stay, with one line of
+  why in the fix comment. A finding is fixed or rejected with evidence, never deferred. An extension beyond the pull request's
+  scope is not a finding: the author's lead creates a Feature issue for it (type set through the API, labels `enhancement`
+  and the area) before the pull request is called ready, and links it.
+- **Two passes per pull request during the trial** (owner's trial, 2026-12-17). Pass 1, fixes, then pass 2, which checks
+  every fix of pass 1 in the code and looks for new problems. A third pass, and each later one, follows only a pass that
+  found a `[boulder]` or `[rock]`. When pass 2 or a later pass found only `[pebble]`, the author's lead checks the fixes with
+  the tests and the reviewer's cases and posts the result on the pull request; no further pass (lead's rule that makes two
+  passes reachable, 2026-12-17). The hand-over comment has one line per pass: its head commit and its counts per size, so
+  the owner can judge the trial.
+- **The fifth pass, and each one after it, is a checkpoint, not a maximum** (owner, 2026-12-15). If it still has a `[boulder]` or `[rock]`, stop. Tell the owner why
   in a few lines and propose one of three ways: split the change, simplify it, or do one more pass. A pull request with an open
-  blocking finding is never called ready, whatever the number of passes.
+  `[boulder]`, `[rock]` or `[pebble]` is never called ready, whatever the number of passes.
 - **Fable reviews; Opus fixes** (owner, 2026-12-17, replacing the rule of 2026-12-16). Every independent review pass, and the
   architecture or strategy analysis before a change is built, runs on Fable. Its reviewer also says whether the approach is
-  right, not only whether the code is. Implementers and fix agents run on Opus.
+  right, not only whether the code is. Opus implements and fixes; a lower-cost model MAY take fully specified, scoped work
+  as [AGENTS.md](../../AGENTS.md#delegated-agents) allows. The owner's yes to this rule covers these uses of Fable; any
+  other use still needs the owner's word. This rule takes precedence over a review model named in an older specification.
 - **When a third pass finds one more form of the same problem, do not fix that form: change the approach.** Use a
   simpler rule that accepts only known safe forms, record less, or split that part off, and post the decision. A fix that had to prove
   what a function's result contains lost one more form in each of three passes; the version that stopped proving it lost none in the
@@ -212,23 +219,26 @@ Standards and Spec axes of one pass may run side by side. Different pull request
 ### Desired ✅
 
 ```text
-Pass 1 at commit A: two blocking findings, posted. Fixes pushed as commit B, outcome posted.
+Pass 1 at commit A: one [rock] and one [pebble], posted. Fixes pushed as commit B, outcome posted.
 Pass 2 at commit B: checks both fixes, then reviews A..B and what pass 1 may have missed.
+  It finds one [pebble], two [sand] and one proposed extension.
+Pebble fixed in commit C; the lead ran the reviewer's case and posted the result.
+Sand left, with the reason in the fix comment. Extension filed as a Feature issue and linked. No pass 3.
 ```
 
 ## Review before stacking
 
 - Every draft gets at least one independent review, by someone who did not write the change. Findings and fixes are posted as
   comments on that pull request.
-- Finish the passes of a draft, up to one without a blocking finding, before starting the next branch on top of it. Do not stack several unreviewed drafts.
+- Finish the passes of a draft, as the rule above ends them, before starting the next branch on top of it. Do not stack several unreviewed drafts.
 - Before starting a branch, check that the lowest open draft still merges with `stage`. A stacked pull request is compared
   with its parent and can look clean while it conflicts with `stage`.
 - Resolve such a conflict once, on the lowest affected branch, with a merge of `stage`. Run the tests before pushing and
   trial-merge the branches above it.
 - Agents MUST NOT force-push, with or without an open pull request. Carry a lower fix upward by merging the lower branch into
   the one above it. Rebase only branches that were never pushed. This rule takes precedence over the stack guides.
-- A pull request is ready for the owner when its last review pass is posted without a blocking finding, its gates passed and it has no conflict. Say which of
-  the three is missing.
+- A pull request is ready for the owner when its last review pass has no `[boulder]` or `[rock]`, every `[pebble]` is fixed and
+  checked, its gates passed and it has no conflict. Say which is missing.
 
 ## Codex contribution credit
 

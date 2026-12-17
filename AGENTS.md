@@ -93,7 +93,7 @@ These rules apply to every coding tool that starts subagents or separate session
   diffs and runs the gates.
 - Every agent's model is visible. Pass an explicit model when starting a subagent or session, because
   an agent started without one can inherit the parent's model. Begin each agent's description with its
-  model, for example `[opus] plan review r1` or `[sonnet] phase 03 implementer`. Show an agent, role and
+  model, for example `[fable] plan review r1` or `[sonnet] phase 03 implementer`. Show an agent, role and
   model table when starting agents and in every progress or final report. A brief for an agent that can
   start its own agents requires the same labeling and asks it to report the models it used.
 

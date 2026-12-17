@@ -38,9 +38,12 @@ When the repo's PR process standard has rules for review passes, follow them. Ot
 - On a later pass, first read the findings and outcomes posted on the PR. Check in the code that each earlier finding is
   really fixed; a reply that says so is not evidence. Then review what changed since the last reviewed commit, and what
   earlier passes may have missed.
-- A pass with a `[boulder]` or `[rock]` is followed by another pass after the fixes. The fixes of a pass that found only
-  `[pebble]` are checked by the author's lead (tests and the reviewer's cases), without another pass. When this is the fifth or a later pass and it has one,
-  recommend that the author stops and asks the owner: split the change, simplify it, or do one more pass.
+- Two passes per PR during the owner's trial: pass 1, fixes, pass 2 that checks every fix and looks for new problems.
+  A pass with a `[boulder]` or `[rock]` is followed by another pass after the fixes. When pass 2 or a later pass found only
+  `[pebble]`, the author's lead checks the fixes with the tests and the reviewer's cases and posts the result on the PR;
+  no further pass ([PR process](../../../.zazz/standards/pr-process.md#review-passes-run-in-series)).
+- When this is the fifth or a later pass and it has a `[boulder]` or `[rock]`, recommend that the author stops and asks
+  the owner: split the change, simplify it, or do one more pass.
 - When this is the third pass that finds one more form of the same problem, say so in the summary. Do not ask for a fix of that
   form: recommend another approach.
 
@@ -270,10 +273,14 @@ Do not deduplicate across axes. Do not merge findings from different axes into o
 - **Spec axis**: N findings (X boulders, Y rocks, Z pebbles, W sand) [or "skipped — no spec"]
 - **Verdict**: [Approvable | Not approvable — N blocking findings remain]
 - **Residual risk**: [anything not checked, tests not run, spec gaps, standards gaps]
+
+## Proposed Extensions
+
+[Each as a ready issue: title, area label, case, checked example, today, expected, approach. Omit when none.]
 ```
 
 **Approval rule:** any open `[boulder]`, `[rock]` or `[pebble]` from *either* axis means the PR is **not approvable**
-until resolved. Only `[sand]` never blocks. Proposed extensions are listed after the summary, not as findings.
+until resolved. Only `[sand]` never blocks. Proposed extensions are listed after the summary, never sized.
 
 #### Targeted Tests And Static Checks
 

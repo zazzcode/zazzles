@@ -26,19 +26,22 @@ and never enter a PR's review scope.)
 
 Lead with actionable findings, not a summary. Tag **every** finding with the team's geological sizing analogy. The tag
 encodes the finding's **severity, importance, impact, and blast radius**, and draws a sharp line: a finding either
-**must be fixed** (blocks approval) or it is the **author's discretion** (does not block). The project is young, so it takes on no
-review debt: everything but sand is fixed in the same pull request (owner, 2026-12-17). Largest → smallest:
+**must be fixed** (blocks approval) or it is the **author's discretion** (does not block). The project is young, so it
+takes on no review debt: everything but sand is fixed in the same pull request (owner, 2026-12-17). Largest → smallest:
 
 - **`[boulder]`** — critical: data loss, security vulnerability, production outage, or a broken core flow; large blast
   radius. **Must be fixed to gain approval.**
 - **`[rock]`** — significant defect or standards violation: acceptance criterion not met, clear regression, unsafe
   migration, broken contract, missing required auth/authz, or a serious test gap. **Must be fixed to gain approval.**
-  (If a finding is genuinely *expected to be addressed*, that expectation is a block — it is a rock, not a pebble.)
-- **`[pebble]`** — smaller defect or cleanup: maintainability, an edge case, scope, reviewability or clarity.
-  **Must be fixed to gain approval.** It is small to fix, so it is fixed now rather than left as debt.
-- **`[sand]`** — style, formatting, or a matter of opinion: another way to write the same thing that changes no behavior,
-  result, text a user sees, or documented rule. **Author's discretion.** Does not block approval; the fix comment says
-  which sand stayed and why.
+  (Size by impact, not by whether a fix is expected: a pebble is also fixed.)
+- **`[pebble]`** — a small real cost the reviewer can name: a later reader or maintainer is misled or slowed, an edge case
+  is unhandled, the change holds something outside its scope, or a documented rule is not followed. **Must be fixed to gain
+  approval.** It is small to fix, so it is fixed now rather than left as debt.
+- **`[sand]`** — a preference: style, formatting, or another way to write or approach the same thing that works equally
+  well. The reviewer can name no defect, no cost to a later reader and no broken rule. **Author's discretion.** Does not
+  block approval; the fix comment says which sand stayed and why.
+
+When in doubt between pebble and sand, name the cost; if there is none, it is sand.
 
 **Approval rule:** any open `[boulder]`, `[rock]` or `[pebble]` ⇒ the PR is **not approvable** until resolved. Only
 `[sand]` never blocks approval. "Blocking finding" in the review guides means boulder, rock or pebble.
@@ -47,7 +50,9 @@ review debt: everything but sand is fixed in the same pull request (owner, 2026-
 (a new form, framework or capability the change was not meant to cover), it is not sized. List it apart from the findings
 as a proposed GitHub issue: type Feature, label `enhancement` plus the area label, with the case, a small checked example,
 what happens today, what should happen, and a proposed general approach. A defect of the change itself is never moved to
-an issue.
+an issue. The reviewer does not create the issue: the author's lead creates it before the pull request is called ready and
+links it on the pull request. It is written to be picked up after the release by someone who has not read this pull
+request.
 
 **Sizing spans axes — escalate when one finding hits more than one.** The tags above name a finding's worst *single*
 dimension, but a defect often lives on several at once: a standards violation that is *also* a performance regression
@@ -79,8 +84,9 @@ Use the standard code-review shape:
 1. Findings first, ordered by size (largest first: boulders → rocks → pebbles → sand).
 1. Open questions or assumptions.
 1. Brief summary only after findings — include an approval verdict derived from the tags (not approvable while any
-   `[boulder]` or `[rock]` is open).
+   `[boulder]`, `[rock]` or `[pebble]` is open).
 1. Verification performed or not performed.
+1. Proposed extensions, after the findings, never sized.
 
 **Emit every finding as its own copy-paste-able code block** so a reviewer can drop it straight into a PR comment
 unedited. **Each block MUST start with the size-importance tag** (`[boulder]` / `[rock]` / `[pebble]` / `[sand]`),

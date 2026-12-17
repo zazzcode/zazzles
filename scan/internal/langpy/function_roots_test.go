@@ -77,13 +77,13 @@ func TestFunctionsThatTheProjectDoesNotCall(t *testing.T) {
 		"called and decorated":           {"from kit import work\n@work.task\ndef job(a):\n" + run + "job('b')\n", []string{"function job 5"}},
 		"method of a class of a package": {"import kit\nclass Jobs(kit.Base):\n    def run_one(self, a):\n        os.system(a)\n", []string{"function Jobs.run_one 5"}},
 		"helper of a function":           {"def job(a):\n    _do(a)\ndef _do(a):\n" + run, []string{"function job 5"}},
-		"helper method":                  {"import kit\nclass Jobs(kit.Base):\n    def one(self, a):\n        self._do(a)\n    def _do(self, a):\n        os.system(a)\n", []string{"function Jobs.one 7"}},
+		"helper method":                  {"import kit\nclass Jobs(kit.Base):\n    def one(self, a):\n        self._do(a)\n    def _do(self, a):\n        os.system(a)\n", []string{"function Jobs._do 7", "function Jobs.one 7"}},
 		"a record for each way to it":    {"def job(a):\n    _do(a)\ndef other(a):\n    _do(a)\ndef _do(a):\n" + run, []string{"function job 7", "function other 7"}},
-		"the nearest function":           {"import kit\ndef far(a):\n    near(a)\n@kit.task\ndef near(a):\n" + run, []string{"function near 7"}},
+		"and the one on the way":         {"import kit\ndef far(a):\n    near(a)\n@kit.task\ndef near(a):\n" + run, []string{"function far 7", "function near 7"}},
 
 		"calls itself":                                  {"def walk(a):\n" + run + "    walk(a + '/b')\n", []string{"function walk 3"}},
-		"two that call each other":                      {"def one(a):\n    two(a)\ndef two(a):\n" + run + "    one(a)\n", []string{"function two 5"}},
-		"two private ones that call each other":         {"def _one(a):\n    _two(a)\ndef _two(a):\n" + run + "    _one(a)\n", []string{"function _two 5"}},
+		"two that call each other":                      {"def one(a):\n    two(a)\ndef two(a):\n" + run + "    one(a)\n", []string{"function one 5", "function two 5"}},
+		"two private ones that call each other":         {"def _one(a):\n    _two(a)\ndef _two(a):\n" + run + "    _one(a)\n", []string{"function _one 5", "function _two 5"}},
 		"private method of an object that is not known": {"import kit\nclass Job:\n    def _run(self, a):\n        os.system(a)\nkit.listen(kit.make(Job)._run)\n", []string{"function Job._run 5"}},
 
 		"ring that is started with a constant":  {"def one(a):\n    two(a)\ndef two(a):\n" + run + "    one(a)\none('b')\n", []string{}},

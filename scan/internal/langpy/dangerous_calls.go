@@ -83,13 +83,17 @@ func (s *pythonSet) dangerousFunctions(out *analysis.AnalysisReport) (map[string
 	return holds, sites
 }
 
-// callSite is a call by its place.
+// callSite is a call by its place. A record knows where its call starts; a followed call
+// also by where it ends, since os.popen(a).read() starts where os.popen(a) does.
 type callSite struct {
-	file string
-	at   uint
+	file    string
+	at, end uint
 }
 
-// followedCall notes that the value flow of an entry has read this call.
+// followedCall notes that the value flow of an entry has read this call with values for
+// its arguments. A call whose arguments the flow did not give a value, as a helper that a
+// loop or a callback calls with a name that is not bound, is not followed: its function is
+// read on its own; see unfollowedCalls.
 func (s *pythonSet) followedCall(m *pythonModule, n *sitter.Node) {
 	if s == nil {
 		return
@@ -97,7 +101,18 @@ func (s *pythonSet) followedCall(m *pythonModule, n *sitter.Node) {
 	if s.followed == nil {
 		s.followed = map[callSite]bool{}
 	}
-	s.followed[callSite{m.file, n.StartByte()}] = true
+	s.followed[callSite{m.file, n.StartByte(), n.EndByte()}] = true
+}
+
+// givenValues reports values that the flow knows: each has a source, or is made of
+// constants and of nothing that is not resolved.
+func givenValues(values []pythonValue) bool {
+	for _, v := range values {
+		if len(v.deps) == 0 && len(v.configuration) == 0 && (pyEmpty(v) || v.unknown) {
+			return false
+		}
+	}
+	return true
 }
 
 // leadTo adds the functions that call these, and their callers.

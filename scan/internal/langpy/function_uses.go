@@ -16,7 +16,7 @@ type functionUse struct {
 	// list, a base class. Who calls it there is not read.
 	handed []analysis.Evidence
 	// unclear is set when a method with this name is used through an object that is not
-	// known: handler._run. It can be this one.
+	// known: handler._run, get_service().run. It can be this one.
 	unclear bool
 	// module is set when code outside of any function calls it.
 	module bool
@@ -61,6 +61,7 @@ func (s *pythonSet) functionUses() *functionGraph {
 		return u
 	}
 	family, names := s.methodFamily()
+	methodUnclear := map[string]bool{}
 	unclear := func(name string) {
 		for _, d := range names.top[name] {
 			of(d).unclear = true
@@ -92,8 +93,11 @@ func (s *pythonSet) functionUses() *functionGraph {
 			}
 			named := s.functionsNamed(m, n, family)
 			if len(named) == 0 && n.Kind() == "attribute" {
-				// Only a private method needs this; a public one is read anyway.
-				if name := pyText(m, n.ChildByFieldName("attribute")); strings.HasPrefix(name, "_") && !strings.HasPrefix(name, "__") {
+				// get_service().run(c), registry.get('svc').run(c), svc.run(c) with a
+				// parameter svc: each method of that name can be the one, public or private,
+				// although the project also calls it with a constant elsewhere.
+				if name := pyText(m, n.ChildByFieldName("attribute")); !strings.HasPrefix(name, "__") && !methodUnclear[name] {
+					methodUnclear[name] = true // once for each name: x.get stands in many places
 					for _, o := range family[name] {
 						bound := o.methods[name]
 						of(pythonDefinition{bound.module, bound.fn}).unclear = true

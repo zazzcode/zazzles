@@ -14,17 +14,18 @@ import (
 
 func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	m := f.module
-	if !f.unbound {
-		f.set.followedCall(m, n)
-	}
 	fn := n.ChildByFieldName("function")
 	name := pyText(m, fn)
 	q := f.qualified(name)
 	if q == "flask.render_template" {
+		f.set.followedCall(m, n)
 		f.renderTemplate(n)
 		return pythonValue{rendered: true}
 	}
 	nodes, values, all, kwNodes, kwValues := f.callArgumentsKW(n)
+	if givenValues(values) && givenValues(kwValues) {
+		f.set.followedCall(m, n)
+	}
 	defer f.sqlTextRecord(n, fn, nodes, values, kwNodes, kwValues)
 	if len(nodes) > 0 && (q == "os.getenv" || q == "os.environ.get") {
 		if key, literal := pyLiteral(m, nodes[0]); literal && key != "" {

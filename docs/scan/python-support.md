@@ -62,14 +62,18 @@ decision model is asked who can set the values that the dangerous call of the re
 constructor keeps (`self.host = host`) and a parameter of the function around a nested function.
 
 Such a function is one that the project does not call, or that it also hands over: by a mark, as an argument, as a
-method of a class whose base comes from a package (`_run` of a tool as well as `run`), or by its module and name in a
-text (`send_task('tasks.job')`). A call that is not resolved but can be the project's own (an import inside a
-function, a package that is not placed, `import *`) counts as handing it over. A private function (`_name`) is left
+method of a class whose base comes from a package (`_run` of a tool as well as `run`, also when the class calls it
+itself), or by its module and name in a text (`send_task('tasks.job')`). A call that is not resolved but can be the
+project's own (an import inside a function, a package that is not placed, `import *`) counts as handing it over, and so
+does a method that is called on an object that is not resolved: `get_service().run(c)` and `svc.run(c)` with a
+parameter `svc` can reach each method `run` of the project, public or private. A private function (`_name`) is left
 out only when its name stands nowhere else in the project and no text starts it (`'_run_' + name`).
 
-A dangerous call that an entry leads to, but that its value flow does not reach, is recorded under its own
+A dangerous call that an entry leads to, but that its value flow does not give a value, is recorded under its own
 function with the gap `work_limit`: a callback (`map`, `Thread(target=...)`, `re.sub`, `sort(key=...)`), a lambda, a
-comprehension, `async for`, a method that a subclass replaces, a helper beyond the [limits](#limits).
+generator given to a call (`''.join(run(x) for x in items)`), `async for`, a method that a subclass replaces, a helper
+beyond the [limits](#limits). A function that the language calls is read so also when a route calls it elsewhere
+with a constant.
 
 A record of a route or of another function does not stand for the path of a function: each function that reaches a
 call gets its own record there, up to 4; a gap counts the others. Log calls are not recorded for such a function.
@@ -87,11 +91,16 @@ call gets its own record there, up to 4; a gap counts the others. Log calls are 
 
 - Bottle: a method written as a string (`"POST"`) instead of a list (`["POST"]`) gives a `GET` entry.
 - The prefix of a router in an unknown framework: `Router(prefix='/v1')` with `/files` gives `/files`.
-- A function that the project calls only with constants, or with `sys.argv` from a script, gives no record, also when a
-  text names it without its module (`globals()['job']`).
+- A function that the project calls only with constants gives no record, also when a text names it without its
+  module (`globals()['job']`).
+- A function that only code outside of any function leads to gives no record. That is more than the helpers of a
+  script that get constants or `sys.argv`: a server that a script starts, such as `main()` under
+  `if __name__ == '__main__':` that hands each connection of a socket to `Thread(target=handle, args=(conn,))`, is
+  not read either.
 - A field of a class that no constructor takes from a parameter, such as a field of a dataclass or of a Pydantic model,
   or `self.host = host or 'b'`, is not data from outside in a method that has no other parameter.
-- A call that a route has read with fixed values is not read again for another way to it that is not followed.
+- A call that a route has read with fixed values is not read again for another way to it that is not followed,
+  unless the language calls the function on that way (`map`, `Thread`).
 - A name that a text builds from `'_'` alone (`getattr(self, '_' + action)`) does not keep a private function.
 - `requests.Session()` that a module makes and a function uses, and HTML that a Flask application made inside a
   function returns as text.
@@ -102,7 +111,9 @@ call gets its own record there, up to 4; a gap counts the others. Log calls are 
 - What the server sets from its own state is not data from outside in any framework: `method`, `remote_addr`,
   `scheme`, `is_secure`, `endpoint`, `url_rule`, `blueprint` and `resolver_match`. A value that the client sends,
   such as `request.path`, `url`, `host` or a header, is. So is `request.user`, because a user chooses the name and
-  the address at sign-up.
+  the address at sign-up. Behind `ProxyFix` or a proxy that the application trusts, `remote_addr` and `scheme` come
+  from the headers `X-Forwarded-For` and `X-Forwarded-Proto`, which a client can set; such a value is still not
+  read.
 
 `--routes` lists Flask, Quart, FastAPI and RESTX routes only. The others appear with `--analyze`.
 
@@ -208,8 +219,9 @@ Audit](../audit/README.md).
 ## How values are followed
 
 Values are followed through assignments, string building (f-strings, `%`, `format`, `+`),
-conditions, direct helper calls and imports of local modules. A check of the request method removes
-the branches that cannot run. The text of an HTTP response is a separate kind of source.
+conditions, direct helper calls and imports of local modules. A loop variable carries the sources of what its loop
+goes over, in a `for` statement and in a comprehension: `for c in request.args.getlist('c')`. A check of the request
+method removes the branches that cannot run. The text of an HTTP response is a separate kind of source.
 
 A value that one entry writes to a SQLite table is linked to an entry that reads the same table and
 column, when the statements are literal. The link shows that the value can flow there, not that a

@@ -290,9 +290,9 @@ Users should be able to answer the following questions without opening a specifi
 | 02 | Why does the saved function differ from my route handler? | Show an enclosing method, its source range and an unknown definition in the JSON reference. Describe the current outputs accurately until 03 lands. |
 | 03 | Why is this shared and what do I check next? | Walk from totals to a card, a caller's different outcome and back. Show the reverse journey from a route. Explain the counts, filters, printed and script-free views, copies, wrappers and partial coverage. Update the index, glossary and CLI example. |
 | 04 | Why do I see fewer SARIF results than JSON records? | Follow the same two callers through HTML, text, JSON and SARIF. Show where to find the per-caller evidence and what older exports retain. |
-| 05 | Why does the repair packet mention other routes? | In the [Agent guide](../../../docs/agent/code-scan-evidence.md), distinguish selected work from context, omitted callers and individual verification. |
+| 05 | Why does the repair packet mention other routes, and how do I query by card? | In the [Agent guide](../../../docs/agent/code-scan-evidence.md), distinguish selected work from context, omitted callers and individual verification. Show how to list cards with the index, select by `card_ids`, read `repair_order` and the effect of a protection for each record. |
 | 06 | What are `registrations` and `objects` in the saved file? | In the JSON reference show one function, the line that hands it over, its object and the entries on it. Say that a tie is not a call. Existing pages are unchanged by this step. |
-| 07 | What do “Also used by” and “Similar routes without it” mean, and what does a route say about middleware? | Explain why a registered function matters to an entry, what the count behind it means and what is not established. Distinguish a registration from a problem inside it. Show the repair list. Update the scan index, glossary, CLI example, Next.js and Agent guidance. |
+| 07 | What do “Also used by” and “Similar routes without it” mean, and what does a route say about middleware? | Explain why a registered function matters to an entry, what the count behind it means and what is not established. Distinguish a registration from a problem inside it. Show the repair list. Update the scan index, glossary, CLI example, Next.js and Agent guidance. In the [Agent guide](../../../docs/agent/code-scan-evidence.md) show how to query by registration and by protection line, with the index and the selectors `registration_ids` and `protection_ids`. |
 | 08 | Why does a row say “model answer”? | Show one row before and after. Explain that an answer changes the count behind a function and protects nothing, and what the question costs. |
 
 ### User guide walkthrough
@@ -326,9 +326,9 @@ The rows after the two document rows describe future implementation only. Perfor
 | 02 | `report-functions` | `stage` | 36 | Revision and baseline | Four language forms, both readers | Definition references available independently of 01 |
 | 03 | `report-cards` | `stage` | 27 | 01 and 02 merged | ID partition, impact order and accessible links | New HTML and text, old JSON membership and SARIF |
 | 04 | `report-card-index` | `report-cards` | 49 | 03 | Corruptions, SARIF membership and export parity | Rule 2 checked, old packet still usable |
-| 05 | `report-packet` | `report-card-index` | 32 | 04 | Old and compact packets, impact counts, installed guidance | v2 available, registration fields null |
+| 05 | `report-packet` | `report-card-index` | 37 | 04 | Old and compact packets, impact counts, installed guidance | v2 available, registration fields null |
 | 06 | `report-registrations` | `report-packet` | 42 | 05, the collection of [issue 328](https://github.com/zazzcode/zazzles/issues/328) merged, the free measurement passed | Rule 3, old reports, blind fixtures, no framework name | Registrations saved and validated. No page change |
-| 07 | `report-middleware` | `report-registrations` | 34 | 06 | Wording of every state, unchanged homes, packet limits | Both audiences get registered functions on cards and routes, and the repair order |
+| 07 | `report-middleware` | `report-registrations` | 37 | 06 | Wording of every state, unchanged homes, packet limits | Both audiences get registered functions on cards and routes, and the repair order |
 | 08, optional | `report-registration-question` | `stage` | 19 | 07 merged, the owner's request, the paid check passed | Request parity, no status from an answer | Open rows carry a model answer in judged scans |
 
 06 is at the size warning. Its last phase, the facts of the existing Express and Next.js
@@ -392,7 +392,7 @@ Decisions of 2026-12-17.
 | 14 | The report keeps three parts, as on the owner's mock-ups: settings, shared code, routes. Middleware is no part of its own. A flaw inside a middleware or protection is a shared code card with “Also used by” and “Similar routes without it”. A route without a function that its similar routes have shows that fact at the route. A registered function without a problem, or whose entries are not established, has no card: its facts stand on the route records and in the packet. One repair list. Saved rule 3, the packet, the counts and the order do not depend on the layout ([07](07-middleware-report.md#4-decisions)). |
 | 15 | Every place that is repaired once for many entries shows how many entries stand behind it and their outcomes, in the report and in the packet, or says that the number is not established. The count orders the work, and an unknown count stands after known ones of the same outcome. Each caller is still checked. |
 | 16 | No application is held out. The NestJS development application is the main development example for Node.js with several services and GraphQL. Steps 06 and 08 follow the [held-out check](00-performance.md#held-out-check). |
-| 17 | The repair Agent gets a list of what to fix, not a query interface: `repair_order`, grouped by item and ordered as the report. An item is a shared code card (also a flaw inside middleware), a route's own problem, or a route that lacks a function its similar routes have. A protection is never a blanket: each protection line names, for each record it concerns, whether the saved judgment says it protects that record's claim. Running for a route is a separate fact. |
+| 17 | The repair Agent keeps its query interface and gets more of it: selectors by card, registration and protection line, and an index that lists them in pages. It also gets a list of what to fix: `repair_order`, grouped by item and ordered as the report. An item is a shared code card (also a flaw inside middleware), a route's own problem, or a route that lacks a function its similar routes have. A protection is never a blanket: each protection line names, for each record it concerns, whether the saved judgment says it protects that record's claim. Running for a route is a separate fact. |
 
 The owner confirmed decision 12 and decided decisions 14 and 17 on 2026-12-17. The held-out
 procedure of decision 16 is the architect's recommendation, recorded here for the owner's
@@ -486,6 +486,16 @@ design differs from a straightforward move of today's rows.
 7. Coordinate overlapping adapter changes with the owner. No adjacent cleanup, output
    refresh of published samples or broad evidence deduplication
    ([issue 256](https://github.com/zazzcode/zazzles/issues/256)). These have separate risks and owners.
+8. **No remediation function is lost** (owner, [issue 338](https://github.com/zazzcode/zazzles/issues/338)).
+   Groups, cards, registrations and protections are added to the Agent. Nothing it does today
+   is removed or narrowed. On old and new reports these keep working: the `scan-inspect`
+   intake; lookup by Finding ID, Use ID and entry; packets selected by `work_ids` or
+   `entry_ids`; packet v1, `capture` and `carry_forward`; “Hand one item to an implementer”
+   and “Keep every affected caller in scope”; planning item by item, by work ID; binding,
+   comparing, rescan verification and history checkpoints. Planning by card or registration
+   is an addition to item-by-item planning, not a replacement. 05 and 07 each have an
+   acceptance row: the existing Agent tests pass unchanged, and today's requests give
+   byte-identical responses on the saved reports used for parity.
 
 ## Implementation gates
 

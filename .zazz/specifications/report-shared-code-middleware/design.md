@@ -298,6 +298,7 @@ digest, start byte and exclusive end byte, in that order. Lines are one-based. K
 | `card:v1:` | `["card",function_id]` or `["operation",place_id]` |
 | `obj:v1:` | `["object",file,digest,start,end]` of the place that binds the object |
 | `reg:v1:` | `["registration",site kind,site file,site digest,site start,site end,definition file or null,definition start or null,definition end or null]` |
+| `prot:v1:` | `["protection",file,digest,start,end]` of a protection line. Written in the packet by step 05, checked by both packet readers |
 
 Names are display labels. Accept valid, nonempty single-line labels up to 120 Unicode characters without control or line separator characters. A writer unable to
 supply a valid function label omits the reference. Use the existing safe path, digest, and span checks. Cross-check file digests wherever available. A function
@@ -671,10 +672,14 @@ HTML report when available. It never authorizes opening an external URL. Avoid r
 Each `cards`, `applications` and `setting_groups` row carries `entries_total` and `outcomes` over the full recorded roster, as
 [impact](#impact-what-to-repair-first) defines them, and `kinds` when the roster is mixed. These counts do not shrink when context is omitted.
 
-**A list of what to fix, not a query interface** (owner, 2026-12-17). `repair_order` is the Agent's list: the referenced items in the order of
+**A list of what to fix, and a query interface kept and expanded** (owner, 2026-12-17).
+Today's interface stays: the private `scan-inspect` intake, lookup by Finding ID, Use ID and entry, and packets by `work_ids` or `entry_ids`.
+Step 05 adds the selector `card_ids` and an index request that lists cards in pages of 256 with a cursor. Step 07 adds `registration_ids`,
+`protection_ids` and index lines for registrations and protection lines. Nothing the Agent does today is removed or narrowed
+([issue 338](https://github.com/zazzcode/zazzles/issues/338)). `repair_order` is the Agent's list: the referenced items in the order of
 the report, each grouping its records by `work_ids`. Step 05 writes the kinds `card` (a shared code card, also a flaw inside middleware: one
 repair, then a check of each caller) and `route` (a route's own problems). Step 07 adds `registered` and `route_gap` (a route that lacks a
-function its similar routes have, a fact with no work ID and no status). Selection stays `work_ids` or `entry_ids`.
+function its similar routes have, a fact with no work ID and no status).
 
 **A protection is never a blanket.** It holds for some attacks and not others. `protections` lists each protection line once with
 `effects`, one `{"work_id","family","effect"}` for each record it concerns. `effect` is `protects`, `does_not_protect` or `not_judged`, read

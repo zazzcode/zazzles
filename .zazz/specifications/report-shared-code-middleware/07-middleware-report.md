@@ -108,6 +108,7 @@ explicitly scoped fixtures. M means modify and N means new.
 | N | `R/{registrations,registrations_test}.go`, `R/testdata/registrations-cards.html` | Cards of registered functions, their “Also used by” and “Similar routes without it”, the lines on route records and rosters. |
 | M | `R/{review,homes,html,html_types,text}.go`, `R/report.html`, `R/report-sort.js` | Cards in the shared code part, route lines, the repair list, links, filters and the text output. |
 | M | `C/{packet_v2,packet_context,packet_shared,wire_shape}.go`, `C/packet_v2_test.go`, `agent/cli/{scan_packet_v2,scan_packet_shared}_test.go` | Fill the reserved fields within the limits of 05. |
+| M | `C/{packet_index,packet_index_test}.go`, `docs/agent/schema/zazzles.agent.scan-index.v1.schema.json`, `agent/cli/scan_index_test.go` | The selectors `registration_ids` and `protection_ids` and the index kinds `registration` and `protection`. |
 | M | `docs/agent/schema/zazzles.agent.scan-packet.v2.schema.json` | The inner shape of the four reserved fields, and the optional keys that 05 names for this step: `registered_in`, the `repair_order` kinds `registered` with `count_source` and null counts and `route_gap` with `function_id`, and protection lines with the source `registration`. |
 | M | `docs/agent/code-scan-evidence.md`, `agent/assets/remediate/references/shared-code.md`, `agent/install/shared_code_guide_test.go` | What a registration means for a repair and its order. |
 | M | `docs/scan/{README,glossary,interpreting-results,running-scans,nextjs-support}.md` | Registered functions on cards and routes, their words and their limits. |
@@ -247,6 +248,26 @@ for a registration, no status, no new styling: the cards and route lines use the
   Example · `checkToken` is registered for 40 routes and a reader's placement says it runs
   before them: `runs` is `every_entry`. For the record “SQL injection at orders.js:12” its
   effect is `does_not_protect`. For “missing authorization at orders.js:12” it is `protects`.
+- **Query by registration and protection** ([05](05-agent-packet.md#4-decisions) keeps
+  and expands the query interface). v2 adds two exclusive selectors with the limits,
+  validation order and error texts of `card_ids`, with their own key:
+  - `registration_ids`, saved row IDs of rule 3: selects the items whose sinks lie inside
+    each row's definition and returns the row, its object and its tied entries as context.
+    A row with no item inside returns that context and no work, like an entry without items.
+  - `protection_ids`, the `prot:v1:` IDs of 05: returns every record the protection line
+    concerns as a selected item, each with its `effect` and the line's `runs`. Example ·
+    selecting the parameterized query line returns “protects” for the SQL injection record
+    at `orders.js:12` and “does not protect” for the XSS record at the same place.
+  The index request of 05 adds the kinds `registration` (one line per saved row, with its
+  definition, object, counts or null for “not established”, `repair_rank` and the families
+  of the records inside) and `protection` (one line per protection line, with `runs`, the
+  number of records for each effect and their families). Pages, order and cursor are those
+  of 05.
+- **Nothing is removed or narrowed** ([rule 8](README.md#rules-for-every-implementation),
+  [issue 338](https://github.com/zazzcode/zazzles/issues/338)). Registrations and protections
+  are added. Every function listed in [05 section 2](05-agent-packet.md#2-invariants-and-cross-branch-contract)
+  keeps working on old and new reports. Planning by registration is an addition to
+  item-by-item planning, not a replacement.
 - **Old reports.** Without rule 3 the shared code part says once “Registered functions were
   not recorded by this scan” and the packet keeps `null`. A newer rule shows its notice.
 
@@ -335,6 +356,9 @@ change log before a material change. A cost signal alone calls for investigation
 | 07.6 | In the list, the text and `repair_order`: a registered function with an active problem and 140 entries tied through its object stands above a card with two callers of the same outcome. A registered function with 10 tied entries stands above a card with 50 entries of which 3 have an active outcome, where ordering by all entries would reverse them. An untied registered function of the same outcome says “Entries behind it: not established” and stands after both. Two untied function entries on one object are two items. | `TestRepairOrder` |
 | 07.7 | Links work with keyboard, script off, print and filters. A roster of 2,000 entries opens within the page budget of 00. Hostile names render literally. | Navigation audit and `TestHTMLRegistrations` |
 | 07.8 | `repair_order` holds `registered` and `route_gap` items in the order of the page's list. A route gap carries no work ID, no status and no finding. A registration whose function holds no flaw is no item: it is a protection line with the source `registration` on the items it concerns. One registered function that runs for an entry is `protects` for one record and `does_not_protect` for another at the same place, each from its saved judgment, and `not_judged` where no judgment cites it. The page says “Protects against X here; not against Y” or “Not judged”, never “protected” alone. | `TestPacketV2RegistrationItems`, `TestHTMLRegistrations` |
+| 07.9 | `registration_ids` selects the items inside two rows' definitions with their rows, objects and tied entries; a row without items returns context only. `protection_ids` on one parameterized query line returns the SQL injection record as `protects` and the XSS record at the same place as `does_not_protect`, each with `runs`. Each selector fails each validation step with its own text, in the order of 05. | `TestPacketV2SelectRegistrations`, `TestPacketV2SelectProtections` |
+| 07.10 | The index gives `registration` and `protection` lines in pages of 256 with a stable order and a resumable cursor, nulls for not-established counts and no item bodies. | `TestScanIndexRegistrations` |
+| 07.11 | The existing Agent tests pass unchanged. Every v1 request, and every v2 request without the new selectors on a report without rule 3, gives a byte-identical response before and after on the saved reports used for parity. On a rule 3 report only the reserved fields and the keys named in 05 differ. Intake, lookup, binding, comparison, rescan verification and history checkpoints are unchanged. | Existing `agent/...` suites and `TestPacketNoLoss` |
 | 07.D | A reader can tell a registration from a problem, explain the entry count of one function and say what is not established. | [User guide walkthrough](README.md#user-guide-walkthrough) 07 |
 | 07.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 07.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
@@ -444,3 +468,7 @@ view and the packet come first in section 8.
 items `registered` and `route_gap`. Registrations without a flaw are protection facts with
 an effect per record read from its saved judgment. Words for a protection per claim and
 “not judged”. 07.8 tests both. 08 may count an untied row on `every_entry`.
+
+2026-12-17 · Owner correction and requirement · The query interface stays and grows:
+`registration_ids`, `protection_ids` and index lines for registrations and protections
+(07.9, 07.10). Nothing the Agent does today is removed or narrowed (07.11, issue 338).

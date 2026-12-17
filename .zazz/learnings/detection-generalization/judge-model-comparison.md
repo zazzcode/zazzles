@@ -60,7 +60,7 @@ false records: MongoDB on the lab. Juice Shop above still stands at 36 of 41 aga
 
 ## Eleven applications, all families (2026-12-16)
 
-602 requests for each model, the same records of one scanner build. Both gave the same result on 501 records. The others were labeled
+602 requests for each model, the same records of one scanner build. Both gave the same answer on 501 records. The others were labeled
 from the source before the answers were shown. A mistake that both models make is not seen here.
 
 | Where they differ | `gpt-6-luna` | Gemini |

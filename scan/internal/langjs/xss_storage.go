@@ -311,19 +311,7 @@ func (s *moduleSet) modelIdentity(m *sourceModule, name string, depth int) strin
 			}
 		}
 	}
-	root := m.tree.RootNode()
-	for i := uint(0); i < root.NamedChildCount(); i++ {
-		n := root.NamedChild(i)
-		if n.Kind() == "export_statement" {
-			n = n.ChildByFieldName("declaration")
-		}
-		if n == nil || n.Kind() != "class_declaration" {
-			continue
-		}
-		id := n.ChildByFieldName("name")
-		if id == nil || id.Utf8Text(m.src) != name {
-			continue
-		}
+	for _, n := range m.topLevel().classes[name] {
 		for j := uint(0); j < n.NamedChildCount(); j++ {
 			heritage := n.NamedChild(j)
 			if heritage.Kind() != "class_heritage" {

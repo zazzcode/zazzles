@@ -22,6 +22,7 @@ type sourceModule struct {
 	interpreterMutations map[string]bool
 	// names is the lazily built index of the names that the file binds; see constant.
 	names *parse.Bindings
+	top   *topNames // see topLevel
 	// recovered names the byte-preserving grammar workarounds that parsed this module.
 	recovered []string
 	// awaitedCalls are generic calls whose `await` was blanked for parsing.
@@ -85,6 +86,10 @@ type sourceModule struct {
 	stages map[stageKey][]routeValue
 	// origins is the lazily built index of assignments and calls; see package_origin.go.
 	origins *originIndex
+	// scopeIndex is the lazily built index of declared names; see scope_names.go.
+	scopeIndex *scopeNames
+	// registered is the lazily built index of registrations; see http_dispatch_context.go.
+	registered *registrationIndex
 	// passedReceivers gives, by function node, the parameters that calls in a
 	// scanned module binds to a verified Express receiver; see express_passed_receiver.go.
 	passedReceivers map[uintptr]map[string][]receiverPlace
@@ -138,6 +143,7 @@ type moduleSet struct {
 	modelEvidence map[string][]analysis.Evidence
 	mounts        *routerMounts   // see router_mounts.go
 	values        *valueMemory    // see route_values.go
+	routeLimits   routeLimits     // see route_limits.go
 	routeObjects  map[string]bool // files whose route(path) calls are reported
 	text          *parse.TextSources
 	packageFiles  map[string]*packageFile

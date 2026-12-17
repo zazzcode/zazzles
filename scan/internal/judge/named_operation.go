@@ -52,8 +52,11 @@ func (c *Client) namedResolution(use analysis.CandidateUse, data []byte, answers
 		return nil
 	}
 	r := analysis.Resolution{Question: namedQuestion, QuestionVersion: analysispacks.NamedOperationVersion, Answer: choice, Provider: c.provider, Model: model}
+	// The blocker is that the operation is known by its name, when it is; else the first
+	// other limit, such as a framework that is not known.
 	if limits := analysis.UnreadAround(use); len(limits) > 0 {
-		r.Blocker = &limits[0]
+		i := max(0, slices.IndexFunc(limits, func(g analysis.Gap) bool { return g.Kind == analysis.OperationFromName }))
+		r.Blocker = &limits[i]
 	}
 	if p, ok := c.choiceProbability(data, namedQuestion, choice); ok {
 		r.Probability = &p

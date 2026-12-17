@@ -215,7 +215,9 @@ whether the call is that operation; a sure "no" makes the record Not Applicable
 
 Names of the standard library keep their meaning and are not read by name: `contextlib.redirect_stdout` is no redirect
 and `http.cookies.SimpleCookie` no client. The standard library's own clients in `http.client` and `urllib.request` are
-read as clients.
+read as clients. Its network clients whose names do not say HTTP, such as `smtplib.SMTP`, `ftplib.FTP`,
+`socket.create_connection` and `xmlrpc.client.ServerProxy`, are listed with their fixed meaning, so their records have no
+`operation_from_name` gap ([SSRF](analysis/ssrf.md#verified-clients)).
 
 ### Families without Python support
 

@@ -19,8 +19,12 @@ var (
 	// redirect, such as is_redirect(url), is left to the question about the operation.
 	redirectWord = regexp.MustCompile(`(?i)redirect`)
 	responseName = regexp.MustCompile(`(?i)^(html|html_?response|\w*html\w*response|response|make_response)$`)
-	otherContent = regexp.MustCompile(`(?i)json|text/plain|octet-stream`)
-	markup       = regexp.MustCompile(`<[a-zA-Z!][^<]*`)
+	// otherMedia is a media type of a response that is not HTML, in a string literal:
+	// 'application/json', 'text/plain'.
+	otherMedia = regexp.MustCompile(`(?i)(^|[/+])json\b|text/plain|octet-stream`)
+	// serializer is the name of a call that returns JSON: json.dumps, jsonify.
+	serializer = regexp.MustCompile(`(?i)json`)
+	markup     = regexp.MustCompile(`<[a-zA-Z!][^<]*`)
 	// stringLiteral is a string literal of Python, with or without a prefix.
 	stringLiteral = regexp.MustCompile(`(?s)'''.*?'''|""".*?"""|'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"`)
 )
@@ -78,7 +82,7 @@ func (f *pythonFlow) namedHTML(n, fn, object *sitter.Node, method string, receiv
 	if !responseName.MatchString(name[strings.LastIndexByte(name, '.')+1:]) || standardName(f.qualified(name)) || !f.packageCall(n, fn, object, method, receiver) {
 		return pythonValue{}, false
 	}
-	if otherContent.MatchString(pyText(f.module, n)) {
+	if f.otherContent(n, callArguments(n)...) {
 		return pythonValue{rendered: true, binding: "non_html"}, true
 	}
 	if fromOutside(all) && (strings.Contains(strings.ToLower(name), "html") || hasMarkup(all)) {
@@ -86,6 +90,43 @@ func (f *pythonFlow) namedHTML(n, fn, object *sitter.Node, method string, receiv
 	}
 	all.rendered = true
 	return all, true
+}
+
+// otherContent reports a response that says it is not HTML: a string literal of n names a
+// media type such as application/json or text/plain, or one of the whole texts is what a
+// call such as json.dumps or jsonify returned. A name of a variable says nothing: user_json
+// can hold markup, and markup around json.dumps(value) is still HTML.
+func (f *pythonFlow) otherContent(n *sitter.Node, whole ...*sitter.Node) bool {
+	found := false
+	pyWalk(n, func(c *sitter.Node) {
+		found = found || c.Kind() == "string_content" && otherMedia.MatchString(pyText(f.module, c))
+	})
+	for _, w := range whole {
+		for w != nil && (w.Kind() == "parenthesized_expression" || w.Kind() == "await") {
+			w = w.NamedChild(0)
+		}
+		if found || w == nil || w.Kind() != "call" {
+			continue
+		}
+		name := pyText(f.module, w.ChildByFieldName("function"))
+		found = serializer.MatchString(name[strings.LastIndexByte(name, '.')+1:]) || serializer.MatchString(f.qualified(name))
+	}
+	return found
+}
+
+// callArguments returns the arguments of a call, of a keyword its value.
+func callArguments(n *sitter.Node) []*sitter.Node {
+	var out []*sitter.Node
+	if a := pyField(n, "arguments"); a != nil {
+		for i := uint(0); i < a.NamedChildCount(); i++ {
+			c := a.NamedChild(i)
+			if c.Kind() == "keyword_argument" {
+				c = c.ChildByFieldName("value")
+			}
+			out = append(out, c)
+		}
+	}
+	return out
 }
 
 // namedHTMLKind is the sink of HTML in a route whose framework is not known.

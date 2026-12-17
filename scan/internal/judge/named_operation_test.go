@@ -366,3 +366,22 @@ def export():
 		}
 	}
 }
+
+// The saved answer names the limit that the question is about, the name of the operation,
+// also when another limit comes first.
+func TestNamedOperationResolutionNamesItsLimit(t *testing.T) {
+	c, err := New("gemini", "", "key")
+	if err != nil {
+		t.Fatal(err)
+	}
+	use := namedUse(analysispacks.NamedRedirectContract)
+	use.Gaps = append([]analysis.Gap{{Kind: "framework_unknown", Detail: "the framework is not known", At: use.Sink.Span}}, use.Gaps...)
+	r := c.namedResolution(use, nil, map[string]string{namedQuestion: analysispacks.OperationUnknown}, "m")
+	if len(r) != 1 || r[0].Blocker == nil || r[0].Blocker.Kind != analysis.OperationFromName {
+		t.Errorf("resolutions %+v, want one blocked by %s", r, analysis.OperationFromName)
+	}
+	use.Gaps = use.Gaps[:1] // an HTML record of a framework that is not known has no name gap
+	if r := c.namedResolution(use, nil, map[string]string{namedQuestion: analysispacks.OperationUnknown}, "m"); len(r) != 1 || r[0].Blocker == nil || r[0].Blocker.Kind != "framework_unknown" {
+		t.Errorf("resolutions %+v, want one blocked by framework_unknown", r)
+	}
+}

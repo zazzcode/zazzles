@@ -32,6 +32,11 @@ var dangerousNames = func() map[string]bool {
 	for q := range pyDirectoryOps {
 		last(q)
 	}
+	for q := range pyNetworkClients {
+		if q != "xmlrpc.client.Server" { // too common a name; it is found by its full name
+			last(q)
+		}
+	}
 	for _, name := range strings.Fields("eval exec compile open remove unlink copy copy2 copyfile move extractall save send_file send_from_directory FileResponse " +
 		"load loads decode load_all unsafe_load unsafe_load_all full_load full_load_all execute executemany executescript sql " +
 		"Template from_string render render_template render_template_string HTMLResponse HttpResponse Response " +
@@ -131,7 +136,7 @@ func (s *pythonSet) dangerousName(m *pythonModule, fn *sitter.Node) bool {
 	if _, sends := clientMethods[last(name)]; sends && fn.Kind() == "attribute" && s.importsClient(m) {
 		return true
 	}
-	return dangerousNames[last(name)] || dangerousNames[last(q)] || clientCall.MatchString(q) || clientCall.MatchString(name) || redirectWord.MatchString(last(name)) || connectionClass.MatchString(name)
+	return dangerousNames[last(name)] || dangerousNames[last(q)] || pyNetworkClients[q] != "" || clientCall.MatchString(q) || clientCall.MatchString(name) || redirectWord.MatchString(last(name)) || connectionClass.MatchString(name)
 }
 
 // statementNames are the names that hold the text of a database statement.

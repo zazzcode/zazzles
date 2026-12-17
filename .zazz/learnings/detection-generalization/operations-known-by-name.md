@@ -103,10 +103,25 @@ What worked: the question tells real operations from look-alikes; real ones are 
 for the floor of 0.95, so a look-alike stays in Review and never becomes Not Applicable. That is the safe side, and it is kept. The
 `text/csv` record keeps Poor practice although its answer was rejected: a closing status should turn into Review, so this is a bug.
 
+## What review 2 changed
+
+- A variable whose name holds `json` hid HTML: `user_json = k; return '<p>' + user_json + '</p>'` gave no record, because the
+  words for other content were matched in the whole text. They now count only in a string literal that names a media type
+  (`application/json`, `text/plain`) or as the name of the call that returns the whole text (`json.dumps`, `jsonify`). The
+  reviewer's probes: 3 are records now, one of them with a literal `'jsonish'`; no other probe changed.
+- The standard library's network clients whose names do not say HTTP (`smtplib.SMTP`, `ftplib.FTP`, `socket.create_connection`,
+  `xmlrpc.client.ServerProxy`, `urllib.robotparser.RobotFileParser` and the rest) gave no record: the name rule skips the
+  standard library. They are now listed with their fixed meaning (`python-network-client-v1`), as processes and files are; 6
+  of the reviewer's probes are records now.
+- A record that was not judged keeps the poor practice of a scanner rule; only an answer changes it.
+- 13 applications offline: no record lost, new or changed, the same time (Juice Shop 14 s and 13 s, vulnpy 5 s both); no
+  request of a parse fixture changes.
+
 ## Limits
 
 - `httplib2.Http().request(url, 'POST')`: the URL is argument 0 of `request` there, the name rule takes argument 1.
 - `fsspec.filesystem('http').open(url)`: the object is made by a name without a word.
 - A `Response` without markup in an unknown framework.
 - A client package's module that only holds data, such as `requests.structures`, gives a record that the question has to close.
-- How often the model answers the question right is not measured.
+- The question was measured once, on 8 records: 8 answers right, and no look-alike reached the floor of 0.95.
+- `logging.handlers.HTTPHandler(host, url)` of the standard library sends log records to a host and is not listed.

@@ -21,13 +21,19 @@ Routes of every framework are found, but the dangerous call in them was found on
 
 ## Behavior
 
-1. **Operations of the language and its standard library** are listed, because their meaning is fixed: starting a process, opening and deleting files and directories.
+1. **Operations of the language and its standard library** are listed, because their meaning is fixed: starting a process, opening and deleting files and directories,
+   and the network clients whose names do not say HTTP. These connect to the host or URL of their first argument or keyword: `ftplib.FTP`, `smtplib.SMTP`,
+   `poplib.POP3`, `imaplib.IMAP4` (with their TLS forms and `LMTP`), `telnetlib.Telnet`, `socket.create_connection`, `asyncio.open_connection`,
+   `xmlrpc.client.ServerProxy` and `urllib.robotparser.RobotFileParser` (contract `python-network-client-v1`). They are not known by a name and have no
+   `operation_from_name` gap.
 2. **Operations of packages are known by two names:** what is called and what made the object. `get`, `post`, `request` and the like send a request when the object was made or
    imported by a name with `http`, `requests`, `urllib` or `fetch`. `requests` and `urllib` are names of a package and a module of the standard library; they stay in the name rule
    because the question of 6 cannot replace it: without a word, every `get(value)` would be sent. A name with `redirect` redirects. No other package is named. What a request
    returned (`requests.get(url).json()`) is not a client.
 3. **HTML in a route of an unknown framework:** a text whose string literals hold a tag, which the handler returns or gives to a call named `html`, `HTMLResponse`, `Response` or
-   `make_response`. A returned dictionary is JSON.
+   `make_response`. A returned dictionary is JSON. A response that says it is not HTML gives no record: a string literal in it names a media type
+   (`application/json`, `text/plain`, `octet-stream`), or the whole text is what a call with `json` in its name returned (`json.dumps(...)`, `jsonify(...)`).
+   A name of a variable says nothing (`user_json` can hold markup), and markup around `json.dumps(value)` is still HTML.
 4. **A function of the project is never taken for a package.** It is read instead. **A name of the standard library keeps its meaning** (Behavior 1) and is not read by name:
    `contextlib.redirect_stdout`, `http.cookies`. Its own HTTP clients in `http.client` and `urllib.request` are read as clients are.
 5. **Limit.** Records of 2 have the gap `operation_from_name`, those of 3 `framework_unknown`. Both work alike: the record is sent, an unsafe answer can be Confirmed, and the record is never Protected.
@@ -35,9 +41,10 @@ Routes of every framework are found, but the dangerous call in them was found on
 6. **The model is asked whether the code is the operation.** A name can mislead: `cache.get(key)` on a dictionary of a client package, `audit.record_redirect(url)`. The request of
    every record of 7 gets one closed question beside those of its family, `resolve_named_operation` (`named-operation-v1`): does the call send a request to the operand, send a
    redirect to it, or write the value to the response as HTML? The answers are that operation, `not_this_operation` and `unknown`. `not_this_operation` with a probability of at
-   least 0.95, the floor of the SQL text request, gives Not Applicable, "the named call is not this operation". Every other answer, a weaker one or none turns a finding into
-   Review, also a poor practice that a scanner rule gave, such as raw HTML output. When the code is the operation, the family's questions and the scanner's rules decide as
-   before. Requests of other records keep their bytes.
+   least 0.95, the floor of the SQL text request, gives Not Applicable, "the named call is not this operation". In a judged record every other answer, a weaker one
+   or a response without this answer turns a finding into Review, also a poor practice that a scanner rule gave, such as raw HTML output. When the code is the
+   operation, the family's questions and the scanner's rules decide as before. A record that was not judged, or whose judging failed, has no answer: it keeps the
+   poor practice of a scanner rule, as every record does without a model. Requests of other records keep their bytes.
 7. **Contracts** are shared by all languages: `package-http-client-v1`, `named-redirect-v1`, `unknown-framework-html-v1`.
 8. Known operations keep their records, contracts and requests.
 
@@ -60,6 +67,9 @@ Logs, SQL and files of packages. `marshal.loads`, the name of an archive given t
 | Review 1: 13 applications, Django sample, `urllib`, `http`, `xmlrpc` and `pip` of the standard library | no record lost, new or changed; same time |
 | Paid check: raw HTML with `mimetype="text/csv"` in an unknown framework, `not_this_operation` at 0.91 | Review, not Poor practice; with no answer Review, with `writes_html` the rule's Poor practice (offline stubs) |
 | Paid check fix: 13 applications | no record lost, new or changed |
+| Review 2: `user_json = k; return '<p>' + user_json + '</p>'`, `Response('<p>' + data_json + '</p>')`, markup around `json.dumps(k)`, a literal `'jsonish'` | XSS records; `content_type='application/json'`, `mimetype='text/plain'`, `Response(json.dumps(...))` and `jsonify(...)` stay quiet |
+| Review 2: the standard library's network clients of 1 | 13 forms recorded as `python-network-client-v1` without `operation_from_name`; a fixed server and a project module named `smtplib` are not |
+| Review 2: 13 applications, architecture baseline | no record lost, new or changed; same time; no fixture request changes |
 
 The sets, requests and results are in the [learnings](../../learnings/detection-generalization/operations-known-by-name.md).
 

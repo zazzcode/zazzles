@@ -84,9 +84,10 @@ A record of the contracts `package-http-client-v1`, `named-redirect-v1` and `unk
 gets one more question in its request: is this code the operation of its contract (`named_operation.go`, question `resolve_named_operation`,
 `named-operation-v1`)? `applyNamedOperation` runs after the policy of the family. The answer that it is the operation keeps the family's
 status. `not_this_operation` with a probability of at least 0.95 (`documentProtectedFloor`) gives Not Applicable, "the named call is not this
-operation". Every other answer, a weaker one or none turns Confirmed, Poor practice and Protected into Review. A poor practice that a scanner rule
-gave follows the same outcome in `describe`: the rule took the code for the operation, so it stands only when the answer says it is
-(`analysispacks.NamedOperationOutcome`, which `applyNamedOperation` reads too). Other records keep their requests.
+operation". Every other answer, a weaker one or a response without this answer turns Confirmed, Poor practice and Protected into Review. A poor practice that a scanner rule
+gave follows the same outcome in `describe` when the record was judged: the rule took the code for the operation, so it stands only when the answer says it is
+(`analysispacks.NamedOperationOutcome`, which `applyNamedOperation` reads too). A record that was not judged, or whose assessment failed, has no outcome
+and keeps the rule's poor practice, as every record without a model does. Other records keep their requests.
 
 `function_origin_unread` marks the records below a function that the project does not call (entry kind `function`). The request of
 such a record gets one more question: who can set the values of the function (`function_origin.go`). The request shows the values, the lines that hand the function over, its calls
@@ -141,8 +142,9 @@ What a policy compares:
 How the two sources combine:
 
 - An assessment that concludes Review, Protected or Not Applicable does not remove a poor practice. It answers another claim.
-  The exception is a call known by its name: unless the model answered that the code is the operation, the poor practice
-  becomes Review, or Not Applicable after an accepted `not_this_operation`.
+  The exception is a judged record of a call known by its name: unless the model answered that the code is the operation, the poor practice
+  becomes Review, or Not Applicable after an accepted `not_this_operation`. A record that was not judged, or whose assessment failed, keeps the
+  poor practice ([without a model](../../docs/scan/interpreting-results.md#how-a-result-is-decided) a rule's poor practice stands).
 - An assessment that concludes Confirmed replaces the poor practice. The record stays one finding.
 - A protection whose assessment failed, or that still has a blocker or a missing role, is shown as Review (`protectionBlocked`).
 - For most kinds `describe` and its helpers show Confirmed only for a protocol that they know. SQL, NoSQL and logging have no such

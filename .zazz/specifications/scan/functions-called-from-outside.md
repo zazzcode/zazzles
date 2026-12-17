@@ -53,18 +53,24 @@ AI model (owner, 2026-12-16). No rule below names one of them.
 
    > Who can set the values that the dangerous call of this record receives?
 
-   Answers: `outside`, `operator`, `project_code_only`, `cannot_tell`, in the third wording (`function-origin-v2`). The second one asked about the parameters of the function: a truthful answer about
-   a parameter then closed a call that reads the request itself (review of pull request 277). These parts are needed:
+   Answers: `outside`, `operator`, `project_code_only`, `cannot_tell`, in the fourth wording (`function-origin-v3`). The second one asked about the parameters of the function: a truthful answer about
+   a parameter then closed a call that reads the request itself (review of pull request 277). The fourth adds the mentions (second review of pull request 277). These parts are needed:
    - Go sends `values`, the places where the values of the call come into the function;
    - Go sends `project_calls`, the calls that it resolved to this function, and says that there can be others. Calls above the limit of 8 are counted, and then
-     `project_code_only` counts as `cannot_tell`;
-   - comments are masked, as in the rest of the request;
+     `operator` and `project_code_only` count as `cannot_tell`: a call that the model did not see can pass a request value;
+   - Go sends `mentions`: at most 8 lines elsewhere in the project that name the function, its class or its file, from one text search for every language in the pipeline
+     (`call_command('export', path=request.GET['p'])`, `Artisan::call('export', ...)`). A command that the project starts by its name has no resolved call, so without them `operator` would be a truthful answer;
+   - comments are masked in every line, as in the rest of the request;
    - the arguments of a command line belong to `operator`, and a queue belongs to `outside` unless the source shows that only fixed values are queued;
-   - an answer whose probability is below 0.50 counts as `cannot_tell`. A provider that sends no probabilities keeps its answer.
+   - an answer whose probability is below 0.50 counts as `cannot_tell`, and so does `operator` or `project_code_only` when the provider gives `outside` more than 0.25
+     (0.50 against 0.50 is no clear answer). A provider that sends no probabilities keeps its answer.
 
    When two records of one function get different answers about the same value, the closed one goes to Review.
 
-7. **Status.** The family's own policy decides first. Then:
+7. **Status.** The family's own policy decides first. Then the table below, for a weakness whose harm needs a value from outside: SQL, NoSQL, command, path, SSRF, code and template, deserialization,
+   XSS, redirect, prototype pollution, upload, mass assignment and field validation (`HarmNeedsOutsideValues`, one row for each family). For the others (exposure, authorization, account security, configuration,
+   logging) the harm does not depend on who sets a value, so `operator` and `project_code_only` work as `outside`. They do the same when the request showed no value. A family's own Not Applicable keeps
+   its reason and gaps; a record that the answer closes keeps the family's reason behind the closing sentence, and gets it back when it is reopened.
 
    | Family says | `outside` | `cannot_tell`, or no answer | `operator`, `project_code_only` |
    | --- | --- | --- | --- |
@@ -85,7 +91,8 @@ AI model (owner, 2026-12-16). No rule below names one of them.
 ## Saved form
 
 Entry kind `function` is new in `findings.json`, with both readers, the schema, `--entry-kind function`, HTML, SARIF and the Agent packet. The answer is saved beside the family's
-answers with its own question version, as the resolution questions are; the family's version does not change. Older reports stay valid.
+answers with its own question version, as the resolution questions are; the family's version does not change. Older reports stay valid. With a closing answer, `outside_probability`
+is saved too. Both readers refuse a closed record whose answer is below 0.50, whose `outside_probability` is above 0.25, whose function had calls left out or that has no value, and a probability outside 0 to 1.
 
 ## Slices
 

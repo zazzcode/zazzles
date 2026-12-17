@@ -8326,18 +8326,36 @@
         "kind": "input_validation_candidate",
         "request_sha256": "d43d0374d42e9ce00cb3dd9ff83611e5cdcaed0c76cb1edc75b2c297c60cfa56",
         "signature_sha256": "e13a6e1abb4f269228b3f8b9ad82259006fb9ec111cb58612861ebe77f17ef7c"
+      },
+      {
+        "id": "candidate:v1:a9f6e4597780a830b4347b0cd14b2b86a3788e65022b4458a58bf8735aab9f89",
+        "kind": "sql_query_candidate",
+        "request_sha256": "a04d371d1eaaefe108551975d0aff36196379dfefcd03faa97281a5e705515bf",
+        "signature_sha256": "1c9296893c1faf3670522e56a24ffb90ee21bf855f5b31b7a63bede6367c7eaa"
+      },
+      {
+        "id": "candidate:v1:55a5964b20c7ae39e3e36e444c43cd5808abba754b8e970a8efc1c2c0d5ea5b0",
+        "kind": "sql_query_candidate",
+        "request_sha256": "3459c08ff118c5de8f30810844a72c83bdb03136a90099b4b28f75c94b639d58",
+        "signature_sha256": "20781a78b635197703abb45640a37345d6a9f11eb66fde69ac34a18836990fd8"
+      },
+      {
+        "id": "candidate:v1:4daa1583b533446cf63a7a3a7bd25da5342f8163b415388cf31fa133af34b57c",
+        "kind": "sql_query_candidate",
+        "request_sha256": "94e1d9d407b50f5bb2330cc812bbbfc70e23c59ee51da955116fd2a7e1d1e09c",
+        "signature_sha256": "030abe8377a1c168a73a99e71f6d88db518691f71a772ba7473f600f6ae1c3c4"
       }
     ],
-    "report_sha256": "95ac400c81782544ae6b38d3151f5f475003bf003994ab612fbdcea6ab9300ba",
-    "sarif_sha256": "54ae1fa9d730307a4eee64b4a401bd6d5d74a3a6c5a85aea3cbbd150acf278c1",
-    "strategy_sha256": "01bcca6ecb56b53d78ed45c2fb34f3491e1f01e73bb089118c58ab20aeeecf4e",
-    "shared_code_sha256": "1c6947cada5a3b42acb10fb9060da0d5d58ad36034eac22fa2d63dd64da41c55",
-    "entries": 38,
-    "registrations": 38,
-    "dispatch_bindings": 38,
-    "callables": 15,
-    "invocation_contexts": 38,
-    "uses_count": 32,
+    "report_sha256": "f5db6a5305312ee12f7bb30df2036db7d56efd28547eb8f3d81280dc5ede976c",
+    "sarif_sha256": "8ed3d1b83ca19e32d8d66826aed6343c7c052753f88a9c4c6ce814cc300e9f14",
+    "strategy_sha256": "c086594e2dadde467ad38e5a819224b6fa0e5af2fe09a36dc8e5de0813730bda",
+    "shared_code_sha256": "100fd1ae5507bff63c0a1f875468c9c2d63db4194813fb6e6f1ffe20a1b6a23d",
+    "entries": 41,
+    "registrations": 41,
+    "dispatch_bindings": 41,
+    "callables": 18,
+    "invocation_contexts": 41,
+    "uses_count": 35,
     "gaps": 0
   },
   "internal/langpy/testdata/outbound": {

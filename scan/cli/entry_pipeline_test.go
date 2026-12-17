@@ -24,7 +24,7 @@ func TestMixedEntryPipeline(t *testing.T) {
 		{"javascript/graphql", "graphql", 9, 7},
 		{"javascript/grpc", "", 11, 7},
 		{"typescript/dynamic-dispatch", "http", 4, 4},
-		{"python/dynamic-vulnpy", "", 38, 31},
+		{"python/dynamic-vulnpy", "", 41, 34}, // three nested SQL functions of trigger/sqli.py (review 1 of PR 279)
 	}
 	for _, fixture := range fixtures {
 		source := fixtureRoot(fixture.source)
@@ -100,7 +100,7 @@ func TestMixedEntryPipeline(t *testing.T) {
 			predecessorUses++
 		}
 	}
-	if r.SchemaVersion != analysis.ReportSchemaVersion || len(r.Entries) != 68 || predecessorUses != 53 {
+	if r.SchemaVersion != analysis.ReportSchemaVersion || len(r.Entries) != 71 || predecessorUses != 56 {
 		t.Fatalf("mixed inventory: schema=%d entries=%d uses=%d", r.SchemaVersion, len(r.Entries), predecessorUses)
 	}
 	for _, u := range r.Uses {

@@ -22,7 +22,10 @@ const TemplateKind = "template_injection_candidate"
 // SymfonyRedirectContract identifies the verified Symfony redirect URL operand.
 const SymfonyRedirectContract = "symfony-redirect-v1"
 
-var redirectContracts = []string{"express-redirect-v1", "node-location-header-v1", "fastify-redirect-v1", "hapi-redirect-v1", "next-redirect-v1", "browser-navigation-v1", "python-redirect-v1", "php-header-redirect-v1", SymfonyRedirectContract}
+// NamedRedirectContract is a redirect of any package, in any language, known by its name.
+const NamedRedirectContract = "named-redirect-v1"
+
+var redirectContracts = []string{"express-redirect-v1", "node-location-header-v1", "fastify-redirect-v1", "hapi-redirect-v1", "next-redirect-v1", "browser-navigation-v1", "python-redirect-v1", "php-header-redirect-v1", SymfonyRedirectContract, NamedRedirectContract}
 
 // CodeContract returns semantics only for a verified interpreter binding.
 func CodeContract(id string) *analysis.APIModel {
@@ -55,6 +58,10 @@ func RedirectContract(id string) *analysis.APIModel {
 		return &analysis.APIModel{ID: id, Library: "symfony/http-foundation",
 			Reference: "https://symfony.com/doc/6.4/controller.html#redirecting",
 			Semantics: "AbstractController::redirect and the RedirectResponse constructor take the destination URL as argument 0. It sets the Location header and accepts relative paths and absolute URLs. Argument 1 is the response status, defaulting to 302, and does not choose the destination. The constructor rejects a status that is not a redirect. redirectToRoute generates a URL from a named route and its parameters."}
+	}
+	if id == NamedRedirectContract {
+		return &analysis.APIModel{ID: id, Library: "named-redirect", Reference: "https://cwe.mitre.org/data/definitions/601.html",
+			Semantics: "A function, method, class or Location header of a package whose name says that it redirects gets the destination operand. This role is taken from the name; the package itself was not read. Absolute URLs can select another origin. Protocol-relative //host and /\\\\host can leave the site; prefixing a single slash is insufficient. A fixed literal scheme, authority and trailing slash before request data fixes the origin."}
 	}
 	if !contains(redirectContracts, id) {
 		return nil

@@ -113,8 +113,8 @@ function.
 - A loop variable of a `while` with `:=` (`while (line := f.readline()):`) and a loop target that is an attribute or
   an item (`for s.c in items`, `for d['c'] in items`) do not carry the sources of the loop.
 - A name that a text builds from `'_'` alone (`getattr(self, '_' + action)`) does not keep a private function.
-- `requests.Session()` that a module makes and a function uses, and HTML that a Flask application made inside a
-  function returns as text.
+- HTML that a Flask application made inside a function returns as text.
+- `marshal.loads`, the name of an archive given to `zipfile.ZipFile`, and parts of SQL in Django's `extra(...)`.
 
 **Values that are not read:**
 
@@ -219,6 +219,27 @@ Details that apply to Python only:
 - **Logging.** `print`, the `logging` module and [loggers of installed
   packages](detection-capabilities/sensitive-data-logging.md#python-loggers) are read. A line that holds only the length or presence of a
   secret is not an exposure.
+
+### Operations that are known by their name
+
+A package that the scanner does not know can still send a request or redirect. These calls are recorded when the
+name says what they do, and the record then has the gap `operation_from_name` and is never Protected. The model is asked
+whether the call is that operation; a sure "no" makes the record Not Applicable
+([SSRF](analysis/ssrf.md#verified-clients)):
+
+- **Requests to other servers:** `get`, `post`, `request`, `stream` and the like on an object whose class or module
+  is named after HTTP, `requests`, `urllib` or `fetch`, such as `requests.Session()`, `httpx.AsyncClient()` or
+  `aiohttp.ClientSession()`. The object can come from a `with` block, a typed parameter, a field of the class or another
+  file. What a request returned, such as `requests.get(url).json()`, is not a client.
+- **Redirects:** a function, method or class with `redirect` in its name.
+- **HTML:** in a route of an unknown framework, a text whose string literals hold a tag, which the handler returns or
+  gives to a response; a returned dictionary is JSON. The record has the gap `framework_unknown`.
+
+Names of the standard library keep their meaning and are not read by name: `contextlib.redirect_stdout` is no redirect
+and `http.cookies.SimpleCookie` no client. The standard library's own clients in `http.client` and `urllib.request` are
+read as clients. Its network clients whose names do not say HTTP, such as `smtplib.SMTP`, `ftplib.FTP`,
+`socket.create_connection` and `xmlrpc.client.ServerProxy`, are listed with their fixed meaning, so their records have no
+`operation_from_name` gap ([SSRF](analysis/ssrf.md#verified-clients)).
 
 ### Families without Python support
 

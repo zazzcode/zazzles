@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // withoutFunctionEntries leaves the routes in a report, for tests that are about them.
@@ -28,6 +29,14 @@ func pythonReport(t *testing.T, files map[string]string) *analysis.AnalysisRepor
 	for _, g := range r.Gaps {
 		if g.Kind == "python_analysis_failed" {
 			t.Fatalf("the analysis failed: %s", g.Detail)
+		}
+	}
+	for _, u := range r.Uses { // without components the model is not asked
+		if u.APIModel == nil {
+			continue
+		}
+		if _, err := analysispacks.Select(u); err != nil {
+			t.Errorf("%s with %s: %v", u.Kind, u.APIModel.ID, err)
 		}
 	}
 	return r
@@ -138,13 +147,29 @@ def do_it(q):
 // dangerousNames is not found here.
 func TestEachDangerousCallOfAFunction(t *testing.T) {
 	for call, kind := range map[string]string{
-		"import os\nos.popen(a)":                                    "command_execution",
-		"import subprocess\nsubprocess.check_output(a, shell=True)": "command_execution",
-		"from subprocess import run as r\nr(a, shell=True)":         "command_execution",
-		"eval(a)":                 "code_execution",
-		"exec(a)":                 "code_execution",
-		"open(a)":                 "path_traversal",
-		"import os\nos.remove(a)": "path_traversal",
+		"import os\nos.popen(a)":                                                           "command_execution",
+		"import subprocess\nsubprocess.check_output(a, shell=True)":                        "command_execution",
+		"from subprocess import run as r\nr(a, shell=True)":                                "command_execution",
+		"import subprocess\nsubprocess.getoutput(a)":                                       "command_execution",
+		"import asyncio\nasyncio.create_subprocess_shell(a)":                               "command_execution",
+		"import asyncio\nasyncio.create_subprocess_exec('ls', a)":                          "command_execution",
+		"import os\nos.execl('/bin/sh', 'sh', '-c', a)":                                    "command_execution",
+		"import os\nos.spawnve(os.P_WAIT, a, ['x'], {})":                                   "command_execution",
+		"import pty\npty.spawn(['ls', a])":                                                 "command_execution",
+		"import os\nos.listdir(a)":                                                         "path_traversal",
+		"import shutil\nshutil.rmtree(a)":                                                  "path_traversal",
+		"import os\nos.rename('b', a)":                                                     "path_traversal",
+		"import requests\nrequests.Session().get(a)":                                       "ssrf",
+		"import http.client\nhttp.client.HTTPConnection(a)":                                "ssrf",
+		"import smtplib\nsmtplib.SMTP(a)":                                                  "ssrf",
+		"import socket\nsocket.create_connection((a, 25))":                                 "ssrf",
+		"from xmlrpc.client import ServerProxy\nServerProxy(a)":                            "ssrf",
+		"import urllib.robotparser\nurllib.robotparser.RobotFileParser(a).read()":          "ssrf",
+		"import kit\nkit.redirect(a)":                                                      "open_redirect",
+		"eval(a)":                                                                          "code_execution",
+		"exec(a)":                                                                          "code_execution",
+		"open(a)":                                                                          "path_traversal",
+		"import os\nos.remove(a)":                                                          "path_traversal",
 		"import shutil\nshutil.copyfile(a, '/b')":                                          "path_traversal",
 		"import pathlib\npathlib.Path(a).read_text()":                                      "path_traversal",
 		"import gzip\ngzip.open(a)":                                                        "path_traversal",

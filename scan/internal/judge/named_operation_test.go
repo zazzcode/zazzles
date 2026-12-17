@@ -15,6 +15,7 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/pipeline"
+	"github.com/zazzcode/zazzles/scan/internal/report"
 )
 
 // namedSources hold one call of each kind that is known by its name only, and one known
@@ -210,7 +211,7 @@ func TestNamedOperationDecidesTheStatus(t *testing.T) {
 }
 
 // namedStub answers every question with its first choice, and the question about the
-// operation with answer at probability p.
+// operation with answer at probability p; with no answer it leaves that question out.
 func namedStub(t *testing.T, answer string, p float64) *httptest.Server {
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
@@ -228,6 +229,9 @@ func namedStub(t *testing.T, answer string, p float64) *httptest.Server {
 			slices.Sort(values)
 			choice, score := values[0], 1.0
 			if name == namedQuestion {
+				if answer == "" {
+					continue
+				}
 				choice, score = answer, p
 			}
 			probabilities := map[string]float64{}
@@ -281,5 +285,84 @@ func TestNamedOperationAnswerFromTheModel(t *testing.T) {
 			}
 		}
 		server.Close()
+	}
+}
+
+// A scanner rule gives a poor practice to raw HTML output. In a framework that the scanner
+// does not know, the rule took the value for HTML from its form, so the poor practice stands
+// only when the model answers that the value is HTML; otherwise the record follows the same
+// outcome as a status of the judge.
+func TestNamedOperationOutcomeHoldsForScannerRules(t *testing.T) {
+	root := t.TempDir()
+	src := `from acme.web import Kernel, request
+kernel = Kernel()
+
+@kernel.get("/export")
+def export():
+    return kernel.response("<td>" + request.args["name"] + "</td>", mimetype="text/csv")
+`
+	if err := os.WriteFile(filepath.Join(root, "pages.py"), []byte(src), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	r, err := pipeline.Analyze(root, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var html []analysis.CandidateUse
+	for _, u := range r.Uses {
+		if u.Kind == "xss_candidate" && contractOf(u) == analysispacks.NamedHTMLContract {
+			html = append(html, u)
+		}
+	}
+	if len(html) != 1 {
+		t.Fatalf("%d records of %s", len(html), analysispacks.NamedHTMLContract)
+	}
+	shown := func(u analysis.CandidateUse) analysis.Finding {
+		r := &analysis.AnalysisReport{Uses: []analysis.CandidateUse{u}}
+		report.Enrich(r)
+		return r.Findings[0]
+	}
+	if f := shown(html[0]); f.Status != "poor_practice" {
+		t.Fatalf("unjudged, the facts give %s, want poor_practice", f.Status)
+	}
+	for _, tc := range []struct {
+		answer      string
+		probability float64
+		want        string
+	}{
+		{analysispacks.NotThisOperation, .91, "needs_evidence"},
+		{"", 0, "needs_evidence"},
+		{analysispacks.OperationUnknown, .97, "needs_evidence"},
+		{analysispacks.NotThisOperation, .97, "not_applicable"},
+		{"writes_html", .97, "poor_practice"},
+	} {
+		server := namedStub(t, tc.answer, tc.probability)
+		c, err := New("gemini", "", "key")
+		if err != nil {
+			t.Fatal(err)
+		}
+		c.UseEndpoint(server.URL, server.Client())
+		u := html[0]
+		a, _ := c.AssessTrace(context.Background(), u)
+		server.Close()
+		if a.Status != "completed" {
+			t.Fatalf("%q: assessment %s %s", tc.answer, a.Status, a.Reason)
+		}
+		if _, ok := namedAnswer(a); ok == (tc.answer == "") {
+			t.Errorf("%q: resolution saved %v", tc.answer, ok)
+		}
+		// The first choice of every family question gives the XSS policy Review; the answer
+		// that the value is HTML keeps it.
+		if tc.answer == "writes_html" && (a.FindingStatus != "needs_evidence" || strings.Contains(a.Reason, "named call")) {
+			t.Errorf("%q: the family's status changed: %s %s", tc.answer, a.FindingStatus, a.Reason)
+		}
+		u.Assessment = a
+		f := shown(u)
+		if f.Status != tc.want {
+			t.Errorf("%q at %.2f: shown %s, want %s (assessment %s)", tc.answer, tc.probability, f.Status, tc.want, a.FindingStatus)
+		}
+		if tc.want != "poor_practice" && (f.RecordType != "analysis" || f.Strategy != nil && (f.Strategy.Established || f.Strategy.Basis != nil && *f.Strategy.Basis == analysis.StrategyBasisPracticeRule)) {
+			t.Errorf("%q: record %s, strategy %+v", tc.answer, f.RecordType, f.Strategy)
+		}
 	}
 }

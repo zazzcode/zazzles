@@ -36,7 +36,8 @@ Routes of every framework are found, but the dangerous call in them was found on
    every record of 7 gets one closed question beside those of its family, `resolve_named_operation` (`named-operation-v1`): does the call send a request to the operand, send a
    redirect to it, or write the value to the response as HTML? The answers are that operation, `not_this_operation` and `unknown`. `not_this_operation` with a probability of at
    least 0.95, the floor of the SQL text request, gives Not Applicable, "the named call is not this operation". Every other answer, a weaker one or none turns a finding into
-   Review. When the code is the operation, the family's questions decide as before. Requests of other records keep their bytes.
+   Review, also a poor practice that a scanner rule gave, such as raw HTML output. When the code is the operation, the family's questions and the scanner's rules decide as
+   before. Requests of other records keep their bytes.
 7. **Contracts** are shared by all languages: `package-http-client-v1`, `named-redirect-v1`, `unknown-framework-html-v1`.
 8. Known operations keep their records, contracts and requests.
 
@@ -57,6 +58,8 @@ Logs, SQL and files of packages. `marshal.loads`, the name of an archive given t
 | Review 1: the question about the operation | Asked for the three contracts and nothing else: of every parse fixture, only the named redirect of `form-routes` changes its request; `not_this_operation` gives Not Applicable, `unknown` Review (offline stubs) |
 | Review 1: names that only look like the operation | `.json().get(k)`, `contextlib.redirect_stdout`, a comparison `<limit` and a returned dictionary give no record; `CaseInsensitiveDict().get(k)`, `is_redirect(u)` and `audit.record_redirect(u)` are left to the question |
 | Review 1: 13 applications, Django sample, `urllib`, `http`, `xmlrpc` and `pip` of the standard library | no record lost, new or changed; same time |
+| Paid check: raw HTML with `mimetype="text/csv"` in an unknown framework, `not_this_operation` at 0.91 | Review, not Poor practice; with no answer Review, with `writes_html` the rule's Poor practice (offline stubs) |
+| Paid check fix: 13 applications | no record lost, new or changed |
 
 The sets, requests and results are in the [learnings](../../learnings/detection-generalization/operations-known-by-name.md).
 

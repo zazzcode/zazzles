@@ -1,5 +1,7 @@
 package analysispacks
 
+import "github.com/zazzcode/zazzles/scan/internal/analysis"
+
 // A call that the scanner knows by its name only, or a value that a handler of an
 // unknown framework returns, may not be the operation that its contract names:
 // data.get(key) on a dictionary, audit.record_redirect(url), a dictionary that the
@@ -86,4 +88,37 @@ func NamedOperationChoices(contract string) []map[string]string {
 func IsNamedOperation(contract, answer string) bool {
 	op, ok := namedOperations[contract]
 	return ok && answer == op.is
+}
+
+// What the saved answer of a judged record settles. Every step that gives a status follows
+// it: the policy of the judge and the scanner's own rules in the report.
+const (
+	// NamedOperationHolds: the code is the operation, so the family and the rules decide.
+	NamedOperationHolds = "operation"
+	// NamedOperationNotIt: not_this_operation at the floor of the judge; the claim does not apply.
+	NamedOperationNotIt = NotThisOperation
+	// NamedOperationOpen: another answer, a rejected one or none; nothing holds beyond Review.
+	NamedOperationOpen = "open"
+)
+
+// NamedOperationOutcome returns what the answer of a completed assessment of a named
+// contract settles, and "" for any other record. The judge rejects a not_this_operation
+// that is too weak (Resolution.Rejection), so only an accepted one closes the record.
+func NamedOperationOutcome(contract string, a analysis.Assessment) string {
+	if !NamedOperation(contract) || a.Status != "completed" {
+		return ""
+	}
+	for _, r := range a.Resolutions {
+		if r.Question != NamedOperationQuestion {
+			continue
+		}
+		if IsNamedOperation(contract, r.Answer) {
+			return NamedOperationHolds
+		}
+		if r.Answer == NotThisOperation && r.Rejection == "" {
+			return NamedOperationNotIt
+		}
+		return NamedOperationOpen
+	}
+	return NamedOperationOpen
 }

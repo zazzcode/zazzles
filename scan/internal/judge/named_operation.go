@@ -17,7 +17,8 @@ import (
 //   - the operation itself keeps the family's status;
 //   - not_this_operation at documentProtectedFloor or above, the floor of the SQL text
 //     request, gives Not Applicable: the named call is not this operation;
-//   - any other answer, or a weaker one, turns a finding into Review.
+//   - any other answer, a weaker one or none turns a finding into Review, here and in the
+//     report, where a poor practice of a scanner rule follows the same outcome.
 //
 // Nothing is Protected: what the package does was not read.
 
@@ -77,18 +78,18 @@ func namedAnswer(a analysis.Assessment) (analysis.Resolution, bool) {
 	return analysis.Resolution{}, false
 }
 
-// applyNamedOperation runs after the policy of the family.
+// applyNamedOperation runs after the policy of the family. The report applies the same
+// outcome (analysispacks.NamedOperationOutcome) to a poor practice of a scanner rule.
 func applyNamedOperation(use analysis.CandidateUse, a *analysis.Assessment) {
-	if !namedOperation(use) || a.Status != "completed" {
+	if !namedOperation(use) {
 		return
 	}
-	r, ok := namedAnswer(*a)
-	switch {
-	case ok && analysispacks.IsNamedOperation(use.APIModel.ID, r.Answer):
-		return
-	case ok && r.Answer == analysispacks.NotThisOperation && r.Rejection == "":
+	switch analysispacks.NamedOperationOutcome(use.APIModel.ID, *a) {
+	case analysispacks.NamedOperationNotIt:
 		a.FindingStatus, a.Protection = "not_applicable", "not_applicable"
 		a.Reason = "The named call is not this operation: the model answered that the code does not do what its name suggests."
+		return
+	case analysispacks.NamedOperationHolds, "":
 		return
 	}
 	if slices.Contains([]string{"confirmed_vulnerability", "poor_practice", "supported_potential", "protected_for_claim"}, a.FindingStatus) {

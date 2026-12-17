@@ -303,6 +303,37 @@ The strategies and the families whose findings can name them:
 JSON, SARIF (`scan.strategy`) and the Agent packet carry the same choice
 ([the saved field](findings-schema.md)).
 
+<a id="settings"></a>
+
+### Settings
+
+The "Settings" part comes first, before shared code and the entries. It lists the settings that Code
+Scan read in your files, such as a framework option, a deployment file or a middleware option, when
+the setting holds beyond one entry:
+
+- **App-wide settings** hold for the whole application: a project or deployment option. A scan of
+  several projects shows one block for each project root, and "Application not identified" when the
+  scan could not prove the root.
+- **For a scope** holds for a part of the application: a directory, a path prefix such as `/admin`, or
+  the listed entries. Entries under a directory or prefix are listed only when the scan could list them
+  all.
+- **Scope not recorded** means the reach is missing, contradictory or unresolved. Do not count such a
+  setting as affecting every entry, or only the entry it was recorded on.
+
+A setting written for one entry, such as a directory listing at one mount, stays with that entry.
+
+Every record needs an entry, so Code Scan records each setting on one: the carrier route. That entry is
+not the cause of the setting, and changing it does not change the setting. Its row links to the
+settings recorded on it, and each setting names its carrier routes. IDs, statuses and the saved
+record do not change; only where the report shows the record.
+
+A run of selected entries shows only the settings recorded on them, and says so; a group then lists
+only selected entries. A report written before settings had a scope keeps project and deployment
+settings as app-wide, keeps a mount with its entry only when the record proves it, and shows every
+other setting under Scope not recorded.
+
+JSON has the reach in [`setting_scope`](findings-schema.md#settings) of the use.
+
 <a id="shared-code"></a>
 
 ### Shared code

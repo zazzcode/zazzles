@@ -30,6 +30,7 @@ func Assemble(entry string, js, py, php *analysis.AnalysisReport, recorders ...*
 			continue
 		}
 		out.MergeEntries(more)
+		out.MergeApplications(more)
 		out.Uses = append(out.Uses, more.Uses...)
 		out.Gaps = append(out.Gaps, more.Gaps...)
 		out.Files = append(out.Files, more.Files...)
@@ -38,6 +39,8 @@ func Assemble(entry string, js, py, php *analysis.AnalysisReport, recorders ...*
 			out.AnalysisGuidelines = append(out.AnalysisGuidelines, more.AnalysisGuidelines...)
 		}
 	}
+	// An application's members are the entries of every language under its root.
+	out.AssignApplications()
 	if err := FinalizeEntries(out); err != nil {
 		return nil, err
 	}

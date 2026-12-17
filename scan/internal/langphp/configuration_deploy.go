@@ -14,9 +14,9 @@ import (
 func (s *phpSet) emitDeploy(out *analysis.AnalysisReport, root string, p *symfonyProject) {
 	v := s.deployment(root)
 	s.emitListings(out, v, p)
-	s.emitDebug(out, v)
-	s.emitIni(out, v)
-	s.emitSchedules(out, v)
+	s.emitDebug(out, v, projectReach(p))
+	s.emitIni(out, v, projectReach(p))
+	s.emitSchedules(out, v, projectReach(p))
 }
 
 // listingScope is where a listing directive applies, as a project directory.
@@ -62,7 +62,13 @@ func (s *phpSet) emitListings(out *analysis.AnalysisReport, v *deployView, p *sy
 					facts.Joined = append(facts.Joined, s.lineEvidence(u.Sink.Span.File, "upload_destination", "upload destination "+u.Upload.Destination+" is inside "+sc.dir, u.Sink.Span.StartLine))
 				}
 			}
-			s.emitConfig(out, v.root, facts, sc.evidence, sc.gaps)
+			// A served directory holds for the routes under it, which are not
+			// listed. A directory that maps to no project directory is unknown.
+			reach := settingReach{kind: analysis.SettingGroup}
+			if slices.ContainsFunc(sc.gaps, func(g analysis.Gap) bool { return g.Kind == "deploy_mapping_unresolved" }) {
+				reach.kind = analysis.SettingUnknown
+			}
+			s.emitConfig(out, v.root, facts, sc.evidence, reach, sc.gaps)
 		}
 	}
 }
@@ -223,7 +229,7 @@ func (s *phpSet) deployedEnv(v *deployView) (map[string]envSource, bool) {
 	return keys, true
 }
 
-func (s *phpSet) emitDebug(out *analysis.AnalysisReport, v *deployView) {
+func (s *phpSet) emitDebug(out *analysis.AnalysisReport, v *deployView, reach settingReach) {
 	keys, ok := s.deployedEnv(v)
 	if !ok {
 		return
@@ -239,11 +245,11 @@ func (s *phpSet) emitDebug(out *analysis.AnalysisReport, v *deployView) {
 			Setting: s.lineEvidence(src.file, "setting", key+"="+src.Value, src.Line),
 			Joined:  []analysis.Evidence{src.deployed},
 		}
-		s.emitConfig(out, v.root, facts, src.deployed, nil)
+		s.emitConfig(out, v.root, facts, src.deployed, reach, nil)
 	}
 }
 
-func (s *phpSet) emitIni(out *analysis.AnalysisReport, v *deployView) {
+func (s *phpSet) emitIni(out *analysis.AnalysisReport, v *deployView, reach settingReach) {
 	for _, file := range s.deployFiles {
 		if !underRoot(v.root, file) || path.Base(file) != "php.ini" {
 			continue
@@ -284,7 +290,7 @@ func (s *phpSet) emitIni(out *analysis.AnalysisReport, v *deployView) {
 			default:
 				continue
 			}
-			s.emitConfig(out, v.root, facts, scope, nil)
+			s.emitConfig(out, v.root, facts, scope, reach, nil)
 		}
 	}
 }

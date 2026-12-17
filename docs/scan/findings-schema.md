@@ -175,6 +175,25 @@ with exactly these six members:
 Readers accept a well-formed ID they do not know, so a report from a later
 build stays readable, and reject a strategy that breaks these rules.
 
+<a id="settings"></a>
+
+### Settings
+
+A configuration use can carry `setting_scope`: how far the setting reaches, set by the analyzer
+that read it. Both are optional and absent in a report from a build before setting scopes; when
+present they are never null. They change no ID, status, assessment or request.
+
+| Member | Values and interpretation |
+| --- | --- |
+| `uses[].setting_scope.kind` | `application`: holds for the whole application. `group`: holds for a part of it, such as a directory or a path prefix. `entry`: holds for its own entry only. `unknown`: the reach is missing, contradictory or unresolved. |
+| `uses[].setting_scope.application_id` | Only on `application`: a row of `applications` when the analyzer proved the project root. |
+| `uses[].setting_scope.entry_ids` | `entry`: exactly the use's own entry. `group`: two or more sorted entries, or absent when the analyzer could not list them all. Absent on `application` and `unknown`. |
+| `uses[].setting_scope.qualifier` | Optional label of at most 120 characters on one line, such as `when@prod` or `/admin`. It differs from `configuration.scope` and is absent on `unknown`. |
+| `applications[]` | `id` (`app:v1:` and a SHA-256 of the JSON array `["application", root]`), `root` (a clean path relative to the scan root, or `.`) and `entry_ids`: the entries whose file lies under `root` and under no deeper root, entries of every kind. Sorted by ID; member lists are sorted and disjoint. |
+
+A run of selected entries keeps only selected entries in these lists. A group left with fewer
+than two loses its list and keeps its kind. Both readers check these rules.
+
 ### Shared code
 
 The top-level `shared_code` object is optional. A report from a build before

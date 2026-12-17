@@ -15,6 +15,8 @@ var nativeRequiredFields = map[reflect.Type][]string{
 	reflect.TypeFor[loggingInput]():                               {"source", "field"},
 	reflect.TypeFor[loggingSelector]():                            {"kind", "method", "path", "registration_file"},
 	reflect.TypeFor[report]():                                     {"schema_version", "presentation_version", "uses"},
+	reflect.TypeFor[savedSettingScope]():                          {"kind"},
+	reflect.TypeFor[savedApplication]():                           {"id", "root", "entry_ids"},
 	reflect.TypeFor[savedSharedCode]():                            {"version", "places"},
 	reflect.TypeFor[savedSharedPlace]():                           {"id", "role", "evidence_kind", "location", "sha256", "title", "counts", "entries", "siblings_without"},
 	reflect.TypeFor[savedSharedCounts]():                          {"entries", "entries_with_finding", "findings", "review", "protected", "not_applicable"},
@@ -63,9 +65,11 @@ func nativeNonNullIfPresent(t reflect.Type, key string) bool {
 	case reflect.TypeFor[loggingWitness](), reflect.TypeFor[loggingArgument](), reflect.TypeFor[loggingInput]():
 		return true
 	case reflect.TypeFor[report]():
-		return key == "findings" || key == "shared_code" || key == "sensitive_fields"
+		return key == "findings" || key == "shared_code" || key == "sensitive_fields" || key == "applications"
 	case reflect.TypeFor[scanUse]():
-		return key == "sensitive_field_entries"
+		return key == "sensitive_field_entries" || key == "setting_scope"
+	case reflect.TypeFor[savedSettingScope]():
+		return key == "entry_ids"
 	case reflect.TypeFor[scanFinding]():
 		return oneOf(key, "grouped_into", "grouped_use_ids", "linked_use_ids", "related_findings", "strategy")
 	case reflect.TypeFor[assessment]():

@@ -7,7 +7,7 @@
     const showNotApplicable = applicabilityFilter?.checked ?? false;
     let shown = 0;
     let total = 0;
-    for (const entry of document.querySelectorAll('details.entry')) {
+    for (const entry of document.querySelectorAll('details.entry, details.setting')) {
       for (const item of entry.querySelectorAll('article.finding')) {
         item.hidden = (hideProtected && item.dataset.recordType === 'protection')
           || (!showNotApplicable && item.dataset.recordStatus === 'not_applicable');
@@ -22,7 +22,8 @@
       const showsOptionalResults = (!hideProtected && Number(protectedCount) > 0)
         || (showNotApplicable && Number(notApplicable) > 0);
       entry.hidden = hasFilterableResults && !showsOptionalResults
-        && Number(findings) === 0 && Number(review) === 0 && Number(gaps) === 0 && Number(callerLinks) === 0;
+        && Number(findings) === 0 && Number(review) === 0 && Number(gaps) === 0 && Number(callerLinks) === 0
+        && !entry.querySelector('.setting-links');
     }
     const hidden = [];
     if (hideProtected) hidden.push('Protected');

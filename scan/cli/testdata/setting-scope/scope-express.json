@@ -1,0 +1,22 @@
+[
+ {
+  "setting": "directory_listing server.js:13",
+  "kind": "application"
+ },
+ {
+  "setting": "directory_listing server.js:9",
+  "kind": "entry",
+  "entries": [
+   "USE /ftp"
+  ]
+ },
+ {
+  "setting": "session_cookie_insecure_transport server.js:10",
+  "kind": "group",
+  "qualifier": "/admin"
+ },
+ {
+  "setting": "session_cookie_script_readable server.js:8",
+  "kind": "application"
+ }
+]

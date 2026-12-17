@@ -45,7 +45,10 @@ type savedInputFacts struct {
 	Values      []savedInputValue `json:"values"`
 }
 type savedConfiguration struct {
-	Check       string     `json:"check"`
+	Check string `json:"check"`
+	// Scope is the raw scope the setting was read in. A setting scope's
+	// qualifier must differ from it.
+	Scope       string     `json:"scope"`
 	Setting     evidence   `json:"setting"`
 	Joined      []evidence `json:"joined"`
 	Mitigations []evidence `json:"mitigations"`

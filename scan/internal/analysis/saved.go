@@ -71,6 +71,9 @@ func ValidateSaved(r *AnalysisReport) error {
 			return fmt.Errorf("uses[%d].sensitive_field_entries: %w", i, err)
 		}
 	}
+	if err := ValidateSettingScopes(r); err != nil {
+		return err
+	}
 	return validateSavedSharedCode(r)
 }
 

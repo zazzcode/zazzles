@@ -11,12 +11,14 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/judge"
+	reportpkg "github.com/zazzcode/zazzles/scan/internal/report"
 )
 
 var updateSettingScope = flag.Bool("update-setting-scope", false, "rewrite testdata/setting-scope pins")
@@ -218,5 +220,123 @@ func TestSettingScopeParity(t *testing.T) {
 				t.Fatalf("%s differs from the scanner's records and requests; IDs, statuses and requests must not change", pin)
 			}
 		})
+	}
+}
+
+// settingScopeLine is what the scope pin keeps of one setting.
+type settingScopeLine struct {
+	Setting     string   `json:"setting"`
+	Kind        string   `json:"kind"`
+	Application string   `json:"application,omitempty"`
+	Qualifier   string   `json:"qualifier,omitempty"`
+	Entries     []string `json:"entries,omitempty"`
+}
+
+// TestSettingScopeJourney scans each synthetic application with the stub
+// judge and pins the reach of every setting, the saved report of the full PHP
+// and Express runs (which the Agent's tests read), and the order of the
+// report: settings first, in HTML and in text.
+func TestSettingScopeJourney(t *testing.T) {
+	for _, c := range settingParityRuns {
+		t.Run(c.name, func(t *testing.T) {
+			raw, _ := scanSettingFixture(t, c.fixture, c.args...)
+			saved, err := analysis.ReadSaved(raw)
+			if err != nil {
+				t.Fatal(err)
+			}
+			labels := map[string]string{}
+			for _, e := range saved.Entries {
+				labels[e.ID] = reportpkg.EntryLabel(e)
+			}
+			roots := map[string]string{}
+			for _, a := range saved.Applications {
+				roots[a.ID] = a.Root
+			}
+			var lines []settingScopeLine
+			for _, u := range saved.Uses {
+				if u.Configuration == nil {
+					continue
+				}
+				s := u.SettingScope
+				if s == nil {
+					t.Fatalf("setting %s has no scope", u.ID)
+				}
+				l := settingScopeLine{Setting: u.Configuration.Check + " " + u.Sink.Span.File + ":" + strconv.Itoa(u.Sink.Span.StartLine),
+					Kind: s.Kind, Application: roots[s.ApplicationID], Qualifier: s.Qualifier}
+				for _, id := range s.EntryIDs {
+					l.Entries = append(l.Entries, labels[id])
+				}
+				lines = append(lines, l)
+			}
+			slices.SortFunc(lines, func(a, b settingScopeLine) int { return strings.Compare(a.Setting+a.Kind, b.Setting+b.Kind) })
+			lines = slices.CompactFunc(lines, func(a, b settingScopeLine) bool {
+				return a.Setting == b.Setting && a.Kind == b.Kind && a.Application == b.Application && a.Qualifier == b.Qualifier && slices.Equal(a.Entries, b.Entries)
+			})
+			got, err := json.MarshalIndent(lines, "", " ")
+			if err != nil {
+				t.Fatal(err)
+			}
+			got = append(got, '\n')
+			pins := map[string][]byte{filepath.Join(settingScopeRoot, "scope-"+c.name+".json"): got}
+			if c.args == nil && (c.name == "php" || c.name == "express") {
+				pins[filepath.Join(settingScopeRoot, "capture-"+c.name+".json")] = raw
+			}
+			for pin, body := range pins {
+				if *updateSettingScope {
+					if err := os.WriteFile(pin, body, 0o644); err != nil {
+						t.Fatal(err)
+					}
+					continue
+				}
+				want, err := os.ReadFile(pin)
+				if err != nil || !bytes.Equal(want, body) {
+					t.Fatalf("%s differs from the scanner's output; run go test ./scan/cli -run 'TestSettingScope' -update-setting-scope", pin)
+				}
+			}
+			var page, text bytes.Buffer
+			if err := reportpkg.HTMLStandaloneSaved(&page, saved); err != nil {
+				t.Fatal(err)
+			}
+			reportpkg.Text(&text, saved)
+			html, settings, rows := page.String(), strings.Index(page.String(), `id="settings"`), strings.Index(page.String(), `id="source-rows"`)
+			if settings < 0 || rows >= 0 && settings > rows {
+				t.Fatalf("the settings part is missing or not first")
+			}
+			if len(lines) == 0 && !strings.Contains(html, `data-settings="none-selected"`) {
+				t.Fatal("a selection without settings does not say so")
+			}
+			if shared := strings.Index(html, `class="shared-code"`); shared >= 0 && shared < settings {
+				t.Fatal("shared code comes before settings")
+			}
+			first := strings.SplitN(text.String(), "\n", 5)
+			if !strings.HasPrefix(first[2], "settings: ") && !strings.HasPrefix(first[3], "settings: ") {
+				t.Fatalf("text does not start with settings: %q", first)
+			}
+		})
+	}
+}
+
+// TestSettingScopeKeptOnJudgedRun shows that a judged run, whose stub answers
+// every question, keeps the producer's scope on each setting.
+func TestSettingScopeKeptOnJudgedRun(t *testing.T) {
+	raw, bodies := scanSettingFixture(t, "php")
+	if len(bodies) == 0 {
+		t.Fatal("the stub received no request")
+	}
+	saved, err := analysis.ReadSaved(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var kinds []string
+	for _, u := range saved.Uses {
+		if u.Configuration != nil {
+			kinds = append(kinds, u.SettingScope.Kind)
+		}
+		if u.Configuration != nil && u.Assessment.Status == "not_run" {
+			t.Fatalf("setting %s was not judged", u.ID)
+		}
+	}
+	if !slices.Contains(kinds, analysis.SettingApplication) || !slices.Contains(kinds, analysis.SettingGroup) {
+		t.Fatalf("kinds %v", kinds)
 	}
 }

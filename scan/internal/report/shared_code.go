@@ -218,7 +218,9 @@ func splitPlaceList(all []htmlPlaceEntry) htmlPlaceList {
 // buildSharedCodeView projects the saved shared_code object. Each entry line
 // links to the caller line of its first listed use, which is the finding
 // article or, for a folded member, its line in the representative's list.
-func buildSharedCodeView(r *analysis.AnalysisReport) (*htmlSharedCode, map[string][]htmlSharedLink, map[string]int) {
+// settingUses are the uses whose records the settings part shows. A place
+// reached only by them is listed there, not again as shared code.
+func buildSharedCodeView(r *analysis.AnalysisReport, settingUses map[string]bool) (*htmlSharedCode, map[string][]htmlSharedLink, map[string]int) {
 	s := r.SharedCode
 	if s == nil {
 		return nil, nil, nil
@@ -265,7 +267,7 @@ func buildSharedCodeView(r *analysis.AnalysisReport) (*htmlSharedCode, map[strin
 	for i := range s.Places {
 		p := &s.Places[i]
 		words := sharedRoleWords(p.Role)
-		if words == "" {
+		if words == "" || settingsOnly(p, settingUses) {
 			continue
 		}
 		hp := htmlPlace{Anchor: sharedPlaceAnchor(p.ID), Role: words, File: p.Location.File, Line: p.Location.StartLine, Title: p.Title,
@@ -351,6 +353,21 @@ func buildSharedCodeView(r *analysis.AnalysisReport) (*htmlSharedCode, map[strin
 		v.Places, v.More = places[:sharedHTMLPlaces], places[sharedHTMLPlaces:]
 	}
 	return v, links, more
+}
+
+// settingsOnly reports a place whose every listed use is a setting shown in
+// the settings part.
+func settingsOnly(p *analysis.SharedPlace, settingUses map[string]bool) bool {
+	listed := false
+	for _, e := range p.Entries {
+		for _, id := range e.UseIDs {
+			if !settingUses[id] {
+				return false
+			}
+			listed = true
+		}
+	}
+	return listed
 }
 
 // sharedOtherWrapperEntries lists, by label, the entries in the folders of a

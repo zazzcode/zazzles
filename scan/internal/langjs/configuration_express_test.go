@@ -3,6 +3,7 @@ package langjs
 import (
 	"path/filepath"
 	"sort"
+	"strings"
 	"testing"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
@@ -15,6 +16,7 @@ type configurationWant struct {
 	value  string
 	entry  string
 	access string // authentication of the mount, as joined evidence ("" for a cookie setting)
+	reach  string // setting scope kind and qualifier
 }
 
 // TestExpressConfiguration covers D-9: a serve-index mount (with and without an
@@ -27,16 +29,16 @@ func TestExpressConfiguration(t *testing.T) {
 		want []configurationWant
 	}{
 		{"primary", "configuration-express/primary", []configurationWant{
-			{"server.ts", 8, analysis.CheckSessionCookieScript, "false", "USE /variable", ""},
-			{"server.ts", 8, analysis.CheckSessionCookieTransport, "false", "USE /variable", ""},
-			{"server.ts", 11, analysis.CheckDirectoryListing, "serve-index", "USE /public-files", analysis.AccessNone},
-			{"server.ts", 12, analysis.CheckDirectoryListing, "serve-index", "USE /private-files", analysis.AccessRequired},
-			{"server.ts", 14, analysis.CheckSessionCookieScript, "false", "USE /literal", ""},
-			{"server.ts", 14, analysis.CheckSessionCookieTransport, "false", "USE /literal", ""},
+			{"server.ts", 8, analysis.CheckSessionCookieScript, "false", "USE /variable", "", "group /variable"},
+			{"server.ts", 8, analysis.CheckSessionCookieTransport, "false", "USE /variable", "", "group /variable"},
+			{"server.ts", 11, analysis.CheckDirectoryListing, "serve-index", "USE /public-files", analysis.AccessNone, "entry"},
+			{"server.ts", 12, analysis.CheckDirectoryListing, "serve-index", "USE /private-files", analysis.AccessRequired, "entry"},
+			{"server.ts", 14, analysis.CheckSessionCookieScript, "false", "USE /literal", "", "group /literal"},
+			{"server.ts", 14, analysis.CheckSessionCookieTransport, "false", "USE /literal", "", "group /literal"},
 		}},
 		{"transfer", "configuration-express/transfer", []configurationWant{
-			{"index.js", 7, analysis.CheckSessionCookieScript, "false", "USE /", ""},
-			{"index.js", 10, analysis.CheckDirectoryListing, "serve-index", "USE /browse", analysis.AccessRequired},
+			{"index.js", 7, analysis.CheckSessionCookieScript, "false", "USE /", "", "application"},
+			{"index.js", 10, analysis.CheckDirectoryListing, "serve-index", "USE /browse", analysis.AccessRequired, "entry"},
 		}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -73,7 +75,11 @@ func TestExpressConfiguration(t *testing.T) {
 						}
 					}
 				}
-				got = append(got, configurationWant{u.Sink.Span.File, u.Sink.Span.StartLine, f.Check, f.Value, entry, access})
+				reach := ""
+				if s := u.SettingScope; s != nil {
+					reach = strings.TrimSpace(s.Kind + " " + s.Qualifier)
+				}
+				got = append(got, configurationWant{u.Sink.Span.File, u.Sink.Span.StartLine, f.Check, f.Value, entry, access, reach})
 			}
 			sort.Slice(got, func(i, j int) bool {
 				if got[i].line != got[j].line {

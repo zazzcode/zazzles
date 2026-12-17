@@ -209,6 +209,8 @@ var savedRequired = map[reflect.Type][]string{
 	reflect.TypeFor[SharedPlaceCounts]():       {"entries", "entries_with_finding", "findings", "review", "protected", "not_applicable"},
 	reflect.TypeFor[SharedPlaceEntry]():        {"entry_id", "use_ids", "statuses", "input_source_here"},
 	reflect.TypeFor[sensitivefields.Summary](): {"source", "entries", "sha256"},
+	reflect.TypeFor[SettingScope]():            {"kind"},
+	reflect.TypeFor[Application]():             {"id", "root", "entry_ids"},
 }
 
 type savedWireField struct {
@@ -352,9 +354,11 @@ func savedFieldRequired(ty reflect.Type, key string) bool {
 	}
 	switch ty {
 	case savedReportType:
-		return key == "findings" || key == "shared_code" || key == "sensitive_fields"
+		return key == "findings" || key == "shared_code" || key == "sensitive_fields" || key == "applications"
 	case reflect.TypeFor[CandidateUse]():
-		return key == "sensitive_field_entries"
+		return key == "sensitive_field_entries" || key == "setting_scope"
+	case reflect.TypeFor[SettingScope]():
+		return key == "entry_ids"
 	case reflect.TypeFor[Finding]():
 		switch key {
 		case "grouped_into", "grouped_use_ids", "linked_use_ids", "related_findings", "strategy":
@@ -401,7 +405,7 @@ func savedIndexedList(path string, elem reflect.Type) bool {
 	case "grouped_use_ids", "linked_use_ids", "related_findings", "server_side_requests",
 		"use_ids", "coverage_row_ids", "linked_finding_ids", "resolution_indices", "omission_indices",
 		"related_entries", "citation", "cited_ids", "dependencies", "omitted", "controls", "context", "required",
-		"eligible_entries", "selected_entries", "check_ids", "siblings_without":
+		"eligible_entries", "selected_entries", "check_ids", "siblings_without", "entry_ids":
 		return true
 	default:
 		return false

@@ -15,6 +15,11 @@ type Review struct {
 	Rows       []*htmlRow
 	Run        *analysis.RunManifest
 	FullLabels []reviewFullLabel
+	// Settings is the settings part, nil when the report records no setting
+	// beyond one entry and the run was not limited to selected entries.
+	Settings *htmlSettings
+	// SettingUses are the uses whose records the settings part shows.
+	SettingUses map[string]bool
 }
 
 type reviewCounts struct {
@@ -46,6 +51,7 @@ func BuildReview(r *analysis.AnalysisReport, run *analysis.RunManifest) (Review,
 	labels := reviewLabels{refs: map[string]reviewLabel{}}
 	callables := indexReviewCallables(r, &labels)
 	rows := buildReviewEntries(r, &labels, callables)
+	settings := newReviewSettings(r, rows, &labels)
 	uses := make(map[string][]*analysis.CandidateUse, len(r.Uses))
 	for i := range r.Uses {
 		u := &r.Uses[i]
@@ -126,6 +132,7 @@ func BuildReview(r *analysis.AnalysisReport, run *analysis.RunManifest) (Review,
 		callers = append(callers, call)
 	}
 	groups := make(map[*reviewCaller][]*reviewCaller)
+	split := map[*reviewCaller]bool{}
 	for _, call := range callers {
 		f := call.Finding
 		call.Links = reviewClaimLinks(call, findings, byUse)
@@ -136,6 +143,15 @@ func BuildReview(r *analysis.AnalysisReport, run *analysis.RunManifest) (Review,
 			owner := findings[f.GroupedInto]
 			if owner == nil || owner.Finding.GroupedInto != "" {
 				return Review{}, fmt.Errorf("group member lacks its representative")
+			}
+			if settings.homed(call) != settings.homed(owner) {
+				// A group that mixes a setting shown in the settings part with
+				// records shown at their entries is split: the member is shown
+				// in its own home, with a link to the representative's record.
+				call.Links = append(call.Links, reviewLink{Anchor: owner.Anchor, Label: boundedReviewText(owner.Finding.ID)})
+				split[call] = true
+				v.Counts.DisplayedGroups++
+				continue
 			}
 			groups[owner] = append(groups[owner], call)
 			row := rows[call.Use.EntryID]
@@ -148,7 +164,7 @@ func BuildReview(r *analysis.AnalysisReport, run *analysis.RunManifest) (Review,
 		}
 	}
 	for _, call := range callers {
-		if call.Finding.GroupedInto != "" {
+		if call.Finding.GroupedInto != "" && !split[call] {
 			continue
 		}
 		row := rows[call.Use.EntryID]
@@ -158,11 +174,25 @@ func BuildReview(r *analysis.AnalysisReport, run *analysis.RunManifest) (Review,
 			item.Callers = append([]*reviewCaller{call}, members...)
 			item.Anchor = reviewAnchor("group", call.Anchor)
 		}
+		if settings.homed(call) {
+			settings.add(item)
+			continue
+		}
 		row.Items = append(row.Items, item)
+	}
+	v.Settings = settings.view(sharedEntryScoped(r))
+	v.SettingUses = map[string]bool{}
+	for id, h := range settings.homes {
+		if h.Kind != analysis.SettingEntry {
+			v.SettingUses[id] = true
+		}
 	}
 	v.Rows = make([]*htmlRow, 0, len(rows))
 	for _, row := range rows {
 		sort.SliceStable(row.CallerLinks, func(i, j int) bool { return row.CallerLinks[i].Anchor < row.CallerLinks[j].Anchor })
+		sort.SliceStable(row.SettingLinks, func(i, j int) bool {
+			return row.SettingLinks[i].Label+row.SettingLinks[i].Anchor < row.SettingLinks[j].Label+row.SettingLinks[j].Anchor
+		})
 		sort.SliceStable(row.Items, func(i, j int) bool {
 			a, b := row.Items[i], row.Items[j]
 			if itemRank(a.Finding) != itemRank(b.Finding) {

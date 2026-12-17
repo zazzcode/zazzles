@@ -32,6 +32,8 @@ type configurationCase struct {
 	mitigations map[string][]string
 	gaps        map[string][]string
 	reportGaps  []string
+	// reach is the setting scope kind each candidate must carry.
+	reach map[string]string
 }
 
 func runConfigurationCases(t *testing.T, cases []configurationCase) {
@@ -49,6 +51,11 @@ func runConfigurationCases(t *testing.T, cases []configurationCase) {
 					if !slices.Contains(have, fact) {
 						t.Errorf("%s lacks joined fact %q; has %q", key, fact, have)
 					}
+				}
+			}
+			for key, kind := range tt.reach {
+				if s := records[key].SettingScope; s == nil || s.Kind != kind {
+					t.Errorf("%s scope %+v, want kind %s", key, s, kind)
 				}
 			}
 			for key, kinds := range tt.lacks {
@@ -122,7 +129,8 @@ func TestSymfonyConfiguration(t *testing.T) {
 	manyEntries += "}\n"
 	runConfigurationCases(t, []configurationCase{
 		{name: "CF-01 csrf_protection false joins the login-required entries that write", fixture: symfonyConfiguration, checks: csrf,
-			want: []string{"csrf_disabled " + frameworkYAML + ":2"},
+			want:  []string{"csrf_disabled " + frameworkYAML + ":2"},
+			reach: map[string]string{"csrf_disabled " + frameworkYAML + ":2": analysis.SettingApplication},
 			joined: map[string][]string{"csrf_disabled " + frameworkYAML + ":2": {
 				"config_installed Dockerfile:3 copied . to /srv/site including " + frameworkYAML,
 				"environment " + frameworkYAML + ":2 top level of " + frameworkYAML + ", which Symfony loads in every environment; no when@prod block overrides it",
@@ -222,7 +230,8 @@ func TestDeployConfiguration(t *testing.T) {
 				"upload_destination src/Controller/NoteController.php:38 upload destination /public/media is inside public",
 			}},
 			scope: map[string]string{"directory_listing deploy/site.conf:2": "deploy/site.conf:1 /srv/site/public"},
-			gaps:  map[string][]string{"directory_listing deploy/site.conf:2": nil}},
+			gaps:  map[string][]string{"directory_listing deploy/site.conf:2": nil},
+			reach: map[string]string{"directory_listing deploy/site.conf:2": analysis.SettingGroup}},
 		{name: "DP-01 a file under conf-available is installed by the a2enconf that enables it", fixture: symfonyConfiguration, checks: listing,
 			overlay: map[string]string{"Dockerfile": strings.Replace(base, "conf-enabled/site.conf\n", "conf-available/site.conf\nRUN a2enconf site\n", 1)},
 			want:    []string{"directory_listing deploy/site.conf:2", "directory_listing deploy/site.conf:5"},
@@ -339,7 +348,8 @@ func TestDeployConfiguration(t *testing.T) {
 		{name: "DP-16 no Dockerfile and a scope that matches no project directory", fixture: plainConfiguration, checks: listing,
 			overlay: map[string]string{"Dockerfile": removed, "docker/site.conf": "<Directory /var/www/shared>\n    Options Indexes\n</Directory>\n"},
 			want:    []string{"directory_listing docker/site.conf:2"},
-			gaps:    map[string][]string{"directory_listing docker/site.conf:2": {"deploy_mapping_unresolved"}}},
+			gaps:    map[string][]string{"directory_listing docker/site.conf:2": {"deploy_mapping_unresolved"}},
+			reach:   map[string]string{"directory_listing docker/site.conf:2": analysis.SettingUnknown}},
 	})
 }
 

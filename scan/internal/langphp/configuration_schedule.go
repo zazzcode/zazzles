@@ -24,7 +24,7 @@ type chainLink struct {
 	line                  int
 }
 
-func (s *phpSet) emitSchedules(out *analysis.AnalysisReport, v *deployView) {
+func (s *phpSet) emitSchedules(out *analysis.AnalysisReport, v *deployView, reach settingReach) {
 	for _, job := range s.scheduledJobs(v) {
 		if job.User == "" {
 			job.User = "root"
@@ -51,7 +51,7 @@ func (s *phpSet) emitSchedules(out *analysis.AnalysisReport, v *deployView) {
 				s.lineEvidence(own.File, "ownership", ownership, own.Line),
 			},
 		}
-		s.emitConfig(out, v.root, facts, job.scope, nil)
+		s.emitConfig(out, v.root, facts, job.scope, reach, nil)
 	}
 }
 

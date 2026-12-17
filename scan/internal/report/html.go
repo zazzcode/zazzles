@@ -25,6 +25,7 @@ var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
 	"score":              score,
 	"strategy":           strategyTitle,
 	"answerMeaningsNote": func() string { return analysispacks.AnswerMeaningsNote },
+	"settingKind":        settingKindWords,
 }).Parse(htmlSource))
 
 type htmlItem struct {
@@ -39,14 +40,17 @@ type htmlItem struct {
 	SharedMore  int
 }
 type htmlRow struct {
-	ID, Anchor, SourceType, Signature          string
-	Path, Method                               string
-	DisplayLocation                            reviewLocation
-	IDLabel, EntryLabel, PathLabel             reviewLabel
-	Details                                    []reviewEntryDetail
-	Locations                                  []reviewLocation
-	Items                                      []htmlItem
-	CallerLinks                                []reviewLink
+	ID, Anchor, SourceType, Signature string
+	Path, Method                      string
+	DisplayLocation                   reviewLocation
+	IDLabel, EntryLabel, PathLabel    reviewLabel
+	Details                           []reviewEntryDetail
+	Locations                         []reviewLocation
+	Items                             []htmlItem
+	CallerLinks                       []reviewLink
+	// SettingLinks lead to settings in the settings part whose records this
+	// entry carries; the entry is not their cause.
+	SettingLinks                               []reviewLink
 	Types                                      []htmlTypePill
 	Gaps                                       []analysis.Gap
 	Findings, Review, Protected, NotApplicable int
@@ -72,6 +76,7 @@ type htmlView struct {
 	Practice                                       []analysis.PracticeObservation
 	Skipped                                        []string
 	Only                                           []string
+	Settings                                       *htmlSettings
 	SharedCode                                     *htmlSharedCode
 	SharedCodeMissing                              bool
 	SensitiveFields                                []string
@@ -125,7 +130,17 @@ func renderReviewHTML(w io.Writer, r *analysis.AnalysisReport, run *analysis.Run
 	v.ScriptHash = base64.StdEncoding.EncodeToString(hash[:])
 	// Trust only the compiled-in script. Report/source values stay escaped.
 	v.SortScript = template.JS(sortSource)
-	shared, links, more := buildSharedCodeView(r)
+	shared, links, more := buildSharedCodeView(r, review.SettingUses)
+	// Settings come first. Their counts are part of the report's totals.
+	v.Settings = review.Settings
+	if s := v.Settings; s != nil {
+		v.Findings, v.Review, v.Protected, v.NotApplicable = s.Findings, s.Review, s.Protected, s.NotApplicable
+		for _, set := range s.all() {
+			for i := range set.Items {
+				set.Items[i].SharedLinks, set.Items[i].SharedMore = links[set.Items[i].Use.ID], more[set.Items[i].Use.ID]
+			}
+		}
+	}
 	v.SharedCode = shared
 	v.SharedCodeMissing = shared == nil && mode == "saved"
 	v.SensitiveFields = sensitiveFieldLines(r.SensitiveFields)
@@ -134,21 +149,8 @@ func renderReviewHTML(w io.Writer, r *analysis.AnalysisReport, run *analysis.Run
 			row.Items[i].SharedLinks, row.Items[i].SharedMore = links[row.Items[i].Use.ID], more[row.Items[i].Use.ID]
 		}
 		for _, item := range row.Items {
-			f := item.Finding
-			switch {
-			case f.Status == "not_applicable":
-				row.NotApplicable++
-				v.NotApplicable++
-			case f.RecordType == "finding":
-				row.Findings++
-				v.Findings++
-			case f.RecordType == "protection":
-				row.Protected++
-				v.Protected++
-			default:
-				row.Review++
-				v.Review++
-			}
+			countItem(item.Finding, &row.Findings, &row.Review, &row.Protected, &row.NotApplicable)
+			countItem(item.Finding, &v.Findings, &v.Review, &v.Protected, &v.NotApplicable)
 		}
 	}
 	sort.SliceStable(v.Rows, func(i, j int) bool {

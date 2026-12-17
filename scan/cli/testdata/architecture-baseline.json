@@ -4277,18 +4277,30 @@
         "kind": "command_execution_candidate",
         "request_sha256": "64f1ad2a8c364b5421edf9815eca75743f6cc6413c84066c5de09b2b9c335b10",
         "signature_sha256": "1491667ce26e0569275bf1fc1bd27ed54b69497b88a7a39acaf3fc8cc979abd1"
+      },
+      {
+        "id": "candidate:v1:27d320db3a96f44230d62d6f1106dd135180d68f84bfbf7614140e7f766980e4",
+        "kind": "command_execution_candidate",
+        "request_sha256": "466b0e47235a18634a1767c6602eb231427ec40785a2e1232d30adc87fac28e7",
+        "signature_sha256": "5846ff07abcaa482dcf5c0fea935f69013872872346fa01a8bffd88e625578e9"
+      },
+      {
+        "id": "candidate:v1:c1924c3f0a5c8bcb958dc984d40c1ae5b6d8a659d555da5df05b1cf923267a36",
+        "kind": "command_execution_candidate",
+        "request_sha256": "589375fbc268e52d636ba140f3146da0ea1479a4f2c631542a1ad1e00f518a97",
+        "signature_sha256": "cb6dcc15990aaa92ee350c86bb08b163da603dd3042b90f8bc4f19c2ffda308d"
       }
     ],
-    "report_sha256": "a0a919924723c62419748b30c333d8498934acbccdc72cc146fa39fe4c1bf835",
-    "sarif_sha256": "6b13f24904da16852bff0f34347840ce179c3d3949fa7e40f45747fcce11dcee",
-    "strategy_sha256": "1969c848f54af79fa07ba57e94894d466f04d3e71f4a97683ed6dfba2abf507d",
+    "report_sha256": "f904a3a810a2c9e7ba18f601758b1e8af6c291ea3d1dca6665ba6e494059731f",
+    "sarif_sha256": "6f1fe52e3147b2f01f15c2142fb99657ae9e8616904723b6f702dc39f19445b8",
+    "strategy_sha256": "7ca4a9d76779ae386267a53a627e09bc5d8f125b0a9af868897f05d29267024f",
     "shared_code_sha256": "183f7aa0fb93878440e19f96755339279773e847f7141910fd691624160355cb",
-    "entries": 12,
-    "registrations": 12,
-    "dispatch_bindings": 12,
-    "callables": 12,
-    "invocation_contexts": 12,
-    "uses_count": 4,
+    "entries": 14,
+    "registrations": 14,
+    "dispatch_bindings": 14,
+    "callables": 14,
+    "invocation_contexts": 14,
+    "uses_count": 6,
     "gaps": 2
   },
   "internal/langphp/testdata/code": {
@@ -5275,18 +5287,24 @@
         "kind": "xss_candidate",
         "request_sha256": "b682411d411fdcd869e3d5388806fa7c07379fd03ad54b3f21a60c6a892136c5",
         "signature_sha256": "26944a13bf9ea826bde43ab4636569fe32ca0d87bc5fc1351e15d135e5496448"
+      },
+      {
+        "id": "candidate:v1:3b1afc4809acad1660c10d63349e2e439ce207b2128262998f09eac0259f793a",
+        "kind": "command_execution_candidate",
+        "request_sha256": "f599e59818f5314f44207365f48d0f8c1a82983d91039faa14ba75b99dd1d1c1",
+        "signature_sha256": "c8af4b7366395aafe388f1318e607fed30f798f697d8e877a0128a84a45a3a18"
       }
     ],
-    "report_sha256": "bab892f36457baa99fa7bf1d7da48307f2c3609ffe57c80a57100eebc88947d6",
-    "sarif_sha256": "fab24c982daf81a66145c97707704b5a70d72bf8504e0010b658ee18bfb794c9",
-    "strategy_sha256": "7c8ce946da04228cab63e49ca37eecbdddde5a332e01c9bf86a3344bda45a39a",
-    "shared_code_sha256": "b9c6c87458645cf50bcb86c5fff2d538ad22538d43642857582dc51626e2fcc7",
-    "entries": 3,
-    "registrations": 3,
-    "dispatch_bindings": 3,
-    "callables": 3,
-    "invocation_contexts": 3,
-    "uses_count": 4,
+    "report_sha256": "ac1a896ab5a621df7dbf6ec20c791dd1b6fa059fc572a32160b754400ae948b7",
+    "sarif_sha256": "bda7e86bc251af8e7101d47d8a1559608c800a9ad10a1c3c944d4a06e9d42f80",
+    "strategy_sha256": "8b545561fa4130737f0dcb1e006559c28b75223f46cdd69e442b714833ddc2cc",
+    "shared_code_sha256": "8f2387f63fdc126561600722802c92993d66f51607f81c55564f0a33e833f508",
+    "entries": 4,
+    "registrations": 4,
+    "dispatch_bindings": 4,
+    "callables": 4,
+    "invocation_contexts": 4,
+    "uses_count": 5,
     "gaps": 0
   },
   "internal/langphp/testdata/symfony-resolution": {
@@ -6869,18 +6887,24 @@
         "kind": "code_execution_candidate",
         "request_sha256": "a98131b23cc808ff02ad03f578de44f681ea6783e2ea0ec91a957055f767b483",
         "signature_sha256": "6ce8fc4c0193a84c28aba92ee9455d9c92a1ce4d987e72d561cdf86312ca42d4"
+      },
+      {
+        "id": "candidate:v1:cb6199c8be4ad7f7889ce1755628bde7d3da3fadbc0d71dca49472868a8704db",
+        "kind": "template_injection_candidate",
+        "request_sha256": "64acac558454d26485341fbffb74cb220fb3aa1a3b46b94aa20b44481a76d352",
+        "signature_sha256": "5f88f475db1d14941d0353211da7dd8db3ff91ed69afc30e4671335daba83a16"
       }
     ],
-    "report_sha256": "5a0c5f737f22ef1eb14782f1898b5830de0fdd41ce70663b8b41a87cd3451f63",
-    "sarif_sha256": "ca529c78bd2362857f43926a9e722ccef6bfc81c564809cd78d17ef1ca60095b",
-    "strategy_sha256": "2887aea185999b934c9546166042cfeb059edbe59fdd83fe86e3f2f2838f56b7",
-    "shared_code_sha256": "c2291f22643a4501c95693da642e3962d1987a18b3eea8cf02d2e183fc1f889b",
-    "entries": 18,
-    "registrations": 18,
-    "dispatch_bindings": 18,
-    "callables": 18,
-    "invocation_contexts": 18,
-    "uses_count": 19,
+    "report_sha256": "ed91b1a3aca88f7b43202a9b7d7bd1a50e1eb39b1887e6965b47d8eea3e5c3c1",
+    "sarif_sha256": "2dc08442fffdefb99db8ccf702badcd754cdd18974fd85d270e11eb516a6adee",
+    "strategy_sha256": "f0f16e9b340090e9d0c8a4928de937ded4a749ba66376bd763433f1b69399737",
+    "shared_code_sha256": "ba0c2bc3d63af61a86346323bcca9de561fb7feffa8f2cc02af98a577ae09467",
+    "entries": 19,
+    "registrations": 19,
+    "dispatch_bindings": 19,
+    "callables": 19,
+    "invocation_contexts": 19,
+    "uses_count": 20,
     "gaps": 0
   },
   "internal/langphp/testdata/symfony/response": {

@@ -2,7 +2,10 @@ package langphp
 
 import (
 	"fmt"
+	"reflect"
+	"slices"
 
+	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
@@ -68,6 +71,9 @@ type phpValue struct {
 	classDecl    *phpClassDecl
 	props        map[string]phpValue
 	propsUnknown bool
+	// outside marks an object that code outside the project gives to an entry: what its
+	// methods and fields give is outside data too (outside_entry.go).
+	outside bool
 	// objectID identifies one created object so aliases see its writes.
 	objectID int
 	// prefix is the literal text a concatenated string starts with.
@@ -245,12 +251,16 @@ func phpCombine(a, b phpValue) phpValue {
 		a.deps = a.deps[:64]
 		a.gaps = append(a.gaps, analysis.Gap{Kind: "dependency_limit", Detail: "PHP value exceeds 64 dependency paths", At: a.deps[0].dep.Source.Span})
 	}
-	a.gaps = append(append([]analysis.Gap{}, a.gaps...), b.gaps...)
+	full := false
+	a.gaps = phpAppend(a.gaps, b.gaps, &full)
 	a.built = a.built || b.built
-	a.escapes = append(append([]analysis.Evidence{}, a.escapes...), b.escapes...)
-	a.bindingControls = append(append([]analysis.Evidence{}, a.bindingControls...), b.bindingControls...)
-	a.evidence = append(append([]analysis.Evidence{}, a.evidence...), b.evidence...)
-	a.sqlWrites = append(append([]phpSQLWrite{}, a.sqlWrites...), b.sqlWrites...)
+	a.escapes = phpAppend(a.escapes, b.escapes, &full)
+	a.bindingControls = phpAppend(a.bindingControls, b.bindingControls, &full)
+	a.evidence = phpAppend(a.evidence, b.evidence, &full)
+	a.sqlWrites = phpAppendWrites(a.sqlWrites, b.sqlWrites, &full)
+	if full {
+		a.gaps = append(slices.Clip(a.gaps[:min(len(a.gaps), phpListLimit-1)]), phpFullGap(a))
+	}
 	if a.fields == nil {
 		a.fields = b.fields
 	}
@@ -265,6 +275,107 @@ func phpCombine(a, b phpValue) phpValue {
 		a.propsUnknown = a.propsUnknown || b.propsUnknown
 	}
 	return a
+}
+
+// phpListLimit bounds each list that a value carries. A value that is joined with itself,
+// as nested branches and loops do, would double them at each step. A list that reaches the
+// limit becomes a set; a shorter one keeps what it holds twice, as the records of today do.
+const phpListLimit = 1024
+
+// phpAppend joins two lists, and notes in full that something did not fit.
+func phpAppend[T comparable](a, b []T, full *bool) []T {
+	if len(a)+len(b) <= phpListLimit {
+		return append(append([]T{}, a...), b...)
+	}
+	out := phpUnion(a, b)
+	if len(out) > phpListLimit {
+		out, *full = out[:phpListLimit], true
+	}
+	return out
+}
+
+func phpAppendWrites(a, b []phpSQLWrite, full *bool) []phpSQLWrite {
+	if len(a)+len(b) <= phpListLimit {
+		return append(append([]phpSQLWrite{}, a...), b...)
+	}
+	out, seen := []phpSQLWrite{}, map[string]bool{}
+	for _, w := range slices.Concat(a, b) {
+		key := w.template
+		for _, d := range w.deps {
+			key += fmt.Sprintf("|%v|%s", d.dep.Source.Span, d.protection)
+		}
+		switch {
+		case seen[key]:
+		case len(out) == phpListLimit:
+			*full = true
+		default:
+			seen[key] = true
+			out = append(out, w)
+		}
+	}
+	return out
+}
+
+func phpFullGap(v phpValue) analysis.Gap {
+	g := analysis.Gap{Kind: "work_limit", Detail: "the value has too many steps to keep each of them"}
+	switch {
+	case len(v.gaps) > 0:
+		g.At = v.gaps[0].At
+	case len(v.evidence) > 0:
+		g.At = v.evidence[0].Span
+	case len(v.deps) > 0:
+		g.At = v.deps[0].dep.Source.Span
+	}
+	return g
+}
+
+// phpHeldLimit bounds the values inside a value that an array or an object holds. Code that
+// puts a tree into itself doubles its size with each line.
+const phpHeldLimit = 256
+
+// held returns the value as a part of an array or an object. One that is too large keeps
+// its sources and loses its parts, with a limit that says so.
+func (f *phpFlow) held(v phpValue, at *sitter.Node) phpValue {
+	if phpParts(v, phpHeldLimit) < phpHeldLimit {
+		return v
+	}
+	v.fields, v.props, v.propsUnknown = nil, nil, v.classDecl != nil
+	v.gaps = append(slices.Clip(v.gaps), f.gap("work_limit", "the array or object has too many parts to follow each of them", at))
+	return v
+}
+
+// phpParts counts the values inside a value, up to limit.
+func phpParts(v phpValue, limit int) int {
+	n := 0
+	for _, parts := range []map[string]phpValue{v.fields, v.props} {
+		for _, p := range parts {
+			if n++; n < limit {
+				n += phpParts(p, limit-n)
+			}
+			if n >= limit {
+				return n
+			}
+		}
+	}
+	return n
+}
+
+// phpHolds reports that one of the parts of the value is this very array.
+func phpHolds(v phpValue, array map[string]phpValue) bool {
+	if array == nil {
+		return false
+	}
+	if v.fields != nil && reflect.ValueOf(v.fields).Pointer() == reflect.ValueOf(array).Pointer() {
+		return true
+	}
+	for _, parts := range []map[string]phpValue{v.fields, v.props} {
+		for _, p := range parts {
+			if phpHolds(p, array) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func phpJoinProps(a, b map[string]phpValue) map[string]phpValue {
@@ -341,7 +452,9 @@ func phpTransfer(v phpValue, e analysis.Evidence) phpValue {
 		v.deps[i].dep.Transfers = append(append([]analysis.Evidence{}, v.deps[i].dep.Transfers...), e)
 		if len(v.deps[i].dep.Transfers) > 48 {
 			v.deps[i].dep.Transfers = v.deps[i].dep.Transfers[:48]
-			v.gaps = append(v.gaps, analysis.Gap{Kind: "transfer_limit", Detail: "PHP path exceeds 48 transfers", At: e.Span})
+			if len(v.gaps) < phpListLimit {
+				v.gaps = append(v.gaps, analysis.Gap{Kind: "transfer_limit", Detail: "PHP path exceeds 48 transfers", At: e.Span})
+			}
 		}
 	}
 	return v
@@ -362,7 +475,9 @@ func phpConcatTransfer(v phpValue, e analysis.Evidence) phpValue {
 		}
 		one := phpTransfer(phpValue{deps: []phpDep{v.deps[i]}}, e)
 		v.deps[i] = one.deps[0]
-		v.gaps = append(v.gaps, one.gaps...)
+		if len(v.gaps) < phpListLimit {
+			v.gaps = append(v.gaps, one.gaps...)
+		}
 	}
 	return v
 }

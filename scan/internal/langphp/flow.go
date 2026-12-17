@@ -2,6 +2,7 @@ package langphp
 
 import (
 	"fmt"
+	"maps"
 	"strconv"
 	"strings"
 
@@ -61,6 +62,11 @@ type phpFlow struct {
 	authzSite       *sitter.Node
 	authzSiteModule *phpModule
 	authzGuards     []analysis.AuthorizationGuard
+	// general marks an entry whose caller was not read (outside_entry.go).
+	general bool
+	// capture, when set, keeps what each closure captures, and nothing else of the flow
+	// is wanted (enclosedValues).
+	capture map[string]map[string]phpValue
 }
 
 func (f *phpFlow) gap(kind, detail string, n *sitter.Node) analysis.Gap {
@@ -251,7 +257,7 @@ func (f *phpFlow) eval(n *sitter.Node) phpValue {
 			value := f.eval(valueNode)
 			v = phpCombine(v, value)
 			if key != "" {
-				v.fields[key] = value
+				v.fields[key] = f.held(value, valueNode)
 			}
 		}
 		if allStrings && len(elements) > 0 {
@@ -268,7 +274,12 @@ func (f *phpFlow) eval(n *sitter.Node) phpValue {
 		if v, ok := f.propertyRead(n); ok {
 			return v
 		}
+		if v, ok := f.outsideProperty(n); ok {
+			return v
+		}
 		return f.evalChildren(n)
+	case "anonymous_function", "arrow_function":
+		return f.closure(n)
 	case "scoped_property_access_expression":
 		return f.evalChildren(n)
 	default:
@@ -409,10 +420,14 @@ func (f *phpFlow) assignValue(n, left *sitter.Node, v phpValue) phpValue {
 				f.markDirty(name)
 				updated := base
 				if key != "" {
-					if updated.fields == nil {
+					part := f.held(v, left)
+					switch {
+					case updated.fields == nil:
 						updated.fields = map[string]phpValue{}
+					case phpHolds(part, base.fields): // $a['x'] = $a
+						updated.fields = maps.Clone(base.fields)
 					}
-					updated.fields[key] = v
+					updated.fields[key] = part
 				}
 				updated = phpCombine(updated, v)
 				f.env[name] = updated

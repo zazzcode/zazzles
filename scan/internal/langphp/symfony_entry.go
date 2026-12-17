@@ -24,6 +24,7 @@ func (s *phpSet) analyzeSymfonyEntry(out *analysis.AnalysisReport, p *symfonyPro
 	invocationIndex := len(out.InvocationContexts) - 1
 	entry, invocation := out.Entries[entryIndex], out.InvocationContexts[invocationIndex]
 	m := r.target.module
+	s.handlers[phpFunctionPlace(m, r.action)] = true
 	handler := m.evidence("invoked_callable", r.action)
 	work := 0
 	f := &phpFlow{
@@ -113,6 +114,9 @@ func (f *phpFlow) symfonyParameter(route string, param *sitter.Node, action bool
 	}
 	if class != "" {
 		return f.autowireSymfony(class, param)
+	}
+	if f.symfony == nil { // outside Symfony: an argument of a constructor that nothing gives
+		return phpValue{unknown: true, gaps: []analysis.Gap{f.gap("php_argument_unresolved", "Unresolved constructor argument $"+name, param)}}
 	}
 	return phpValue{unknown: true, gaps: []analysis.Gap{f.gap("symfony_argument_unresolved", "Unresolved Symfony argument $"+name, param)}}
 }

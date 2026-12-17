@@ -319,7 +319,7 @@ func (f *phpFlow) emitShellURL(call *sitter.Node, program string, word shellWord
 	var blockers []analysis.Gap
 	for _, gap := range gaps {
 		switch gap.Kind {
-		case "php_parameter_unresolved", "symfony_argument_unresolved", "php_value_unresolved", "php_call_unresolved", "php_loop_unresolved", "php_expression_unresolved", "work_limit", "dependency_limit", "transfer_limit":
+		case "php_parameter_unresolved", "symfony_argument_unresolved", "php_argument_unresolved", "php_value_unresolved", "php_call_unresolved", "php_loop_unresolved", "php_expression_unresolved", "work_limit", "dependency_limit", "transfer_limit":
 			blockers = append(blockers, gap)
 		}
 	}

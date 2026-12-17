@@ -1,6 +1,7 @@
 package langphp
 
 import (
+	"fmt"
 	"path"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
@@ -30,6 +31,17 @@ func Routes(inv parse.Inventory) ([]analysis.Route, []analysis.Gap, error) {
 					Handler: handler, Steps: []analysis.Step{{Kind: route.mechanism, Symbol: handler}},
 				})
 			}
+		}
+	}
+	for _, r := range ph.generalRoutes() {
+		at := parse.Span(r.module.file, r.at)
+		handler := analysis.Symbol{Name: r.handler.name(), Kind: "function", Span: parse.Span(r.handler.module.file, r.handler.fn)}
+		for _, verb := range r.verbs() {
+			routes = append(routes, analysis.Route{
+				ID:     fmt.Sprintf("route:%s:%d:%s:%s", at.File, at.StartByte, verb, r.path),
+				Method: verb, PathPattern: r.path, Framework: generalFramework, Registration: at,
+				Handler: handler, Steps: []analysis.Step{{Kind: "registration", Symbol: handler}},
+			})
 		}
 	}
 	return routes, ph.gaps, nil

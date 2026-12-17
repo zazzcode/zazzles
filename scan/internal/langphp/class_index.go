@@ -22,6 +22,8 @@ type phpClassDecl struct {
 	kind   string // class, interface, trait, enum
 	module *phpModule
 	node   *sitter.Node
+	// methods holds the first method of each lower-cased name, read once.
+	methods map[string]*sitter.Node
 }
 
 // phpNamespaceScope is the namespace and use clauses in effect from start
@@ -259,14 +261,21 @@ func (x *phpClassIndex) traitsOf(d *phpClassDecl) (traits []*phpClassDecl, unres
 
 // phpOwnMethod returns a method declared directly in a class-like body.
 func phpOwnMethod(d *phpClassDecl, name string) *sitter.Node {
-	body := phpField(d.node, "body")
-	for i := uint(0); body != nil && i < body.NamedChildCount(); i++ {
-		c := body.NamedChild(i)
-		if c.Kind() == "method_declaration" && strings.EqualFold(phpText(d.module, phpField(c, "name")), name) {
-			return c
+	if d.methods == nil {
+		d.methods = map[string]*sitter.Node{}
+		body := phpField(d.node, "body")
+		for i := uint(0); body != nil && i < body.NamedChildCount(); i++ {
+			c := body.NamedChild(i)
+			if c.Kind() != "method_declaration" {
+				continue
+			}
+			key := strings.ToLower(phpText(d.module, phpField(c, "name")))
+			if d.methods[key] == nil {
+				d.methods[key] = c
+			}
 		}
 	}
-	return nil
+	return d.methods[strings.ToLower(name)]
 }
 
 // method finds a method through the class, its used traits and its
@@ -468,7 +477,7 @@ func (f *phpFlow) propertyWrite(left *sitter.Node, v phpValue) {
 		props[k] = p
 	}
 	if name.Kind() == "name" {
-		props[phpText(m, name)] = phpTransfer(v, m.evidence("property_write", left))
+		props[phpText(m, name)] = phpTransfer(f.held(v, left), m.evidence("property_write", left))
 	} else {
 		base.propsUnknown = true
 	}
@@ -506,8 +515,18 @@ func (f *phpFlow) propertyRead(n *sitter.Node) (phpValue, bool) {
 	if p, ok := base.props[key]; ok && !base.propsUnknown {
 		return phpTransfer(p, m.evidence("property_read", n)), true
 	}
+	if base.outside {
+		v := f.outsidePart(n, base, key)
+		if typ := phpPropertyType(base.classDecl, key); typ != nil {
+			v = f.symfonyScalarArgument(n, phpText(base.classDecl.module, typ), v)
+		}
+		return v, true
+	}
 	if base.propsUnknown {
 		return phpValue{unknown: true, gaps: []analysis.Gap{f.gap("php_value_unresolved", "Property is not resolved: ->"+key+" (the object's properties are not all established)", n)}}, true
+	}
+	if f.openProperty(base, key) {
+		return f.outsideRequest(n, key), true
 	}
 	if v, modeled := f.doctrineProperty(n, base, key); modeled {
 		return v, true
@@ -519,6 +538,9 @@ func (f *phpFlow) propertyRead(n *sitter.Node) (phpValue, bool) {
 		h := f.clone()
 		h.module = decl.module
 		return phpTransfer(h.eval(def), m.evidence("property_read", n)), true
+	}
+	if f.general && phpRequestName(key) {
+		return f.outsideRequest(n, ""), true
 	}
 	return phpValue{unknown: true, gaps: []analysis.Gap{f.gap("php_value_unresolved", "Property is not declared or written: ->"+key, n)}}, true
 }
@@ -542,6 +564,9 @@ func (f *phpFlow) classMethodCall(n *sitter.Node, decl *phpClassDecl, method str
 	if key := fmt.Sprintf("%s:%d", module.file, fn.StartByte()); f.depth >= phpHelperDepthLimit || *f.work >= phpHelperWorkLimit || f.stack[key] {
 		// Beyond the expansion bound a method call keeps its unresolved
 		// result; the object may then hold any property.
+		if !f.stack[key] { // a cycle: this flow reads the method already
+			f.rootStop(n, module, fn)
+		}
 		if object != nil {
 			object.propsUnknown = true
 			f.writeObject(*object)

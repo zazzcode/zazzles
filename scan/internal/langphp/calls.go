@@ -30,9 +30,22 @@ func (f *phpFlow) call(n *sitter.Node) phpValue {
 	nodes := phpArgs(n)
 	values := make([]phpValue, len(nodes))
 	var all phpValue
+	callback := n.Kind() == "function_call_expression" && phpLanguageCallback(f.callName(n))
 	for i, a := range nodes {
+		if callback && phpIsClosure(a) {
+			continue // it gets the other arguments
+		}
 		values[i] = f.eval(a)
 		all = phpCombine(all, values[i])
+	}
+	for i, a := range nodes {
+		if callback && phpIsClosure(a) {
+			values[i] = f.callback(a, all)
+			all = phpCombine(all, values[i])
+		}
+	}
+	if callback {
+		f.namedCallbacks(n, nodes, values)
 	}
 	f.massAssignmentCall(n, nodes, values)
 	recorded, expansions := 0, 0
@@ -347,6 +360,10 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 		return f.boundHelper(n, target, values)
 	}
 
+	if f.general && phpRequestName(qname) {
+		return f.outsideRequest(n, phpConstantKey(values))
+	}
+
 	// Keep the fallback's dependency/protection/evidence shape. The table closes
 	// only the missing content effect; it does not turn a transform into protection.
 	if effect, ok := analysispacks.PHPBuiltinContentEffect(qname); ok && f.phpBuiltinEffectName(qname) && len(values) >= effect.MinArgs && len(values) <= effect.MaxArgs && len(all.deps) > 0 {
@@ -571,6 +588,9 @@ func (f *phpFlow) methodCall(n *sitter.Node, nodes []*sitter.Node, values []phpV
 		out.binding = ""
 		return out
 	}
+	if v, ok := f.outsideCall(n, receiver, method, values); ok {
+		return v
+	}
 	// Method of a tracked object: its class, used traits and in-repository
 	// parents (D-9).
 	if receiver.classDecl != nil {
@@ -631,6 +651,9 @@ func (f *phpFlow) staticCall(n *sitter.Node, nodes []*sitter.Node, values []phpV
 		if v, ok := f.classMethodCall(n, decl, method, object, values); ok {
 			return v
 		}
+	}
+	if f.general && decl == nil && (phpRequestName(method) || phpRequestName(clsName[strings.LastIndex(clsName, `\`)+1:])) {
+		return f.outsideRequest(n, phpConstantKey(values))
 	}
 	return sliceFrom(values, 0)
 }
@@ -749,6 +772,9 @@ func (f *phpFlow) boundHelper(call *sitter.Node, callable *phpBoundCallable, val
 		if v, ok := f.applyPHPWitness(call, callable, values); ok {
 			return v
 		}
+		if !f.stack[key] { // a cycle: this flow reads the function already
+			f.rootStop(call, m, fn)
+		}
 		v := phpValue{}
 		for _, a := range values {
 			v = phpCombine(v, a)
@@ -758,6 +784,7 @@ func (f *phpFlow) boundHelper(call *sitter.Node, callable *phpBoundCallable, val
 		return v
 	}
 	*f.work++
+	f.set.markRun(m, fn)
 	f.stack[key] = true
 	defer delete(f.stack, key)
 	f.context = append(f.context, m.evidence("helper_definition", fn), f.module.evidence("call_binding", call))
@@ -1003,4 +1030,53 @@ func phpSprintf(values []phpValue) phpValue {
 		return fallback
 	}
 	return out
+}
+
+// namedCallbacks follows a function of the project that a function of the language gets by
+// its name and calls back: call_user_func('run', $d), array_map([$this, 'one'], $rows). Each
+// of its parameters gets the other arguments, as a closure there does. It only adds records:
+// what the call of the language returns stays as it was.
+func (f *phpFlow) namedCallbacks(n *sitter.Node, nodes []*sitter.Node, values []phpValue) {
+	if f.report == nil || f.work == nil {
+		return
+	}
+	for i, a := range nodes {
+		if phpIsClosure(a) {
+			continue
+		}
+		h := f.set.functionOf(f.module, a, 0)
+		if h == nil || phpIsClosure(h.fn) {
+			continue
+		}
+		var given phpValue
+		for j, v := range values {
+			if j != i {
+				given = phpCombine(given, v)
+			}
+		}
+		given.literals, given.constant, given.fields = nil, false, nil
+		args := make([]phpValue, len(phpParameters(h.fn)))
+		for k := range args {
+			args[k] = given
+		}
+		callable := &phpBoundCallable{module: h.module, fn: h.fn, class: h.class}
+		if object, ok := f.callbackObject(a, h); ok {
+			callable.object = &object
+		}
+		// A copy of the flow reads it: what it changes stays out of the records that follow.
+		f.clone().boundHelper(n, callable, args)
+	}
+}
+
+// callbackObject is the object of [$this, 'one'] or [$x, 'one'] when the flow knows it.
+func (f *phpFlow) callbackObject(a *sitter.Node, h *phpFunction) (phpValue, bool) {
+	if a.Kind() != "array_creation_expression" || h.class == nil || firstChildOfKind(h.fn, "static_modifier") != nil {
+		return phpValue{}, false
+	}
+	parts := phpElements(a)
+	if len(parts) != 2 || parts[0].value.Kind() != "variable_name" {
+		return phpValue{}, false
+	}
+	object, ok := f.env[phpVarName(f.module, parts[0].value)]
+	return object, ok && object.classDecl != nil
 }

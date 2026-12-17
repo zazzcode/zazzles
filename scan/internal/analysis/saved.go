@@ -381,7 +381,7 @@ func validateSavedResult(u CandidateUse, f Finding) error {
 // A protected raw response can remain evidence even when explicit missing
 // inputs caused the writer to withhold a protected presented result.
 func savedExplicitProtectionDowngrade(u CandidateUse) bool {
-	if len(u.Assessment.BlockingGaps) != 0 || len(UnreadAround(u)) != 0 {
+	if len(u.Assessment.BlockingGaps) != 0 {
 		return true
 	}
 	c := u.Completeness

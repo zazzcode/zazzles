@@ -152,9 +152,11 @@ func TestUnreadAroundIsOnEachRecord(t *testing.T) {
 // handler is not read and says so.
 func TestBoundArguments(t *testing.T) {
 	const show = "const show = (db, req, res) => { exec('cat ' + req.query.f); };\n"
-	report := scanSources(t, map[string]string{"server.js": chainHeader + show + "app.get('/a', show.bind(null, {}));\n"})
-	if len(report.Entries) != 1 || !gapKind(report.Entries[0].Gaps, "unresolved_factory") {
-		t.Errorf("entries %q without a gap for the bound argument", entryNames(report))
+	for _, bound := range []string{"{}", "render"} {
+		report := scanSources(t, map[string]string{"server.js": chainHeader + show + "const render = (x) => { exec(x); };\napp.get('/a', show.bind(null, " + bound + "));\n"})
+		if len(report.Entries) != 1 || !gapKind(report.Entries[0].Gaps, "unresolved_factory") || commandRecords(report) != "" {
+			t.Errorf("%s: entries %q, records %q, want a gap for the bound argument", bound, entryNames(report), commandRecords(report))
+		}
 	}
 }
 

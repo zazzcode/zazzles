@@ -1,0 +1,223 @@
+package langjs
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
+)
+
+// accessOf lists each route with its login.
+func accessOf(report *analysis.AnalysisReport, path string) string {
+	out := ""
+	for _, e := range report.Entries {
+		if e.HTTP != nil && e.HTTP.Method != "USE" && e.HTTP.Path == path {
+			access, _ := expressEntryAccess(e)
+			out += access.Authentication
+		}
+	}
+	return out
+}
+
+// TestLoginWithOneReading: a login is credited only when there is exactly one way to read
+// that it runs before the route. Everything else is unresolved or none, and the route and
+// its record stay.
+func TestLoginWithOneReading(t *testing.T) {
+	const router = "import express from 'express'; import { exec } from 'node:child_process'; const r = express.Router(); r.get('/p', (req, res) => { exec('cat ' + req.query.f, () => res.end()); }); export default r;"
+	routers := map[string]string{"pub.js": router, "priv.js": strings.ReplaceAll(router, "/p", "/q"), "last.js": "export default (req, res) => res.end();"}
+	const imports = "import pub from './pub.js'; import priv from './priv.js'; import last from './last.js';\n"
+	for _, tt := range []struct{ name, source, path, want string }{
+		{"list", "app.get('/x', [signedIn, readFirst]);", "/x", "required"},
+		{"spread", "const L = [signedIn]; app.get('/x', ...L, readFirst);", "/x", "required"},
+		{"list in a list", "const L = [signedIn]; app.get('/x', [...L, readFirst]);", "/x", "required"},
+		{"concat", "const L = [signedIn]; app.get('/x', L.concat(readFirst));", "/x", "required"},
+
+		{"spread by a condition", "app.get('/x', ...(process.env.AUTH ? [signedIn] : []), readFirst);", "/x", "unresolved"},
+		{"list with such a spread", "const L = [...(process.env.AUTH ? [signedIn] : []), readFirst]; app.get('/x', L);", "/x", "unresolved"},
+		{"constant by a condition", "const L = process.env.AUTH ? [signedIn] : []; app.get('/x', L, readFirst);", "/x", "unresolved"},
+		{"constant with a default", "const L = load() || [signedIn]; app.get('/x', ...L, readFirst);", "/x", "unresolved"},
+		{"concat behind a condition", "const L = process.env.AUTH ? [signedIn] : []; app.get('/x', L.concat(readFirst));", "/x", "unresolved"},
+		{"one or another function", "app.get('/x', process.env.AUTH ? signedIn : mark, readFirst);", "/x", "unresolved"},
+		{"constant of a round", "for (const r of [{ p: '/x', auth: false }]) { const L = r.auth ? [signedIn] : []; app.get(r.p, ...L, readFirst); }", "/x", "unresolved"},
+		{"list with a second name", "const L = [signedIn]; const K = L; K.pop(); app.get('/x', ...L, readFirst);", "/x", "unresolved"},
+
+		{"pattern behind a path", "app.use('/admin', signedIn); app.get(/admin/, readFirst);", "/admin/", "unresolved"},
+		{"pattern behind a middleware without a path", "app.use(signedIn); app.get(/admin/, readFirst);", "/admin/", "required"},
+		{"pattern behind the root", "app.use('/', signedIn); app.get(/admin/, readFirst);", "/admin/", "required"},
+
+		{"router behind the login", "app.use('/api', signedIn, pub);", "/api/p", "required"},
+		{"router before the login", "app.use('/api', pub, signedIn);", "/api/p", "none"},
+		{"router, login and a function", "app.use('/api', pub, signedIn, last);", "/api/p", "none"},
+		{"first of two routers", "app.use('/api', pub, signedIn, priv);", "/api/p", "unresolved"},
+		{"second of two routers", "app.use('/api', pub, signedIn, priv);", "/api/q", "unresolved"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			files := map[string]string{"server.js": imports + chainHeader + tt.source + "\n"}
+			for name, text := range routers {
+				files[name] = text
+			}
+			report := scanSources(t, files)
+			if got := accessOf(report, tt.path); got != tt.want {
+				t.Errorf("login %q, want %q", got, tt.want)
+			}
+			if !strings.Contains(commandRecords(report), " "+tt.path) {
+				t.Errorf("no record of %s: %s", tt.path, commandRecords(report))
+			}
+		})
+	}
+}
+
+// TestLoginByConditionKeepsTheRecord: a login that perhaps runs hides no record that asks
+// for a route without one.
+func TestLoginByConditionKeepsTheRecord(t *testing.T) {
+	report := scanSources(t, map[string]string{"server.js": `import express from 'express';
+import { expressjwt } from 'express-jwt';
+import { Model, DataTypes, Sequelize } from 'sequelize';
+class User extends Model {}
+User.init({ email: DataTypes.STRING, password: DataTypes.STRING }, { sequelize: new Sequelize('sqlite::memory:') });
+const signedIn = expressjwt({ secret: 'k', algorithms: ['HS256'] });
+async function look(req, res) { const u = await User.findOne({ where: { email: req.body.email } }); if (!u) { return res.status(404).json({ error: 'no such user' }); } res.json({ ok: true }); }
+const app = express();
+app.post('/a', ...(process.env.AUTH ? [signedIn] : []), look);
+app.post('/b', signedIn, look);
+`})
+	got := ""
+	for _, u := range report.Uses {
+		for _, e := range report.Entries {
+			if e.ID == u.EntryID && u.Kind == "account_enumeration_candidate" {
+				got += e.Name
+			}
+		}
+	}
+	if got != "POST /a" {
+		t.Errorf("records of %q, want POST /a", got)
+	}
+}
+
+// TestRouteReading holds forms of which a part is not read, or that hand the handler on.
+// The route stays, and note says whether something is missing.
+func TestRouteReading(t *testing.T) {
+	const header = routeValueRun + "const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);\n"
+	const router = "import { exec } from 'node:child_process'; import { Site } from 'invented'; const r = new Site(); r.get('/x', (req, res) => { exec(req.query.f); }); "
+	for _, tt := range []struct {
+		name, source string
+		want         string
+		note         bool
+	}{
+		{"row without a slash", "const T = [{ p: '/a', h: show }, { p: 'b', h: save }]; for (const r of T) site.get(r.p, r.h);", "GET /a", true},
+		{"list with a path without a slash", "site.get(['/a', 'b'], show);", "GET /a", true},
+		{"spread that can replace a part", "site.route({ method: 'GET', url: '/a', handler: show, ...load() });", "GET /a", true},
+		{"spread that replaces nothing", "const O = { limit: 1 }; site.route({ method: 'GET', url: '/a', handler: show, ...O });", "GET /a", false},
+		{"spread that replaces a part", "const O = { url: '/b' }; site.route({ method: 'GET', url: '/a', handler: show, ...O });", "GET /b", false},
+		{"row in a spread", "const T = [{ url: '/a', handler: show }]; T.forEach((r) => site.route({ method: 'POST', ...r }));", "POST /a", false},
+		{"wrapped handler of a row", "const T = [{ p: '/a', h: show }]; for (const r of T) site.get(r.p, wrap(r.h));", "GET /a", false},
+		{"row called by a function", "const T = [{ p: '/a', h: show }]; for (const r of T) site.get(r.p, (req, res) => r.h(req, res));", "GET /a", false},
+		{"variable of the loop with the name of a parameter", "for (const req of ['/a']) site.get(req, show);", "GET /a", false},
+		{"required router", "site.use('/v', require('./r.js'));", "GET /v/x", false},
+		{"required router of a row", "[['/v', require('./r.js')]].forEach(([p, r]) => site.use(p, r));", "GET /v/x", false},
+		{"required router or another", "site.use('/v', load() || require('./r.js'));", "GET /v/x", false},
+		{"prefix by a call", "const r = new Site(); r.prefix('/v'); r.get('/x', show); site.use('/w', r.routes());", "GET /w/v/x", false},
+		{"two prefixes", "const r = new Site(); r.prefix('/v'); r.prefix('/w'); r.get('/x', show); site.use(r.routes());", "GET /x", true},
+		{"pattern below a mount", "const r = new Site(); r.get(/x/, show); site.use('/v', r);", "GET /v/x/", false},
+		{"router at a pattern", "const r = new Site(); r.get('/x', show); site.use(/v/, r);", "GET /x", true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			files := map[string]string{"server.js": header + routeValueServers[1].open + tt.source + "\n"}
+			if strings.Contains(tt.source, "r.js") {
+				files["r.js"] = router + "module.exports = r;"
+			}
+			report := scanSources(t, files)
+			if got := commandRecords(report); got != tt.want {
+				t.Errorf("records %q, want %q", got, tt.want)
+			}
+			noted := len(report.Gaps) > 0
+			for _, e := range report.Entries {
+				noted = noted || gapKind(e.Gaps, "dynamic_path")
+			}
+			if noted != tt.note {
+				t.Errorf("note is %v, want %v: %v", noted, tt.note, report.Gaps)
+			}
+		})
+	}
+}
+
+// TestRouteLimits: lists, loops and mounts multiply. Each server has one limit for what is
+// beyond the first route of a call, and says where it ended.
+func TestRouteLimits(t *testing.T) {
+	defer func(limit int) { maxDerivedRoutes = limit }(maxDerivedRoutes)
+	maxDerivedRoutes = 6
+	rows := "const T = ["
+	mounts := ""
+	for i := range 5 {
+		rows += fmt.Sprintf("{ method: 'GET', url: '/r%d', path: '/r%[1]d', handler: show }, ", i)
+		mounts += fmt.Sprintf("site.use('/m%d', r);\n", i)
+	}
+	rows += "];\n"
+	const loop = "for (const t of T) r.get(t.path, t.handler);\n"
+	for _, tt := range []struct{ name, source string }{
+		{"express", routeValueServers[0].open + rows + "const r = express.Router();\n" + loop + mounts},
+		{"invented", routeValueServers[1].open + rows + "const r = new Site();\n" + loop + mounts},
+		{"hapi", "const Hapi = require('@hapi/hapi'); const site = Hapi.server();\n" + rows + strings.Repeat("site.route(T);\n", 3)},
+	} {
+		report := scanSources(t, map[string]string{"server.js": routeValueRun + tt.source})
+		made := 0
+		for _, e := range report.Entries {
+			if e.HTTP.Method == "GET" {
+				made++
+			}
+		}
+		if made < 7 || made > 9 { // the first one of each call, and six
+			t.Errorf("%s: %d routes", tt.name, made)
+		}
+		if !gapKind(report.Gaps, "dynamic_registration_unresolved") {
+			t.Errorf("%s: the limit leaves no note: %v", tt.name, report.Gaps)
+		}
+	}
+}
+
+// TestHandlerLimit: a list of handlers that is too long is one that is not read. A list
+// that holds another one twice, and so on, ends there too.
+func TestHandlerLimit(t *testing.T) {
+	doubled := "const a0 = [mark, mark];\n"
+	for i := 1; i < 30; i++ {
+		doubled += fmt.Sprintf("const a%d = [...a%d, ...a%[2]d];\n", i, i-1)
+	}
+	start := time.Now()
+	report := scanSources(t, map[string]string{"server.js": chainHeader + doubled + "app.get('/a', signedIn, ...a29, readFirst);\n"})
+	if !strings.Contains(commandRecords(report), "GET /a") || accessOf(report, "/a") != "required" || !gapKind(report.Gaps, "dynamic_registration_unresolved") {
+		t.Errorf("records %q, login %q, notes %v", commandRecords(report), accessOf(report, "/a"), report.Gaps)
+	}
+	if took := time.Since(start); took > 10*time.Second {
+		t.Errorf("the scan took %s", took)
+	}
+}
+
+// TestManyFunctions: the time for a name does not grow with the number of functions around it.
+func TestManyFunctions(t *testing.T) {
+	source := chainHeader + "const other = require('./other.js');\n"
+	for i := range 3000 {
+		source += fmt.Sprintf("function f%d(e, t) { var r = e.x; t.a = r; e.get(t, function () { return r; }); return g.use(e, t); }\n", i)
+	}
+	start := time.Now()
+	scanSources(t, map[string]string{"server.js": source + "app.get('/a', readFirst);\n", "other.js": "module.exports = {};"})
+	if took := time.Since(start); took > 20*time.Second { // it took more than a minute
+		t.Errorf("the scan took %s", took)
+	}
+}
+
+// TestDeepMounts: a chain of routers that is too long ends with a note, and the route stays.
+func TestDeepMounts(t *testing.T) {
+	source := ""
+	for i := range 41 {
+		source += fmt.Sprintf("const r%d = express.Router();\n", i)
+	}
+	for i := range 40 {
+		source += fmt.Sprintf("r%d.use('/%[1]d', r%d);\n", i, i+1)
+	}
+	report := scanSources(t, map[string]string{"server.js": chainHeader + source + "r40.get('/x', readFirst); app.use('/a', r0);\n"})
+	if commandRecords(report) == "" || !gapKind(report.Gaps, "router_mount_limit") {
+		t.Errorf("records %q, notes %v", commandRecords(report), report.Gaps)
+	}
+}

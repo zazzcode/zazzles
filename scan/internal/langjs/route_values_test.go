@@ -119,7 +119,6 @@ func TestRouteValuesNotRead(t *testing.T) {
 		{"constant that names itself", "const P = '/a' + P; site.get(P, show);", "express"},
 		{"list that is extended", "const T = [{ path: '/a', run: show }]; T.push({ path: '/b', run: show }); T.forEach((r) => site.get(r.path, r.run));", "express"},
 		{"list that is not read", "for (const r of load()) site.get(r.path, r.run);", "express"},
-		{"list with a part that is not read", "const L = [show, ...load()]; site.get('/a', L);", "both"},
 		{"rows that are data", "const T = [{ path: '/a', body: { f: 1 } }]; T.forEach((r) => api.post(r.path, r.body));", ""},
 		{"rows with names", "const T = [{ key: 'name', done: show }]; T.forEach((r) => cache.get(r.key, r.done));", ""},
 		{"names that go round in a loop", "for (const r of [1]) { const a = b; const b = a; const { w } = w; site.get(a, w); }", "express"},
@@ -152,7 +151,8 @@ func TestRouteValuesNotRead(t *testing.T) {
 }
 
 // TestRouteRowsStayTogether holds that path and handler of one route come from the same
-// element, and that a login is credited only to the row and the place that has it.
+// element, and that a login is credited only to the row and the place that has it. A list
+// with a part that is not read gives its handler, and no login.
 func TestRouteRowsStayTogether(t *testing.T) {
 	report := scanSources(t, map[string]string{"server.js": chainHeader + `
 const T = [{ path: '/first', run: [signedIn, readFirst] }, { path: '/second', run: [readSecond, signedIn] }, { path: '/third', run: [...load(), signedIn, readFirst] }];
@@ -166,14 +166,14 @@ for (const r of T) app.post(r.path, r.run);
 			}
 		}
 	}
-	if len(sinks) != 2 || !strings.Contains(sinks["POST /first"], "query.first") || !strings.Contains(sinks["POST /second"], "body.second") {
+	if len(sinks) != 3 || !strings.Contains(sinks["POST /third"], "query.first") || !strings.Contains(sinks["POST /first"], "query.first") || !strings.Contains(sinks["POST /second"], "body.second") {
 		t.Errorf("records %v", sinks)
 	}
 	for _, e := range report.Entries {
 		if e.HTTP.Path == "/first" && (e.Access == nil || e.Access.Authentication != analysis.AccessRequired) {
 			t.Errorf("%s: the login before the handler is not credited", e.ID)
 		}
-		if e.HTTP.Path != "/first" && e.Access != nil {
+		if e.HTTP.Path != "/first" && e.Access != nil && (e.HTTP.Path != "/third" || e.Access.Authentication != analysis.AccessUnresolved) {
 			t.Errorf("%s: a login is credited that does not surely run before the handler: %+v", e.Name, e.Access)
 		}
 	}

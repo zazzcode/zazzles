@@ -9,7 +9,14 @@ import (
 
 func definitionAt(m *sourceModule, reference *sitter.Node, name string) *sitter.Node {
 	for parent := reference.Parent(); parent != nil; parent = parent.Parent() {
-		if parent.Kind() != "statement_block" && parent.Kind() != "program" {
+		if parent.Kind() == "program" {
+			for _, d := range m.topLevel().variables[name] {
+				if d.statement < reference.StartByte() {
+					return d.node.ChildByFieldName("value")
+				}
+			}
+		}
+		if parent.Kind() != "statement_block" {
 			continue
 		}
 		for i := uint(0); i < parent.NamedChildCount(); i++ {

@@ -116,8 +116,13 @@ Details that apply to PHP only:
   `urlencode` protects only in markup and URL positions, not in a script.
 - **Files.** A variable `include` or `require` is a path operation. `move_uploaded_file` gives an
   upload record and a path record. `basename` and a fixed list of names are controls.
-- **SSRF.** In plain PHP only a literal `curl` or `wget` shell command is recorded.
-  `file_get_contents`, `fopen` and the cURL functions give an SSRF record only in a Symfony project.
+- **SSRF.** `file_get_contents`, `fopen` and the cURL functions with a value from the request, and a literal `curl`
+  or `wget` shell command, in every framework. In a function that nobody calls, a file opened for reading asks
+  SSRF only when its name is a request value or an address. In a joined text only the first value counts:
+  `fopen($cache_path . md5($uri), 'rb')` names a file.
+- **Redirects.** `header('Location: ' . $url)` in every form of the text: `"Location: $url"`, `"Location: {$url}"`,
+  `sprintf('Location: %s', $url)`, and a variable that holds such a text. The fixed text before the first value
+  names the header. A `Refresh` header whose text holds `url=` counts as well.
 - **Mass assignment.** `foreach ($_POST as $k => $v) { $obj->$k = $v; }` and the same with `set…`
   methods of a class of the project. Which fields are sensitive is only a hint from their names.
 - **Authorization.** An address check as the only guard of a file that writes to the database or to
@@ -125,7 +130,48 @@ Details that apply to PHP only:
   fuller check.
 - **Accounts.** Different answers after a lookup of an account, recovery secrets sent with `mail()`,
   and fast password digests.
-- **Logging.** `error_log`, and PSR-3 and Monolog loggers.
+- **Logging.** `error_log`, `syslog`, and PSR-3 and Monolog loggers.
+
+### Operations that are known by their name
+
+A package that the scanner does not know can still redirect, send a request, use a file, write HTML or a log. These
+calls are recorded in every framework when the words of the name say what they do, and the record has the gap
+`operation_from_name` and is never Protected. The decision model sees the code. For a redirect, a request, a file or HTML it
+is also asked whether the call is that operation; a sure "no" makes the record Not Applicable
+([SSRF](analysis/ssrf.md#verified-clients)). A function of the project is read instead, and so is a function or class of
+PHP itself (`syslog`, `SplFileObject`): its meaning is fixed. Such calls are also found in a function that the project
+does not call. The words below are a list for now; asking the model what an unread call does is
+[#329](https://github.com/zazzcode/zazzles/issues/329).
+
+- **Redirects:** `redirect($url)`, `redirect()->to($url)`, `new RedirectResponse($url)`, `$response->withLocation($url)`,
+  `$this->response->location($url)`, and a word that starts with redirect (`$this->redirector->to($url)`, a parameter
+  `Redirector $r`). A `Location` header counts only on a call whose name or object says header or headers
+  (`->withHeader('Location', $url)`, `$response->headers->set('Location', $url)` outside Symfony), or whose name says
+  response or redirect, where an array of headers comes after the body (`response('', 302, ['Location' => $url])`, or
+  `$h` that holds such an array). A `Refresh` header whose text holds `url=` counts as a `Location` header.
+  `where('location', $city)`, `session()->put('location', $x)` and `response()->json(['location' => $x])` are data.
+  A destination that a fixed name chooses is no record: `redirect(route('posts.show', $post))`. That holds for an
+  unread call whose name says route, URL or action and that gets a fixed text first and the request value only after
+  it. Any other unread call can return a later argument (`session('url.intended', $url)`, `old('next', $url)`), and a
+  function of PHP keeps its meaning (`vsprintf('%s', [$url])`). Such a getter hides the request value for now
+  (`redirect(build_url('https://', $u))`, [#331](https://github.com/zazzcode/zazzles/issues/331)).
+- **Requests to other servers:** `get`, `post`, `request` and the like on an object whose class or variable is named
+  after HTTP or a client: `$client->get($url)`, `$this->httpClient->post($url)`, `Http::get($url)`. A variable named
+  `$client` counts; a class named `Client` counts only with HTTP in its name (`GuzzleHttp\Client`, not `Predis\Client`).
+  What a request returned is no client (`Http::get($url)->collect()->get($key)`), and an array is no URL
+  (`$search->get(['index' => 'u', 'id' => $id])`). Without such a name, the value has to start with fixed text before
+  outside text, as in `$api->get('https://' . $host . '/a')`.
+- **Files:** `response()->download($path)`, `File::put($path, ...)`, `new LazyOpenStream($path, 'r')`. A cache or a
+  stream alone is no file. The model is asked whether the call reads, writes, opens, deletes or sends a file in the file
+  system at that path; a cache, a key of a storage service or a name only shown to the browser is not.
+- **HTML:** `new HtmlResponse($html)`, and a text with markup given to a response, in every framework and in plain PHP,
+  unless the reader of a framework records that call itself: Symfony's own `Response` in a Symfony project keeps its
+  own record. A text with markup that a handler returns counts only in a route found by its form.
+- **SQL parts:** `whereRaw('a = ' . $x)`, `DB::raw(...)`, and `where("a = '$x'")` when the text compares. A value
+  in another argument is bound.
+- **Logs:** `debug`, `info`, `warning`, `error` and the like on an object named after a logger.
+
+Laravel's `e()` is not read as escaping yet, so such output stays in Review.
 
 ## How values are followed
 

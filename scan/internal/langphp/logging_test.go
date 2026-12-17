@@ -17,7 +17,7 @@ func TestPHPLogging(t *testing.T) {
 		{"LG-01", "ANY /log-password", "log_sensitive_field_hint", "http.path_query_or_form", "password", 14},
 		{"LG-02", "ANY /log-status", "", "", "", 0},
 		{"LG-03", "ANY /log-authorization", "log_protocol_credential", "http.headers", "Authorization", 26},
-		{"LG-04", "ANY /log-untyped", "", "", "", 0},
+		{"LG-04", "ANY /log-untyped", "operation_from_name", "http.path_query_or_form", "password", 31},
 		{"Monolog-log-context", "ANY /log-monolog", "log_sensitive_field_hint", "http.path_query_or_form", "email", 36},
 		{"error_log-body", "ANY /log-builtin", "log_request_container", "", "", 41},
 	} {

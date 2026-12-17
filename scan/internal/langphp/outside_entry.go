@@ -73,7 +73,7 @@ func (s *phpSet) outsideEntry(out *analysis.AnalysisReport, entry analysis.Entry
 		}
 	}
 	if body := phpField(h.fn, "body"); h.fn.Kind() == "arrow_function" {
-		f.eval(body)
+		f.returnedHTML(body, f.eval(body))
 	} else {
 		f.block(body)
 	}

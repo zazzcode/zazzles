@@ -75,3 +75,62 @@ Logs, SQL and files of packages. `marshal.loads`, the name of an archive given t
 The sets, requests and results are in the [learnings](../../learnings/detection-generalization/operations-known-by-name.md).
 
 The first slice is the shared part and Python. PHP and JavaScript follow in their own pull requests.
+
+### PHP slice
+
+PHP reads redirects, requests, files, HTML, SQL parts and logs by name (`langphp/named_operations.go`, `sql_fragment.go`). Files use the contract
+`php-named-file-v1`, which only PHP needs so far; it becomes a shared name when a second language uses it. `file_get_contents`, `fopen` and cURL
+ask SSRF in every framework, not only in Symfony. Redirects, requests and HTML use the shared contracts of 7, so their records get the question
+of 6. `php-named-file-v1` gets it too: does the call read, write, open, delete or send to the client a file in the file
+system whose path is the operand (`uses_file_path`)? A cache, a key or bucket of a storage service, settings, a log or a
+name only shown to the browser is `not_this_operation`. The answers decide as in 6.
+
+Rules from review 1 of the PHP slice:
+
+- A function or class of PHP itself is never read by its name (`syslog`, `SplFileObject`, a method of `SplFileInfo`); the list
+  is PHP's own (`langphp/php_builtins.txt`). `syslog` is a known log call.
+- A `Location` header needs a call whose name or object says header or headers, or whose name says response or redirect;
+  for the latter an array of headers comes after the body.
+- What an unread call returns when its first argument is fixed text and the request value comes in only after it is
+  chosen by that name: `redirect(route('posts.show', $post))` is no record.
+- Object words stop at a call named after an HTTP verb (what a request returned is no client), and an array is no URL.
+- HTML is read by name only in a route found by its form (a framework that is not known). Review 2 replaced this rule
+  (below).
+
+Rules from review 2:
+
+- What an unread call returns is chosen by a fixed name only when the name of the call or of its object says route, URL
+  or action (`route`, `to_route`, `URL::signedRoute`, `$urls->generate`), a fixed text comes first and the request value
+  only after it. Any other unread call can return a later argument (`session('url.intended', $u)`, `old('next', $u)`,
+  `Cache::get('k', $u)`), and a function of PHP is never chosen by a name (`vsprintf`, `iconv`, `preg_split`). A getter
+  named after a URL that gets the request value after a fixed text still hides it: [#331](https://github.com/zazzcode/zazzles/issues/331).
+- A headers array can be held in a variable (`$h = ['Location' => $u]; response('', 302, $h)`).
+- A word that starts with redirect counts (`Redirector`); `location($u)` on an object named response counts; a `Refresh`
+  header whose text holds `url=` counts as a `Location` header, in `header()` too.
+- HTML is read by name wherever the reader of a framework does not record the call itself: plain PHP, standalone
+  HttpFoundation, and a response class of another package in a Symfony controller.
+- In a function that nobody calls, only the first value of a joined text decides whether a file function asks SSRF.
+- `header()` reads the fixed text before the first value in every form: `"Location: $u"`, `"Location: {$u}"`,
+  `sprintf('Location: %s', $u)`, and a variable that holds such a text.
+
+Rules from review 3:
+
+- A function that nobody calls is read when it holds, or leads to, a call that the word tests of the recorders accept
+  (`phpNamedWords`, `phpSQLFragmentWords`) with at least one argument that is not fixed text. Those functions are read
+  after the functions that the list of dangerous names finds, within the same bound of work.
+- The HTML question names a framework that is not known only for a record with `framework_unknown`. Review 4: so does
+  the contract text of `unknown-framework-html-v1` in the request; otherwise its first sentence is "A call named after a
+  response gets text with HTML markup."
+- The word lists stay until [#329](https://github.com/zazzcode/zazzles/issues/329) asks the model once per callee instead.
+
+| Check | Result |
+| --- | --- |
+| 49 weaknesses in plain PHP, Symfony, Laravel and Slim | 49 of 49 (35 before) |
+| Two batches of own forms written before the build | 14 of 14 and 11 of 12 found; 11 of 12 and 12 of 12 quiet |
+| 13 applications, vuln-drupal, VulnerableSymfony, php-goof | no record lost, new or changed; same time |
+| Golden | 4 new records in `path`, `shell-url-client` and `symfony/logging`, all right |
+| Review 1 | 49 of 49, own forms unchanged; 13 applications, vuln-drupal, VulnerableSymfony, php-goof and UnSAFE_Bank unchanged; golden unchanged. [Sets and changes](../../learnings/detection-generalization/php-operations-known-by-name.md) |
+| Review 2 | 49 of 49, own forms unchanged; DVWA 122 new redirect records at `header("Location: {$pLocation}")`, all in Review; UnSAFE_Bank 155 before the slice, 166 after, none lost; other applications unchanged; same times. A paid check of two SQL part records: both Confirmed. [Sets and changes](../../learnings/detection-generalization/php-operations-known-by-name.md) |
+| File question | `php-named-file-v1` asks `resolve_named_operation`; offline stubs: `uses_file_path` keeps the path status, `not_this_operation` at 0.97 gives Not Applicable, at 0.80 or `unknown` Review. Only file records change their request; 13 applications, vuln-symfony and php-sqlpart-app have none, golden unchanged. Paid, `gemini-decision-1`, 7 requests: 4 of 4 file uses `uses_file_path`, 2 of 2 storage keys `not_this_operation` (0.77, 0.79: Review), a Dompdf name `uses_file_path`. [Results](../../learnings/detection-generalization/php-operations-known-by-name.md#the-file-question) |
+| Review 3 | A call known by its words is found in a function that nobody calls again: `phpDangerousNode` asks the recorders' word tests (`phpNamedWords`, `phpSQLFragmentWords`), and those functions are read after the others. The reviewer's 20 forms: 18 records, as at 56d8d170 (3 at 29124628). 49 of 49; own forms 14 of 14 and 11 of 12 quiet, 11 of 12 and 12 of 12. Doctrine +12% time, DVWA and UnSAFE_Bank the same; UnSAFE_Bank 184 records, none lost. The HTML question says "framework not known" only with `framework_unknown`; Python and form-route requests unchanged. Paid, `gemini-decision-1`, 33 requests: redirects, requests and HTML 10 of 10; a wording round for the file question reverted (7, 7 and 8 of 10, but a real download answered no). [Results](../../learnings/detection-generalization/php-operations-known-by-name.md#what-review-3-changed) |
+| Review 4 | The contract text of `unknown-framework-html-v1` follows the gap as the basis does; `TestNamedHTMLBasisFollowsTheGap` checks it in the guidance and the record. Python and form-route requests and those of the 13 applications keep their bytes. Paid, `gemini-decision-1`, 3 requests: the three PHP HTML forms 3 of 3, same answers. [Results](../../learnings/detection-generalization/php-operations-known-by-name.md#paid-check-of-redirects-requests-and-html) |

@@ -13,7 +13,7 @@ In a judged scan, select this family with `--only-family redirect`.
 | Verified origin or relative path restriction | A check enforces a parsed allowed origin for the final unchanged destination | May be Protected when every relevant path has the restriction |
 | Weak raw URL checks | A raw prefix or substring is used as the restriction | Assess the form of the check and which destination forms remain possible |
 | Symfony redirects | `redirect()` and `RedirectResponse` consume a URL operand | Trace the destination and same-value controls on the path |
-| Redirect known by its name | `redirect(url)` of any Python package | The role comes from the name, and the model is asked whether the call redirects. Can be Confirmed or Not Applicable, never Protected (`operation_from_name`) |
+| Redirect known by its name | `redirect(url)` of any Python package; `redirect($url)`, `redirect()->away($url)`, `new RedirectResponse($url)`, `$this->redirector->to($url)` and a `Location` or `Refresh: 0; url=` header in PHP | The role comes from the name, and the model is asked whether the call redirects. Can be Confirmed or Not Applicable, never Protected (`operation_from_name`). In PHP a `Location` header counts only on a call whose name or object says header or headers, or whose name says response or redirect; an array of headers can be held in a variable. A destination that a fixed name chooses, such as `redirect(route('posts.show', $post))`, is no record; that needs a call whose name says route, URL or action |
 
 ## Recorded in Review
 

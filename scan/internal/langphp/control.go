@@ -198,7 +198,9 @@ func (f *phpFlow) stmt(n *sitter.Node) bool {
 		}
 	case "return_statement":
 		if n.NamedChildCount() > 0 {
-			f.returns = phpCombine(f.returns, f.eval(n.NamedChild(0)))
+			v := f.eval(n.NamedChild(0))
+			f.returnedHTML(n.NamedChild(0), v)
+			f.returns = phpCombine(f.returns, v)
 		}
 		if f.helperExits != nil && f.helperExits.includeDepth == f.include {
 			f.helperExits.states = append(f.helperExits.states, superglobalState(f.globals))

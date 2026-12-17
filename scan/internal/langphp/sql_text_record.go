@@ -55,6 +55,8 @@ type sqlTextStatement struct {
 	// are the definitions they were read from.
 	pieces []parse.SQLTextPiece
 	defs   []sqlTextDef
+	// fragment names a call that gets a part of a statement (sql_fragment.go).
+	fragment string
 }
 
 type sqlTextAssign struct {
@@ -379,6 +381,12 @@ func (f *phpFlow) sqlTextCall(n *sitter.Node, nodes []*sitter.Node, values []php
 			break
 		}
 	}
+	fragment := ""
+	if textIdx < 0 {
+		if p, d, ok := f.sqlFragment(n, nodes, values); ok {
+			textIdx, textPieces, textDefs, fragment = 0, p, d, f.callName(n)
+		}
+	}
 	if textIdx >= 0 {
 		if result.binding != "" || result.sqlText != nil {
 			// A tracked statement or result: the contract paths own the call.
@@ -393,10 +401,10 @@ func (f *phpFlow) sqlTextCall(n *sitter.Node, nodes []*sitter.Node, values []php
 		if len(values[textIdx].deps) == 0 && len(params.deps) == 0 {
 			return
 		}
-		s := &sqlTextStatement{module: m, sink: n, text: values[textIdx], textInSlot: true, params: params, query: []analysis.Evidence{m.evidence("query_text", nodes[textIdx])}, pieces: textPieces, defs: textDefs}
+		s := &sqlTextStatement{module: m, sink: n, text: values[textIdx], textInSlot: true, params: params, query: []analysis.Evidence{m.evidence("query_text", nodes[textIdx])}, pieces: textPieces, defs: textDefs, fragment: fragment}
 		st.absorbed[callKey] = true
 		f.sqlTextEmit(s)
-		if assignment := sqlTextAssignedTo(n); assignment != nil {
+		if assignment := sqlTextAssignedTo(n); assignment != nil && fragment == "" {
 			st.statements[f.sqlTextStatementKey(m, phpText(m, phpField(assignment, "left")), assignment.EndByte())] = s
 		}
 		return
@@ -557,6 +565,9 @@ func (f *phpFlow) sqlTextEmit(s *sqlTextStatement) {
 	u.APIModel = analysispacks.SQLContract(analysispacks.SQLTextContract)
 	if s.textInSlot && text.built {
 		u.Gaps = append(u.Gaps, f.gap("query_text_interpolated", "PHP string interpolation constructs executable SQL text", n))
+	}
+	if s.fragment != "" {
+		u.Gaps = append(u.Gaps, analysis.OperationFromNameGap(s.fragment, u.Sink.Span))
 	}
 	for _, d := range all.deps {
 		kind := "input_validation_absent"

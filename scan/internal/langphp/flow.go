@@ -236,7 +236,7 @@ func (f *phpFlow) eval(n *sitter.Node) phpValue {
 				for j := uint(0); j < pair.NamedChildCount(); j++ {
 					c := pair.NamedChild(j)
 					text, literal := phpStringLiteral(m, c)
-					if f.symfony != nil && j == 0 && phpCurlURLKey(m, c) {
+					if j == 0 && phpCurlURLKey(m, c) {
 						text, literal = phpCurlURLField, true
 					}
 					if literal && key == "" && valueNode == nil {

@@ -79,7 +79,7 @@ func (f *phpFlow) headerUse(n *sitter.Node, node *sitter.Node, v phpValue) {
 	if len(v.deps) == 0 {
 		return
 	}
-	if !phpIsLocationHeader(f.module, node) {
+	if !phpIsLocationHeader(f.headerPrefix(node)) {
 		return
 	}
 	f.recordPHPRedirect(n, phpCallee(n), node, v, "header", "php-header-redirect-v1",
@@ -112,14 +112,30 @@ func (f *phpFlow) recordPHPRedirect(n, callee, node *sitter.Node, v phpValue, op
 	u.Completeness = c
 }
 
-// phpIsLocationHeader reports whether the header() operand's constant prefix
-// names the Location header (case-insensitive; PHP treats the name so).
-func phpIsLocationHeader(m *phpModule, node *sitter.Node) bool {
-	prefix := phpConstantPrefix(m, node, 32)
-	if prefix == "" {
-		return false
+// phpIsLocationHeader reports whether the fixed start of a header() operand names the
+// Location header (case-insensitive; PHP treats the name so), or a Refresh header whose text
+// holds url=, which sends the browser on in the same way.
+func phpIsLocationHeader(prefix string) bool {
+	lower := strings.ToLower(strings.TrimSpace(prefix))
+	return strings.HasPrefix(lower, "location") || strings.HasPrefix(lower, "refresh") && strings.Contains(lower, "url=")
+}
+
+// headerPrefix is the fixed text of a header() operand before its first value. One rule for
+// every form: 'Location: ' . $u, "Location: $u", "Location: {$u}" and
+// sprintf('Location: %s', $u) all start with "Location: ".
+func (f *phpFlow) headerPrefix(node *sitter.Node) string {
+	if prefix := phpConstantPrefix(f.module, node, 32); prefix != "" {
+		return prefix
 	}
-	return strings.HasPrefix(strings.ToLower(strings.TrimSpace(prefix)), "location")
+	pieces, _ := f.sqlTextRootRead(f.module, node, node.StartByte())
+	prefix := ""
+	for _, p := range pieces {
+		if p.Hole || len(prefix) >= 32 {
+			break
+		}
+		prefix += p.Text
+	}
+	return prefix
 }
 
 // phpConstantPrefix collects the leading literal text of a concatenation or

@@ -27,9 +27,11 @@ const (
 	PHPUploadMoveContract       = "php-upload-move-v1"
 	PHPFilesystemContract       = "php-filesystem-v1"
 	SymfonyFileResponseContract = "symfony-file-response-v1"
+	// PHPNamedFileContract is a call of any package whose name says that it uses a file.
+	PHPNamedFileContract = "php-named-file-v1"
 )
 
-var pathContractIDs = []string{NodeFSContract, PythonOpenContract, PythonPathlibContract, PythonArchiveContract, PythonSaveContract, ExpressSendContract, AdmZipContract, PythonOSFileContract, FlaskSendContract, StarletteFileContract, PythonShutilContract, PythonTarExtractContract, UnzipperEntryContract, HbsLayoutContract, PHPIncludeContract, PHPUploadMoveContract, PHPFilesystemContract, SymfonyFileResponseContract, SymfonyUploadedFileMove, PythonDirectoryContract}
+var pathContractIDs = []string{NodeFSContract, PythonOpenContract, PythonPathlibContract, PythonArchiveContract, PythonSaveContract, ExpressSendContract, AdmZipContract, PythonOSFileContract, FlaskSendContract, StarletteFileContract, PythonShutilContract, PythonTarExtractContract, UnzipperEntryContract, HbsLayoutContract, PHPIncludeContract, PHPUploadMoveContract, PHPFilesystemContract, SymfonyFileResponseContract, PHPNamedFileContract, SymfonyUploadedFileMove, PythonDirectoryContract}
 
 // PathContract returns a copy of the supported operation contract by verified ID.
 // Semantics follow the cited official documentation; the declared platform is a
@@ -92,6 +94,9 @@ func PathContract(id string) *analysis.APIModel {
 	case SymfonyFileResponseContract:
 		return &analysis.APIModel{ID: id, Library: "symfony/http-foundation", Reference: "https://symfony.com/doc/6.4/components/http_foundation.html#serving-files",
 			Semantics: "The BinaryFileResponse constructor and AbstractController::file take the path of the file to read and serve in argument 0. The optional response status, headers and content-disposition metadata do not choose the path. The response helpers do not enforce containment within an application-specific directory."}
+	case PHPNamedFileContract:
+		return &analysis.APIModel{ID: id, Library: "named-file", Reference: "https://cwe.mitre.org/data/definitions/22.html",
+			Semantics: "A function, method or class of a package whose name says that it reads, writes or sends a file gets the path operand in argument 0. This role is taken from the name; the package itself was not read, so a containment check inside it is not known. A name that is only shown to the browser for a download is no path. '..' segments and an absolute value select a file outside the intended directory."}
 	case PHPFilesystemContract:
 		return &analysis.APIModel{ID: id, Library: "filesystem", Reference: "https://www.php.net/manual/en/function.file-get-contents.php",
 			Semantics: "file_get_contents, fopen, readfile, file, file_put_contents and unlink take a file path as their first argument; file_put_contents' second argument is written data, a separate operand and never a path source; fopen's mode selects read/write and is not a path; readfile streams the selected file to the response. A relative path resolves against the process working directory with no containment check, so '..' segments and an absolute value select any file the process can reach. basename reduces a value to one component; realpath resolves symbolic links lexically-plus-filesystem but is not itself containment; a finite allow-list or a component-boundary check that rejects before the operation is. A function defined locally with one of these names carries no contract. This contract is not evidence of the deployed platform."}
@@ -139,6 +144,7 @@ func PathChoices(name string) []map[string]string {
 
 var pathOwners = map[string]string{
 	SymfonyFileResponseContract: "internal/langphp/symfony_process.go",
+	PHPNamedFileContract:        "internal/langphp/named_operations.go",
 	UnzipperEntryContract:       "internal/parse/path_unzipper.go",
 	HbsLayoutContract:           "internal/parse/path_render.go",
 	NodeFSContract:              "internal/parse/path_node.go",

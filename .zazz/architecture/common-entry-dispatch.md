@@ -78,8 +78,8 @@ scheduled jobs have no adapter.
 - **gRPC** (`langjs/grpc_entries.go`): `addService` of `@grpc/grpc-js` with descriptors loaded by `@grpc/proto-loader` from a
   local proto3 file. Only unary methods are analyzed; streaming methods are visible entries with a gap. Generated code and
   interceptors are not read.
-- **Generated HTTP entries in JavaScript** (`langjs/dynamic_registrations.go`): loops over literal tables and local factories with
-  literal arguments.
+- **Generated HTTP entries in JavaScript** (`langjs/route_values.go`, `route_rows.go`, `router_mounts.go`): lists, tables and loops, mounted routers,
+  and (`dynamic_registrations.go`) local factories with literal arguments.
 - **Generated HTTP entries in Python** (`langpy/dynamic_registrations.go`, `dynamic_factories.go`, `entry_adapters.go`):
   registration calls, generated decorators, local factories and finite registries in the source. Nothing is imported or run.
 

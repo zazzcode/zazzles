@@ -1,7 +1,7 @@
 {
   "failed": true,
   "requests": 2,
-  "report_sha256": "540c47645640eae23788a0002f3b17e3e3f8b493ce36aaa95103441a3159afe3",
+  "report_sha256": "caccbe81e7851de9748cef6b1c53aaea48e74b712a9d884eb8512cd5092cf002",
   "assessments": [
     {
       "id": "candidate:v1:e1fe25a8690cefb788a44fc01671014b552379d0c5dc601db42502d876fec958",
@@ -98,7 +98,7 @@
   ],
   "limitations": [
     "ESM relative imports, literal CommonJS requires and direct exported handlers are resolved; dynamic imports, re-exports and mutated module bindings remain uncertain",
-    "Verified Express receiver construction required, with direct registrations or route(path) chains on it; a stored route object, mount composition and effective middleware are not resolved",
+    "Verified Express receiver construction required, with direct registrations or route(path) chains on it; a stored route object and effective middleware are not resolved",
     "Supported helpers bind identifier parameters and direct returns; finite literal tables and local literal-argument factories retain closure contexts. Unsupported branches/captures, wrappers, unknown calls, recursion and asynchronous continuations remain gaps",
     "SQL text, NoSQL $where strings, query documents, and request-field validation are candidate findings, not confirmed vulnerabilities",
     "Analyzer family selection: skipped [sql], only []. Excluded records remain unassessed; existing deterministic findings are retained. This scope choice is not an assessment.",

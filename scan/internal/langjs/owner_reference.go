@@ -203,9 +203,9 @@ func (s *moduleSet) handwrittenOverwrites(e analysis.EntryPoint, m *sourceModule
 	if rm, reg, chain, ok := s.entryStages(e); ok {
 		predecessors, _ := s.httpPredecessors(rm, e, reg)
 		for _, earlier := range predecessors {
-			chain = append(chain, earlier.handlers()...)
+			chain = append(chain, s.stagesOf(rm, earlier)...)
 		}
-		for name, ev := range s.overwrittenFields(rm, chain) {
+		for name, ev := range s.overwrittenFields(chain) {
 			over[name] = ev
 		}
 	}

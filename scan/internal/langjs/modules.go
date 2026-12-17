@@ -22,6 +22,7 @@ type sourceModule struct {
 	interpreterMutations map[string]bool
 	// names is the lazily built index of the names that the file binds; see constant.
 	names *parse.Bindings
+	top   *topNames // see topLevel
 	// recovered names the byte-preserving grammar workarounds that parsed this module.
 	recovered []string
 	// awaitedCalls are generic calls whose `await` was blanked for parsing.
@@ -79,8 +80,16 @@ type sourceModule struct {
 	// refsUnstable names module bindings with a use that is not a plain read;
 	// see callable_summary.go.
 	refsUnstable map[string]bool
+	// written counts the writes that writesTo compares; see route_values.go.
+	written map[string]int
+	// stages caches stagesOf by the call of the registration.
+	stages map[stageKey][]routeValue
 	// origins is the lazily built index of assignments and calls; see package_origin.go.
 	origins *originIndex
+	// scopeIndex is the lazily built index of declared names; see scope_names.go.
+	scopeIndex *scopeNames
+	// registered is the lazily built index of registrations; see http_dispatch_context.go.
+	registered *registrationIndex
 	// passedReceivers gives, by function node, the parameters that calls in a
 	// scanned module binds to a verified Express receiver; see express_passed_receiver.go.
 	passedReceivers map[uintptr]map[string][]receiverPlace
@@ -130,18 +139,20 @@ type moduleSet struct {
 	producers       []jsonProducer
 	// ownAPI holds server-side helper calls that return the JSON body of a
 	// fetch to a route of this repository, keyed by the call's span.
-	ownAPI         map[string]ownAPICall
-	modelEvidence  map[string][]analysis.Evidence
-	mountedOrigins map[string]bool
-	routeObjects   map[string]bool // files whose route(path) calls are reported
-	text           *parse.TextSources
-	packageFiles   map[string]*packageFile
-	contextLimits  []analysis.Gap
-	contextFields  []string
-	root           string
-	parsers        *parsers
-	modules        map[string]*sourceModule
-	allowed        map[string]bool
+	ownAPI        map[string]ownAPICall
+	modelEvidence map[string][]analysis.Evidence
+	mounts        *routerMounts   // see router_mounts.go
+	values        *valueMemory    // see route_values.go
+	routeLimits   routeLimits     // see route_limits.go
+	routeObjects  map[string]bool // files whose route(path) calls are reported
+	text          *parse.TextSources
+	packageFiles  map[string]*packageFile
+	contextLimits []analysis.Gap
+	contextFields []string
+	root          string
+	parsers       *parsers
+	modules       map[string]*sourceModule
+	allowed       map[string]bool
 	// summaries caches L4 callable summaries by callable key; see callable_summary.go.
 	summaries map[string]*callableSummary
 	// summaryNoLoad is set while summaries are built: a summary never loads a

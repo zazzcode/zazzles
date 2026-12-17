@@ -21,9 +21,9 @@ package.
 | S10 | URL fetches by functions of PHP in every project | none | 30 | Open |
 | S11 | Deployment files read in every project | 22 | 20 | Open |
 | S12 | JavaScript: a member of `module.exports` that is replaced later | none | 20 | Open |
-| S13 | Express: routes that are dropped without a word | none | 20 | Open, pull request 262 |
-| S14 | Express: a guard that does not run before the handler is credited | none | 10 | Open, pull request 262 |
-| S15 | Fastify and Hapi: routes in a plugin or on a server made in a function | 13a | 30 | Open, pull request 263 |
+| S13 | Express: routes that are dropped without a word | none | 20 | Merged, pull request 262, [specification](../express-dropped-routes.md) |
+| S14 | Express: a guard that does not run before the handler is credited | none | 10 | Merged, pull request 262 |
+| S15 | Fastify and Hapi: routes in a plugin or on a server made in a function | 13a | 30 | Merged, pull request 263, [general rule](../general-node-routes.md) |
 | S16 | Next.js: a page that is a class | none | 20 | Open, pull request 267 |
 | S17 | The limit of references | 90 | 0 | Open |
 | S18 | Python: missed log calls, and a log record that is Protected beside a raw secret | none | 0 | Merged, pull request 258, [specification](../python-log-calls.md) |

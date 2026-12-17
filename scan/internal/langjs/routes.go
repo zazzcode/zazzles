@@ -22,6 +22,7 @@ var methods = map[string]string{
 	"put":     "PUT",
 	"patch":   "PATCH",
 	"delete":  "DELETE",
+	"del":     "DELETE",
 	"head":    "HEAD",
 	"options": "OPTIONS",
 	"all":     "ALL",
@@ -220,8 +221,7 @@ func routesFromCall(file string, src []byte, call *sitter.Node, locals map[strin
 	if !ok {
 		return nil, nil
 	}
-	fn, prop := call.ChildByFieldName("function"), reg.verb
-	method := methods[prop.Utf8Text(src)]
+	method := methods[reg.verb.Utf8Text(src)]
 	args := reg.arguments()
 	if len(args) == 0 {
 		return nil, nil
@@ -249,6 +249,12 @@ func routesFromCall(file string, src []byte, call *sitter.Node, locals map[strin
 			At:     parse.Span(file, call),
 		}}
 	}
+	return registeredRoutes(file, src, reg, method, paths, locals)
+}
+
+// registeredRoutes builds one route for each path of a registration.
+func registeredRoutes(file string, src []byte, reg routeRegistration, method string, paths []string, locals map[string]*sitter.Node) ([]analysis.Route, []analysis.Gap) {
+	fn, prop := reg.call.ChildByFieldName("function"), reg.verb
 	at := reg.span(file)
 	regName := fn.Utf8Text(src)
 	regSpan := parse.Span(file, fn)

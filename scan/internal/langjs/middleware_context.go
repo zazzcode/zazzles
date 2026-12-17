@@ -9,6 +9,16 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
+// routeInRouter is the route with the path that its own router sees, which is what the
+// paths of the middleware on that router are compared with.
+func routeInRouter(e analysis.EntryPoint) analysis.Route {
+	r := e.HTTPRoute()
+	if e.HTTP != nil && e.HTTP.Mount != "" && e.HTTP.SourcePath != "" {
+		r.PathPattern = e.HTTP.SourcePath
+	}
+	return r
+}
+
 // middlewareContext preserves the earlier USE registrations that guard the route. Built-in
 // transport/parser adapters are declared assumptions, not custom validator guidelines.
 func (s *moduleSet) middlewareContext(m *sourceModule, route analysis.Route, reg routeRegistration) ([]analysis.Evidence, []analysis.Gap) {
@@ -19,6 +29,7 @@ func (s *moduleSet) middlewareContext(m *sourceModule, route analysis.Route, reg
 	if reg.receiver != nil {
 		receiver = reg.receiver.Utf8Text(m.src)
 	}
+	pattern := s.isPattern(routeValue{m: m, n: reg.path, row: reg.row}, route.PathPattern)
 	for _, use := range s.usesBefore(m, reg.call, receiver) {
 		call := use.call
 		args := unwrappedArgs(call)
@@ -27,6 +38,9 @@ func (s *moduleSet) middlewareContext(m *sourceModule, route analysis.Route, reg
 		switch {
 		case read == unreadPath:
 			gaps = append(gaps, analysis.Gap{Kind: "middleware_mount_unresolved", Detail: "the path of the middleware is not read", At: m.callSpan(call)})
+			continue
+		case read == readPath && pattern && path != "/":
+			gaps = append(gaps, analysis.Gap{Kind: "middleware_mount_unresolved", Detail: "pattern middleware applicability requires a framework path model", At: m.callSpan(call)})
 			continue
 		case read == readPath && path == "":
 			paths, _, _ := pathArgs(args[0], m.src)
@@ -102,10 +116,10 @@ func (s *moduleSet) noteMiddlewareFields(f *flow, registration *sourceModule, re
 	if f == nil || f.facts == nil || registration == nil {
 		return
 	}
-	for _, arg := range reg.stagesBefore(registration.src, stage) {
-		s.markMiddlewareArg(f, registration, arg)
+	for _, at := range s.stagesBefore(registration, reg, stage) {
+		s.markMiddlewareArg(f, at.m, at.n)
 	}
-	evidence, _ := s.middlewareContext(registration, f.entry.HTTPRoute(), reg)
+	evidence, _ := s.middlewareContext(registration, routeInRouter(f.entry), reg)
 	for _, item := range evidence {
 		if item.Kind != "middleware_handler" {
 			continue

@@ -56,12 +56,11 @@ No question, answer choice, protocol or saved field changes.
 
 ## Out of scope
 
-- Paths from a loop or a table on an unknown object, `for (const p of PATHS) x.get(p, handler)`: nothing is shown. Package 1 owns loops.
-- Nothing is shown either for a list of paths or handlers, a handler from a condition or a table, a name before the path, `del`, a Hapi list of routes,
-  and an object of a project class that extends a server, each on an object that is not followed. A simpler rule, a gap for each such call whose last
-  argument is not plainly data, shows most of them. It comes with [issue 271](https://github.com/zazzcode/zazzles/issues/271).
+- Paths, verbs and handlers from a loop, a table, a list or a condition, `del`, a Hapi list of routes, and the prefix of a mounted router. They are read since
+  [the parts of a Node route are values](node-route-values.md).
+- Nothing is shown for a name before the path, and for an object of a project class that extends a server. A gap for each such call whose last
+  argument is not plainly data comes with [issue 271](https://github.com/zazzcode/zazzles/issues/271).
 - An HTTP client that gets a callback gives an entry too many.
-- The prefix of a router that is not followed: the path is shown without it.
 - Responses of other frameworks, such as `ctx.body = html` or `c.html(html)`: no record for XSS.
 - Login, authorization, field validation, sensitive values in logs, mass assignment and other redirects of an entry with framework `unknown`
   ([issue 269](https://github.com/zazzcode/zazzles/issues/269)).

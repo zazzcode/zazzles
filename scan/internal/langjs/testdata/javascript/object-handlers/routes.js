@@ -19,7 +19,7 @@ exports.computed = {
   }
 };
 
-// A spread may replace any property.
+// The member behind a spread replaces that of the spread.
 const base = { list(req, res) { res.send('base'); } };
 exports.spread = {
   ...base,

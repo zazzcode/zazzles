@@ -34,7 +34,7 @@ func (s *moduleSet) rememberNodeHTTP(e analysis.EntryPoint, m, hm *sourceModule,
 	}
 	c := &nodeHTTPContext{entry: e, registration: m, handler: hm, route: route, body: body, request: req, receiver: receiver}
 	if e.HTTP.Framework != "express" && e.HTTP.Framework != generalFramework && !nextFramework(e.HTTP.Framework) {
-		c.controls, c.gaps, c.stages = s.nodeHTTPControls(m, route.call, route.server)
+		c.controls, c.gaps, c.stages = s.nodeHTTPControls(m, route, route.server)
 	}
 	s.nodeHTTP[e.ID] = c
 }
@@ -59,61 +59,56 @@ func addNodeGap(out *analysis.AnalysisReport, gap analysis.Gap) {
 }
 
 func (s *moduleSet) nodeRoute(out *analysis.AnalysisReport, m *sourceModule, call *sitter.Node, server *nodeServer) {
-	shape, ok := s.readRouteShape(m, call)
-	if args := namedArgs(call.ChildByFieldName("arguments")); server.framework == "hapi" && len(args) == 1 && property(args[0], "path", m.src) == nil {
-		ok = false // Hapi knows no url
+	keys := []string{"url", "path"}
+	if server.framework == "hapi" {
+		keys = []string{"path"} // Hapi knows no url
 	}
-	if !ok || shape.path == "" || len(shape.methods) == 0 {
+	shape, ok := s.readRouteShape(m, call, keys...)
+	if !ok || !shape.whole {
 		addNodeGap(out, analysis.Gap{Kind: "node_route_unresolved", Detail: "route needs a method, a path and a handler that are read", At: m.callSpan(call)})
+	}
+	if !ok {
 		return
 	}
-	hm, h, _ := s.shapeHandler(m, shape.handler)
-	path := shape.path
-	full := server.path(path)
-	fn, _ := memberCall(call)
-	receiver := textNode(serverObject(m.src, fn.ChildByFieldName("object")), m.src)
-	for _, verb := range shape.methods {
-		r := analysis.Route{ID: m.file + ":" + receiver + ":" + verb + ":" + full + server.id(), Method: verb, PathPattern: full, Framework: server.framework, Registration: m.callSpan(call)}
-		if id := fmt.Sprintf("%s:%d", r.ID, call.StartByte()); s.servers.ids[id] {
-			continue // two ways of one server to this call
-		} else {
-			s.servers.ids[id] = true
+	receiver := textNode(serverObject(m.src, unwrapTS(call.ChildByFieldName("function")).ChildByFieldName("object")), m.src)
+	start := len(out.Entries)
+	for i, p := range shape.parts {
+		if !s.routeLimits.another(m.file, i) {
+			addNodeGap(out, routeLimitGap(m.callSpan(call)))
+			stopped(out.Entries[start:], routeLimitGap(m.callSpan(call)))
+			return
 		}
-		before := len(out.Entries)
-		s.analyzeHTTPHandler(out, m, hm, r, routeRegistration{call: call, first: 1, server: server}, receiver, server.binding, path, server.prefix, nil, h)
-		if server.openPrefix && len(out.Entries) > before {
-			e := &out.Entries[len(out.Entries)-1]
-			e.Gaps = append(e.Gaps, analysis.Gap{Kind: "dynamic_path", Detail: "the prefix of a plugin is not read; the path is shown without it", At: m.callSpan(call)})
-		}
+		s.nodeServerRoute(out, m, server, p, receiver)
 	}
 }
+
+func (s *moduleSet) nodeServerRoute(out *analysis.AnalysisReport, m *sourceModule, server *nodeServer, p routePart, receiver string) {
+	call, full := p.reg.call, server.path(p.path)
+	if full == "" {
+		full = "/"
+	}
+	r := analysis.Route{ID: m.file + ":" + receiver + ":" + p.verb + ":" + full + p.choice() + server.id(), Method: p.verb, PathPattern: full, Framework: server.framework, Registration: m.callSpan(call)}
+	id := fmt.Sprintf("%s:%d", r.ID, call.StartByte())
+	if s.servers.ids[id] {
+		return // two ways of one server to this call
+	}
+	s.servers.ids[id] = true
+	p.reg.server = server
+	handler := s.partHandler(m, p)
+	before := len(out.Entries)
+	s.analyzeHTTPHandler(out, m, m, r, p.reg, receiver, append(slices.Clone(server.binding), p.reg.row.rowEvidence()...), p.path, server.prefix, s.seedsOf(handler.m, p.reg.row), handler)
+	if server.openPrefix && len(out.Entries) > before {
+		e := &out.Entries[len(out.Entries)-1]
+		e.Gaps = append(e.Gaps, analysis.Gap{Kind: "dynamic_path", Detail: "the prefix of a plugin is not read; the path is shown without it", At: m.callSpan(call)})
+	}
+}
+
 func httpMethod(s string) string {
 	switch strings.ToUpper(s) {
+	case "DEL":
+		return "DELETE"
 	case "GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS", "TRACE":
 		return strings.ToUpper(s)
 	}
 	return ""
-}
-func nodeMethods(n *sitter.Node, src []byte) []string {
-	if t, ok := stringLiteral(n, src); ok {
-		if m := httpMethod(t); m != "" {
-			return []string{m}
-		}
-	}
-	if n != nil && n.Kind() == "array" {
-		out := []string{}
-		seen := map[string]bool{}
-		for i := uint(0); i < n.NamedChildCount(); i++ {
-			m := nodeMethods(n.NamedChild(i), src)
-			if len(m) != 1 {
-				return nil
-			}
-			if !seen[m[0]] {
-				out = append(out, m[0])
-				seen[m[0]] = true
-			}
-		}
-		return out
-	}
-	return nil
 }

@@ -84,7 +84,7 @@ func (s *moduleSet) javascriptReport(selected []string, entry string, checks []a
 	s.routeObjects = map[string]bool{}
 	out := &analysis.AnalysisReport{SchemaVersion: analysis.ReportSchemaVersion, Root: root, Entries: []analysis.EntryPoint{}, Uses: []analysis.CandidateUse{}, Gaps: []analysis.Gap{}, Files: []analysis.Evidence{}, Limitations: []string{
 		"ESM relative imports, literal CommonJS requires and direct exported handlers are resolved; dynamic imports, re-exports and mutated module bindings remain uncertain",
-		"Verified Express receiver construction required, with direct registrations or route(path) chains on it; a stored route object, mount composition and effective middleware are not resolved",
+		"Verified Express receiver construction required, with direct registrations or route(path) chains on it; a stored route object and effective middleware are not resolved",
 		"Supported helpers bind identifier parameters and direct returns; finite literal tables and local literal-argument factories retain closure contexts. Unsupported branches/captures, wrappers, unknown calls, recursion and asynchronous continuations remain gaps",
 		"SQL text, NoSQL $where strings, query documents, and request-field validation are candidate findings, not confirmed vulnerabilities",
 	}}
@@ -92,6 +92,7 @@ func (s *moduleSet) javascriptReport(selected []string, entry string, checks []a
 	out.Gaps = append(out.Gaps, out0.Gaps...)
 	s.findStorePackages()
 	s.passReceivers(selected)
+	s.findMounts(selected)
 	s.servers = s.findNodeServers(selected)
 	for _, file := range selected {
 		m, err := s.load(file)
@@ -115,42 +116,18 @@ func (s *moduleSet) javascriptReport(selected []string, entry string, checks []a
 			s.nextPageEntries(out, m, p)
 			s.nextActionEntries(out, m, p)
 		}
-		locals := map[string]*sitter.Node{}
-		collectFuncs(m.tree.RootNode(), m.src, locals)
-		expanded := map[uintptr]bool{}
-		walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
-			reg, ok := readRegistration(m.src, call)
-			if !ok {
-				return
-			}
-			if reg.receiver.Kind() != "identifier" {
-				s.registrationGap(out, m, reg)
-				return
-			}
-			if !m.receivers[reg.receiver.Utf8Text(m.src)] {
-				return
-			}
-			receiver := reg.receiver.Utf8Text(m.src)
-			if s.finiteRoutes(out, m, reg, receiver) {
-				if reg.route != nil {
-					expanded[reg.route.Id()] = true
-				}
-				return
-			}
-			routes, _ := routesFromCall(file, m.src, call, locals, receiverUsable(m, call, receiver))
-			for _, r := range routes {
-				s.analyzeRoute(out, m, m, r, reg, receiver, nil, r.PathPattern, "")
-			}
-			if len(routes) == 0 {
-				s.registrationGap(out, m, reg)
-			}
-		})
-		s.routeObjectGaps(out, m, expanded)
+		s.expressModule(out, m, false)
+	}
+	for _, m := range s.mounts.queue {
+		// A router of a file that is not selected, or that has syntax errors, is read
+		// when a selected file mounts it.
+		if !slices.Contains(selected, m.file) || m.tree.RootNode().HasError() {
+			s.expressModule(out, m, true)
+		}
 	}
 	s.remainingNodeEntries(out, selected)
-	s.mountedRoutes(out, selected)
-	s.pathConfiguredMounts(out, selected)
 	s.generalRoutes(out, selected)
+	s.mountGaps(out)
 	s.exposureCandidates(out, selected)
 	s.configurationCandidates(out, selected)
 	s.passwordHashCandidates(out, selected)

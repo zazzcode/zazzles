@@ -7,26 +7,19 @@ import (
 	"sort"
 )
 
-func (s *moduleSet) analyzeRoute(out *analysis.AnalysisReport, m, owner *sourceModule, r analysis.Route, reg routeRegistration, receiver string, context []analysis.Evidence, sourcePath, mount string) {
-	s.analyzeSeededRoute(out, m, owner, r, reg, receiver, context, sourcePath, mount, nil)
-}
-
-func (s *moduleSet) analyzeSeededRoute(out *analysis.AnalysisReport, m, owner *sourceModule, r analysis.Route, reg routeRegistration, receiver string, context []analysis.Evidence, sourcePath, mount string, seeds registrationSeeds) {
-	var h *sitter.Node
-	if handlers := reg.handlers(); len(handlers) > 0 {
-		h = handlers[len(handlers)-1]
-	}
-	if h != nil && h.Kind() == "identifier" && seeds[h.Utf8Text(m.src)] != nil {
-		h = seeds[h.Utf8Text(m.src)]
+func (s *moduleSet) analyzeRoute(out *analysis.AnalysisReport, m, owner *sourceModule, r analysis.Route, reg routeRegistration, receiver string, context []analysis.Evidence, sourcePath, mount string, seeds registrationSeeds) {
+	h := routeValue{m: m}
+	if stages := s.stagesOf(m, reg); len(stages) > 0 {
+		h = stages[len(stages)-1]
 	}
 	s.analyzeHTTPHandler(out, m, owner, r, reg, receiver, context, sourcePath, mount, seeds, h)
 	s.analyzePathChainHandlers(out, m, owner, r, reg, receiver, context, sourcePath, mount, seeds)
 }
 
-func (s *moduleSet) analyzeHTTPHandler(out *analysis.AnalysisReport, m, owner *sourceModule, r analysis.Route, reg routeRegistration, receiver string, context []analysis.Evidence, sourcePath, mount string, seeds registrationSeeds, h *sitter.Node, pathPass ...pathHandlerTarget) {
+func (s *moduleSet) analyzeHTTPHandler(out *analysis.AnalysisReport, m, owner *sourceModule, r analysis.Route, reg routeRegistration, receiver string, context []analysis.Evidence, sourcePath, mount string, seeds registrationSeeds, h routeValue, pathPass ...pathHandlerTarget) {
 	chainStage := len(pathPass) > 0
 	// A handler before the last one is guarded by what runs before it only.
-	stage := reg.last()
+	stage := s.lastStage(m, reg)
 	if chainStage {
 		stage = uint(pathPass[0].index)
 	}
@@ -42,20 +35,26 @@ func (s *moduleSet) analyzeHTTPHandler(out *analysis.AnalysisReport, m, owner *s
 		e.Gaps = append(e.Gaps, analysis.Gap{Kind: "ambiguous_receiver", Detail: "receiver is shadowed in enclosing scope", At: r.Registration})
 		r.Framework, e.HTTP.Framework = generalFramework, generalFramework
 	}
-	context = append(append([]analysis.Evidence{}, context...), s.wrapperEvidence(m, h)...)
-	hm, body, req, gaps := s.handler(m, h)
+	context = append(append([]analysis.Evidence{}, context...), s.wrapperEvidence(h.m, h.n)...)
+	hm, body, req, gaps := s.handler(h.m, h.n)
 	if chainStage {
 		hm, body, req, gaps = s.handler(pathPass[0].module, pathPass[0].node)
 	}
 	mechanism := "direct_registration"
-	if len(seeds) > 0 {
+	if reg.row != nil {
 		mechanism = "table_expansion"
 	}
-	if fm, fb, fr, fs, provenance, ok := s.literalFactory(m, h, seeds); ok {
+	if fm, fb, fr, fs, provenance, ok := s.literalFactory(h.m, h.n, seeds); ok {
 		hm, body, req, gaps = fm, fb, fr, nil
 		seeds = fs
 		context = append(context, provenance...)
 		mechanism = "factory_expansion"
+	} else {
+		seeds = reg.row.seedsIn(hm, body, seeds)
+	}
+	gaps = append(gaps, s.unreadRowCalls(h)...)
+	if h.wrapper != nil && !chainStage {
+		gaps = append(gaps, analysis.Gap{Kind: "unresolved_wrapper", Detail: "wrapper semantics not modeled", At: parse.Span(h.wrapper.m.file, h.wrapper.n)})
 	}
 	general := r.Framework == generalFramework
 	var parts map[string]string
@@ -72,7 +71,7 @@ func (s *moduleSet) analyzeHTTPHandler(out *analysis.AnalysisReport, m, owner *s
 	e.Gaps = append(e.Gaps, gaps...)
 	if body != nil {
 		if r.Handler.Span.File == "" {
-			r.Handler = analysis.Symbol{Name: textNode(h, m.src), Kind: "function", Span: parse.Span(hm.file, body.Parent())}
+			r.Handler = analysis.Symbol{Name: h.name(), Kind: "function", Span: parse.Span(hm.file, body.Parent())}
 		}
 		evidence := hm.evidence("handler", body)
 		s.rememberNodeHTTP(e, m, hm, reg, body, req, receiver, context)

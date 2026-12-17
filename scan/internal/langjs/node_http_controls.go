@@ -10,15 +10,15 @@ import (
 // nodeHTTPControls supplies application code/configuration to the judge. It
 // never reimplements schema validation or assumes a schema is protective.
 //
-// site is the call that registers the route in module m, on server. The hooks of
+// reg registers the route in module m, on server. The hooks of
 // the servers above it count as well: a plugin gets the hooks of the server that
 // registers it.
-func (s *moduleSet) nodeHTTPControls(m *sourceModule, site *sitter.Node, server *nodeServer) ([]analysis.Evidence, []analysis.Gap, []analysis.InputStage) {
+func (s *moduleSet) nodeHTTPControls(m *sourceModule, reg routeRegistration, server *nodeServer) ([]analysis.Evidence, []analysis.Gap, []analysis.InputStage) {
 	out := []analysis.Evidence{}
 	stages := []analysis.InputStage{}
 	currentStage, currentScope := "unknown", "route"
 	gaps := []analysis.Gap{}
-	route := m // m is the module of the code that is read now
+	site, route := reg.call, m // m is the module of the code that is read now
 	addGap := func(n *sitter.Node, detail string) {
 		gaps = append(gaps, analysis.Gap{Kind: "http_hook_unresolved", Detail: detail, At: parse.Span(m.file, n)})
 	}
@@ -109,18 +109,19 @@ func (s *moduleSet) nodeHTTPControls(m *sourceModule, site *sitter.Node, server 
 		config(args.NamedChild(0))
 		currentScope, m = "route", route
 	}
-	fn := site.ChildByFieldName("function")
-	prop := fn.ChildByFieldName("property")
 	args := site.ChildByFieldName("arguments")
-	if prop.Utf8Text(m.src) == "route" {
-		opts := args.NamedChild(0)
+	if opts := reg.object; opts.n != nil {
+		m = opts.m
 		if server.framework == "hapi" {
-			if v := property(opts, "options", m.src); v != nil {
-				config(v)
+			for _, key := range []string{"options", "config"} {
+				if v := property(opts.n, key, m.src); v != nil {
+					config(v)
+				}
 			}
 		} else {
-			config(opts)
+			config(opts.n)
 		}
+		m = route
 	} else if n := args.NamedChildCount(); n > 2 || n == 2 && args.NamedChild(1).Kind() == "object" {
 		config(args.NamedChild(1)) // get(path, options, handler) or get(path, { preHandler, handler })
 	}

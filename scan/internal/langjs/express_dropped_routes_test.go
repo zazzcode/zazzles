@@ -29,19 +29,19 @@ func TestExpressRegistrationForms(t *testing.T) {
 		{"chain behind use", "app.use(mark).route('/a').get(readFirst).put(readSecond);", "GET /a, PUT /a", ""},
 
 		{"path from a name", "app.get(PATH, readFirst);", "", path},
-		{"path from a regular expression", "app.get(/^\\/a/, readFirst);", "", path},
+		{"path from a regular expression", "app.get(/^\\/a/, readFirst);", "GET /^\\/a/", ""},
 		{"template string with a value", "app.get(`/a/${NAME}`, readFirst);", "", path},
 		{"path without a slash", "app.get('a', readFirst);", "", path},
 		{"path from a name behind use", "app.use(mark).get(PATH, readFirst);", "", path},
-		{"use with a path from a name", "const BASE = '/a'; app.use(BASE, readFirst);", "", path},
-		{"use with a regular expression", "app.use(/^\\/a/, readFirst);", "", path},
+		{"use with a path from a name", "const BASE = '/a'; app.use(BASE, readFirst);", "USE /a", ""},
+		{"use with a regular expression", "app.use(/^\\/a/, readFirst);", "USE /^\\/a/", ""},
 		{"use with a template value", "app.use(`${BASE}/a`, readFirst);", "", path},
 		{"spread arguments", "app.get(...ROUTE);", "", path},
 		{"verb from a value, spread", "app[verb](...ROUTE);", "", loop},
 		{"behind a call that is not read", "app.disable('etag').use(mark).get('/a', readFirst);", "GET /a", loop},
 		{"router without a name", "express.Router().get('/a', readFirst);", "GET /a", loop},
 		{"loop over a call", "for (const r of load()) app.get(r.path, r.handler);", "", loop},
-		{"loop with a composed path", "for (const p of ['/a', '/b']) app.get(`/api${p}`, readFirst);", "", loop},
+		{"loop with a composed path", "for (const p of ['/a', '/b']) app.get(`/api${p}`, readFirst);", "GET /api/a, GET /api/b", ""},
 		{"forEach", "ROUTES.forEach((r) => app.get(r.path, r.handler));", "", loop},
 		{"verb from a value", "ROUTES.forEach((r) => app[r.method](r.path, r.handler));", "", loop},
 		{"counting loop", "for (let i = 0; i < 2; i++) { app.get(PATHS[i], HANDLERS[i]); }", "", loop},
@@ -82,7 +82,7 @@ func TestExpressRegistrationForms(t *testing.T) {
 
 // TestExpressHandlerThatIsNotRead keeps the entry when the path is known.
 func TestExpressHandlerThatIsNotRead(t *testing.T) {
-	for _, handler := range []string{"on ? readFirst : readSecond", "...HANDLERS", "HANDLERS[0]"} {
+	for _, handler := range []string{"on ? readFirst : load()", "...HANDLERS", "HANDLERS[0]"} {
 		report := scanSources(t, map[string]string{"server.js": chainHeader + "app.get('/a', " + handler + ");\n"})
 		if len(report.Entries) != 1 || report.Entries[0].Name != "GET /a" || !gapKind(report.Entries[0].Gaps, "unresolved_handler") {
 			t.Errorf("%s: entries %q, want GET /a with an unresolved handler", handler, entryNames(report))
@@ -181,7 +181,7 @@ func TestExpressGuardOrder(t *testing.T) {
 		report := scanSources(t, map[string]string{"server.js": chainHeader + source + "\n"})
 		found := false
 		for _, e := range report.Entries {
-			if e.Name != "GET /a" {
+			if e.HTTP.Method != "GET" || e.HTTP.SourcePath != "/a" {
 				continue
 			}
 			found = true
@@ -251,8 +251,11 @@ func TestExpressGuardThatPerhapsRuns(t *testing.T) {
 		for other, want := range map[string]string{mount: analysis.AccessUnresolved, "add(r); function add(r) { r.get('/b', readFirst); } export { r };": analysis.AccessRequired} {
 			source := "const r = express.Router(); " + other + " app.use(signedIn); app.use('/in', r); r.get('/a', readFirst);"
 			report := scanSources(t, map[string]string{"server.js": chainHeader + source + "\n"})
+			if !strings.Contains(entryNames(report), "GET /in/a") {
+				t.Errorf("%s: no entry GET /in/a", source)
+			}
 			for _, e := range report.Entries {
-				if e.Name == "GET /a" && (e.Access == nil || e.Access.Authentication != want) {
+				if e.HTTP.Method == "GET" && e.HTTP.SourcePath == "/a" && (e.Access == nil || e.Access.Authentication != want) {
 					t.Errorf("%s: %s has access %+v, want %s", source, e.Name, e.Access, want)
 				}
 			}
@@ -303,11 +306,11 @@ func TestExpressRouterPassedInACircle(t *testing.T) {
 		"item.js":  "import express from 'express';\nimport { group } from './group.js';\nexport function item(router, x) { if (x.items) return group(router, x); router.get('/p', x.show); }\n",
 	})
 	for _, e := range report.Entries {
-		if e.Name == "GET /a" && e.Access != nil && e.Access.Authentication == analysis.AccessRequired {
+		if e.Name == "GET /1/a" && e.Access != nil && e.Access.Authentication == analysis.AccessRequired {
 			return
 		}
 	}
-	t.Errorf("no GET /a behind the login: %q", entryNames(report))
+	t.Errorf("no GET /1/a behind the login: %q", entryNames(report))
 }
 
 // TestExpressStageOrder checks a handler that is not the last one: what runs after

@@ -104,13 +104,13 @@ func (s *moduleSet) chainEvidence(report *analysis.AnalysisReport, check analysi
 		if m == nil {
 			continue
 		}
-		reg, ok := m.registrationAt(r.Registration)
+		reg, ok := s.registrationOf(m, entry)
 		if !ok {
 			continue
 		}
 		if !middlewareFiles[m.file] {
 			middlewareFiles[m.file] = true
-			global, missing := s.middlewareContext(m, r, reg)
+			global, missing := s.middlewareContext(m, routeInRouter(entry), reg)
 			context = append(context, global...)
 			gaps = append(gaps, missing...)
 		}
@@ -119,7 +119,8 @@ func (s *moduleSet) chainEvidence(report *analysis.AnalysisReport, check analysi
 		calls = append(append(calls, reg.earlier(m.src)...), reg)
 		for _, reg := range calls {
 			context = append(append(context, m.routeCallEvidence(reg)...), m.registrationEvidence("route_registration", reg))
-			for _, arg := range reg.handlers() {
+			for _, at := range s.stagesOf(m, reg) {
+				m, arg := at.m, at.n
 				if adapter := s.authenticationAdapter(m, arg); len(adapter) > 0 {
 					context = append(context, adapter...)
 					continue

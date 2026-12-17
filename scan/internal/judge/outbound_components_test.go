@@ -53,12 +53,12 @@ func TestOutboundComponentEvidenceParity(t *testing.T) {
 			// XSS guidance moves them within the same unreleased bump.
 			// Verified Node observations carry destination provenance. The
 			// Review explanations list destination gaps separately from response coverage.
-			// The limitation text about Express route chains changed (2026-12-15).
+			// The limitation text about Express routes changed (2026-12-15, 2026-12-16).
 			want := map[string]string{
-				"javascript/outbound":  "5c91ffbeb6c64dfe3b9615767ab4d0cf480295a249197fb19d04f126c43d329f",
-				"typescript/outbound":  "5bd3ff3b11f14adf6a44bd769183d2cf236d5cfab4a0293e894caf987e7a9164",
-				"python/outbound":      "33c41fa113a4ef44e05f9539368f25205f71feaab44c389e8c0a9f91f635a5a2",
-				"javascript/xss-fetch": "c7f7a6fb4971bfae09132380a150ae893eb73907bb1aa07bfd9d6e6cee0de296",
+				"javascript/outbound":  "9b35d846969168eb2e1e950a9cb7c0aece44f10f95fd5746aeb713737ec7d117",
+				"typescript/outbound":  "d8a910cfc1050ad761cff3d5171a246681d23fc73c0680d263f886781c4e29db",
+				"python/outbound":      "756efab30ebbfc3b710be1064f32a7b4014ca5153013dcb3d055d8c4fef3be04",
+				"javascript/xss-fetch": "c88e5e09ddb21aee18cac61eefef77930df5eb3d923d5d5f6b14d65978e0a408",
 			}[fixture]
 			if got := fmt.Sprintf("%x", sha256.Sum256(b)); got != want {
 				t.Fatalf("source/report drift: got %s want %s", got, want)

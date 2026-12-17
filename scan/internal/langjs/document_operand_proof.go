@@ -658,7 +658,9 @@ func (p *operandProof) routeMiddleware() bool {
 			if n != nil && n.Kind() == "call_expression" {
 				args = namedArgs(n.ChildByFieldName("arguments"))
 			} else if reg, ok := m.registrationAt(e.Span); ok {
-				args = reg.stagesBefore(m.src, reg.last()+1)
+				for _, at := range p.s.stagesBefore(m, reg, p.s.lastStage(m, reg)+1) {
+					args = append(args, at.n)
+				}
 			}
 			for i := 0; i+1 < len(args); i++ {
 				switch unwrapParens(args[i]).Kind() {

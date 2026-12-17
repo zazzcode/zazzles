@@ -20,12 +20,12 @@ func (s *moduleSet) stableExpressParameterChain(c *nodeHTTPContext) bool {
 	if _, literal := stringLiteral(c.route.path, c.registration.src); !literal {
 		return false
 	}
-	stages := c.route.stagesBefore(c.registration.src, c.route.last()+1)
-	for i, arg := range stages {
-		if arg.Kind() == "comment" {
+	stages := s.stagesBefore(c.registration, c.route, s.lastStage(c.registration, c.route)+1)
+	for i, at := range stages {
+		if at.n.Kind() == "comment" {
 			continue
 		}
-		hm, body, req, gaps := s.handler(c.registration, arg)
+		hm, body, req, gaps := s.handler(at.m, at.n)
 		if len(gaps) != 0 || body == nil {
 			return false
 		}

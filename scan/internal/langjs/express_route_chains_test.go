@@ -64,7 +64,7 @@ func TestExpressRouteChainEntries(t *testing.T) {
 		{"path array", "app.route(['/a', '/b']).get(readFirst).post(readSecond);", "GET /a, GET /b, POST /a, POST /b", "GET /a, GET /b, POST /a, POST /b"},
 		{"same verb twice", "app.route('/a').post(mark).post(readSecond);", "POST /a, POST /a", "POST /a, POST /a"},
 		{"lines and comments", "app\n  // the path\n  .route('/a') // one\n  /* two */\n  .get(readFirst)\n  // three\n  .put(readSecond);", "GET /a, PUT /a", "GET /a, PUT /a"},
-		{"router in the same file", "const r = express.Router();\nr.route('/a').get(readFirst).put(readSecond);\napp.use('/in', r);", "GET /a, PUT /a", "GET /a, PUT /a"},
+		{"router in the same file", "const r = express.Router();\nr.route('/a').get(readFirst).put(readSecond);\napp.use('/in', r);", "GET /in/a, PUT /in/a", "GET /in/a, PUT /in/a"},
 		{"receiver as a parameter", "function setup(app) { app.route('/a').get(readFirst); }\nsetup(app);", "GET /a", "GET /a"},
 		{"literal table", "for (const p of ['/a', '/b']) { app.route(p).get(readFirst).put(readSecond); }", "GET /a, GET /b, PUT /a, PUT /b", "GET /a, GET /b, PUT /a, PUT /b"},
 		{"not a receiver", "const other = {};\nother.route('/a').get(readFirst);", "", ""},
@@ -390,7 +390,7 @@ finale.resource({ model: Parcel, endpoints: ['/parcels', '/parcels/:id'] });
 			t.Errorf("the guard of the chain is lost: %+v", e.Access)
 		}
 	}
-	if count["DELETE /parcels/:id"] != 2 || count["PATCH /parcels/:id"] != 1 || count["POST /parcels"] != 2 || commandRecords(report) != "PATCH /parcels/:id" {
+	if count["DELETE /parcels/:id"] != 2 || count["PATCH /parcels/:id"] != 1 || count["POST /parcels"] != 1 || count["POST /office/parcels"] != 1 || commandRecords(report) != "PATCH /parcels/:id" {
 		t.Fatalf("entries %v, records %q", count, commandRecords(report))
 	}
 }

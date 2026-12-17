@@ -28,6 +28,9 @@ type routeRegistration struct {
 	route    *sitter.Node // the route(path) call of a chain, nil in the direct form
 	chained  bool         // whether the call node contains other registrations
 	first    uint         // index of the first handler argument of call
+	row      *loopRow     // the round of the loop around the call; see rowsOf
+	object   routeValue   // the route object of route({ method, path, handler })
+	stages   []routeValue // the handlers where they do not stand in the call; see stagesOf
 	server   *nodeServer  // the Fastify or Hapi server, nil for Express
 }
 
@@ -153,6 +156,15 @@ func (m *sourceModule) registrationAt(span analysis.Span) (routeRegistration, bo
 	return r, ok && r.chained && r.span(m.file) == span
 }
 
+// registrationOf is the registration of an entry. One call can make several routes, so
+// the one that the entry was made with knows more than the place in the code.
+func (s *moduleSet) registrationOf(m *sourceModule, e analysis.EntryPoint) (routeRegistration, bool) {
+	if c := s.nodeHTTP[e.ID]; c != nil && c.registration == m && (c.route.row != nil || c.route.stages != nil) {
+		return c.route, true
+	}
+	return m.registrationAt(e.Location.Span)
+}
+
 // span is the place of the registration: the call, or in a chain the name of
 // the verb with its arguments.
 func (r routeRegistration) span(file string) analysis.Span {
@@ -199,15 +211,46 @@ func (r routeRegistration) arguments() []*sitter.Node {
 	return out
 }
 
-// handlers returns the arguments of the call from the first handler on.
+// handlers returns the arguments of the call from the first handler on, as they are
+// written. stagesOf gives what they mean.
 func (r routeRegistration) handlers() []*sitter.Node {
 	args := r.arguments()
 	return args[min(int(r.first), len(args)):]
 }
 
-// last is the index of the last handler: first plus its position in handlers.
-func (r routeRegistration) last() uint {
-	if n := uint(len(r.handlers())); n > 0 {
+type stageKey struct {
+	call uintptr
+	row  *loopRow
+}
+
+// stagesOf returns the handlers of a registration in the order they run, each with the
+// module it is written in.
+func (s *moduleSet) stagesOf(m *sourceModule, r routeRegistration) []routeValue {
+	if r.stages != nil || r.call == nil {
+		return r.stages
+	}
+	key := stageKey{r.call.Id(), r.row}
+	if known, ok := m.stages[key]; ok {
+		return known
+	}
+	out := []routeValue{}
+	for _, h := range r.handlers() {
+		out = append(out, s.handlersOf(routeValue{m: m, n: h, row: r.row})...)
+	}
+	afterUnread(out)
+	if len(out) > 0 {
+		out[len(out)-1] = s.routeHandler(out[len(out)-1])
+	}
+	if m.stages == nil {
+		m.stages = map[stageKey][]routeValue{}
+	}
+	m.stages[key] = out
+	return out
+}
+
+// lastStage is the index of the last handler: first plus its position in stagesOf.
+func (s *moduleSet) lastStage(m *sourceModule, r routeRegistration) uint {
+	if n := uint(len(s.stagesOf(m, r))); n > 0 {
 		return r.first + n - 1
 	}
 	return r.first
@@ -216,12 +259,12 @@ func (r routeRegistration) last() uint {
 // stagesBefore returns the handlers of this route that run before the handler at
 // an index: those of the earlier calls of the chain that match the verb,
 // then the earlier arguments of the call.
-func (r routeRegistration) stagesBefore(src []byte, index uint) []*sitter.Node {
-	var out []*sitter.Node
-	for _, e := range r.earlier(src) {
-		out = append(out, e.handlers()...)
+func (s *moduleSet) stagesBefore(m *sourceModule, r routeRegistration, index uint) []routeValue {
+	var out []routeValue
+	for _, e := range r.earlier(m.src) {
+		out = append(out, s.stagesOf(m, e)...)
 	}
-	for i, h := range r.handlers() {
+	for i, h := range s.stagesOf(m, r) {
 		if r.first+uint(i) < index {
 			out = append(out, h)
 		}
@@ -247,7 +290,7 @@ func (r routeRegistration) earlier(src []byte) []routeRegistration {
 		_, name := memberCall(link)
 		if text := name.Utf8Text(src); (text == "all" || text == verb) && !startsWithPath(src, link) {
 			e := r
-			e.call, e.verb = link, name
+			e.call, e.verb, e.stages = link, name, nil
 			out = append(out, e)
 		}
 	}
@@ -267,7 +310,7 @@ func (s *moduleSet) routeObjectGaps(out *analysis.AnalysisReport, m *sourceModul
 	walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
 		if fn := call.ChildByFieldName("function"); fn != nil && fn.Kind() == "subscript_expression" {
 			if len(namedArgs(call.ChildByFieldName("arguments"))) > 1 || callHasSpread(call) {
-				if m.behindReceiver(call, fn.ChildByFieldName("object")) {
+				if !expanded[call.Id()] && m.behindReceiver(call, fn.ChildByFieldName("object")) {
 					addGap(out, analysis.Gap{Kind: "dynamic_registration_unresolved", Detail: "the verb of the registration is not a name in the code", At: parse.Span(m.file, call)})
 				}
 			}
@@ -327,7 +370,7 @@ func (s *moduleSet) registrationGap(out *analysis.AnalysisReport, m *sourceModul
 	gap := analysis.Gap{Kind: "dynamic_path", Detail: "path is not a string literal starting with /", At: reg.span(m.file)}
 	switch {
 	case loop:
-		gap.Kind, gap.Detail = "dynamic_registration_unresolved", "Only finite for-of registration is modeled"
+		gap.Kind, gap.Detail = "dynamic_registration_unresolved", "the list of the loop, or what a round takes from it, is not read"
 	case reg.receiver.Kind() != "identifier":
 		gap.Kind, gap.Detail = "dynamic_registration_unresolved", "the registration stands behind a call that is not read"
 	}

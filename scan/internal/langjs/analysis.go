@@ -137,7 +137,16 @@ func (s *moduleSet) javascriptReport(selected []string, entry string, checks []a
 				}
 				return
 			}
-			routes, _ := routesFromCall(file, m.src, call, locals, receiverUsable(m, call, receiver))
+			usable := receiverUsable(m, call, receiver)
+			routes, _ := routesFromCall(file, m.src, call, locals, usable)
+			if len(routes) == 0 && usable {
+				whole := true
+				if routes, whole = s.valueRoutes(m, reg, locals); !whole {
+					valueGap(out, m, reg)
+				} else if reg.route != nil && len(routes) > 0 {
+					expanded[reg.route.Id()] = true
+				}
+			}
 			for _, r := range routes {
 				s.analyzeRoute(out, m, m, r, reg, receiver, nil, r.PathPattern, "")
 			}

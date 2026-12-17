@@ -61,8 +61,8 @@ func (s *moduleSet) httpPredecessors(m *sourceModule, entry analysis.EntryPoint,
 		direct := parent != nil && parent.Kind() == "expression_statement" && parent.Parent() != nil && parent.Parent().Kind() == "program"
 		forward := direct
 		if forward {
-			for _, arg := range reg.handlers() {
-				hm, body, _, missing := s.handler(m, arg)
+			for _, at := range s.stagesOf(m, reg) {
+				hm, body, _, missing := s.handler(at.m, at.n)
 				if body == nil || len(missing) > 0 || !forwardsNext(hm, body) {
 					forward = false
 					break

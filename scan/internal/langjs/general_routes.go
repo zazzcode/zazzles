@@ -61,8 +61,8 @@ func (s *moduleSet) generalModuleRoutes(out *analysis.AnalysisReport, m *sourceM
 		if !ok {
 			return
 		}
-		hm, handler, body := s.shapeHandler(m, shape.handler)
-		if body == nil && (resultUsed(m, call) || !s.handlerLike(m, shape.handler)) {
+		_, body, _, _ := s.handler(shape.handler.m, shape.handler.n)
+		if body == nil && (resultUsed(m, call) || !s.handlerLike(shape.handler)) {
 			return // return api.post('/login', body): a request, not a route
 		}
 		key := place{receiver: textNode(shape.receiver, m.src)}
@@ -79,23 +79,25 @@ func (s *moduleSet) generalModuleRoutes(out *analysis.AnalysisReport, m *sourceM
 			return
 		}
 		gap := analysis.Gap{Kind: "node_route_unresolved", Detail: "this looks like a route, but its handler, path or method is not read", At: m.callSpan(call)}
-		if shape.path == "" && !shape.slash {
+		if len(shape.paths) == 0 && !shape.slash {
 			// x.get(KEY, done) is a route only when x has another one.
 			unread = append(unread, unreadCall{key, gap})
 			return
 		}
 		servers[key] = true
-		if body == nil || shape.path == "" || len(shape.methods) == 0 {
-			if !told[gap.At] {
-				addNodeGap(out, gap)
-			}
+		if (body == nil || !shape.whole) && !told[gap.At] {
+			addNodeGap(out, gap)
+		}
+		if body == nil {
 			return
 		}
 		for _, verb := range shape.methods {
-			r := analysis.Route{ID: fmt.Sprintf("%s:%s:%s:%s:%d", m.file, key.receiver, verb, shape.path, call.StartByte()), Method: verb, PathPattern: shape.path, Framework: generalFramework, Registration: m.callSpan(call),
-				Steps: []analysis.Step{{Kind: "registration", Symbol: analysis.Symbol{Name: textNode(shape.handler, m.src), Kind: "function", Span: parse.Span(m.file, shape.handler)}}}}
-			s.analyzeHTTPHandler(out, m, hm, r, shape.reg, key.receiver, nil, shape.path, "", nil, handler)
-			s.analyzePathChainHandlers(out, m, hm, r, shape.reg, key.receiver, nil, shape.path, "", nil)
+			for _, path := range shape.paths {
+				r := analysis.Route{ID: fmt.Sprintf("%s:%s:%s:%s:%d", m.file, key.receiver, verb, path, call.StartByte()), Method: verb, PathPattern: path, Framework: generalFramework, Registration: m.callSpan(call),
+					Steps: []analysis.Step{{Kind: "registration", Symbol: analysis.Symbol{Name: shape.handler.name(), Kind: "function", Span: parse.Span(shape.handler.m.file, shape.handler.n)}}}}
+				s.analyzeHTTPHandler(out, m, m, r, shape.reg, key.receiver, nil, path, "", nil, shape.handler)
+				s.analyzePathChainHandlers(out, m, m, r, shape.reg, key.receiver, nil, path, "", nil)
+			}
 		}
 	})
 	for _, u := range unread {
@@ -122,9 +124,10 @@ type routeShape struct {
 	reg      routeRegistration
 	receiver *sitter.Node
 	methods  []string // empty when the verb is not read
-	path     string   // empty when it is not read
+	paths    []string // empty when they are not read
 	slash    bool     // the path starts with / although it is not read as a whole
-	handler  *sitter.Node
+	handler  routeValue
+	whole    bool // each verb and path is read
 }
 
 // readRouteShape reads the forms of a route: x.get('/path', handler),
@@ -137,10 +140,10 @@ func (s *moduleSet) readRouteShape(m *sourceModule, call *sitter.Node) (routeSha
 	}
 	args, method := namedArgs(call.ChildByFieldName("arguments")), textNode(fn.ChildByFieldName("property"), m.src)
 	shape := routeShape{reg: routeRegistration{call: call, first: 1}, receiver: fn.ChildByFieldName("object")}
-	var path *sitter.Node
+	var path, handler *sitter.Node
 	switch {
 	case method == "route" && len(args) == 1 && args[0].Kind() == "object":
-		shape.handler, path = property(args[0], "handler", m.src), property(args[0], "url", m.src)
+		handler, path = property(args[0], "handler", m.src), property(args[0], "url", m.src)
 		if other := property(args[0], "path", m.src); path == nil {
 			path = other
 		} else if other != nil && textNode(other, m.src) != textNode(path, m.src) {
@@ -167,53 +170,35 @@ func (s *moduleSet) readRouteShape(m *sourceModule, call *sitter.Node) (routeSha
 		if reg.path == nil || len(handlers) == 0 {
 			return routeShape{}, false
 		}
-		shape.reg, path, shape.handler = reg, reg.path, handlers[len(handlers)-1]
+		shape.reg, path, handler = reg, reg.path, handlers[len(handlers)-1]
 		shape.methods = []string{strings.ToUpper(method)}
 	case fn.Kind() == "subscript_expression" && len(args) > 1:
-		path, shape.handler = args[0], args[len(args)-1]
+		path, handler = args[0], args[len(args)-1]
 	default:
 		return routeShape{}, false
 	}
-	if shape.handler == nil {
+	if handler == nil {
 		return routeShape{}, false
 	}
-	if shape.handler.Kind() == "object" { // { handler, config } as the last argument
-		if inner := property(shape.handler, "handler", m.src); inner != nil {
-			shape.handler = inner
+	if handler.Kind() == "object" { // { handler, config } as the last argument
+		if inner := property(handler, "handler", m.src); inner != nil {
+			handler = inner
 		}
 	}
-	read := path
-	if path.Kind() != "string" && path.Kind() != "template_string" {
-		if refs := distinct(s.resolveRefs(m, path, nil, 0)); len(refs) == 1 && len(refs[0].fields) == 0 {
-			read, m = refs[0].n, refs[0].m // a path from a constant
-		}
+	shape.handler = s.handlerValue(routeValue{m, handler})
+	paths, whole, other := s.pathsOf(routeValue{m, path})
+	if other {
+		return routeShape{}, false // cache.get('name', done)
 	}
-	if text, ok := stringLiteral(read, m.src); ok {
-		if !strings.HasPrefix(text, "/") && text != "*" {
-			return routeShape{}, false // cache.get('name', done)
-		}
-		shape.path, shape.slash = text, true
-	} else if read.Kind() == "template_string" {
-		shape.slash = shape.slash || strings.HasPrefix(read.Utf8Text(m.src), "`/")
-	}
+	shape.paths, shape.whole = paths, whole && len(paths) > 0 && len(shape.methods) > 0
+	shape.slash = shape.slash || len(paths) > 0 || path.Kind() == "template_string" && strings.HasPrefix(path.Utf8Text(m.src), "`/")
 	return shape, true
 }
 
-// shapeHandler resolves the handler of a route, also one that the code around the
-// registration defines. body is nil when it is not read.
-func (s *moduleSet) shapeHandler(m *sourceModule, n *sitter.Node) (in *sourceModule, handler, body *sitter.Node) {
-	if n.Kind() == "identifier" {
-		if local, refs := s.localFunction(m, n); local && len(refs) == 1 {
-			m, n = refs[0].m, refs[0].n
-		}
-	}
-	_, body, _, _ = s.handler(m, n)
-	return m, n, body
-}
-
 // handlerLike reports an expression that can be a handler although it is not read.
-func (s *moduleSet) handlerLike(m *sourceModule, n *sitter.Node) bool {
-	switch n = unwrapTS(n); n.Kind() {
+func (s *moduleSet) handlerLike(v routeValue) bool {
+	m, n := v.m, unwrapTS(v.n)
+	switch n.Kind() {
 	case "member_expression", "call_expression":
 		return true
 	case "identifier":

@@ -128,17 +128,17 @@ func (s *moduleSet) pathConfiguredMounts(out *analysis.AnalysisReport, files []s
 						r.PathPattern = "/"
 					}
 					r.ID = fmt.Sprintf("%s:path-mount:%s:%d", r.ID, m.file, m.callSpan(call).StartByte)
-					handlers := reg.handlers()
+					handlers := s.stagesOf(target, reg)
 					if len(handlers) == 0 {
 						continue
 					}
 					h := handlers[len(handlers)-1]
-					hm, node := s.pathHandler(target, h)
+					hm, node := s.pathHandler(h.m, h.n)
 					if hm == nil {
 						continue
 					}
 					extra := &analysis.AnalysisReport{}
-					s.analyzeHTTPHandler(extra, target, m, r, reg, receiver, context, raw, prefix, nil, h, pathHandlerTarget{module: hm, node: node, index: int(reg.last())})
+					s.analyzeHTTPHandler(extra, target, m, r, reg, receiver, context, raw, prefix, nil, h, pathHandlerTarget{module: hm, node: node, index: int(s.lastStage(target, reg))})
 					appendPathAcquisition(out, extra)
 				}
 			})

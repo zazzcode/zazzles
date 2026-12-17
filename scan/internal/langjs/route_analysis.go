@@ -12,21 +12,26 @@ func (s *moduleSet) analyzeRoute(out *analysis.AnalysisReport, m, owner *sourceM
 }
 
 func (s *moduleSet) analyzeSeededRoute(out *analysis.AnalysisReport, m, owner *sourceModule, r analysis.Route, reg routeRegistration, receiver string, context []analysis.Evidence, sourcePath, mount string, seeds registrationSeeds) {
-	var h *sitter.Node
-	if handlers := reg.handlers(); len(handlers) > 0 {
-		h = handlers[len(handlers)-1]
-	}
-	if h != nil && h.Kind() == "identifier" && seeds[h.Utf8Text(m.src)] != nil {
-		h = seeds[h.Utf8Text(m.src)]
+	h := routeValue{m: m}
+	if stages := s.stagesOf(m, reg); len(stages) > 0 {
+		h = seeded(m, stages[len(stages)-1], seeds)
 	}
 	s.analyzeHTTPHandler(out, m, owner, r, reg, receiver, context, sourcePath, mount, seeds, h)
 	s.analyzePathChainHandlers(out, m, owner, r, reg, receiver, context, sourcePath, mount, seeds)
 }
 
-func (s *moduleSet) analyzeHTTPHandler(out *analysis.AnalysisReport, m, owner *sourceModule, r analysis.Route, reg routeRegistration, receiver string, context []analysis.Evidence, sourcePath, mount string, seeds registrationSeeds, h *sitter.Node, pathPass ...pathHandlerTarget) {
+// seeded returns what a loop gives a handler that is its variable.
+func seeded(m *sourceModule, h routeValue, seeds registrationSeeds) routeValue {
+	if h.m == m && h.n.Kind() == "identifier" && seeds[h.n.Utf8Text(m.src)] != nil {
+		h.n = seeds[h.n.Utf8Text(m.src)]
+	}
+	return h
+}
+
+func (s *moduleSet) analyzeHTTPHandler(out *analysis.AnalysisReport, m, owner *sourceModule, r analysis.Route, reg routeRegistration, receiver string, context []analysis.Evidence, sourcePath, mount string, seeds registrationSeeds, h routeValue, pathPass ...pathHandlerTarget) {
 	chainStage := len(pathPass) > 0
 	// A handler before the last one is guarded by what runs before it only.
-	stage := reg.last()
+	stage := s.lastStage(m, reg)
 	if chainStage {
 		stage = uint(pathPass[0].index)
 	}
@@ -42,8 +47,8 @@ func (s *moduleSet) analyzeHTTPHandler(out *analysis.AnalysisReport, m, owner *s
 		e.Gaps = append(e.Gaps, analysis.Gap{Kind: "ambiguous_receiver", Detail: "receiver is shadowed in enclosing scope", At: r.Registration})
 		r.Framework, e.HTTP.Framework = generalFramework, generalFramework
 	}
-	context = append(append([]analysis.Evidence{}, context...), s.wrapperEvidence(m, h)...)
-	hm, body, req, gaps := s.handler(m, h)
+	context = append(append([]analysis.Evidence{}, context...), s.wrapperEvidence(h.m, h.n)...)
+	hm, body, req, gaps := s.handler(h.m, h.n)
 	if chainStage {
 		hm, body, req, gaps = s.handler(pathPass[0].module, pathPass[0].node)
 	}
@@ -51,7 +56,7 @@ func (s *moduleSet) analyzeHTTPHandler(out *analysis.AnalysisReport, m, owner *s
 	if len(seeds) > 0 {
 		mechanism = "table_expansion"
 	}
-	if fm, fb, fr, fs, provenance, ok := s.literalFactory(m, h, seeds); ok {
+	if fm, fb, fr, fs, provenance, ok := s.literalFactory(h.m, h.n, seeds); ok {
 		hm, body, req, gaps = fm, fb, fr, nil
 		seeds = fs
 		context = append(context, provenance...)
@@ -72,7 +77,7 @@ func (s *moduleSet) analyzeHTTPHandler(out *analysis.AnalysisReport, m, owner *s
 	e.Gaps = append(e.Gaps, gaps...)
 	if body != nil {
 		if r.Handler.Span.File == "" {
-			r.Handler = analysis.Symbol{Name: textNode(h, m.src), Kind: "function", Span: parse.Span(hm.file, body.Parent())}
+			r.Handler = analysis.Symbol{Name: h.name(), Kind: "function", Span: parse.Span(hm.file, body.Parent())}
 		}
 		evidence := hm.evidence("handler", body)
 		s.rememberNodeHTTP(e, m, hm, reg, body, req, receiver, context)

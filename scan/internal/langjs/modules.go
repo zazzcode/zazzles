@@ -79,6 +79,10 @@ type sourceModule struct {
 	// refsUnstable names module bindings with a use that is not a plain read;
 	// see callable_summary.go.
 	refsUnstable map[string]bool
+	// written counts the writes that writesTo compares; see route_values.go.
+	written map[string]int
+	// stages caches stagesOf by the call of the registration.
+	stages map[uintptr][]routeValue
 	// origins is the lazily built index of assignments and calls; see package_origin.go.
 	origins *originIndex
 	// passedReceivers gives, by function node, the parameters that calls in a

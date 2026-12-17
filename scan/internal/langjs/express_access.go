@@ -36,7 +36,7 @@ const maxAuthWrapperDepth = 3
 // relative to the registering receiver; mounts are the router mount calls
 // (outermost first) that carry the route.
 func (s *moduleSet) expressAccess(m *sourceModule, reg routeRegistration, stage uint, rel string, context []analysis.Evidence) analysis.EntryAccess {
-	return s.expressAccessForNodes(m, reg.call, reg.receiver.Utf8Text(m.src), rel, context, 0, 0, reg.stagesBefore(m.src, stage))
+	return s.expressAccessForNodes(m, reg.call, reg.receiver.Utf8Text(m.src), rel, context, 0, 0, s.stagesBefore(m, reg, stage))
 }
 
 // expressAccessFor is expressAccess with the middleware arguments of the
@@ -46,9 +46,8 @@ func (s *moduleSet) expressAccessFor(m *sourceModule, call *sitter.Node, receive
 	return s.expressAccessForNodes(m, call, receiver, rel, context, from, to, nil)
 }
 
-// expressAccessForNodes also reads extra middleware argument nodes of the same
-// module, such as those of earlier registrations of the same method and path.
-func (s *moduleSet) expressAccessForNodes(m *sourceModule, call *sitter.Node, receiver, rel string, context []analysis.Evidence, from, to uint, extra []*sitter.Node) analysis.EntryAccess {
+// expressAccessForNodes also reads extra middleware arguments, such as those of earlier registrations of the same method and path.
+func (s *moduleSet) expressAccessForNodes(m *sourceModule, call *sitter.Node, receiver, rel string, context []analysis.Evidence, from, to uint, extra []routeValue) analysis.EntryAccess {
 	access := analysis.EntryAccess{Authentication: analysis.AccessNone, Sources: []analysis.Evidence{}}
 	var required []analysis.Evidence
 	var guarded []analysis.Evidence
@@ -106,8 +105,8 @@ func (s *moduleSet) expressAccessForNodes(m *sourceModule, call *sitter.Node, re
 		}
 	}
 
-	for _, arg := range extra {
-		for _, item := range s.chainItems(m, arg, call) {
+	for _, at := range extra {
+		for _, item := range s.chainItems(at.m, at.n, call) {
 			note(item)
 		}
 	}

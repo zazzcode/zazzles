@@ -398,7 +398,7 @@ func (s *moduleSet) mountEntry(out *analysis.AnalysisReport, m *sourceModule, ca
 	e.Gaps = []analysis.Gap{}
 	fn, _ := memberCall(call)
 	mount := routeRegistration{call: call, receiver: registrationReceiver(m.src, fn.ChildByFieldName("object")), first: 1}
-	if access := s.expressAccess(m, mount, mount.last(), "/", nil); access.Authentication != analysis.AccessNone {
+	if access := s.expressAccess(m, mount, s.lastStage(m, mount), "/", nil); access.Authentication != analysis.AccessNone {
 		e.Access = &access
 	}
 	parse.RegisterInvocation(out, e, nil, "direct_registration", nil, e.Gaps)

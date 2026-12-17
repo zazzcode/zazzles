@@ -39,8 +39,8 @@ const r = express.Router(); r.get('/b', show); app.use('/a', r)  // GET /b, righ
    one, nested, through `r.routes()`, with a list of paths, and with the prefix given when the router is made. Two mounts give two routes. What is
    handed over decides, a value that has routes of its own, and not the name of the method. A router that is mounted nowhere keeps its own path. A prefix that is not
    read gives the route with the path that is known, and a note.
-7. **What is not complete leaves a note** at the call, as today, beside the routes that are read. A changed list or constant (`push`, a second
-   assignment) is not complete.
+7. **What is not complete leaves a note** at the call, as today, beside the routes that are read. A list or constant that is
+   changed later (`push`, a second assignment) gives no route, only the note.
 8. **Limits stay** as today: 128 routes for a place, 10,000 for a scan, mounts three levels deep or more. A circle ends with a note.
 
 The special readers keep what only they can know: the order of logins and hooks, the request parts, the prefix of Fastify and Hapi plugins. Where the general

@@ -15,7 +15,8 @@ func (s *moduleSet) pathChainEvidence(report *analysis.AnalysisReport, check ana
 	for _, reg := range append(c.route.earlier(m.src), c.route) {
 		context = append(append(context, m.routeCallEvidence(reg)...), m.registrationEvidence("route_registration", reg))
 	}
-	for _, arg := range c.route.stagesBefore(m.src, uint(c.pathIndex)+1) {
+	for _, at := range s.stagesBefore(m, c.route, uint(c.pathIndex)+1) {
+		m, arg := at.m, at.n
 		if adapter := pathUploadAdapter(m, arg); len(adapter) > 0 {
 			context = append(context, adapter...)
 			continue

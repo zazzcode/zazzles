@@ -28,6 +28,7 @@ type routeRegistration struct {
 	route    *sitter.Node // the route(path) call of a chain, nil in the direct form
 	chained  bool         // whether the call node contains other registrations
 	first    uint         // index of the first handler argument of call
+	stages   []routeValue // the handlers where they do not stand in the call; see stagesOf
 	server   *nodeServer  // the Fastify or Hapi server, nil for Express
 }
 
@@ -199,15 +200,36 @@ func (r routeRegistration) arguments() []*sitter.Node {
 	return out
 }
 
-// handlers returns the arguments of the call from the first handler on.
+// handlers returns the arguments of the call from the first handler on, as they are
+// written. stagesOf gives what they mean.
 func (r routeRegistration) handlers() []*sitter.Node {
 	args := r.arguments()
 	return args[min(int(r.first), len(args)):]
 }
 
-// last is the index of the last handler: first plus its position in handlers.
-func (r routeRegistration) last() uint {
-	if n := uint(len(r.handlers())); n > 0 {
+// stagesOf returns the handlers of a registration in the order they run, each with the
+// module it is written in.
+func (s *moduleSet) stagesOf(m *sourceModule, r routeRegistration) []routeValue {
+	if r.stages != nil || r.call == nil {
+		return r.stages
+	}
+	if known, ok := m.stages[r.call.Id()]; ok {
+		return known
+	}
+	out := []routeValue{}
+	for _, h := range r.handlers() {
+		out = append(out, s.handlerValue(routeValue{m, h}))
+	}
+	if m.stages == nil {
+		m.stages = map[uintptr][]routeValue{}
+	}
+	m.stages[r.call.Id()] = out
+	return out
+}
+
+// lastStage is the index of the last handler: first plus its position in stagesOf.
+func (s *moduleSet) lastStage(m *sourceModule, r routeRegistration) uint {
+	if n := uint(len(s.stagesOf(m, r))); n > 0 {
 		return r.first + n - 1
 	}
 	return r.first
@@ -216,12 +238,12 @@ func (r routeRegistration) last() uint {
 // stagesBefore returns the handlers of this route that run before the handler at
 // an index: those of the earlier calls of the chain that match the verb,
 // then the earlier arguments of the call.
-func (r routeRegistration) stagesBefore(src []byte, index uint) []*sitter.Node {
-	var out []*sitter.Node
-	for _, e := range r.earlier(src) {
-		out = append(out, e.handlers()...)
+func (s *moduleSet) stagesBefore(m *sourceModule, r routeRegistration, index uint) []routeValue {
+	var out []routeValue
+	for _, e := range r.earlier(m.src) {
+		out = append(out, s.stagesOf(m, e)...)
 	}
-	for i, h := range r.handlers() {
+	for i, h := range s.stagesOf(m, r) {
 		if r.first+uint(i) < index {
 			out = append(out, h)
 		}
@@ -247,7 +269,7 @@ func (r routeRegistration) earlier(src []byte) []routeRegistration {
 		_, name := memberCall(link)
 		if text := name.Utf8Text(src); (text == "all" || text == verb) && !startsWithPath(src, link) {
 			e := r
-			e.call, e.verb = link, name
+			e.call, e.verb, e.stages = link, name, nil
 			out = append(out, e)
 		}
 	}
@@ -332,6 +354,11 @@ func (s *moduleSet) registrationGap(out *analysis.AnalysisReport, m *sourceModul
 		gap.Kind, gap.Detail = "dynamic_registration_unresolved", "the registration stands behind a call that is not read"
 	}
 	addGap(out, gap)
+}
+
+// valueGap says that a registration has a part that is not read, beside its routes.
+func valueGap(out *analysis.AnalysisReport, m *sourceModule, reg routeRegistration) {
+	addGap(out, analysis.Gap{Kind: "dynamic_registration_unresolved", Detail: "a path, verb or handler of the registration can also be something that is not read", At: reg.span(m.file)})
 }
 
 func addGap(out *analysis.AnalysisReport, gap analysis.Gap) {

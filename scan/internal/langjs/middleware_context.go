@@ -102,8 +102,8 @@ func (s *moduleSet) noteMiddlewareFields(f *flow, registration *sourceModule, re
 	if f == nil || f.facts == nil || registration == nil {
 		return
 	}
-	for _, arg := range reg.stagesBefore(registration.src, stage) {
-		s.markMiddlewareArg(f, registration, arg)
+	for _, at := range s.stagesBefore(registration, reg, stage) {
+		s.markMiddlewareArg(f, at.m, at.n)
 	}
 	evidence, _ := s.middlewareContext(registration, f.entry.HTTPRoute(), reg)
 	for _, item := range evidence {

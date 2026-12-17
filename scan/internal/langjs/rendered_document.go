@@ -78,7 +78,7 @@ func (s *moduleSet) documentationMount(m *sourceModule, op exposureOp) (*sitter.
 		if receiver == nil || receiver.Kind() != "identifier" || receiver.Utf8Text(m.src) != root.Utf8Text(m.src) {
 			continue
 		}
-		access := s.expressAccess(m, op.sink, op.sink.first+uint(i), route, nil)
+		access := s.expressAccessForNodes(m, op.sink.call, op.sink.receiver.Utf8Text(m.src), route, nil, 0, 0, append(s.stagesBefore(m, op.sink, op.sink.first), valuesIn(m, args[1:1+i])...))
 		switch access.Authentication {
 		case analysis.AccessNone:
 			return arg, nil, true

@@ -87,15 +87,14 @@ func (s *moduleSet) analyzePathChainHandlers(out *analysis.AnalysisReport, m, ow
 	if r.Framework != "express" && r.Framework != generalFramework {
 		return
 	}
-	for n, h := range reg.handlers() {
+	last := s.lastStage(m, reg)
+	for n, h := range s.stagesOf(m, reg) {
 		i := reg.first + uint(n)
-		if i == reg.last() {
+		if i == last {
 			break
 		}
-		if h.Kind() == "identifier" && seeds[h.Utf8Text(m.src)] != nil {
-			h = seeds[h.Utf8Text(m.src)]
-		}
-		hm, node := s.pathHandler(m, h)
+		h = seeded(m, h, seeds)
+		hm, node := s.pathHandler(h.m, h.n)
 		if hm == nil || !s.mayContainPathSink(hm, node) {
 			continue
 		}

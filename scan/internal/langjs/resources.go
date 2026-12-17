@@ -162,7 +162,7 @@ func (s *moduleSet) generatedResource(out *analysis.AnalysisReport, m *sourceMod
 			if ep.action == "create" || ep.action == "update" {
 				note := "finale-rest " + ep.action + " writes each field of the request body to the model attribute of the same name; the request chooses the attribute names."
 				writable, extra := info, []analysis.Evidence(nil)
-				if over := s.overwrittenFields(m, chain); len(over) > 0 {
+				if over := s.overwrittenFields(valuesIn(m, chain)); len(over) > 0 {
 					writable.attrs = nil
 					for _, a := range info.attrs {
 						if ev, ok := over[a.name]; ok {
@@ -379,7 +379,7 @@ func (s *moduleSet) generatedAccess(m *sourceModule, call *sitter.Node, app stri
 			extra = append(extra, r.handlers()...)
 		}
 	})
-	return s.expressAccessForNodes(m, call, app, ep.path, nil, 0, 0, extra), extra
+	return s.expressAccessForNodes(m, call, app, ep.path, nil, 0, 0, valuesIn(m, extra)), extra
 }
 
 // answeredFirst reports whether a handler registered earlier for the same

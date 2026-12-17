@@ -229,16 +229,16 @@ func selectorFrom(m *sourceModule, subject, op string, call, sel *sitter.Node) a
 // chainOverwrites returns the request fields that a middleware on the entry's
 // registration call assigns before the handler, with the assignment evidence.
 func (s *moduleSet) chainOverwrites(out *analysis.AnalysisReport, e analysis.EntryPoint) map[string]analysis.Evidence {
-	m, _, chain, ok := s.entryStages(e)
+	_, _, chain, ok := s.entryStages(e)
 	if !ok {
 		return map[string]analysis.Evidence{}
 	}
-	return s.overwrittenFields(m, chain)
+	return s.overwrittenFields(chain)
 }
 
 // entryStages returns the registration of an entry, with its module and the
 // handlers of its route that run before the entry's handler.
-func (s *moduleSet) entryStages(e analysis.EntryPoint) (*sourceModule, routeRegistration, []*sitter.Node, bool) {
+func (s *moduleSet) entryStages(e analysis.EntryPoint) (*sourceModule, routeRegistration, []routeValue, bool) {
 	m := s.modules[e.Location.Span.File]
 	if m == nil {
 		return nil, routeRegistration{}, nil, false
@@ -247,19 +247,19 @@ func (s *moduleSet) entryStages(e analysis.EntryPoint) (*sourceModule, routeRegi
 	if !ok || reg.call.Kind() != "call_expression" {
 		return nil, routeRegistration{}, nil, false
 	}
-	stage := reg.last()
+	stage := s.lastStage(m, reg)
 	if c := s.nodeHTTP[e.ID]; c != nil && c.pathOnly {
 		stage = uint(c.pathIndex)
 	}
-	return m, reg, reg.stagesBefore(m.src, stage), true
+	return m, reg, s.stagesBefore(m, reg, stage), true
 }
 
 // overwrittenFields returns the request fields that the given middleware
 // arguments assign before the handler runs, keyed by the field's last name.
-func (s *moduleSet) overwrittenFields(m *sourceModule, chain []*sitter.Node) map[string]analysis.Evidence {
+func (s *moduleSet) overwrittenFields(chain []routeValue) map[string]analysis.Evidence {
 	fields := map[string]analysis.Evidence{}
-	for _, arg := range chain {
-		hm, body, req, gaps := s.handler(m, arg)
+	for _, at := range chain {
+		hm, body, req, gaps := s.handler(at.m, at.n)
 		if body == nil || len(gaps) > 0 || req == "" {
 			continue
 		}

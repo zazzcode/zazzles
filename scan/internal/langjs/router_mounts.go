@@ -141,6 +141,14 @@ func (s *moduleSet) scanMounts(out *analysis.AnalysisReport, m, owner *sourceMod
 			}
 			routes, _ := routesFromCall(target.file, target.src, child, locals, true)
 			if len(routes) == 0 {
+				whole := true
+				if routes, whole = s.valueRoutes(target, reg, locals); !whole {
+					valueGap(out, target, reg)
+				} else if reg.route != nil && len(routes) > 0 {
+					expanded[reg.route.Id()] = true
+				}
+			}
+			if len(routes) == 0 {
 				s.registrationGap(out, target, reg)
 			}
 			for _, route := range routes {

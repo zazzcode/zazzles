@@ -63,30 +63,37 @@ func (s *moduleSet) nodeRoute(out *analysis.AnalysisReport, m *sourceModule, cal
 	if args := namedArgs(call.ChildByFieldName("arguments")); server.framework == "hapi" && len(args) == 1 && property(args[0], "path", m.src) == nil {
 		ok = false // Hapi knows no url
 	}
-	if !ok || shape.path == "" || len(shape.methods) == 0 {
+	if !ok || !shape.whole {
 		addNodeGap(out, analysis.Gap{Kind: "node_route_unresolved", Detail: "route needs a method, a path and a handler that are read", At: m.callSpan(call)})
+	}
+	if !ok {
 		return
 	}
-	hm, h, _ := s.shapeHandler(m, shape.handler)
-	path := shape.path
-	full := server.path(path)
 	fn, _ := memberCall(call)
 	receiver := textNode(serverObject(m.src, fn.ChildByFieldName("object")), m.src)
 	for _, verb := range shape.methods {
-		r := analysis.Route{ID: m.file + ":" + receiver + ":" + verb + ":" + full + server.id(), Method: verb, PathPattern: full, Framework: server.framework, Registration: m.callSpan(call)}
-		if id := fmt.Sprintf("%s:%d", r.ID, call.StartByte()); s.servers.ids[id] {
-			continue // two ways of one server to this call
-		} else {
-			s.servers.ids[id] = true
-		}
-		before := len(out.Entries)
-		s.analyzeHTTPHandler(out, m, hm, r, routeRegistration{call: call, first: 1, server: server}, receiver, server.binding, path, server.prefix, nil, h)
-		if server.openPrefix && len(out.Entries) > before {
-			e := &out.Entries[len(out.Entries)-1]
-			e.Gaps = append(e.Gaps, analysis.Gap{Kind: "dynamic_path", Detail: "the prefix of a plugin is not read; the path is shown without it", At: m.callSpan(call)})
+		for _, path := range shape.paths {
+			s.nodeServerRoute(out, m, call, server, shape.handler, receiver, verb, path)
 		}
 	}
 }
+
+func (s *moduleSet) nodeServerRoute(out *analysis.AnalysisReport, m *sourceModule, call *sitter.Node, server *nodeServer, handler routeValue, receiver, verb, path string) {
+	full := server.path(path)
+	r := analysis.Route{ID: m.file + ":" + receiver + ":" + verb + ":" + full + server.id(), Method: verb, PathPattern: full, Framework: server.framework, Registration: m.callSpan(call)}
+	id := fmt.Sprintf("%s:%d", r.ID, call.StartByte())
+	if s.servers.ids[id] {
+		return // two ways of one server to this call
+	}
+	s.servers.ids[id] = true
+	before := len(out.Entries)
+	s.analyzeHTTPHandler(out, m, m, r, routeRegistration{call: call, first: 1, server: server}, receiver, server.binding, path, server.prefix, nil, handler)
+	if server.openPrefix && len(out.Entries) > before {
+		e := &out.Entries[len(out.Entries)-1]
+		e.Gaps = append(e.Gaps, analysis.Gap{Kind: "dynamic_path", Detail: "the prefix of a plugin is not read; the path is shown without it", At: m.callSpan(call)})
+	}
+}
+
 func httpMethod(s string) string {
 	switch strings.ToUpper(s) {
 	case "GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS", "TRACE":

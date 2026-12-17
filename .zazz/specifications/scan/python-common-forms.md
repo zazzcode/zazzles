@@ -32,7 +32,9 @@ logger.info('sign-in %s', request.POST.dict())           # nothing: request.POST
    `order_by`, `having` or `group_by` part of a query. The record has the contract `sql-text-v1` and the gap `operation_from_name`.
 4. **Whole parts of a request.** In a route of a framework found by its form, `request.POST`, `GET`, `form`, `args`, `headers`, `META`, `cookies`,
    `body`, `json` and `query_params` are the whole part. Logging one is logging every field of it.
-5. **Logs in functions that the project does not call.** A log call that writes a credential, a sensitive field or a whole part of a request is a
+5. **Tables of constants.** `TABLE.get(key, 'default')` and `TABLE[key]` on a dictionary of the module whose values are all constants give a
+   constant, unless the module writes into the table. This is a fact of the code, not a judgment of the check.
+6. **Logs in functions that the project does not call.** A log call that writes a credential, a sensitive field or a whole part of a request is a
    dangerous call for [rule B](functions-called-from-outside.md); this finds logs in middleware.
 
 ## Out of scope
@@ -45,7 +47,8 @@ injection (CWE-117).
 
 | Check | Result |
 | --- | --- |
-| Django sample, kinds that Python reads, offline | 31 → 49 of 79 found; no safe twin of the key Confirmed |
+| Django sample, kinds that Python reads, offline | 31 → 49 of 79 found |
+| Django sample judged by `gemini-decision-1` (58 requests) | 49 of 79 Confirmed or Review; the two safe twins that were Confirmed (`ranking_board`, `table_view`, both a table lookup) give no record with rule 5 |
 | Look-alikes | `parse_raw_body(request.body)`, `get_raw(x)`, `pool.submit(x)`, `filter(title=x)`, a single plain field in a log: no record |
 | 13 sample applications | no record lost, new or changed; same time |
 | Tests | `TestNamedTemplates` (Django and FastAPI), `TestPythonSQLTextPastTheHelpers`, updated SQL text and log tests |

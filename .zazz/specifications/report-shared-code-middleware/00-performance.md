@@ -118,7 +118,7 @@ measure a fresh pair rather than treating historical figures as the base.
 
 **Growth check.** Use synthetic records owned by the feature tests. Compare 2,000 and 4,000
 entries at constant degree, then increase memberships per entry at fixed entry count. Include a
-single shared function and a sparse folder with many registrations. Exercise up to 100,000
+single shared function and one object with many registrations and few tied entries. Exercise up to 100,000
 lightweight records in memory in the feature's projection tests, separately from the largest
 pinned end-to-end corpus both readers accept. Respect the 512 MiB findings and reference
 budgets and the scan limits. Record attempted and actual sizes and reasons for stopping.
@@ -157,7 +157,7 @@ Record its first scan before any step changes code. That scan is its only untouc
 | Step | What a held-out application would add | Rule |
 | --- | --- | --- |
 | 01 to 05 | Nothing. They change no detection and compare each build with its parent on the same input. | None needed. Never write "held out" in their results. |
-| 06 and 08 | Whether the collection and the question work on code nobody tuned for. | Required for acceptance, as below. |
+| 06 and 08 | Whether the collection and the question work on code nobody tuned for. | The rule below. Without a pass, acceptance needs the owner's recorded word. |
 
 1. **Blind fixtures, before the collector exists.** The first commit of 06 holds three small
    applications, one for each language. Each uses an invented registration interface, such as
@@ -165,10 +165,22 @@ Record its first scan before any step changes code. That scan is its only untouc
    Their expected rows are written from the source and are not changed afterwards.
 2. **One real application, pinned by the owner before the acceptance of 06.** It is public,
    in a supported language, uses a framework that no reader names, and registers at least one
-   function for several entries. No agent has scanned or read it. Scan it once, with the
-   integrated build, and record that one result.
-3. **When none is pinned,** 06.7 and 08.6 say "not held out" in the pull request text. They
-   never pass silently. The design is then not called general in any guide.
+   function for several entries. No agent has scanned it or read it for development.
+3. **Its inventory comes first.** A labeller who works on neither the collector nor the
+   question, and who has not seen any scan of the application, lists from the source every
+   registration, whether its own lines or its object tie it to entries, and the entries behind
+   it. For 08 the labeller also writes `runs` and `reach` for each row. The list is committed
+   to the local log before the scan and is not changed afterwards.
+4. **Then one scan, judged by the rule written here.** Scan it once with the integrated build.
+   The points of the [06 pass rule](06-middleware.md#7-test-strategy) apply with their numbers:
+   at least nine of ten listed registrations found, no false tie, at most one saved row in four
+   clearly not for requests, and at least nine of ten registrations listed as tied get a tie.
+   For 08 the points 2 and 3 of its [paid check](08-registration-question.md#7-test-strategy)
+   apply to the application's candidates. Every point met is a pass, written “held out: passed”.
+5. **A failed point** is written “held out: failed”, with the table, and is reported to the
+   owner before acceptance. **When none is pinned,** 06.7 and 08.6 say “not held out”.
+   Neither is a pass. Acceptance then needs the owner's recorded word, and the design is not
+   called general in any guide. A failed or missing held-out check never passes silently.
 
 ## 8. TDD entry point and execution sequence
 
@@ -232,3 +244,7 @@ bounded projection tests from comparable end-to-end measurements.
 
 2026-12-17 · Owner direction on general detection · Section 7 says honestly that no application
 is held out, where one is required and how to proceed. Checkpoints follow the new steps 06 to 08.
+
+2026-12-17 · Review pass 1 · The held-out check has a pass rule written before the scan, a
+labeller who has not seen the result, and the words “held out: failed” and “not held out”,
+neither of which is a pass. The growth case is one object with many registrations.

@@ -34,15 +34,21 @@ evidence without treating 112 records as 112 separate vulnerabilities.
 The counts in these two examples are those of the published captures. A fresh scan also has
 function entries, so it gives 44 callers of `notify()` and 26 of `dvwaHtmlEcho()`.
 
-### A gateway with three services · One hook runs for 140 routes
+### A gateway with three services · One hook, registered once
 
-The NestJS sample is the main example for Node.js and TypeScript: a gateway, three services
-and GraphQL. Its gateway hands one function, `publicScope`, to the server object. That
-function removes the security headers and answers any origin with credentials. No route
-calls it and no reader names its framework. Today its problems would sit under one function
-entry, as if they concerned one place. The report should say: two problems inside a
-registered function, 140 recorded entries behind it, repair it first. Services such as a
-webhook client that several resolvers and routes use are shared code cards in the same report.
+The NestJS gateway application is the development example for Node.js and TypeScript: a
+gateway, three services and GraphQL. It is not a published sample. Its gateway hands one function, `publicScope`, to the server object.
+That function removes the security headers and answers any origin with credentials. No route
+calls it and no reader names its framework. Today its problems sit under one function entry,
+as if they concerned one place.
+
+With steps 06 and 07 the report says: two problems inside a registered function, handed to
+the server object, entries behind it not established. No route's own line names that object,
+so the syntax ties no entry to it, and the report does not invent a count. Read by hand, the
+hook runs for all 140 recorded routes of the gateway. Only the optional step 08 can say so,
+as a model answer that counts the recorded entries of the gateway application, and the hook
+then stands first in the repair list. Services such as a webhook client that several resolvers and routes use are
+shared code cards in the same report.
 
 ### What changes for readers and the repair Agent
 
@@ -218,7 +224,7 @@ and caller membership.
 | [04 · Saved cards](04-saved-cards-and-sarif.md) | Tools need the same membership and counts as the page. | Rule 2 publishes the same memberships. Both readers reject broken references and incomplete cards. | SARIF groups across outcomes and preserves caller detail. HTML uses validated saved membership. |
 | [05 · Packet](05-agent-packet.md) | Repeated peers obscure which callers need separate checks. | A v2 request brings homes, callers, scope and existing access facts into a compact response. Keep v1. | Installed guidance explains the evidence, limits and one-by-one checks. |
 | [06 · Registered functions](06-middleware.md) | A function can run for many entries that never call it. A reader for each framework is a list that never ends. | One collector for three languages saves the line, the object and the tie as rule 3. It names no framework. Existing readers add order where they already know it. | Nothing yet. The JSON reference explains the fields. |
-| [07 · Middleware part](07-middleware-report.md) | A problem inside a registered function looks local, though 140 entries stand behind it. | The v2 packet carries registrations, objects and the entries behind each function. | A fourth part of the report between shared code and routes. Rows link to the problems inside. One repair list across parts. |
+| [07 · Middleware part](07-middleware-report.md) | A problem inside a registered function looks local, though many entries may stand behind it. | The v2 packet carries registrations, objects and the entries behind each function. | A fourth part of the report between shared code and routes. Rows link to the problems inside. One repair list across parts. |
 | [08 · Question, optional](08-registration-question.md) | Syntax cannot say whether a registered function runs. | One closed question to the decision model for each open row, measured first. No status from an answer. | “Runs before the handler (model answer)” and the entries it holds for. |
 | [09 · Headers and unknown settings](09-security-headers.md) | A proxy can set a header that the application never mentions. A server library that no reader knows can be told to be unsafe. | Outline for a separate decision, after 01. | One qualified settings result where warranted, with unknown deployment behavior visible. |
 
@@ -230,6 +236,29 @@ packet would force a second migration. 06 then adds the registrations as saved f
 both readers, and 07 shows them. Collection and presentation are two reviews: is the fact
 right, and is it said honestly. 08 can land at any time after 07, or never. Only 09 remains
 an outline.
+
+## End state: published samples and the remediation framework
+
+**Why we need this.** The owner's goal of 2026-12-17: the new report, with settings, shared
+code, middleware and routes as separate parts, runs on the sample applications and is
+published in the repository's [sample documentation](../../../docs/samples/README.md). The
+repair Agent's packet is then ready for the remediation framework to plan by these groups.
+
+| Step | What | When |
+| --- | --- | --- |
+| 10a · First sample refresh | New judged scans of the published samples with the standard live check, regenerated with `docs/samples/refresh.py`. The sample pages describe the cards and the repair list. | After 05 |
+| 10b · Final sample refresh | The same with the middleware part | After 07, and after 08 when it is built |
+| Remediation framework | Plan one work unit for each card or registered function in `repair_order`, repair the shared place once and verify each caller separately ([issue 338](https://github.com/zazzcode/zazzles/issues/338)) | After 05, extended after 07 |
+
+- A refresh only regenerates views from saved JSON today. The new parts need new scans,
+  because the facts come from the scanner. Each refresh is its own documentation pull
+  request. Steps 01 to 09 never change a published sample ([rule 7](#rules-for-every-implementation)).
+- VCX-nestjs-key is a development and measurement application only. It is not one of the
+  published sample applications (owner, 2026-12-17).
+- What the remediation framework needs from this plan: packet v2 of 05 with `cards`, callers,
+  `entries_total`, `outcomes` and `repair_order`, then `registrations`, `objects` and
+  `registration_context` of 07. v1 stays for old reports. Omissions and “not established”
+  are stated, never filled in.
 
 ## User documentation with each change
 
@@ -243,7 +272,7 @@ Update the public guides **in the same implementation PR as the behavior**. The
 planning PR leaves today's user guides accurate for the released product. Make
 [Interpreting Code Scan results](../../../docs/scan/interpreting-results.md) the main
 explanation. Keep the existing `#shared-code` link working. Add a `#middleware` section
-when 06 lands. Link to these sections from the [Code Scan guide](../../../docs/scan/README.md#read-and-use-the-result).
+when 07 lands. Link to these sections from the [Code Scan guide](../../../docs/scan/README.md#read-and-use-the-result).
 Keep field definitions in the [JSON reference](../../../docs/scan/findings-schema.md).
 Users should be able to answer the following questions without opening a specification.
 
@@ -284,15 +313,15 @@ The rows after the two document rows describe future implementation only. Perfor
 | Slice | Branch | Base | Est. counted | Requires | Boundary check | State of `stage` after merge |
 | --- | --- | --- | ---: | --- | --- | --- |
 | Documents | `report-shared-code-middleware` | `stage` | 19 | Merged | 15 bundle documents, planning skill and two specification templates, links and lint | Design, contracts and measurement protocol only |
-| Revision | `report-shared-code-general` | `stage` | 17 | Owner review | 12 documents changed or new, 5 withdrawn, links and lint | The plan follows the general rule. No product change |
+| Revision | `report-shared-code-general` | `stage` | 17 | Owner review | 12 documents changed or new, 4 withdrawn, 1 renamed, links and lint | The plan follows the general rule. No product change |
 | 01 | `report-settings` | `stage` | 44 | Revision and baseline | Scope round trip and request parity | Settings separated, rule 1 and packet v1 |
 | 02 | `report-functions` | `stage` | 36 | Revision and baseline | Four language forms, both readers | Definition references available independently of 01 |
 | 03 | `report-cards` | `stage` | 27 | 01 and 02 merged | ID partition, impact order and accessible links | New HTML and text, old JSON membership and SARIF |
 | 04 | `report-card-index` | `report-cards` | 49 | 03 | Corruptions, SARIF membership and export parity | Rule 2 checked, old packet still usable |
 | 05 | `report-packet` | `report-card-index` | 30 | 04 | Old and compact packets, impact counts, installed guidance | v2 available, registration fields null |
 | 06 | `report-registrations` | `report-packet` | 42 | 05, the collection of [issue 328](https://github.com/zazzcode/zazzles/issues/328) merged, the free measurement passed | Rule 3, old reports, blind fixtures, no framework name | Registrations saved and validated. No page change |
-| 07 | `report-middleware` | `report-registrations` | 32 | 06 | Wording of every state, unchanged homes, packet limits | Both audiences get the middleware part and the repair order |
-| 08, optional | `report-registration-question` | `stage` | 16 | 07 merged, the owner's request, the paid check passed | Request parity, no status from an answer | Open rows carry a model answer in judged scans |
+| 07 | `report-middleware` | `report-registrations` | 34 | 06 | Wording of every state, unchanged homes, packet limits | Both audiences get the middleware part and the repair order |
+| 08, optional | `report-registration-question` | `stage` | 19 | 07 merged, the owner's request, the paid check passed | Request parity, no status from an answer | Open rows carry a model answer in judged scans |
 
 06 is at the size warning. Its last phase, the facts of the existing Express and Next.js
 readers, is the green boundary. When the size warning is reached, that phase becomes its
@@ -352,12 +381,13 @@ Decisions of 2026-12-17.
 | --- | --- |
 | 12 | An entry of any kind is a caller on a shared card: a route, a route known by its form, a function entry, a resolver. The card says “entries” and names the kinds when they are mixed. Reason · a function entry is a possible way in from outside, and in a framework that no reader knows it is how a queue handler or a resolver appears. |
 | 13 | Go names no framework, queue or library. It collects lines, and the decision model judges with a closed question. The adapters for Flask, Django and Symfony are withdrawn. Code for a kind of entry is allowed. Code for one provider is not. |
-| 14 | The report has four parts: settings, shared code, middleware and registered functions, routes. The third part is a view. Homes stay three. |
-| 15 | Every place that is repaired once for many entries shows how many entries stand behind it and their outcomes, in the report and in the packet. The count orders the work. Each caller is still checked. |
+| 14 | **Pending owner decision.** Is middleware the report's fourth part, between shared code and routes, or does it live inside the shared code part, as on the owner's mock-ups, with “also used by” and “similar routes without it” on the cards? The plan is written for four parts. Either way the third part is a view and homes stay three. Switching to three parts changes only the page layout that [07](07-middleware-report.md#10-open-questions) owns. Saved rule 3, the packet, the counts and the repair order stay. |
+| 15 | Every place that is repaired once for many entries shows how many entries stand behind it and their outcomes, in the report and in the packet, or says that the number is not established. The count orders the work, and an unknown count stands after known ones of the same outcome. Each caller is still checked. |
 | 16 | No application is held out. The NestJS sample is the main development example for Node.js with several services and GraphQL. Steps 06 and 08 follow the [held-out check](00-performance.md#held-out-check). |
 
-Decision 12 and the held-out procedure of decision 16 are the architect's recommendations,
-recorded here for the owner's review with the revision. The others are the owner's. The missing header proposal stays an outline. Every slice begins with the
+The owner confirmed decision 12 on 2026-12-17. Decision 14 waits for the owner. The held-out
+procedure of decision 16 is the architect's recommendation, recorded here for the owner's
+review with the revision. The others are the owner's. The missing header proposal stays an outline. Every slice begins with the
 problem it solves.
 
 The owner asked for a separate measurement contract and for improvements where possible.
@@ -380,14 +410,14 @@ peak memory even when an earlier implementation would have been acceptable.
 | Partial selection? | Count only the selection. State the selection and skipped families even for an empty result. |
 | Middleware without problems? | Use folded factual lists. Registration alone gives no verdict. |
 | Facts only, or a question to the model? | Facts first, in 06 and 07, with no request. The question is the optional step 08, measured before it is merged. Facts alone already show every registration that a line names. Only the model can say that a function runs in a framework nobody wrote a reader for. |
-| A problem inside a registered function? | It keeps its home: a card when two entries reach the line, otherwise its entry. The middleware part links to it and adds the entries behind the function. A tie is not a caller. |
+| A problem inside a registered function? | It keeps its home: a card when two entries reach the line, otherwise its entry. The middleware part links to it and adds the entries behind the function, counted only through the two ties, or “not established”. A tie is not a caller. |
 | Existing readers that name a framework? | The Express and Next.js middleware readers and the GraphQL and gRPC entry readers in JavaScript stay as they are. They may fill the neutral fields with what they already know. This bundle neither extends nor removes them. |
 | Two including pages? | Use the ordinary shared rule because there is no unique owner. |
 | One card, one repair? | A card coordinates work. Work IDs, evidence and verification stay individual. |
 | Packet compatibility? | Explicit v2 alongside v1. New data cannot fit the closed v1 schema without breaking existing clients. |
 | Version conflict? | 04 takes rule 2. 06 takes rule 3 and supersedes the unbuilt 06c contract. |
 | Neighbor lists and caps? | One roster for each object and bounded examples. Compare only inside one object. Keep full membership in the report and state packet omissions. |
-| Held-out application? | None exists and none is claimed. The cost: nobody can yet say that the collection works on code it was not tuned for. Blind fixtures come first, the owner pins one real application before 06 is accepted, and without it the result says “not held out”. |
+| Held-out application? | None exists and none is claimed. The cost: nobody can yet say that the collection works on code it was not tuned for. Blind fixtures come first, the owner pins one real application before 06 is accepted, and its scan is judged by a rule written before it. Without it the result says “not held out”, which is no pass. |
 
 ### Corrections from the code
 
@@ -524,3 +554,10 @@ checked against `stage` at `fef2aa39` and against the owner's rule on general de
 | General rule | The former step 07 asked Go to know the registration names of three frameworks, and the former 06 added collection inside the Express and Next.js readers. Replaced by one collector, 06, its presentation, 07, and an optional closed question, 08. The packet no longer fixes a list of framework phases. |
 | Repair order | Cards, broad settings and registered functions state the entries behind them and their outcomes, in the report and the packet. |
 | Honesty of evidence | No application is held out. The rule that reserved one was replaced by the held-out check. The review that tightened the three adapters is historical: those contracts are withdrawn. |
+
+Review pass 1 of the revision (Claude Fable 5.2) found 8 rocks, 11 pebbles and 2 sand
+grains. All were fixed: counts hold only the entries of the two ties, and the NestJS example
+says what 06 and 07 give; the first collection case is defined by its exclusions; an entry's
+own handler is no registration of it; the GraphQL fixtures and the packet shape are written
+out; every limit has its words; 08 covers the packet; the held-out check has a pass rule.
+Decision 14 is open for the owner.

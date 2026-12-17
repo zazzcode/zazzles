@@ -10,16 +10,22 @@ human merge only. Lead with bounded contributors, local series log, no tracker.
 
 [06](06-middleware.md) saves which functions the application hands to other code and which
 entries share a line or an object with them. Nobody sees it yet. A person who plans repairs
-needs to see two things at once: this function has a problem inside, and it is registered
-for 140 entries. That one repair comes before a repair in a single route.
+needs to see two things at once: this function has a problem inside, and N recorded entries
+stand behind it, or the scan could not establish how many. A repair that reaches nine routes
+comes before a repair in a single route.
 
 In the NestJS gateway sample one function, `publicScope`, removes the security headers and
 answers any origin with credentials. It is handed to the server object once. No route calls
-it, so today its problems would sit under one function entry and look like a local matter.
+it, so today its problems sit under one function entry and look like a local matter. With
+this step its row says that it is registered, that two problems are inside, and that the
+entries behind it are not established: no route's own line names the server object, so the
+two ties of 06 tie none. Read by hand, it runs for all 140 recorded routes of the gateway.
+Only the optional [08](08-registration-question.md) can say so, as a model answer.
 
 ### What changes
 
-The report gets a fourth part, between shared code and routes.
+The report gets a fourth part, between shared code and routes. Whether it stays a part of
+its own is pending [owner decision 14](README.md#owner-decisions) (section 10).
 
 ```text
 Settings · Shared code · Middleware and registered functions · Routes
@@ -29,9 +35,9 @@ Settings · Shared code · Middleware and registered functions · Routes
 Middleware and registered functions      7 recorded · 2 with problems inside
 
 publicScope()   apps/gateway/src/edge/edge.ts:62
-  Handed to `fastify` at edge.ts:109        No recorded entry names `fastify`
+  Handed to `fastify` at edge.ts:109        No recorded entry shares its line or object
   2 problems inside · Review                [Go to the problems]
-  Whether and when it runs is not established.
+  Entries behind it: not established. Whether and when it runs is not established.
 
 requireLogin()   middleware/auth.js:6
   In the registration of 9 recorded routes  [All 9]
@@ -86,6 +92,7 @@ explicitly scoped fixtures. M means modify and N means new.
 | Change | Files | Purpose |
 | --- | --- | --- |
 | N | `A/{registration_view,registration_view_test}.go` | Group rows by definition, join problems by span, count entries and outcomes. No presentation text. |
+| N | `C/{registration_context,registration_context_test}.go` | The Agent's own grouping, join by span and counts from the saved rule. It cannot import the scanner. |
 | N | `R/{registrations,registrations_test}.go`, `R/testdata/registrations-section.html` | The part, its rows and rosters. |
 | M | `R/{review,homes,html,html_types,text}.go`, `R/report.html`, `R/report-sort.js` | Part order, route lines, links, filters and the text output. |
 | M | `C/{packet_v2,packet_context,packet_shared,wire_shape}.go`, `C/packet_v2_test.go`, `agent/cli/{scan_packet_v2,scan_packet_shared}_test.go` | Fill the reserved fields within the limits of 05. |
@@ -100,9 +107,18 @@ for a registration, no status. No unrelated cleanup or refresh of published samp
 ## 4. Decisions
 
 - **One row for each registered definition, with its lines under it.** Group the saved rows
-  by definition. An inline function is its own definition. Sort the part by worst active
-  outcome of the problems inside, then by entries behind the function, then by file and offset.
-  A function with a problem inside therefore stands above one that is only registered.
+  by definition. An inline function is its own definition. Sort the part by the key of
+  [impact](design.md#impact-what-to-repair-first): worst active outcome of the problems inside,
+  then entries with an active outcome, then all entries, then file and offset. For a registered
+  function with an active problem inside, both numbers are the entries behind it. A function
+  with a problem inside therefore stands above one that is only registered.
+- **Unknown reach is a limit, not zero.** The count behind a function holds only the entries
+  of the two ties of 06. An untied function says “Entries behind it: not established” and
+  stands after every row of the same worst outcome with a known count, in this part, in the
+  list “Repair once, check each caller” and in `repair_order`. Untied rows of function entries
+  on one object are one line of the part and one item of the list, “`gql` · 2 function entries handed to it, 2 with
+  problems inside · Entries behind them: not established”, with a link that opens them. A
+  single such row stands alone, as `publicScope` does.
 - **Find the problems inside by position.** A use belongs to a registered definition when
   its sink lies inside the definition's span in the same file and digest. This covers a
   function, a class with all its methods and an inline function with one rule. It needs no
@@ -116,9 +132,18 @@ for a registration, no status. No unrelated cleanup or refresh of published samp
   | Tie by own lines | “In the registration of N recorded entries” |
   | Tie by the same object | “Handed to `bus`. N recorded entries are registered on `bus`” |
   | Objects handed to that object | “and M on objects handed to `bus`” |
-  | No tie | “No recorded entry shares its line or object” |
+  | No tie | “No recorded entry shares its line or object. Entries behind it: not established” |
   | A `placement` from an existing reader | “Runs before the handler (read from the registration order)” |
   | A `placement` from the model, after 08 | “Runs before the handler (model answer)” |
+  | Limit `conditional` | “Handed over inside a branch or loop: it may not be registered on every run” |
+  | Limit `object_unresolved` | “The object could not be followed to one binding: entries on other names of it are not counted” |
+  | Limit `definition_unresolved` | “The value handed over could not be followed to a function of the project” |
+  | Limit `lines_left_out` | “N more lines that hand it over were not saved” |
+  | Limit `entries_left_out` | “The roster of `bus` was cut: N more entries were not saved” |
+  | Scan-wide `untied_left_out` | “N more untied rows were not saved in this scan” |
+
+  A row with `conditional` or `object_unresolved` never contributes to a count without its
+  limit beside it, in the part, in the list and on the route.
 
   Without a placement every row ends with “Whether and when it runs is not established.”
   Every row without a problem inside says “What it checks is not established.” Counts name
@@ -134,24 +159,79 @@ for a registration, no status. No unrelated cleanup or refresh of published samp
   own lines, in source order, and one line for its object, “7 functions are handed to `app`”,
   with a link. Never copy the whole list of an object under each of its entries.
 - **Fold what is only context.** Untied rows without a problem inside and the count of
-  values from packages are folded behind their numbers. A cut of a budget is said in words:
-  “40 more lines were not saved.”
+  values from packages are folded behind their numbers. A cut of a budget is said in the
+  words of the table above.
 - **The packet.** Fill `registrations` and `objects` once for each response with the rows and
-  objects of the requested entries and of the selected items' enclosing definitions.
-  `registration_ids` on an entry lists the rows of its own lines. `registration_context` has
-  one row for each definition: `entries_total`, the outcome counts of the problems inside,
-  the object and omitted counts, under the limits of 05. A selected item whose sink lies
-  inside a registered definition names it in `registered_in`. The schema of v2 gets the inner
-  shape in this change. The notice for rule 3 is one sentence: “Only recorded registrations
+  objects of the requested entries and of the selected items' enclosing definitions, in the
+  [shape below](#the-packet-shape). The Agent builds its grouping, join by span and counts
+  itself in `C/registration_context.go`, because it cannot import the scanner. It must give
+  the page's numbers on the same input (07.5). The schema of v2 gets the inner shape in this
+  change. The notice for rule 3 is one sentence: “Only recorded registrations
   are shown. Whether they run and what they check is not established. Others may exist.”
   Omit the old middleware notice of v1 for rule 3 and add no string to v1's closed list.
 - **Repair order.** A registered definition with an active problem inside enters the list
   “Repair once, check each caller” of [03](03-shared-cards.md#4-decisions) and `repair_order`
   of the packet, with the entries behind it as its count and the words of the table above.
+  Its `repair_order` row is `{"kind":"registered","id":<fn:v1: ID>,"worst":…,"entries_active":N,"entries_total":N,"count_source":…}`
+  with both numbers equal and `count_source` as on its context row, or both numbers and
+  `count_source` null when not established.
   The guide says: repair the function once, then check each entry behind it, and do not
   assume that it runs for all of them.
 - **Old reports.** Without rule 3 the part says “Registered functions were not recorded by
   this scan” and the packet keeps `null`. A newer rule shows its notice.
+
+### The packet shape
+
+Every key below is required in a v2 response. Null means that the report has no rule 3. The
+packet keeps its conventions: paths relative to the scan root, lines from one, IDs sorted.
+
+| Key | Type | Meaning |
+| --- | --- | --- |
+| `registrations` | array or null | Each saved row of [design 2.4](design.md#24-registered-functions) that the response refers to, keys unchanged, plus `definition_id`: the `fn:v1:` ID of the definition span ([design 2.5](design.md#25-identity-validation-and-compatibility)), or null with the limit `definition_unresolved`. |
+| `objects` | array or null | One row for each referenced object: `id`, `label`, `path`, `start_line`, `entry_ids` (the selected entries and up to 128 others), `entries_total` (the whole saved roster), `entries_omitted`, `entries_left_out` (cut by the scanner's budget), `handed_to` (object IDs) and `package_values_total`. Numbers are integers. |
+| `registration_context` | array or null | One row for each registered definition with a known span, below. A row with `definition_unresolved` appears only in `registrations`. |
+| `registration_ids`, on an entry | array or null | The rows tied by the entry's own lines. Empty when there are none. |
+| `registered_in`, on a selected item | string or null | The ID of the smallest registered definition whose span holds the sink. |
+
+| Key of a context row | Type | Meaning |
+| --- | --- | --- |
+| `id` | string | The `fn:v1:` ID of the definition span, also for an inline function |
+| `name` | string or null | The display label |
+| `path`, `start_line`, `end_line` | string, integer, integer | The span |
+| `registration_ids` | array of strings, at least one | Its rows |
+| `entries_own_lines` | integer | Distinct entries tied by their own lines |
+| `entries_on_object` | integer | Distinct entries on its objects, less those whose handler it is and, for a function entry, other function entries, not already counted |
+| `entries_handed_on` | integer | Distinct entries on objects handed to its objects, not already counted |
+| `entries_total` | integer or null | The distinct entries behind it. The sum of the three counts, or the model's count after 08. Null when not established. |
+| `count_source` | string or null | `ties`, `model_application` or `model_scan` (after 08, “application not identified”), null when not established |
+| `placements` | array | `{"registration_id","source","runs","reach"}` for each of its rows that has a placement. Empty when none. |
+| `limits` | array of strings | The limits of its rows, and `untied_left_out` when the scan cut untied rows |
+| `outcomes` | object | The problems inside by status, counted by use |
+| `kinds` | object or null | The entries behind it by kind, when the kinds are mixed |
+
+The worked example is the row “Handed to `bus`. 2 recorded entries are registered on `bus`”
+of the wording table, for the code of [06 section 0](06-middleware.md#0-capability). The
+saved `site` and `definition` of the row are abbreviated to one key each.
+
+```json
+{
+  "registrations":[{"id":"reg:v1:17…","site":{"kind":"value"},"definition":{"name":"check_token"},"definition_id":"fn:v1:5c…",
+    "object_id":"obj:v1:9a…","entry_ids":[],"placement":null,"limits":[]}],
+  "objects":[{"id":"obj:v1:9a…","label":"bus","path":"app.py","start_line":1,
+    "entry_ids":["e1","e2"],"entries_total":2,"entries_omitted":0,"entries_left_out":0,
+    "handed_to":[],"package_values_total":0}],
+  "registration_context":[{"id":"fn:v1:5c…","name":"check_token","path":"auth.py",
+    "start_line":4,"end_line":9,"registration_ids":["reg:v1:17…"],
+    "entries_own_lines":0,"entries_on_object":2,"entries_handed_on":0,
+    "entries_total":2,"count_source":"ties","placements":[],"limits":[],
+    "outcomes":{},"kinds":null}]
+}
+```
+
+The context row of `publicScope` has the three counts at zero, `entries_total` and
+`count_source` null and `outcomes` `{"needs_review":2}`: the row “Entries behind it: not
+established”. Its `repair_order` row has `entries_active` and `entries_total` null and stands
+after every place of the same worst outcome with a known count.
 
 ## 5. Agent implementation rules
 
@@ -178,11 +258,11 @@ change log before a material change. A cost signal alone calls for investigation
 | ID | Observable result | Verifier |
 | --- | --- | --- |
 | 07.1 | The four parts stand in the stated order in HTML and text. The three totals of 03 are unchanged on the same input. | `TestReportPartOrder`, existing `TestHomesOutputs` |
-| 07.2 | Each state of the wording table renders with exactly its words: own lines, same object, objects handed on, untied, placement from a reader, cut budget. No row says that a function ran or protects. | `TestHTMLRegistrations`, `TestRegistrationsText` |
+| 07.2 | Each state of the wording table renders with exactly its words: own lines, same object, objects handed on, untied, placement from a reader, each of the five limits and the scan-wide cut. A row with `conditional` or `object_unresolved` shows its limit beside every count it adds to. Untied rows of function entries on one object form one line. No row says that a function ran or protects. | `TestHTMLRegistrations`, `TestRegistrationsText` |
 | 07.3 | A problem inside a function, a method of a registered class and an inline function is linked from its row and links back. Its home, status and card are the same as without the part. | `TestRegistrationProblems` |
 | 07.4 | A function in the registration of two of five entries on one object lists the other three as neighbors. No comparison for the object tie, the untied row or a cut roster. | `TestRegistrationNeighbors` |
-| 07.5 | A selected item and an entry without work carry their rows, objects and context in v2, valid under the extended schema, with totals and omissions at each limit. Old data gives `null`. v1 bytes are unchanged. | `TestPacketV2Registrations` |
-| 07.6 | A registered function with an active problem and 140 entries behind it stands above a card with two callers of the same outcome, in the list, in the text and in `repair_order`. | `TestRepairOrder` |
+| 07.5 | A selected item and an entry without work carry their rows, objects and context in v2, valid under the extended schema and the shape of section 4, with totals and omissions at each limit and the limits of each row. On shuffled input the Agent's `entries_own_lines`, `entries_on_object`, `entries_handed_on`, `entries_total`, outcomes and `repair_order` equal the page's numbers and order. Old data gives `null`. v1 bytes are unchanged. | `TestPacketV2Registrations` |
+| 07.6 | In the list, the part, the text and `repair_order`: a registered function with an active problem and 140 entries tied through its object stands above a card with two callers of the same outcome. A registered function with 10 tied entries stands above a card with 50 entries of which 3 have an active outcome, where ordering by all entries would reverse them. An untied registered function of the same outcome says “Entries behind it: not established” and stands after both. | `TestRepairOrder` |
 | 07.7 | Links work with keyboard, script off, print and filters. A roster of 2,000 entries opens within the page budget of 00. Hostile names render literally. | Navigation audit and `TestHTMLRegistrations` |
 | 07.D | A reader can tell a registration from a problem, explain the entry count of one function and say what is not established. | [User guide walkthrough](README.md#user-guide-walkthrough) 07 |
 | 07.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
@@ -218,14 +298,15 @@ for the focused run. Names in section 6 are proposed tests unless identified as 
 ## 8. TDD entry point and prescriptive execution sequence
 
 1. Fail the part order and one row of the wording table on the capture of 06.
-2. Build the view in `A`: group, join by span, count. Compare on shuffled input.
+2. Build the view in `A` and the Agent's own in `C`: group, join by span, count. Compare both on shuffled input.
 3. Render HTML and text together. Add route lines, rosters and neighbors.
 4. Fill the packet fields and extend the v2 schema. Replay old and new packets.
 5. Update the guides and the installed guidance. Run both audits, parity and performance.
 
 **Starting shapes** · `registration_view.go` returns definitions with their rows, problem
-references and counts. The report and the packet read the same view. Internal names are
-adaptable. Section 2 is binding.
+references and counts, for the report. The Agent builds the same result independently in
+`C/registration_context.go` from the saved rule, as for every saved field. 07.5 compares the
+two on shuffled input. Internal names are adaptable. Section 2 is binding.
 
 ## 9. Definition of done
 
@@ -238,7 +319,14 @@ adaptable. Section 2 is binding.
 
 ## 10. Open questions
 
-None for this bounded step. Report any contradiction with an owner decision before proceeding.
+- Pending owner decision 14: whether middleware is a part of its own, as written here, or
+  lives inside the shared code part, as on the owner's mock-ups, with “also used by” and
+  “similar routes without it” on the cards. Switching to three parts changes the page layout
+  of this step (section 0's sketch, the part order of section 4, 07.1 and the walkthrough).
+  It changes no saved field, no packet key, no count and no repair order. Do not build the
+  page until the owner has decided.
+
+Report any contradiction with an owner decision before proceeding.
 
 ## 11. Run log protocol
 
@@ -271,3 +359,10 @@ No paid calls, push, PR creation, merge or following step without owner instruct
 2026-12-17 · Owner direction on general detection and repair order · New step. It takes the
 page and packet half of the former step 06 and replaces the three adapters of the former
 step 07, which are withdrawn.
+
+2026-12-17 · Review pass 1 · Counts hold only the entries of the two ties. An untied row
+says “Entries behind it: not established” and stands after known counts, and the NestJS
+example says what 06 and 07 really give. The packet shape is given in full, with three
+counts kept apart, and the Agent computes it independently. Every limit has its words. The
+sort key of a registered function is stated, and the part's layout is marked as pending
+owner decision 14.

@@ -89,7 +89,7 @@ function, and a review finds one more way, stop and ask whether the closed quest
 
 **Approved shape** · Only this step's row of the [slice table](README.md#pull-requests).
 Paths below are relative to the repository root. `A` means `scan/internal/analysis`, `R`
-means `scan/internal/report`. M means modify and N means new.
+means `scan/internal/report`, `C` means `agent/internal/codescan`. M means modify and N means new.
 
 | Change | Files | Purpose |
 | --- | --- | --- |
@@ -98,6 +98,7 @@ means `scan/internal/report`. M means modify and N means new.
 | N | `scan/internal/guidelines/` entry for the question, with its version | The fixed question text. |
 | M | `A/{registrations,registrations_test}.go` | Write a placement from an answer. Validation exists since 06. |
 | M | `R/{registrations,registrations_test}.go` | The words “model answer”, the count for `every_entry`, the “not asked” state. |
+| M | `C/{registration_context,registration_context_test}.go`, `agent/cli/scan_packet_v2_test.go` | The Agent's own count, `count_source` and `repair_order` from a placement with the source `model`, equal to the report's. |
 | N | `scan/cli/registration_question_test.go` | Stub journeys and request parity. |
 | M | `docs/scan/{interpreting-results,decision-models,findings-schema}.md`, `docs/agent/code-scan-evidence.md`, `agent/assets/remediate/references/shared-code.md` | What a model answer on a row means and what it costs. |
 
@@ -134,7 +135,11 @@ the existing transport rules. No unrelated cleanup or refresh of published sampl
   `these_entries` keeps the tied entries. `every_entry` counts the recorded entries of the
   row's application when [01](01-app-wide-settings.md) knows it, otherwise the recorded
   entries of the scan, and says “application not identified”. `not_for_requests` folds the
-  row. Every count says “recorded entries”. The neighbors of 07 stay as they are.
+  row. Every count says “recorded entries”. The neighbors of 07 stay as they are. In the
+  packet the same answer sets `entries_total` and `count_source` (`model_application` or
+  `model_scan`) of the context row of [07](07-middleware-report.md#the-packet-shape) and moves
+  its `repair_order` row. The Agent derives them from the saved placement itself, as the
+  report does. `these_entries` and `cannot_tell` leave the count of the ties.
 - **Limits are kept.** A row with `lines_left_out`, `conditional` or `object_unresolved`
   is asked with that limit stated, and its answer is shown with the limit beside it.
 - **No answer protects.** `before_the_handler` on a function named like a login check does
@@ -170,7 +175,8 @@ same test or contract drift. Record the issue and obtain owner direction.
 | 08.3 | Every existing request body is byte for byte the pinned one. The new requests are counted under their own purpose. | `TestRegistrationQuestionParity` |
 | 08.4 | An offline scan and a scan with a judge that is not asked give the rows of 07 unchanged. | `TestRegistrationQuestionOff` |
 | 08.5 | The paid check of section 7 passed, with its count of requests and its table in the pull request. | Paid check record |
-| 08.6 | The held-out result is recorded, or the text says “not held out”. | [Held-out check](00-performance.md#held-out-check) |
+| 08.6 | The held-out result passed under the rule of the held-out check, or the pull request says “held out: failed” or “not held out”. Neither of the two is a pass: acceptance then needs the owner's recorded word. | [Held-out check](00-performance.md#held-out-check) |
+| 08.7 | For each answer pair, including `every_entry` with and without a known application, the packet's `entries_total`, `count_source`, wording source and `repair_order` equal the report's on the same input. | `TestPacketV2RegistrationAnswers` |
 | 08.D | A reader can tell a model answer from a fact and knows that it protects nothing. | [User guide walkthrough](README.md#user-guide-walkthrough) 08 |
 | 08.P | Requests, added time and added bytes for each timed application recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 08.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
@@ -281,3 +287,6 @@ No push, PR creation, merge or following step without owner instruction.
 
 2026-12-17 · Owner direction on general detection · New optional step. It replaces what the
 three withdrawn adapters would have known by name with one closed question to the decision model.
+
+2026-12-17 · Review pass 1 · The Agent's packet files and 08.7 added, so that the packet and
+the report give the same count and order after an answer. The held-out result has a pass rule.

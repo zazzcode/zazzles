@@ -17,6 +17,8 @@ type savedResolution struct {
 	Provider        string   `json:"provider"`
 	Model           string   `json:"model"`
 	Probability     *float64 `json:"probability"`
+	// OutsideProbability is saved with a closing answer about the origin of a function's values.
+	OutsideProbability *float64 `json:"outside_probability"`
 }
 
 type savedOmission struct {
@@ -96,26 +98,46 @@ func validateNativeAssessment(use scanUse, uses map[string]scanUse) error {
 // maxFunctionLines is how many lines of each kind the scanner saves with a function.
 const maxFunctionLines = 8
 
+// The limits of a closing answer about the origin of a function's values, as the scanner
+// applies them (analysis.OriginFloor, analysis.OriginOutsideCeiling).
+const (
+	originFloor          = .5
+	originOutsideCeiling = .25
+)
+
 // validFunctionResult checks a result below a function that the project does not call. It
-// is never Protected, only values from outside make a vulnerability, and a record that the
-// origin of its values closed has the answer that closes it.
-func validFunctionResult(u scanUse, f scanFinding) bool {
-	var answers []string
+// is never Protected. A confirmed one has one answer about the origin of its values, and it
+// is not cannot_tell. A record that the origin closed has the closing answer at or above the
+// floor, outside at or below its ceiling, every call of the function shown, and a value.
+func validFunctionResult(u scanUse, f scanFinding, m *savedFunction) bool {
+	var answers []savedResolution
 	for _, r := range u.Assessment.Resolutions {
 		if r.Question == "resolve_function_origin" {
-			answers = append(answers, r.Answer)
+			answers = append(answers, r)
+			if !probability(r.Probability) || !probability(r.OutsideProbability) {
+				return false
+			}
 		}
 	}
-	only := func(want ...string) bool { return len(answers) == 1 && oneOf(answers[0], want...) }
-	switch f.Status {
-	case "protected_for_claim":
+	switch {
+	case f.Status == "protected_for_claim":
 		return false
-	case "confirmed_vulnerability":
-		return only("outside")
-	case "not_applicable":
-		return !strings.HasPrefix(u.Assessment.Reason, "Not reachable from outside") || only("operator", "project_code_only")
+	case f.Status == "confirmed_vulnerability":
+		return len(answers) == 1 && oneOf(answers[0].Answer, "outside", "operator", "project_code_only")
+	case f.Status == "not_applicable" && strings.HasPrefix(u.Assessment.Reason, "Not reachable from outside"):
+		a := answers
+		hasValue := false
+		for _, d := range u.Dependencies {
+			hasValue = hasValue || d.Source.Text != ""
+		}
+		return len(a) == 1 && oneOf(a[0].Answer, "operator", "project_code_only") && m != nil && m.CallsLeftOut == 0 && hasValue &&
+			(a[0].Probability == nil || *a[0].Probability >= originFloor) && (a[0].OutsideProbability == nil || *a[0].OutsideProbability <= originOutsideCeiling)
 	}
 	return true
+}
+
+func probability(p *float64) bool {
+	return p == nil || *p >= 0 && *p <= 1
 }
 
 func validNativeAssessmentState(state string) bool {

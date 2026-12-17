@@ -66,6 +66,8 @@ explicitly scoped fixtures. M means modify and N means new.
 | Change | Files | Purpose |
 | --- | --- | --- |
 | M | `scan/internal/langjs/configuration.go` and `scan/internal/langphp/{configuration,configuration_deploy,configuration_symfony,configuration_cookies,configuration_schedule}.go` | Attach provenance while registration, mapping and root are known. |
+| M | `scan/internal/langjs/configuration_express_test.go`, `scan/internal/langphp/{configuration,symfony_config}_test.go` | The producers get one more argument. Their tests assert the scope they pass. |
+| M | `.zazz/architecture/saved-results.md` | List the two saved fields and both readers. |
 | M | `A/{analysis,report_entries}.go`, `scan/internal/parse/assemble.go` | Add fields, merge and filter membership with the catalog. |
 | N | `A/{setting_scope,setting_scope_test}.go`, `C/{wire_setting_scope,wire_setting_scope_test}.go` | Validate scope and partition settings. |
 | M | `C/wire_descriptor.go` | Read existing raw scope without changing claim descriptors. |
@@ -80,6 +82,12 @@ explicitly scoped fixtures. M means modify and N means new.
 
 ## 4. Decisions
 
+- **The producer that read a setting sets its kind.** It knows what it read. Common code never
+  maps a scope text to a kind: a directory named `prod` would become an environment. Example ·
+  the reader of a project options file passes `application`. The reader of a directory listing
+  at one mount passes `entry`. These producers exist today and this step adds no reader and no
+  framework name. A setting of a framework that no reader knows is not recorded by this step
+  ([09](09-security-headers.md#settings-of-frameworks-no-reader-knows)).
 - Scope is a separate sibling of configuration. For example `{"kind":"application","application_id":"app:v1:…" }`
   qualifies the deployment item, while `{"kind":"entry","entry_ids":["e2"]}` names one registration.
   Changing the judged object would invalidate replay.
@@ -145,7 +153,8 @@ Create two unrelated synthetic projects, a deployment job, directory, session op
 registration, an entry mount and a conflicting mapping. Round-trip two differently qualified cookies, one under `when@prod`,
 and a prefix-limited session in `TestSettingScopeJourney`. Assert separate headings, unchanged
 judged configuration and rejection of empty, duplicate-raw or invalid qualifiers by both readers. Exercise `emitConfig` when no
-carrier exists. Preserve the old gap, never invent a use. Include a broad setting with a
+carrier exists. Repeat the journey with a function entry and with a route known only by its form as
+the first available carrier. The scope must not depend on the kind of the carrier. Preserve the old gap, never invent a use. Include a broad setting with a
 carrier outside the known application. Assert app links by membership, keeping a generic
 link for unknown ownership. Test text and HTML, including script off and hostile scope labels.
 
@@ -229,3 +238,7 @@ No paid calls, push, PR creation, merge or following step without owner instruct
 2026-12-16 · Bundle review · Count qualified settings separately in the legacy replay.
 
 2026-12-16 · Independent design review · Preserve an environment or mount on qualified settings, including session cookies. Sections 4 and 7 add the evidence and tests.
+
+2026-12-17 · Design review against `fef2aa39` and owner direction on general detection · Section 3
+lists the producer tests and the architecture page. Section 4 says that the producer sets the kind.
+Section 7 adds a carrier that is a function entry or a route known by its form.

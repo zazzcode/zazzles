@@ -21,7 +21,8 @@ validate references and prepare the outputs. The analysis rules that identify fi
 the decision model inputs and the interpretation of answers are unchanged.
 
 A card is a way to read related records. Each record retains its finding, use, entry, invocation, status, decision, request bytes, evidence, links, strategy and
-verification history. No card confers protection or closes work. No additional model request is needed.
+verification history. No card confers protection or closes work. Steps 01 to 07 need no additional model request.
+The optional [step 08](08-registration-question.md) adds one closed question about registered functions and changes no finding.
 
 | Reader starts at | First answer | Next action |
 | --- | --- | --- |
@@ -75,7 +76,7 @@ report needs a rule based on the code that the scan actually recorded.
 | Operation | Which exact part of the source do these records describe? | File, revision digest and byte range. Sharing is decided here. |
 | Enclosing callable | Which function or method contains the operation? | The innermost supported named definition. Its identity groups shared sites on a card. |
 | Owner | Where is that callable declared? | A class, object binding, service, module, receiver or type can qualify the display name when the adapter can prove it. |
-| Registration | How is a callback associated with an entry? | A recorded registration edge. A handler or middleware registration by itself never transfers ownership of another operation. |
+| Registration | Where is a function handed to other code, and which entries share that line or object? | A recorded line and its tie. A registration by itself never transfers ownership of an operation and never shows that the function ran. |
 
 The technical term **callable** includes a function, method or bound closure. For readers
 prefer “function or method” or the actual qualified name. The saved `functions` table
@@ -217,77 +218,72 @@ other roles stay stable. For an otherwise mixed place apply the two-entry thresh
 The function table can include functions without cards. A single-entry operation elsewhere in a card's function has an independent route home. Link to it as “Other
 work in this function”. Build the reverse index by function once. Including every line on the card would move single-route work away from the route.
 
-### 2.4 Middleware registrations
+### 2.4 Registered functions
 
-Step 6 owns rule **3**. It keeps rule 2 cards and adds a required middleware directory `shared_code.middleware` plus optional `entries[].middleware`. This replaces
-the unbuilt [06c section 7](../scan/remediation-strategies/06-shared-code.md#7-semantics-middleware-definitions-06c), including its proposed version number, role
-storage and sibling lists. Sections describing the implemented 06a and 06b remain historical contracts. The step 6 specification owns the adapter cases and
-successor tests for AC-M1 through AC-M4.
+**Why we need this.** A function that the application hands to other code can run for many
+entries that never call it. The saved report has to say where it is handed over and which
+entries stand beside it, for any framework, without a reader that knows the framework.
+
+Step 6 owns rule **3**. It keeps rule 2 cards and adds two required arrays, `shared_code.registrations` and `shared_code.objects`. This replaces the unbuilt
+[06c section 7](../scan/remediation-strategies/06-shared-code.md#7-semantics-middleware-definitions-06c), including its proposed version number, role storage and
+sibling lists. Sections describing the implemented 06a and 06b remain historical contracts. [Step 06](06-middleware.md#4-decisions) owns the rules of collection.
+
+```python
+bus = Pipeline()                    # app.py line 1
+bus.before(check_token)             # line 2
+bus.route("/orders", list_orders)   # line 3, entry e1
+bus.route("/pay", pay)              # line 4, entry e2
+```
 
 ```json
 {
-  "shared_code":{"version":3,"middleware":[
-    {"id":"mw:v1:123…","name":"prepare","arguments_sha256":null,
-     "definition":{"kind":"middleware_definition","sha256":"abcd…",
-       "span":{"file":"src/hooks.js","start_line":4,"end_line":9,"start_byte":80,"end_byte":225}}}
-  ]},
-  "entries":[{"id":"e1","middleware":[
-    {"applied_by":{"kind":"route_argument","sha256":"fedc…",
-       "span":{"file":"src/routes.js","start_line":22,"end_line":22,"start_byte":310,"end_byte":317}},
-     "phase":"handler_chain","resolution":"resolved","middleware_id":"mw:v1:123…","order":0,
-     "import_name":null,"gap":null}
-  ]}]
+  "shared_code":{"version":3,
+    "objects":[
+      {"id":"obj:v1:9a…","label":"bus","sha256":"abcd…",
+       "span":{"file":"app.py","start_line":1,"end_line":1,"start_byte":0,"end_byte":3},
+       "entry_ids":["e1","e2"],"entries_left_out":0,"handed_to":[],
+       "package_values":{"total":0,"lines":[]}}
+    ],
+    "registrations":[
+      {"id":"reg:v1:17…",
+       "site":{"kind":"value","sha256":"abcd…",
+         "span":{"file":"app.py","start_line":2,"end_line":2,"start_byte":18,"end_byte":41}},
+       "definition":{"name":"check_token","called":false,"sha256":"ef01…",
+         "span":{"file":"auth.py","start_line":4,"end_line":9,"start_byte":80,"end_byte":225}},
+       "object_id":"obj:v1:9a…","entry_ids":[],"placement":null,"limits":[]}
+    ]}
 }
 ```
 
-`applied_by.kind` is `route_argument`, `router_registration`, `application_registration` or `project_registration`. All keys in an occurrence are required.
-The planned rule 3 and packet v2 include `phase` from their first release. A registration
-describes a configured relationship. An earlier callback may end processing. It does
-not prove invocation on any individual request.
-
-| Phase | Allowed registration kinds | Reader label |
-| --- | --- | --- |
-| `handler_chain` | Route argument, router or application | Handler chain |
-| `request` | Application, router or project | Request phase |
-| `controller` | Project | Controller phase |
-
-06 uses handler chain for Express and request for Next.js. The
-[07 contracts](07-other-frameworks.md) distinguish request hooks from controller listeners.
-Both readers reject missing or unknown phases and invalid combinations in known rules.
-Show phase on the occurrence in HTML, text and v2. Preserve repeats across phases even
-when a definition is interned once. Apply the following resolution rules.
-
-| Resolution | Meaning and permitted fields |
+| Field | Meaning |
 | --- | --- |
-| `resolved` | A required directory reference names the registered callable. Import and gap are null. A nullable name permits an inline definition. |
-| `external` | A required import label identifies a library. No local definition reference or gap. |
-| `conditional` | Execution depends on a condition, loop, spread or other unproved registration. No reference, import, order or gap. |
-| `unresolved` | No reference, import or order. Require a gap code from `binding_unknown`, `mount_unknown` or `matcher_unknown`. |
+| `site.kind` | `value` (the name stands as a value, also as a mark), `inline` (a function written in the call), `text` (a full name in a string or in a file that is no program) or `reader` (supplied by an existing reader, with no line that hands the function over). |
+| `definition` | The function, method, class or inline function of the project: display name or null, span and file digest. `called` is true when the line calls it and hands over the result. Null with the limit `definition_unresolved`. |
+| `object_id` | The object the call is made on, or null. An object row is saved once and holds the entries whose own lines name it. |
+| `entry_ids` | Only the entries tied by their **own lines**: the registration of the entry or a mark on its handler. Entries tied through the object are read from the object row. |
+| `placement` | Null, or `{"source":"reader","runs":"before_the_handler","reach":"these_entries","order":0}`. `source` is `reader` or `model`. `runs` is `before_the_handler`, `after_the_handler`, `not_for_requests` or `cannot_tell`. `reach` is `these_entries`, `every_entry` or `cannot_tell`. `order` is a number only from a reader that knows a whole chain. |
+| `limits` | A subset of `conditional`, `object_unresolved`, `definition_unresolved`, `lines_left_out` and `entries_left_out`. |
+| `handed_to` | On an object: `[{"object_id":"obj:v1:…","span":{…},"sha256":"…"}]` for each line that hands this object to another one. |
 
-Omitted entry array means unrecorded. An empty one means no registration recorded within the supported analysis. Neither asserts absence. Preserve repeats. Assign
-contiguous zero-based order only to a fully determined unconditional chain, in configured order across phases. Otherwise every order is null and use deterministic source order for
-display labelled “Order unknown”. A factory distinguishes argument lists by the digest of the exact parenthesized source bytes. Use null for a plain function. This
-avoids copying arguments into every entry. Distinct dynamic bindings that cannot be separated stay unresolved. Inline registrations may be shown on their entries
-but never pooled as shared definitions. Record an optional `inline:true` on such a directory row and include its registration coordinate in its identity.
+All keys of a row are required. Go fills everything except a `placement` with the source `model`, which only [step 08](08-registration-question.md) writes.
+A `placement` with the source `reader` comes from the existing Express and Next.js readers and from no new one. There is no list of framework phases: the
+four values of `runs` describe an entry of any kind, a route, a resolver, a service method or a queue handler.
 
-The directory holds each referenced resolved definition and argument variant once, even for one entry. Invert references to get the middleware role and its distinct
-entries. Show a shared registration summary at two entries. List known occurrences on the route even for entries without uses. Join to an existing problem card only
-by the actual enclosing definition, never by the name or the list of routes. A registration with no problem gets a folded factual list. Do not materialize all
-handler use IDs under every registration as proposed in 06c. That product grows with both chain length and handler size and implies ownership.
+A registration describes a line. It does not prove that the function is invoked for any request. It is no finding, gives no status and never makes a result
+Protected. It stays out of ID inputs, dispatch, `EntryAccess`, controls, gaps and request serialization. A function that checks the login protects, at most, its
+own claim, and what it checks is not read here.
 
-Use proven application roots even in the absence of settings, following [06](06-middleware.md#4-decisions).
-Neighbors require the same recorded framework and use the same directory of `entry.location.span.file` within a compatible known application boundary. Compare only entries with recorded chains covering the same supported registration family.
-Limit comparisons to definite, fully ordered or explicitly empty chains. Never
-compare a partial phase against a complete chain. Exclude uncertain chains from negative
-lists. Distinguish “No middleware recorded” from “Other middleware recorded”. Use “Registered · prepare” with the phase for every
-resolved registration, including “Handler chain”. An earlier callback can end the request.
-Say “prepare is not recorded for these routes”
-for the comparison. Include “What it checks is not established”. Give no status. When the application is unknown, show
-the folder roster without a comparison. Index directory rosters once and refer to them from summaries. Show at most ten examples per comparison with an exact
-remainder and a link to the complete folder roster, where each entry lists its own chain. No per-entry `sibling_of` fan-out. Use a stable
-`review-folder-` fragment followed by lowercase SHA-256 of compact Go JSON
-[application ID or null, slash-separated folder]. Unknown application rosters make no
-comparisons.
+Save one roster for each object and never one for each row. A function handed to an object with 2,000 entries costs one reference. A function in the registration
+of twelve routes is twelve rows with one entry each. The reader groups rows by definition. Join a registered definition to problems by position only: a use belongs
+to it when the sink lies inside the definition's span in the same file and digest. Never join by name or by a list of routes. The problem keeps its home under
+[section 3](#3-assigning-homes-and-counting-problems). A tie adds no caller to a card.
+
+Budgets are 64 saved lines for one definition and 512 untied rows for one scan. The scan-wide cut is `shared_code.untied_left_out`. Count the two arrays and
+every reference against the existing reader budgets. `SelectEntries` keeps only present entry IDs on objects and rows.
+
+For presentation, compare only inside one object: the entries on an object that do not have a function in their own lines. Show ten with an exact remainder and a
+link to the roster of the object at the fragment `review-object-` followed by the hexadecimal part of the object ID. No comparison across objects, folders or
+applications, and none when a roster is cut. Say “Registered” and “Handed to”, never “runs”, unless a placement says so. Then name its source.
 
 ### 2.5 Identity, validation and compatibility
 
@@ -299,12 +295,15 @@ digest, start byte and exclusive end byte, in that order. Lines are one-based. K
 | `app:v1:` | `["application",root]` |
 | `fn:v1:` | `["function",file,digest,start,end]` |
 | `card:v1:` | `["card",function_id]` or `["operation",place_id]` |
-| `mw:v1:` | `["middleware",file,digest,start,end,arguments_sha256]` with the application-site coordinate appended for inline definitions |
+| `obj:v1:` | `["object",file,digest,start,end]` of the place that binds the object |
+| `reg:v1:` | `["registration",site kind,site file,site digest,site start,site end,definition file or null,definition start or null,definition end or null]` |
 
 Names are display labels. Accept valid, nonempty single-line labels up to 120 Unicode characters without control or line separator characters. A writer unable to
 supply a valid function label omits the reference. Use the existing safe path, digest, and span checks. Cross-check file digests wherever available. A function
 reference must contain the sink. Require unique IDs, no unused definitions, no dangling references, sorted unique ID lists and tables by ID, included pages by place
-ID, and the existing order for `places`. Chain order is the exception. Count all new tables and references against existing reader budgets.
+ID, and the existing order for `places`. Count all new tables and references against existing reader budgets. For rule 3 both readers also check that every
+object and entry reference resolves, that a row with entries of its own lines or an object is not counted as untied, that each kind and limit is a known value
+and that a `placement` has a known source and values.
 
 | Boundary | Responsibility |
 | --- | --- |
@@ -344,6 +343,8 @@ services with identical labels.
    kinds and statuses. Use file, digest and byte range. The displayed line is the start line.
    Two calls on the same line have distinct ranges. Missing reliable coordinates disable sharing.
    Two uses from one route count as one entry. Include quiet callers before computing reach.
+   An entry of any kind counts: a route, a route known only by its form, a function entry, an event or a resolver (owner decision 12).
+   Never read the kind to decide a home.
 4. For exactly two entries, check for one direct page. Require a `server_file_mapping` dispatch
    with registration and callable covering the same file root as its entry and containing
    the operation. Match the digest and span. The second entry must be a page registered in a different file.
@@ -407,7 +408,8 @@ read-back verification. A regenerated view must rebuild its derived membership f
 ### First screen and order
 
 Keep the report title, run identity, limitations and limited-run warning prominent. Explain
-the three homes in one sentence. Lead with the active sum, then part links and a separate
+the three homes in one sentence. The page has four parts: settings, shared code, middleware and registered functions, then routes. The third part is a view
+of registered functions with links to their problems. It is no fourth home and has no total of its own in the headline. Lead with the active sum, then part links and a separate
 route count. Example · “90 problems to check · 2 settings · 6 shared · 82 local · 174 routes”.
 “Start here” links to the worst active problem with location and recorded reach. Within
 one priority rank known counts first, descending, then unknown reach. Break remaining ties
@@ -429,16 +431,43 @@ and definitions separately.
    and status words with their distinct route counts. Opening it reveals operations in line
    order, then problems, worst status first within each, origins and routes. Put an explicit
    “First problem” link to the worst line in a multi-line card.
-3. **Routes** retains server/API and browser subdivisions, other entry kinds, registration
+3. **Middleware and registered functions** comes with [step 07](07-middleware-report.md). One row for each registered function, class or inline function,
+   with the lines that hand it over, the entries behind it and a link to each problem inside. Rows with an active problem inside come first. Before rule 3
+   exists the part says that registered functions were not recorded.
+4. **Routes** retains server/API and browser subdivisions, other entry kinds, registration
    locations, sorting, gaps and entries with no local problem. Sort by worst reachable active
    result, then local count, shared count, label and ID. Keep routes with shared links visible.
    Fold entries with neither local nor shared active work behind a count. Each still has an
    addressable summary, its own gaps and access to settings.
 
-Keep framework observations, scope and limitations and glossary after the three parts. Reuse current label colors and words. Red means Confirmed, orange Poor
+Keep framework observations, scope and limitations and glossary after the four parts. Reuse current label colors and words. Red means Confirmed, orange Poor
 practice, blue Review, green Protected for the named claim only. Use neutral labels for Not applicable and for facts. “None found in this scan”, “Not recorded” and
 “Only selected entries were scanned” have different meanings. Always say “Recorded routes only. Other callers may exist.” Use `sharedEntryScoped`, `only_families`,
 `skipped_families` and available run coverage to qualify the counts. A single selected route can have a local home without establishing exclusive use.
+
+### Impact: what to repair first
+
+**Why we need this.** A repair in a shared function, a registered function or a broad setting is made in one place and reaches many entries. A repair in a
+handler reaches one. A person or the repair Agent who orders the work needs that number on every place, counted in one way.
+
+| Place | Entries behind it | Outcomes shown |
+| --- | --- | --- |
+| Shared card | The distinct recorded entries of its roster | Distinct entries for each outcome, each entry counted once by its worst outcome on the card |
+| Application setting | The distinct members of its application, or “reach not recorded” | The setting's own status |
+| Setting for a group | Its exact members, or its qualifier when members are not listed | The setting's own status |
+| Registered function with a problem inside | Entries tied by their own lines, entries on its object and on objects handed to it, each named as such | The outcomes of the problems inside |
+
+- Name the kinds when they are mixed: “44 entries · 42 routes · 2 function entries”.
+- Order each part by worst active outcome, then by entries with an active outcome, then by all entries, then by file and offset.
+- Head the shared code part with one list, “Repair once, check each caller”: the first ten places in that order, each with its count and a link.
+  [Step 03](03-shared-cards.md#4-decisions) lists cards. [Step 07](07-middleware-report.md#4-decisions) adds registered functions with a problem inside.
+  Broad settings keep their own part above and their own counts. The packet carries the same order as `repair_order`.
+- With several applications in one scan, such as a gateway and three services, give each known application its own subtotal in the list, so that the work of
+  one service can be planned alone.
+- The count orders work. It never says that one repair is enough, and a tie through an object never says that the function runs for those entries.
+
+Example · a hook that removes security headers has two problems inside and is handed to the server object of 140 routes. A helper with the same outcome has
+two callers. The hook stands first. Each of its entries is still checked after the repair.
 
 ### Reading and returning
 
@@ -520,7 +549,7 @@ where already equivalent. Use the worst member's `resultKind`, `ruleIdentity`, p
 member's rule, status, entry, finding and use IDs in properties. Keep different outbound proofs separate inside that result. Do not present the first proof as
 common. Keep rule definitions, entry locations, supported flows with their originating use, manifest limits and invocation notifications. Index route metadata once
 per run. Use explicit pre-06 entry fields for `scan.entry` and invocation `scan.entries`.
-Neither may embed middleware occurrences or dangling directory references. Avoid a scan of all entries or all uses for each result.
+Neither may embed registration rows or dangling references to them. Avoid a scan of all entries or all uses for each result.
 
 ```json
 {
@@ -560,13 +589,16 @@ under v2, with explicit unknowns.
   "entries":[
     {"id":"e1","label":"GET /one","access":{"authentication":"unresolved",
       "sources":[{"kind":"access_middleware","label":"prepare","path":"src/routes.js","start_line":22}],
-      "gaps":["access_guard_unmodeled"]},"middleware":null},
-    {"id":"e2","label":"GET /two","access":null,"middleware":null}
+      "gaps":["access_guard_unmodeled"]},"registration_ids":null},
+    {"id":"e2","label":"GET /two","access":null,"registration_ids":null}
   ],
   "functions":[{"id":"fn1","name":"send","path":"src/events.ts","start_line":12,"end_line":45,
                 "card_id":"c1","other_members":[],"other_total":0,"other_omitted":0}],
   "cards":[{"id":"c1","function_id":"fn1",
-            "entry_ids":["e1","e2"],"place_ids":["p1","p2"],"entries_omitted":0}],
+            "entry_ids":["e1","e2"],"place_ids":["p1","p2"],"entries_omitted":0,
+            "entries_total":2,"outcomes":{"needs_review":2}}],
+  "repair_order":[{"kind":"card","id":"c1","worst":"needs_review","entries_active":2,"entries_total":2}],
+  "registrations":null,"objects":null,"registration_context":null,
   "members":[
     {"use_id":"u1","finding_id":"f1","work_id":"w1","entry_id":"e1","status":"needs_review","selected":true},
     {"use_id":"u3","finding_id":"f3","work_id":"w3","entry_id":"e2","status":"protected_for_claim","selected":false},
@@ -595,19 +627,20 @@ the normalized kind, application or exact member references if known and its rec
 Reference exact group rosters once by target. Apply the 128 additional-entry limit per
 application or group and the global context limits below, with the same counts. Include
 selected members even beyond the cap. No extra work IDs are selected. Project access authentication, roles, source kind, safe bounded label, location, gap codes and `rejects_all` where recorded, once per entry.
-Use null for unavailable access or middleware. Keep access separate from ordered middleware references, whose definitions use the response directory. Include
+Use null for unavailable access or registrations. Keep access separate from registration references, whose rows use the response directory. Include
 requested entries with no work items. Keep the empty-selection and hold semantics.
 
-Reserve nullable `middleware_context` in v2 separately from the definition table. Use
-null before rule 3. For supported data include one row per resolved non-inline registration
-ID on requested entries, sorted by that ID. Example fragment ·
-`{"middleware_id":"m1","entry_ids":["e1","e2"],"entries_total":2,"entries_omitted":0,"roster_targets":["review-folder-abc…"],"rosters_total":1,"rosters_omitted":0}`.
-Count distinct recorded callers across folders. Include selected callers plus up to 128
-others per registration within the global limits. Use the distinct report fragments
-from section 2.4 for retained callers' folders, with counts against all relevant folders.
-Count these references against the same global context budget. A fragment names a section
-of the matching HTML report when available. It never authorizes opening an external URL.
-Avoid recursive expansion of registrations reached only through context.
+Step 05 reserves four nullable fields and fixes no inner shape: `registrations`, `objects` and `registration_context` on the response and
+`registration_ids` on each entry. They are null before rule 3 and before [step 07](07-middleware-report.md#4-decisions), which defines their shape in the
+change that first writes them. From then on `registrations` and `objects` hold the saved rows and objects that the requested entries and the selected items'
+enclosing definitions refer to, once each. `registration_context` has one row for each registered definition. Example fragment ·
+`{"definition":0,"entries_total":140,"entries_omitted":12,"outcomes":{"needs_review":2},"object_ids":["obj:v1:9a…"]}`.
+Include selected entries plus up to 128 others for each object within the global limits, with the same counts. A fragment names a section of the matching
+HTML report when available. It never authorizes opening an external URL. Avoid recursive expansion of registrations reached only through context.
+
+Each `cards`, `applications` and `setting_groups` row carries `entries_total` and `outcomes` over the full recorded roster, as
+[impact](#impact-what-to-repair-first) defines them, and `kinds` when the roster is mixed. `repair_order` lists the referenced places in the order of the
+report. These counts do not shrink when context is omitted.
 
 Selecting one member pulls in the card's other problems, their recorded callers and their statuses, without selecting them for work. Link other local problems in
 the same function. For `notify` the card lists 42 entries once, with 112 member references split by operation. For a large selection retain all selected items and
@@ -637,7 +670,8 @@ These historical values establish scale. Compare each change with its own parent
 set. Use one warm-up and five alternating measured pairs, sequentially and offline. Report raw values, median time, peak resident memory and byte counts for
 findings, HTML, SARIF, text and packet. Stop any scan at one minute or 4 GB. A stopped run supplies no passing result. Measure the page from local open to usable
 first summary, link activation and expanding a large roster, with and without script. Record browser, viewport, node count and heap where supported. Exercise 2,000
-entries and a single high-fan-out function, then double records and edges separately. Include a held-out application before calling the design general.
+entries and a single high-fan-out function, then double records and edges separately. No application is held out today. The
+[held-out check](00-performance.md#held-out-check) says where one is required and what to write when none is pinned.
 
 Use [the performance specification](00-performance.md) before, during and after implementation. Growth of 5% or more prompts investigation.
 The percentage alone never blocks acceptance. Report cumulative change from the original base too. For new outputs and zero baselines give absolute values.
@@ -645,8 +679,8 @@ Describe variability, identify the cause where possible and explain any trade-of
 
 Budget additional memory and output proportional to records, entries, definitions and actual membership edges. Index once by ID and coordinate. Traverse
 dependencies once per use. Use existing deterministic order or fixed-width ID ordering for indexes. Account separately for display sorts, which can take `n log n`
-comparisons. No nested scan over all routes per problem, all uses per group, all definitions per sink or all possible absent neighbors. For directory comparisons
-compute counts by subtraction from the eligible roster. Walk past recorded members only until ten examples are found. Each skipped member charges to a real edge.
+comparisons. No nested scan over all routes per problem, all uses per group, all definitions per sink or all possible absent neighbors. For comparisons inside
+an object compute counts by subtraction from its roster. Walk past recorded members only until ten examples are found. Each skipped member charges to a real edge.
 Measure reader validation and manifest publication too.
 
 Legacy wrapper arrays are a separate cost. `sharedSiblings` records unwrapped entries in

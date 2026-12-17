@@ -19,6 +19,10 @@ problems, callers, setting scope and recorded access observations. It knows what
 and which work it selected. Two lines can point to the same 42-entry roster. Each caller
 still needs its own check. The response is available by explicit v2 request only.
 
+The packet also tells the repair Agent **what to repair first**. Each card, application and
+setting group carries the number of entries behind it and their outcomes over the whole
+recorded roster, also when the packet lists only some of them.
+
 ### Review model
 
 One upper layer. Target the immediate parent while open and `stage` after it lands. The installed guidance, selection protocol and response shape must work together.
@@ -45,8 +49,8 @@ Preserve each entry, use, invocation and finding ID, raw status, judgment, evide
 strategy and exact model request. Preserve verification per item. No paid calls, new detection,
 manifest keys or changes to comparison identity. Work IDs are stable on identical input bytes.
 Only the packet protocol and its guidance change. No new saved fields. Preserve v1 requests,
-response, limits and error behavior. Rule 2 supplies cards and included pages. 06 fills v2
-middleware fields, currently null. No change to inspection, work selection, comparison,
+response, limits and error behavior. Rule 2 supplies cards and included pages. 07 fills the v2
+registration fields, null until then. No change to inspection, work selection, comparison,
 relocation, verification, capture binding or judgment authority.
 
 ## 3. Scope
@@ -102,14 +106,25 @@ explicitly scoped fixtures. M means modify and N means new.
   `card_id` and bounded `other_members` indexes with totals and omissions per design.
   Selecting a local line includes its definition even without a card. With a card, include
   the linked card without moving the local line. Keep null distinct from an empty table. Use the same deduplicated origins table for member evidence
-  references. Sort directories by ID and lists of indexes ascending. The closed 05 schema accepts nullable `middleware` on entries and response from day one.
-  Define the complete occurrence and definition arrays from [design 2.4](design.md#24-middleware-registrations),
-  with exactly its fields and nullability, including required `phase`. Cover all allowed
-  phase and site pairs in the frozen schema so the 07 adapters can use it unchanged. Reserve the separate nullable `middleware_context`
-  array per design section 5, including every caller and roster count and fragment field.
-  Validate a populated multiple-folder case against this schema before emitting null. Also admit the framework-neutral rule 3 notice in [06](06-middleware.md#4-decisions)
-  from the outset, alongside legacy and future notices. Emit null until 06. Pin a schema test with valid
-  non-null arrays, an unresolved occurrence and an invalid reference for relational checks. Use the same term for unrecorded facts throughout.
+  references. Sort directories by ID and lists of indexes ascending.
+- **Reserve the registration fields. Do not fix their inner shape here.** The v2 schema has
+  three nullable response keys, `registrations`, `objects` and `registration_context`, and a
+  nullable `registration_ids` on each entry. In this step the schema allows only `null` for
+  them and the writer emits `null`. [07](07-middleware-report.md#4-decisions) defines the
+  inner shape from [design 2.4](design.md#24-registered-functions) in the same change as the
+  first writer. Reason · the shape is neutral and has no list of framework phases. Its details
+  follow the free measurement of 06. A shape fixed now would be fixed before it is measured.
+  The installed guide and the binary ship together, so a client of this step never meets a
+  value that is not null. Admit the rule 3 notice of [07](07-middleware-report.md#4-decisions)
+  from the outset, alongside legacy and future notices. Use the same term for unrecorded facts throughout.
+- **Carry the impact** ([design](design.md#impact-what-to-repair-first)). Each `cards`,
+  `applications` and `setting_groups` row has `entries_total` and an `outcomes` object with
+  distinct entries for each outcome over the full recorded roster, each entry counted once by
+  its worst outcome there. A mixed roster adds `kinds` with distinct entries for each entry
+  kind. The response has `repair_order`, the referenced cards in the order
+  of the report. Example · `{"kind":"card","id":"c1","worst":"needs_review","entries_active":42,"entries_total":44}`.
+  The counts come from the saved report and do not shrink when context is omitted. The guide
+  says that the order helps to plan and that every selected item is still verified alone.
 - For `same_operation` cache the first 65 in work-ID order plus selected items. Filter self
   before taking the first 64 for each item, as `packetIndex.sameOperation` does. Keep per-item
   `same_operation_omitted` from the full distinct peer count less the emitted peer count.
@@ -166,6 +181,7 @@ change log before a material change. A cost signal alone calls for investigation
 | 05.7 | Installed guide teaches version choice, limits and individual checks. | Existing `TestInstallSharedCodeGuidance` and `TestInstallFileList` plus `TestInstalledPacketVersions` |
 | 05.8 | Save each packet version. Review check, record and report preserve selected items and entry fields. Reject dangling entries, duplicates and context-only selection. | `TestReviewPacketVersions` and installed review-log journey |
 | 05.9 | A selected local line returns its enclosing function and bounded other work with and without a shared card. Caller and home stay unchanged. Legacy, unknown and truncated cases are distinct. | `TestPacketV2LocalFunction` |
+| 05.10 | A card with 44 entries, 129 unselected members and a selected member past the cutoff reports `entries_total` 44 and the same outcome counts as the report. `repair_order` matches the order of the report on shuffled input. The registration keys are `null` and the schema rejects any other value for them. | `TestPacketV2Impact` |
 | 05.D | A reader can separate packet context from assigned work and find omitted callers in the full result. | [User guide walkthrough](README.md#user-guide-walkthrough) 05 |
 | 05.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 05.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
@@ -260,3 +276,7 @@ No paid calls, push, PR creation, merge or following step without owner instruct
 2026-12-16 · Correctness recheck · Cover selection at scan time and packet time.
 
 2026-12-16 · Independent design review · Sections 3–7 now cover the saved review reader, bounded setting targets, peer cutoffs and a v2 schema that can accept 06.
+
+2026-12-17 · Owner direction on general detection and repair order · Section 4 reserves the
+registration fields as null and no longer fixes a list of framework phases. Sections 0, 4 and 6
+carry the impact counts and the repair order.

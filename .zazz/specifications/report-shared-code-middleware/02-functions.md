@@ -68,6 +68,7 @@ explicitly scoped fixtures. M means modify and N means new.
 | N | `scan/cli/operation_function_test.go`, `agent/cli/scan_function_test.go` | Parity and both CLI journeys. |
 | M | `A/{saved.go,saved_wire.go,saved_schema_test.go}`, `C/{wire_scan.go,wire_report.go,wire_shape_test.go}` | Native presence, reference accounting, schema and independent Agent validation. |
 | M | `docs/scan/schema/zazzles.scan.findings.v4.schema.json`, `docs/scan/findings-schema.md` | Optional fields, version conditions and legacy examples. |
+| M | `.zazz/architecture/saved-results.md` | List the table, the reference and both readers. |
 | M | `scan/cli/{shared_code_test.go,architecture_baseline_test.go,shared_helper_test.go,strategy_test.go}`, `scan/internal/judge/outbound_components_test.go` | Isolate additive bytes and keep old controls. Only affected captures in `scan/cli/testdata/{shared-code-capture/,strategy-capture/,architecture-baseline.json}` may change. |
 
 **Excluded** · Expanding call coverage, reading files again, changing titles or producing cards. No unrelated cleanup or refresh of published samples.
@@ -85,6 +86,16 @@ explicitly scoped fixtures. M means modify and N means new.
 - Resolve only source-backed sinks. For generated, inline or translated coordinates require
   a matching original digest and exact remapping. Otherwise leave the use without a reference.
   Unknown is preferable to a misleading declaration. Inconsistent saved facts fail validation.
+- **A callback without a name stops the search, always.** Example · inside `notify()` the line
+  `items.forEach(i => fetch(i.url))` gets no function. It is tempting to add "but `forEach`,
+  `map` and `then` run their callback at once". That is a list of library methods, and it grows
+  with every review. Do not start it. Count in the caller audit how many uses end at such a
+  callback, for each application, and report the number. A large number is a design question
+  for the owner.
+- **Two different things are called function.** `entries[].function` exists since the function
+  entries and describes **an entry**: a function that the project never calls. `functions[]`
+  describes **the function around a line**. For a use of a function entry they are often the
+  same function. No rule ties them. Say so in the JSON reference.
 - For example `{"id":"u1","function_id":"fn:v1:abc…"}` references a definition shared
   with `u2`. No extra copy of the function body or handler is allowed.
 
@@ -135,7 +146,9 @@ JavaScript, TypeScript, Python and PHP. Use the existing [baseline](research-sca
 and the fixtures below. Include a direct helper, a bound alias, two methods of one
 service, a repeated use by one entry and an unresolved callback. For each supported
 case write the expected entry, operation range and enclosing definition from source
-before reading the result. Include an entry that does not use the operation. Match
+before reading the result. The inventory lists function entries and routes known only by
+their form too, since both are entries with uses. Add a use of a function entry that points
+to the same function as the entry's own definition. Include an entry that does not use the operation. Match
 entries by their registrations, accounting for selection and duplicate display names.
 Restrict the comparison to operations the existing scan is intended to record.
 
@@ -173,7 +186,9 @@ Names in section 6 are proposed tests unless identified as existing or manual.
 
 1. Record the source inventory and parent results for the caller coverage audit. Fail `TestOperationFunctionJourney` on two operations in one assigned arrow without the binding in its saved helper evidence.
 2. Introduce the optional use reference and definition table. Index pending sinks by file and
-   position. Walk existing trees in source order, retaining a bounded callable stack.
+   position. Walk existing trees in source order, retaining a bounded callable stack, or ask
+   the live tree once for each distinct sink range for the smallest node that covers it and
+   go up its parents. Both give the same result. The look-up needs less code.
 3. Bind the adapters at `javascriptReport`, `pythonSet.report` and `phpSet.report` before
    tree disposal. Preserve partial and inline paths. Intern by coordinate and prune after selection.
 4. Validate in both readers and schema. Reject conflicting names for the same coordinate.
@@ -232,3 +247,8 @@ correct grouping as evidence of caller coverage.
 
 2026-12-16 · Owner guidance · Sections 4 and 7 distinguish enclosing methods from
 entry handlers and cover service members across the current language adapters.
+
+2026-12-17 · Design review against `fef2aa39` and owner direction on general detection · Section 3
+adds the architecture page. Section 4 forbids a list of library methods and separates the two
+meanings of function. Section 7 puts function entries into the inventory. Section 8 allows one
+look-up for each sink.

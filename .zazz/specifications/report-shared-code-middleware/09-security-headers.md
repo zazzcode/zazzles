@@ -1,4 +1,4 @@
-# 08 · Missing security headers
+# 09 · Missing security headers and settings of frameworks no reader knows
 
 ## Why we need this
 
@@ -13,7 +13,7 @@ The [Next.js guide](../../../docs/scan/nextjs-support.md#framework-practice-obse
 already describes NX-BP-12 as a framework practice observation. It cannot establish
 the final response across deployments. A future proposal must explain the relationship
 to that observation, avoid double counting and include a public guide example of the
-evidence limit. Steps 01–07 leave it unchanged.
+evidence limit. Steps 01–08 leave it unchanged.
 
 ## Goal
 
@@ -37,6 +37,36 @@ The proxy configuration is outside this scan.” This statement carries no new v
   registration for a local setting, and no attributed routes for unknown scope. Confirm
   the wording with a reader and an Agent user before defining a new status or repair task.
 
+## Settings of frameworks no reader knows
+
+**Why we need this.** [01](01-app-wide-settings.md) gives each recorded setting its place.
+It records no new setting. In the NestJS gateway sample the GraphQL server is told to answer
+introspection, to accept a list of operations in one request and to send stack traces. These
+are options in an object handed to a package. No reader names that package, so a scan of
+today records none of them, and the new settings part stays empty for that application.
+
+```ts
+GraphQLModule.forRoot({ introspection: true, includeStacktraceInErrorResponses: true })
+```
+
+A reader for each server library would be the list that grows. The general form is the
+same as for registrations: Go collects, the decision model judges.
+
+- **Go collects** an options object with literal values that is handed to a call on an
+  imported name, with the import line. It names no library and no option.
+- **The model answers a closed question** about one option: does this value weaken the
+  server for every request, yes, no or cannot tell, and which kind of weakness from the
+  existing finding types.
+- **The scope comes from 01.** The producer is the collector of this options object, and it
+  passes `application` only for a proven root. Otherwise the scope is unknown.
+- **A header that code removes** is the same case seen from a registered function. In that
+  sample one hook deletes the security headers for a path prefix. The problem is inside a
+  registered function of [06](06-middleware.md), and the report already counts the entries behind it.
+
+This is new detection with a new request. It needs its own specification, a free count of
+such objects on the pinned applications with a pass rule written first, and a paid check.
+The seven settings of the sample's catalog are its first measured examples.
+
 ## Measure first
 
 On pinned, already documented examples count response categories, known scope, conflicting
@@ -46,5 +76,6 @@ separately. Prefer leaving an observation unknown whenever evidence is incomplet
 Measure repeated records per scope, output bytes and reader cost with [00](00-performance.md).
 
 A later specification must name its evidence owner, analysis guide, applicability decisions,
-two readers, compatibility and tests. Keep new judgment, detection and model requests outside
-steps 01 through 07.
+two readers, compatibility and tests. Under [the general rule](../../standards/general-detection.md#frameworks-and-libraries-the-general-rule-first)
+it collects lines and asks a closed question. It holds no list of header libraries or option
+names. Keep new judgment and detection outside steps 01 through 08.

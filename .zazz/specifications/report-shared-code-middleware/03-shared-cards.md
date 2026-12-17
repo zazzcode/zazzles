@@ -19,6 +19,10 @@ own outcome and return, or inspect all the callers of a function. HTML and text 
 three totals. Example · “12 recorded routes · Confirmed 11 · Review 1”. The Review link
 from `ANY /reset` lands on its proof, even when the first caller has a different status.
 
+Each card also answers **what to repair first**. A shared function is repaired in one place
+and that repair reaches every entry behind it. The card's first line gives the number of
+entries and their outcomes, and the cards are ordered by it. Each caller is still checked.
+
 ### Review model
 
 Base of the dependent stack after 01 and 02 have landed. Review the count and navigation changes before freezing any new wire relations.
@@ -69,6 +73,21 @@ explicitly scoped fixtures. M means modify and N means new.
 
 ## 4. Decisions
 
+- **An entry of any kind is a caller** (owner decision 12). Count distinct entry IDs and never
+  ask for the kind: a route, a route known only by its form, a function entry, an event, a
+  resolver. A function entry is a possible way in from outside. In a framework that no reader
+  knows, a queue consumer or a resolver appears as exactly that. Leaving it out would hide
+  the callers this plan most needs to show. Example · a helper reached by `GET /orders` and by
+  the function entry `process` is shared by two entries. The card says “2 recorded entries ·
+  1 route · 1 function entry”. Say “routes” only when every caller is a route. A function
+  entry that an answer closed stays on the roster as a quiet caller, like every quiet caller.
+  The caller audit reports how many cards exist only because of a function entry.
+- **Show the impact first** ([design](design.md#impact-what-to-repair-first)). The summary of
+  a card starts with distinct entries, their kinds when mixed, and distinct entries for each
+  outcome, each entry counted once by its worst outcome on this card. Order cards by worst
+  active outcome, then by entries with an active outcome, then by all entries. Head the part
+  with “Repair once, check each caller” and the first ten cards in that order, each with a
+  link. The count orders work. It never says that one repair is enough.
 - Give every finding occurrence exactly one home before using `grouped_into`. Use the design's
   ordered partition and problem key. Count active problems once across outcomes. Show distinct
   entries per outcome and let overlaps be visible. Keep primary type separate from extra labels.
@@ -133,6 +152,8 @@ change log before a material change. A cost signal alone calls for investigation
 | 03.10 | Native saved export, bundle and text agree on membership. Rule 1, old groups and SARIF bytes stay stable for the same input. | `TestHomeOutputParity` and existing `TestSharedCodeExportPaths` |
 | 03.11 | Two operations in different methods of one service have 20 and 10 distinct callers. Two aliases of one definition share a card. A single-caller line remains local. Unrelated same-named methods remain distinct. | `TestHomeServiceMethods` |
 | 03.12 | Distinct caller sets inside one function survive grouping. Disjoint one-entry lines stay local. Duplicate uses from one entry never establish sharing. Identical text at another location stays separate. | `TestHomeFunctionRoster` and Caller audit |
+| 03.13 | One route and one function entry at the same operation give a card with “2 recorded entries · 1 route · 1 function entry”. Two routes say “2 recorded routes”. A closed function entry stays on the roster as quiet. No rule reads the entry kind to decide the home. | `TestHomeEntryKinds` and Caller audit |
+| 03.14 | Each card states distinct entries and distinct entries for each outcome, each entry once by its worst outcome. Cards and the list of ten follow the stated order on shuffled input. HTML and text agree. No sentence says that one repair is enough. | `TestHomeImpact` |
 | 03.D | From the scan index a reader can explain one shared problem, find the exceptional caller and return without losing its outcome. | [User guide walkthrough](README.md#user-guide-walkthrough) 03 |
 | 03.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 03.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
@@ -164,7 +185,9 @@ names and separators while keeping IDs fixed. Assert identical home assignments,
 and totals across those label changes. Test an unknown holder at two different operations
 in the same file. No language-specific case belongs in the home projection.
 
-**Caller audit.** Start with the [02 inventory](02-functions.md#7-test-strategy). Check
+**Caller audit.** Report for each audited application how many cards exist only because one
+caller is a function entry, and how many of those function entries an answer has closed.
+The number is information for the owner. It changes no rule. Start with the [02 inventory](02-functions.md#7-test-strategy). Check
 the exact recorded entries per operation against each card and the links from routes.
 In `TestHomeFunctionRoster` one operation has two uses from A and one from B. Another
 in the same function has B and C. Expect one roster of three, two callers per
@@ -254,3 +277,6 @@ No paid calls, push, PR creation, merge or following step without owner instruct
 definition identity in 03.12.
 
 2026-12-16 · Independent design review · Sections 3, 4 and 7 separate saved fold prose from current totals and require a unique caller roster with distinct return targets.
+
+2026-12-17 · Owner goals of 2026-12-17 · Sections 0, 4, 6 and 7 count an entry of any kind as a
+caller and show the impact of each card first, for the order of repair.

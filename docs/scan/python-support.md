@@ -17,7 +17,9 @@ database.
 
 ## Entries and request values
 
-An entry that has none of these forms is not found, and code that only it reaches is not checked.
+The frameworks of this table have their own reader. Every other route is found
+[by its form](#routes-of-any-framework), and a dangerous call without a route
+[under its function](#functions-without-a-route).
 
 | Framework | Entries | Request values that are read |
 | --- | --- | --- |
@@ -32,29 +34,51 @@ An entry that has none of these forms is not found, and code that only it reache
 | aiohttp | `web.get(path, handler)` and `web.post(path, handler)` | `request.rel_url.query`, `cookies`, `headers` |
 | WSGI | An application that picks its handler from a table by the request path, see [WSGI applications](#wsgi-applications) | `environ["QUERY_STRING"]` and `environ["PATH_INFO"]`, also with `environ.get`; query string values read with `parse_qs` |
 
-**Entries that are not found:**
+### Routes of any framework
 
-- Django, Falcon, Bottle, Pyramid and aiohttp: a handler that is defined in another module than its
-  registration. A Django view imported into `urls.py` (`from . import views`, then
-  `path("run/", views.run)`) gives no entry and no record.
-- Django: a regular expression with groups.
-- Flask: `app.add_url_rule(path, view_func=handler)` outside a loop or a factory. It leaves the gap
-  `python_registration_unresolved`.
-- Bottle: the `@route` and `@app.route` decorators. A method written as a string (`"POST"`) instead of a
-  list (`["POST"]`) gives a `GET` entry.
-- aiohttp: `app.router.add_get`, `add_route` and route-table decorators.
-- Pyramid: `with Configurator() as config:`, `@view_config`, and a view that is not the first positional
-  argument.
+A route is also found by the form of the code, whatever the framework is called:
+
+| Form | Example |
+| --- | --- |
+| A mark with a path | `@app.get('/files')`, `@routes.post('/files')` |
+| A call with a path and a handler | `app.add_url_rule('/files', view_func=show)`, `router.add_get('/files', show)` |
+| A row of a list | `('/files', show)` |
+| A class as the handler | its methods `get`, `on_get`, `do_GET`, or `__call__` |
+
+The handler can stand in another file. Django paths have no slash at the start, so `path`, `re_path`, `url` and
+`include` are known by name, with the prefixes of included files.
+
+Such an entry carries the gap `framework_unknown`: each parameter of the handler, and the `request` object of a
+package, can hold data from outside, and code that runs before the handler is not read. Its results are never
+Protected. A route whose handler is inherited from a package also has the gap `unresolved_handler`.
+
+### Functions without a route
+
+A dangerous call that no route reaches is recorded under the nearest function that the project does not call
+itself: a GraphQL resolver, a gRPC method, a job, a message handler, a tool for an AI model. The entry has the
+kind `function`, for example `function Query.files (schema.py:7)`, and the gap `function_origin_unread`. The
+decision model is asked [who can set its parameters](findings-schema.md). A value that the constructor keeps
+(`self.host = host`) counts as a parameter of the class.
+
+Log calls are not recorded for such a function.
+
+**Found under the function instead of the route:**
+
+- Pyramid: `with Configurator() as config:` and `@view_config`.
 - WSGI: an application that picks its handler in another way than from a table, see [WSGI applications](#wsgi-applications).
+- FastAPI: a function in `Depends(...)`.
+- A router that gets its path without a slash and is not from Django: `router.register('hosts', Hosts)`.
+- Paths as the keys of a dictionary: `serve({'/files': show})`.
+- A module beside the file in a subfolder, imported as `import pages`.
 
-**Values that are not read:**
+**Not right or not found:**
 
-- Flask: `request.get_data()`, `path`, `url`, `query_string` and `view_args`. Quart: `session`.
-- Django: `request.COOKIES`, `request.FILES`, `request.body` and `request.session`.
-- Falcon: route parameters (`{name}`), `req.params`, `get_header` and `media`.
-- Bottle: `request.query`, `request.forms`, `request.params` and `get_cookie`.
-- Pyramid: `request.params`, `json_body`, `matchdict` and `session`.
-- aiohttp: `request.query`, `match_info`, `await request.post()` and `await request.json()`.
+- Bottle: a method written as a string (`"POST"`) instead of a list (`["POST"]`) gives a `GET` entry.
+- The prefix of a router in an unknown framework: `Router(prefix='/v1')` with `/files` gives `/files`.
+- A function that the project calls only with constants, or finds by a name in a text (`globals()['job']`), gives no record.
+- `requests.Session()` that a module makes and a function uses, and HTML that a Flask application made inside a
+  function returns as text.
+- Quart: `session`.
 
 `--routes` lists Flask, Quart, FastAPI and RESTX routes only. The others appear with `--analyze`.
 

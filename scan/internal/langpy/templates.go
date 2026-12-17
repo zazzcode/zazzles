@@ -76,7 +76,7 @@ func (f *pythonFlow) recordXSS(sink analysis.Evidence, v pythonValue, context st
 		kind = "stored"
 	}
 	u := analysis.CandidateUse{ID: "use:" + f.invocation.ID + ":" + sink.Span.File + ":" + fmtInt(sink.Span.StartByte) + ":xss", EntryID: f.invocation.EntryID, InvocationContextID: f.invocation.ID, Kind: "xss_candidate", Sink: sink, Dependencies: deps, Context: append(append([]analysis.Evidence{}, f.context...), extra...), Gaps: append(append([]analysis.Gap{}, f.gaps...), v.gaps...), Assessment: analysis.Assessment{Status: "not_run"}, XSS: &analysis.XSSFacts{Type: kind, EntryKind: "server", OutputContext: context, ContentType: "text/html", Protection: p, ProtectionReason: reason, OriginResolved: !stored, Paths: paths}, APIModel: analysispacks.XSSContract("python-html-output-v1", f.route.route.Framework)}
-	u.Context = append(u.Context, f.route.module.evidence("render_binding", f.route.decorator))
+	u.Context = append(u.Context, f.route.registeredIn().evidence("render_binding", f.route.decorator))
 	f.report.Uses = append(f.report.Uses, u)
 }
 func fmtInt(n int) string { return strconv.Itoa(n) }

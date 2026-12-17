@@ -19,6 +19,9 @@ func (f *pythonFlow) source(n *sitter.Node, container, key string) pythonValue {
 		q := f.qualified(pyText(f.module, n))
 		ambient = q == "flask.request" || q == "flask.session"
 	}
+	if container == generalContainer && !f.general() {
+		ambient = false // the ID of each record of the route would change with it
+	}
 	if ambient && f.report != nil {
 		for i := range f.report.InvocationContexts {
 			ctx := &f.report.InvocationContexts[i]
@@ -35,7 +38,7 @@ func (f *pythonFlow) source(n *sitter.Node, container, key string) pythonValue {
 		}
 	}
 	v := pythonValue{deps: []pythonDep{{dep: analysis.Dependency{Source: e, Transfers: []analysis.Evidence{}}, protection: "raw", container: container, key: key}}}
-	if key != "" && container != "session" && f.inputs != nil {
+	if key != "" && container != "session" && container != generalContainer && f.inputs != nil {
 		f.inputs[container+"."+key] = v
 	}
 	return v
@@ -67,6 +70,9 @@ func (f *pythonFlow) parameters(fn *sitter.Node) {
 			if len(f.route.methods) > 0 {
 				f.env[key] = pythonValue{methods: f.route.methods}
 			}
+			if f.route.owner != nil {
+				f.env[key] = pythonValue{methods: f.route.methods, binding: ownerBinding}
+			}
 			continue
 		}
 		if f.route.route.Framework == "fastapi" || strings.Contains(f.route.route.PathPattern, "<"+key+">") || strings.Contains(f.route.route.PathPattern, ":"+key+">") {
@@ -97,6 +103,8 @@ func (f *pythonFlow) parameters(fn *sitter.Node) {
 				v = pyProtect(v, "numeric")
 			}
 			f.env[key] = v
+		} else if f.general() {
+			f.env[key] = f.generalInput(p, key)
 		} else if i == 0 && (f.route.route.Framework == "django" || f.route.route.Framework == "pyramid" || f.route.route.Framework == "aiohttp" || f.route.route.Framework == "wsgi") {
 			// The view's request argument carries the framework request object.
 			f.env[key] = pythonValue{binding: "flask_request"}

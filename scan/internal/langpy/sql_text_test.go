@@ -85,12 +85,14 @@ func TestPythonSQLTextDriverForms(t *testing.T) {
 	const text = analysispacks.SQLTextContract
 	root := filepath.Join("testdata", "sql-text")
 	checkSQLTextRecords(t, sqlTextAnalyze(t, filepath.Join(root, "swap")), map[int]sqlTextWant{
+		18: {text, "sql_text"}, // a helper that nothing calls has an entry of its own
 		26: {"python-sqlite3-dbapi-v1", "sql_text"}, 34: {"python-psycopg2-dbapi-v1", "sql_text"},
 		42: {"python-pymysql-dbapi-v1", "sql_text"}, 50: {"python-mysql.connector-dbapi-v1", "sql_text"},
 		58: {text, "sql_text"}, 66: {text, "sql_text"}, 74: {text, "sql_text"}, 82: {text, "sql_text"},
 		89: {text, "sql_text"},
 	})
 	checkSQLTextRecords(t, sqlTextAnalyze(t, filepath.Join(root, "swap-safe")), map[int]sqlTextWant{
+		18: {text, "sql_parameters"},
 		26: {"python-sqlite3-dbapi-v1", "sql_parameters"}, 34: {"python-psycopg2-dbapi-v1", "sql_parameters"},
 		42: {"python-pymysql-dbapi-v1", "sql_parameters"}, 50: {"python-mysql.connector-dbapi-v1", "sql_parameters"},
 		58: {text, "sql_parameters"}, 66: {text, "sql_parameters"}, 74: {text, "sql_parameters"}, 82: {text, "sql_parameters"},

@@ -45,6 +45,11 @@ type pythonModule struct {
 	bindings *pythonBindingIndex
 	// names is the lazily built index of the names that the file binds; see pyLine.
 	names *parse.Bindings
+	// locals and owners are lazily built; see function_uses.go.
+	locals map[uintptr]*localNames
+	owners map[uintptr]*pythonOwner
+	// clients is lazily built; see clientObjects.
+	clients map[string]bool
 }
 type pythonSet struct {
 	acquisition   *analysis.InputRecorder
@@ -419,6 +424,7 @@ func (s *pythonSet) report(entry string, checks []analysis.Check) (*analysis.Ana
 		}
 		s.analyzeEntry(out, r)
 	}
+	s.generalEntries(out, routes, entry)
 	if err := s.browserTemplates(out); err != nil {
 		return nil, err
 	}

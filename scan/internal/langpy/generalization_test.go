@@ -256,7 +256,7 @@ func TestPythonKeywordPathsAndRegistrationCoverage(t *testing.T) {
 	}{
 		{"literal FastAPI keyword", "from fastapi import FastAPI\napp=FastAPI()\n@app.get(path='/keyword')\ndef view():\n    return 'ok'\n", "", 1},
 		{"generated FastAPI keyword", "from fastapi import APIRouter\nrouter=APIRouter()\ndef generate(path):\n    @router.get(path=path)\n    def view():\n        return 'ok'\n", "dynamic_path", 0},
-		{"verified add_url_rule", "from flask import Flask\napp=Flask(__name__)\ndef view():\n    return 'ok'\napp.add_url_rule('/generated',view_func=view)\n", "python_registration_unresolved", 0},
+		{"verified add_url_rule", "from flask import Flask\napp=Flask(__name__)\ndef view():\n    return 'ok'\napp.add_url_rule('/generated',view_func=view)\n", "", 1},
 		{"fake add_url_rule", "app=custom_factory()\napp.add_url_rule('/generated',view_func=view)\n", "", 0},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

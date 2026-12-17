@@ -313,6 +313,9 @@ func (f *pythonFlow) methodCondition(n *sitter.Node) (bool, bool) {
 	if !ok || f.qualified(pyText(f.module, a)) != "flask.request.method" {
 		return false, false
 	}
+	if f.route.route.Method == anyMethod {
+		return false, false
+	}
 	op := pyText(f.module, n.ChildByFieldName("operators"))
 	switch op {
 	case "==":

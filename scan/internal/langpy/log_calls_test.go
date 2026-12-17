@@ -63,6 +63,7 @@ func logCalls(t *testing.T, body string, files map[string]string) ([]analysis.Ca
 	if err != nil {
 		t.Fatal(err)
 	}
+	withoutFunctionEntries(r)
 	if len(r.Entries) != 1 {
 		t.Fatalf("%d entries, want 1", len(r.Entries))
 	}

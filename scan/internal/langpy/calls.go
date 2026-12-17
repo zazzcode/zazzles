@@ -121,7 +121,10 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	}
 	if callable := receiver.methods[method]; callable != nil && object != nil && object.Kind() == "identifier" {
 		// self.<method>(...) in a class-based handler resolves to the registered class's method.
-		return f.boundHelper(n, callable, append([]pythonValue{{}}, values...), kwValues...)
+		return f.boundHelper(n, callable, f.ownArguments(receiver, callable, values), kwValues...)
+	}
+	if v, ok := f.generalRequestCall(n, receiver, object, method, nodes, values); ok {
+		return v
 	}
 	if q == "threading.Thread" {
 		return f.threadValue(n)

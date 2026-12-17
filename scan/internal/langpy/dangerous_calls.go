@@ -1,0 +1,131 @@
+package langpy
+
+import (
+	"fmt"
+	"maps"
+	"regexp"
+	"slices"
+	"strings"
+
+	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
+)
+
+// dangerousNames are the last names of the operations that the analyzers of this package
+// record. Looking for them is how functionRoots starts at the dangerous calls: only the
+// functions that lead to one are read. An operation that is missing here is still found
+// in a route, but not in a function that the project does not call, so a new operation
+// also belongs in TestEachDangerousCallOfAFunction. A log call is not one.
+var dangerousNames = func() map[string]bool {
+	names := map[string]bool{}
+	last := func(q string) { names[q[strings.LastIndexByte(q, '.')+1:]] = true }
+	for q := range pythonCommandOps {
+		last(q)
+	}
+	for method := range pyPathlibOps {
+		last(method)
+	}
+	for q := range pyArchiveOpens {
+		last(q)
+	}
+	for _, name := range strings.Fields("eval exec compile open remove unlink copy copy2 copyfile move extractall save send_file send_from_directory FileResponse " +
+		"load loads decode load_all unsafe_load unsafe_load_all full_load full_load_all execute executemany executescript " +
+		"Template from_string render render_template render_template_string HTMLResponse HttpResponse Response " +
+		"redirect HttpResponseRedirect HttpResponsePermanentRedirect RedirectResponse HTTPFound HTTPMovedPermanently HTTPSeeOther urlopen") {
+		names[name] = true
+	}
+	return names
+}()
+
+// clientCall is a request of a client module: requests.get, httpx.post.
+var clientCall = regexp.MustCompile(`^(requests|httpx)\.\w+$`)
+
+// statementWords start the text of a database statement. Which call gets it is not asked.
+var statementWords = regexp.MustCompile(`(?i)\b(select|insert|update|delete|replace|merge|create|alter|drop|truncate|call|exec|execute|with|grant|set|show)\s`)
+
+// dangerousFunctions returns the functions that hold a dangerous call without a record.
+func (s *pythonSet) dangerousFunctions(out *analysis.AnalysisReport) map[string]bool {
+	recorded, holds := map[string]bool{}, map[string]bool{}
+	for _, u := range out.Uses {
+		recorded[fmt.Sprintf("%s:%d", u.Sink.Span.File, u.Sink.Span.StartByte)] = true
+	}
+	statements := s.statementNames()
+	for _, file := range s.files {
+		m := s.modules[file]
+		if m == nil || testCode(file) || m.tree.RootNode().HasError() {
+			continue
+		}
+		s.walkModule("finding dangerous calls", m, func(n *sitter.Node) {
+			found := false
+			switch n.Kind() {
+			case "call":
+				found = s.dangerousName(m, n.ChildByFieldName("function")) && !recorded[fmt.Sprintf("%s:%d", m.file, n.StartByte())]
+			case "string":
+				found = statementWords.MatchString(pyText(m, n))
+			case "aliased_import": // from subprocess import run as r, inside of a function
+				found = s.dangerousName(m, n.ChildByFieldName("name"))
+			case "identifier":
+				found = statements[pyText(m, n)]
+			}
+			if found {
+				for _, key := range enclosingFunctions(m, n) {
+					holds[key] = true
+				}
+			}
+		})
+	}
+	return holds
+}
+
+// leadTo adds the functions that call these, and their callers.
+func (g *functionGraph) leadTo(holds map[string]bool) map[string]bool {
+	reach, queue := maps.Clone(holds), slices.Collect(maps.Keys(holds))
+	for len(queue) > 0 {
+		for _, caller := range g.callers[queue[0]] {
+			if !reach[caller] {
+				reach[caller] = true
+				queue = append(queue, caller)
+			}
+		}
+		queue = queue[1:]
+	}
+	return reach
+}
+
+func (s *pythonSet) dangerousName(m *pythonModule, fn *sitter.Node) bool {
+	name := pyText(m, fn)
+	if v := m.vars[name]; v != nil && (v.Kind() == "attribute" || v.Kind() == "identifier") {
+		name = pyText(m, v) // run = subprocess.run
+	}
+	if fn.Kind() == "attribute" && strings.ContainsAny(name, "(\n") {
+		name = pyText(m, fn.ChildByFieldName("attribute"))
+	}
+	last := func(q string) string { return q[strings.LastIndexByte(q, '.')+1:] }
+	q := s.qualified(m, name)
+	return dangerousNames[last(name)] || dangerousNames[last(q)] || clientCall.MatchString(q) || clientCall.MatchString(name)
+}
+
+// statementNames are the names that hold the text of a database statement.
+func (s *pythonSet) statementNames() map[string]bool {
+	out := map[string]bool{}
+	for _, m := range s.modules {
+		for name, v := range m.vars {
+			if v != nil && v.Kind() != "class_definition" && statementWords.MatchString(pyText(m, v)) {
+				out[name] = true
+			}
+		}
+	}
+	return out
+}
+
+// enclosingFunctions returns the functions around a node, the nearest first. What an
+// inner function does is also seen when the outer one is read.
+func enclosingFunctions(m *pythonModule, n *sitter.Node) []string {
+	var out []string
+	for p := n.Parent(); p != nil; p = p.Parent() {
+		if p.Kind() == "function_definition" || p.Kind() == "lambda" {
+			out = append(out, pythonDefinition{m, p}.key())
+		}
+	}
+	return out
+}

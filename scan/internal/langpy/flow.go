@@ -141,10 +141,11 @@ func (f *pythonFlow) calls() (*int, int) {
 func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 	m := r.module
 	handler := m.evidence("invoked_callable", r.fn)
-	registration := m.evidence("entry_registration", r.decorator)
+	site := r.registeredIn()
+	registration := site.evidence("entry_registration", r.decorator)
 	registration.Span = r.route.Registration
-	registration.Text = string(m.src[registration.Span.StartByte:registration.Span.EndByte])
-	registration.ModelText = parse.ModelSource(m.src, uint(registration.Span.StartByte), uint(registration.Span.EndByte), m.comments)
+	registration.Text = string(site.src[registration.Span.StartByte:registration.Span.EndByte])
+	registration.ModelText = parse.ModelSource(site.src, uint(registration.Span.StartByte), uint(registration.Span.EndByte), site.comments)
 	instance := r.instance
 	if instance == "" {
 		instance = m.file + ":" + m.hash + ":" + r.route.Framework
@@ -155,13 +156,18 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 	if r.generated {
 		mechanism = "factory_expansion"
 	}
+	registered := []analysis.Evidence{handler, site.evidence("route_registration", r.decorator)}
+	if r.function != nil {
+		entry, mechanism = *r.function, "function_origin_unread"
+		registered = append(registered[:1], entry.Function.HandedOver...)
+	}
 	invocation := parse.RegisterInvocation(out, entry, &handler, mechanism, nil, r.gaps)
 	if r.generated {
 		out.Registrations[len(out.Registrations)-1].DerivedFrom = r.provenance
 	}
 	work, lateWork := 0, 0
 	followed := wsgiFollowed{}
-	f := &pythonFlow{set: s, module: m, route: r, followed: &followed, invocation: invocation, report: out, env: map[string]pythonValue{}, context: append([]analysis.Evidence{handler, m.evidence("route_registration", r.decorator)}, r.receiver.evidence...), gaps: append([]analysis.Gap{}, r.gaps...), work: &work, lateWork: &lateWork, entryGaps: &[]analysis.Gap{}, stack: map[string]bool{}}
+	f := &pythonFlow{set: s, module: m, route: r, followed: &followed, invocation: invocation, report: out, env: map[string]pythonValue{}, context: append(registered, r.receiver.evidence...), gaps: append([]analysis.Gap{}, r.gaps...), work: &work, lateWork: &lateWork, entryGaps: &[]analysis.Gap{}, stack: map[string]bool{}}
 	f.configuredLogs = &parse.ConfiguredLogging{}
 	f.guards = map[string][]analysis.Gap{}
 	f.inputs = map[string]pythonValue{}
@@ -180,7 +186,11 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 	f.context = append(f.context, r.provenance...)
 	f.parameters(r.fn)
 	out.InvocationContexts[len(out.InvocationContexts)-1] = f.invocation
-	f.block(r.fn.ChildByFieldName("body"))
+	if body := r.fn.ChildByFieldName("body"); r.fn.Kind() == "lambda" {
+		f.eval(body)
+	} else {
+		f.block(body)
+	}
 	out.Uses = append(out.Uses, f.configuredLogs.Uses()...)
 	f.keepGaps(f.configuredLogs.Gaps())
 	f.finishValidation()

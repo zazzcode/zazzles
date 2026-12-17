@@ -77,7 +77,7 @@ only for the libraries that the page of the weakness names.
 | Language | Entries | Pages |
 |---|---|---|
 | JavaScript and TypeScript | HTTP handlers in Express, Fastify and Hapi, and in [other frameworks](analysis/node-inputs.md#routes-of-other-frameworks) in which a route is a call, such as Koa, Hono and Restify; Next.js routes, pages and Server Actions; browser code; Apollo GraphQL resolvers; unary gRPC methods | [Node.js servers, GraphQL and gRPC](analysis/node-inputs.md) · [Next.js](nextjs-support.md) · [Browser code](analysis/xss.md#stored-and-browser-analysis) |
-| Python | Flask, Flask-RESTX, FastAPI, Quart, Django, Falcon, Bottle, Pyramid, aiohttp and WSGI, in the listed forms only. A Django view imported into `urls.py` is not an entry | [Python](python-support.md#entries-and-request-values) |
+| Python | Flask, Flask-RESTX, FastAPI, Quart, Django, Falcon, Bottle, Pyramid, aiohttp and WSGI. Routes of any other framework by the form of the code, and functions that the project does not call | [Python](python-support.md#entries-and-request-values) |
 | PHP | Each `.php` and `.phtml` file that the server can serve; Symfony routes from attributes, annotations and YAML | [PHP](php-support.md) · [Symfony](symfony-support.md), with [every form](detection-capabilities/symfony.md) · [Twig templates](detection-capabilities/twig.md) |
 
 **Express routes that are found:** `get`, `post`, `put`, `patch`, `delete`, `head`, `options`, `all` and `use` with a path

@@ -1,7 +1,6 @@
 package langpy
 
 import (
-	"encoding/json"
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
@@ -75,16 +74,21 @@ func pyEmpty(v pythonValue) bool {
 	return len(v.configuration) == 0 && len(v.deps) == 0 && len(v.gaps) == 0 && v.fields == nil && !v.constant && v.binding == "" && len(v.evidence) == 0 && !v.built && !v.rendered && !v.unknown && v.callable == nil
 }
 func pyMergeDeps(a, b []pythonDep) []pythonDep {
-	out := []pythonDep{}
-	seen := map[string]int{}
-	for _, d := range append(append([]pythonDep{}, a...), b...) {
-		raw, _ := json.Marshal(d.dep)
-		key := string(raw) + d.protection + d.container + d.key + d.entry
-		if i, ok := seen[key]; !ok {
-			seen[key] = len(out)
-			out = append(out, d)
-		} else if !d.late {
-			out[i].late = false
+	out := make([]pythonDep, 0, len(a)+len(b))
+	seen := make(map[uint64][]int, len(a)+len(b))
+	for _, list := range [][]pythonDep{a, b} {
+		for _, d := range list {
+			hash := dependencyHash(&d.dep)
+			at := slices.IndexFunc(seen[hash], func(i int) bool {
+				o := &out[i]
+				return o.protection == d.protection && o.container == d.container && o.key == d.key && o.entry == d.entry && sameDependency(&o.dep, &d.dep)
+			})
+			if at < 0 {
+				seen[hash] = append(seen[hash], len(out))
+				out = append(out, d)
+			} else if !d.late {
+				out[seen[hash][at]].late = false
+			}
 		}
 	}
 	return out
@@ -272,16 +276,23 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 		return pyTransfer(v, m.evidence("expression", n))
 	case "dictionary":
 		v := pythonValue{fields: map[string]pythonValue{}}
+		var constants []analysis.Evidence
+		plain := true // each value so far is a constant
 		for i := uint(0); i < n.NamedChildCount(); i++ {
 			pair := n.NamedChild(i)
 			key, ok := pyLiteral(m, pair.ChildByFieldName("key"))
 			value := f.eval(pair.ChildByFieldName("value"))
-			v = pyCombine(v, value)
+			if plain = plain && plainConstant(value); plain && i > pyKeepOnceAbove {
+				// In a long table one more constant only adds the place where it stands.
+				constants = append(constants, value.evidence...)
+			} else {
+				v, constants = pyCombine(withEvidence(v, constants), value), nil
+			}
 			if ok {
 				v.fields[key] = value
 			}
 		}
-		return v
+		return withEvidence(v, constants)
 	case "list_comprehension", "dictionary_comprehension", "generator_expression":
 		v := f.evalChildren(n)
 		v.gaps = append(v.gaps, f.gap("python_comprehension_unresolved", "iteration, key restrictions and comprehensions require review", n))
@@ -297,6 +308,22 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 		return f.evalChildren(n)
 	}
 }
+
+// plainConstant reports a literal that carries nothing but the place where it stands.
+func plainConstant(v pythonValue) bool {
+	return v.constant && len(v.deps) == 0 && len(v.gaps) == 0 && len(v.configuration) == 0 && v.fields == nil && v.binding == "" && !v.built && !v.rendered && !v.unknown && v.callable == nil
+}
+
+func withEvidence(v pythonValue, more []analysis.Evidence) pythonValue {
+	if len(more) > 0 {
+		v.evidence = append(slices.Clip(v.evidence), more...)
+		if len(v.evidence) > pyKeepOnceAbove {
+			v.evidence = pythonMergeEvidence(v.evidence, nil)
+		}
+	}
+	return v
+}
+
 func (f *pythonFlow) project(n *sitter.Node) pythonValue {
 	m := f.module
 	text := pyText(m, n)
@@ -306,8 +333,14 @@ func (f *pythonFlow) project(n *sitter.Node) pythonValue {
 		key := pyText(m, n.ChildByFieldName("attribute"))
 		if f.qualified(pyText(m, obj)) == "flask.request" {
 			switch key {
-			case "args", "form", "values", "json", "cookies", "headers", "data", "files", "GET", "POST", "META", "_params":
+			case "args", "form", "values", "json", "cookies", "headers", "data", "files", "GET", "POST", "META", "_params", "forms", "query", "params":
 				return f.source(n, key, "")
+			case "method", "app":
+			default:
+				// A reader that is not known here is still one: request.match_info, request.path.
+				if f.route.route.Framework != "wsgi" {
+					return f.source(n, generalContainer, key)
+				}
 			}
 		}
 		if f.qualified(pyText(m, obj)) == "flask.session" {
@@ -320,6 +353,9 @@ func (f *pythonFlow) project(n *sitter.Node) pythonValue {
 			return f.source(n, "json", "")
 		}
 		v := f.eval(obj)
+		if v.binding == ownerBinding {
+			return f.ownerField(n, key)
+		}
 		if table := f.wsgiTableName(n); table != "" {
 			v.binding = table
 			return v
@@ -378,13 +414,13 @@ func (f *pythonFlow) projectValue(v pythonValue, key string, n *sitter.Node) pyt
 	}
 	v.deps = append([]pythonDep{}, v.deps...)
 	for i := range v.deps {
-		if v.deps[i].key == "" {
+		if v.deps[i].key == "" || v.deps[i].container == generalContainer && key != "" {
 			v.deps[i].key = key
 			v.deps[i].dep.Transfers = append(v.deps[i].dep.Transfers, analysis.Evidence{Kind: "field_projection", Text: key, Span: parse.Span(f.module.file, n), SHA256: f.module.hash})
 		}
 	}
 	for _, d := range v.deps {
-		if d.key != "" && d.container != "session" && d.dep.Source.Kind == "input_source" && f.inputs != nil {
+		if d.key != "" && d.container != "session" && d.container != generalContainer && d.dep.Source.Kind == "input_source" && f.inputs != nil {
 			f.inputs[d.container+"."+d.key] = pythonValue{deps: []pythonDep{d}}
 		}
 	}
@@ -399,6 +435,9 @@ func (f *pythonFlow) qualified(name string) string {
 		if q == proxy || strings.HasPrefix(q, proxy+".") {
 			return "flask.request" + strings.TrimPrefix(q, proxy)
 		}
+	}
+	if f.general() {
+		return packageRequest(q)
 	}
 	return q
 }

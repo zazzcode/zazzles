@@ -9565,18 +9565,30 @@
         "kind": "sql_query_candidate",
         "request_sha256": "1d3efccccfc4298f9605f7806756684182ce5f21204f5ec25525e11b0eb7b5d0",
         "signature_sha256": "53eca52181b1e9af15eb57706bf5d7cb0d8497981439935a1dea85add3601c1e"
+      },
+      {
+        "id": "candidate:v1:e7cd9ec7bdf51e36e21c894c762759867bc3c38844262c36fe91bed41040f2c3",
+        "kind": "sql_query_candidate",
+        "request_sha256": "e92d57766550b38650cc3a88dae36e14e3b2e4a4682fc1d5055b0d073ec7547d",
+        "signature_sha256": "ff4b9f9b669d5e981b4e9d202f246207326a2035bd70139dd36545fec5af7019"
+      },
+      {
+        "id": "candidate:v1:e0fc8723993ee02979bda3b261a63618f1db2f4da9bad593e9e6008344a3260b",
+        "kind": "sql_query_candidate",
+        "request_sha256": "6c216e2984841bbda1ba136891c97ea6071b2b9aac1dc9f5b428a1fb6a2fbe36",
+        "signature_sha256": "d5b338c7315a73f6f30e5b9b5dcd4868d1231893a448127b3dfdacb89a45ac52"
       }
     ],
-    "report_sha256": "8b1b0b0e57157bdd7e7a9e1959d44bf82b8bd49eea054671590fc60b1ca18fc1",
-    "sarif_sha256": "533419455f3bfba1f7210b57d867ecfc1d57f163f28b0647c427bf81eaf2eafb",
-    "strategy_sha256": "bb744d94ce8e73096d055564b6cfe43806c7cdbaeb873137979cc26826960c5f",
+    "report_sha256": "e4fb5835d778f0014d73e9124df22d26a930665c281333c97a8170882a070400",
+    "sarif_sha256": "22d342b3f91e1d86a7965f7eddd5d630faf3f1caca5b01a09dafa90c83cb943d",
+    "strategy_sha256": "4a63d68b1f2674afab10caff532cdd186ed795d87660d5f96c8bfa9fe0adb3e6",
     "shared_code_sha256": "183f7aa0fb93878440e19f96755339279773e847f7141910fd691624160355cb",
-    "entries": 43,
-    "registrations": 43,
-    "dispatch_bindings": 43,
-    "callables": 43,
-    "invocation_contexts": 43,
-    "uses_count": 62,
+    "entries": 45,
+    "registrations": 45,
+    "dispatch_bindings": 45,
+    "callables": 45,
+    "invocation_contexts": 45,
+    "uses_count": 64,
     "gaps": 0
   },
   "internal/langpy/testdata/templates": {

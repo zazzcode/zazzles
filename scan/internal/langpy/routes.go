@@ -35,7 +35,23 @@ type pythonRoute struct {
 	// returns dispatch. One of them is nil.
 	table     *wsgiTable
 	selecting *pythonBoundCallable
-	gaps      []analysis.Gap
+	// site is the module of the registration when the handler stands in another one.
+	site *pythonModule
+	// function is the entry of a function that the project does not call. It is no route.
+	function *analysis.EntryPoint
+	// owner is the class of a method that is read without its framework.
+	owner *pythonOwner
+	// fields are the fields that the constructor takes from outside, with the lines that say so.
+	fields map[string][]analysis.Evidence
+	gaps   []analysis.Gap
+}
+
+// registeredIn returns the module in which the registration of the route stands.
+func (r pythonRoute) registeredIn() *pythonModule {
+	if r.site != nil {
+		return r.site
+	}
+	return r.module
 }
 
 func (s *pythonSet) receiver(m *pythonModule, name string, depth int) pythonReceiver {

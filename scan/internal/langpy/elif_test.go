@@ -507,6 +507,7 @@ func TestPythonFactoryRoutesOfAnElifChain(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			withoutFunctionEntries(r)
 			var got []string
 			for _, e := range r.Entries {
 				got = append(got, strings.TrimPrefix(e.Name, "GET "))

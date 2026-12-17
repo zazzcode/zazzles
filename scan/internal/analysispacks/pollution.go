@@ -107,7 +107,7 @@ func pollutionDescriptors() []Component {
 	g := guidelines.PollutionGuidelines()
 	language := base(languageID(f, lang.JavaScript), "language_guidance", "internal/guidelines/pollution.go", g.Languages, encoded(g))
 	out := []Component{pack, claim, evidence, flow, language}
-	for _, entry := range []string{"http", "grpc", "graphql"} {
+	for _, entry := range []string{"http", "grpc", "graphql", analysis.FunctionEntryKind} {
 		c := base("entry.pollution."+entry, "compiled_capability", "internal/langjs", []string{entry}, "")
 		c.CompiledOwner = "internal/langjs"
 		out = append(out, c)

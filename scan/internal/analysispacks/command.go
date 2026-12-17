@@ -12,11 +12,12 @@ const (
 	NodeArgvContract       = "node-child-process-argv-v1"
 	PythonOSContract       = "python-os-shell-v1"
 	PythonSubprocessID     = "python-subprocess-v1"
+	PythonProcessContract  = "python-process-v1"
 	PHPProgramContract     = "php-program-execution-v1"
 	SymfonyProcessContract = "symfony-process-v1"
 )
 
-var commandContractIDs = []string{NodeShellContract, NodeArgvContract, PythonOSContract, PythonSubprocessID, PHPProgramContract, SymfonyProcessContract}
+var commandContractIDs = []string{NodeShellContract, NodeArgvContract, PythonOSContract, PythonSubprocessID, PHPProgramContract, SymfonyProcessContract, PythonProcessContract}
 
 // CommandContract returns a copy of the supported operation contract by verified ID.
 // Semantics follow the cited official documentation reviewed 2026-11-07; the
@@ -35,6 +36,9 @@ func CommandContract(id string) *analysis.APIModel {
 	case PythonSubprocessID:
 		return &analysis.APIModel{ID: id, Library: "subprocess", Reference: "https://docs.python.org/3/library/subprocess.html#popen-constructor",
 			Semantics: "subprocess.run, Popen, call, check_call and check_output default to shell=False. With shell=False a sequence is an executable plus separate arguments, and a string is the program name, not shell text. On POSIX with shell=True a string is shell command text; for a sequence the first item is shell command text and the remaining items are arguments to the shell itself, not concatenated into that command. The executable keyword replaces the shell or program. stdin/stdout/stderr/timeout/input are not command text; cwd and env are separate configuration. A literal sh/bash with -c is an interpreter command operand even when shell=False."}
+	case PythonProcessContract:
+		return &analysis.APIModel{ID: id, Library: "python-process", Reference: "https://docs.python.org/3/library/asyncio-subprocess.html",
+			Semantics: "subprocess.getoutput, subprocess.getstatusoutput and asyncio.create_subprocess_shell run their first argument as shell command text. asyncio.create_subprocess_exec, pty.spawn and the os.exec and os.spawn functions start a program with separate arguments and no shell: the first operand selects the program, the others are arguments, which may still be options. In os.exec and os.spawn the argument after the program is the name that the program sees as its own. A literal sh or bash with -c still has a shell command operand."}
 	case SymfonyProcessContract:
 		return &analysis.APIModel{ID: id, Library: "symfony/process", Reference: "https://symfony.com/doc/6.4/components/process.html#using-features-from-the-os-shell",
 			Semantics: "Process::fromShellCommandline takes shell command text in argument 0. The Process constructor takes argv in argument 0: element 0 selects the executable and later elements remain separate program arguments, with no shell interpretation by Symfony. Program arguments may still be interpreted by the selected program. Working directory, environment, input and timeout are separate configuration operands."}
@@ -94,6 +98,7 @@ var commandOwners = map[string]string{
 	NodeArgvContract:       "internal/parse/command_node.go",
 	PythonOSContract:       "internal/parse/python_command.go",
 	PythonSubprocessID:     "internal/parse/python_command.go",
+	PythonProcessContract:  "internal/langpy/command.go",
 	PHPProgramContract:     "internal/parse/php_command.go",
 	SymfonyProcessContract: "internal/langphp/symfony_process.go",
 }

@@ -1,11 +1,13 @@
 package langpy
 
 import (
+	"slices"
+	"strings"
+
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
-	"strings"
 )
 
 func (f *pythonFlow) frameworkCall(n *sitter.Node, q string, nodes []*sitter.Node, values []pythonValue, all pythonValue) (pythonValue, bool) {
@@ -139,17 +141,28 @@ func (f *pythonFlow) outboundCall(n *sitter.Node, q string, fn *sitter.Node, nod
 // request value reaches as an SSRF claim over that operand. Guards are found as
 // for Python command claims: flow preconditions and verified terminating ifs.
 func (f *pythonFlow) pythonSSRF(n *sitter.Node, q string, fn *sitter.Node, destination pythonValue) {
+	f.ssrf(n, q, fn, destination, analysispacks.PythonHTTPURLContract, nil)
+}
+
+// namedSSRF records a request of a package that is known by its name only. made is the
+// line that makes the client.
+func (f *pythonFlow) namedSSRF(n *sitter.Node, name string, fn *sitter.Node, destination pythonValue, made []analysis.Evidence) {
+	destination.gaps = append(slices.Clone(destination.gaps), analysis.OperationFromNameGap(name, parse.Span(f.module.file, fn)))
+	f.ssrf(n, name, fn, destination, analysispacks.PackageHTTPClientContract, made)
+}
+
+func (f *pythonFlow) ssrf(n *sitter.Node, q string, fn *sitter.Node, destination pythonValue, contract string, made []analysis.Evidence) {
 	m := f.module
 	u := f.addUse("ssrf_candidate", n, destination)
 	for i := range u.Dependencies {
 		u.Dependencies[i].SinkSlot = analysis.OutboundSlotDestination
 	}
-	u.Outbound = &analysis.OutboundFacts{Operation: q, ContractID: analysispacks.PythonHTTPURLContract, DestinationOrigin: analysis.DestinationRequest}
+	u.Outbound = &analysis.OutboundFacts{Operation: q, ContractID: contract, DestinationOrigin: analysis.DestinationRequest}
 	for i := range u.Dependencies {
 		u.Outbound.Paths = append(u.Outbound.Paths, analysis.CommandPath{Dependency: i, Operand: analysis.OutboundSlotDestination})
 	}
-	u.APIModel = analysispacks.SSRFContract(analysispacks.PythonHTTPURLContract)
-	u.Context = append(u.Context, m.evidence("sink_binding", fn))
+	u.APIModel = analysispacks.SSRFContract(contract)
+	u.Context = append(append(u.Context, m.evidence("sink_binding", fn)), made...)
 	names := map[string]bool{}
 	for _, d := range u.Dependencies {
 		for _, name := range parse.CommandDepNames(d) {

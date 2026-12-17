@@ -24,6 +24,19 @@ type savedGRPC struct {
 	Service string `json:"service"`
 	Method  string `json:"method"`
 }
+
+// savedFunction is a function that the project does not call itself.
+type savedFunction struct {
+	Name         string     `json:"name"`
+	HandedOver   []evidence `json:"handed_over"`
+	ProjectCalls []evidence `json:"project_calls"`
+	CallsLeftOut int        `json:"calls_left_out"`
+	Mentions     []evidence `json:"mentions"`
+}
+
+// noFunctionName is how the scanner names a function without a name. It identifies nothing.
+const noFunctionName = "(no name)"
+
 type savedInputFacts struct {
 	Acquisition string            `json:"acquisition"`
 	Binding     evidence          `json:"binding"`
@@ -192,6 +205,13 @@ func deriveDescriptorEntry(e entry, id string) descriptorEntry {
 				d.SourcePath = nonempty(e.Location.Span.File)
 			}
 		}
+	case "function":
+		if f := e.Function; f != nil && f.Name != noFunctionName {
+			d.Operation = descriptorLabel(f.Name)
+		}
+		if safePath(e.Location.Span.File) {
+			d.SourcePath = nonempty(e.Location.Span.File)
+		}
 	}
 	return d
 }
@@ -207,6 +227,8 @@ func completeDescriptorEntry(e descriptorEntry) bool {
 		return e.Operation != nil && e.Type != nil && e.Field != nil
 	case "grpc":
 		return e.Service != nil && e.Method != nil
+	case "function":
+		return e.SourcePath != nil && e.Operation != nil
 	case "browser":
 		switch str(e.Category) {
 		case "event":

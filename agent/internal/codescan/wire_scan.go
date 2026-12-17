@@ -48,6 +48,7 @@ type entry struct {
 	Browser         *savedBrowser    `json:"browser"`
 	GraphQL         *savedGraphQL    `json:"graphql"`
 	GRPC            *savedGRPC       `json:"grpc"`
+	Function        *savedFunction   `json:"function"`
 	Gaps            []gap            `json:"gaps"`
 	Access          *entryAccess     `json:"access"`
 	ID              string           `json:"id"`

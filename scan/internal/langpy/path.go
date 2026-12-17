@@ -39,6 +39,14 @@ var pyArchiveOpens = map[string]string{
 	"lzma.open": "filename", "lzma.LZMAFile": "filename",
 }
 
+// pyDirectoryOps are the operations on directories. Those with a destination take it second.
+var pyDirectoryOps = map[string]struct{ role, keyword, destination string }{
+	"os.listdir": {"read", "path", ""}, "os.scandir": {"read", "path", ""}, "os.walk": {"read", "top", ""},
+	"os.mkdir": {"write", "path", ""}, "os.makedirs": {"write", "name", ""},
+	"os.rmdir": {"delete", "path", ""}, "os.removedirs": {"delete", "name", ""}, "shutil.rmtree": {"delete", "path", ""},
+	"os.rename": {"write", "src", "dst"}, "os.replace": {"write", "src", "dst"}, "shutil.copytree": {"write", "src", "dst"},
+}
+
 func pyPathModule(q string) bool {
 	return strings.HasPrefix(q, "pathlib.") || strings.HasPrefix(q, "os.path.") || strings.HasPrefix(q, "posixpath.") || q == "io.open"
 }
@@ -178,6 +186,16 @@ func (f *pythonFlow) pathOperation(call, fn *sitter.Node, receiver pythonValue, 
 			return
 		}
 		return q, analysispacks.PythonShutilContract, "write", path, dest, nil, f.rootImportEvidence(name, fn), true
+	case pyDirectoryOps[q].role != "":
+		spec := pyDirectoryOps[q]
+		path = argument(0, spec.keyword)
+		if spec.destination != "" {
+			dest = argument(1, spec.destination)
+		}
+		if path == nil || path.Kind() == "list_splat" || spec.destination != "" && dest == nil || f.set.commandTampered(m, strings.Split(q, ".")[0]) {
+			return
+		}
+		return q, analysispacks.PythonDirectoryContract, spec.role, path, dest, nil, f.rootImportEvidence(name, fn), true
 	case pyArchiveOpens[q] != "":
 		if path = argument(0, pyArchiveOpens[q]); path == nil || path.Kind() == "list_splat" || f.set.commandTampered(m, strings.Split(q, ".")[0]) {
 			return

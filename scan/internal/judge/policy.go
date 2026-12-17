@@ -17,6 +17,13 @@ func finderRawSQL(text string) bool {
 // applyPolicy uses claim-scoped completeness when supplied. Legacy candidates
 // remain conservative until their dependency and binding evidence is assembled.
 func applyPolicy(use analysis.CandidateUse, a *analysis.Assessment) {
+	applyHandlerPolicy(use, a)
+	applyNamedOperation(use, a)
+	applyFunctionOrigin(use, a)
+}
+
+// applyHandlerPolicy judges the operation, and keeps the limits around its handler.
+func applyHandlerPolicy(use analysis.CandidateUse, a *analysis.Assessment) {
 	limits := analysis.UnreadAround(use)
 	applyFamilyPolicy(judgeUnreadAround(use), a)
 	if len(limits) == 0 {

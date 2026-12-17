@@ -18,10 +18,14 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	name := pyText(m, fn)
 	q := f.qualified(name)
 	if q == "flask.render_template" {
+		f.set.followedCall(m, n)
 		f.renderTemplate(n)
 		return pythonValue{rendered: true}
 	}
 	nodes, values, all, kwNodes, kwValues := f.callArgumentsKW(n)
+	if givenValues(values) && givenValues(kwValues) {
+		f.set.followedCall(m, n)
+	}
 	defer f.sqlTextRecord(n, fn, nodes, values, kwNodes, kwValues)
 	if len(nodes) > 0 && (q == "os.getenv" || q == "os.environ.get") {
 		if key, literal := pyLiteral(m, nodes[0]); literal && key != "" {
@@ -46,6 +50,9 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	if object != nil {
 		receiver = f.eval(object)
 	}
+	f.clientCall(n, fn, q, method, object, nodes, values, kwNodes, kwValues)
+	f.networkClient(n, fn, q, values, kwNodes, kwValues)
+	f.namedRedirect(n, fn, object, method, receiver, nodes, values, kwNodes, kwValues)
 	// Recording a filesystem candidate is additive and precedes framework call
 	// models, which can consume a call such as send_from_directory whole.
 	f.pathCall(n, fn, receiver, object, method)
@@ -54,6 +61,9 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 		f.pythonInterpreter(n, "jinja2.Environment.from_string", fn, values[0], "code", "python-template-source-v1")
 	}
 	if v, ok := f.frameworkCall(n, q, nodes, values, all); ok {
+		return v
+	}
+	if v, ok := f.namedHTML(n, fn, object, method, receiver, values, all); ok {
 		return v
 	}
 	// Recording a process candidate is additive: the call is then handled exactly as
@@ -121,7 +131,10 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	}
 	if callable := receiver.methods[method]; callable != nil && object != nil && object.Kind() == "identifier" {
 		// self.<method>(...) in a class-based handler resolves to the registered class's method.
-		return f.boundHelper(n, callable, append([]pythonValue{{}}, values...), kwValues...)
+		return f.boundHelper(n, callable, f.ownArguments(receiver, callable, values), kwValues...)
+	}
+	if v, ok := f.generalRequestCall(n, receiver, object, method, nodes, values); ok {
+		return v
 	}
 	if q == "threading.Thread" {
 		return f.threadValue(n)
@@ -393,6 +406,40 @@ func (f *pythonFlow) outbound(q string) bool {
 		}
 	}
 	return q == "urllib.request.urlopen"
+}
+
+// pyNetworkClients are the network clients of the standard library whose names do not say
+// HTTP. Their meaning is fixed, so they are listed and not known by a name rule: the first
+// argument, or the keyword given here, is the host or the URL that they connect to.
+var pyNetworkClients = map[string]string{
+	"ftplib.FTP": "host", "ftplib.FTP_TLS": "host",
+	"smtplib.SMTP": "host", "smtplib.SMTP_SSL": "host", "smtplib.LMTP": "host",
+	"poplib.POP3": "host", "poplib.POP3_SSL": "host",
+	"imaplib.IMAP4": "host", "imaplib.IMAP4_SSL": "host",
+	"telnetlib.Telnet":          "host",
+	"socket.create_connection":  "address", // a (host, port) pair
+	"asyncio.open_connection":   "host",
+	"xmlrpc.client.ServerProxy": "uri", "xmlrpc.client.Server": "uri",
+	"urllib.robotparser.RobotFileParser": "url", // read() requests it
+}
+
+// networkClient records a network client of the standard library when a value from
+// outside selects its host or URL.
+func (f *pythonFlow) networkClient(n, fn *sitter.Node, q string, values []pythonValue, kwNodes []*sitter.Node, kwValues []pythonValue) {
+	key, listed := pyNetworkClients[q]
+	if !listed || f.set.commandTampered(f.module, strings.Split(q, ".")[0]) {
+		return
+	}
+	var destination pythonValue
+	if len(values) > 0 {
+		destination = values[0]
+	}
+	if keyword, value := pythonKeywordValue(f.module, n, kwNodes, kwValues, key); keyword != nil {
+		destination = value
+	}
+	if fromOutside(destination) {
+		f.ssrf(n, q, fn, destination, analysispacks.PythonNetworkClientContract, nil)
+	}
 }
 func (f *pythonFlow) logger(q, name string, v pythonValue, method string) bool {
 	if name == "print" && f.builtin("print") {

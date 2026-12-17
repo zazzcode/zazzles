@@ -15,6 +15,17 @@ destination control.
 | `node-http-url-v1` | verified Node `http` or `https` `get` and `request` bindings | first URL argument or recognized destination fields in a literal options object |
 | `python-http-url-v1` | existing `requests`, `httpx` or `urllib.request.urlopen` binding | `url` argument or keyword (`requests.request` argument 1) |
 | `php-shell-url-client-v1` | a shell command whose literal program token is `curl` or `wget` | a URL position: a word that is not an option and not the value of a value-taking option. The value of `-x`, `--proxy` and `--url` is a destination with `operand` `proxy` or `url`, whether it is the next word or attached with `=` |
+| `python-network-client-v1` | a network client of the Python standard library whose name does not say HTTP: `ftplib.FTP`, `smtplib.SMTP`, `poplib.POP3`, `imaplib.IMAP4` (with their TLS forms and `LMTP`), `telnetlib.Telnet`, `socket.create_connection`, `asyncio.open_connection`, `xmlrpc.client.ServerProxy`, `urllib.robotparser.RobotFileParser`, imported from the standard library and not shadowed by a module of the project | the first argument, or the `host`, `address`, `uri` or `url` keyword |
+| `package-http-client-v1` | none: a client of any package, known by its name. A call such as `get`, `post` or `request` on an object that a name with `http`, `requests`, `urllib` or `fetch` made or imported; the record has the limit `operation_from_name` | the `url`, `host` or `base_url` argument or keyword |
+
+A `package-http-client-v1` record is not verified: the scanner did not read the package. Its request shows the line that
+makes or imports the client and asks one more closed question, `resolve_named_operation` (`named-operation-v1`): does this
+call send a network request to the operand (`sends_request`, `not_this_operation`, `unknown`)? `not_this_operation` with a
+probability of 0.95 or more gives Not Applicable, "the named call is not this operation", as for a dictionary or a cache of a
+client package. `unknown`, a weaker answer or no answer turns a finding into Review. When the call sends the request, the
+SSRF questions below decide, and the limit keeps the record from Protected. Two kinds of names are not read as clients at
+all: a name of the Python standard library outside its own clients in `http.client` and `urllib.request`, and what a request
+returned, such as `requests.get(url).json()`.
 
 ## Destination origin
 
@@ -26,7 +37,8 @@ keeps its source span through modeled aliases and helper parameters. An omitted 
 `undefined` argument preserves the actual default binding. An explicit override keeps its own
 origin. Competing paths retain their evidence independently.
 
-Assessing SSRF requires a supported request-to-destination path through a verified client.
+Assessing SSRF requires a supported request-to-destination path through a verified client, or through a client known by
+its name as described above.
 Observations retain configured or second-order destinations and can support other claims, such
 as [configured-secret logging](sensitive-data-logging.md#configured-sources). An unresolved
 response to an outbound call stays in raw evidence. The observation's destination review
@@ -55,6 +67,8 @@ destination value they mention.
   coverage.
 - **Inconclusive:** blockers, `path_or_query` only, unknown answers, or answers that contradict the facts
   (for example a restriction claimed where no guard exists).
+- **Not applicable:** a call known by its name that the model answers, with a probability of 0.95 or more, is not a
+  network request.
 
 Network reachability, DNS answers, redirects at runtime, proxies and deployment policy are not inferred.
 A handler reached through an unmodeled wrapper has the gap `unresolved_wrapper` and is never Protected.

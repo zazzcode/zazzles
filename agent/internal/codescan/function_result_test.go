@@ -1,0 +1,70 @@
+package codescan
+
+import "testing"
+
+// The reader of the scanner has the same table (TestFunctionResult).
+func TestFunctionResult(t *testing.T) {
+	const closed = "Not reachable from outside: only code of the project sets the values of this function."
+	p := func(v float64) *float64 { return &v }
+	type answer struct {
+		value           string
+		chosen, outside *float64
+	}
+	for _, tc := range []struct {
+		name, status, reason string
+		answers              []answer
+		left                 int
+		noValue              bool
+		valid                bool
+	}{
+		{"outside confirms", "confirmed_vulnerability", "", []answer{{value: "outside"}}, 0, false, true},
+		{"a closing answer keeps a weakness that needs no outside value", "confirmed_vulnerability", "", []answer{{value: "operator"}}, 0, false, true},
+		{"cannot_tell does not confirm", "confirmed_vulnerability", "", []answer{{value: "cannot_tell"}}, 0, false, false},
+		{"no answer does not confirm", "confirmed_vulnerability", "", nil, 0, false, false},
+		{"two answers", "confirmed_vulnerability", "", []answer{{value: "outside"}, {value: "operator"}}, 0, false, false},
+		{"protected with outside", "protected_for_claim", "", []answer{{value: "outside"}}, 0, false, false},
+		{"protected without an answer", "protected_for_claim", "", nil, 0, false, false},
+		{"closed by operator", "not_applicable", closed, []answer{{value: "operator"}}, 0, false, true},
+		{"closed by project_code_only", "not_applicable", closed, []answer{{"project_code_only", p(.9), p(.05)}}, 0, false, true},
+		{"closed at the limits", "not_applicable", closed, []answer{{"operator", p(.5), p(.25)}}, 0, false, true},
+		{"closed by outside", "not_applicable", closed, []answer{{value: "outside"}}, 0, false, false},
+		{"closed by cannot_tell", "not_applicable", closed, []answer{{value: "cannot_tell"}}, 0, false, false},
+		{"closed without an answer", "not_applicable", closed, nil, 0, false, false},
+		{"closed twice", "not_applicable", closed, []answer{{value: "operator"}, {value: "operator"}}, 0, false, false},
+		{"closed with calls left out", "not_applicable", closed, []answer{{value: "operator"}}, 1, false, false},
+		{"closed below the floor", "not_applicable", closed, []answer{{"operator", p(.49), p(.1)}}, 0, false, false},
+		{"closed with outside above its ceiling", "not_applicable", closed, []answer{{"operator", p(.5), p(.5)}}, 0, false, false},
+		{"closed without a value", "not_applicable", closed, []answer{{value: "operator"}}, 0, true, false},
+		{"a probability above one", "needs_evidence", "", []answer{{"cannot_tell", p(1.5), nil}}, 0, false, false},
+		{"a negative probability", "needs_evidence", "", []answer{{"cannot_tell", p(.9), p(-.1)}}, 0, false, false},
+		{"the family's own reason", "not_applicable", "The insert has no selector.", nil, 0, false, true},
+		{"review without an answer", "needs_evidence", "", nil, 0, false, true},
+		{"review with cannot_tell", "needs_evidence", "", []answer{{value: "cannot_tell"}}, 0, false, true},
+	} {
+		var u scanUse
+		u.Assessment.Status, u.Assessment.Reason = "completed", tc.reason
+		if !tc.noValue {
+			u.Dependencies = append(u.Dependencies, struct {
+				Source     evidence   `json:"source"`
+				SinkSlot   string     `json:"sink_slot"`
+				StorageKey string     `json:"storage_key"`
+				Transfers  []evidence `json:"transfers"`
+			}{Source: evidence{Text: "job"}})
+		}
+		for _, a := range tc.answers {
+			u.Assessment.Resolutions = append(u.Assessment.Resolutions, savedResolution{Question: "resolve_function_origin", Answer: a.value, Probability: a.chosen, OutsideProbability: a.outside})
+		}
+		if got := validFunctionResult(u, scanFinding{Status: tc.status}, &savedFunction{Name: "f", CallsLeftOut: tc.left}); got != tc.valid {
+			t.Errorf("%s: %v", tc.name, got)
+		}
+	}
+	if nativeEntryKind(entry{Kind: "function", Function: &savedFunction{}}) {
+		t.Error("a function without a name is accepted")
+	}
+	if nativeEntryKind(entry{Kind: "function", Function: &savedFunction{Name: "f", CallsLeftOut: -1}}) {
+		t.Error("a negative number of calls is accepted")
+	}
+	if nativeEntryKind(entry{Kind: "function", Function: &savedFunction{Name: "f", Mentions: []evidence{{Text: "x"}}}}) {
+		t.Error("a mention without a place is accepted")
+	}
+}

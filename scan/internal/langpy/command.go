@@ -25,6 +25,62 @@ var pythonCommandOps = map[string]struct {
 	"subprocess.call":         {analysispacks.PythonSubprocessID, false, "args"},
 	"subprocess.check_call":   {analysispacks.PythonSubprocessID, false, "args"},
 	"subprocess.check_output": {analysispacks.PythonSubprocessID, false, "args"},
+
+	"subprocess.getoutput":            {analysispacks.PythonProcessContract, true, "cmd"},
+	"subprocess.getstatusoutput":      {analysispacks.PythonProcessContract, true, "cmd"},
+	"asyncio.create_subprocess_shell": {analysispacks.PythonProcessContract, true, "cmd"},
+	"asyncio.create_subprocess_exec":  {analysispacks.PythonProcessContract, false, "program"},
+	"pty.spawn":                       {analysispacks.PythonProcessContract, false, "argv"},
+	"os.execl":                        {analysispacks.PythonProcessContract, false, "path"},
+	"os.execle":                       {analysispacks.PythonProcessContract, false, "path"},
+	"os.execlp":                       {analysispacks.PythonProcessContract, false, "file"},
+	"os.execlpe":                      {analysispacks.PythonProcessContract, false, "file"},
+	"os.execv":                        {analysispacks.PythonProcessContract, false, "path"},
+	"os.execve":                       {analysispacks.PythonProcessContract, false, "path"},
+	"os.execvp":                       {analysispacks.PythonProcessContract, false, "file"},
+	"os.execvpe":                      {analysispacks.PythonProcessContract, false, "file"},
+	"os.spawnl":                       {analysispacks.PythonProcessContract, false, "file"},
+	"os.spawnle":                      {analysispacks.PythonProcessContract, false, "file"},
+	"os.spawnlp":                      {analysispacks.PythonProcessContract, false, "file"},
+	"os.spawnlpe":                     {analysispacks.PythonProcessContract, false, "file"},
+	"os.spawnv":                       {analysispacks.PythonProcessContract, false, "file"},
+	"os.spawnve":                      {analysispacks.PythonProcessContract, false, "file"},
+	"os.spawnvp":                      {analysispacks.PythonProcessContract, false, "file"},
+	"os.spawnvpe":                     {analysispacks.PythonProcessContract, false, "file"},
+}
+
+// programArguments returns the program and its arguments of a call that takes them one by
+// one, as create_subprocess_exec(program, *args) and os.execl(path, name, *args) do, or
+// nil. The name that the program sees as its own is left out: it selects nothing.
+func programArguments(q string, positional []*sitter.Node) []*sitter.Node {
+	if q == "asyncio.create_subprocess_exec" {
+		return positional
+	}
+	form, ok := strings.CutPrefix(q, "os.exec")
+	if !ok {
+		if form, ok = strings.CutPrefix(q, "os.spawn"); ok && len(positional) > 0 {
+			positional = positional[1:] // the mode
+		}
+	}
+	if !ok || len(positional) < 2 {
+		return nil
+	}
+	args := positional[1:]
+	if form[0] == 'v' {
+		if k := args[0].Kind(); k != "list" && k != "tuple" {
+			return []*sitter.Node{positional[0], args[0]}
+		}
+		list := args[0]
+		args = nil
+		for i := uint(0); i < list.NamedChildCount(); i++ {
+			if c := list.NamedChild(i); c.Kind() != "comment" {
+				args = append(args, c)
+			}
+		}
+	} else if strings.HasSuffix(form, "e") && len(args) > 1 {
+		args = args[:len(args)-1] // the environment
+	}
+	return append([]*sitter.Node{positional[0]}, args[min(1, len(args)):]...)
 }
 
 // commandTampered reports a local module shadowing the standard library module
@@ -249,7 +305,7 @@ func (f *pythonFlow) commandCall(call, fn *sitter.Node) (pythonValue, bool) {
 		if len(positional) > 8 {
 			b.gap("command_options_unresolved", "positional Popen options beyond shell are not modeled", positional[8])
 		}
-	} else if !spec.shell && len(positional) > 1 {
+	} else if !spec.shell && len(positional) > 1 && spec.contract == analysispacks.PythonSubprocessID {
 		b.gap("command_options_unresolved", "unexpected positional process arguments", positional[1])
 	}
 	b.context = append(b.context, m.evidence("execution_configuration", call))
@@ -281,11 +337,12 @@ func (f *pythonFlow) commandCall(call, fn *sitter.Node) (pythonValue, bool) {
 		}
 	}
 	shellEnabled := b.facts.EffectiveShellMode == "enabled"
-	switch first.Kind() {
-	case "list", "tuple":
+	items := programArguments(q, positional)
+	listed := items == nil
+	switch {
+	case len(items) > 0 || first.Kind() == "list" || first.Kind() == "tuple":
 		b.facts.ArgvShape = "literal_list"
-		var items []*sitter.Node
-		for i := uint(0); i < first.NamedChildCount(); i++ {
+		for i := uint(0); listed && i < first.NamedChildCount(); i++ {
 			c := first.NamedChild(i)
 			if c.Kind() == "comment" {
 				continue

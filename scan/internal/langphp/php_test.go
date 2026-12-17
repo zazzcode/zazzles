@@ -33,6 +33,14 @@ func phpAnalyze(t *testing.T, root, entry string) *analysis.AnalysisReport {
 	if err != nil {
 		t.Fatal(err)
 	}
+	for _, u := range r.Uses { // without components the model is not asked
+		if u.APIModel == nil {
+			continue
+		}
+		if _, err := analysispacks.Select(u); err != nil {
+			t.Errorf("%s with %s: %v", u.Kind, u.APIModel.ID, err)
+		}
+	}
 	return r
 }
 

@@ -53,6 +53,12 @@ func entryPresentation(e analysis.EntryPoint) entryView {
 			add("Client streaming", fmt.Sprint(m.ClientStreaming))
 			add("Server streaming", fmt.Sprint(m.ServerStreaming))
 		}
+	case analysis.FunctionEntryKind:
+		if m := e.Function; m != nil {
+			v.Label = m.Name + " (" + e.Location.Span.File + ")"
+			add("Calls in the project", fmt.Sprint(len(m.ProjectCalls)))
+			v.Locations = append(append(v.Locations, m.HandedOver...), m.ProjectCalls...)
+		}
 	default:
 		add("Unresolved metadata", "Unknown entry kind: "+e.Kind)
 	}

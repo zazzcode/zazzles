@@ -20,6 +20,7 @@ func mixedEntries() *analysis.AnalysisReport {
 		{ID: "browser", Kind: "browser", Name: "Signup", Browser: &analysis.BrowserEntryMetadata{Category: "component", Event: "submit", Target: "form"}},
 		{ID: "graphql", Kind: "graphql", GraphQL: &analysis.GraphQLEntryMetadata{Type: "Mutation", Field: "createAccount"}},
 		{ID: "grpc", Kind: "grpc", GRPC: &analysis.GRPCEntryMetadata{Package: "accounts", Service: "AccountService", Method: "CreateAccount"}},
+		{ID: "function", Kind: "function", Function: &analysis.FunctionEntryMetadata{Name: "resizeJob", HandedOver: []analysis.Evidence{{Text: "queue.process(resizeJob)", Span: analysis.Span{File: "worker.js", StartLine: 9}}}}},
 		{ID: "unknown", Kind: "future", Name: "unknown-operation", UnknownMetadata: []byte(`{"mode":"custom"}`), Gaps: []analysis.Gap{{Kind: "unknown_dispatch", Detail: "zero-use coverage gap"}}},
 	}, Uses: []analysis.CandidateUse{}}
 }
@@ -30,7 +31,7 @@ func TestEntrySpecificReports(t *testing.T) {
 	if err := HTML(&out, r); err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"POST /accounts", "Signup", "submit", "Mutation.createAccount", "accounts.AccountService/CreateAccount", "unknown-operation", "zero-use coverage gap", "Declaration location"} {
+	for _, want := range []string{"POST /accounts", "Signup", "submit", "Mutation.createAccount", "accounts.AccountService/CreateAccount", "resizeJob", "Calls in the project", "unknown-operation", "zero-use coverage gap", "Declaration location"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("missing entry presentation %q", want)
 		}

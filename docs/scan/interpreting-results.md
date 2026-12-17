@@ -154,11 +154,17 @@ query:
 - Code that the scanner did not follow never allows Protected. It does not stop an SQL finding: the
   model reads that code.
 
-In these two kinds of database call, and nowhere else, a probability takes part in the decision. It is
+A probability takes part in the decision in two places only. The first is these two kinds of database call. It is
 the one that the provider reported for `data_only`. A missing one counts as below the limit. It only
-separates Review from Protected; a low probability never turns a finding into Review. A model can be
+separates Review from Protected; there a low probability never turns a finding into Review. A model can be
 wrong and sure: in one test it answered "can only supply a value" at 0.98 for a query that the request
 could change. So 0.95 is not a guarantee either, and Protected always also needs the scanner's evidence.
+
+The second place is a function that the project does not call itself. The model also says who can set its
+values. Below 0.50 that answer does not count. An answer that nobody outside sets them does not count either
+when the model gives "someone outside" a probability above 0.25. The result is then Review. Such an answer
+closes only a weakness that needs a value from outside, such as an injection; an exposed `phpinfo()` page or
+a password hash with `md5` stays. The report shows the probability.
 
 The complete rules, for every weakness, are in
 [how a status is decided](../../.zazz/architecture/decisions.md).

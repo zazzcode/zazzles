@@ -175,7 +175,9 @@
         "verifier": {"anyOf": [{"type": "string"}, {"type": "null"}]},
         "provider": {"anyOf": [{"type": "string"}, {"type": "null"}]},
         "model": {"anyOf": [{"type": "string"}, {"type": "null"}]},
-        "rejection": {"anyOf": [{"type": "string"}, {"type": "null"}]}
+        "rejection": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "probability": {"anyOf": [{"type": "number", "minimum": 0}, {"type": "null"}]},
+        "outside_probability": {"anyOf": [{"type": "number", "minimum": 0}, {"type": "null"}]}
       }
     },
     "pathGroup": {
@@ -285,6 +287,9 @@
         },
         "grpc": {
           "anyOf": [{"type": "object", "properties": {"package": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "service": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "method": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "client_streaming": {"anyOf": [{"type": "boolean"}, {"type": "null"}]}, "server_streaming": {"anyOf": [{"type": "boolean"}, {"type": "null"}]}}}, {"type": "null"}]
+        },
+        "function": {
+          "anyOf": [{"type": "object", "required": ["name"], "properties": {"name": {"type": "string", "minLength": 1}, "handed_over": {"anyOf": [{"type": "array", "maxItems": 8, "items": {"$ref": "#/$defs/evidence"}}, {"type": "null"}]}, "project_calls": {"anyOf": [{"type": "array", "maxItems": 8, "items": {"$ref": "#/$defs/evidence"}}, {"type": "null"}]}, "mentions": {"anyOf": [{"type": "array", "maxItems": 8, "items": {"$ref": "#/$defs/evidence"}}, {"type": "null"}]}, "calls_left_out": {"anyOf": [{"type": "integer", "minimum": 0}, {"type": "null"}]}}}, {"type": "null"}]
         },
         "transports": {
           "anyOf": [{"type": "array", "items": {"type": "object", "properties": {"kind": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "entry_id": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "evidence": {"anyOf": [{"type": "array", "items": {"$ref": "#/$defs/evidence"}}, {"type": "null"}]}}}}, {"type": "null"}]

@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/judge"
 	"github.com/zazzcode/zazzles/scan/internal/pipeline"
 	reportpkg "github.com/zazzcode/zazzles/scan/internal/report"
@@ -204,6 +205,12 @@ func architectureSnapshot(t *testing.T, root, logicalRel string) baselineFixture
 		Gaps:          len(report.Gaps),
 	}
 	for _, u := range report.Uses {
+		// Without its components a record is never sent to the model.
+		if u.APIModel != nil {
+			if _, err := analysispacks.Select(u); err != nil {
+				t.Errorf("%s: %s %s with %s: %v", logicalRel, u.Kind, u.ID, u.APIModel.ID, err)
+			}
+		}
 		row := baselineUse{ID: u.ID, Kind: u.Kind, SensitiveFieldEntries: strings.Join(u.SensitiveFieldEntries, " ")}
 		if trace, err := client.Preview(u); err != nil {
 			row.PreviewError = err.Error()

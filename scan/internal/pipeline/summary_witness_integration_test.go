@@ -32,9 +32,15 @@ func TestSummaryWitnessFinalizedCommandRequests(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			// A helper below the limit of depth is also read as a function of its own, with a
+			// record of its own (functions-called-from-outside); this test is about the callers.
+			roots := map[string]bool{}
+			for _, e := range report.Entries {
+				roots[e.ID] = e.Function != nil
+			}
 			var uses []analysis.CandidateUse
 			for _, u := range report.Uses {
-				if u.Kind == "command_execution_candidate" {
+				if u.Kind == "command_execution_candidate" && !roots[u.EntryID] {
 					uses = append(uses, u)
 				}
 			}

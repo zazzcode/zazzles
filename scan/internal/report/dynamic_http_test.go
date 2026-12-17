@@ -46,7 +46,9 @@ func TestDynamicPythonVulnPyTraces(t *testing.T) {
 	saved, html, run := dynamicBundle(t, r)
 	paths := map[string]string{}
 	for _, e := range saved.Entries {
-		paths[e.ID] = e.HTTP.Path
+		if e.HTTP != nil { // a function without a route has no path
+			paths[e.ID] = e.HTTP.Path
+		}
 	}
 	findings := map[string]analysis.Finding{}
 	for _, f := range saved.Findings {

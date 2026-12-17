@@ -285,6 +285,9 @@ func describe(u analysis.CandidateUse) analysis.Finding {
 				f.Status = "needs_evidence"
 			}
 		}
+		if f.Status == "poor_practice" && u.APIModel != nil {
+			namedRuleOutcome(analysispacks.NamedOperationOutcome(u.APIModel.ID, a), &f)
+		}
 	}
 	if f.RecordType == "protection" && (a.Status == "failed" || protectionBlocked(u)) {
 		f.Status = "needs_evidence"
@@ -340,6 +343,7 @@ func describe(u analysis.CandidateUse) analysis.Finding {
 	if u.Kind == analysis.PollutionKind {
 		describePollution(&f)
 	}
+	describeFunctionOrigin(u, &f)
 	// The advice is built last, from the final record type and status: a
 	// family step above can still raise a record to a finding.
 	f.Recommendations = scopedGuidance(u, f)
@@ -401,4 +405,21 @@ func protectionBlocked(u analysis.CandidateUse) bool {
 		}
 	}
 	return false
+}
+
+// namedRuleOutcome applies the answer about a call known by its name to a poor practice
+// that a scanner rule gave. The rule took the call for the operation of its contract, so it
+// stands only when the model answered that it is; otherwise the record is Not Applicable or
+// Review, as the judge decides for its own statuses.
+func namedRuleOutcome(outcome string, f *analysis.Finding) {
+	switch outcome {
+	case analysispacks.NamedOperationNotIt:
+		f.RecordType, f.Status = "analysis", "not_applicable"
+		f.Title = "The named call is not this operation"
+		f.Summary = "The model answered that the code does not do what its name or form suggests, so this claim does not apply to it."
+	case analysispacks.NamedOperationOpen:
+		f.RecordType, f.Status = "analysis", "needs_evidence"
+		f.Title = "Operation known by its name needs review"
+		f.Summary = "The scanner took this code for the operation of the claim from its name or form only, and the model did not establish that it is. Check what the code does; the claim applies only if it is that operation."
+	}
 }

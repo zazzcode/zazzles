@@ -21,6 +21,7 @@ const (
 	FlaskSendContract           = "flask-send-file-v1"
 	StarletteFileContract       = "starlette-file-response-v1"
 	PythonShutilContract        = "python-shutil-file-v1"
+	PythonDirectoryContract     = "python-directory-v1"
 	PythonTarExtractContract    = "python-tarfile-extract-v1"
 	PHPIncludeContract          = "php-include-v1"
 	PHPUploadMoveContract       = "php-upload-move-v1"
@@ -28,7 +29,7 @@ const (
 	SymfonyFileResponseContract = "symfony-file-response-v1"
 )
 
-var pathContractIDs = []string{NodeFSContract, PythonOpenContract, PythonPathlibContract, PythonArchiveContract, PythonSaveContract, ExpressSendContract, AdmZipContract, PythonOSFileContract, FlaskSendContract, StarletteFileContract, PythonShutilContract, PythonTarExtractContract, UnzipperEntryContract, HbsLayoutContract, PHPIncludeContract, PHPUploadMoveContract, PHPFilesystemContract, SymfonyFileResponseContract, SymfonyUploadedFileMove}
+var pathContractIDs = []string{NodeFSContract, PythonOpenContract, PythonPathlibContract, PythonArchiveContract, PythonSaveContract, ExpressSendContract, AdmZipContract, PythonOSFileContract, FlaskSendContract, StarletteFileContract, PythonShutilContract, PythonTarExtractContract, UnzipperEntryContract, HbsLayoutContract, PHPIncludeContract, PHPUploadMoveContract, PHPFilesystemContract, SymfonyFileResponseContract, SymfonyUploadedFileMove, PythonDirectoryContract}
 
 // PathContract returns a copy of the supported operation contract by verified ID.
 // Semantics follow the cited official documentation; the declared platform is a
@@ -73,6 +74,9 @@ func PathContract(id string) *analysis.APIModel {
 	case StarletteFileContract:
 		return &analysis.APIModel{ID: id, Library: "starlette", Reference: "https://www.starlette.io/responses/#fileresponse",
 			Semantics: "starlette.responses.FileResponse and fastapi.responses.FileResponse stream the file named by their first positional argument or the path keyword; headers, media_type, filename and background are not path operands. A relative path is resolved against the process working directory with no containment check. FastAPI re-exports Starlette's FileResponse; both share this contract when the import binding is verified. This contract is not evidence of the deployed platform."}
+	case PythonDirectoryContract:
+		return &analysis.APIModel{ID: id, Library: "python-directory", Reference: "https://docs.python.org/3/library/os.html#files-and-directories",
+			Semantics: "os.listdir, os.scandir and os.walk read the names in the directory of their first argument. os.mkdir and os.makedirs create it, os.rmdir and os.removedirs delete it when it is empty, and shutil.rmtree deletes it with everything in it. os.rename, os.replace and shutil.copytree take a source (src) and a destination (dst) as independent path operands. A relative path resolves against the process working directory with no containment check, so '..' segments and an absolute value select any directory that the process can use."}
 	case PythonShutilContract:
 		return &analysis.APIModel{ID: id, Library: "shutil", Reference: "https://docs.python.org/3/library/shutil.html#shutil.copy",
 			Semantics: "shutil.copy, copy2, copyfile and move take a source path (src) and a destination path (dst) as independent file-path operands; a guard or trusted constant on src never contains a request-controlled dst, and vice versa. Relative paths resolve against the process working directory. copy/copy2 may follow directory destinations; the selected path text remains the operands. This contract is not evidence of the deployed platform."}
@@ -148,6 +152,7 @@ var pathOwners = map[string]string{
 	FlaskSendContract:           "internal/parse/python_path.go",
 	StarletteFileContract:       "internal/parse/python_path.go",
 	PythonShutilContract:        "internal/parse/python_path.go",
+	PythonDirectoryContract:     "internal/langpy/path.go",
 	PythonTarExtractContract:    "internal/parse/python_path.go",
 	PHPIncludeContract:          "internal/parse/php_path.go",
 	PHPUploadMoveContract:       "internal/parse/php_path.go",

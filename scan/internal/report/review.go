@@ -252,6 +252,8 @@ func buildReviewEntries(r *analysis.AnalysisReport, labels *reviewLabels, callab
 			row.SourceType, row.Path, row.Method = "HTTP route", e.HTTP.Path, e.HTTP.Method
 		} else if e.Kind == "browser" {
 			row.SourceType = "Browser entry"
+		} else if e.Kind == analysis.FunctionEntryKind {
+			row.SourceType = "Function"
 		}
 		row.IDLabel, row.EntryLabel, row.PathLabel = labels.label(e.ID), labels.label(row.Signature), labels.label(row.Path)
 		for _, detail := range view.Details {

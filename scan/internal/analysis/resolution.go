@@ -4,7 +4,10 @@ package analysis
 // unresolved point, the model's answer, the evidence items it cited and the
 // scanner's verification of that citation. Every family uses this one shape.
 // A resolution changes a record's evidence only when Verified is true; an
-// unverified or rejected answer is kept for review and changes nothing.
+// unverified or rejected answer is kept for review and changes nothing. One
+// question is no fact about the evidence and cites nothing: who can set the values of
+// a function that the project does not call. Its answer is used after the policy of the
+// family (judge.applyFunctionOrigin).
 type Resolution struct {
 	// Question is the request question that asked about this point.
 	Question string `json:"question"`
@@ -33,7 +36,14 @@ type Resolution struct {
 	Verifier string `json:"verifier,omitempty"`
 	// Provider and Model name who answered.
 	Provider string `json:"provider,omitempty"`
-	Model    string `json:"model,omitempty"`
+	// Probability belongs to the model's own choice, saved where it takes part in the
+	// decision.
+	Probability *float64 `json:"probability,omitempty"`
+	// OutsideProbability is the probability that the provider gave the answer "outside" of
+	// the question about the origin of a function's values. A closing answer counts only
+	// when it is low (function_origin.go).
+	OutsideProbability *float64 `json:"outside_probability,omitempty"`
+	Model              string   `json:"model,omitempty"`
 }
 
 // ModelResolved reports whether policy used any verified resolution to reach

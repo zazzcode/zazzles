@@ -55,11 +55,13 @@ func TestPHPClassBinding(t *testing.T) {
 		}
 	})
 	t.Run("two declarations of one name stay unresolved", func(t *testing.T) {
-		if got := classCommands(r, "duplicate/src/RunnerA.php"); len(got) > 0 {
-			t.Fatalf("an ambiguous class yields no candidate, got %v", keys(got))
-		}
-		if got := classCommands(r, "duplicate/src/RunnerB.php"); len(got) > 0 {
-			t.Fatalf("an ambiguous class yields no candidate, got %v", keys(got))
+		// The page is not tied to one of the two classes. Each method is an entry of its
+		// own, with the limit that its caller was not read.
+		for _, file := range []string{"duplicate/src/RunnerA.php", "duplicate/src/RunnerB.php"} {
+			got := classCommands(r, file)
+			if u, ok := got[file]; !ok || len(got) != 1 || len(analysis.UnreadAround(u)) == 0 {
+				t.Fatalf("want one command under the method of %s, got %v", file, keys(got))
+			}
 		}
 		if !reportHasGap(r, "php_class_unresolved", "declared more than once") {
 			t.Fatal("want php_class_unresolved naming the duplicate declaration")

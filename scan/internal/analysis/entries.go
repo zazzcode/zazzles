@@ -19,6 +19,7 @@ type EntryPoint struct {
 	Browser         *BrowserEntryMetadata  `json:"browser,omitempty"`
 	GraphQL         *GraphQLEntryMetadata  `json:"graphql,omitempty"`
 	GRPC            *GRPCEntryMetadata     `json:"grpc,omitempty"`
+	Function        *FunctionEntryMetadata `json:"function,omitempty"`
 	UnknownMetadata json.RawMessage        `json:"unknown_metadata,omitempty"`
 	Transports      []TransportAssociation `json:"transports,omitempty"`
 	Gaps            []Gap                  `json:"gaps,omitempty"`

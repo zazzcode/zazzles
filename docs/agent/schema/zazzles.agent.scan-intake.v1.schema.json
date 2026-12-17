@@ -73,7 +73,7 @@
             {"type": "null"}
           ]
         },
-        "entry_kind": {"enum": [null, "http", "graphql", "grpc", "browser"]},
+        "entry_kind": {"enum": [null, "http", "graphql", "grpc", "browser", "function"]},
         "entry_id": {"anyOf": [{"$ref": "#/$defs/entryID"}, {"type": "null"}]},
         "checks_sha256": {"anyOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
         "logging_privacy_checks": {"$ref": "#/$defs/loggingPrivacyChecks"},

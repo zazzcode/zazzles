@@ -38,7 +38,8 @@ When the repo's PR process standard has rules for review passes, follow them. Ot
 - On a later pass, first read the findings and outcomes posted on the PR. Check in the code that each earlier finding is
   really fixed; a reply that says so is not evidence. Then review what changed since the last reviewed commit, and what
   earlier passes may have missed.
-- Two passes per PR during the owner's trial: pass 1, fixes, pass 2 that checks every fix and looks for new problems.
+- Two passes per PR during the owner's trial: pass 1, fixes, pass 2 that checks every fix and looks for new problems;
+  no pass 2 when pass 1 found no `[boulder]`, `[rock]` or `[pebble]`.
   A pass with a `[boulder]` or `[rock]` is followed by another pass after the fixes. When pass 2 or a later pass found only
   `[pebble]`, the author's lead checks the fixes with the tests and the reviewer's cases and posts the result on the PR;
   no further pass ([PR process](../../../.zazz/standards/pr-process.md#review-passes-run-in-series)).

@@ -129,7 +129,8 @@ this PR. Make it on the lowest branch, merge it upward, and name the files in st
    with one line per pass so far: its head commit and its counts per size.
 9. **Clean up.** Remove any temporary worktree you created, as described in "Where to work".
    An ordinary PR has nothing to clean up.
-10. **Hand over.** Name the new head commit. Pass 2 is due after the fixes of pass 1. After pass 2 or a later pass,
+10. **Hand over.** Name the new head commit. Pass 2 is due after the fixes of pass 1, unless pass 1
+   found no `[boulder]`, `[rock]` or `[pebble]`. After pass 2 or a later pass,
    another pass is due only when that pass had a `[boulder]` or `[rock]`; when it had only `[pebble]`, the author's lead
    checks the fixes with the tests and the reviewer's cases and posts the result on the PR. After the
    fifth or a later pass with a `[boulder]` or `[rock]`, do not ask for another one: tell the owner why in a few lines,

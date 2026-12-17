@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"unicode"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
@@ -16,7 +17,7 @@ import (
 // reads that from the code and from the place where the function is handed over.
 
 // FunctionOriginQuestionVersion versions the wording and the answers of this question.
-const FunctionOriginQuestionVersion = "function-origin-v3"
+const FunctionOriginQuestionVersion = "function-origin-v4"
 
 const originQuestion = analysis.FunctionOriginQuestion
 
@@ -49,9 +50,10 @@ func FunctionOriginChoices() []map[string]string {
 }
 
 // functionEntry returns the function of a record whose entry is a function, or of a route
-// that is known only by its form (analysis.FormRoute). The handler of such a route is not
-// saved with it: its registration stands for the function and is the line that hands it
-// over; the request shows the code on the way to the call.
+// that is known only by its form (analysis.FormRoute). The function of such a route is its
+// handler, with its name and its source, and its registration is the line that hands it
+// over (review 1 of pull request 309). A route whose handler is not known keeps the
+// registration as its source.
 func functionEntry(use analysis.CandidateUse) *analysis.EntryPoint {
 	e := use.EntryFacts
 	if e != nil && e.Kind == analysis.FunctionEntryKind && e.Function != nil {
@@ -61,9 +63,41 @@ func functionEntry(use analysis.CandidateUse) *analysis.EntryPoint {
 		return nil
 	}
 	route := *e
-	route.Function = &analysis.FunctionEntryMetadata{Name: e.Name, HandedOver: []analysis.Evidence{e.Location}}
+	name := e.Name
+	if h := use.CallableFacts; h != nil && h.Definition.Span.File != "" {
+		route.Location, name = h.Definition, handlerName(h)
+	}
+	route.Function = &analysis.FunctionEntryMetadata{Name: name, HandedOver: []analysis.Evidence{e.Location}}
 	return &route
 }
+
+// formRouteNote says how the scanner came to a route that it knows only by its form.
+const formRouteNote = "The scanner took this function for an HTTP route of a framework that it does not know, only by the form of the line in handed_over: a path beside a function. Nothing else about that registration was read."
+
+// handlerName is the name of a handler: the name that the scanner saved, else the last word
+// before the first parenthesis of its definition, as in def show(, async def get(,
+// function show( and class Ping(. A definition without one, as (req, res) => and
+// function ($request), has no name.
+func handlerName(h *analysis.Callable) string {
+	if h.Name != "" {
+		return h.Name
+	}
+	head, _, found := strings.Cut(h.Definition.Text, "(")
+	words := strings.Fields(head)
+	if !found || len(words) == 0 || strings.ContainsFunc(head, func(r rune) bool {
+		return !unicode.IsSpace(r) && r != '_' && r != '$' && r != '*' && !unicode.IsLetter(r) && !unicode.IsDigit(r)
+	}) {
+		return noHandlerName // (req, res) =>, lambda r: os.system(, @app.get(
+	}
+	last := words[len(words)-1]
+	if slices.Contains([]string{"def", "function", "function*", "async", "fn", "lambda", "new"}, last) {
+		return noHandlerName
+	}
+	return last
+}
+
+// noHandlerName names a handler whose definition shows no name. It identifies nothing.
+const noHandlerName = "(no name)"
 
 // withOriginQuestion adds the question and its lines to a finished request. It is the
 // same for every family, whatever form its request has. Other requests keep their bytes.
@@ -137,11 +171,15 @@ func originFacts(use analysis.CandidateUse, e *analysis.EntryPoint) map[string]a
 		}
 		return out
 	}
-	return map[string]any{
+	facts := map[string]any{
 		"function": e.Function.Name, "at": fmt.Sprintf("%s:%d", e.Location.Span.File, e.Location.Span.StartLine), "source": shortText(e.Location, maxOriginSource),
 		"values": lines(originValues(use)), "handed_over": lines(e.Function.HandedOver), "project_calls": lines(e.Function.ProjectCalls), "calls_left_out": e.Function.CallsLeftOut,
 		"mentions": lines(e.Function.Mentions),
 	}
+	if e.Kind != analysis.FunctionEntryKind {
+		facts["registered_by_form"] = formRouteNote
+	}
+	return facts
 }
 
 // originValues are the places where the values of the call come into the function.

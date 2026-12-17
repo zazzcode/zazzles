@@ -1,7 +1,6 @@
 package langpy
 
 import (
-	"regexp"
 	"slices"
 	"strings"
 
@@ -22,10 +21,9 @@ type functionUse struct {
 	unclear bool
 	// module is set when code outside of any function calls it.
 	module bool
-	// moduleOpen is set when such a call does not settle the values: it passes a value that
-	// is not fixed, or none, or it stands under if __name__ == '__main__':, where a local
-	// stub often calls a handler that something else calls when the program runs. No code
-	// outside of a function is read, so such a function is a root.
+	// moduleOpen is set when such a call is no decorator. No code outside of a function is
+	// read, so such a function is a root, also when the call passes fixed values: whether
+	// they are fixed is the model's question (rule 2 of functions-called-from-outside.md).
 	moduleOpen bool
 	// unresolved are calls that can name this method or function but are not resolved to
 	// it: get_service().run(c), an import inside a function. At most maxUnresolvedLines.
@@ -149,7 +147,7 @@ func (s *pythonSet) functionUses() *functionGraph {
 					}
 					callers[d.key()] = append(callers[d.key()], around...)
 					u.module = u.module || len(around) == 0
-					u.moduleOpen = u.moduleOpen || len(around) == 0 && openModuleCall(m, n.Parent())
+					u.moduleOpen = u.moduleOpen || len(around) == 0 && openModuleCall(n.Parent())
 					u.calls = append(u.calls, m.evidence("function_call", n.Parent()))
 				case use == isArgument && s.languageCallback(m, call):
 					// The language calls it for the function around: Thread(target=f),
@@ -203,73 +201,14 @@ func appendLines(to, lines []analysis.Evidence) []analysis.Evidence {
 	return to
 }
 
-// openModuleCall reports a call outside of any function that does not settle the values of
-// the function it calls. Only a call that passes fixed values, and does not stand under
-// if __name__ == '__main__':, settles them, as a script does with run('b'). A decorator
-// gets a function and no data. A call that passes nothing settles nothing: the function
-// takes its values itself, as asyncio.run(main()) does with a loop that reads messages.
-func openModuleCall(m *pythonModule, call *sitter.Node) bool {
-	if call == nil || call.Kind() != "call" || call.Parent() != nil && call.Parent().Kind() == "decorator" {
-		return false
-	}
-	args := call.ChildByFieldName("arguments")
-	if args == nil || args.Kind() != "argument_list" || args.NamedChildCount() == 0 || underMain(m, call) {
-		return true
-	}
-	for i := uint(0); i < args.NamedChildCount(); i++ {
-		a := args.NamedChild(i)
-		if a.Kind() == "keyword_argument" {
-			a = a.ChildByFieldName("value")
-		}
-		if !settledValue(m, a, 0) {
-			return true
-		}
-	}
-	return false
-}
-
-// underMain reports a node in the body of if __name__ == '__main__':.
-func underMain(m *pythonModule, n *sitter.Node) bool {
-	for child, p := n, n.Parent(); p != nil; child, p = p, p.Parent() {
-		if p.Kind() != "if_statement" {
-			continue
-		}
-		if body := p.ChildByFieldName("consequence"); body != nil && body.Id() == child.Id() && mainCondition.MatchString(pyText(m, p.ChildByFieldName("condition"))) {
-			return true
-		}
-	}
-	return false
-}
-
-var mainCondition = regexp.MustCompile(`^(__name__\s*==\s*['"]__main__['"]|['"]__main__['"]\s*==\s*__name__)$`)
-
-// settledValue reports a value that the code fixes: a constant, a text without a value in
-// it, a container of such, or a name of the module that holds one.
-func settledValue(m *pythonModule, n *sitter.Node, depth int) bool {
-	if n == nil || depth > 4 {
-		return false
-	}
-	switch n.Kind() {
-	case "integer", "float", "true", "false", "none", "ellipsis":
-		return true
-	case "string":
-		_, ok := pyLiteral(m, n)
-		return ok
-	case "concatenated_string", "list", "tuple", "set", "dictionary", "pair", "parenthesized_expression", "unary_operator":
-		for i := uint(0); i < n.NamedChildCount(); i++ {
-			if c := n.NamedChild(i); c.Kind() != "comment" && !settledValue(m, c, depth+1) {
-				return false
-			}
-		}
-		return true
-	case "identifier":
-		name := pyText(m, n)
-		if name == "__name__" || name == "__file__" {
-			return true
-		}
-		return m.vars[name] != nil && m.funcs[name] == nil && settledValue(m, m.vars[name], depth+1)
-	}
-	return false
+// openModuleCall reports a call outside of any function that hands data to the function it
+// calls. Only a decorator does not: it gets a function and no data. Whether a call passes
+// fixed values is not decided here. The code around it can change them in many ways
+// (CMD += input(), global CMD, ARGS.append(sys.argv[1]), if and else), and a handler that a
+// platform calls often has a local stub that calls it with fixed values. The function is
+// a root, and the model reads the call among its project calls.
+func openModuleCall(call *sitter.Node) bool {
+	return call != nil && call.Kind() == "call" && (call.Parent() == nil || call.Parent().Kind() != "decorator")
 }
 
 // nearestFunction returns the function or lambda around a node, as enclosingFunctions

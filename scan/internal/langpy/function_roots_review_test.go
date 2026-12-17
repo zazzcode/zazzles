@@ -45,7 +45,7 @@ func TestPrivateFunctionsThatAreNotDead(t *testing.T) {
 		"private and named nowhere else": {map[string]string{"m.py": "def _job(a):\n    os.system(a)\n"}, []string{}},
 		"decorator that only wraps":      {map[string]string{"m.py": "import functools\ndef retry(f):\n    @functools.wraps(f)\n    def w(*a):\n        return f(*a)\n    return w\n@retry\ndef _job(a):\n    os.system(a)\n"}, []string{}},
 		"factory that only wraps":        {map[string]string{"m.py": "import functools\ndef retry(times):\n    def deco(f):\n        @functools.wraps(f)\n        def w(*a):\n            for _ in range(times):\n                f(*a)\n        return w\n    return deco\n@retry(3)\ndef _job(a):\n    os.system(a)\n"}, []string{}},
-		"import of a package":            {map[string]string{"m.py": "from kit import q\nfrom requests import get\n@q.task\ndef job(a):\n    get(a)\n", "n.py": "def get(a):\n    os.system(a)\nget('x')\n"}, []string{"m.py:6"}},
+		"import of a package":            {map[string]string{"m.py": "from kit import q\nfrom requests import get\n@q.task\ndef job(a):\n    get(a)\n", "n.py": "def get(a):\n    os.system(a)\ndef _never():\n    get('x')\n"}, []string{"m.py:6"}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			files := map[string]string{}
@@ -61,8 +61,8 @@ func TestPrivateFunctionsThatAreNotDead(t *testing.T) {
 
 // A dangerous call that an entry leads to, but that its value flow does not reach, gets a
 // record in its own function: a callback, a thread, a comprehension, a method that a
-// subclass replaces, a helper beyond the limit. A script that calls it with fixed values
-// leads to nothing.
+// subclass replaces, a helper beyond the limit. A function that a script hands to map leads
+// to nothing; one that a script calls is a root (TestFunctionsThatCodeOutsideOfFunctionsCalls).
 func TestCallsThatTheValueFlowDoesNotReach(t *testing.T) {
 	const task = "from kit import q\n@q.task\n"
 	chain := strings.Builder{}
@@ -88,7 +88,7 @@ func TestCallsThatTheValueFlowDoesNotReach(t *testing.T) {
 		"a chain of 30 helpers":           {chain.String(), []string{"m.py:67"}},
 
 		"map in a script":                 {"def _go(a):\n    os.system(a)\nlist(map(_go, ['b']))\n", []string{}},
-		"helper of a script":              {"def run(a):\n    os.system(a)\nrun('b')\n", []string{}},
+		"helper of a script":              {"def run(a):\n    os.system(a)\nrun('b')\n", []string{"m.py:3"}},
 		"inner function that is not used": {"def start(a):\n    def job():\n        os.system(a)\n", []string{}},
 	} {
 		t.Run(name, func(t *testing.T) {

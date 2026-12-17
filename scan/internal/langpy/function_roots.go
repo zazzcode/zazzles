@@ -397,8 +397,7 @@ func (s *pythonSet) functionsIn(keys map[string]bool) []pythonDefinition {
 func (s *pythonSet) isRoot(d pythonDefinition, use *functionUse) bool {
 	if use != nil && (len(use.handed) > 0 || use.unclear || use.moduleOpen || s.namedInText(d)) {
 		// Handed over, also by its path in a text: send_task('tasks.job'). Or called by code
-		// outside of any function that nothing reads, as a handler with a local stub under
-		// if __name__ == '__main__': is; see openModuleCall.
+		// outside of any function, which nothing reads; see openModuleCall.
 		return true
 	}
 	if d.node.Kind() == "lambda" {

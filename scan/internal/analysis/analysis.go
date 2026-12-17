@@ -87,6 +87,7 @@ type CandidateUse struct {
 	EntryFacts          *EntryPoint        `json:"-"`
 	InvocationFacts     *InvocationContext `json:"-"`
 	DispatchFacts       *DispatchBinding   `json:"-"`
+	CallableFacts       *Callable          `json:"-"` // the handler that DispatchFacts names, when it has one
 	Kind                string             `json:"kind"`
 	Sink                Evidence           `json:"sink"`
 	Dependencies        []Dependency       `json:"dependencies"`

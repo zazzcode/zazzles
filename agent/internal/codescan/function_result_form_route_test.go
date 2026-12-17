@@ -22,11 +22,16 @@ func TestFormRouteResult(t *testing.T) {
 		t.Error("a route of a known framework")
 	}
 	var u scanUse
-	if originAsked(u) {
-		t.Error("asked without an answer")
+	if originChecked(u) {
+		t.Error("checked without an answer")
 	}
 	u.Assessment.Resolutions = append(u.Assessment.Resolutions, savedResolution{Question: "resolve_function_origin", Answer: "operator"})
-	if !originAsked(u) {
+	if !originChecked(u) {
 		t.Error("an answer is not seen")
+	}
+	var closed scanUse
+	closed.Assessment.Reason = "Not reachable from outside: only code of the project sets the values of this function."
+	if !originChecked(closed) {
+		t.Error("a record closed without an answer is not checked")
 	}
 }

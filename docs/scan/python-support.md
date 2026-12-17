@@ -55,8 +55,9 @@ Protected. A route whose handler is inherited from a package also has the gap `u
 The same form also hands a function to something that is no web server: `pool.submit(process, '/data/in.csv')`,
 `atexit.register(cleanup, '/tmp/work')`. So the decision model is asked about each record of such a route what it is
 asked about a [function without a route](#functions-without-a-route): who can set the values that the dangerous call
-receives. It sees the registration as the line that hands the function over. With `operator` or `project_code_only`
-the record is Not Applicable, with `cannot_tell` it is Review. A route of a framework with its own reader is not asked.
+receives. It sees the name and the source of the handler, the registration as the line that hands it over, and that
+the scanner took it for a route only by that form. With `operator` or `project_code_only` the record is Not
+Applicable, with `cannot_tell` it is Review. A route of a framework with its own reader is not asked.
 
 ### Functions without a route
 
@@ -76,11 +77,12 @@ parameter `svc` can reach each method `run` of the project, public or private. T
 mentions. A private function (`_name`) is left out only when its name stands nowhere else in the project and no text
 starts it (`'_run_' + name`).
 
-Code outside of any function is not read. A function that it calls is such a function too, unless each of these calls
-passes fixed values (`build('all')`, a constant of the module) and does not stand under `if __name__ == '__main__':`.
-A stub there often calls a handler that a platform calls when the program runs (`lambda_handler({'d': '.'}, None)`),
-and a call without arguments, such as `asyncio.run(main())`, leaves the function to take its values itself, from a
-queue or a socket. The model sees the call, so a command line tool is `operator`.
+Code outside of any function is not read. A function that it calls is such a function too, also when the call passes
+fixed values: the code around the call can change them (`CMD += input()`, `global CMD`, `ARGS.append(sys.argv[1])`,
+`if` and `else`), and a stub often calls a handler that a platform calls when the program runs
+(`lambda_handler({'d': '.'}, None)`). The model sees the call among the calls of the function and decides who sets
+the values: `build('all')` is `project_code_only` and its record Not Applicable, a command line tool is `operator`.
+Only a decorator is no such call: it gets a function and no data.
 
 A method of a class with a route that the project calls itself, as a view calls `self._export('csv')`, is such a
 function as well: its parameters are set by its callers, not by the request. The model sees the registration of the
@@ -116,11 +118,10 @@ call that was not read (the gap `log_transform_unresolved`).
 - The prefix of a router in an unknown framework: `Router(prefix='/v1')` with `/files` gives `/files`.
 - A function that the project calls only with constants gives no record, also when a text names it without its
   module (`globals()['job']`).
-- A function that code outside of any function calls with fixed values, outside of `if __name__ == '__main__':`,
-  gives no record, also when it reads data from outside itself: `poll('https://x')` at the level of the module that
-  runs the commands of the answer.
 - A dangerous call whose value a root reads itself from a package, with no helper in between, gives no record:
-  `serve(9000)` under `if __name__ == '__main__':` with `os.system(conn.recv(1024).decode())` in `serve`.
+  `serve(9000)` under `if __name__ == '__main__':` with `os.system(conn.recv(1024).decode())` in `serve`, or
+  `poll('https://x')` with `os.system(cmd)` for each `cmd` of `requests.get(url).json()` (the request of `poll`
+  has a record).
 - A field of a class that no constructor takes from a parameter, such as a field of a dataclass or of a Pydantic model,
   or `self.host = host or 'b'`, is not data from outside in a method that has no other parameter.
 - A call that a route has read with fixed values, or has a record of, is not read again for another way to it

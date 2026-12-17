@@ -37,9 +37,11 @@ AI model (owner, 2026-12-16). No rule below names one of them.
    records, and goes up to the roots that reach it; rule 3 decides which of them get a record.
 2. **Which functions are roots.** Each function with a parameter, except:
    - the project calls it, and uses it in no other way. Then its callers are looked at instead. A call counts only when it is resolved to this function.
-     Code outside of any function is read by nobody: its call counts only when it passes fixed values and, in Python, does not stand under
-     `if __name__ == '__main__':`, where a local stub calls a handler that a platform calls (`lambda_handler({'d': '.'}, None)`). A call without
-     arguments, such as `asyncio.run(main())`, does not count either;
+     In Python, a call from code outside of any function does not count, also when it passes fixed values: nobody reads that code, the code around the
+     call can change the values (`CMD += input()`, `global CMD`, `ARGS.append(sys.argv[1])`, `if` and `else`), and a local stub calls a handler that a
+     platform calls (`lambda_handler({'d': '.'}, None)`). The model sees the call among the project's calls and closes `build('all')` with
+     `project_code_only`. A decorator is no such call: it gets a function and no data (review 1 of pull request 309, which dropped the earlier exception
+     for fixed values). JavaScript, TypeScript and PHP do not have this rule yet: there a call from code outside of any function counts like any other;
    - it is a callback of the language or its standard library (`map`, `then`, `setTimeout`);
    - nothing refers to it and it is not exported: dead code;
    - it stands in a file of tests or in code for the browser, as today.
@@ -58,13 +60,15 @@ AI model (owner, 2026-12-16). No rule below names one of them.
    the handler like `framework_unknown`: the record is sent, and it is never Protected.
 6. **Question.** Each request of such a record, whatever its family, gets one more question and the lines of rule 4. So does each request of a record of a route that is
    known only by its form (framework `unknown`, gap `framework_unknown`): the same form hands a function to a pool of threads or to `atexit`
-   (`pool.submit(process, '/data/in.csv')`). Its registration is the line that hands the function over, and the status table of rule 7 applies, with
+   (`pool.submit(process, '/data/in.csv')`). The function is the handler, with its name and its source; its registration is the line that hands it over,
+   and a sentence says that the scanner took it for a route only by that form (review 1 of pull request 309). The status table of rule 7 applies, with
    `framework_unknown` as its limit (review 5 of pull request 279). No request is added. Requests of all other records keep their bytes.
 
    > Who can set the values that the dangerous call of this record receives?
 
-   Answers: `outside`, `operator`, `project_code_only`, `cannot_tell`, in the fourth wording (`function-origin-v3`). The second one asked about the parameters of the function: a truthful answer about
-   a parameter then closed a call that reads the request itself (review of pull request 277). The fourth adds the mentions (second review of pull request 277). These parts are needed:
+   Answers: `outside`, `operator`, `project_code_only`, `cannot_tell`, in the fifth wording (`function-origin-v4`). The second one asked about the parameters of the function: a truthful answer about
+   a parameter then closed a call that reads the request itself (review of pull request 277). The fourth adds the mentions (second review of pull request 277). The fifth sends the handler of
+   a route known only by its form, and says how it was found; answers saved in the fourth wording stay valid. These parts are needed:
    - Go sends `values`, the places where the values of the call come into the function;
    - Go sends `project_calls`, the calls that it resolved to this function, and says that there can be others. Calls above the limit of 8 are counted, and then
      `operator` and `project_code_only` count as `cannot_tell`: a call that the model did not see can pass a request value;
@@ -104,6 +108,7 @@ AI model (owner, 2026-12-16). No rule below names one of them.
 Entry kind `function` is new in `findings.json`, with both readers, the schema, `--entry-kind function`, HTML, SARIF and the Agent packet. The answer is saved beside the family's
 answers with its own question version, as the resolution questions are; the family's version does not change. Older reports stay valid. With a closing answer, `outside_probability`
 is saved too. Both readers refuse a closed record whose answer is below 0.50, whose `outside_probability` is above 0.25, whose function had calls left out or that has no value, and a probability outside 0 to 1.
+They check a record of a route known only by its form in the same way once it has the answer or the reason that such an answer closed it; one closed without the answer is refused.
 
 ## Slices
 
@@ -141,10 +146,10 @@ language link here and keep only their own limits.
 
 1. Every Node form of issue 271 with a parameter gives a record at its dangerous call, and all 12 forms that no list had.
    The 16 JavaScript and TypeScript forms of GraphQL, gRPC, messages, jobs and tools (14 give no record today) are in the same table.
-2. A callback of `map`, a helper that only a script calls with a fixed text, dead code and test files give no entry.
+2. A callback of `map`, dead code and test files give no entry. In Python, a helper that only a script calls with a fixed text gets an entry, and the model closes it.
 3. A function that is called by the project and is also handed over is a root. A method that cannot be resolved to its caller is a root.
 4. The 13 saved applications and the 396 review samples: no record is lost or changed. New records are listed, each read by the lead.
-5. Requests of records that are not below a function entry are byte equal to the parent.
+5. Requests of records that are not below a function entry and not of a route known only by its form are byte equal to the parent.
 6. Table test of rule 7 for each family. No cell gives Protected.
 7. The breaking forms of the analysis with a dangerous call give a record by rule 8; without a model they carry its gap. The number at the top is right. The pull request lists how many requests rule 8
    adds for each saved application; when it is more than a fifth for one of them, the owner is asked before it is merged.

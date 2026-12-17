@@ -68,9 +68,9 @@ finding in the selected entries is judged.
 | `--entry-id "$id"` | One entry, by its ID in a report of the same source. An edit can change the ID |
 
 <a id="route-paths"></a>**The path for `--route`.** Take it from a report of `--analyze` with the same `--entry`. The path of a mounted
-Express router has the mount prefix when the router is the default export of another file and is
-imported by name, as in `const r = require('./r')` and `app.use('/api', r)`. Otherwise it has no prefix,
-also with `--entry` on the router's own file. `--routes` always shows the path without the prefix.
+router has the prefix of each mount that is read, as in `app.use('/api', r)`, also for a router in the same file
+([which mounts are read](analysis/node-inputs.md#values-of-a-route)). With `--entry` on the router's own file it has
+no prefix. `--routes` always shows the path without the prefix.
 
 Selections combine: an entry has to match all of them. `--route`, `--entry-kind` or `--entry-id`
 without a match exits 1, and so does an `--entry` file that does not exist. **An `--entry` file that

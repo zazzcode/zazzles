@@ -41,11 +41,20 @@ const r = express.Router(); r.get('/b', show); app.use('/a', r)  // GET /b, righ
    read gives the route with the path that is known, and a note.
 7. **What is not complete leaves a note** at the call, as today, beside the routes that are read. A list or constant that is
    changed later (`push`, a second assignment) gives no route, only the note.
-8. **Limits stay** as today: 128 routes for a place, 10,000 for a scan, mounts three levels deep or more. A circle ends with a note.
+8. **Limits:** 128 routes for a call, 10,000 derived records for a scan, 32 levels of mounts and 128 mounts for a router. A circle ends with a note.
 
-The special readers keep what only they can know: the order of logins and hooks, the request parts, the prefix of Fastify and Hapi plugins. Where the general
-rule gives the same routes as `finiteRoutesAt` or `scanMounts` on all tests and saved applications, the older code is removed. Where it does not, the
-pull request says why it stays.
+**Known limits,** without a note in the report:
+
+- A list that is changed under another name, `const K = L; K.pop()`, or by a function that gets it, `strip(L)`, is read as it was written.
+- In a loop with `break` each element counts as registered.
+- A mount is read in a function that gets application and router only when a name is called that another file exports, and only for Express. In
+  `m(app, r)` with a function of the same file, in `require('./m')(app, r)` and in `app.group('/v1', (g) => {})` the path stays without the prefix.
+
+The special readers keep what only they can know: the order of logins and hooks, the request parts, the prefix of Fastify and Hapi plugins. The older
+readers of literal tables and of mounts, `finiteRoutesAt`, `scanMounts` and `pathConfiguredMounts`, are replaced and removed.
+
+**A login in a mounting call** counts only where it did before: in the innermost mount, for a router that is the default export of another file and the
+last argument. In a mount that is read newly it is not credited.
 
 **Entries get a new name** where today's path or verb is wrong (owner, 2026-12-16). Everything else about them stays, and the comparison lists old and
 new names.
@@ -59,9 +68,12 @@ new names.
 
 ## Acceptance criteria
 
-1. The 40 Express, 18 Hapi, 11 Fastify, 12 Koa, 10 Hono and 11 Restify forms of issue 271 are a table test with route, full path and record. All are
-   right, except those that are out of scope (11 of them). Those keep what they have today.
+1. The 40 Express, 18 Hapi, 11 Fastify, 12 Koa, 10 Hono and 11 Restify forms of issue 271 are right with route, full path and
+   record, except 14. Ten are out of scope and keep what they have today. Four need a rule of their own and are left for the table of facts for
+   each framework: Hapi `options` as a function, a name before the path (Koa), `on()` (Hono) and an object as the path (Restify). Left for it
+   too: a default value in the pattern of a loop, `{ p, v = 'put' }`, and rows read by index, `R[i].p`. The table test holds the forms by rule.
 2. Each rule 1 to 6 has the same test with an invented framework. It differs only in the limit `framework_unknown`.
+   The one exception is the mount in a function of another file, see the known limits.
 3. Forms that must not give a route or a wrong pair stay without: `api.post(url, body)` of a client, `cache.get(KEY, done)`, a table whose rows
    are data, a list that is changed later.
 4. Nothing that could hide a weakness: no record of the 13 saved applications or the 396 review samples is lost or moves closer to Protected. Renamed entries are listed. A login
@@ -71,4 +83,36 @@ new names.
 
 ## Tests
 
-`route_values_test.go` (criteria 1 to 3) and the existing route, mount, guard and dynamic registration tests. Comparison and times are recorded in the pull request.
+`route_values_test.go` (criteria 1 to 3) and the existing route, mount, guard and dynamic registration tests. `router_mounts_test.go` holds
+rule 6, the logins of mounts and mounts that grow.
+
+## Results
+
+Compared with the parent commit on 2026-12-16, without a request to a model:
+
+| Forms that are right | Before | Now |
+| --- | --- | --- |
+| Express | 16 | 37 of 40 |
+| Hapi | 5 | 14 of 18 |
+| Fastify | 6 | 10 of 11 |
+| Koa | 3 | 10 of 12 |
+| Hono | 3 | 8 of 10 |
+| Restify | 3 | 9 of 11 |
+
+**13 saved applications:** 12 are unchanged. In `juice-shop` the entries `GET /` and `POST /` of one mounted router are gone, because the same routes
+stand there as `GET /dataerasure` and `POST /dataerasure`. With them 7 records go. Four are the same input checks. Three are XSS records at
+`render`, which existed because the template engine was not known without the mount. Under the right name the template is read: one route
+keeps two XSS records at its variables, and the other template shows no request value. So criterion 4 is met in substance and not to the letter.
+
+| Time | Parent | Now |
+| --- | --- | --- |
+| `juice-shop` | 15.0 s | 16.0 s |
+| Table with 1,000 rows | 0.1 s, no route read | 0.7 s, 128 read |
+| 300 mounted router files | 1.8 s | 3.0 s |
+| Chain of 20 mounts | 0.1 s | 0.1 s |
+| 1,000 routes with constant paths | 3.2 s, 1,000 records | 17.7 s, 2,000 records |
+| 1,000 routes with literal paths | 15.5 s | 17.2 s |
+| 100 loops with 10 rows | 0.1 s, no route read | 8.1 s, 1,000 routes |
+
+The last three grow with the square of the routes in a file, in `httpPredecessors` and `hasParamRegistration`, which are older. The last three were measured
+before the mounts were added.

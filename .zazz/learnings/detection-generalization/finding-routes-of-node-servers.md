@@ -41,6 +41,15 @@ A way that the scanner does not know costs the route. Worse, the report says not
    was passed to a function counted as read although nobody had looked into the function. A login was then credited to an open router. A
    shortcut of this kind is the same error as silence.
 
+6. **A route is three values and a place.** Path, verb and handler are read by one function for values, wherever they stand, and the place is
+   the way over the mounts. This replaced three special readers and took the forms of issue 271 from 36 to 88 of 102
+   ([specification](../../specifications/scan/node-route-values.md)).
+7. **Keep the row.** When a path and a handler come from one table, each must know its row. Two lists that are read alone give wrong pairs.
+8. **A general reader asks more calls.** To look for a mount at every call doubled the time for an application with one bundled library. Files that load
+   nothing of the project, are not loaded and register nothing are left out. Measure with a real application, not only with generated files.
+9. **What is found newly must not be credited newly.** With the mounts, logins in more calls came into reach and were credited at first. A route
+   that is found is a gain, a login that is credited is a claim.
+
 ## Other Node frameworks
 
 Checked on 2026-12-16 with six small handlers each, two unsafe and four safe. Koa, Hono, Restify and Express were also judged by the model.
@@ -48,7 +57,7 @@ Checked on 2026-12-16 with six small handlers each, two unsafe and four safe. Ko
 | Framework | How a route is made | Today | Does this learning apply? |
 | --- | --- | --- | --- |
 | Fastify, Hapi | a call on a server | read; prefix and hooks on the usual ways | Done |
-| Express 4 and 5 | a call on an application or router | read; logins when the variable is in the same file | Done. Both versions make and pass applications in the same way |
+| Express 4 and 5 | a call on an application or router | read, with the path of its mounts; logins when the variable is in the same file | Done. Both versions make and pass applications in the same way |
 | Koa with `@koa/router`, Hono, Restify | a call on a router or server | read by the form of the route, without code for them | Done |
 | NestJS and other frameworks with decorators | a decorator on a method, `@Get('/x')` | [issue 237](https://github.com/zazzcode/zazzles/issues/237) | No. The decorator stands at the handler, and no object has to be followed |
 | Next.js | the place and the exports of a file | read | No, for the same reason |

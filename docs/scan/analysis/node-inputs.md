@@ -34,14 +34,13 @@ as an `unsupported_binding` gap.
   query: { page } })` binds one level further. The read keeps the origin of the member it names. A
   rest element, a computed key, a default value or deeper nesting keeps the
   `request_projection_unresolved` blocker. Routes are found for
-  `get`, `post`, `put`, `patch`, `delete`, `head`, `options`, `all` and `use` with a literal path that starts with `/`, `'*'`, or
-  a list of such paths. A template string without a value is a literal path. All of them except `use` are also found in a `for...of` loop over a literal list
-  in the same file.
+  `get`, `post`, `put`, `patch`, `delete`, `head`, `options`, `all` and `use` with a path that starts with `/`, `'*'`, a regular
+  expression, or a list of them. Path, verb and handler are read [as values](#values-of-a-route).
   A chain such as `app.route('/x').get(a).put(b)` gives the same entries and records as `app.get('/x', a)` and
   `app.put('/x', b)`. Before a handler of one verb run the applicable `use` calls, then the earlier `all`
   calls and earlier calls of the same verb in the chain, then the earlier arguments of its own call. A
   later call and a call of another verb do not count as a guard. The evidence shows the `route()` call and
-  the one verb. In a chain, a path that is not a literal gives the report gap `dynamic_path`. A route object that is
+  the one verb. In a chain, a path that is not read gives the report gap `dynamic_path`. A route object that is
   stored, passed or returned gives `route_object_unresolved`: handlers added to it later are not read.
   A chain that stands before a direct registration of the same path is not shown as an earlier stage of
   that registration.
@@ -51,13 +50,13 @@ as an `unsupported_binding` gap.
   path is not read, so no route is credited with `login`. The `use` call also has to run for sure: it is a plain statement before the route, or
   before the mount, in the same block or in a function that such a statement calls. In a condition, a loop, a `try` block or a callback, or behind an
   early `return`, it perhaps does not run; the access is then `unresolved` and the gap `access_guard_uncertain` says why. The same holds when the
-  router has a use that is not read and can be one more mount, such as `http.createServer(router)`, `router.listen(80)` or a setting, `router.set(name, value)`. Guards that stand in the mount call of
-  the same file, `app.use('/v1', login, router)`, are not credited. Parentheses and TypeScript assertions around a handler are read through. A handler that is not a
-  function, a name or a call, such as `on ? a : b`, gives the entry with the gap `unresolved_handler`.
+  router has a use that is not read and can be one more mount, such as `http.createServer(router)`, `router.listen(80)` or a setting, `router.set(name, value)`. A guard in a mount call,
+  `app.use('/v1', login, router)`, is credited when the router is the default export of another file and the last argument, and only for
+  the innermost mount. In other mounts it is not credited. Parentheses and TypeScript assertions around a handler are read through. A handler that is not
+  read gives the entry with the gap `unresolved_handler`.
   On an application or router of Express, a registration that is not read leaves a gap in the report:
-  `dynamic_path` for a path from a constant, an expression or a regular expression, or one without `/` at its start;
-  `dynamic_registration_unresolved` for a loop that is not a `for...of` loop over a literal list, for `forEach` and `map`, and
-  for a computed verb such as `app[method](path, a)`. A registration behind another call of the application, such as
+  `dynamic_path` for a path that is not read, or one without `/` at its start;
+  `dynamic_registration_unresolved` for a loop or a computed verb whose values are not read. A registration behind another call of the application, such as
   `app.disable('etag').get('/x', a)`, and one on a router without a name, `express.Router().get('/x', a)`, get the same gap. Register the route with `app.get('/path', handler)`, or review such handlers
   by hand. A route on an application that code knows under another name is read [without the name of the framework](#routes-of-other-frameworks)
   ([issue 266](https://github.com/zazzcode/zazzles/issues/266)). On a route registration, a verified `multer` middleware call without
@@ -112,13 +111,38 @@ the framework](#routes-of-other-frameworks):
 | Form | Entry | In the report |
 | --- | --- | --- |
 | A server in a class field, assigned later, or out of an object; plugins for `fastify-cli`; a scan of one plugin file alone | yes, without prefix and hooks | gap `framework_unknown` on the entry |
-| A route object with a spread, a Hapi list of routes on a server that is followed, `app[verb]('/x', h)` | no | gap `node_route_unresolved` |
-| A Hapi list of routes on a server that is not followed, `(server) => server.route(routes)` | no | **nothing** |
+| A route object, list or verb whose values are not read | no | gap `node_route_unresolved` |
 | A plugin that is not read: one of a package (also one that loads files, such as `@fastify/autoload`), from a loop, or from a missing file; the server given to a package | no | gap `node_route_unresolved` at that call, and `http_hook_unresolved` on the entries of that server |
 | A plugin behind a function that is not `fastify-plugin`, such as `once(routes)`, and a name with two definitions | yes | `http_hook_unresolved`, and for the function also `node_route_unresolved` |
 | A `prefix` that is not a literal with a `/` at its start | yes, with the path without it | gap `dynamic_path` on the entry |
 | A hook in a condition, behind an early `return`, or under another name of the server; a custom compiler | yes | gap `http_hook_unresolved` on the entry |
 | The handlers of `setNotFoundHandler` and `setErrorHandler` | no | **nothing** |
+
+## Values of a route
+
+Path, verb and handler of a route are read wherever they stand. This holds for every framework on this page:
+
+| Form | Example |
+| --- | --- |
+| Constant, member, joined text, import | `app.get(PATHS.user, h)`, `` app.get(`${V1}/user`, h) `` |
+| Verb as a value | `app[row.verb](row.path, row.handler)` |
+| Handler as a member, also of an instance; a list of handlers; a condition, with both sides | `app.get('/a', users.show)`, `app.get('/a', [check, show])` |
+| List or table, in the call or with `for...of`, `forEach` and `map` | `ROUTES.forEach((r) => app.get(r.path, r.handler))` |
+| Mounted router, in the same or another file, nested, at a list of paths | `app.use('/v1', r)`, `app.use(r.routes())`, `new Router({ prefix: '/v1' })` |
+
+Path, verb and handler of one route always come from the same row. A router with two mounts gives each route twice, and one that is mounted
+nowhere keeps its own path. Limits are 128 routes for one call, 128 mounts for one router and 32 levels of mounts. A gap tells when one is reached.
+
+What is **not** read:
+
+| Form | In the report |
+| --- | --- |
+| A list or constant that the code changes, such as `LIST.push(x)`; a path from the environment | gap `dynamic_path`, `dynamic_registration_unresolved` or `node_route_unresolved` |
+| A list that is changed under another name, `const k = LIST; k.pop()`, or by a function that gets it; a loop with `break` | **nothing:** each element counts as registered |
+| A table as an object, `Object.entries(ROUTES)`; a default value in the pattern of a loop; a row by its index, `ROWS[i].path` | a gap at the call |
+| A router given to a function of the same file, or to `require('./mount')(app, r)`, that mounts it there; for a framework other than Express, to any function | **nothing:** the path is shown without the prefix |
+| A group with a function, `app.group('/v1', (g) => { g.get('/x', h) })` | **nothing:** the path is shown without the prefix |
+| `app.on('GET', '/x', h)`, a name before the path, an object as the path, Hapi `options` as a function | Hapi `options`: a gap. The others: **nothing** |
 
 ## Routes of other frameworks
 
@@ -134,13 +158,13 @@ The framework of the entry is `unknown`, and the entry has the gap `framework_un
 
 - **Each parameter of the handler counts as request data,** also what its methods return.
 - **The result is never Protected,** because logins, hooks and validation before the handler are not read. An unsafe call can be Confirmed.
-- **The path has no prefix** of a router above it.
+- **The path has the prefix** of each [mount that is read](#values-of-a-route).
 - **Some checks are missing** for such an entry ([issue 269](https://github.com/zazzcode/zazzles/issues/269)): login, authorization, field validation, passwords in
   logs, a whole body that is stored, redirects with `ctx.redirect`, and a page that is written with `ctx.body` or `c.html()`.
 
 The gap `node_route_unresolved` says that a call looks like a route, but its handler, path or verb is not read. Review that handler by hand. These forms
-on such an object leave **nothing**: a path from a loop, a list of paths or handlers, a handler from a condition or a table, a name before the path
-(`router.get('user', '/users/:id', show)`), `del`, and an object of a project class that extends a server.
+on such an object leave **nothing**: a name before the path (`router.get('user', '/users/:id', show)`), and an object of a project class that
+extends a server.
 
 Objects and classes of the project, files of tests, and calls whose result is used, `await api.get('/x')`, are left out. An HTTP client that gets a
 callback, `client.get('/x', (error, data) => {})`, looks like a server and gives an entry. That is an entry too many, not a finding.

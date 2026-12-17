@@ -81,11 +81,11 @@ only for the libraries that the page of the weakness names.
 | PHP | Each `.php` and `.phtml` file that the server can serve; Symfony routes from attributes, annotations and YAML | [PHP](php-support.md) · [Symfony](symfony-support.md), with [every form](detection-capabilities/symfony.md) · [Twig templates](detection-capabilities/twig.md) |
 
 **Express routes that are found:** `get`, `post`, `put`, `patch`, `delete`, `head`, `options`, `all` and `use` with a path
-that is a text starting with `/`, `'*'`, or a list of such texts, also as a chain, `app.route('/path').get(handler).put(handler)`, and
-behind another registration, `app.use(check).get('/path', handler)`. All of them except `use` are also found in a
-`for...of` loop over a literal list in the same file. **A route with a path from a constant or a regular expression, or registered with
-`forEach`, is not read.** The report then has the gap `dynamic_path` or `dynamic_registration_unresolved` at that line. Routes of an
-application that is created inside a function, and `app.use(config.base, handler)`, are missing without a gap. Compare the entries of a report with the routes of your application
+that starts with `/`, `'*'`, a regular expression, or a list of them, also as a chain, `app.route('/path').get(handler).put(handler)`, and
+behind another registration, `app.use(check).get('/path', handler)`. Path, verb and handler
+can stand in a constant, a list, an object, a table with `for...of`, `forEach` or `map`, or another file, and a mounted router
+has its full path ([what is read](analysis/node-inputs.md#values-of-a-route)). **A value that is not read,** such as `process.env.BASE`
+or a list that the code changes, gives the gap `dynamic_path` or `dynamic_registration_unresolved` at that line. Compare the entries of a report with the routes of your application
 ([details](analysis/node-inputs.md#supported-http-boundary)).
 
 **Access of an entry.** An Express entry records the authentication middleware in its chain, and a

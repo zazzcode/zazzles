@@ -388,7 +388,7 @@ func TestPollutionLibrarySourceInRepository(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			uses := usesOf(report, analysis.PollutionKind, "")
+			uses := usesOf(knownEntries(report), analysis.PollutionKind, "")
 			if len(uses) != tt.want {
 				t.Fatalf("pollution candidates = %d, want %d", len(uses), tt.want)
 			}

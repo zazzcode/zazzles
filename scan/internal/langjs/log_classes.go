@@ -2,6 +2,7 @@ package langjs
 
 import (
 	"regexp"
+	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/internal/sensitivefields"
@@ -72,8 +73,22 @@ func (f *flow) sensitiveFields() *sensitivefields.List {
 
 // requestKey returns the request container and field key of a dependency. A
 // destructured binding supplies the key through its field_projection transfer.
+var identifierText = regexp.MustCompile(`^[A-Za-z_$][A-Za-z0-9_$]*$`)
+
 func requestKey(d analysis.Dependency) (string, string) {
 	text := d.Source.Text
+	if identifierText.MatchString(text) {
+		// A route that is known by its shape only has the whole parameter as its
+		// source; the reads after it name the field: ctx.query.password, c.req.query('password').
+		read := text
+		for _, t := range d.Transfers {
+			if (t.Kind != "property_read" && t.Kind != "request_call") || !strings.HasPrefix(t.Text, read+".") {
+				break
+			}
+			read = t.Text
+		}
+		text = strings.TrimPrefix(read, text+".")
+	}
 	places := keyToken.FindAllStringIndex(text, 3)
 	container, key := "", ""
 	for i, at := range places {

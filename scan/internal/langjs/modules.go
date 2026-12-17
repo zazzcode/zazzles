@@ -88,6 +88,8 @@ type sourceModule struct {
 	origins *originIndex
 	// scopeIndex is the lazily built index of declared names; see scope_names.go.
 	scopeIndex *scopeNames
+	// writes lists what each scope assigns; see walkScope.
+	writes map[uintptr][]*sitter.Node
 	// registered is the lazily built index of registrations; see http_dispatch_context.go.
 	registered *registrationIndex
 	// passedReceivers gives, by function node, the parameters that calls in a

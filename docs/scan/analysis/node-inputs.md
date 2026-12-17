@@ -159,8 +159,9 @@ The framework of the entry is `unknown`, and the entry has the gap `framework_un
 - **Each parameter of the handler counts as request data,** also what its methods return.
 - **The result is never Protected,** because logins, hooks and validation before the handler are not read. An unsafe call can be Confirmed.
 - **The path has the prefix** of each [mount that is read](#values-of-a-route).
-- **Some checks are missing** for such an entry ([issue 269](https://github.com/zazzcode/zazzles/issues/269)): login, authorization, field validation, passwords in
-  logs, a whole body that is stored, redirects with `ctx.redirect`, and a page that is written with `ctx.body` or `c.html()`.
+- **Some checks are missing** for such an entry ([issue 269](https://github.com/zazzcode/zazzles/issues/269)): login, authorization, field validation, a whole
+  body that is stored, redirects with `ctx.redirect`, and a page that is written with `ctx.body` or `c.html()`. A password in a log is found: the field
+  is read after the parameter, as in `ctx.query.password` or `c.req.query('password')`.
 
 The gap `node_route_unresolved` says that a call looks like a route, but its handler, path or verb is not read. Review that handler by hand. These forms
 on such an object leave **nothing**: a name before the path (`router.get('user', '/users/:id', show)`), and an object of a project class that
@@ -168,6 +169,23 @@ extends a server.
 
 Objects and classes of the project, files of tests, and calls whose result is used, `await api.get('/x')`, are left out. An HTTP client that gets a
 callback, `client.get('/x', (error, data) => {})`, looks like a server and gives an entry. That is an entry too many, not a finding.
+
+**Routes by marks.** A method of a class is a route when a mark names an HTTP verb, `@Get('list')`, and the mark of the class with a text gives the
+first part of the path, `@Controller('files')`. NestJS is read this way, and every library that writes routes so. A login or check before it is not
+read, so the entry has the gap `framework_unknown` too.
+
+## Functions without a route
+
+A dangerous call that no route reaches is recorded under the nearest function that the project does not call itself: a GraphQL resolver, a gRPC
+method, a job, a message handler, a tool for an AI model. The entry has the kind `function`, for example `function ping (grpc/handlers.js:2)`, and the
+gap `function_origin_unread`. The decision model is asked who can set the values that the dangerous call receives
+([functions called from outside](../../../.zazz/specifications/scan/functions-called-from-outside.md)). A way up that ends in a route gives the
+record to that route.
+
+- **Read:** commands, files, SQL and NoSQL text, requests to other servers, code, templates and deserialization. A field without a check, a log line or
+  the HTML of an answer say little about a function that nobody knows, so they give no record there.
+- **Limits:** 2,000 function entries for a scan, and a bounded way up from each call. A gap tells when one is reached.
+- **Time:** one look at each function. A generated file with thousands of functions takes about twice as long as before; applications do not.
 
 ## Type facts and semantic judgment
 

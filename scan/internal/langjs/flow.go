@@ -88,6 +88,9 @@ type flow struct {
 	methodThis bool
 	// pageClasses are the classes of a Next.js page whose render method is read.
 	pageClasses []originRef
+	// outside, set for a function that the project does not call, reads also the closures
+	// in a body (function_roots.go).
+	outside *rootSearch
 }
 
 // modeledCondition is one conditional the flow modeled precisely: its test and
@@ -235,7 +238,10 @@ func (f *flow) statement(n *sitter.Node) bool {
 		}
 		// The shared guard engine treats the Node global process.exit as an exit too.
 		return n.Kind() == "throw_statement" || (n.NamedChildCount() == 1 && (f.module.nodeProcessExit(n.NamedChild(0)) || nextNavigationExit(f.module, n.NamedChild(0))))
-	case "function_declaration", "comment", "empty_statement":
+	case "function_declaration", "generator_function_declaration", "comment", "empty_statement":
+		if f.outside != nil && aFunction(n) {
+			f.enterClosure(n, value{})
+		}
 	case "for_in_statement":
 		if f.pathArchiveForOf(n) {
 			return false
@@ -587,6 +593,9 @@ func (f *flow) eval(n *sitter.Node) value {
 		return value{configuration: f.configurationRead(f.module, n, 0), outboundLiterals: f.outboundLiteral(f.module, n),
 			gaps: []analysis.Gap{f.gap("unknown_value", "unresolved local value: "+n.Utf8Text(src), n)}}
 	case "member_expression", "subscript_expression":
+		if v, ok := f.fromConstructor(n); ok {
+			return v
+		}
 		partField := f.partField(n)
 		if (partField != nil || isRequestField(n, src, f.request) || f.hapiPayload(n)) && f.nodeFieldAvailable(n) {
 			sourceNode := n
@@ -715,6 +724,8 @@ func (f *flow) eval(n *sitter.Node) value {
 				v.model, v.read = "", nil
 				v.fields[key.Utf8Text(src)] = field
 				f.noteTrustedField(key.Utf8Text(src), field)
+			} else if p.Kind() == "method_definition" && f.outside != nil {
+				f.enterClosure(p, value{})
 			} else if p.Kind() == "shorthand_property_identifier" {
 				field := f.eval(p)
 				part := field
@@ -796,6 +807,10 @@ func (f *flow) eval(n *sitter.Node) value {
 	case "arrow_function", "function_expression", "function":
 		if f.client != nil && f.client.react {
 			f.reactCallback(n, nil)
+			return value{}
+		}
+		if f.outside != nil {
+			f.enterClosure(n, value{})
 			return value{}
 		}
 		f.enterQueryCallback(n)
@@ -1085,7 +1100,14 @@ func (f *flow) evalCall(n *sitter.Node) value {
 	if args != nil {
 		for i := uint(0); i < args.NamedChildCount(); i++ {
 			arg := args.NamedChild(i)
-			if isFunction(arg) && modelCall {
+			if isFunction(arg) && f.outside != nil {
+				from := chained
+				if fn.Kind() == "member_expression" && len(chained.deps) == 0 {
+					from = f.eval(fn.ChildByFieldName("object"))
+				}
+				f.enterClosure(arg, from)
+				values = append(values, value{})
+			} else if isFunction(arg) && modelCall {
 				result := f.modelCallback(arg, modelValue, name)
 				if strings.HasSuffix(name, ".map") {
 					mapped = &result
@@ -1190,7 +1212,7 @@ func (f *flow) evalCall(n *sitter.Node) value {
 		}
 		outbound = f.outboundDestination(destNode, destValue, op, contract, binding)
 		internalPath := false
-		if verified && outbound.DestinationOrigin == analysis.DestinationRequest && f.web != nil && f.fixedOriginRequestPath(destNode) {
+		if verified && outbound.DestinationOrigin == analysis.DestinationRequest && (f.web != nil || f.outside != nil) && f.fixedOriginRequestPath(destNode) {
 			// A fixed (constant or configured) origin with a request-derived path is
 			// a request into the app's own or a fixed service: a path observation
 			// (request_path_in_internal_url), never forgery of an attacker-chosen host.
@@ -1487,10 +1509,29 @@ func withField(base value, path []string, v value) value {
 	if len(path) > 1 {
 		child = withField(fields[path[0]], path[1:], v)
 	}
+	if fieldTree(child, maxFieldTree) >= maxFieldTree {
+		child.fields = nil // its sources stay in child.deps
+	}
 	fields[path[0]] = child
 	out := combine(base, v)
 	out.fields = fields
 	return out
+}
+
+// maxFieldTree bounds the values below one field. A read of an unknown field gives the whole
+// object, so o.a = wrap(o.a) puts the object into itself, and each such line doubles the tree.
+const maxFieldTree = 512
+
+// fieldTree counts the values of a tree up to limit.
+func fieldTree(v value, limit int) int {
+	n := 1
+	for _, field := range v.fields {
+		if n >= limit {
+			break
+		}
+		n += fieldTree(field, limit-n)
+	}
+	return n
 }
 
 // fieldValue resolves a JSON path (as produced by joinField) in a value's fields.

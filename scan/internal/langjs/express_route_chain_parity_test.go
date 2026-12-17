@@ -109,7 +109,14 @@ func TestExpressRouteChainParity(t *testing.T) {
 	}
 }
 
+// scanSources scans files and returns what the known entries give.
 func scanSources(t *testing.T, files map[string]string) *analysis.AnalysisReport {
+	t.Helper()
+	return knownEntries(scanAll(t, files))
+}
+
+// scanAll also returns the entries of functions that the project does not call.
+func scanAll(t *testing.T, files map[string]string) *analysis.AnalysisReport {
 	t.Helper()
 	root := t.TempDir()
 	for name, text := range files {

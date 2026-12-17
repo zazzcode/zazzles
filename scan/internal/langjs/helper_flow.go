@@ -54,6 +54,15 @@ func (f *flow) enterHelper(call *sitter.Node, name string, args []value) (ret va
 	// An object method is entered only when the shared module lookup alone finds
 	// it; its result is then not used (lookupOnlyCall).
 	method := helper != nil && helper.Kind() == "method_definition" && f.set.lookupOnlyCall(f.module, call)
+	var byName []analysis.Gap
+	if helper == nil && f.outside != nil {
+		// On the way to a dangerous call, the method of an object is followed as far as
+		// its class is known. Its result is not used.
+		if fns := f.outside.methodsOf(f.module, call); len(fns) == 1 {
+			hm, helper, method = fns[0].m, fns[0].n, true
+			byName = []analysis.Gap{{Kind: analysis.FunctionOriginGap, Detail: "this function was found by the name of the method in the call: another function can stand there", At: parse.Span(hm.file, helper)}}
+		}
+	}
 	page, ofPage := f.pageCallee(call)
 	if ofPage {
 		hm, helper, method = page.m, page.n, true
@@ -107,12 +116,13 @@ func (f *flow) enterHelper(call *sitter.Node, name string, args []value) (ret va
 		entry:          f.entry, invocation: f.invocation,
 		env:        map[string]value{},
 		context:    append(append([]analysis.Evidence{}, f.context...), f.module.evidence("helper_call", call)),
-		gaps:       append([]analysis.Gap{}, f.gaps...),
+		gaps:       append(append([]analysis.Gap{}, f.gaps...), byName...),
 		depth:      f.depth + 1,
 		helpers:    f.helpers,
 		methodThis: method,
 		facts:      f.facts,
 		web:        f.web,
+		outside:    f.outside,
 	}
 	var conditions []modeledCondition
 	child.conditions = &conditions

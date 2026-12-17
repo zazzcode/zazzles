@@ -127,6 +127,7 @@ func (st stages) analyze(root, entry string, checks []analysis.Check, opts Optio
 	if err != nil {
 		return nil, err
 	}
+	addFunctionMentions(out, inv)
 	out.RecordCheckMatches(checks)
 	fields := inv.SensitiveFields.Summary()
 	out.SensitiveFields = &fields

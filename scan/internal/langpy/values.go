@@ -121,7 +121,10 @@ func pyTransfer(v pythonValue, e analysis.Evidence) pythonValue {
 		v.deps[i].dep.Transfers = append(append([]analysis.Evidence{}, v.deps[i].dep.Transfers...), e)
 		if len(v.deps[i].dep.Transfers) > 48 {
 			v.deps[i].dep.Transfers = v.deps[i].dep.Transfers[:48]
-			v.gaps = append(v.gaps, analysis.Gap{Kind: "transfer_limit", Detail: "Python path exceeds 48 transfers", At: e.Span})
+			// One gap says it: a gap for each further step made 'x' + a + a + ... quadratic.
+			if !slices.ContainsFunc(v.gaps, func(g analysis.Gap) bool { return g.Kind == "transfer_limit" }) {
+				v.gaps = append(v.gaps, analysis.Gap{Kind: "transfer_limit", Detail: "Python path exceeds 48 transfers", At: e.Span})
+			}
 		}
 
 	}
@@ -249,10 +252,8 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 		return pythonValue{gaps: []analysis.Gap{f.gap("python_expression_unresolved", "unsupported conditional shape", n)}}
 	case "binary_operator", "boolean_operator", "comparison_operator":
 		if n.Kind() == "binary_operator" && pyText(m, n.ChildByFieldName("operator")) == "+" {
-			a, aok := pyStaticString(m, n.ChildByFieldName("left"))
-			b, bok := pyStaticString(m, n.ChildByFieldName("right"))
-			if aok && bok {
-				return pythonValue{literal: a + b, constant: true, evidence: []analysis.Evidence{m.evidence("literal", n)}}
+			if text, ok := pyStaticString(m, n); ok {
+				return pythonValue{literal: text, constant: true, evidence: []analysis.Evidence{m.evidence("literal", n)}}
 			}
 		}
 
@@ -293,8 +294,16 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 			}
 		}
 		return withEvidence(v, constants)
+	case "lambda":
+		unbound := f.unbound
+		f.unbound = true
+		defer func() { f.unbound = unbound }()
+		return f.evalChildren(n)
 	case "list_comprehension", "dictionary_comprehension", "generator_expression":
+		unbound := f.unbound
+		f.unbound = true
 		v := f.evalChildren(n)
+		f.unbound = unbound
 		v.gaps = append(v.gaps, f.gap("python_comprehension_unresolved", "iteration, key restrictions and comprehensions require review", n))
 		v.built = true
 		return v
@@ -335,7 +344,10 @@ func (f *pythonFlow) project(n *sitter.Node) pythonValue {
 			switch key {
 			case "args", "form", "values", "json", "cookies", "headers", "data", "files", "GET", "POST", "META", "_params", "forms", "query", "params":
 				return f.source(n, key, "")
-			case "method", "app":
+			case "method", "app", "remote_addr", "scheme", "is_secure", "endpoint", "url_rule", "blueprint", "resolver_match":
+				// The server sets these from its own state: the peer address, the matched
+				// rule. The client sends a path, a header, a body. request.user stays outside
+				// data: a user chooses the name and the address at sign-up.
 			default:
 				// A reader that is not known here is still one: request.match_info, request.path.
 				if f.route.route.Framework != "wsgi" {

@@ -39,7 +39,11 @@ type Resolution struct {
 	// Probability belongs to the model's own choice, saved where it takes part in the
 	// decision.
 	Probability *float64 `json:"probability,omitempty"`
-	Model       string   `json:"model,omitempty"`
+	// OutsideProbability is the probability that the provider gave the answer "outside" of
+	// the question about the origin of a function's values. A closing answer counts only
+	// when it is low (function_origin.go).
+	OutsideProbability *float64 `json:"outside_probability,omitempty"`
+	Model              string   `json:"model,omitempty"`
 }
 
 // ModelResolved reports whether policy used any verified resolution to reach

@@ -31,6 +31,7 @@ type savedFunction struct {
 	HandedOver   []evidence `json:"handed_over"`
 	ProjectCalls []evidence `json:"project_calls"`
 	CallsLeftOut int        `json:"calls_left_out"`
+	Mentions     []evidence `json:"mentions"`
 }
 
 // noFunctionName is how the scanner names a function without a name. It identifies nothing.

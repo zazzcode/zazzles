@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // A dangerous call can stand in a function that the project itself never calls. Then
@@ -15,13 +16,17 @@ import (
 // reads that from the code and from the place where the function is handed over.
 
 // FunctionOriginQuestionVersion versions the wording and the answers of this question.
-const FunctionOriginQuestionVersion = "function-origin-v2"
+const FunctionOriginQuestionVersion = "function-origin-v3"
 
 const originQuestion = analysis.FunctionOriginQuestion
 
 // originFloor is the least probability with which an answer counts. Below it the model
-// saw no clear answer.
-const originFloor = .5
+// saw no clear answer. A closing answer also needs "outside" at or below
+// originOutsideCeiling: operator at 0.50 beside outside at 0.50 is no clear answer either.
+const (
+	originFloor          = analysis.OriginFloor
+	originOutsideCeiling = analysis.OriginOutsideCeiling
+)
 
 // These bound the source of the function and each other line that goes with the question.
 // The request shows the code on the way to the call already.
@@ -31,7 +36,7 @@ const (
 	maxOriginValues = 8
 )
 
-const originInstructions = "Who can set the values that the dangerous call of this record receives, when the application runs? function_origin names the function that holds the call, with its source, and the lines that hand the function over or mark it. function_origin.values are the places where values from outside this function come in: a parameter of the function, or something that the function reads itself, such as a request, a file or the answer of another service. Judge these values and no other parameter. function_origin.project_calls are calls of this function in the project's own code that the scanner found; there can be others that it did not recognize, and calls_left_out counts found calls that are not listed. When none is listed, a framework, library, platform or command line runner calls the function, or code that the scanner did not recognize. Look at where the function is handed over, declared or called, and at what the language, framework, library or platform that calls it passes in. Judge only who sets the values, not whether the operation is safe."
+const originInstructions = "Who can set the values that the dangerous call of this record receives, when the application runs? function_origin names the function that holds the call, with its source, and the lines that hand the function over or mark it. function_origin.values are the places where values from outside this function come in: a parameter of the function, or something that the function reads itself, such as a request, a file or the answer of another service. Judge these values and no other parameter. function_origin.project_calls are calls of this function in the project's own code that the scanner found; there can be others that it did not recognize, and calls_left_out counts found calls that are not listed. function_origin.mentions are other lines of the project that name this function, its class or its file, found by a plain text search; a mention can be unrelated, and one that starts the function with values from a request, a message or another system counts like a call. When no call is listed, a framework, library, platform or command line runner calls the function, or code that the scanner did not recognize. Look at where the function is handed over, declared or called, and at what the language, framework, library or platform that calls it passes in. Judge only who sets the values, not whether the operation is safe."
 
 // FunctionOriginChoices is the answer protocol of the question.
 func FunctionOriginChoices() []map[string]string {
@@ -120,6 +125,7 @@ func originFacts(use analysis.CandidateUse, e *analysis.EntryPoint) map[string]a
 	return map[string]any{
 		"function": e.Function.Name, "at": fmt.Sprintf("%s:%d", e.Location.Span.File, e.Location.Span.StartLine), "source": shortText(e.Location, maxOriginSource),
 		"values": lines(originValues(use)), "handed_over": lines(e.Function.HandedOver), "project_calls": lines(e.Function.ProjectCalls), "calls_left_out": e.Function.CallsLeftOut,
+		"mentions": lines(e.Function.Mentions),
 	}
 }
 
@@ -135,9 +141,13 @@ func originValues(use analysis.CandidateUse) []analysis.Evidence {
 }
 
 // shortText is the text for the model, in which comments are masked: they prove nothing,
-// and could tell the model what to answer.
+// and could tell the model what to answer. The scanner masks them in ModelText when it
+// parsed the code; every other line is masked here from its text.
 func shortText(e analysis.Evidence, limit int) string {
-	text := documentText(e)
+	text := e.ModelText
+	if text == "" {
+		text = analysis.MaskComments(e.Span.File, e.Text)
+	}
 	if len(text) > limit {
 		return strings.ToValidUTF8(text[:limit], "") + " ..."
 	}
@@ -145,7 +155,9 @@ func shortText(e analysis.Evidence, limit int) string {
 }
 
 // originResolution records the answer. It cites nothing: it says who calls the function,
-// and no line of the request proves that.
+// and no line of the request proves that. A closing answer counts as cannot_tell when it is
+// not clear: below the floor, with "outside" above its ceiling, or when calls of the
+// function were left out of the request, since the model could not see what those pass.
 func (c *Client) originResolution(use analysis.CandidateUse, data []byte, answers map[string]string, model string) []analysis.Resolution {
 	e, choice := functionEntry(use), answers[originQuestion]
 	if e == nil || choice == "" {
@@ -155,12 +167,20 @@ func (c *Client) originResolution(use analysis.CandidateUse, data []byte, answer
 	r := analysis.Resolution{Question: originQuestion, QuestionVersion: FunctionOriginQuestionVersion, Blocker: &gap, Answer: choice, Provider: c.provider, Model: model}
 	if p, ok := c.choiceProbability(data, originQuestion, choice); ok {
 		r.Probability = &p
-		if p < originFloor && choice != "cannot_tell" {
+		// The probabilities add up to one, so an answer that the provider did not score has none.
+		outside, _ := c.choiceProbability(data, originQuestion, "outside")
+		if analysis.ClosingOriginAnswer(choice) {
+			r.OutsideProbability = &outside
+		}
+		switch {
+		case p < originFloor && choice != "cannot_tell":
 			r.Answer, r.Rejection = "cannot_tell", fmt.Sprintf("the answer %s has a probability of %.2f, and below %.2f it does not count", choice, p, originFloor)
+		case analysis.ClosingOriginAnswer(choice) && outside > originOutsideCeiling:
+			r.Answer, r.Rejection = "cannot_tell", fmt.Sprintf("the answer %s does not count, because the model gave outside a probability of %.2f, above %.2f", choice, outside, originOutsideCeiling)
 		}
 	}
-	if r.Answer == "project_code_only" && e.Function.CallsLeftOut > 0 {
-		r.Answer, r.Rejection = "cannot_tell", "the answer project_code_only does not count, because the model did not see every call of the function"
+	if analysis.ClosingOriginAnswer(r.Answer) && e.Function.CallsLeftOut > 0 {
+		r.Answer, r.Rejection = "cannot_tell", fmt.Sprintf("the answer %s does not count, because the model did not see every call of the function", choice)
 	}
 	return []analysis.Resolution{r}
 }
@@ -199,20 +219,22 @@ func (c *Client) choiceProbability(data []byte, question, choice string) (float6
 }
 
 // applyFunctionOrigin runs after the policy of the family, which judged the operation.
-// This says whose values reach it. Values of an operator or of the project itself are no
-// attack; when it is not clear, an unsafe operation stays for a person to review. Nothing
-// is Protected, because the code around the function was not read.
+// This says whose values reach it. When nobody outside sets them, a weakness whose harm
+// needs such a value is no attack (originCloses); the family's reason and gaps stay behind
+// the closing sentence, so that a reopened record has them again. Any other weakness keeps
+// its status, as with outside. When it is not clear, an unsafe operation stays for a person
+// to review. Nothing is Protected, because the code around the function was not read.
 func applyFunctionOrigin(use analysis.CandidateUse, a *analysis.Assessment) {
 	if functionEntry(use) == nil {
 		return
 	}
-	switch answer := analysis.FunctionOriginAnswer(*a); answer {
-	case "operator", "project_code_only":
-		a.FindingStatus, a.Reason, a.BlockingGaps = "not_applicable", analysis.NotFromOutside+": "+map[string]string{
-			"operator":          "only the person who builds, configures or starts the program sets the values of this function.",
-			"project_code_only": "only code of the project sets the values of this function.",
-		}[answer], nil
-	case "outside":
+	answer := analysis.FunctionOriginAnswer(*a)
+	switch {
+	case analysis.ClosingOriginAnswer(answer) && originCloses(use):
+		if a.FindingStatus != "not_applicable" {
+			a.FindingStatus, a.Reason = "not_applicable", strings.TrimSpace(closingReason(answer)+" "+a.Reason)
+		}
+	case answer == "outside" || analysis.ClosingOriginAnswer(answer):
 		if a.FindingStatus == "protected_for_claim" {
 			reviewFunction(use, a, "The operation looks protected, but what runs around this function was not read. ")
 		}
@@ -225,8 +247,23 @@ func applyFunctionOrigin(use analysis.CandidateUse, a *analysis.Assessment) {
 	}
 }
 
+// originCloses says whether an answer that nobody outside sets the values can close the
+// record: its harm needs such a value, and the request showed the values. Without values
+// the model judged values that it did not see, such as none for phpinfo().
+func originCloses(use analysis.CandidateUse) bool {
+	return analysispacks.HarmNeedsOutsideValues(use.Kind) && len(originValues(use)) > 0
+}
+
+// closingReason is the sentence that starts the reason of a closed record.
+func closingReason(answer string) string {
+	return analysis.NotFromOutside + ": " + map[string]string{
+		"operator":          "only the person who builds, configures or starts the program sets the values of this function.",
+		"project_code_only": "only code of the project sets the values of this function.",
+	}[answer]
+}
+
 func reviewFunction(use analysis.CandidateUse, a *analysis.Assessment, reason string) {
-	a.FindingStatus, a.Reason = "needs_evidence", reason+a.Reason
+	a.FindingStatus, a.Reason = "needs_evidence", strings.TrimSpace(reason+a.Reason)
 	if limit := analysis.FunctionOrigin(use.EntryFacts.Location.Span); !slices.Contains(a.BlockingGaps, limit) {
 		a.BlockingGaps = append(a.BlockingGaps, limit)
 	}
@@ -253,8 +290,8 @@ func reopenFunctionRecords(uses []analysis.CandidateUse) {
 		u := &uses[i]
 		if a := &u.Assessment; strings.HasPrefix(a.Reason, analysis.NotFromOutside) && functionEntry(*u) != nil &&
 			slices.ContainsFunc(originValues(*u), func(v analysis.Evidence) bool { return open[value{u.EntryID, v.Span}] }) {
-			a.Reason = ""
-			reviewFunction(*u, a, "The answers about this function do not agree: for another record of it, the same value can come from outside.")
+			a.Reason = strings.TrimSpace(strings.TrimPrefix(a.Reason, closingReason(analysis.FunctionOriginAnswer(*a))))
+			reviewFunction(*u, a, "The answers about this function do not agree: for another record of it, the same value can come from outside. ")
 		}
 	}
 }

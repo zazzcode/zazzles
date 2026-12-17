@@ -2,6 +2,7 @@ package report
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
@@ -16,8 +17,11 @@ func describeFunctionOrigin(u analysis.CandidateUse, f *analysis.Finding) {
 	case "outside":
 		f.Uncertainty += " The project does not call this function itself. From the source, the model judged that someone outside can set its values." + originProbability(u.Assessment)
 	case "operator", "project_code_only":
-		if f.Status == "not_applicable" {
+		if f.Status == "not_applicable" && strings.HasPrefix(u.Assessment.Reason, analysis.NotFromOutside) {
 			f.Title, f.Summary = analysis.NotFromOutside, u.Assessment.Reason+originProbability(u.Assessment)
+		} else {
+			// The weakness does not need a value from outside, or the request showed no value.
+			f.Uncertainty += " The project does not call this function itself. From the source, the model judged that nobody outside can set its values; that does not decide this result." + originProbability(u.Assessment)
 		}
 	default:
 		f.Uncertainty += " The project does not call this function itself, and who can set its values is not established."

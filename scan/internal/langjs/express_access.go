@@ -66,20 +66,9 @@ func (s *moduleSet) expressAccessForNodes(m *sourceModule, call *sitter.Node, re
 		}
 	}
 
-	// Router mounts that carry this route, then the earlier app.use calls that
+	// The mount that carries this route, then the earlier app.use calls that
 	// guard it (guard_order.go), then the route call's own middleware arguments.
-	for _, ev := range context {
-		if ev.Kind != "router_mount" {
-			continue
-		}
-		mm := s.modules[ev.Span.File]
-		if mm == nil {
-			continue
-		}
-		mount, ok := mm.registrationAt(ev.Span)
-		if !ok {
-			continue
-		}
+	if mm, mount, ok := s.creditedMount(context); ok {
 		for _, item := range s.useChain(mm, mount.call, "", true) {
 			note(item)
 		}

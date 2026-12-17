@@ -74,10 +74,15 @@ func TestMounts(t *testing.T) {
 			map[string]string{"r.js": "import express from 'express';" + child + "const r = express.Router(); r.get('/b', (req, res) => { exec(req.query.f); }); export default r;"}, "GET /a/b"},
 		{"a named export of another file", "import { users } from './r.js'; app.use('/a', users);",
 			map[string]string{"r.js": "import express from 'express';" + child + "export const users = express.Router(); users.get('/b', (req, res) => { exec(req.query.f); });"}, "GET /a/b"},
+		{"a file that only mounts", "const mount = require('./mount.js'); a.get('/b', show); mount(app, a);",
+			map[string]string{"mount.js": "module.exports = (server, r) => { server.use('/a', r); };"}, "GET /a/b"},
 		{"a function that returns it", "function make() { const r = express.Router(); r.get('/b', show); return r; } app.use('/a', make());", nil, "GET /a/b"},
 		{"a circle", "a.get('/b', show); a.use('/x', a); ", nil, "GET /b"},
 	} {
 		for _, server := range []string{"express", "invented"} {
+			if server == "invented" && tt.name == "a file that only mounts" {
+				continue // only an application of Express is followed into a function
+			}
 			t.Run(tt.name+"/"+server, func(t *testing.T) {
 				files := map[string]string{"server.js": mountServers + tt.source + "\n"}
 				for name, text := range tt.files {
@@ -146,21 +151,31 @@ func TestMountThatIsNone(t *testing.T) {
 	}
 }
 
-// TestMountLogin holds which login counts for a route behind a mount: one that stands
-// before the router in the same call, for the routes of that call only.
+// TestMountLogin holds which login in a mounting call counts: one that stands before a
+// router of another file, for the routes of that call only. A login in another mount
+// is not credited.
 func TestMountLogin(t *testing.T) {
 	for source, want := range map[string]string{
-		"app.use('/1', signedIn, a); app.use('/2', a);":               "GET /1/b required, GET /2/b none",
-		"app.use('/1', a, signedIn);":                                 "GET /1/b none",
-		"app.use('/1', [signedIn, a]);":                               "GET /1/b none",
-		"app.use('/1', mark, a);":                                     "GET /1/b none",
-		"app.use('/1', signedIn, c); c.use('/2', a);":                 "GET /1/2/b required",
-		"app.use('/1', c); c.use('/2', signedIn, a); c.use('/3', a);": "GET /1/2/b required, GET /1/3/b none",
-		"app.use('/1', signedIn, c); app.use('/1', a);":               "GET /1/b none",
-		"app.use('/1', a); app.use(signedIn);":                        "GET /1/b none",
-		"app.use('/1', signedIn); app.use('/2', a);":                  "GET /2/b none",
+		"app.use('/1', signedIn, r); app.use('/2', r);":               "GET /1/b required, GET /2/b none",
+		"app.use('/1', r, signedIn);":                                 "GET /1/b none",
+		"app.use('/1', [signedIn, r]);":                               "GET /1/b none",
+		"app.use('/1', mark, r);":                                     "GET /1/b none",
+		"app.use('/1', c); c.use('/2', signedIn, r); c.use('/3', r);": "GET /1/2/b required, GET /1/3/b none",
+		"app.use('/1', signedIn, c); app.use('/1', r);":               "GET /1/b none",
+		"app.use('/1', r); app.use(signedIn);":                        "GET /1/b none",
+		"app.use('/1', signedIn); app.use('/2', r);":                  "GET /2/b none",
+		"app.use('/1', signedIn, c); c.use('/2', r);":                 "GET /1/2/b none", // an outer mount
+		"app.use('/1', signedIn, a);":                                 "GET /1/b none",   // a router of the same file
+		"function add(s) { s.use('/1', signedIn, r); } add(app);":     "GET /1/b none",   // in a function that gets it
 	} {
-		report := scanSources(t, map[string]string{"server.js": mountServers + "a.get('/b', show); " + source + "\n"})
+		files := map[string]string{
+			"server.js": "import r from './r.js';\n" + mountServers + source + "\n",
+			"r.js":      "import express from 'express';\nconst r = express.Router(); r.get('/b', (req, res) => res.end()); export default r;\n",
+		}
+		if strings.Contains(source, "signedIn, a)") {
+			files = map[string]string{"server.js": mountServers + "a.get('/b', show); " + source + "\n"}
+		}
+		report := scanSources(t, files)
 		var got []string
 		for _, e := range report.Entries {
 			if e.HTTP.Method == "GET" {

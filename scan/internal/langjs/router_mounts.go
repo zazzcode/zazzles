@@ -56,7 +56,6 @@ type routerMount struct {
 	parents []routerOrigin
 	paths   []string
 	open    bool         // the path is not read
-	last    bool         // the router is the last argument: each other function runs before it
 	router  *sitter.Node // the argument
 }
 
@@ -92,14 +91,18 @@ type mountCandidate struct {
 // findMounts reads the calls of the selected files, and of each file that a router comes from.
 func (s *moduleSet) findMounts(selected []string) {
 	s.mounts = &routerMounts{routes: map[routerID]bool{}, of: map[routerID][]*routerMount{}, calls: map[uintptr]bool{}, places: map[routerID][]mountPlace{}, modules: map[*sourceModule]bool{}, known: map[string][]routerOrigin{}, handed: map[routerID]bool{}}
+	loaded := map[string]bool{}
 	for _, file := range selected {
 		if m, err := s.load(file); err == nil {
 			s.mounts.add(m)
+			for _, other := range s.loadsOf(m) {
+				loaded[other] = true
+			}
 		}
 	}
 	for i := 0; i < len(s.mounts.queue); i++ {
 		m := s.mounts.queue[i]
-		if s.holdsRouters(m) {
+		if s.holdsRouters(m, loaded) {
 			walkCalls(m.tree.RootNode(), func(call *sitter.Node) { s.readMount(m, call) })
 		}
 	}
@@ -125,32 +128,38 @@ func (s *moduleSet) findMounts(selected []string) {
 	}
 }
 
-// holdsRouters reports a file that can mount a router: it registers routes itself, or it
-// loads another file of the project. A bundled library does neither, and its names cost
-// more to follow than those of the whole application.
-func (s *moduleSet) holdsRouters(m *sourceModule) bool {
-	for _, imp := range m.imports {
-		if strings.HasPrefix(imp.module, ".") || len(s.aliasBases(m.file, imp.module)) > 0 {
-			return true
-		}
+// holdsRouters reports a file that can mount a router: it loads another file of the
+// project, one loads it, or it registers routes itself. A bundled library that a page
+// loads does none of it, and its names cost more to follow than those of the whole
+// application.
+func (s *moduleSet) holdsRouters(m *sourceModule, loaded map[string]bool) bool {
+	if loaded[m.file] || len(s.loadsOf(m)) > 0 {
+		return true
 	}
 	found := false
 	walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
-		if found {
-			return
-		}
-		if path, ok := moduleLoad(m, call); ok && strings.HasPrefix(path, ".") {
-			found = true
-			return
-		}
 		fn := unwrapTS(call.ChildByFieldName("function"))
-		if fn == nil || fn.ChildByFieldName("object") == nil {
+		if found || fn == nil || fn.ChildByFieldName("object") == nil {
 			return
 		}
 		method, args := textNode(fn.ChildByFieldName("property"), m.src), len(unwrappedCallArgs(call))
 		found = method == "route" && args > 0 || (httpMethod(method) != "" || method == "all" || fn.Kind() == "subscript_expression") && args > 1
 	})
 	return found
+}
+
+// loadsOf are the files of the project that a file can load.
+func (s *moduleSet) loadsOf(m *sourceModule) []string {
+	var out []string
+	for _, imp := range m.imports {
+		out = append(out, s.moduleCandidates(m, imp.module)...)
+	}
+	walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
+		if path, ok := moduleLoad(m, call); ok {
+			out = append(out, s.moduleCandidates(m, path)...)
+		}
+	})
+	return out
 }
 
 func (x *routerMounts) add(m *sourceModule) {
@@ -210,7 +219,7 @@ func (s *moduleSet) readMount(m *sourceModule, call *sitter.Node) {
 				if len(routers) == 0 {
 					continue
 				}
-				mount := &routerMount{m: m, call: call, router: arg, last: i == len(args)-1 && arg.Kind() != "array", paths: []string{""}}
+				mount := &routerMount{m: m, call: call, router: arg, paths: []string{""}}
 				if !alone && i > 0 {
 					mount.paths, mount.open = s.mountPaths(routeValue{m: m, n: args[0], row: row})
 				}
@@ -428,21 +437,43 @@ func (p mountPlace) suffix() string {
 	return fmt.Sprintf(":mount:%s:%d:%s", at.m.file, at.m.callSpan(at.call).StartByte, p.prefix)
 }
 
-// evidence shows the calls that mount the router, outermost first. In one whose router
-// is not the last argument, it is not read which functions run before it.
+// evidence shows the calls that mount the router, outermost first.
 func (p mountPlace) evidence() []analysis.Evidence {
 	var out []analysis.Evidence
 	for _, mount := range p.mounts {
-		kind := "router_mount"
-		if !mount.last {
-			kind = "router_mount_unordered"
-		}
-		out = append(out, mount.m.callEvidence(kind, mount.call))
+		out = append(out, mount.m.callEvidence("router_mount", mount.call))
 		if imp, ok := mount.m.imports[mount.router.Utf8Text(mount.m.src)]; ok && imp.declaration != nil {
 			out = append(out, mount.m.evidence("router_import", imp.declaration))
 		}
 	}
 	return out
+}
+
+// creditedMount is the mount whose middleware counts as the login of a route: the
+// innermost one, when it hands on a router of another file as its last argument, on a
+// name that its file makes an application or router.
+func (s *moduleSet) creditedMount(context []analysis.Evidence) (*sourceModule, routeRegistration, bool) {
+	for i := len(context) - 1; i >= 0; i-- {
+		if context[i].Kind != "router_mount" {
+			continue
+		}
+		m := s.modules[context[i].Span.File]
+		if m == nil {
+			break
+		}
+		mount, ok := m.registrationAt(context[i].Span)
+		if !ok || mount.receiver == nil {
+			break
+		}
+		args := unwrappedCallArgs(mount.call)
+		if len(args) == 0 {
+			break
+		}
+		name := mount.receiver.Utf8Text(m.src)
+		imp, imported := m.imports[args[len(args)-1].Utf8Text(m.src)]
+		return m, mount, imported && (imp.name == "*" || imp.name == "default") && m.receivers[name] && !shadowed(mount.call, name, m.src)
+	}
+	return nil, routeRegistration{}, false
 }
 
 // owner is the module of the application that the route ends at.

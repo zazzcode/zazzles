@@ -34,9 +34,12 @@ const maxAuthWrapperDepth = 3
 // expressAccess builds the EntryAccess record of one Express route
 // registration, for its handler at argument index stage. rel is the route path
 // relative to the registering receiver; mounts are the router mount calls
-// (outermost first) that carry the route.
+// (outermost first) that carry the route. A pattern, and a path that the call
+// does not write as text, are unknownPath: the code can change what a name, a
+// member, an import or a row holds, so a use call with a path perhaps covers
+// the route.
 func (s *moduleSet) expressAccess(m *sourceModule, reg routeRegistration, stage uint, rel string, context []analysis.Evidence) analysis.EntryAccess {
-	if s.isPattern(routeValue{m: m, n: reg.path, row: reg.row}, rel) {
+	if reg.path != nil && !writtenPath(m, reg.path) { // a mount without a path keeps the rel it is given
 		rel = unknownPath
 	}
 	return s.accessOf(m, reg.call, reg.receiver, rel, context, 0, 0, s.stagesBefore(m, reg, stage))
@@ -49,9 +52,19 @@ func (s *moduleSet) expressAccessFor(m *sourceModule, call *sitter.Node, receive
 	return s.expressAccessForNodes(m, call, receiver, rel, context, from, to, nil)
 }
 
-// unknownPath stands for the path of a route that is a regular expression: no path of a
-// middleware is known to cover it.
+// unknownPath stands for the path of a route that is a regular expression, or that the
+// registering call does not write: no path of a middleware is known to cover it.
 const unknownPath = ""
+
+// writtenPath reports a path argument that is text in the call itself: a string, a
+// template without a value, a list of them, or a condition between two such paths.
+func writtenPath(m *sourceModule, path *sitter.Node) bool {
+	if path = unwrapTS(path); path != nil && path.Kind() == "ternary_expression" {
+		return writtenPath(m, path.ChildByFieldName("consequence")) && writtenPath(m, path.ChildByFieldName("alternative"))
+	}
+	paths, dynamic, matched := pathArgs(path, m.src)
+	return matched && !dynamic && len(paths) > 0
+}
 
 // expressAccessForNodes also reads extra middleware arguments, such as those of earlier registrations of the same method and path.
 func (s *moduleSet) expressAccessForNodes(m *sourceModule, call *sitter.Node, receiver, rel string, context []analysis.Evidence, from, to uint, extra []routeValue) analysis.EntryAccess {

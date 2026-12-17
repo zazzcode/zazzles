@@ -45,6 +45,7 @@ const r = express.Router(); r.get('/b', show); app.use('/a', r)  // GET /b, righ
    and mounts), of which the first 128 of each file do not count, 3,300 such routes in a scan in all (review 3), 32 levels of mounts and 128 mounts for a router. A circle ends with a note; the mounts that are not followed get one note
    for each file, with their number. When a limit stops the routes of an Express call, or a limit of the scan those of any call, each route that the call already
    made carries the limit gap on its entry, and its access is `unresolved` with `access_guard_uncertain`, never `required`: the route that was not made perhaps has no login (review 4).
+   The same holds for each route of a router when a limit leaves one of its mounts out, with the gap `router_mount_limit` (review 5).
 
 **Known limits,** without a note in the report:
 
@@ -58,7 +59,9 @@ The special readers keep what only they can know: the order of logins and hooks,
 readers of literal tables and of mounts, `finiteRoutesAt`, `scanMounts` and `pathConfiguredMounts`, are replaced and removed.
 
 **A login is credited** to a route only when it is written in the call that registers the route and stands before any part of that call that is
-not read, as before. A login that the call reaches through a name, a list in a constant, a member, an import or a row, perhaps runs: the code can
+not read, as before, or when a `use` call without a path (or with `/`) surely runs before the route. A `use` call with a path counts only for a route
+whose path the registering call writes as text; before a path that is a name, a member, an import, a row or the value of `app.route(...)` it perhaps
+runs, as before a pattern (owner, 2026-12-17, review 5). A login that the call reaches through a name, a list in a constant, a member, an import or a row, perhaps runs: the code can
 change what a name holds in more ways than a list of them would hold (owner, 2026-12-17, review 2). Its access is `unresolved` with the gap
 `access_guard_uncertain`; the route and its records stay.
 
@@ -125,7 +128,9 @@ measured before reviews 1 to 3.
 | 100 loops with 10 rows | 0.4 s, no route read | 0.7 s, 1,000 routes |
 | One router mounted 3,000 times | 7.2 s | 0.7 s, 128 mounts and a note |
 | A chain of 3,000 mounts | 63.4 s | 1.1 s, 32 levels and a note |
-| 200 generated router files, each mounted 5 times | 4.6 s, 1,000 entries, no record | 5.5 s, 4,500 entries, 1.1 GB |
+| 200 generated router files of 5 routes, each imported with `require` and mounted 5 times (200 × 5 × 5) | 7.1 s, 5,000 routes, 10,000 records, 1.6 GB | 2.8 s, 4,300 routes, 8,600 records, 1.2 GB, 175 notes |
 | 10 generated files, each with a table of rows | 0.2 s, no route read | 2.8 s, 3,480 routes, 1.1 GB |
 
-The last two reach the limit of 3,300 routes in a scan. Each route made costs about 0.3 MB.
+The last two reach the limit of 3,300 routes in a scan. Each route made costs about 0.3 MB. The row of 200 generated files was measured
+again after review 5 with the reviewer's generator, two runs each, against stage at the parent commit: 700 of its routes lie past the limit, and
+each call that loses routes has a note.

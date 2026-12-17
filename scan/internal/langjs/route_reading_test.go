@@ -106,6 +106,68 @@ func TestLoginWithOneReading(t *testing.T) {
 	}
 }
 
+// TestPathLoginOfAWrittenPath: a use call with a path is credited only to a route whose path
+// the registering call writes as text. A path that it reaches through a name, a member, an
+// import, a row or a route chain can be changed by the code, so such a login perhaps runs.
+// A login without a path, or one written in the registering call, still counts.
+func TestPathLoginOfAWrittenPath(t *testing.T) {
+	const guarded = "app.use('/admin', signedIn);\n"
+	for _, tt := range []struct{ name, source, path, want string }{
+		{"literal", guarded + "app.post('/admin/x', readFirst);", "/admin/x", "required"},
+		{"template without a value", guarded + "app.post(`/admin/x`, readFirst);", "/admin/x", "required"},
+		{"list of literals", guarded + "app.post(['/admin/x', '/admin/y'], readFirst);", "/admin/x", "required"},
+		{"chain with a literal", guarded + "app.route('/admin/x').post(readFirst);", "/admin/x", "required"},
+		{"condition of literals", guarded + "app.post(process.env.X ? '/admin/x' : '/x', readFirst);", "/admin/x", "required"},
+		{"other side of the condition", guarded + "app.post(process.env.X ? '/admin/x' : '/x', readFirst);", "/x", "none"},
+		{"list in a constant", "const L = ['/admin/x', '/x'];\n" + guarded + "app.post(L, readFirst);", "/admin/x", "unresolved"},
+
+		{"member changed by a function", "const P = { x: '/admin/x' }; function tweak(o) { o.x = '/x'; } tweak(P);\n" + guarded + "app.post(P.x, readFirst);", "/admin/x", "unresolved"},
+		{"member changed under another name", "const P = { x: '/admin/x' }; const Q = P; Q.x = '/x';\n" + guarded + "app.post(P.x, readFirst);", "/admin/x", "unresolved"},
+		{"constant", "const X = '/admin/x';\n" + guarded + "app.post(X, readFirst);", "/admin/x", "unresolved"},
+		{"joined text", "const A = '/admin';\n" + guarded + "app.post(`${A}/x`, readFirst);", "/admin/x", "unresolved"},
+		{"import changed in another file", "import { P } from './paths.js'; import './setup.js';\n" + guarded + "app.post(P.x, readFirst);", "/admin/x", "unresolved"},
+		{"row changed by a function", "const rows = [{ p: '/admin/x', h: readFirst }]; function fix(r) { r[0].p = '/x'; } fix(rows);\n" + guarded + "for (const r of rows) app.post(r.p, r.h);", "/admin/x", "unresolved"},
+		{"chain with a member", "const P = { x: '/admin/x' };\n" + guarded + "app.route(P.x).get(readFirst).post(readSecond);", "/admin/x", "unresolved"},
+		{"router with a member", "const r = express.Router(); const P = { x: '/admin/x' };\nr.use('/admin', signedIn); r.get(P.x, readFirst); app.use('/v1', r);", "/v1/admin/x", "unresolved"},
+		{"pattern", guarded + "app.post(/admin\\/x/, readFirst);", "/admin\\/x/", "unresolved"},
+
+		{"member under a login without a path", "const P = { x: '/admin/x' };\napp.use(signedIn);\napp.post(P.x, readFirst);", "/admin/x", "required"},
+		{"member under the root", "const P = { x: '/admin/x' };\napp.use('/', signedIn);\napp.post(P.x, readFirst);", "/admin/x", "required"},
+		{"member with the login in the call", "const P = { x: '/admin/x' };\napp.post(P.x, signedIn, readFirst);", "/admin/x", "required"},
+		{"row with the login in the call", "for (const r of [{ p: '/admin/x' }]) app.post(r.p, signedIn, readFirst);", "/admin/x", "required"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			report := scanSources(t, map[string]string{"server.js": chainHeader + tt.source + "\n",
+				"paths.js": "export const P = { x: '/admin/x' };", "setup.js": "import { P } from './paths.js'; if (process.env.OPEN) P.x = '/x';"})
+			if got := accessOf(report, tt.path); !strings.HasPrefix(got, tt.want) || strings.Trim(got, tt.want) != "" {
+				t.Errorf("login %q, want %q: %s", got, tt.want, entryNames(report))
+			}
+			if tt.want == "unresolved" && !slices.ContainsFunc(report.Entries, func(e analysis.EntryPoint) bool {
+				return e.HTTP.Path == tt.path && e.Access != nil && gapKind(e.Access.Gaps, uncertainGuard)
+			}) {
+				t.Errorf("no gap %s", uncertainGuard)
+			}
+			if !strings.Contains(commandRecords(report), " "+tt.path) {
+				t.Errorf("no record of %s: %s", tt.path, commandRecords(report))
+			}
+		})
+	}
+	// A middleware without a path runs for every path; a login with a path does not cover it.
+	report := scanSources(t, map[string]string{"server.js": "import errorhandler from 'errorhandler';\n" + chainHeader + guarded + "app.use(errorhandler());\n"})
+	mounts := 0
+	for _, e := range report.Entries {
+		if e.HTTP != nil && e.HTTP.Method == "USE" && e.HTTP.Path == "/" {
+			mounts++
+			if e.Access != nil {
+				t.Errorf("app.use(errorhandler()) after a login with a path: %+v", *e.Access)
+			}
+		}
+	}
+	if mounts != 1 {
+		t.Errorf("%d entries of app.use(errorhandler()): %s", mounts, entryNames(report))
+	}
+}
+
 // TestLoginByConditionKeepsTheRecord: a login that perhaps runs hides no record that asks
 // for a route without one.
 func TestLoginByConditionKeepsTheRecord(t *testing.T) {
@@ -341,6 +403,40 @@ func TestRouteLimitKeepsNoLogin(t *testing.T) {
 				t.Errorf("%s: the entry does not say where the routes ended: %v", tt.name, e.Gaps)
 			}
 		}
+	}
+}
+
+// TestMountLimitKeepsNoLogin: when a limit leaves a mount of a router out, the open way to
+// its routes is perhaps the one that is gone. The routes that are kept carry the gap of the
+// limit, and their login is not credited.
+func TestMountLimitKeepsNoLogin(t *testing.T) {
+	const router = "import express from 'express'; import { exec } from 'node:child_process'; const r = express.Router(); r.post('/x', (req, res) => { exec('cat ' + req.query.f, () => res.end()); }); export default r;"
+	many := "import r from './r.js';\n"
+	for i := range maxValues {
+		many += fmt.Sprintf("app.use('/a%d', signedIn, r);\n", i)
+	}
+	for _, tt := range []struct{ name, source string }{
+		{"128 places", many + "app.use('/open', r);\n"},
+		{"a circle", "import r from './r.js';\nconst q = express.Router(); q.use('/q', q); q.use('/r', r);\napp.use('/a0', signedIn, r);\napp.use('/v', q);\n"},
+	} {
+		report := scanSources(t, map[string]string{"server.js": chainHeader + tt.source, "r.js": router})
+		kept := 0
+		for _, e := range report.Entries {
+			if e.HTTP == nil || e.HTTP.Method == "USE" || !strings.HasPrefix(e.HTTP.Path, "/a") {
+				continue
+			}
+			kept++
+			if access, _ := expressEntryAccess(e); access.Authentication != "unresolved" || !perhapsOpen(access) || !gapKind(e.Gaps, "router_mount_limit") {
+				t.Errorf("%s: %s login %q %v, gaps %v", tt.name, e.HTTP.Path, access.Authentication, access.Gaps, e.Gaps)
+			}
+		}
+		if kept == 0 || !strings.Contains(commandRecords(report), " /a0/x") {
+			t.Errorf("%s: routes %s, records %s", tt.name, entryNames(report), commandRecords(report))
+		}
+	}
+	report := scanSources(t, map[string]string{"server.js": chainHeader + "import r from './r.js';\napp.use('/a0', signedIn, r);\napp.use('/open', r);\n", "r.js": router})
+	if accessOf(report, "/a0/x") != "required" || accessOf(report, "/open/x") != "none" && accessOf(report, "/open/x") != "" {
+		t.Errorf("two mounts: /a0/x %q, /open/x %q", accessOf(report, "/a0/x"), accessOf(report, "/open/x"))
 	}
 }
 

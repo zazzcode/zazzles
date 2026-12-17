@@ -13,7 +13,7 @@ const (
 	queryStandard   = ".zazzles/standards/query-binding.md"
 	textStandard    = ".zazzles/standards/text-output.md"
 	projectSettings = ".zazzles/settings.yaml"
-	fieldPolicy     = ".zazzles/policies/redacted-fields.yaml"
+	fieldPolicy     = ".zazzles/policies/pii-redacted-fields.yaml"
 	loggingStandard = ".zazzles/standards/sensitive-data-logging.md"
 	standardsIndex  = ".zazzles/standards/index.yaml"
 )
@@ -35,7 +35,7 @@ func TestInstallRemediationStandards(t *testing.T) {
 			}
 		}
 	}
-	for _, name := range []string{"username", "password", "ssn", "tin", "itin", "ein", "tax_id"} {
+	for _, name := range []string{"username", "password", "ssn", "tin", "itin", "ein", "tax_id", "email", "token"} {
 		if !strings.Contains(readFixture(t, target, fieldPolicy), name) {
 			t.Errorf("missing seed %s", name)
 		}

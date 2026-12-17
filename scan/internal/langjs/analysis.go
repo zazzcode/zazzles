@@ -44,7 +44,7 @@ func openJavaScriptSet(inv parse.Inventory) (*moduleSet, []string, error) {
 			return nil, nil, err
 		}
 	}
-	set := &moduleSet{root: inv.Root, inputs: inv.Inputs, parsers: ps, modules: map[string]*sourceModule{}, allowed: map[string]bool{}}
+	set := &moduleSet{root: inv.Root, inputs: inv.Inputs, sensitiveFields: inv.SensitiveFields, parsers: ps, modules: map[string]*sourceModule{}, allowed: map[string]bool{}}
 	if newModuleSetHook != nil {
 		newModuleSetHook(set)
 	}

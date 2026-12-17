@@ -7,6 +7,8 @@ import (
 	"io"
 	"io/fs"
 	"strings"
+
+	"github.com/zazzcode/zazzles/internal/sensitivefields"
 )
 
 const specsDir = ".zazzles/specs"
@@ -18,8 +20,6 @@ var (
 	specsIndex []byte
 	//go:embed settings.yaml
 	settings []byte
-	//go:embed policies/redacted-fields.yaml
-	fields []byte
 	//go:embed standards/index.yaml
 	standards []byte
 	//go:embed standards/README.md
@@ -47,7 +47,7 @@ var starters = []starter{
 	{specsDir + "/README.md", specsReadme},
 	{specsDir + "/specs-index.md", specsIndex},
 	{".zazzles/settings.yaml", settings},
-	{".zazzles/policies/redacted-fields.yaml", fields},
+	{sensitivefields.File, sensitivefields.FoundationFile()},
 	{".zazzles/standards/index.yaml", standards},
 	{".zazzles/standards/README.md", standardsGuide},
 	{".zazzles/standards/project-preferences.md", preferences},
@@ -61,6 +61,8 @@ var starters = []starter{
 type starterPlan struct {
 	dirs  []string
 	files []starter
+	// notes say what happens with the old list of sensitive fields.
+	notes []string
 }
 
 func (t target) planStarters() (starterPlan, error) {
@@ -75,6 +77,8 @@ func (t target) planStarters() (starterPlan, error) {
 	for _, template := range starters {
 		info, err := t.root.Lstat(template.path)
 		switch {
+		case errors.Is(err, fs.ErrNotExist) && template.path == sensitivefields.File:
+			plan.planFieldList(t)
 		case errors.Is(err, fs.ErrNotExist):
 			plan.files = append(plan.files, template)
 		case err != nil:
@@ -84,6 +88,20 @@ func (t target) planStarters() (starterPlan, error) {
 		}
 	}
 	return plan, nil
+}
+
+// planFieldList adds the list of sensitive fields. A project that has only the
+// old list keeps it, and its names go into the new one.
+func (p *starterPlan) planFieldList(t target) {
+	body, old, err := sensitivefields.NewFile(t.root)
+	switch {
+	case err != nil:
+		p.notes = append(p.notes, fmt.Sprintf("%v. %s is not written. Correct or delete the old file, then install again.", err, sensitivefields.File))
+		return
+	case old:
+		p.notes = append(p.notes, fmt.Sprintf("The names of %s go into %s. The old file stays. Delete it only when you will not go back to the earlier version.", sensitivefields.OldFile, sensitivefields.File))
+	}
+	p.files = append(p.files, starter{sensitivefields.File, body})
 }
 
 func (p starterPlan) seed(t target) error {
@@ -110,6 +128,9 @@ func (p starterPlan) say(out io.Writer, prefix string) {
 		case strings.HasPrefix(template.path, ".zazzles/standards/"):
 			newStandard = true
 		}
+	}
+	for _, note := range p.notes {
+		fmt.Fprintln(out, note)
 	}
 	if newStandard && !newIndex {
 		fmt.Fprintln(out, "New project standards listed above. Please review routes in .zazzles/standards/index.yaml before use.")

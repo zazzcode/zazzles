@@ -21,15 +21,15 @@ and finds them in different ways:
 | Recognized by | The **name of the field**, or a credential header | Its **use** in the same route, see [below](#configured-uses) |
 | Usual result without a decision model | Review | Review |
 
-**Personal data is recognized by these words in a field name:** email, phone, mobile, ssn, dob, birthdate, birthday, iban, passport, credit
-card and card number. The words must be separate: `phone_number`, `phoneNumber` and `email_address` count, but `phonenumber`,
-`creditcard` and `emails` do not.
+**A field counts when its name is in the list of sensitive field names.** Zazzles brings a list of common names, such as email, phone,
+password, token, full name, street address, bank account and tax ID. It is the
+[foundation list](../../../internal/sensitivefields/foundation.yaml). Your project can have a list of its own, see
+[Add the names of your project](#project-list).
 
-**Other names are not found.** `full_name`, `street_address`, `diagnosis` or `contact` give no record, although they can be personal data.
-The name of your variable does not help: `email = request.form["contact"]` is not found either. Search your log calls for such fields
-yourself.
+**A field with another name is not found.** `contact` or `remarks` give no record, although they can hold personal data. The name of your
+variable does not help: `email = request.form["contact"]` is not found either. Add such fields to the list of your project.
 
-**Fields read from a database** count by the same words, but only in some forms, for example Python `row["email"]` after `fetchone()` with
+**Fields read from a database** count by the same list, but only in some forms, for example Python `row["email"]` after `fetchone()` with
 `sqlite3`, or PHP `$row['email']` after `mysqli_fetch_assoc($r)`. JavaScript and TypeScript do not find them.
 
 <a id="configured-uses"></a>
@@ -104,6 +104,50 @@ Your own classes do not count, and neither do your own modules that lie beside t
 named `logger`. A module of your own in another folder, such as `libs/common/log.py`, is taken for a package and can give a record. Messages for the user, such as `messages.error` of Django,
 do not count either.
 
+<a id="project-list"></a>
+
+## Add the names of your project
+
+Put the file `.zazzles/policies/pii-redacted-fields.yaml` into the folder that you scan. The remediation Agent masks the fields of the same
+file, and its installation writes it for you with the foundation list. Without the Agent, copy the
+[foundation list](../../../internal/sensitivefields/foundation.yaml) to this path and add your names:
+
+```yaml
+version: 1
+credentials:
+  - "*_pin"
+identifiers:
+  - member_code
+tax_ids: []
+```
+
+`credentials` is for secrets, `identifiers` for personal data and `tax_ids` for tax numbers.
+
+| Entry | Finds | Does not find |
+| --- | --- | --- |
+| `member_code` | `member_code`, `memberCode`, `MEMBER-CODE`, `membercode` | `old_member_code` |
+| `"*token"` | `API_TOKEN`, `resetToken`, `token` | `token_id` |
+| `"token*"` | `token`, `token_id` | `api_token` |
+| `"*token*"` | Every name that contains it | |
+| `"*_pin"` | `user_pin`, `userPin`, `pin` | `shoppin` |
+| `"*_email_*"` | The word email anywhere: `user_email_address` | `emails` |
+
+- Upper and lower case, `_`, `-`, `.`, spaces, brackets and camel case make no difference: `email[]` is the name `email`.
+- A star is allowed at the start and at the end. Put a name with a star in quotes. It needs at least three letters or digits.
+- A name has only letters, digits, `_` and `-`, and at most 64 characters. A file has at most 1,000 names and 64 KiB.
+
+**Your file replaces the foundation list.** A name that you leave out is no longer found. The report lists every entry of the foundation
+list that your file does not have, or that you moved out of `credentials`, so you can see what is missing, also after an update of
+Zazzles.
+
+**The report says which list was used**, with its path, its number of entries and its SHA-256. A log record shows the entry that found the
+field. When Code Scan cannot use your file, the scan still runs with the foundation list, and the report says why.
+
+A project that has only the older file `.zazzles/policies/redacted-fields.yaml` is scanned with the foundation list and the names of that
+file together. When both files are there, only the new one counts.
+
+The `Authorization`, `Proxy-Authorization` and `Cookie` headers and all cookies always count. No list changes that.
+
 ## Recorded and decidable
 
 | Form | Example | What the scanner can establish |
@@ -129,7 +173,7 @@ do not count either.
 | --- | --- | --- | --- |
 | `LOG-N01` | Unverified logger binding | An arbitrary object has a method named `log` | Establish the actual logger binding and emitted argument |
 | `LOG-N02` | Configuration logging without credential-use evidence | A configured port reaches a logger | The configured-secret claim requires a linked use in a credential-relevant operand |
-| `LOG-N03` | Personal data under another name | `log.info(request.form["full_name"])` | The [words above](#what-to-expect) are the only hints. Nothing else tells the scanner what the field holds |
+| `LOG-N03` | Personal data under a name that is not in the list | `log.info(request.form["contact"])` | The [list of names](#project-list) is the only hint. Nothing else tells the scanner what the field holds |
 | `LOG-N04` | Other log libraries and direct output | JavaScript `bunyan` and `debug`, PHP `syslog` and `trigger_error`, writing to a file, `sys.stdout.write`, `process.stdout.write`. `print` and `console.log` are found | Each library needs its own verified binding. Python needs none for the [forms above](#python-loggers) |
 | `LOG-N05` | Whole request body in some Python forms | FastAPI `await request.json()` and a body parameter, aiohttp `await request.json()`, Django `request.body`, Flask `request.get_data()` | Reading the body in these forms as request data. Flask `request.json`, `form`, `data`, `values` and `args`, and Django `request.POST` and `request.GET` are found |
 | `LOG-N06` | Value inside an exception | `raise ValueError(email)`, then `log.exception(e)` | Following a value through a raised exception |

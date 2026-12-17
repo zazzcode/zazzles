@@ -90,7 +90,7 @@
 .zazzles/docs/remediation/references/strategy.md
 .zazzles/docs/remediation/references/substitution.md
 .zazzles/docs/remediation/spec-builder.md
-.zazzles/policies/redacted-fields.yaml
+.zazzles/policies/pii-redacted-fields.yaml
 .zazzles/settings.yaml
 .zazzles/specs/README.md
 .zazzles/specs/specs-index.md

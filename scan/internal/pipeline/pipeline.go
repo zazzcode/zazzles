@@ -7,9 +7,12 @@
 package pipeline
 
 import (
+	"io/fs"
+	"os"
 	"slices"
 	"sync"
 
+	"github.com/zazzcode/zazzles/internal/sensitivefields"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/langjs"
@@ -85,7 +88,19 @@ func readInventory(root string, inputs *analysis.InputRecorder) (parse.Inventory
 	}
 	inv := parse.WalkInventory(files)
 	inv.Inputs = inputs
+	inv.SensitiveFields = loadSensitiveFields(root, inputs)
 	return inv, nil
+}
+
+func loadSensitiveFields(dir string, inputs *analysis.InputRecorder) *sensitivefields.List {
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return sensitivefields.Foundation() // the target is a single file
+	}
+	defer root.Close()
+	return sensitivefields.Load(root, func(name string, data []byte, before, after fs.FileInfo) {
+		inputs.ObserveRead(name, "sensitive_fields", data, before, after)
+	})
 }
 
 func (st stages) analyze(root, entry string, checks []analysis.Check, opts Options) (*analysis.AnalysisReport, error) {
@@ -113,6 +128,8 @@ func (st stages) analyze(root, entry string, checks []analysis.Check, opts Optio
 		return nil, err
 	}
 	out.RecordCheckMatches(checks)
+	fields := inv.SensitiveFields.Summary()
+	out.SensitiveFields = &fields
 	for i := range out.Uses {
 		analysispacks.Attach(&out.Uses[i])
 	}

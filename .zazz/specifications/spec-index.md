@@ -110,6 +110,7 @@ Specifications live in [`scan/`](scan/).
 | 78.4 | [A large project gets its run manifest](scan/run-manifest-limit.md) | Run manifests up to 128 MiB | 2026-12-15 | Merged (PR #254) |
 | 78.5 | [Every branch of a Python elif chain is followed](scan/python-elif-chains.md) | Operations in the later branches of an `elif` chain are recorded | 2026-12-16 | Merged (PR #255) |
 | 78.6 | [Missed log calls in Python, and no false "Protected"](scan/python-log-calls.md) | More Python log calls are found, and only a harmless call itself is Protected | 2026-12-16 | Merged (PR #258) |
+| 78.7 | [One project list of sensitive field names](scan/project-sensitive-fields.md) | Code Scan and the Agent read one editable list, and no names stand in the code | 2026-12-16 | Merged (PR #260) |
 
 ### Planned
 

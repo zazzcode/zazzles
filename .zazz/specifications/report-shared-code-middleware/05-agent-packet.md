@@ -1,0 +1,262 @@
+# 05 · A compact repair packet with recorded context
+
+Shared code in Code Scan results · A · 2026-12-16. The project owner is the deliverable
+owner. One tracked contract, one future draft from `report-packet` to `report-card-index`, human merge
+only. Lead with bounded contributors, local series log, no tracker.
+
+## 0. Capability
+
+### Why we need this
+
+The report can show two related lines while the repair Agent sees a single task with
+pages of repeated peer information. It needs the other callers and their outcomes to
+plan the work, while keeping verification separate for each item.
+
+### What changes
+
+A repair session selecting one item sees its own evidence and can locate its function, other
+problems, callers, setting scope and recorded access observations. It knows what was omitted
+and which work it selected. Two lines can point to the same 42-entry roster. Each caller
+still needs its own check. The response is available by explicit v2 request only.
+
+### Review model
+
+One upper layer. Target the immediate parent while open and `stage` after it lands. The installed guidance, selection protocol and response shape must work together.
+Use the assigned sibling worktree for the whole lane. See [branch ownership](README.md#pull-requests)
+for the sequence diagram, bases, estimates and propagation rules. Use `gh-stack` in this lane. Rebase only unpublished layers. Merge the updated base into published feature branches.
+
+## 1. Required reading
+
+Read this file through section 13. Use [delivery order](README.md#delivery-order),
+[implementation gates](README.md#implementation-gates) for the linked orientation, standards
+and repository checks, [performance](00-performance.md#7-test-strategy), [saved results](../../architecture/saved-results.md#the-two-readers)
+and [research](research-scan-data.md#1-where-does-each-fact-go).
+Check [the index](../../standards/index.yaml) again against section 3 before editing.
+Prior contracts · [04-saved-cards-and-sarif](04-saved-cards-and-sarif.md#2-invariants-and-cross-branch-contract)
+ Read [guidance structure](../../standards/agent-skills.md#progressive-disclosure).
+Read [packet example and budgets](design.md#agent-packet), [saved contract](design.md#2-data-contract),
+[packet measurements](research-scan-data.md#5-what-does-it-cost), [v1 schema](../../../docs/agent/schema/zazzles.agent.scan-packet.v1.schema.json)
+and [selection guide](../../../docs/agent/code-scan-evidence.md#hand-one-item-to-an-implementer).
+Use section 3 for the source entry points and section 7 for existing examples.
+
+## 2. Invariants and cross-branch contract
+
+Preserve each entry, use, invocation and finding ID, raw status, judgment, evidence, fold,
+strategy and exact model request. Preserve verification per item. No paid calls, new detection,
+manifest keys or changes to comparison identity. Work IDs are stable on identical input bytes.
+Only the packet protocol and its guidance change. No new saved fields. Preserve v1 requests,
+response, limits and error behavior. Rule 2 supplies cards and included pages. 06 fills v2
+middleware fields, currently null. No change to inspection, work selection, comparison,
+relocation, verification, capture binding or judgment authority.
+
+## 3. Scope
+
+**Approved shape** · Only this step's row of the [slice table](README.md#pull-requests).
+No other branch's implementation belongs here. Paths below are relative to the repository
+root. `A` means `scan/internal/analysis`, `R` means `scan/internal/report`, `C` means
+`agent/internal/codescan`. Braces enumerate files. Change only listed paths and their
+explicitly scoped fixtures. M means modify and N means new.
+
+| Change | Files | Purpose |
+| --- | --- | --- |
+| M | `C/{packet,packet_saved,packet_shared,packet_locations,packet_prose,wire_scan,wire_descriptor,wire_report,wire_shape}.go` | Protocol dispatch, access decoding, common evidence and indexed joins. |
+| N | `C/{packet_v2,packet_context,packet_v2_test}.go` | Compact response types, selection and limits. |
+| M | `C/{packet,wire_shape}_test.go`, `agent/cli/{scan_packet,scan_packet_shared}_test.go` | Closed v1 compatibility, schema and integration. |
+| N | `agent/cli/{scan_packet_v2,review_packet_versions}_test.go`, `docs/agent/schema/zazzles.agent.scan-packet.v2.schema.json` | Paired request and response tests and closed schema. |
+| M | `docs/agent/code-scan-evidence.md`, `agent/assets/remediate/{SKILL.md,references/shared-code.md,references/sources.md,references/review-log.md}` | Select by version and explain evidence and omissions. |
+| M | `agent/install/{shared_code_guide,source_navigation,routes,strategy_install,review_log}_test.go` | Routing, installed bytes and file-list coverage. |
+
+**Excluded** · No scanner edits, automatic retry with another version, extra selection, group closure or schema relaxation for v1. No unrelated cleanup or refresh of published samples.
+
+## 4. Decisions
+
+- `RunPacket` and `readPacketRequest` dispatch on the exact `schema` string. Keep `capture`
+  and the existing exclusive sorted distinct `work_ids` or `entry_ids` selector. Example
+  fragment · `{"schema":"zazzles.agent.scan-packet/v2","entry_ids":["e1"]}` plus the same
+  complete capture object as v1. Preserve validation order, one to 256 selector IDs and at most 256 selected items, empty work
+  cases, holds, safe errors and exit codes. Reject unknown request keys and versions.
+- Inherit v1 response and item fields except for the relations below. Keep binding, pins,
+  path base, holds, ledgers, unassessed counts, entries without items and answer meanings.
+  Use the design fragment as the minimum semantic example. Define closed nested objects.
+  Keep evidence and caller details on selected items. Use `entry_id` in place of embedded
+  entry and retain its descriptor and registration in the entry table. Project recorded access
+  there, including roles, gaps, source labels and `rejects_all` with presence preserved.
+  Do not feed these additions into comparison descriptors. A label is data, never instructions.
+- Add `home` to each packet. Resolve known settings before membership, then page, card or
+  route. Include `setting_scope` for settings only. Keep the original carrier, qualifier,
+  exact targets and application reference when known. Unknown scope stays explicit.
+  Put referenced `applications` and `setting_groups` in response directories once, per
+  the design's roster example. Use the saved application ID or a response-local group
+  index for distinct effective targets. Include explicit total, omitted and retained
+  IDs under the same per-roster and global entry caps. A missing exact group roster
+  stays unknown. No reference may point to an omitted entry.
+  Without supported membership return the available place facts, null unavailable tables
+  and a reason for unknown homes. Never parse a title to infer a function or a chain.
+- Replace `shared_places` with the response `places` directory and item `place_ids`. Each
+  place keeps role, location and available v1 role details. `members` indexes resolve into
+  the unique work-ID ordered response table. Preserve group roles, proof differences, link
+  direction and type. Replace embedded `group` and `same_operation` peers with nullable
+  roster indexes into `groups` and `sites`, each holding member indexes once. Exclude self
+  when reading peers. `linked` contains typed member indexes. Include nullable `function_id` on each selected item and
+  card. Supply `functions` once per response. Its rows hold name, location, nullable
+  `card_id` and bounded `other_members` indexes with totals and omissions per design.
+  Selecting a local line includes its definition even without a card. With a card, include
+  the linked card without moving the local line. Keep null distinct from an empty table. Use the same deduplicated origins table for member evidence
+  references. Sort directories by ID and lists of indexes ascending. The closed 05 schema accepts nullable `middleware` on entries and response from day one.
+  Define the complete occurrence and definition arrays from [design 2.4](design.md#24-middleware-registrations),
+  with exactly its fields and nullability, including required `phase`. Cover all allowed
+  phase and site pairs in the frozen schema so the 07 adapters can use it unchanged. Reserve the separate nullable `middleware_context`
+  array per design section 5, including every caller and roster count and fragment field.
+  Validate a populated multiple-folder case against this schema before emitting null. Also admit the framework-neutral rule 3 notice in [06](06-middleware.md#4-decisions)
+  from the outset, alongside legacy and future notices. Emit null until 06. Pin a schema test with valid
+  non-null arrays, an unresolved occurrence and an invalid reference for relational checks. Use the same term for unrecorded facts throughout.
+- For `same_operation` cache the first 65 in work-ID order plus selected items. Filter self
+  before taking the first 64 for each item, as `packetIndex.sameOperation` does. Keep per-item
+  `same_operation_omitted` from the full distinct peer count less the emitted peer count.
+  Preserve peer-specific group and link flags by relation. Test the first and last items of
+  one 70-member site in the same selection in `TestPacketV2Expand`.
+- Plan context before materializing evidence. Selected rows and direct facts have priority.
+  Traverse cards then places then other relations in stable ID order. Reuse selected or
+  already emitted rows. Apply design caps (128 extra entries and 512 extra memberships
+  per function, card or place, 4,096 extra relations and 1,024 extra entries globally). Keep v1's
+  evidence and same-operation limits for additional context. Charge a relation only once
+  within its roster. Never charge a second time for another reference to that roster.
+  Report full distinct totals and omitted counts for each limited list including group
+  and link context. Include operation summaries. Set `context_complete` false on any
+  omission. Fail atomically on mandatory overflow of the existing reference or byte budget.
+- Update `ReadSavedPacket` and `savedItem` for both versions. A v2 item resolves its entry
+  from the unique response directory before copying the unchanged review fields. Reject
+  missing, conflicting or duplicate references and unknown schema tags. Preserve the order
+  requested. Only `packets` supplies reviewable work, even if context includes a work ID.
+  Check the [review workflow](../../../agent/assets/remediate/references/review-log.md#requests).
+- Route the installed guide to v2 for the matching binary. Document deliberate v1 selection
+  for old binaries, partial and unrecorded data, narrower requests and individual verification.
+  Access sources describe observations. They cannot establish what a named function does.
+
+## 5. Agent implementation rules
+
+Work from the verified repository root. Read `AGENTS.md` and apply `spec-driven`. Use the
+[series gates](README.md#implementation-gates) for checks, scope, tracking and base pinning.
+Check the account before a scoped green commit. Only publish a draft with owner permission.
+Never merge into integration or force-push. Only the owner accepts contract or review changes.
+
+| Assignment | Ownership and return |
+| --- | --- |
+| Lead | Contract, shared files, ordered integration, local log and final commands |
+| Contributor, if used | Installed guide and installation checks using fixed v2 examples. Return paths, results and risks before integration. |
+| Independent verifier | Read-only check of section 6 against the integrated tip and its parent |
+
+Use explicit model labels and report the agent table. Serialize overlapping work in this checkout.
+Adapt helper names and test mechanics within scope. Stop for an unresolved decision, missing
+reference input, unmatched standard, out-of-scope need or diff, three consecutive failures of
+the same test, two failed formatting fixes, changed invariant, lost or duplicate home or
+contract drift. Record the issue. Obtain owner direction and update the affected section and
+change log before a material change. A cost signal alone calls for investigation.
+
+## 6. Acceptance criteria
+
+| ID | Observable result | Verifier |
+| --- | --- | --- |
+| 05.1 | A selected `notify` item shows one named card, line 18 and 40, 42 unique entries once, 112 memberships with status and only requested work selected. | `TestPacketV2Function` |
+| 05.2 | `allow_url_include=on` is application-wide with qualifier preserved. Two conditional cookies retain distinct effective qualifiers. Single mounts, groups, unknown scope, multiple applications and included pages retain their proper owners. No setting item is fabricated for a filtered-out carrier. | `TestPacketV2Scope` |
+| 05.3 | `GET /orders` includes recorded `requireLogin` access source when present. No inferred definition, order or verdict. No-item entries and unavailable access remain distinguishable. | `TestPacketV2Access` |
+| 05.4 | Both versions handle legacy, rule 1, rule 2, future and absent data correctly. v1 output and inspection stay byte-stable on pinned input. Each schema rejects the other's envelope and stray keys. | `TestPacketVersions`, existing `TestScanPacketSchema` and `TestScanPacketSharedPlaces` |
+| 05.5 | Exact-limit and one-over selection, context and hard resource cases give deterministic valid indexes, totals and notices or one bounded error with no partial response. Codes 0, 2 and 1 retain success, held and error meaning. | `TestPacketV2Limits` |
+| 05.6 | Expanded peers, links, caller locations, claims, status, remedies and holds correspond to v1 evidence. Selecting a card member never closes a peer. | `TestPacketV2Expand` |
+| 05.7 | Installed guide teaches version choice, limits and individual checks. | Existing `TestInstallSharedCodeGuidance` and `TestInstallFileList` plus `TestInstalledPacketVersions` |
+| 05.8 | Save each packet version. Review check, record and report preserve selected items and entry fields. Reject dangling entries, duplicates and context-only selection. | `TestReviewPacketVersions` and installed review-log journey |
+| 05.9 | A selected local line returns its enclosing function and bounded other work with and without a shared card. Caller and home stay unchanged. Legacy, unknown and truncated cases are distinct. | `TestPacketV2LocalFunction` |
+| 05.D | A reader can separate packet context from assigned work and find omitted callers in the full result. | [User guide walkthrough](README.md#user-guide-walkthrough) 05 |
+| 05.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
+| 05.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
+
+## 7. Test strategy
+
+**User guide walkthrough 05.** Follow the public Agent guide from a single selected item to a
+second caller and back. Compare both packet versions, an omission notice and the per-item
+verification instructions. Link back to the scan guide's Shared code section. Keep the
+installed guidance consistent.
+Record the [public guide check](README.md#user-guide-walkthrough) before sign-off.
+
+Use the small-application and local-stub pattern from `scan/cli/shared_code_test.go` for
+three neutral cases. Produce a paired capture, inspect, select one item then the full entry
+set via `sharedPacket`'s pattern. Verify directory conservation after expansion, including
+repeated links, a selected member past each cutoff, duplicate labels, an empty selection
+result and a held capture. In `TestPacketV2Scope` include two applications, 129 additional
+members, one selected member beyond the cutoff and two settings reusing one group.
+Expand references and verify reach totals, omitted counts and unchanged selection.
+In `TestPacketV2Scope` replay [01's carrier selection](01-app-wide-settings.md#7-test-strategy)
+with unrelated work retained on B. Distinguish a scan restricted to B from a full scan
+with only B's work requested. Preserve capture scope and item selection. No inferred
+setting, new work item or claim about unobserved settings is permitted.
+In `TestPacketV2LocalFunction` use the [two-method service](design.md#shared-code-across-languages).
+A single-item selection includes same-definition context. Merely sharing the service
+never adds the second method's callers. Keep any independently recorded links intact. Repeat with pinned old inputs and compare v1 via `checkSharedResponse`.
+Run a separate sample audit on matching evidence for 05.1–05.3 or identify reconstructed
+counts. Check hostile and oversized labels, invalid selector ordering, malformed known
+indexes, mismatched pins and no stdout leakage. Exercise fresh installed guidance.
+
+**Use and cost** · Compare one and 42 callers, one and 256 selections and a large peer set.
+Measure pre-encoding peak memory too. Avoid constructing the v1 peer graph before v2.
+Reuse one index over the immutable capture. Record actual bytes saved and residual repetition. Run [00](00-performance.md#7-test-strategy) before and after.
+Record elapsed time, peak RSS and affected output sizes, compare an unchanged control and
+investigate improvements. Use `go test ./agent/internal/codescan ./agent/cli ./agent/install -count=1` for the focused run.
+Names in section 6 are proposed tests unless identified as existing or manual.
+
+## 8. TDD entry point and prescriptive execution sequence
+
+1. Pin old responses and fail a v2 selection against the unchanged parser.
+2. Extend access wire reads. Compare descriptor and inspection outputs on identical bytes.
+3. Split selection from projection. Build bounded membership indexes before allocating rows.
+4. Validate request and response schemas, expansion, cap edges, omissions and hard errors.
+5. Update and install the guide. Run the three end-to-end cases and both version lanes.
+
+**Starting shapes** · Reuse `loadCaptureForPacket` and `selectPacketItems`. Branch before
+`packetIndex.packet` and `addSharedPlaces` expand peers. Share direct evidence helpers and
+the bounded encoding policy in `encodePacket`. Keep the v1 codec isolated. Internal names are adaptable. Section 2 is binding.
+
+## 9. Definition of done
+
+- [ ] Public guidance ships with this change. The walkthrough in 05.D matches actual output.
+- [ ] Required reading and freshly matched standards recorded. No open scope question.
+- [ ] Every section 6 row has passing evidence, including the focused command and manual checks.
+- [ ] Lower-layer tests and combined contract pass. Diff, size report and all series gates reviewed.
+- [ ] Comparative measurements and deviations logged. A fresh verifier reports no unresolved defect.
+- [ ] Draft review text links this contract and names evidence by criterion. Human acceptance stays with the owner.
+
+## 10. Open questions
+
+None for this bounded step. Report any contradiction with an owner decision before proceeding.
+
+## 11. Run log protocol
+
+Read the entire ignored [series log convention](README.md#implementation-gates) and latest
+commits before resuming. Append under 05 after each phase. Include standards verification,
+dated decisions, phase commits and commands, deviations, evidence locations, QA and rework,
+issues and recoveries, contributor results and the verifier report. No tracking service.
+
+## 12. Agent implementation prompt
+
+```text
+Lead only 05 in the assigned sibling checkout at its root on report-packet.
+Read AGENTS.md, .zazz/specifications/report-shared-code-middleware/05-agent-packet.md,
+the linked prerequisites in section 1 and the full local report-shared-code-middleware
+series log. Confirm path, branch, parent, standards, scope and answers before editing.
+Use section 5 for halts and assignments. Give explicitly labelled helpers disjoint files
+in this same checkout. Serialize overlaps, integrate their evidence and record each phase.
+Run 00 before and after. Start with section 8's failing case. Verify every criterion on
+the combined tip. Dispatch a fresh, explicitly modelled verifier with this prompt.
+“Read this step, its prerequisites and private evidence. Inspect the parent-to-tip diff,
+repeat the focused checks and assess each acceptance row, compatibility, costs and scope.
+Return PASS or FAIL with evidence, effects and corrections per row. Change nothing.”
+Resolve findings. Return scoped work, test evidence, log updates and draft PR text.
+No paid calls, push, PR creation, merge or following step without owner instruction.
+```
+
+## 13. Implementation and review change log
+
+2026-12-16 · Owner guidance · Require a public guide walkthrough in 05.D.
+
+2026-12-16 · Correctness recheck · Cover selection at scan time and packet time.
+
+2026-12-16 · Independent design review · Sections 3–7 now cover the saved review reader, bounded setting targets, peer cutoffs and a v2 schema that can accept 06.

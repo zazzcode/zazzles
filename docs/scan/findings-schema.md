@@ -211,6 +211,26 @@ values and sorted lists. The scanner's reader recomputes a list of its own rule 
 and rejects any difference. A list of another rule version passes on its shape, and a
 role the reader does not know is accepted there and not shown.
 
+### List of sensitive field names
+
+The top-level `sensitive_fields` object is optional. A report from a build
+before the project's list has none. It says which list of names decided which
+logged fields count. See [the project's list](detection-capabilities/sensitive-data-logging.md#project-list).
+
+| Member | Values and interpretation |
+| --- | --- |
+| `source` | `project_file`, `foundation` (the list in the scanner) or `foundation_and_old_file` (both together). |
+| `path` | The project's file that was used. Absent for `foundation`. |
+| `entries` | The names in use, by group: `credentials`, `identifiers`, `tax_ids`. The Agent compares them with those of a later scan. |
+| `sha256` | Digest of the file at `path`, or of the list in the scanner. |
+| `problem` | Why a file of the project was not used. A fixed text that never has a part of the file. |
+| `ignored_path` | The older file, when the project also has the newer one. |
+| `missing_foundation_entries` | Entries of the foundation list that the project's file does not have, or no longer has in `credentials`. |
+
+A use of a log call can have `sensitive_field_entries`: the entries of the list
+that found its fields, such as `*token`. It is absent when the place decided,
+such as the `Authorization` header, or when a whole request body is logged.
+
 An assessment outcome of `needs_evidence` can present as Review or as a
 source-backed `poor_practice`. Deterministic practice needs recorded support,
 such as an interpolated query construction, a credential-bearing logging

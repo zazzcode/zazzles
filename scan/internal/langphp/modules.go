@@ -15,6 +15,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	php "github.com/tree-sitter/tree-sitter-php/bindings/go"
+	"github.com/zazzcode/zazzles/internal/sensitivefields"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/guidelines"
 	"github.com/zazzcode/zazzles/scan/internal/lang"
@@ -42,6 +43,7 @@ type phpModule struct {
 
 // phpSet owns the parsed PHP modules of one scan root.
 type phpSet struct {
+	sensitiveFields *sensitivefields.List // the list of names that counts for the target
 	acquisition     *analysis.InputRecorder
 	witnessPrograms map[string]*phpWitnessProgram
 	resolutions     map[string]phpCallResolution
@@ -126,7 +128,7 @@ func openPHPSet(inv parse.Inventory) (*phpSet, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &phpSet{root: root, acquisition: inv.Inputs, parser: p, modules: map[string]*phpModule{}, writes: map[string][]phpWrite{}, sessionWrites: map[string][]phpWrite{}, storedOnly: map[string][]string{}}
+	s := &phpSet{root: root, acquisition: inv.Inputs, sensitiveFields: inv.SensitiveFields, parser: p, modules: map[string]*phpModule{}, writes: map[string][]phpWrite{}, sessionWrites: map[string][]phpWrite{}, storedOnly: map[string][]string{}}
 	s.configFiles = append([]string{}, inv.Config...)
 	s.deployFiles = append([]string{}, inv.Deploy...)
 	s.unreadFiles = append([]string{}, inv.Unread...)

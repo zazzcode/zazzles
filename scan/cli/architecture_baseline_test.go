@@ -11,6 +11,7 @@ import (
 	"reflect"
 	"slices"
 	"sort"
+	"strings"
 	"testing"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
@@ -39,6 +40,10 @@ type baselineUse struct {
 	PreviewError    string `json:"preview_error,omitempty"`
 	SignatureSHA256 string `json:"signature_sha256,omitempty"`
 	SignatureError  string `json:"signature_error,omitempty"`
+	// SensitiveFieldEntries pins the list entries that found a name. The report
+	// digest is taken without them and without the summary of the list, so a
+	// change of the list alone changes no digest.
+	SensitiveFieldEntries string `json:"sensitive_field_entries,omitempty"`
 }
 
 type baselineFixture struct {
@@ -199,7 +204,7 @@ func architectureSnapshot(t *testing.T, root, logicalRel string) baselineFixture
 		Gaps:          len(report.Gaps),
 	}
 	for _, u := range report.Uses {
-		row := baselineUse{ID: u.ID, Kind: u.Kind}
+		row := baselineUse{ID: u.ID, Kind: u.Kind, SensitiveFieldEntries: strings.Join(u.SensitiveFieldEntries, " ")}
 		if trace, err := client.Preview(u); err != nil {
 			row.PreviewError = err.Error()
 		} else {
@@ -218,7 +223,10 @@ func architectureSnapshot(t *testing.T, root, logicalRel string) baselineFixture
 		strategies[i], report.Findings[i].Strategy = report.Findings[i].Strategy, nil
 	}
 	shared := report.SharedCode
-	report.SharedCode = nil
+	report.SharedCode, report.SensitiveFields = nil, nil
+	for i := range report.Uses {
+		report.Uses[i].SensitiveFieldEntries = nil
+	}
 	for _, run := range sarif["runs"].([]any) {
 		delete(run.(map[string]any)["properties"].(map[string]any), "zazzles_shared_code")
 		for _, result := range run.(map[string]any)["results"].([]any) {

@@ -35,15 +35,16 @@ And `app.get('/a', asyncHandler(async (req, res) => {}))` gave an entry whose ha
    not define, an object or class of the project. Files of tests are left out.
 4. **Each parameter of the handler can hold input,** and so can what a method of it returns, `c.req.query('f')`. The second parameter is also the
    response, so that `res.send(html)` is checked.
-5. **Each such record has the gap `framework_unknown`.** What runs before the handler is not read, so the result is never Protected and never Not
-   Applicable because of a safe answer. An unsafe answer stands: the model saw the handler.
+5. **Each such record has the gap `framework_unknown`.** What runs before the handler is not read, so the result is never Protected. An
+   unsafe answer stands: the model saw the handler. Not Applicable stays possible where the operation itself shows it, such as a log line without sensitive data.
 6. **A handler inside a function that is not read** is read, for Express too: `asyncHandler(fn)`, `validate(schema, fn)`. The gap
    `unresolved_wrapper` follows the same rule as in 5. The function can also stand at the definition, `const show = asyncHandler(fn)`. A handler can
    also be a method, `this.show` or `this.show.bind(this)`. With more bound arguments, `show.bind(null, db)`, it is not read and leaves a gap.
 7. **A handler, path or verb that is not read** leaves the gap `node_route_unresolved`. A path that does not show a `/` counts only when the same object
    has a route that is read. A call whose result is used, `return api.post('/login', body)`, is a request and not a route.
 
-8. **The limit stands on each record of the entry,** whatever its family, and one place in the policy and one in the report read it.
+8. **The limit stands on each record of the entry,** whatever its family, and one place in the policy and one in the report read it. A saved
+   report of an older version stays readable.
 
 Both gaps no longer stop the question to the model. That changes the older rule that an unread wrapper alone gives Review, and follows the
 tracing standard: the model decides, and unread code is a limit.

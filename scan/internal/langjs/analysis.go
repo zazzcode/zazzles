@@ -267,8 +267,11 @@ func (s *moduleSet) handler(m *sourceModule, n *sitter.Node) (*sourceModule, *si
 		return nil, nil, "", []analysis.Gap{{Kind: "unresolved_handler", Detail: "no supported handler argument"}}
 	}
 	unwrapped := false
-	if fn, name := memberCall(n); name != nil && name.Utf8Text(m.src) == "bind" && len(namedArgs(n.ChildByFieldName("arguments"))) < 2 {
-		n = fn.ChildByFieldName("object") // this.show.bind(this); more arguments move the request
+	if fn, name := memberCall(n); name != nil && name.Utf8Text(m.src) == "bind" {
+		if len(namedArgs(n.ChildByFieldName("arguments"))) > 1 { // show.bind(null, db) moves the request
+			return nil, nil, "", []analysis.Gap{{Kind: "unresolved_factory", Detail: "bound arguments require parameter binding", At: parse.Span(m.file, n)}}
+		}
+		n = fn.ChildByFieldName("object") // this.show.bind(this)
 	}
 	if n.Kind() == "member_expression" && n.ChildByFieldName("object").Kind() == "this" {
 		if refs := distinct(s.resolveRefs(m, n, nil, 0)); len(refs) == 1 && len(refs[0].fields) == 0 {

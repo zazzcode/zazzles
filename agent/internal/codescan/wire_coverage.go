@@ -43,7 +43,9 @@ type coverageExpectation struct {
 	gaps     []coverageCoordinate
 }
 
-func knownSurface(surface string) bool { return oneOf(surface, "http", "browser", "graphql", "grpc") }
+func knownSurface(surface string) bool {
+	return oneOf(surface, "http", "browser", "graphql", "grpc", "function")
+}
 func entryCoverageKey(i reportIndex, entry, inv string) rowKey {
 	surface := i.entries[entry].Kind
 	if !knownSurface(surface) {

@@ -50,7 +50,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		list           = flags.Bool("list", false, "list the source files under the target path and exit")
 		routes         = flags.Bool("routes", false, "emit supported route inventories and exit")
 		analyzeMode    = flags.Bool("analyze", false, "analyze bounded route/browser security evidence; select --judge for the security assessment")
-		entryKind      = flags.String("entry-kind", "", "select http, browser, graphql or grpc entries for --analyze")
+		entryKind      = flags.String("entry-kind", "", "select http, browser, graphql, grpc or function entries for --analyze")
 		entryID        = flags.String("entry-id", "", "select an exact snapshot entry ID for --analyze")
 		routeFilter    = flags.String("route", "", "optional exact route path pattern for --analyze")
 		checksFile     = flags.String("checks", "", "JSON file declaring route/method/field security requirements for --analyze")

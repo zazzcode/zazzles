@@ -1,0 +1,129 @@
+package analysis
+
+import (
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+)
+
+// FunctionEntryKind is the entry of a function that the project itself never calls:
+// something outside the project calls it, in a way that was not read.
+const FunctionEntryKind = "function"
+
+// FunctionOriginGap is the limit of such an entry and of each of its records.
+const FunctionOriginGap = "function_origin_unread"
+
+// FunctionOriginQuestion asks the model who can set the values of such a function.
+const FunctionOriginQuestion = "resolve_function_origin"
+
+const (
+	MaxFunctionEntries = 2000
+	maxFunctionLines   = 8
+	// noFunctionName is the name of a function that has none. It identifies nothing.
+	noFunctionName = "(no name)"
+)
+
+// FunctionEntryMetadata says which function it is and where the project names it.
+type FunctionEntryMetadata struct {
+	Name string `json:"name"`
+	// HandedOver are the lines that hand the function over or mark it, at most 8.
+	HandedOver []Evidence `json:"handed_over,omitempty"`
+	// ProjectCalls are the calls in the project's own code that the scanner resolved to
+	// this function, at most 8. There can be others.
+	ProjectCalls []Evidence `json:"project_calls,omitempty"`
+	// CallsLeftOut is the number of resolved calls above that limit.
+	CallsLeftOut int `json:"calls_left_out,omitempty"`
+	// Mentions are other lines of the project that name the function, its class or its
+	// file, at most 8, found by a text search (function_mentions.go). A call that the
+	// scanner did not resolve, such as a command started by its name, shows here.
+	Mentions []Evidence `json:"mentions,omitempty"`
+}
+
+// NewFunctionEntry makes the entry of a function. location is its definition.
+func NewFunctionEntry(id, instance, name string, location Evidence, handedOver, calls []Evidence) EntryPoint {
+	if name == "" {
+		name = noFunctionName
+	}
+	return EntryPoint{ID: id, Kind: FunctionEntryKind, InstanceID: instance, Location: location,
+		Name:     fmt.Sprintf("function %s (%s:%d)", name, location.Span.File, location.Span.StartLine),
+		Function: &FunctionEntryMetadata{Name: name, HandedOver: firstLines(handedOver), ProjectCalls: firstLines(calls), CallsLeftOut: max(0, len(calls)-maxFunctionLines)},
+		Gaps:     []Gap{FunctionOrigin(location.Span)}}
+}
+
+// FunctionOrigin is the limit at a function.
+func FunctionOrigin(at Span) Gap {
+	return Gap{Kind: FunctionOriginGap, Detail: "the project does not call this function itself: how it is called, and what runs before it, was not read", At: at}
+}
+
+// FunctionOriginAnswer returns the answer saved with a record, or "".
+func FunctionOriginAnswer(a Assessment) string {
+	for _, r := range a.Resolutions {
+		if r.Question == FunctionOriginQuestion {
+			return r.Answer
+		}
+	}
+	return ""
+}
+
+// NotFromOutside starts the reason of a record that the answer of this question closed.
+const NotFromOutside = "Not reachable from outside"
+
+// A closing answer (operator, project_code_only) counts only with a probability of at least
+// OriginFloor, while the provider gives "outside" at most OriginOutsideCeiling. A provider
+// that sends no probabilities keeps its answer.
+const (
+	OriginFloor          = .5
+	OriginOutsideCeiling = .25
+)
+
+// ClosingOriginAnswer says whether an answer says that nobody outside sets the values.
+func ClosingOriginAnswer(answer string) bool {
+	return answer == "operator" || answer == "project_code_only"
+}
+
+// validateFunctionResult checks a saved result below a function entry. It is never
+// Protected. A confirmed one has one answer about the origin of its values, and it is not
+// cannot_tell: a closing answer leaves the status of a weakness whose harm does not depend
+// on who sets a value. A record that the origin closed has the closing answer, at or above
+// the floor, with "outside" at or below its ceiling, every call of the function shown, and
+// at least one value.
+func validateFunctionResult(u CandidateUse, f Finding, m *FunctionEntryMetadata) error {
+	var answers []Resolution
+	for _, r := range u.Assessment.Resolutions {
+		if r.Question == FunctionOriginQuestion {
+			answers = append(answers, r)
+			if !probabilityInRange(r.Probability) || !probabilityInRange(r.OutsideProbability) {
+				return errors.New("status: a probability about who can set the values of the function is out of range")
+			}
+		}
+	}
+	closed := f.Status == "not_applicable" && strings.HasPrefix(u.Assessment.Reason, NotFromOutside)
+	valid := true
+	switch {
+	case f.Status == "protected_for_claim":
+		valid = false
+	case f.Status == "confirmed_vulnerability":
+		valid = len(answers) == 1 && answers[0].Answer != "cannot_tell" && answers[0].Answer != ""
+	case closed:
+		valid = len(answers) == 1 && ClosingOriginAnswer(answers[0].Answer) && m != nil && m.CallsLeftOut == 0 &&
+			(answers[0].Probability == nil || *answers[0].Probability >= OriginFloor) &&
+			(answers[0].OutsideProbability == nil || *answers[0].OutsideProbability <= OriginOutsideCeiling) &&
+			slices.ContainsFunc(u.Dependencies, func(d Dependency) bool { return d.Source.Text != "" })
+	}
+	if !valid {
+		return errors.New("status: not supported by the answer about who can set the values of the function")
+	}
+	return nil
+}
+
+func probabilityInRange(p *float64) bool {
+	return p == nil || *p >= 0 && *p <= 1
+}
+
+func firstLines(items []Evidence) []Evidence {
+	if len(items) > maxFunctionLines {
+		return items[:maxFunctionLines]
+	}
+	return items
+}

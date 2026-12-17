@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"strings"
 
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/guidelines"
 	"github.com/zazzcode/zazzles/scan/internal/lang"
 )
@@ -109,13 +110,18 @@ func descriptors() ([]Component, error) {
 			out = append(out, v)
 		}
 	}
-	for _, entry := range []string{"http", "graphql", "grpc"} {
+	for _, entry := range []string{"http", "graphql", "grpc", analysis.FunctionEntryKind} {
 		v := makeComponent("entry."+entry, "compiled_capability", "internal/parse", []string{entry}, []string{SQLProtocol, NoSQLProtocol}, "")
 		v.Tests = []string{"TestFamilyComponentSelection", "TestSQLComponentPipelineParity", "TestNoSQLComponentPipelineParity"}
 		if entry == "http" {
 			v.Tests = append(v.Tests, "TestSQLHTTPComponentAnswers", "TestSQLPythonComponentPipeline", "TestValidationComponentPipelineParity")
 		}
-		v.Limits = append(v.Limits, "verified registration/dispatch/invocation only; context-specific effects")
+		if entry == analysis.FunctionEntryKind {
+			v.CompiledOwner, v.Tests = "internal/analysis/function_entries.go", []string{"TestFunctionEntryFamilies"}
+			v.Limits = append(v.Limits, "the registration was not read; who sets the values is a question to the model")
+		} else {
+			v.Limits = append(v.Limits, "verified registration/dispatch/invocation only; context-specific effects")
+		}
 		out = append(out, v)
 	}
 	contractOwners := map[string]string{}

@@ -83,7 +83,7 @@ and reason with no raw field contents.
   dispatch has a callable, a `partial` dispatch has a callable and gaps, and
   an `unresolved` dispatch has gaps. Applicable invocation controls must
   reference that invocation and dispatch. Preserve typed HTTP, browser,
-  GraphQL and gRPC metadata and explicit gaps.
+  GraphQL, gRPC and function metadata and explicit gaps.
 - `grouped_into` references the representative **Finding ID**.
   `grouped_use_ids` lists the folded **Use IDs**. Each membership appears
   exactly once on both sides, with one direct representative per folded
@@ -549,6 +549,24 @@ Scanner-resolved gaps retain their separate records. A related finding, a resolv
 classification supplies no independent closure proof. Preserve the saved
 condition and branch polarity when verifying a control on a later run.
 
+### A function that the project does not call
+
+An entry of kind `function` is a function whose registration was not read, for example a job, a message handler or a route of an unknown framework. `function.name` is its name,
+`function.handed_over` the lines that mark it or hand it over, and `function.project_calls` the calls in the project's own code that the scanner found, at most 8 of each. There can be calls that it did not recognize, and `function.calls_left_out`
+counts found calls that are not listed. `function.mentions` are at most 8 other lines of the project that name the function, its class or its file, found by a text search with comments masked; such a line can be unrelated.
+The entry claims no path and no method.
+
+- The entry and its records carry the gap `function_origin_unread`, so none of them is Protected.
+- A judged record has one more item in `assessment.resolutions`, with the question `resolve_function_origin`: who can set the values that the
+  dangerous call receives. `outside` keeps the status of the weakness. `operator` and `project_code_only` give Not Applicable with the reason, when the weakness needs a value from outside
+  (an injection, for example) and the request showed the values; the reason of the weakness follows the closing sentence. For another weakness, such as an exposed page or a password hash, they keep its status as `outside` does.
+  `cannot_tell` and a missing answer give Review. A poor practice that the scanner itself established stays. The answer cites no evidence, so `verified` is false.
+- `probability` is the one that the provider reported for the answer, and `outside_probability`, with `operator` and `project_code_only`, the one for `outside`. Below 0.50 the answer is saved as
+  `cannot_tell`, and so is a closing answer with `outside` above 0.25 or with calls left out; `rejection` says why.
+- When two records of one function get different answers about the same value, the record that the answer closed goes to Review.
+- Both readers refuse a report with a Protected record below such an entry, with a confirmed one whose answer is missing or `cannot_tell`, or with one closed for this reason without the
+  answer that closes it, with a probability below 0.50, with `outside_probability` above 0.25, with calls left out or without a value. A probability outside 0 to 1 is refused too.
+
 ### Review by ingress and invocation
 
 Start with an ingress label to find candidate records. For HTTP, use method
@@ -557,7 +575,8 @@ and exact route pattern. A route filter for `/users` can select two distinct
 instance and invocation context for each. For GraphQL, use the operation and
 qualified `Type.field`. For gRPC, use the qualified service and method. A
 single selected gRPC method can have two independent use records. For browser
-entries, use the declared category, target and event. Use the original report
+entries, use the declared category, target and event. For a function, use its
+name and file. Use the original report
 digest and Finding ID for work identity, then join the Use ID for the exact
 caller and claim. Ingress labels and fingerprints help find candidates for a
 comparison. Binding still needs typed caller, check, claim and operation

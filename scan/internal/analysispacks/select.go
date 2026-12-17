@@ -62,7 +62,7 @@ func (c *catalog) selectUse(use analysis.CandidateUse) (*analysis.ComponentSelec
 		}
 	}
 	entry := ""
-	if len(family.Entries) > 0 {
+	if entries := family.entryIDs(); len(entries) > 0 {
 		entry = use.EntryKind
 		if use.EntryFacts != nil {
 			if entry != "" && entry != use.EntryFacts.Kind {
@@ -70,13 +70,13 @@ func (c *catalog) selectUse(use analysis.CandidateUse) (*analysis.ComponentSelec
 			}
 			entry = use.EntryFacts.Kind
 		}
-		if !contains(family.Entries, "entry."+entry) {
+		if !contains(entries, "entry."+entry) {
 			return nil, fmt.Errorf("unsupported %s entry capability %q", family.Label, entry)
 		}
-		if family.PythonHTTPOnly && language == lang.Python && entry != "http" {
+		if family.PythonHTTPOnly && language == lang.Python && entry != "http" && entry != analysis.FunctionEntryKind {
 			return nil, fmt.Errorf("unsupported Python %s entry capability", family.Label)
 		}
-		if family.PHPHTTPOnly && language == lang.PHP && entry != "http" {
+		if family.PHPHTTPOnly && language == lang.PHP && entry != "http" && entry != analysis.FunctionEntryKind {
 			return nil, fmt.Errorf("unsupported PHP %s entry capability", family.Label)
 		}
 	}

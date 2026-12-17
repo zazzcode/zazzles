@@ -450,7 +450,7 @@ func resolveAnswers(use analysis.CandidateUse, payload []byte, answers map[strin
 	}
 	var out []analysis.Resolution
 	for _, q := range payloadResolutionQuestions(payload) {
-		if strings.HasSuffix(q.name, citeSuffix) || q.name == neededQuestion {
+		if strings.HasSuffix(q.name, citeSuffix) || q.name == neededQuestion || q.name == originQuestion {
 			continue
 		}
 		out = append(out, resolveOne(use, x, q.name, answers, provider, model))

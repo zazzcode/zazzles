@@ -2,6 +2,7 @@ package analysispacks
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/lang"
@@ -68,7 +69,7 @@ func (f Family) rootIDs() []string {
 	for _, language := range f.Languages {
 		ids = append(ids, languageID(&f, language))
 	}
-	for _, entry := range f.Entries {
+	for _, entry := range f.entryIDs() {
 		if f.Name == "pollution" {
 			entry = "entry.pollution." + entry[len("entry."):]
 		} else if entry == "entry.browser" && operandFamily(f.Name) {
@@ -85,6 +86,15 @@ func (f Family) rootIDs() []string {
 		}
 	}
 	return ids
+}
+
+// entryIDs are the kinds of entries that the family reads. A function that the project
+// does not call is read like any of them.
+func (f Family) entryIDs() []string {
+	if len(f.Entries) == 0 {
+		return nil
+	}
+	return append(slices.Clone(f.Entries), "entry."+analysis.FunctionEntryKind)
 }
 
 func languageID(f *Family, language lang.Language) string {
@@ -203,6 +213,27 @@ func Families() []Family {
 			PolicyOwner: "internal/judge/validation.go",
 		},
 	}
+}
+
+// harmNeedsOutsideValues says for each family whether its harm needs a value that someone
+// outside the process sets: the value reaches the operation and changes what it does, as in
+// an injection. Only then does an answer that nobody outside sets the values of a function
+// close a record below it. The harm of the other families does not depend on who sets a
+// value: a phpinfo() page, a missing check of the owner, an md5 hash of a password, a
+// password in a log. Every family has a row (TestEveryFamilyHasAnOriginRow).
+var harmNeedsOutsideValues = map[string]bool{
+	"code": true, "pollution": true, "redirect": true, "deserialization": true, "upload": true,
+	"xss": true, "sql": true, "nosql": true, "command": true, "path": true, "ssrf": true,
+	"mass-assignment": true, "validation": true,
+	"logging": false, "outbound": false, "exposure": false, "authorization": false,
+	accountFamilyName: false, "configuration": false,
+}
+
+// HarmNeedsOutsideValues reports whether a record of this kind does no harm when nobody
+// outside the process sets its values. A kind of no family gives false.
+func HarmNeedsOutsideValues(kind string) bool {
+	f := FamFamily(kind)
+	return f != nil && harmNeedsOutsideValues[f.Name]
 }
 
 // FamFamily returns the registered family for a candidate kind, or nil.

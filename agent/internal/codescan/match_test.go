@@ -296,6 +296,9 @@ func TestComparisonTypedIngress(t *testing.T) {
 		`{"kind":"grpc","grpc":{"package":"other","service":"Object","method":"Save"}}`,
 		`{"kind":"browser","browser":{"category":"event","event":"input","target":"form#search"}}`,
 		`{"kind":"browser","browser":{"category":"event","event":"input","target":"form#filter"}}`,
+		`{"kind":"function","location":{"span":{"file":"worker.js"}},"function":{"name":"resize"}}`,
+		`{"kind":"function","location":{"span":{"file":"worker.js"}},"function":{"name":"Jobs.resize"}}`,
+		`{"kind":"function","location":{"span":{"file":"other.js"}},"function":{"name":"resize"}}`,
 	}
 	keys := map[ingressKey]bool{}
 	for _, data := range types {
@@ -315,6 +318,11 @@ func TestComparisonTypedIngress(t *testing.T) {
 	http.HTTP.Method = ""
 	if key, ok := typedIngress(http); ok || key.Route != http.HTTP.Path {
 		t.Fatal("HTTP ingress without method must stay incomplete and retain its known route")
+	}
+	unnamed := entry{Kind: "function", Function: &savedFunction{Name: noFunctionName}}
+	unnamed.Location.Span.File = "worker.js"
+	if key, ok := typedIngress(unnamed); ok || key.Source != "worker.js" {
+		t.Fatal("a function without a name must stay incomplete and retain its file")
 	}
 }
 

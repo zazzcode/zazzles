@@ -229,8 +229,8 @@ UTF-8 field is prefixed with its unsigned 64-bit big-endian byte length.
 ## Navigate and query privately
 
 Start with the uppercase HTTP method and exact route pattern, GraphQL
-operation and `Type.field`, qualified gRPC service and method, or browser
-category, event and target. A label or fingerprint selects candidates.
+operation and `Type.field`, qualified gRPC service and method, browser
+category, event and target, or the name and file of a function. A label or fingerprint selects candidates.
 Confirm the typed caller, check, operation and claim in the original report, then use
 Finding ID and contextual Use ID to open the exact record. A folded
 caller still needs its own review.

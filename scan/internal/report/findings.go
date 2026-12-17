@@ -340,6 +340,7 @@ func describe(u analysis.CandidateUse) analysis.Finding {
 	if u.Kind == analysis.PollutionKind {
 		describePollution(&f)
 	}
+	describeFunctionOrigin(u, &f)
 	// The advice is built last, from the final record type and status: a
 	// family step above can still raise a record to a finding.
 	f.Recommendations = scopedGuidance(u, f)

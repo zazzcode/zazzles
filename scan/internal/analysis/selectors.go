@@ -23,7 +23,7 @@ type EntrySelector struct {
 
 // KnownEntryKind reports whether selection of a kind is supported.
 func KnownEntryKind(kind string) bool {
-	return kind == "http" || kind == "browser" || kind == "graphql" || kind == "grpc"
+	return kind == "http" || kind == "browser" || kind == "graphql" || kind == "grpc" || kind == FunctionEntryKind
 }
 
 // Validate rejects incomplete and incompatible kind-specific selectors.

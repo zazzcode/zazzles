@@ -64,7 +64,7 @@ finding in the selected entries is judged.
 | --- | --- |
 | `--entry server.ts` | Entries registered in this file. The path is relative to the target root. Imported code is still read. This limits the work early |
 | `--route '/orders/:id'` | Entries with exactly this HTTP path pattern, [as a report shows it](#route-paths). Several methods can share it |
-| `--entry-kind graphql` | `http`, `browser`, `graphql` or `grpc` entries |
+| `--entry-kind graphql` | `http`, `browser`, `graphql`, `grpc` or `function` entries |
 | `--entry-id "$id"` | One entry, by its ID in a report of the same source. An edit can change the ID |
 
 <a id="route-paths"></a>**The path for `--route`.** Take it from a report of `--analyze` with the same `--entry`. The path of a mounted
@@ -335,7 +335,7 @@ Write a flag with one or two dashes. Usage forms and the family names are at the
 | `--discovery-limit` | `int` | maximum additional model discovery requests with --discover-routes; transient failures are retried up to 3 times (default 3) |
 | `--entry` | `string` | relative JS/TS/Python/PHP registration file for --analyze |
 | `--entry-id` | `string` | select an exact snapshot entry ID for --analyze |
-| `--entry-kind` | `string` | select http, browser, graphql or grpc entries for --analyze |
+| `--entry-kind` | `string` | select http, browser, graphql, grpc or function entries for --analyze |
 | `--export-html` | `value` | render saved evidence JSON as HTML without API calls |
 | `--export-sarif` | `string` | convert a saved canonical JSON report to SARIF without API calls |
 | `--json` | — | emit machine-readable JSON instead of text |

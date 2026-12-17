@@ -149,7 +149,7 @@ func manifestSafeSet(values []string) bool {
 func validManifestEntryID(id string) bool { return safeLabel(id, 256) }
 
 func validManifestEntryKind(kind string) bool {
-	return oneOf(kind, "http", "graphql", "grpc", "browser")
+	return oneOf(kind, "http", "graphql", "grpc", "browser", "function")
 }
 
 func validManifestRoute(route string) bool {

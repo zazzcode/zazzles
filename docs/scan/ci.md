@@ -20,9 +20,9 @@ built and the target is checked out at `target/` with its entry file at `server.
 - name: Scan target
   env:
     SCAN_FINDINGS_DIR: ${{ runner.temp }}/scan-findings
-    OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-    JUDGE_DECISION_MODEL: gpt-6-luna
-  run: ./bin/scan --analyze --judge openai --entry server.ts target
+    GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+    JUDGE_DECISION_MODEL: gemini-decision-1
+  run: ./bin/scan --analyze --judge gemini --entry server.ts target
 
 # Nothing checks that the repository is private. Set ZAZZLES_PRIVATE_ARTIFACTS only in a private repository.
 - name: Save scan reports (private repositories only)

@@ -15,7 +15,7 @@ install, build or start it.
 [set the key of one provider](decision-models.md#credentials-and-local-environment). Then:
 
 ```bash
-./bin/scan --analyze --judge openai --output-dir "$HOME/zazzles-findings" /path/to/app
+./bin/scan --analyze --judge gemini --output-dir "$HOME/zazzles-findings" /path/to/app
 ```
 
 The scan judges every finding that needs it. Without `--judge` you get the evidence and what the
@@ -78,7 +78,7 @@ registers nothing exits 0 with no entries,** so check the number of entries. A r
 work.
 
 ```bash
-./bin/scan --analyze --entry server.ts --route /login --judge openai /path/to/app
+./bin/scan --analyze --entry server.ts --route /login --judge gemini /path/to/app
 ./bin/scan --analyze --entry-kind browser --json --output-dir "" /path/to/app
 ```
 
@@ -170,7 +170,7 @@ file and pass it with `--checks`:
 ```
 
 ```bash
-./bin/scan --analyze --judge openai --entry server.ts --route /login --checks checks.json /path/to/app
+./bin/scan --analyze --judge gemini --entry server.ts --route /login --checks checks.json /path/to/app
 ```
 
 - The file holds a list of 1 to 20 checks and at most 64 KiB. An unknown field is an error.
@@ -219,7 +219,7 @@ It adds `scan-run.json`, which records the source that was read, the selection, 
 judgments and the hash of `findings.json`. It needs an output root.
 
 ```bash
-./bin/scan --analyze --judge openai --run-manifest --repository-id my-app \
+./bin/scan --analyze --judge gemini --run-manifest --repository-id my-app \
   --output-dir "$HOME/zazzles-findings" /path/to/app
 ./bin/scan --validate-run /path/to/saved/run-directory
 ```

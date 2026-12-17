@@ -101,7 +101,8 @@ Missing or contradicting evidence leaves a claim in Review, however sure the mod
 
 Code Scan needs a decision model for a complete result. It supports the providers `openai`, `gemini` and `jev` and uses exactly
 one provider and one model in a run ([rule](../standards/scan-design.md#one-judge-per-scan)). Development and calibration use
-OpenAI Decisions with `gpt-6-luna`. Gemini accepts only `gemini-decision-1`. Support for a provider does not mean that its answers
+Gemini with `gemini-decision-1` since 2026-12-16, and used OpenAI Decisions with `gpt-6-luna` before
+([comparison](../learnings/detection-generalization/judge-model-comparison.md)). Gemini accepts only `gemini-decision-1`. Support for a provider does not mean that its answers
 are equally good, and Jev has not been evaluated with live requests. A key alone selects no provider and allows no paid request.
 How to set it up is in [decision models](../../docs/scan/decision-models.md).
 

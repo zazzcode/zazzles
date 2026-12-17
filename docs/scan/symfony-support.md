@@ -15,7 +15,7 @@ Point the scanner at the directory that holds the application's `composer.json`.
 ```sh
 ./bin/scan --routes /path/to/symfony-app
 ./bin/scan --analyze --entry src/Controller/ArticleController.php \
-  --route '/articles/{slug}' --judge openai --output-dir /path/to/findings /path/to/symfony-app
+  --route '/articles/{slug}' --judge gemini --output-dir /path/to/findings /path/to/symfony-app
 ```
 
 `--entry` selects the routes that a controller file declares. `--route` is the route pattern with its

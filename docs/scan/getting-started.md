@@ -73,7 +73,7 @@ Set the key and model for one provider in your local environment, as the
 with the matching `--judge` flag:
 
 ```bash
-./bin/scan --analyze --judge openai /path/to/app
+./bin/scan --analyze --judge gemini /path/to/app
 ```
 
 Use the evidence-only workflow for development and troubleshooting without provider charges.

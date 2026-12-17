@@ -14,7 +14,7 @@ the key of a provider](decision-models.md#credentials-and-local-environment)
 
 ```sh
 ./bin/scan --routes /path/to/next-app
-./bin/scan --analyze --judge openai --output-dir /path/to/findings /path/to/next-app
+./bin/scan --analyze --judge gemini --output-dir /path/to/findings /path/to/next-app
 ```
 
 ## What is detected as a Next.js project

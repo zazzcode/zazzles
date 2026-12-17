@@ -190,14 +190,14 @@ result, and a question that stays open becomes Review, never a safe result.
 ### Quick start
 
 [Build `scan`](docs/scan/getting-started.md), put it on your PATH and
-[set the key of one provider](docs/scan/decision-models.md#credentials-and-local-environment). The example uses OpenAI;
-with a Gemini key write `--judge gemini`. If you also
+[set the key of one provider](docs/scan/decision-models.md#credentials-and-local-environment). The example uses Gemini;
+with an OpenAI key write `--judge openai`. If you also
 update dependencies, do that first and scan the updated revision.
 
 ```bash
 TARGET=/path/to/application
 EVIDENCE="$HOME/zazzles-evidence/my-app"
-scan --analyze --judge openai --run-manifest --repository-id my-app \
+scan --analyze --judge gemini --run-manifest --repository-id my-app \
   --output-dir "$EVIDENCE/scan" "$TARGET"
 ```
 

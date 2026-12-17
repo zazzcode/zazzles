@@ -114,6 +114,7 @@ Specifications live in [`scan/`](scan/).
 | 78.8 | [Express routes that are dropped, and logins that do not run before the handler](scan/express-dropped-routes.md) | No Express route is lost without a note, and a login counts only where it runs | 2026-12-16 | Merged (PR #262) |
 | 78.9 | [Routes of Node servers without the name of a framework](scan/general-node-routes.md), with the [Fastify and Hapi plugins](scan/fastify-hapi-plugins.md) | A route is found by the form of its call in every Node framework | 2026-12-16 | Merged (PR #263) |
 | 78.10 | [The parts of a Node route are values](scan/node-route-values.md) | Path, verb and handler are read from constants, lists, tables and mounts | 2026-12-16 | In work |
+| 78.11 | [Gemini is the standard decision model](scan/gemini-standard-model.md) | Examples and live checks use Gemini, and the SSRF guidance names values of the same request | 2026-12-16 | In work |
 
 ### Planned
 

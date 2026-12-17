@@ -14,7 +14,7 @@ reads source only. It does not run PHP, install packages or open a database.
 
 ```sh
 ./bin/scan --routes /path/to/php-app
-./bin/scan --analyze --judge openai --entry admin/search.php --output-dir /path/to/findings /path/to/php-app
+./bin/scan --analyze --judge gemini --entry admin/search.php --output-dir /path/to/findings /path/to/php-app
 ```
 
 Without `--entry` every `.php` and `.phtml` file that a web server can serve is an entry.

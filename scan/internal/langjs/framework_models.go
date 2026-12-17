@@ -224,22 +224,8 @@ func (s *moduleSet) modelContext(m *sourceModule, name string) []analysis.Eviden
 }
 
 func topVariable(m *sourceModule, name string) *sitter.Node {
-	root := m.tree.RootNode()
-	for i := uint(0); i < root.NamedChildCount(); i++ {
-		n := root.NamedChild(i)
-		if n.Kind() == "export_statement" {
-			n = n.ChildByFieldName("declaration")
-		}
-		if n == nil || (n.Kind() != "lexical_declaration" && n.Kind() != "variable_declaration") {
-			continue
-		}
-		for j := uint(0); j < n.NamedChildCount(); j++ {
-			d := n.NamedChild(j)
-			id := d.ChildByFieldName("name")
-			if id != nil && id.Utf8Text(m.src) == name {
-				return d.ChildByFieldName("value")
-			}
-		}
+	if found := m.topLevel().variables[name]; len(found) > 0 {
+		return found[0].node.ChildByFieldName("value")
 	}
 	return nil
 }

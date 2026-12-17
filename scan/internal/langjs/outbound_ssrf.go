@@ -181,7 +181,14 @@ func localInitializer(m *sourceModule, call *sitter.Node, name string) *sitter.N
 				}
 			}
 		}
-		if p.Kind() == "statement_block" || p.Kind() == "program" {
+		if p.Kind() == "program" {
+			for _, d := range m.topLevel().variables[name] {
+				if d.node.ChildByFieldName("name").Kind() == "identifier" {
+					return d.node.ChildByFieldName("value")
+				}
+			}
+		}
+		if p.Kind() == "statement_block" {
 			for i := uint(0); i < p.NamedChildCount(); i++ {
 				d := p.NamedChild(i)
 				if d.Kind() == "export_statement" {

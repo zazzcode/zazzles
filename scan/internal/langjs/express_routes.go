@@ -11,13 +11,8 @@ import (
 // expressRoute is one route of an Express registration.
 type expressRoute struct {
 	analysis.Route
-	reg   routeRegistration
-	seeds registrationSeeds
-	from  []analysis.Evidence // the loop and the element that it comes from
+	reg routeRegistration
 }
-
-// maxDerivedRecords ends the reading of lists in one scan.
-const maxDerivedRecords = 10000
 
 // computedRegistration reads app[verb](path, ...handlers).
 func computedRegistration(m *sourceModule, call *sitter.Node) (routeRegistration, bool) {
@@ -36,8 +31,7 @@ func computedRegistration(m *sourceModule, call *sitter.Node) (routeRegistration
 // expressModule reads the Express registrations of one module. With mounted, only those
 // of a router that another module mounts.
 func (s *moduleSet) expressModule(out *analysis.AnalysisReport, m *sourceModule, mounted bool) {
-	locals := map[string]*sitter.Node{}
-	collectFuncs(m.tree.RootNode(), m.src, locals)
+	locals := m.registrations().functions
 	expanded := map[uintptr]bool{}
 	read := false
 	walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
@@ -62,12 +56,19 @@ func (s *moduleSet) expressModule(out *analysis.AnalysisReport, m *sourceModule,
 			return
 		}
 		read = true
+		made := 0
 		for _, r := range s.expressRoutes(out, m, reg, locals, expanded) {
+			seeds := s.seedsOf(m, r.reg.row)
 			for _, place := range places {
+				if !s.routeLimits.another(made) {
+					addGap(out, routeLimitGap(reg.span(m.file)))
+					return
+				}
+				made++
 				before := len(out.Entries)
-				s.analyzeRoute(out, m, place.owner(m), place.mounted(r.Route), r.reg, receiver, append(slices.Clone(r.from), place.evidence()...), r.PathPattern, place.prefix, r.seeds)
+				s.analyzeRoute(out, m, place.owner(m), place.mounted(r.Route, s.isPattern(routeValue{m: m, n: r.reg.path, row: r.reg.row}, r.PathPattern)), r.reg, receiver, append(r.reg.row.rowEvidence(), place.evidence()...), r.PathPattern, place.prefix, seeds)
 				place.noteOpen(out, before, r.Registration)
-				if s.mounts.calls[call.Id()] {
+				if len(s.mounts.calls[call.Id()]) > 0 {
 					containerGaps(out.Entries[before:])
 				}
 			}
@@ -82,7 +83,7 @@ func (s *moduleSet) expressModule(out *analysis.AnalysisReport, m *sourceModule,
 // on their own, in place of a handler that is not read.
 func containerGaps(entries []analysis.EntryPoint) {
 	for i, e := range entries {
-		gaps := slices.DeleteFunc(slices.Clone(e.Gaps), func(g analysis.Gap) bool { return g.Kind == "unresolved_handler" })
+		gaps := slices.DeleteFunc(slices.Clone(e.Gaps), func(g analysis.Gap) bool { return g.Kind == "unresolved_handler" || g.Kind == "unresolved_factory" })
 		if len(gaps) < len(e.Gaps) {
 			entries[i].Gaps = append(gaps, analysis.Gap{Kind: "router_container", Detail: "Imported router endpoints are listed separately; effective middleware remains unresolved.", At: e.HTTPRoute().Registration})
 		}
@@ -114,17 +115,12 @@ func (s *moduleSet) expressRoutes(out *analysis.AnalysisReport, m *sourceModule,
 		})
 	}
 	var found []expressRoute
-	limited := false
 	for _, p := range parts {
 		if p.path == "" {
 			p.path = "/" // where the router is mounted
 		}
 		if p.reg.row == nil && !usable && len(literal) == 0 {
 			break // another object with the name of the application
-		}
-		if len(out.Entries)+len(out.DispatchBindings)+len(out.InvocationContexts)+len(found) >= maxDerivedRecords {
-			limited = true
-			break
 		}
 		r, ok := literal[p.path]
 		if p.reg.row != nil {
@@ -134,11 +130,9 @@ func (s *moduleSet) expressRoutes(out *analysis.AnalysisReport, m *sourceModule,
 			r = made[0]
 		}
 		r.ID += p.choice()
-		found = append(found, expressRoute{Route: r, reg: p.reg, seeds: s.seedsOf(m, p.reg.row), from: p.reg.row.rowEvidence()})
+		found = append(found, expressRoute{Route: r, reg: p.reg})
 	}
 	switch {
-	case limited:
-		s.unreadRemainder(out, m, reg, maxValues)
 	case len(found) == 0:
 		s.registrationGap(out, m, reg)
 	case !whole:
@@ -154,9 +148,9 @@ func (s *moduleSet) expressRoutes(out *analysis.AnalysisReport, m *sourceModule,
 
 // unreadRemainder says that a registration makes more routes than are read.
 func (s *moduleSet) unreadRemainder(out *analysis.AnalysisReport, m *sourceModule, reg routeRegistration, read int) {
-	detail := "a path, verb or element of the registration can also be something that is not read"
-	if read >= maxValues || len(out.Entries)+read >= maxDerivedRecords {
-		detail = "Finite registration limit reached (128/site or 10000 derived records/scan); remainder unexpanded"
+	gap := routeLimitGap(reg.span(m.file))
+	if read < maxValues {
+		gap.Detail = "a path, verb or element of the registration can also be something that is not read"
 	}
-	addGap(out, analysis.Gap{Kind: "dynamic_registration_unresolved", Detail: detail, At: reg.span(m.file)})
+	addGap(out, gap)
 }

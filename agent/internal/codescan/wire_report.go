@@ -107,7 +107,7 @@ func index(r report) (i reportIndex, err error) {
 		}
 
 		if !validSavedResult(u, f, i.entries[u.EntryID].Access) || i.entries[u.EntryID].Kind == "function" && !validFunctionResult(u, f, i.entries[u.EntryID].Function) ||
-			formRoute(i.entries[u.EntryID]) && originAsked(u) && !validFunctionResult(u, f, &savedFunction{}) {
+			formRoute(i.entries[u.EntryID]) && originChecked(u) && !validFunctionResult(u, f, &savedFunction{}) {
 			return i, referenceError("presented finding status lacks saved support; if an earlier version wrote this report, scan the project again")
 		}
 		if !validSavedStrategy(f.Strategy, f.Status, u.Assessment) {
@@ -357,11 +357,16 @@ func validProducerLabel(s string) bool {
 
 // formRoute is a route that is known only by the form of its registration. Its records get
 // the question about who can set the values, as those of a function do, and are checked the
-// same way when it was asked (analysis.FormRoute).
+// same way once that question was asked (analysis.FormRoute).
 func formRoute(e entry) bool {
 	return e.Kind == "http" && e.HTTP != nil && e.HTTP.Framework == "unknown" && slices.ContainsFunc(e.Gaps, func(g gap) bool { return g.Kind == "framework_unknown" })
 }
 
-func originAsked(u scanUse) bool {
-	return slices.ContainsFunc(u.Assessment.Resolutions, func(r savedResolution) bool { return r.Question == "resolve_function_origin" })
+// originChecked reports a record of such a route that has an answer about who can set its
+// values, or the reason that such an answer closed it. A record that is closed without an
+// answer is refused; one that was never asked stays as it was saved. The scanner's reader
+// has the same condition (analysis.OriginChecked).
+func originChecked(u scanUse) bool {
+	return slices.ContainsFunc(u.Assessment.Resolutions, func(r savedResolution) bool { return r.Question == "resolve_function_origin" }) ||
+		strings.HasPrefix(u.Assessment.Reason, "Not reachable from outside")
 }

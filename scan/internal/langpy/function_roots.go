@@ -94,9 +94,8 @@ func (s *pythonSet) functionRoots(out *analysis.AnalysisReport, classes map[stri
 // that gave run('ls') or run(shlex.quote(c)) elsewhere says nothing about the items of map.
 // Only when each function that hands it to the language already has a record there whose
 // values start in it, as a route that follows Thread(target=run, args=(c,)) has, is the
-// call left to that record. A function that only code outside of any function calls with
-// fixed values, as a script does with run('b'), leads to nothing here, and neither does dead
-// code; any other call there makes it a root (isRoot).
+// call left to that record. Dead code leads to nothing here. A function that code outside
+// of any function calls or hands to the language is a root (isRoot).
 func (s *pythonSet) unfollowedCalls(out *analysis.AnalysisReport, sites map[string][]analysis.Span, graph *functionGraph, done, read map[string]bool, entry string) ([]pythonDefinition, map[string][]analysis.Span) {
 	recorded := map[callSite][]analysis.CandidateUse{}
 	for _, u := range out.Uses {
@@ -397,8 +396,7 @@ func (s *pythonSet) functionsIn(keys map[string]bool) []pythonDefinition {
 func (s *pythonSet) isRoot(d pythonDefinition, use *functionUse) bool {
 	if use != nil && (len(use.handed) > 0 || use.unclear || use.moduleOpen || s.namedInText(d)) {
 		// Handed over, also by its path in a text: send_task('tasks.job'). Or called by code
-		// outside of any function that nothing reads, as a handler with a local stub under
-		// if __name__ == '__main__': is; see openModuleCall.
+		// outside of any function, which nothing reads; see openModuleCall.
 		return true
 	}
 	if d.node.Kind() == "lambda" {

@@ -47,6 +47,13 @@ Such an entry carries the gap `framework_unknown`: each parameter of the handler
 so can what `request()`, `$this->request` or `Request::input('name')` gives where the project does not define it.
 Code that runs before the handler is not read. Its results are never Protected.
 
+The same form can hand a function to something that is no web server. So the decision model is asked about each
+record of such a route what it is asked about a [function without a route](#functions-without-a-route): who can set
+the values that the dangerous call receives. It sees the name and the source of the handler, the registration as the
+line that hands it over, and that the scanner took it for a route only by that form. A method is named with its class
+(`PingCtl::show`); a function written in the call has no name. With `operator` or
+`project_code_only` the record is Not Applicable, with `cannot_tell` it is Review.
+
 ### Functions without a route
 
 A dangerous call that no page and no route reaches is recorded under the nearest function that the project does
@@ -191,6 +198,10 @@ one that only the server generates is no request value.
 
 ## Limits
 
+- **A record of a [route known by its form](#routes-of-any-framework) shows its registration only,** not the
+  other lines that hand the handler over: a queue, a pool or a second registration. With
+  `$app->get('/ping', [PingCtl::class, 'show'])` beside `$queue->consume('jobs', [PingCtl::class, 'show'])`, the
+  model sees the route and not the queue ([issue 328](https://github.com/zazzcode/zazzles/issues/328)).
 - Not followed completely: loops, references, functions called by a variable name, calls through an
   interface, and includes whose path is not fixed (`php_dynamic_include`). Composer's autoload
   mapping is not read; namespaces are. A limit that was reached stays visible as a gap and never

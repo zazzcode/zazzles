@@ -1405,11 +1405,22 @@ func (x *rootSearch) make(m *sourceModule, fn *sitter.Node, u *functionUse, inpu
 func (x *rootSearch) findKnown() {
 	x.known = map[nodeKey]analysis.EntryPoint{}
 	entries, bodies, read := map[string]analysis.EntryPoint{}, map[string]analysis.Span{}, map[string]bool{}
+	form, formOnly := map[string]bool{}, map[string]bool{}
 	for _, e := range x.out.Entries {
 		entries[e.ID] = e
+		form[e.ID] = e.HTTP != nil && e.HTTP.Framework == generalFramework
+	}
+	// Only a handler that routes known by their form alone have is described by its whole
+	// function (describeHandler, the same condition); any other keeps its body.
+	for _, b := range x.out.DispatchBindings {
+		only, seen := formOnly[b.CallableID]
+		formOnly[b.CallableID] = (only || !seen) && form[b.EntryID]
 	}
 	for _, c := range x.out.Callables {
 		bodies[c.ID] = c.Definition.Span
+		if formOnly[c.ID] {
+			bodies[c.ID] = x.handlerBody(c.Definition.Span)
+		}
 	}
 	for _, b := range x.out.DispatchBindings {
 		if at, ok := bodies[b.CallableID]; ok {
@@ -1429,6 +1440,27 @@ func (x *rootSearch) findKnown() {
 		a, b := x.unread[i].Location.Span, x.unread[j].Location.Span
 		return a.EndByte-a.StartByte < b.EndByte-b.StartByte
 	})
+}
+
+// handlerBody is the span by which a handler is known: its body. The handler of a route
+// that is known by its form only is described by its whole function (describeHandler), so
+// that the question about who calls it shows the function with its name; it is still known
+// by its body here, and so gets no record of its own beside the route's. Any other handler
+// is described by its body already, and a body can itself be a function
+// ((req, res) => function inner(x) {...}), so it must not be mapped.
+func (x *rootSearch) handlerBody(at analysis.Span) analysis.Span {
+	m := x.set.modules[at.File]
+	if m == nil || at.EndByte <= at.StartByte || at.EndByte > len(m.src) {
+		return at
+	}
+	n := m.tree.RootNode().NamedDescendantForByteRange(uint(at.StartByte), uint(at.EndByte))
+	if n == nil || !aFunction(n) || n.StartByte() != uint(at.StartByte) || n.EndByte() != uint(at.EndByte) {
+		return at
+	}
+	if body := n.ChildByFieldName("body"); body != nil {
+		at.StartByte, at.EndByte = int(body.StartByte()), int(body.EndByte())
+	}
+	return at
 }
 
 // entryOf returns the known entry of a function: the one that it is the handler of, or one

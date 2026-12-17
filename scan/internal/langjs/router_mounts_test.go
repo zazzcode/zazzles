@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
 func TestMountedCommonJSRoutesRetainValidationAndNoSQLResults(t *testing.T) {
@@ -153,21 +155,27 @@ func TestMountThatIsNone(t *testing.T) {
 
 // TestMountLogin holds which login in a mounting call counts: one that stands before a
 // router of another file, for the routes of that call only. Any other login of the
-// innermost mount perhaps runs: the access is unresolved. A login in an outer mount is not
-// credited.
+// innermost mount perhaps runs: the access is unresolved, also one behind a spread or a call
+// that is not read. A login in an outer mount is not credited.
 func TestMountLogin(t *testing.T) {
 	for source, want := range map[string]string{
-		"app.use('/1', signedIn, r); app.use('/2', r);":               "GET /1/b required, GET /2/b none",
-		"app.use('/1', r, signedIn);":                                 "GET /1/b unresolved",
-		"app.use('/1', [signedIn, r]);":                               "GET /1/b unresolved",
-		"app.use('/1', mark, r);":                                     "GET /1/b none",
-		"app.use('/1', c); c.use('/2', signedIn, r); c.use('/3', r);": "GET /1/2/b required, GET /1/3/b none",
-		"app.use('/1', signedIn, c); app.use('/1', r);":               "GET /1/b none",
-		"app.use('/1', r); app.use(signedIn);":                        "GET /1/b none",
-		"app.use('/1', signedIn); app.use('/2', r);":                  "GET /2/b none",
-		"app.use('/1', signedIn, c); c.use('/2', r);":                 "GET /1/2/b none",     // an outer mount
-		"app.use('/1', signedIn, a);":                                 "GET /1/b unresolved", // a router of the same file
-		"function add(s) { s.use('/1', signedIn, r); } add(app);":     "GET /1/b unresolved", // in a function that gets it
+		"app.use('/1', signedIn, r); app.use('/2', r);":                                   "GET /1/b required, GET /2/b none",
+		"app.use('/1', r, signedIn);":                                                     "GET /1/b unresolved",
+		"app.use('/1', [signedIn, r]);":                                                   "GET /1/b unresolved",
+		"app.use('/1', mark, r);":                                                         "GET /1/b none",
+		"app.use('/1', c); c.use('/2', signedIn, r); c.use('/3', r);":                     "GET /1/2/b required, GET /1/3/b none",
+		"app.use('/1', signedIn, c); app.use('/1', r);":                                   "GET /1/b none",
+		"app.use('/1', r); app.use(signedIn);":                                            "GET /1/b none",
+		"app.use('/1', signedIn); app.use('/2', r);":                                      "GET /2/b none",
+		"app.use('/1', signedIn, c); c.use('/2', r);":                                     "GET /1/2/b none",     // an outer mount
+		"app.use('/1', signedIn, a);":                                                     "GET /1/b unresolved", // a router of the same file
+		"function add(s) { s.use('/1', signedIn, r); } add(app);":                         "GET /1/b unresolved", // in a function that gets it
+		"function list() { return [r]; } app.use('/1', ...list(), signedIn, r);":          "GET /1/b unresolved", // a part before it is not read
+		"function list() { return [r]; } app.use('/1', list(), signedIn, r);":             "GET /1/b unresolved",
+		"function list() { return [r]; } app.use('/1', [list(), signedIn], r);":           "GET /1/b unresolved",
+		"app.use('/1', [signedIn, mark], r);":                                             "GET /1/b required",
+		"function list() { return [mark]; } app.use('/1', signedIn, ...list(), r);":       "GET /1/b required",
+		"app.use('/1', expressjwt({ secret: 'k', algorithms: ['HS256'] }), signedIn, r);": "GET /1/b required",
 	} {
 		files := map[string]string{
 			"server.js": "import r from './r.js';\n" + mountServers + source + "\n",
@@ -183,6 +191,9 @@ func TestMountLogin(t *testing.T) {
 				access := "none"
 				if e.Access != nil {
 					access = e.Access.Authentication
+				}
+				if access == analysis.AccessUnresolved && !gapKind(e.Access.Gaps, uncertainGuard) {
+					access += " without " + uncertainGuard
 				}
 				got = append(got, e.Name+" "+access)
 			}

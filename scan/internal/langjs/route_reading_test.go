@@ -236,6 +236,40 @@ func TestRouteLimitOfAFile(t *testing.T) {
 	}
 }
 
+// TestRouteLimitOfAScan: the routes that each file makes of its own end too. Many generated
+// files make no more than the limit of the scan beyond the first route of each call, and each
+// file where routes end gets a note.
+func TestRouteLimitOfAScan(t *testing.T) {
+	defer func(limit, file, scan int) { maxDerivedRoutes, fileRoutes, maxScanRoutes = limit, file, scan }(maxDerivedRoutes, fileRoutes, maxScanRoutes)
+	maxDerivedRoutes, fileRoutes, maxScanRoutes = 2, 4, 10
+	rows := "const T = ["
+	for i := range 20 {
+		rows += fmt.Sprintf("{ p: '/r%d' }, ", i)
+	}
+	files := map[string]string{}
+	for i := range 10 {
+		files[fmt.Sprintf("g%d.js", i)] = chainHeader + rows + "];\nfor (const r of T) app.get(r.p, readFirst);\n"
+	}
+	report := scanSources(t, files)
+	made, noted := 0, map[string]bool{}
+	for _, e := range report.Entries {
+		if e.HTTP.Method == "GET" {
+			made++
+		}
+	}
+	for _, g := range report.Gaps {
+		if g.Kind == "dynamic_registration_unresolved" {
+			noted[g.At.File] = true
+		}
+	}
+	if made != 10+10 { // the first route of each call, and ten
+		t.Errorf("%d routes, want 20", made)
+	}
+	if len(noted) != 10 {
+		t.Errorf("notes in %d files, want 10: %v", len(noted), report.Gaps)
+	}
+}
+
 // TestHandlerLimit: a list of handlers that is too long is one that is not read. A list
 // that holds another one twice, and so on, ends there too.
 func TestHandlerLimit(t *testing.T) {

@@ -88,11 +88,12 @@ func (s *moduleSet) accessOf(m *sourceModule, call, on *sitter.Node, rel string,
 	// The mount that carries this route, then the earlier app.use calls that
 	// guard it (guard_order.go), then the route call's own middleware arguments.
 	if mm, mount, router, credited := s.creditedMount(context, m, on); mount.call != nil {
+		unread := s.firstUnread(mm, mount.call)
 		for _, item := range s.useChain(mm, mount.call, "", true) {
-			if credited && item.arg < router {
+			if credited && item.arg < router && item.arg < unread {
 				note(item)
 			} else {
-				note(item.perhaps()) // it stands behind the router, or the call is not read in one way
+				note(item.perhaps()) // it stands behind the router or a part that is not read, or the call is not read in one way
 			}
 		}
 	}
@@ -149,6 +150,35 @@ func (s *moduleSet) accessOf(m *sourceModule, call, on *sitter.Node, rel string,
 		access.Gaps = gaps
 	}
 	return access
+}
+
+// firstUnread is the place from which the arguments of a mounting call stand behind a part
+// that is not read: a spread, or a call that is not a listed login. What that part hands
+// on is not known, perhaps the router itself, so a login behind it perhaps runs after the
+// routes of the router. A list is read as its elements, as Express reads it.
+func (s *moduleSet) firstUnread(m *sourceModule, call *sitter.Node) int {
+	args := unwrappedCallArgs(call)
+	for i, arg := range args {
+		if arg.Kind() == "array" && slices.ContainsFunc(namedArgs(arg), func(e *sitter.Node) bool { return s.unreadPart(m, unwrapTS(e)) }) {
+			return i
+		}
+		if s.unreadPart(m, arg) {
+			return i + 1
+		}
+	}
+	return len(args)
+}
+
+// unreadPart reports a spread, or a call that is not a listed login.
+func (s *moduleSet) unreadPart(m *sourceModule, n *sitter.Node) bool {
+	switch n.Kind() {
+	case "spread_element":
+		return true
+	case "call_expression":
+		_, login := s.authMiddleware(m, n, 0)
+		return !login
+	}
+	return false
 }
 
 // uncertainGuard is the gap of a login that stands before a route and perhaps does

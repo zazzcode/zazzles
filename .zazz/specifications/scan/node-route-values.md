@@ -42,7 +42,7 @@ const r = express.Router(); r.get('/b', show); app.use('/a', r)  // GET /b, righ
 7. **What is not complete leaves a note** at the call, as today, beside the routes that are read. A list or constant that is
    changed later (`push`, a second assignment) gives no route, only the note.
 8. **Limits:** 128 routes for a call, 64 handlers in one argument, 2,000 routes in a scan beyond the first one of each call (rows, lists
-   and mounts), of which the first 128 of each file do not count, 32 levels of mounts and 128 mounts for a router. A circle ends with a note; the mounts that are not followed get one note
+   and mounts), of which the first 128 of each file do not count, 3,300 such routes in a scan in all (review 3), 32 levels of mounts and 128 mounts for a router. A circle ends with a note; the mounts that are not followed get one note
    for each file, with their number.
 
 **Known limits,** without a note in the report:
@@ -61,9 +61,9 @@ not read, as before. A login that the call reaches through a name, a list in a c
 change what a name holds in more ways than a list of them would hold (owner, 2026-12-17, review 2). Its access is `unresolved` with the gap
 `access_guard_uncertain`; the route and its records stay.
 
-**A login in a mounting call** counts in the innermost mount, for the routers behind it that are named by their import of another file. Any
-other login of that call, behind the router, or of a mount of a router of the same file, of `require('./r')` or of a router chosen by a
-condition, perhaps runs. Each router of a condition is mounted. In outer mounts a login is not credited.
+**A login in a mounting call** counts in the innermost mount, for the routers behind it that are named by a default (or namespace) import of
+another file. Any other login of that call, behind the router or behind a spread or a call that is not read (owner, 2026-12-17, review 3), or
+of a mount of a router of the same file, of a named import, of `require('./r')` or of a router chosen by a condition, perhaps runs. Each router of a condition is mounted. In outer mounts a login is not credited.
 
 **Entries get a new name** where today's path or verb is wrong (owner, 2026-12-16). Everything else about them stays, and the comparison lists old and
 new names.

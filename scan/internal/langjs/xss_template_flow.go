@@ -19,6 +19,12 @@ func definitionAt(m *sourceModule, reference *sitter.Node, name string) *sitter.
 		if parent.Kind() != "statement_block" {
 			continue
 		}
+		if c := cachedScopes(m.src); c != nil {
+			if value, ok := c.declaredBefore(parent, name, reference.StartByte(), m.src); ok {
+				return value
+			}
+			continue
+		}
 		for i := uint(0); i < parent.NamedChildCount(); i++ {
 			n := parent.NamedChild(i)
 			if n.Kind() == "export_statement" {

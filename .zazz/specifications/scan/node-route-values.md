@@ -46,6 +46,10 @@ const r = express.Router(); r.get('/b', show); app.use('/a', r)  // GET /b, righ
    for each file, with their number. When a limit stops the routes of an Express call, or a limit of the scan those of any call, each route that the call already
    made carries the limit gap on its entry, and its access is `unresolved` with `access_guard_uncertain`, never `required`: the route that was not made perhaps has no login (review 4).
    The same holds for each route of a router when a limit leaves one of its mounts out, with the gap `router_mount_limit` (review 5).
+   That a way was lost is kept with the router, also when no way to it is left, and each router mounted below it inherits it, in whichever
+   order the files are read (review 1 of PR 308). The lost way reaches the router through one of its mounts, so a login in the route's own
+   call, `r.post('/x', login, show)`, in a `use` of the route's own router, `r.use(login)`, or in a `use` that runs before every mount of the
+   router (see below) stays `required`, with the gap. The login of a mount call is not credited (owner, 2026-12-17, review 1 of PR 311).
 
 **Known limits,** without a note in the report:
 
@@ -61,7 +65,18 @@ readers of literal tables and of mounts, `finiteRoutesAt`, `scanMounts` and `pat
 **A login is credited** to a route only when it is written in the call that registers the route and stands before any part of that call that is
 not read, as before, or when a `use` call without a path (or with `/`) surely runs before the route. A `use` call with a path counts only for a route
 whose path the registering call writes as text; before a path that is a name, a member, an import, a row or the value of `app.route(...)` it perhaps
-runs, as before a pattern (owner, 2026-12-17, review 5). A login that the call reaches through a name, a list in a constant, a member, an import or a row, perhaps runs: the code can
+runs, as before a pattern (owner, 2026-12-17, review 5). Behind the `use` path the route text has to be plain: letters, digits, `/ - _ . ~ %`,
+`:name` (with `?` only at the end) and `*`. Express reads anything else perhaps as a pattern, `/admin/?x` also matches `/adminx`, so the login
+perhaps runs, unless the `use` path is the same text; a route whose text does not start with the `use` path stays without it. The cost: an
+Express 5 optional part, `/admin/x{/:id}`, is `unresolved`, not `required` (owner, 2026-12-17, review 1 of PR 311). A `use` call on a receiver
+that mounts the router counts only when every mount that the scan knows of the router, also one that a limit left out, is one that it guards
+in that file. An export no longer counts as surely no mount: another file can mount the router without the login (review 1 of PR 311).
+Such a `use` counts only for a router made in the file of that `use`: a router that arrives as a parameter or an import perhaps has
+the login, because the file that makes it can also serve it or mount it without the `use` (owner, review 3 of PR 311). The cost: the
+`setup(app, router)` style, a function that gets the application and the router and adds the login and the mount, gives `unresolved`
+with `access_guard_uncertain`, also when nothing else mounts the router. Such a `use` also loses its middleware records: before an exported router a body parser or an input check of
+`app.use` is not shown with the route's records, so a check of the input reads as `input_validation_unresolved` (review 2 of PR 311).
+A login that the call reaches through a name, a list in a constant, a member, an import or a row, perhaps runs: the code can
 change what a name holds in more ways than a list of them would hold (owner, 2026-12-17, review 2). Its access is `unresolved` with the gap
 `access_guard_uncertain`; the route and its records stay.
 
@@ -128,9 +143,23 @@ measured before reviews 1 to 3.
 | 100 loops with 10 rows | 0.4 s, no route read | 0.7 s, 1,000 routes |
 | One router mounted 3,000 times | 7.2 s | 0.7 s, 128 mounts and a note |
 | A chain of 3,000 mounts | 63.4 s | 1.1 s, 32 levels and a note |
+| One router mounted 200 times after `app.use(login)` (review 2 of PR 311; stage at 48421c3b as the parent) | 0.4 s | 0.1 s, 128 mounts and a note (over 120 s before the fix) |
 | 200 generated router files of 5 routes, each imported with `require` and mounted 5 times (200 × 5 × 5) | 7.1 s, 5,000 routes, 10,000 records, 1.6 GB | 2.8 s, 4,300 routes, 8,600 records, 1.2 GB, 175 notes |
 | 10 generated files, each with a table of rows | 0.2 s, no route read | 2.8 s, 3,480 routes, 1.1 GB |
 
 The last two reach the limit of 3,300 routes in a scan. Each route made costs about 0.3 MB. The row of 200 generated files was measured
 again after review 5 with the reviewer's generator, two runs each, against stage at the parent commit: 700 of its routes lie past the limit, and
 each call that loses routes has a note.
+
+After review 1 of PR 308 and review 1 of PR 311 (2026-12-17) the 13 saved applications give byte-identical results to stage, `juice-shop` in
+13 s as before, and two runs are identical. The reviewers' cases change only where they should: the deep chain read in any file order, route
+text that is not plain behind a `use` path, a `use` before the mounts of a router that is exported or mounted elsewhere, and the logins past a
+mount limit (the route's call and its router's `use` stay `required`, a mount call's login does not).
+
+After review 2 of PR 311 the 13 applications are still byte-identical to stage (`juice-shop` 14 s, stage 16 s in the same run), two runs
+are identical, and of the reviewer's cases only the router handed to a function in another file changes: its routes, open mount or not,
+are `unresolved` instead of `required`.
+
+After review 3 of PR 311 the 13 applications are still byte-identical to stage (`juice-shop` 13 s, stage 14 s in the same run), two runs
+are identical, and of the reviewer's cases only the routers that arrive as a parameter change: `setup(app, router)` with the router served
+or mounted through a function elsewhere, and without anything else, is `unresolved` instead of `required`.

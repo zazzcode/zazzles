@@ -173,6 +173,7 @@ func (c *sqlTextCollector) pieces(n *sitter.Node, depth int, seen map[string]boo
 // sqlScope is a scope in which a name may be bound; bound is the byte position
 // after which statements are not read.
 type sqlScope struct {
+	m     *sourceModule
 	node  *sitter.Node
 	bound uint
 	// param reports that the scope's function takes the name as a parameter: a
@@ -186,7 +187,7 @@ func (c *sqlTextCollector) scopes(id *sitter.Node, name string) []sqlScope {
 	var out []sqlScope
 	fn := enclosingFunction(id)
 	for fn != nil {
-		out = append(out, sqlScope{node: fn, bound: c.call, param: hasParameter(fn, name, c.src)})
+		out = append(out, sqlScope{m: c.m, node: fn, bound: c.call, param: hasParameter(fn, name, c.src)})
 		fn = enclosingFunction(fn)
 	}
 	var root *sitter.Node
@@ -197,7 +198,7 @@ func (c *sqlTextCollector) scopes(id *sitter.Node, name string) []sqlScope {
 	if len(out) == 0 {
 		bound = c.call
 	}
-	return append(out, sqlScope{node: root, bound: bound})
+	return append(out, sqlScope{m: c.m, node: root, bound: bound})
 }
 
 // hasParameter reports a formal parameter of fn that binds name.
@@ -233,14 +234,32 @@ func hasParameter(fn *sitter.Node, name string, src []byte) bool {
 // walkScope visits the nodes of a scope that start before its bound, without
 // entering nested functions.
 func walkScope(sc sqlScope, visit func(x *sitter.Node)) {
+	for _, x := range sc.m.scopeNodes(sc.node) {
+		if x.StartByte() >= sc.bound {
+			return
+		}
+		visit(x)
+	}
+}
+
+// scopeNodes lists every node of a scope in source order, without those of nested
+// functions: the nodes that a walk of the scope visits, whatever kind a reader of them
+// looks for (a declaration, an assignment, a call such as parts.push(...)). It is kept,
+// because every call in a function asks for the scopes around it; a large file has
+// thousands. Source order holds: a node starts after the one before it.
+func (m *sourceModule) scopeNodes(scope *sitter.Node) []*sitter.Node {
+	if found, ok := m.scopeNodeLists[scope.Id()]; ok {
+		return found
+	}
+	var out []*sitter.Node
 	count := 0
 	var walk func(x *sitter.Node)
 	walk = func(x *sitter.Node) {
 		count++
-		if count > 20000 || x.StartByte() >= sc.bound {
+		if count > 20000 {
 			return
 		}
-		visit(x)
+		out = append(out, x)
 		for i := uint(0); i < x.NamedChildCount(); i++ {
 			ch := x.NamedChild(i)
 			// do not descend into nested functions other than the scope itself
@@ -251,7 +270,12 @@ func walkScope(sc sqlScope, visit func(x *sitter.Node)) {
 			walk(ch)
 		}
 	}
-	walk(sc.node)
+	walk(scope)
+	if m.scopeNodeLists == nil {
+		m.scopeNodeLists = map[uintptr][]*sitter.Node{}
+	}
+	m.scopeNodeLists[scope.Id()] = out
+	return out
 }
 
 // resolve follows an identifier to its declarator and the earlier assignments in

@@ -227,8 +227,16 @@ func TestCommandBindingsAndOptions(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if n := len(commandUses(r)); n != 0 {
-			t.Fatalf("browser source produced %d command candidates", n)
+		// No record of a browser entry. The callback that window gets has a record of its
+		// own function, with the question of its origin (review 5 of pull request 284).
+		kinds := map[string]string{}
+		for _, e := range r.Entries {
+			kinds[e.ID] = e.Kind
+		}
+		for _, u := range commandUses(r) {
+			if kinds[u.EntryID] != analysis.FunctionEntryKind || !gapKind(u.Gaps, "function_origin_unread") {
+				t.Fatalf("browser source produced a command candidate of a %s entry", kinds[u.EntryID])
+			}
 		}
 	})
 }

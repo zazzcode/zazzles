@@ -56,6 +56,39 @@ func (s *moduleSet) expressAccessFor(m *sourceModule, call *sitter.Node, receive
 // registering call does not write: no path of a middleware is known to cover it.
 const unknownPath = ""
 
+// plainRoute reports route text that Express reads as it is written, behind the path of a
+// use call: letters, digits, / - _ . ~ %, a :name (with ? at the end of the text) and *.
+// Anything else can make it a pattern, such as /admin/?x, which also matches /adminx; then
+// the text of the use path does not say that it covers the route.
+func plainRoute(text string) bool {
+	word := func(c byte) bool {
+		return c == '_' || '0' <= c && c <= '9' || 'a' <= c && c <= 'z' || 'A' <= c && c <= 'Z'
+	}
+	for i := 0; i < len(text); i++ {
+		switch c := text[i]; {
+		case c == ':':
+			j := i + 1
+			for j < len(text) && word(text[j]) {
+				j++
+			}
+			if j == i+1 {
+				return false // a : without a name
+			}
+			if j < len(text) && text[j] == '?' {
+				if j+1 < len(text) {
+					return false // an optional name before more text
+				}
+				j++
+			}
+			i = j - 1
+		case word(c) || strings.IndexByte("/-.~%*", c) >= 0:
+		default:
+			return false
+		}
+	}
+	return true
+}
+
 // writtenPath reports a path argument that is text in the call itself: a string, a
 // template without a value, a list of them, or a condition between two such paths.
 func writtenPath(m *sourceModule, path *sitter.Node) bool {
@@ -86,7 +119,7 @@ func (s *moduleSet) accessOf(m *sourceModule, call, on *sitter.Node, rel string,
 		switch item.kind {
 		case chainPerhaps:
 			guarded = append(guarded, item.evidence...)
-			gaps = append(gaps, analysis.Gap{Kind: uncertainGuard, Detail: "There is more than one way to read whether this middleware runs before this route: a condition, several routers in one call, or a path pattern", At: item.evidence[0].Span})
+			gaps = append(gaps, analysis.Gap{Kind: uncertainGuard, Detail: "There is more than one way to read whether this middleware runs before this route: a condition, several routers in one call, a path pattern, or the route's path is not written as text in the call", At: item.evidence[0].Span})
 		case chainAuth:
 			required = append(required, item.evidence...)
 		case chainGuard:
@@ -243,10 +276,10 @@ func (s *moduleSet) useChain(m *sourceModule, use *sitter.Node, rel string, unco
 		first = 1
 		if !unconditional {
 			switch {
-			case rel == unknownPath && path != "/":
-				kind = chainPerhaps
 			case path == rel:
 				// The same pattern text matches the same requests.
+			case path != "/" && rel == unknownPath:
+				kind = chainPerhaps
 			case strings.ContainsAny(path, "*:?()+[]"):
 				prefix := path
 				for i, c := range path {
@@ -261,6 +294,9 @@ func (s *moduleSet) useChain(m *sourceModule, use *sitter.Node, rel string, unco
 				kind = chainPattern
 			case path != "/" && rel != path && !strings.HasPrefix(rel, strings.TrimRight(path, "/")+"/"):
 				return nil
+			case path != "/" && !plainRoute(rel[len(strings.TrimRight(path, "/")):]):
+				// The text starts with the use path, and the rest is perhaps a pattern.
+				kind = chainPerhaps
 			}
 		}
 	case read == readPath:

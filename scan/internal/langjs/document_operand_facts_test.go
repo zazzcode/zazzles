@@ -240,7 +240,7 @@ export default async function handler(req, res) {
 				t.Fatal(err)
 			}
 			found := false
-			for _, u := range r.Uses {
+			for _, u := range knownEntries(r).Uses {
 				if u.Kind != "nosql_query_candidate" || u.APIModel == nil || u.APIModel.ID != analysispacks.MongoDBDocumentContract {
 					continue
 				}

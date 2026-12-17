@@ -7,75 +7,119 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/pipeline"
 )
 
-// A record of a PHP route that is known by its form, and of a call known by its name, reaches
-// the model. The stub gives the first choice of every question.
-func TestPHPNamedOperationsReachTheModel(t *testing.T) {
-	root := t.TempDir()
-	source := `<?php
+// phpNamedSource is a route that is known by its form, with one call of each kind that is
+// known by its name, and one command, which is known.
+const phpNamedSource = `<?php
 $app->get('/a', function ($r, $res) {
     exec('ls ' . $r->get('d'));
     Http::get($r->get('u'));
+    File::put($r->get('f'), 'x');
     $res->getBody()->write('<b>' . $r->get('n') . '</b>');
     return redirect($r->get('next'));
 });
 `
-	if err := os.WriteFile(filepath.Join(root, "a.php"), []byte(source), 0600); err != nil {
+
+// phpChoiceStub answers every question with one of its choices, in the form of the model's
+// answers: the first or the last choice in order, with its probabilities.
+func phpChoiceStub(t *testing.T, last bool, asked *int) *httptest.Server {
+	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Questions map[string]struct{ Criteria map[string]string }
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Error(err)
+		}
+		*asked++
+		answers := map[string]any{}
+		for name, q := range body.Questions {
+			values := []string{}
+			for value := range q.Criteria {
+				values = append(values, value)
+			}
+			if len(values) == 0 {
+				t.Errorf("question %s has no choices", name)
+				continue
+			}
+			slices.Sort(values)
+			choice := values[0]
+			if last {
+				choice = values[len(values)-1]
+			}
+			probabilities := map[string]float64{}
+			for _, value := range values {
+				probabilities[value] = .03 / float64(max(1, len(values)-1))
+			}
+			probabilities[choice] = .97
+			answers[name] = map[string]any{"type": "choice", "choice": choice, "probabilities": probabilities}
+		}
+		json.NewEncoder(w).Encode(map[string]any{"answers": answers})
+	}))
+}
+
+// The records of a PHP route known by its form, and of calls known by their name, reach the
+// model. Whatever the model answers, a record known by its name keeps the limit
+// operation_from_name and is never Protected.
+func TestPHPNamedOperationsReachTheModel(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "a.php"), []byte(phpNamedSource), 0600); err != nil {
 		t.Fatal(err)
 	}
 	r, err := pipeline.Analyze(root, "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	asked := 0
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-		var body struct {
-			Questions []struct {
-				Name    string `json:"name"`
-				Options []struct {
-					Value string `json:"value"`
-				} `json:"options"`
-			} `json:"questions"`
+	named := map[string]bool{analysispacks.PackageHTTPClientContract: true, analysispacks.NamedRedirectContract: true,
+		analysispacks.NamedHTMLContract: true, analysispacks.PHPNamedFileContract: true}
+	for _, last := range []bool{false, true} {
+		asked := 0
+		server := phpChoiceStub(t, last, &asked)
+		c, err := New("gemini", "", "key")
+		if err != nil {
+			t.Fatal(err)
 		}
-		if err := json.NewDecoder(req.Body).Decode(&body); err != nil {
-			t.Error(err)
-		}
-		asked++
-		answers := []map[string]string{}
-		for _, q := range body.Questions {
-			choice := ""
-			if len(q.Options) > 0 {
-				choice = q.Options[0].Value
+		c.UseEndpoint(server.URL, server.Client())
+		contracts := map[string]bool{}
+		for _, u := range r.Uses {
+			if u.Kind == "input_validation_candidate" {
+				continue
 			}
-			answers = append(answers, map[string]string{"type": "choice", "name": q.Name, "choice": choice})
+			id := ""
+			if u.APIModel != nil {
+				id = u.APIModel.ID
+			}
+			contracts[u.Kind+" "+id] = named[id]
+			before := asked
+			a, _ := c.AssessTrace(context.Background(), u)
+			if asked == before || a.Status != "completed" {
+				t.Errorf("last %v, %s %s: asked %d times, assessment %s %s", last, u.Kind, id, asked-before, a.Status, a.Reason)
+			}
+			if !named[id] {
+				continue
+			}
+			if !slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool { return g.Kind == "operation_from_name" }) {
+				t.Errorf("%s %s: no gap operation_from_name: %+v", u.Kind, id, u.Gaps)
+			}
+			if a.FindingStatus == "protected_for_claim" || a.Protection == "protected" {
+				t.Errorf("last %v, %s %s: Protected (%s, %s)", last, u.Kind, id, a.FindingStatus, a.Protection)
+			}
 		}
-		json.NewEncoder(w).Encode(map[string]any{"model": "gpt-6-luna", "answers": answers})
-	}))
-	defer server.Close()
-	c, err := New("openai", "gpt-6-luna", "test-key")
-	if err != nil {
-		t.Fatal(err)
-	}
-	c.endpoint, c.http = server.URL, server.Client()
-	kinds := map[string]bool{}
-	for _, u := range r.Uses {
-		if u.Kind == "input_validation_candidate" {
-			continue
+		server.Close()
+		for _, want := range []string{"ssrf_candidate " + analysispacks.PackageHTTPClientContract, "open_redirect_candidate " + analysispacks.NamedRedirectContract,
+			"xss_candidate " + analysispacks.NamedHTMLContract, "path_traversal_candidate " + analysispacks.PHPNamedFileContract} {
+			if !contracts[want] {
+				t.Errorf("no record %s in %v", want, contracts)
+			}
 		}
-		before := asked
-		a, _ := c.AssessTrace(context.Background(), u)
-		if asked == before {
-			t.Errorf("%s was not sent: %+v", u.Kind, a)
-		}
-		kinds[u.Kind] = true
-	}
-	for _, k := range []string{"command_execution_candidate", "ssrf_candidate", "xss_candidate", "open_redirect_candidate"} {
-		if !kinds[k] {
-			t.Errorf("no %s in %v", k, kinds)
+		if !slices.ContainsFunc(r.Uses, func(u analysis.CandidateUse) bool { return u.Kind == "command_execution_candidate" }) {
+			t.Error("the known command has no record")
 		}
 	}
 }

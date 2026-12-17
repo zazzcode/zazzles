@@ -301,6 +301,10 @@ measurements.
   carries a request value is recorded with the mark `template_tag`; the scanner does not decide what the tag does and
   the request says it is a tagged template. A finding needs the tag function in the scanned source
   (`template_tag_definition`); without it a finding answer is Review (`template_tag_unresolved`).
+- **A part of a statement (PHP).** A call of a query builder of any package that puts a part into its SQL as it stands
+  is recorded when its name has `raw`, or is a clause word (`where`, `having`, `order`, `group`, `join`, `select`) and
+  the text compares: `whereRaw('a = ' . $x)`, `DB::raw("count($x)")`, `where("a = '$x'")`. Such a record has the gap
+  `operation_from_name`; the `operation` question lets the model say that the call is no database operation.
 - **Not followed.** A helper called by a helper; a list built by a comprehension, `map` or `filter`; a statement
   prepared and run in one chained expression; a variable assigned in an included PHP file; statements outside the
   list above.

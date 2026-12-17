@@ -1,9 +1,11 @@
 package langphp
 
 import (
+	_ "embed"
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"unicode"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -38,6 +40,10 @@ func (f *phpFlow) namedCall(n *sitter.Node, receiver phpValue, nodes []*sitter.N
 	m := f.module
 	op := namedOperation{call: n, callee: phpCallee(n), name: f.callName(n), origin: receiver, nodes: nodes, values: values}
 	switch n.Kind() {
+	case "function_call_expression":
+		if phpBuiltinFunction(op.name) && f.set.phpDeserializationBuiltin(m, op.callee) {
+			return // syslog($level, $text) is PHP's own
+		}
 	case "member_call_expression":
 		if d := receiver.classDecl; d != nil {
 			if _, fn, _, _ := f.set.classIndex().method(d, op.name); fn != nil {
@@ -46,11 +52,18 @@ func (f *phpFlow) namedCall(n *sitter.Node, receiver phpValue, nodes []*sitter.N
 		}
 		op.on = phpObjectWords(m, phpField(n, "object"))
 		if receiver.class != "" && receiver.classDecl == nil {
+			if phpBuiltinClass(receiver.class) {
+				return // a method of a class of PHP: $file->openFile($mode) of SplFileInfo
+			}
 			op.on, op.typed = phpWords(receiver.class), true
 		}
 	case "scoped_call_expression":
 		scope := phpField(n, "scope")
-		op.on = phpWords(f.set.classIndex().qualify(m, phpText(m, scope), scope.StartByte()))
+		class := f.set.classIndex().qualify(m, phpText(m, scope), scope.StartByte())
+		if phpBuiltinClass(class) {
+			return
+		}
+		op.on = phpWords(class)
 	}
 	f.namedUse(op)
 }
@@ -58,11 +71,39 @@ func (f *phpFlow) namedCall(n *sitter.Node, receiver phpValue, nodes []*sitter.N
 // namedCreation does the same for new X(...) where X is not a class of the project.
 func (f *phpFlow) namedCreation(n *sitter.Node, class string, nodes []*sitter.Node, values []phpValue) {
 	callee := phpClassNode(n)
-	if callee == nil || class == "" || len(f.set.classIndex().byName[strings.ToLower(class)]) > 0 {
-		return
+	if callee == nil || class == "" || len(f.set.classIndex().byName[strings.ToLower(class)]) > 0 || phpBuiltinClass(class) {
+		return // new SplFileObject($path) is PHP's own
 	}
 	last := class[strings.LastIndex(class, `\`)+1:]
 	f.namedUse(namedOperation{call: n, callee: callee, name: last, own: phpWords(last), created: true, nodes: nodes, values: values})
+}
+
+// phpBuiltins are the functions, classes and interfaces of PHP itself and of its bundled
+// extensions, in lower case; a function ends with (). Their meaning is fixed, so they are
+// never read by their name: what one of them does is known or it is not an operation. The
+// list is made by PHP 8.6 with its bundled extensions:
+//
+//	php -r '$n = array_map(fn($f) => strtolower($f) . "()", get_defined_functions()["internal"]); foreach (array_merge(get_declared_classes(), get_declared_interfaces()) as $c) { if ((new ReflectionClass($c))->isInternal()) $n[] = strtolower($c); } $n = array_unique($n); sort($n); echo implode("\n", $n), "\n";'
+//
+//go:embed php_builtins.txt
+var phpBuiltinsText string
+
+var phpBuiltins = sync.OnceValue(func() map[string]bool {
+	out := map[string]bool{}
+	for _, name := range strings.Fields(phpBuiltinsText) {
+		out[name] = true
+	}
+	return out
+})
+
+// phpBuiltinClass reports a class or interface of PHP itself: \SplFileObject.
+func phpBuiltinClass(name string) bool {
+	return phpBuiltins()[strings.ToLower(strings.TrimPrefix(name, `\`))]
+}
+
+// phpBuiltinFunction reports a function of PHP itself: syslog.
+func phpBuiltinFunction(name string) bool {
+	return phpBuiltins()[strings.ToLower(strings.TrimPrefix(name, `\`))+"()"]
 }
 
 func (f *phpFlow) namedUse(op namedOperation) {
@@ -85,7 +126,10 @@ func (f *phpFlow) namedUse(op namedOperation) {
 }
 
 // namedRedirect finds redirect($url), redirect()->away($url), new RedirectResponse($url),
-// and a header Location that any call gets.
+// and a header Location. A Location header needs a call that says header or headers, in its
+// name or in that of its object, or a call whose name says response or redirect; there an
+// array of headers comes after the body. where('location', $city) and
+// response()->json(['location' => $x]) are data.
 func (f *phpFlow) namedRedirect(op namedOperation) bool {
 	use := func(node *sitter.Node, v phpValue) bool {
 		if !phpChoosesHost(v, true) {
@@ -95,13 +139,18 @@ func (f *phpFlow) namedRedirect(op namedOperation) bool {
 			"Destination of a call whose name or header says that it redirects; the package was not read.")
 		return true
 	}
+	headers := phpHas(op.own, "header", "headers") || phpHas(op.on, "header", "headers")
+	response := phpHas(op.own, "response", "redirect")
 	for i, node := range op.nodes {
+		if !headers && !response {
+			break
+		}
 		v := op.values[i]
 		if header, ok := phpSQLText(v); ok && strings.EqualFold(header, "location") && i+1 < len(op.nodes) {
 			return use(op.nodes[i+1], op.values[i+1])
 		}
 		for key, field := range v.fields {
-			if strings.EqualFold(key, "location") && node.Kind() == "array_creation_expression" {
+			if strings.EqualFold(key, "location") && node.Kind() == "array_creation_expression" && (headers || i > 0) {
 				return use(node, field)
 			}
 		}
@@ -110,7 +159,8 @@ func (f *phpFlow) namedRedirect(op namedOperation) bool {
 			return use(node, v)
 		}
 	}
-	named := phpHas(op.own, "location") && phpHas(op.own, "with", "set") || phpHas(op.own, "redirect") && !phpHas(op.own, "is", "has", "get", "add", "route")
+	located := phpHas(op.own, "location") && phpHas(op.own, "with", "set") && (headers || phpHas(op.on, "response", "redirect"))
+	named := located || phpHas(op.own, "redirect") && !phpHas(op.own, "is", "has", "get", "add", "route")
 	if phpHas(op.on, "redirect") && phpHas(op.own, "to", "away", "guest", "intended", "secure", "url") {
 		named = true
 	}
@@ -129,13 +179,13 @@ func (f *phpFlow) namedHTTPRequest(op namedOperation) bool {
 		i = 1
 	}
 	v := op.values[i]
-	if !phpChoosesHost(v, false) || !slices.ContainsFunc(v.deps, func(d phpDep) bool { return d.dep.Source.Kind == "input_source" }) {
-		return false
+	if op.nodes[i].Kind() == "array_creation_expression" || !phpChoosesHost(v, false) || !slices.ContainsFunc(v.deps, func(d phpDep) bool { return d.dep.Source.Kind == "input_source" }) {
+		return false // $search->get(['index' => 'users', 'id' => $id]) gets no URL
 	}
 	method := strings.TrimSuffix(strings.ToLower(op.name), "async")
 	asks := phpHTTPVerb(method) != "" || method == "request"
 	// A type Predis\Client or HttpCache is no HTTP client. A variable $client can be one.
-	client := (phpHas(op.on, "http", "curl", "guzzle", "requests") || phpHas(op.on, "client") && !op.typed) && !phpHas(op.on, "cache", "session")
+	client := (phpHas(op.on, "http", "curl") || phpHas(op.on, "client") && !op.typed) && !phpHas(op.on, "cache", "session")
 	if op.call.Kind() == "function_call_expression" {
 		client = phpHas(op.own, "http", "curl", "remote")
 		asks = phpHas(op.own, "get", "post", "put", "patch", "delete", "head", "request", "fetch")
@@ -189,8 +239,9 @@ var phpMarkup = regexp.MustCompile(`<[A-Za-z!/][^<]*`)
 
 // namedHTML finds a text with markup and a value that a response gets:
 // response('<b>' . $name), $response->getBody()->write("<b>$name</b>"), new HtmlResponse($html).
+// Only in a handler whose framework is not known: a known one has its own records.
 func (f *phpFlow) namedHTML(op namedOperation) bool {
-	if !phpHas(append(slices.Clone(op.own), op.on...), "response") && !(phpHas(op.on, "body") && phpHas(op.own, "write")) {
+	if !f.general || !phpHas(append(slices.Clone(op.own), op.on...), "response") && !(phpHas(op.on, "body") && phpHas(op.own, "write")) {
 		return false
 	}
 	for _, v := range op.values {
@@ -313,11 +364,16 @@ func phpObjectWords(m *phpModule, n *sitter.Node) []string {
 			out = append(out, phpWords(phpText(m, phpField(n, "name")))...)
 			n = phpField(n, "object")
 		case "member_call_expression", "nullsafe_member_call_expression", "function_call_expression", "scoped_call_expression":
-			out = append(out, phpWords(phpText(m, phpCallee(n)))...)
+			name, text, named := phpText(m, phpCallee(n)), "", false
 			if args := phpArgs(n); len(args) == 1 {
-				if text, ok := phpStringLiteral(m, args[0]); ok {
-					out = append(out, phpWords(text)...)
-				}
+				text, named = phpStringLiteral(m, args[0])
+			}
+			if phpHTTPVerb(name) != "" && !(named && !strings.ContainsAny(text, "/:")) {
+				return out // what a request returned is no client: Http::get($url)->collect()->get($key)
+			}
+			out = append(out, phpWords(name)...)
+			if named {
+				out = append(out, phpWords(text)...)
 			}
 			out = append(out, phpWords(phpText(m, phpField(n, "scope")))...)
 			n = phpField(n, "object")
@@ -401,8 +457,8 @@ func phpTextFromOutside(v phpValue) bool {
 // does not. A browser also leaves the site for "/" . "/evil.org".
 func phpChoosesHost(v phpValue, browser bool) bool {
 	lead, rest := phpLead(v)
-	if !rest {
-		return false
+	if !rest || v.chosenByName {
+		return false // route('posts.show', $post): the fixed name chooses the destination
 	}
 	if i := phpLeadPieces(v); i < len(v.pieces) {
 		first := v.pieces[i].val

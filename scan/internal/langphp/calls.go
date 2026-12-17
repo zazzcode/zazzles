@@ -378,6 +378,7 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 		v := phpProtect(all, "unknown")
 		v = phpTransfer(v, f.module.evidence("call_argument_dependency", n))
 		v.gaps = append(v.gaps, f.gap("php_call_unresolved", "unmodeled return/content effect: "+qname, n))
+		v.chosenByName = phpChosenByName(f.module, nodes, values)
 		return v
 	}
 	if len(all.configured) > 0 {
@@ -607,11 +608,22 @@ func (f *phpFlow) methodCall(n *sitter.Node, nodes []*sitter.Node, values []phpV
 		if len(v.deps) > 0 {
 			v = phpTransfer(phpProtect(v, "unknown"), m.evidence("call_argument_dependency", n))
 			v.gaps = append(v.gaps, f.gap("php_call_unresolved", "unmodeled method effect: "+method, n))
+			v.chosenByName = phpChosenByName(m, nodes, values)
 			return v
 		}
 		return v
 	}
 	return phpValue{}
+}
+
+// phpChosenByName reports a call that was not read whose first argument is a fixed text and
+// whose outside values come in only after it: route('posts.show', $post), URL::route('a', ['id' => $id]).
+func phpChosenByName(m *phpModule, nodes []*sitter.Node, values []phpValue) bool {
+	if len(nodes) < 2 || len(values) < len(nodes) || len(values[0].deps) > 0 {
+		return false
+	}
+	_, fixed := phpStringLiteral(m, nodes[0])
+	return fixed
 }
 
 // staticCall resolves ClassName::method() through the class method table.
@@ -659,7 +671,11 @@ func (f *phpFlow) staticCall(n *sitter.Node, nodes []*sitter.Node, values []phpV
 	if f.general && decl == nil && (phpRequestName(method) || phpRequestName(clsName[strings.LastIndex(clsName, `\`)+1:])) {
 		return f.outsideRequest(n, phpConstantKey(values))
 	}
-	return sliceFrom(values, 0)
+	v := sliceFrom(values, 0)
+	if decl == nil && len(v.deps) > 0 {
+		v.chosenByName = phpChosenByName(m, nodes, values)
+	}
+	return v
 }
 
 func findClassMethod(m *phpModule, class *sitter.Node, name string) *sitter.Node {

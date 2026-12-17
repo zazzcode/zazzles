@@ -6,7 +6,9 @@ The claim concerns sensitive content reaching a verified log emission. Source da
 In a judged scan, select this family with `--only-family logging`.
 
 Verified bindings include the global console, supported pino, winston and morgan bindings, Python `print`, `logging` and
-[loggers of installed packages](#python-loggers), and PHP PSR-3 and `error_log`.
+[loggers of installed packages](#python-loggers), and PHP PSR-3, `error_log`, `syslog` and a logger known by its name: `debug`, `info`,
+`warning`, `error` and the like on an object or class named after a log (`$logger->info($text)`, `Log::error($text)`), with the gap
+`operation_from_name`.
 
 <a id="what-to-expect"></a>
 
@@ -174,7 +176,7 @@ The `Authorization`, `Proxy-Authorization` and `Cookie` headers and all cookies 
 | `LOG-N01` | Unverified logger binding | An arbitrary object has a method named `log` | Establish the actual logger binding and emitted argument |
 | `LOG-N02` | Configuration logging without credential-use evidence | A configured port reaches a logger | The configured-secret claim requires a linked use in a credential-relevant operand |
 | `LOG-N03` | Personal data under a name that is not in the list | `log.info(request.form["contact"])` | The [list of names](#project-list) is the only hint. Nothing else tells the scanner what the field holds |
-| `LOG-N04` | Other log libraries and direct output | JavaScript `bunyan` and `debug`, PHP `syslog` and `trigger_error`, writing to a file, `sys.stdout.write`, `process.stdout.write`. `print` and `console.log` are found | Each library needs its own verified binding. Python needs none for the [forms above](#python-loggers) |
+| `LOG-N04` | Other log libraries and direct output | JavaScript `bunyan` and `debug`, PHP `trigger_error`, writing to a file, `sys.stdout.write`, `process.stdout.write`. `print` and `console.log` are found | Each library needs its own verified binding. Python needs none for the [forms above](#python-loggers) |
 | `LOG-N05` | Whole request body in some Python forms | FastAPI `await request.json()` and a body parameter, aiohttp `await request.json()`, Django `request.body`, Flask `request.get_data()` | Reading the body in these forms as request data. Flask `request.json`, `form`, `data`, `values` and `args`, and Django `request.POST` and `request.GET` are found |
 | `LOG-N06` | Value inside an exception | `raise ValueError(email)`, then `log.exception(e)` | Following a value through a raised exception |
 | `LOG-N07` | Configured value from a table | `url = URLS[kind]` with values from the environment, in Python, JavaScript and TypeScript. PHP finds it | Following a configured value through a table entry |

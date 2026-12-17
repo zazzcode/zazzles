@@ -104,6 +104,13 @@ paired control is also flagged. See [calibration](calibration.md) for evaluation
 `createLogger`. [morgan](https://github.com/expressjs/morgan#predefined-formats) predefined formats
 include the request URL with its query string.
 
+## PHP bindings
+
+PSR-3 and Monolog loggers of a known class, `error_log` and `syslog` are verified. A log call of a package is also known
+by its name: `debug`, `info`, `notice`, `warning`, `error`, `critical`, `alert`, `emergency`, `log`, `write` or
+`record` on an object or class whose words say log or logger (`$logger->info($text)`, `Log::error($text)`), or a
+function named after a log (`write_log($text)`). Such a record has the gap `operation_from_name`.
+
 ## Python sources and bindings
 
 The [Python adapter](../python-support.md) supports unshadowed print, imported logging methods and

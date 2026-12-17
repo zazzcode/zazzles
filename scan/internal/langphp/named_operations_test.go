@@ -139,3 +139,91 @@ $app->get('/a', function ($r) { $c = new Client(); $c->get($r->u); });`)
 		t.Errorf("no line that names the package: %s", lines)
 	}
 }
+
+// Review 1 of the PHP slice: each form is the body of a handler of a framework that is not
+// known, as above.
+func TestNamedOperationsReview1(t *testing.T) {
+	for _, tc := range []struct{ code, want string }{
+		// A Location header needs a call that says header, headers, response or redirect.
+		{`User::where('location', $r->city)->get();`, ""},
+		{`$u->update(['location' => $r->x]);`, ""},
+		{`session()->put('location', $r->x);`, ""},
+		{`return response()->json(['location' => $r->x]);`, ""},
+		{`$u->setLocation($r->x);`, ""},
+		{`$res->headers->set('Location', $r->u); return $res;`, "open_redirect named-redirect-v1"},
+		{`return response('', 302, ['Location' => $r->u]);`, "open_redirect named-redirect-v1"},
+		{`return $res->withHeaders(['Location' => $r->u]);`, "open_redirect named-redirect-v1"},
+		{`return $response->withLocation($r->u);`, "open_redirect named-redirect-v1"},
+
+		// A fixed first argument of a call that was not read chooses the destination.
+		{`return redirect(route('posts.show', $r->id));`, ""},
+		{`return redirect()->to(route('x', ['id' => $r->id]));`, ""},
+		{`$u = URL::route('a', ['id' => $r->id]); return redirect($u);`, ""},
+		{`return redirect()->to($r->u);`, "open_redirect named-redirect-v1"},
+		{`$u = $r->flag ? route('a', $r->id) : $r->next; return redirect($u);`, "open_redirect named-redirect-v1"},
+		{`return redirect(make_url($r->u));`, "open_redirect named-redirect-v1"},
+
+		// What a request returned is no client; an array is no URL.
+		{`return Http::get('https://api.example.com/x')->collect()->get($r->k);`, ""},
+		{`return Http::get('https://api.example.com/x')->object()->get($r->k);`, ""},
+		{`return $client->get(['index' => 'users', 'id' => $r->id]);`, ""},
+		{`return $container->get('http_client')->request('GET', $r->u);`, "ssrf package-http-client-v1"},
+
+		// The words are those of PHP code: a list of requests is no client.
+		{`return $requests->get($r->id);`, ""},
+	} {
+		t.Run(tc.code, func(t *testing.T) {
+			got, _ := namedRecords(t, `$app->get('/a', function ($r, $res) use ($u, $client, $response, $container, $requests) { `+tc.code+` });`)
+			if strings.Join(got, ", ") != tc.want {
+				t.Fatalf("got %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+// A function or class of PHP itself keeps its own meaning and is not read by its name.
+func TestBuiltinsAreNotReadByTheirName(t *testing.T) {
+	for code, want := range map[string]string{
+		`syslog(LOG_INFO, 'password ' . $_GET['password']);`:              "log_sink",
+		`$f = new SplFileObject('/data/' . $_GET['f']);`:                  "",
+		`$f = new \SplFileObject('/data/' . $_GET['f']);`:                 "",
+		`$f = new SplFileInfo('/data/' . $_GET['f']); $f->openFile('r');`: "",
+		`$c = new SoapClient(null, []); $c->__setLocation($_GET['u']);`:   "",
+	} {
+		got, uses := namedRecords(t, code)
+		if strings.Join(got, ", ") != want {
+			t.Errorf("%s: got %q, want %q", code, got, want)
+		}
+		for _, u := range uses {
+			if slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool { return g.Kind == "operation_from_name" }) {
+				t.Errorf("%s: a function of PHP is read by its name", code)
+			}
+		}
+	}
+}
+
+// HTML is read by name only in a handler of a framework that is not known: a plain PHP file
+// and a Symfony controller have their own records.
+func TestNamedHTMLOnlyForAnUnknownFramework(t *testing.T) {
+	plain, _ := namedRecords(t, `$res = new Laminas\Diactoros\Response(); $res->getBody()->write('<b>' . $_GET['n'] . '</b>');`)
+	if len(plain) > 0 {
+		t.Errorf("plain PHP: got %q, want no record", plain)
+	}
+	r := phpAnalyze(t, phpFixture(t, map[string]string{
+		"composer.json": `{"require":{"symfony/framework-bundle":"7"}}`,
+		"src/Controller/A.php": `<?php
+namespace App\Controller;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Routing\Attribute\Route;
+use Laminas\Diactoros\Response\HtmlResponse;
+class A {
+    #[Route('/a')]
+    public function f(Request $request) { return new HtmlResponse('<b>' . $request->query->get('n') . '</b>'); }
+}
+`}), "")
+	for _, u := range r.Uses {
+		if u.APIModel != nil && u.APIModel.ID == "unknown-framework-html-v1" {
+			t.Errorf("Symfony: %s %s", u.Kind, u.Sink.Text)
+		}
+	}
+}

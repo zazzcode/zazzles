@@ -89,21 +89,32 @@ Details that apply to PHP only:
   fuller check.
 - **Accounts.** Different answers after a lookup of an account, recovery secrets sent with `mail()`,
   and fast password digests.
-- **Logging.** `error_log`, and PSR-3 and Monolog loggers.
+- **Logging.** `error_log`, `syslog`, and PSR-3 and Monolog loggers.
 
 ### Operations that are known by their name
 
 A package that the scanner does not know can still redirect, send a request, use a file, write HTML or a log. These
 calls are recorded in every framework when the words of the name say what they do, and the record has the gap
 `operation_from_name` and is never Protected. The decision model sees the code. A function of the project is read
-instead.
+instead, and so is a function or class of PHP itself (`syslog`, `SplFileObject`): its meaning is fixed.
 
-- **Redirects:** `redirect($url)`, `->withLocation($url)`, `new RedirectResponse($url)`.
+- **Redirects:** `redirect($url)`, `redirect()->to($url)`, `new RedirectResponse($url)`, `$response->withLocation($url)`.
+  A `Location` header counts only on a call whose name or object says header or headers (`->withHeader('Location', $url)`,
+  `$response->headers->set('Location', $url)` outside Symfony), or whose name says response or redirect, where an array of headers comes
+  after the body (`response('', 302, ['Location' => $url])`). `where('location', $city)`, `session()->put('location', $x)`
+  and `response()->json(['location' => $x])` are data. A destination that a fixed name chooses is no record:
+  `redirect(route('posts.show', $post))`, where an unread call gets a fixed text first and the request value only after it.
 - **Requests to other servers:** `get`, `post`, `request` and the like on an object whose class or variable is named
-  after HTTP, such as `$client->get($url)` of Guzzle.
+  after HTTP or a client: `$client->get($url)`, `$this->httpClient->post($url)`, `Http::get($url)`. A variable named
+  `$client` counts; a class named `Client` counts only with HTTP in its name (`GuzzleHttp\Client`, not `Predis\Client`).
+  What a request returned is no client (`Http::get($url)->collect()->get($key)`), and an array is no URL
+  (`$search->get(['index' => 'u', 'id' => $id])`). Without such a name, the value has to start with fixed text before
+  outside text, as in `$api->get('https://' . $host . '/a')`.
 - **Files:** `response()->download($path)`, `File::put($path, ...)`, `new LazyOpenStream($path, 'r')`. A cache or a
   stream alone is no file.
-- **HTML:** `new HtmlResponse($html)`, and a text with markup given to a response.
+- **HTML:** `new HtmlResponse($html)`, and a text with markup given to a response, only in a route found by its form
+  (a framework that is not known). In plain PHP files and in Symfony, HTML output is read from `echo`, `print` and the
+  Symfony responses.
 - **SQL parts:** `whereRaw('a = ' . $x)`, `DB::raw(...)`, and `where("a = '$x'")` when the text compares. A value
   in another argument is bound.
 - **Logs:** `debug`, `info`, `warning`, `error` and the like on an object named after a logger.

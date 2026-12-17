@@ -78,6 +78,10 @@ type phpValue struct {
 	objectID int
 	// prefix is the literal text a concatenated string starts with.
 	prefix string
+	// chosenByName marks what a call that was not read returns when its first argument is
+	// a fixed text and outside values come in only after it: route('posts.show', $post).
+	// The fixed name chooses the result, so outside text does not start it.
+	chosenByName bool
 	// pieces are the parts of a concatenated or interpolated string in
 	// order, each literal text or a value. Only the shell URL client reads
 	// them. Any join or call other than concatenation drops them.
@@ -233,6 +237,7 @@ func phpCombine(a, b phpValue) phpValue {
 	}
 	a.configured = parse.JoinConfiguration(a.configured, b.configured)
 	a.pieces = nil
+	a.chosenByName = a.chosenByName && b.chosenByName
 	if len(a.literals) == 1 && len(b.literals) == 1 && a.constant && b.constant {
 		a.literals = []phpLiteral{{text: a.literals[0].text + b.literals[0].text}}
 	} else {

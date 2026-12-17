@@ -54,9 +54,21 @@ PHP reads redirects, requests, files, HTML, SQL parts and logs by name (`langphp
 `php-named-file-v1`, which only PHP needs so far; it becomes a shared name when a second language uses it. `file_get_contents`, `fopen` and cURL
 ask SSRF in every framework, not only in Symfony.
 
+Rules from review 1 of the PHP slice:
+
+- A function or class of PHP itself is never read by its name (`syslog`, `SplFileObject`, a method of `SplFileInfo`); the list
+  is PHP's own (`langphp/php_builtins.txt`). `syslog` is a known log call.
+- A `Location` header needs a call whose name or object says header or headers, or whose name says response or redirect;
+  for the latter an array of headers comes after the body.
+- What an unread call returns when its first argument is fixed text and the request value comes in only after it is
+  chosen by that name: `redirect(route('posts.show', $post))` is no record.
+- Object words stop at a call named after an HTTP verb (what a request returned is no client), and an array is no URL.
+- HTML is read by name only in a route found by its form (a framework that is not known).
+
 | Check | Result |
 | --- | --- |
 | 49 weaknesses in plain PHP, Symfony, Laravel and Slim | 49 of 49 (35 before) |
 | Two batches of own forms written before the build | 14 of 14 and 11 of 12 found; 11 of 12 and 12 of 12 quiet |
 | 13 applications, vuln-drupal, VulnerableSymfony, php-goof | no record lost, new or changed; same time |
 | Golden | 4 new records in `path`, `shell-url-client` and `symfony/logging`, all right |
+| Review 1 | 49 of 49, own forms unchanged; 13 applications, vuln-drupal, VulnerableSymfony, php-goof and UnSAFE_Bank unchanged; golden unchanged. [Sets and changes](../../learnings/detection-generalization/php-operations-known-by-name.md) |

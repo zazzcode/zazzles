@@ -38,13 +38,22 @@ func (f *phpFlow) phpLoggingMethod(n *sitter.Node, receiver phpValue, method str
 
 func (f *phpFlow) phpLoggingFunction(n *sitter.Node, name string, nodes []*sitter.Node, values []phpValue) bool {
 	callee := phpCallee(n)
-	if !strings.EqualFold(name, "error_log") || callee == nil || !f.set.phpDeserializationBuiltin(f.module, callee) {
+	// error_log($message) and syslog($priority, $message) write their message to a log.
+	slot := uint(0)
+	switch strings.ToLower(name) {
+	case "error_log":
+	case "syslog":
+		slot = 1
+	default:
 		return false
 	}
-	if arg, message := f.deserializationArgument(n, nodes, values, 0, "message"); arg != nil {
+	if callee == nil || !f.set.phpDeserializationBuiltin(f.module, callee) {
+		return false
+	}
+	if arg, message := f.deserializationArgument(n, nodes, values, slot, "message"); arg != nil {
 		message = phpTransfer(message, f.module.evidence("log_argument", arg))
 		f.phpLogUse(n, phpSlot(message, "message"), arg)
-		f.recordLoggingPrivacy(n, nodes, values, true)
+		f.recordLoggingPrivacy(n, nodes, values, slot == 0)
 	}
 	return true
 }

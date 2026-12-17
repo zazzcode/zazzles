@@ -17,6 +17,19 @@ an end (owner, 2026-12-16). So before code names a framework or library, the spe
 - **What does the name add?** Specific code MAY add precision, such as the order in which hooks run. It MUST NOT be needed to find an entry
   or a dangerous call. Without it the result is never Protected, because what the name would add was not read.
 
+**Code for a kind of ingress is allowed; code for a provider is not** (owner, 2026-12-17). Go MAY know what an HTTP route, a GraphQL
+resolver, a gRPC method or a message handler is, because each kind brings its input in its own way (a path and a body; resolver arguments;
+a request message; a message body). Go MUST NOT need to know which library provides it: Apollo, GraphQL Yoga, Mercurius, NestJS,
+type-graphql or a server it has never seen all register resolvers, and one rule finds them all.
+
+```js
+const resolvers = { Query: { order: (_, { id }) => db.query('... WHERE id = ' + id) } };
+createYoga({ schema: createSchema({ typeDefs, resolvers }) });   // the same rule
+new ApolloServer({ typeDefs, resolvers });                       // finds both
+```
+
+A test of a kind of ingress therefore covers several providers, among them one the scanner does not know.
+
 This holds for connectors too, where data enters or leaves. Those that exist keep their support
 ([boundary](../learnings/detection-generalization/README.md#boundary-owner-2026-11-25), owner, 2026-11-25); a new one needs the two answers.
 

@@ -14,6 +14,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	python "github.com/tree-sitter/tree-sitter-python/bindings/go"
+	"github.com/zazzcode/zazzles/internal/sensitivefields"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/guidelines"
 	"github.com/zazzcode/zazzles/scan/internal/lang"
@@ -67,6 +68,8 @@ type pythonSet struct {
 	// completeUses counts the records of the report that no statement still
 	// changes; see analyzeEntry.
 	completeUses int
+	// sensitiveFields is the list of names that counts for the target.
+	sensitiveFields *sensitivefields.List
 }
 
 // Run analyzes the inventory's Python files. A full scan of an inventory
@@ -90,7 +93,7 @@ func openPythonSet(inv parse.Inventory) (*pythonSet, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &pythonSet{root: root, acquisition: inv.Inputs, parser: p, modules: map[string]*pythonModule{}, writes: map[string][]pythonWrite{}, text: parse.NewObservedTextSources(root, inv.Inputs, "template")}
+	s := &pythonSet{root: root, acquisition: inv.Inputs, sensitiveFields: inv.SensitiveFields, parser: p, modules: map[string]*pythonModule{}, writes: map[string][]pythonWrite{}, text: parse.NewObservedTextSources(root, inv.Inputs, "template")}
 	for _, f := range inv.Files {
 		if f.Language == lang.Python {
 			s.files = append(s.files, f.Path)

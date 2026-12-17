@@ -53,9 +53,10 @@ func (f *phpFlow) phpLoggingFunction(n *sitter.Node, name string, nodes []*sitte
 func (f *phpFlow) phpLogUse(n *sitter.Node, value phpValue, written ...*sitter.Node) {
 	f.configuredLogEmission(n, value.configured, written)
 	var claims []analysis.Gap
+	var entries []string
 	for _, d := range value.deps {
 		container, key := phpLogOrigin(d)
-		class, hint := parse.LogDataClass(container, key)
+		class, hint, entry := parse.LogDataClass(f.set.sensitiveFields, container, key)
 		if container == "session" {
 			class = "container"
 		}
@@ -63,6 +64,7 @@ func (f *phpFlow) phpLogUse(n *sitter.Node, value phpValue, written ...*sitter.N
 			continue
 		}
 
+		entries = parse.AddFieldEntry(entries, entry)
 		kind, detail := "log_sensitive_field_hint", hint+" field hint: "+key
 		switch {
 		case d.protection == "non_content":
@@ -81,6 +83,7 @@ func (f *phpFlow) phpLogUse(n *sitter.Node, value phpValue, written ...*sitter.N
 	}
 
 	u := f.addUse("log_sink_candidate", n, value)
+	u.SensitiveFieldEntries = entries
 	u.Context = append(u.Context, f.module.evidence("logger_binding", phpCallee(n)))
 	u.Gaps = append(u.Gaps, claims...)
 	u.Gaps = append(u.Gaps, f.gap("log_destination_unresolved", "logger handlers/formatters/retention are unresolved", n))

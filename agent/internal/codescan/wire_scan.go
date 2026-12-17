@@ -8,6 +8,8 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+
+	"github.com/zazzcode/zazzles/internal/sensitivefields"
 )
 
 type span struct {
@@ -203,6 +205,8 @@ type scanUse struct {
 	Recovery       *savedRecovery       `json:"recovery"`
 	PasswordHash   *savedPasswordHash   `json:"password_hash"`
 	MassAssignment *savedMassAssignment `json:"mass_assignment"`
+
+	SensitiveFieldEntries []string `json:"sensitive_field_entries"`
 }
 
 type assessment struct {
@@ -265,7 +269,9 @@ type report struct {
 	Skipped []string `json:"skipped_families"`
 	// SharedCode is absent in a report from a build before shared code.
 	SharedCode *savedSharedCode `json:"shared_code"`
-	Discovery  []struct {
+	// SensitiveFields is absent in a report from a build before the project list.
+	SensitiveFields *sensitivefields.Summary `json:"sensitive_fields"`
+	Discovery       []struct {
 		Provider      string `json:"provider"`
 		Protocol      string `json:"protocol"`
 		RequestDigest string `json:"request_digest"`

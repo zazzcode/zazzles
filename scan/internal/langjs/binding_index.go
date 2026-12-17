@@ -98,10 +98,16 @@ func (idx *bindingIndex) addWrite(text string) {
 	}
 }
 
+// rewritten reports whether name is assigned again or written through. Unlike
+// contractStable it accepts a name that other code gets.
+func (idx *bindingIndex) rewritten(name string) bool {
+	return idx.assigned[name] || idx.written[name]
+}
+
 // contractStable reports whether name is never reassigned, written through,
 // aliased or let escape except at the permitted nodes.
 func (idx *bindingIndex) contractStable(name string, allowed []*sitter.Node) bool {
-	if idx.assigned[name] || idx.written[name] || idx.aliased[name] {
+	if idx.rewritten(name) || idx.aliased[name] {
 		return false
 	}
 	for _, use := range idx.escapes[name] {

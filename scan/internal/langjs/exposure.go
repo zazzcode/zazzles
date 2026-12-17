@@ -388,15 +388,16 @@ func (s *moduleSet) entriesFor(out *analysis.AnalysisReport, at analysis.Span) [
 // carries a recorded diagnostic operation, and the entry's access record is
 // computed like a route's (D-2): the mount's access is the entry's.
 func (s *moduleSet) mountEntry(out *analysis.AnalysisReport, m *sourceModule, call *sitter.Node, receiver string) []analysis.EntryPoint {
-	reg := m.evidence("entry_registration", call)
+	reg := m.callEvidence("entry_registration", call)
 	route := analysis.Route{
-		ID: fmt.Sprintf("route:%s:%d:USE:/", m.file, call.StartByte()), Method: "USE", PathPattern: "/",
+		ID: fmt.Sprintf("route:%s:%d:USE:/", m.file, reg.Span.StartByte), Method: "USE", PathPattern: "/",
 		Framework: "express", Registration: reg.Span,
 	}
 	e := parse.HTTPEntry(route, reg, m.file+":"+m.hash+":"+receiver)
 	e.HTTP.Receiver, e.HTTP.SourcePath = receiver, "/"
 	e.Gaps = []analysis.Gap{}
-	mount := routeRegistration{call: call, first: 1}
+	fn, _ := memberCall(call)
+	mount := routeRegistration{call: call, receiver: registrationReceiver(m.src, fn.ChildByFieldName("object")), first: 1}
 	if access := s.expressAccess(m, mount, mount.last(), "/", nil); access.Authentication != analysis.AccessNone {
 		e.Access = &access
 	}

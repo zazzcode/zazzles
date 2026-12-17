@@ -1,6 +1,7 @@
 package judge
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
@@ -16,6 +17,42 @@ func finderRawSQL(text string) bool {
 // applyPolicy uses claim-scoped completeness when supplied. Legacy candidates
 // remain conservative until their dependency and binding evidence is assembled.
 func applyPolicy(use analysis.CandidateUse, a *analysis.Assessment) {
+	limits := analysis.UnreadAround(use)
+	applyFamilyPolicy(judgeUnreadAround(use), a)
+	if len(limits) == 0 {
+		return
+	}
+	if a.FindingStatus == "protected_for_claim" {
+		// What runs before the handler was not read, so nothing is protected.
+		a.Protection, a.FindingStatus, a.Reason = "uncertain", "needs_evidence", limits[0].Detail
+	}
+	if a.FindingStatus == "needs_evidence" {
+		for _, g := range limits {
+			if !slices.Contains(a.BlockingGaps, g) {
+				a.BlockingGaps = append(a.BlockingGaps, g)
+			}
+		}
+	}
+}
+
+// judgeUnreadAround moves the limits around the handler from what stops a record to what
+// is left to the model. The record itself is not changed.
+func judgeUnreadAround(use analysis.CandidateUse) analysis.CandidateUse {
+	limits := analysis.UnreadAround(use)
+	if len(limits) == 0 {
+		return use
+	}
+	use.Gaps = slices.DeleteFunc(slices.Clone(use.Gaps), analysis.AroundHandler)
+	if use.Completeness != nil {
+		c := *use.Completeness
+		c.Blockers = slices.DeleteFunc(slices.Clone(c.Blockers), analysis.AroundHandler)
+		c.Judged = append(slices.DeleteFunc(slices.Clone(c.Judged), analysis.AroundHandler), limits...)
+		use.Completeness = &c
+	}
+	return use
+}
+
+func applyFamilyPolicy(use analysis.CandidateUse, a *analysis.Assessment) {
 	if documentOperation(use) {
 		applyDocumentPolicy(use, a)
 		return

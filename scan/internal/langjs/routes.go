@@ -17,13 +17,15 @@ import (
 
 // methods are Express router methods this slice understands.
 var methods = map[string]string{
-	"get":    "GET",
-	"post":   "POST",
-	"put":    "PUT",
-	"patch":  "PATCH",
-	"delete": "DELETE",
-	"all":    "ALL",
-	"use":    "USE",
+	"get":     "GET",
+	"post":    "POST",
+	"put":     "PUT",
+	"patch":   "PATCH",
+	"delete":  "DELETE",
+	"head":    "HEAD",
+	"options": "OPTIONS",
+	"all":     "ALL",
+	"use":     "USE",
 }
 
 // Routes returns the JS/TS part of the syntactic route inventory:
@@ -160,7 +162,7 @@ func extractFile(parser *sitter.Parser, file string, src []byte) ([]analysis.Rou
 
 	var routes []analysis.Route
 	walkCalls(root, func(call *sitter.Node) {
-		found, dyn := routesFromCall(file, src, call, locals)
+		found, dyn := routesFromCall(file, src, call, locals, false)
 		routes = append(routes, found...)
 		gaps = append(gaps, dyn...)
 	})
@@ -210,31 +212,35 @@ func isFunction(node *sitter.Node) bool {
 	return node.Kind() == "function_expression" || node.Kind() == "arrow_function" || node.Kind() == "function"
 }
 
-func routesFromCall(file string, src []byte, call *sitter.Node, locals map[string]*sitter.Node) ([]analysis.Route, []analysis.Gap) {
+// routesFromCall reads the routes of one registration. verified says that the caller
+// checked the receiver. Without that a call needs an argument that looks like a
+// handler, because api.post("/path", body) of a client has the same form.
+func routesFromCall(file string, src []byte, call *sitter.Node, locals map[string]*sitter.Node, verified bool) ([]analysis.Route, []analysis.Gap) {
 	reg, ok := readRegistration(src, call)
 	if !ok {
 		return nil, nil
 	}
 	fn, prop := call.ChildByFieldName("function"), reg.verb
 	method := methods[prop.Utf8Text(src)]
-	args := call.ChildByFieldName("arguments")
-	if len(reg.arguments()) == 0 {
+	args := reg.arguments()
+	if len(args) == 0 {
 		return nil, nil
 	}
-	first := args.NamedChild(0)
+	first := args[0]
 	// app.use(compression()) is middleware, not a route and not a missing path.
 	// app.use(prefix, router) still reports dynamic_path because prefix is a name.
-	if method == "USE" && first.Kind() != "string" && first.Kind() != "array" && first.Kind() != "identifier" {
+	if _, literal := pathLiteral(first, src); method == "USE" && !literal && first.Kind() != "array" && first.Kind() != "identifier" {
 		return nil, nil
 	}
 	paths, dynamic, matched := pathArgs(reg.path, src)
 	if reg.route == nil && !matched || reg.route != nil && first.Kind() == "string" {
 		return nil, nil
 	}
-	// A client call such as api.post("/path", body) or app.get("setting") is not
-	// a registration: a route needs a handler-shaped final argument.
-	if method != "USE" && reg.route == nil && reg.receiver.Kind() != "call_expression" && !handlerShaped(args.NamedChild(args.NamedChildCount()-1), args.NamedChildCount()) {
-		return nil, nil
+	if method != "USE" && reg.route == nil && !reg.chained && reg.receiver.Kind() != "call_expression" && (len(args) < 2 || !verified && !handlerShaped(args[len(args)-1])) {
+		return nil, nil // app.get("setting") reads a setting
+	}
+	if !verified && (method == "HEAD" || method == "OPTIONS") {
+		return nil, nil // more often a call of a client or a builder
 	}
 	if dynamic || !matched {
 		return nil, []analysis.Gap{{
@@ -246,9 +252,11 @@ func routesFromCall(file string, src []byte, call *sitter.Node, locals map[strin
 	at := reg.span(file)
 	regName := fn.Utf8Text(src)
 	regSpan := parse.Span(file, fn)
-	if reg.route != nil {
-		regName = "route." + prop.Utf8Text(src)
-		regSpan = parse.Span(file, prop)
+	switch {
+	case reg.route != nil:
+		regName, regSpan = "route."+prop.Utf8Text(src), parse.Span(file, prop)
+	case reg.chained:
+		regName, regSpan = reg.receiver.Utf8Text(src)+"."+prop.Utf8Text(src), parse.Span(file, prop)
 	}
 
 	registered := analysis.Step{
@@ -299,8 +307,8 @@ func pathArgs(node *sitter.Node, src []byte) (paths []string, dynamic, matched b
 	if node == nil {
 		return nil, false, false
 	}
-	if text, ok := stringLiteral(node, src); ok {
-		if strings.HasPrefix(text, "/") {
+	if text, ok := pathLiteral(node, src); ok {
+		if strings.HasPrefix(text, "/") || text == "*" { // "*" is every path
 			return []string{text}, false, true
 		}
 		return nil, false, false
@@ -308,8 +316,8 @@ func pathArgs(node *sitter.Node, src []byte) (paths []string, dynamic, matched b
 	if node.Kind() == "array" {
 		var out []string
 		for i := uint(0); i < node.NamedChildCount(); i++ {
-			text, ok := stringLiteral(node.NamedChild(i), src)
-			if !ok || !strings.HasPrefix(text, "/") {
+			text, ok := pathLiteral(node.NamedChild(i), src)
+			if !ok || !strings.HasPrefix(text, "/") && text != "*" {
 				return nil, true, true
 			}
 			out = append(out, text)
@@ -476,12 +484,23 @@ func stringLiteral(node *sitter.Node, src []byte) (string, bool) {
 	return text[1 : len(text)-1], true
 }
 
+// pathLiteral is the text of a string, or of a template string without a value.
+func pathLiteral(node *sitter.Node, src []byte) (string, bool) {
+	if node = unwrapTS(node); node == nil || node.Kind() != "template_string" {
+		return stringLiteral(node, src)
+	}
+	for i := uint(0); i < node.NamedChildCount(); i++ {
+		if node.NamedChild(i).Kind() == "template_substitution" {
+			return "", false
+		}
+	}
+	text := node.Utf8Text(src)
+	return text[1 : len(text)-1], true
+}
+
 // handlerShaped reports a final route argument that can be a handler: a
 // function, a name, a member reference or a call that may return one.
-func handlerShaped(n *sitter.Node, count uint) bool {
-	if n == nil || count < 2 {
-		return false
-	}
+func handlerShaped(n *sitter.Node) bool {
 	switch n.Kind() {
 	case "arrow_function", "function_expression", "function", "identifier", "member_expression", "call_expression", "array", "await_expression":
 		return true

@@ -110,8 +110,11 @@ func TestDocumentOperationPolicy(t *testing.T) {
 		{"stored, weak data only with a reading limit", "stores_document", "data_only", 0.5, limit, nil, "needs_evidence", "unknown"},
 		{"stored, operator with a reading limit", "stores_document", "operator", 0, limit, nil, "needs_evidence", "unknown"},
 		{"written fields with a reading limit", "stores_document", "written_fields", 0.1, limit, nil, "confirmed_vulnerability", "vulnerable"},
-		{"stored, evidence missing", "stores_document", "written_fields", 0, nil, []analysis.Gap{{Kind: "unresolved_wrapper"}}, "needs_evidence", "unknown"},
-		{"entry not established", "database_query", "operator", 0, nil, []analysis.Gap{{Kind: "unresolved_wrapper"}}, "needs_evidence", "unknown"},
+		{"stored, evidence missing", "stores_document", "written_fields", 0, nil, []analysis.Gap{{Kind: "unresolved_handler"}}, "needs_evidence", "unknown"},
+		{"entry not established", "database_query", "operator", 0, nil, []analysis.Gap{{Kind: "unresolved_handler"}}, "needs_evidence", "unknown"},
+		{"wrapper not read, operator", "database_query", "operator", 0, nil, []analysis.Gap{{Kind: "unresolved_wrapper"}}, "confirmed_vulnerability", "vulnerable"},
+		{"wrapper not read, data only", "database_query", "data_only", 0.99, nil, []analysis.Gap{{Kind: "unresolved_wrapper"}}, "needs_evidence", "unknown"},
+		{"wrapper not read, stored, data only", "stores_document", "data_only", 0.99, nil, []analysis.Gap{{Kind: "unresolved_wrapper"}}, "needs_evidence", "unknown"},
 	} {
 		use := documentUse()
 		use.Completeness.Judged, use.Completeness.Blockers = tt.judged, tt.blockers

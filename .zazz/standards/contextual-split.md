@@ -60,14 +60,11 @@ The [README](README.md#types) gives each file one type. The map below groups the
 
 ### Design and project preferences
 
-- `scan-design.md`: rules across weakness families for how Code Scan is designed. The goal of general
-  patterns and the decision model, the order of decisions when something is not detected, general patterns
-  instead of sample fixes, facts from Go and judgment from the decision model, following more code only adds
-  records, one rule for every programming language, literally true facts, recall first, confidence that
-  informs, experiment method, judging every finding, one judge per scan, saved records as contracts,
-  delivery through the installer, and naming the database. The analysis guides under `docs/scan/analysis/`
-  own the rules of each family. Use when changing detection, records, saved contracts, recommendations or
-  strategies, or when running a scanner experiment.
+- `scan-design.md`: rules across weakness families for how Code Scan is designed. Go establishes facts and the decision model
+  judges, facts are true of their lines, recall first, how experiments are measured, and saved records as contracts.
+- `general-detection.md`: the general rule first, before code that names a framework or library; the order of decisions when
+  something is not detected; patterns instead of sample fixes.
+- `tracing.md`: how far code is followed between an input and a dangerous call, and what is said about code that was not read.
 - `analyzers.md`: what an analyzer is, when to change, bind, extend or create one, and what each case must touch.
   Use when changing a weakness family, adding a language or a form to it, or proposing a new one.
 - `decision-model-requests.md`: what is sent to the decision model, how a question and its choices are

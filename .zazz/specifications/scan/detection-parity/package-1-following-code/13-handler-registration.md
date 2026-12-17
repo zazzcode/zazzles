@@ -209,6 +209,9 @@ gives the count for each application.
 
 ## 6. 13b A framework nobody knows
 
+For JavaScript and TypeScript this is done in [routes without the name of a framework](../../general-node-routes.md), with one difference: an unsafe
+answer there is Confirmed, not at most Review. Open for the owner.
+
 A registration of 4.1 whose package has no framework line gives an entry with framework `unknown`, under the extra conditions of 4.9:
 
 - The verb comes from 4.4; the path from 4.4.

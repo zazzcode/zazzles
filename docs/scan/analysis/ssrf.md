@@ -57,7 +57,7 @@ destination value they mention.
   (for example a restriction claimed where no guard exists).
 
 Network reachability, DNS answers, redirects at runtime, proxies and deployment policy are not inferred.
-A handler reached through an unmodeled wrapper keeps `unresolved_wrapper` blockers.
+A handler reached through an unmodeled wrapper has the gap `unresolved_wrapper` and is never Protected.
 
 A URL test is non-enforcing when the source shows it cannot stop or change the call: it runs after
 the call, or its only effect is setting a flag or variable that no branch on the sink reads. Such a

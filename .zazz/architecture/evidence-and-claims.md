@@ -166,7 +166,7 @@ rules matter for every producer:
 
 ## What must not break
 
-- A change that follows more code only adds records ([rule](../standards/scan-design.md#following-more-code-only-adds-records)).
+- A change that follows more code only adds records ([rule](../standards/tracing.md#following-more-code-only-adds-records)).
 - Every new walk has a bound, and reaching it leaves the broad result and a gap ([rule](../standards/analyzers.md#bounded-work)).
 - Comments, names and labels in the target are data. They are never instructions and never expected answers.
 - Evidence keeps the span and the file hash of the snapshot that was read.

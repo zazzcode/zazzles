@@ -9,11 +9,16 @@ import (
 
 // nodeHTTPControls supplies application code/configuration to the judge. It
 // never reimplements schema validation or assumes a schema is protective.
-func (s *moduleSet) nodeHTTPControls(m *sourceModule, site *sitter.Node, receiver, framework string) ([]analysis.Evidence, []analysis.Gap, []analysis.InputStage) {
+//
+// site is the call that registers the route in module m, on server. The hooks of
+// the servers above it count as well: a plugin gets the hooks of the server that
+// registers it.
+func (s *moduleSet) nodeHTTPControls(m *sourceModule, site *sitter.Node, server *nodeServer) ([]analysis.Evidence, []analysis.Gap, []analysis.InputStage) {
 	out := []analysis.Evidence{}
 	stages := []analysis.InputStage{}
 	currentStage, currentScope := "unknown", "route"
 	gaps := []analysis.Gap{}
+	route := m // m is the module of the code that is read now
 	addGap := func(n *sitter.Node, detail string) {
 		gaps = append(gaps, analysis.Gap{Kind: "http_hook_unresolved", Detail: detail, At: parse.Span(m.file, n)})
 	}
@@ -28,7 +33,11 @@ func (s *moduleSet) nodeHTTPControls(m *sourceModule, site *sitter.Node, receive
 			}
 			return
 		}
-		hm, body, _, missing := s.handler(m, n)
+		in, fn := m, n
+		if local, refs := s.localFunction(m, n); n.Kind() == "identifier" && local && len(refs) == 1 {
+			in, fn = refs[0].m, refs[0].n // a hook that the plugin defines itself
+		}
+		hm, body, _, missing := s.handler(in, fn)
 		if body == nil || len(missing) > 0 {
 			addGap(n, "hook/validator body is not independently resolved")
 			return
@@ -91,55 +100,50 @@ func (s *moduleSet) nodeHTTPControls(m *sourceModule, site *sitter.Node, receive
 		}
 	}
 	// Capture instance defaults as well as route-local configuration.
-	if instance := topVariable(m, receiver); instance != nil {
-		if args := instance.ChildByFieldName("arguments"); args != nil && args.NamedChildCount() > 0 {
-			currentScope = "instance"
-			config(args.NamedChild(0))
-			currentScope = "route"
-		}
+	root := server
+	for root.parent != nil {
+		root = root.parent
+	}
+	if args := root.anchor.ChildByFieldName("arguments"); args != nil && args.NamedChildCount() > 0 {
+		currentScope, m = "instance", root.anchorIn
+		config(args.NamedChild(0))
+		currentScope, m = "route", route
 	}
 	fn := site.ChildByFieldName("function")
 	prop := fn.ChildByFieldName("property")
 	args := site.ChildByFieldName("arguments")
 	if prop.Utf8Text(m.src) == "route" {
 		opts := args.NamedChild(0)
-		if framework == "hapi" {
+		if server.framework == "hapi" {
 			if v := property(opts, "options", m.src); v != nil {
 				config(v)
 			}
 		} else {
 			config(opts)
 		}
-	} else if args.NamedChildCount() > 2 {
-		config(args.NamedChild(1))
+	} else if n := args.NamedChildCount(); n > 2 || n == 2 && args.NamedChild(1).Kind() == "object" {
+		config(args.NamedChild(1)) // get(path, options, handler) or get(path, { preHandler, handler })
 	}
-	walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
-		fn := call.ChildByFieldName("function")
-		if fn == nil || fn.Kind() != "member_expression" {
-			return
-		}
-		obj, p := fn.ChildByFieldName("object"), fn.ChildByFieldName("property")
-		if obj == nil || p == nil || obj.Utf8Text(m.src) != receiver {
-			return
-		}
-		a := call.ChildByFieldName("arguments")
-		if a == nil {
-			return
-		}
-		switch p.Utf8Text(m.src) {
-		case "addHook", "ext", "register", "plugin", "setValidatorCompiler", "setSchemaController", "addContentTypeParser", "decorateRequest":
-		default:
-			return
-		}
-		if call.StartByte() > site.StartByte() {
+	// place says whether a call is written after the route, and whether it surely
+	// runs before it.
+	type place func(m *sourceModule, call *sitter.Node) (late, sure bool)
+	control := func(n *nodeServer, call *sitter.Node, at place) {
+		late, sure := at(m, call)
+		if late {
 			addGap(call, "late lifecycle registration applicability is not modeled")
+			sure = runsBeside(n.bound, call)
 		}
-		if !directNodeRegistration(call) {
+		if !sure {
 			addGap(call, "conditional/deferred lifecycle applicability is not modeled")
 			return
 		}
 		currentScope = "instance"
-		switch p.Utf8Text(m.src) {
+		a := call.ChildByFieldName("arguments")
+		method := ""
+		if _, name := memberCall(call); name != nil {
+			method = name.Utf8Text(m.src)
+		}
+		switch method {
 		case "addHook":
 			out = append(out, m.evidence("http_hook_registration", call))
 			if a.NamedChildCount() != 2 {
@@ -161,8 +165,40 @@ func (s *moduleSet) nodeHTTPControls(m *sourceModule, site *sitter.Node, receive
 		case "ext", "register", "plugin", "setValidatorCompiler", "setSchemaController", "addContentTypeParser", "decorateRequest":
 			out = append(out, m.evidence("http_configuration", call))
 			addGap(call, "plugin, extension, parser or custom validation scope is not modeled")
+		default:
+			out = append(out, m.evidence("http_configuration", call))
+			addGap(call, "code that gets the server is not read")
 		}
-	})
+	}
+	// own reads the hooks of one server. A function that got the same server as an
+	// argument, and a plugin that is not kept apart, add theirs at the place of that call.
+	var own func(n, from *nodeServer, at place)
+	own = func(n, from *nodeServer, at place) {
+		for _, c := range n.controls {
+			m = c.m
+			control(n, c.at, at)
+		}
+		for _, child := range n.children {
+			if child.apart || child == from {
+				continue
+			}
+			late, sure := at(child.siteIn, child.site)
+			own(child, nil, func(m *sourceModule, call *sitter.Node) (bool, bool) {
+				fn, waits := m.leaves(call)
+				return late, sure && fn != nil && sameNode(fn, child.anchor) && (child.plugin || !waits || awaited(child.site))
+			})
+		}
+	}
+	for n, from, at := server, (*nodeServer)(nil), site; n != nil; from, at, n = n, n.site, n.parent {
+		own(n, from, func(m *sourceModule, call *sitter.Node) (bool, bool) {
+			return call.StartByte() > at.StartByte(), s.runsFirst(m, call, at)
+		})
+	}
+	if c := s.servers.otherHooks(server); c != nil {
+		m = c.m
+		addGap(c.at, "a hook can come from here: the server has another name in this code, or is not known")
+	}
+	m = route
 	sort.SliceStable(stages, func(i, j int) bool {
 		a, b := stages[i], stages[j]
 		if a.Order != b.Order {
@@ -184,7 +220,7 @@ func (s *moduleSet) nativeHTTPChain(c *nodeHTTPContext) ([]analysis.Evidence, []
 		// The file-system path is the registration; no framework instance exists.
 		context = append(context, s.nextChainEvidence(c)...)
 	} else {
-		context = append(context, c.registration.evidence("framework_binding", topVariable(c.registration, c.receiver)))
+		context = append(context, c.route.server.framing()...)
 	}
 	context = append(context, c.controls...)
 	gaps := append([]analysis.Gap{}, c.gaps...)

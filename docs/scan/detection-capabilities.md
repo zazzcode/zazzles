@@ -76,15 +76,16 @@ only for the libraries that the page of the weakness names.
 
 | Language | Entries | Pages |
 |---|---|---|
-| JavaScript and TypeScript | HTTP handlers in Express, Fastify and Hapi; Next.js routes, pages and Server Actions; browser code; Apollo GraphQL resolvers; unary gRPC methods | [Node.js servers, GraphQL and gRPC](analysis/node-inputs.md) · [Next.js](nextjs-support.md) · [Browser code](analysis/xss.md#stored-and-browser-analysis) |
+| JavaScript and TypeScript | HTTP handlers in Express, Fastify and Hapi, and in [other frameworks](analysis/node-inputs.md#routes-of-other-frameworks) in which a route is a call, such as Koa, Hono and Restify; Next.js routes, pages and Server Actions; browser code; Apollo GraphQL resolvers; unary gRPC methods | [Node.js servers, GraphQL and gRPC](analysis/node-inputs.md) · [Next.js](nextjs-support.md) · [Browser code](analysis/xss.md#stored-and-browser-analysis) |
 | Python | Flask, Flask-RESTX, FastAPI, Quart, Django, Falcon, Bottle, Pyramid, aiohttp and WSGI, in the listed forms only. A Django view imported into `urls.py` is not an entry | [Python](python-support.md#entries-and-request-values) |
 | PHP | Each `.php` and `.phtml` file that the server can serve; Symfony routes from attributes, annotations and YAML | [PHP](php-support.md) · [Symfony](symfony-support.md), with [every form](detection-capabilities/symfony.md) · [Twig templates](detection-capabilities/twig.md) |
 
-**Express routes that are found:** `get`, `post`, `put`, `patch`, `delete`, `all` and `use` with a path
-that is a text starting with `/`, or a list of such texts, also as a chain, `app.route('/path').get(handler).put(handler)`. All of them except `use` are also found in a
-`for...of` loop over a literal list in the same file. **Any other form can be missing from the report without a gap**, for example
-`app.options`, `app.get` with a path from a constant, or routes registered with
-`forEach`. Compare the entries of a report with the routes of your application
+**Express routes that are found:** `get`, `post`, `put`, `patch`, `delete`, `head`, `options`, `all` and `use` with a path
+that is a text starting with `/`, `'*'`, or a list of such texts, also as a chain, `app.route('/path').get(handler).put(handler)`, and
+behind another registration, `app.use(check).get('/path', handler)`. All of them except `use` are also found in a
+`for...of` loop over a literal list in the same file. **A route with a path from a constant or a regular expression, or registered with
+`forEach`, is not read.** The report then has the gap `dynamic_path` or `dynamic_registration_unresolved` at that line. Routes of an
+application that is created inside a function, and `app.use(config.base, handler)`, are missing without a gap. Compare the entries of a report with the routes of your application
 ([details](analysis/node-inputs.md#supported-http-boundary)).
 
 **Access of an entry.** An Express entry records the authentication middleware in its chain, and a

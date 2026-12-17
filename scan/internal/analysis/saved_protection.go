@@ -10,7 +10,7 @@ import (
 // analyzer version to the saved run.
 func SavedProtectionSupported(u CandidateUse) bool {
 	a := u.Assessment
-	if len(a.BlockingGaps) != 0 {
+	if len(a.BlockingGaps) != 0 || len(UnreadAround(u)) != 0 {
 		return false
 	}
 	if a.Status == "not_run" {

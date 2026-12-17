@@ -217,6 +217,26 @@ func handlerArgument(n *sitter.Node) bool {
 	return isFunction(n) || n.Kind() == "identifier" || n.Kind() == "member_expression" || n.Kind() == "call_expression"
 }
 
+// wrappedHandler is the handler that a function which is not read gets and gives back:
+// asyncHandler(async (req, res) => {}), validate(schema, show). What the function adds is not
+// known, so the caller leaves the gap unresolved_wrapper.
+func (s *moduleSet) wrappedHandler(m *sourceModule, fn, args *sitter.Node) *sitter.Node {
+	list := namedArgs(args)
+	if fn == nil || len(list) == 0 {
+		return nil
+	}
+	last := list[len(list)-1]
+	if isFunction(last) || fn.Kind() == "member_expression" && len(list) == 1 && handlerArgument(last) {
+		return last
+	}
+	if last.Kind() == "identifier" || last.Kind() == "member_expression" {
+		if _, body := s.resolve(m, last.Utf8Text(m.src)); body != nil && (isFunction(body) || body.Kind() == "function_declaration") {
+			return last
+		}
+	}
+	return nil
+}
+
 func stableFunctionBinding(m *sourceModule, fn *sitter.Node) bool {
 	if fn == nil {
 		return false

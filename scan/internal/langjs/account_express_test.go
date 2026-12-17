@@ -3,6 +3,7 @@ package langjs
 import (
 	"path/filepath"
 	"sort"
+	"strings"
 	"testing"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
@@ -132,5 +133,37 @@ func TestExpressAccountEnumeration(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// TestExpressEnumerationBehindAnUncertainLogin keeps the record when the login
+// perhaps does not run, with the reason as a gap.
+func TestExpressEnumerationBehindAnUncertainLogin(t *testing.T) {
+	const source = `import express from 'express';
+import { expressjwt } from 'express-jwt';
+import { Model, DataTypes, Sequelize } from 'sequelize';
+const sequelize = new Sequelize('sqlite::memory:');
+class User extends Model {}
+User.init({ email: DataTypes.STRING, password: DataTypes.STRING }, { sequelize });
+const signedIn = expressjwt({ secret: 'k', algorithms: ['HS256'] });
+async function look(req, res) { const u = await User.findOne({ where: { email: req.body.email } }); if (!u) { return res.status(404).json({ error: 'no such user' }); } res.json({ ok: true }); }
+const app = express();
+`
+	for login, want := range map[string]int{"app.use(signedIn);": 0, "if (config.auth) app.use(signedIn);": 1, "app.use(config.adminPath, signedIn);": 1,
+		"app.use((req, res, next) => { if (!req.headers.token) { return res.status(401).end(); } next(); });": 0} {
+		report := scanSources(t, map[string]string{"server.js": source + login + " app.post('/forgot', look);\n"})
+		got := 0
+		for _, u := range report.Uses {
+			if u.Kind != analysis.AccountEnumerationKind {
+				continue
+			}
+			got++
+			if strings.HasPrefix(login, "if") && !gapKind(u.Completeness.Blockers, uncertainGuard) {
+				t.Errorf("%s: no gap: %+v", login, u.Completeness.Blockers)
+			}
+		}
+		if got != want {
+			t.Errorf("%s: %d records, want %d", login, got, want)
+		}
 	}
 }

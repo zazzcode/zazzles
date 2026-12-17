@@ -40,8 +40,8 @@ it, so it is not held out for them.
   database question. Routes on an app passed to another module, and handlers that are methods of constructed objects, needed
   connector rules, which were built on NodeGoat. After them: 20 entries, 7 NoSQL records, and records of other families (three `eval` calls) that were never seen.
 
-Supports [the goal](../../standards/scan-design.md#the-goal-general-patterns-and-the-decision-model) and the first step of
-[when something is not detected](../../standards/scan-design.md#when-something-is-not-detected): check the entry first.
+Supports [the goal](../../standards/general-detection.md#the-goal-general-patterns-and-the-decision-model) and the first step of
+[when something is not detected](../../standards/general-detection.md#when-something-is-not-detected): check the entry first.
 
 ## How firm it is
 

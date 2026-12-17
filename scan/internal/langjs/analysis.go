@@ -11,6 +11,7 @@ package langjs
 import (
 	"fmt"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -91,6 +92,7 @@ func (s *moduleSet) javascriptReport(selected []string, entry string, checks []a
 	out.Gaps = append(out.Gaps, out0.Gaps...)
 	s.findStorePackages()
 	s.passReceivers(selected)
+	s.servers = s.findNodeServers(selected)
 	for _, file := range selected {
 		m, err := s.load(file)
 		if err != nil {
@@ -118,7 +120,14 @@ func (s *moduleSet) javascriptReport(selected []string, entry string, checks []a
 		expanded := map[uintptr]bool{}
 		walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
 			reg, ok := readRegistration(m.src, call)
-			if !ok || reg.receiver.Kind() != "identifier" || !m.receivers[reg.receiver.Utf8Text(m.src)] {
+			if !ok {
+				return
+			}
+			if reg.receiver.Kind() != "identifier" {
+				s.registrationGap(out, m, reg)
+				return
+			}
+			if !m.receivers[reg.receiver.Utf8Text(m.src)] {
 				return
 			}
 			receiver := reg.receiver.Utf8Text(m.src)
@@ -128,15 +137,20 @@ func (s *moduleSet) javascriptReport(selected []string, entry string, checks []a
 				}
 				return
 			}
-			routes, _ := routesFromCall(file, m.src, call, locals)
+			routes, _ := routesFromCall(file, m.src, call, locals, receiverUsable(m, call, receiver))
 			for _, r := range routes {
 				s.analyzeRoute(out, m, m, r, reg, receiver, nil, r.PathPattern, "")
+			}
+			if len(routes) == 0 {
+				s.registrationGap(out, m, reg)
 			}
 		})
 		s.routeObjectGaps(out, m, expanded)
 	}
+	s.remainingNodeEntries(out, selected)
 	s.mountedRoutes(out, selected)
 	s.pathConfiguredMounts(out, selected)
+	s.generalRoutes(out, selected)
 	s.exposureCandidates(out, selected)
 	s.configurationCandidates(out, selected)
 	s.passwordHashCandidates(out, selected)
@@ -185,6 +199,7 @@ func (s *moduleSet) javascriptReport(selected []string, entry string, checks []a
 	// explicit check must keep matching the entries registered in source.
 	s.generatedResources(out, selected)
 	s.nextPractice(out, selected)
+	keepUnreadAround(out)
 	keys := make([]string, 0, len(s.modules))
 	for k := range s.modules {
 		keys = append(keys, k)
@@ -206,6 +221,28 @@ func (s *moduleSet) javascriptReport(selected []string, entry string, checks []a
 		out.AnalysisGuidelines = append(out.AnalysisGuidelines, analysis.GuidelinesRef{ID: item.ID, Version: item.Version, Languages: item.Languages})
 	}
 	return out, nil
+}
+
+// keepUnreadAround gives each record the limits around the handler of its entry. The
+// families assemble their claims in different ways, and the policy reads the limit here.
+func keepUnreadAround(out *analysis.AnalysisReport) {
+	limits := map[string][]analysis.Gap{}
+	for _, e := range out.Entries {
+		for _, g := range e.Gaps {
+			if analysis.AroundHandler(g) {
+				limits[e.ID] = append(limits[e.ID], g)
+			}
+		}
+	}
+	for i := range out.Uses {
+		u := &out.Uses[i]
+		have := analysis.UnreadAround(*u)
+		for _, g := range limits[u.EntryID] {
+			if !slices.Contains(have, g) {
+				u.Gaps = append(slices.Clip(u.Gaps), g)
+			}
+		}
+	}
 }
 
 func (m *sourceModule) evidence(kind string, n *sitter.Node) analysis.Evidence {
@@ -230,16 +267,30 @@ func (s *moduleSet) handler(m *sourceModule, n *sitter.Node) (*sourceModule, *si
 		return nil, nil, "", []analysis.Gap{{Kind: "unresolved_handler", Detail: "no supported handler argument"}}
 	}
 	unwrapped := false
+	if fn, name := memberCall(n); name != nil && name.Utf8Text(m.src) == "bind" && len(namedArgs(n.ChildByFieldName("arguments"))) < 2 {
+		n = fn.ChildByFieldName("object") // this.show.bind(this); more arguments move the request
+	}
+	if n.Kind() == "member_expression" && n.ChildByFieldName("object").Kind() == "this" {
+		if refs := distinct(s.resolveRefs(m, n, nil, 0)); len(refs) == 1 && len(refs[0].fields) == 0 {
+			m, n = refs[0].m, refs[0].n
+		}
+	}
+	if n.Kind() == "identifier" || n.Kind() == "member_expression" {
+		// const show = asyncHandler(async (req, res) => {}), also from another file
+		if refs := distinct(s.resolveRefs(m, n, nil, 0)); len(refs) == 1 && len(refs[0].fields) == 0 && refs[0].n.Kind() == "call_expression" {
+			if at := refs[0]; s.wrappedHandler(at.m, at.n.ChildByFieldName("function"), at.n.ChildByFieldName("arguments")) != nil {
+				m, n = at.m, at.n
+			}
+		}
+	}
 	if n.Kind() == "call_expression" {
 		fn, args := n.ChildByFieldName("function"), n.ChildByFieldName("arguments")
-		if args != nil && args.NamedChildCount() == 1 {
-			if _, ok := s.transparentWrapper(m, n); ok {
-				n = args.NamedChild(0)
-				unwrapped = true
-			} else if fn != nil && fn.Kind() == "member_expression" && handlerArgument(args.NamedChild(0)) {
-				gaps = append(gaps, analysis.Gap{Kind: "unresolved_wrapper", Detail: "wrapper semantics not modeled", At: parse.Span(m.file, n)})
-				n = args.NamedChild(0)
-			}
+		if _, ok := s.transparentWrapper(m, n); ok {
+			n = args.NamedChild(0)
+			unwrapped = true
+		} else if inner := s.wrappedHandler(m, fn, args); inner != nil {
+			gaps = append(gaps, analysis.Gap{Kind: "unresolved_wrapper", Detail: "wrapper semantics not modeled", At: parse.Span(m.file, n)})
+			n = inner
 		}
 	}
 	factory := n.Kind() == "call_expression"
@@ -266,7 +317,15 @@ func (s *moduleSet) handler(m *sourceModule, n *sitter.Node) (*sourceModule, *si
 		if len(instance) != 1 && shadowed(n, strings.Split(name, ".")[0], m.src) {
 			return nil, nil, "", append(gaps, analysis.Gap{Kind: "unresolved_handler", Detail: "handler binding is shadowed", At: parse.Span(m.file, n)})
 		}
+		id := n
 		target, n = s.resolve(m, name)
+		if n != nil && id.Kind() == "identifier" && len(instance) != 1 {
+			// A function declaration or a destructured parameter around the call, which
+			// shadowed does not see, hides a function at the top of the file.
+			if local, _ := s.localFunction(m, id); local {
+				return nil, nil, "", append(gaps, analysis.Gap{Kind: "unresolved_handler", Detail: "handler binding is shadowed", At: parse.Span(m.file, id)})
+			}
+		}
 		if n == nil && len(instance) == 1 {
 			target, n = instance[0].m, instance[0].n
 		}
@@ -336,6 +395,25 @@ func (s *moduleSet) handler(m *sourceModule, n *sitter.Node) (*sourceModule, *si
 	return target, n.ChildByFieldName("body"), req, gaps
 }
 
+// localFunction reports that a name is bound in a function around it, and lists the
+// functions that it names. With more than one definition it lists none.
+func (s *moduleSet) localFunction(m *sourceModule, id *sitter.Node) (bool, []originRef) {
+	defs := s.nameDefs(m, id)
+	for _, d := range defs {
+		bound := d.at
+		if bound == nil && d.imp == nil {
+			bound = d.ref.n
+		}
+		if d.param != nil || bound != nil && enclosingFunction(bound) != nil {
+			if len(defs) > 1 {
+				return true, nil
+			}
+			return true, distinct(s.functionsOf(m, id))
+		}
+	}
+	return false, nil
+}
+
 func shadowed(call *sitter.Node, name string, src []byte) bool {
 	for p := call.Parent(); p != nil; p = p.Parent() {
 		params := p.ChildByFieldName("parameters")
@@ -371,21 +449,45 @@ func shadowed(call *sitter.Node, name string, src []byte) bool {
 // parameterReceiver accepts a declared function's receiver parameter only when a
 // same-module call supplies a module-level Express receiver at that position.
 func parameterReceiver(m *sourceModule, call *sitter.Node, receiver string) bool {
+	return len(parameterReceivers(m, call, receiver)) > 0
+}
+
+func oneObject(places []receiverPlace) bool {
+	return len(places) > 0 && !slices.ContainsFunc(places, func(p receiverPlace) bool { return p.object != places[0].object })
+}
+
+// callsNamed lists the calls of a plain name.
+func (m *sourceModule) callsNamed(name string) []*sitter.Node {
+	if m.callsByName == nil {
+		m.callsByName = map[string][]*sitter.Node{}
+		walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
+			if callee := call.ChildByFieldName("function"); callee != nil && callee.Kind() == "identifier" {
+				text := callee.Utf8Text(m.src)
+				m.callsByName[text] = append(m.callsByName[text], call)
+			}
+		})
+	}
+	return m.callsByName[name]
+}
+
+// parameterReceivers lists the receivers that calls pass for the parameter, in
+// this module or in another one.
+func parameterReceivers(m *sourceModule, call *sitter.Node, receiver string) []receiverPlace {
 	for p := call.Parent(); p != nil; p = p.Parent() {
 		params := p.ChildByFieldName("parameters")
 		if params == nil {
 			continue
 		}
-		if m.passedReceivers[p.Id()][receiver] {
-			return true
+		if places := m.passedReceivers[p.Id()][receiver]; len(places) > 0 {
+			return places
 		}
 		name := p.ChildByFieldName("name")
 		if p.Kind() != "function_declaration" || name == nil {
-			return false
+			return nil
 		}
 		declared := m.funcs[name.Utf8Text(m.src)]
 		if declared == nil || declared.StartByte() != p.StartByte() {
-			return false
+			return nil
 		}
 		pos := -1
 		for i := uint(0); i < params.NamedChildCount(); i++ {
@@ -398,21 +500,47 @@ func parameterReceiver(m *sourceModule, call *sitter.Node, receiver string) bool
 			}
 		}
 		if pos < 0 {
-			return false
+			return nil
 		}
-		found := false
-		walkCalls(m.tree.RootNode(), func(site *sitter.Node) {
-			fn := site.ChildByFieldName("function")
+		key := fmt.Sprintf("%d:%d", p.StartByte(), pos)
+		if known, ok := m.parameterPlaces[key]; ok {
+			return known
+		}
+		if m.parameterPlaces == nil {
+			m.parameterPlaces = map[string][]receiverPlace{}
+		}
+		m.parameterPlaces[key] = nil // for a function that calls itself
+		var found []receiverPlace
+		verified := false
+		for _, site := range m.callsNamed(name.Utf8Text(m.src)) {
 			args := site.ChildByFieldName("arguments")
-			if fn == nil || fn.Kind() != "identifier" || fn.Utf8Text(m.src) != name.Utf8Text(m.src) || args == nil || args.NamedChildCount() <= uint(pos) {
-				return
+			if args == nil || args.NamedChildCount() <= uint(pos) {
+				continue
 			}
-			arg := args.NamedChild(uint(pos))
-			if arg.Kind() == "identifier" && m.receivers[arg.Utf8Text(m.src)] && !shadowed(site, arg.Utf8Text(m.src), m.src) {
-				found = true
+			// A call that passes something that is not read still runs the function.
+			place := placeOf(m, fmt.Sprintf("argument:%d", site.StartByte()), site, p)
+			if arg := args.NamedChild(uint(pos)); arg.Kind() == "identifier" && m.receivers[arg.Utf8Text(m.src)] {
+				// The receiver itself, or the parameter of a function that passes it on.
+				if text := arg.Utf8Text(m.src); receiverUsable(m, site, text) {
+					verified = true
+					if outer := receiverPlaces(m, arg, text); oneObject(outer) {
+						place.object = outer[0].object
+					}
+				}
 			}
-		})
+			found = append(found, place)
+		}
+		if !verified {
+			return nil
+		}
+		// run(add): what the function gets there is not read.
+		for _, id := range m.identifiers(name.Utf8Text(m.src)) {
+			if q := id.Parent(); !sameNode(id, name) && !exported(m, id) && q.Kind() != "call_expression" {
+				found = append(found, placeOf(m, fmt.Sprintf("argument:%d", id.StartByte()), id, p))
+			}
+		}
+		m.parameterPlaces[key] = found
 		return found
 	}
-	return false
+	return nil
 }

@@ -2,6 +2,7 @@ package langjs
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -1010,6 +1011,13 @@ func (f *flow) call(n *sitter.Node) value {
 	v := f.evalCall(n)
 	if fn == nil || args == nil || f.client != nil {
 		return v
+	}
+	if input, ok := f.generalRequestCall(fn); ok {
+		at := parse.Span(f.module.file, n)
+		v.gaps = slices.DeleteFunc(slices.Clone(v.gaps), func(g analysis.Gap) bool { return g.Kind == "unknown_transfer" && g.At == at })
+		if len(v.deps) == 0 {
+			v = combine(v, f.transfer(input, "request_call", n))
+		}
 	}
 	f.noteTokenSigning(fn, args)
 	f.sqlWrite(n, fn, args)

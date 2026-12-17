@@ -7,7 +7,7 @@ language's reading of its syntax, and one note for each query language.
 2026-11-25, with the state of 2026-12-15 added. The answers on packages come from forms the implementer wrote; the package question itself
 was never run on a real application. Supports [state the binding, ask about the
 operation](../../standards/decision-model-requests.md#state-the-binding-ask-about-the-operation) and
-[the goal](../../standards/scan-design.md#the-goal-general-patterns-and-the-decision-model).
+[the goal](../../standards/general-detection.md#the-goal-general-patterns-and-the-decision-model).
 
 ## What is known, by area
 

@@ -11,7 +11,6 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
-	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 // Configuration for Express (lane decision D-9). Existing check identifiers
@@ -38,16 +37,12 @@ func (s *moduleSet) configurationCandidates(out *analysis.AnalysisReport, select
 			continue
 		}
 		walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
-			fn, args := call.ChildByFieldName("function"), call.ChildByFieldName("arguments")
-			if fn == nil || args == nil || fn.Kind() != "member_expression" {
+			reg, ok := readRegistration(m.src, call)
+			if !ok || reg.verb.Utf8Text(m.src) != "use" || reg.receiver.Kind() != "identifier" ||
+				!receiverUsable(m, call, reg.receiver.Utf8Text(m.src)) {
 				return
 			}
-			obj, prop := fn.ChildByFieldName("object"), fn.ChildByFieldName("property")
-			if obj == nil || prop == nil || prop.Utf8Text(m.src) != "use" || obj.Kind() != "identifier" ||
-				!receiverUsable(m, call, obj.Utf8Text(m.src)) {
-				return
-			}
-			receiver := obj.Utf8Text(m.src)
+			args, receiver := call.ChildByFieldName("arguments"), reg.receiver.Utf8Text(m.src)
 			for i := uint(0); i < args.NamedChildCount(); i++ {
 				arg := args.NamedChild(i)
 				switch {
@@ -71,15 +66,17 @@ func (s *moduleSet) configurationCandidates(out *analysis.AnalysisReport, select
 
 func (s *moduleSet) directoryListing(out *analysis.AnalysisReport, m *sourceModule, use, listing *sitter.Node, index uint, receiver string) {
 	args := use.ChildByFieldName("arguments")
-	path, hasPath := stringLiteral(args.NamedChild(0), m.src)
+	path, hasPath := pathLiteral(args.NamedChild(0), m.src)
 	first, rel := uint(0), "/"
-	pathNode := use
+	var pathNode *sitter.Node
 	if hasPath {
 		first, rel, pathNode = 1, path, args.NamedChild(0)
 	}
 	setting := m.evidence("setting", listing)
-	joined := []analysis.Evidence{m.evidence("mount_path", pathNode)}
-	if !hasPath {
+	joined := []analysis.Evidence{m.callEvidence("mount_path", use)}
+	if hasPath {
+		joined[0] = m.evidence("mount_path", pathNode)
+	} else {
 		joined[0].ModelText = "The middleware is registered with no path, so it applies to every request path."
 	}
 	if dir := listing.ChildByFieldName("arguments"); dir != nil && dir.NamedChildCount() > 0 {
@@ -90,8 +87,8 @@ func (s *moduleSet) directoryListing(out *analysis.AnalysisReport, m *sourceModu
 		joined = append(joined, s.directoryReferences(m, dir.NamedChild(0))...)
 		joined = append(joined, s.directoryArtifacts(m, dir.NamedChild(0), dir.NamedChild(1))...)
 	}
-	access := s.expressAccessFor(m, use, rel, nil, first, index)
-	mount := m.evidence("mount_access", use)
+	access := s.expressAccessFor(m, use, receiver, rel, nil, first, index)
+	mount := m.callEvidence("mount_access", use)
 	mount.ModelText = "authentication: " + access.Authentication
 	if len(access.Sources) > 0 {
 		mount.ModelText += "; established by " + access.Sources[len(access.Sources)-1].Text
@@ -102,7 +99,7 @@ func (s *moduleSet) directoryListing(out *analysis.AnalysisReport, m *sourceModu
 	}
 	s.recordConfiguration(out, m, use, receiver, &analysis.ConfigurationFacts{
 		Check: analysis.CheckDirectoryListing, Setting: setting, Value: "serve-index", Scope: rel, Joined: joined,
-	}, m.evidence("scope", use))
+	}, m.callEvidence("scope", use))
 }
 
 // mountMiddleware is the evidence of a middleware argument: its function body
@@ -193,7 +190,7 @@ func resolvedProperty(m *sourceModule, obj *sitter.Node, name string) *sitter.No
 
 // recordConfiguration emits one candidate riding the entry of the registration.
 func (s *moduleSet) recordConfiguration(out *analysis.AnalysisReport, m *sourceModule, use *sitter.Node, receiver string, facts *analysis.ConfigurationFacts, scope analysis.Evidence) {
-	entries := s.entriesFor(out, parse.Span(m.file, use))
+	entries := s.entriesFor(out, m.callSpan(use))
 	if len(entries) == 0 {
 		entries = s.mountEntry(out, m, use, receiver)
 	}

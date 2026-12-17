@@ -8,7 +8,7 @@ Every specification in this plan follows these rules. A specification states onl
 0. **General first, names last.** A specification first uses what the language or a public standard defines, then the project's own
    code and data model, then the package origin with a closed question to the model. A framework, library or driver name is the last
    choice and needs a reason in the section "What stays specific, and why"
-   ([order of decisions](../../../standards/scan-design.md#when-something-is-not-detected)). An unknown name gives a record, at least
+   ([order of decisions](../../../standards/general-detection.md#when-something-is-not-detected)). An unknown name gives a record, at least
    Review, with a visible note, never silence. Where general code replaces specific code, the old code is removed in the same plan,
    after the comparison shows no lost record. Counts and limits are in [specific code](specific-code.md). No specification adds a
    kind of check that no language has today.
@@ -16,7 +16,7 @@ Every specification in this plan follows these rules. A specification states onl
    `scan/internal/parse` or `scan/internal/analysis`. Each language package binds its syntax to it. No question, policy or
    recommendation branches on a language, framework, driver or package.
 2. **Following more code only adds: two walks and an add-only merge**
-   ([standard](../../../standards/scan-design.md#following-more-code-only-adds-records); lead default, 2026-12-15, open to the owner's
+   ([standard](../../../standards/tracing.md#following-more-code-only-adds-records); lead default, 2026-12-15, open to the owner's
    revision). [03](package-1-following-code/03-work-budget.md) builds it; every later specification that follows more code, in any package, uses it.
    - **First walk**: today's walk, unchanged apart from the repairs of 03 that remove equal copies. Its records are today's records.
    - **Second walk**: the same entry with the new following of later specifications switched on. It has its own counters, caches and a

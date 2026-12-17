@@ -25,10 +25,15 @@ type recordPicker struct {
 	// claims are, by entry, the parameters where its flow takes data from outside by claim:
 	// those of a root, and of a handler whose framework is not known.
 	claims map[string]map[placeKey]bool
-	// spent is the text of the evidence of the records taken, by entry and in all (all).
-	// overBudget counts the records left out by the budget, the first of them at overAt.
+	// function reports an entry that the search made: only the records of a function entry
+	// are charged to the budget, the records of a known entry are those of its handler.
+	function func(entry string) bool
+	// spent is the text of the evidence of the records of function entries that may be
+	// kept, by entry and in all (all); charged are their entry and call. overBudget counts
+	// the records left out by the budget, the first of them at overAt.
 	spent      map[string]int
 	all        int
+	charged    map[string]bool
 	overBudget int
 	overAt     analysis.Span
 	dropped    map[string]bool // the calls of the records left out by the budget
@@ -67,10 +72,11 @@ type foundRecord struct {
 	phase, round int
 	outside      bool
 	n            int // the order in which it was found
+	size         int // the text charged to the budget for it
 }
 
-func newRecordPicker(out *analysis.AnalysisReport) *recordPicker {
-	p := &recordPicker{existing: map[string][]analysis.CandidateUse{}, ids: map[string]bool{}, claims: map[string]map[placeKey]bool{}, spent: map[string]int{}, dropped: map[string]bool{}}
+func newRecordPicker(out *analysis.AnalysisReport, function func(entry string) bool) *recordPicker {
+	p := &recordPicker{existing: map[string][]analysis.CandidateUse{}, ids: map[string]bool{}, claims: map[string]map[placeKey]bool{}, function: function, spent: map[string]int{}, charged: map[string]bool{}, dropped: map[string]bool{}}
 	for _, u := range out.Uses {
 		p.existing[dangerousCall(u)] = append(p.existing[dangerousCall(u)], u)
 	}
@@ -78,25 +84,52 @@ func newRecordPicker(out *analysis.AnalysisReport) *recordPicker {
 }
 
 // add notes a record that a read gave, within the budget of evidence. A function read
-// again gives its records again.
+// again gives its records again. Only what can be kept is charged: not a record of an
+// entry that has one at the call in the report already (commit leaves it out), nor a second
+// record of an entry at one call, nor a record of a known entry. What a read takes back
+// (remove) is given back.
 func (p *recordPicker) add(u analysis.CandidateUse, phase, round int, outside bool) {
 	id := u.ID + "|" + dangerousCall(u)
 	if p.ids[id] {
 		return
 	}
 	p.ids[id] = true
-	size := evidenceText(u)
-	if p.spent[u.EntryID]+size > maxEntryEvidence || p.all+size > maxScanEvidence {
-		if p.overBudget++; p.overBudget == 1 {
-			p.overAt = u.Sink.Span
-		}
-		p.dropped[dangerousCall(u)] = true
-		return
+	call := dangerousCall(u)
+	if slices.ContainsFunc(p.existing[call], func(e analysis.CandidateUse) bool { return e.EntryID == u.EntryID }) {
+		return // covered: commit would leave it out
 	}
-	p.spent[u.EntryID] += size
-	p.all += size
-	p.found = append(p.found, foundRecord{use: u, phase: phase, round: round, outside: outside, n: p.next})
+	f := foundRecord{use: u, phase: phase, round: round, outside: outside}
+	if at := u.EntryID + "|" + call; p.function(u.EntryID) && !p.charged[at] {
+		f.size = evidenceText(u)
+		if p.spent[u.EntryID]+f.size > maxEntryEvidence || p.all+f.size > maxScanEvidence {
+			if p.overBudget++; p.overBudget == 1 {
+				p.overAt = u.Sink.Span
+			}
+			p.dropped[call] = true
+			return
+		}
+		p.charged[at] = true
+		p.spent[u.EntryID] += f.size
+		p.all += f.size
+	}
+	f.n = p.next
+	p.found = append(p.found, f)
 	p.next++
+}
+
+// remove takes back the records found that drop reports, and gives back their text.
+func (p *recordPicker) remove(drop func(foundRecord) bool) {
+	p.found = slices.DeleteFunc(p.found, func(f foundRecord) bool {
+		if !drop(f) {
+			return false
+		}
+		if f.size > 0 {
+			p.spent[f.use.EntryID] -= f.size
+			p.all -= f.size
+			delete(p.charged, f.use.EntryID+"|"+dangerousCall(f.use))
+		}
+		return true
+	})
 }
 
 // claim notes the parameters where an entry takes outside data by claim.

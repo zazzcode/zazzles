@@ -40,7 +40,7 @@ func (s *moduleSet) functionRoots(out *analysis.AnalysisReport, selected []strin
 	x := &rootSearch{set: s, out: out, uses: map[nodeKey]*functionUse{}, way: map[nodeKey]bool{}, seen: map[nodeKey]bool{}, made: map[nodeKey]*madeEntry{}, byID: map[string]*madeEntry{},
 		browser: map[*sourceModule]bool{}, browserFns: map[nodeKey]bool{}, started: map[string]*openCall{}, resolved: map[uintptr][]originRef{}, targets: map[string]map[nodeKey][]originRef{},
 		read1: map[nodeKey]bool{}, stale: map[nodeKey]bool{}, followed: map[nodeKey]map[placeKey]bool{}, sinks: map[placeKey]bool{}, entering: map[nodeKey]bool{}, names: map[nodeKey][]string{}, refs: map[nodeKey]originRef{},
-		stmtNames: map[uintptr][]string{}, handsFn: map[uintptr]bool{}, lineStarts: map[*sourceModule][]uint{}}
+		stmtNames: map[uintptr][]string{}, handsFn: map[uintptr]bool{}, stmtWrites: map[uintptr][]string{}, lineStarts: map[*sourceModule][]uint{}}
 	for _, file := range selected {
 		if m := s.modules[file]; m != nil && !testPath(file) && !m.tree.RootNode().HasError() {
 			x.files = append(x.files, m)
@@ -48,7 +48,7 @@ func (s *moduleSet) functionRoots(out *analysis.AnalysisReport, selected []strin
 	}
 	defer s.cacheScopes()()
 	defer s.keepSQLText()()
-	x.pick = newRecordPicker(out)
+	x.pick = newRecordPicker(out, func(entry string) bool { return x.byID[entry] != nil })
 	x.findKnown()
 	calls := x.unreached()
 	open := slices.Clone(calls)
@@ -134,6 +134,7 @@ type rootSearch struct {
 	// where the lines of a file start (aroundContext).
 	stmtNames  map[uintptr][]string
 	handsFn    map[uintptr]bool
+	stmtWrites map[uintptr][]string // the names that a statement writes (writtenNames)
 	lineStarts map[*sourceModule][]uint
 }
 
@@ -539,7 +540,8 @@ func (x *rootSearch) circle(c *openCall) {
 // beyond the limit or not resolved). Its record has a work_limit gap, so the model is told.
 // It reads so too a call that has no record after the way up, whose way holds a function
 // that the language calls (list.forEach(f), stream.forEach(f), bot.catch(f)): the language
-// method can stand for a package's, and nothing that was read gives the call a value. Its
+// method can stand for a package's, and nothing that was read gives the call a value. The
+// nearest such function is read, also for a call in a helper below it (review 6). Its
 // record has the question of the origin of the function only, and shows the statement that
 // hands the function: the model sorts out a fixed list from a stream of messages. One rule
 // with no list of receivers, so a dangerous call that takes a parameter does not end
@@ -553,6 +555,7 @@ func (x *rootSearch) unfollowed(calls []*openCall) {
 	var fns []originRef
 	wanted := map[placeKey]bool{}
 	callsOf := map[nodeKey][]string{} // the calls for which a function is read
+	var below []*openCall             // calls in a helper below a function that the language calls
 	for _, c := range calls {
 		reason, limit := c.cut, true
 		for _, unit := range c.units {
@@ -560,22 +563,54 @@ func (x *rootSearch) unfollowed(calls []*openCall) {
 				reason = "an entry leads to this function, but its value flow did not come to the dangerous call: a call by .call or .apply, a helper that is not followed or beyond the limit"
 			}
 		}
-		if reason == "" && len(x.pick.existing[c.key]) == 0 && !have[c.key] && slices.ContainsFunc(c.way, func(fn originRef) bool { return x.use(fn.m, fn.n).language }) {
+		language := slices.IndexFunc(c.way, func(fn originRef) bool { return x.use(fn.m, fn.n).language })
+		if reason == "" && len(x.pick.existing[c.key]) == 0 && !have[c.key] && language >= 0 {
 			reason, limit = "", false
 		} else if reason == "" {
 			continue
 		}
 		wanted[spanPlace(c.place)] = true
-		key := keyOf(c.fn.m, c.fn.n)
+		// The question alone is asked of the nearest function on the way that the language
+		// calls: its record shows the statement that hands it, also when the call stands in a
+		// helper below it (stream.forEach((msg) => run(msg.value))).
+		fn := c.fn
+		if !limit {
+			if fn = c.way[language]; keyOf(fn.m, fn.n) != keyOf(c.fn.m, c.fn.n) {
+				below = append(below, c)
+			}
+		}
+		key := keyOf(fn.m, fn.n)
 		known, ok := why[key]
 		if !ok {
-			fns = append(fns, c.fn)
+			fns = append(fns, fn)
 		}
 		if !ok || known == "" && limit {
 			why[key] = reason // a limit wins over the question alone
 		}
 		callsOf[key] = append(callsOf[key], c.key)
 	}
+	if !x.readOwn(fns, why, callsOf, wanted, have) {
+		return
+	}
+	// A call that the read of the function above it did not come to (a helper beyond the
+	// limit, a call by .call or .apply) is read in its own function.
+	fns, callsOf = nil, map[nodeKey][]string{}
+	for _, c := range below {
+		if key := keyOf(c.fn.m, c.fn.n); !have[c.key] {
+			if _, ok := callsOf[key]; !ok {
+				fns = append(fns, c.fn)
+			}
+			why[key] = ""
+			callsOf[key] = append(callsOf[key], c.key)
+		}
+	}
+	x.readOwn(fns, why, callsOf, wanted, have)
+}
+
+// readOwn reads each function of fns as an entry of its own, with the limit that why gives
+// for it, for the calls of callsOf; have are the calls with a record. It reports false when
+// the limit of functions is reached.
+func (x *rootSearch) readOwn(fns []originRef, why map[nodeKey]string, callsOf map[nodeKey][]string, wanted map[placeKey]bool, have map[string]bool) bool {
 	// A function around another is read first: a callback in a callback whose calls the
 	// read of the outer one gave records gets no second record.
 	slices.SortStableFunc(fns, func(a, b originRef) int {
@@ -583,7 +618,7 @@ func (x *rootSearch) unfollowed(calls []*openCall) {
 	})
 	for _, fn := range fns {
 		if x.full {
-			return
+			return false
 		}
 		key := keyOf(fn.m, fn.n)
 		if why[key] == "" && !slices.ContainsFunc(callsOf[key], func(call string) bool { return !have[call] }) {
@@ -591,7 +626,7 @@ func (x *rootSearch) unfollowed(calls []*openCall) {
 		}
 		if x.reads++; x.reads > maxFunctionRoots {
 			x.full = true
-			return
+			return false
 		}
 		x.onWay(fn.m, fn.n)
 		x.forced = &forcedRead{key: key}
@@ -602,7 +637,7 @@ func (x *rootSearch) unfollowed(calls []*openCall) {
 		x.readUnit(fn, 1, 0)
 		x.forced = nil
 		// Only the calls that no read way came to: the others have their records.
-		x.pick.found = slices.DeleteFunc(x.pick.found, func(f foundRecord) bool {
+		x.pick.remove(func(f foundRecord) bool {
 			return f.n >= before && !wanted[spanPlace(f.use.Sink.Span)]
 		})
 		for _, f := range x.pick.found {
@@ -611,6 +646,7 @@ func (x *rootSearch) unfollowed(calls []*openCall) {
 			}
 		}
 	}
+	return true
 }
 
 // finish adds the chosen records with their entries, and the gaps of the limits.
@@ -950,9 +986,10 @@ func (b *aroundBudget) gap(m *sourceModule, fn *sitter.Node) []analysis.Gap {
 // gap of what the budget cut or left out. inherited is what the flow around it gave;
 // handing are the calls of the language that get the root by its name. In this order, the
 // nearest first: the heads of the functions and statements that enclose the root, the
-// statements that hand it, the statements of the functions around it that name a name that
-// the root or the statement that hands it uses, and what the flow gave that does not
-// enclose the root. What the flow gave that encloses the root is shown by its head.
+// statements that hand it, the statements of the functions around it that write a name that
+// the root or the statement that hands it uses, the other statements there that use such a
+// name that a function around writes, and what the flow gave that does not enclose the
+// root. What the flow gave that encloses the root is shown by its head.
 func (x *rootSearch) aroundContext(m *sourceModule, fn *sitter.Node, inherited []analysis.Evidence, handing []originRef) ([]analysis.Evidence, []analysis.Gap) {
 	b := &aroundBudget{x: x, lines: aroundLines, bytes: aroundBytes, shown: map[placeKey]bool{}}
 	// The way down from the file to the root.
@@ -1016,9 +1053,46 @@ func (x *rootSearch) aroundContext(m *sourceModule, fn *sitter.Node, inherited [
 			wanted[name] = wanted[name] || !own[name]
 		}
 	}
+	// First the statements that write a wanted name (a declaration or an assignment), then
+	// the other uses of a name that a function around writes, the nearest to the root first:
+	// a name that no function around writes (exec, logger, console) needs no statement.
+	written := map[string]bool{}
+	for _, n := range path[:len(path)-1] { // a statement that holds the root: const get = (p) => ...
+		if statementNode(n) {
+			for _, name := range x.writtenNames(m, n) {
+				written[name] = true
+			}
+		}
+	}
+	var naming [][]*sitter.Node // by function around, the nearest first
 	for p := functionAround(fn); p != nil; p = functionAround(p) {
-		for _, stmt := range x.namingStatements(m, p, fn, wanted) {
-			b.put(m, "invoked_callable", stmt.StartByte(), stmt.EndByte())
+		for _, pattern := range parameterPatterns(p) {
+			for _, name := range patternNames(pattern, m.src) {
+				written[name] = true
+			}
+		}
+		stmts := x.namingStatements(m, p, fn, wanted)
+		slices.SortStableFunc(stmts, func(a, c *sitter.Node) int { return cmp.Compare(distance(a, fn), distance(c, fn)) })
+		for _, stmt := range stmts {
+			for _, name := range x.writtenNames(m, stmt) {
+				written[name] = true
+			}
+		}
+		naming = append(naming, stmts)
+	}
+	for _, stmts := range naming {
+		for _, stmt := range stmts {
+			if slices.ContainsFunc(x.writtenNames(m, stmt), func(name string) bool { return wanted[name] }) {
+				b.put(m, "invoked_callable", stmt.StartByte(), stmt.EndByte())
+			}
+		}
+	}
+	for _, stmts := range naming {
+		for _, stmt := range stmts {
+			if slices.ContainsFunc(x.ownNames(m, stmt, nil), func(name string) bool { return wanted[name] && written[name] }) &&
+				!slices.ContainsFunc(x.writtenNames(m, stmt), func(name string) bool { return wanted[name] }) {
+				b.put(m, "invoked_callable", stmt.StartByte(), stmt.EndByte())
+			}
 		}
 	}
 	for _, e := range inherited {
@@ -1117,8 +1191,9 @@ func statementAround(n *sitter.Node) *sitter.Node {
 // namingStatements are the statements of the function p, outside of the functions in it
 // and of those that enclose the root fn, that name a wanted name in their own code: one
 // closed rule for a declaration, a later assignment or any other use. A statement that
-// hands a function written in it to a call is left out: it is the place of another root,
-// as the other 2,099 handlers of bus.on('e1', (m) => ...) beside the root.
+// hands a function written in it to a call is left out unless it writes a wanted name: it
+// is the place of another root, as the other 2,099 handlers of bus.on('e1', (m) => ...)
+// beside the root.
 func (x *rootSearch) namingStatements(m *sourceModule, p, fn *sitter.Node, wanted map[string]bool) []*sitter.Node {
 	var out []*sitter.Node
 	var walk func(n *sitter.Node)
@@ -1130,7 +1205,8 @@ func (x *rootSearch) namingStatements(m *sourceModule, p, fn *sitter.Node, wante
 				if !aFunction(c) {
 					walk(c) // it encloses the root: the statements in it are of p too
 				}
-			case statementNode(c) && !x.handsFunction(c) && slices.ContainsFunc(x.ownNames(m, c, nil), func(name string) bool { return wanted[name] }):
+			case statementNode(c) && slices.ContainsFunc(x.ownNames(m, c, nil), func(name string) bool { return wanted[name] }) &&
+				(!x.handsFunction(c) || slices.ContainsFunc(x.writtenNames(m, c), func(name string) bool { return wanted[name] })):
 				out = append(out, c)
 			}
 		}
@@ -1139,6 +1215,63 @@ func (x *rootSearch) namingStatements(m *sourceModule, p, fn *sitter.Node, wante
 		walk(body)
 	}
 	return out
+}
+
+// distance is the number of bytes between a statement and the root fn.
+func distance(stmt, fn *sitter.Node) uint {
+	if stmt.EndByte() <= fn.StartByte() {
+		return fn.StartByte() - stmt.EndByte()
+	}
+	return stmt.StartByte() - fn.EndByte()
+}
+
+// writtenNames lists, once for a statement, the names that its own code writes: those that
+// it declares (const allow = ..., let mode, function run() {}) or assigns (mode = ...,
+// ({ a } = o), n++), not in the functions in it.
+func (x *rootSearch) writtenNames(m *sourceModule, stmt *sitter.Node) []string {
+	if names, ok := x.stmtWrites[stmt.Id()]; ok {
+		return names
+	}
+	var names []string
+	var walk func(n *sitter.Node)
+	walk = func(n *sitter.Node) {
+		switch n.Kind() {
+		case "variable_declarator":
+			names = append(names, patternNames(n.ChildByFieldName("name"), m.src)...)
+		case "assignment_expression", "augmented_assignment_expression":
+			names = append(names, assignedNames(n.ChildByFieldName("left"), m.src)...)
+		case "update_expression":
+			names = append(names, assignedNames(n.ChildByFieldName("argument"), m.src)...)
+		case "function_declaration", "generator_function_declaration", "class_declaration":
+			if id := n.ChildByFieldName("name"); id != nil {
+				names = append(names, id.Utf8Text(m.src))
+			}
+		}
+		if aFunction(n) && !sameNode(n, stmt) {
+			return
+		}
+		for i := uint(0); i < n.NamedChildCount(); i++ {
+			walk(n.NamedChild(i))
+		}
+	}
+	walk(stmt)
+	x.stmtWrites[stmt.Id()] = names
+	return names
+}
+
+// assignedNames are the names that the left side of an assignment writes: a name, or the
+// names in a pattern; not a member (o.mode = ...).
+func assignedNames(left *sitter.Node, src []byte) []string {
+	if left == nil {
+		return nil
+	}
+	switch left.Kind() {
+	case "parenthesized_expression":
+		return assignedNames(left.NamedChild(0), src)
+	case "identifier", "object_pattern", "array_pattern":
+		return patternNames(left, src)
+	}
+	return nil
 }
 
 // ownNames lists, once for a node, the names in its own code: not in the functions in it,

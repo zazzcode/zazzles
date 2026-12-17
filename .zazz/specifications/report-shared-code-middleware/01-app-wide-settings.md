@@ -103,7 +103,7 @@ explicitly scoped fixtures. M means modify and N means new.
   Omit a group roster reduced below two and retain the group qualifier. Never narrow its kind.
   If selection drops the record's carrier, respect `SelectEntries`. Never recreate the use
   on a remaining entry. Qualify an empty settings section in a filtered scan.
-- **The settings part takes the mock-up's look** ([design](design.md#first-screen-and-order)):
+- **The settings part takes the look of the owner's mock-up, kept in the lead's record** ([design](design.md#first-screen-and-order)):
   heading and muted line, white panels with a thin border, status chips as tinted pills. Use
   the report's base variables. A new color becomes a variable in `:root`. There is one palette.
 - Unknown settings remain in a labelled subsection so an incidental entry does not inherit
@@ -139,6 +139,7 @@ change log before a material change. A cost signal alone calls for investigation
 | 01.3 | Missing and empty legacy scope, unresolved mapping and contradictory evidence show unknown. Empty report distinguishes no settings. A partial selection cannot narrow a group. Removing its carrier drops the original use without reassignment. | `TestSettingsCompatibility` |
 | 01.4 | Both readers reject invalid kinds, duplicate or cross-project members, a scope on a non-setting, wrong single owner, bad app digest and null arrays. Old and new reports produce valid v1 packets. | `TestSettingScopeReaders`, `TestScanSettingScope` |
 | 01.5 | Identical IDs, requests, statuses and existing fold membership. No setting repeated in a legacy shared-place row as a second full finding. | `TestSettingScopeParity` and `TestSettingsHomes` |
+| 01.6 | Every color that the settings part uses is a variable declared in `:root` of `report.html`. No rule of the settings part writes a color value itself. The part opens with a heading and one muted line, and its status chips are tinted pills. | `TestSettingsPalette` in `R/settings_test.go` |
 | 01.D | A reader can explain the difference between an application setting, a qualified group and one mount, including the filtered case. | [User guide walkthrough](README.md#user-guide-walkthrough) 01 |
 | 01.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 01.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
@@ -248,3 +249,6 @@ Section 7 adds a carrier that is a function entry or a route known by its form.
 
 2026-12-17 · Owner direction on the look of the page · Section 4: the settings part takes the
 mock-up's look with one palette in `:root`.
+
+2026-12-17 · Review pass 3 · 01.6 checks the look: every color of the settings part is a
+variable in `:root`. The mock-up is named as the owner's mock-up, kept in the lead's record.

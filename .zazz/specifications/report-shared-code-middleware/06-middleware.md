@@ -197,12 +197,16 @@ inspection of what a function checks. No unrelated cleanup or refresh of publish
   same object only when the language reader already resolves them to one binding. Otherwise
   they stay two objects and the row carries the limit `object_unresolved`.
 - **One exclusion by span, and how deep the collector reads.** The collector reads
-  top-level statements and the bodies of functions that are not entry handlers. Nothing more.
-  - **No row from inside an entry.** No line inside the span of the recorded handler of any
-    entry is saved as a registration row, and no line inside a class or object whose methods
-    are themselves entries. This covers a marked controller or resolver class and every inline
-    callback inside a handler. Code inside a handler is the handler's own code. The trace reads
-    it from the dangerous call; the collector does not.
+  top-level statements, the bodies of functions that are not handlers of an entry with a
+  registration of its own, the body of a function entry, and the marks on handlers and on
+  their classes. Nothing more.
+  - **No row from inside an entry.** No line inside the span of the recorded handler of an
+    entry with a registration of its own is saved as a registration row, and no line inside a
+    class or object whose methods are such entries. **The marks are outside this exclusion:**
+    the marks on a handler and on its class are that entry's own lines (below), and in such a
+    class the collector reads the marks only. This covers a marked controller or resolver
+    class and every inline callback inside a handler. Code inside a handler is the handler's
+    own code. The trace reads it from the dangerous call; the collector does not.
   - **No row for the entry itself.** A definition whose span contains the recorded handler of
     an entry with a registration of its own (a route, including one known by its form, a
     resolver, a service method) gives no row, tied or untied: the handler, its class, and an
@@ -219,7 +223,10 @@ inspection of what a function checks. No unrelated cleanup or refresh of publish
     entries are never tied to each other.** Syntax cannot tell a hook from a handler when
     both are handed to one object (`gql.use(audit)` beside `gql.resolve("Query.orders", listOrders)`),
     so a tie between them would count every resolver as behind every other one. A function
-    entry is tied only to entries with a registration of their own.
+    entry is tied only to entries with a registration of their own. **Its body is read like
+    the body of a setup function.** An application factory that the project never calls and
+    that holds one dangerous call is a function entry, and each line inside it that hands a
+    function or a router over gives its row, without a tie to that function entry.
   - **Inside the bodies that are read,** a value or inline function handed over can give a
     row, tied or untied, like one at top level. The free measurement reports rows at top
     level and rows inside bodies apart.
@@ -305,7 +312,7 @@ the affected section and change log before a material change. A cost signal alon
 | ID | Observable result | Verifier |
 | --- | --- | --- |
 | 06.1 | The three blind fixtures, with invented interface names, give exactly their expected rows, objects and ties in all three languages. | `TestRegistrationsBlindFixtures` |
-| 06.2 | Each collection case and each tie has a positive and a negative example in each language: a called factory, an inline function, a mark through an object, a mark on a handler's class, a base class or interface, a full name in a list of strings and in a file that is no program. Each of the three exclusions of the first case gives no row: the definition, an import or export, a call whose result is not handed over. An equal word that is no full name gives no row. An entry's own handler gives no row at its registration line, also when one handler serves two registrations or is also handed to the object. A marked controller class with two routes gives no row, and a guard class named in a mark on it gives one, tied to both routes. An inline callback inside an inline handler gives no row. A value handed over inside the body of a setup function gives a row. The PHP attribute form `#[UseGuard(AuthGuard::class)]` gives a row for `AuthGuard`. Two function entries handed to one object are tied neither to each other nor to themselves, and a definition on that object that is no entry is tied to both. | `TestRegistrationLines`, `TestRegistrationTies` |
+| 06.2 | Each collection case and each tie has a positive and a negative example in each language: a called factory, an inline function, a mark through an object, a mark on a handler's class, a base class or interface, a full name in a list of strings and in a file that is no program. Each of the three exclusions of the first case gives no row: the definition, an import or export, a call whose result is not handed over. An equal word that is no full name gives no row. An entry's own handler gives no row at its registration line, also when one handler serves two registrations or is also handed to the object. A marked controller class with two routes gives no row, and a guard class named in a mark on it gives one, tied to both routes. An inline callback inside an inline handler gives no row. A value handed over inside the body of a setup function gives a row, and so does one inside the body of a function entry that is a setup function, with no tie to that entry. A guard named in a mark on a resolver method inside a marked resolver class gives a row tied to that resolver. The PHP attribute form `#[UseGuard(AuthGuard::class)]` gives a row for `AuthGuard`. Two function entries handed to one object are tied neither to each other nor to themselves, and a definition on that object that is no entry is tied to both. | `TestRegistrationLines`, `TestRegistrationTies` |
 | 06.3 | Identical original IDs, statuses, request bytes, access, gaps, stages, evidence and rule 2 card links on the same inputs. | `TestRegistrationsChangeNothingElse` |
 | 06.4 | Untied rows appear only for a definition that the project never calls and only for lines that pass the span rule: none inside a handler or inside a class or object whose methods are entries, none for a definition that holds the handler of an entry with a registration of its own. A function entry handed to an object with no other entries gives an untied row. A function entry's line with no object gives none. Budgets cut in source order and every cut is counted. Each limit of the closed list is produced by one fixture. | `TestRegistrationBudgets`, `TestRegistrationLimits` |
 | 06.5 | Both readers accept an absent, an empty and a valid rule 3 and reject each mutation of ID, digest, reference, order, duplicate, unknown kind, unknown limit and stray field. Earlier and future rules keep their notices. | `TestSharedCodeRegistrations`, existing `TestReadSharedCode` |
@@ -334,7 +341,8 @@ rows on standard error. No saved field, no reader. Then:
 3. **Quiet enough.** At most one saved row in four is a line that a person reading it calls
    “clearly not for requests”, such as a callback of a start call. Count tied and untied rows
    apart, and report the point for each case and direction, for class rows apart from function
-   rows, and for rows at top level apart from rows inside bodies. A failed point is answered by
+   rows, and for rows at top level, rows inside bodies and rows inside bodies of function
+   entries apart. A failed point is answered by
    narrowing a case by grammar or by dropping it, never by names.
 4. **Affordable.** No timed application reaches a stop of [00](00-performance.md). The scan
    time and peak memory of each are reported against the base. The saved rows add at most
@@ -511,3 +519,9 @@ marks, and the collector reads top-level statements and bodies of functions that
 handlers. A further form is answered by a closed question in 08. A name in a decorator or
 attribute on another definition stands as a value. Point 3 reports by case, direction, class
 and depth. Selection counts the entries it removed.
+
+2026-12-17 · Review pass 3 · The span exclusion applies to handlers of entries with a
+registration of their own and keeps their marks, which the collector reads in such a class.
+The body of a function entry is read like a setup function, and its rows are reported apart.
+A placement may carry the `group` that 08 writes ([design 2.4](design.md#24-registered-functions)),
+and both readers validate it from 06.

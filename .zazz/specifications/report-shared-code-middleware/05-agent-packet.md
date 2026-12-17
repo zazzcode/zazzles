@@ -26,19 +26,23 @@ recorded roster, also when the packet lists only some of them.
 **A list of what to fix, and a query interface kept and expanded** (owner, 2026-12-17:
 “the current remediation framework provides a query interface we want to keep and expand
 this”). `repair_order` is the list of what to fix. Each item groups its records by work ID
-and is one of three kinds: a shared code card (one repair, then a check of each caller), a
-route's own problem, or, from [07](07-middleware-report.md#4-decisions), a route that lacks
-a function its similar routes have. Today's query interface stays: the private `scan-inspect`
-intake, lookup by Finding ID, Use ID and entry ([navigate and query privately](../../../docs/agent/code-scan-evidence.md#navigate-and-query-privately)),
-and packets by `work_ids` or `entry_ids`. This step adds the selector `card_ids` and an
-index request that lists cards. [07](07-middleware-report.md#4-decisions) adds
-`registration_ids`, `protection_ids` and their index lines.
+and is one of three kinds: `card`, a shared place (one repair, then a check of each caller),
+`route`, a route's own problems, or `route_gap`, from [07](07-middleware-report.md#4-decisions),
+a route that lacks a function its similar routes have. A flaw inside a registered function
+or middleware is a `card` with the place kind `registered`. Today's query interface stays:
+the private `scan-inspect` intake, lookup by Finding ID, Use ID and entry
+([navigate and query privately](../../../docs/agent/code-scan-evidence.md#navigate-and-query-privately)),
+and packets by `work_ids` or `entry_ids`. This step adds the selector `card_ids` and the
+`scan-index` command, which lists cards. [07](07-middleware-report.md#4-decisions) adds
+`registration_ids`, `protection_ids`, `gap_ids` and their index lines.
 
-**A protection is never a blanket.** It holds for some attacks and not others. The packet
-shows each protection line once, with the records it concerns and, for each, whether it
-protects that record's claim, as the saved judgment of that record says. Example · the
-parameterized query at `orders.js:12` protects against SQL injection there, and does not
-protect against the reflected output on the same line.
+**A protection is never a blanket.** It holds for some attacks and not others. Each record
+shows its own saved protection answer for its own claim, and a record has one family, so the
+answer is per attack. The packet shows each protection line once with the entries it runs
+for, and never as the cause. Example · at `orders.js:12` the SQL injection record says “runs
+here; this record's judgment for SQL injection: protected”, and the reflected output record
+at the same line says “this record's judgment for reflected output: not protected”. Which
+line protects a record is not saved today; that is [issue 340](https://github.com/zazzcode/zazzles/issues/340).
 
 ### Review model
 
@@ -89,8 +93,9 @@ explicitly scoped fixtures. M means modify and N means new.
 | --- | --- | --- |
 | M | `C/{packet,packet_saved,packet_shared,packet_locations,packet_prose,wire_scan,wire_descriptor,wire_report,wire_shape}.go` | Protocol dispatch, access decoding, common evidence and indexed joins. |
 | N | `C/{packet_v2,packet_context,packet_v2_test}.go` | Compact response types, selection and limits. |
-| N | `C/{packet_protections,packet_protections_test}.go` | Protection lines once, with the effect for each record read from its saved judgment. |
-| N | `C/{packet_index,packet_index_test}.go`, `docs/agent/schema/zazzles.agent.scan-index.v1.schema.json`, `agent/cli/scan_index_test.go` | The index request, its pages and cursor, and its closed schema. |
+| N | `C/{packet_protections,packet_protections_test}.go` | Protection lines once, with their coordinates and `runs`, and each record's own protection answer. |
+| N | `C/{packet_index,packet_index_test}.go`, `docs/agent/schema/zazzles.agent.scan-index.v1.schema.json`, `agent/cli/scan_index_test.go` | The `scan-index` command, its pages and cursor, the paging of a large selection, and its closed schema. |
+| M | `agent/cli/cli.go` | Dispatch `scan-index` beside `scan-packet`. |
 | M | `C/{packet,wire_shape}_test.go`, `agent/cli/{scan_packet,scan_packet_shared}_test.go` | Closed v1 compatibility, schema and integration. |
 | N | `agent/cli/{scan_packet_v2,review_packet_versions}_test.go`, `docs/agent/schema/zazzles.agent.scan-packet.v2.schema.json` | Paired request and response tests and closed schema. |
 | M | `docs/agent/code-scan-evidence.md`, `agent/assets/remediate/{SKILL.md,references/shared-code.md,references/sources.md,references/review-log.md}` | Select by version and explain evidence and omissions. |
@@ -144,15 +149,15 @@ explicitly scoped fixtures. M means modify and N means new.
   The installed guide and the binary ship together, so a client of this step never meets a
   value that is not null. Admit the rule 3 notice of [07](07-middleware-report.md#4-decisions)
   from the outset, alongside legacy and future notices. Use the same term for unrecorded facts throughout.
-- **Optional keys that 07 adds.** The four reserved fields stay as they are. Step 07 also adds,
-  in the change that first writes them, optional keys that this step does not emit: a nullable
-  `registered_in` on a selected item, the `repair_order` kinds `registered` (with its
-  `count_source`) and `route_gap` (with `function_id`), null for `entries_active` and `entries_total` in a
-  `registered` row when the entries behind it are not established, and protection lines
-  with the source `registration`. Both packet readers, the v2 schema check and
-  `ReadSavedPacket`, validate them in 07. This step's schema does not carry them and its
-  writer never emits them. The installed guide and the binary ship together, so a client of
-  this step never meets them.
+- **Optional keys and values that 07 adds.** The four reserved fields stay as they are. Step
+  07 also adds, in the change that first writes them, keys and values that this step does
+  not emit: a nullable `registered_in` on a selected item, the `place_kind` `registered` on a
+  `card` item with `count_source` `ties`, `model` or null, null for `entries_active` and
+  `entries_total` on such an item when the entries behind it are not established, the item
+  kind `route_gap`, the selector `gap_ids` and protection lines with the source
+  `registration`. Both packet readers, the v2 schema check and `ReadSavedPacket`, validate
+  them in 07. This step's schema does not carry them and its writer never emits them. The
+  installed guide and the binary ship together, so a client of this step never meets them.
 - **Carry the impact** ([design](design.md#impact-what-to-repair-first)). Each `cards`,
   `applications` and `setting_groups` row has `entries_total` and an `outcomes` object with
   distinct entries for each outcome over the full recorded roster, each entry counted once by
@@ -162,47 +167,85 @@ explicitly scoped fixtures. M means modify and N means new.
   verified alone.
 - **The list of what to fix.** The response has `repair_order`: the referenced items in the
   order of the report, by the key of [impact](design.md#impact-what-to-repair-first). Each row
-  has `kind`, `id`, `worst`, `entries_active`, `entries_total` and `work_ids`, the referenced
-  records it groups. This step writes two kinds: `card`, a shared code card, and `route`, a
-  route's own problems, with the entry ID as `id` and 1 entry. Example ·
-  `{"kind":"card","id":"c1","worst":"needs_review","entries_active":42,"entries_total":44,"work_ids":["w1","w3"]}`.
+  has `kind`, `id`, `place_kind`, `worst`, `entries_active`, `entries_total`, `count_source`,
+  `entry_id`, `function_id` and `work_ids`, the referenced records it groups. There are three
+  kinds, in this step and after 07:
+
+  | Kind | What it is | `id` | Keys that are null |
+  | --- | --- | --- | --- |
+  | `card` | A shared place. `place_kind` is `shared_function` (a shared function, or the shared operation when no function is recorded) or `included_file` in this step, and `registered` from 07 | The saved card ID, or from 07 the `fn:v1:` ID of a registered definition without a saved card | `entry_id`. `function_id` when no function is recorded |
+  | `route` | A route's own problems, with 1 entry | The entry ID | `place_kind`, `function_id` |
+  | `route_gap` | From 07: a route that lacks a function its similar routes have | The `gap:v1:` ID | `place_kind`. `work_ids` is empty |
+
+  `count_source` is `roster` for a card of this step, a route and a route gap; 07 adds `ties`
+  and `model` for a registered card, and null with null counts when its entries are not
+  established. **Each referenced record with a shared or route home is in exactly one item.**
+  Precedence is card before route: a record on a card, or from 07 inside a registered
+  definition, is in that `card` item and no `route` item lists it. A `route` item with no
+  record left is not written. A registration without a flaw is a fact, not an item. Setting
+  records stay in `applications` and `setting_groups`, outside the list, as on the page.
+  Example ·
+  `{"kind":"card","id":"c1","place_kind":"shared_function","worst":"needs_review","entries_active":42,"entries_total":44,"count_source":"roster","entry_id":null,"function_id":"fn1","work_ids":["w1","w3"]}`.
   The Agent finds what to fix in this list, or through the index below, and selects with
   any selector.
 - **Select by card.** A v2 request may carry `card_ids` instead of `work_ids` or
-  `entry_ids`, with the same limits: 1 to 256 sorted distinct IDs and at most 256 selected
-  items. It selects every item of each card and returns them with their callers. Validation
-  runs in this order, each with its error text, and stops at the first failure:
+  `entry_ids`, with 1 to 256 sorted distinct IDs. It selects every item of each card and
+  returns them with their callers. Validation runs in this order, each with its error text,
+  and stops at the first failure:
   1. one selector key only: “select with exactly one of work_ids, entry_ids or card_ids”;
   2. 1 to 256 IDs: “card_ids: give 1 to 256 IDs”;
   3. sorted and distinct: “card_ids: IDs must be sorted and distinct”;
   4. each ID known in the capture: “card_ids: unknown card <id>”;
-  5. at most 256 selected items: “card_ids: the cards hold N items; at most 256 can be selected”.
+  5. a `cursor`, when present, from this report and this selection: “cursor belongs to
+     another report or selection”.
+
   The same order and texts, with their own key, hold for `work_ids` and `entry_ids` in v2,
-  and for the selectors of 07. v1 keeps its own errors.
-- **An index request.** `{"schema":"zazzles.agent.scan-index/v1","capture":{…},"kinds":["card"],"cursor":null}`
+  and for the selectors of 07. v1 keeps its own errors. **A selection of more than 256
+  items comes in pages**, as the index does: the response holds the first 256 selected items
+  in work-ID order and `next_cursor`, and the next request repeats the selector with
+  `cursor`. Each page is a complete response with its own context and limits. The cursor is
+  bound to the report digest, the selector and the last work ID, and is null on the last
+  page. `work_ids` and `entry_ids` keep today's limit of 256 selected items and its error.
+- **The `scan-index` command.** `scan-index` takes
+  `{"schema":"zazzles.agent.scan-index/v1","capture":{…},"kinds":["card"],"cursor":null}` and
   lists cards without item bodies. Each line has `id`, `kind`, `path`, `start_line`, `worst`,
-  `entries_active` and `entries_total` (null for “not established”), `repair_rank` (its place
-  in `repair_order`) and `families`, the families of its records. A page holds at most 256
-  lines in the order of `repair_order`, then ID. `next_cursor` is an opaque token bound to the
-  report digest and the last line, or null on the last page. A cursor from another report
-  is rejected: “cursor belongs to another report”. 07 adds the kinds `registration` and
-  `protection`. The index is a query: it selects nothing and holds no work.
-- **Protections per claim, never a blanket.** The response has `protections`: each
-  protection line of the referenced records once, `{"id","path","start_line","label","source","runs","effects"}`.
-  `effects` lists `{"work_id","family","effect"}` for each referenced record the line
-  concerns. `effect` is `protects`, `does_not_protect` or `not_judged`, read from the saved
-  judgment of that record and never computed in Go: `protects` when the judgment cites the
-  line as the protection that holds the record's claim, `does_not_protect` when the record
-  was judged with the line in its evidence and the judgment does not hold its claim there,
-  `not_judged` otherwise. `runs` is `every_entry`, `conditional` or `not_established`:
-  `conditional` when saved evidence records a condition, `every_entry` only when a saved
-  placement or an existing reader's access fact says so, otherwise `not_established`. The
-  lines come from the records' saved evidence and the recorded access sources. A line in
-  the protections of one record says nothing about another record at the same place. The
-  guide says: never call a route protected without naming the claim. A protection line ID is
-  `prot:v1:` and the hash of the line's coordinates ([design 2.5](design.md#25-identity-validation-and-compatibility)),
-  so it is stable on identical report bytes. It is saved in the packet, and both packet
-  readers, the v2 schema check and `ReadSavedPacket`, validate it against the coordinates.
+  `entries_active` and `entries_total` (null for “not established”), `repair_rank` and
+  `families`, the families of its records. `repair_rank` is the line's place, from 1, in the
+  `repair_order` of the whole report, as if every item were selected. It is null for a line
+  that is no item. A page holds at most 256 lines: ranked lines by `repair_rank`, then lines
+  without a rank by ID. `next_cursor` is an opaque token bound to the report digest and the
+  last line, or null on the last page. A cursor from another report is rejected: “cursor
+  belongs to another report or selection”. 07 adds the kinds `registration`, `protection`
+  and `gap`. The index is a query: it selects nothing and holds no work.
+- **Protections per claim, never a blanket.** A saved assessment holds one `protection`
+  answer for its record (`sufficient`, `insufficient` or `uncertain`) and a reason. It names
+  no protecting line. So the packet keeps two facts apart, both read from saved fields and
+  never computed in Go:
+  - **The record's own answer.** Each selected item and each member row has
+    `protection_answer`: `protects` for `sufficient`, `does_not_protect` for
+    `insufficient`, `not_judged` for `uncertain` or no judgment. It holds for the record's
+    own claim. A record has one family, so the answer is per attack.
+  - **The protection line.** The response has `protections`: each line once,
+    `{"id","source","path","sha256","start_byte","end_byte","start_line","label","entries","work_ids"}`.
+    `entries` holds `{"entry_id","runs"}` for each referenced entry it concerns, and
+    `work_ids` the referenced records of the entries it runs for. A line never claims to be
+    the cause.
+
+  | `source` | Saved fact | Span hashed | `runs` for an entry |
+  | --- | --- | --- | --- |
+  | `control` | A control recorded on the invocation of the record's entry | The control's saved span and digest | `runs_here` |
+  | `access` | A source of the entry's recorded access | The source's saved span and digest | `runs_here` |
+  | `registration`, from 07 | A rule 3 row tied to the entry | The row's site span and digest | By the placement table of [07](07-middleware-report.md#4-decisions) |
+
+  `runs` is `runs_here`, `conditional` or `not_established`. It is its own vocabulary and
+  does not reuse the values of a placement. The page and the guide say “runs here; this
+  record's judgment for SQL injection: protected”, never “this line protects”. Which line
+  protects a record, per attack, is deferred to
+  [issue 340](https://github.com/zazzcode/zazzles/issues/340). A protection line ID is
+  `prot:v1:` and the hash of `["protection",path,sha256,start_byte,end_byte]` from the row
+  ([design 2.5](design.md#25-identity-validation-and-compatibility)), so it is stable on
+  identical report bytes. Both packet readers, the v2 schema check and `ReadSavedPacket`,
+  recompute it from the row and reject a mismatch.
 - For `same_operation` cache the first 65 in work-ID order plus selected items. Filter self
   before taking the first 64 for each item, as `packetIndex.sameOperation` does. Keep per-item
   `same_operation_omitted` from the full distinct peer count less the emitted peer count.
@@ -260,10 +303,10 @@ change log before a material change. A cost signal alone calls for investigation
 | 05.8 | Save each packet version. Review check, record and report preserve selected items and entry fields. Reject dangling entries, duplicates and context-only selection. | `TestReviewPacketVersions` and installed review-log journey |
 | 05.9 | A selected local line returns its enclosing function and bounded other work with and without a shared card. Caller and home stay unchanged. Legacy, unknown and truncated cases are distinct. | `TestPacketV2LocalFunction` |
 | 05.10 | A card with 44 entries, 129 unselected members and a selected member past the cutoff reports `entries_total` 44 and the same outcome counts as the report. `repair_order` matches the order of the report on shuffled input. The registration keys are `null` and the schema rejects any other value for them. | `TestPacketV2Impact` |
-| 05.11 | One protection line at one place protects one record and not another: a parameterized query is `protects` for the SQL injection record and `does_not_protect` for the output record on the same line, each read from its saved judgment. A record without a judgment is `not_judged`. No text calls the route protected without the claim. | `TestPacketV2ProtectionPerClaim` |
-| 05.12 | `repair_order` is grouped and ordered: each card and route item lists the work IDs it groups, every referenced record is in exactly one item, and the order equals the report's on shuffled input. | `TestPacketV2RepairList` |
-| 05.13 | `card_ids` selects every item of two cards with their callers. Each validation step fails with its own text in the stated order: two selectors, 0 and 257 IDs, unsorted, duplicate, unknown card, 257 items. `work_ids` and `entry_ids` keep their results. | `TestPacketV2SelectCards` |
-| 05.14 | The index of 600 cards gives three pages of 256, 256 and 88 lines in `repair_order`, then ID, with no item bodies. The cursor resumes exactly and is rejected for another report. Lines of not-established counts show null. | `TestScanIndexPages` |
+| 05.11 | Two records at one line, SQL injection judged `sufficient` and reflected output judged `insufficient`, have `protection_answer` `protects` and `does_not_protect`; a record judged `uncertain` and one without a judgment have `not_judged`. A control line on their entry is one `protections` row with `runs_here`, both work IDs and no answer of its own. Its `prot:v1:` ID is recomputed from the row by both readers, and a changed byte offset is rejected. No text calls a line the protection or a route protected without the claim. | `TestPacketV2ProtectionPerClaim` |
+| 05.12 | `repair_order` has the three kinds and their keys with their nulls. Every referenced record with a shared or route home is in exactly one item: a record on a card is in the card item and in no route item, and a route left without records has no item. Setting records are in no item. The order equals the report's on shuffled input. | `TestPacketV2RepairList` |
+| 05.13 | `card_ids` selects every item of two cards with their callers. Each validation step fails with its own text in the stated order: two selectors, 0 and 257 IDs, unsorted, duplicate, unknown card, a cursor of another report. A card of 600 items comes in pages of 256, 256 and 88 items that together select each item once. `work_ids` and `entry_ids` keep their results and their limit. | `TestPacketV2SelectCards` |
+| 05.14 | `scan-index` on 600 cards gives three pages of 256, 256 and 88 lines by `repair_rank` over the whole report, with no item bodies. A line that is no item has a null rank and follows the ranked lines by ID. The cursor resumes exactly and is rejected for another report. Lines of not-established counts show null. | `TestScanIndexPages` |
 | 05.15 | The existing Agent tests pass unchanged. Every v1 request gives a byte-identical response before and after on the saved reports used for parity, and intake, lookup, binding, comparison, rescan verification and history checkpoints are unchanged. | Existing `agent/...` suites and `TestPacketNoLoss` |
 | 05.D | A reader can separate packet context from assigned work and find omitted callers in the full result. | [User guide walkthrough](README.md#user-guide-walkthrough) 05 |
 | 05.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
@@ -375,3 +418,12 @@ judgment. 05.11 and 05.12 test both.
 2026-12-17 · Owner correction · The query interface stays and grows: `card_ids` and an index
 request of cards, beside the list of what to fix (05.13, 05.14). The earlier sentence “no
 query interface” was a misreading and is withdrawn.
+
+2026-12-17 · Review pass 3 · `repair_order` has three kinds, `card` with a `place_kind`,
+`route` and `route_gap`, with every key and its nulls; each record is in exactly one item,
+card before route. Protections keep two facts apart: each record's own saved protection
+answer, and a protection line's `runs` (`runs_here`, `conditional`, `not_established`),
+never the line as the cause. Which line protects is deferred to issue 340. The protection
+row carries the coordinates of its `prot:v1:` ID. A selection of more than 256 items comes
+in pages. The index has its command `scan-index`, a rank over the whole report and an order
+for lines without a rank.

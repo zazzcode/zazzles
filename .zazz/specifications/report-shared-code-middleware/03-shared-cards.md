@@ -160,7 +160,7 @@ change log before a material change. A cost signal alone calls for investigation
 | 03.12 | Distinct caller sets inside one function survive grouping. Disjoint one-entry lines stay local. Duplicate uses from one entry never establish sharing. Identical text at another location stays separate. | `TestHomeFunctionRoster` and Caller audit |
 | 03.13 | One route and one function entry at the same operation give a card with “2 recorded entries · 1 route · 1 function entry”. Two routes say “2 recorded routes”. A closed function entry stays on the roster as quiet. No rule reads the entry kind to decide the home. | `TestHomeEntryKinds` and Caller audit |
 | 03.14 | Each card states distinct entries and distinct entries for each outcome, each entry once by its worst outcome. Cards and the list of ten follow the stated order on shuffled input. HTML and text agree. No sentence says that one repair is enough. | `TestHomeImpact` |
-| 03.15 | The page matches the look of the owner's mock-up: a page regenerated for an application that has a mock-up, viewed next to that mock-up, has the same three parts, card layout, status chips and tints, and every new color is a variable in `:root`. Screenshots go in the local record, not in the pull request. | Side-by-side view and `report.html` review |
+| 03.15 | The page matches the look of the owner's mock-up, kept in the lead's record: a page regenerated for the application of that mock-up, viewed next to it, has the same three parts, card layout, status chips and tints, and every new color is a variable in `:root`. Screenshots go in the local record, not in the pull request. | Side-by-side view and `report.html` review |
 | 03.D | From the scan index a reader can explain one shared problem, find the exceptional caller and return without losing its outcome. | [User guide walkthrough](README.md#user-guide-walkthrough) 03 |
 | 03.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 03.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
@@ -290,3 +290,6 @@ caller and show the impact of each card first, for the order of repair.
 
 2026-12-17 · Owner direction on the look of the page · Section 4 and 03.15: the page takes
 the mock-up's look with one palette in `:root`.
+
+2026-12-17 · Review pass 3 · 03.15 names its reference: the owner's mock-up, kept in the
+lead's record.

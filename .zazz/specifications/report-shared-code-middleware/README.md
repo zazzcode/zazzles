@@ -47,10 +47,12 @@ registered function, handed to the server object, entries behind it not establis
 route's own line names that object, so the syntax ties no entry to it, and the report does
 not invent a count. Read by hand, the hook runs for all 140 recorded routes of the gateway.
 Without step 08 the hook therefore gets no card and stands in the repair list after places
-of the same outcome with a known count. The optional step 08 asks the model whether it runs
-for the entries of the gateway application. An answer of every entry, at or above the floor,
-gives “140 recorded entries of the application (count from the model)”, a card, and the
-first place in the repair list. Services such as a webhook client that several resolvers and routes use
+of the same outcome with a known count. The optional step 08 asks the model whether it runs,
+and for which of the groups of entries listed in the request: groups by object and by folder,
+built from saved facts. An answer of before the handler with the group of the 140 routes in
+the gateway's folder, at or above the floor, gives “140 recorded routes in `apps/gateway`
+(count from the model)”, a card, and the first place in the repair list. Without a chosen
+group the count stays “not established”. Services such as a webhook client that several resolvers and routes use
 are shared code cards in the same report.
 
 ### What changes for readers and the repair Agent
@@ -290,9 +292,9 @@ Users should be able to answer the following questions without opening a specifi
 | 02 | Why does the saved function differ from my route handler? | Show an enclosing method, its source range and an unknown definition in the JSON reference. Describe the current outputs accurately until 03 lands. |
 | 03 | Why is this shared and what do I check next? | Walk from totals to a card, a caller's different outcome and back. Show the reverse journey from a route. Explain the counts, filters, printed and script-free views, copies, wrappers and partial coverage. Update the index, glossary and CLI example. |
 | 04 | Why do I see fewer SARIF results than JSON records? | Follow the same two callers through HTML, text, JSON and SARIF. Show where to find the per-caller evidence and what older exports retain. |
-| 05 | Why does the repair packet mention other routes, and how do I query by card? | In the [Agent guide](../../../docs/agent/code-scan-evidence.md), distinguish selected work from context, omitted callers and individual verification. Show how to list cards with the index, select by `card_ids`, read `repair_order` and the effect of a protection for each record. |
+| 05 | Why does the repair packet mention other routes, and how do I query by card? | In the [Agent guide](../../../docs/agent/code-scan-evidence.md), distinguish selected work from context, omitted callers and individual verification. Show how to list cards with the index, select by `card_ids`, read `repair_order` and each record's own protection answer beside the lines that run for it. |
 | 06 | What are `registrations` and `objects` in the saved file? | In the JSON reference show one function, the line that hands it over, its object and the entries on it. Say that a tie is not a call. Existing pages are unchanged by this step. |
-| 07 | What do “Also used by” and “Similar routes without it” mean, and what does a route say about middleware? | Explain why a registered function matters to an entry, what the count behind it means and what is not established. Distinguish a registration from a problem inside it. Show the repair list. Update the scan index, glossary, CLI example, Next.js and Agent guidance. In the [Agent guide](../../../docs/agent/code-scan-evidence.md) show how to query by registration and by protection line, with the index and the selectors `registration_ids` and `protection_ids`. |
+| 07 | What do “Also used by” and “Similar routes without it” mean, and what does a route say about middleware? | Explain why a registered function matters to an entry, what the count behind it means and what is not established. Distinguish a registration from a problem inside it. Show the repair list. Update the scan index, glossary, CLI example, Next.js and Agent guidance. In the [Agent guide](../../../docs/agent/code-scan-evidence.md) show how to query by registration, protection line and route gap, with `scan-index` and the selectors `registration_ids`, `protection_ids` and `gap_ids`. Explain that a route gap is Review, found by comparison. |
 | 08 | Why does a row say “model answer”? | Show one row before and after. Explain that an answer changes the count behind a function and protects nothing, and what the question costs. |
 
 ### User guide walkthrough
@@ -326,7 +328,7 @@ The rows after the two document rows describe future implementation only. Perfor
 | 02 | `report-functions` | `stage` | 36 | Revision and baseline | Four language forms, both readers | Definition references available independently of 01 |
 | 03 | `report-cards` | `stage` | 27 | 01 and 02 merged | ID partition, impact order and accessible links | New HTML and text, old JSON membership and SARIF |
 | 04 | `report-card-index` | `report-cards` | 49 | 03 | Corruptions, SARIF membership and export parity | Rule 2 checked, old packet still usable |
-| 05 | `report-packet` | `report-card-index` | 37 | 04 | Old and compact packets, impact counts, installed guidance | v2 available, registration fields null |
+| 05 | `report-packet` | `report-card-index` | 38 | 04 | Old and compact packets, impact counts, installed guidance | v2 available, registration fields null |
 | 06 | `report-registrations` | `report-packet` | 42 | 05, the collection of [issue 328](https://github.com/zazzcode/zazzles/issues/328) merged, the free measurement passed | Rule 3, old reports, blind fixtures, no framework name | Registrations saved and validated. No page change |
 | 07 | `report-middleware` | `report-registrations` | 37 | 06 | Wording of every state, unchanged homes, packet limits | Both audiences get registered functions on cards and routes, and the repair order |
 | 08, optional | `report-registration-question` | `stage` | 19 | 07 merged, the owner's request, the paid check passed | Request parity, no status from an answer | Open rows carry a model answer in judged scans |
@@ -389,10 +391,10 @@ Decisions of 2026-12-17.
 | --- | --- |
 | 12 | An entry of any kind is a caller on a shared card: a route, a route known by its form, a function entry, a resolver. The card says “entries” and names the kinds when they are mixed. Reason · a function entry is a possible way in from outside, and in a framework that no reader knows it is how a queue handler or a resolver appears. |
 | 13 | Go names no framework, queue or library. It collects lines, and the decision model judges with a closed question. The adapters for Flask, Django and Symfony are withdrawn. Code for a kind of entry is allowed. Code for one provider is not. |
-| 14 | The report keeps three parts, as on the owner's mock-ups: settings, shared code, routes. Middleware is no part of its own. A flaw inside a middleware or protection is a shared code card with “Also used by” and “Similar routes without it”. A route without a function that its similar routes have shows that fact at the route. A registered function without a problem, or whose entries are not established, has no card: its facts stand on the route records and in the packet. One repair list. Saved rule 3, the packet, the counts and the order do not depend on the layout ([07](07-middleware-report.md#4-decisions)). |
+| 14 | The report keeps three parts, as on the owner's mock-ups: settings, shared code, routes. Middleware is no part of its own. A flaw inside a middleware or protection is a shared code card with “Also used by” and “Similar routes without it”. A route without a function that most of its similar routes have is a route gap: a problem at that route with status Review, “found by comparison, not judged by the model”, counted in the route's Review count and never as Confirmed. A registered function without a problem, or whose entries are not established, has no card: its facts stand on the route records and in the packet. One repair list. Saved rule 3, the packet, the counts and the order do not depend on the layout ([07](07-middleware-report.md#4-decisions)). |
 | 15 | Every place that is repaired once for many entries shows how many entries stand behind it and their outcomes, in the report and in the packet, or says that the number is not established. The count orders the work, and an unknown count stands after known ones of the same outcome. Each caller is still checked. |
 | 16 | No application is held out. The NestJS development application is the main development example for Node.js with several services and GraphQL. Steps 06 and 08 follow the [held-out check](00-performance.md#held-out-check). |
-| 17 | The repair Agent keeps its query interface and gets more of it: selectors by card, registration and protection line, and an index that lists them in pages. It also gets a list of what to fix: `repair_order`, grouped by item and ordered as the report. An item is a shared code card (also a flaw inside middleware), a route's own problem, or a route that lacks a function its similar routes have. A protection is never a blanket: each protection line names, for each record it concerns, whether the saved judgment says it protects that record's claim. Running for a route is a separate fact. |
+| 17 | The repair Agent keeps its query interface and gets more of it: selectors by card, registration, protection line and route gap, the `scan-index` command that lists them in pages, and pages for a selection of more than 256 items. It also gets a list of what to fix: `repair_order`, grouped by item and ordered as the report. There are three kinds: `card`, a shared place (a shared function, a registered function or middleware with a flaw, or an included file), `route`, a route's own problems, and `route_gap`. Each record is in exactly one item, card before route. A protection is never a blanket: each record shows its own saved protection answer for its own claim, and a protection line shows only whether it runs for the entry. Which line protects a record is [issue 340](https://github.com/zazzcode/zazzles/issues/340). |
 
 The owner confirmed decision 12 and decided decisions 14 and 17 on 2026-12-17. The held-out
 procedure of decision 16 is the architect's recommendation, recorded here for the owner's
@@ -587,3 +589,10 @@ one exclusion by span and one depth rule in 06, `is_the_handler` and a bounded
 words for reduced counts and selections, and owner gates for the sample refreshes. The owner
 decided decision 14 the same day: three parts, as on the mock-ups, and the page takes the
 mock-up's look, colors included ([design](design.md#first-screen-and-order), 01, 03 and 07).
+
+Review pass 3 (Claude Fable 5.2) found 3 rocks and 9 pebbles. All were fixed: 08 asks with
+groups of entries built from saved facts and counts only a chosen group, with a table of the
+fifteen answer pairs; each record shows its own saved protection answer and a protection line
+only whether it runs, with per-line protection deferred to issue 340; `repair_order` has three
+kinds, each record in one item; a route gap is Review at its route with its own ID and
+selector; the index has its command, rank and order; and the look has a check in 01.

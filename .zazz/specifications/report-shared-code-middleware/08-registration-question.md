@@ -17,7 +17,7 @@ receiving code does, and Go would need to know each framework to tell. Three row
 | --- | --- |
 | `bus.before(check_token)` · 2 entries on `bus` | Does it run before both handlers? |
 | `'accounts.middleware.Trace'` in a list of strings · no tie | Does it run for every request? |
-| `fastify.addHook('onRequest', publicScope)` · no entry names `fastify` | Does it run for every route of the gateway application, all 140? |
+| `fastify.addHook('onRequest', publicScope)` · no entry names `fastify` | Does it run for the 140 routes in the gateway's folder? |
 
 The decision model knows many frameworks and can read the lines. The scanner asks it one
 closed question for each such row. No Go code learns a name.
@@ -30,10 +30,11 @@ In a judged scan each open row gets one request with the lines that Go collected
 Line 2 hands check_token to bus.       bus = Pipeline()
 Entries registered on bus:             bus.route("/orders", list_orders)   bus.route("/pay", pay)
 Head of the function:                  def check_token(request): ...
+Groups of entries:                     group_1 · 2 routes on bus
 
-Does this line make the function run for requests to the entries of this application?
+Does this line make the function run for requests, and for which listed group?
 runs:   before_the_handler | after_the_handler | is_the_handler | not_for_requests | cannot_tell
-reach:  these_entries | every_entry | cannot_tell
+reach:  these_entries | group_1 | cannot_tell
 ```
 
 The answer becomes the `placement` of the row, marked as a model answer. The report then
@@ -69,7 +70,7 @@ and strategy. **Every existing model request keeps its exact bytes.** The new re
 its own purpose and is counted apart. No new finding, status or home. No manifest key
 unless the existing request accounting cannot hold a new purpose. In that case stop and ask.
 No change to access facts, to the question about function entries or to any reader's
-acceptance of rule 3: the `placement` field and its `model` source exist since 06.
+acceptance of rule 3: the `placement` field, its `model` source and its `group` exist since 06.
 
 **How far to trace (owner's rule, binding).**
 
@@ -96,9 +97,9 @@ means `scan/internal/report`, `C` means `agent/internal/codescan`. M means modif
 | N | `scan/internal/judge/{registration_question,registration_question_test}.go` | Candidates, the request, the answer and its floor. |
 | M | `scan/internal/judge/{bundle,accounting}.go` | Send and count the new purpose. Existing purposes untouched. |
 | N | `scan/internal/guidelines/` entry for the question, with its version | The fixed question text. |
-| M | `A/{registrations,registrations_test}.go` | Write a placement from an answer. Validation exists since 06. |
-| M | `R/{registrations,registrations_test}.go` | The words “model answer”, the count for `every_entry`, the “not asked” state. |
-| M | `C/{registration_context,registration_context_test}.go`, `agent/cli/scan_packet_v2_test.go` | The Agent's own count, `count_source` and `repair_order` from a placement with the source `model`, equal to the report's. |
+| M | `A/{registrations,registrations_test}.go` | Build the groups of a row and write a placement from an answer. Validation exists since 06. |
+| M | `R/{registrations,registrations_test}.go` | The words “model answer”, the count of a chosen group, the “not asked” state. |
+| M | `C/{registration_context,registration_context_test}.go`, `agent/cli/scan_packet_v2_test.go` | The Agent's own groups, count, `count_source` and `repair_order` from a placement with the source `model`, equal to the report's. |
 | N | `scan/cli/registration_question_test.go` | Stub journeys and request parity. |
 | M | `docs/scan/{interpreting-results,decision-models,findings-schema}.md`, `docs/agent/code-scan-evidence.md`, `agent/assets/remediate/references/shared-code.md` | What a model answer on a row means and what it costs. |
 
@@ -126,39 +127,60 @@ the existing transport rules. No unrelated cleanup or refresh of published sampl
   another object, the import lines that the collector already attaches, and the head of the
   function up to the existing size limit. Nothing else. The kind of each tied entry is
   stated in neutral words: route, resolver, service method, function entry.
-- **An untied row is asked with its application's entries.** It has no tied entry to show.
-  Its request carries its own lines, its object, and the entries of its application: at most
-  eight entry registration lines, chosen in source order across kinds and objects, with the
-  totals by kind and by object. Eight is the bound of the tied lines above. The row's
-  application is the one whose entry lines name the same object, when one does. Otherwise
-  it is the application of [01](01-app-wide-settings.md) at the scanned root. The report and
-  the Agent find it the same way. **When the application cannot be determined, the row is
-  not asked** and its count stays “not established”.
+- **Every row is asked with groups of entries from saved facts.** Go does not decide which
+  entries a function reaches. The request lists groups of recorded entries, and the closed
+  answer picks one of them or none. Each group holds entries of one kind (route, resolver,
+  service method, queue handler, function entry) and comes from saved facts only:
+  1. **The row's object**: the entries on the object the row is handed to and on objects
+     handed to it through saved `handed_to` links. For `publicScope` this is the server
+     object, which holds no entry.
+  2. **Objects that entry lines name**: for each other object named by the registration
+     lines of entries in files of the row's own folder, the entries on that object.
+  3. **Folders**: the entries in the row's folder and in each folder above it, up to the
+     scan root. A package is one of these folders. Go reads no manifest for it.
+
+  An empty group is not listed. A group with the same entries as one already listed is not
+  listed again, and a folder group takes the label of the highest folder that holds exactly
+  its entries. For a function entry no group of function entries is listed: two function
+  entries are never counted behind each other. At most 12 groups, in the order above and
+  nearest folder first, with the number cut stated. Each group is shown with its number,
+  label, kind and total, and across all groups at most eight entry registration lines: the
+  first of each group in list order, then in source order. Eight is the bound of the tied
+  lines above. **A row with no group is not asked** and keeps the count that 07 gives it.
+  The groups use no `applications` row of [01](01-app-wide-settings.md), and 01 writes none
+  for this step: a row of a scan without a proven application root is asked like any other.
+  The report and the Agent build the same groups, in the same order, from the same saved rows.
 - **Two closed answers.** `runs` is `before_the_handler`, `after_the_handler`,
   `is_the_handler`, `not_for_requests` or `cannot_tell`. `is_the_handler` means that the
   function is itself the handler of an entry, as a resolver or a queue consumer handed to an
-  unknown library is. `reach` is `these_entries`, `every_entry` or
-  `cannot_tell`. A function that wraps the handler is `before_the_handler`. The question
-  names kinds of entry and no framework. An answer below the existing confidence floor
-  counts as `cannot_tell`.
-- **What an answer changes.** Only the row: its words and the number of entries behind it.
-  `these_entries` keeps the tied entries. `is_the_handler` keeps the row's own entry, gives
-  no count and does not move the row. `not_for_requests` folds the row. `every_entry`
-  counts only entries of the same application that the row's object reaches through a line
-  the scanner saved: the entries on the object and on objects handed to it through saved
-  `handed_to` links, followed inside the application, without the function's own entry. The
-  row says “up to N recorded entries (model answer)”, with the kinds when they are mixed.
-  **An untied row, also of a function entry,** counts on `every_entry` only when `runs` is
-  not `is_the_handler` and the answer is at or above the floor. The count is then the
-  recorded entries of the row's application, without the function's own entry, and the row
-  says “N recorded entries of the application (count from the model)”. `is_the_handler`
-  keeps a resolver from counting the other resolvers. A tied row whose application is not
-  known treats `every_entry` as `these_entries`.
-  Every count says “recorded entries”. The neighbors of 07 stay as they are. In the packet
-  the same answer sets `entries_total` and `count_source` (`model`) of the context row of
-  [07](07-middleware-report.md#the-packet-shape) and moves its `repair_order` row. The Agent
-  derives them from the saved placement and the saved rows itself, as the report does.
-  `these_entries`, `is_the_handler` and `cannot_tell` leave the count of the ties.
+  unknown library is. `reach` is `these_entries`, offered to a tied row only, the number of
+  one listed group (`group_1`, `group_2`, …), or `cannot_tell`. A function that wraps the handler is
+  `before_the_handler`. The question names kinds of entry and no framework. An answer below
+  the existing confidence floor counts as `cannot_tell` for both keys. The saved `placement`
+  keeps the chosen group as `{"by","object_id","path","kind"}` ([design 2.4](design.md#24-registered-functions)),
+  so that both readers count its members again from the saved rows.
+- **What an answer changes.** Only the row: its words, the number of entries behind it,
+  whether it is a card and whether it is folded. “Before or after” means
+  `before_the_handler` or `after_the_handler` at or above the floor. **A count from the model
+  needs a before or after answer and a chosen group.** The fifteen pairs of `runs` and
+  `reach` give this table. The words use the before answer; an after answer says “after”.
+
+  | `runs` | `reach` | Tied row | Untied row | Card, with a problem inside | Folded, without one |
+  | --- | --- | --- | --- | --- | --- |
+  | Before or after | `these_entries` | “Runs before the handler (model answer)”, the count of the ties | Not offered. Read as `cannot_tell` | Tied: yes | As without an answer |
+  | Before or after | A group | “Runs before the handler (model answer) · N recorded routes in `apps/gateway` (count from the model)”: the tied entries and the group's members, each once | The same words, the group's members | Yes | As without an answer |
+  | Before or after | `cannot_tell` | “Runs before the handler (model answer). Which entries: not established”, the count of the ties | “Runs before the handler (model answer). Entries behind it: not established” | Tied: yes. Untied: no | As without an answer |
+  | `is_the_handler` | Any of the three | “The handler of its own entry (model answer)”, the count of the ties | “The handler of its own entry (model answer). No entries behind it.” No count | Tied: yes. Untied: no | As without an answer |
+  | `not_for_requests` | Any of the three | “Not run for requests (model answer). Entries behind it: not established” | The same | No | Yes, also when tied |
+  | `cannot_tell` | Any of the three | As without an answer, with “The model could not tell” | The same | As without an answer | As without an answer |
+
+  The count of a group is its members less the row's own function entry. Every count says
+  “recorded”, and the kind of the group. The neighbors of 07 stay as they are. In the packet
+  the same answer sets `entries_total` and `count_source` of the context row of
+  [07](07-middleware-report.md#the-packet-shape): `model` for a group count, `ties` for the
+  count of the ties, null when not established. It moves the `card` item of the row in
+  `repair_order`. The Agent derives all of this from the saved placement, its group and the
+  saved rows itself, as the report does.
 - **Limits are kept.** A row with `lines_left_out`, `conditional` or `object_unresolved`
   is asked with that limit stated, and its answer is shown with the limit beside it.
 - **No answer protects.** `before_the_handler` on a function named like a login check does
@@ -189,13 +211,13 @@ same test or contract drift. Record the issue and obtain owner direction.
 
 | ID | Observable result | Verifier |
 | --- | --- | --- |
-| 08.1 | Candidates are exactly those of section 4 on the fixtures. An own-line row, a package value and a row with a reader's placement send nothing. The 33rd other untied row is “not asked”. | `TestRegistrationCandidates` |
-| 08.2 | With the local stub each answer pair gives exactly its words and count. An answer below the floor and a malformed answer give `cannot_tell`. No status, home or finding differs from the offline scan. | `TestRegistrationAnswers` |
+| 08.1 | Candidates are exactly those of section 4 on the fixtures. An own-line row, a package value and a row with a reader's placement send nothing. The 33rd other untied row is “not asked”, and so is a row with no group. A report with no `applications` row asks its untied rows with their groups. The groups of a row are those of section 4: one kind each, no empty or repeated group, no group of function entries for a function entry, at most 12 with the cut stated, at most eight entry lines. | `TestRegistrationCandidates` |
+| 08.2 | With the local stub each of the fifteen answer pairs of the table gives exactly its words, count, card and fold, for a tied and for an untied row. `cannot_tell` with a group counts nothing. A group number that was not listed, an answer below the floor and a malformed answer give `cannot_tell`. No status, home or finding differs from the offline scan. | `TestRegistrationAnswers` |
 | 08.3 | Every existing request body is byte for byte the pinned one. The new requests are counted under their own purpose. | `TestRegistrationQuestionParity` |
 | 08.4 | An offline scan and a scan with a judge that is not asked give the rows of 07 unchanged. | `TestRegistrationQuestionOff` |
 | 08.5 | The paid check of section 7 passed, with its count of requests and its table in the pull request. | Paid check record |
 | 08.6 | The held-out result passed under the rule of the held-out check, or the pull request says “held out: failed” or “not held out”. Neither of the two is a pass: acceptance then needs the owner's recorded word. | [Held-out check](00-performance.md#held-out-check) |
-| 08.7 | For each answer pair, including `every_entry` with and without a known application, `is_the_handler` and an untied function-entry row, the packet's `entries_total`, `count_source`, wording source and `repair_order` equal the report's on the same input. Both readers find the same application for each row, and an untied row without one is not asked. | `TestPacketV2RegistrationAnswers` |
+| 08.7 | For each answer pair of the table, for a tied row, an untied row, an untied function-entry row and a report with no `applications` row, the packet's `entries_total`, `count_source`, wording source and `repair_order` equal the report's on the same input. Both readers build the same groups in the same order and count the same members of a saved group. | `TestPacketV2RegistrationAnswers` |
 | 08.D | A reader can tell a model answer from a fact and knows that it protects nothing. | [User guide walkthrough](README.md#user-guide-walkthrough) 08 |
 | 08.P | Requests, added time and added bytes for each timed application recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 08.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
@@ -231,9 +253,11 @@ about 20 for the NestJS development application before its function-entry rows, 
    before or after answer at or above the floor. The rows of `listOrders` and `pay` in the G1
    fixture of [06](06-middleware.md#7-test-strategy) and one resolver of the NestJS
    development application must get `is_the_handler`. `publicScope` on that application
-   must get `every_entry` at or above the floor. The controls show no over-count (point 6).
+   must get a before or after answer and the group of the 140 gateway routes, at or above
+   the floor. The controls show no over-count (point 6).
 6. **No over-count.** For every row whose labels list its entries, the count shown after the
-   answer does not exceed the number of labelled entries. One row above fails the rule.
+   answer does not exceed the number of labelled entries, and a chosen group holds no entry
+   outside the labels. One row above fails the rule.
 7. **Nothing else moves.** No existing request, status or finding differs from the run
    without the question.
 8. **Cost.** At most 100 requests for the whole check. Report the number sent, the time and
@@ -281,8 +305,10 @@ adaptable. Section 2 is binding.
 - The owner decides whether this step is built. The recommendation is yes, after the free
   measurement of 06 has passed: it is the step that makes an unknown framework's middleware
   countable.
-- Asking what a registered function checks, and comparing entries that lack it, is a
-  separate Feature. It is close to finding missing access control and needs its own measurement.
+- Asking what a registered function checks, and whether a route gap of
+  [07](07-middleware-report.md#4-decisions) leaves a claim open, is a separate Feature. It
+  is close to finding missing access control and needs its own measurement. Until then a
+  route gap stays Review, found by comparison and not judged by the model.
 
 ## 11. Run log protocol
 
@@ -330,3 +356,10 @@ for over-count, and the free count states function-entry rows apart.
 on `every_entry` when `runs` is not `is_the_handler` and the answer is at or above the
 floor: the entries of its application, labelled “count from the model”. The paid check
 requires `every_entry` for `publicScope` and `is_the_handler` for a resolver.
+
+2026-12-17 · Review pass 3 · The application is gone from this step. Every row is asked with
+groups of entries built from saved facts (its object, objects that entry lines name,
+folders), one kind each, and the closed answer picks one group or none. A count from the
+model needs a before or after answer and a chosen group. One table gives the fifteen answer
+pairs. `publicScope` passes when the model picks the group of the 140 gateway routes. 01
+writes no application row for this step.

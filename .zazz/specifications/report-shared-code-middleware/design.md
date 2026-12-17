@@ -162,6 +162,9 @@ entry, path prefix alone or scan root alone. Omit the optional `application_id` 
 root. Members may be empty. Require disjoint member sets and that explicit scope members belong to the cited application. Do not require an incidental carrier to be
 a member for a broad setting. Separate known applications in part one. Otherwise display “Application not identified” once and link to “Settings in this scan”
 without attributing them to every route. A blanket assignment would cross project boundaries.
+An `applications` row is a settings fact only. The groups of entries that
+[step 08](08-registration-question.md#4-decisions) offers the model are built from saved objects and folders and are not
+`applications` rows.
 
 ### 2.2 The function containing an operation
 
@@ -226,7 +229,7 @@ entries stand beside it, for any framework, without a reader that knows the fram
 
 Step 6 owns rule **3**. It keeps rule 2 cards and adds two required arrays, `shared_code.registrations` and `shared_code.objects`. This replaces the unbuilt
 [06c section 7](../scan/remediation-strategies/06-shared-code.md#7-semantics-middleware-definitions-06c), including its proposed version number, role storage and
-sibling lists. Sections describing the implemented 06a and 06b remain historical contracts. [Step 06](06-middleware.md#4-decisions) owns the rules of collection, including the two that keep rows meaningful: no row from inside an entry's handler or from a class whose methods are entries, nor for a definition that holds the handler of an entry with a registration of its own; and two function entries are never tied to each other.
+sibling lists. Sections describing the implemented 06a and 06b remain historical contracts. [Step 06](06-middleware.md#4-decisions) owns the rules of collection, including the two that keep rows meaningful: no row from inside an entry's handler or from a class whose methods are entries, apart from the marks on them, which are the entry's own lines, nor for a definition that holds the handler of an entry with a registration of its own; and two function entries are never tied to each other.
 
 ```python
 bus = Pipeline()                    # app.py line 1
@@ -261,7 +264,7 @@ bus.route("/pay", pay)              # line 4, entry e2
 | `definition` | The function, method, class or inline function of the project: display name or null, span and file digest. `result_handed` is true when the line calls it and hands over the result of the call, as in `app.use(limit(10))`. Null with the limit `definition_unresolved`. |
 | `object_id` | The object the call is made on, or null. An object row is saved once and holds the entries whose own lines name it. |
 | `entry_ids` | Only the entries tied by their **own lines**: the registration of the entry or a mark on its handler. Entries tied through the object are read from the object row. |
-| `placement` | Null, or `{"source":"reader","runs":"before_the_handler","reach":"these_entries","order":0}`. `source` is `reader` or `model`. `runs` is `before_the_handler`, `after_the_handler`, `is_the_handler` (the function is itself the handler of an entry), `not_for_requests` or `cannot_tell`. `reach` is `these_entries`, `every_entry` or `cannot_tell`. `order` is a number only from a reader that knows a whole chain. |
+| `placement` | Null, or `{"source":"reader","runs":"before_the_handler","reach":"these_entries","group":null,"order":0}`. `source` is `reader` or `model`. `runs` is `before_the_handler`, `after_the_handler`, `is_the_handler` (the function is itself the handler of an entry), `not_for_requests` or `cannot_tell`. `reach` is `these_entries`, `group` or `cannot_tell`. `group` is null unless `reach` is `group`, which only the source `model` writes: then `{"by","object_id","path","kind"}` names one group of entries of one kind that [step 08](08-registration-question.md#4-decisions) listed, with `by` `object` (the row's object and objects handed to it), `named_object` (another object, by `object_id`) or `folder` (by `path`). Both readers count its members again from the saved rows. `order` is a number only from a reader that knows a whole chain. |
 | `limits` | A subset of `conditional`, `object_unresolved`, `definition_unresolved`, `lines_left_out` and `entries_left_out`. |
 | `entries_outside_selection` | On an object: the number of its entries that `SelectEntries` removed. Zero in a scan of all entries. The page then says that they are not shown, never that no entry shares the object. |
 | `handed_to` | On an object: `[{"object_id":"obj:v1:…","span":{…},"sha256":"…"}]` for each line that hands this object to another one. |
@@ -298,7 +301,8 @@ digest, start byte and exclusive end byte, in that order. Lines are one-based. K
 | `card:v1:` | `["card",function_id]` or `["operation",place_id]` |
 | `obj:v1:` | `["object",file,digest,start,end]` of the place that binds the object |
 | `reg:v1:` | `["registration",site kind,site file,site digest,site start,site end,definition file or null,definition start or null,definition end or null]` |
-| `prot:v1:` | `["protection",file,digest,start,end]` of a protection line. Written in the packet by step 05, checked by both packet readers |
+| `prot:v1:` | `["protection",file,digest,start,end]` of a protection line: the saved span of a control, an access source or, for a registration, the row's site. Written in the packet by step 05 with these coordinates in the row, so that both packet readers recompute it |
+| `gap:v1:` | `["gap",entry_id,function_id]` of a route gap: the route's entry ID and the `fn:v1:` ID of the function its similar routes have. Written in the packet by step 07, checked by both packet readers |
 
 Names are display labels. Accept valid, nonempty single-line labels up to 120 Unicode characters without control or line separator characters. A writer unable to
 supply a valid function label omits the reference. Use the existing safe path, digest, and span checks. Cross-check file digests wherever available. A function
@@ -442,10 +446,13 @@ and definitions separately.
    Fold entries with neither local nor shared active work behind a count. Each still has an
    addressable summary, its own gaps and access to settings. With step 07 each route record also shows the registered functions of its own
    lines and its object, whether they run (“not established” or “conditional” unless a placement says so), and a function that similar routes
-   on its object have and it does not. A registered function whose entries are not established and a registered function without a problem
-   inside have no card: their facts stand here.
+   on its object have and it does not: a route gap, a problem at the route with status Review, “found by comparison, not judged by the
+   model”. A registered function whose entries are not established and a registered function without a problem inside have no card:
+   their facts stand here.
 
-**The look of the page** (owner, 2026-12-17: the page looks like the owner's mock-up, colors included). The three parts each open with a
+**The look of the page** (owner, 2026-12-17: the page looks like the owner's mock-up, colors included). The reference is the owner's
+mock-up, kept in the lead's record outside the repository. This description and its named variables are binding; the mock-up gives the
+values of the colors. The three parts each open with a
 heading and one muted line under it. Cards and routes are white panels (`--paper`) with a thin border (`--line`) and rounded corners on the
 light page background (`--bg`). A card's summary is one row of three columns: the name in monospace with a green disclosure marker
 (`--green`), the counts, then the status chips. Opening it shows the operations and problems, separated by thin rules. Status chips are
@@ -456,8 +463,9 @@ existing base variables in `:root` stay, and each new color, such as the tint, b
 target outline, becomes a variable there. Step 01 styles the settings part this way, step 03 brings the cards and the rest of the page
 to it, and step 07 adds facts only, with no new styling.
 
-A protection fact on the page names its claim: “Protects against SQL injection here; not against reflected output”, or “Not judged”. Never
-“protected” without the claim.
+A protection fact on the page names the record and its claim, never the line as the cause: “Runs here; this record's judgment for SQL
+injection: protected”, or “not judged”. A line that runs for a route is a fact about running. Which line protects a record is not saved
+today ([issue 340](https://github.com/zazzcode/zazzles/issues/340)). Never “protected” without the claim.
 
 Keep framework observations, scope and limitations and glossary after the three parts. Reuse current label colors and words. Red means Confirmed, orange Poor
 practice, blue Review, green Protected for the named claim only. Use neutral labels for Not applicable and for facts. “None found in this scan”, “Not recorded” and
@@ -474,7 +482,7 @@ handler reaches one. A person or the repair Agent who orders the work needs that
 | Shared card | The distinct recorded entries of its roster | Distinct entries for each outcome, each entry counted once by its worst outcome on the card |
 | Application setting | The distinct members of its application, or “reach not recorded” | The setting's own status |
 | Setting for a group | Its exact members, or its qualifier when members are not listed | The setting's own status |
-| Registered function with a problem inside | Only entries tied by the two ties of [06](06-middleware.md#4-decisions): entries tied by their own lines, entries on its object and on objects handed to it, each named as such. An untied function says “Entries behind it: not established”. After [08](08-registration-question.md), a model answer can supply the count, marked as such | The outcomes of the problems inside |
+| Registered function with a problem inside | Only entries tied by the two ties of [06](06-middleware.md#4-decisions): entries tied by their own lines, entries on its object and on objects handed to it, each named as such. An untied function says “Entries behind it: not established”. After [08](08-registration-question.md), the model can pick one listed group of entries, and its members are the count, marked as such | The outcomes of the problems inside |
 
 - Name the kinds when they are mixed: “44 entries · 42 routes · 2 function entries”.
 - Order each part by worst active outcome, then by entries with an active outcome, then by all entries, then by file and offset.
@@ -494,8 +502,9 @@ handler reaches one. A person or the repair Agent who orders the work needs that
 Example · a hook that removes security headers has two problems inside and is handed to the server object. No route's own line names that
 object, so steps 06 and 07 tie no entry to it: it gets no card, its entry says “Entries behind it: not established”, and it stands after a
 helper of the same outcome with two callers. A function in the registration of nine routes with a problem of the same outcome is a card and
-stands above both. When step 08 is built and the model answers that the hook runs for every entry of its application, at or above the floor,
-the row counts those entries, labelled “count from the model”, the hook gets a card and stands first. Each entry is still checked after every repair.
+stands above both. When step 08 is built and the model answers that the hook runs before the handler and picks the listed group of the 140
+routes in the gateway's folder, at or above the floor, the row counts those routes, labelled “count from the model”, the hook gets a card
+and stands first. Each entry is still checked after every repair.
 
 ### Reading and returning
 
@@ -625,7 +634,8 @@ under v2, with explicit unknowns.
   "cards":[{"id":"c1","function_id":"fn1",
             "entry_ids":["e1","e2"],"place_ids":["p1","p2"],"entries_omitted":0,
             "entries_total":2,"outcomes":{"needs_review":2}}],
-  "repair_order":[{"kind":"card","id":"c1","worst":"needs_review","entries_active":2,"entries_total":2}],
+  "repair_order":[{"kind":"card","id":"c1","place_kind":"shared_function","worst":"needs_review","entries_active":2,
+                   "entries_total":2,"count_source":"roster","entry_id":null,"function_id":"fn1","work_ids":["w1","w3","w4","w5"]}],
   "registrations":null,"objects":null,"registration_context":null,
   "members":[
     {"use_id":"u1","finding_id":"f1","work_id":"w1","entry_id":"e1","status":"needs_review","selected":true},
@@ -660,8 +670,9 @@ requested entries with no work items. Keep the empty-selection and hold semantic
 
 Step 05 reserves four nullable fields and fixes no inner shape: `registrations`, `objects` and `registration_context` on the response and
 `registration_ids` on each entry. They are null before rule 3 and before [step 07](07-middleware-report.md#4-decisions), which defines their shape in the
-change that first writes them. Step 05 also names the optional keys that step 07 adds: `registered_in` on a selected item, the
-`repair_order` kind `registered` with `count_source`, and null counts there for a function whose entries are not established.
+change that first writes them. Step 05 also names the optional keys and values that step 07 adds: `registered_in` on a selected item, the
+`repair_order` values `registered` for `place_kind` and `route_gap` for `kind`, null counts on a `registered` card whose entries are not
+established, and protection lines with the source `registration`.
 [Step 07](07-middleware-report.md#the-packet-shape) gives every key, type and nullability, with a worked
 example. In short, `registrations` and `objects` hold the rows and objects that the requested entries and the selected items' enclosing
 definitions refer to, once each. `registration_context` has one row for each registered definition, keyed by the `fn:v1:` ID of its span, with
@@ -674,19 +685,33 @@ Each `cards`, `applications` and `setting_groups` row carries `entries_total` an
 
 **A list of what to fix, and a query interface kept and expanded** (owner, 2026-12-17).
 Today's interface stays: the private `scan-inspect` intake, lookup by Finding ID, Use ID and entry, and packets by `work_ids` or `entry_ids`.
-Step 05 adds the selector `card_ids` and an index request that lists cards in pages of 256 with a cursor. Step 07 adds `registration_ids`,
-`protection_ids` and index lines for registrations and protection lines. Nothing the Agent does today is removed or narrowed
-([issue 338](https://github.com/zazzcode/zazzles/issues/338)). `repair_order` is the Agent's list: the referenced items in the order of
-the report, each grouping its records by `work_ids`. Step 05 writes the kinds `card` (a shared code card, also a flaw inside middleware: one
-repair, then a check of each caller) and `route` (a route's own problems). Step 07 adds `registered` and `route_gap` (a route that lacks a
-function its similar routes have, a fact with no work ID and no status).
+Step 05 adds the selector `card_ids` and the `scan-index` command, which lists cards in pages of 256 with a cursor. Step 07 adds
+`registration_ids`, `protection_ids`, `gap_ids` and index lines for registrations, protection lines and route gaps. A selection of more
+than 256 items through these selectors comes in pages with the same cursor. Nothing the Agent does today is removed or narrowed
+([issue 338](https://github.com/zazzcode/zazzles/issues/338)).
 
-**A protection is never a blanket.** It holds for some attacks and not others. `protections` lists each protection line once with
-`effects`, one `{"work_id","family","effect"}` for each record it concerns. `effect` is `protects`, `does_not_protect` or `not_judged`, read
-from the saved judgment of that record and never computed in Go. `runs` is `every_entry`, `conditional` or `not_established` and only says
-whether the line runs for the entry. Example · `checkToken` runs for 40 routes. For “SQL injection at orders.js:12” its effect is
-`does_not_protect`, for “missing authorization at orders.js:12” it is `protects`. [Step 05](05-agent-packet.md#4-decisions) owns the shape,
-and [step 07](07-middleware-report.md#4-decisions) adds lines with the source `registration`.
+`repair_order` is the Agent's list: the referenced items in the order of the report. Every referenced record with a shared or route home is
+in exactly one item. There are three kinds, also after step 07:
+
+| Kind | What it is | `id` |
+| --- | --- | --- |
+| `card` | A shared place: one repair, then a check of each caller. `place_kind` is `shared_function` (a shared function, or the shared operation when no function is recorded), `registered` (a registered function or middleware that holds a flaw, from step 07) or `included_file` | The saved card ID, otherwise the `fn:v1:` ID of the registered definition |
+| `route` | A route's own problems | The entry ID |
+| `route_gap` | A route that lacks a function its similar routes have, from step 07: a problem at the route with status Review, found by comparison and not judged by the model | The `gap:v1:` ID |
+
+Precedence is card before route: a record inside a registered definition or on a shared card is in that `card` item, and its route item
+no longer lists it. A route item with no record left is not written. A registration row without a flaw is a fact, not an item. Setting
+records stay in `applications` and `setting_groups`, outside the list, as on the page.
+
+**A protection is never a blanket.** It holds for some attacks and not others. A saved assessment holds one `protection` answer for its
+record and a reason, and names no protecting line. So each record shows its own answer for its own claim: `sufficient` is “protected”,
+`insufficient` “not protected”, `uncertain` or no judgment “not judged”. That is per attack, because a record has one family. `protections`
+lists each protection line once with the coordinates its `prot:v1:` ID is hashed from, and `runs` for each entry it concerns: `runs_here`,
+`conditional` or `not_established`. A line never claims to be the cause. Example · `checkToken` runs for 40 routes. The SQL injection record
+at `orders.js:12` says “runs here; this record's judgment for SQL injection: not protected”, and the missing authorization record at the
+same place says “runs here; this record's judgment for missing authorization: protected”. Which line protects a record, per attack, is
+deferred to [issue 340](https://github.com/zazzcode/zazzles/issues/340). [Step 05](05-agent-packet.md#4-decisions) owns the shape and the
+mapping from saved facts, and [step 07](07-middleware-report.md#4-decisions) adds lines with the source `registration`.
 
 Selecting one member pulls in the card's other problems, their recorded callers and their statuses, without selecting them for work. Link other local problems in
 the same function. For `notify` the card lists 42 entries once, with 112 member references split by operation. For a large selection retain all selected items and

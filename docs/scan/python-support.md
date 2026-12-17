@@ -106,6 +106,8 @@ function.
 - A call that a route has read with fixed values, or has a record of, is not read again for another way to it
   that the value flow does not follow, unless the language calls the function on that way (`map`, `Thread`) or a
   function that the project does not call is on it.
+- When one function both records a call with a safe value (`go(shlex.quote(x))`) and hands the same function to
+  `map` with raw values, the `map` way gets no record of its own: the existing record stands for it.
 - A function that the project names only through the module object, `getattr(sys.modules[__name__], 'run')(c)`, is
   not found: the route gives no record there.
 - A loop variable of a `while` with `:=` (`while (line := f.readline()):`) and a loop target that is an attribute or

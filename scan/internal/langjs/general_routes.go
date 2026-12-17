@@ -99,9 +99,13 @@ func (s *moduleSet) generalModuleRoutes(out *analysis.AnalysisReport, m *sourceM
 			}
 			r := analysis.Route{ID: fmt.Sprintf("%s:%s:%s:%s:%d%s", m.file, key.receiver, p.verb, p.path, call.StartByte(), p.choice()), Method: p.verb, PathPattern: p.path, Framework: generalFramework, Registration: m.callSpan(call),
 				Steps: []analysis.Step{{Kind: "registration", Symbol: analysis.Symbol{Name: handler.name(), Kind: "function", Span: parse.Span(handler.m.file, handler.n)}}}}
-			from, seeds := p.reg.row.rowEvidence(), s.seedsOf(handler.m, p.reg.row)
-			s.analyzeHTTPHandler(out, m, m, r, p.reg, key.receiver, from, p.path, "", seeds, handler)
-			s.analyzePathChainHandlers(out, m, m, r, p.reg, key.receiver, from, p.path, "", seeds)
+			seeds := s.seedsOf(handler.m, p.reg.row)
+			for _, place := range s.placesOf(m, shape.receiver) {
+				before, from, full := len(out.Entries), append(p.reg.row.rowEvidence(), place.evidence()...), place.mounted(r)
+				s.analyzeHTTPHandler(out, m, place.owner(m), full, p.reg, key.receiver, from, p.path, place.prefix, seeds, handler)
+				s.analyzePathChainHandlers(out, m, place.owner(m), full, p.reg, key.receiver, from, p.path, place.prefix, seeds)
+				place.noteOpen(out, before, r.Registration)
+			}
 		}
 		if !whole && !told[gap.At] {
 			addNodeGap(out, gap)

@@ -181,7 +181,7 @@ func TestExpressGuardOrder(t *testing.T) {
 		report := scanSources(t, map[string]string{"server.js": chainHeader + source + "\n"})
 		found := false
 		for _, e := range report.Entries {
-			if e.Name != "GET /a" {
+			if e.HTTP.Method != "GET" || e.HTTP.SourcePath != "/a" {
 				continue
 			}
 			found = true
@@ -251,8 +251,11 @@ func TestExpressGuardThatPerhapsRuns(t *testing.T) {
 		for other, want := range map[string]string{mount: analysis.AccessUnresolved, "add(r); function add(r) { r.get('/b', readFirst); } export { r };": analysis.AccessRequired} {
 			source := "const r = express.Router(); " + other + " app.use(signedIn); app.use('/in', r); r.get('/a', readFirst);"
 			report := scanSources(t, map[string]string{"server.js": chainHeader + source + "\n"})
+			if !strings.Contains(entryNames(report), "GET /in/a") {
+				t.Errorf("%s: no entry GET /in/a", source)
+			}
 			for _, e := range report.Entries {
-				if e.Name == "GET /a" && (e.Access == nil || e.Access.Authentication != want) {
+				if e.HTTP.Method == "GET" && e.HTTP.SourcePath == "/a" && (e.Access == nil || e.Access.Authentication != want) {
 					t.Errorf("%s: %s has access %+v, want %s", source, e.Name, e.Access, want)
 				}
 			}
@@ -303,11 +306,11 @@ func TestExpressRouterPassedInACircle(t *testing.T) {
 		"item.js":  "import express from 'express';\nimport { group } from './group.js';\nexport function item(router, x) { if (x.items) return group(router, x); router.get('/p', x.show); }\n",
 	})
 	for _, e := range report.Entries {
-		if e.Name == "GET /a" && e.Access != nil && e.Access.Authentication == analysis.AccessRequired {
+		if e.Name == "GET /1/a" && e.Access != nil && e.Access.Authentication == analysis.AccessRequired {
 			return
 		}
 	}
-	t.Errorf("no GET /a behind the login: %q", entryNames(report))
+	t.Errorf("no GET /1/a behind the login: %q", entryNames(report))
 }
 
 // TestExpressStageOrder checks a handler that is not the last one: what runs after

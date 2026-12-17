@@ -134,19 +134,19 @@ type moduleSet struct {
 	producers       []jsonProducer
 	// ownAPI holds server-side helper calls that return the JSON body of a
 	// fetch to a route of this repository, keyed by the call's span.
-	ownAPI         map[string]ownAPICall
-	modelEvidence  map[string][]analysis.Evidence
-	mountedOrigins map[string]bool
-	values         *valueMemory    // see route_values.go
-	routeObjects   map[string]bool // files whose route(path) calls are reported
-	text           *parse.TextSources
-	packageFiles   map[string]*packageFile
-	contextLimits  []analysis.Gap
-	contextFields  []string
-	root           string
-	parsers        *parsers
-	modules        map[string]*sourceModule
-	allowed        map[string]bool
+	ownAPI        map[string]ownAPICall
+	modelEvidence map[string][]analysis.Evidence
+	mounts        *routerMounts   // see router_mounts.go
+	values        *valueMemory    // see route_values.go
+	routeObjects  map[string]bool // files whose route(path) calls are reported
+	text          *parse.TextSources
+	packageFiles  map[string]*packageFile
+	contextLimits []analysis.Gap
+	contextFields []string
+	root          string
+	parsers       *parsers
+	modules       map[string]*sourceModule
+	allowed       map[string]bool
 	// summaries caches L4 callable summaries by callable key; see callable_summary.go.
 	summaries map[string]*callableSummary
 	// summaryNoLoad is set while summaries are built: a summary never loads a

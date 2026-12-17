@@ -9,6 +9,16 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
+// routeInRouter is the route with the path that its own router sees, which is what the
+// paths of the middleware on that router are compared with.
+func routeInRouter(e analysis.EntryPoint) analysis.Route {
+	r := e.HTTPRoute()
+	if e.HTTP != nil && e.HTTP.Mount != "" && e.HTTP.SourcePath != "" {
+		r.PathPattern = e.HTTP.SourcePath
+	}
+	return r
+}
+
 // middlewareContext preserves the earlier USE registrations that guard the route. Built-in
 // transport/parser adapters are declared assumptions, not custom validator guidelines.
 func (s *moduleSet) middlewareContext(m *sourceModule, route analysis.Route, reg routeRegistration) ([]analysis.Evidence, []analysis.Gap) {
@@ -105,7 +115,7 @@ func (s *moduleSet) noteMiddlewareFields(f *flow, registration *sourceModule, re
 	for _, at := range s.stagesBefore(registration, reg, stage) {
 		s.markMiddlewareArg(f, at.m, at.n)
 	}
-	evidence, _ := s.middlewareContext(registration, f.entry.HTTPRoute(), reg)
+	evidence, _ := s.middlewareContext(registration, routeInRouter(f.entry), reg)
 	for _, item := range evidence {
 		if item.Kind != "middleware_handler" {
 			continue

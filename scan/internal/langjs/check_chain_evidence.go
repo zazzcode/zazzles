@@ -110,7 +110,7 @@ func (s *moduleSet) chainEvidence(report *analysis.AnalysisReport, check analysi
 		}
 		if !middlewareFiles[m.file] {
 			middlewareFiles[m.file] = true
-			global, missing := s.middlewareContext(m, r, reg)
+			global, missing := s.middlewareContext(m, routeInRouter(entry), reg)
 			context = append(context, global...)
 			gaps = append(gaps, missing...)
 		}

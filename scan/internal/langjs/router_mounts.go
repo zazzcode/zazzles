@@ -2,12 +2,17 @@ package langjs
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
-	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
+
+// A router that is handed to a call beside a path carries that path. What is handed
+// over decides: a value that has routes of its own, whatever the method is called. The
+// mounts are found before the routes are read, so that each route gets its full path
+// when it is made. Which login a route has stays a question of guard_order.go.
 
 func expressConstructor(m *sourceModule, fn *sitter.Node) bool {
 	if fn.Kind() == "identifier" {
@@ -24,131 +29,440 @@ func expressConstructor(m *sourceModule, fn *sitter.Node) bool {
 	return false
 }
 
-func exportedReceiver(m *sourceModule) string {
-	result := ""
-	root := m.tree.RootNode()
-	for i := uint(0); i < root.NamedChildCount(); i++ {
-		n := root.NamedChild(i)
-		var value *sitter.Node
-		if n.Kind() == "expression_statement" && n.NamedChildCount() == 1 {
-			a := n.NamedChild(0)
-			left := a.ChildByFieldName("left")
-			if a.Kind() == "assignment_expression" && left != nil && left.Utf8Text(m.src) == "module.exports" && !topLevelBinding(m, "module") {
-				value = a.ChildByFieldName("right")
+const (
+	maxRouterDepth  = 32 // routers on routers
+	maxMountSteps   = 100000
+	maxFactoryDepth = 3 // functions that return a router of another function
+)
+
+// routerOrigin is a router where the code makes it: the call or new expression, or the
+// parameter of a function whose callers are not read.
+type routerOrigin struct {
+	m *sourceModule
+	n *sitter.Node
+}
+
+type routerID struct {
+	file string
+	at   uint
+}
+
+func (o routerOrigin) id() routerID { return routerID{o.m.file, o.n.StartByte()} }
+
+// routerMount is one call that hands over a router.
+type routerMount struct {
+	m       *sourceModule
+	call    *sitter.Node
+	parents []routerOrigin
+	paths   []string
+	open    bool         // the path is not read
+	last    bool         // the router is the last argument: each other function runs before it
+	router  *sitter.Node // the argument
+}
+
+// mountPlace is one way to a router.
+type mountPlace struct {
+	prefix string
+	mounts []*routerMount // outermost first
+	open   bool           // a part of the prefix is not read
+}
+
+// routerMounts is what is known about the routers of one scan.
+type routerMounts struct {
+	routes     map[routerID]bool // routers with a route
+	of         map[routerID][]*routerMount
+	calls      map[uintptr]bool // the calls that mount a router
+	places     map[routerID][]mountPlace
+	modules    map[*sourceModule]bool
+	queue      []*sourceModule
+	known      map[string][]routerOrigin // by module, function and text
+	found      []mountCandidate
+	handed     map[routerID]bool // what can be a router and is handed to a call
+	tooDeep    []*routerMount
+	cut, steps int // ways that ended at a limit, and all that were followed
+}
+
+// mountCandidate is a mount when one of its routers has routes.
+type mountCandidate struct {
+	mount   *routerMount
+	routers []routerOrigin // the first one with routes is meant
+	alone   bool           // without a path beside it
+}
+
+// findMounts reads the calls of the selected files, and of each file that a router comes from.
+func (s *moduleSet) findMounts(selected []string) {
+	s.mounts = &routerMounts{routes: map[routerID]bool{}, of: map[routerID][]*routerMount{}, calls: map[uintptr]bool{}, places: map[routerID][]mountPlace{}, modules: map[*sourceModule]bool{}, known: map[string][]routerOrigin{}, handed: map[routerID]bool{}}
+	for _, file := range selected {
+		if m, err := s.load(file); err == nil {
+			s.mounts.add(m)
+		}
+	}
+	for i := 0; i < len(s.mounts.queue); i++ {
+		m := s.mounts.queue[i]
+		if s.holdsRouters(m) {
+			walkCalls(m.tree.RootNode(), func(call *sitter.Node) { s.readMount(m, call) })
+		}
+	}
+	// A router that only holds other routers is known when one of them is.
+	left := s.mounts.found
+	for again := true; again; {
+		again = false
+		var next []mountCandidate
+		for _, c := range left {
+			i := slices.IndexFunc(c.routers, func(o routerOrigin) bool { return s.mounts.routes[o.id()] })
+			if i < 0 || c.alone && !s.isRouter(c.mount) {
+				next = append(next, c)
+				continue
+			}
+			again = true
+			s.mounts.of[c.routers[i].id()] = append(s.mounts.of[c.routers[i].id()], c.mount)
+			s.mounts.calls[c.mount.call.Id()] = true
+			for _, p := range c.mount.parents {
+				s.mounts.routes[p.id()] = true
 			}
 		}
-		if n.Kind() == "export_statement" {
-			value = n.ChildByFieldName("value")
-		}
-		if value != nil && value.Kind() == "identifier" && m.receivers[value.Utf8Text(m.src)] && !bindingReassigned(m, value.Utf8Text(m.src)) {
-			result = value.Utf8Text(m.src)
-		} else if value != nil {
-			result = ""
-		}
+		left = next
 	}
-	return result
 }
 
-func (s *moduleSet) mountedRoutes(out *analysis.AnalysisReport, selected []string) {
-	s.mountedOrigins = map[string]bool{}
-	for _, file := range selected {
-		if m := s.modules[file]; m != nil {
-			s.scanMounts(out, m, m, "", 0, map[string]bool{})
+// holdsRouters reports a file that can mount a router: it registers routes itself, or it
+// loads another file of the project. A bundled library does neither, and its names cost
+// more to follow than those of the whole application.
+func (s *moduleSet) holdsRouters(m *sourceModule) bool {
+	for _, imp := range m.imports {
+		if strings.HasPrefix(imp.module, ".") || len(s.aliasBases(m.file, imp.module)) > 0 {
+			return true
 		}
 	}
-	entries := []analysis.EntryPoint{}
-	for _, entry := range out.Entries {
-		if !s.mountedOrigins[entry.HTTPRoute().ID] {
-			entries = append(entries, entry)
+	found := false
+	walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
+		if found {
+			return
 		}
-	}
-	uses := []analysis.CandidateUse{}
-	for _, use := range out.Uses {
-		if !s.mountedOrigins[use.EntryID] {
-			uses = append(uses, use)
+		if path, ok := moduleLoad(m, call); ok && strings.HasPrefix(path, ".") {
+			found = true
+			return
 		}
-	}
-	out.Entries, out.Uses = entries, uses
-	keep := map[string]bool{}
-	for _, e := range entries {
-		keep[e.ID] = true
-	}
-	out.SelectEntries(keep)
+		fn := unwrapTS(call.ChildByFieldName("function"))
+		if fn == nil || fn.ChildByFieldName("object") == nil {
+			return
+		}
+		method, args := textNode(fn.ChildByFieldName("property"), m.src), len(unwrappedCallArgs(call))
+		found = method == "route" && args > 0 || (httpMethod(method) != "" || method == "all" || fn.Kind() == "subscript_expression") && args > 1
+	})
+	return found
 }
 
-func (s *moduleSet) scanMounts(out *analysis.AnalysisReport, m, owner *sourceModule, prefix string, depth int, stack map[string]bool) {
-	if depth > 3 || stack[m.file] {
-		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "router_mount_limit", Detail: "Router mount nesting is cyclic or exceeds three levels", At: parse.Span(m.file, m.tree.RootNode())})
+func (x *routerMounts) add(m *sourceModule) {
+	if !x.modules[m] {
+		x.modules[m] = true
+		x.queue = append(x.queue, m)
+	}
+}
+
+// isRouter reports that the object of a call is a router too, as app in app.use(router).
+func (s *moduleSet) isRouter(mount *routerMount) bool {
+	fn, _ := memberCall(mount.call)
+	if fn == nil {
+		return false
+	}
+	return receiverUsable(mount.m, mount.call, registrationReceiver(mount.m.src, fn.ChildByFieldName("object")).Utf8Text(mount.m.src)) ||
+		slices.ContainsFunc(mount.parents, func(o routerOrigin) bool { return s.mounts.routes[o.id()] || s.mounts.handed[o.id()] })
+}
+
+// readMount notes a call on a router that can register a route, and a call that gets a
+// value that can be a router.
+func (s *moduleSet) readMount(m *sourceModule, call *sitter.Node) {
+	fn := unwrapTS(call.ChildByFieldName("function"))
+	args := unwrappedCallArgs(call)
+	if fn == nil || len(args) == 0 {
 		return
 	}
-	stack[m.file] = true
-	defer delete(stack, m.file)
-	walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
-		reg, ok := readRegistration(m.src, call)
-		if !ok || reg.verb.Utf8Text(m.src) != "use" {
+	method := textNode(fn.ChildByFieldName("property"), m.src)
+	object := fn.ChildByFieldName("object")
+	if object != nil {
+		verb := httpMethod(method) != "" || method == "all" || fn.Kind() == "subscript_expression"
+		if verb && len(args) > 1 || method == "route" {
+			if on := s.routersAt(routeValue{m: m, n: registrationReceiver(m.src, object)}, 0); len(on) > 0 {
+				s.mounts.routes[on[0].id()] = true
+			}
+		}
+		if verb {
 			return
 		}
-		args := reg.arguments()
-		receiver := reg.receiver.Utf8Text(m.src)
-		if len(args) < 2 || !m.receivers[receiver] || shadowed(call, receiver, m.src) {
+	} else if call.Parent().Kind() != "arguments" {
+		return // a function alone: mount('/a', router) has to be handed to a router
+	}
+	alone := len(args) == 1
+	if !alone && args[0].Kind() == "string" {
+		if text, ok := stringLiteral(args[0], m.src); ok && text != "" && !strings.HasPrefix(text, "/") {
 			return
 		}
-		path, ok := pathLiteral(args[0], m.src)
-		if !ok || !strings.HasPrefix(path, "/") {
-			return
-		}
-		mount := args[len(args)-1]
-		at := reg.span(m.file)
-		imp, imported := m.imports[mount.Utf8Text(m.src)]
-		if !imported || !strings.HasPrefix(imp.module, ".") || (imp.name != "*" && imp.name != "default") || bindingReassigned(m, mount.Utf8Text(m.src)) {
-			return
-		}
-		target := s.importModule(m, imp.module)
-		if target == nil {
-			return
-		}
-		exported := exportedReceiver(target)
-		if exported == "" {
-			return
-		}
-		for i := range out.Entries {
-			entry := &out.Entries[i]
-			if entry.HTTPRoute().Method == "USE" && entry.HTTPRoute().Registration.File == m.file && entry.HTTPRoute().Registration.StartByte == at.StartByte {
-				var gaps []analysis.Gap
-				for _, gap := range entry.Gaps {
-					if gap.Kind != "unresolved_handler" {
-						gaps = append(gaps, gap)
+	}
+	rows, _ := s.rowsOf(m, call)
+	for _, row := range rows {
+		for i, arg := range args {
+			if i == 0 && !alone && arg.Kind() != "identifier" && arg.Kind() != "call_expression" {
+				continue
+			}
+			for _, v := range s.routerArguments(routeValue{m: m, n: arg, row: row}) {
+				routers := s.routersAt(v, 0)
+				if len(routers) == 0 {
+					continue
+				}
+				mount := &routerMount{m: m, call: call, router: arg, last: i == len(args)-1 && arg.Kind() != "array", paths: []string{""}}
+				if !alone && i > 0 {
+					mount.paths, mount.open = s.mountPaths(routeValue{m: m, n: args[0], row: row})
+				}
+				on := object
+				for p := call.Parent(); on == nil && p != nil && p.Kind() != "expression_statement"; p = p.Parent() {
+					if outer, _ := memberCall(p); outer != nil {
+						on = outer.ChildByFieldName("object")
 					}
 				}
-				entry.Gaps = append(gaps, analysis.Gap{Kind: "router_container", Detail: "Imported router endpoints are listed separately; effective middleware remains unresolved.", At: entry.HTTPRoute().Registration})
+				if on != nil {
+					if parents := s.routersAt(routeValue{m: m, n: registrationReceiver(m.src, on), row: row}, 0); len(parents) > 0 {
+						mount.parents = parents[:1]
+					}
+				}
+				s.mounts.found = append(s.mounts.found, mountCandidate{mount, routers, alone || i == 0})
+				for _, o := range routers {
+					s.mounts.handed[o.id()] = true
+					s.mounts.add(o.m)
+				}
 			}
 		}
-		fullPrefix := strings.TrimRight(prefix, "/") + path
-		context := []analysis.Evidence{m.registrationEvidence("router_mount", reg), m.evidence("router_import", imp.declaration)}
-		locals := map[string]*sitter.Node{}
-		collectFuncs(target.tree.RootNode(), target.src, locals)
-		expanded := map[uintptr]bool{}
-		walkCalls(target.tree.RootNode(), func(child *sitter.Node) {
-			reg, ok := readRegistration(target.src, child)
-			if !ok {
-				reg, ok = computedRegistration(target, child)
-			}
-			if !ok || reg.receiver.Utf8Text(target.src) != exported {
-				return
-			}
-			for _, r := range s.expressRoutes(out, target, reg, locals, expanded) {
-				route, rawPath := r.Route, r.PathPattern
-				s.mountedOrigins[parse.HTTPEntry(route, target.registrationEvidence("entry_registration", reg), target.file+":"+target.hash+":"+exported).ID] = true
-				route.PathPattern = strings.TrimRight(fullPrefix, "/") + "/" + strings.TrimLeft(route.PathPattern, "/")
-				route.PathPattern = strings.TrimRight(route.PathPattern, "/")
-				if route.PathPattern == "" {
-					route.PathPattern = "/"
+	}
+}
+
+func unwrappedCallArgs(call *sitter.Node) []*sitter.Node {
+	if call.ChildByFieldName("arguments") == nil {
+		return nil
+	}
+	return unwrappedArgs(call)
+}
+
+// routerArguments lists the expressions of an argument that can be a router.
+func (s *moduleSet) routerArguments(v routeValue) []routeValue {
+	switch v.n.Kind() {
+	case "identifier", "member_expression", "subscript_expression", "call_expression", "new_expression":
+		return []routeValue{v}
+	case "array":
+		elements, _ := s.elementsOf(v, 0)
+		return elements
+	}
+	return nil
+}
+
+// mountPaths reads the argument in front of a router. Middleware there is no path.
+func (s *moduleSet) mountPaths(v routeValue) (paths []string, open bool) {
+	paths, whole, other := s.pathsOf(v)
+	if len(paths) > 0 && !other {
+		return paths, !whole
+	}
+	return []string{""}, v.n.Kind() != "array" && !s.isMiddleware(v.m, v.n, 0)
+}
+
+// routersAt lists where the value of an expression is made. For r.routes() that is the
+// call, and then r. A call of a function of the project is what the function returns.
+func (s *moduleSet) routersAt(v routeValue, depth int) (out []routerOrigin) {
+	if v.n = unwrapTS(v.n); v.n == nil || depth > maxFactoryDepth {
+		return nil
+	}
+	if v.row == nil && depth == 0 {
+		scope := uintptr(0)
+		if fn := enclosingFunction(v.n); fn != nil {
+			scope = fn.Id()
+		}
+		key := fmt.Sprintf("%s:%d:%s", v.m.file, scope, v.n.Utf8Text(v.m.src))
+		if known, ok := s.mounts.known[key]; ok {
+			return known
+		}
+		defer func() { s.mounts.known[key] = out }()
+	}
+	values, _ := s.valuesAt(v, 0)
+	if len(values) == 0 && v.n.Kind() == "identifier" {
+		return s.passedRouters(v, depth)
+	}
+	for _, at := range values {
+		n := registrationReceiver(at.m.src, at.n)
+		switch {
+		case n.Kind() == "new_expression":
+			out = append(out, routerOrigin{at.m, n})
+		case n.Kind() == "identifier" && !sameNode(n, v.n):
+			out = append(out, s.routersAt(at.at(n), depth+1)...)
+		case n.Kind() == "call_expression":
+			if made := s.functionsOf(at.m, n.ChildByFieldName("function")); len(made) == 1 {
+				for _, value := range returnedValues(made[0].n) {
+					out = append(out, s.routersAt(routeValue{m: made[0].m, n: value}, depth+1)...)
 				}
-				route.ID = fmt.Sprintf("%s:mount:%s:%d:%s", route.ID, m.file, at.StartByte, fullPrefix)
-				s.analyzeRoute(out, target, owner, route, r.reg, exported, append(r.from, context...), rawPath, fullPrefix, r.seeds)
+				continue
 			}
-		})
-		s.routeObjectGaps(out, target, expanded)
-		s.scanMounts(out, target, owner, fullPrefix, depth+1, stack)
-	})
+			out = append(out, routerOrigin{at.m, n})
+			if fn, _ := memberCall(n); fn != nil && len(namedArgs(n.ChildByFieldName("arguments"))) == 0 {
+				out = append(out, s.routersAt(at.at(fn.ChildByFieldName("object")), depth+1)...)
+			}
+		}
+	}
+	return out
+}
+
+// passedRouters lists what the calls of a function pass for a parameter, or the
+// parameter itself when they are not read.
+func (s *moduleSet) passedRouters(v routeValue, depth int) (out []routerOrigin) {
+	for _, d := range s.nameDefs(v.m, v.n) {
+		if d.param == nil {
+			continue
+		}
+		for _, place := range v.m.passedReceivers[d.param.Id()][v.n.Utf8Text(v.m.src)] {
+			if args := unwrappedCallArgs(place.at); place.at.Kind() == "call_expression" && d.index < len(args) {
+				out = append(out, s.routersAt(routeValue{m: place.in, n: args[d.index]}, depth+1)...)
+			}
+		}
+		if len(out) == 0 {
+			out = append(out, routerOrigin{v.m, parameterPatterns(d.param)[d.index]})
+		}
+	}
+	return out
+}
+
+// placesOf lists the ways to the router that a registration names. A router that is
+// mounted nowhere has one, with no prefix but its own.
+func (s *moduleSet) placesOf(m *sourceModule, receiver *sitter.Node) []mountPlace {
+	var out []mountPlace
+	if s.mounts != nil && receiver != nil {
+		for _, o := range s.routersAt(routeValue{m: m, n: receiver}, 0) {
+			for _, p := range s.placesAt(o, nil) {
+				// A function that gets two applications registers its route once.
+				if !slices.ContainsFunc(out, func(q mountPlace) bool { return p.suffix() == q.suffix() }) {
+					out = append(out, p)
+				}
+			}
+		}
+	}
+	if len(out) == 0 {
+		return []mountPlace{{}}
+	}
+	return out
+}
+
+func (s *moduleSet) placesAt(o routerOrigin, way []routerID) (out []mountPlace) {
+	id := o.id()
+	if known, ok := s.mounts.places[id]; ok {
+		return known
+	}
+	own, ownOpen := s.ownPrefix(o)
+	cut := s.mounts.cut
+	for _, mount := range s.mounts.of[id] {
+		if s.mounts.steps++; slices.Contains(way, id) || len(way) >= maxRouterDepth || s.mounts.steps > maxMountSteps {
+			s.mounts.leaveOut(mount)
+			s.mounts.cut++
+			return nil
+		}
+		above := []mountPlace{{}}
+		if len(mount.parents) > 0 {
+			above = s.placesAt(mount.parents[0], append(slices.Clone(way), id))
+		}
+		for _, p := range above {
+			for _, path := range mount.paths {
+				if len(out) == maxValues {
+					s.mounts.leaveOut(mount)
+					break
+				}
+				out = append(out, mountPlace{joinPath(joinPath(p.prefix, path), own), append(slices.Clone(p.mounts), mount), p.open || mount.open || ownOpen})
+			}
+		}
+	}
+	if len(s.mounts.of[id]) == 0 {
+		out = []mountPlace{{prefix: own, open: ownOpen}}
+	}
+	// What a circle cut off here can be whole on another way.
+	if len(way) == 0 || cut == s.mounts.cut {
+		s.mounts.places[id] = out
+	}
+	return out
+}
+
+func (x *routerMounts) leaveOut(mount *routerMount) {
+	if !slices.Contains(x.tooDeep, mount) {
+		x.tooDeep = append(x.tooDeep, mount)
+	}
+}
+
+// ownPrefix is the path that a router gets when it is made: new Router({ prefix: '/a' }).
+func (s *moduleSet) ownPrefix(o routerOrigin) (prefix string, open bool) {
+	args := unwrappedCallArgs(o.n)
+	if len(args) == 0 {
+		return "", false
+	}
+	v := s.memberOf(routeValue{m: o.m, n: args[0]}, "prefix")
+	if v.n == nil {
+		return "", false
+	}
+	if paths, whole, other := s.pathsOf(v); whole && !other && len(paths) == 1 {
+		return paths[0], false
+	}
+	return "", true
+}
+
+// joinPath puts a path behind a prefix. The empty path and / are the prefix itself.
+func joinPath(prefix, path string) string {
+	if prefix = strings.TrimRight(prefix, "/"); prefix == "" {
+		return path
+	}
+	return strings.TrimRight(prefix+"/"+strings.TrimLeft(path, "/"), "/")
+}
+
+// mounted gives a route the path of a place, and an identity of its own.
+func (p mountPlace) mounted(r analysis.Route) analysis.Route {
+	r.PathPattern = joinPath(p.prefix, r.PathPattern)
+	r.ID += p.suffix()
+	return r
+}
+
+func (p mountPlace) suffix() string {
+	if len(p.mounts) == 0 {
+		return ""
+	}
+	at := p.mounts[len(p.mounts)-1]
+	return fmt.Sprintf(":mount:%s:%d:%s", at.m.file, at.m.callSpan(at.call).StartByte, p.prefix)
+}
+
+// evidence shows the calls that mount the router, outermost first. In one whose router
+// is not the last argument, it is not read which functions run before it.
+func (p mountPlace) evidence() []analysis.Evidence {
+	var out []analysis.Evidence
+	for _, mount := range p.mounts {
+		kind := "router_mount"
+		if !mount.last {
+			kind = "router_mount_unordered"
+		}
+		out = append(out, mount.m.callEvidence(kind, mount.call))
+		if imp, ok := mount.m.imports[mount.router.Utf8Text(mount.m.src)]; ok && imp.declaration != nil {
+			out = append(out, mount.m.evidence("router_import", imp.declaration))
+		}
+	}
+	return out
+}
+
+// owner is the module of the application that the route ends at.
+func (p mountPlace) owner(m *sourceModule) *sourceModule {
+	if len(p.mounts) > 0 {
+		return p.mounts[0].m
+	}
+	return m
+}
+
+// noteOpen says that the path of the newest entry lacks a prefix that is not read.
+func (p mountPlace) noteOpen(out *analysis.AnalysisReport, before int, at analysis.Span) {
+	for i := before; p.open && i < len(out.Entries); i++ {
+		out.Entries[i].Gaps = append(out.Entries[i].Gaps, analysis.Gap{Kind: "dynamic_path", Detail: "the path that the router is mounted at is not read; the path is shown without it", At: at})
+	}
+}
+
+// mountGaps reports the mounts that are not followed.
+func (s *moduleSet) mountGaps(out *analysis.AnalysisReport) {
+	for _, mount := range s.mounts.tooDeep {
+		addGap(out, analysis.Gap{Kind: "router_mount_limit", Detail: "Router mount nesting is cyclic, or exceeds 32 levels or 128 places", At: mount.m.callSpan(mount.call)})
+	}
 }

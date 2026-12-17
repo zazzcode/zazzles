@@ -92,6 +92,7 @@ func (s *moduleSet) javascriptReport(selected []string, entry string, checks []a
 	out.Gaps = append(out.Gaps, out0.Gaps...)
 	s.findStorePackages()
 	s.passReceivers(selected)
+	s.findMounts(selected)
 	s.servers = s.findNodeServers(selected)
 	for _, file := range selected {
 		m, err := s.load(file)
@@ -115,34 +116,18 @@ func (s *moduleSet) javascriptReport(selected []string, entry string, checks []a
 			s.nextPageEntries(out, m, p)
 			s.nextActionEntries(out, m, p)
 		}
-		locals := map[string]*sitter.Node{}
-		collectFuncs(m.tree.RootNode(), m.src, locals)
-		expanded := map[uintptr]bool{}
-		walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
-			reg, ok := readRegistration(m.src, call)
-			if !ok {
-				if reg, ok = computedRegistration(m, call); !ok || reg.receiver.Kind() != "identifier" {
-					return
-				}
-			}
-			if reg.receiver.Kind() != "identifier" {
-				s.registrationGap(out, m, reg)
-				return
-			}
-			receiver := reg.receiver.Utf8Text(m.src)
-			if !m.receivers[receiver] {
-				return
-			}
-			for _, r := range s.expressRoutes(out, m, reg, locals, expanded) {
-				s.analyzeRoute(out, m, m, r.Route, r.reg, receiver, r.from, r.PathPattern, "", r.seeds)
-			}
-		})
-		s.routeObjectGaps(out, m, expanded)
+		s.expressModule(out, m, false)
+	}
+	for _, m := range s.mounts.queue {
+		// A router of a file that is not selected, or that has syntax errors, is read
+		// when a selected file mounts it.
+		if !slices.Contains(selected, m.file) || m.tree.RootNode().HasError() {
+			s.expressModule(out, m, true)
+		}
 	}
 	s.remainingNodeEntries(out, selected)
-	s.mountedRoutes(out, selected)
-	s.pathConfiguredMounts(out, selected)
 	s.generalRoutes(out, selected)
+	s.mountGaps(out)
 	s.exposureCandidates(out, selected)
 	s.configurationCandidates(out, selected)
 	s.passwordHashCandidates(out, selected)

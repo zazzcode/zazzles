@@ -10,8 +10,7 @@ func (s *moduleSet) pathChainEvidence(report *analysis.AnalysisReport, check ana
 		return s.chainEvidence(report, check)
 	}
 	m := c.registration
-	r := c.entry.HTTPRoute()
-	context, gaps := s.middlewareContext(m, r, c.route)
+	context, gaps := s.middlewareContext(m, routeInRouter(c.entry), c.route)
 	for _, reg := range append(c.route.earlier(m.src), c.route) {
 		context = append(append(context, m.routeCallEvidence(reg)...), m.registrationEvidence("route_registration", reg))
 	}

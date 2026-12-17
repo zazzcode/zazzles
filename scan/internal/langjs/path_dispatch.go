@@ -1,7 +1,6 @@
 package langjs
 
 import (
-	"fmt"
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"strings"
@@ -75,74 +74,4 @@ func appendPathAcquisition(out, extra *analysis.AnalysisReport) {
 	out.Callables = append(out.Callables, extra.Callables...)
 	out.InvocationContexts = append(out.InvocationContexts, extra.InvocationContexts...)
 	out.Uses = append(out.Uses, extra.Uses...)
-}
-
-// pathConfiguredMounts admits mounts on verified configuration-function
-// parameters that the historical mount inventory leaves unresolved.
-func (s *moduleSet) pathConfiguredMounts(out *analysis.AnalysisReport, files []string) {
-	for _, file := range files {
-		m := s.modules[file]
-		if m == nil {
-			continue
-		}
-		walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
-			reg, ok := readRegistration(m.src, call)
-			if !ok || reg.verb.Utf8Text(m.src) != "use" || len(reg.arguments()) != 2 {
-				return
-			}
-			args, on := reg.arguments(), reg.receiver.Utf8Text(m.src)
-			if !shadowed(call, on, m.src) || !parameterReceiver(m, call, on) {
-				return
-			}
-			prefix, ok := pathLiteral(args[0], m.src)
-			if !ok || !strings.HasPrefix(prefix, "/") {
-				return
-			}
-			ref := args[1]
-			imp, ok := m.imports[ref.Utf8Text(m.src)]
-			if !ok || imp.name != "default" || bindingReassigned(m, ref.Utf8Text(m.src)) {
-				return
-			}
-			target := s.importModule(m, imp.module)
-			if target == nil {
-				return
-			}
-			receiver := exportedReceiver(target)
-			if receiver == "" {
-				return
-			}
-			context := []analysis.Evidence{m.callEvidence("router_mount", call), m.evidence("router_import", imp.declaration)}
-			locals := map[string]*sitter.Node{}
-			collectFuncs(target.tree.RootNode(), target.src, locals)
-			walkCalls(target.tree.RootNode(), func(child *sitter.Node) {
-				reg, ok := readRegistration(target.src, child)
-				if !ok || reg.receiver.Utf8Text(target.src) != receiver {
-					return
-				}
-				routes, _ := routesFromCall(target.file, target.src, child, locals, true)
-				for _, r := range routes {
-					raw := r.PathPattern
-					r.PathPattern = strings.TrimRight(prefix, "/") + "/" + strings.TrimLeft(raw, "/")
-					r.PathPattern = strings.TrimRight(r.PathPattern, "/")
-					if r.PathPattern == "" {
-						r.PathPattern = "/"
-					}
-					r.ID = fmt.Sprintf("%s:path-mount:%s:%d", r.ID, m.file, m.callSpan(call).StartByte)
-					handlers := s.stagesOf(target, reg)
-					if len(handlers) == 0 {
-						continue
-					}
-					h := handlers[len(handlers)-1]
-					hm, node := s.pathHandler(h.m, h.n)
-					if hm == nil {
-						continue
-					}
-					extra := &analysis.AnalysisReport{}
-					s.analyzeHTTPHandler(extra, target, m, r, reg, receiver, context, raw, prefix, nil, h, pathHandlerTarget{module: hm, node: node, index: int(s.lastStage(target, reg))})
-					appendPathAcquisition(out, extra)
-				}
-			})
-			s.routeObjectGaps(out, target, nil)
-		})
-	}
 }

@@ -49,22 +49,49 @@ var statementWords = regexp.MustCompile(`(?i)\b(select|insert|update|delete|repl
 // logMethods are the methods with which a logger writes.
 var logMethods = map[string]bool{"debug": true, "info": true, "warning": true, "warn": true, "error": true, "exception": true, "critical": true, "log": true}
 
-// sensitiveWords mark a function whose log calls can write a credential or a whole part of a
-// request; the log rule decides later whether one does. Most log calls are no dangerous call.
-var sensitiveWords = regexp.MustCompile(`(?i)authorization|passw|secret|token|api_?key|cookie|headers|\bPOST\b|\bMETA\b|\bform\b`)
-
-// sensitiveLogCall reports a log call in a function whose text has such a word.
-func sensitiveLogCall(m *pythonModule, n *sitter.Node) bool {
+// sensitiveLogCall reports a log call in a function that names a field of the project's
+// list of sensitive fields, or a whole part of a request: its log calls can write one, and
+// the log rule decides later whether one does. Most log calls are no dangerous call.
+func (s *pythonSet) sensitiveLogCall(m *pythonModule, n *sitter.Node) bool {
 	fn := n.ChildByFieldName("function")
 	if fn == nil || fn.Kind() != "attribute" || !logMethods[pyText(m, fn.ChildByFieldName("attribute"))] {
 		return false
 	}
-	for p := n.Parent(); p != nil; p = p.Parent() {
+	var body *sitter.Node
+	for p := n.Parent(); p != nil && body == nil; p = p.Parent() {
 		if p.Kind() == "function_definition" {
-			return sensitiveWords.MatchString(pyText(m, p))
+			body = p
 		}
 	}
-	return false
+	if body == nil {
+		return false
+	}
+	found := false
+	var walk func(*sitter.Node)
+	walk = func(x *sitter.Node) {
+		if found {
+			return
+		}
+		switch x.Kind() {
+		case "identifier", "string_content":
+			name := pyText(m, x)
+			if pyWholeRequestPart[strings.ToLower(name)] != "" {
+				found = true
+				return
+			}
+			if s.sensitiveFields != nil {
+				if _, ok := s.sensitiveFields.Match(name); ok {
+					found = true
+					return
+				}
+			}
+		}
+		for i := uint(0); i < x.ChildCount(); i++ {
+			walk(x.Child(i))
+		}
+	}
+	walk(body)
+	return found
 }
 
 // dangerousFunctions returns the functions that hold a dangerous call without a record.
@@ -84,7 +111,7 @@ func (s *pythonSet) dangerousFunctions(out *analysis.AnalysisReport) map[string]
 			switch n.Kind() {
 			case "call":
 				found = s.dangerousName(m, n.ChildByFieldName("function")) && !recorded[fmt.Sprintf("%s:%d", m.file, n.StartByte())] ||
-					sensitiveLogCall(m, n) && !recorded[fmt.Sprintf("%s:%d", m.file, n.StartByte())]
+					s.sensitiveLogCall(m, n) && !recorded[fmt.Sprintf("%s:%d", m.file, n.StartByte())]
 			case "string":
 				found = statementWords.MatchString(pyText(m, n))
 			case "aliased_import": // from subprocess import run as r, inside of a function

@@ -206,6 +206,43 @@ func TestFunctionRootInKnownHandler(t *testing.T) {
 	}
 }
 
+// TestFunctionRootNodeModuleCallback: a function handed to a module of Node itself is a
+// callback of the language, read under the function around it, in a route or anywhere
+// else. One handed to a network module of Node, to a package or to a value of the project
+// stays a root.
+func TestFunctionRootNodeModuleCallback(t *testing.T) {
+	const app = "const express = require('express'); const { exec } = require('child_process'); const app = express();\n"
+	for _, tt := range []struct{ name, source, want string }{
+		{"fs in a route", "const fs = require('fs');\napp.get('/w', (req, res) => {\n  fs.writeFile('/tmp/x', 'd', (err) => { exec('echo ' + req.query.n + err); });\n});\n", "GET /w"},
+		{"node:fs, imported by name", "const { writeFile } = require('node:fs');\napp.get('/w', (req, res) => {\n  writeFile('/tmp/x', 'd', (err) => { exec('echo ' + req.query.n + err); });\n});\n", "GET /w"},
+		{"require on the spot", "app.get('/w', (req, res) => {\n  require('fs').readFile('/tmp/x', (err, data) => { exec('echo ' + req.query.n + data); });\n});\n", "GET /w"},
+		{"fs outside of all routes", "const fs = require('fs');\nfs.readFile('/tmp/x', (err, data) => { exec('echo ' + data); });\n", ""},
+		{"an emitter of events", "const EventEmitter = require('events');\nconst bus = new EventEmitter();\nbus.on('job', (msg) => { exec('run ' + msg.cmd); });\n", "function (no name) (a.js:4)"},
+		{"an emitter of node:events in a route", "const { EventEmitter } = require('node:events');\nconst bus = new EventEmitter();\napp.get('/w', (req, res) => {\n  bus.on('job', (msg) => { exec('run ' + msg.cmd); });\n});\n", "function (no name) (a.js:5)"},
+		{"an emitter made on the spot", "const bus = new (require('events'))();\nbus.on('job', (msg) => { exec('run ' + msg.cmd); });\n", "function (no name) (a.js:3)"},
+		{"a subclass of the project", "const EventEmitter = require('events');\nclass Bus extends EventEmitter {}\nconst bus = new Bus();\nbus.on('job', (msg) => { exec('run ' + msg.cmd); });\n", "function (no name) (a.js:5)"},
+		{"an emitter of a package", "const bus = require('bus');\napp.get('/w', (req, res) => {\n  bus.on('job', (msg) => { exec('run ' + msg.cmd); });\n});\n", "function (no name) (a.js:4)"},
+		{"a server of http", "const http = require('http');\nhttp.createServer((req, res) => { exec('ls ' + req.url); }).listen(3000);\n", "function (no name) (a.js:3)"},
+		{"a socket of node:dgram", "const dgram = require('node:dgram');\nconst udp = dgram.createSocket('udp4');\nudp.on('message', (msg) => { exec('udp ' + msg); });\n", "function (no name) (a.js:4)"},
+		{"an emitter of another file", "const bus = require('./bus');\nbus.on('job', (msg) => { exec('run ' + msg.cmd); });\n", "function (no name) (a.js:3)"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			r := scanAll(t, map[string]string{"a.js": app + tt.source, "bus.js": "const EventEmitter = require('events');\nmodule.exports = new EventEmitter();\n"})
+			if got := commandRecords(r); got != tt.want {
+				t.Errorf("records %q, want %q", got, tt.want)
+			}
+		})
+	}
+	// The form of the golden fixture: the callback answers with the route's response.
+	r := scanAll(t, map[string]string{"a.ts": "import express, { Request, Response } from 'express';\nimport fs from 'fs';\nconst app = express();\n" +
+		"app.post('/v/write', (req: Request, res: Response) => {\n  fs.writeFile('/tmp/' + req.body.name, req.body.data, (err) => res.json({ ok: !err }));\n});\n"})
+	for _, e := range r.Entries {
+		if e.Kind == analysis.FunctionEntryKind {
+			t.Errorf("function entry %q for a callback of fs", e.Name)
+		}
+	}
+}
+
 // TestSQLTextOnlyThroughPush: SQL text that only push calls give is read in the function
 // roots' scan as in the readers of the routes: the per-scope list keeps every node.
 func TestSQLTextOnlyThroughPush(t *testing.T) {

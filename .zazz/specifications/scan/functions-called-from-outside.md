@@ -37,7 +37,12 @@ AI model (owner, 2026-12-16). No rule below names one of them.
    records, and goes up to the roots that reach it; rule 3 decides which of them get a record.
 2. **Which functions are roots.** Each function with a parameter, except:
    - the project calls it, and uses it in no other way. Then its callers are looked at instead. A call counts only when it is resolved to this function;
-   - it is a callback of the language or its standard library (`map`, `then`, `setTimeout`);
+   - it is a callback of the language or its standard library (`map`, `then`, `setTimeout`). In JavaScript that is also any call on a module of Node itself, from one
+     fixed list of Node's modules (`fs.writeFile(p, d, (err) => ...)`, `zlib`, `crypto`, `timers`), with or without `node:` and with sub-paths such as
+     `fs/promises`. It is read as a call of the function around it. Modules whose callbacks get a message from elsewhere are left out and their callbacks stay
+     roots: the network (`http`, `https`, `http2`, `net`, `tls`, `dgram`), emitters (`events`), threads and processes (`worker_threads`, `child_process`,
+     `cluster`). `http.createServer(handler)` is no known entry, and what the project emits (`bus.emit('job', req.body)`) is not followed to the handler, so
+     the handler is read as a root. A subclass of `EventEmitter` in the project, an emitter that another file exports and one of a package stay roots too;
    - nothing refers to it and it is not exported: dead code;
    - it stands in a file of tests or in code for the browser, as today. In JavaScript, code for the browser is a file that says so, or a function that only code for
      the browser uses (a shared `fetch` wrapper that only `'use client'` files call). A function that nothing in the project uses keeps the rule of its file, and a

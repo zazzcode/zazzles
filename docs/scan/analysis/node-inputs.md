@@ -186,8 +186,15 @@ The decision model is asked who can set the values that the dangerous call recei
   A route that reaches the call keeps its record, and a function gets no second one there for the same values.
 - **At most 4 functions** get a record at one call. A `work_limit` gap says how many others reach it.
 - **A function handed to the language** (`items.forEach(handle)`, `setTimeout(later, 10, file)`, `p.then(done)`, `process.nextTick(run, pid)`)
-  is read as a call of the function around that place, also when another caller passes fixed text.
-- **A function handed to a package** is a root wherever it stands, also in the handler of a route, a resolver or a gRPC method:
+  is read as a call of the function around that place, also when another caller passes fixed text. A call on a module of Node itself counts as
+  the language, whatever its name: `fs.writeFile(p, d, (err) => res.json({ ok: !err }))` in a route is read as part of the route. The
+  modules are those of `require('module').builtinModules` in Node 24, with or without `node:`. Modules whose callbacks get a message from
+  elsewhere are left out, and their callbacks stay roots: `http`, `https`, `http2`, `net`, `tls`, `dgram`, `events`, `worker_threads`,
+  `child_process` and `cluster`. So `http.createServer((req, res) => ...)`, `dgram.createSocket('udp4').on('message', f)`, a handler of
+  `bus.on('job', f)` on a `new EventEmitter()` and `parentPort.on('message', f)` are read as roots: what the project emits
+  (`bus.emit('job', req.body)`) is not followed to the handler, and the root records the handler's own call.
+- **A function handed to a package**, or to a value of the project such as a subclass of `EventEmitter` or an emitter that another file
+  exports, is a root wherever it stands, also in the handler of a route, a resolver or a gRPC method:
   `app.get('/watch', (req, res) => { bus.on('job', (msg) => exec('run ' + msg.cmd)) })`, or a tool of an AI model in a route. The route keeps
   its own records there; the function gets one only for the values of its own parameters.
 - **Code for the browser** is a file that says so, or a function that only code for the browser uses: a shared `lib/api.ts` wrapper of `fetch`

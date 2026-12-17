@@ -48,22 +48,30 @@ type functionUse struct {
 	// is code for the browser (browserCode).
 	users []originRef
 	// passed is set when the function is an argument of a call that is not of the
-	// language: a package calls it, wherever it stands.
+	// language, nor of a module of Node itself: a package calls it, wherever it stands.
 	passed bool
 }
 
 // languageCallbacks call a function with data that the project gives them. The list says
-// what may be left out; a function that is handed to anything else can be a root.
+// what may be left out, with the modules of Node itself (node_builtins.go); a function that
+// is handed to anything else can be a root.
 var languageCallbacks = map[string]bool{"map": true, "forEach": true, "filter": true, "some": true, "every": true, "reduce": true, "reduceRight": true, "find": true,
 	"findIndex": true, "findLast": true, "findLastIndex": true, "flatMap": true, "sort": true, "toSorted": true, "from": true, "replace": true, "replaceAll": true, "then": true, "catch": true, "finally": true,
 	"setTimeout": true, "setInterval": true, "setImmediate": true, "queueMicrotask": true, "nextTick": true, "Promise": true}
 
 // languageCallback reports a call whose callbacks only the language calls, or the browser
-// for window.addEventListener(f). A function of the project with such a name is none.
+// for window.addEventListener(f). A function of the project with such a name is none. A
+// call on a module of Node itself is of the language too, whatever its name:
+// fs.writeFile(p, d, (err) => ...), bus.on('job', f) after bus = new EventEmitter() of
+// events. One on a network module of Node (http.createServer(f)), on a package or on a
+// value of the project, a subclass of EventEmitter included, is not.
 func (s *moduleSet) languageCallback(m *sourceModule, call *sitter.Node) bool {
 	callee := calleeOf(call)
 	if callee == nil {
 		return false
+	}
+	if s.languageModuleValue(m, callee) {
+		return true
 	}
 	if callee.Kind() == "member_expression" {
 		if object := callee.ChildByFieldName("object"); object.Kind() == "identifier" && len(s.nameDefs(m, object)) == 0 {

@@ -3,7 +3,7 @@
 **Finding.** A dangerous call of a package that no list names can be found by two names: what is called and what made the object.
 Offline, this took 38 common dangerous Python calls from 19 records to 35, and 18 of 20 calls that only look alike stayed quiet. A
 name can mislead, so since review 1 the model is asked whether the code is the operation, and two of those 20 are records again that
-the question decides. How well the model answers is not measured yet (see the paid check).
+the question decides. The paid check below measures how the model answers.
 
 2026-12-16 and 2026-12-17. Python only. Offline scans with no model; the judge was a local stub. The forms are synthetic and written by
 the implementer or by a reviewer of the same series. Specification:
@@ -85,7 +85,23 @@ gets the question. The requests of all other records keep their bytes (architect
 
 ## Paid check
 
-To be filled by the lead: model, request count, the records asked, the answers to `resolve_named_operation`, and the statuses.
+2026-12-17, `gemini-decision-1`, 8 requests, one judged scan of the 8 named records in `named-ops-app` (labels written before the
+answers). The model's first answer was right for all 8.
+
+| Call | Label | Answer | Probability | Status |
+|---|---|---|---|---|
+| `web.get(url)` on `requests.Session()` | request | `sends_request` | 0.79 | Confirmed |
+| `go_back_redirect(next)` | redirect | `sends_redirect` | 0.67 | Confirmed |
+| `kernel.redirect(next)` | redirect | `sends_redirect` | 0.78 | Confirmed |
+| `return "<p>Hello " + name + "</p>"`, unknown framework | HTML | `writes_html` | 0.70 | Confirmed |
+| `CACHE.get(key)` on `CaseInsensitiveDict()` | not the operation | `not_this_operation` | 0.47 | Needs evidence |
+| `audit.record_redirect(next)` | not the operation | `not_this_operation` | 0.45 | Needs evidence |
+| `is_redirect(next)` | not the operation | `not_this_operation` | 0.60 | Needs evidence |
+| `kernel.response("<td>"+name+"</td>", mimetype="text/csv")` | not HTML | `not_this_operation` | 0.91 | Poor practice (wrong: see below) |
+
+What worked: the question tells real operations from look-alikes; real ones are Confirmed. What did not: the model is never sure enough
+for the floor of 0.95, so a look-alike stays in Review and never becomes Not Applicable. That is the safe side, and it is kept. The
+`text/csv` record keeps Poor practice although its answer was rejected: a closing status should turn into Review, so this is a bug.
 
 ## Limits
 

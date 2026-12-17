@@ -387,7 +387,7 @@ func hasGap(u analysis.CandidateUse, kind string) bool {
 // Display must not inherit a safe label from an old assessment whose source claim
 // still declares blockers. The raw model answer remains available for audit.
 func protectionBlocked(u analysis.CandidateUse) bool {
-	if len(u.Assessment.BlockingGaps) > 0 {
+	if len(u.Assessment.BlockingGaps) > 0 || len(analysis.UnreadAround(u)) > 0 {
 		return true
 	}
 	if c := u.Completeness; c != nil {

@@ -21,7 +21,7 @@ func TestUnreadAroundTheHandler(t *testing.T) {
 			if _, stopped := resolutionGate(use); stopped {
 				t.Errorf("%s: the record is not sent to the model", kind)
 			}
-			if got := unreadAround(use); len(got) != 1 || got[0] != limit {
+			if got := analysis.UnreadAround(use); len(got) != 1 || got[0] != limit {
 				t.Errorf("%s: limits %v", kind, got)
 			}
 			moved := judgeUnreadAround(use)
@@ -31,7 +31,27 @@ func TestUnreadAroundTheHandler(t *testing.T) {
 		}
 	}
 	other := analysis.CandidateUse{Kind: "command_execution_candidate", Completeness: &analysis.Completeness{Blockers: []analysis.Gap{{Kind: "parse_error"}}}}
-	if _, stopped := resolutionGate(other); !stopped || len(unreadAround(other)) != 0 {
+	if _, stopped := resolutionGate(other); !stopped || len(analysis.UnreadAround(other)) != 0 {
 		t.Error("another limit is treated as one around the handler")
+	}
+}
+
+// TestUnreadAroundBarsProtected: the limit counts wherever the record carries it, also in a
+// family without a claim of its own.
+func TestUnreadAroundBarsProtected(t *testing.T) {
+	limit := analysis.Gap{Kind: "unresolved_wrapper", Detail: "wrapper semantics not modeled"}
+	use := analysis.CandidateUse{Kind: "log_sink_candidate", Gaps: []analysis.Gap{{Kind: "log_non_content_only", Detail: "length"}},
+		Context: []analysis.Evidence{{Kind: "logger_binding"}}, Dependencies: []analysis.Dependency{{Source: analysis.Evidence{Kind: "input_source"}}}}
+	judged := func(u analysis.CandidateUse) analysis.Assessment {
+		a := analysis.Assessment{Status: "completed", Answers: map[string]string{"log_exposure": "protected", "data_class": "credential", "content_exposure": "no", "redaction": "not_applicable"}}
+		applyPolicy(u, &a)
+		return a
+	}
+	if a := judged(use); a.FindingStatus != "protected_for_claim" {
+		t.Fatalf("the answers do not protect without the limit: %s", a.Reason)
+	}
+	use.Gaps = append(use.Gaps, limit)
+	if a := judged(use); a.FindingStatus != "needs_evidence" || a.Protection != "uncertain" || len(a.BlockingGaps) != 1 {
+		t.Errorf("with the limit: %+v", a)
 	}
 }

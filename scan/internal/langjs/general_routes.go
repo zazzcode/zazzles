@@ -48,7 +48,11 @@ func (s *moduleSet) generalModuleRoutes(out *analysis.AnalysisReport, m *sourceM
 		block    uintptr
 	}
 	possible, servers := map[place]bool{}, map[place]bool{}
-	unread := map[place][]analysis.Gap{}
+	type unreadCall struct {
+		key place
+		gap analysis.Gap
+	}
+	var unread []unreadCall
 	walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
 		if s.servers.read[m][call.Id()] || known[m.callSpan(call)] {
 			return
@@ -77,7 +81,7 @@ func (s *moduleSet) generalModuleRoutes(out *analysis.AnalysisReport, m *sourceM
 		gap := analysis.Gap{Kind: "node_route_unresolved", Detail: "this looks like a route, but its handler, path or method is not read", At: m.callSpan(call)}
 		if shape.path == "" && !shape.slash {
 			// x.get(KEY, done) is a route only when x has another one.
-			unread[key] = append(unread[key], gap)
+			unread = append(unread, unreadCall{key, gap})
 			return
 		}
 		servers[key] = true
@@ -94,11 +98,9 @@ func (s *moduleSet) generalModuleRoutes(out *analysis.AnalysisReport, m *sourceM
 			s.analyzePathChainHandlers(out, m, hm, r, shape.reg, key.receiver, nil, shape.path, "", nil)
 		}
 	})
-	for key, gaps := range unread {
-		for _, gap := range gaps {
-			if servers[key] && !told[gap.At] {
-				addNodeGap(out, gap)
-			}
+	for _, u := range unread {
+		if servers[u.key] && !told[u.gap.At] {
+			addNodeGap(out, u.gap)
 		}
 	}
 }

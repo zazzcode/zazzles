@@ -1,8 +1,11 @@
 package langjs
 
 import (
+	"fmt"
 	"strings"
 	"testing"
+
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
 // TestGeneralRoutes reads the routes of servers that the scanner has no reader for. No
@@ -103,9 +106,9 @@ func TestGeneralRoutesOfOtherThings(t *testing.T) {
 	}
 }
 
-// TestGeneralRoutesAreNeverProtected: each record that makes a claim carries the limit,
-// in each family. The decision policy reads it there.
-func TestGeneralRoutesAreNeverProtected(t *testing.T) {
+// TestUnreadAroundIsOnEachRecord: each record of an entry carries the limits around its
+// handler, whatever the family. The decision policy and the report read them there.
+func TestUnreadAroundIsOnEachRecord(t *testing.T) {
 	families := map[string]bool{}
 	for _, source := range []string{
 		"import { execFile } from 'node:child_process'; %execFile('/bin/ls', ['--', q.f]);",
@@ -113,29 +116,85 @@ func TestGeneralRoutesAreNeverProtected(t *testing.T) {
 		"import { MongoClient } from 'mongodb'; const col = new MongoClient(process.env.DB).db('a').collection('b'); %col.findOne({ name: String(q.f) });",
 		"import fs from 'node:fs'; import path from 'node:path'; %fs.readFileSync(path.join('/data', path.basename(q.f)));",
 		"%await fetch('https://api.example.test/items/' + encodeURIComponent(q.f));",
-		"import axios from 'axios'; %await axios.get('https://api.example.test/items/' + encodeURIComponent(q.f));",
 		"%eval('1 + ' + Number(q.f));",
-		"import vm from 'node:vm'; %vm.runInNewContext('a', { a: q.f });",
 		"import { load } from 'js-yaml'; %load(q.f);",
 		"import _ from 'lodash'; %_.merge({}, JSON.parse(q.f));",
 		"import bcrypt from 'bcrypt'; %await bcrypt.hash(q.f, 12);",
-		"%console.log('name', q.f);",
+		"import escapeHtml from 'escape-html'; %y.send('<b>' + escapeHtml(q.f) + '</b>');",
+		"%console.log('length', x.body.password.length);",
+		"%try { await q.f(); } catch (e) { y.status(500).send(e.stack); }",
 	} {
-		source = strings.Replace(source, "%", "import { Site } from 'invented'; const site = new Site(); site.post('/a', async (x, y) => { const q = x.body; ", 1) + " });"
-		report := scanSources(t, map[string]string{"server.js": source + "\n"})
-		if len(report.Entries) != 1 {
-			t.Fatalf("%s: entries %q", source, entryNames(report))
-		}
-		for _, u := range report.Uses {
-			families[u.Kind] = true
-			if u.Completeness == nil {
-				t.Logf("%s: no claim", u.Kind)
-			} else if c := u.Completeness; !gapKind(c.Blockers, "framework_unknown") && !gapKind(c.Judged, "framework_unknown") {
-				t.Errorf("%s: no limit framework_unknown; blockers %s, judged %s", u.Kind, gapKinds(c.Blockers), gapKinds(c.Judged))
+		for kind, route := range map[string]string{
+			"framework_unknown":  "import { Site } from 'invented'; const site = new Site(); site.post('/a', async (x, y) => { const q = x.body; # });",
+			"unresolved_wrapper": "import express from 'express'; import wrap from 'invented'; const app = express(); app.post('/a', wrap(async (x, y) => { const q = x.body; # }));",
+		} {
+			head, body, _ := strings.Cut(source, "%")
+			report := scanSources(t, map[string]string{"server.js": head + strings.Replace(route, "#", body, 1) + "\n"})
+			if len(report.Entries) != 1 {
+				t.Fatalf("%s: entries %q", body, entryNames(report))
+			}
+			for _, u := range report.Uses {
+				families[u.Kind] = true
+				if !gapKind(analysis.UnreadAround(u), kind) {
+					t.Errorf("%s in %s: no limit %s", u.Kind, body, kind)
+				}
 			}
 		}
 	}
-	t.Log(len(families), families)
+	for _, kind := range []string{"xss_candidate", "log_sink_candidate", "info_exposure_candidate", "command_execution_candidate", "sql_query_candidate"} {
+		if !families[kind] {
+			t.Errorf("no record of the kind %s", kind)
+		}
+	}
+}
+
+// TestBoundArguments: show.bind(null, db) moves the request to another parameter, so the
+// handler is not read and says so.
+func TestBoundArguments(t *testing.T) {
+	const show = "const show = (db, req, res) => { exec('cat ' + req.query.f); };\n"
+	report := scanSources(t, map[string]string{"server.js": chainHeader + show + "app.get('/a', show.bind(null, {}));\n"})
+	if len(report.Entries) != 1 || !gapKind(report.Entries[0].Gaps, "unresolved_factory") {
+		t.Errorf("entries %q without a gap for the bound argument", entryNames(report))
+	}
+}
+
+// TestFastifyOptionsWithHandler reads hook and schema when the options object holds the handler.
+func TestFastifyOptionsWithHandler(t *testing.T) {
+	report := scanSources(t, map[string]string{"server.js": "import Fastify from 'fastify'; import { exec } from 'node:child_process'; const app = Fastify();\n" +
+		"const check = async (req) => { if (!/^[a-z]+$/.test(req.query.f)) throw new Error('no'); };\n" +
+		"app.get('/a', { preHandler: check, handler: async (req) => { exec('cat ' + req.query.f); } });\n"})
+	for _, u := range report.Uses {
+		if u.Kind == "command_execution_candidate" {
+			for _, e := range u.Context {
+				if e.Kind == "http_hook" {
+					return
+				}
+			}
+		}
+	}
+	t.Errorf("entries %q: no command record with its hook", entryNames(report))
+}
+
+// TestGeneralGapsKeepTheirOrder: two scans of one file give the same report.
+func TestGeneralGapsKeepTheirOrder(t *testing.T) {
+	var source strings.Builder
+	source.WriteString("import { make } from 'invented'; import { K, done } from './missing.js';\n")
+	for i := range 12 {
+		fmt.Fprintf(&source, "const x%d = make(); x%d.get(K, done()); x%d.get('/a', (a) => {});\n", i, i, i)
+	}
+	last := 0
+	for _, g := range scanSources(t, map[string]string{"server.js": source.String()}).Gaps {
+		if g.Kind != "node_route_unresolved" {
+			continue
+		}
+		if g.At.StartLine < last {
+			t.Fatalf("a gap of line %d stands after one of line %d", g.At.StartLine, last)
+		}
+		last = g.At.StartLine
+	}
+	if last == 0 {
+		t.Error("no gap")
+	}
 }
 
 // TestWrappedHandlers reads a handler inside a function that is not read itself.
@@ -146,6 +205,7 @@ func TestWrappedHandlers(t *testing.T) {
 		"import asyncHandler from 'express-async-handler'; const show = " + show + "; app.get('/a', asyncHandler(show));",
 		"import { wrap } from './missing.js'; app.get('/a', wrap(" + show + "));",
 		"import { validate } from 'invented'; app.get('/a', validate({ f: 'string' }, " + show + "));",
+		"import asyncHandler from 'express-async-handler'; const show = asyncHandler(" + show + "); app.get('/a', show);",
 		"import asyncHandler from 'express-async-handler'; export default (x) => { x.get('/a', asyncHandler(" + show + ")); };",
 	} {
 		report := scanSources(t, map[string]string{"server.js": chainHeader + source + "\n"})

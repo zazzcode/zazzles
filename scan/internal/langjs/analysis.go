@@ -199,6 +199,7 @@ func (s *moduleSet) javascriptReport(selected []string, entry string, checks []a
 	// explicit check must keep matching the entries registered in source.
 	s.generatedResources(out, selected)
 	s.nextPractice(out, selected)
+	keepUnreadAround(out)
 	keys := make([]string, 0, len(s.modules))
 	for k := range s.modules {
 		keys = append(keys, k)
@@ -220,6 +221,28 @@ func (s *moduleSet) javascriptReport(selected []string, entry string, checks []a
 		out.AnalysisGuidelines = append(out.AnalysisGuidelines, analysis.GuidelinesRef{ID: item.ID, Version: item.Version, Languages: item.Languages})
 	}
 	return out, nil
+}
+
+// keepUnreadAround gives each record the limits around the handler of its entry. The
+// families assemble their claims in different ways, and the policy reads the limit here.
+func keepUnreadAround(out *analysis.AnalysisReport) {
+	limits := map[string][]analysis.Gap{}
+	for _, e := range out.Entries {
+		for _, g := range e.Gaps {
+			if analysis.AroundHandler(g) {
+				limits[e.ID] = append(limits[e.ID], g)
+			}
+		}
+	}
+	for i := range out.Uses {
+		u := &out.Uses[i]
+		have := analysis.UnreadAround(*u)
+		for _, g := range limits[u.EntryID] {
+			if !slices.Contains(have, g) {
+				u.Gaps = append(slices.Clip(u.Gaps), g)
+			}
+		}
+	}
 }
 
 func (m *sourceModule) evidence(kind string, n *sitter.Node) analysis.Evidence {
@@ -244,12 +267,20 @@ func (s *moduleSet) handler(m *sourceModule, n *sitter.Node) (*sourceModule, *si
 		return nil, nil, "", []analysis.Gap{{Kind: "unresolved_handler", Detail: "no supported handler argument"}}
 	}
 	unwrapped := false
-	if fn, name := memberCall(n); name != nil && name.Utf8Text(m.src) == "bind" {
-		n = fn.ChildByFieldName("object") // this.show.bind(this)
+	if fn, name := memberCall(n); name != nil && name.Utf8Text(m.src) == "bind" && len(namedArgs(n.ChildByFieldName("arguments"))) < 2 {
+		n = fn.ChildByFieldName("object") // this.show.bind(this); more arguments move the request
 	}
 	if n.Kind() == "member_expression" && n.ChildByFieldName("object").Kind() == "this" {
 		if refs := distinct(s.resolveRefs(m, n, nil, 0)); len(refs) == 1 && len(refs[0].fields) == 0 {
 			m, n = refs[0].m, refs[0].n
+		}
+	}
+	if n.Kind() == "identifier" || n.Kind() == "member_expression" {
+		// const show = asyncHandler(async (req, res) => {}), also from another file
+		if refs := distinct(s.resolveRefs(m, n, nil, 0)); len(refs) == 1 && len(refs[0].fields) == 0 && refs[0].n.Kind() == "call_expression" {
+			if at := refs[0]; s.wrappedHandler(at.m, at.n.ChildByFieldName("function"), at.n.ChildByFieldName("arguments")) != nil {
+				m, n = at.m, at.n
+			}
 		}
 	}
 	if n.Kind() == "call_expression" {

@@ -121,8 +121,8 @@ func (s *moduleSet) nodeHTTPControls(m *sourceModule, site *sitter.Node, server 
 		} else {
 			config(opts)
 		}
-	} else if args.NamedChildCount() > 2 {
-		config(args.NamedChild(1))
+	} else if n := args.NamedChildCount(); n > 2 || n == 2 && args.NamedChild(1).Kind() == "object" {
+		config(args.NamedChild(1)) // get(path, options, handler) or get(path, { preHandler, handler })
 	}
 	// place says whether a call is written after the route, and whether it surely
 	// runs before it.

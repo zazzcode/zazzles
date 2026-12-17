@@ -16,15 +16,11 @@ func (s *moduleSet) httpPredecessors(m *sourceModule, entry analysis.EntryPoint,
 	if entry.HTTP == nil || entry.HTTP.Receiver == "" {
 		return calls, gaps
 	}
-	locals := map[string]*sitter.Node{}
-	collectFuncs(m.tree.RootNode(), m.src, locals)
+	index := m.registrations()
 	count := 0
-	walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
-		if !runsBefore(call, current.call) {
-			return
-		}
-		reg, ok := readRegistration(m.src, call)
-		if !ok || reg.receiver.Utf8Text(m.src) != entry.HTTP.Receiver {
+	earlier := func(reg routeRegistration) {
+		call := reg.call
+		if !runsBefore(call, current.call) || reg.receiver.Utf8Text(m.src) != entry.HTTP.Receiver {
 			return
 		}
 		if current.route != nil && reg.route != nil && sameNode(reg.route, current.route) {
@@ -34,7 +30,7 @@ func (s *moduleSet) httpPredecessors(m *sourceModule, entry analysis.EntryPoint,
 		if reg.route != nil && current.route == nil {
 			return
 		}
-		routes, _ := routesFromCall(m.file, m.src, call, locals, true)
+		routes, _ := routesFromCall(m.file, m.src, call, index.functions, true)
 		path := entry.HTTP.SourcePath
 		if path == "" {
 			path = entry.HTTP.Path
@@ -74,10 +70,33 @@ func (s *moduleSet) httpPredecessors(m *sourceModule, entry analysis.EntryPoint,
 		} else {
 			gaps = append(gaps, analysis.Gap{Kind: "prior_dispatch_unresolved", Detail: "Earlier matching registration may terminate or conditionally forward; its controls are not assumed applicable", At: reg.span(m.file)})
 		}
-	})
+	}
+	for _, reg := range index.calls {
+		earlier(reg)
+	}
 	// The walk meets the last call of a chain first; handlers run in source order.
 	sort.SliceStable(calls, func(i, j int) bool { return calls[i].span(m.file).StartByte < calls[j].span(m.file).StartByte })
 	return calls, gaps
+}
+
+// registrationIndex holds the registrations of a module and its functions by name. Each
+// route asks for those before it, so they are read once.
+type registrationIndex struct {
+	calls     []routeRegistration
+	functions map[string]*sitter.Node
+}
+
+func (m *sourceModule) registrations() *registrationIndex {
+	if m.registered == nil {
+		m.registered = &registrationIndex{functions: map[string]*sitter.Node{}}
+		collectFuncs(m.tree.RootNode(), m.src, m.registered.functions)
+		walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
+			if reg, ok := readRegistration(m.src, call); ok {
+				m.registered.calls = append(m.registered.calls, reg)
+			}
+		})
+	}
+	return m.registered
 }
 
 func forwardsNext(m *sourceModule, body *sitter.Node) bool {

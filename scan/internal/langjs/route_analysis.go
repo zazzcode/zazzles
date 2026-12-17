@@ -49,6 +49,12 @@ func (s *moduleSet) analyzeHTTPHandler(out *analysis.AnalysisReport, m, owner *s
 		seeds = fs
 		context = append(context, provenance...)
 		mechanism = "factory_expansion"
+	} else {
+		seeds = reg.row.seedsIn(hm, body, seeds)
+	}
+	gaps = append(gaps, s.unreadRowCalls(h)...)
+	if h.wrapper != nil && !chainStage {
+		gaps = append(gaps, analysis.Gap{Kind: "unresolved_wrapper", Detail: "wrapper semantics not modeled", At: parse.Span(h.wrapper.m.file, h.wrapper.n)})
 	}
 	general := r.Framework == generalFramework
 	var parts map[string]string

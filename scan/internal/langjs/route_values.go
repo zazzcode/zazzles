@@ -20,7 +20,8 @@ const (
 	maxValueDepth = 12
 	maxValues     = 128
 	maxTextLength = 2048
-	maxElements   = 10000
+	maxElements   = maxValues + 1 // one more than is used, so that a longer list is known
+	maxHandlers   = 64            // of one argument
 )
 
 // routeValue is an expression and the module it is written in.
@@ -28,6 +29,11 @@ type routeValue struct {
 	m   *sourceModule
 	n   *sitter.Node
 	row *loopRow // the round of the loop that the expression is read in; see route_rows.go
+	// wrapper is the call around the expression that the rules of handler() do not read:
+	// wrap(row.handler). What it does before the handler runs is not known.
+	wrapper *routeValue
+	// partly says that it stands in a list that is not read as a whole.
+	partly bool
 }
 
 // valueMemory keeps the answers for an expression in one round of a loop. Without it a
@@ -116,6 +122,11 @@ func (s *moduleSet) valuesAt(v routeValue, depth int) (out []routeValue, whole b
 	case "call_expression":
 		if args := namedArgs(v.n.ChildByFieldName("arguments")); len(args) == 1 && textNode(v.n.ChildByFieldName("function"), v.m.src) == "Object.freeze" {
 			return s.valuesAt(v.at(args[0]), depth+1)
+		}
+		if path, ok := moduleLoad(v.m, v.n); ok { // require('./routes') where a name could stand
+			if refs := s.importRefs(v.m, path, "*", nil); len(refs) > 0 {
+				return s.oneValue(v, refs, depth)
+			}
 		}
 	case "ternary_expression":
 		return both("consequence", "alternative")
@@ -330,8 +341,8 @@ func joinTexts(before, after []string) []string {
 }
 
 // pathsOf lists the paths that v can be, also those of a list. The empty path is the
-// place that a router is mounted at. other says that v is
-// known to be something else: cache.get('name', done).
+// place that a router is mounted at. other says that v is known to be something else, and
+// no path: cache.get('name', done).
 func (s *moduleSet) pathsOf(v routeValue) (paths []string, whole, other bool) {
 	values, whole := s.listed(v)
 	for _, at := range values {
@@ -339,14 +350,26 @@ func (s *moduleSet) pathsOf(v routeValue) (paths []string, whole, other bool) {
 		whole = whole && read
 		for _, text := range texts {
 			if text != "" && !strings.HasPrefix(text, "/") && text != "*" {
-				return nil, whole, true
-			}
-			if !slices.Contains(paths, text) {
+				other = true
+			} else if !slices.Contains(paths, text) {
 				paths = append(paths, text)
 			}
 		}
 	}
-	return paths, whole && len(paths) > 0, false
+	return paths, whole && !other && len(paths) > 0, other && len(paths) == 0
+}
+
+// isPattern reports that a path stands for a regular expression in the code. Its text says
+// nothing about which other path covers it: /admin/ also matches /shop/admin.
+func (s *moduleSet) isPattern(v routeValue, path string) bool {
+	if v.n == nil {
+		return false
+	}
+	values, _ := s.listed(v)
+	return slices.ContainsFunc(values, func(at routeValue) bool {
+		found, _ := s.valuesOf(at)
+		return slices.ContainsFunc(found, func(n routeValue) bool { return n.n.Kind() == "regex" && n.n.Utf8Text(n.m.src) == path })
+	})
 }
 
 // verbsOf lists the HTTP methods that v can be, also those of a list; ALL is every one.
@@ -375,27 +398,83 @@ func (s *moduleSet) verbsOf(v routeValue) (verbs []string, whole bool) {
 	return verbs, whole && len(verbs) > 0
 }
 
-// handlersOf lists the functions that stand for one handler argument: a list is all of
-// its functions in their order. A list that is not read as a whole stays as it is, so
-// that nothing is credited to what it holds.
-func (s *moduleSet) handlersOf(v routeValue, depth int) []routeValue {
-	list := v
-	if v.n = unwrapTS(v.n); v.n.Kind() == "spread_element" {
-		list = v.at(v.n.NamedChild(0))
-	} else if list = s.handlerValue(v); list.n.Kind() != "array" {
-		if values, whole := s.valuesOf(list); !whole || len(values) != 1 || values[0].n.Kind() != "array" {
-			return []routeValue{list}
+// handlersOf lists the functions that stand for one handler argument: a list is all of its
+// functions in their order. A list is opened only when there is exactly one way to read it.
+// A part with more ways, such as ...(test ? [login] : []), stays in its place as it is
+// written. No login is credited from a list with such a part: it perhaps does not run.
+func (s *moduleSet) handlersOf(v routeValue) []routeValue {
+	var out []routeValue
+	var open func(v routeValue, depth int)
+	open = func(v routeValue, depth int) {
+		if v.n = unwrapTS(v.n); v.n == nil || len(out) > maxHandlers {
+			return
+		}
+		list := v
+		if v.n.Kind() == "spread_element" {
+			list = v.at(v.n.NamedChild(0))
+		} else {
+			v = s.handlerValue(v)
+			list = v
+		}
+		values, whole := s.valuesOf(list)
+		if !whole || len(values) != 1 || depth > maxValueDepth || otherName(values[0]) {
+			out = append(out, v)
+			return
+		}
+		list = values[0]
+		fn, name := memberCall(list.n)
+		switch {
+		case list.n.Kind() == "array":
+			first := len(out)
+			for _, e := range namedArgs(list.n) {
+				open(list.at(e), depth+1)
+			}
+			partly := slices.ContainsFunc(out[first:], func(e routeValue) bool { return e.n.Kind() == "spread_element" })
+			for i := first; i < len(out); i++ {
+				out[i].partly = out[i].partly || partly
+			}
+		case name != nil && name.Utf8Text(list.m.src) == "concat":
+			for _, e := range append([]*sitter.Node{fn.ChildByFieldName("object")}, namedArgs(list.n.ChildByFieldName("arguments"))...) {
+				open(list.at(e), depth+1)
+			}
+		default:
+			out = append(out, v)
 		}
 	}
-	elements, whole := s.elementsOf(list, depth)
-	if !whole || depth > maxValueDepth {
+	if open(v, 0); len(out) > maxHandlers {
+		s.routeLimits.note(v.m.file, v.n, "more than 64 handlers in one argument of a route are not read")
 		return []routeValue{v}
 	}
-	out := []routeValue{}
-	for _, e := range elements {
-		out = append(out, s.handlersOf(e, depth+1)...)
-	}
 	return out
+}
+
+// otherName reports a list that gets a second name. The code can change the list under that
+// name, so it is not known what it holds when a route reads it.
+func otherName(list routeValue) bool {
+	name, _ := definedName(list)
+	if list.n.Kind() != "array" || name == "" || strings.Contains(name, ".") {
+		return false
+	}
+	return slices.ContainsFunc(list.m.identifiers(name), func(id *sitter.Node) bool {
+		switch p := id.Parent(); p.Kind() {
+		case "variable_declarator":
+			return sameNode(p.ChildByFieldName("value"), id)
+		case "assignment_expression":
+			return sameNode(p.ChildByFieldName("right"), id) && p.ChildByFieldName("left").Kind() == "identifier"
+		}
+		return false
+	})
+}
+
+// everyHandler lists each function that a handler argument can be or hold, whatever way the
+// code takes.
+func (s *moduleSet) everyHandler(v routeValue) []routeValue {
+	if v.n = unwrapTS(v.n); v.n != nil && v.n.Kind() == "spread_element" {
+		v.n = v.n.NamedChild(0)
+	}
+	out, _ := s.valuesOf(v)
+	elements, _ := s.elementsOf(v, 0)
+	return append(out, elements...)
 }
 
 // choicesOf lists the handlers of a condition when each of them is read.
@@ -414,23 +493,53 @@ func (s *moduleSet) choicesOf(v routeValue) []routeValue {
 
 // handlerValue gives the function that stands for a handler which the rules of
 // handler() do not read where the route names it: a member of an object or of an
-// instance, or a function defined beside the registration.
+// instance, a function defined beside the registration, or require('./show').
 func (s *moduleSet) handlerValue(v routeValue) routeValue {
 	v.n = unwrapTS(v.n)
 	if at, bound := s.inRow(v, 0); bound && at.n != nil {
 		v = at // not a function of the module that has the name of the variable
 		v.n = unwrapTS(v.n)
 	}
-	if v.n == nil || v.n.Kind() != "identifier" && v.n.Kind() != "member_expression" && v.n.Kind() != "subscript_expression" {
+	if v.n == nil {
 		return v
 	}
-	if _, body, _, _ := s.handler(v.m, v.n); body != nil {
-		return v
-	}
-	if values, whole := s.valuesOf(v); whole && len(values) == 1 {
-		if _, body, _, _ := s.handler(values[0].m, values[0].n); body != nil {
-			return values[0]
+	switch v.n.Kind() {
+	case "identifier", "member_expression", "subscript_expression":
+	case "call_expression":
+		if _, ok := moduleLoad(v.m, v.n); !ok {
+			return v
 		}
+	default:
+		return v
+	}
+	if s.hasBody(v) {
+		return v
+	}
+	if values, whole := s.valuesOf(v); whole && len(values) == 1 && s.hasBody(values[0]) {
+		return values[0]
+	}
+	return v
+}
+
+// routeHandler is handlerValue for the last function of a route. It also looks into a call
+// that gets the handler of a row: wrap(row.handler). The rules of handler() do that when
+// the argument is a function or its name.
+func (s *moduleSet) routeHandler(v routeValue) routeValue {
+	v = s.passedOn(s.handlerValue(v))
+	if v.n == nil || v.n.Kind() != "call_expression" || s.hasBody(v) {
+		return v
+	}
+	args := namedArgs(v.n.ChildByFieldName("arguments"))
+	if len(args) == 0 {
+		return v
+	}
+	last := v.at(args[len(args)-1])
+	if _, bound := s.inRow(last, 0); !bound {
+		return v
+	}
+	if inner := s.handlerValue(last); s.hasBody(inner) && inner.n.Kind() != "call_expression" {
+		inner.wrapper = &v
+		return inner
 	}
 	return v
 }

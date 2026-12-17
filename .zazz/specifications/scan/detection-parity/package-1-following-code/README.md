@@ -94,8 +94,8 @@ After the last merge of the package, on `stage`, against the commit where the pa
 - Decision 2: yes, at most 800 paid requests.
 - Decision 3: yes, Django included. The owner's Django sample application is in work, so 13c still waits.
 - Decision 4 stays the default of the lead.
-- **Routes of Node frameworks come first, and 1.1.0 is not released before they are reliable:** Express above all, then Hapi, Fastify and the others, with general rules and as
-  little as possible for a single framework ([issue 271](https://github.com/zazzcode/zazzles/issues/271)). This is the JavaScript part of 13a with the loops of 06a that it needs.
+- **Routes of Node frameworks come first, and 1.1.0 is not released before they are reliable:** Express above all, then Next.js, Hapi, Fastify and the others, with general rules
+  and as little as possible for a single framework. Next.js is supported explicitly, because its routes come from files ([issue 271](https://github.com/zazzcode/zazzles/issues/271)). This is the JavaScript part of 13a with the loops of 06a that it needs.
   Before it is built, an analysis compares the approaches and says what "reliable" is measured by.
 
 ## Start prompt

@@ -60,7 +60,7 @@ kind `function`, for example `function Query.files (schema.py:7)`, and the gap `
 decision model is asked [who can set its parameters](findings-schema.md). A value that the constructor keeps
 (`self.host = host`) counts as a parameter of the class.
 
-Log calls are not recorded for such a function.
+A log call is recorded for such a function only when it writes a credential, a field of the project's sensitive list or a whole part of a request.
 
 **Found under the function instead of the route:**
 
@@ -77,7 +77,7 @@ Log calls are not recorded for such a function.
 - The prefix of a router in an unknown framework: `Router(prefix='/v1')` with `/files` gives `/files`.
 - A function that the project calls only with constants, or finds by a name in a text (`globals()['job']`), gives no record.
 - HTML that a Flask application made inside a function returns as text.
-- `marshal.loads`, the name of an archive given to `zipfile.ZipFile`, and parts of SQL in Django's `extra(...)`.
+- `marshal.loads` and the name of an archive given to `zipfile.ZipFile`.
 - Quart: `session`.
 
 `--routes` lists Flask, Quart, FastAPI and RESTX routes only. The others appear with `--analyze`.

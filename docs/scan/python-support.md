@@ -58,9 +58,8 @@ asked about a [function without a route](#functions-without-a-route): who can se
 receives. It sees the name and the source of the handler (`show`, or `PingView.get` for a method), the registration as
 the line that hands it over, and that the scanner took it for a route only by that form. With `operator` or
 `project_code_only` the record is Not Applicable, with `cannot_tell` it is Review. A route of a framework with its own
-reader is not asked. When the project also hands the handler over in another way (`channel.basic_consume('jobs',
-process)` beside `pool.submit(process, '/data/in.csv')`), or code outside of any function calls it, the handler also
-gets its own record as a [function without a route](#functions-without-a-route), which shows each of these lines.
+reader is not asked. The record shows the registration only, not other lines that hand the handler over
+([Limits](#limits)).
 
 ### Functions without a route
 
@@ -84,7 +83,8 @@ Code outside of any function is not read. A function that it calls is such a fun
 fixed values: the code around the call can change them (`CMD += input()`, `global CMD`, `ARGS.append(sys.argv[1])`,
 `if` and `else`), and a stub often calls a handler that a platform calls when the program runs
 (`lambda_handler({'d': '.'}, None)`). The model sees the call among the calls of the function and decides who sets
-the values: `build('all')` is `project_code_only` and its record Not Applicable, a command line tool is `operator`.
+the values: a command line tool is `operator`. `build('all')` with a fixed text stayed in Review in the paid check
+([issues 325](https://github.com/zazzcode/zazzles/issues/325) and [319](https://github.com/zazzcode/zazzles/issues/319)).
 A decorator with arguments is such a call too (`@register(sys.argv[1])`), and so is a line that hands the function to the
 language there: `Thread(target=handle, args=(c,))` in a loop that accepts connections, `map(run, sys.stdin)`,
 `atexit.register(cleanup)`. Only a decorator without arguments gets a function and no data.
@@ -342,6 +342,10 @@ time, an unresolved callback or a member from another package leaves a gap.
 
 ## Limits
 
+- **A record of a [route known by its form](#routes-of-any-framework) shows its registration only,** not the
+  other lines that hand the handler over: a queue, a pool or a second registration. With `pool.submit(process,
+  '/data/in.csv')` beside `channel.basic_consume('jobs', process)`, the model sees the fixed path and not the
+  message ([issue 328](https://github.com/zazzcode/zazzles/issues/328)).
 - Not followed completely: loops, comprehensions, custom decorators, dynamic mounts, exceptions,
   shared objects, template inheritance, macros and extensions of libraries. A call that could not be
   read and a limit that was reached stay visible as gaps and never count as protection.

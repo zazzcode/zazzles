@@ -152,6 +152,10 @@ one that only the server generates is no request value.
 
 ## Limits
 
+- **A record of a [route known by its form](#routes-of-any-framework) shows its registration only,** not the
+  other lines that hand the handler over: a queue, a pool or a second registration. With
+  `$app->get('/ping', [PingCtl::class, 'show'])` beside `$queue->consume('jobs', [PingCtl::class, 'show'])`, the
+  model sees the route and not the queue ([issue 328](https://github.com/zazzcode/zazzles/issues/328)).
 - Not followed completely: loops, references, functions called by a variable name, calls through an
   interface, and includes whose path is not fixed (`php_dynamic_include`). Composer's autoload
   mapping is not read; namespaces are. A limit that was reached stays visible as a gap and never

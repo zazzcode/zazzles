@@ -96,27 +96,25 @@ func TestFormRouteRecordsShowTheirHandler(t *testing.T) {
 	}
 }
 
-// The record of a route known only by its form and the function entry of its handler have
-// the same values. When the function entry, which shows each line that hands the handler
-// over, says that they come from outside, the record of the route is not closed either
-// (review 2 of pull request 315: pool.submit beside channel.basic_consume).
-func TestFormRouteRecordsAgreeWithTheirFunction(t *testing.T) {
-	route := formRouteUse("unknown")
-	route.ID, route.Kind = "route", "command_execution_candidate"
-	route.Assessment = analysis.Assessment{Status: "completed", FindingStatus: "confirmed_vulnerability", Reason: "The command is built from the value.",
-		Resolutions: []analysis.Resolution{{Question: originQuestion, Answer: "project_code_only"}}}
-	applyFunctionOrigin(route, &route.Assessment)
-	if route.Assessment.FindingStatus != "not_applicable" {
-		t.Fatalf("the route is not closed: %+v", route.Assessment)
+// A handler that two routes known only by their form register, as app.get('/a', show) and
+// app.post('/b', show) do, has two records with the same values. When the answer for one
+// says that they come from outside, the other is not closed either: one value has one
+// origin, whatever entry its record has (review 2 of pull request 315).
+func TestFormRouteRecordsOfOneHandlerAgree(t *testing.T) {
+	route := func(id, path, answer string) analysis.CandidateUse {
+		u := formRouteUse("unknown")
+		e := *u.EntryFacts
+		e.ID, e.Name, e.HTTP = "entry:"+id, "GET "+path, &analysis.HTTPEntryMetadata{Framework: "unknown", Method: "GET", Path: path}
+		u.ID, u.Kind, u.EntryID, u.EntryFacts = id, "command_execution_candidate", e.ID, &e
+		u.Assessment = analysis.Assessment{Status: "completed", FindingStatus: "confirmed_vulnerability", Reason: "The command is built from the value.",
+			Resolutions: []analysis.Resolution{{Question: originQuestion, Answer: answer}}}
+		applyFunctionOrigin(u, &u.Assessment)
+		return u
 	}
-	fn := analysis.NewFunctionEntry("entry:f", "app", "process", analysis.Evidence{Text: "def process(path):", Span: analysis.Span{File: "app.py", StartLine: 5}},
-		[]analysis.Evidence{{Text: "channel.basic_consume('jobs', process)", Span: analysis.Span{File: "app.py", StartLine: 16}}}, nil)
-	function := formRouteUse("unknown")
-	function.ID, function.Kind, function.EntryID, function.EntryKind, function.EntryFacts = "function", route.Kind, fn.ID, fn.Kind, &fn
-	function.Assessment = analysis.Assessment{Status: "completed", FindingStatus: "confirmed_vulnerability", Reason: "The command is built from the value.",
-		Resolutions: []analysis.Resolution{{Question: originQuestion, Answer: "outside"}}}
-	applyFunctionOrigin(function, &function.Assessment)
-	uses := []analysis.CandidateUse{route, function}
+	uses := []analysis.CandidateUse{route("a", "/a", "project_code_only"), route("b", "/b", "outside")}
+	if uses[0].Assessment.FindingStatus != "not_applicable" {
+		t.Fatalf("the first route is not closed: %+v", uses[0].Assessment)
+	}
 	reopenFunctionRecords(uses)
 	for i, want := range []string{"needs_evidence", "confirmed_vulnerability"} {
 		if got := uses[i].Assessment.FindingStatus; got != want {

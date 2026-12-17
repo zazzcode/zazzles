@@ -325,9 +325,9 @@ func reviewFunction(use analysis.CandidateUse, a *analysis.Assessment, reason st
 // reopenFunctionRecords runs when every record is judged. One value has one origin: when
 // another record of the same function says that the same value comes from outside, or the
 // model saw no clear answer there, no record is closed because of that value. The value is
-// known by its place, whatever entry the record has: the record of a route known only by its
-// form and the function entry of its handler, which shows the other lines that hand it over,
-// have the same values (review 2 of pull request 315).
+// known by its place, whatever entry the record has: two routes known only by their form
+// that register one handler, as app.get('/a', show) and app.post('/b', show) do, have two
+// records with the same values (review 2 of pull request 315).
 func reopenFunctionRecords(uses []analysis.CandidateUse) {
 	open := map[analysis.Span]bool{}
 	for _, u := range uses {

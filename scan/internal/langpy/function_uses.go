@@ -27,8 +27,6 @@ type functionUse struct {
 	// call passes fixed values: whether they are fixed is the model's question (rule 2 of
 	// functions-called-from-outside.md).
 	moduleOpen bool
-	// openLines are the places of these calls.
-	openLines []analysis.Span
 	// unresolved are calls that can name this method or function but are not resolved to
 	// it: get_service().run(c), an import inside a function. At most maxUnresolvedLines.
 	unresolved []analysis.Evidence
@@ -152,7 +150,7 @@ func (s *pythonSet) functionUses() *functionGraph {
 					callers[d.key()] = append(callers[d.key()], around...)
 					u.module = u.module || len(around) == 0
 					if len(around) == 0 && openModuleCall(n.Parent()) {
-						u.moduleOpen, u.openLines = true, append(u.openLines, parse.Span(m.file, n.Parent()))
+						u.moduleOpen = true
 					}
 					u.calls = append(u.calls, m.evidence("function_call", n.Parent()))
 				case use == isArgument && s.languageCallback(m, call):
@@ -164,7 +162,7 @@ func (s *pythonSet) functionUses() *functionGraph {
 					u.language = true
 					around := enclosingFunctions(m, n)
 					if len(around) == 0 {
-						u.module, u.moduleOpen, u.openLines = true, true, append(u.openLines, parse.Span(m.file, call))
+						u.module, u.moduleOpen = true, true
 						u.calls = append(u.calls, m.evidence("function_call", call))
 					}
 					if !slices.Contains(around, d.key()) {

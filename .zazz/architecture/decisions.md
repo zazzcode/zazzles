@@ -100,7 +100,7 @@ its place. Nothing is Protected ([specification](../specifications/scan/function
 A record of a route known only by its form (`analysis.FormRoute`: framework `unknown` with `framework_unknown`) gets the same question and the same table about its
 handler (`functionEntry`): the request names the handler and shows its whole source (`CandidateUse.CallableFacts`, bound by `BindUses`; the readers of the languages
 save the whole function and its name in the callable of such a route), gives the registration as the line that hands it over and says that the route was found by its
-form (`function-origin-v4`). In Python, a handler that the project also hands over elsewhere keeps its own function entry beside the route (`usedBeyond`). Its limit is `framework_unknown`. Both readers check such a record once it has the answer
+form (`function-origin-v4`). It does not show other lines that hand the handler over ([issue 328](https://github.com/zazzcode/zazzles/issues/328)). Its limit is `framework_unknown`. Both readers check such a record once it has the answer
 or the closing reason (`analysis.OriginChecked`, `codescan.originChecked`).
 
 | Records | Policy | Statuses it can give besides Review |

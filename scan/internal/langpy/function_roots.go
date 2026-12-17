@@ -33,28 +33,14 @@ func (s *pythonSet) functionRoots(out *analysis.AnalysisReport, classes map[stri
 	graph := s.functionUses()
 	uses, reach := graph.uses, graph.leadTo(holds)
 	functions := s.functionsIn(reach)
-	done, beyond, registrations := map[string]bool{}, map[analysis.Span]bool{}, map[string][]analysis.Span{}
+	done := map[string]bool{}
 	for _, r := range known {
-		if r.function == nil && r.route.Framework == generalFramework {
-			key := pythonDefinition{r.module, r.fn}.key()
-			registrations[key] = append(registrations[key], r.route.Registration)
-		}
-	}
-	for _, r := range known {
-		d := pythonDefinition{r.module, r.fn}
-		if r.function == nil && r.route.Framework == generalFramework && usedBeyond(uses[d.key()], registrations[d.key()]) {
-			// The record of the route shows its registration only. The function gets its
-			// own record, which shows each line that hands it over (recordPicker.covered).
-			beyond[parse.Span(d.module.file, d.node)] = true
-		} else {
-			done[d.key()] = true
-		}
+		done[pythonDefinition{r.module, r.fn}.key()] = true
 		if r.dispatch != nil { // the function that a table of paths selects
 			done[pythonDefinition{r.dispatch.module, r.dispatch.fn}.key()] = true
 		}
 	}
 	pick := newRecordPicker(out)
-	pick.beyond = beyond
 	read := map[string]bool{}
 	left := 0
 	var limit analysis.Span
@@ -245,10 +231,6 @@ type recordPicker struct {
 	existing   map[string][]analysis.CandidateUse
 	found      []foundRecord
 	unfollowed map[string][]analysis.Span
-	// formRoutes are the entries of routes that are known only by their form, and beyond
-	// the handlers of such routes that the project also hands over elsewhere (usedBeyond).
-	formRoutes map[string]bool
-	beyond     map[analysis.Span]bool
 }
 
 type foundRecord struct {
@@ -260,12 +242,7 @@ type foundRecord struct {
 }
 
 func newRecordPicker(out *analysis.AnalysisReport) *recordPicker {
-	p := &recordPicker{existing: map[string][]analysis.CandidateUse{}, formRoutes: map[string]bool{}}
-	for _, e := range out.Entries {
-		if analysis.FormRoute(&e) {
-			p.formRoutes[e.ID] = true
-		}
-	}
+	p := &recordPicker{existing: map[string][]analysis.CandidateUse{}}
 	for _, u := range out.Uses {
 		p.existing[dangerousCall(u)] = append(p.existing[dangerousCall(u)], u)
 	}
@@ -348,14 +325,9 @@ func sensitiveLog(u analysis.CandidateUse) bool {
 // covered reports a record that adds no path: an earlier record of the same entry, or one
 // whose values start in this function and that carries each value of this record. run(x)
 // that reads the request itself has a record of the route that calls run('ls '), but the
-// record of run as a root also carries x, which its other callers set: it stays. So does
-// the record of a handler of a route known only by its form that is also handed over
-// elsewhere: the record of the route shows its registration only.
+// record of run as a root also carries x, which its other callers set: it stays.
 func (p *recordPicker) covered(f foundRecord, taken []foundRecord) bool {
 	for _, e := range p.existing[dangerousCall(f.use)] {
-		if p.beyond[f.root] && p.formRoutes[e.EntryID] {
-			continue
-		}
 		if e.EntryID == f.use.EntryID || carries(e, f) {
 			return true
 		}
@@ -366,24 +338,6 @@ func (p *recordPicker) covered(f foundRecord, taken []foundRecord) bool {
 		}
 	}
 	return false
-}
-
-// usedBeyond reports a handler of routes that are known only by their form, as
-// pool.submit(process, '/data/in.csv') is one, that the project also uses in a way that
-// makes it a root: it hands it over beyond these registrations, as
-// channel.basic_consume('jobs', process) does, or code outside of any function calls it
-// there. A decorator beside a registration, as a login check, and the import of a package
-// do not count: they hand the function to the same caller, or explain a line.
-func usedBeyond(use *functionUse, registrations []analysis.Span) bool {
-	if use == nil {
-		return false
-	}
-	beyond := func(at analysis.Span) bool {
-		return !slices.ContainsFunc(registrations, func(r analysis.Span) bool { return inSpan(at, r) || inSpan(r, at) })
-	}
-	return slices.ContainsFunc(use.openLines, beyond) || slices.ContainsFunc(use.handed, func(e analysis.Evidence) bool {
-		return e.Kind == "function_reference" && beyond(e.Span)
-	})
 }
 
 // carries reports a record whose values start in the function of the found one and that

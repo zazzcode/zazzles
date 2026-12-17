@@ -753,12 +753,12 @@
       {
         "id": "candidate:v1:cf8a3e495cbdeb79e1d5a6352036590dda2477bd7001d33a3e01b45c3f6cd1bc",
         "kind": "command_execution_candidate",
-        "request_sha256": "3dfc766c5278cdf6a66d62cd278c0dfaace63be982d1e00ef0c5c671b5b2c8d8",
-        "signature_sha256": "f8c25b1010a561dfff4c9134e4ef0101fe4db9bf5651c804a29e94b57475ee5d"
+        "request_sha256": "99b201174fb5c66471ec2044c602cc68d00612c43b753841327fdcdb56f96d54",
+        "signature_sha256": "9928b52b87f103232fbdb2ac5c0b4a9530ce62ebaec4bfa47a1612fe443f0932"
       }
     ],
-    "report_sha256": "2ee871ea6f609c90f804b1fbb6981de16524222eceed89bc1cf15ba92860920d",
-    "sarif_sha256": "fdb03d3a73bf616580095e434703a634c1671623472f769a8174bb974a189a10",
+    "report_sha256": "ed24f3330355f010a40bab5f3094980e315d4060d81574db43a92d8231b0b86b",
+    "sarif_sha256": "78c10187b7e6922555d2cd1af45a3b53988848a87fe737b9a4974d8714e5530c",
     "strategy_sha256": "315631a3333910bf51e0fb582a0041d105519b4bbe1f22a51bc9f653d0bf25e7",
     "shared_code_sha256": "183f7aa0fb93878440e19f96755339279773e847f7141910fd691624160355cb",
     "entries": 5,
@@ -1188,12 +1188,12 @@
       {
         "id": "candidate:v1:81f7ab6a36523f6639d50b84d3a257d78c00066d52616f9b1fe67af5c0a5a044",
         "kind": "path_traversal_candidate",
-        "request_sha256": "bdcde3b643ee58f7e8cc8f52c88724ffc7f540ebd635911c0489a96c175232bf",
-        "signature_sha256": "1817e9fcaaa3401b1c28577437d1deb3cb6bc3482decefd9b2fcfa4de0849a4d"
+        "request_sha256": "95b86a7e8f051788be520aa819c685f0b0d28a72b8a6e71c1e5288fe8f6a4a86",
+        "signature_sha256": "50a807a06db1c34a17b64aa5ba9acc5e88d19316133e9f844f858fa98b7e4b9e"
       }
     ],
-    "report_sha256": "e86d35f8a00f82505e14434ee660733754515ca3d78c883053c399f243017165",
-    "sarif_sha256": "61f4c21d32c82e49e04783a4ede7d49045bfa968aaf83f14e1bcf50747ad89c8",
+    "report_sha256": "2963ffe653e4c2a7f4e8b1892b538ab004c30a8271757a69673ebc0f941d1e5c",
+    "sarif_sha256": "b27e36b5a99fb0b513a1e07818473e988a3c46b02f99b64d51b22571301970fa",
     "strategy_sha256": "56b8dca298af973942fdc32439cc2e60f6f1f6bb02047f18fa5bd93a693030b5",
     "shared_code_sha256": "183f7aa0fb93878440e19f96755339279773e847f7141910fd691624160355cb",
     "entries": 11,

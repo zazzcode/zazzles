@@ -56,10 +56,10 @@ The same form also hands a function to something that is no web server: `pool.su
 `atexit.register(cleanup, '/tmp/work')`. So the decision model is asked about each record of such a route what it is
 asked about a [function without a route](#functions-without-a-route): who can set the values that the dangerous call
 receives. It sees the name and the source of the handler (`show`, or `PingView.get` for a method), the registration as
-the line that hands it over, and that the scanner took it for a route only by that form. With `operator` or
-`project_code_only` the record is Not Applicable, with `cannot_tell` it is Review. A route of a framework with its own
-reader is not asked. The record shows the registration only, not other lines that hand the handler over
-([Limits](#limits)).
+the line that hands it over, and that the scanner took it for a route only by that form. With `outside` the record
+keeps its status, with `cannot_tell` it is Review. A route of a framework with its own reader is not asked. The record
+shows the registration only, not other lines that hand the handler over ([Limits](#limits)), so `operator` and
+`project_code_only` count as `cannot_tell` and the record stays in Review.
 
 ### Functions without a route
 
@@ -345,7 +345,8 @@ time, an unresolved callback or a member from another package leaves a gap.
 - **A record of a [route known by its form](#routes-of-any-framework) shows its registration only,** not the
   other lines that hand the handler over: a queue, a pool or a second registration. With `pool.submit(process,
   '/data/in.csv')` beside `channel.basic_consume('jobs', process)`, the model sees the fixed path and not the
-  message ([issue 328](https://github.com/zazzcode/zazzles/issues/328)).
+  message. So an answer that nobody outside sets the values does not close such a record; it stays in Review
+  ([issue 328](https://github.com/zazzcode/zazzles/issues/328)).
 - Not followed completely: loops, comprehensions, custom decorators, dynamic mounts, exceptions,
   shared objects, template inheritance, macros and extensions of libraries. A call that could not be
   read and a limit that was reached stay visible as gaps and never count as protection.

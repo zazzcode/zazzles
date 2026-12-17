@@ -72,7 +72,9 @@ func TestFormRouteRecordsGetTheOriginQuestion(t *testing.T) {
 	}
 }
 
-// The status table holds for such a record too; its limit is framework_unknown.
+// The status table holds for such a record too; its limit is framework_unknown. A closing
+// answer does not reach it as long as the record shows the registration only
+// (TestFormRouteRecordsDoNotCloseWithoutEveryUse).
 func TestFormRouteRecordsFollowTheOriginTable(t *testing.T) {
 	use := formRouteUse("unknown")
 	use.Kind = "command_execution_candidate"
@@ -91,5 +93,35 @@ func TestFormRouteRecordsFollowTheOriginTable(t *testing.T) {
 	other.Kind = use.Kind
 	if applyFunctionOrigin(other, &known); known.FindingStatus != "confirmed_vulnerability" {
 		t.Error("an answer changed a record of a known framework")
+	}
+}
+
+// The record of a route known only by its form shows its registration, not the other uses
+// of its handler: pool.submit(process, '/data/in.csv') beside channel.basic_consume('jobs',
+// process). So an answer that nobody outside sets the values counts as cannot_tell, and the
+// record stays in Review (issue 328). outside keeps its effect, and a function entry that
+// shows every call can still be closed.
+func TestFormRouteRecordsDoNotCloseWithoutEveryUse(t *testing.T) {
+	c, err := New("gemini", "", "key")
+	if err != nil {
+		t.Fatal(err)
+	}
+	use := formRouteUse("unknown")
+	use.Kind = "command_execution_candidate"
+	for answer, want := range map[string]string{"project_code_only": "cannot_tell", "operator": "cannot_tell", "outside": "outside", "cannot_tell": "cannot_tell"} {
+		r := c.originResolution(use, nil, map[string]string{originQuestion: answer}, "m")
+		if len(r) != 1 || r[0].Answer != want || (answer != want) != strings.Contains(r[0].Rejection, "the other uses of this function were not read") {
+			t.Fatalf("%s: %+v, want %s", answer, r, want)
+		}
+		a := analysis.Assessment{FindingStatus: "confirmed_vulnerability", Reason: "The command is built from the value.", Resolutions: r}
+		applyFunctionOrigin(use, &a)
+		if wantStatus := map[string]string{"outside": "confirmed_vulnerability"}[want]; wantStatus == "" && a.FindingStatus != "needs_evidence" ||
+			wantStatus != "" && a.FindingStatus != wantStatus || strings.HasPrefix(a.Reason, analysis.NotFromOutside) {
+			t.Errorf("%s: %+v", answer, a)
+		}
+	}
+	function := functionUse()
+	if r := c.originResolution(function, nil, map[string]string{originQuestion: "project_code_only"}, "m"); len(r) != 1 || r[0].Answer != "project_code_only" || r[0].Rejection != "" {
+		t.Errorf("a function entry that shows every call: %+v", r)
 	}
 }

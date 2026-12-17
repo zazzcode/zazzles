@@ -51,8 +51,9 @@ The same form can hand a function to something that is no web server. So the dec
 record of such a route what it is asked about a [function without a route](#functions-without-a-route): who can set
 the values that the dangerous call receives. It sees the name and the source of the handler, the registration as the
 line that hands it over, and that the scanner took it for a route only by that form. A method is named with its class
-(`PingCtl::show`); a function written in the call has no name. With `operator` or
-`project_code_only` the record is Not Applicable, with `cannot_tell` it is Review.
+(`PingCtl::show`); a function written in the call has no name. With `outside` the record keeps its status, with
+`cannot_tell` it is Review. The record shows the registration only ([Limits](#limits)), so `operator` and
+`project_code_only` count as `cannot_tell` and the record stays in Review.
 
 ### Functions without a route
 
@@ -201,7 +202,8 @@ one that only the server generates is no request value.
 - **A record of a [route known by its form](#routes-of-any-framework) shows its registration only,** not the
   other lines that hand the handler over: a queue, a pool or a second registration. With
   `$app->get('/ping', [PingCtl::class, 'show'])` beside `$queue->consume('jobs', [PingCtl::class, 'show'])`, the
-  model sees the route and not the queue ([issue 328](https://github.com/zazzcode/zazzles/issues/328)).
+  model sees the route and not the queue. So an answer that nobody outside sets the values does not close such a
+  record; it stays in Review ([issue 328](https://github.com/zazzcode/zazzles/issues/328)).
 - Not followed completely: loops, references, functions called by a variable name, calls through an
   interface, and includes whose path is not fixed (`php_dynamic_include`). Composer's autoload
   mapping is not read; namespaces are. A limit that was reached stays visible as a gap and never

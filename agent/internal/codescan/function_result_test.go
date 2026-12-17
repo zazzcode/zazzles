@@ -58,6 +58,24 @@ func TestFunctionResult(t *testing.T) {
 			t.Errorf("%s: %v", tc.name, got)
 		}
 	}
+	// A record that carries no uses of its function, as one of a route known only by its
+	// form, cannot be closed; its other results stay valid (issue 328).
+	var u scanUse
+	u.Assessment.Status, u.Assessment.Reason = "completed", closed
+	u.Dependencies = append(u.Dependencies, struct {
+		Source     evidence   `json:"source"`
+		SinkSlot   string     `json:"sink_slot"`
+		StorageKey string     `json:"storage_key"`
+		Transfers  []evidence `json:"transfers"`
+	}{Source: evidence{Text: "job"}})
+	u.Assessment.Resolutions = append(u.Assessment.Resolutions, savedResolution{Question: "resolve_function_origin", Answer: "operator"})
+	if validFunctionResult(u, scanFinding{Status: "not_applicable"}, nil) {
+		t.Error("closed without the uses of the function")
+	}
+	u.Assessment.Reason = ""
+	if !validFunctionResult(u, scanFinding{Status: "confirmed_vulnerability"}, nil) {
+		t.Error("a closing answer that keeps a weakness, without the uses")
+	}
 	if nativeEntryKind(entry{Kind: "function", Function: &savedFunction{}}) {
 		t.Error("a function without a name is accepted")
 	}

@@ -102,6 +102,8 @@ handler (`functionEntry`): the request names the handler and shows its whole sou
 save the whole function and its name in the callable of such a route), gives the registration as the line that hands it over and says that the route was found by its
 form (`function-origin-v4`). It does not show other lines that hand the handler over ([issue 328](https://github.com/zazzcode/zazzles/issues/328)). Its limit is `framework_unknown`. Both readers check such a record once it has the answer
 or the closing reason (`analysis.OriginChecked`, `codescan.originChecked`).
+A closing answer counts only for a record that shows every use of its function (`analysis.OriginUses`, `analysis.UsesShown`; the Agent's `codescan.usesShown`):
+`originResolution` saves it as `cannot_tell` otherwise, and both readers refuse such a record that it closed. A route known only by its form carries no uses yet, so it is never closed.
 
 | Records | Policy | Statuses it can give besides Review |
 | --- | --- | --- |

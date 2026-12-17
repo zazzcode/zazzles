@@ -209,8 +209,10 @@ func shortText(e analysis.Evidence, limit int) string {
 
 // originResolution records the answer. It cites nothing: it says who calls the function,
 // and no line of the request proves that. A closing answer counts as cannot_tell when it is
-// not clear: below the floor, with "outside" above its ceiling, or when calls of the
-// function were left out of the request, since the model could not see what those pass.
+// not clear: below the floor, or with "outside" above its ceiling. It does too when the
+// record does not show every use of the function (analysis.UsesShown): calls were left out,
+// or the record of a route known only by its form shows its registration only. The model
+// could not see what those other uses pass (issue 328).
 func (c *Client) originResolution(use analysis.CandidateUse, data []byte, answers map[string]string, model string) []analysis.Resolution {
 	e, choice := functionEntry(use), answers[originQuestion]
 	if e == nil || choice == "" {
@@ -232,8 +234,12 @@ func (c *Client) originResolution(use analysis.CandidateUse, data []byte, answer
 			r.Answer, r.Rejection = "cannot_tell", fmt.Sprintf("the answer %s does not count, because the model gave outside a probability of %.2f, above %.2f", choice, outside, originOutsideCeiling)
 		}
 	}
-	if analysis.ClosingOriginAnswer(r.Answer) && e.Function.CallsLeftOut > 0 {
-		r.Answer, r.Rejection = "cannot_tell", fmt.Sprintf("the answer %s does not count, because the model did not see every call of the function", choice)
+	if uses := analysis.OriginUses(e); analysis.ClosingOriginAnswer(r.Answer) && !analysis.UsesShown(uses) {
+		why := "the model did not see every call of the function"
+		if uses == nil {
+			why = "the other uses of this function were not read: the record shows its registration only"
+		}
+		r.Answer, r.Rejection = "cannot_tell", fmt.Sprintf("the answer %s does not count, because %s", choice, why)
 	}
 	return []analysis.Resolution{r}
 }

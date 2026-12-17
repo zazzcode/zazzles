@@ -118,6 +118,18 @@ AI model (owner, 2026-12-16). No rule below names one of them.
    scanner took it for a route only by that form (review 1 of pull request 309; names, methods with their class and JavaScript in review 2 of pull request 315). The status table of rule 7 applies, with
    `framework_unknown` as its limit (review 5 of pull request 279). No request is added. Requests of all other records keep their bytes.
 
+   A record is closed by `operator` or `project_code_only` only when it shows every use of its function with nothing left out (`analysis.UsesShown`):
+   a function entry with no call left out. The record of a route known only by its form shows its registration and not the other uses of its handler,
+   so such an answer counts as `cannot_tell` there, the record stays in Review, and the saved answer says that the other uses of this function were not
+   read ([issue 328](https://github.com/zazzcode/zazzles/issues/328), step 1). `outside` keeps its effect. Step 2 of the issue gives such a record the
+   uses of its handler; only then can an answer close it.
+
+   ```python
+   pool.submit(process, '/data/in.csv')        # the record shows this line only
+   channel.basic_consume('jobs', process)      # not shown: a message from outside
+   # project_code_only 0.55  ->  cannot_tell, Review: "the other uses of this function were not read"
+   ```
+
    > Who can set the values that the dangerous call of this record receives?
 
    Answers: `outside`, `operator`, `project_code_only`, `cannot_tell`, in the fifth wording (`function-origin-v4`). The second one asked about the parameters of the function: a truthful answer about
@@ -125,7 +137,8 @@ AI model (owner, 2026-12-16). No rule below names one of them.
    a route known only by its form, and says how it was found; answers saved in the fourth wording stay valid. These parts are needed:
    - Go sends `values`, the places where the values of the call come into the function;
    - Go sends `project_calls`, the calls that it resolved to this function, and says that there can be others. Calls above the limit of 8 are counted, and then
-     `operator` and `project_code_only` count as `cannot_tell`: a call that the model did not see can pass a request value;
+     `operator` and `project_code_only` count as `cannot_tell`: a call that the model did not see can pass a request value. So do they for a route known
+     only by its form, whose record does not show the other uses of its handler (above);
    - Go sends `mentions`: at most 8 lines elsewhere in the project that name the function, its class or its file, from one text search for every language in the pipeline
      (`call_command('export', path=request.GET['p'])`, `Artisan::call('export', ...)`). A command that the project starts by its name has no resolved call, so without them `operator` would be a truthful answer.
      Before them come the lines that the reader of the language gives: calls that can name the function but are not resolved (`get_service().run(c)`), and the route of its class;
@@ -173,6 +186,7 @@ Entry kind `function` is new in `findings.json`, with both readers, the schema, 
 answers with its own question version, as the resolution questions are; the family's version does not change. Older reports stay valid. With a closing answer, `outside_probability`
 is saved too. Both readers refuse a closed record whose answer is below 0.50, whose `outside_probability` is above 0.25, whose function had calls left out or that has no value, and a probability outside 0 to 1.
 They check a record of a route known only by its form in the same way once it has the answer or the reason that such an answer closed it; one closed without the answer is refused.
+Such a record carries no uses of its handler, so one that an answer closed is refused too ([issue 328](https://github.com/zazzcode/zazzles/issues/328), step 1).
 
 ## Slices
 
@@ -184,6 +198,7 @@ They check a record of a route known only by its form in the same way once it ha
 | 4 | `scan-node-function-entries` | Functions that the project does not call, for JavaScript and TypeScript |
 | 5 | `scan-how-it-works` | The user page |
 | 6 | `scan-unreached-calls` | Rule 8. Later |
+| 7 | `scan-form-route-records` | Issue 328, step 1: a record closes only when it shows every use of its function. A record of a route known only by its form does not close |
 
 ## User page "How Code Scan works"
 
@@ -212,8 +227,9 @@ language link here and keep only their own limits.
   channel.basic_consume('jobs', process)      # a message from outside: not shown
   ```
 
-  In Python, JavaScript and PHP alike. The answer then must reach 0.50 with `outside` at or below 0.25 to close the record. One record that carries every use of
-  the handler is [issue 328](https://github.com/zazzcode/zazzles/issues/328).
+  In Python, JavaScript and PHP alike. So such an answer does not close the record: it counts as `cannot_tell`, and the record stays in Review (rule 6).
+  A line that has the form of a route and is none, such as `pool.submit(process, '/data/in.csv')` alone, stays in Review too. One record that carries every
+  use of the handler, so that the model can close it, is step 2 of [issue 328](https://github.com/zazzcode/zazzles/issues/328).
 
 ## Out of scope
 
@@ -271,6 +287,19 @@ language link here and keep only their own limits.
 
   Not in the rule: `cfg.get('/etc/app.conf', fallback)` where `Cfg.get` only returns the function: `outside` 0.71, Confirmed (false)
   ([issue 326](https://github.com/zazzcode/zazzles/issues/326)).
+
+- Issue 328, step 1, measured on 2026-12-17 before any code (stage `fef2aa39`). Scans without a model of the 13 saved applications and the Django
+  sample: records of a route known only by its form are in the Django sample only, 115 of 5,022 records (210 routes). JavaScript and PHP have none outside
+  the review cases. In 193 real handlers, no other line hands the handler somewhere else; a plain text search for the name finds unrelated lines for 12%
+  of them. In every judged run so far the question closed no such record: 0 of 60 (41 Django routes and 15 JavaScript and PHP review cases `outside`, 3
+  lines that are no route below the floor, `cfg.get` `outside`).
+- Paid check of the same day, `gemini-decision-1`, 213 requests, pass rule written before. 31 records of function entries in 7 applications: no real one
+  closed. 182 for issue 326, a neutral sentence about the registration against today's, on 97 records of routes known only by their form each: the
+  Django 41 and the 42 real routes kept their answers and statuses, but `cfg.get('/etc/app.conf', fallback)` stayed Confirmed (`outside` 0.76, was
+  0.71). The sentence was not kept; the question stays `function-origin-v4`, and issue 326 stays open for step 2. Of the 10 records whose handler also gets
+  a value from outside on a line that the record does not show, today's sentence closed none, but three `project_code_only` answers stood at 0.48, 0.46
+  and 0.38, just below the floor: one step from a missed finding. Step 1 closes that. Its readers accept all 57 judged reports of this check, and no
+  status changes.
 
 ## The decision model first
 

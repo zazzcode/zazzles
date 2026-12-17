@@ -39,8 +39,10 @@ func TestFunctionRoots(t *testing.T) {
 		{"constructor keeps the value", "export class Job { constructor(d) { this.d = d; } run() { exec('ls ' + this.d); } }", "function Job.run (a.ts:2)"},
 		{"constructor with a member parameter", "export class Job { constructor(private readonly d: string) {} run() { exec('ls ' + this.d); } }", "function Job.run (a.ts:2)"},
 
-		{"callback of the language", "['a'].map((d) => exec('ls ' + d));", ""},
-		{"browser callback", "window.addEventListener('message', (e) => { exec('ls ' + e.data); });", ""},
+		// A callback of the language whose call has no record is read in its own function,
+		// with the question of its origin: the model sorts out a fixed list (review 5).
+		{"callback of the language", "['a'].map((d) => exec('ls ' + d));", "function (no name) (a.ts:2)"},
+		{"browser callback", "window.addEventListener('message', (e) => { exec('ls ' + e.data); });", "function (no name) (a.ts:2)"},
 		{"nothing uses it", show, ""},
 		{"called with fixed text", show + "show('src');", ""},
 		{"exported, called with fixed text", "export " + show + "export const list = () => show('src');", ""},
@@ -95,13 +97,15 @@ func TestFunctionInKnownRoute(t *testing.T) {
 	if got := commandRecords(r); got != "GET /a" {
 		t.Errorf("records %q, want GET /a", got)
 	}
+	// Each function that the project does not call has its own callers: each keeps its record.
 	r = scanAll(t, map[string]string{"a.js": app + "function list(d) { exec('ls ' + d); }\nlater((d) => list(d));\nlater((d) => list(d));\n"})
-	if got := commandRecords(r); got != "function (no name) (a.js:3)" {
-		t.Errorf("records %q, want one", got)
+	if got := commandRecords(r); got != "function (no name) (a.js:3), function (no name) (a.js:4)" {
+		t.Errorf("records %q, want one of each", got)
 	}
+	// A route's record does not stand for the way of a function that a package calls.
 	r = scanAll(t, map[string]string{"a.js": app + "function list(d) { exec('ls ' + d); }\napp.get('/a', (req, res) => list(req.query.d));\nlater(list);\n"})
-	if got := commandRecords(r); got != "GET /a" {
-		t.Errorf("records %q, want only the one of the route", got)
+	if got := commandRecords(r); got != "GET /a, function list (a.js:2)" {
+		t.Errorf("records %q, want the one of the route and the one of list", got)
 	}
 }
 

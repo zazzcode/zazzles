@@ -79,7 +79,17 @@ Four gaps say that something around the dangerous call was not read: `framework_
 and `operation_from_name`, an operation of a package that is known by its name only. `judgeUnreadAround` takes them out of the
 blockers, so the record is sent and an unsafe answer can be Confirmed. `applyPolicy` then turns Protected into Review.
 
-A third one, `function_origin_unread`, marks the records below a function that the project does not call (entry kind `function`). It works the same way, and the request of
+`operation_from_name` and `framework_unknown` can also mean that the dangerous call itself is known by a name or a form only.
+A record of the contracts `package-http-client-v1`, `named-redirect-v1` and `unknown-framework-html-v1` (`analysispacks.NamedOperation`)
+gets one more question in its request: is this code the operation of its contract (`named_operation.go`, question `resolve_named_operation`,
+`named-operation-v1`)? `applyNamedOperation` runs after the policy of the family. The answer that it is the operation keeps the family's
+status. `not_this_operation` with a probability of at least 0.95 (`documentProtectedFloor`) gives Not Applicable, "the named call is not this
+operation". Every other answer, a weaker one or a response without this answer turns Confirmed, Poor practice and Protected into Review. A poor practice that a scanner rule
+gave follows the same outcome in `describe` when the record was judged: the rule took the code for the operation, so it stands only when the answer says it is
+(`analysispacks.NamedOperationOutcome`, which `applyNamedOperation` reads too). A record that was not judged, or whose assessment failed, has no outcome
+and keeps the rule's poor practice, as every record without a model does. Other records keep their requests.
+
+`function_origin_unread` marks the records below a function that the project does not call (entry kind `function`). The request of
 such a record gets one more question: who can set the values of the function (`function_origin.go`). The request shows the values, the lines that hand the function over, its calls
 and the lines that name it elsewhere (`function_mentions.go`, filled by the pipeline for every language), with comments masked. `applyFunctionOrigin` runs after the policy of the family: `outside` keeps the
 status. `operator` and `project_code_only` give Not Applicable only when the family's harm needs a value from outside (`HarmNeedsOutsideValues` in `analysispacks/families.go`) and the request showed
@@ -95,6 +105,7 @@ Review to a closed record when another record of the same function has the same 
 | XSS | `applyXSSPolicy`, `xss.go` | Confirmed, Protected |
 | Command | `applyCommandPolicy`, `command.go` | Confirmed, Protected |
 | Path, SSRF | `applyPathPolicy`, `applySSRFPolicy` | Confirmed, Poor practice, Protected |
+| A call known by its name (`package-http-client-v1`, `named-redirect-v1`, `unknown-framework-html-v1`) | the family's policy, then `applyNamedOperation`, `named_operation.go` | those of the family except Protected, and Not Applicable |
 | Code, template, redirect | `applyInterpreterPolicy`, `code_redirect.go` | Confirmed, Poor practice, Protected |
 | Upload, deserialization, pollution | `upload.go`, `deserialization.go`, `pollution.go` | Confirmed, Protected |
 | Logging | `applyLogPolicy`, `logging.go` | Confirmed, Protected, Not Applicable |
@@ -131,6 +142,9 @@ What a policy compares:
 How the two sources combine:
 
 - An assessment that concludes Review, Protected or Not Applicable does not remove a poor practice. It answers another claim.
+  The exception is a judged record of a call known by its name: unless the model answered that the code is the operation, the poor practice
+  becomes Review, or Not Applicable after an accepted `not_this_operation`. A record that was not judged, or whose assessment failed, keeps the
+  poor practice ([without a model](../../docs/scan/interpreting-results.md#how-a-result-is-decided) a rule's poor practice stands).
 - An assessment that concludes Confirmed replaces the poor practice. The record stays one finding.
 - A protection whose assessment failed, or that still has a blocker or a missing role, is shown as Review (`protectionBlocked`).
 - For most kinds `describe` and its helpers show Confirmed only for a protocol that they know. SQL, NoSQL and logging have no such

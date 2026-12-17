@@ -21,9 +21,12 @@ const (
 	PHPShellURLClient         = "php-shell-url-client-v1"
 	// PackageHTTPClientContract is a request of a client object of any package, in any language.
 	PackageHTTPClientContract = "package-http-client-v1"
+	// PythonNetworkClientContract is a network client of Python's standard library whose
+	// name does not say HTTP: smtplib.SMTP(host), socket.create_connection((host, port)).
+	PythonNetworkClientContract = "python-network-client-v1"
 )
 
-var ssrfContractIDs = []string{FetchURLContract, AxiosURLContract, PythonHTTPURLContract, NodeHTTPURLContract, PHPURLOpenContract, SymfonyHTTPClientContract, PHPShellURLClient, PackageHTTPClientContract}
+var ssrfContractIDs = []string{FetchURLContract, AxiosURLContract, PythonHTTPURLContract, NodeHTTPURLContract, PHPURLOpenContract, SymfonyHTTPClientContract, PHPShellURLClient, PackageHTTPClientContract, PythonNetworkClientContract}
 
 // SSRFContract returns a copy of the supported operation contract by verified ID.
 func SSRFContract(id string) *analysis.APIModel {
@@ -41,6 +44,9 @@ func SSRFContract(id string) *analysis.APIModel {
 	case PackageHTTPClientContract:
 		return &analysis.APIModel{ID: id, Library: "http-client", Reference: "https://cwe.mitre.org/data/definitions/918.html",
 			Semantics: "An HTTP client object or function of a package gets the destination operand as the URL or host of a request. The sink_binding evidence shows the call and the line that makes or imports the client, when it was found. The role is taken from these names; the package itself was not read. A base URL that the client was made with applies only to a relative destination in most clients. Most clients follow redirects unless told otherwise, so a permitted first host can redirect elsewhere." + common}
+	case PythonNetworkClientContract:
+		return &analysis.APIModel{ID: id, Library: "python-network", Reference: "https://docs.python.org/3/library/internet.html",
+			Semantics: "Network clients of Python's standard library connect to the host or URL of their first argument or keyword: ftplib.FTP and FTP_TLS, smtplib.SMTP, SMTP_SSL and LMTP, poplib.POP3 and POP3_SSL, imaplib.IMAP4 and IMAP4_SSL and telnetlib.Telnet take a host (host), and connect when it is given; socket.create_connection takes a (host, port) pair (address) and asyncio.open_connection a host (host); xmlrpc.client.ServerProxy, also named Server, takes a URL (uri) that each method call requests, and urllib.robotparser.RobotFileParser a URL (url) that read() requests. A value that chooses the host chooses the server, also one in the internal network; the port, when it is a separate argument, chooses the service." + common}
 	case PHPURLOpenContract:
 		return &analysis.APIModel{ID: id, Library: "php/streams-curl", Reference: "https://www.php.net/manual/en/wrappers.php",
 			Semantics: "For file_get_contents, fopen, readfile, file and the source operand of copy, argument 0 is a path or stream-wrapper URL. A local path does not choose a network destination, and an enabled URL wrapper can open a remote destination. curl_init uses argument 0 as the URL, curl_setopt with CURLOPT_URL uses argument 2, and curl_setopt_array takes the CURLOPT_URL value of argument 1. cURL URL configuration establishes the destination selection; it does not prove a later transfer executes. Wrapper registration, redirect configuration and enabled protocols need their own runtime evidence." + common}
@@ -96,14 +102,15 @@ func SSRFChoices(name string) []map[string]string {
 }
 
 var ssrfOwners = map[string]string{
-	FetchURLContract:          "internal/parse/outbound_ssrf.go",
-	AxiosURLContract:          "internal/parse/outbound_ssrf.go",
-	PythonHTTPURLContract:     "internal/parse/python_frameworks.go",
-	NodeHTTPURLContract:       "internal/parse/outbound_ssrf.go",
-	PHPURLOpenContract:        "internal/langphp/php_url_open.go",
-	SymfonyHTTPClientContract: "internal/langphp/php_url_open.go",
-	PHPShellURLClient:         "internal/langphp/php_shell_url_client.go",
-	PackageHTTPClientContract: "internal/langpy/http_clients.go",
+	FetchURLContract:            "internal/parse/outbound_ssrf.go",
+	AxiosURLContract:            "internal/parse/outbound_ssrf.go",
+	PythonHTTPURLContract:       "internal/parse/python_frameworks.go",
+	NodeHTTPURLContract:         "internal/parse/outbound_ssrf.go",
+	PHPURLOpenContract:          "internal/langphp/php_url_open.go",
+	SymfonyHTTPClientContract:   "internal/langphp/php_url_open.go",
+	PHPShellURLClient:           "internal/langphp/php_shell_url_client.go",
+	PackageHTTPClientContract:   "internal/langpy/http_clients.go",
+	PythonNetworkClientContract: "internal/langpy/calls.go",
 }
 
 // ssrfDescriptors creates every SSRF component. They are separate from the

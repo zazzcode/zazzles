@@ -44,7 +44,9 @@ func TestObjectCreationWithoutClassName(t *testing.T) {
 			}
 			got := 0
 			for _, u := range r.Uses {
-				if u.Kind != "xss_candidate" {
+				// A function that the project does not call is read as a root of its own, with
+				// its own record (functions-called-from-outside); this test counts the page.
+				if u.Kind != "xss_candidate" || phpFunctionEntry(r, u.EntryID) {
 					continue
 				}
 				got++

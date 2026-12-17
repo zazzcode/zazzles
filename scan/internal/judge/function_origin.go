@@ -48,12 +48,21 @@ func FunctionOriginChoices() []map[string]string {
 	}
 }
 
-// functionEntry returns the function of a record whose entry is a function.
+// functionEntry returns the function of a record whose entry is a function, or of a route
+// that is known only by its form (analysis.FormRoute). The handler of such a route is not
+// saved with it: its registration stands for the function and is the line that hands it
+// over; the request shows the code on the way to the call.
 func functionEntry(use analysis.CandidateUse) *analysis.EntryPoint {
-	if e := use.EntryFacts; e != nil && e.Kind == analysis.FunctionEntryKind && e.Function != nil {
+	e := use.EntryFacts
+	if e != nil && e.Kind == analysis.FunctionEntryKind && e.Function != nil {
 		return e
 	}
-	return nil
+	if !analysis.FormRoute(e) {
+		return nil
+	}
+	route := *e
+	route.Function = &analysis.FunctionEntryMetadata{Name: e.Name, HandedOver: []analysis.Evidence{e.Location}}
+	return &route
 }
 
 // withOriginQuestion adds the question and its lines to a finished request. It is the
@@ -63,36 +72,42 @@ func (c *Client) withOriginQuestion(payload []byte, use analysis.CandidateUse) (
 	if e == nil {
 		return payload, nil
 	}
-	field := "state"
+	return c.withQuestion(payload, "function_origin", originFacts(use, e), originQuestion, originInstructions, FunctionOriginChoices())
+}
+
+// withQuestion adds one question to a finished request, and the facts that it names to
+// its input under field. It is the same for every family, whatever form its request has.
+func (c *Client) withQuestion(payload []byte, field string, facts any, name, instructions string, choices []map[string]string) ([]byte, error) {
+	input := "state"
 	if c.provider == "openai" || c.provider == "gemini" {
-		field = "input"
+		input = "input"
 	}
 	var body map[string]json.RawMessage
-	var input string
-	if json.Unmarshal(payload, &body) != nil || json.Unmarshal(body[field], &input) != nil || !strings.HasSuffix(input, "}") {
-		return nil, errors.New("could not add the question about the function")
+	var text string
+	if json.Unmarshal(payload, &body) != nil || json.Unmarshal(body[input], &text) != nil || !strings.HasSuffix(text, "}") {
+		return nil, errors.New("could not add the question " + name)
 	}
-	facts, err := json.Marshal(originFacts(use, e))
+	encoded, err := json.Marshal(facts)
 	if err != nil {
-		return nil, errors.New("could not encode the function")
+		return nil, errors.New("could not encode the facts of the question " + name)
 	}
-	input = strings.TrimSuffix(input, "}") + `,"function_origin":` + string(facts) + "}"
-	if body[field], err = json.Marshal(input); err != nil {
+	text = strings.TrimSuffix(text, "}") + `,"` + field + `":` + string(encoded) + "}"
+	if body[input], err = json.Marshal(text); err != nil {
 		return nil, errors.New("could not encode evidence")
 	}
-	if body["questions"], err = c.addQuestion(body["questions"]); err != nil {
+	if body["questions"], err = c.addQuestion(body["questions"], name, instructions, choices); err != nil {
 		return nil, err
 	}
 	return json.Marshal(body)
 }
 
-func (c *Client) addQuestion(questions json.RawMessage) (json.RawMessage, error) {
+func (c *Client) addQuestion(questions json.RawMessage, name, instructions string, choices []map[string]string) (json.RawMessage, error) {
 	if c.provider == "openai" {
 		var list []json.RawMessage
 		if err := json.Unmarshal(questions, &list); err != nil {
 			return nil, errors.New("could not read the questions")
 		}
-		q, err := json.Marshal(map[string]any{"type": "choice", "name": originQuestion, "instructions": originInstructions, "choices": FunctionOriginChoices()})
+		q, err := json.Marshal(map[string]any{"type": "choice", "name": name, "instructions": instructions, "choices": choices})
 		if err != nil {
 			return nil, err
 		}
@@ -103,14 +118,14 @@ func (c *Client) addQuestion(questions json.RawMessage) (json.RawMessage, error)
 		return nil, errors.New("could not read the questions")
 	}
 	criteria := map[string]string{}
-	for _, choice := range FunctionOriginChoices() {
+	for _, choice := range choices {
 		criteria[choice["value"]] = choice["description"]
 	}
-	q, err := json.Marshal(map[string]any{"type": "choice", "instructions": originInstructions, "criteria": criteria})
+	q, err := json.Marshal(map[string]any{"type": "choice", "instructions": instructions, "criteria": criteria})
 	if err != nil {
 		return nil, err
 	}
-	byName[originQuestion] = q
+	byName[name] = q
 	return json.Marshal(byName)
 }
 
@@ -163,7 +178,7 @@ func (c *Client) originResolution(use analysis.CandidateUse, data []byte, answer
 	if e == nil || choice == "" {
 		return nil
 	}
-	gap := analysis.FunctionOrigin(e.Location.Span)
+	gap := analysis.OriginLimit(e)
 	r := analysis.Resolution{Question: originQuestion, QuestionVersion: FunctionOriginQuestionVersion, Blocker: &gap, Answer: choice, Provider: c.provider, Model: model}
 	if p, ok := c.choiceProbability(data, originQuestion, choice); ok {
 		r.Probability = &p
@@ -264,7 +279,7 @@ func closingReason(answer string) string {
 
 func reviewFunction(use analysis.CandidateUse, a *analysis.Assessment, reason string) {
 	a.FindingStatus, a.Reason = "needs_evidence", strings.TrimSpace(reason+a.Reason)
-	if limit := analysis.FunctionOrigin(use.EntryFacts.Location.Span); !slices.Contains(a.BlockingGaps, limit) {
+	if limit := analysis.OriginLimit(use.EntryFacts); !slices.Contains(a.BlockingGaps, limit) {
 		a.BlockingGaps = append(a.BlockingGaps, limit)
 	}
 }

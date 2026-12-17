@@ -1,6 +1,8 @@
 package langpy
 
 import (
+	"maps"
+
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
@@ -23,9 +25,10 @@ func pyCombine(a, b pythonValue) pythonValue {
 	}
 	a.configuration = parse.JoinConfiguration(a.configuration, b.configuration)
 	a.finite = nil
-	if !a.constant || !b.constant || a.literal != b.literal {
+	if !a.constant || !b.constant || a.literal != b.literal || !slices.Equal(a.choices, b.choices) {
 		a.constant = false
 		a.literal = ""
+		a.choices = nil
 	}
 	if len(b.deps) > 0 && a.binding != b.binding {
 		a.binding = ""
@@ -294,16 +297,10 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 			}
 		}
 		return withEvidence(v, constants)
-	case "lambda":
-		unbound := f.unbound
-		f.unbound = true
-		defer func() { f.unbound = unbound }()
-		return f.evalChildren(n)
+	case "set_comprehension":
+		return f.comprehension(n)
 	case "list_comprehension", "dictionary_comprehension", "generator_expression":
-		unbound := f.unbound
-		f.unbound = true
-		v := f.evalChildren(n)
-		f.unbound = unbound
+		v := f.comprehension(n)
 		v.gaps = append(v.gaps, f.gap("python_comprehension_unresolved", "iteration, key restrictions and comprehensions require review", n))
 		v.built = true
 		return v
@@ -316,6 +313,110 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 	default:
 		return f.evalChildren(n)
 	}
+}
+
+// comprehension reads a comprehension as before, but first gives each loop variable what
+// its loop goes over (see loopItems): the call in [run(c) for c in request.args.getlist('c')]
+// then gets the request value. The loops are read once, in their own order. The value of
+// the comprehension has what its loops go over; see withoutLoopCopies.
+func (f *pythonFlow) comprehension(n *sitter.Node) pythonValue {
+	env, own := f.env, false
+	defer func() { f.env = env }()
+	items, bound := map[uintptr]pythonValue{}, map[uintptr]bool{}
+	var targets []*sitter.Node
+	for i := uint(1); i < n.NamedChildCount(); i++ {
+		if c := n.NamedChild(i); c.Kind() == "for_in_clause" {
+			if right := c.ChildByFieldName("right"); right != nil {
+				v := f.eval(right)
+				items[right.Id()] = v
+				if len(v.deps) > 0 && !own {
+					f.env, own = maps.Clone(env), true // the loop variables live in the comprehension
+					if f.env == nil {
+						f.env = map[string]pythonValue{}
+					}
+				}
+				if left := c.ChildByFieldName("left"); left != nil && len(v.deps) > 0 {
+					bound[left.Id()] = true
+					targets = append(targets, left)
+				}
+				f.loopItems(c.ChildByFieldName("left"), v)
+			}
+		}
+	}
+	var v pythonValue
+	for i := uint(0); i < n.NamedChildCount(); i++ {
+		c := n.NamedChild(i)
+		if c.Kind() != "for_in_clause" {
+			v = pyCombine(v, f.eval(c))
+			continue
+		}
+		for j := uint(0); j < c.NamedChildCount(); j++ {
+			part := c.NamedChild(j)
+			if read, ok := items[part.Id()]; ok {
+				v = pyCombine(v, read)
+			} else if !bound[part.Id()] {
+				v = pyCombine(v, f.eval(part))
+			}
+		}
+	}
+	return f.withoutLoopCopies(v, targets)
+}
+
+// withoutLoopCopies drops the paths that reach the value of a comprehension through one of
+// its loop variables when the comprehension has another path from the same source: the
+// loop variable holds what its loop goes over, and that was read already. Each reading of
+// it, in the element, a condition, a key and its value, added one more path and no source.
+// A call in the element still gets the value of the loop variable when it is read.
+func (f *pythonFlow) withoutLoopCopies(v pythonValue, targets []*sitter.Node) pythonValue {
+	if len(targets) == 0 || len(v.deps) < 2 {
+		return v
+	}
+	through := func(d pythonDep) bool {
+		return slices.ContainsFunc(d.dep.Transfers, func(e analysis.Evidence) bool {
+			return e.Kind == "loop_item" && e.Span.File == f.module.file && slices.ContainsFunc(targets, func(t *sitter.Node) bool {
+				return uint(e.Span.StartByte) >= t.StartByte() && uint(e.Span.EndByte) <= t.EndByte()
+			})
+		})
+	}
+	source := func(d pythonDep) analysis.Span { return d.dep.Source.Span }
+	direct := map[analysis.Span]bool{}
+	for _, d := range v.deps {
+		if !through(d) {
+			direct[source(d)] = true
+		}
+	}
+	kept := make([]pythonDep, 0, len(v.deps))
+	for _, d := range v.deps {
+		if !through(d) || !direct[source(d)] {
+			kept = append(kept, d)
+		}
+	}
+	v.deps = kept
+	return v
+}
+
+// loopItems gives the variables of a loop the sources of what the loop goes over: an item
+// of request.args.getlist('c') carries the request value. What a name held before stays
+// possible, gaps included, so a loop that is read now only adds sources. A loop over values
+// without a source changes nothing.
+func (f *pythonFlow) loopItems(left *sitter.Node, items pythonValue) {
+	if left == nil || len(items.deps) == 0 {
+		return
+	}
+	m := f.module
+	var bind func(*sitter.Node)
+	bind = func(t *sitter.Node) {
+		switch t.Kind() {
+		case "identifier":
+			item := pyCombine(f.evalNative(t), pythonValue{deps: items.deps})
+			f.env[pyText(m, t)] = f.keepLate(pyTransfer(item, m.evidence("loop_item", t)))
+		case "pattern_list", "tuple_pattern", "list_pattern", "parenthesized_expression", "tuple", "list", "list_splat_pattern":
+			for i := uint(0); i < t.NamedChildCount(); i++ {
+				bind(t.NamedChild(i))
+			}
+		}
+	}
+	bind(left)
 }
 
 // plainConstant reports a literal that carries nothing but the place where it stands.

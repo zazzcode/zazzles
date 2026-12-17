@@ -180,6 +180,34 @@ var pyWholeRequestPart = map[string]string{"post": "body", "form": "body", "data
 	"get": "query", "args": "query", "query": "query", "query_params": "query", "params": "query", "query_string": "query",
 	"headers": "headers", "meta": "headers", "environ": "headers", "cookies": "cookies"}
 
+// pyWholePart returns the part of the request that a value of a request of a framework
+// found by its form is as a whole: request.POST, request.POST.dict() and
+// self.request.headers are, because an attribute that names a part is the last step that
+// selects a field. request.POST['data'] and request.POST.get('data') are one field,
+// whatever the field is named.
+func pyWholePart(d pythonDep) string {
+	part := pyWholeRequestPart[strings.ToLower(d.key)]
+	if d.container != generalContainer || part == "" {
+		return ""
+	}
+	last := -1 // the step that selected the key; a later call such as .dict() selects none
+	for i, e := range d.dep.Transfers {
+		if e.Kind == "field_projection" && e.Text == d.key {
+			last = i
+		}
+	}
+	if last < 0 {
+		return ""
+	}
+	at := d.dep.Transfers[last].Span
+	for _, e := range d.dep.Transfers {
+		if e.Kind == "field_projection" && e.Span == at && strings.HasSuffix(strings.TrimSpace(e.Text), "."+d.key) {
+			return part
+		}
+	}
+	return ""
+}
+
 // pyLogContainer names the part of a request that a logged value comes from with
 // the words of LogDataClass. A field with an unknown name is not the whole part;
 // only a header or cookie of unknown name is recorded like all of them, as before.
@@ -187,10 +215,8 @@ func pyLogContainer(d pythonDep) string {
 	switch d.container {
 	case "body", "query", "headers", "cookies":
 		return d.container
-	case "value":
-		// A request of a framework found by its form: an attribute that names a whole
-		// part of the request, such as request.POST or request.headers, is that part.
-		if part := pyWholeRequestPart[strings.ToLower(d.key)]; part != "" {
+	case generalContainer:
+		if part := pyWholePart(d); part != "" {
 			return part
 		}
 	}

@@ -1,12 +1,13 @@
 package langpy
 
 import (
+	"slices"
+	"strings"
+
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
-	"slices"
-	"strings"
 )
 
 func (f *pythonFlow) frameworkCall(n *sitter.Node, q string, nodes []*sitter.Node, values []pythonValue, all pythonValue) (pythonValue, bool) {
@@ -51,7 +52,7 @@ func (f *pythonFlow) frameworkCall(n *sitter.Node, q string, nodes []*sitter.Nod
 			}
 		}
 		return pyTransfer(result, m.evidence("html_encoder", n)), true
-	case "markupsafe.Markup":
+	case "markupsafe.Markup", "django.utils.safestring.mark_safe", "django.utils.safestring.SafeString", "django.template.defaultfilters.safe":
 		return pyTransfer(all, m.evidence("trusted_html_wrapper", n)), true
 	case "fastapi.responses.HTMLResponse", "starlette.responses.HTMLResponse":
 		v := all

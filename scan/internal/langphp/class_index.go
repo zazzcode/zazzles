@@ -564,6 +564,9 @@ func (f *phpFlow) classMethodCall(n *sitter.Node, decl *phpClassDecl, method str
 	if key := fmt.Sprintf("%s:%d", module.file, fn.StartByte()); f.depth >= phpHelperDepthLimit || *f.work >= phpHelperWorkLimit || f.stack[key] {
 		// Beyond the expansion bound a method call keeps its unresolved
 		// result; the object may then hold any property.
+		if !f.stack[key] { // a cycle: this flow reads the method already
+			f.rootStop(n, module, fn)
+		}
 		if object != nil {
 			object.propsUnknown = true
 			f.writeObject(*object)

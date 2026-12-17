@@ -60,7 +60,7 @@ func (f *flow) enterHelper(call *sitter.Node, name string, args []value) (ret va
 		// its class is known. Its result is not used.
 		if fns := f.outside.methodsOf(f.module, call); len(fns) == 1 {
 			hm, helper, method = fns[0].m, fns[0].n, true
-			byName = []analysis.Gap{{Kind: analysis.FunctionOriginGap, Detail: "this function was found by the name of the method in the call: another function can stand there", At: parse.Span(hm.file, helper)}}
+			byName = []analysis.Gap{{Kind: "callee_by_name", Detail: "this function was found by the name of the method in the call: another function can stand there", At: parse.Span(hm.file, helper)}}
 		}
 	}
 	page, ofPage := f.pageCallee(call)

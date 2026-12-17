@@ -195,8 +195,9 @@ Each finding is a copy-paste-able PR-comment code block that **starts with its s
 `[pebble]` / `[sand]`), then the `file:line` and a one-line problem statement, then why it matters (naming the violated
 standard or spec requirement) and a concrete remediation.
 
-Only `[boulder]` and `[rock]` block approval; `[pebble]` and `[sand]` are the author's discretion. Any blocking finding
-from *either* axis means the PR is not approvable.
+`[boulder]`, `[rock]` and `[pebble]` block approval; only `[sand]` is the author's discretion. Any blocking finding
+from *either* axis means the PR is not approvable. An extension beyond the PR's scope is proposed as a Feature issue, not
+sized as a finding.
 
 If both axes flag the same `file:line`, the aggregator notes the overlap as a signal that the issue is particularly
 important.

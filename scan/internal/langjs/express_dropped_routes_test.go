@@ -247,8 +247,10 @@ func TestExpressGuardThatPerhapsRuns(t *testing.T) {
 		"app.all('/open', r);",
 		"app.route('/open').all(r);",
 		"const alias = r; app.use('/open', alias);",
+		"export { r };", // another file can mount it (review 1 of PR 311)
+		"module.exports = { r };",
 	} {
-		for other, want := range map[string]string{mount: analysis.AccessUnresolved, "add(r); function add(r) { r.get('/b', readFirst); } export { r };": analysis.AccessRequired} {
+		for other, want := range map[string]string{mount: analysis.AccessUnresolved, "add(r); function add(r) { r.get('/b', readFirst); }": analysis.AccessRequired} {
 			source := "const r = express.Router(); " + other + " app.use(signedIn); app.use('/in', r); r.get('/a', readFirst);"
 			report := scanSources(t, map[string]string{"server.js": chainHeader + source + "\n"})
 			if !strings.Contains(entryNames(report), "GET /in/a") {

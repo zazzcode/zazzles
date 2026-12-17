@@ -226,7 +226,7 @@ func (f *phpFlow) phpDestinationUse(n, operand *sitter.Node, operation, contract
 	var blockers []analysis.Gap
 	for _, gap := range destination.gaps {
 		switch gap.Kind {
-		case "php_parameter_unresolved", "symfony_argument_unresolved", "php_value_unresolved", "php_call_unresolved", "php_loop_unresolved", "php_expression_unresolved", "work_limit", "dependency_limit", "transfer_limit":
+		case "php_parameter_unresolved", "symfony_argument_unresolved", "php_argument_unresolved", "php_value_unresolved", "php_call_unresolved", "php_loop_unresolved", "php_expression_unresolved", "work_limit", "dependency_limit", "transfer_limit":
 			blockers = append(blockers, gap)
 		}
 	}

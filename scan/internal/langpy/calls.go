@@ -14,24 +14,30 @@ import (
 
 func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	m := f.module
-	if !f.unbound {
-		f.set.followedCall(m, n)
-	}
 	fn := n.ChildByFieldName("function")
 	name := pyText(m, fn)
 	q := f.qualified(name)
 	if q == "flask.render_template" {
+		f.set.followedCall(m, n)
 		f.renderTemplate(n)
 		return pythonValue{rendered: true}
 	}
 	if v, ok := f.constantLookup(n); ok {
 		return v
 	}
-	if f.renderNamed(n) {
+	if ok, rest := f.renderNamed(n); ok {
+		if len(rest.deps) > 0 {
+			// data that no read output writes goes on as through a call that is not read
+			return pyProtect(rest, "unknown")
+		}
 		return pythonValue{rendered: true}
 	}
+	uses := len(f.report.Uses)
 	nodes, values, all, kwNodes, kwValues := f.callArgumentsKW(n)
-	defer f.sqlTextRecord(n, fn, nodes, values, kwNodes, kwValues)
+	if givenValues(values) && givenValues(kwValues) {
+		f.set.followedCall(m, n)
+	}
+	defer f.sqlTextRecord(n, fn, nodes, values, kwNodes, kwValues, uses)
 	if len(nodes) > 0 && (q == "os.getenv" || q == "os.environ.get") {
 		if key, literal := pyLiteral(m, nodes[0]); literal && key != "" {
 			return f.pythonConfigurationRead(n)
@@ -56,6 +62,7 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 		receiver = f.eval(object)
 	}
 	f.clientCall(n, fn, q, method, object, nodes, values, kwNodes, kwValues)
+	f.networkClient(n, fn, q, values, kwNodes, kwValues)
 	f.namedRedirect(n, fn, object, method, receiver, nodes, values, kwNodes, kwValues)
 	// Recording a filesystem candidate is additive and precedes framework call
 	// models, which can consume a call such as send_from_directory whole.
@@ -237,6 +244,9 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	if v, ok := f.finiteCall(n, name, q, values, all); ok {
 		return v
 	}
+	if pyTrustedHTMLName(name) || pyTrustedHTMLName(q) {
+		return pyTransfer(all, m.evidence("trusted_html_wrapper", n))
+	}
 
 	v := pyCombine(receiver, all)
 	if v.binding == wsgiItemBinding {
@@ -273,6 +283,19 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	}
 	return v
 }
+
+// pyTrustedHTMLName reports a name of a call that is not read whose last part is that of
+// the wrapper that marks text as trusted HTML: Markup, mark_safe, SafeString, SafeText. A
+// package re-exports the wrapper under its own name (flask.Markup, jinja2.Markup,
+// django.utils.html.mark_safe), and an output that escapes passes such a value as it is.
+func pyTrustedHTMLName(name string) bool {
+	switch name[strings.LastIndexByte(name, '.')+1:] {
+	case "Markup", "mark_safe", "SafeString", "SafeText":
+		return true
+	}
+	return false
+}
+
 func (f *pythonFlow) builtin(name string) bool {
 	_, local := f.env[name]
 	return !local && f.module.vars[name] == nil && f.module.funcs[name] == nil && f.module.imports[name].node == nil
@@ -411,6 +434,40 @@ func (f *pythonFlow) outbound(q string) bool {
 	}
 	return q == "urllib.request.urlopen"
 }
+
+// pyNetworkClients are the network clients of the standard library whose names do not say
+// HTTP. Their meaning is fixed, so they are listed and not known by a name rule: the first
+// argument, or the keyword given here, is the host or the URL that they connect to.
+var pyNetworkClients = map[string]string{
+	"ftplib.FTP": "host", "ftplib.FTP_TLS": "host",
+	"smtplib.SMTP": "host", "smtplib.SMTP_SSL": "host", "smtplib.LMTP": "host",
+	"poplib.POP3": "host", "poplib.POP3_SSL": "host",
+	"imaplib.IMAP4": "host", "imaplib.IMAP4_SSL": "host",
+	"telnetlib.Telnet":          "host",
+	"socket.create_connection":  "address", // a (host, port) pair
+	"asyncio.open_connection":   "host",
+	"xmlrpc.client.ServerProxy": "uri", "xmlrpc.client.Server": "uri",
+	"urllib.robotparser.RobotFileParser": "url", // read() requests it
+}
+
+// networkClient records a network client of the standard library when a value from
+// outside selects its host or URL.
+func (f *pythonFlow) networkClient(n, fn *sitter.Node, q string, values []pythonValue, kwNodes []*sitter.Node, kwValues []pythonValue) {
+	key, listed := pyNetworkClients[q]
+	if !listed || f.set.commandTampered(f.module, strings.Split(q, ".")[0]) {
+		return
+	}
+	var destination pythonValue
+	if len(values) > 0 {
+		destination = values[0]
+	}
+	if keyword, value := pythonKeywordValue(f.module, n, kwNodes, kwValues, key); keyword != nil {
+		destination = value
+	}
+	if fromOutside(destination) {
+		f.ssrf(n, q, fn, destination, analysispacks.PythonNetworkClientContract, nil)
+	}
+}
 func (f *pythonFlow) logger(q, name string, v pythonValue, method string) bool {
 	if name == "print" && f.builtin("print") {
 		return true
@@ -435,7 +492,7 @@ func (f *pythonFlow) log(n *sitter.Node, v pythonValue) {
 	var entries []string
 	for _, d := range v.deps {
 		key := d.key
-		if d.container == "value" && pyWholeRequestPart[strings.ToLower(key)] != "" {
+		if pyWholePart(d) != "" {
 			key = "" // the whole part, every field of it
 		}
 		class, hint, entry := parse.LogDataClass(f.set.sensitiveFields, pyLogContainer(d), key)

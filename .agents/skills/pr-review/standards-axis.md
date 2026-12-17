@@ -18,7 +18,7 @@ Zazz methodology repos are expected to store durable review guidance in `<DOCS_R
 - cite the applicable standard when a finding depends on repo policy rather than general engineering judgment
 - verify the PR did not miss a standard that should have been prescribed by the deliverable specification
 - check that tests follow the repo's test patterns, fixture rules, data-safety rules, and evidence requirements
-- distinguish standards violations from optional cleanup
+- distinguish standards violations from preference (`[sand]`)
 
 If the standards index is missing, stale, or does not cover a changed area, state that as residual review risk instead
 of inventing a policy. General review judgment still applies, but repo standards win when they are explicit.
@@ -125,8 +125,8 @@ including code, tests, scripts, configuration, and agent-facing markdown guides:
   concrete exception.
 
 When raising this finding, include the measured line count and name the natural split points. The only potential
-exception is a large data file used as a test harness; flag that as a `[pebble]` so reviewers still see the maintenance
-and reviewability cost.
+exception is a large data file used as a test harness; note it as a `[sand]` that names the file, so
+reviewers know the size was seen and accepted.
 
 ## Redundant And Duplicated Computation
 

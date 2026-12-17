@@ -46,13 +46,20 @@ as an `unsupported_binding` gap.
   that registration.
   A registration can also stand behind others: `app.use(check).get('/x', a).post('/y', b)`. A guard counts for a handler only when
   it runs before it: an earlier handler of the same registration, or an earlier `use` call on the same application or router, or on one
-  that mounts this router in the same file. The path of that `use` call has to be absent or read: in `app.use(config.adminPath, login)` the
-  path is not read, so no route is credited with `login`. The `use` call also has to run for sure: it is a plain statement before the route, or
+  that mounts this router in the same file, when every mount of the router that the scan knows is one that it guards there; an exported router
+  can be mounted elsewhere without it. Such a `use` counts only for a router made in its own file: a router that arrives as a parameter or an
+  import perhaps has the login, so `setup(app, router)` gives `unresolved`, also when nothing else mounts the router. Such a `use`
+  call also loses its middleware records: a body parser or an input check of `app.use` before an exported router is not shown with the
+  route's records, and a check of the input then reads as `input_validation_unresolved`. The path of that `use` call has to be absent or read: in `app.use(config.adminPath, login)` the
+  path is not read, so no route is credited with `login`. A `use` call with a path is credited only to a route whose path the registering call
+  writes as text, `app.get('/admin/x', a)`; before `app.get(PATHS.x, a)` it perhaps runs. The `use` call also has to run for sure: it is a plain statement before the route, or
   before the mount, in the same block or in a function that such a statement calls. In a condition, a loop, a `try` block or a callback, or behind an
   early `return`, it perhaps does not run; the access is then `unresolved` and the gap `access_guard_uncertain` says why. The same holds when the
   router has a use that is not read and can be one more mount, such as `http.createServer(router)`, `router.listen(80)` or a setting, `router.set(name, value)`. A guard in a mount call,
-  `app.use('/v1', login, router)`, is credited when the router is the default export of another file and the last argument, and only for
-  the innermost mount. In other mounts it is not credited. Parentheses and TypeScript assertions around a handler are read through. A handler that is not
+  `app.use('/v1', login, router)`, is credited for the routers behind it when such a router is named by a default (or namespace) import of
+  another file, `const router = require('./r')` or `import router from './r'`, and only in the innermost mount. A guard behind the router, or
+  behind a spread or a call that is not read, `app.use('/v1', ...list(), login, router)`, or one of a mount that hands on a router of the same
+  file, a router of a named import, `const { router } = require('./r')`, `require('./r')` or a router chosen by a condition, perhaps runs: the access is `unresolved` with the gap `access_guard_uncertain`. In outer mounts it is not credited. Parentheses and TypeScript assertions around a handler are read through. A handler that is not
   read gives the entry with the gap `unresolved_handler`.
   On an application or router of Express, a registration that is not read leaves a gap in the report:
   `dynamic_path` for a path that is not read, or one without `/` at its start;
@@ -131,14 +138,34 @@ Path, verb and handler of a route are read wherever they stand. This holds for e
 | Mounted router, in the same or another file, nested, at a list of paths | `app.use('/v1', r)`, `app.use(r.routes())`, `new Router({ prefix: '/v1' })` |
 
 Path, verb and handler of one route always come from the same row. A router with two mounts gives each route twice, and one that is mounted
-nowhere keeps its own path. Limits are 128 routes for one call, 128 mounts for one router, 32 levels of mounts, 64 handlers in one argument and 2,000 routes made by mounts in one scan. A gap tells when one is reached. A login counts for a route only when the code can be read in one way: several routers in one mount, a spread that is not read or a guard with a pattern path leave the access unresolved.
+nowhere keeps its own path. Limits are 128 routes for one call, 128 mounts for one router, 32 levels of mounts, 64 handlers in one argument and 2,000 routes in one scan
+beyond the first one of each call, made by rows, lists or mounts. The first 128 such routes of each file do not count toward the 2,000, so a
+file that is read first does not take all the routes of another one; no scan makes more than 3,300 such routes in all, however many files
+make them. A gap tells when one is reached; the mounts that are not followed get one
+note for each file, with their number. When a limit stops the routes of an Express call, or a limit of the scan those of any call, each route that the call already made carries
+that gap, and its login is not credited: a route that was not made, perhaps one without the login, is gone, so the access is `unresolved`
+with `access_guard_uncertain`. The same holds for each route of a router when a limit leaves one of its mounts out, with the gap
+`router_mount_limit`, whichever file is read first and also for the routers mounted below it. The way that is not followed still reaches the
+router through one of its mounts, so a login in the route's own call, `r.post('/x', login, show)`, in the router's own `r.use(login)`, or
+in a `use` call before every mount of the router stays `required`; the login of a mount call is not credited.
+A login is credited to a route only when it is written in the call that registers the route, such as
+`app.get('/a', login, show)` or `app.get('/a', [login, show])`, and stands before any part of the call that is not read, or when a `use` call
+without a path, `app.use(login)`, surely runs before the route. A `use` call with a path, `app.use('/admin', login)`, counts only for a route
+whose path the registering call writes as text, `app.post('/admin/find', show)`. A login that the call
+reaches through a name, a list in a constant, a member, an import or a row, `app.get('/a', ...AUTH, show)`, perhaps runs: the code can change
+what the name holds. So does one behind a spread that is not read, and one of a `use` call with a path before a route whose path is a pattern
+or is not written in the call, such as `app.post(PATHS.find, show)`, a row or `app.route(PATHS.find)`. Behind the `use` path the route text
+has to be plain: letters, digits, `/ - _ . ~ %`, `:name` (with `?` only at the end) and `*`, as in `/admin/:id` or `/admin/*`. Express reads
+anything else perhaps as a pattern: `/admin/?x` also matches `/adminx`. The cost is that an Express 5 optional part, `/admin/x{/:id}`, is not
+credited either. The access is then `unresolved`
+with the gap `access_guard_uncertain`.
 
 What is **not** read:
 
 | Form | In the report |
 | --- | --- |
 | A list or constant that the code changes, such as `LIST.push(x)`; a path from the environment | gap `dynamic_path`, `dynamic_registration_unresolved` or `node_route_unresolved` |
-| A list that is changed under another name, `const k = LIST; k.pop()`, or by a function that gets it; a loop with `break` | **nothing:** each element counts as registered |
+| A list that is changed under another name, `const k = LIST; k.pop()`, or by a function that gets it; a loop with `break` | **nothing:** each element counts as registered. A login in such a list is never credited |
 | A table as an object, `Object.entries(ROUTES)`; a default value in the pattern of a loop; a row by its index, `ROWS[i].path` | a gap at the call |
 | A router given to a function of the same file, or to `require('./mount')(app, r)`, that mounts it there; for a framework other than Express, to any function | **nothing:** the path is shown without the prefix |
 | A group with a function, `app.group('/v1', (g) => { g.get('/x', h) })` | **nothing:** the path is shown without the prefix |
@@ -176,16 +203,100 @@ read, so the entry has the gap `framework_unknown` too.
 
 ## Functions without a route
 
-A dangerous call that no route reaches is recorded under the nearest function that the project does not call itself: a GraphQL resolver, a gRPC
-method, a job, a message handler, a tool for an AI model. The entry has the kind `function`, for example `function ping (grpc/handlers.js:2)`, and the
-gap `function_origin_unread`. The decision model is asked who can set the values that the dangerous call receives
-([functions called from outside](../../../.zazz/specifications/scan/functions-called-from-outside.md)). A way up that ends in a route gives the
-record to that route.
+Each dangerous call is a starting point, also one that a route already records. The scan goes up from it to the functions that the project does
+not call itself: a GraphQL resolver, a gRPC method, a job, a message handler, a tool for an AI model. Each such function that reaches the call gets
+its own record there, with the entry kind `function`, for example `function ping (grpc/handlers.js:2)`, and the gap `function_origin_unread`.
+The decision model is asked who can set the values that the dangerous call receives
+([functions called from outside](../../../.zazz/specifications/scan/functions-called-from-outside.md)).
 
-- **Read:** commands, files, SQL and NoSQL text, requests to other servers, code, templates and deserialization. A field without a check, a log line or
-  the HTML of an answer say little about a function that nobody knows, so they give no record there.
-- **Limits:** 2,000 function entries for a scan, and a bounded way up from each call. A gap tells when one is reached.
-- **Time:** one look at each function. A generated file with thousands of functions takes about twice as long as before; applications do not.
+- **One record carries the others** when the values of one function pass through the parameter of another and take the same way after it.
+  A route that reaches the call keeps its record, and a function gets no second one there for the same values.
+- **At most 4 functions** get a record at one call. A `work_limit` gap says how many others reach it, how many callers on the way up were
+  not read (more than 32 callers of one function), and how many routes or functions keep a record there. The record under the call's own
+  function that says why its way was not read ("has 40 callers") stays outside the 4 and is not counted with the others.
+- **A function handed to the language** (`items.forEach(handle)`, `setTimeout(later, 10, file)`, `p.then(done)`, `process.nextTick(run, pid)`)
+  is read as a call of the function around that place, also when another caller passes fixed text. Its parameters get what the call works on
+  and the other arguments, whether it is handed by its name or written in place: `f` in `setTimeout((f) => exec(f), 10, file)` gets `file`.
+  A method with such a name (`forEach`, `map`, `filter`, `find`, `every`, `then`, `catch`, `replace` and the others of the list) is taken as
+  the language's first, whatever it is called on. A package can name its methods so: `stream.forEach(f)` of kafka-streams, `bot.catch(f)` of
+  telegraf, `agenda.every('5 minutes', f)`, `client.get('k').then(f)` of redis.
+- **A callback whose call has no record** after the way up is read in its own function, with the gap `function_origin_unread` only: a
+  dangerous call that takes a parameter does not end without a record. Its record shows the statement that hands the function
+  (`stream.forEach(`), and the decision model decides who sets its values. A call that has a record, also one through the function around the
+  callback (`exports.c = (job) => job.items.forEach((k) => exec(k))`) or through a callback around it, which is read first,
+  gets no second one.
+- **Node's own modules** count as the language only for a completion callback whose parameters carry the result of the project's own call:
+  - a one-shot call of `fs`, `zlib` or `crypto`, with or without `node:`, that names the function of the module (`fs.readFile`,
+    `require('fs').readFile`, `readFile` of `import { readFile } from 'fs'`), stands alone (a statement of its own, awaited or not) and gets
+    the callback as its last argument. `fs.watch` and `fs.watchFile` are not one-shot. The first parameter is the error and gets none of the
+    values: `fs.writeFile(p, d, (err) => res.json({ ok: !err }))` in a route is read as part of the route and sends neither `p` nor `d`;
+  - `setTimeout`, `setInterval` and `setImmediate` of `timers`.
+
+  Every other callback of Node stays a root, and the decision model decides who sets its values: `http.createServer((req, res) => ...)`, a
+  socket's `on('message', f)`, a handler of `bus.on('job', f)` on a `new EventEmitter()`, `parentPort.on('message', f)`,
+  `process.on('message', f)` (also of `require('process')`), `rl.on('line', f)` of `readline`, a stream's `on('data', f)`, also one that
+  `req.pipe(stream)` feeds, `fs.createReadStream(p).on('data', f)`, `fs.watch(dir, f)`, `dns.lookup(host, f)`, `util.deprecate(f)`,
+  `promisify(f)` and `AsyncResource.bind(f)`. What the project emits (`bus.emit('job', req.body)`) is not followed to the handler.
+- **A function handed to a package**, or to a value of the project such as a subclass of `EventEmitter` or an emitter that another file
+  exports, is a root wherever it stands, also in the handler of a route, a resolver or a gRPC method:
+  `app.get('/watch', (req, res) => { bus.on('job', (msg) => exec('run ' + msg.cmd)) })`, or a tool of an AI model in a route. The route keeps
+  its own records there; the function gets one only for the values of its own parameters.
+- **Code for the browser** is a `'use client'` file, a plain script of the browser (a file that uses `window` or `document`, loads no
+  module, names no `module` or `exports` of Node outside of its functions, and that no file of the project loads), or a function that only code
+  for the browser uses: a shared `lib/api.ts` wrapper of `fetch` that only `'use client'` files call gives no SSRF record. A file that loads
+  modules runs on the server too, so it keeps its records when it checks for a window (`typeof window === 'undefined'`), imports `react` or
+  `next/navigation` (`cache` of React in a server file, a component of the pages router), or hands a function to a headless browser
+  (`page.evaluate(() => document.title)` of puppeteer). So does a helper without imports that the server loads, or that exports with
+  `exports.find = ...`, also when it names `window`. A service worker that nothing loads stays code for the browser, also with
+  `export default`. In code for the browser only commands, file paths, SQL and NoSQL give a record. A function that nothing in the project
+  uses keeps the rule of its file, and a server action stays a route.
+  A call from code for the browser to a function that other code uses too counts as a call from outside.
+- **A way that is not read** still gives a record, under the function that holds the call, with `work_limit`: a way up longer than 8
+  functions, more than 32 callers (the gap says how many), `run.call(...)` and `run.apply(...)`, and a private method that its class names but
+  whose call is not resolved to it (`other.#run(job)`). `this.#run(job)` is resolved like `this.run(job)`.
+- **A function handed by its name to a one-shot `fs` call** (`fs.readFile(req.query.p, after)`) is read under the route or function around
+  the call, with the other arguments, also where the call itself is read as a file read: `data` of `after(err, data)` gets `p`.
+- **Read:** every kind of record except a field without a check, and a log line without a secret. The second parameter can be the response, as in
+  a route known by its shape, so a page or a redirect is found too.
+- **A method found by its name only** gives its record the gap `callee_by_name`.
+- **Not found:**
+  - a dangerous call at the top of a file, outside of all functions, in a file that no route uses: `exec('ls ' + process.argv[2])` in a script;
+  - a function that only code at the top of a file calls, with a value from outside: `run(process.argv[2])` after
+    `function run(c) { exec(c) }` ([issue 317](https://github.com/zazzcode/zazzles/issues/317));
+  - what reaches a getter only through a property read: `job.cmd = req.query.c; res.send(job.output)` with
+    `get output() { return exec('run ' + this.cmd) }`. The route does not follow the read into the getter, and a getter has no parameter;
+    it gets a record of its own only when its class takes values in its constructor;
+  - a handler of `window` messages is no root: the browser calls it, as it calls other handlers of `window` and `document`. The entry
+    `message on window` reads it as code for the browser, so a page that it writes gives a record, a `fetch` does not. Outside code for the
+    browser, a dangerous call in it that has no record gets one under the handler, as in a callback of the language;
+  - a value of a `for…of` variable or array pattern: `for (const j of req.body.items) exec(j)` gives `j` no value, in a route as in a
+    function ([issue 307](https://github.com/zazzcode/zazzles/issues/307)).
+- **Records too many, which the decision model sorts out:**
+  - tests in folders that are not named as tests, such as `cypress/` and `e2e/`: their functions are read as code of the project. Only
+    `test`, `tests`, `__tests__` and `__mocks__` folders and `.test.` and `.spec.` files are tests;
+  - a file of snippets that nothing loads still gives its functions records, as the spec accepts: whether it runs is not read;
+  - in such a function, any method called on a value that holds outside data returns that value, whatever the method does
+    (`user.getName()`);
+  - a `.query(...)` of an object that is no database gives an SQL record (`tree.inventory.query('packageName', arg)` in the npm package);
+    the model's question about the family of the call decides whether it is SQL;
+  - a callback of a fixed list or of a folder that `fs` lists gives a record under the callback when its call has no other:
+    `[1, 2].forEach((n) => exec('x' + n))`, `languageFiles.forEach((fileName) => fs.readFile('i18n/' + fileName))` after
+    `readdir('i18n')` in juice-shop's `routes/languages.ts`. The record shows the statement that hands the callback, and the model answers
+    who sets its values;
+  - a prototype write in a callback of a helper (`Object.keys(source).forEach((key) => { target[key] = source[key] })`) gets such a record
+    beside the route's record, which stands at the call of the helper.
+- **Limits:** 2,000 function entries for a scan, and 1 MiB of evidence text for the records of one function and 16 MiB for a scan. A gap
+  says how many dangerous calls stayed without a record, and how many records of functions were left out and why, when one is reached: one
+  exported function with 2,100 dangerous calls gave 2,100 records that each carried the function whole (4.7 GB), and gives 9 records and the
+  gap. A record of a function shows that function whole. The code around it shares 40 lines and 4 KB, whatever its kind: the heads of the
+  functions and statements that enclose it (a head over several lines up to its body), the statement that hands it, the statements of the
+  functions around it that name a name that it uses (`let mode; mode = startMode;`, `const { only } = opts`), but not the statements that
+  hand other functions, and what the flow around it gave. A part that encloses the function is cut to its head; another one is shown whole when
+  it fits, else its first line, and a `work_limit` gap names what is cut or not shown. 2,100 handlers in one `try` of one function gave
+  563 MB of findings and 3.6 GB of memory when each record carried the `try` whole, and give 57 MB and 0.5 GB.
+- **Time:** Juice Shop takes about 15% longer than without this step. A library takes longer: `lodash.js` alone takes about 1.4 s, where
+  it took 0.2 s without this step, the whole lodash package 3.3 s instead of 1 s, the npm package 1.8 s instead of 0.9 s, and
+  `corepack.cjs` 3.2 s instead of 2.2 s. The work is bounded by the limits above, not by a clock.
 
 ## Type facts and semantic judgment
 

@@ -140,4 +140,5 @@ applications, vuln-drupal, VulnerableSymfony and php-goof are unchanged; times a
   and none at the `echo`.
 - `Storage::download/get`, `Http::baseUrl`, `getimagesize`, Symfony `headers->set('Location', $u)` inside Symfony, an inherited
   static method, `'Hello ' . $name` without markup, and Laravel `e()` (known limits of the review).
-- The question for `php-named-file-v1` is added at the merge-up with the shared part (PR 281).
+- `php-named-file-v1` does not get the question `resolve_named_operation` yet. Since the merge-up with the shared part (PR 281),
+  the PHP records of redirects, requests and HTML get it.

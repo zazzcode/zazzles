@@ -32,8 +32,11 @@ type routeValue struct {
 	// wrapper is the call around the expression that the rules of handler() do not read:
 	// wrap(row.handler). What it does before the handler runs is not known.
 	wrapper *routeValue
-	// partly says that it stands in a list that is not read as a whole.
+	// partly says that it stands behind a part of the handlers that is not read.
 	partly bool
+	// named says that the code reaches it through a name: a list in a constant, a member,
+	// an import or a row. It is not written in the call that registers the route.
+	named bool
 }
 
 // valueMemory keeps the answers for an expression in one round of a loop. Without it a
@@ -401,11 +404,12 @@ func (s *moduleSet) verbsOf(v routeValue) (verbs []string, whole bool) {
 // handlersOf lists the functions that stand for one handler argument: a list is all of its
 // functions in their order. A list is opened only when there is exactly one way to read it.
 // A part with more ways, such as ...(test ? [login] : []), stays in its place as it is
-// written. No login is credited from a list with such a part: it perhaps does not run.
+// written. A function that the call reaches through a name is named: the code can change
+// a list under its name in many ways, so a login there perhaps does not run.
 func (s *moduleSet) handlersOf(v routeValue) []routeValue {
 	var out []routeValue
-	var open func(v routeValue, depth int)
-	open = func(v routeValue, depth int) {
+	var open func(v routeValue, depth int, named bool)
+	open = func(v routeValue, depth int, named bool) {
 		if v.n = unwrapTS(v.n); v.n == nil || len(out) > maxHandlers {
 			return
 		}
@@ -413,39 +417,50 @@ func (s *moduleSet) handlersOf(v routeValue) []routeValue {
 		if v.n.Kind() == "spread_element" {
 			list = v.at(v.n.NamedChild(0))
 		} else {
+			if _, bound := s.inRow(v, 0); bound {
+				named = true // a part of a row
+			}
 			v = s.handlerValue(v)
 			list = v
 		}
+		v.named = v.named || named
 		values, whole := s.valuesOf(list)
 		if !whole || len(values) != 1 || depth > maxValueDepth || otherName(values[0]) {
 			out = append(out, v)
 			return
 		}
+		// A list that is not written where the call reads it is reached through a name.
+		named = named || values[0].m != list.m || !inside(values[0].n, list.n)
 		list = values[0]
 		fn, name := memberCall(list.n)
 		switch {
 		case list.n.Kind() == "array":
-			first := len(out)
 			for _, e := range namedArgs(list.n) {
-				open(list.at(e), depth+1)
-			}
-			partly := slices.ContainsFunc(out[first:], func(e routeValue) bool { return e.n.Kind() == "spread_element" })
-			for i := first; i < len(out); i++ {
-				out[i].partly = out[i].partly || partly
+				open(list.at(e), depth+1, named)
 			}
 		case name != nil && name.Utf8Text(list.m.src) == "concat":
 			for _, e := range append([]*sitter.Node{fn.ChildByFieldName("object")}, namedArgs(list.n.ChildByFieldName("arguments"))...) {
-				open(list.at(e), depth+1)
+				open(list.at(e), depth+1, named)
 			}
 		default:
 			out = append(out, v)
 		}
 	}
-	if open(v, 0); len(out) > maxHandlers {
+	if open(v, 0, false); len(out) > maxHandlers {
 		s.routeLimits.note(v.m.file, v.n, "more than 64 handlers in one argument of a route are not read")
 		return []routeValue{v}
 	}
 	return out
+}
+
+// afterUnread marks each handler that stands behind a part that is not read: what that
+// part holds, and so where a later function stands, is not known.
+func afterUnread(stages []routeValue) {
+	unread := false
+	for i := range stages {
+		stages[i].partly = stages[i].partly || unread
+		unread = unread || stages[i].n != nil && stages[i].n.Kind() == "spread_element"
+	}
 }
 
 // otherName reports a list that gets a second name. The code can change the list under that

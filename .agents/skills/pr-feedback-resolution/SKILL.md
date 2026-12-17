@@ -1,15 +1,15 @@
 ---
 name: pr-feedback-resolution
-description: "Resolve review feedback on a pull request: verify each finding against the code, implement the ones that hold with failing-first evidence, challenge or defer the rest with a stated rationale and settle each challenge with the PR owner, then commit, push and reply on the PR; use when asked to address, implement, triage, accept or challenge PR review comments, including feedback from a pr-review pass or another agent."
+description: "Resolve review feedback on a pull request: verify each finding against the code, implement the ones that hold with failing-first evidence, reject the rest with evidence and settle each rejection with the PR owner, file proposed extensions as Feature issues, then commit, push and reply on the PR; use when asked to address, implement, triage, accept or challenge PR review comments, including feedback from a pr-review pass or another agent."
 ---
 
 # PR feedback resolution
 
 ## Purpose
 
-Turn a set of review findings into a resolved PR. Every finding is either **fixed** or
-**challenged**. Deferring a finding is a kind of challenge: it accepts the finding but argues
-against fixing it in this PR. Each disposition carries evidence, and the PR records which and why. This skill follows the
+Turn a set of review findings into a resolved PR. Every `[boulder]`, `[rock]` and `[pebble]` is either **fixed** or
+**rejected with evidence**; no finding is deferred (owner, 2026-12-17). A `[sand]` may stay, and a proposed extension
+becomes a Feature issue. Each disposition carries evidence, and the PR records which and why. This skill follows the
 `pr-review` skill: `pr-review` produces findings, this skill resolves them. The human owner still
 decides scope and approval.
 
@@ -48,14 +48,15 @@ it, then decide.
 
 | Disposition | When | Record |
 |---|---|---|
-| Fixed | The finding holds and the fix belongs in this PR | What changed, the test or check that proves it, the commit |
+| Fixed | The finding holds | What changed, the test or check that proves it, the commit |
 | Fixed differently | The finding holds, but the proposed fix is wrong or incomplete | The fix made and why the proposal was not used as is |
-| Challenged: deferred | The finding holds, but fixing it now costs more than it saves (for example, churn on files a stacked branch is editing) | Where and when it will be done, and who owns it |
+| Left as sand | A `[sand]` finding: a preference that the reviewer could name no cost for | One line in the fix comment: which and why |
+| Extension made an issue | The review proposed an extension beyond the PR's scope (not a finding, never a defect of this change) | The created issue's number: type Feature (set through the API), labels `enhancement` and the area, with the case, a checked example, today and expected, an approach |
 | Challenged: rejected | The finding is wrong, out of scope, or conflicts with the spec, an owner decision or a standard | The evidence: a file and line, a spec clause, a test result, an owner decision |
 
-Severity guides urgency, not disposition. A challenge, whether deferred or rejected and of any
-severity, is a proposal to the owner (the person who committed or owns the PR), not a final
-decision. A challenged `[rock]` or `[boulder]` keeps the PR unapprovable until the owner agrees.
+Every `[boulder]`, `[rock]` and `[pebble]` is fixed in this PR or rejected with evidence; none is deferred to later work
+(owner, 2026-12-17). A rejection, of any severity, is a proposal to the owner (the person who committed or owns the PR),
+not a final decision. A rejected `[boulder]`, `[rock]` or `[pebble]` keeps the PR unapprovable until the owner agrees.
 
 ## Where to work
 
@@ -90,9 +91,8 @@ would break that agent's work. In that case:
    lost when it is removed. Copy anything worth keeping into the shared worktree's ephemeral
    directory, or into a tracked document, first.
 
-Prefer deferring a finding whose fix would rewrite large parts of files the upper branch is
-editing, such as a comment sweep or a file split. Record that in the challenge comment, so it is
-done once at the end of the lane instead of in every upper branch.
+A fix that rewrites large parts of files the upper branch is editing (a comment sweep, a file split) is still made in
+this PR. Make it on the lowest branch, merge it upward, and name the files in step 4's message to the owner.
 
 ## Workflow
 
@@ -113,27 +113,34 @@ done once at the end of the lane instead of in every upper branch.
    any acceptance evidence the fix may affect. Confirm that only the intended golden rows changed.
 6. **Discuss challenges with the owner.** Fixed findings need no discussion. For each challenged
    finding, start a dialog with the owner before you close it. In one message, give the finding,
-   your challenge and its evidence, the alternative (fixing it now, and what that would cost), and
+   your challenge and its evidence, the alternative (making the fix, and what that would cost), and
    your recommendation. The owner may accept the challenge, ask for the fix, or redirect you. Fix
    anything the owner sends back, and then go through steps 4 and 5 again. Record each item's final
    outcome, and who decided it, in the challenge comment. If the owner is unavailable, publish the
    fixes and post the challenge comment with each item marked as awaiting the owner's decision.
 7. **Publish.** Re-verify the branch, the Git identity and authentication. Then push the head
    branch only. Edit the PR title or body when a finding is about them.
-8. **Reply on the PR.** Post one comment that lists the fixed findings, each with its commit and
-   evidence. When any finding is challenged, whether deferred or rejected, post a second, separate
-   comment that lists those findings and the rationale for each, so the owner can decide on them
-   apart from the fixes.
+8. **Reply on the PR.** The author's lead creates each proposed extension issue first (type Feature set through the API,
+   not a label; labels `enhancement` and the area), written for someone who picks it up after the release without reading
+   this PR. A fixer that is not the lead hands the lead the issue texts instead of creating them.
+   Post one comment that lists the fixed findings, each with its commit and evidence, each `[sand]` that stayed with
+   one line of why, and the issue numbers. When any finding is rejected, post a second, separate comment that lists
+   those findings and the evidence for each, so the owner can decide on them apart from the fixes. End the fix comment
+   with one line per pass so far: its head commit and its counts per size.
 9. **Clean up.** Remove any temporary worktree you created, as described in "Where to work".
    An ordinary PR has nothing to clean up.
-10. **Hand over.** Name the new head commit. Say whether another review pass is due: it is when this pass had a blocking
-   finding. After the fifth or a later pass with a blocking finding, do not ask for another one: tell the owner why in a few
-   lines, and propose to split the change, simplify it, or do one more pass. Tell the owner what is ready for review, what still
+10. **Hand over.** Name the new head commit. Pass 2 is due after the fixes of pass 1, unless pass 1
+   found no `[boulder]`, `[rock]` or `[pebble]`. After pass 2 or a later pass,
+   another pass is due only when that pass had a `[boulder]` or `[rock]`; when it had only `[pebble]`, the author's lead
+   checks the fixes with the tests and the reviewer's cases and posts the result on the PR. After the
+   fifth or a later pass with a `[boulder]` or `[rock]`, do not ask for another one: tell the owner why in a few lines,
+   and propose to split the change, simplify it, or do one more pass. Tell the owner what is ready for review, what still
    needs their decision, and what an upper stacked branch must now take in.
 
 ## Output
 
-The two PR comments are the durable record. Each one names the finding by its original label,
+The PR comments are the durable record: the fix comment, the rejection comment when there is one, and the lead's check
+result after a pebble-only pass. Each one names the finding by its original label,
 severity and location, so a reader can match it to the review without re-reading the review.
 
 ## Halt conditions

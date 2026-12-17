@@ -61,7 +61,8 @@ func TestPrivateFunctionsThatAreNotDead(t *testing.T) {
 
 // A dangerous call that an entry leads to, but that its value flow does not reach, gets a
 // record in its own function: a callback, a thread, a comprehension, a method that a
-// subclass replaces, a helper beyond the limit. A script that calls it leads to nothing.
+// subclass replaces, a helper beyond the limit. A script that calls it with fixed values
+// leads to nothing.
 func TestCallsThatTheValueFlowDoesNotReach(t *testing.T) {
 	const task = "from kit import q\n@q.task\n"
 	chain := strings.Builder{}
@@ -87,7 +88,7 @@ func TestCallsThatTheValueFlowDoesNotReach(t *testing.T) {
 		"a chain of 30 helpers":           {chain.String(), []string{"m.py:67"}},
 
 		"map in a script":                 {"def _go(a):\n    os.system(a)\nlist(map(_go, ['b']))\n", []string{}},
-		"helper of a script":              {"def run(a):\n    os.system(a)\nif __name__ == '__main__':\n    run('b')\n", []string{}},
+		"helper of a script":              {"def run(a):\n    os.system(a)\nrun('b')\n", []string{}},
 		"inner function that is not used": {"def start(a):\n    def job():\n        os.system(a)\n", []string{}},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -108,10 +109,10 @@ func TestEachFunctionHasItsOwnRecord(t *testing.T) {
 		source string
 		want   []string
 	}{
-		"route with a number":       {"import sqlite3\n" + flask + "@app.get('/a')\ndef page():\n    return run(int(request.args['n']))\n@q.task\ndef job(a):\n    return run(a)\ndef run(x):\n    sqlite3.connect('b').execute('select * from t where n=%s' % x)\n", []string{"GET /a 13", "function job 13"}},
-		"route with a quoted value": {"import shlex\n" + flask + "@app.get('/a')\ndef page():\n    run(shlex.quote(request.args['q']))\n@q.task\ndef job(a):\n    run(a)\ndef run(x):\n    os.system('ls ' + x)\n", []string{"GET /a 13", "function job 13"}},
-		"two functions":             {"import shlex\nfrom kit import q\n@q.task\ndef a(x):\n    run(shlex.quote(x))\n@q.task\ndef b(x):\n    run(x)\ndef run(x):\n    os.system('ls ' + x)\n", []string{"function a 11", "function b 11"}},
-		"a function on the way":     {"import kit\ndef far(a):\n    near(a)\n@kit.task\ndef near(a):\n    os.system(a)\n", []string{"function near 7"}},
+		"route with a number":       {"import sqlite3\n" + flask + "@app.get('/a')\ndef page():\n    return do_it(int(request.args['n']))\n@q.task\ndef job(a):\n    return do_it(a)\ndef do_it(x):\n    sqlite3.connect('b').execute('select * from t where n=%s' % x)\n", []string{"GET /a 13", "function job 13"}},
+		"route with a quoted value": {"import shlex\n" + flask + "@app.get('/a')\ndef page():\n    do_it(shlex.quote(request.args['q']))\n@q.task\ndef job(a):\n    do_it(a)\ndef do_it(x):\n    os.system('ls ' + x)\n", []string{"GET /a 13", "function job 13"}},
+		"two functions":             {"import shlex\nfrom kit import q\n@q.task\ndef a(x):\n    do_it(shlex.quote(x))\n@q.task\ndef b(x):\n    do_it(x)\ndef do_it(x):\n    os.system('ls ' + x)\n", []string{"function a 11", "function b 11"}},
+		"a root on the way":         {"import kit\ndef far(a):\n    near(a)\n@kit.task\ndef near(a):\n    os.system(a)\n", []string{"function far 7", "function near 7"}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			r := pythonReport(t, map[string]string{"m.py": "import os\n" + tt.source})
@@ -247,15 +248,22 @@ func TestDangerousNamesKnowEachRecordedOperation(t *testing.T) {
 
 // A long sum of a parameter ('x' + a + a + ...) is read in a time that grows with its
 // length, not with its square: each level read both sides, and each step past the
-// limit of transfers added one more gap.
+// limit of transfers added one more gap. The test compares a sum with its quarter, so a
+// slow machine or the race detector does not change the answer: four times the length
+// may take about four times as long, not sixteen.
 func TestALongSumIsReadInBoundedTime(t *testing.T) {
-	src := "import os\nfrom kit import q\n@q.task\ndef job(a):\n    os.system('x'" + strings.Repeat(" + a", 8000) + ")\n"
-	start := time.Now()
-	r := pythonReport(t, map[string]string{"m.py": src})
-	if took := time.Since(start); took > 15*time.Second {
-		t.Errorf("took %s", took)
+	read := func(n int) (time.Duration, []string) {
+		src := "import os\nfrom kit import q\n@q.task\ndef job(a):\n    os.system('x'" + strings.Repeat(" + a", n) + ")\n"
+		start := time.Now()
+		r := pythonReport(t, map[string]string{"m.py": src})
+		return time.Since(start), recordLines(r)
 	}
-	if got := recordLines(r); !slices.Equal(got, []string{"m.py:5"}) {
+	short, _ := read(2000)
+	long, got := read(8000)
+	if long > 8*short+time.Second {
+		t.Errorf("2,000 terms took %s, 8,000 took %s: more than linear", short, long)
+	}
+	if !slices.Equal(got, []string{"m.py:5"}) {
 		t.Errorf("records %q", got)
 	}
 }

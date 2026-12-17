@@ -33,23 +33,71 @@ AI model (owner, 2026-12-16). No rule below names one of them.
 
 ## Behavior
 
-1. **Routes come first.** Nothing of today's entries changes. This step runs last and looks only at dangerous calls without a record.
+1. **Routes come first.** Nothing of today's entries changes. This step runs last. It starts at every dangerous call, also one that a route already
+   records, and goes up to the roots that reach it; rule 3 decides which of them get a record.
 2. **Which functions are roots.** Each function with a parameter, except:
-   - the project calls it, and uses it in no other way. Then its callers are looked at instead. A call counts only when it is resolved to this function;
-   - it is a callback of the language or its standard library (`map`, `then`, `setTimeout`);
-   - nothing refers to it and it is not exported: dead code;
-   - it stands in a file of tests or in code for the browser, as today.
+   - the project calls it, and uses it in no other way. Then its callers are looked at instead. A call counts only when it is resolved to this function.
+     Code outside of any function is read by nobody: its call counts only when it passes fixed values and, in Python, does not stand under
+     `if __name__ == '__main__':`, where a local stub calls a handler that a platform calls (`lambda_handler({'d': '.'}, None)`). A call without
+     arguments, such as `asyncio.run(main())`, does not count either;
+   - it is a callback of the language or its standard library (`map`, `then`, `setTimeout`). It is read as a call of the function around it, with what the call
+     works on and its other arguments, whether it is handed by its name or written in place. In JavaScript the modules of Node count only for a completion
+     callback whose parameters carry the result of the project's own call: a one-shot call of `fs`, `zlib` or `crypto` (`fs.writeFile(p, d, (err) => ...)`,
+     `zlib.gunzip(buf, done)`) that names the function of the module, stands alone (an expression statement, awaited or not) and gets the callback as its last
+     argument, but not `fs.watch` or `fs.watchFile`; and `setTimeout`, `setInterval` and `setImmediate` of `timers`. The first parameter of an `fs`, `zlib` or
+     `crypto` callback is the error and gets none of the values. Every other callback of Node stays a root, and the closed question decides who sets its values: servers and sockets, emitters, streams, `readline`, `process`
+     messages, `worker_threads`, `child_process`, `cluster`, `dns`, `util.deprecate(f)`, `promisify(f)`, `AsyncResource.bind(f)`, and whatever a call returns
+     (`fs.createReadStream(p).on('data', f)`). So do a subclass of `EventEmitter` in the project, an emitter that another file exports and one of a package.
+     In JavaScript a method named like a callback of the language (`forEach`, `map`, `filter`, `find`, `every`, `then`, `catch`, `replace` and the others of the
+     list) is the language's first, whatever it is called on. A package can name its methods so: `stream.forEach(f)` of kafka-streams, `bot.catch(f)` of telegraf,
+     `agenda.every('5 minutes', f)`, `client.get('k').then(f)` of redis. No list of receivers decides it; rule 3 gives a dangerous call in such a callback a record
+     under the callback when its call has none after the way up, and the closed question decides who sets its values;
+   - nothing refers to it and it is not exported: dead code. A private method that its class names, but whose call is not resolved to it (`other.#run(job)`), is
+     no dead code: its calls get records under it with `work_limit` (rule 3). In JavaScript `this.#run(job)` is resolved like `this.run(job)`;
+   - it stands in a file of tests or in code for the browser, as today. In JavaScript, code for the browser is a `'use client'` file, a plain script of the browser
+     (a file that uses `window` or `document`, loads no module, names no `module` or `exports` of Node outside of its functions, and that no file of the project
+     loads), or a function that only code for the browser uses (a shared `fetch` wrapper that only `'use client'` files call). A file that loads modules runs on
+     the server too: a check for a window (`typeof window === 'undefined'`), an import of `react` or `next/navigation`, or a function handed to a headless
+     browser (`page.evaluate(() => document.title)`) does not make it code for the browser. Nor does it a helper that the server loads, or one that exports with
+     `exports.find = ...`, also when it names `window` (review 5 of pull request 284). A service worker that nothing loads stays code for the browser, also with
+     `export default`. A library for the browser that checks for `module` in its wrapper function (jQuery, lodash) stays one too. A function that nothing in the
+     project uses keeps the rule of its file, and a server action stays a route. In code for the browser only commands, file paths, SQL and NoSQL give a record.
 
    The rule lists what is known to be safe to leave out, not the ways in which a function can be handed over. When it is not clear whether the project calls it, it is a root.
-3. **What it holds.** Each parameter can hold outside data, as in a route of an unknown framework. An entry is made only when a dangerous call without a record
-   is reached. One call gives one record, under the nearest root.
-4. **What it is called.** Entry kind `function`, name `function show (routes/user.js:12)`, with the lines that hand the function over as evidence (at most 8). It is no HTTP
-   route, and no path or method is claimed. The readers for GraphQL and gRPC that exist keep their entries and names (`Query.files`, `files.Files/List`). When such a reader knows the operation
+   A function handed to anything other than the language, an argument of a call of a package, is a root wherever it stands, also in the handler of a known entry
+   (`app.get('/watch', (req, res) => { bus.on('job', (msg) => exec(msg.cmd)) })`, and so in a resolver or a gRPC method). The entry keeps its own records there; the
+   root gets a record only for the values of its own parameters.
+3. **What it holds.** Each parameter can hold outside data, as in a route of an unknown framework. Each root that reaches a dangerous call gets its own
+   record there, unless a record of a route or of another root already carries the same values (they start in that root or pass through it). At most 4 roots
+   get a record at one call; a `work_limit` gap counts the others, and the callers that the limit of callers (rule 9) left out on the way, and says how many routes
+   or functions keep a record there. The record under the call's own function that a limit gives (rule 9: "has 40 callers") stays outside the cap and is not
+   counted with the functions left out. A function that the language calls (`map`, `Thread`, `sorted(key=)`) is read again even
+   when its call has a record, unless every function that hands it over already has a record there whose values start in it. A call that the walk does not
+   reach under a root is recorded under its own function with `work_limit`.
+   In JavaScript, a dangerous call that has no record after the way up, whose way holds a function that the language calls, is read in its own function: its
+   record has `function_origin_unread` only, and shows the statement that hands the function, so the model sorts out a fixed list (`[1, 2].forEach(f)`) or a
+   folder that `fs` lists from a stream of a package (`stream.forEach(f)`). A call with a record at its place, also one through the function around the
+   callback (`exports.c = (job) => job.items.forEach((k) => exec(k))`) or through a callback around it, which is read first, gets no second one. So a dangerous call that takes a parameter does not end without a
+   record, and no list of the values that a method of the language is called on is kept (review 5 of pull request 284). A prototype write in a callback of a
+   helper gets such a record beside the route's record, which stands at the call of the helper.
+4. **What it is called.** Entry kind `function`, name `function show (routes/user.js:12)`, with the lines that hand the function over as evidence (at most 8). A record of
+   a root shows the root whole. The code around it shares one budget of 40 lines and 4 KB, whatever its kind: what the root inherits from the flow around it
+   (statements, helpers, the location and the registration of an entry around it), the heads of the functions and statements that enclose it (a function up to its
+   body, also over several lines; a statement up to its block; a `catch`, `else` or `case` by its own head; the statement that hands the root, with what follows the
+   root on its line), the statements that hand it by its name, and each statement of a function around it that names, in its own code, a name that the root or the
+   statement that hands it uses: a declaration, a later assignment (`let mode; mode = startMode;`) or a destructuring (`const { only } = opts`). A statement that
+   hands another function written in it is left out: it is the place of another root. A part that encloses the root is cut to its head; another part is shown whole
+   when it fits, else its first line. What the budget cuts or leaves out is named in one `work_limit` gap of the record. The record is about the values of the root's
+   own parameters: 2,100 handlers in one function, or in one `try` in it, each carried it whole (4 GB of memory, 963 MB of findings; reviews 4 and 5 of pull
+   request 284). It is no HTTP route, and no path or method is claimed. A method of a class with a route that the project calls itself (`self._export('csv')` in a view) is such an entry:
+   its parameters are set by its callers. What the request brings in it stays with the route, and the registration of the route is its first mention. The readers for GraphQL and gRPC that exist keep their entries and names (`Query.files`, `files.Files/List`). When such a reader knows the operation
    but not its code, the record goes under the known name.
 5. **Limit.** The entry and each of its records carry the gap `function_origin_unread`: how the function is called, and what runs before it, was not read. It is a limit around
    the handler like `framework_unknown`: the record is sent, and it is never Protected.
-6. **Question.** Each request of such a record, whatever its family, gets one more question and the lines of rule 4. No request is added. Requests of all other records keep
-   their bytes.
+6. **Question.** Each request of such a record, whatever its family, gets one more question and the lines of rule 4. So does each request of a record of a route that is
+   known only by its form (framework `unknown`, gap `framework_unknown`): the same form hands a function to a pool of threads or to `atexit`
+   (`pool.submit(process, '/data/in.csv')`). Its registration is the line that hands the function over, and the status table of rule 7 applies, with
+   `framework_unknown` as its limit (review 5 of pull request 279). No request is added. Requests of all other records keep their bytes.
 
    > Who can set the values that the dangerous call of this record receives?
 
@@ -59,7 +107,8 @@ AI model (owner, 2026-12-16). No rule below names one of them.
    - Go sends `project_calls`, the calls that it resolved to this function, and says that there can be others. Calls above the limit of 8 are counted, and then
      `operator` and `project_code_only` count as `cannot_tell`: a call that the model did not see can pass a request value;
    - Go sends `mentions`: at most 8 lines elsewhere in the project that name the function, its class or its file, from one text search for every language in the pipeline
-     (`call_command('export', path=request.GET['p'])`, `Artisan::call('export', ...)`). A command that the project starts by its name has no resolved call, so without them `operator` would be a truthful answer;
+     (`call_command('export', path=request.GET['p'])`, `Artisan::call('export', ...)`). A command that the project starts by its name has no resolved call, so without them `operator` would be a truthful answer.
+     Before them come the lines that the reader of the language gives: calls that can name the function but are not resolved (`get_service().run(c)`), and the route of its class;
    - comments are masked in every line, as in the rest of the request;
    - the arguments of a command line belong to `operator`, and a queue belongs to `outside` unless the source shows that only fixed values are queued;
    - an answer whose probability is below 0.50 counts as `cannot_tell`, and so does `operator` or `project_code_only` when the provider gives `outside` more than 0.25
@@ -86,7 +135,13 @@ AI model (owner, 2026-12-16). No rule below names one of them.
    Go sends the call, its function and the definitions that they use. This settles `this.ctx.query.d` of a base class from a package, a store for the request, and a value that is kept and used later,
    with no rule for any of them.
    The report says at its top how many dangerous calls there are and how many stayed open (`cannot_tell`, no model, or source that was not sent). Those carry the gap `dangerous_call_unreached`.
-9. **Limits.** At most 2,000 function entries for a scan and one look at each function. Above it a gap gives the number that was left out. Scan time grows by at most a quarter.
+9. **Limits.** At most 2,000 function entries for a scan and one look at each function. Above it a gap gives the number of dangerous calls left without a record
+   and of records left out. The text of the evidence of the records that this step takes has a budget too: 1 MiB for one function entry and 16 MiB for a scan. Past
+   either a record is not taken, and the same gap counts it with the records left out and names the limit of evidence (one exported function with 2,100 dangerous
+   calls gave 2,100 records that each carried the whole function: 4.7 GB). To save the code of a function once, so that such a function keeps all its records, is
+   [issue 318](https://github.com/zazzcode/zazzles/issues/318). At most 32 callers of one function are read on the way up from a call, and at most 8 functions; a
+   record of that call under its own function says why, with the number of callers, and the gap of rule 3 counts the callers left out. Scan time grows by at most a
+   quarter.
 
 ## Saved form
 
@@ -125,12 +180,15 @@ language link here and keep only their own limits.
 ## Out of scope
 
 - Checks without a dangerous call: login, authorization, field validation, HTML answers of an unknown framework ([issue 269](https://github.com/zazzcode/zazzles/issues/269)).
+- A function that only code at the top of a file calls, with a value from outside (`run(process.argv[2])`), in JavaScript and PHP
+  ([issue 317](https://github.com/zazzcode/zazzles/issues/317)). Python makes it a root.
 
 ## Acceptance criteria
 
 1. Every Node form of issue 271 with a parameter gives a record at its dangerous call, and all 12 forms that no list had.
    The 16 JavaScript and TypeScript forms of GraphQL, gRPC, messages, jobs and tools (14 give no record today) are in the same table.
-2. A callback of `map`, a helper that only a script calls with a fixed text, dead code and test files give no entry.
+2. A callback of `map` whose call has a record of the function around it, a helper that only a script calls with a fixed text, dead code and test files give no
+   entry. A callback of the language whose call has no record gets one under the callback (rule 3).
 3. A function that is called by the project and is also handed over is a root. A method that cannot be resolved to its caller is a root.
 4. The 13 saved applications and the 396 review samples: no record is lost or changed. New records are listed, each read by the lead.
 5. Requests of records that are not below a function entry are byte equal to the parent.

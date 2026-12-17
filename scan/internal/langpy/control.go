@@ -37,7 +37,7 @@ func (f *pythonFlow) stmt(n *sitter.Node) bool {
 			expr := n.NamedChild(0)
 			v := f.eval(expr)
 			f.returns = pyCombine(f.returns, f.keepLate(v))
-			if f.depth == 0 && !v.rendered && f.general() && f.route.function == nil && fromOutside(v) && hasMarkup(v) && !otherContent.MatchString(pyText(f.module, expr)) {
+			if f.depth == 0 && !v.rendered && f.general() && f.route.function == nil && fromOutside(v) && hasMarkup(v) && !f.otherContent(expr, expr) && !returnsData(expr) {
 				f.recordXSS(f.module.evidence(namedHTMLKind, expr), v, "html_text", nil)
 			}
 			if f.depth == 0 && !v.rendered && f.returnsHTML() {
@@ -58,8 +58,13 @@ func (f *pythonFlow) stmt(n *sitter.Node) bool {
 	case "try_statement":
 		return f.tryBlock(n)
 	case "for_statement", "while_statement":
+		var items pythonValue
+		if n.Kind() == "for_statement" {
+			items = f.eval(n.ChildByFieldName("right")) // it runs once, whether the body runs or not
+		}
 		b := f.clone()
 		b.gaps = append(b.gaps, f.gap("python_loop_unresolved", "loop execution and mutation are not fully modeled", n))
+		b.loopItems(n.ChildByFieldName("left"), items)
 		b.wsgiLoop(n)
 		b.block(n.ChildByFieldName("body"))
 		f.merge(f.clone(), b)

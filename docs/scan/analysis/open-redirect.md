@@ -20,6 +20,15 @@ a Location value is an implied 302 (the `Location:` prefix is matched case-insen
 PHP behavior), non-Location headers are not redirects, and only the destination operand is the
 claim.
 
+A redirect of a package that no reader knows is known by its name (`named-redirect-v1`): a function, method or class
+with `redirect` in its name, whose code is not in the project, gets the destination. The record has the limit
+`operation_from_name`. A name of the Python standard library keeps its meaning: `contextlib.redirect_stdout` redirects an
+output stream and gives no record. Because a name such as `record_redirect` or `is_redirect` can say something about a
+redirect without sending one, the request asks one more closed question, `resolve_named_operation`
+(`named-operation-v1`): does this call send the client a redirect to the operand (`sends_redirect`, `not_this_operation`,
+`unknown`)? `not_this_operation` with a probability of 0.95 or more gives Not Applicable; `unknown`, a weaker answer or no
+answer turns a finding into Review. When the call redirects, the questions below decide, and the record is never Protected.
+
 Only the destination operand is the claim. A body, unrelated header or data sent to a fixed
 endpoint does not select the destination. Constants, query/fragment-only navigation and fixed
 literal origins or relative path prefixes produce no redirect claim. Mutable variables do not inherit

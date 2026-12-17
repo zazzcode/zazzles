@@ -25,6 +25,12 @@ func (s *phpSet) outsideEntry(out *analysis.AnalysisReport, entry analysis.Entry
 		}
 	}
 	work := 0
+	if entry.Function != nil {
+		// A root follows fewer functions than a route: a function that it does not follow
+		// and that leads to a dangerous call is read as a root of its own.
+		work = phpHelperWorkLimit - phpRootHelperWork
+	}
+	start := work
 	f := &phpFlow{
 		configuredLogs: &parse.ConfiguredLogging{}, set: s, module: m, entry: entry, invocation: invocation, report: out,
 		env: map[string]phpValue{}, globals: map[string]phpValue{}, context: []analysis.Evidence{handler},
@@ -35,11 +41,19 @@ func (s *phpSet) outsideEntry(out *analysis.AnalysisReport, entry analysis.Entry
 		f.context = append(f.context, entry.Location)
 	}
 	s.markRun(m, h.fn)
-	if h.class != nil && firstChildOfKind(h.fn, "static_modifier") == nil {
+	switch {
+	case h.class == nil || firstChildOfKind(h.fn, "static_modifier") != nil:
+	case strings.EqualFold(phpText(m, phpField(h.fn, "name")), "__construct"):
+		s.objects++ // the root is the constructor: it is read once, as the entry
+		f.env["this"] = phpValue{binding: "php_class", class: h.class.fqn, classDecl: h.class, objectID: s.objects, props: map[string]phpValue{}}
+	default:
 		f.env["this"] = f.symfonyServiceObject(h.class, h.fn)
 	}
 	for name, v := range s.captured[h.key()] {
 		f.env[name] = v
+	}
+	for name, v := range s.enclosedValues(h) {
+		f.env[name] = phpCombine(f.env[name], v)
 	}
 	route, role := "", "parameter"
 	if entry.HTTP != nil {
@@ -66,6 +80,7 @@ func (s *phpSet) outsideEntry(out *analysis.AnalysisReport, entry analysis.Entry
 	out.Uses = append(out.Uses, f.configuredLogs.Uses()...)
 	out.InvocationContexts[invocationIndex] = f.invocation
 	out.Entries[entryIndex].Gaps = phpMergeGaps(out.Entries[entryIndex].Gaps, f.gaps)
+	s.rootWork += 1 + work - start
 }
 
 // markRun notes that the flow has read a function under some entry.
@@ -313,33 +328,43 @@ func (f *phpFlow) outsideRequest(n *sitter.Node, key string) phpValue {
 // captures is kept for that entry.
 func (f *phpFlow) closure(n *sitter.Node) phpValue {
 	key := phpFunctionPlace(f.module, n)
-	if f.set.captured[key] == nil {
-		captured := map[string]phpValue{}
-		if n.Kind() == "arrow_function" {
-			for name, v := range f.env {
-				captured[name] = v
-			}
-		} else if use := firstChildOfKind(n, "anonymous_function_use_clause"); use != nil {
-			phpWalk(use, func(v *sitter.Node) {
-				if name := phpVarName(f.module, v); name != "" {
-					if value, ok := f.env[name]; ok {
-						captured[name] = value
-					}
-				}
-			})
+	switch {
+	case f.capture != nil: // a flow that only reads what the closures capture
+		if f.capture[key] == nil {
+			f.capture[key] = phpCaptured(f, n)
 		}
-		if this, ok := f.env["this"]; ok {
-			captured["this"] = this
-		}
+	case f.set.captured[key] == nil:
 		if f.set.captured == nil {
 			f.set.captured = map[string]map[string]phpValue{}
 		}
-		f.set.captured[key] = captured
+		f.set.captured[key] = phpCaptured(f, n)
 	}
 	if f.set.handlers[key] {
 		return phpValue{}
 	}
 	return f.evalChildren(n)
+}
+
+// phpCaptured returns the values that a closure takes from the code around it.
+func phpCaptured(f *phpFlow, n *sitter.Node) map[string]phpValue {
+	captured := map[string]phpValue{}
+	if n.Kind() == "arrow_function" {
+		for name, v := range f.env {
+			captured[name] = v
+		}
+	} else if use := firstChildOfKind(n, "anonymous_function_use_clause"); use != nil {
+		phpWalk(use, func(v *sitter.Node) {
+			if name := phpVarName(f.module, v); name != "" {
+				if value, ok := f.env[name]; ok {
+					captured[name] = value
+				}
+			}
+		})
+	}
+	if this, ok := f.env["this"]; ok {
+		captured["this"] = this
+	}
+	return captured
 }
 
 // phpConstantKey is the key that a call such as request('d') names.

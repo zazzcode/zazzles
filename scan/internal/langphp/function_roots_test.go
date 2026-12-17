@@ -22,7 +22,7 @@ func TestFunctionRoots(t *testing.T) {
 		{"request from a function", `class A { public function a() { exec(request('d')); } }`, []string{"A::a"}},
 		{"superglobal", `class A { public function a() { exec($_POST['d']); } }`, []string{"A::a"}},
 		{"below the nearest root", `class A { public function a($x) { $this->b($x); } private function b($y) { exec($y); } }`, []string{"A::a"}},
-		{"one record for two callers", `class A { public function a($x) { run($x); } public function b($x) { run($x); } } function run($y) { exec($y); }`, []string{"A::a"}},
+		{"a record for each of two callers", `class A { public function a($x) { run($x); } public function b($x) { run($x); } } function run($y) { exec($y); }`, []string{"A::a", "A::b"}},
 		{"closure nearer than its method", `class A { public function a($x) { $x->each(function ($y) { exec($y); }); } }`, []string{"(no name)"}},
 		{"field that the project sets", `class Job { public function __construct(private string $f) {} public function handle() { exec($this->f); } } queue(new Job($_POST['f']));`, []string{"Job::handle"}},
 		{"message that holds an object", `class F { public string $path; } class Up { public function __construct(public F $file) {} } class L { public function handle(Up $e) { exec($e->file->path); } }`, []string{"L::handle"}},

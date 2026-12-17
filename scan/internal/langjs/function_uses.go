@@ -1,6 +1,8 @@
 package langjs
 
 import (
+	"cmp"
+	"maps"
 	"slices"
 	"strings"
 
@@ -41,20 +43,45 @@ type functionUse struct {
 	// next are the functions to read when this one does not lead to a record: those
 	// that call it, and the one around it.
 	next []originRef
+	// users are the functions in which the function is used, by a call or otherwise; a
+	// use outside of all functions has none. A function that only code for the browser uses
+	// is code for the browser (browserCode).
+	users []originRef
+	// passed is set when the function is an argument of a call that is not of the
+	// language: a package, a module of Node or the project calls it, wherever it stands.
+	passed bool
+	// unresolved is set for a private method that its class names, where no name was
+	// resolved to it: who calls it is not read, so it is no dead code (rule 3).
+	unresolved bool
+	// languageAt are the calls of the language that get the function by its name
+	// (items.forEach(handle)): the statements that hand it (unfollowed).
+	languageAt []originRef
 }
 
 // languageCallbacks call a function with data that the project gives them. The list says
-// what may be left out; a function that is handed to anything else can be a root.
+// what may be left out, with the one-shot callbacks of fs, zlib, crypto and timers
+// (nodeCompletion); a function that is handed to anything else can be a root.
 var languageCallbacks = map[string]bool{"map": true, "forEach": true, "filter": true, "some": true, "every": true, "reduce": true, "reduceRight": true, "find": true,
 	"findIndex": true, "findLast": true, "findLastIndex": true, "flatMap": true, "sort": true, "toSorted": true, "from": true, "replace": true, "replaceAll": true, "then": true, "catch": true, "finally": true,
 	"setTimeout": true, "setInterval": true, "setImmediate": true, "queueMicrotask": true, "nextTick": true, "Promise": true}
 
 // languageCallback reports a call whose callbacks only the language calls, or the browser
-// for window.addEventListener(f). A function of the project with such a name is none.
-func (s *moduleSet) languageCallback(m *sourceModule, call *sitter.Node) bool {
+// for window.addEventListener(f). A function of the project with such a name is none. arg,
+// the argument that holds the callback, may be nil. A one-shot callback of fs, zlib, crypto
+// or timers is of the language too (nodeCompletion): fs.writeFile(p, d, (err) => ...). Any
+// other callback of a module of Node is not: http.createServer(f), bus.on('job', f) after
+// bus = new EventEmitter(), util.deprecate(f), rl.on('line', f). A method named like a
+// callback of the language is taken as the language first, whatever it is called on: a
+// package can name its methods so (stream.forEach(f), bot.catch(f)). Then a dangerous call
+// in the callback that has no record after the way up is read in its own function, with
+// the question of its origin (unfollowed).
+func (s *moduleSet) languageCallback(m *sourceModule, call, arg *sitter.Node) bool {
 	callee := calleeOf(call)
 	if callee == nil {
 		return false
+	}
+	if s.nodeCompletion(m, call, arg) {
+		return true
 	}
 	if callee.Kind() == "member_expression" {
 		if object := callee.ChildByFieldName("object"); object.Kind() == "identifier" && len(s.nameDefs(m, object)) == 0 {
@@ -65,6 +92,16 @@ func (s *moduleSet) languageCallback(m *sourceModule, call *sitter.Node) bool {
 		return languageCallbacks[textNode(callee.ChildByFieldName("property"), m.src)] && len(s.functionsOf(m, callee)) == 0
 	}
 	return callee.Kind() == "identifier" && languageCallbacks[callee.Utf8Text(m.src)] && len(s.nameDefs(m, callee)) == 0
+}
+
+// argumentOf is the argument of a call that holds n: n, or what wraps it.
+func argumentOf(n *sitter.Node) *sitter.Node {
+	for p := n.Parent(); p != nil; n, p = p, p.Parent() {
+		if p.Kind() == "arguments" {
+			return n
+		}
+	}
+	return nil
 }
 
 func calleeOf(call *sitter.Node) *sitter.Node {
@@ -104,6 +141,9 @@ func (x *rootSearch) use(m *sourceModule, fn *sitter.Node) *functionUse {
 	around := functionAround(fn)
 	placed := method && !privateMethod(m, fn) || !method && x.placed(m, fn, u)
 	placed = x.references(m, fn, u) || placed
+	if method && privateMethod(m, fn) && len(u.calls)+len(u.handed)+len(u.users) == 0 && !u.language {
+		u.unresolved = x.namedInClass(m, fn)
+	}
 	given := len(u.handed) > 0 || method && len(decoratorsOf(fn)) > 0
 	own := len(parameterPatterns(fn)) > 0 || x.readsConstructor(m, fn)
 	u.root = own && (given || len(u.calls) == 0 && !u.language && placed)
@@ -114,6 +154,22 @@ func (x *rootSearch) use(m *sourceModule, fn *sitter.Node) *functionUse {
 		u.next = append(u.next, originRef{m: m, n: around})
 	}
 	return u
+}
+
+// namedInClass reports a method whose name stands in its class elsewhere: this.#run or
+// this.run, also where the name was not resolved to the method.
+func (x *rootSearch) namedInClass(m *sourceModule, fn *sitter.Node) bool {
+	name, _ := callableName(m, fn)
+	class := fn.Parent()
+	if name == "" || class == nil {
+		return false
+	}
+	for _, at := range x.named(name) {
+		if at.m == m && at.n.StartByte() >= class.StartByte() && at.n.EndByte() <= class.EndByte() && !sameNode(at.n, fn.ChildByFieldName("name")) {
+			return true
+		}
+	}
+	return false
 }
 
 // privateMethod reports a method that only its class can call.
@@ -140,11 +196,12 @@ func (x *rootSearch) placed(m *sourceModule, fn *sitter.Node, u *functionUse) bo
 			inObject = true
 		case "arguments":
 			call := p.Parent()
-			if !inObject && x.set.languageCallback(m, call) {
+			if !inObject && x.set.languageCallback(m, call, n) {
 				u.language = true
 				return false
 			}
 			u.handed = append(append(u.handed, m.before("function_reference", call, fn)), x.importOf(m, calleeOf(call))...)
+			u.passed = true
 			return true
 		case "call_expression":
 			u.language = sameNode(p.ChildByFieldName("function"), n) // called where it is written
@@ -190,22 +247,31 @@ func (x *rootSearch) references(m *sourceModule, fn *sitter.Node, u *functionUse
 		if constructor != (kind == isConstructed) {
 			continue
 		}
+		u.users = append(u.users, originRef{m: at.m, n: functionAround(expr)})
 		holder := expr.Parent()
 		for holder.Kind() == "member_expression" || holder.Kind() == "non_null_expression" || holder.Kind() == "parenthesized_expression" {
 			holder = holder.Parent()
 		}
 		switch {
+		case (kind == isCalled || kind == isConstructed) && at.m != m && x.inBrowser(at.m) && !x.inBrowser(m):
+			// Code for the browser runs where its user can change it: it calls from outside.
+			u.handed = append(u.handed, at.m.evidence("function_call", holder))
+			continue
 		case kind == isCalled, kind == isConstructed:
 			u.calls = append(u.calls, at.m.evidence("function_call", holder))
-		case kind == isArgument && x.set.languageCallback(at.m, holder.Parent()):
+		case kind == isArgument && x.set.languageCallback(at.m, holder.Parent(), argumentOf(expr)):
 			u.language = true
+			u.languageAt = append(u.languageAt, originRef{m: at.m, n: holder.Parent()})
 		case kind == isArgument:
 			u.handed = append(append(u.handed, at.m.evidence("function_reference", holder.Parent())), x.importOf(at.m, calleeOf(holder.Parent()))...)
+			u.passed = true
 			continue
 		default:
 			if call := holder.Parent(); holder.Kind() == "call_expression" && call != nil && call.Kind() == "arguments" {
+				arg := holder
 				holder = call.Parent() // on(show.bind(this))
 				u.handed = append(u.handed, x.importOf(at.m, calleeOf(holder))...)
+				u.passed = u.passed || !x.set.languageCallback(at.m, holder, arg)
 			}
 			u.handed = append(u.handed, at.m.evidence("function_reference", holder))
 			continue
@@ -340,7 +406,7 @@ func (x *rootSearch) named(name string) []originRef {
 			walkNodes(m.tree.RootNode(), func(n *sitter.Node) {
 				switch n.Kind() {
 				case "identifier", "shorthand_property_identifier":
-				case "property_identifier":
+				case "property_identifier", "private_property_identifier": // this.#run(job) like this.run(job)
 					if n.Parent().Kind() != "member_expression" {
 						return
 					}
@@ -361,7 +427,10 @@ func (x *rootSearch) renamed(m *sourceModule, fn *sitter.Node, name string) []or
 	if x.importers == nil {
 		x.importers = map[*sourceModule][]importedAs{}
 		for _, at := range x.files {
-			for local, imp := range at.imports {
+			// In the order of the file, so that the callers, their order and the records
+			// that the cap keeps are the same scan after scan.
+			for _, local := range importOrder(at) {
+				imp := at.imports[local]
 				if target := x.set.importModule(at, imp.module); target != nil {
 					x.importers[target] = append(x.importers[target], importedAs{at, local, imp.name})
 				}
@@ -381,6 +450,20 @@ func (x *rootSearch) renamed(m *sourceModule, fn *sitter.Node, name string) []or
 		}
 	}
 	return out
+}
+
+// importOrder lists the names that a file imports by the place of their declaration, then
+// by name.
+func importOrder(m *sourceModule) []string {
+	at := func(name string) uint {
+		if d := m.imports[name].declaration; d != nil {
+			return d.StartByte()
+		}
+		return 0
+	}
+	return slices.SortedFunc(maps.Keys(m.imports), func(a, b string) int {
+		return cmp.Or(cmp.Compare(at(a), at(b)), cmp.Compare(a, b))
+	})
 }
 
 type importedAs struct {

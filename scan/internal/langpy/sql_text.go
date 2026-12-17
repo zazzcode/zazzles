@@ -1,6 +1,7 @@
 package langpy
 
 import (
+	"slices"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -13,7 +14,8 @@ import (
 // records, and that has an argument whose string is SQL statement text, becomes a
 // sql_query_candidate with the contract analysispacks.SQLTextContract. This file
 // only reads Python syntax: it reduces one argument to literal pieces and holes
-// and asks parse.SQLStatementText. It never changes flow state.
+// and asks parse.SQLStatementText. It changes no flow state; it only drops the
+// records of SQL known by a name that its own record holds (dropNamedWithin).
 
 // sqlTextArgument finds the first argument (positional, then keyword) whose
 // string is SQL statement text. It returns the argument index, its node, the
@@ -158,8 +160,9 @@ func (f *pythonFlow) sqlTextRecorded(span analysis.Span) bool {
 	return false
 }
 
-// sqlTextRecord runs after every other path of the call has had its turn.
-func (f *pythonFlow) sqlTextRecord(n, fn *sitter.Node, nodes []*sitter.Node, values []pythonValue, kwNodes []*sitter.Node, kwValues []pythonValue) {
+// sqlTextRecord runs after every other path of the call has had its turn. start is the
+// number of records before the call.
+func (f *pythonFlow) sqlTextRecord(n, fn *sitter.Node, nodes []*sitter.Node, values []pythonValue, kwNodes []*sitter.Node, kwValues []pythonValue, start int) {
 	if fn == nil {
 		return
 	}
@@ -300,6 +303,67 @@ func (f *pythonFlow) sqlTextRecord(n, fn *sitter.Node, nodes []*sitter.Node, val
 	}
 	u.Check = &analysis.Check{ID: "automatic-python-query", Method: f.route.route.Method, Path: f.route.route.PathPattern, Kind: "sql_query", Fields: fields, Validation: "Assess only requirements established by supplied server code and source-backed form-field policy. A browser form can declare a requirement but does not enforce it on direct HTTP requests. Missing business requirements remain uncertain.", Protection: "Request values must remain data and must not change SQL syntax. Bound values and dynamic identifiers are separate slots."}
 	u.Completeness = c
+	if !named {
+		f.dropNamedWithin(start, u)
+	}
+}
+
+// dropNamedWithin drops the records of SQL known by a name that the call made on its way
+// and that the call's own SQL text record holds already: fetch_all(sql) records the text,
+// and cursor.execute(sql) in fetch_all is the same data on its way, with less evidence.
+// Only data in the SQL text of the record counts, and only the same data: each path of the
+// inner record goes on from a path of the text (the same source, field and steps, then
+// the steps inside). A value that the call binds as a parameter can still be the whole
+// text of another call inside (run('… %s', q) with cursor.execute(q)), and another field
+// of the same request is other data (in a Django view every field has the source request).
+func (f *pythonFlow) dropNamedWithin(start int, text *analysis.CandidateUse) {
+	uses := f.report.Uses
+	if start < 0 || start >= len(uses) {
+		return
+	}
+	paths := []analysis.Dependency{}
+	for _, d := range text.Dependencies {
+		if d.SinkSlot == parse.SQLTextSlot {
+			paths = append(paths, d)
+		}
+	}
+	within := func(d analysis.Dependency) bool {
+		return slices.ContainsFunc(paths, func(p analysis.Dependency) bool { return pyPathGoesOn(p, d) })
+	}
+	invocation, named := text.InvocationContextID, analysis.OperationFromNameGap("", analysis.Span{}).Kind
+	covered := func(u analysis.CandidateUse) bool {
+		if u.Kind != "sql_query_candidate" || u.InvocationContextID != invocation || len(u.Dependencies) == 0 ||
+			!slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool { return g.Kind == named }) {
+			return false
+		}
+		return !slices.ContainsFunc(u.Dependencies, func(d analysis.Dependency) bool { return !within(d) })
+	}
+	kept := start
+	for i := start; i < len(uses); i++ {
+		if i < len(uses)-1 && covered(uses[i]) {
+			if i < f.set.completeUses {
+				f.set.completeUses--
+			}
+			continue
+		}
+		uses[kept] = uses[i]
+		kept++
+	}
+	f.report.Uses = uses[:kept]
+}
+
+// pyPathGoesOn reports that the path d is the path p and then, maybe, more steps: the same
+// source and the same steps first.
+func pyPathGoesOn(p, d analysis.Dependency) bool {
+	if p.Source.Span != d.Source.Span || len(d.Transfers) < len(p.Transfers) {
+		return false
+	}
+	for i := range p.Transfers {
+		if p.Transfers[i].Span != d.Transfers[i].Span {
+			return false
+		}
+	}
+	return true
 }
 
 // sqlTextSourceExcerpts returns a source excerpt for the source of every

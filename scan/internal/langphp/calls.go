@@ -44,6 +44,9 @@ func (f *phpFlow) call(n *sitter.Node) phpValue {
 			all = phpCombine(all, values[i])
 		}
 	}
+	if callback {
+		f.namedCallbacks(n, nodes, values)
+	}
 	f.massAssignmentCall(n, nodes, values)
 	recorded, expansions := 0, 0
 	if f.report != nil {
@@ -802,6 +805,9 @@ func (f *phpFlow) boundHelper(call *sitter.Node, callable *phpBoundCallable, val
 		if v, ok := f.applyPHPWitness(call, callable, values); ok {
 			return v
 		}
+		if !f.stack[key] { // a cycle: this flow reads the function already
+			f.rootStop(call, m, fn)
+		}
 		v := phpValue{}
 		for _, a := range values {
 			v = phpCombine(v, a)
@@ -1057,4 +1063,53 @@ func phpSprintf(values []phpValue) phpValue {
 		return fallback
 	}
 	return out
+}
+
+// namedCallbacks follows a function of the project that a function of the language gets by
+// its name and calls back: call_user_func('run', $d), array_map([$this, 'one'], $rows). Each
+// of its parameters gets the other arguments, as a closure there does. It only adds records:
+// what the call of the language returns stays as it was.
+func (f *phpFlow) namedCallbacks(n *sitter.Node, nodes []*sitter.Node, values []phpValue) {
+	if f.report == nil || f.work == nil {
+		return
+	}
+	for i, a := range nodes {
+		if phpIsClosure(a) {
+			continue
+		}
+		h := f.set.functionOf(f.module, a, 0)
+		if h == nil || phpIsClosure(h.fn) {
+			continue
+		}
+		var given phpValue
+		for j, v := range values {
+			if j != i {
+				given = phpCombine(given, v)
+			}
+		}
+		given.literals, given.constant, given.fields = nil, false, nil
+		args := make([]phpValue, len(phpParameters(h.fn)))
+		for k := range args {
+			args[k] = given
+		}
+		callable := &phpBoundCallable{module: h.module, fn: h.fn, class: h.class}
+		if object, ok := f.callbackObject(a, h); ok {
+			callable.object = &object
+		}
+		// A copy of the flow reads it: what it changes stays out of the records that follow.
+		f.clone().boundHelper(n, callable, args)
+	}
+}
+
+// callbackObject is the object of [$this, 'one'] or [$x, 'one'] when the flow knows it.
+func (f *phpFlow) callbackObject(a *sitter.Node, h *phpFunction) (phpValue, bool) {
+	if a.Kind() != "array_creation_expression" || h.class == nil || firstChildOfKind(h.fn, "static_modifier") != nil {
+		return phpValue{}, false
+	}
+	parts := phpElements(a)
+	if len(parts) != 2 || parts[0].value.Kind() != "variable_name" {
+		return phpValue{}, false
+	}
+	object, ok := f.env[phpVarName(f.module, parts[0].value)]
+	return object, ok && object.classDecl != nil
 }

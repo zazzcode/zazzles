@@ -78,8 +78,8 @@ func TestPHPSummaryWitnessParity(t *testing.T) {
 
 func TestPHPSummaryWitnessAfterLimit(t *testing.T) {
 	r := phpAnalyze(t, "testdata/summary-witnesses", "")
-	commands := phpUsesOfKind(r, "command_execution_candidate")
-	renders := phpUsesOfKind(r, "xss_candidate")
+	commands := phpUsesOfKindOutsideRoots(r, "command_execution_candidate")
+	renders := phpUsesOfKindOutsideRoots(r, "xss_candidate")
 	if len(commands) != 2 || len(renders) != 2 {
 		t.Fatalf("commands=%d renders=%d", len(commands), len(renders))
 	}

@@ -89,6 +89,9 @@ func (f *phpFlow) source(n *sitter.Node, container, origin, key string) phpValue
 		kind = "storage_source"
 	}
 	e := f.module.evidence(kind, n)
+	if strings.HasSuffix(n.Kind(), "_parameter") {
+		f.claimParameter(e.Span)
+	}
 	dep := analysis.Dependency{Source: e, Transfers: []analysis.Evidence{}}
 	v := phpValue{deps: []phpDep{{dep: dep, protection: "raw", container: container, key: key}}}
 	if container == "_SESSION" {

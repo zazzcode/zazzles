@@ -1,7 +1,6 @@
 package langpy
 
 import (
-	"fmt"
 	"maps"
 	"regexp"
 	"slices"
@@ -31,6 +30,11 @@ var dangerousNames = func() map[string]bool {
 	}
 	for q := range pyDirectoryOps {
 		last(q)
+	}
+	for q := range pyNetworkClients {
+		if q != "xmlrpc.client.Server" { // too common a name; it is found by its full name
+			last(q)
+		}
 	}
 	for _, name := range strings.Fields("eval exec compile open remove unlink copy copy2 copyfile move extractall save send_file send_from_directory FileResponse " +
 		"load loads decode load_all unsafe_load unsafe_load_all full_load full_load_all execute executemany executescript sql " +
@@ -95,13 +99,13 @@ func (s *pythonSet) sensitiveLogCall(m *pythonModule, n *sitter.Node) bool {
 	return found
 }
 
-// dangerousFunctions returns the functions that hold a dangerous call without a record,
-// and the places of these calls by the function nearest to them.
-func (s *pythonSet) dangerousFunctions(out *analysis.AnalysisReport) (map[string]bool, map[string][]analysis.Span) {
-	recorded, holds, sites := map[string]bool{}, map[string]bool{}, map[string][]analysis.Span{}
-	for _, u := range out.Uses {
-		recorded[fmt.Sprintf("%s:%d", u.Sink.Span.File, u.Sink.Span.StartByte)] = true
-	}
+// dangerousFunctions returns the functions that hold a dangerous call, and the places of
+// these calls by the function nearest to them. A call that a route already records is one
+// too: the record of one entry does not stand for the path of another function to it, as
+// do_it(shlex.quote(q)) in a route says nothing of a job that calls do_it(a); the
+// recordPicker leaves out what an existing record covers.
+func (s *pythonSet) dangerousFunctions() (map[string]bool, map[string][]analysis.Span) {
+	holds, sites := map[string]bool{}, map[string][]analysis.Span{}
 	statements := s.statementNames()
 	for _, file := range s.files {
 		m := s.modules[file]
@@ -112,10 +116,9 @@ func (s *pythonSet) dangerousFunctions(out *analysis.AnalysisReport) (map[string
 			found := false
 			switch n.Kind() {
 			case "call":
-				found = s.dangerousName(m, n.ChildByFieldName("function")) && !recorded[fmt.Sprintf("%s:%d", m.file, n.StartByte())] ||
-					s.sensitiveLogCall(m, n) && !recorded[fmt.Sprintf("%s:%d", m.file, n.StartByte())]
+				found = s.dangerousName(m, n.ChildByFieldName("function")) || s.sensitiveLogCall(m, n)
 			case "string":
-				found = statementWords.MatchString(pyText(m, n))
+				found = !docstring(n) && statementWords.MatchString(pyText(m, n))
 			case "aliased_import": // from subprocess import run as r, inside of a function
 				found = s.dangerousName(m, n.ChildByFieldName("name"))
 			case "identifier":
@@ -135,13 +138,17 @@ func (s *pythonSet) dangerousFunctions(out *analysis.AnalysisReport) (map[string
 	return holds, sites
 }
 
-// callSite is a call by its place.
+// callSite is a call by its place. A record knows where its call starts; a followed call
+// also by where it ends, since os.popen(a).read() starts where os.popen(a) does.
 type callSite struct {
-	file string
-	at   uint
+	file    string
+	at, end uint
 }
 
-// followedCall notes that the value flow of an entry has read this call.
+// followedCall notes that the value flow of an entry has read this call with values for
+// its arguments. A call whose arguments the flow did not give a value, as a helper that a
+// loop or a callback calls with a name that is not bound, is not followed: its function is
+// read on its own; see unfollowedCalls.
 func (s *pythonSet) followedCall(m *pythonModule, n *sitter.Node) {
 	if s == nil {
 		return
@@ -149,7 +156,18 @@ func (s *pythonSet) followedCall(m *pythonModule, n *sitter.Node) {
 	if s.followed == nil {
 		s.followed = map[callSite]bool{}
 	}
-	s.followed[callSite{m.file, n.StartByte()}] = true
+	s.followed[callSite{m.file, n.StartByte(), n.EndByte()}] = true
+}
+
+// givenValues reports values that the flow knows: each has a source, or is made of
+// constants and of nothing that is not resolved.
+func givenValues(values []pythonValue) bool {
+	for _, v := range values {
+		if len(v.deps) == 0 && len(v.configuration) == 0 && (pyEmpty(v) || v.unknown) {
+			return false
+		}
+	}
+	return true
 }
 
 // leadTo adds the functions that call these, and their callers.
@@ -180,7 +198,7 @@ func (s *pythonSet) dangerousName(m *pythonModule, fn *sitter.Node) bool {
 	if _, sends := clientMethods[last(name)]; sends && fn.Kind() == "attribute" && s.importsClient(m) {
 		return true
 	}
-	return dangerousNames[last(name)] || dangerousNames[last(q)] || clientCall.MatchString(q) || clientCall.MatchString(name) || redirectWord.MatchString(last(name)) || connectionClass.MatchString(name)
+	return dangerousNames[last(name)] || dangerousNames[last(q)] || pyNetworkClients[q] != "" || clientCall.MatchString(q) || clientCall.MatchString(name) || redirectWord.MatchString(last(name)) || connectionClass.MatchString(name)
 }
 
 // statementNames are the names that hold the text of a database statement.
@@ -206,6 +224,16 @@ func enclosingFunctions(m *pythonModule, n *sitter.Node) []string {
 		}
 	}
 	return out
+}
+
+// docstring reports a text that is a statement by itself, as the description of a function
+// is: it is handed to nobody, so its words say nothing about a database.
+func docstring(n *sitter.Node) bool {
+	p := n.Parent()
+	if p != nil && p.Kind() == "concatenated_string" {
+		p = p.Parent()
+	}
+	return p != nil && p.Kind() == "expression_statement" && p.NamedChildCount() == 1
 }
 
 // clientImport is an import of an HTTP client, also inside of a function.

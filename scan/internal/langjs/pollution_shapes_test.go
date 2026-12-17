@@ -33,7 +33,7 @@ func TestPollutionShapeProbes(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			uses := usesOf(report, analysis.PollutionKind, "server.js")
+			uses := usesOf(knownEntries(report), analysis.PollutionKind, "server.js")
 			if len(uses) != tt.want {
 				t.Fatalf("pollution candidates = %d, want %d", len(uses), tt.want)
 			}
@@ -68,7 +68,7 @@ func TestPollutionShapes(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			uses := usesOf(report, analysis.PollutionKind, "server.js")
+			uses := usesOf(knownEntries(report), analysis.PollutionKind, "server.js")
 			want := map[string]struct{ guard, protection string }{
 				"vulnerable": {"", "raw"}, "guarded": {tt.guard, "guarded"}, "partial": {tt.guard, "raw"},
 			}
@@ -261,7 +261,7 @@ func TestPollutionShapeVariants(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			uses := usesOf(report, analysis.PollutionKind, "server.js")
+			uses := usesOf(knownEntries(report), analysis.PollutionKind, "server.js")
 			if tt.operation == "" {
 				if len(uses) != 0 {
 					t.Fatalf("unexpected record: %+v", uses[0].Pollution)
@@ -317,7 +317,7 @@ func TestPollutionShapeExploration(t *testing.T) {
 				t.Fatal(err)
 			}
 			seen := map[string]bool{}
-			for _, u := range usesOf(report, analysis.PollutionKind, "server.js") {
+			for _, u := range usesOf(knownEntries(report), analysis.PollutionKind, "server.js") {
 				name, _, _ := strings.Cut(u.Sink.Text, "(")
 				w, ok := tt.want[name]
 				p := u.Pollution
@@ -432,7 +432,7 @@ func TestPollutionTypeScriptShapes(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			uses := usesOf(report, analysis.PollutionKind, "server.ts")
+			uses := usesOf(knownEntries(report), analysis.PollutionKind, "server.ts")
 			if len(uses) != 1 {
 				t.Fatalf("pollution candidates = %d, want 1", len(uses))
 			}

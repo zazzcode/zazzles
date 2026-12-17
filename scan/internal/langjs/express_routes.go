@@ -56,22 +56,27 @@ func (s *moduleSet) expressModule(out *analysis.AnalysisReport, m *sourceModule,
 			return
 		}
 		read = true
-		made := 0
-		for _, r := range s.expressRoutes(out, m, reg, locals, expanded) {
+		made, start := 0, len(out.Entries)
+		routes, cut := s.expressRoutes(out, m, reg, locals, expanded)
+		for _, r := range routes {
 			seeds := s.seedsOf(m, r.reg.row)
 			for _, place := range places {
-				if !s.routeLimits.another(made) {
+				if !s.routeLimits.another(m.file, made) {
 					addGap(out, routeLimitGap(reg.span(m.file)))
+					stopped(out.Entries[start:], routeLimitGap(reg.span(m.file)))
 					return
 				}
 				made++
 				before := len(out.Entries)
 				s.analyzeRoute(out, m, place.owner(m), place.mounted(r.Route, s.isPattern(routeValue{m: m, n: r.reg.path, row: r.reg.row}, r.PathPattern)), r.reg, receiver, append(r.reg.row.rowEvidence(), place.evidence()...), r.PathPattern, place.prefix, seeds)
-				place.noteOpen(out, before, r.Registration)
+				place.noteOpen(out, before, r.Registration, s.loginOnEveryWay(m, reg.call, receiver))
 				if len(s.mounts.calls[call.Id()]) > 0 {
 					containerGaps(out.Entries[before:])
 				}
 			}
+		}
+		if cut {
+			stopped(out.Entries[start:], routeLimitGap(reg.span(m.file)))
 		}
 	})
 	if read || !mounted {
@@ -92,8 +97,8 @@ func containerGaps(entries []analysis.EntryPoint) {
 
 // expressRoutes reads the routes of a registration on a verified receiver. What is not
 // read leaves a gap. expanded gets the calls that are read as a whole although their
-// path or verb is not a literal.
-func (s *moduleSet) expressRoutes(out *analysis.AnalysisReport, m *sourceModule, reg routeRegistration, locals map[string]*sitter.Node, expanded map[uintptr]bool) []expressRoute {
+// path or verb is not a literal. cut says that the limit of a call stopped its routes.
+func (s *moduleSet) expressRoutes(out *analysis.AnalysisReport, m *sourceModule, reg routeRegistration, locals map[string]*sitter.Node, expanded map[uintptr]bool) (found []expressRoute, cut bool) {
 	receiver := reg.receiver.Utf8Text(m.src)
 	usable := receiverUsable(m, reg.call, receiver)
 	verb, named := methods[reg.verb.Utf8Text(m.src)]
@@ -114,7 +119,6 @@ func (s *moduleSet) expressRoutes(out *analysis.AnalysisReport, m *sourceModule,
 			return s.verbsOf(routeValue{m: m, n: reg.verb, row: row})
 		})
 	}
-	var found []expressRoute
 	for _, p := range parts {
 		if p.path == "" {
 			p.path = "/" // where the router is mounted
@@ -137,13 +141,14 @@ func (s *moduleSet) expressRoutes(out *analysis.AnalysisReport, m *sourceModule,
 		s.registrationGap(out, m, reg)
 	case !whole:
 		s.unreadRemainder(out, m, reg, len(found))
+		cut = len(found) >= maxValues
 	default:
 		expanded[reg.call.Id()] = true
 		if reg.route != nil {
 			expanded[reg.route.Id()] = true
 		}
 	}
-	return found
+	return found, cut
 }
 
 // unreadRemainder says that a registration makes more routes than are read.

@@ -262,7 +262,7 @@ export function readPath(target, path) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	uses := usesOf(report, analysis.PollutionKind, "")
+	uses := usesOf(knownEntries(report), analysis.PollutionKind, "")
 	cases := map[string]struct{ operation, operand, path, protection string }{
 		"update":       {analysis.PollutionMerge, "source", "req.body.settings", "raw"},
 		"setPath":      {analysis.PollutionWalk, "path", "req.body.path", "raw"},

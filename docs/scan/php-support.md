@@ -36,6 +36,12 @@ A route is also found by the form of the code, whatever the framework is called:
 | A mark with a path | `#[Get('/files')]` on a method |
 | A call with a path and a handler | `Route::get('/files', [Files::class, 'show'])`, `$app->post('/files', function ($request) { ... })` |
 | A group around calls | `Route::prefix('v1')->group(...)`, `$app->group('/v1', ...)` |
+| A text with a slash before a path | `register_rest_route('myplugin/v1', '/author/(?P<id>\d+)', ...)` gives `/myplugin/v1/author/(?P<id>\d+)`; a prefix that the framework adds itself, such as `/wp-json`, is not shown |
+
+A path needs a slash before it, or a call that names an HTTP verb or a route (`Route::get('profile', ...)` has a
+route; `$routes->add('blog_list', '/blog')` reads `blog_list` as a name, not as a prefix). A path without a slash
+in another call, such as `$router->register('profile', ...)`, gives no route: the dangerous calls of its handler are
+found under the function, see [Functions without a route](#functions-without-a-route).
 
 Such an entry carries the gap `framework_unknown`: each parameter of the handler can hold data from outside, and
 so can what `request()`, `$this->request` or `Request::input('name')` gives where the project does not define it.
@@ -47,8 +53,37 @@ A dangerous call that no page and no route reaches is recorded under the nearest
 not call itself: a controller whose route is not read, a job, a message handler, a GraphQL resolver, a gRPC
 method, a hook of WordPress. The entry has the kind `function`, for example
 `function App\Jobs\Resize::handle (app/Jobs/Resize.php:6)`, and the gap `function_origin_unread`. The decision
-model is asked [who can set its parameters](findings-schema.md). A value that the constructor takes counts as a
-parameter of the class.
+model is asked who can set the values that the dangerous call of the record receives
+([question](findings-schema.md)). Each parameter can hold data from outside, and so can a value that the
+constructor takes, and a value that a closure takes with `use ($x)` from a function around it that the project does
+not call (`return function (App $app, array $settings) { ... }`).
+
+Such a function is one that the project does not call, or that it also hands over: as an argument, in an array
+(`[$this, 'run']`, `[Job::class, 'run']`), by its name in a text, by a mark, or as a method of a class whose base
+comes from a package. A function that a function of the language gets by its name (`array_map([$this, 'one'],
+$rows)`, `call_user_func('run_cmd', $x)`, `array_walk($_POST, 'each_row')`) is read with the arguments of that call
+where the call is read, and as a function of its own where it is not. A constructor is a function of its own when
+the project makes no object of its class and no function of the class is read. An unused private method is left
+out.
+
+A record of a page, a route or another function does not stand for the path of a function: each function that reaches
+a call gets its own record there, up to 4; a gap `work_limit` counts the others. Within one entry, a second way to the
+same call adds no record. Across entries, a record stands for another only where each value of the other starts at, or
+passes, a parameter of the record's own function (or of the constructor of its class, or of the handler of its route),
+and from there takes the same steps to the call. That parameter holds data from outside by claim, so its record is the
+raw way, and a caller's value passes it with the argument. A read of the request stands for no other entry, also when
+both reach it through one helper: when `index.php` checks `$_GET['c']` with `ctype_alnum()` and then calls `handle()`,
+which reads `$_GET['c']` and runs `system()`, a job that calls `handle()` keeps its own record, because the check
+protects the page's way only. A value that reaches the call through a property, a global or a static passes no
+parameter, and one that takes other steps after it may meet other code: its record stays. A closure has parameters of
+its own: the record of the function around it does not stand for it. The reading of all such functions of a scan is
+bounded (2,000 steps, each function and each helper that it follows one step; 24 helpers for each function); a gap
+`work_limit` counts the functions that were left out. Where the flow of a page, a route or a function stops at a call,
+past its helpers or the depth of 4, and the function that it calls leads to a dangerous call, that function is read as
+a function of its own, also when another flow has read it with other values; its record stands for the path past the
+stop. Such a function that is not read is a gap `work_limit`: past the bound it is counted with the functions that
+were left out; when a scan reads one entry file, the gap is at the function and counts the calls where flows stopped.
+A failure in one function is a gap `php_analysis_failed`, and the scan goes on.
 
 **Found under the function instead of the route:** `Route::resource`, `Route::controller(...)->group(...)`,
 routing by the name of the class (CodeIgniter, Yii, CakePHP), and routes in YAML files or comments outside Symfony.
@@ -61,6 +96,8 @@ routing by the name of the class (CodeIgniter, Yii, CakePHP), and routes in YAML
 - An object in the constructor of a class that the project does not make: `__construct(private Video $v)`, then `$this->v->path`.
 - Data that a service gives, such as `$this->queue->pop()`, and the arguments of a command line (`$argv`).
 - Functions of a file with a syntax error.
+- A function that only a function of a package calls, without a mark, an argument or a base class of that package.
+- Functions beyond the bound of work in a large library: the gap `work_limit` names how many.
 
 ## What is checked
 
@@ -99,8 +136,10 @@ Details that apply to PHP only:
 
 A package that the scanner does not know can still redirect, send a request, use a file, write HTML or a log. These
 calls are recorded in every framework when the words of the name say what they do, and the record has the gap
-`operation_from_name` and is never Protected. The decision model sees the code. A function of the project is read
-instead, and so is a function or class of PHP itself (`syslog`, `SplFileObject`): its meaning is fixed.
+`operation_from_name` and is never Protected. The decision model sees the code. For a redirect, a request or HTML it is
+also asked whether the call is that operation; a sure "no" makes the record Not Applicable
+([SSRF](analysis/ssrf.md#verified-clients)). A function of the project is read instead, and so is a function or class of
+PHP itself (`syslog`, `SplFileObject`): its meaning is fixed.
 
 - **Redirects:** `redirect($url)`, `redirect()->to($url)`, `new RedirectResponse($url)`, `$response->withLocation($url)`,
   `$this->response->location($url)`, and a word that starts with redirect (`$this->redirector->to($url)`, a parameter
@@ -154,6 +193,10 @@ one that only the server generates is no request value.
   counts as protection.
 - Helper calls are followed to depth 4 and 256 calls per entry, includes to depth 8. A source file
   can have 2 MiB and a value 64 paths. [Limits for Symfony](symfony-support.md#bounds)
+- A function without a route follows 24 helpers, and all such functions of a scan share 2,000 steps
+  ([Functions without a route](#functions-without-a-route)). An argument of a constructor that
+  nothing gives has the gap `php_argument_unresolved`; in a Symfony project the gap is
+  `symfony_argument_unresolved`.
 - **Scan time grows with optional conditions.** A file that adds 22 optional filters to one query
   scans in seconds; 26 take one to two minutes, and each further one multiplies the time.
 

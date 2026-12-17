@@ -243,7 +243,7 @@ func (s *moduleSet) entryStages(e analysis.EntryPoint) (*sourceModule, routeRegi
 	if m == nil {
 		return nil, routeRegistration{}, nil, false
 	}
-	reg, ok := m.registrationAt(e.Location.Span)
+	reg, ok := s.registrationOf(m, e)
 	if !ok || reg.call.Kind() != "call_expression" {
 		return nil, routeRegistration{}, nil, false
 	}

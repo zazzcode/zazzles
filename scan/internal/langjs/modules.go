@@ -82,7 +82,7 @@ type sourceModule struct {
 	// written counts the writes that writesTo compares; see route_values.go.
 	written map[string]int
 	// stages caches stagesOf by the call of the registration.
-	stages map[uintptr][]routeValue
+	stages map[stageKey][]routeValue
 	// origins is the lazily built index of assignments and calls; see package_origin.go.
 	origins *originIndex
 	// passedReceivers gives, by function node, the parameters that calls in a
@@ -137,6 +137,7 @@ type moduleSet struct {
 	ownAPI         map[string]ownAPICall
 	modelEvidence  map[string][]analysis.Evidence
 	mountedOrigins map[string]bool
+	values         *valueMemory    // see route_values.go
 	routeObjects   map[string]bool // files whose route(path) calls are reported
 	text           *parse.TextSources
 	packageFiles   map[string]*packageFile

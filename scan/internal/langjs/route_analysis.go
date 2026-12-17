@@ -7,25 +7,13 @@ import (
 	"sort"
 )
 
-func (s *moduleSet) analyzeRoute(out *analysis.AnalysisReport, m, owner *sourceModule, r analysis.Route, reg routeRegistration, receiver string, context []analysis.Evidence, sourcePath, mount string) {
-	s.analyzeSeededRoute(out, m, owner, r, reg, receiver, context, sourcePath, mount, nil)
-}
-
-func (s *moduleSet) analyzeSeededRoute(out *analysis.AnalysisReport, m, owner *sourceModule, r analysis.Route, reg routeRegistration, receiver string, context []analysis.Evidence, sourcePath, mount string, seeds registrationSeeds) {
+func (s *moduleSet) analyzeRoute(out *analysis.AnalysisReport, m, owner *sourceModule, r analysis.Route, reg routeRegistration, receiver string, context []analysis.Evidence, sourcePath, mount string, seeds registrationSeeds) {
 	h := routeValue{m: m}
 	if stages := s.stagesOf(m, reg); len(stages) > 0 {
-		h = seeded(m, stages[len(stages)-1], seeds)
+		h = stages[len(stages)-1]
 	}
 	s.analyzeHTTPHandler(out, m, owner, r, reg, receiver, context, sourcePath, mount, seeds, h)
 	s.analyzePathChainHandlers(out, m, owner, r, reg, receiver, context, sourcePath, mount, seeds)
-}
-
-// seeded returns what a loop gives a handler that is its variable.
-func seeded(m *sourceModule, h routeValue, seeds registrationSeeds) routeValue {
-	if h.m == m && h.n.Kind() == "identifier" && seeds[h.n.Utf8Text(m.src)] != nil {
-		h.n = seeds[h.n.Utf8Text(m.src)]
-	}
-	return h
 }
 
 func (s *moduleSet) analyzeHTTPHandler(out *analysis.AnalysisReport, m, owner *sourceModule, r analysis.Route, reg routeRegistration, receiver string, context []analysis.Evidence, sourcePath, mount string, seeds registrationSeeds, h routeValue, pathPass ...pathHandlerTarget) {
@@ -53,7 +41,7 @@ func (s *moduleSet) analyzeHTTPHandler(out *analysis.AnalysisReport, m, owner *s
 		hm, body, req, gaps = s.handler(pathPass[0].module, pathPass[0].node)
 	}
 	mechanism := "direct_registration"
-	if len(seeds) > 0 {
+	if reg.row != nil {
 		mechanism = "table_expansion"
 	}
 	if fm, fb, fr, fs, provenance, ok := s.literalFactory(h.m, h.n, seeds); ok {

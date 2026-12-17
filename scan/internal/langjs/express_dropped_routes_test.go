@@ -41,7 +41,7 @@ func TestExpressRegistrationForms(t *testing.T) {
 		{"behind a call that is not read", "app.disable('etag').use(mark).get('/a', readFirst);", "GET /a", loop},
 		{"router without a name", "express.Router().get('/a', readFirst);", "GET /a", loop},
 		{"loop over a call", "for (const r of load()) app.get(r.path, r.handler);", "", loop},
-		{"loop with a composed path", "for (const p of ['/a', '/b']) app.get(`/api${p}`, readFirst);", "", loop},
+		{"loop with a composed path", "for (const p of ['/a', '/b']) app.get(`/api${p}`, readFirst);", "GET /api/a, GET /api/b", ""},
 		{"forEach", "ROUTES.forEach((r) => app.get(r.path, r.handler));", "", loop},
 		{"verb from a value", "ROUTES.forEach((r) => app[r.method](r.path, r.handler));", "", loop},
 		{"counting loop", "for (let i = 0; i < 2; i++) { app.get(PATHS[i], HANDLERS[i]); }", "", loop},
@@ -82,7 +82,7 @@ func TestExpressRegistrationForms(t *testing.T) {
 
 // TestExpressHandlerThatIsNotRead keeps the entry when the path is known.
 func TestExpressHandlerThatIsNotRead(t *testing.T) {
-	for _, handler := range []string{"on ? readFirst : readSecond", "...HANDLERS", "HANDLERS[0]"} {
+	for _, handler := range []string{"on ? readFirst : load()", "...HANDLERS", "HANDLERS[0]"} {
 		report := scanSources(t, map[string]string{"server.js": chainHeader + "app.get('/a', " + handler + ");\n"})
 		if len(report.Entries) != 1 || report.Entries[0].Name != "GET /a" || !gapKind(report.Entries[0].Gaps, "unresolved_handler") {
 			t.Errorf("%s: entries %q, want GET /a with an unresolved handler", handler, entryNames(report))

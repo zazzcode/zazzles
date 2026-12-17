@@ -104,7 +104,7 @@ func (s *moduleSet) chainEvidence(report *analysis.AnalysisReport, check analysi
 		if m == nil {
 			continue
 		}
-		reg, ok := m.registrationAt(r.Registration)
+		reg, ok := s.registrationOf(m, entry)
 		if !ok {
 			continue
 		}

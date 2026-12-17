@@ -121,37 +121,20 @@ func (s *moduleSet) javascriptReport(selected []string, entry string, checks []a
 		walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
 			reg, ok := readRegistration(m.src, call)
 			if !ok {
-				return
+				if reg, ok = computedRegistration(m, call); !ok || reg.receiver.Kind() != "identifier" {
+					return
+				}
 			}
 			if reg.receiver.Kind() != "identifier" {
 				s.registrationGap(out, m, reg)
 				return
 			}
-			if !m.receivers[reg.receiver.Utf8Text(m.src)] {
-				return
-			}
 			receiver := reg.receiver.Utf8Text(m.src)
-			if s.finiteRoutes(out, m, reg, receiver) {
-				if reg.route != nil {
-					expanded[reg.route.Id()] = true
-				}
+			if !m.receivers[receiver] {
 				return
 			}
-			usable := receiverUsable(m, call, receiver)
-			routes, _ := routesFromCall(file, m.src, call, locals, usable)
-			if len(routes) == 0 && usable {
-				whole := true
-				if routes, whole = s.valueRoutes(m, reg, locals); !whole {
-					valueGap(out, m, reg)
-				} else if reg.route != nil && len(routes) > 0 {
-					expanded[reg.route.Id()] = true
-				}
-			}
-			for _, r := range routes {
-				s.analyzeRoute(out, m, m, r, reg, receiver, nil, r.PathPattern, "")
-			}
-			if len(routes) == 0 {
-				s.registrationGap(out, m, reg)
+			for _, r := range s.expressRoutes(out, m, reg, locals, expanded) {
+				s.analyzeRoute(out, m, m, r.Route, r.reg, receiver, r.from, r.PathPattern, "", r.seeds)
 			}
 		})
 		s.routeObjectGaps(out, m, expanded)

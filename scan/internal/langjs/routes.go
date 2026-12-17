@@ -22,6 +22,7 @@ var methods = map[string]string{
 	"put":     "PUT",
 	"patch":   "PATCH",
 	"delete":  "DELETE",
+	"del":     "DELETE",
 	"head":    "HEAD",
 	"options": "OPTIONS",
 	"all":     "ALL",
@@ -248,13 +249,13 @@ func routesFromCall(file string, src []byte, call *sitter.Node, locals map[strin
 			At:     parse.Span(file, call),
 		}}
 	}
-	return registeredRoutes(file, src, reg, paths, locals)
+	return registeredRoutes(file, src, reg, method, paths, locals)
 }
 
 // registeredRoutes builds one route for each path of a registration.
-func registeredRoutes(file string, src []byte, reg routeRegistration, paths []string, locals map[string]*sitter.Node) ([]analysis.Route, []analysis.Gap) {
+func registeredRoutes(file string, src []byte, reg routeRegistration, method string, paths []string, locals map[string]*sitter.Node) ([]analysis.Route, []analysis.Gap) {
 	fn, prop := reg.call.ChildByFieldName("function"), reg.verb
-	method, at := methods[prop.Utf8Text(src)], reg.span(file)
+	at := reg.span(file)
 	regName := fn.Utf8Text(src)
 	regSpan := parse.Span(file, fn)
 	switch {
@@ -304,20 +305,6 @@ func registeredRoutes(file string, src []byte, reg routeRegistration, paths []st
 		})
 	}
 	return routes, gaps
-}
-
-// valueRoutes reads the routes of an Express registration whose path is no literal.
-// whole is false when a path can also be something that is not read.
-func (s *moduleSet) valueRoutes(m *sourceModule, reg routeRegistration, locals map[string]*sitter.Node) (routes []analysis.Route, whole bool) {
-	if reg.path == nil || reg.route == nil && len(reg.arguments()) < 2 || reg.route != nil && len(reg.arguments()) == 0 {
-		return nil, true
-	}
-	paths, whole, other := s.pathsOf(routeValue{m, reg.path})
-	if len(paths) == 0 || other {
-		return nil, true
-	}
-	routes, _ = registeredRoutes(m.file, m.src, reg, paths, locals)
-	return routes, whole
 }
 
 // pathArgs classifies the first argument of a possible route call.

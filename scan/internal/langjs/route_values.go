@@ -19,12 +19,43 @@ import (
 const (
 	maxValueDepth = 12
 	maxValues     = 128
+	maxTextLength = 2048
+	maxElements   = 10000
 )
 
 // routeValue is an expression and the module it is written in.
 type routeValue struct {
-	m *sourceModule
-	n *sitter.Node
+	m   *sourceModule
+	n   *sitter.Node
+	row *loopRow // the round of the loop that the expression is read in; see route_rows.go
+}
+
+// valueMemory keeps the answers for an expression in one round of a loop. Without it a
+// list that holds another list twice, and so on, is read again for each way to it.
+type valueMemory struct{ of, texts, elements map[answerKey]valueAnswer }
+
+type answerKey struct {
+	n   uintptr
+	row *loopRow
+}
+
+type valueAnswer struct {
+	values []routeValue
+	texts  []string
+	whole  bool
+}
+
+func (s *moduleSet) memory() *valueMemory {
+	if s.values == nil {
+		s.values = &valueMemory{map[answerKey]valueAnswer{}, map[answerKey]valueAnswer{}, map[answerKey]valueAnswer{}}
+	}
+	return s.values
+}
+
+// at is another expression of the same module, read in the same round.
+func (v routeValue) at(n *sitter.Node) routeValue {
+	v.n = n
+	return v
 }
 
 // name is how the code names the value: a function by its name.
@@ -39,7 +70,7 @@ func (v routeValue) name() string {
 func valuesIn(m *sourceModule, nodes []*sitter.Node) []routeValue {
 	var out []routeValue
 	for _, n := range nodes {
-		out = append(out, routeValue{m, n})
+		out = append(out, routeValue{m: m, n: n})
 	}
 	return out
 }
@@ -51,6 +82,15 @@ func (s *moduleSet) valuesOf(v routeValue) (out []routeValue, whole bool) {
 }
 
 func (s *moduleSet) unchangedValues(v routeValue, depth int) (out []routeValue, whole bool) {
+	if v.n == nil || depth > maxValueDepth {
+		return nil, false
+	}
+	key := answerKey{v.n.Id(), v.row}
+	if known, ok := s.memory().of[key]; ok {
+		return slices.Clone(known.values), known.whole
+	}
+	s.memory().of[key] = valueAnswer{} // a circle comes back here
+	defer func() { s.memory().of[key] = valueAnswer{values: slices.Clone(out), whole: whole} }()
 	values, whole := s.valuesAt(v, depth)
 	for _, found := range values {
 		if changedLater(v, found) || changedLater(found, found) {
@@ -68,31 +108,37 @@ func (s *moduleSet) valuesAt(v routeValue, depth int) (out []routeValue, whole b
 		return nil, false
 	}
 	both := func(a, b string) ([]routeValue, bool) {
-		left, read := s.valuesAt(routeValue{v.m, v.n.ChildByFieldName(a)}, depth+1)
-		right, also := s.valuesAt(routeValue{v.m, v.n.ChildByFieldName(b)}, depth+1)
+		left, read := s.valuesAt(v.at(v.n.ChildByFieldName(a)), depth+1)
+		right, also := s.valuesAt(v.at(v.n.ChildByFieldName(b)), depth+1)
 		return append(left, right...), read && also
 	}
 	switch v.n.Kind() {
+	case "call_expression":
+		if args := namedArgs(v.n.ChildByFieldName("arguments")); len(args) == 1 && textNode(v.n.ChildByFieldName("function"), v.m.src) == "Object.freeze" {
+			return s.valuesAt(v.at(args[0]), depth+1)
+		}
 	case "ternary_expression":
 		return both("consequence", "alternative")
 	case "binary_expression":
 		if op := textNode(v.n.ChildByFieldName("operator"), v.m.src); op == "||" || op == "??" {
 			return both("left", "right")
 		}
-	case "identifier", "shorthand_property_identifier":
-		return s.oneValue(v, s.resolveRefs(v.m, v.n, nil, 0), depth)
-	case "member_expression", "subscript_expression":
+	case "identifier", "shorthand_property_identifier", "member_expression", "subscript_expression":
+		if at, bound := s.inRow(v, 0); bound {
+			return s.valuesAt(at, depth+1)
+		}
 		// What stands before the member can be a condition or a member itself.
-		if key, ok := memberKey(v.n, v.m.src); ok {
-			objects, read := s.valuesAt(routeValue{v.m, v.n.ChildByFieldName("object")}, depth+1)
+		if key, ok := s.keyOf(v, depth); ok {
+			objects, read := s.valuesAt(v.at(v.n.ChildByFieldName("object")), depth+1)
 			for _, o := range objects {
-				if o.n.Kind() == "object" && spreadAfter(o, key) {
-					return nil, false
+				members, also := s.membersOf(o, key)
+				read = read && also
+				for _, member := range members {
+					more, also := s.valuesAt(member, depth+1)
+					out, read = append(out, more...), read && also
 				}
-				more, also := s.oneValue(v, s.resolveRefs(o.m, o.n, []string{key}, 0), depth)
-				out, read = append(out, more...), read && also
 			}
-			if len(out) > 0 {
+			if len(out) > 0 || slices.ContainsFunc(objects, func(o routeValue) bool { return o.n.Kind() == "object" || o.n.Kind() == "array" }) {
 				return out, read
 			}
 		}
@@ -101,18 +147,19 @@ func (s *moduleSet) valuesAt(v routeValue, depth int) (out []routeValue, whole b
 	return []routeValue{v}, true
 }
 
-// spreadAfter reports { key: a, ...other }: the spread can replace the member.
-func spreadAfter(object routeValue, key string) bool {
-	last := false
-	for i := uint(0); i < object.n.NamedChildCount(); i++ {
-		switch p := object.n.NamedChild(i); {
-		case p.Kind() == "spread_element":
-			last = true
-		case strings.Trim(textNode(p.ChildByFieldName("key"), object.m.src), "\"'") == key, textNode(p.ChildByFieldName("name"), object.m.src) == key, p.Utf8Text(object.m.src) == key:
-			last = false
-		}
+// keyOf is the name or the number in object.name, object['name'] and object[KEY].
+func (s *moduleSet) keyOf(v routeValue, depth int) (string, bool) {
+	if v.n.ChildByFieldName("object") == nil || v.n.Kind() != "member_expression" && v.n.Kind() != "subscript_expression" {
+		return "", false
 	}
-	return last
+	if key, ok := memberKey(v.n, v.m.src); ok {
+		return key, true
+	}
+	keys, whole := s.textsOf(v.at(v.n.ChildByFieldName("index")), depth+1)
+	if !whole || len(keys) != 1 {
+		return "", false
+	}
+	return keys[0], true
 }
 
 // oneValue takes what the resolver found for v. With several definitions it is not
@@ -122,9 +169,12 @@ func (s *moduleSet) oneValue(v routeValue, refs []originRef, depth int) ([]route
 	if len(refs) != 1 || len(refs[0].fields) > 0 {
 		return nil, false
 	}
-	found := routeValue{refs[0].m, refs[0].n}
-	if sameNode(found.n, v.n) && found.m == v.m {
-		return []routeValue{found}, true
+	found := routeValue{m: refs[0].m, n: refs[0].n}
+	if found.m == v.m {
+		found.row = v.row
+		if sameNode(found.n, v.n) {
+			return []routeValue{found}, true
+		}
 	}
 	return s.valuesAt(found, depth+1)
 }
@@ -206,6 +256,15 @@ func (m *sourceModule) writesTo(text, by string, methods bool) bool {
 // textsOf lists the texts that v can be: a string, a number, joined text, and a regular
 // expression as it is written.
 func (s *moduleSet) textsOf(v routeValue, depth int) (out []string, whole bool) {
+	if v.n == nil || depth > maxValueDepth {
+		return nil, false
+	}
+	key := answerKey{v.n.Id(), v.row}
+	if known, ok := s.memory().texts[key]; ok {
+		return slices.Clone(known.texts), known.whole
+	}
+	s.memory().texts[key] = valueAnswer{} // a circle comes back here
+	defer func() { s.memory().texts[key] = valueAnswer{texts: slices.Clone(out), whole: whole} }()
 	values, whole := s.unchangedValues(v, depth)
 	for _, at := range values {
 		texts, read := s.textsAt(at, depth+1)
@@ -234,10 +293,11 @@ func (s *moduleSet) textsAt(v routeValue, depth int) ([]string, bool) {
 	}
 	out, whole := []string{""}, true
 	for _, part := range parts {
-		texts, read := s.textsOf(routeValue{v.m, part}, depth)
-		out, whole = joinTexts(out, texts), whole && read
+		texts, read := s.textsOf(v.at(part), depth)
+		joined := joinTexts(out, texts)
+		out, whole = joined, whole && read && len(joined) == len(out)*len(texts)
 	}
-	return out, whole && len(out) < maxValues
+	return out, whole
 }
 
 func (s *moduleSet) templateTexts(v routeValue, depth int) ([]string, bool) {
@@ -248,11 +308,12 @@ func (s *moduleSet) templateTexts(v routeValue, depth int) ([]string, bool) {
 		if part.Kind() != "template_substitution" {
 			continue
 		}
-		texts, read := s.textsOf(routeValue{v.m, part.NamedChild(0)}, depth)
-		out, whole = joinTexts(joinTexts(out, []string{string(v.m.src[at:part.StartByte()])}), texts), whole && read
+		texts, read := s.textsOf(v.at(part.NamedChild(0)), depth)
+		joined := joinTexts(joinTexts(out, []string{string(v.m.src[at:part.StartByte()])}), texts)
+		out, whole = joined, whole && read && len(joined) == len(out)*len(texts)
 		at = part.EndByte()
 	}
-	return joinTexts(out, []string{string(v.m.src[at:end])}), whole && len(out) < maxValues
+	return joinTexts(out, []string{string(v.m.src[at:end])}), whole
 }
 
 // joinTexts puts each text of after behind each text of before.
@@ -260,7 +321,7 @@ func joinTexts(before, after []string) []string {
 	var out []string
 	for _, a := range before {
 		for _, b := range after {
-			if len(out) < maxValues {
+			if len(out) < maxValues && len(a)+len(b) <= maxTextLength {
 				out = append(out, a+b)
 			}
 		}
@@ -268,15 +329,16 @@ func joinTexts(before, after []string) []string {
 	return out
 }
 
-// pathsOf lists the paths that v can be. other says that v is known to be something
-// else: cache.get('name', done).
+// pathsOf lists the paths that v can be, also those of a list. The empty path is the
+// place that a router is mounted at. other says that v is
+// known to be something else: cache.get('name', done).
 func (s *moduleSet) pathsOf(v routeValue) (paths []string, whole, other bool) {
-	values, whole := s.valuesOf(v)
+	values, whole := s.listed(v)
 	for _, at := range values {
-		texts, read := s.textsAt(at, 0)
+		texts, read := s.textsOf(at, 0)
 		whole = whole && read
 		for _, text := range texts {
-			if !strings.HasPrefix(text, "/") && text != "*" {
+			if text != "" && !strings.HasPrefix(text, "/") && text != "*" {
 				return nil, whole, true
 			}
 			if !slices.Contains(paths, text) {
@@ -284,7 +346,70 @@ func (s *moduleSet) pathsOf(v routeValue) (paths []string, whole, other bool) {
 			}
 		}
 	}
-	return paths, whole, false
+	return paths, whole && len(paths) > 0, false
+}
+
+// verbsOf lists the HTTP methods that v can be, also those of a list; ALL is every one.
+func (s *moduleSet) verbsOf(v routeValue) (verbs []string, whole bool) {
+	if fn, name := memberCall(unwrapTS(v.n)); name != nil {
+		if text := name.Utf8Text(v.m.src); text == "toLowerCase" || text == "toUpperCase" {
+			v = v.at(fn.ChildByFieldName("object")) // the case says nothing about the verb
+		}
+	}
+	values, whole := s.listed(v)
+	for _, at := range values {
+		texts, read := s.textsOf(at, 0)
+		whole = whole && read
+		for _, text := range texts {
+			verb := httpMethod(text)
+			if text == "*" || strings.EqualFold(text, "all") {
+				verb = "ALL"
+			}
+			if verb == "" {
+				whole = false
+			} else if !slices.Contains(verbs, verb) {
+				verbs = append(verbs, verb)
+			}
+		}
+	}
+	return verbs, whole && len(verbs) > 0
+}
+
+// handlersOf lists the functions that stand for one handler argument: a list is all of
+// its functions in their order. A list that is not read as a whole stays as it is, so
+// that nothing is credited to what it holds.
+func (s *moduleSet) handlersOf(v routeValue, depth int) []routeValue {
+	list := v
+	if v.n = unwrapTS(v.n); v.n.Kind() == "spread_element" {
+		list = v.at(v.n.NamedChild(0))
+	} else if list = s.handlerValue(v); list.n.Kind() != "array" {
+		if values, whole := s.valuesOf(list); !whole || len(values) != 1 || values[0].n.Kind() != "array" {
+			return []routeValue{list}
+		}
+	}
+	elements, whole := s.elementsOf(list, depth)
+	if !whole || depth > maxValueDepth {
+		return []routeValue{v}
+	}
+	out := []routeValue{}
+	for _, e := range elements {
+		out = append(out, s.handlersOf(e, depth+1)...)
+	}
+	return out
+}
+
+// choicesOf lists the handlers of a condition when each of them is read.
+func (s *moduleSet) choicesOf(v routeValue) []routeValue {
+	values, whole := s.valuesOf(v)
+	if !whole || len(values) < 2 {
+		return []routeValue{v}
+	}
+	for _, at := range values {
+		if _, body, _, _ := s.handler(at.m, at.n); body == nil {
+			return []routeValue{v}
+		}
+	}
+	return values
 }
 
 // handlerValue gives the function that stands for a handler which the rules of
@@ -292,6 +417,10 @@ func (s *moduleSet) pathsOf(v routeValue) (paths []string, whole, other bool) {
 // instance, or a function defined beside the registration.
 func (s *moduleSet) handlerValue(v routeValue) routeValue {
 	v.n = unwrapTS(v.n)
+	if at, bound := s.inRow(v, 0); bound && at.n != nil {
+		v = at // not a function of the module that has the name of the variable
+		v.n = unwrapTS(v.n)
+	}
 	if v.n == nil || v.n.Kind() != "identifier" && v.n.Kind() != "member_expression" && v.n.Kind() != "subscript_expression" {
 		return v
 	}

@@ -130,29 +130,14 @@ func (s *moduleSet) scanMounts(out *analysis.AnalysisReport, m, owner *sourceMod
 		expanded := map[uintptr]bool{}
 		walkCalls(target.tree.RootNode(), func(child *sitter.Node) {
 			reg, ok := readRegistration(target.src, child)
+			if !ok {
+				reg, ok = computedRegistration(target, child)
+			}
 			if !ok || reg.receiver.Utf8Text(target.src) != exported {
 				return
 			}
-			if s.finiteRoutesAt(out, target, owner, reg, exported, fullPrefix, context) {
-				if reg.route != nil {
-					expanded[reg.route.Id()] = true
-				}
-				return
-			}
-			routes, _ := routesFromCall(target.file, target.src, child, locals, true)
-			if len(routes) == 0 {
-				whole := true
-				if routes, whole = s.valueRoutes(target, reg, locals); !whole {
-					valueGap(out, target, reg)
-				} else if reg.route != nil && len(routes) > 0 {
-					expanded[reg.route.Id()] = true
-				}
-			}
-			if len(routes) == 0 {
-				s.registrationGap(out, target, reg)
-			}
-			for _, route := range routes {
-				rawPath := route.PathPattern
+			for _, r := range s.expressRoutes(out, target, reg, locals, expanded) {
+				route, rawPath := r.Route, r.PathPattern
 				s.mountedOrigins[parse.HTTPEntry(route, target.registrationEvidence("entry_registration", reg), target.file+":"+target.hash+":"+exported).ID] = true
 				route.PathPattern = strings.TrimRight(fullPrefix, "/") + "/" + strings.TrimLeft(route.PathPattern, "/")
 				route.PathPattern = strings.TrimRight(route.PathPattern, "/")
@@ -160,7 +145,7 @@ func (s *moduleSet) scanMounts(out *analysis.AnalysisReport, m, owner *sourceMod
 					route.PathPattern = "/"
 				}
 				route.ID = fmt.Sprintf("%s:mount:%s:%d:%s", route.ID, m.file, at.StartByte, fullPrefix)
-				s.analyzeRoute(out, target, owner, route, reg, exported, context, rawPath, fullPrefix)
+				s.analyzeRoute(out, target, owner, route, r.reg, exported, append(r.from, context...), rawPath, fullPrefix, r.seeds)
 			}
 		})
 		s.routeObjectGaps(out, target, expanded)

@@ -93,7 +93,6 @@ func (s *moduleSet) analyzePathChainHandlers(out *analysis.AnalysisReport, m, ow
 		if i == last {
 			break
 		}
-		h = seeded(m, h, seeds)
 		hm, node := s.pathHandler(h.m, h.n)
 		if hm == nil || !s.mayContainPathSink(hm, node) {
 			continue

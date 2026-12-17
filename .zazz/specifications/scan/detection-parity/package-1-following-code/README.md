@@ -26,7 +26,7 @@ Everything here is the Go part; no question to the model changes, apart from the
 | 08 | [Standard functions](08-standard-operations.md) | `scan-standard-operations` | 07 | 28 | 07, decision 1 | 150 | Shape rule blocks Protected |
 | 09 | [Helper results](09-helper-results.md) | `scan-helper-results` | 08 | 16 | 08 | 40 | 24 result forms |
 | 11 | [Fixed choices](11-fixed-choices.md) | `scan-fixed-choices` | 09 | 18 | 09, decision 1 | 60 | Every removed source read to its end |
-| 13b | [Unknown frameworks](13-handler-registration.md#6-13b-a-framework-nobody-knows) | `scan-unknown-frameworks` | 11 | 16 | 11, 13a | 30 | Status stops at Review |
+| 13b | [Unknown frameworks](13-handler-registration.md#6-13b-a-framework-nobody-knows) | `scan-unknown-frameworks` | 11 | 16 | 11, 13a | 30 | Never Protected; an unsafe answer can be Confirmed |
 | | Validation of the package | | | | all above | 100 | See below |
 
 A base given as a number means the branch of that specification; once it is merged, the base is `stage`. 03b builds the two walks and

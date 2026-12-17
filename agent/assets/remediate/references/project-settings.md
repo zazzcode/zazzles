@@ -57,7 +57,7 @@ secrets.
 | Request | Edit |
 |---|---|
 | Change the fixed replacement text | `.zazzles/settings.yaml` |
-| Protect a project field or alias | `.zazzles/policies/redacted-fields.yaml` |
+| Protect a project field or alias | `.zazzles/policies/pii-redacted-fields.yaml` |
 | Change the implementation rule | `.zazzles/standards/sensitive-data-logging.md` |
 | Route a new activity to a standard | `.zazzles/standards/index.yaml` |
 
@@ -69,9 +69,12 @@ secrets.
    or conflicts with local policy, document the gap and reconcile it with
    the project. Preserve custom files. Reinstall seeds missing files only.
 2. Trace the known caller and backend before classifying the field. For
-   example, add the exact key `loginProof` under `credentials` when it
-   carries the credential. Use `identifiers` for personal identifiers and
-   `tax_ids` for tax numbers. Check for existing spellings across groups.
+   example, add `login_proof` under `credentials` when it carries the
+   credential. Use `identifiers` for personal identifiers and `tax_ids` for
+   tax numbers. Case, separators and camel case make no difference, and a
+   star at the start or end matches more names: `"*token"`. Put a name with
+   a star in quotes. The comment in the file shows each form. Code Scan
+   reads the same file, so a name that you remove is no longer reported.
    Store only field names. Never store submitted values or log samples.
 3. For a format change, edit only `logging.redaction_marker` in version 1
    settings. For example, use `"VALUE REDACTED ****"`. Use a constant
@@ -130,8 +133,8 @@ real values into a template or marker. Treat all literal text as visible.
   digests privately. Keep other required checks in full-scope runs.
 - Declare 1 to 12 unique reviewed names. Each starts with an ASCII letter
   or underscore and can contain letters, digits, underscores and hyphens
-  up to 64 characters. Use exact case. Put each name in one group only.
-  Keep all three groups and use `[]` for an empty group.
+  up to 64 characters. An entry of the field list must match each name.
+  In the list, write the same text only once and use `[]` for an empty group.
 - Version 1 accepts a single YAML document per file up to 64 KiB.
   Use regular files, plain mappings and lists. Avoid anchors, aliases,
   merges and custom tags. Preserve unrelated project files. Resolve

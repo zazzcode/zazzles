@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/zazzcode/zazzles/internal/sensitivefields"
 )
 
 const (
@@ -177,35 +179,36 @@ var (
 // Requirements of the persisted projection. Null collections elsewhere retain
 // their writer meaning, since many producers omit optional observations.
 var savedRequired = map[reflect.Type][]string{
-	savedReportType:                           {"schema_version", "presentation_version", "uses"},
-	reflect.TypeFor[Finding]():                {"id", "use_id", "entry_id", "invocation_context_id", "record_type", "status", "assessment_state"},
-	reflect.TypeFor[CandidateUse]():           {"id", "entry_id", "invocation_context_id", "kind", "sink", "assessment"},
-	reflect.TypeFor[Assessment]():             {"status"},
-	reflect.TypeFor[EntryPoint]():             {"id", "kind", "instance_id", "location"},
-	reflect.TypeFor[EntryRegistration]():      {"id", "entry_id", "origin"},
-	reflect.TypeFor[DispatchBinding]():        {"id", "entry_id", "registration_id", "mechanism", "resolution"},
-	reflect.TypeFor[InvocationContext]():      {"id", "entry_id", "dispatch_binding_id"},
-	reflect.TypeFor[Callable]():               {"id", "language", "definition"},
-	reflect.TypeFor[Evidence]():               {"kind", "text", "span", "sha256"},
-	reflect.TypeFor[Span]():                   {"file", "start_line", "end_line", "start_byte", "end_byte"},
-	reflect.TypeFor[Dependency]():             {"source"},
-	reflect.TypeFor[ControlEdge]():            {"from", "to", "kind"},
-	reflect.TypeFor[Gap]():                    {"kind", "detail", "at"},
-	reflect.TypeFor[PathGroupResult]():        {"group", "key", "dependencies", "status"},
-	reflect.TypeFor[EvidenceOmission]():       {"kind", "span", "bytes"},
-	reflect.TypeFor[Resolution]():             {"question", "question_version", "answer", "verified"},
-	reflect.TypeFor[PathGuard]():              {"context"},
-	reflect.TypeFor[PathExtractor]():          {"context"},
-	reflect.TypeFor[UploadControl]():          {"context"},
-	reflect.TypeFor[DeserializationControl](): {"context"},
-	reflect.TypeFor[PathFlow]():               {"dependency"},
-	reflect.TypeFor[CommandPath]():            {"dependency"},
-	reflect.TypeFor[XSSPath]():                {"dependency"},
-	reflect.TypeFor[InputValueFact]():         {"dependency"},
-	reflect.TypeFor[SharedCodeReport]():       {"version", "places"},
-	reflect.TypeFor[SharedPlace]():            {"id", "role", "evidence_kind", "location", "sha256", "title", "counts", "entries", "siblings_without"},
-	reflect.TypeFor[SharedPlaceCounts]():      {"entries", "entries_with_finding", "findings", "review", "protected", "not_applicable"},
-	reflect.TypeFor[SharedPlaceEntry]():       {"entry_id", "use_ids", "statuses", "input_source_here"},
+	savedReportType:                            {"schema_version", "presentation_version", "uses"},
+	reflect.TypeFor[Finding]():                 {"id", "use_id", "entry_id", "invocation_context_id", "record_type", "status", "assessment_state"},
+	reflect.TypeFor[CandidateUse]():            {"id", "entry_id", "invocation_context_id", "kind", "sink", "assessment"},
+	reflect.TypeFor[Assessment]():              {"status"},
+	reflect.TypeFor[EntryPoint]():              {"id", "kind", "instance_id", "location"},
+	reflect.TypeFor[EntryRegistration]():       {"id", "entry_id", "origin"},
+	reflect.TypeFor[DispatchBinding]():         {"id", "entry_id", "registration_id", "mechanism", "resolution"},
+	reflect.TypeFor[InvocationContext]():       {"id", "entry_id", "dispatch_binding_id"},
+	reflect.TypeFor[Callable]():                {"id", "language", "definition"},
+	reflect.TypeFor[Evidence]():                {"kind", "text", "span", "sha256"},
+	reflect.TypeFor[Span]():                    {"file", "start_line", "end_line", "start_byte", "end_byte"},
+	reflect.TypeFor[Dependency]():              {"source"},
+	reflect.TypeFor[ControlEdge]():             {"from", "to", "kind"},
+	reflect.TypeFor[Gap]():                     {"kind", "detail", "at"},
+	reflect.TypeFor[PathGroupResult]():         {"group", "key", "dependencies", "status"},
+	reflect.TypeFor[EvidenceOmission]():        {"kind", "span", "bytes"},
+	reflect.TypeFor[Resolution]():              {"question", "question_version", "answer", "verified"},
+	reflect.TypeFor[PathGuard]():               {"context"},
+	reflect.TypeFor[PathExtractor]():           {"context"},
+	reflect.TypeFor[UploadControl]():           {"context"},
+	reflect.TypeFor[DeserializationControl]():  {"context"},
+	reflect.TypeFor[PathFlow]():                {"dependency"},
+	reflect.TypeFor[CommandPath]():             {"dependency"},
+	reflect.TypeFor[XSSPath]():                 {"dependency"},
+	reflect.TypeFor[InputValueFact]():          {"dependency"},
+	reflect.TypeFor[SharedCodeReport]():        {"version", "places"},
+	reflect.TypeFor[SharedPlace]():             {"id", "role", "evidence_kind", "location", "sha256", "title", "counts", "entries", "siblings_without"},
+	reflect.TypeFor[SharedPlaceCounts]():       {"entries", "entries_with_finding", "findings", "review", "protected", "not_applicable"},
+	reflect.TypeFor[SharedPlaceEntry]():        {"entry_id", "use_ids", "statuses", "input_source_here"},
+	reflect.TypeFor[sensitivefields.Summary](): {"source", "entries", "sha256"},
 }
 
 type savedWireField struct {
@@ -349,7 +352,9 @@ func savedFieldRequired(ty reflect.Type, key string) bool {
 	}
 	switch ty {
 	case savedReportType:
-		return key == "findings" || key == "shared_code"
+		return key == "findings" || key == "shared_code" || key == "sensitive_fields"
+	case reflect.TypeFor[CandidateUse]():
+		return key == "sensitive_field_entries"
 	case reflect.TypeFor[Finding]():
 		switch key {
 		case "grouped_into", "grouped_use_ids", "linked_use_ids", "related_findings", "strategy":

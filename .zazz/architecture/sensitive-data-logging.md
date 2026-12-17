@@ -18,9 +18,12 @@ query or HTTP kinds. Verification is binding-based, never name-based:
 
 Arguments are evaluated by the existing value engine, so dependencies keep request-source evidence and
 transfers. `log_classes.go` classifies each request dependency by field key (the source member or a
-`field_projection` binding), header/cookie container, or whole container. Lexicon matching splits
-camelCase, snake_case and kebab-case into tokens; it yields a hint, not an established class, except
-for protocol credential headers whose meaning comes from HTTP semantics.
+`field_projection` binding), header/cookie container, or whole container. The key is compared with the
+list of sensitive field names, which is data and not code. `internal/sensitivefields` reads, checks and
+matches it for Code Scan and for the Agent: the project's file, or the embedded foundation list. The
+pipeline loads it once for each scan and passes it to the adapters in `parse.Inventory`. A match gives
+a hint, not an established class. The credential headers of HTTP and cookies are decided by their place
+in code, not by the list.
 
 `eval` records `non_content_projection` transfers for `.length`, comparisons, `typeof`, `!`, and
 `Boolean(...)`. A dependency whose transfers include one has been reduced to non-content. Any

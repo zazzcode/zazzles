@@ -1,4 +1,4 @@
-<!--
+```text
   TEMPLATE — Stacked Deliverable Specification (spec-builder skill)
 
   Copy this file to:
@@ -7,15 +7,15 @@
   The repo operating model decides whether specifications/ is tracked, ignored,
   mirrored to Zazz Board/Jira, or promoted after merge.
 
-  Replace every `{{ ... }}` placeholder. Resolve every `<!-- TBD: ... -->`
-  marker. Delete this template comment block when filling in for a real deliverable.
+  Replace every `{{ ... }}` placeholder. Resolve every open drafting note.
+  Remove this instruction block from the completed specification.
 
   Do not enforce a universal stack-size cap. Keep each PR reviewable on its own terms:
   clear dependency, focused purpose, concrete acceptance criteria, and human sign-off.
 
   Stacked review is an approved specification-time decomposition choice. Do not use this
   template to retrofit a stack around an oversized implementation after coding starts.
--->
+```
 
 # {{ Deliverable Name }} — Stacked Deliverable Specification
 
@@ -43,6 +43,11 @@
 ---
 
 ## 0. Stacked-Branch Model
+
+### Why we need this
+
+{{ Show the current problem and its consequence for a reader, operator or system.
+Link the relevant work bundle example if there is one. }}
 
 ### Why This Is Stacked
 
@@ -114,6 +119,10 @@ Deliverable Owner sign-off before continuing.
 
 ## 3. Branch: `{{ lower-branch }}`
 
+### Why we need this
+
+{{ Which part of the problem does this slice solve independently? }}
+
 ### Capability
 
 {{ What the lower branch delivers on its own. }}
@@ -148,13 +157,17 @@ change-log entry.
 
 ### Execution Sequence
 
-1. {{ first failing test or verification entry point }}
-2. {{ implementation phase }}
-3. {{ verification phase }}
+1. {{ Why this check matters, then the first failing test or verification entry point }}
+2. {{ Why this phase is needed, then the implementation steps }}
+3. {{ Which risk remains, then the verification steps }}
 
 ---
 
 ## 4. Branch: `{{ upper-branch }}`
+
+### Why we need this
+
+{{ What remains after the lower slice and who needs this next change? }}
 
 ### Capability
 
@@ -193,9 +206,9 @@ change-log entry.
 
 ### Execution Sequence
 
-1. {{ first failing test or verification entry point }}
-2. {{ implementation phase }}
-3. {{ verification phase }}
+1. {{ Why this check matters, then the first failing test or verification entry point }}
+2. {{ Why this phase is needed, then the implementation steps }}
+3. {{ Which risk remains, then the verification steps }}
 
 ---
 

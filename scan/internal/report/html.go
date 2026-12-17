@@ -74,6 +74,7 @@ type htmlView struct {
 	Only                                           []string
 	SharedCode                                     *htmlSharedCode
 	SharedCodeMissing                              bool
+	SensitiveFields                                []string
 	EntryCount                                     int
 	Findings, Review, Protected, NotApplicable     int
 }
@@ -127,6 +128,7 @@ func renderReviewHTML(w io.Writer, r *analysis.AnalysisReport, run *analysis.Run
 	shared, links, more := buildSharedCodeView(r)
 	v.SharedCode = shared
 	v.SharedCodeMissing = shared == nil && mode == "saved"
+	v.SensitiveFields = sensitiveFieldLines(r.SensitiveFields)
 	for _, row := range v.Rows {
 		for i := range row.Items {
 			row.Items[i].SharedLinks, row.Items[i].SharedMore = links[row.Items[i].Use.ID], more[row.Items[i].Use.ID]

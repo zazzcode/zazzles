@@ -1,0 +1,98 @@
+# Names of sensitive fields in this project. Two tools read this file: Code Scan
+# reports log calls that write one of these fields, and the remediation Agent
+# masks them. Personal data and tax IDs are in it, and credentials are in it too.
+#
+# Add a name of your project to the group that fits it. Upper and lower case,
+# "_", "-" and camel case make no difference: ss_number also finds ssNumber.
+#
+#   - full_name       the whole name
+#   - "*token"        ends with it: API_TOKEN, resetToken
+#   - "token*"        starts with it
+#   - "*token*"       contains it
+#   - "*_pin"         a separator beside the star asks for a whole word:
+#                     user_pin, userPin and pin, but not shoppin
+#   - "*_email_*"     the word email anywhere: user_email_address
+#
+# Put a name with a star in quotes. A name that you take out is no longer found;
+# the scan report lists the names of the Zazzles list that this file does not have,
+# or has outside credentials although they are credentials there.
+# Store names only. Never put samples or credentials here.
+version: 1
+credentials:
+  - "*password*"
+  - "*passwd*"
+  - "*secret*"
+  - "*token"
+  - "*_token_*"
+  - "*_pwd_*"
+  - "*_passphrase_*"
+  - "*_passcode_*"
+  - "*_recovery_code_*"
+  - "*_otp_*"
+  - "*_totp_*"
+  - "*_mfa_*"
+  - "*_credential_*"
+  - "*_credentials_*"
+  - "*_jwt_*"
+  - "*_bearer_*"
+  - "*_api_key_*"
+  - "*_private_key_*"
+  - "*_access_key_*"
+  - "*_session_id_*"
+  - "*_cvv_*"
+  - "*_cvv2_*"
+  - "*_cvc_*"
+  - authorization
+  - cookie
+identifiers:
+  - username
+  - address
+  - "*_email_*"
+  - "*_email_address_*"
+  - "*_phone_*"
+  - "*_phone_number_*"
+  - "*_telephone_*"
+  - "*_cellphone_*"
+  - "*_mobile_*"
+  - "*_full_name_*"
+  - "*_first_name_*"
+  - "*_given_name_*"
+  - "*_last_name_*"
+  - "*_surname_*"
+  - "*_family_name_*"
+  - "*_street_address_*"
+  - "*_dob_*"
+  - "*_date_of_birth_*"
+  - "*_birthdate_*"
+  - "*_birthday_*"
+  - "*_national_id_*"
+  - "*_passport_*"
+  - "*_driver_license_*"
+  - "*_drivers_license_*"
+  - "*_driver_licence_*"
+  - "*_drivers_licence_*"
+  - "*_driving_licence_*"
+  - "*_diagnosis_*"
+  - "*_medical_record_number_*"
+  - "*_iban_*"
+  - "*_bank_account_*"
+  - "*_bank_acct_*"
+  - "*_account_number_*"
+  - "*_account_no_*"
+  - "*_credit_card_*"
+  - "*_credit_card_number_*"
+  - "*_card_number_*"
+  - "*_card_no_*"
+tax_ids:
+  - "*_ssn_*"
+  - "*_ss_number_*"
+  - "*_ss_no_*"
+  - "*_social_security_number_*"
+  - "*_social_security_no_*"
+  - "*_national_insurance_number_*"
+  - "*_tax_id_*"
+  - "*_taxpayer_identification_number_*"
+  - "*_vat_number_*"
+  - tin
+  - itin
+  - ein

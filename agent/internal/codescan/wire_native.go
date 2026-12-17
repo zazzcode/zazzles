@@ -1,6 +1,10 @@
 package codescan
 
-import "reflect"
+import (
+	"reflect"
+
+	"github.com/zazzcode/zazzles/internal/sensitivefields"
+)
 
 // Required members of the native structures consumed by this reader. The
 // remaining Scan fields and unknown extensions retain their existing decoding.
@@ -15,6 +19,7 @@ var nativeRequiredFields = map[reflect.Type][]string{
 	reflect.TypeFor[savedSharedPlace]():                           {"id", "role", "evidence_kind", "location", "sha256", "title", "counts", "entries", "siblings_without"},
 	reflect.TypeFor[savedSharedCounts]():                          {"entries", "entries_with_finding", "findings", "review", "protected", "not_applicable"},
 	reflect.TypeFor[savedSharedEntry]():                           {"entry_id", "use_ids", "statuses"},
+	reflect.TypeFor[sensitivefields.Summary]():                    {"source", "entries", "sha256"},
 	reflect.TypeFor[scanFinding]():                                {"id", "use_id", "entry_id", "invocation_context_id", "record_type", "status", "assessment_state"},
 	reflect.TypeFor[scanUse]():                                    {"id", "entry_id", "invocation_context_id", "kind", "sink", "assessment"},
 	reflect.TypeFor[assessment]():                                 {"status"},
@@ -57,7 +62,9 @@ func nativeNonNullIfPresent(t reflect.Type, key string) bool {
 	case reflect.TypeFor[loggingWitness](), reflect.TypeFor[loggingArgument](), reflect.TypeFor[loggingInput]():
 		return true
 	case reflect.TypeFor[report]():
-		return key == "findings" || key == "shared_code"
+		return key == "findings" || key == "shared_code" || key == "sensitive_fields"
+	case reflect.TypeFor[scanUse]():
+		return key == "sensitive_field_entries"
 	case reflect.TypeFor[scanFinding]():
 		return oneOf(key, "grouped_into", "grouped_use_ids", "linked_use_ids", "related_findings", "strategy")
 	case reflect.TypeFor[assessment]():

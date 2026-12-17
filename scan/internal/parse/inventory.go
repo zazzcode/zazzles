@@ -4,6 +4,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/zazzcode/zazzles/internal/sensitivefields"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/lang"
 	"github.com/zazzcode/zazzles/scan/internal/walk"
@@ -12,13 +13,16 @@ import (
 // Inventory is the single walk result shared by every language runner. Runners
 // filter its files by language; none walks the target again.
 type Inventory struct {
-	Inputs    *analysis.InputRecorder
-	Root      string
-	Files     []walk.File
-	Config    []string
-	Templates []string
-	Deploy    []string
-	Unread    []string
+	Inputs *analysis.InputRecorder
+	// SensitiveFields is the list that counts for the target. Nil is the
+	// foundation list.
+	SensitiveFields *sensitivefields.List
+	Root            string
+	Files           []walk.File
+	Config          []string
+	Templates       []string
+	Deploy          []string
+	Unread          []string
 	// Truncated names each allow-list that passed its file limit.
 	Truncated []string
 }

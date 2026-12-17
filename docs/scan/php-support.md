@@ -53,7 +53,7 @@ the values that the dangerous call receives. It sees the name and the source of 
 line that hands it over, and that the scanner took it for a route only by that form. A method is named with its class
 (`PingCtl::show`); a function written in the call has no name. With `outside` the record keeps its status, with
 `cannot_tell` it is Review. The record shows the registration only ([Limits](#limits)), so `operator` and
-`project_code_only` count as `cannot_tell` and the record stays in Review.
+`project_code_only` do not close the record: an injection stays in Review.
 
 ### Functions without a route
 

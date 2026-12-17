@@ -59,7 +59,7 @@ receives. It sees the name and the source of the handler (`show`, or `PingView.g
 the line that hands it over, and that the scanner took it for a route only by that form. With `outside` the record
 keeps its status, with `cannot_tell` it is Review. A route of a framework with its own reader is not asked. The record
 shows the registration only, not other lines that hand the handler over ([Limits](#limits)), so `operator` and
-`project_code_only` count as `cannot_tell` and the record stays in Review.
+`project_code_only` do not close the record: an injection stays in Review.
 
 ### Functions without a route
 

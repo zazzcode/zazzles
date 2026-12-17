@@ -189,7 +189,7 @@ The framework of the entry is `unknown`, and the entry has the gap `framework_un
   function to something that is no web server. It sees the handler's whole function and the name by which the code knows it (`show`, `ctrl.show`,
   `Ctl.run`, `exports.ping`; none for a function written in the call), the registration as the line that hands it over, and
   that the scanner took it for a route only by that form. With `outside` the record keeps its status, with `cannot_tell` it is Review. `operator` and
-  `project_code_only` count as `cannot_tell`, because the record shows the registration only (the limit below).
+  `project_code_only` do not close the record, because it shows the registration only (the limit below): an injection stays in Review.
   A handler that a route of a known framework, such as Express, shares is sent with its body only, without its name line.
 - **Known limit: the record shows the registration only,** not the other lines that hand the handler over: a queue, a pool or a second registration. With
   `store.get('/data/in.csv', processJob)` beside `ch.consume('jobs', processJob)`, the model sees the fixed path and not the message. So an answer

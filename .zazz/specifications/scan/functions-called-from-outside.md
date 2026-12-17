@@ -120,14 +120,16 @@ AI model (owner, 2026-12-16). No rule below names one of them.
 
    A record is closed by `operator` or `project_code_only` only when it shows every use of its function with nothing left out (`analysis.UsesShown`):
    a function entry with no call left out. The record of a route known only by its form shows its registration and not the other uses of its handler,
-   so such an answer counts as `cannot_tell` there, the record stays in Review, and the saved answer says that the other uses of this function were not
-   read ([issue 328](https://github.com/zazzcode/zazzles/issues/328), step 1). `outside` keeps its effect. Step 2 of the issue gives such a record the
-   uses of its handler; only then can an answer close it.
+   so such an answer does not close it: where it would close the record (rule 7), it counts as `cannot_tell`, the record stays in Review, and the saved
+   answer says that the other uses of this function were not read ([issue 328](https://github.com/zazzcode/zazzles/issues/328), step 1). Where the
+   weakness needs no value from outside, or the request showed no value, the answer is saved as given and the status stays: a use that was not read can
+   only make the answer `outside`, which keeps that status too. `outside` keeps its effect. Step 2 of the issue gives such a record the uses of its
+   handler; only then can an answer close it.
 
    ```python
    pool.submit(process, '/data/in.csv')        # the record shows this line only
    channel.basic_consume('jobs', process)      # not shown: a message from outside
-   # project_code_only 0.55  ->  cannot_tell, Review: "the other uses of this function were not read"
+   # command injection, project_code_only 0.55  ->  cannot_tell, Review: "the other uses of this function were not read"
    ```
 
    > Who can set the values that the dangerous call of this record receives?
@@ -137,8 +139,8 @@ AI model (owner, 2026-12-16). No rule below names one of them.
    a route known only by its form, and says how it was found; answers saved in the fourth wording stay valid. These parts are needed:
    - Go sends `values`, the places where the values of the call come into the function;
    - Go sends `project_calls`, the calls that it resolved to this function, and says that there can be others. Calls above the limit of 8 are counted, and then
-     `operator` and `project_code_only` count as `cannot_tell`: a call that the model did not see can pass a request value. So do they for a route known
-     only by its form, whose record does not show the other uses of its handler (above);
+     `operator` and `project_code_only` do not close the record, where they would, and count as `cannot_tell`: a call that the model did not see can pass
+     a request value. The same holds for a route known only by its form, whose record does not show the other uses of its handler (above);
    - Go sends `mentions`: at most 8 lines elsewhere in the project that name the function, its class or its file, from one text search for every language in the pipeline
      (`call_command('export', path=request.GET['p'])`, `Artisan::call('export', ...)`). A command that the project starts by its name has no resolved call, so without them `operator` would be a truthful answer.
      Before them come the lines that the reader of the language gives: calls that can name the function but are not resolved (`get_service().run(c)`), and the route of its class;
@@ -227,7 +229,7 @@ language link here and keep only their own limits.
   channel.basic_consume('jobs', process)      # a message from outside: not shown
   ```
 
-  In Python, JavaScript and PHP alike. So such an answer does not close the record: it counts as `cannot_tell`, and the record stays in Review (rule 6).
+  In Python, JavaScript and PHP alike. So such an answer does not close the record: where it would, it counts as `cannot_tell`, and the record stays in Review (rule 6).
   A line that has the form of a route and is none, such as `pool.submit(process, '/data/in.csv')` alone, stays in Review too. One record that carries every
   use of the handler, so that the model can close it, is step 2 of [issue 328](https://github.com/zazzcode/zazzles/issues/328).
 

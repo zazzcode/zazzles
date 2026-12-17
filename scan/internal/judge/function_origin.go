@@ -209,10 +209,12 @@ func shortText(e analysis.Evidence, limit int) string {
 
 // originResolution records the answer. It cites nothing: it says who calls the function,
 // and no line of the request proves that. A closing answer counts as cannot_tell when it is
-// not clear: below the floor, or with "outside" above its ceiling. It does too when the
-// record does not show every use of the function (analysis.UsesShown): calls were left out,
-// or the record of a route known only by its form shows its registration only. The model
-// could not see what those other uses pass (issue 328).
+// not clear: below the floor, or with "outside" above its ceiling. It does too when it would
+// close the record (originCloses) and the record does not show every use of the function
+// (analysis.UsesShown): calls were left out, or the record of a route known only by its form
+// shows its registration only. The model could not see what those other uses pass (issue
+// 328). A use that was not read can only make the answer outside, which keeps the status of
+// a weakness that needs no value from outside, so there the answer is saved as given.
 func (c *Client) originResolution(use analysis.CandidateUse, data []byte, answers map[string]string, model string) []analysis.Resolution {
 	e, choice := functionEntry(use), answers[originQuestion]
 	if e == nil || choice == "" {
@@ -234,7 +236,7 @@ func (c *Client) originResolution(use analysis.CandidateUse, data []byte, answer
 			r.Answer, r.Rejection = "cannot_tell", fmt.Sprintf("the answer %s does not count, because the model gave outside a probability of %.2f, above %.2f", choice, outside, originOutsideCeiling)
 		}
 	}
-	if uses := analysis.OriginUses(e); analysis.ClosingOriginAnswer(r.Answer) && !analysis.UsesShown(uses) {
+	if uses := analysis.OriginUses(e); analysis.ClosingOriginAnswer(r.Answer) && originCloses(use) && !analysis.UsesShown(uses) {
 		why := "the model did not see every call of the function"
 		if uses == nil {
 			why = "the other uses of this function were not read: the record shows its registration only"

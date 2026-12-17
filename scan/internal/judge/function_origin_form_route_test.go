@@ -72,16 +72,12 @@ func TestFormRouteRecordsGetTheOriginQuestion(t *testing.T) {
 	}
 }
 
-// The status table holds for such a record too; its limit is framework_unknown. A closing
-// answer does not reach it as long as the record shows the registration only
+// The status table holds for such a record too; its limit is framework_unknown. An answer
+// that would close it does not count as long as the record shows the registration only
 // (TestFormRouteRecordsDoNotCloseWithoutEveryUse).
 func TestFormRouteRecordsFollowTheOriginTable(t *testing.T) {
 	use := formRouteUse("unknown")
 	use.Kind = "command_execution_candidate"
-	closed := analysis.Assessment{FindingStatus: "needs_evidence", Reason: "The family's reason.", Resolutions: []analysis.Resolution{{Question: originQuestion, Answer: "project_code_only"}}}
-	if applyFunctionOrigin(use, &closed); closed.FindingStatus != "not_applicable" || !strings.HasPrefix(closed.Reason, analysis.NotFromOutside) {
-		t.Errorf("closing answer: %+v", closed)
-	}
 	open := analysis.Assessment{FindingStatus: "confirmed_vulnerability", Resolutions: []analysis.Resolution{{Question: originQuestion, Answer: "cannot_tell"}}}
 	applyFunctionOrigin(use, &open)
 	if open.FindingStatus != "needs_evidence" || !slices.ContainsFunc(open.BlockingGaps, func(g analysis.Gap) bool { return g.Kind == "framework_unknown" }) ||
@@ -98,9 +94,9 @@ func TestFormRouteRecordsFollowTheOriginTable(t *testing.T) {
 
 // The record of a route known only by its form shows its registration, not the other uses
 // of its handler: pool.submit(process, '/data/in.csv') beside channel.basic_consume('jobs',
-// process). So an answer that nobody outside sets the values counts as cannot_tell, and the
-// record stays in Review (issue 328). outside keeps its effect, and a function entry that
-// shows every call can still be closed.
+// process). So an answer that nobody outside sets the values does not close it: it counts as
+// cannot_tell, and the record stays in Review (issue 328). outside keeps its effect, and a
+// function entry that shows every call can still be closed.
 func TestFormRouteRecordsDoNotCloseWithoutEveryUse(t *testing.T) {
 	c, err := New("gemini", "", "key")
 	if err != nil {
@@ -123,5 +119,43 @@ func TestFormRouteRecordsDoNotCloseWithoutEveryUse(t *testing.T) {
 	function := functionUse()
 	if r := c.originResolution(function, nil, map[string]string{originQuestion: "project_code_only"}, "m"); len(r) != 1 || r[0].Answer != "project_code_only" || r[0].Rejection != "" {
 		t.Errorf("a function entry that shows every call: %+v", r)
+	}
+}
+
+// A use that was not read can only make the answer outside, and every answer keeps the
+// status of a weakness that needs no value from outside, or of a record that showed no
+// value. There a closing answer is saved as given and the status stays; cannot_tell still
+// gives Review. The same holds for a function entry with calls left out (issue 328).
+func TestUnreadUsesStopOnlyAClose(t *testing.T) {
+	c, err := New("gemini", "", "key")
+	if err != nil {
+		t.Fatal(err)
+	}
+	route := formRouteUse("unknown")
+	calls := make([]analysis.Evidence, 9)
+	for i := range calls {
+		calls[i] = analysis.Evidence{Text: "resize('a')", Span: analysis.Span{File: "app.js", StartLine: i + 1}}
+	}
+	function := functionUse()
+	e := analysis.NewFunctionEntry("entry:1", "app", "resize", function.EntryFacts.Location, nil, calls)
+	function.EntryFacts, function.EntryKind = &e, e.Kind
+	for name, base := range map[string]analysis.CandidateUse{"form route": route, "calls left out": function} {
+		for kind, values := range map[string]bool{"log_sink_candidate": true, analysis.PasswordHashKind: true, "command_execution_candidate": false} {
+			use := base
+			use.Kind = kind
+			if !values {
+				use.Dependencies = nil
+			}
+			for answer, wantStatus := range map[string]string{"operator": "confirmed_vulnerability", "project_code_only": "confirmed_vulnerability", "outside": "confirmed_vulnerability", "cannot_tell": "needs_evidence"} {
+				r := c.originResolution(use, nil, map[string]string{originQuestion: answer}, "m")
+				if len(r) != 1 || r[0].Answer != answer || r[0].Rejection != "" {
+					t.Fatalf("%s, %s, %s: %+v", name, kind, answer, r)
+				}
+				a := analysis.Assessment{FindingStatus: "confirmed_vulnerability", Reason: "The family's reason.", Resolutions: r}
+				if applyFunctionOrigin(use, &a); a.FindingStatus != wantStatus {
+					t.Errorf("%s, %s, %s: %+v", name, kind, answer, a)
+				}
+			}
+		}
 	}
 }

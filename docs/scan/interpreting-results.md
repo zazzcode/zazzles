@@ -162,7 +162,10 @@ could change. So 0.95 is not a guarantee either, and Protected always also needs
 
 The second place is a function that the project does not call itself. The model also says who can set its
 values. Below 0.50 that answer does not count. An answer that nobody outside sets them does not count either
-when the model gives "someone outside" a probability above 0.25. The result is then Review. Such an answer
+when the model gives "someone outside" a probability above 0.25. Nor does it close a record that does not show
+every use of the function: calls were left out, or the route is known only by the form of its registration
+([Python](python-support.md#limits), [PHP](php-support.md#limits),
+[JavaScript and TypeScript](analysis/node-inputs.md#routes-of-other-frameworks)). The result is then Review. Such an answer
 closes only a weakness that needs a value from outside, such as an injection; an exposed `phpinfo()` page or
 a password hash with `md5` stays. The report shows the probability.
 

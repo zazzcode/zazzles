@@ -562,15 +562,16 @@ The entry claims no path and no method.
   (an injection, for example) and the request showed the values; the reason of the weakness follows the closing sentence. For another weakness, such as an exposed page or a password hash, they keep its status as `outside` does.
   `cannot_tell` and a missing answer give Review. A poor practice that the scanner itself established stays. The answer cites no evidence, so `verified` is false.
 - `probability` is the one that the provider reported for the answer, and `outside_probability`, with `operator` and `project_code_only`, the one for `outside`. Below 0.50 the answer is saved as
-  `cannot_tell`, and so is a closing answer with `outside` above 0.25, with calls left out, or for a record that does not carry the other uses of its function (below); `rejection` says why.
+  `cannot_tell`, and so is a closing answer with `outside` above 0.25, or one that would close a record with calls left out or a record that does not carry the other uses of its function (below); `rejection` says why.
 - When two records of one function get different answers about the same value, the record that the answer closed goes to Review.
 - Both readers refuse a report with a Protected record below such an entry, with a confirmed one whose answer is missing or `cannot_tell`, or with one closed for this reason without the
   answer that closes it, with a probability below 0.50, with `outside_probability` above 0.25, with calls left out or without a value. A probability outside 0 to 1 is refused too.
 - A record of an `http` entry of framework `unknown` with the gap `framework_unknown`, a route known only by the form of its registration, gets the same question
   about its handler; the registration is the line that hands the function over, and the limit of a Review is `framework_unknown`. The record does not carry the
-  other uses of the handler, so `operator` and `project_code_only` are saved as `cannot_tell`, with the rejection that the other uses of this function were not
-  read ([issue 328](https://github.com/zazzcode/zazzles/issues/328)). Once it has an answer, or the reason that such an answer closed it, both readers check it as
-  above, and refuse such a record that an answer closed, with or without the answer. A record of such a route saved without an answer and not closed by one stays valid. The answer has the question version `function-origin-v4`; one saved with `function-origin-v3` stays valid.
+  other uses of the handler, so `operator` and `project_code_only` do not close it: where they would, they are saved as `cannot_tell`, with the rejection that the
+  other uses of this function were not read ([issue 328](https://github.com/zazzcode/zazzles/issues/328)). Once it has an answer, or the reason that such an answer
+  closed it, both readers check it as above. A record of such a route that carries the closing reason is refused, whatever answer is saved with it: the record does
+  not show the other uses of the handler. A record of such a route saved without an answer and not closed by one stays valid. The answer has the question version `function-origin-v4`; one saved with `function-origin-v3` stays valid.
 
 ### Review by ingress and invocation
 

@@ -1,6 +1,9 @@
 package codescan
 
-import "testing"
+import (
+	"encoding/json"
+	"testing"
+)
 
 // The reader of the scanner has the same table (TestFunctionResult).
 func TestFunctionResult(t *testing.T) {
@@ -61,14 +64,10 @@ func TestFunctionResult(t *testing.T) {
 	// A record that carries no uses of its function, as one of a route known only by its
 	// form, cannot be closed; its other results stay valid (issue 328).
 	var u scanUse
-	u.Assessment.Status, u.Assessment.Reason = "completed", closed
-	u.Dependencies = append(u.Dependencies, struct {
-		Source     evidence   `json:"source"`
-		SinkSlot   string     `json:"sink_slot"`
-		StorageKey string     `json:"storage_key"`
-		Transfers  []evidence `json:"transfers"`
-	}{Source: evidence{Text: "job"}})
-	u.Assessment.Resolutions = append(u.Assessment.Resolutions, savedResolution{Question: "resolve_function_origin", Answer: "operator"})
+	if err := json.Unmarshal([]byte(`{"dependencies": [{"source": {"text": "job"}}], "assessment": {"status": "completed", "reason": "`+closed+`",
+		"resolutions": [{"question": "resolve_function_origin", "answer": "operator"}]}}`), &u); err != nil {
+		t.Fatal(err)
+	}
 	if validFunctionResult(u, scanFinding{Status: "not_applicable"}, nil) {
 		t.Error("closed without the uses of the function")
 	}

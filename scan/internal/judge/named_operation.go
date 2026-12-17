@@ -41,7 +41,8 @@ func (c *Client) withNamedQuestion(payload []byte, use analysis.CandidateUse) ([
 	}
 	id := use.APIModel.ID
 	code := map[string]string{"at": fmt.Sprintf("%s:%d", use.Sink.Span.File, use.Sink.Span.StartLine), "code": shortText(use.Sink, maxNamedCode)}
-	return c.withQuestion(payload, "named_operation", code, namedQuestion, analysispacks.NamedOperationInstructions(id), analysispacks.NamedOperationChoices(id))
+	unknown := slices.ContainsFunc(analysis.UnreadAround(use), func(g analysis.Gap) bool { return g.Kind == "framework_unknown" })
+	return c.withQuestion(payload, "named_operation", code, namedQuestion, analysispacks.NamedOperationInstructions(id, unknown), analysispacks.NamedOperationChoices(id))
 }
 
 // namedResolution records the answer, with its probability when the provider sends one.

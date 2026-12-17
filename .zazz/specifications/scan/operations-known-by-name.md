@@ -102,7 +102,8 @@ Rules from review 2:
 - What an unread call returns is chosen by a fixed name only when the name of the call or of its object says route, URL
   or action (`route`, `to_route`, `URL::signedRoute`, `$urls->generate`), a fixed text comes first and the request value
   only after it. Any other unread call can return a later argument (`session('url.intended', $u)`, `old('next', $u)`,
-  `Cache::get('k', $u)`), and a function of PHP is never chosen by a name (`vsprintf`, `iconv`, `preg_split`).
+  `Cache::get('k', $u)`), and a function of PHP is never chosen by a name (`vsprintf`, `iconv`, `preg_split`). A getter
+  named after a URL that gets the request value after a fixed text still hides it: [#331](https://github.com/zazzcode/zazzles/issues/331).
 - A headers array can be held in a variable (`$h = ['Location' => $u]; response('', 302, $h)`).
 - A word that starts with redirect counts (`Redirector`); `location($u)` on an object named response counts; a `Refresh`
   header whose text holds `url=` counts as a `Location` header, in `header()` too.
@@ -111,6 +112,14 @@ Rules from review 2:
 - In a function that nobody calls, only the first value of a joined text decides whether a file function asks SSRF.
 - `header()` reads the fixed text before the first value in every form: `"Location: $u"`, `"Location: {$u}"`,
   `sprintf('Location: %s', $u)`, and a variable that holds such a text.
+
+Rules from review 3:
+
+- A function that nobody calls is read when it holds, or leads to, a call that the word tests of the recorders accept
+  (`phpNamedWords`, `phpSQLFragmentWords`) with at least one argument that is not fixed text. Those functions are read
+  after the functions that the list of dangerous names finds, within the same bound of work.
+- The HTML question names a framework that is not known only for a record with `framework_unknown`.
+- The word lists stay until [#329](https://github.com/zazzcode/zazzles/issues/329) asks the model once per callee instead.
 
 | Check | Result |
 | --- | --- |
@@ -121,3 +130,4 @@ Rules from review 2:
 | Review 1 | 49 of 49, own forms unchanged; 13 applications, vuln-drupal, VulnerableSymfony, php-goof and UnSAFE_Bank unchanged; golden unchanged. [Sets and changes](../../learnings/detection-generalization/php-operations-known-by-name.md) |
 | Review 2 | 49 of 49, own forms unchanged; DVWA 122 new redirect records at `header("Location: {$pLocation}")`, all in Review; UnSAFE_Bank 155 before the slice, 166 after, none lost; other applications unchanged; same times. A paid check of two SQL part records: both Confirmed. [Sets and changes](../../learnings/detection-generalization/php-operations-known-by-name.md) |
 | File question | `php-named-file-v1` asks `resolve_named_operation`; offline stubs: `uses_file_path` keeps the path status, `not_this_operation` at 0.97 gives Not Applicable, at 0.80 or `unknown` Review. Only file records change their request; 13 applications, vuln-symfony and php-sqlpart-app have none, golden unchanged. Paid, `gemini-decision-1`, 7 requests: 4 of 4 file uses `uses_file_path`, 2 of 2 storage keys `not_this_operation` (0.77, 0.79: Review), a Dompdf name `uses_file_path`. [Results](../../learnings/detection-generalization/php-operations-known-by-name.md#the-file-question) |
+| Review 3 | A call known by its words is found in a function that nobody calls again: `phpDangerousNode` asks the recorders' word tests (`phpNamedWords`, `phpSQLFragmentWords`), and those functions are read after the others. The reviewer's 20 forms: 18 records, as at 56d8d170 (3 at 29124628). 49 of 49; own forms 14 of 14 and 11 of 12 quiet, 11 of 12 and 12 of 12. Doctrine +12% time, DVWA and UnSAFE_Bank the same; UnSAFE_Bank 184 records, none lost. The HTML question says "framework not known" only with `framework_unknown`; Python and form-route requests unchanged. Paid, `gemini-decision-1`, 33 requests: redirects, requests and HTML 10 of 10; a wording round for the file question reverted (7, 7 and 8 of 10, but a real download answered no). [Results](../../learnings/detection-generalization/php-operations-known-by-name.md#what-review-3-changed) |

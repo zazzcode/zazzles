@@ -71,6 +71,8 @@ type phpSet struct {
 	sqlText *sqlTextState
 	// classes indexes class-like declarations by fully qualified name (W3).
 	classes *phpClassIndex
+	// classWords are the words of the classes that a class or function names (declaredClassWords).
+	classWords map[uintptr][]string
 	// objects numbers created objects.
 	objects int
 	// functions indexes function declarations and `use function` imports.

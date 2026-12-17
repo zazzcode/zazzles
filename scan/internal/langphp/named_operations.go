@@ -108,11 +108,11 @@ func phpBuiltinFunction(name string) bool {
 }
 
 func (f *phpFlow) namedUse(op namedOperation) {
-	if f.report == nil || len(op.nodes) == 0 || len(op.values) < len(op.nodes) || slices.Contains(op.on, "request") && !slices.Contains(op.on, "client") {
-		return // $request->get($name) and $request->file($name) read the request
-	}
 	if op.own == nil {
 		op.own = phpWords(op.name)
+	}
+	if f.report == nil || len(op.nodes) == 0 || len(op.values) < len(op.nodes) || !phpNamedWords(op) {
+		return
 	}
 	before := len(f.report.Uses)
 	for _, record := range []func(namedOperation) bool{f.namedRedirect, f.namedHTTPRequest, f.namedFile, f.namedHTML, f.namedLog} {
@@ -124,6 +124,61 @@ func (f *phpFlow) namedUse(op namedOperation) {
 		u := &f.report.Uses[i]
 		u.Gaps = append(u.Gaps, analysis.OperationFromNameGap(op.name, u.Sink.Span))
 	}
+}
+
+// phpNamedWords reports a call whose words can make it a named operation: what the
+// recorders below ask of the name and of the object, before they read the values. namedUse
+// asks it first, and phpDangerousNode asks it to find the functions that hold such a call.
+// So a word that a recorder starts to read belongs here, or a function that nobody calls
+// loses its record. op needs call, name, own, on and created.
+func phpNamedWords(op namedOperation) bool {
+	own, on := op.own, op.on
+	if phpHas(on, "request") && !phpHas(on, "client") {
+		return false // $request->get($name) and $request->file($name) read the request
+	}
+	function := op.call.Kind() == "function_call_expression"
+	// namedRedirect
+	if phpHas(own, "header", "headers", "response") || phpHas(on, "header", "headers") || phpRedirectWord(own) ||
+		phpHas(own, "location") && (phpHas(on, "response") || phpRedirectWord(on)) ||
+		phpRedirectWord(on) && phpHas(own, "to", "away", "guest", "intended", "secure", "url") {
+		return true
+	}
+	// namedHTTPRequest
+	method := strings.TrimSuffix(strings.ToLower(op.name[strings.LastIndexAny(op.name, `\>:`)+1:]), "async")
+	switch {
+	case op.created:
+	case function && phpHas(own, "get", "post", "put", "patch", "delete", "head", "request", "fetch"):
+		return true
+	case !function && (phpHTTPVerb(method) != "" || method == "request"):
+		return true
+	}
+	// namedFile
+	if !phpHas(own, "exception", "upload", "uploaded") && !phpHas(on, "cache") {
+		switch {
+		case op.created && phpHas(own, "file", "download", "open"),
+			function && phpHas(own, "file", "download"),
+			!op.created && !function && phpHas(own, "file", "download", "stream"),
+			!op.created && !function && (phpHas(on, "filesystem") || op.call.Kind() == "scoped_call_expression" && phpHas(on, "file")) &&
+				phpHas(own, "get", "put", "read", "write", "dump", "append", "delete", "remove", "copy", "move"):
+			return true
+		}
+	}
+	// namedHTML
+	if phpHas(own, "response") || phpHas(on, "response") || phpHas(on, "body") && phpHas(own, "write") {
+		return true
+	}
+	// namedLog
+	switch {
+	case op.created:
+		return false
+	case function:
+		return !strings.EqualFold(op.name, "log") && !phpHas(own, "in", "out") && phpHas(own, "log", "logs", "logger", "logging", "syslog")
+	}
+	switch method {
+	case "debug", "info", "notice", "warning", "warn", "error", "critical", "alert", "emergency", "log", "write", "record":
+		return phpHas(on, "log", "logs", "logger", "logging", "syslog")
+	}
+	return false
 }
 
 // namedRedirect finds redirect($url), redirect()->away($url), new RedirectResponse($url),

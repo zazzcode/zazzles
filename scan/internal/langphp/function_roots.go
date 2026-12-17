@@ -36,13 +36,28 @@ const phpRootHelperWork = 24
 // (an unused private method), and in a file of tests. Some come last and only when no flow
 // has read them: a function that the project calls, one that a function of the language
 // gets by its name, and a constructor whose class has no object in the project.
+//
+// The functions that lead to a call known by its words only are read after the others,
+// with what is left of the work: a library has many calls such as $x->get($key).
 func (s *phpSet) functionRoots(out *analysis.AnalysisReport, entry string) {
-	holds := s.dangerousFunctions()
-	if len(holds) == 0 {
+	holds, byWords := s.dangerousFunctions(false), s.dangerousFunctions(true)
+	if len(holds) == 0 && len(byWords) == 0 {
 		return
 	}
-	reach := s.functionUses().leadTo(holds)
-	lists := s.rootCandidates(entry, reach)
+	known := s.functionUses().leadTo(holds)
+	reach := s.functionUses().leadTo(byWords)
+	maps.Copy(reach, known)
+	all := s.rootCandidates(entry, reach)
+	var first, later [3][]phpFunction
+	for phase, list := range all {
+		for _, h := range list {
+			if known[h.key()] {
+				first[phase] = append(first[phase], h)
+			} else {
+				later[phase] = append(later[phase], h)
+			}
+		}
+	}
 	r := s.forRoots()
 	pick := newRecordPicker(out)
 	scratch := &analysis.AnalysisReport{Entries: []analysis.EntryPoint{}, Uses: []analysis.CandidateUse{}, Gaps: []analysis.Gap{}}
@@ -61,13 +76,15 @@ func (s *phpSet) functionRoots(out *analysis.AnalysisReport, entry string) {
 		readRoots[h.key()] = true
 		r.readSafely(scratch, h, phase, pick)
 	}
-	for phase, list := range lists {
-		for _, h := range list {
-			if phase > 0 && r.run[h.key()] {
-				continue
+	readLists := func(lists [3][]phpFunction) {
+		for phase, list := range lists {
+			for _, h := range list {
+				if phase > 0 && r.run[h.key()] {
+					continue
+				}
+				rooted[h.key()] = true
+				readOne(h, phase)
 			}
-			rooted[h.key()] = true
-			readOne(h, phase)
 		}
 	}
 	// The flow of an entry (a page, a route, a root) that stopped at a call, past the limit
@@ -77,18 +94,17 @@ func (s *phpSet) functionRoots(out *analysis.AnalysisReport, entry string) {
 	// past the stop. A cycle is no such stop: the flow is reading that function already.
 	stopped, calls := map[string]bool{}, map[string]int{}
 	var callees []phpFunction
-	for i := 0; i < len(r.stops); i++ {
-		stop := r.stops[i]
+	readStop := func(stop phpRootStop, from map[string]bool) {
 		key := stop.callee.key()
-		if !reach[key] || s.handlers[key] || phpTestFile(stop.callee.module.file) || stopped[stop.at.File+fmt.Sprint(stop.at.StartByte)+key] {
-			continue
+		if !from[key] || s.handlers[key] || phpTestFile(stop.callee.module.file) || stopped[stop.at.File+fmt.Sprint(stop.at.StartByte)+key] {
+			return
 		}
 		stopped[stop.at.File+fmt.Sprint(stop.at.StartByte)+key] = true
 		if calls[key]++; calls[key] == 1 {
 			callees = append(callees, stop.callee)
 		}
 		if rooted[key] || entry != "" && entry != stop.callee.module.file {
-			continue
+			return
 		}
 		rooted[key] = true
 		if stop.callee.fn.Kind() != "function_definition" {
@@ -96,6 +112,15 @@ func (s *phpSet) functionRoots(out *analysis.AnalysisReport, entry string) {
 		}
 		readOne(stop.callee, 1)
 	}
+	readStops := func(from map[string]bool) {
+		for i := 0; i < len(r.stops); i++ {
+			readStop(r.stops[i], from)
+		}
+	}
+	readLists(first)
+	readStops(known)
+	readLists(later)
+	readStops(reach)
 	// A stopped function that was not read is a gap at that function with the number of calls
 	// where flows stopped: past the bound of work, or outside the entry of the scan. Past the
 	// bound, the gap of the functions that were left out counts them too.

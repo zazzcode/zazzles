@@ -139,7 +139,9 @@ calls are recorded in every framework when the words of the name say what they d
 `operation_from_name` and is never Protected. The decision model sees the code. For a redirect, a request, a file or HTML it
 is also asked whether the call is that operation; a sure "no" makes the record Not Applicable
 ([SSRF](analysis/ssrf.md#verified-clients)). A function of the project is read instead, and so is a function or class of
-PHP itself (`syslog`, `SplFileObject`): its meaning is fixed.
+PHP itself (`syslog`, `SplFileObject`): its meaning is fixed. Such calls are also found in a function that the project
+does not call. The words below are a list for now; asking the model what an unread call does is
+[#329](https://github.com/zazzcode/zazzles/issues/329).
 
 - **Redirects:** `redirect($url)`, `redirect()->to($url)`, `new RedirectResponse($url)`, `$response->withLocation($url)`,
   `$this->response->location($url)`, and a word that starts with redirect (`$this->redirector->to($url)`, a parameter
@@ -151,7 +153,8 @@ PHP itself (`syslog`, `SplFileObject`): its meaning is fixed.
   A destination that a fixed name chooses is no record: `redirect(route('posts.show', $post))`. That holds for an
   unread call whose name says route, URL or action and that gets a fixed text first and the request value only after
   it. Any other unread call can return a later argument (`session('url.intended', $url)`, `old('next', $url)`), and a
-  function of PHP keeps its meaning (`vsprintf('%s', [$url])`).
+  function of PHP keeps its meaning (`vsprintf('%s', [$url])`). Such a getter hides the request value for now
+  (`redirect(build_url('https://', $u))`, [#331](https://github.com/zazzcode/zazzles/issues/331)).
 - **Requests to other servers:** `get`, `post`, `request` and the like on an object whose class or variable is named
   after HTTP or a client: `$client->get($url)`, `$this->httpClient->post($url)`, `Http::get($url)`. A variable named
   `$client` counts; a class named `Client` counts only with HTTP in its name (`GuzzleHttp\Client`, not `Predis\Client`).

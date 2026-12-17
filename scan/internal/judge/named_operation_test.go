@@ -147,7 +147,7 @@ func TestNamedOperationQuestionOfEachContract(t *testing.T) {
 	for _, id := range []string{analysispacks.PackageHTTPClientContract, analysispacks.NamedRedirectContract, analysispacks.NamedHTMLContract, analysispacks.PHPNamedFileContract} {
 		choices := analysispacks.NamedOperationChoices(id)
 		if len(choices) != 3 || choices[1]["value"] != analysispacks.NotThisOperation || choices[2]["value"] != analysispacks.OperationUnknown ||
-			!analysispacks.IsNamedOperation(id, choices[0]["value"]) || analysispacks.NamedOperationInstructions(id) == "" {
+			!analysispacks.IsNamedOperation(id, choices[0]["value"]) || analysispacks.NamedOperationInstructions(id, false) == "" {
 			t.Errorf("%s: %v", id, choices)
 		}
 	}

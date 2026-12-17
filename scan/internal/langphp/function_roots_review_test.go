@@ -489,9 +489,40 @@ func TestEachOperationOfAFunctionThatNobodyCalls(t *testing.T) {
 		`$pdo->exec("DELETE FROM t WHERE a = '" . $x . "'");`, `$wpdb->get_results("SELECT * FROM t WHERE a = " . $x);`,
 		`eval($x);`,
 		`\Symfony\Component\Yaml\Yaml::parse($x, \Symfony\Component\Yaml\Yaml::PARSE_OBJECT);`,
+		// Calls known by their words (phpNamedWords): a redirect, a request, a file, HTML, a part
+		// of SQL and a log.
+		`return $this->response->withLocation($x);`, `return $response->withHeader('Location', $x);`, `$r = new Redirector(); return $r->to($x);`,
+		`return Http::get($x);`, `return wp_remote_get($x);`,
+		`return response()->download('/data/' . $x);`, `return File::get('/data/' . $x);`, `return new LazyOpenStream('/data/' . $x, 'r');`,
+		`return new HtmlResponse('<b>' . $x . '</b>');`, `return response('<b>' . $x . '</b>');`,
+		`return User::whereRaw('a = ' . $x)->get();`, `return DB::raw('count(' . $x . ') as n');`,
+		`Log::info('pw ' . $x['password']);`,
+		// The forms of review 3 of PR 285, each a class of its own.
+		`class C1 extends Controller { function show(Request $request) { return redirect($request->input('next')); } }`,
+		`class C3 { function show(Redirector $r, $u) { return $r->to($u); } }`,
+		`class C4 extends Controller { function show($f) { return response()->download('/data/' . $f); } }`,
+		`class C5 extends Controller { function show($u) { return Http::get($u); } }`,
+		`class C6 extends Controller { function show($n) { return new HtmlResponse('<b>' . $n . '</b>'); } }`,
+		`class C7 extends Controller { function show($f) { return File::get('/data/' . $f); } }`,
+		`class C10 extends Controller { function show($x) { return User::whereRaw('a = ' . $x)->get(); } }`,
+		`class C10b extends Controller { function show($x) { return User::orderByRaw($x . ' desc')->get(); } }`,
+		`class C10c extends Controller { function show($x) { return User::select(DB::raw('count(' . $x . ') as n'))->get(); } }`,
+		`class C12 extends Controller { function show($p) { Log::info('pw ' . $p['password']); } }`,
+		`class J1 implements ShouldQueue { function __construct(private string $url) {} function handle(\GuzzleHttp\Client $c) { $c->post($this->url); } }`,
+		`class C14 extends Controller { function show($u) { return $this->response->withLocation($u); } }`,
+		`class C15 extends Controller { function show($u) { return $response->withHeader('Location', $u); } }`,
+		`class C16 extends Controller { function show($n) { return response('<b>' . $n . '</b>'); } }`,
+		`class C17 extends Controller { function show($u) { return wp_remote_get($u); } }`,
+		`class C18 extends Controller { function show($f) { return new LazyOpenStream('/data/' . $f, 'r'); } }`,
+		`class C19 extends Controller { function show($u) { return redirect()->away($u); } }`,
+		`class C20 extends Controller { function show($u) { return redirect()->to($u); } }`,
 	} {
 		t.Run(op, func(t *testing.T) {
-			report := phpAnalyze(t, phpFixture(t, map[string]string{"a.php": "<?php\nclass A { public function a($x, $db, $pdo, $wpdb, $twig) { " + op + " } }\n"}), "")
+			source := "<?php\nclass A { public function a($x, $db, $pdo, $wpdb, $twig) { " + op + " } }\n"
+			if strings.HasPrefix(op, "class ") {
+				source = "<?php\n" + op + "\n"
+			}
+			report := phpAnalyze(t, phpFixture(t, map[string]string{"a.php": source}), "")
 			roots := map[string]bool{}
 			for _, e := range report.Entries {
 				roots[e.ID] = e.Function != nil

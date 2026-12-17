@@ -131,7 +131,13 @@ type phpFunctionUses struct {
 	// below are the classes that extend a class or have an interface.
 	below map[*phpClassDecl][]*phpClassDecl
 	// dangerous are the operations that an analyzer of this package can record.
-	dangerous []phpModuleNode
+	dangerous []phpDangerNode
+}
+
+// phpDangerNode is a dangerous operation; byWords says that only its words make it one.
+type phpDangerNode struct {
+	phpModuleNode
+	byWords bool
 }
 
 // phpModuleNode is a node of a module.
@@ -189,8 +195,8 @@ func (s *phpSet) functionUses() *phpFunctionUses {
 					u.functions[file] = append(u.functions[file], n)
 				}
 			}
-			if phpDangerousNode(m, n, kind) {
-				u.dangerous = append(u.dangerous, phpModuleNode{m, n})
+			if dangerous, byWords := s.phpDangerousNode(m, n, kind); dangerous {
+				u.dangerous = append(u.dangerous, phpDangerNode{phpModuleNode{m, n}, byWords})
 			}
 			switch kind {
 			case "function_call_expression", "member_call_expression", "nullsafe_member_call_expression", "scoped_call_expression":

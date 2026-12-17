@@ -20,10 +20,10 @@ func (f *phpFlow) sqlFragment(n *sitter.Node, nodes []*sitter.Node, values []php
 		return nil, nil, false
 	}
 	own := phpWords(f.callName(n))
-	raw := phpHas(own, "raw") && !phpHas(own, "get", "set", "is", "data", "print", "render")
-	if !raw && !phpHas(own, "where", "having", "order", "group", "join", "select") {
+	if !phpSQLFragmentWords(own) {
 		return nil, nil, false
 	}
+	raw := phpSQLRawWord(own)
 	if phpHas(phpWords(f.callName(nodes[0])), "raw") || slices.ContainsFunc(nodes, phpIsClosure) {
 		return nil, nil, false // the inner call has the record; $mailer->raw($text, function ...)
 	}
@@ -33,4 +33,14 @@ func (f *phpFlow) sqlFragment(n *sitter.Node, nodes []*sitter.Node, values []php
 		text += p.Text
 	}
 	return pieces, defs, raw || sqlComparison.MatchString(text)
+}
+
+// phpSQLFragmentWords reports a name that can put a part of a statement into SQL: it has
+// "raw", or it is the word of an SQL clause. sqlFragment and phpDangerousNode ask it.
+func phpSQLFragmentWords(own []string) bool {
+	return phpSQLRawWord(own) || phpHas(own, "where", "having", "order", "group", "join", "select")
+}
+
+func phpSQLRawWord(own []string) bool {
+	return phpHas(own, "raw") && !phpHas(own, "get", "set", "is", "data", "print", "render")
 }

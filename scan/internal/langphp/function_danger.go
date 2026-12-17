@@ -14,7 +14,8 @@ import (
 // starts at the dangerous calls: only the functions that hold one, and those that call
 // them, are read as roots. A name that is missing here is still found in a route, but not in
 // a function that the project does not call, so a new operation also belongs in
-// TestEachOperationOfAFunctionThatNobodyCalls. A name too many costs time only.
+// TestEachOperationOfAFunctionThatNobodyCalls. A name too many costs time only. A call that is
+// known by its words is not listed: phpDangerousNode asks the word tests of its recorders.
 var phpDangerousNames = func() map[string]bool {
 	names := map[string]bool{}
 	for op := range phpCommandOps {
@@ -36,11 +37,15 @@ var phpDangerousNames = func() map[string]bool {
 var phpDangerousClasses = map[string]bool{"process": true, "binaryfileresponse": true, "redirectresponse": true}
 
 // dangerousFunctions returns the functions that hold a dangerous call, also one inside a
-// closure of theirs: the flow of a function reads its closures too. A call that a route has
-// a record of counts: the path through another function has records of its own.
-func (s *phpSet) dangerousFunctions() map[string]bool {
+// closure of theirs: the flow of a function reads its closures too. byWords selects the
+// calls known only by their words, or else the others. A call that a route has a record of
+// counts: the path through another function has records of its own.
+func (s *phpSet) dangerousFunctions(byWords bool) map[string]bool {
 	holds := map[string]bool{}
 	for _, d := range s.functionUses().dangerous {
+		if d.byWords != byWords {
+			continue
+		}
 		for p := d.n.Parent(); p != nil; p = p.Parent() {
 			if phpIsFunction(p) {
 				holds[phpFunctionPlace(d.m, p)] = true
@@ -51,30 +56,150 @@ func (s *phpSet) dangerousFunctions() map[string]bool {
 }
 
 // phpDangerousNode reports an operation that an analyzer of this package can record: a call
-// by its name, output, an include, a command in backticks, and the text of a database
-// statement in any call.
-func phpDangerousNode(m *phpModule, n *sitter.Node, kind string) bool {
+// by its name, a call known by its words (phpNamedWords, phpSQLFragmentWords), output, an
+// include, a command in backticks, and the text of a database statement in any call.
+//
+// byWords marks a call that only its words make dangerous. Many calls of a library have
+// such words, so functionRoots reads these functions after the others.
+func (s *phpSet) phpDangerousNode(m *phpModule, n *sitter.Node, kind string) (dangerous, byWords bool) {
 	switch kind {
 	case "function_call_expression", "member_call_expression", "nullsafe_member_call_expression", "scoped_call_expression":
-		name := strings.ToLower(phpText(m, phpCallee(n)))
+		callee := phpText(m, phpCallee(n))
+		name := strings.ToLower(callee)
 		name = name[strings.LastIndexAny(name, `\>:`)+1:]
 		if name == "parse" && n.Kind() == "scoped_call_expression" { // Yaml::parse
-			return strings.HasSuffix(strings.ToLower(phpText(m, phpField(n, "scope"))), "yaml")
+			return strings.HasSuffix(strings.ToLower(phpText(m, phpField(n, "scope"))), "yaml"), false
 		}
-		return phpDangerousNames[name]
+		if phpDangerousNames[name] {
+			return true, false
+		}
+		if !phpTakesValue(phpArgs(n)) {
+			return false, false // a call known by its words records a value: Cache::get('key') gives none
+		}
+		own := phpWords(callee)
+		if kind != "function_call_expression" && phpSQLFragmentWords(own) || s.namedDanger(m, n, callee, own) {
+			return true, true
+		}
+		return false, false
 	case "object_creation_expression":
 		name := strings.ToLower(phpText(m, n.NamedChild(0)))
-		return phpDangerousClasses[name[strings.LastIndex(name, `\`)+1:]]
+		if phpDangerousClasses[name[strings.LastIndex(name, `\`)+1:]] {
+			return true, false
+		}
+		var args []*sitter.Node
+		for _, a := range phpArguments(m, firstChildOfKind(n, "arguments")) {
+			args = append(args, a.value)
+		}
+		if class := phpClassNode(n); class != nil && phpTakesValue(args) {
+			last := phpText(m, class)
+			last = last[strings.LastIndex(last, `\`)+1:]
+			return phpNamedWords(namedOperation{call: n, name: last, own: phpWords(last), created: true}), true
+		}
+		return false, false
 	case "echo_statement", "print_intrinsic", "shell_command_expression",
 		"include_expression", "include_once_expression", "require_expression", "require_once_expression":
-		return true
+		return true, false
 	case "expression_statement": // <?= $x ?>
-		return phpShortEcho(m, n)
+		return phpShortEcho(m, n), false
 	case "string", "encapsed_string":
 		text := phpText(m, n)
-		return len(text) < 4000 && phpStatementWord(text) && parse.SQLStatementText(parse.SQLTextLiteral(strings.Trim(text, `'"`))).Matched
+		return len(text) < 4000 && phpStatementWord(text) && parse.SQLStatementText(parse.SQLTextLiteral(strings.Trim(text, `'"`))).Matched, false
 	}
-	return false
+	return false, false
+}
+
+// phpTakesValue reports arguments that can hold a value from outside: anything but fixed
+// text, a number, a constant or an array of them. A call known by its words records only
+// such a value (namedCall, sqlFragment).
+func phpTakesValue(args []*sitter.Node) bool {
+	var fixed func(n *sitter.Node) bool
+	fixed = func(n *sitter.Node) bool {
+		switch n.Kind() {
+		case "string", "integer", "float", "boolean", "null", "name", "qualified_name", "class_constant_access_expression", "nowdoc":
+			return true
+		case "encapsed_string", "heredoc", "array_creation_expression", "array_element_initializer", "heredoc_body", "argument":
+			for i := uint(0); i < n.NamedChildCount(); i++ {
+				switch c := n.NamedChild(i); c.Kind() {
+				case "string_content", "string_value", "escape_sequence", "heredoc_start", "heredoc_end", "nowdoc_body", "string":
+				default:
+					if !fixed(c) {
+						return false
+					}
+				}
+			}
+			return true
+		}
+		return false
+	}
+	return slices.ContainsFunc(args, func(a *sitter.Node) bool { return !fixed(a) })
+}
+
+// namedDanger asks phpNamedWords about a call, with the words of what it is called on as
+// the flow takes them: the names in the chain of the object, the class of a static call,
+// and, as the flow can know the class of an object, the classes that the function or its
+// class declare or make.
+func (s *phpSet) namedDanger(m *phpModule, n *sitter.Node, callee string, own []string) bool {
+	op := namedOperation{call: n, name: callee, own: own}
+	switch n.Kind() {
+	case "member_call_expression", "nullsafe_member_call_expression":
+		op.on = phpObjectWords(m, phpField(n, "object"))
+	case "scoped_call_expression":
+		scope := phpField(n, "scope")
+		op.on = phpWords(s.classIndex().qualify(m, phpText(m, scope), scope.StartByte()))
+	}
+	if phpNamedWords(op) {
+		return true
+	}
+	if n.Kind() != "member_call_expression" {
+		return false
+	}
+	op.on = append(op.on, s.declaredClassWords(m, n)...)
+	return phpNamedWords(op)
+}
+
+// declaredClassWords are the words of the classes that the class around n, or else the
+// outermost function around it, names as a type or makes with new.
+func (s *phpSet) declaredClassWords(m *phpModule, n *sitter.Node) []string {
+	var scope *sitter.Node
+outer:
+	for p := n.Parent(); p != nil; p = p.Parent() {
+		switch p.Kind() {
+		case "class_declaration", "trait_declaration", "enum_declaration", "anonymous_class":
+			scope = p
+			break outer
+		}
+		if phpIsFunction(p) {
+			scope = p
+		}
+	}
+	if scope == nil {
+		return nil
+	}
+	if s.classWords == nil {
+		s.classWords = map[uintptr][]string{}
+	}
+	if words, ok := s.classWords[scope.Id()]; ok {
+		return words
+	}
+	var words []string
+	add := func(t *sitter.Node) {
+		if t == nil {
+			return
+		}
+		for _, name := range strings.FieldsFunc(phpText(m, t), func(r rune) bool { return r == '|' || r == '&' || r == '?' || r == '(' || r == ')' }) {
+			words = append(words, phpWords(s.classIndex().qualify(m, strings.TrimSpace(name), t.StartByte()))...)
+		}
+	}
+	phpWalk(scope, func(c *sitter.Node) {
+		switch c.Kind() {
+		case "simple_parameter", "property_promotion_parameter", "variadic_parameter", "property_declaration":
+			add(phpField(c, "type"))
+		case "object_creation_expression":
+			add(phpClassNode(c))
+		}
+	})
+	s.classWords[scope.Id()] = words
+	return words
 }
 
 // phpStatementWord is a quick test before the rules of SQL statement text.

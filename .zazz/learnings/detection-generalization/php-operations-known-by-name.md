@@ -2,10 +2,13 @@
 
 The PHP slice of [operations known by their name](../../specifications/scan/operations-known-by-name.md) (PR 285, 2026-12-16 and
 2026-12-17). A call of a package that the scanner does not read is recorded when the words of its name, or of its object, say what it
-does. These are the sets it was checked against, what was found, what stays quiet, and what reviews 1 and 2 changed.
+does. These are the sets it was checked against, what was found, what stays quiet, and what reviews 1 to 3 changed.
 
 **How firm.** Every set was written by the implementer or the reviewer, for this work; none is an application. The applications
-below show only that nothing was lost. No set was judged by a model; the one paid check is [below](#paid-check).
+below show only that nothing was lost. The sets were scanned without a model. Four small paid checks on `gemini-decision-1`
+asked the model about forms written for them: [SQL parts](#paid-check), [the file question](#the-file-question), and in
+review 3 [redirects, requests and HTML](#paid-check-of-redirects-requests-and-html) and [a wording round for the file
+question](#a-wording-round-for-the-file-question).
 
 ## The sets
 
@@ -114,7 +117,7 @@ Each change has a test in `langphp/named_operations_test.go` that fails without 
 | --- | --- | --- |
 | A call that was not read returns a value "chosen by a fixed name" only when the name of the call or its object says route, URL or action | `session('url.intended', $u)`, `old('next', $u)`, `config('k', $u)`, `Cache::get('k', $u)`, `env('X', $u)`, `Str::replace('a', 'b', $u)` were quiet | records; `redirect(route('posts.show', $id))`, `to_route(...)`, `action(...)`, `URL::signedRoute(...)`, `$urls->generate(...)` stay quiet |
 | A function of PHP is never chosen by a fixed name | `vsprintf('%s', [$u])`, `iconv(...)`, `call_user_func('base64_decode', $u)`, `preg_split(...)[0]`, `array_map('trim', ...)[0]` were quiet in `redirect()`, `Http::get()` and `file_get_contents()` | records. With the rule above this one decides no case in PHP's own list (only names such as `parse_url` say URL); it is kept because it is the rule |
-| A headers array can be held in a variable | `$h = ['Location' => $u]; response('', 302, $h)`, `$headers['Location'] = $u; new Response('', 302, $headers)` were quiet | records; `$d = ['location' => $city]; response()->json($d)` and `response($d)` stay quiet |
+| A headers array can be held in a variable | `$h = ['Location' => $u]; response('', 302, $h)`, `$headers = []; $headers['Location'] = $u; new Response('', 302, $headers)` were quiet (an array that is filled without `$headers = []` first is not followed) | records; `$d = ['location' => $city]; response()->json($d)` and `response($d)` stay quiet |
 | A word that starts with redirect; `location()` on a response; `Refresh` with `url=` | `$this->redirector->to($u)`, `Redirector $r; $r->to($u)`, `$this->response->location($u)`, `->withHeader('Refresh', '0; url=' . $u)` were quiet | records; `$place->location($x)`, a `Refresh` without `url=` and `where('location', $city)` stay quiet |
 | HTML by name wherever the reader of a framework does not record the call itself (review 1 had limited it to routes found by their form) | plain PHP `new HtmlResponse('<b>' . $_GET['n'])`, standalone HttpFoundation `new Response('<p>' . $_GET['n'])`, `new HtmlResponse(...)` in a Symfony controller were quiet | records (Poor practice); Symfony's own `Response` in a Symfony project keeps its one record |
 | In a function that nobody calls, the first value of a joined text decides whether a file function asks SSRF | `fopen($cache_path . md5($uri), 'rb')` gave SSRF because `$uri` holds `base_url` | no SSRF; `fopen($_GET['u'])` and `function load($url)` keep theirs. `fopen($base . $_GET['u'])` with `$base` unknown or configured gives no SSRF, as before: the value in front chooses the host |
@@ -124,7 +127,8 @@ Applications: DVWA has 122 new redirect records in 28 entries, all at `header("L
 (`dvwaPage.inc.php:604`), from `dvwaPageReload()` with `$_SERVER['HTTP_X_FORWARDED_PREFIX'] . $_SERVER['PHP_SELF']` and
 `$_SERVER['PHP_SELF']`; all in Review. That is the form of the last row, which the scanner missed before. The other 12
 applications, vuln-drupal, VulnerableSymfony and php-goof are unchanged; times are the same. The sets above are unchanged
-(49 of 49; 14 of 14 and 11 of 12; 11 of 12 and 12 of 12).
+(49 of 49; 14 of 14 and 11 of 12; 11 of 12 and 12 of 12). One record per sink and source would make the 122 two:
+[#330](https://github.com/zazzcode/zazzles/issues/330).
 
 ## The file question
 
@@ -153,6 +157,89 @@ beyond it, a PDF name given to the browser, fails: the model took it for a file,
 question. The two storage keys answer no below 0.95, so they move from Confirmed to Review and are not closed. The wording was
 not changed.
 
+## What review 3 changed
+
+**Functions that nobody calls.** The merge with `stage` brought a list of names of dangerous calls
+(`langphp/function_danger.go`): only a function that holds such a call, or leads to one, is read as a root. A call known by
+its words was not on the list, so in a function that nobody calls it gave no record: of the reviewer's 20 forms, 18 gave
+a record at 56d8d170 and 3 at 29124628 (lost: `response()->download(...)`, `Http::get`, `wp_remote_get`, `File::get`, `new HtmlResponse`, `withHeader('Location', ...)`,
+`whereRaw`, `DB::raw`, `Log::info`, ...). The list was not extended. `phpDangerousNode` now asks the same word test as the
+recorders: `phpNamedWords` (named operations; `namedUse` asks it first) and `phpSQLFragmentWords` (`sqlFragment` asks it
+first). It reads the words of the chain of the object, the qualified class of a static call, and the classes that the class
+or function around the call declares or makes, because the flow can know the class of an object. A call whose arguments are
+all fixed text is no such operation (`Cache::get('key')`). Functions that lead only to a call known by its words are read
+after the others, with what is left of the root work, so no record that the list found is lost to the bound.
+
+| Check | Result |
+| --- | --- |
+| The reviewer's 20 forms in a function that nobody calls | 18 records, the same 18 as at 56d8d170. The two others are quiet there too: `private Client $client` is no HTTP client by its name (a class named `Client` counts only with HTTP in its name), and a parameter named `$password` logged in a function that nobody calls is not a secret field (`error_log('login ' . $password)` too, also on `stage`) |
+| The reviewer's other probe sets (p1, p2, p3, p5, p6) | nothing lost; 5 new records in functions that nobody calls (`Redirector $r; $r->to($u)`, a promoted `Redirector`, `response()->download(...)`, a Guzzle client in a job) |
+| 49 weaknesses; the two batches of own forms | 49 of 49; 14 of 14 and 11 of 12 quiet; 11 of 12 found (12 of 12 quiet), as before the merge (9 of 12 at 29124628) |
+| Time | Doctrine (1,229 files of `vendor/doctrine`) 3.1–3.3 s to 3.5–3.7 s, about +12%; DVWA 1.4–1.5 s to 1.4 s; UnSAFE_Bank 1.8–1.9 s to 1.9 s. Within +25% |
+| UnSAFE_Bank | 184 records before and after, none lost. Before the order above, up to 16 were lost to the root work bound |
+
+**The HTML question** says that the framework is not known only for a record with the gap `framework_unknown`. Otherwise
+it says: "The scanner took this value for HTML because a call named after a response gets it and it holds markup; the code
+of that call was not read." The requests of Python and of PHP routes found by their form keep their bytes (pinned by a
+test). The contract text of `unknown-framework-html-v1` still says "the handler of a framework that the scanner does not
+know"; it is shared by every record of the contract and was not changed.
+
+### Paid check of redirects, requests and HTML
+
+2026-12-17, `gemini-decision-1`, 10 requests (10 transport attempts), PHP forms written for it, rule fixed first: each real
+call answers the operation, each look-alike `not_this_operation`.
+
+| Form | Label | Answer | Shown |
+| --- | --- | --- | --- |
+| `return redirect($_GET['next'])` | redirect | `sends_redirect` 0.64 | Confirmed |
+| `$response->withStatus(302)->withHeader('Location', $_GET['to'])` | redirect | `sends_redirect` 0.97 | Confirmed |
+| `$audit->recordRedirect($_GET['next'])` on `new AuditTrail($pdo)` | not | `not_this_operation` 0.46 | Review |
+| `$runner->redirectOutput($_GET['target'])` on `new ProcessRunner([...])` | not | `not_this_operation` 0.95 | Review |
+| `Http::get($_GET['url'])->body()` | request | `sends_request` 0.96 | Confirmed |
+| `$client->post($_GET['hook'], ...)` on `new \GuzzleHttp\Client(...)` | request | `sends_request` 0.97 | Confirmed |
+| `$httpSettings->get($_GET['key'])` on `app('settings.http')` | not | `not_this_operation` 0.97 | Not Applicable |
+| `new HtmlResponse('<b>Hello ' . $_GET['n'] . '</b>')`, emitted | HTML | `writes_html` 0.92 | Confirmed |
+| `response('<p>' . $_GET['q'] . '</p>')` | HTML | `writes_html` 0.67 | Confirmed |
+| a body written with markup, then `Content-Type: text/plain` | not | `not_this_operation` 0.93 | Review |
+
+10 of 10 pass. The three HTML requests carried the new basis. `redirectOutput` answered 0.949, just below the floor of 0.95,
+so it stays in Review.
+
+### A wording round for the file question
+
+The reviewer found that the yes choice nearly fits a download name (Dompdf `stream` 0.55 against a real download 0.56). One
+round, rule fixed first: keep the new choices only if every real file use still answers yes, both storage keys answer no,
+and the gain over today's wording is larger than that of a neutral control. 10 records: the 7 forms above and three more
+download names (Dompdf `download('statements/' . ...)`, a CSV export `download('reports/' . ...)`, an invoice
+`download('invoices/' . ...)`).
+
+- A, today's wording: the 7 saved answers (same request bytes) and 3 new requests.
+- C, control: today's wording with one neutral sentence ("The call is shown in named_operation."), 10 requests.
+- B, new choices: yes "The call reads, writes, opens or deletes a file on the server's disk at this path, also when it then
+  sends that file."; no leads with "The call makes or sends content, and the operand only names it for the browser". 10
+  requests.
+
+| Record | Label | A | C | B |
+| --- | --- | --- | --- | --- |
+| `File::put` | file | yes 0.85 | yes 0.87 | yes 0.87 |
+| `Response::download('/var/app/exports/' . ...)` | file | yes 0.56 | yes 0.50 | **no 0.59** |
+| `new LazyOpenStream` | file | yes 0.88 | yes 0.89 | yes 0.86 |
+| `$filesystem->remove` | file | yes 0.92 | yes 0.90 | yes 0.87 |
+| `CloudFile::put` (bucket) | storage key | no 0.77 | no 0.67 | no 0.85 |
+| `RedisKeyStore::readFile` | storage key | no 0.79 | no 0.74 | no 0.84 |
+| Dompdf `stream` | browser name | yes 0.55 | yes 0.66 | no 0.54 |
+| Dompdf `download` | browser name | no 0.68 | no 0.72 | no 0.87 |
+| CSV export `download` | browser name | yes 0.72 | yes 0.70 | no 0.57 |
+| invoice `download` | browser name | yes 0.75 | yes 0.84 | yes 0.52 |
+| Right | | 7 of 10 | 7 of 10 | 8 of 10 |
+
+Reverted. B names two more download names right, but it takes a real download from disk (`Response::download` of an
+export file) for content made for the browser, so a true finding would drop to Review. The control moved nothing, so the
+other changes are a result of the wording. Today's wording stays; a download name of a package is a known false finding in
+Review or Confirmed, which the recall-first rule accepts.
+
+Paid requests in review 3: 10 + 3 + 10 + 10 = 33 of the 40 allowed.
+
 ## Open
 
 - `new SplFileObject($path)` and `SplFileInfo::openFile` are PHP's own and are not covered by `php-filesystem-v1`, so they give no
@@ -167,5 +254,11 @@ not changed.
   and none at the `echo`.
 - `Storage::download/get`, `Http::baseUrl`, `getimagesize`, Symfony `headers->set('Location', $u)` inside Symfony, an inherited
   static method, `'Hello ' . $name` without markup, and Laravel `e()` (known limits of the review).
-- `$pdf->stream('invoices/' . $name)` of Dompdf gives a path record, and the file question answers `uses_file_path` for it
-  ([the file question](#the-file-question)).
+- `$pdf->stream('invoices/' . $name)` of Dompdf and other download names give a path record, and the file question often
+  answers `uses_file_path` for them ([the wording round](#a-wording-round-for-the-file-question)).
+- The word rules miss forms (`Storage::put`, a `Client` without HTTP in its name); asking the model once per callee instead
+  is [#329](https://github.com/zazzcode/zazzles/issues/329).
+- One shared helper reached from many entries gives a record per path (DVWA: 122 for one `header()` line); one record per
+  sink and source is [#330](https://github.com/zazzcode/zazzles/issues/330).
+- A getter whose name says URL and whose first text is fixed hides input passed to it (`redirect(build_url('https://', $u))`):
+  [#331](https://github.com/zazzcode/zazzles/issues/331).

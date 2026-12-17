@@ -5365,18 +5365,24 @@
         "kind": "xss_candidate",
         "request_sha256": "b682411d411fdcd869e3d5388806fa7c07379fd03ad54b3f21a60c6a892136c5",
         "signature_sha256": "26944a13bf9ea826bde43ab4636569fe32ca0d87bc5fc1351e15d135e5496448"
+      },
+      {
+        "id": "candidate:v1:3b1afc4809acad1660c10d63349e2e439ce207b2128262998f09eac0259f793a",
+        "kind": "command_execution_candidate",
+        "request_sha256": "f599e59818f5314f44207365f48d0f8c1a82983d91039faa14ba75b99dd1d1c1",
+        "signature_sha256": "c8af4b7366395aafe388f1318e607fed30f798f697d8e877a0128a84a45a3a18"
       }
     ],
-    "report_sha256": "bab892f36457baa99fa7bf1d7da48307f2c3609ffe57c80a57100eebc88947d6",
-    "sarif_sha256": "fab24c982daf81a66145c97707704b5a70d72bf8504e0010b658ee18bfb794c9",
-    "strategy_sha256": "7c8ce946da04228cab63e49ca37eecbdddde5a332e01c9bf86a3344bda45a39a",
-    "shared_code_sha256": "b9c6c87458645cf50bcb86c5fff2d538ad22538d43642857582dc51626e2fcc7",
-    "entries": 3,
-    "registrations": 3,
-    "dispatch_bindings": 3,
-    "callables": 3,
-    "invocation_contexts": 3,
-    "uses_count": 4,
+    "report_sha256": "ac1a896ab5a621df7dbf6ec20c791dd1b6fa059fc572a32160b754400ae948b7",
+    "sarif_sha256": "bda7e86bc251af8e7101d47d8a1559608c800a9ad10a1c3c944d4a06e9d42f80",
+    "strategy_sha256": "8b545561fa4130737f0dcb1e006559c28b75223f46cdd69e442b714833ddc2cc",
+    "shared_code_sha256": "8f2387f63fdc126561600722802c92993d66f51607f81c55564f0a33e833f508",
+    "entries": 4,
+    "registrations": 4,
+    "dispatch_bindings": 4,
+    "callables": 4,
+    "invocation_contexts": 4,
+    "uses_count": 5,
     "gaps": 0
   },
   "internal/langphp/testdata/symfony-resolution": {
@@ -6959,18 +6965,24 @@
         "kind": "code_execution_candidate",
         "request_sha256": "a98131b23cc808ff02ad03f578de44f681ea6783e2ea0ec91a957055f767b483",
         "signature_sha256": "6ce8fc4c0193a84c28aba92ee9455d9c92a1ce4d987e72d561cdf86312ca42d4"
+      },
+      {
+        "id": "candidate:v1:cb6199c8be4ad7f7889ce1755628bde7d3da3fadbc0d71dca49472868a8704db",
+        "kind": "template_injection_candidate",
+        "request_sha256": "64acac558454d26485341fbffb74cb220fb3aa1a3b46b94aa20b44481a76d352",
+        "signature_sha256": "5f88f475db1d14941d0353211da7dd8db3ff91ed69afc30e4671335daba83a16"
       }
     ],
-    "report_sha256": "5a0c5f737f22ef1eb14782f1898b5830de0fdd41ce70663b8b41a87cd3451f63",
-    "sarif_sha256": "ca529c78bd2362857f43926a9e722ccef6bfc81c564809cd78d17ef1ca60095b",
-    "strategy_sha256": "2887aea185999b934c9546166042cfeb059edbe59fdd83fe86e3f2f2838f56b7",
-    "shared_code_sha256": "c2291f22643a4501c95693da642e3962d1987a18b3eea8cf02d2e183fc1f889b",
-    "entries": 18,
-    "registrations": 18,
-    "dispatch_bindings": 18,
-    "callables": 18,
-    "invocation_contexts": 18,
-    "uses_count": 19,
+    "report_sha256": "ed91b1a3aca88f7b43202a9b7d7bd1a50e1eb39b1887e6965b47d8eea3e5c3c1",
+    "sarif_sha256": "2dc08442fffdefb99db8ccf702badcd754cdd18974fd85d270e11eb516a6adee",
+    "strategy_sha256": "f0f16e9b340090e9d0c8a4928de937ded4a749ba66376bd763433f1b69399737",
+    "shared_code_sha256": "ba0c2bc3d63af61a86346323bcca9de561fb7feffa8f2cc02af98a577ae09467",
+    "entries": 19,
+    "registrations": 19,
+    "dispatch_bindings": 19,
+    "callables": 19,
+    "invocation_contexts": 19,
+    "uses_count": 20,
     "gaps": 0
   },
   "internal/langphp/testdata/symfony/response": {
@@ -8412,28 +8424,46 @@
         "signature_sha256": "7631de0f0df9405420119a5d3458024126caf91e681d6c01dfe3186f6fa82a94"
       },
       {
+        "id": "candidate:v1:175e777b3c07bb71dd43ceab729d634b6bebe2aa4b057344639b74fafd9400f1",
+        "kind": "sql_query_candidate",
+        "request_sha256": "34467096d2c09ff954cec5b4f0bc9c156bf3e4fb4124204619bd1ad204535bf0",
+        "signature_sha256": "719e3be56de10a5c836e8518a525aeecbc268a7a2d1eab29ab9d3ff19fa33d93"
+      },
+      {
         "id": "candidate:v1:55a5964b20c7ae39e3e36e444c43cd5808abba754b8e970a8efc1c2c0d5ea5b0",
         "kind": "sql_query_candidate",
         "request_sha256": "b98df1e11d256d7ccc2984ac0fc1d6e77377bf1043300ab8e8b52fee5a4367b7",
         "signature_sha256": "389a9fcf13bc10ce187883a285d8c1262a13a61f21f46e291aadd2811690ec28"
       },
       {
+        "id": "candidate:v1:6aefe55b73dac5e0206bb1c4fbbf30e3fcb630dfcb40fa39076bf4840eeff9a1",
+        "kind": "sql_query_candidate",
+        "request_sha256": "3900aa044a56ef93f44c6e89033809e366f22b958bd011dd211ec99a9963b890",
+        "signature_sha256": "fb9ce8eecfba8511125166676a07f28b25f7c4acefade8380ad230353b856441"
+      },
+      {
         "id": "candidate:v1:4daa1583b533446cf63a7a3a7bd25da5342f8163b415388cf31fa133af34b57c",
         "kind": "sql_query_candidate",
         "request_sha256": "f8d4bab81e5d20c36b82d65df4e0689bcc0091fdeb18931c201d2d913d16d3c5",
         "signature_sha256": "b8d41caef989e58f4d22a8d3a16a0ad68ca9a2be22cc17c9ed2ad5a7b8f32f54"
+      },
+      {
+        "id": "candidate:v1:f9271223450cb081c419af954ffbb039818a8d150686a9238a5ab5c78df3f462",
+        "kind": "sql_query_candidate",
+        "request_sha256": "f9d184a6ea40f90b0a22b393859055c63d3c0b2bc621caf98f06da8b6862f2e6",
+        "signature_sha256": "0c0882a58b7a550705970c275cc128a48b516b0777ed6fba9c791e42b028da87"
       }
     ],
-    "report_sha256": "e3c3411ae227cb37284fb62abf964812893646429848e691824af114dd0e8697",
-    "sarif_sha256": "f0f921480bd5ff494cb92067b02062473e7959fac8e241519c4e66e8b14bad6b",
-    "strategy_sha256": "c086594e2dadde467ad38e5a819224b6fa0e5af2fe09a36dc8e5de0813730bda",
-    "shared_code_sha256": "100fd1ae5507bff63c0a1f875468c9c2d63db4194813fb6e6f1ffe20a1b6a23d",
-    "entries": 41,
-    "registrations": 41,
-    "dispatch_bindings": 41,
-    "callables": 18,
-    "invocation_contexts": 41,
-    "uses_count": 35,
+    "report_sha256": "bdaf535310f9f31851fc43b7981c0e26b1dc8d1d79018a4aaeedc2b494635161",
+    "sarif_sha256": "77f0279d16f914213fe50391b902a7c915c39d92cf14850c2eb6ab770bdaf4d8",
+    "strategy_sha256": "c6f8dd276f8a77dc989471dadf0159514741060ce1b6f6eeac6cc945cb96806c",
+    "shared_code_sha256": "1f04596371e0118918455a870fc876fde66ce0e816b96d8102a203b8098192bd",
+    "entries": 44,
+    "registrations": 44,
+    "dispatch_bindings": 44,
+    "callables": 21,
+    "invocation_contexts": 44,
+    "uses_count": 38,
     "gaps": 0
   },
   "internal/langpy/testdata/form-routes": {
@@ -8453,8 +8483,8 @@
       {
         "id": "candidate:v1:f2af800c4cd58f6591967e5025c8b55e89bc65a7b58df51c44f61281853962f0",
         "kind": "open_redirect_candidate",
-        "request_sha256": "4d6a1b61cb67185eb79f25f0d888120e6c5ba11db28132d8180e64c5c4d0d281",
-        "signature_sha256": "9ebb3ee5fec75de22cf9815fb17cd863a5f90518f341ae3a9d0b8cface87baf3"
+        "request_sha256": "08614008cc38481c2937475c191c207b30464e5fbc5bdcb7c1bf85dfb33f4c0d",
+        "signature_sha256": "33db9ed006500129f233161c885ab517296e8f661946b4a58b4b262533d6980b"
       },
       {
         "id": "candidate:v1:cc2755798c0b40273fa56063e17ea7e815359aa23b0666d0598a90b07305f682",

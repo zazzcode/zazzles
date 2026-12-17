@@ -225,6 +225,9 @@ func (r *routeReader) site(parts []phpElement) phpRouteSite {
 		case len(verbs) > 0:
 			site.methods = verbs
 		case isText && phpPathText(text) && !site.slash:
+			if site.hasPath && strings.Contains(site.path, "/") {
+				text = joinRoute(site.path, text) // 'myplugin/v1', '/author/(?P<id>\d+)': the first is its prefix
+			}
 			site.path, site.hasPath, site.slash = text, true, true
 		case key == "" && isText && !site.hasPath && phpPlainPath.MatchString(text):
 			site.path, site.hasPath = text, true // 'users/{id}' without a slash before it

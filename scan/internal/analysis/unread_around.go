@@ -7,15 +7,16 @@ import "slices"
 // handler inside a function that is not read, function_origin_unread a function that the
 // project does not call. operation_from_name is an operation that is known by its name only.
 func AroundHandler(g Gap) bool {
-	return g.Kind == "framework_unknown" || g.Kind == "unresolved_wrapper" || g.Kind == FunctionOriginGap || g.Kind == operationFromName
+	return g.Kind == "framework_unknown" || g.Kind == "unresolved_wrapper" || g.Kind == FunctionOriginGap || g.Kind == OperationFromName
 }
 
-const operationFromName = "operation_from_name"
+// OperationFromName is the kind of the gap of OperationFromNameGap.
+const OperationFromName = "operation_from_name"
 
 // OperationFromNameGap is the limit of a record whose operation belongs to a package and
 // is known by its name only, as client.get(url) and redirect(url) are.
 func OperationFromNameGap(operation string, at Span) Gap {
-	return Gap{Kind: operationFromName, Detail: "what " + operation + " does is taken from its name; the code of the package was not read", At: at}
+	return Gap{Kind: OperationFromName, Detail: "what " + operation + " does is taken from its name; the code of the package was not read", At: at}
 }
 
 // UnreadAround returns these limits of a record. The request shows the handler, so the

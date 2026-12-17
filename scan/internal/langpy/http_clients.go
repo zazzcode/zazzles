@@ -10,22 +10,89 @@ import (
 
 // A request through a client object, such as requests.Session().get(url) or
 // client.get(url), is known by two names: that of the method and that of what made the
-// client. No package is named here. The record says that the operation is taken from its
-// name (analysis.OperationFromNameGap), and the model sees the line that makes the client.
+// client. The record says that the operation is taken from its name
+// (analysis.OperationFromNameGap), the model sees the line that makes the client, and a
+// closed question asks whether the call sends a request (analysispacks.NamedOperation).
+// What only looks like a client, such as a dictionary of a client package, is left to that
+// question. Two rules of fixed meaning come first: a name of the standard library keeps its
+// meaning (standardName), and the result of a request is a response, not a client
+// (responseOfRequest).
 
 // clientMethods send a request. The value is the position of the URL.
 var clientMethods = map[string]int{"get": 0, "post": 0, "put": 0, "patch": 0, "delete": 0, "head": 0, "options": 0, "fetch": 0, "urlopen": 0, "open": 0, "urlretrieve": 0, "ws_connect": 0,
 	"request": 1, "stream": 1}
 
 var (
+	// clientWord is the name rule: a client is named after HTTP, or after the two clients
+	// whose names do not say it, requests and urllib. Without a word every get(value) would
+	// be taken for a request.
 	clientWord = regexp.MustCompile(`(?i)http|requests|urllib|fetch`)
-	// notAClient are classes and modules of a server that have such a word in their name.
-	notAClient = regexp.MustCompile(`(?i)response|request$|cookie|header|error|exception|status|querydict|\.parse\.|^(flask|django|starlette|fastapi|werkzeug)\.`)
 	// connectionClass takes the host itself: http.client.HTTPConnection(host).
 	connectionClass = regexp.MustCompile(`(?i)http\w*connection$`)
 )
 
-func clientName(q string) bool { return clientWord.MatchString(q) && !notAClient.MatchString(q) }
+func clientName(q string) bool { return clientWord.MatchString(q) && !standardName(q) }
+
+// standardModules are the top-level modules of Python's standard library
+// (sys.stdlib_module_names of Python 3.14, without the private ones).
+var standardModules = func() map[string]bool {
+	out := map[string]bool{}
+	for _, name := range strings.Fields(`abc annotationlib antigravity argparse array ast asyncio atexit base64 bdb binascii bisect builtins bz2
+		cProfile calendar cmath cmd code codecs codeop collections colorsys compileall compression concurrent configparser contextlib
+		contextvars copy copyreg csv ctypes curses dataclasses datetime dbm decimal difflib dis doctest email encodings ensurepip enum
+		errno faulthandler fcntl filecmp fileinput fnmatch fractions ftplib functools gc genericpath getopt getpass gettext glob graphlib
+		grp gzip hashlib heapq hmac html http idlelib imaplib importlib inspect io ipaddress itertools json keyword linecache locale
+		logging lzma mailbox marshal math mimetypes mmap modulefinder msvcrt multiprocessing netrc nt ntpath nturl2path numbers opcode
+		operator optparse os pathlib pdb pickle pickletools pkgutil platform plistlib poplib posix posixpath pprint profile pstats pty
+		pwd py_compile pyclbr pydoc pydoc_data pyexpat queue quopri random re readline reprlib resource rlcompleter runpy sched secrets
+		select selectors shelve shlex shutil signal site smtplib socket socketserver sqlite3 sre_compile sre_constants sre_parse ssl stat
+		statistics string stringprep struct subprocess symtable sys sysconfig syslog tabnanny tarfile tempfile termios textwrap this
+		threading time timeit tkinter token tokenize tomllib trace traceback tracemalloc tty turtle turtledemo types typing unicodedata
+		unittest urllib uuid venv warnings wave weakref webbrowser winreg winsound wsgiref xml xmlrpc xxlimited xxlimited_35 xxsubtype
+		zipapp zipfile zipimport zlib zoneinfo`) {
+		out[name] = true
+	}
+	return out
+}()
+
+// standardName reports a name of the standard library, whose meaning is fixed: the name
+// rules do not apply to it. contextlib.redirect_stdout redirects an output stream, and
+// http.cookies holds cookies. The standard library's own HTTP clients, in http.client and
+// urllib.request, are read as other clients are.
+func standardName(q string) bool {
+	top, _, _ := strings.Cut(q, ".")
+	return standardModules[top] && !strings.HasPrefix(q, "http.client.") && !strings.HasPrefix(q, "urllib.request.")
+}
+
+// responseOfRequest reports a value that a request returned, or that a method of such a
+// value returned: requests.get(url).json() is data, not a client.
+func responseOfRequest(m *pythonModule, value *sitter.Node) bool {
+	for value != nil {
+		switch value.Kind() {
+		case "parenthesized_expression", "await":
+			value = value.NamedChild(0)
+			continue
+		case "call":
+		default:
+			return false
+		}
+		fn := value.ChildByFieldName("function")
+		switch {
+		case fn == nil:
+			return false
+		case fn.Kind() == "identifier":
+			_, sends := clientMethods[pyText(m, fn)]
+			return sends
+		case fn.Kind() != "attribute":
+			return false
+		}
+		if _, sends := clientMethods[pyText(m, fn.ChildByFieldName("attribute"))]; sends {
+			return true
+		}
+		value = fn.ChildByFieldName("object")
+	}
+	return false
+}
 
 // clientCall records a request of a client when a value from outside selects its URL.
 func (f *pythonFlow) clientCall(n, fn *sitter.Node, q, method string, object *sitter.Node, nodes []*sitter.Node, values []pythonValue, kwNodes []*sitter.Node, kwValues []pythonValue) {
@@ -92,7 +159,7 @@ func (f *pythonFlow) clientMaker(object *sitter.Node, depth int) ([]analysis.Evi
 		return []analysis.Evidence{in.evidence("sink_binding", at)}, true
 	}
 	maker := func(in *pythonModule, value *sitter.Node) ([]analysis.Evidence, bool) {
-		if value != nil && value.Kind() == "call" {
+		if value != nil && value.Kind() == "call" && !responseOfRequest(in, value) {
 			return evidence(in, value, value.ChildByFieldName("function"))
 		}
 		return nil, false

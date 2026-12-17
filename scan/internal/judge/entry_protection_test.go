@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/pipeline"
 	"github.com/zazzcode/zazzles/scan/internal/report"
 )
@@ -71,11 +72,11 @@ func TestEntryProtectionCoverage(t *testing.T) {
 				predecessorUses++
 			}
 		}
-		if len(r.Entries) != 71 || predecessorUses != 56 {
+		if len(r.Entries) != 74 || predecessorUses != 59 {
 			t.Fatalf("mixed source inventory changed: %d entries, %d records", len(r.Entries), predecessorUses)
 		}
 		counts := assessEntryControls(t, r, true)
-		if counts["confirmed_vulnerability"] != 22 || counts["protected_for_claim"] != 8 || counts["needs_evidence"] != 9 {
+		if counts["confirmed_vulnerability"] != 22 || counts["protected_for_claim"] != 8 || counts["needs_evidence"] != 12 {
 			t.Fatalf("mixed source-reviewed outcomes changed: %v", counts)
 		}
 		if artifacts := os.Getenv("ZAZZ_TEST_ACCEPTANCE_REPORTS"); artifacts != "" {
@@ -104,7 +105,10 @@ func assessEntryControls(t *testing.T, r *analysis.AnalysisReport, wantZero bool
 			w.WriteHeader(400)
 			return
 		}
-		choices := map[string]string{"validation": "uncertain", "protection": "insufficient", "injection_protection": "vulnerable", "output_context": "html_text", "encoding_adequacy": "not_present", "sanitizer_effectiveness": "absent", "xss_all_paths_protected": "no", "xss_exposure": "vulnerable"}
+		choices := map[string]string{"validation": "uncertain", "protection": "insufficient", "injection_protection": "vulnerable", "output_context": "html_text", "encoding_adequacy": "not_present", "sanitizer_effectiveness": "absent", "xss_all_paths_protected": "no", "xss_exposure": "vulnerable",
+			// A call of a driver that is not known asks what it does: the nested functions of
+			// trigger/sqli.py get cursor as a parameter (review 2 of PR 279).
+			"operation": "runs_sql", "request_control": "statement_text"}
 		// Deliberately overclaim unknown transforms/guards: structural policy must reject them.
 		if controlProtected(current) {
 			choices["protection"] = "sufficient"
@@ -157,7 +161,9 @@ func assessEntryControls(t *testing.T, r *analysis.AnalysisReport, wantZero bool
 		}
 		changed := *u
 		changed.InvocationContextID += "-different"
-		if c.Replay(changed, trace).Status != "failed" {
+		// The request of a call of a driver that is not known does not name the invocation
+		// context: the same bytes are the same question.
+		if sqlText := u.APIModel != nil && u.APIModel.ID == analysispacks.SQLTextContract; !sqlText && c.Replay(changed, trace).Status != "failed" {
 			t.Fatal("cross-context replay accepted")
 		}
 		u.Assessment = got

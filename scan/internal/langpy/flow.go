@@ -105,6 +105,9 @@ type pythonFlow struct {
 	sqlWork    *sqlTextWork
 	sqlDepth   int
 	sqlReturns map[uintptr][]*sitter.Node
+	// unbound is set while a lambda or a comprehension is read where it stands, without the
+	// values of its parameters or of its loop: a call there is not followed; see followedCall.
+	unbound bool
 }
 
 func pyBody(n *sitter.Node) *sitter.Node {

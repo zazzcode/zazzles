@@ -9,6 +9,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 // dangerousNames are the last names of the operations that the analyzers of this package
@@ -29,7 +30,7 @@ var dangerousNames = func() map[string]bool {
 		last(q)
 	}
 	for _, name := range strings.Fields("eval exec compile open remove unlink copy copy2 copyfile move extractall save send_file send_from_directory FileResponse " +
-		"load loads decode load_all unsafe_load unsafe_load_all full_load full_load_all execute executemany executescript " +
+		"load loads decode load_all unsafe_load unsafe_load_all full_load full_load_all execute executemany executescript sql " +
 		"Template from_string render render_template render_template_string HTMLResponse HttpResponse Response " +
 		"redirect HttpResponseRedirect HttpResponsePermanentRedirect RedirectResponse HTTPFound HTTPMovedPermanently HTTPSeeOther urlopen") {
 		names[name] = true
@@ -43,9 +44,10 @@ var clientCall = regexp.MustCompile(`^(requests|httpx)\.\w+$`)
 // statementWords start the text of a database statement. Which call gets it is not asked.
 var statementWords = regexp.MustCompile(`(?i)\b(select|insert|update|delete|replace|merge|create|alter|drop|truncate|call|exec|execute|with|grant|set|show)\s`)
 
-// dangerousFunctions returns the functions that hold a dangerous call without a record.
-func (s *pythonSet) dangerousFunctions(out *analysis.AnalysisReport) map[string]bool {
-	recorded, holds := map[string]bool{}, map[string]bool{}
+// dangerousFunctions returns the functions that hold a dangerous call without a record,
+// and the places of these calls by the function nearest to them.
+func (s *pythonSet) dangerousFunctions(out *analysis.AnalysisReport) (map[string]bool, map[string][]analysis.Span) {
+	recorded, holds, sites := map[string]bool{}, map[string]bool{}, map[string][]analysis.Span{}
 	for _, u := range out.Uses {
 		recorded[fmt.Sprintf("%s:%d", u.Sink.Span.File, u.Sink.Span.StartByte)] = true
 	}
@@ -68,13 +70,34 @@ func (s *pythonSet) dangerousFunctions(out *analysis.AnalysisReport) map[string]
 				found = statements[pyText(m, n)]
 			}
 			if found {
-				for _, key := range enclosingFunctions(m, n) {
+				around := enclosingFunctions(m, n)
+				for _, key := range around {
 					holds[key] = true
+				}
+				if n.Kind() == "call" && len(around) > 0 {
+					sites[around[0]] = append(sites[around[0]], parse.Span(m.file, n))
 				}
 			}
 		})
 	}
-	return holds
+	return holds, sites
+}
+
+// callSite is a call by its place.
+type callSite struct {
+	file string
+	at   uint
+}
+
+// followedCall notes that the value flow of an entry has read this call.
+func (s *pythonSet) followedCall(m *pythonModule, n *sitter.Node) {
+	if s == nil {
+		return
+	}
+	if s.followed == nil {
+		s.followed = map[callSite]bool{}
+	}
+	s.followed[callSite{m.file, n.StartByte()}] = true
 }
 
 // leadTo adds the functions that call these, and their callers.

@@ -57,10 +57,22 @@ Protected. A route whose handler is inherited from a package also has the gap `u
 A dangerous call that no route reaches is recorded under the nearest function that the project does not call
 itself: a GraphQL resolver, a gRPC method, a job, a message handler, a tool for an AI model. The entry has the
 kind `function`, for example `function Query.files (schema.py:7)`, and the gap `function_origin_unread`. The
-decision model is asked [who can set its parameters](findings-schema.md). A value that the constructor keeps
-(`self.host = host`) counts as a parameter of the class.
+decision model is asked who can set the values that the dangerous call of the record receives
+([question](findings-schema.md)). Each parameter can hold data from outside, and so can a value that the
+constructor keeps (`self.host = host`) and a parameter of the function around a nested function.
 
-Log calls are not recorded for such a function.
+Such a function is one that the project does not call, or that it also hands over: by a mark, as an argument, as a
+method of a class whose base comes from a package (`_run` of a tool as well as `run`), or by its module and name in a
+text (`send_task('tasks.job')`). A call that is not resolved but can be the project's own (an import inside a
+function, a package that is not placed, `import *`) counts as handing it over. A private function (`_name`) is left
+out only when its name stands nowhere else in the project and no text starts it (`'_run_' + name`).
+
+A dangerous call that an entry leads to, but that its value flow does not reach, is recorded under its own
+function with the gap `work_limit`: a callback (`map`, `Thread(target=...)`, `re.sub`, `sort(key=...)`), a lambda, a
+comprehension, `async for`, a method that a subclass replaces, a helper beyond the [limits](#limits).
+
+A record of a route or of another function does not stand for the path of a function: each function that reaches a
+call gets its own record there, up to 4; a gap counts the others. Log calls are not recorded for such a function.
 
 **Found under the function instead of the route:**
 
@@ -75,10 +87,22 @@ Log calls are not recorded for such a function.
 
 - Bottle: a method written as a string (`"POST"`) instead of a list (`["POST"]`) gives a `GET` entry.
 - The prefix of a router in an unknown framework: `Router(prefix='/v1')` with `/files` gives `/files`.
-- A function that the project calls only with constants, or finds by a name in a text (`globals()['job']`), gives no record.
+- A function that the project calls only with constants, or with `sys.argv` from a script, gives no record, also when a
+  text names it without its module (`globals()['job']`).
+- A field of a class that no constructor takes from a parameter, such as a field of a dataclass or of a Pydantic model,
+  or `self.host = host or 'b'`, is not data from outside in a method that has no other parameter.
+- A call that a route has read with fixed values is not read again for another way to it that is not followed.
+- A name that a text builds from `'_'` alone (`getattr(self, '_' + action)`) does not keep a private function.
 - `requests.Session()` that a module makes and a function uses, and HTML that a Flask application made inside a
   function returns as text.
+
+**Values that are not read:**
+
 - Quart: `session`.
+- What the server sets from its own state is not data from outside in any framework: `method`, `remote_addr`,
+  `scheme`, `is_secure`, `endpoint`, `url_rule`, `blueprint` and `resolver_match`. A value that the client sends,
+  such as `request.path`, `url`, `host` or a header, is. So is `request.user`, because a user chooses the name and
+  the address at sign-up.
 
 `--routes` lists Flask, Quart, FastAPI and RESTX routes only. The others appear with `--analyze`.
 
@@ -207,8 +231,10 @@ time, an unresolved callback or a member from another package leaves a gap.
   shared objects, template inheritance, macros and extensions of libraries. A call that could not be
   read and a limit that was reached stay visible as gaps and never count as protection.
 - Helper calls are followed to depth 3 and 24 calls per route. A source file can have 2 MiB, a value
-  64 paths with 48 steps each. Generated routes: 128 for each registration site, loops of 128
+  64 paths with 48 steps each. At most 2,000 functions without a route are read, each once. Generated routes: 128 for each registration site, loops of 128
   members, 8 factory levels and 10,000 steps per module.
+- **Generated files are slower.** One expression of 20,000 terms takes about 6 seconds, and a file of 10,000
+  functions about 3 GB of memory.
 - **Scan time grows with optional conditions.** A handler that adds 22 optional filters to one query
   scans in seconds; 26 take more than a minute, and each further one multiplies the time. The same
   handler in JavaScript takes less than a second.

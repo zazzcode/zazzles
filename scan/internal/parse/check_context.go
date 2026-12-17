@@ -8,11 +8,29 @@ import (
 )
 
 // NodeAt returns the smallest named node under n that spans [start, end], or nil.
+// The tree finds the smallest named node around the range first; only when that is not
+// the range itself are the children read, once, with a cursor. NamedChild(i) counts from
+// the first child each time, which made a file with thousands of functions quadratic.
 func NodeAt(n *sitter.Node, start, end int) *sitter.Node {
-	for i := uint(0); i < n.NamedChildCount(); i++ {
-		c := n.NamedChild(i)
-		if int(c.StartByte()) <= start && int(c.EndByte()) >= end {
-			if found := NodeAt(c, start, end); found != nil {
+	if start < end {
+		if d := n.NamedDescendantForByteRange(uint(start), uint(end)); d != nil && int(d.StartByte()) == start && int(d.EndByte()) == end {
+			return d
+		}
+	}
+	return nodeAt(n, start, end)
+}
+
+func nodeAt(n *sitter.Node, start, end int) *sitter.Node {
+	cursor := n.Walk()
+	children := n.NamedChildren(cursor)
+	cursor.Close()
+	for i := range children {
+		c := &children[i]
+		if int(c.StartByte()) > start {
+			break // the children are in order: none after this one spans start
+		}
+		if int(c.EndByte()) >= end {
+			if found := nodeAt(c, start, end); found != nil {
 				return found
 			}
 		}

@@ -321,12 +321,21 @@ const pyExtendsLevels = 4
 var pyWholeTags = map[string]bool{"block": true, "endblock": true, "extends": true, "autoescape": true, "endautoescape": true,
 	"comment": true, "endcomment": true, "load": true, "csrf_token": true, "if": true, "elif": true, "else": true, "endif": true}
 
+// pyTemplateComment is a {# … #} comment of Jinja or Django.
+var pyTemplateComment = regexp.MustCompile(`(?s)\{#.*?#\}`)
+
 // pyPlainOutput is an output that the reader reads: a field and filters with literal arguments.
 var pyPlainOutput = regexp.MustCompile(`^[A-Za-z_]\w*(?:\.\w+)*(?:\s*\|\s*\w+(?::\s*(?:"[^"]*"|'[^']*'|[\d.]+))?)*$`)
 
 // templateWhole reports a template read whole: each tag is one of pyWholeTags, each
 // output is plain, and each parent is read whole and writes no value handed over.
 func (f *pythonFlow) templateWhole(text string, locals map[string]pythonValue, level int) bool {
+	for _, c := range pyTemplateComment.FindAllString(text, -1) {
+		if strings.Contains(c[2:], "{%") || strings.Contains(c[2:], "{{") {
+			return false // a tag or an output inside a comment may hide where the next one starts
+		}
+	}
+	extended := false
 	for _, tag := range pythonJinjaTag.FindAllStringSubmatch(text, -1) {
 		c := pyTagCommand(tag[1])
 		fields := strings.Fields(c)
@@ -337,6 +346,10 @@ func (f *pythonFlow) templateWhole(text string, locals map[string]pythonValue, l
 			return false
 		}
 		if fields[0] == "extends" {
+			if extended {
+				return false // a second extends: not read, and each would read its parents again
+			}
+			extended = true
 			name := strings.TrimSpace(strings.TrimPrefix(c, "extends"))
 			if level >= pyExtendsLevels || len(name) < 2 || !strings.ContainsAny(name[:1], `"'`) {
 				return false

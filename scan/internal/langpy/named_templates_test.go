@@ -306,6 +306,8 @@ func TestNamedTemplatesDataNotWritten(t *testing.T) {
 		{"escaped, then written by the parent", django("def a(request):\n    return HttpResponse(render_to_string('shop/c.html', {'q': request.GET['q']}))\n", map[string]string{"shop/templates/base.html": "<title>{{ q|safe }}</title>{% block b %}{% endblock %}", "shop/templates/shop/c.html": "{% extends 'base.html' %}{% block b %}<h1>{{ q }}</h1>{% endblock %}"}), unknown},
 		{"escaped, then a filter argument", django("def a(request):\n    return HttpResponse(render_to_string('shop/f.html', {'q': request.GET['q']}))\n", map[string]string{"shop/templates/shop/f.html": "<h1>{{ q }}</h1><p>{{ 'x'|add:q|safe }}</p>"}), unknown},
 		{"escaped only, read whole", django("def a(request):\n    return HttpResponse(render_to_string('shop/p.html', {'q': request.GET['q']}))\n", map[string]string{"shop/templates/shop/p.html": "{% if q %}<h1>{{ q }}</h1>{% endif %}"}), "[]"},
+		{"a tag inside a comment", django("def a(request):\n    return HttpResponse(render_to_string('shop/k.html', {'q': request.GET['q']}))\n", map[string]string{"shop/templates/shop/k.html": "{# {% if #}{% include 'shop/raw.html' %}<p>{{ q }}</p>"}), unknown},
+		{"two extends", django("def a(request):\n    return HttpResponse(render_to_string('shop/x.html', {'q': request.GET['q']}))\n", map[string]string{"shop/templates/base.html": "{% block b %}{% endblock %}", "shop/templates/shop/x.html": "{% extends 'base.html' %}{% extends 'base.html' %}{% block b %}<h1>{{ q }}</h1>{% endblock %}"}), unknown},
 		{"written by a read output", django("def a(request):\n    return HttpResponse(render_to_string('shop/raw.html', {'q': request.GET['q']}))\n", nil), "[raw html_text shop/templates/shop/raw.html]"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

@@ -122,11 +122,11 @@ from flask import Flask, request
 app = Flask(__name__)
 @app.get('/a')
 def page():
-    return run(request.args['q'])
+    return do_it(request.args['q'])
 @kit.task
 def job(q):
-    return run(q)
-def run(q):
+    return do_it(q)
+def do_it(q):
     os.system(q)
 `})
 	if got, want := entryRecords(t, r), []string{"GET /a 12", "function job 12"}; !slices.Equal(got, want) {

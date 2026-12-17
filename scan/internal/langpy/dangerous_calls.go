@@ -1,7 +1,6 @@
 package langpy
 
 import (
-	"fmt"
 	"maps"
 	"regexp"
 	"slices"
@@ -44,13 +43,13 @@ var clientCall = regexp.MustCompile(`^(requests|httpx)\.\w+$`)
 // statementWords start the text of a database statement. Which call gets it is not asked.
 var statementWords = regexp.MustCompile(`(?i)\b(select|insert|update|delete|replace|merge|create|alter|drop|truncate|call|exec|execute|with|grant|set|show)\s`)
 
-// dangerousFunctions returns the functions that hold a dangerous call without a record,
-// and the places of these calls by the function nearest to them.
-func (s *pythonSet) dangerousFunctions(out *analysis.AnalysisReport) (map[string]bool, map[string][]analysis.Span) {
-	recorded, holds, sites := map[string]bool{}, map[string]bool{}, map[string][]analysis.Span{}
-	for _, u := range out.Uses {
-		recorded[fmt.Sprintf("%s:%d", u.Sink.Span.File, u.Sink.Span.StartByte)] = true
-	}
+// dangerousFunctions returns the functions that hold a dangerous call, and the places of
+// these calls by the function nearest to them. A call that a route already records is one
+// too: the record of one entry does not stand for the path of another function to it, as
+// do_it(shlex.quote(q)) in a route says nothing of a job that calls do_it(a); the
+// recordPicker leaves out what an existing record covers.
+func (s *pythonSet) dangerousFunctions() (map[string]bool, map[string][]analysis.Span) {
+	holds, sites := map[string]bool{}, map[string][]analysis.Span{}
 	statements := s.statementNames()
 	for _, file := range s.files {
 		m := s.modules[file]
@@ -61,7 +60,7 @@ func (s *pythonSet) dangerousFunctions(out *analysis.AnalysisReport) (map[string
 			found := false
 			switch n.Kind() {
 			case "call":
-				found = s.dangerousName(m, n.ChildByFieldName("function")) && !recorded[fmt.Sprintf("%s:%d", m.file, n.StartByte())]
+				found = s.dangerousName(m, n.ChildByFieldName("function"))
 			case "string":
 				found = statementWords.MatchString(pyText(m, n))
 			case "aliased_import": // from subprocess import run as r, inside of a function

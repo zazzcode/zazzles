@@ -316,11 +316,13 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 
 // comprehension reads a comprehension as before, but first gives each loop variable what
 // its loop goes over (see loopItems): the call in [run(c) for c in request.args.getlist('c')]
-// then gets the request value. The loops are read once, in their own order.
+// then gets the request value. The loops are read once, in their own order. The value of
+// the comprehension has what its loops go over; see withoutLoopCopies.
 func (f *pythonFlow) comprehension(n *sitter.Node) pythonValue {
 	env, own := f.env, false
 	defer func() { f.env = env }()
-	items := map[uintptr]pythonValue{}
+	items, bound := map[uintptr]pythonValue{}, map[uintptr]bool{}
+	var targets []*sitter.Node
 	for i := uint(1); i < n.NamedChildCount(); i++ {
 		if c := n.NamedChild(i); c.Kind() == "for_in_clause" {
 			if right := c.ChildByFieldName("right"); right != nil {
@@ -331,6 +333,10 @@ func (f *pythonFlow) comprehension(n *sitter.Node) pythonValue {
 					if f.env == nil {
 						f.env = map[string]pythonValue{}
 					}
+				}
+				if left := c.ChildByFieldName("left"); left != nil && len(v.deps) > 0 {
+					bound[left.Id()] = true
+					targets = append(targets, left)
 				}
 				f.loopItems(c.ChildByFieldName("left"), v)
 			}
@@ -347,11 +353,44 @@ func (f *pythonFlow) comprehension(n *sitter.Node) pythonValue {
 			part := c.NamedChild(j)
 			if read, ok := items[part.Id()]; ok {
 				v = pyCombine(v, read)
-			} else {
+			} else if !bound[part.Id()] {
 				v = pyCombine(v, f.eval(part))
 			}
 		}
 	}
+	return f.withoutLoopCopies(v, targets)
+}
+
+// withoutLoopCopies drops the paths that reach the value of a comprehension through one of
+// its loop variables when the comprehension has another path from the same source: the
+// loop variable holds what its loop goes over, and that was read already. Each reading of
+// it, in the element, a condition, a key and its value, added one more path and no source.
+// A call in the element still gets the value of the loop variable when it is read.
+func (f *pythonFlow) withoutLoopCopies(v pythonValue, targets []*sitter.Node) pythonValue {
+	if len(targets) == 0 || len(v.deps) < 2 {
+		return v
+	}
+	through := func(d pythonDep) bool {
+		return slices.ContainsFunc(d.dep.Transfers, func(e analysis.Evidence) bool {
+			return e.Kind == "loop_item" && e.Span.File == f.module.file && slices.ContainsFunc(targets, func(t *sitter.Node) bool {
+				return uint(e.Span.StartByte) >= t.StartByte() && uint(e.Span.EndByte) <= t.EndByte()
+			})
+		})
+	}
+	source := func(d pythonDep) analysis.Span { return d.dep.Source.Span }
+	direct := map[analysis.Span]bool{}
+	for _, d := range v.deps {
+		if !through(d) {
+			direct[source(d)] = true
+		}
+	}
+	kept := make([]pythonDep, 0, len(v.deps))
+	for _, d := range v.deps {
+		if !through(d) || !direct[source(d)] {
+			kept = append(kept, d)
+		}
+	}
+	v.deps = kept
 	return v
 }
 

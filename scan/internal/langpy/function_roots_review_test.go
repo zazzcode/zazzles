@@ -108,9 +108,9 @@ func TestEachFunctionHasItsOwnRecord(t *testing.T) {
 		source string
 		want   []string
 	}{
-		"route with a number":       {"import sqlite3\n" + flask + "@app.get('/a')\ndef page():\n    return run(int(request.args['n']))\n@q.task\ndef job(a):\n    return run(a)\ndef run(x):\n    sqlite3.connect('b').execute('select * from t where n=%s' % x)\n", []string{"GET /a 13", "function job 13"}},
-		"route with a quoted value": {"import shlex\n" + flask + "@app.get('/a')\ndef page():\n    run(shlex.quote(request.args['q']))\n@q.task\ndef job(a):\n    run(a)\ndef run(x):\n    os.system('ls ' + x)\n", []string{"GET /a 13", "function job 13"}},
-		"two functions":             {"import shlex\nfrom kit import q\n@q.task\ndef a(x):\n    run(shlex.quote(x))\n@q.task\ndef b(x):\n    run(x)\ndef run(x):\n    os.system('ls ' + x)\n", []string{"function a 11", "function b 11"}},
+		"route with a number":       {"import sqlite3\n" + flask + "@app.get('/a')\ndef page():\n    return do_it(int(request.args['n']))\n@q.task\ndef job(a):\n    return do_it(a)\ndef do_it(x):\n    sqlite3.connect('b').execute('select * from t where n=%s' % x)\n", []string{"GET /a 13", "function job 13"}},
+		"route with a quoted value": {"import shlex\n" + flask + "@app.get('/a')\ndef page():\n    do_it(shlex.quote(request.args['q']))\n@q.task\ndef job(a):\n    do_it(a)\ndef do_it(x):\n    os.system('ls ' + x)\n", []string{"GET /a 13", "function job 13"}},
+		"two functions":             {"import shlex\nfrom kit import q\n@q.task\ndef a(x):\n    do_it(shlex.quote(x))\n@q.task\ndef b(x):\n    do_it(x)\ndef do_it(x):\n    os.system('ls ' + x)\n", []string{"function a 11", "function b 11"}},
 		"a root on the way":         {"import kit\ndef far(a):\n    near(a)\n@kit.task\ndef near(a):\n    os.system(a)\n", []string{"function far 7", "function near 7"}},
 	} {
 		t.Run(name, func(t *testing.T) {

@@ -2,6 +2,7 @@ package langpy
 
 import (
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -25,7 +26,7 @@ const recordsPerCall = 4
 // did not reach (a callback, a thread, a helper beyond the limit) is read in its own
 // function, so that no such call stays silent. It returns the routes that got a record.
 func (s *pythonSet) functionRoots(out *analysis.AnalysisReport, classes map[string]pythonRoute, known []pythonRoute, entry string) map[string]bool {
-	holds, sites := s.dangerousFunctions(out)
+	holds, sites := s.dangerousFunctions()
 	if len(holds) == 0 {
 		return nil
 	}
@@ -76,13 +77,17 @@ func (s *pythonSet) functionRoots(out *analysis.AnalysisReport, classes map[stri
 // unfollowedCalls returns the functions whose dangerous calls an entry or a root leads to in
 // the graph of calls, but which no value flow has read, with the spans of these calls.
 // A function that the language calls, as map(run, items) and Thread(target=run) do, and
-// what it calls, is read whatever the flow did: a flow that gave run('ls') a constant
-// elsewhere says nothing about the items of map. A function that only code outside of
-// any function calls, as a script does, leads to nothing here, and neither does dead code.
+// what it calls, is read whatever the flow did and whatever records the call has: a flow
+// that gave run('ls') or run(shlex.quote(c)) elsewhere says nothing about the items of map.
+// Only when each function that hands it to the language already has a record there whose
+// values start in it, as a route that follows Thread(target=run, args=(c,)) has, is the
+// call left to that record. A function that only code outside of any function calls, as a
+// script does, leads to nothing here, and neither does dead code.
 func (s *pythonSet) unfollowedCalls(out *analysis.AnalysisReport, sites map[string][]analysis.Span, graph *functionGraph, done, read map[string]bool, entry string) ([]pythonDefinition, map[string][]analysis.Span) {
-	recorded := map[callSite]bool{}
+	recorded := map[callSite][]analysis.CandidateUse{}
 	for _, u := range out.Uses {
-		recorded[callSite{u.Sink.Span.File, uint(u.Sink.Span.StartByte), 0}] = true
+		site := callSite{u.Sink.Span.File, uint(u.Sink.Span.StartByte), 0}
+		recorded[site] = append(recorded[site], u)
 	}
 	callees := map[string][]string{}
 	for called, callers := range graph.callers {
@@ -118,6 +123,7 @@ func (s *pythonSet) unfollowedCalls(out *analysis.AnalysisReport, sites map[stri
 			language[key] = true
 		}
 	}
+	handers := handedToLanguage(graph, callees, language)
 	language = reach(language)
 	keys, calls := map[string]bool{}, map[string][]analysis.Span{}
 	for key, spans := range sites {
@@ -126,13 +132,59 @@ func (s *pythonSet) unfollowedCalls(out *analysis.AnalysisReport, sites map[stri
 		}
 		for _, at := range spans {
 			site := callSite{at.File, uint(at.StartByte), 0}
-			if (language[key] || !s.followed[callSite{at.File, uint(at.StartByte), uint(at.EndByte)}]) && !recorded[site] && (entry == "" || entry == at.File) {
+			var unread bool
+			if language[key] {
+				unread = len(handers[key]) == 0 || !recordsStartIn(recorded[site], handers[key])
+			} else {
+				unread = !s.followed[callSite{at.File, uint(at.StartByte), uint(at.EndByte)}] && len(recorded[site]) == 0
+			}
+			if unread && (entry == "" || entry == at.File) {
 				keys[key] = true
 				calls[at.File] = append(calls[at.File], at)
 			}
 		}
 	}
 	return s.functionsIn(keys), calls
+}
+
+// handedToLanguage returns, for each of these functions that the language calls and for
+// what it calls in turn, the functions that hand it to the language on the way.
+func handedToLanguage(graph *functionGraph, callees map[string][]string, starts map[string]bool) map[string][]analysis.Span {
+	out, queue := map[string][]analysis.Span{}, []string{}
+	for key := range starts {
+		if len(graph.callbacks[key]) > 0 {
+			out[key] = slices.Clone(graph.callbacks[key])
+			queue = append(queue, key)
+		}
+	}
+	for len(queue) > 0 {
+		key := queue[0]
+		queue = queue[1:]
+		for _, called := range callees[key] {
+			grew := false
+			for _, at := range out[key] {
+				if !slices.Contains(out[called], at) {
+					out[called] = append(out[called], at)
+					grew = true
+				}
+			}
+			if grew {
+				queue = append(queue, called)
+			}
+		}
+	}
+	return out
+}
+
+// recordsStartIn reports that each of these functions has a record at the call whose
+// values start in it.
+func recordsStartIn(uses []analysis.CandidateUse, functions []analysis.Span) bool {
+	for _, at := range functions {
+		if !slices.ContainsFunc(uses, func(u analysis.CandidateUse) bool { return startsIn(u, at) }) {
+			return false
+		}
+	}
+	return true
 }
 
 // readSafely is readFunction; a failure leaves a gap instead of ending the scan.
@@ -231,8 +283,8 @@ func (p *recordPicker) commit(out *analysis.AnalysisReport) map[string]bool {
 		out.Uses = append(out.Uses, keep[tmp]...)
 		out.Gaps = append(out.Gaps, tmp.Gaps...)
 	}
-	for key, n := range over {
-		at := taken[key][0].use.Sink.Span
+	for _, key := range slices.Sorted(maps.Keys(over)) { // in one order, scan after scan
+		n, at := over[key], taken[key][0].use.Sink.Span
 		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", Detail: fmt.Sprintf("%d more functions that the project does not call reach this dangerous call; each of %d others has a record", n, recordsPerCall), At: at})
 	}
 	return used

@@ -70,13 +70,17 @@ parameter `svc` can reach each method `run` of the project, public or private. A
 out only when its name stands nowhere else in the project and no text starts it (`'_run_' + name`).
 
 A dangerous call that an entry leads to, but that its value flow does not give a value, is recorded under its own
-function with the gap `work_limit`: a callback (`map`, `Thread(target=...)`, `re.sub`, `sort(key=...)`), a lambda, a
-generator given to a call (`''.join(run(x) for x in items)`), `async for`, a method that a subclass replaces, a helper
-beyond the [limits](#limits). A function that the language calls is read so also when a route calls it elsewhere
-with a constant.
+function with the gap `work_limit`: a callback (`map`, `Thread(target=...)`, `re.sub`, `sort(key=...)`), a lambda,
+`async for`, a method that a subclass replaces, a helper beyond the [limits](#limits).
+A function that the language calls is read so also when a route calls it elsewhere with a constant or with a value
+that it made safe (`shlex.quote(c)`); only a record that starts in the function that hands it over, as a route
+that follows `Thread(target=f, args=(c,))` has, stands for that way. A generator given to a call
+(`''.join(run(x) for x in items)`) is the argument of that call, so its calls get the values of its loop.
 
-A record of a route or of another function does not stand for the path of a function: each function that reaches a
-call gets its own record there, up to 4; a gap counts the others. Log calls are not recorded for such a function.
+A record of a route or of another function does not stand for the path of a function: each function that the
+project does not call and that reaches a call, also through a helper that a route calls, gets its own record there,
+up to 4 functions for each call beside the routes; a gap counts the others. Log calls are not recorded for such a
+function.
 
 **Found under the function instead of the route:**
 
@@ -99,8 +103,13 @@ call gets its own record there, up to 4; a gap counts the others. Log calls are 
   not read either.
 - A field of a class that no constructor takes from a parameter, such as a field of a dataclass or of a Pydantic model,
   or `self.host = host or 'b'`, is not data from outside in a method that has no other parameter.
-- A call that a route has read with fixed values is not read again for another way to it that is not followed,
-  unless the language calls the function on that way (`map`, `Thread`).
+- A call that a route has read with fixed values, or has a record of, is not read again for another way to it
+  that the value flow does not follow, unless the language calls the function on that way (`map`, `Thread`) or a
+  function that the project does not call is on it.
+- A function that the project names only through the module object, `getattr(sys.modules[__name__], 'run')(c)`, is
+  not found: the route gives no record there.
+- A loop variable of a `while` with `:=` (`while (line := f.readline()):`) and a loop target that is an attribute or
+  an item (`for s.c in items`, `for d['c'] in items`) do not carry the sources of the loop.
 - A name that a text builds from `'_'` alone (`getattr(self, '_' + action)`) does not keep a private function.
 - `requests.Session()` that a module makes and a function uses, and HTML that a Flask application made inside a
   function returns as text.
@@ -245,6 +254,9 @@ time, an unresolved callback or a member from another package leaves a gap.
 - Helper calls are followed to depth 3 and 24 calls per route. A source file can have 2 MiB, a value
   64 paths with 48 steps each. At most 2,000 functions without a route are read, each once. Generated routes: 128 for each registration site, loops of 128
   members, 8 factory levels and 10,000 steps per module.
+- **Packages take longer than applications.** A package without routes has many functions that the project does
+  not call: pip, setuptools, conda and pydantic scan in 4 to 7 times the time without them, at most 2,000 such
+  functions for each scan. Applications with routes take about the same time.
 - **Generated files are slower.** One expression of 20,000 terms takes about 6 seconds, and a file of 10,000
   functions about 3 GB of memory.
 - **Scan time grows with optional conditions.** A handler that adds 22 optional filters to one query

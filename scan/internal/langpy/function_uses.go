@@ -6,6 +6,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 // functionUse says what the project does with one of its functions.
@@ -45,6 +46,9 @@ type nameIndex struct {
 type functionGraph struct {
 	uses    map[string]*functionUse
 	callers map[string][]string
+	// callbacks are the functions that hand each function to the language, as b does with
+	// map(run, items): b is the caller on that edge, although b does not call run itself.
+	callbacks map[string][]analysis.Span
 	// built are the places that make an object of a class.
 	built map[string][]construction
 }
@@ -52,6 +56,7 @@ type functionGraph struct {
 // functionUses reads how the project uses its functions, outside of test files.
 func (s *pythonSet) functionUses() *functionGraph {
 	uses, callers, built := map[string]*functionUse{}, map[string][]string{}, map[string][]construction{}
+	callbacks := map[string][]analysis.Span{}
 	of := func(d pythonDefinition) *functionUse {
 		u := uses[d.key()]
 		if u == nil {
@@ -127,6 +132,9 @@ func (s *pythonSet) functionUses() *functionGraph {
 					u.language = true
 					if around := enclosingFunctions(m, n); !slices.Contains(around, d.key()) {
 						callers[d.key()] = append(callers[d.key()], around...)
+						if fn := nearestFunction(n); fn != nil {
+							callbacks[d.key()] = append(callbacks[d.key()], parse.Span(m.file, fn))
+						}
 					}
 				default:
 					at := n.Parent()
@@ -138,7 +146,18 @@ func (s *pythonSet) functionUses() *functionGraph {
 			}
 		})
 	}
-	return &functionGraph{uses, callers, built}
+	return &functionGraph{uses, callers, callbacks, built}
+}
+
+// nearestFunction returns the function or lambda around a node, as enclosingFunctions
+// names it first.
+func nearestFunction(n *sitter.Node) *sitter.Node {
+	for p := n.Parent(); p != nil; p = p.Parent() {
+		if p.Kind() == "function_definition" || p.Kind() == "lambda" {
+			return p
+		}
+	}
+	return nil
 }
 
 // importOf returns the line that imports the package behind an expression: for

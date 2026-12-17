@@ -119,7 +119,9 @@ func TestFunctionLimitRecordsLeftOut(t *testing.T) {
 }
 
 // TestFunctionRootCallerCount: the gap of the cap counts the callers that the limit of
-// callers left out, and names routes or functions.
+// callers left out, and names routes or functions. The record of the call's own function,
+// which says that it has 40 callers, stays outside the cap of 4 and is not counted with the
+// functions left out: 32 callers read, 4 with a record, 28 left out (review 5).
 func TestFunctionRootCallerCount(t *testing.T) {
 	src := runHeader + "import { on } from 'bus';\nfunction clean(dir) { exec('rm -rf ' + dir); }\n"
 	for i := range 40 {
@@ -127,9 +129,12 @@ func TestFunctionRootCallerCount(t *testing.T) {
 	}
 	r := scanAll(t, map[string]string{"a.js": src})
 	if !slices.ContainsFunc(r.Gaps, func(g analysis.Gap) bool {
-		return g.Kind == "work_limit" && strings.Contains(g.Detail, "and 8 more callers on its way up were not read") && strings.Contains(g.Detail, "other routes or functions")
+		return g.Kind == "work_limit" && g.Detail == "28 more functions that the project does not call reach this dangerous call, and 8 more callers on its way up were not read; each of 4 other routes or functions has a record"
 	}) {
-		t.Errorf("no gap that counts the 8 callers left out: %v", r.Gaps)
+		t.Errorf("no gap that counts 28 functions and the 8 callers left out: %v", r.Gaps)
+	}
+	if got := recordsOf(r, "command_execution_candidate"); !strings.Contains(got, "function clean (a.js:3) +work_limit") {
+		t.Fatalf("records %q, want the record of clean", got)
 	}
 	for _, u := range r.Uses {
 		if gapKind(u.Gaps, "work_limit") && !slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool { return strings.Contains(g.Detail, "has 40 callers") }) {
@@ -154,10 +159,11 @@ func TestFunctionRootNamedFsCompletion(t *testing.T) {
 }
 
 // TestFunctionRootPackageNamedLikeLanguage: a method named like a callback of the
-// language is the language's only when what it is called on holds a value or is a
-// literal. On what a package gives from fixed arguments the callback is a root. What fs
-// makes for the project is a value of the runtime: names that readdir gives from a fixed
-// folder give no record (JS-PATH-N01, juice-shop routes/languages.ts).
+// language is the language's first, whatever it is called on (review 5 of pull request 284
+// replaced the receiver rule of review 4). A dangerous call in the callback gets the record
+// of the function around it when that has one; else the callback is read in its own
+// function, with the question of its origin: the model sorts out a stream of a package from
+// a fixed list or a folder that fs lists (JS-PATH-N01, juice-shop routes/languages.ts).
 func TestFunctionRootPackageNamedLikeLanguage(t *testing.T) {
 	for _, tt := range []struct{ name, source, want string }{
 		{"a stream of a package", "const stream = require('kafka-streams').getKStream('topic');\nstream.forEach((msg) => { exec('k ' + msg.value); });\n", "function (no name) (a.js:3)"},
@@ -168,10 +174,10 @@ func TestFunctionRootPackageNamedLikeLanguage(t *testing.T) {
 		{"a parameter", "exports.c = (job) => { job.items.map((k) => exec('c ' + k)); };\n", "function c (a.js:2)"},
 		{"the runtime", "exports.c = (job) => { Object.keys(job).forEach((k) => exec('c ' + job[k])); };\n", "function c (a.js:2)"},
 		{"a value made from a value", "const { readdir } = require('fs/promises');\nexports.c = async (dir) => { (await readdir(dir)).map((f) => exec('c ' + f)); };\n", "function c (a.js:3)"},
-		{"a value of fs", "const { readdir } = require('fs/promises');\nexports.c = async () => { const files = await readdir('fixed'); files.map((f) => exec('c ' + f)); };\n", ""},
+		{"a value of fs", "const { readdir } = require('fs/promises');\nexports.c = async () => { const files = await readdir('fixed'); files.map((f) => exec('c ' + f)); };\n", "function (no name) (a.js:3)"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := commandRecords(scanAll(t, map[string]string{"a.js": runHeader + tt.source})); got != tt.want {
+			if got := recordsOf(scanAll(t, map[string]string{"a.js": runHeader + tt.source}), "command_execution_candidate"); got != tt.want {
 				t.Errorf("records %q, want %q", got, tt.want)
 			}
 		})

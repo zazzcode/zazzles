@@ -202,17 +202,19 @@ The decision model is asked who can set the values that the dangerous call recei
 - **One record carries the others** when the values of one function pass through the parameter of another and take the same way after it.
   A route that reaches the call keeps its record, and a function gets no second one there for the same values.
 - **At most 4 functions** get a record at one call. A `work_limit` gap says how many others reach it, how many callers on the way up were
-  not read (more than 32 callers of one function), and how many routes or functions keep a record there.
+  not read (more than 32 callers of one function), and how many routes or functions keep a record there. The record under the call's own
+  function that says why its way was not read ("has 40 callers") stays outside the 4 and is not counted with the others.
 - **A function handed to the language** (`items.forEach(handle)`, `setTimeout(later, 10, file)`, `p.then(done)`, `process.nextTick(run, pid)`)
   is read as a call of the function around that place, also when another caller passes fixed text. Its parameters get what the call works on
   and the other arguments, whether it is handed by its name or written in place: `f` in `setTimeout((f) => exec(f), 10, file)` gets `file`.
-  A method with such a name (`forEach`, `map`, `filter`, `find`, `every`, `then`, `catch`, `replace` and the others of the list) is the
-  language's only when what it is called on holds a value or is a literal: a literal, `this`, a parameter, a variable or module of the project,
-  a value of the runtime (`Object.keys(o)`, `fetch(u)`, `new Set(l)`, `process`, and what `fs`, `zlib`, `crypto` and `timers` make:
-  `(await readdir('i18n')).map(f)`), or what a call makes from a value that is not fixed (`axios.get(url).then(f)`). On what a package gives
-  from fixed arguments only the callback is a root, and the decision model decides who calls it: `stream.forEach(f)` after
-  `stream = require('kafka-streams').getKStream('t')`, `bot.catch(f)` of telegraf, `agenda.every('5 minutes', f)`, `client.get('k').then(f)`
-  of redis.
+  A method with such a name (`forEach`, `map`, `filter`, `find`, `every`, `then`, `catch`, `replace` and the others of the list) is taken as
+  the language's first, whatever it is called on. A package can name its methods so: `stream.forEach(f)` of kafka-streams, `bot.catch(f)` of
+  telegraf, `agenda.every('5 minutes', f)`, `client.get('k').then(f)` of redis.
+- **A callback whose call has no record** after the way up is read in its own function, with the gap `function_origin_unread` only: a
+  dangerous call that takes a parameter does not end without a record. Its record shows the statement that hands the function
+  (`stream.forEach(`), and the decision model decides who sets its values. A call that has a record, also one through the function around the
+  callback (`exports.c = (job) => job.items.forEach((k) => exec(k))`) or through a callback around it, which is read first,
+  gets no second one.
 - **Node's own modules** count as the language only for a completion callback whose parameters carry the result of the project's own call:
   - a one-shot call of `fs`, `zlib` or `crypto`, with or without `node:`, that names the function of the module (`fs.readFile`,
     `require('fs').readFile`, `readFile` of `import { readFile } from 'fs'`), stands alone (a statement of its own, awaited or not) and gets
@@ -229,12 +231,15 @@ The decision model is asked who can set the values that the dangerous call recei
   exports, is a root wherever it stands, also in the handler of a route, a resolver or a gRPC method:
   `app.get('/watch', (req, res) => { bus.on('job', (msg) => exec('run ' + msg.cmd)) })`, or a tool of an AI model in a route. The route keeps
   its own records there; the function gets one only for the values of its own parameters.
-- **Code for the browser** is a `'use client'` file, a plain script of the browser (a file that uses `window` or `document` and loads no
-  module), or a function that only code for the browser uses: a shared `lib/api.ts` wrapper of `fetch` that only `'use client'` files call gives
-  no SSRF record. A file that loads modules runs on the server too, so it keeps its records when it checks for a window
-  (`typeof window === 'undefined'`), imports `react` or `next/navigation` (`cache` of React in a server file, a component of the pages router), or
-  hands a function to a headless browser (`page.evaluate(() => document.title)` of puppeteer). In code for the browser only commands, file
-  paths, SQL and NoSQL give a record. A function that nothing in the project uses keeps the rule of its file, and a server action stays a route.
+- **Code for the browser** is a `'use client'` file, a plain script of the browser (a file that uses `window` or `document`, loads no
+  module, names no `module` or `exports` of Node outside of its functions, and that no file of the project loads), or a function that only code
+  for the browser uses: a shared `lib/api.ts` wrapper of `fetch` that only `'use client'` files call gives no SSRF record. A file that loads
+  modules runs on the server too, so it keeps its records when it checks for a window (`typeof window === 'undefined'`), imports `react` or
+  `next/navigation` (`cache` of React in a server file, a component of the pages router), or hands a function to a headless browser
+  (`page.evaluate(() => document.title)` of puppeteer). So does a helper without imports that the server loads, or that exports with
+  `exports.find = ...`, also when it names `window`. A service worker that nothing loads stays code for the browser, also with
+  `export default`. In code for the browser only commands, file paths, SQL and NoSQL give a record. A function that nothing in the project
+  uses keeps the rule of its file, and a server action stays a route.
   A call from code for the browser to a function that other code uses too counts as a call from outside.
 - **A way that is not read** still gives a record, under the function that holds the call, with `work_limit`: a way up longer than 8
   functions, more than 32 callers (the gap says how many), `run.call(...)` and `run.apply(...)`, and a private method that its class names but
@@ -246,11 +251,14 @@ The decision model is asked who can set the values that the dangerous call recei
 - **A method found by its name only** gives its record the gap `callee_by_name`.
 - **Not found:**
   - a dangerous call at the top of a file, outside of all functions, in a file that no route uses: `exec('ls ' + process.argv[2])` in a script;
+  - a function that only code at the top of a file calls, with a value from outside: `run(process.argv[2])` after
+    `function run(c) { exec(c) }` ([issue 317](https://github.com/zazzcode/zazzles/issues/317));
   - what reaches a getter only through a property read: `job.cmd = req.query.c; res.send(job.output)` with
     `get output() { return exec('run ' + this.cmd) }`. The route does not follow the read into the getter, and a getter has no parameter;
     it gets a record of its own only when its class takes values in its constructor;
   - a handler of `window` messages is no root: the browser calls it, as it calls other handlers of `window` and `document`. The entry
-    `message on window` reads it as code for the browser, so a page that it writes gives a record, a `fetch` does not;
+    `message on window` reads it as code for the browser, so a page that it writes gives a record, a `fetch` does not. Outside code for the
+    browser, a dangerous call in it that has no record gets one under the handler, as in a callback of the language;
   - a value of a `for…of` variable or array pattern: `for (const j of req.body.items) exec(j)` gives `j` no value, in a route as in a
     function ([issue 307](https://github.com/zazzcode/zazzles/issues/307)).
 - **Records too many, which the decision model sorts out:**
@@ -260,11 +268,22 @@ The decision model is asked who can set the values that the dangerous call recei
   - in such a function, any method called on a value that holds outside data returns that value, whatever the method does
     (`user.getName()`);
   - a `.query(...)` of an object that is no database gives an SQL record (`tree.inventory.query('packageName', arg)` in the npm package);
-    the model's question about the family of the call decides whether it is SQL.
-- **Limits:** 2,000 function entries for a scan. A gap says how many dangerous calls stayed without a record, and how many records of
-  functions were left out, when it is reached. A record of a function shows that function whole, but of each function around it only the
-  head and the statements that declare a name it uses, at most 40 lines and 4 KB for all of them: 2,100 handlers in one function gave
-  556 MB of findings and 4 GB of memory when each record carried that function whole, and give 53 MB and 0.5 GB.
+    the model's question about the family of the call decides whether it is SQL;
+  - a callback of a fixed list or of a folder that `fs` lists gives a record under the callback when its call has no other:
+    `[1, 2].forEach((n) => exec('x' + n))`, `languageFiles.forEach((fileName) => fs.readFile('i18n/' + fileName))` after
+    `readdir('i18n')` in juice-shop's `routes/languages.ts`. The record shows the statement that hands the callback, and the model answers
+    who sets its values;
+  - a prototype write in a callback of a helper (`Object.keys(source).forEach((key) => { target[key] = source[key] })`) gets such a record
+    beside the route's record, which stands at the call of the helper.
+- **Limits:** 2,000 function entries for a scan, and 1 MiB of evidence text for the records of one function and 16 MiB for a scan. A gap
+  says how many dangerous calls stayed without a record, and how many records of functions were left out and why, when one is reached: one
+  exported function with 2,100 dangerous calls gave 2,100 records that each carried the function whole (4.7 GB), and gives 9 records and the
+  gap. A record of a function shows that function whole. The code around it shares 40 lines and 4 KB, whatever its kind: the heads of the
+  functions and statements that enclose it (a head over several lines up to its body), the statement that hands it, the statements of the
+  functions around it that name a name that it uses (`let mode; mode = startMode;`, `const { only } = opts`), but not the statements that
+  hand other functions, and what the flow around it gave. A part that encloses the function is cut to its head; another one is shown whole when
+  it fits, else its first line, and a `work_limit` gap names what is cut or not shown. 2,100 handlers in one `try` of one function gave
+  563 MB of findings and 3.6 GB of memory when each record carried the `try` whole, and give 57 MB and 0.5 GB.
 - **Time:** Juice Shop takes about 15% longer than without this step. A library takes longer: `lodash.js` alone takes about 1.4 s, where
   it took 0.2 s without this step, the whole lodash package 3.3 s instead of 1 s, the npm package 1.8 s instead of 0.9 s, and
   `corepack.cjs` 3.2 s instead of 2.2 s. The work is bounded by the limits above, not by a clock.

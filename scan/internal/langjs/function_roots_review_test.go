@@ -216,7 +216,7 @@ func TestFunctionRootNodeModuleCallback(t *testing.T) {
 		{"fs in a route", "const fs = require('fs');\napp.get('/w', (req, res) => {\n  fs.writeFile('/tmp/x', 'd', (err) => { exec('echo ' + req.query.n + err); });\n});\n", "GET /w"},
 		{"node:fs, imported by name", "const { writeFile } = require('node:fs');\napp.get('/w', (req, res) => {\n  writeFile('/tmp/x', 'd', (err) => { exec('echo ' + req.query.n + err); });\n});\n", "GET /w"},
 		{"require on the spot", "app.get('/w', (req, res) => {\n  require('fs').readFile('/tmp/x', (err, data) => { exec('echo ' + req.query.n + data); });\n});\n", "GET /w"},
-		{"fs outside of all routes", "const fs = require('fs');\nfs.readFile('/tmp/x', (err, data) => { exec('echo ' + data); });\n", ""},
+		{"fs outside of all routes", "const fs = require('fs');\nfs.readFile('/tmp/x', (err, data) => { exec('echo ' + data); });\n", "function (no name) (a.js:3)"},
 		{"an emitter of events", "const EventEmitter = require('events');\nconst bus = new EventEmitter();\nbus.on('job', (msg) => { exec('run ' + msg.cmd); });\n", "function (no name) (a.js:4)"},
 		{"an emitter of node:events in a route", "const { EventEmitter } = require('node:events');\nconst bus = new EventEmitter();\napp.get('/w', (req, res) => {\n  bus.on('job', (msg) => { exec('run ' + msg.cmd); });\n});\n", "function (no name) (a.js:5)"},
 		{"an emitter made on the spot", "const bus = new (require('events'))();\nbus.on('job', (msg) => { exec('run ' + msg.cmd); });\n", "function (no name) (a.js:3)"},

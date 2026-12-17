@@ -44,12 +44,16 @@ func TestPollutionShapePolicy(t *testing.T) {
 			t.Fatal(err)
 		}
 		routes := map[string]string{}
+		functions := map[string]bool{}
 		for _, entry := range r.Entries {
 			routes[entry.ID] = strings.TrimPrefix(entry.HTTPRoute().PathPattern, "/")
+			functions[entry.ID] = entry.Kind == analysis.FunctionEntryKind
 		}
 		uses := map[string]analysis.CandidateUse{}
 		for _, u := range r.Uses {
-			if u.Kind == analysis.PollutionKind {
+			// The policy is that of the route's record. A callback of a helper also has a
+			// record of its own, which asks who calls it (functions called from outside).
+			if u.Kind == analysis.PollutionKind && !functions[u.EntryID] {
 				name, _, _ := strings.Cut(u.Sink.Text, "(")
 				if start {
 					name = routes[u.EntryID]

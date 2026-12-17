@@ -39,8 +39,10 @@ func TestFunctionRoots(t *testing.T) {
 		{"constructor keeps the value", "export class Job { constructor(d) { this.d = d; } run() { exec('ls ' + this.d); } }", "function Job.run (a.ts:2)"},
 		{"constructor with a member parameter", "export class Job { constructor(private readonly d: string) {} run() { exec('ls ' + this.d); } }", "function Job.run (a.ts:2)"},
 
-		{"callback of the language", "['a'].map((d) => exec('ls ' + d));", ""},
-		{"browser callback", "window.addEventListener('message', (e) => { exec('ls ' + e.data); });", ""},
+		// A callback of the language whose call has no record is read in its own function,
+		// with the question of its origin: the model sorts out a fixed list (review 5).
+		{"callback of the language", "['a'].map((d) => exec('ls ' + d));", "function (no name) (a.ts:2)"},
+		{"browser callback", "window.addEventListener('message', (e) => { exec('ls ' + e.data); });", "function (no name) (a.ts:2)"},
 		{"nothing uses it", show, ""},
 		{"called with fixed text", show + "show('src');", ""},
 		{"exported, called with fixed text", "export " + show + "export const list = () => show('src');", ""},

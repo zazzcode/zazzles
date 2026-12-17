@@ -387,7 +387,8 @@
         "file": "routes/languages.ts",
         "line": 31
       },
-      "why": "fileName comes from readdir of a fixed directory, not from the request"
+      "why": "fileName comes from readdir of a fixed directory, not from the request. No route record; the callback of forEach gets a function record of its own (its call has no other), and the decision model sorts out the directory listing",
+      "except_registration_file": "routes/languages.ts"
     },
     {
       "id": "JS-PATH-N02",

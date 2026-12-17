@@ -21,9 +21,42 @@ type recordPicker struct {
 	existing map[string][]analysis.CandidateUse
 	found    []foundRecord
 	ids      map[string]bool
+	next     int // the order of the next record found
 	// claims are, by entry, the parameters where its flow takes data from outside by claim:
 	// those of a root, and of a handler whose framework is not known.
 	claims map[string]map[placeKey]bool
+	// spent is the text of the evidence of the records taken, by entry and in all (all).
+	// overBudget counts the records left out by the budget, the first of them at overAt.
+	spent      map[string]int
+	all        int
+	overBudget int
+	overAt     analysis.Span
+	dropped    map[string]bool // the calls of the records left out by the budget
+}
+
+// The budget of the evidence of the records that the search takes, in bytes of text: per
+// entry, and for a scan. Past either, a record is left out and counted in the gap of the
+// limits (finish). One exported function with 2,100 dangerous calls gave 2,100 records,
+// each with the whole function: 4.7 GB (pull request 284). They are variables so that a
+// test can lower them.
+var (
+	maxEntryEvidence = 1 << 20
+	maxScanEvidence  = 16 << 20
+)
+
+// evidenceText is the text of the evidence of a record.
+func evidenceText(u analysis.CandidateUse) int {
+	n := len(u.Sink.Text)
+	for _, e := range u.Context {
+		n += len(e.Text)
+	}
+	for _, d := range u.Dependencies {
+		n += len(d.Source.Text)
+		for _, e := range d.Transfers {
+			n += len(e.Text)
+		}
+	}
+	return n
 }
 
 type foundRecord struct {
@@ -37,21 +70,33 @@ type foundRecord struct {
 }
 
 func newRecordPicker(out *analysis.AnalysisReport) *recordPicker {
-	p := &recordPicker{existing: map[string][]analysis.CandidateUse{}, ids: map[string]bool{}, claims: map[string]map[placeKey]bool{}}
+	p := &recordPicker{existing: map[string][]analysis.CandidateUse{}, ids: map[string]bool{}, claims: map[string]map[placeKey]bool{}, spent: map[string]int{}, dropped: map[string]bool{}}
 	for _, u := range out.Uses {
 		p.existing[dangerousCall(u)] = append(p.existing[dangerousCall(u)], u)
 	}
 	return p
 }
 
-// add notes a record that a read gave. A function read again gives its records again.
+// add notes a record that a read gave, within the budget of evidence. A function read
+// again gives its records again.
 func (p *recordPicker) add(u analysis.CandidateUse, phase, round int, outside bool) {
 	id := u.ID + "|" + dangerousCall(u)
 	if p.ids[id] {
 		return
 	}
 	p.ids[id] = true
-	p.found = append(p.found, foundRecord{use: u, phase: phase, round: round, outside: outside, n: len(p.found)})
+	size := evidenceText(u)
+	if p.spent[u.EntryID]+size > maxEntryEvidence || p.all+size > maxScanEvidence {
+		if p.overBudget++; p.overBudget == 1 {
+			p.overAt = u.Sink.Span
+		}
+		p.dropped[dangerousCall(u)] = true
+		return
+	}
+	p.spent[u.EntryID] += size
+	p.all += size
+	p.found = append(p.found, foundRecord{use: u, phase: phase, round: round, outside: outside, n: p.next})
+	p.next++
 }
 
 // claim notes the parameters where an entry takes outside data by claim.
@@ -74,17 +119,24 @@ type overCap struct {
 }
 
 // commit returns the chosen records in the order in which they were found, and the calls
-// over the cap.
+// over the cap. A record of a function read for a call that no read way came to (phase 1)
+// is outside the cap: it is the call's own function, which says why the way was not read,
+// as "has 40 callers". It is not counted with the functions that the cap leaves out.
 func (p *recordPicker) commit() ([]analysis.CandidateUse, map[string]*overCap) {
 	order := slices.Clone(p.found)
 	slices.SortStableFunc(order, func(a, b foundRecord) int {
 		return cmp.Or(cmp.Compare(a.phase, b.phase), cmp.Compare(a.round, b.round), cmp.Compare(boolInt(a.outside), boolInt(b.outside)), cmp.Compare(a.n, b.n))
 	})
-	taken, over := map[string][]foundRecord{}, map[string]*overCap{}
+	taken, own, over := map[string][]foundRecord{}, map[string][]foundRecord{}, map[string]*overCap{}
 	chosen := map[int]bool{}
 	for _, f := range order {
 		key := dangerousCall(f.use)
-		if p.covered(f, taken[key]) {
+		if p.covered(f, append(slices.Clip(taken[key]), own[key]...)) {
+			continue
+		}
+		if f.phase == 1 {
+			own[key] = append(own[key], f)
+			chosen[f.n] = true
 			continue
 		}
 		if len(taken[key]) >= recordsPerCall {

@@ -53,6 +53,9 @@ type functionUse struct {
 	// unresolved is set for a private method that its class names, where no name was
 	// resolved to it: who calls it is not read, so it is no dead code (rule 3).
 	unresolved bool
+	// languageAt are the calls of the language that get the function by its name
+	// (items.forEach(handle)): the statements that hand it (unfollowed).
+	languageAt []originRef
 }
 
 // languageCallbacks call a function with data that the project gives them. The list says
@@ -67,8 +70,11 @@ var languageCallbacks = map[string]bool{"map": true, "forEach": true, "filter": 
 // the argument that holds the callback, may be nil. A one-shot callback of fs, zlib, crypto
 // or timers is of the language too (nodeCompletion): fs.writeFile(p, d, (err) => ...). Any
 // other callback of a module of Node is not: http.createServer(f), bus.on('job', f) after
-// bus = new EventEmitter(), util.deprecate(f), rl.on('line', f). Nor is one of a package or
-// of a value of the project.
+// bus = new EventEmitter(), util.deprecate(f), rl.on('line', f). A method named like a
+// callback of the language is taken as the language first, whatever it is called on: a
+// package can name its methods so (stream.forEach(f), bot.catch(f)). Then a dangerous call
+// in the callback that has no record after the way up is read in its own function, with
+// the question of its origin (unfollowed).
 func (s *moduleSet) languageCallback(m *sourceModule, call, arg *sitter.Node) bool {
 	callee := calleeOf(call)
 	if callee == nil {
@@ -83,103 +89,9 @@ func (s *moduleSet) languageCallback(m *sourceModule, call, arg *sitter.Node) bo
 				return true
 			}
 		}
-		return languageCallbacks[textNode(callee.ChildByFieldName("property"), m.src)] && len(s.functionsOf(m, callee)) == 0 &&
-			s.valueReceiver(m, callee.ChildByFieldName("object"), 0)
+		return languageCallbacks[textNode(callee.ChildByFieldName("property"), m.src)] && len(s.functionsOf(m, callee)) == 0
 	}
 	return callee.Kind() == "identifier" && languageCallbacks[callee.Utf8Text(m.src)] && len(s.nameDefs(m, callee)) == 0
-}
-
-// valueReceiver reports what a method named like a callback of the language is called on,
-// when that method is the language's: a literal, this, a parameter, a value that a call
-// makes from a value that is not fixed (readdir(dir), axios.get(url)), a variable or module
-// of the project, or a value of the runtime (Object.keys(o), fetch(u), new Set(l),
-// process, readdir('dir') of fs and what zlib, crypto and timers make, as nodeCompletion
-// counts them). What a package gives from fixed arguments only is none: stream.forEach(f)
-// after stream = require('kafka-streams').getKStream('t'), bot.catch(f) of telegraf,
-// agenda.every('5 minutes', f). Then the callback is a root, and the model decides who
-// calls it (closed rule, review 4 of pull request 284).
-func (s *moduleSet) valueReceiver(m *sourceModule, n *sitter.Node, depth int) bool {
-	if n = unwrapTS(n); n == nil || depth > maxValueDepth {
-		return false
-	}
-	switch n.Kind() {
-	case "await_expression":
-		return n.NamedChildCount() > 0 && s.valueReceiver(m, n.NamedChild(0), depth)
-	case "member_expression", "subscript_expression":
-		return s.valueReceiver(m, n.ChildByFieldName("object"), depth)
-	case "call_expression", "new_expression":
-		if path, loads := moduleLoad(m, n); loads {
-			return s.projectModule(m, path)
-		}
-		if module, _ := s.nodeFunctionOf(m, calleeOf(n)); module != "" {
-			return true // what fs, zlib, crypto or timers make for the project: readdir('dir')
-		}
-		if s.notFixed(m, n.ChildByFieldName("arguments"), depth, map[uintptr]bool{}) {
-			return true
-		}
-		return s.valueReceiver(m, calleeOf(n), depth)
-	case "identifier":
-		for _, d := range s.nameDefs(m, n) { // none: a value of the runtime, such as Object or process
-			switch {
-			case d.param != nil:
-			case d.imp != nil:
-				if !s.projectModule(m, d.imp.module) {
-					return false
-				}
-			case d.ref.n != nil:
-				if !s.valueReceiver(cmp.Or(d.ref.m, m), d.ref.n, depth+1) {
-					return false
-				}
-			}
-		}
-	}
-	return true // a literal, this, a function, or a value that the project computes
-}
-
-// notFixed reports an expression that holds a value that is not fixed in the code: a
-// parameter or this, or what is made from them. A literal, a module, a function and a
-// value of the runtime are fixed. seen holds the definitions that were looked at.
-func (s *moduleSet) notFixed(m *sourceModule, n *sitter.Node, depth int, seen map[uintptr]bool) bool {
-	if n == nil || depth > maxValueDepth {
-		return false
-	}
-	switch n.Kind() {
-	case "string", "number", "regex", "true", "false", "null", "undefined", "comment":
-		return false
-	case "this", "super":
-		return true
-	case "identifier":
-		for _, d := range s.nameDefs(m, n) {
-			switch {
-			case d.param != nil:
-				return true
-			case d.ref.n != nil && !seen[d.ref.n.Id()]:
-				if seen[d.ref.n.Id()] = true; s.notFixed(cmp.Or(d.ref.m, m), d.ref.n, depth+1, seen) {
-					return true
-				}
-			}
-		}
-		return false
-	}
-	if isFunction(n) {
-		return false
-	}
-	if n.Kind() == "call_expression" {
-		if _, loads := moduleLoad(m, n); loads {
-			return false
-		}
-	}
-	for i := uint(0); i < n.NamedChildCount(); i++ {
-		if s.notFixed(m, n.NamedChild(i), depth, seen) { // depth counts the names followed
-			return true
-		}
-	}
-	return false
-}
-
-// projectModule reports a module path of the project, not of a package.
-func (s *moduleSet) projectModule(m *sourceModule, path string) bool {
-	return strings.HasPrefix(path, ".") || strings.HasPrefix(path, "/") || s.importModule(m, path) != nil
 }
 
 // argumentOf is the argument of a call that holds n: n, or what wraps it.
@@ -349,6 +261,7 @@ func (x *rootSearch) references(m *sourceModule, fn *sitter.Node, u *functionUse
 			u.calls = append(u.calls, at.m.evidence("function_call", holder))
 		case kind == isArgument && x.set.languageCallback(at.m, holder.Parent(), argumentOf(expr)):
 			u.language = true
+			u.languageAt = append(u.languageAt, originRef{m: at.m, n: holder.Parent()})
 		case kind == isArgument:
 			u.handed = append(append(u.handed, at.m.evidence("function_reference", holder.Parent())), x.importOf(at.m, calleeOf(holder.Parent()))...)
 			u.passed = true

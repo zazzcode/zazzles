@@ -137,7 +137,7 @@ func (c *catalog) selectUse(use analysis.CandidateUse) (*analysis.ComponentSelec
 				return nil, fmt.Errorf("invalid PHP HTTP input binding")
 			}
 			switch use.InputFacts.Framework {
-			case "php":
+			case "php", "unknown": // a route that is known by its form only
 				input = "source.php-input-v1"
 				if family.Name == "upload" || family.Name == "deserialization" || family.Name == "ssrf" {
 					input = "source.php-input-" + family.Name + "-v1"

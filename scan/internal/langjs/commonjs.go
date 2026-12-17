@@ -124,17 +124,7 @@ func topLevelBinding(m *sourceModule, name string) bool {
 	if _, ok := m.imports[name]; ok {
 		return true
 	}
-	if topVariable(m, name) != nil {
-		return true
-	}
-	root := m.tree.RootNode()
-	for i := uint(0); i < root.NamedChildCount(); i++ {
-		n := root.NamedChild(i)
-		if id := n.ChildByFieldName("name"); n.Kind() == "function_declaration" && id != nil && id.Utf8Text(m.src) == name {
-			return true
-		}
-	}
-	return false
+	return topVariable(m, name) != nil || m.topLevel().functions[name]
 }
 
 func bindingReassigned(m *sourceModule, name string) bool {

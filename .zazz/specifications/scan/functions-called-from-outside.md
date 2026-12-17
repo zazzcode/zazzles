@@ -82,8 +82,15 @@ AI model (owner, 2026-12-16). No rule below names one of them.
    when its call has a record, unless every function that hands it over already has a record there whose values start in it. A call that the walk does not
    reach under a root is recorded under its own function with `work_limit`. The handler of a route known only by its form (rule 6) has the record of that
    route and no record of its own; that record shows its registration only ([Known limits](#known-limits)).
-   In JavaScript, a dangerous call that has no record after the way up, whose way holds a function that the language calls, is read in its own function: its
-   record has `function_origin_unread` only, and shows the statement that hands the function, so the model sorts out a fixed list (`[1, 2].forEach(f)`) or a
+   In JavaScript, a dangerous call that has no record after the way up, whose way holds a function that the language calls, is read from each such
+   function on its way, also when the call stands in a helper below it (`stream.forEach((msg) => run(msg.value))`, one or more helpers down; review 6). Each
+   gives its own record at the call, at most 4 with the gap of the cap: a helper that a fixed list and a stream both call has a record under each, so an answer
+   about the list cannot close the call that the stream feeds (pull request 332). When the call's own function has a caller that no
+   such function covers (a plain function that startup code calls), its record under that function, with all the calls of the project, stays beside them in the
+   cap: a record hides no caller that the model would otherwise see (rule 6). A function is covered when the language calls it or every function that leads to
+   it is covered; the callers are compared with the callbacks, with no list of kinds of callers. A call that one of these reads does not come to (a call by `.call`) is read in its own
+   function, for that call only: a second call of the helper with a fixed text does not take the first one from its callback. When
+   another of these reads gave the call a record, that record of the own function stays beside it, as for a caller that is not covered. Its record has `function_origin_unread` only, and shows the statement that hands the function, so the model sorts out a fixed list (`[1, 2].forEach(f)`) or a
    folder that `fs` lists from a stream of a package (`stream.forEach(f)`). A call with a record at its place, also one through the function around the
    callback (`exports.c = (job) => job.items.forEach((k) => exec(k))`) or through a callback around it, which is read first, gets no second one. So a dangerous call that takes a parameter does not end without a
    record, and no list of the values that a method of the language is called on is kept (review 5 of pull request 284). A prototype write in a callback of a
@@ -92,8 +99,10 @@ AI model (owner, 2026-12-16). No rule below names one of them.
    a root shows the root whole. The code around it shares one budget of 40 lines and 4 KB, whatever its kind: what the root inherits from the flow around it
    (statements, helpers, the location and the registration of an entry around it), the heads of the functions and statements that enclose it (a function up to its
    body, also over several lines; a statement up to its block; a `catch`, `else` or `case` by its own head; the statement that hands the root, with what follows the
-   root on its line), the statements that hand it by its name, and each statement of a function around it that names, in its own code, a name that the root or the
-   statement that hands it uses: a declaration, a later assignment (`let mode; mode = startMode;`) or a destructuring (`const { only } = opts`). A statement that
+   root on its line), the statements that hand it by its name, then each statement of a function around it that writes, in its own code, a name that the root or
+   the statement that hands it uses: a declaration, a later assignment (`let mode; mode = startMode;`), a destructuring (`const { only } = opts`) or a function
+   that it declares and that writes the name (`function setMode(m) { mode = m; }`), the nearest to the root first, and then the other statements there that use such a name that a function around writes. A name that no function around writes (`exec`,
+   `logger`, `console`) needs no statement: 38 lines of `logger.info` do not push out `const allow = new Set(...)` (review 6). A statement that uses a name and
    hands another function written in it is left out: it is the place of another root. A part that encloses the root is cut to its head; another part is shown whole
    when it fits, else its first line. What the budget cuts or leaves out is named in one `work_limit` gap of the record. The record is about the values of the root's
    own parameters: 2,100 handlers in one function, or in one `try` in it, each carried it whole (4 GB of memory, 963 MB of findings; reviews 4 and 5 of pull
@@ -151,7 +160,9 @@ AI model (owner, 2026-12-16). No rule below names one of them.
 9. **Limits.** At most 2,000 function entries for a scan and one look at each function. Above it a gap gives the number of dangerous calls left without a record
    and of records left out. The text of the evidence of the records that this step takes has a budget too: 1 MiB for one function entry and 16 MiB for a scan. Past
    either a record is not taken, and the same gap counts it with the records left out and names the limit of evidence (one exported function with 2,100 dangerous
-   calls gave 2,100 records that each carried the whole function: 4.7 GB). To save the code of a function once, so that such a function keeps all its records, is
+   calls gave 2,100 records that each carried the whole function: 4.7 GB). Only the records of function entries that can be kept are charged: not one whose
+   entry has a record at that call already, nor one of a route, and what a read takes back is given back (review 6: a route with a large handler reported 32
+   records left out that were in the report). To save the code of a function once, so that such a function keeps all its records, is
    [issue 318](https://github.com/zazzcode/zazzles/issues/318). At most 32 callers of one function are read on the way up from a call, and at most 8 functions; a
    record of that call under its own function says why, with the number of callers, and the gap of rule 3 counts the callers left out. Scan time grows by at most a
    quarter.

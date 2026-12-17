@@ -50,11 +50,14 @@ func TestNamedHTMLBasisFollowsTheGap(t *testing.T) {
 	unknownContract := "The handler of a framework that the scanner does not know returns text with HTML markup"
 	byNameContract := "A call named after a response gets text with HTML markup."
 	for name, tc := range map[string]struct {
-		files  map[string]string
-		digest string // the Gemini request before the change, "" for a record whose request changes
+		files map[string]string
+		// digest is the Gemini request without the change of the basis, "" for a record whose
+		// request changes. Since PR 315 the request of a route known by its form sends the
+		// handler whole (function-origin-v4), so the digests are those of that request.
+		digest string
 	}{
-		"python, unknown framework": {map[string]string{"site.py": namedSources["site.py"]}, "426aa47cb0df51b894e2532a3ef412ba7780a11d500d64adcc898f5fd6e37548"},
-		"php, route by its form":    {map[string]string{"a.php": "<?php\n$app->get('/a', function ($r, $res) {\n    $res->getBody()->write('<b>' . $r->get('n') . '</b>');\n    return $res;\n});\n"}, "93e538757c91877b7fb97adbf963f0750afb5a6250efad4100886824b189191e"},
+		"python, unknown framework": {map[string]string{"site.py": namedSources["site.py"]}, "955517411e5df6d1b9b6b4282910b1d23afa915d7db5132cabcac1ed855b76f8"},
+		"php, route by its form":    {map[string]string{"a.php": "<?php\n$app->get('/a', function ($r, $res) {\n    $res->getBody()->write('<b>' . $r->get('n') . '</b>');\n    return $res;\n});\n"}, "11e8629b1dd97f5068adfa51244cdb04ff97d7448d458b1d1aeeb8008633c10d"},
 		"php, plain":                {map[string]string{"a.php": "<?php\necho new HtmlResponse('<b>' . $_GET['n'] . '</b>');\n"}, ""},
 	} {
 		uses := namedHTMLUses(t, tc.files)

@@ -25,13 +25,24 @@ type recordPicker struct {
 	// claims are, by entry, the parameters where its flow takes data from outside by claim:
 	// those of a root, and of a handler whose framework is not known.
 	claims map[string]map[placeKey]bool
-	// spent is the text of the evidence of the records taken, by entry and in all (all).
-	// overBudget counts the records left out by the budget, the first of them at overAt.
+	// function reports an entry that the search made: only the records of a function entry
+	// are charged to the budget, the records of a known entry are those of its handler.
+	function func(entry string) bool
+	// spent is the text of the evidence of the records of function entries that may be
+	// kept, by entry and in all (all); charged are their entry and call. overBudget counts
+	// the records left out by the budget, the first of them at overAt.
 	spent      map[string]int
 	all        int
+	charged    map[string]bool
 	overBudget int
 	overAt     analysis.Span
 	dropped    map[string]bool // the calls of the records left out by the budget
+	// question is set while a function that the language calls is read for the question of
+	// its origin alone: its records count in the cap of recordsPerCall (commit).
+	question bool
+	// uncovered is set while the call's own function is read beside the functions that the
+	// language calls, because a caller of it is not covered by them (coveredByLanguage).
+	uncovered bool
 }
 
 // The budget of the evidence of the records that the search takes, in bytes of text: per
@@ -67,10 +78,13 @@ type foundRecord struct {
 	phase, round int
 	outside      bool
 	n            int // the order in which it was found
+	size         int // the text charged to the budget for it
+	question     bool
+	uncovered    bool // read because a caller is not covered (recordPicker.uncovered)
 }
 
-func newRecordPicker(out *analysis.AnalysisReport) *recordPicker {
-	p := &recordPicker{existing: map[string][]analysis.CandidateUse{}, ids: map[string]bool{}, claims: map[string]map[placeKey]bool{}, spent: map[string]int{}, dropped: map[string]bool{}}
+func newRecordPicker(out *analysis.AnalysisReport, function func(entry string) bool) *recordPicker {
+	p := &recordPicker{existing: map[string][]analysis.CandidateUse{}, ids: map[string]bool{}, claims: map[string]map[placeKey]bool{}, function: function, spent: map[string]int{}, charged: map[string]bool{}, dropped: map[string]bool{}}
 	for _, u := range out.Uses {
 		p.existing[dangerousCall(u)] = append(p.existing[dangerousCall(u)], u)
 	}
@@ -78,25 +92,52 @@ func newRecordPicker(out *analysis.AnalysisReport) *recordPicker {
 }
 
 // add notes a record that a read gave, within the budget of evidence. A function read
-// again gives its records again.
+// again gives its records again. Only what can be kept is charged: not a record of an
+// entry that has one at the call in the report already (commit leaves it out), nor a second
+// record of an entry at one call, nor a record of a known entry. What a read takes back
+// (remove) is given back.
 func (p *recordPicker) add(u analysis.CandidateUse, phase, round int, outside bool) {
 	id := u.ID + "|" + dangerousCall(u)
 	if p.ids[id] {
 		return
 	}
 	p.ids[id] = true
-	size := evidenceText(u)
-	if p.spent[u.EntryID]+size > maxEntryEvidence || p.all+size > maxScanEvidence {
-		if p.overBudget++; p.overBudget == 1 {
-			p.overAt = u.Sink.Span
-		}
-		p.dropped[dangerousCall(u)] = true
-		return
+	call := dangerousCall(u)
+	if slices.ContainsFunc(p.existing[call], func(e analysis.CandidateUse) bool { return e.EntryID == u.EntryID }) {
+		return // covered: commit would leave it out
 	}
-	p.spent[u.EntryID] += size
-	p.all += size
-	p.found = append(p.found, foundRecord{use: u, phase: phase, round: round, outside: outside, n: p.next})
+	f := foundRecord{use: u, phase: phase, round: round, outside: outside, question: p.question, uncovered: p.uncovered}
+	if at := u.EntryID + "|" + call; p.function(u.EntryID) && !p.charged[at] {
+		f.size = evidenceText(u)
+		if p.spent[u.EntryID]+f.size > maxEntryEvidence || p.all+f.size > maxScanEvidence {
+			if p.overBudget++; p.overBudget == 1 {
+				p.overAt = u.Sink.Span
+			}
+			p.dropped[call] = true
+			return
+		}
+		p.charged[at] = true
+		p.spent[u.EntryID] += f.size
+		p.all += f.size
+	}
+	f.n = p.next
+	p.found = append(p.found, f)
 	p.next++
+}
+
+// remove takes back the records found that drop reports, and gives back their text.
+func (p *recordPicker) remove(drop func(foundRecord) bool) {
+	p.found = slices.DeleteFunc(p.found, func(f foundRecord) bool {
+		if !drop(f) {
+			return false
+		}
+		if f.size > 0 {
+			p.spent[f.use.EntryID] -= f.size
+			p.all -= f.size
+			delete(p.charged, f.use.EntryID+"|"+dangerousCall(f.use))
+		}
+		return true
+	})
 }
 
 // claim notes the parameters where an entry takes outside data by claim.
@@ -121,7 +162,9 @@ type overCap struct {
 // commit returns the chosen records in the order in which they were found, and the calls
 // over the cap. A record of a function read for a call that no read way came to (phase 1)
 // is outside the cap: it is the call's own function, which says why the way was not read,
-// as "has 40 callers". It is not counted with the functions that the cap leaves out.
+// as "has 40 callers". It is not counted with the functions that the cap leaves out. The
+// records of the functions that the language calls, read for the question of their origin
+// alone, are in the cap: a helper that ten callbacks call gets four records and the gap.
 func (p *recordPicker) commit() ([]analysis.CandidateUse, map[string]*overCap) {
 	order := slices.Clone(p.found)
 	slices.SortStableFunc(order, func(a, b foundRecord) int {
@@ -134,7 +177,7 @@ func (p *recordPicker) commit() ([]analysis.CandidateUse, map[string]*overCap) {
 		if p.covered(f, append(slices.Clip(taken[key]), own[key]...)) {
 			continue
 		}
-		if f.phase == 1 {
+		if f.phase == 1 && !f.question {
 			own[key] = append(own[key], f)
 			chosen[f.n] = true
 			continue
@@ -180,7 +223,9 @@ func (p *recordPicker) covered(f foundRecord, taken []foundRecord) bool {
 		}
 	}
 	for _, t := range taken {
-		if t.use.EntryID == f.use.EntryID || p.sameWay(f.use, t.use) {
+		// The record under a helper whose callers no callback covers lists the calls that
+		// the callback records do not show: neither covers the other (pull request 332).
+		if t.use.EntryID == f.use.EntryID || p.sameWay(f.use, t.use) && !f.uncovered && !t.uncovered {
 			return true
 		}
 	}

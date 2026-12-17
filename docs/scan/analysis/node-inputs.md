@@ -229,7 +229,12 @@ The decision model is asked who can set the values that the dangerous call recei
   the language's first, whatever it is called on. A package can name its methods so: `stream.forEach(f)` of kafka-streams, `bot.catch(f)` of
   telegraf, `agenda.every('5 minutes', f)`, `client.get('k').then(f)` of redis.
 - **A callback whose call has no record** after the way up is read in its own function, with the gap `function_origin_unread` only: a
-  dangerous call that takes a parameter does not end without a record. Its record shows the statement that hands the function
+  dangerous call that takes a parameter does not end without a record. A call in a helper below a callback is read from each callback on its
+  way, one or more helpers down: `stream.forEach((msg) => run(msg.value))` with `function run(c) { exec(c) }` gives the record under the
+  callback. A helper that `['status', 'uptime'].forEach(...)` and `stream.forEach(...)` both call has a record under each, at most 4 with the
+  gap of the cap. When the helper also has a caller that no callback leads to (a plain function that startup code calls), its own record
+  with all its calls stays beside the callback records, inside the cap. A call that one callback's read does not come to (`shared.call(null, m.cmd)`) is read in its own helper, for that call
+  only, and keeps that record also when another callback gave the call one. Its record shows the statement that hands the function
   (`stream.forEach(`), and the decision model decides who sets its values. A call that has a record, also one through the function around the
   callback (`exports.c = (job) => job.items.forEach((k) => exec(k))`) or through a callback around it, which is read first,
   gets no second one.
@@ -296,10 +301,12 @@ The decision model is asked who can set the values that the dangerous call recei
 - **Limits:** 2,000 function entries for a scan, and 1 MiB of evidence text for the records of one function and 16 MiB for a scan. A gap
   says how many dangerous calls stayed without a record, and how many records of functions were left out and why, when one is reached: one
   exported function with 2,100 dangerous calls gave 2,100 records that each carried the function whole (4.7 GB), and gives 9 records and the
-  gap. A record of a function shows that function whole. The code around it shares 40 lines and 4 KB, whatever its kind: the heads of the
-  functions and statements that enclose it (a head over several lines up to its body), the statement that hands it, the statements of the
-  functions around it that name a name that it uses (`let mode; mode = startMode;`, `const { only } = opts`), but not the statements that
-  hand other functions, and what the flow around it gave. A part that encloses the function is cut to its head; another one is shown whole when
+  gap. Only records of functions that can be kept are charged; a route's records are not. A record of a function shows that function whole.
+  The code around it shares 40 lines and 4 KB, whatever its kind: the heads of the functions and statements that enclose it (a head over
+  several lines up to its body), the statement that hands it, the statements of the functions around it that write a name that it uses
+  (`let mode; mode = startMode;`, `const { only } = opts`, `function setMode(m) { mode = m; }`), the nearest first, then the other statements that use such a name, but not the
+  statements that hand other functions, and what the flow around it gave. A name that no function around writes (`exec`, `logger`) needs no
+  statement. A part that encloses the function is cut to its head; another one is shown whole when
   it fits, else its first line, and a `work_limit` gap names what is cut or not shown. 2,100 handlers in one `try` of one function gave
   563 MB of findings and 3.6 GB of memory when each record carried the `try` whole, and give 57 MB and 0.5 GB.
 - **Time:** Juice Shop takes about 15% longer than without this step. A library takes longer: `lodash.js` alone takes about 1.4 s, where

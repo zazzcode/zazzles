@@ -61,6 +61,16 @@ func FormRoute(e *EntryPoint) bool {
 		slices.ContainsFunc(e.Gaps, func(g Gap) bool { return g.Kind == "framework_unknown" })
 }
 
+// OriginChecked reports a record of a route known only by its form that is checked like a
+// record of a function: it has an answer about who can set its values, or the reason that
+// such an answer closed it. A record of such a route that was never asked, as an older one,
+// stays as it was saved; one that is closed without an answer is refused. The reader of the
+// Agent has the same condition (codescan.originChecked).
+func OriginChecked(a Assessment) bool {
+	return slices.ContainsFunc(a.Resolutions, func(r Resolution) bool { return r.Question == FunctionOriginQuestion }) ||
+		strings.HasPrefix(a.Reason, NotFromOutside)
+}
+
 // OriginLimit is the limit around the function of a record that gets the question: the
 // gap of a function entry, or framework_unknown of a route known by its form.
 func OriginLimit(e *EntryPoint) Gap {

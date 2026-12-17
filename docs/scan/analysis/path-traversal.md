@@ -136,7 +136,13 @@ For PHP, [server-mapped file entries](../php-support.md) cover dynamic `include`
 (`php-include-v1`), `move_uploaded_file` (`php-upload-move-v1`) and filesystem read/write calls
 (`php-filesystem-v1`) with PathFacts operands. `basename`, finite allowlists and verified
 renaming are controls the judge weighs, never sink removals; an unresolvable dynamic include
-yields a `php_dynamic_include` gap with no invented edge.
+yields a `php_dynamic_include` gap with no invented edge. A file call of a package is known by its name
+(`php-named-file-v1`): `response()->download($path)`, `File::put($path, ...)`, `new LazyOpenStream($path, 'r')`.
+Such a record has the gap `operation_from_name` and is never Protected. Its request also asks the closed question
+`resolve_named_operation`: does the call read, write, open, delete or send to the client a file in the file system whose
+path is the operand? `uses_file_path` leaves the path questions to decide; `not_this_operation` at 0.95 or above, such as
+for a cache or a key of a storage service, gives Not Applicable; any other answer keeps a finding in Review. A class or
+function of PHP itself is never read by its name; `SplFileObject` and `SplFileInfo::openFile` are not yet recorded.
 
 The [coverage page](../detection-capabilities/path-traversal.md) lists unsupported operations
 and the gaps that leave a recognized path in Review. Unmodeled upload filters, helpers, mutations

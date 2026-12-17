@@ -566,9 +566,10 @@ The entry claims no path and no method.
 - When two records of one function get different answers about the same value, the record that the answer closed goes to Review.
 - Both readers refuse a report with a Protected record below such an entry, with a confirmed one whose answer is missing or `cannot_tell`, or with one closed for this reason without the
   answer that closes it, with a probability below 0.50, with `outside_probability` above 0.25, with calls left out or without a value. A probability outside 0 to 1 is refused too.
-- A record of an `http` entry of framework `unknown` with the gap `framework_unknown`, a route known only by the form of its registration, gets the same question;
-  the registration is the line that hands the function over, and the limit of a Review is `framework_unknown`. Once it has an answer, both readers check it as above.
-  A record of such a route saved without an answer stays valid.
+- A record of an `http` entry of framework `unknown` with the gap `framework_unknown`, a route known only by the form of its registration, gets the same question
+  about its handler; the registration is the line that hands the function over, and the limit of a Review is `framework_unknown`. Once it has an answer, or the
+  reason that such an answer closed it, both readers check it as above, so a record closed without the answer is refused. A record of such a route saved without
+  an answer and not closed by one stays valid. The answer has the question version `function-origin-v4`; one saved with `function-origin-v3` stays valid.
 
 ### Review by ingress and invocation
 

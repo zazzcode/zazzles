@@ -28,10 +28,11 @@ func evidenceTexts(items []analysis.Evidence) []string {
 	return out
 }
 
-// Code outside of any function is read by nobody. A function that it calls is a root, unless
-// each such call passes fixed values and does not stand under if __name__ == '__main__':,
-// where a stub often calls a handler that a platform calls when the program runs. The model
-// sees the call.
+// Code outside of any function is read by nobody. A function that it calls is a root, also
+// when the call passes fixed values: the code around the call can change them, and a stub
+// often calls a handler that a platform calls when the program runs. The model sees the call
+// and decides who sets the values (review 1 of pull request 309). A decorator without
+// arguments gets a function and no data.
 func TestFunctionsThatCodeOutsideOfFunctionsCalls(t *testing.T) {
 	for name, tt := range map[string]struct {
 		source string
@@ -47,9 +48,25 @@ func TestFunctionsThatCodeOutsideOfFunctionsCalls(t *testing.T) {
 		"a value that is not fixed":   {"import sys\ndef run(a):\n    os.system(a)\nrun(sys.argv[1])\n", []string{"function run 4"}, "run(sys.argv[1])"},
 		"fixed values under __main__": {"def run(a):\n    os.system(a)\nif __name__ == '__main__':\n    run('b')\n", []string{"function run 3"}, "run('b')"},
 
-		"helper of a script with a fixed text":  {"def build(target):\n    os.system('make ' + target)\nbuild('all')\nbuild(target='x')\n", []string{}, ""},
+		"helper of a script with a fixed text": {"def build(target):\n    os.system('make ' + target)\nbuild('all')\nbuild(target='x')\n", []string{"function build 3"}, "build('all')"},
+		"a constant of the module":             {"TARGET = 'all'\ndef build(target):\n    os.system('make ' + target)\nbuild(TARGET)\n", []string{"function build 4"}, "build(TARGET)"},
+		"a constant that is changed":           {"import sys\nCMD = 'ls '\nCMD += input()\ndef run(c):\n    os.system(c)\nrun(CMD)\n", []string{"function run 6"}, "run(CMD)"},
+		"a constant that a function changes":   {"CMD = 'ls'\ndef setup():\n    global CMD\n    CMD = input()\ndef run(c):\n    os.system(c)\nsetup()\nrun(CMD)\n", []string{"function run 7"}, "run(CMD)"},
+		"a list that gets an argument":         {"import sys\nARGS = ['ls']\nARGS.append(sys.argv[1])\ndef run(c):\n    os.system(' '.join(c))\nrun(ARGS)\n", []string{"function run 6"}, "run(ARGS)"},
+		"a value of if and else":               {"import sys\ndef run(c):\n    os.system(c)\nif len(sys.argv) > 1:\n    CMD = sys.argv[1]\nelse:\n    CMD = 'ls'\nrun(CMD)\n", []string{"function run 4"}, "run(CMD)"},
+
+		// Review 2 of pull request 315: a decorator with arguments calls its function with them,
+		// and code outside of functions that hands a function to the language calls it too.
+		"a decorator with an argument": {"import sys\ndef _register(name):\n    os.system('touch /tmp/' + name)\n    def deco(f):\n        return f\n    return deco\n@_register(sys.argv[1])\ndef job():\n    pass\n",
+			[]string{"function _register 4"}, "_register(sys.argv[1])"},
+		"a thread that a script starts": {"import sys, threading\ndef _serve(cmd):\n    os.system(cmd)\nthreading.Thread(target=_serve, args=(sys.argv[1],)).start()\n",
+			[]string{"function _serve 4"}, "threading.Thread(target=_serve, args=(sys.argv[1],))"},
+		"map of a script": {"import sys\ndef _go(a):\n    os.system(a)\nlist(map(_go, sys.stdin))\n", []string{"function _go 4"}, "map(_go, sys.stdin)"},
+		"a thread for each connection under __main__": {"import socket, threading\ndef _handle(conn):\n    os.system(conn.recv(100).decode())\nif __name__ == '__main__':\n    s = socket.socket(); s.bind(('', 9000)); s.listen()\n    while True:\n        c, _ = s.accept()\n        threading.Thread(target=_handle, args=(c,)).start()\n",
+			[]string{"function _handle 4"}, "threading.Thread(target=_handle, args=(c,))"},
+		"a function that is called at exit": {"import atexit\ndef _clean(d='/tmp/x'):\n    os.system('rm -r ' + d)\natexit.register(_clean)\n", []string{"function _clean 4"}, "atexit.register(_clean)"},
+
 		"main of a script that fixes the value": {"def build(target):\n    os.system('make ' + target)\ndef main():\n    build('all')\nif __name__ == '__main__':\n    main()\n", []string{}, ""},
-		"a constant of the module":              {"TARGET = 'all'\ndef build(target):\n    os.system('make ' + target)\nbuild(TARGET)\n", []string{}, ""},
 		"a decorator outside of functions":      {"def deco(f):\n    return f\n@deco\ndef run():\n    os.system('ls')\n", []string{}, ""},
 		"a call in a function that is not used": {"def run(a):\n    os.system(a)\ndef _never():\n    run('b')\n", []string{}, ""},
 	} {

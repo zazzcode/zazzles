@@ -79,6 +79,15 @@ test is not a supported transfer or restriction, and the path stays raw. A loop 
 sink, or that precedes it without leaving the handler, assigning an outer binding or containing the
 sink, no longer adds `control_flow_unresolved`; removing that blocker never records a guard.
 
+## PHP
+
+In every PHP framework and in plain PHP, the URL-capable functions (`file_get_contents`, `fopen`, `readfile`, `file`,
+`copy`) and cURL identify the destination operand. Outside a Symfony project the record needs outside text at the
+start of the URL or where its host is: a value in the path of a fixed host chooses no host, and `fopen` for writing
+is no request. In a function that nobody calls, a file function asks SSRF only when its value comes from the request
+or has a name that says address; in a joined text only the first value decides, since that value chooses the host. A client of a package is known by its name (`$client->get($url)`, `Http::post($url)`,
+`wp_remote_get($url)`): such a record has the gap `operation_from_name` and is never Protected.
+
 ## Symfony
 
 In Symfony projects, PHP URL-capable functions, cURL, and verified Symfony HttpClient calls identify the destination operand. A fixed local path prefix excludes the URL claim, and an HTTP-only prefix excludes the local path claim. A URL-format check establishes syntax evidence without a destination restriction.

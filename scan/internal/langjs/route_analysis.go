@@ -100,6 +100,11 @@ func (s *moduleSet) analyzeHTTPHandler(out *analysis.AnalysisReport, m, owner *s
 			inputs = append(inputs, parse.HTTPInput("http.response", response, parameterEvidence(hm, body, 1)))
 		}
 		invocation := parse.RegisterInvocation(out, e, &evidence, mechanism, inputs, e.Gaps)
+		if general {
+			// The question about who calls the handler of such a route shows the whole
+			// function with its name (judge/function_origin.go), not only its body.
+			describeHandler(out, routeHandlerName(hm, body.Parent()), hm.evidence("handler", body.Parent()))
+		}
 		invocation.Closures = registrationClosures(m, seeds)
 		out.InvocationContexts[len(out.InvocationContexts)-1] = invocation
 		f := flow{loggingReport: out, module: hm, set: s, entry: e, invocation: invocation, registration: owner,

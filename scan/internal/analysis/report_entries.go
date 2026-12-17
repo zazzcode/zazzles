@@ -40,6 +40,10 @@ func (r *AnalysisReport) BindUses() error {
 	entries := map[string]*EntryPoint{}
 	contexts := map[string]*InvocationContext{}
 	bindings := map[string]*DispatchBinding{}
+	callables := map[string]*Callable{}
+	for i := range r.Callables {
+		callables[r.Callables[i].ID] = &r.Callables[i]
+	}
 	for i := range r.Entries {
 		entries[r.Entries[i].ID] = &r.Entries[i]
 	}
@@ -61,6 +65,7 @@ func (r *AnalysisReport) BindUses() error {
 		if u.DispatchFacts == nil || u.DispatchFacts.EntryID != u.EntryID {
 			return fmt.Errorf("candidate %q has conflicting dispatch association", u.ID)
 		}
+		u.CallableFacts = callables[u.DispatchFacts.CallableID]
 	}
 	return nil
 }

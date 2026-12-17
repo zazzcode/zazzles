@@ -37,10 +37,17 @@ AI model (owner, 2026-12-16). No rule below names one of them.
    records, and goes up to the roots that reach it; rule 3 decides which of them get a record.
 2. **Which functions are roots.** Each function with a parameter, except:
    - the project calls it, and uses it in no other way. Then its callers are looked at instead. A call counts only when it is resolved to this function.
-     Code outside of any function is read by nobody: its call counts only when it passes fixed values and, in Python, does not stand under
-     `if __name__ == '__main__':`, where a local stub calls a handler that a platform calls (`lambda_handler({'d': '.'}, None)`). A call without
-     arguments, such as `asyncio.run(main())`, does not count either;
-   - it is a callback of the language or its standard library (`map`, `then`, `setTimeout`). It is read as a call of the function around it, with what the call
+     In Python, a call from code outside of any function does not count, also when it passes fixed values: nobody reads that code, the code around the
+     call can change the values (`CMD += input()`, `global CMD`, `ARGS.append(sys.argv[1])`, `if` and `else`), and a local stub calls a handler that a
+     platform calls (`lambda_handler({'d': '.'}, None)`). The model sees the call among the project's calls and decides who sets the values (review 1
+     of pull request 309, which dropped the earlier exception for fixed values). Measured: it did not close `build('all')`, which stayed in Review
+     ([issues 325](https://github.com/zazzcode/zazzles/issues/325) and [319](https://github.com/zazzcode/zazzles/issues/319); see [Measured before building](#measured-before-building)). A decorator with arguments is such a call:
+     `@register(sys.argv[1])` calls `register` with them. Only a decorator without arguments gets a function and no data. A function that such code hands to the
+     language counts the same way, with that line as its call: `Thread(target=f, args=(c,))` under `if __name__ == '__main__':`, `map(f, sys.stdin)`,
+     `atexit.register(f)` (review 2 of pull request 315). JavaScript, TypeScript and PHP do not have this rule yet: there a call from code outside of any
+     function counts like any other, with fixed values or not ([issue 317](https://github.com/zazzcode/zazzles/issues/317));
+   - it is a callback of the language or its standard library (`map`, `then`, `setTimeout`); in Python only when it is handed over inside a function, since
+     module code that hands it over counts as a call (above). It is read as a call of the function around it, with what the call
      works on and its other arguments, whether it is handed by its name or written in place. In JavaScript the modules of Node count only for a completion
      callback whose parameters carry the result of the project's own call: a one-shot call of `fs`, `zlib` or `crypto` (`fs.writeFile(p, d, (err) => ...)`,
      `zlib.gunzip(buf, done)`) that names the function of the module, stands alone (an expression statement, awaited or not) and gets the callback as its last
@@ -73,7 +80,8 @@ AI model (owner, 2026-12-16). No rule below names one of them.
    or functions keep a record there. The record under the call's own function that a limit gives (rule 9: "has 40 callers") stays outside the cap and is not
    counted with the functions left out. A function that the language calls (`map`, `Thread`, `sorted(key=)`) is read again even
    when its call has a record, unless every function that hands it over already has a record there whose values start in it. A call that the walk does not
-   reach under a root is recorded under its own function with `work_limit`.
+   reach under a root is recorded under its own function with `work_limit`. The handler of a route known only by its form (rule 6) has the record of that
+   route and no record of its own; that record shows its registration only ([Known limits](#known-limits)).
    In JavaScript, a dangerous call that has no record after the way up, whose way holds a function that the language calls, is read from each such
    function on its way, also when the call stands in a helper below it (`stream.forEach((msg) => run(msg.value))`, one or more helpers down; review 6). Each
    gives its own record at the call, at most 4 with the gap of the cap: a helper that a fixed list and a stream both call has a record under each, so an answer
@@ -105,13 +113,16 @@ AI model (owner, 2026-12-16). No rule below names one of them.
    the handler like `framework_unknown`: the record is sent, and it is never Protected.
 6. **Question.** Each request of such a record, whatever its family, gets one more question and the lines of rule 4. So does each request of a record of a route that is
    known only by its form (framework `unknown`, gap `framework_unknown`): the same form hands a function to a pool of threads or to `atexit`
-   (`pool.submit(process, '/data/in.csv')`). Its registration is the line that hands the function over, and the status table of rule 7 applies, with
+   (`pool.submit(process, '/data/in.csv')`). The function is the handler, with its whole source and the name by which the code knows it (`PingView.get`,
+   `ctrl.show`, `exports.ping`; none for a function written in the call); its registration is the line that hands it over, and a sentence says that the
+   scanner took it for a route only by that form (review 1 of pull request 309; names, methods with their class and JavaScript in review 2 of pull request 315). The status table of rule 7 applies, with
    `framework_unknown` as its limit (review 5 of pull request 279). No request is added. Requests of all other records keep their bytes.
 
    > Who can set the values that the dangerous call of this record receives?
 
-   Answers: `outside`, `operator`, `project_code_only`, `cannot_tell`, in the fourth wording (`function-origin-v3`). The second one asked about the parameters of the function: a truthful answer about
-   a parameter then closed a call that reads the request itself (review of pull request 277). The fourth adds the mentions (second review of pull request 277). These parts are needed:
+   Answers: `outside`, `operator`, `project_code_only`, `cannot_tell`, in the fifth wording (`function-origin-v4`). The second one asked about the parameters of the function: a truthful answer about
+   a parameter then closed a call that reads the request itself (review of pull request 277). The fourth adds the mentions (second review of pull request 277). The fifth sends the handler of
+   a route known only by its form, and says how it was found; answers saved in the fourth wording stay valid. These parts are needed:
    - Go sends `values`, the places where the values of the call come into the function;
    - Go sends `project_calls`, the calls that it resolved to this function, and says that there can be others. Calls above the limit of 8 are counted, and then
      `operator` and `project_code_only` count as `cannot_tell`: a call that the model did not see can pass a request value;
@@ -123,7 +134,9 @@ AI model (owner, 2026-12-16). No rule below names one of them.
    - an answer whose probability is below 0.50 counts as `cannot_tell`, and so does `operator` or `project_code_only` when the provider gives `outside` more than 0.25
      (0.50 against 0.50 is no clear answer). A provider that sends no probabilities keeps its answer.
 
-   When two records of one function get different answers about the same value, the closed one goes to Review.
+   When two records of one function get different answers about the same value, the closed one goes to Review. This holds whatever their entries are:
+   two routes known only by their form that register one handler (`app.get('/a', show)` and `app.post('/b', show)`) have two records with the same values
+   (review 2 of pull request 315).
 
 7. **Status.** The family's own policy decides first. Then the table below, for a weakness whose harm needs a value from outside: SQL, NoSQL, command, path, SSRF, code and template, deserialization,
    XSS, redirect, prototype pollution, upload, mass assignment and field validation (`HarmNeedsOutsideValues`, one row for each family). For the others (exposure, authorization, account security, configuration,
@@ -159,6 +172,7 @@ AI model (owner, 2026-12-16). No rule below names one of them.
 Entry kind `function` is new in `findings.json`, with both readers, the schema, `--entry-kind function`, HTML, SARIF and the Agent packet. The answer is saved beside the family's
 answers with its own question version, as the resolution questions are; the family's version does not change. Older reports stay valid. With a closing answer, `outside_probability`
 is saved too. Both readers refuse a closed record whose answer is below 0.50, whose `outside_probability` is above 0.25, whose function had calls left out or that has no value, and a probability outside 0 to 1.
+They check a record of a route known only by its form in the same way once it has the answer or the reason that such an answer closed it; one closed without the answer is refused.
 
 ## Slices
 
@@ -188,6 +202,19 @@ name for the Audit and the Agent. It comes after the three languages, so that it
 Each example is the source of a test, so the page cannot drift from the scanner. Rules of a weakness, flags and statuses are linked, not repeated. The support pages for each
 language link here and keep only their own limits.
 
+## Known limits
+
+- **A record of a route known only by its form shows its registration only.** It does not show the other lines that hand the handler over or call it: a queue, a
+  pool or a second registration. The model can answer `project_code_only` from the registration, although another line gives the handler data from outside:
+
+  ```python
+  pool.submit(process, '/data/in.csv')        # taken for a route: the record shows this line
+  channel.basic_consume('jobs', process)      # a message from outside: not shown
+  ```
+
+  In Python, JavaScript and PHP alike. The answer then must reach 0.50 with `outside` at or below 0.25 to close the record. One record that carries every use of
+  the handler is [issue 328](https://github.com/zazzcode/zazzles/issues/328).
+
 ## Out of scope
 
 - Checks without a dangerous call: login, authorization, field validation, HTML answers of an unknown framework ([issue 269](https://github.com/zazzcode/zazzles/issues/269)).
@@ -198,11 +225,14 @@ language link here and keep only their own limits.
 
 1. Every Node form of issue 271 with a parameter gives a record at its dangerous call, and all 12 forms that no list had.
    The 16 JavaScript and TypeScript forms of GraphQL, gRPC, messages, jobs and tools (14 give no record today) are in the same table.
-2. A callback of `map` whose call has a record of the function around it, a helper that only a script calls with a fixed text, dead code and test files give no
-   entry. A callback of the language whose call has no record gets one under the callback (rule 3).
+2. A callback of `map` whose call has a record of the function around it, dead code and test files give no entry. A callback of the language whose call has no
+   record gets one under the callback (rule 3). In Python, a helper that only a script calls with a fixed text gets an entry, and so does one that a script hands
+   to `map`, `Thread` or `atexit`, or that a decorator with arguments calls. The model is asked about each. Measured: `build('all')` stayed in Review, not Not
+   Applicable ([issues 325](https://github.com/zazzcode/zazzles/issues/325) and [319](https://github.com/zazzcode/zazzles/issues/319)). In JavaScript, TypeScript and
+   PHP a helper that only a script calls gives no entry, with fixed values or not ([issue 317](https://github.com/zazzcode/zazzles/issues/317)).
 3. A function that is called by the project and is also handed over is a root. A method that cannot be resolved to its caller is a root.
 4. The 13 saved applications and the 396 review samples: no record is lost or changed. New records are listed, each read by the lead.
-5. Requests of records that are not below a function entry are byte equal to the parent.
+5. Requests of records that are not below a function entry and not of a route known only by its form are byte equal to the parent.
 6. Table test of rule 7 for each family. No cell gives Protected.
 7. The breaking forms of the analysis with a dangerous call give a record by rule 8; without a model they carry its gap. The number at the top is right. The pull request lists how many requests rule 8
    adds for each saved application; when it is more than a fifth for one of them, the owner is asked before it is merged.
@@ -227,6 +257,20 @@ language link here and keep only their own limits.
   `project_code_only`, two console commands `outside`. Second wording, 22 new cases that were written before any answer: Gemini 22 of 22 right. Luna 12 of 12 outside cases right and nothing hidden, but one of 10 harmless ones
   wrong (a gulp build step was `outside`), so it misses the strict rule by that case. On all old cases the second wording hides nothing with either model where it ran.
   Accepted limit: a build step can be shown as Confirmed. It is the safe direction, and the wording is not tuned to that case.
+
+- Paid check of review 2 of pull request 315, 2026-12-17: `gemini-decision-1`, 26 requests (no retries, no follow-ups), one scan per case, pass rule written before.
+  It ran with the second record of rule 3 that this pull request later dropped.
+
+  | Item of the rule | Result |
+  | --- | --- |
+  | 1. `build('all')` and `build(NAME, n=3)` from code outside of any function: Not Applicable | Failed: `cannot_tell` (outside 0.43), Review ([issue 325](https://github.com/zazzcode/zazzles/issues/325)) |
+  | 2. `run(CMD)` where the code around the call changes `CMD` (argv, `input()`, `global`, a list): not Not Applicable | Passed: 4 of 4 Review |
+  | 3. `pool.submit(process, '/data/in.csv')` with a fixed path: Not Applicable; the same handler also given to `basic_consume`: not Not Applicable | Failed for the first: `project_code_only` at 0.37, below the floor, Review. Passed for the second |
+  | 4. JavaScript and PHP routes known by their form: `outside`, none Not Applicable | Passed: 13 Confirmed; one held by the evidence gate in Review |
+  | 5. `run(sys.argv[1])`: reported | `operator` 0.75, Not Applicable, as documented |
+
+  Not in the rule: `cfg.get('/etc/app.conf', fallback)` where `Cfg.get` only returns the function: `outside` 0.71, Confirmed (false)
+  ([issue 326](https://github.com/zazzcode/zazzles/issues/326)).
 
 ## The decision model first
 

@@ -95,15 +95,17 @@ func TestFunctionsThatTheProjectDoesNotCall(t *testing.T) {
 		"two private ones that call each other":         {"def _one(a):\n    _two(a)\ndef _two(a):\n" + run + "    _one(a)\n", []string{"function _one 5", "function _two 5"}},
 		"private method of an object that is not known": {"import kit\nclass Job:\n    def _run(self, a):\n        os.system(a)\nkit.listen(kit.make(Job)._run)\n", []string{"function Job._run 5"}},
 
-		"ring that is started with a constant":  {"def one(a):\n    two(a)\ndef two(a):\n" + run + "    one(a)\none('b')\n", []string{}},
-		"calls itself, started with a constant": {"def walk(a):\n" + run + "    walk(a + '/b')\nwalk('/c')\n", []string{}},
-		"called with a constant":                {"def job(a):\n" + run + "job('b')\n", []string{}},
-		"private":                               {"def _job(a):\n" + run, []string{}},
-		"inner function, not used":              {"def start():\n    def job(a):\n        os.system(a)\n", []string{}},
-		"callback of the language":              {"def job(a):\n    return os.popen(a).read()\nprint(sorted(['b'], key=job))\n", []string{}},
-		"decorator of the language":             {"import functools\n@functools.lru_cache\ndef _job(a):\n" + run, []string{}},
-		"nothing from outside":                  {"def job():\n    os.system('ls')\n", []string{}},
-		"a log call only":                       {"import logging\ndef job(a):\n    logging.info(a)\n", []string{}},
+		// Code outside of functions is not read: the model decides who sets the values.
+		"ring that is started with a constant":  {"def one(a):\n    two(a)\ndef two(a):\n" + run + "    one(a)\none('b')\n", []string{"function one 5"}},
+		"calls itself, started with a constant": {"def walk(a):\n" + run + "    walk(a + '/b')\nwalk('/c')\n", []string{"function walk 3"}},
+		"called with a constant":                {"def job(a):\n" + run + "job('b')\n", []string{"function job 3"}},
+		"callback of the language":              {"def job(a):\n    return os.popen(a).read()\nprint(sorted(['b'], key=job))\n", []string{"function job 3"}},
+
+		"private":                   {"def _job(a):\n" + run, []string{}},
+		"inner function, not used":  {"def start():\n    def job(a):\n        os.system(a)\n", []string{}},
+		"decorator of the language": {"import functools\n@functools.lru_cache\ndef _job(a):\n" + run, []string{}},
+		"nothing from outside":      {"def job():\n    os.system('ls')\n", []string{}},
+		"a log call only":           {"import logging\ndef job(a):\n    logging.info(a)\n", []string{}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			r := pythonReport(t, map[string]string{"main.py": "import os\n" + tt.source})

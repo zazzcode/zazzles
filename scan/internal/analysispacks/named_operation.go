@@ -26,10 +26,14 @@ const (
 
 type namedOperation struct {
 	basis, question, is, isText, notText string
+	// knownFramework is the basis of a record of a framework that the scanner knows, when
+	// it differs from basis, which then says that the framework is not known.
+	knownFramework string
 }
 
 // namedOperations are the contracts whose operation is known by a name only. Each one
-// is shared by every language. The texts name no package.
+// is shared by every language, except php-named-file-v1, which is PHP's until a second
+// language uses it. The texts name no package.
 var namedOperations = map[string]namedOperation{
 	PackageHTTPClientContract: {
 		basis:    "The scanner took this call for a network request from its name and from the name of what made or imported its object, as the sink_binding evidence shows; the code of that package was not read.",
@@ -46,11 +50,19 @@ var namedOperations = map[string]namedOperation{
 		notText:  "The call sends no redirect to this operand: it logs, records, checks, compares or stores the value, redirects an output stream, or does something else.",
 	},
 	NamedHTMLContract: {
-		basis:    "The handler belongs to a framework that the scanner does not know. The scanner took this value for HTML output because the handler returns it or hands it to a response, and it holds markup or the response has HTML in its name; the code of the framework was not read.",
-		question: "Is this value written to the HTTP response as HTML that the browser renders?",
-		is:       "writes_html",
-		isText:   "The value becomes the body of a response that the browser renders as HTML: the framework sends text as HTML, or the source sets an HTML content type.",
-		notText:  "The value does not reach the browser as HTML: it is sent as JSON, as plain text or with another content type, it is written to a file or a log, or it is not sent in a response.",
+		basis:          "The handler belongs to a framework that the scanner does not know. The scanner took this value for HTML output because the handler returns it or hands it to a response, and it holds markup or the response has HTML in its name; the code of the framework was not read.",
+		knownFramework: "The scanner took this value for HTML because a call named after a response gets it and it holds markup; the code of that call was not read.",
+		question:       "Is this value written to the HTTP response as HTML that the browser renders?",
+		is:             "writes_html",
+		isText:         "The value becomes the body of a response that the browser renders as HTML: the framework sends text as HTML, or the source sets an HTML content type.",
+		notText:        "The value does not reach the browser as HTML: it is sent as JSON, as plain text or with another content type, it is written to a file or a log, or it is not sent in a response.",
+	},
+	PHPNamedFileContract: {
+		basis:    "The scanner took this call for a use of a file from its name and from the name of its object; the code of that package was not read.",
+		question: "Does this call read, write, open, delete or send to the client a file in the file system whose path is the operand that the request value reaches?",
+		is:       "uses_file_path",
+		isText:   "The call reads, writes, opens, deletes or sends to the client a file in the file system, and the operand is its path or a part of its path.",
+		notText:  "The call uses no file in the file system at this operand: it reads or writes a cache, a key or bucket of a storage service, settings or a log, the operand is a name that is only shown to the browser, or it does something else.",
 	},
 }
 
@@ -60,13 +72,18 @@ func NamedOperation(contract string) bool {
 	return ok
 }
 
-// NamedOperationInstructions returns the question of a contract.
-func NamedOperationInstructions(contract string) string {
+// NamedOperationInstructions returns the question of a contract. frameworkUnknown is a
+// record whose route is known by its form only (the gap framework_unknown).
+func NamedOperationInstructions(contract string, frameworkUnknown bool) string {
 	op, ok := namedOperations[contract]
 	if !ok {
 		return ""
 	}
-	return "named_operation is the code that this record is about. " + op.basis + " " + op.question +
+	basis := op.basis
+	if !frameworkUnknown && op.knownFramework != "" {
+		basis = op.knownFramework
+	}
+	return "named_operation is the code that this record is about. " + basis + " " + op.question +
 		" Decide from that code, the lines that make or import what it uses, and the rest of the source. Judge only what the code does, not whether it is safe."
 }
 

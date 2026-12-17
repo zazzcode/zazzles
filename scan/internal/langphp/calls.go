@@ -95,7 +95,7 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 		return v
 	}
 
-	suppressSymfonyPath := f.symfonyURLBuiltin(n, qname, nodes, values)
+	fixedHost := f.phpURLBuiltin(n, qname, nodes, values)
 	if f.symfony == nil {
 		f.plainConfiguredOutbound(n, qname, nodes, values)
 	}
@@ -271,7 +271,7 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 			if text, ok := phpStringLiteral(f.module, nodes[0]); ok && text == "php://input" {
 				return f.source(n, "INPUT", "http.body", "")
 			}
-			if !suppressSymfonyPath {
+			if !fixedHost {
 				f.pathUse(n, "file_get_contents", nodes, values, "php-filesystem-v1", "read")
 			}
 			// The returned content derives from the file the path selects:
@@ -293,7 +293,7 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 			case "file_put_contents", "unlink":
 				role = "write"
 			}
-			if !suppressSymfonyPath {
+			if !fixedHost {
 				f.pathUse(n, qname, nodes, values, "php-filesystem-v1", role)
 			}
 			if qname == "file_put_contents" || qname == "unlink" {
@@ -360,6 +360,9 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 		return f.boundHelper(n, target, values)
 	}
 
+	if !strings.HasPrefix(qname, "$") {
+		f.namedCall(n, phpValue{}, nodes, values)
+	}
 	if f.general && phpRequestName(qname) {
 		return f.outsideRequest(n, phpConstantKey(values))
 	}
@@ -378,6 +381,8 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 		v := phpProtect(all, "unknown")
 		v = phpTransfer(v, f.module.evidence("call_argument_dependency", n))
 		v.gaps = append(v.gaps, f.gap("php_call_unresolved", "unmodeled return/content effect: "+qname, n))
+		// A function of PHP itself has a fixed meaning: vsprintf('%s', [$u]) returns $u.
+		v.chosenByName = !phpBuiltinFunction(qname) && phpChosenByName(f.module, phpWords(qname), nodes, values)
 		return v
 	}
 	if len(all.configured) > 0 {
@@ -588,6 +593,7 @@ func (f *phpFlow) methodCall(n *sitter.Node, nodes []*sitter.Node, values []phpV
 		out.binding = ""
 		return out
 	}
+	f.namedCall(n, receiver, nodes, values)
 	if v, ok := f.outsideCall(n, receiver, method, values); ok {
 		return v
 	}
@@ -606,11 +612,26 @@ func (f *phpFlow) methodCall(n *sitter.Node, nodes []*sitter.Node, values []phpV
 		if len(v.deps) > 0 {
 			v = phpTransfer(phpProtect(v, "unknown"), m.evidence("call_argument_dependency", n))
 			v.gaps = append(v.gaps, f.gap("php_call_unresolved", "unmodeled method effect: "+method, n))
+			v.chosenByName = phpChosenByName(m, append(phpWords(method), phpObjectWords(m, obj)...), nodes, values)
 			return v
 		}
 		return v
 	}
 	return phpValue{}
+}
+
+// phpChosenByName reports a call that was not read whose name says that it makes a route, a
+// URL or an action, whose first argument is a fixed text and whose outside values come in
+// only after it: route('posts.show', $post), URL::route('a', ['id' => $id]),
+// $urls->generate('a', $params). The fixed name chooses the result; the values fill its path.
+// Any other call can return a later argument: session('url.intended', $u) and
+// Cache::get('k', $u) give $u when nothing is stored.
+func phpChosenByName(m *phpModule, words []string, nodes []*sitter.Node, values []phpValue) bool {
+	if len(nodes) < 2 || len(values) < len(nodes) || len(values[0].deps) > 0 || !phpHas(words, "route", "routes", "router", "routing", "url", "urls", "action", "actions") {
+		return false
+	}
+	_, fixed := phpStringLiteral(m, nodes[0])
+	return fixed
 }
 
 // staticCall resolves ClassName::method() through the class method table.
@@ -652,10 +673,17 @@ func (f *phpFlow) staticCall(n *sitter.Node, nodes []*sitter.Node, values []phpV
 			return v
 		}
 	}
+	if decl == nil {
+		f.namedCall(n, phpValue{}, nodes, values)
+	}
 	if f.general && decl == nil && (phpRequestName(method) || phpRequestName(clsName[strings.LastIndex(clsName, `\`)+1:])) {
 		return f.outsideRequest(n, phpConstantKey(values))
 	}
-	return sliceFrom(values, 0)
+	v := sliceFrom(values, 0)
+	if decl == nil && len(v.deps) > 0 {
+		v.chosenByName = phpChosenByName(m, append(phpWords(method), phpWords(clsName)...), nodes, values)
+	}
+	return v
 }
 
 func findClassMethod(m *phpModule, class *sitter.Node, name string) *sitter.Node {
@@ -737,13 +765,18 @@ func (f *phpFlow) objectCreation(n *sitter.Node) phpValue {
 		f.evalChildren(n)
 		return phpValue{unknown: true, evidence: []analysis.Evidence{m.evidence("object_creation", n)}, gaps: []analysis.Gap{f.classGap("class "+cls+" is not resolved: "+reason, n)}}
 	}
-	f.evalChildren(n)
+	var nodes []*sitter.Node
+	var values []phpValue
+	for _, arg := range phpArguments(m, firstChildOfKind(n, "arguments")) {
+		nodes, values = append(nodes, arg.value), append(values, f.eval(arg.value))
+	}
 	// An out-of-repository class keeps its qualified name so verified
 	// library contracts can match it.
 	external := ""
-	if clsNode != nil {
-		external = f.set.classIndex().qualify(m, cls, clsNode.StartByte())
+	if name := phpClassNode(n); name != nil {
+		external = f.set.classIndex().qualify(m, phpText(m, name), name.StartByte())
 	}
+	f.namedCreation(n, external, nodes, values)
 	return phpValue{unknown: true, class: external, evidence: []analysis.Evidence{m.evidence("object_creation", n)}}
 }
 

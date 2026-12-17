@@ -7,6 +7,9 @@ servers: [Express, Fastify and Hapi](#supported-http-boundary),
 [GraphQL](#bounded-apollo-graphql-analysis) and [gRPC](#bounded-nodejs-unary-grpc-analysis). Browser
 entries are in the [XSS guide](xss.md#stored-and-browser-analysis).
 
+**Before you add support for a framework or library,** read [the general rule first](../../../.zazz/standards/general-detection.md#frameworks-and-libraries-the-general-rule-first):
+find the pattern without the name, and let the name only add precision.
+
 Node acquisition adapters identify registrations, handlers and request fields. Shared `input_facts`
 version 1 separates origin, initial type, type at the actual sink, transformations, lifecycle
 stages, source-present controls and gaps. `acquisition` identifies the entry/input boundary; actual
@@ -56,11 +59,11 @@ as an `unsupported_binding` gap.
   `dynamic_registration_unresolved` for a loop that is not a `for...of` loop over a literal list, for `forEach` and `map`, and
   for a computed verb such as `app[method](path, a)`. A registration behind another call of the application, such as
   `app.disable('etag').get('/x', a)`, and one on a router without a name, `express.Router().get('/x', a)`, get the same gap. Register the route with `app.get('/path', handler)`, or review such handlers
-  by hand. An application that is created inside a function, or that code knows under another name, gives no entry and no gap: one
-  that another file imports, `require('./routes')(app)`, `const api = app`, a field, or what a function returns
+  by hand. A route on an application that code knows under another name is read [without the name of the framework](#routes-of-other-frameworks)
   ([issue 266](https://github.com/zazzcode/zazzles/issues/266)). On a route registration, a verified `multer` middleware call without
   a custom `fileFilter` and a call of a listed authentication middleware are middleware with known
-  behavior and record no `unresolved_factory` gap; any other call with arguments does. A function a
+  behavior and record no `unresolved_factory` gap; any other call with arguments does. A handler that a function gets and gives back,
+  `asyncHandler(async (req, res) => {})`, is read. When that function is not read, the entry has the gap `unresolved_wrapper` and is never Protected. A function a
   scanned module exports, called through its module object, is a known callee: the helper flow
   follows it under its usual limits. The module object is a namespace import (`import * as ns`) or a
   `require` binding, and the export is `export { name }`, an exported function, `exports.name`, or
@@ -85,16 +88,62 @@ as an `unsupported_binding` gap.
   validators. Hapi default/route validation source is supplied; GET/HEAD do not invent parsed
   payload inputs; advanced extensions remain gaps.
 
-Fastify and Hapi routes are found when they are registered at the top level of a file, on a server that is created there. Other forms:
+A Fastify or Hapi server is followed from the call that makes it, `Fastify()` or `Hapi.server()`, at the top level of a file or
+inside a function. Its routes are read
+
+- on the name of the server, also when another file of the project imports it or gets it from a function, `const app = build()`;
+- in a plugin: a function of the project that `register` gets, written there or in another file, also behind `fastify-plugin`, and for
+  Hapi an object with `register`, with `plugin`, or a list of plugins;
+- in a function of the project that gets the server as an argument, `routes(app)`.
+
+The `prefix` option is joined to the path: `app.register(routes, { prefix: '/v1' })` with `f.get('/x', h)` gives `GET /v1/x`. A plugin
+that is registered twice, for example by a test as well, gives its entries twice. The evidence shows each `register` call on the way.
+
+A route has the hooks of its own plugin and those of the servers above it. Fastify keeps the hooks of a plugin inside that plugin, so
+the hooks of a neighbor do not count, unless `fastify-plugin` wraps the neighbor. Plugins of Hapi share the extensions of the server.
+A hook counts only when it surely runs, as a guard in Express does: it is a plain statement before the route or before the `register` call that
+leads to it.
+
+A hook counts on the name that the route stands on. When the same server has a hook under another name, the record says that a hook can be missing.
+
+Not every way to hand a server on is followed. A route on a server that is not followed, `this.app.get('/x', h)`, is read [without the name of
+the framework](#routes-of-other-frameworks):
 
 | Form | Entry | In the report |
 | --- | --- | --- |
-| A registration inside an `if`, a route object with a spread, a Hapi list of routes | no | gap `node_route_unresolved` |
-| A hook or validator that cannot be read, such as a custom compiler or a missing file | yes | gap `http_hook_unresolved` on the entry |
-| Routes inside a plugin: `app.register(async (f) => { f.get(...) })` | no | **nothing** |
-| A server created inside a function, as in Hapi's usual `const init = async () => { const server = Hapi.server() ... }` | no | **nothing** |
+| A server in a class field, assigned later, or out of an object; plugins for `fastify-cli`; a scan of one plugin file alone | yes, without prefix and hooks | gap `framework_unknown` on the entry |
+| A route object with a spread, a Hapi list of routes on a server that is followed, `app[verb]('/x', h)` | no | gap `node_route_unresolved` |
+| A Hapi list of routes on a server that is not followed, `(server) => server.route(routes)` | no | **nothing** |
+| A plugin that is not read: one of a package (also one that loads files, such as `@fastify/autoload`), from a loop, or from a missing file; the server given to a package | no | gap `node_route_unresolved` at that call, and `http_hook_unresolved` on the entries of that server |
+| A plugin behind a function that is not `fastify-plugin`, such as `once(routes)`, and a name with two definitions | yes | `http_hook_unresolved`, and for the function also `node_route_unresolved` |
+| A `prefix` that is not a literal with a `/` at its start | yes, with the path without it | gap `dynamic_path` on the entry |
+| A hook in a condition, behind an early `return`, or under another name of the server; a custom compiler | yes | gap `http_hook_unresolved` on the entry |
+| The handlers of `setNotFoundHandler` and `setErrorHandler` | no | **nothing** |
 
-These are examples. Any other form can also give no entry and no gap. Review such handlers by hand.
+## Routes of other frameworks
+
+A call that has the form of a route is read in every framework, such as Koa, Hono and Restify, and on an Express application under any name:
+
+```js
+router.get('/files', async (ctx) => { exec('cat ' + ctx.query.name) })   // also post, put, patch, delete, head, options, all
+x.route('/files').get(show)
+x.route({ method: 'GET', url: '/files', handler: show })
+```
+
+The framework of the entry is `unknown`, and the entry has the gap `framework_unknown`:
+
+- **Each parameter of the handler counts as request data,** also what its methods return.
+- **The result is never Protected,** because logins, hooks and validation before the handler are not read. An unsafe call can be Confirmed.
+- **The path has no prefix** of a router above it.
+- **Some checks are missing** for such an entry ([issue 269](https://github.com/zazzcode/zazzles/issues/269)): login, authorization, field validation, passwords in
+  logs, a whole body that is stored, redirects with `ctx.redirect`, and a page that is written with `ctx.body` or `c.html()`.
+
+The gap `node_route_unresolved` says that a call looks like a route, but its handler, path or verb is not read. Review that handler by hand. These forms
+on such an object leave **nothing**: a path from a loop, a list of paths or handlers, a handler from a condition or a table, a name before the path
+(`router.get('user', '/users/:id', show)`), `del`, and an object of a project class that extends a server.
+
+Objects and classes of the project, files of tests, and calls whose result is used, `await api.get('/x')`, are left out. An HTTP client that gets a
+callback, `client.get('/x', (error, data) => {})`, looks like a server and gives an entry. That is an entry too many, not a finding.
 
 ## Type facts and semantic judgment
 

@@ -44,17 +44,60 @@ standards:
         - writing or changing a judge request, question or answer choices
         - changing saved fields, schemas, the packet or another saved-record contract
         - writing recommendations, strategies or strategy cards
-        - deciding how to support a framework, library, driver or database, or what to do when something is not detected
-        - following calls, helpers or modules that the scanner did not follow before
         - designing, running or reporting a scanner experiment or paid measurement
     purpose: >-
-      Rules across weakness families for how Code Scan is designed: the goal of general patterns and the
-      decision model with as little framework or database specific code as possible, the order of
-      decisions when something is not detected, general patterns instead of sample
-      fixes, Go establishes facts and the decision model judges, following more code only adds records,
-      one rule for every programming language, facts literally true of the cited lines,
-      recall first with confidence that informs and never decides, experiment method, one judge per scan, findings.json as an additive contract for both readers,
-      delivery through the installer, and naming the database. The analysis guides own per-family rules.
+      Rules across weakness families for how Code Scan is designed: Go establishes facts and the decision
+      model judges, one rule for every programming language, facts literally true of the cited lines,
+      recall first with confidence that informs and never decides, experiment method, one judge per scan,
+      findings.json as an additive contract for both readers, delivery through the installer, and naming
+      the database. The analysis guides own per-family rules.
+
+  - file: general-detection.md
+    applies_to:
+      paths:
+        - scan/internal/langjs/
+        - scan/internal/langpy/
+        - scan/internal/langphp/
+        - scan/internal/parse/
+        - scan/internal/analysispacks/
+        - docs/scan/analysis/
+        - docs/scan/detection-capabilities/
+        - .zazz/specifications/scan/
+        - .zazz/learnings/detection-generalization/
+      activities:
+        - adding or extending support for a framework, library, driver, ORM or database, in any language
+        - writing code, a table or a list that names a framework, a package, its methods or its versions
+        - finding out why a route, an entry, a dangerous call or a whole application is not detected
+        - fixing a miss or a false result, also one that a sample application or a review showed
+        - adding one more form to code that already has a list of forms
+        - planning or reviewing a detection change, before its design is fixed
+    purpose: >-
+      Load this before any design or code that makes the scanner find something new. It says to build the rule
+      for the pattern first, without the name of a framework or library, and to test it on at least three of them. A name
+      may only add precision. It also has the order of decisions when something is not detected (stage that
+      fails, language or public standard, the project's own code, package origin with a closed question, specific code last),
+      and the rule against fixes that fit one sample.
+
+  - file: tracing.md
+    applies_to:
+      paths:
+        - scan/internal/langjs/
+        - scan/internal/langpy/
+        - scan/internal/langphp/
+        - scan/internal/parse/
+        - .zazz/specifications/scan/
+      activities:
+        - following a value, call, helper, module, server or router that the scanner did not follow before
+        - deciding when a value, a guard or a check counts as protection, or which code the decision model gets
+        - deciding what the report says about code that was not read
+        - handling a review that found one more way in which code can do something
+        - writing the brief of an agent that changes or reviews detection
+    purpose: >-
+      Load this before code that follows values or credits a protection. It sets how far tracing goes: start at
+      the dangerous call and stop when the call itself is safe, otherwise trace back only to collect the code, let
+      the model decide with a closed question, and show unread code as a limit that is never Protected. It has the
+      warning sign for a list that grows with each review, and the rule that following more code only adds
+      records. Its first section is copied into agent briefs.
 
   - file: decision-model-requests.md
     applies_to:
@@ -165,6 +208,20 @@ standards:
       Bracketed scope labels that map to the package layout, one-logical-change-per-PR, no transitional
       cruft on merge, CVE identifiers in titles, and the draft-first human-merge workflow. Integration
       branch is stage; release PRs target main and are tagged on merge.
+
+  - file: pr-slices.md
+    applies_to:
+      paths:
+        - .zazz/settings.yaml
+        - tools/prsize/
+      activities:
+        - planning how a specification is split into pull requests
+        - counting the files of a draft, or a red size check in CI
+        - stacking pull requests, or reviewing a stack
+    purpose: >-
+      How work is split into pull requests that a reviewer can finish in one pass: the slice table in the
+      specification, what counts as a file, the limits in .zazz/settings.yaml, how an exception is declared, and how
+      stacked slices are counted and reviewed.
 
   - file: agent-skills.md
     applies_to:

@@ -24,7 +24,7 @@ paid edition in the [editions overview](../../README.md#editions).
 
 **The aim (owner, 2026-11-25):** a new driver version, ORM or validation library needs no scanner change, or as little as possible. The
 scanner records an operation by what it does and where its data comes from, and the decision model answers closed questions about it.
-The rules are in [scan design](../standards/scan-design.md#the-goal-general-patterns-and-the-decision-model), the reasons in the
+The rules are in [scan design](../standards/general-detection.md#the-goal-general-patterns-and-the-decision-model), the reasons in the
 [technical approach](../../docs/technical-approach.md#generalize-detection), the results in the
 [learnings](../learnings/detection-generalization/README.md).
 

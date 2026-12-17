@@ -94,7 +94,7 @@ module.exports = { ItemsDAO };
 			t.Errorf("no record at %q; entries %v", want.sink, names)
 		}
 	}
-	// A function that is passed something other than the app registers nothing.
+	// A function that is passed something other than the app registers no Express route.
 	files["server.js"] = strings.Replace(files["server.js"], "routes(app, db)", "routes({ post() {}, get() {} }, db)", 1)
 	root = t.TempDir()
 	for name, text := range files {
@@ -104,7 +104,7 @@ module.exports = { ItemsDAO };
 		t.Fatal(err)
 	}
 	for _, e := range r.Entries {
-		if strings.Contains(e.Name, "/items") || strings.Contains(e.Name, "/things") {
+		if e.HTTP != nil && e.HTTP.Framework == "express" && (strings.Contains(e.Name, "/items") || strings.Contains(e.Name, "/things")) {
 			t.Errorf("entry %s on a parameter that is not an Express app", e.Name)
 		}
 	}

@@ -28,6 +28,7 @@ type routeRegistration struct {
 	route    *sitter.Node // the route(path) call of a chain, nil in the direct form
 	chained  bool         // whether the call node contains other registrations
 	first    uint         // index of the first handler argument of call
+	server   *nodeServer  // the Fastify or Hapi server, nil for Express
 }
 
 // readRegistration reads a call of a known Express verb. It looks at the syntax

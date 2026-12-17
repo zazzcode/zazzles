@@ -92,6 +92,7 @@ func (s *moduleSet) javascriptReport(selected []string, entry string, checks []a
 	out.Gaps = append(out.Gaps, out0.Gaps...)
 	s.findStorePackages()
 	s.passReceivers(selected)
+	s.servers = s.findNodeServers(selected)
 	for _, file := range selected {
 		m, err := s.load(file)
 		if err != nil {
@@ -146,8 +147,10 @@ func (s *moduleSet) javascriptReport(selected []string, entry string, checks []a
 		})
 		s.routeObjectGaps(out, m, expanded)
 	}
+	s.remainingNodeEntries(out, selected)
 	s.mountedRoutes(out, selected)
 	s.pathConfiguredMounts(out, selected)
+	s.generalRoutes(out, selected)
 	s.exposureCandidates(out, selected)
 	s.configurationCandidates(out, selected)
 	s.passwordHashCandidates(out, selected)
@@ -196,6 +199,7 @@ func (s *moduleSet) javascriptReport(selected []string, entry string, checks []a
 	// explicit check must keep matching the entries registered in source.
 	s.generatedResources(out, selected)
 	s.nextPractice(out, selected)
+	keepUnreadAround(out)
 	keys := make([]string, 0, len(s.modules))
 	for k := range s.modules {
 		keys = append(keys, k)
@@ -217,6 +221,28 @@ func (s *moduleSet) javascriptReport(selected []string, entry string, checks []a
 		out.AnalysisGuidelines = append(out.AnalysisGuidelines, analysis.GuidelinesRef{ID: item.ID, Version: item.Version, Languages: item.Languages})
 	}
 	return out, nil
+}
+
+// keepUnreadAround gives each record the limits around the handler of its entry. The
+// families assemble their claims in different ways, and the policy reads the limit here.
+func keepUnreadAround(out *analysis.AnalysisReport) {
+	limits := map[string][]analysis.Gap{}
+	for _, e := range out.Entries {
+		for _, g := range e.Gaps {
+			if analysis.AroundHandler(g) {
+				limits[e.ID] = append(limits[e.ID], g)
+			}
+		}
+	}
+	for i := range out.Uses {
+		u := &out.Uses[i]
+		have := analysis.UnreadAround(*u)
+		for _, g := range limits[u.EntryID] {
+			if !slices.Contains(have, g) {
+				u.Gaps = append(slices.Clip(u.Gaps), g)
+			}
+		}
+	}
 }
 
 func (m *sourceModule) evidence(kind string, n *sitter.Node) analysis.Evidence {
@@ -241,16 +267,33 @@ func (s *moduleSet) handler(m *sourceModule, n *sitter.Node) (*sourceModule, *si
 		return nil, nil, "", []analysis.Gap{{Kind: "unresolved_handler", Detail: "no supported handler argument"}}
 	}
 	unwrapped := false
+	if fn, name := memberCall(n); name != nil && name.Utf8Text(m.src) == "bind" {
+		if len(namedArgs(n.ChildByFieldName("arguments"))) > 1 { // show.bind(null, db) moves the request
+			return nil, nil, "", []analysis.Gap{{Kind: "unresolved_factory", Detail: "bound arguments require parameter binding", At: parse.Span(m.file, n)}}
+		}
+		n = fn.ChildByFieldName("object") // this.show.bind(this)
+	}
+	if n.Kind() == "member_expression" && n.ChildByFieldName("object").Kind() == "this" {
+		if refs := distinct(s.resolveRefs(m, n, nil, 0)); len(refs) == 1 && len(refs[0].fields) == 0 {
+			m, n = refs[0].m, refs[0].n
+		}
+	}
+	if n.Kind() == "identifier" || n.Kind() == "member_expression" {
+		// const show = asyncHandler(async (req, res) => {}), also from another file
+		if refs := distinct(s.resolveRefs(m, n, nil, 0)); len(refs) == 1 && len(refs[0].fields) == 0 && refs[0].n.Kind() == "call_expression" {
+			if at := refs[0]; s.wrappedHandler(at.m, at.n.ChildByFieldName("function"), at.n.ChildByFieldName("arguments")) != nil {
+				m, n = at.m, at.n
+			}
+		}
+	}
 	if n.Kind() == "call_expression" {
 		fn, args := n.ChildByFieldName("function"), n.ChildByFieldName("arguments")
-		if args != nil && args.NamedChildCount() == 1 {
-			if _, ok := s.transparentWrapper(m, n); ok {
-				n = args.NamedChild(0)
-				unwrapped = true
-			} else if fn != nil && fn.Kind() == "member_expression" && handlerArgument(args.NamedChild(0)) {
-				gaps = append(gaps, analysis.Gap{Kind: "unresolved_wrapper", Detail: "wrapper semantics not modeled", At: parse.Span(m.file, n)})
-				n = args.NamedChild(0)
-			}
+		if _, ok := s.transparentWrapper(m, n); ok {
+			n = args.NamedChild(0)
+			unwrapped = true
+		} else if inner := s.wrappedHandler(m, fn, args); inner != nil {
+			gaps = append(gaps, analysis.Gap{Kind: "unresolved_wrapper", Detail: "wrapper semantics not modeled", At: parse.Span(m.file, n)})
+			n = inner
 		}
 	}
 	factory := n.Kind() == "call_expression"
@@ -277,7 +320,15 @@ func (s *moduleSet) handler(m *sourceModule, n *sitter.Node) (*sourceModule, *si
 		if len(instance) != 1 && shadowed(n, strings.Split(name, ".")[0], m.src) {
 			return nil, nil, "", append(gaps, analysis.Gap{Kind: "unresolved_handler", Detail: "handler binding is shadowed", At: parse.Span(m.file, n)})
 		}
+		id := n
 		target, n = s.resolve(m, name)
+		if n != nil && id.Kind() == "identifier" && len(instance) != 1 {
+			// A function declaration or a destructured parameter around the call, which
+			// shadowed does not see, hides a function at the top of the file.
+			if local, _ := s.localFunction(m, id); local {
+				return nil, nil, "", append(gaps, analysis.Gap{Kind: "unresolved_handler", Detail: "handler binding is shadowed", At: parse.Span(m.file, id)})
+			}
+		}
 		if n == nil && len(instance) == 1 {
 			target, n = instance[0].m, instance[0].n
 		}
@@ -345,6 +396,25 @@ func (s *moduleSet) handler(m *sourceModule, n *sitter.Node) (*sourceModule, *si
 		return target, n.ChildByFieldName("body"), "", append(gaps, analysis.Gap{Kind: "request_projection_unresolved", Detail: "request parameter uses an unsupported projection", At: parse.Span(target.file, n)})
 	}
 	return target, n.ChildByFieldName("body"), req, gaps
+}
+
+// localFunction reports that a name is bound in a function around it, and lists the
+// functions that it names. With more than one definition it lists none.
+func (s *moduleSet) localFunction(m *sourceModule, id *sitter.Node) (bool, []originRef) {
+	defs := s.nameDefs(m, id)
+	for _, d := range defs {
+		bound := d.at
+		if bound == nil && d.imp == nil {
+			bound = d.ref.n
+		}
+		if d.param != nil || bound != nil && enclosingFunction(bound) != nil {
+			if len(defs) > 1 {
+				return true, nil
+			}
+			return true, distinct(s.functionsOf(m, id))
+		}
+	}
+	return false, nil
 }
 
 func shadowed(call *sitter.Node, name string, src []byte) bool {

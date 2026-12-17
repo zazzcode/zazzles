@@ -36,11 +36,11 @@ func (s *moduleSet) analyzeHTTPHandler(out *analysis.AnalysisReport, m, owner *s
 	e.HTTP.SourcePath = sourcePath
 	e.HTTP.Mount = mount
 	e.Gaps = []analysis.Gap{}
-	if shadowed(reg.call, receiver, m.src) && !parameterReceiver(m, reg.call, receiver) {
+	if reg.server == nil && r.Framework != generalFramework && shadowed(reg.call, receiver, m.src) && !parameterReceiver(m, reg.call, receiver) {
+		// This name is not the application here. What it is, is not known, so the call is
+		// a route of an unknown framework.
 		e.Gaps = append(e.Gaps, analysis.Gap{Kind: "ambiguous_receiver", Detail: "receiver is shadowed in enclosing scope", At: r.Registration})
-		parse.RegisterInvocation(out, e, nil, "direct_registration", nil, e.Gaps)
-		noteHTTPDeclaration(out, r, context)
-		return
+		r.Framework, e.HTTP.Framework = generalFramework, generalFramework
 	}
 	context = append(append([]analysis.Evidence{}, context...), s.wrapperEvidence(m, h)...)
 	hm, body, req, gaps := s.handler(m, h)
@@ -57,11 +57,16 @@ func (s *moduleSet) analyzeHTTPHandler(out *analysis.AnalysisReport, m, owner *s
 		context = append(context, provenance...)
 		mechanism = "factory_expansion"
 	}
+	general := r.Framework == generalFramework
 	var parts map[string]string
-	if body != nil && req == "" {
+	if general {
+		req = ""
+		gaps = append(gaps, analysis.Gap{Kind: "framework_unknown", Detail: "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read", At: r.Registration})
+	}
+	if body != nil && req == "" && !general {
 		parts, gaps = requestParts(hm, body, gaps)
 	}
-	if body != nil {
+	if body != nil && !general {
 		parts, gaps = pathRequestParts(hm, body, parts, gaps)
 	}
 	e.Gaps = append(e.Gaps, gaps...)
@@ -88,6 +93,9 @@ func (s *moduleSet) analyzeHTTPHandler(out *analysis.AnalysisReport, m, owner *s
 		for _, name := range keys {
 			inputs = append(inputs, parse.HTTPInput("http."+parts[name], name, hm.evidence("input_binding", body.Parent().ChildByFieldName("parameters"))))
 		}
+		if general {
+			inputs = generalInputs(hm, body)
+		}
 		response := handlerParameter(body, 1, hm.src)
 		if response != "" {
 			inputs = append(inputs, parse.HTTPInput("http.response", response, parameterEvidence(hm, body, 1)))
@@ -100,7 +108,7 @@ func (s *moduleSet) analyzeHTTPHandler(out *analysis.AnalysisReport, m, owner *s
 			gaps: append([]analysis.Gap{}, e.Gaps...), helpers: &helperExpansion{budget: 24, stack: map[string]bool{}}, facts: newInputFacts(), parts: parts}
 		f.configuredLogs = &parse.ConfiguredLogging{}
 		f.seedInvocation()
-		if req == "" {
+		if req == "" && !general {
 			f.seedRequestFields(requestFieldBindings(hm, body))
 		}
 		for name, node := range seeds {

@@ -4,7 +4,7 @@
 the function and to leave the value of the call as it was. Three versions that tried to prove what the function's result contains
 each lost a record or a finding in one more form, and the third took exponential time.
 
-This supports the rule [following more code only adds records](../../standards/scan-design.md#following-more-code-only-adds-records).
+This supports the rule [following more code only adds records](../../standards/tracing.md#following-more-code-only-adds-records).
 The change is in [PR #231](https://github.com/zazzcode/zazzles/pull/231). Five independent review passes are posted there; the last one
 passed (2026-12-15).
 

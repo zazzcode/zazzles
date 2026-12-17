@@ -130,7 +130,7 @@ func TestDynamicHTTPBounds(t *testing.T) {
 		{"runtime", `const rows=load(); for (const [path,label] of rows) {app.get(path,(req,res)=>res.send(req.query.q));}`, 0, "dynamic_registration_unresolved"},
 		{"mutation", `const rows=[['/one','a']]; rows.push(['/two','b']); for (const [path,label] of rows) {app.get(path,(req,res)=>res.send(req.query.q));}`, 0, "dynamic_registration_unresolved"},
 		{"recursive", `function make(mode){return make(mode)} app.get('/recursive',make(true));`, 1, "unresolved_factory"},
-		{"wrapper", `app.get('/wrapper',unknown((req,res)=>res.send(req.query.q)));`, 1, "unresolved_factory"},
+		{"wrapper", `app.get('/wrapper',unknown((req,res)=>res.send(req.query.q)));`, 1, "unresolved_wrapper"},
 		{"shadowed", `const rows=[['/one','a']];function register(app){for (const [path,label] of rows){app.get(path,(req,res)=>res.send(req.query.q))}}`, 1, "ambiguous_receiver"},
 	}
 	for _, tc := range cases {

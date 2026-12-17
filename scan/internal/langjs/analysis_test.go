@@ -131,10 +131,10 @@ func TestEntrySelectionAndReceiver(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(report.Entries) != 2 || len(report.Uses) != 1 {
+	if len(report.Entries) != 2 || len(report.Uses) != 2 {
 		t.Fatalf("entries=%+v uses=%+v", report.Entries, report.Uses)
 	}
-	if len(report.Entries[1].Gaps) != 1 || report.Entries[1].Gaps[0].Kind != "ambiguous_receiver" {
+	if e := report.Entries[1]; e.HTTP.Framework != generalFramework || !gapKind(e.Gaps, "ambiguous_receiver") || !gapKind(e.Gaps, "framework_unknown") {
 		t.Fatal("shadowed receiver was accepted")
 	}
 	for _, entry := range []string{"../outside.ts", "/tmp/outside.ts", "missing.ts"} {

@@ -75,6 +75,9 @@ A request that fails for good, or a judge that stops, also leaves the record una
 `applyPolicy` first looks at the contract (native MongoDB calls, SQL text with no driver contract), then at the kind. Every policy
 starts in Review. It stays there unless a rule for another status holds, and the last branch is always Review.
 
+Two gaps say that the code around a handler was not read: `framework_unknown` and `unresolved_wrapper`. `judgeUnreadAround` takes them out of the
+blockers, so the record is sent and an unsafe answer can be Confirmed. `applyPolicy` then turns Protected into Review.
+
 | Records | Policy | Statuses it can give besides Review |
 | --- | --- | --- |
 | SQL and NoSQL with a driver contract | `applyPolicy` | Confirmed, Protected, Not Applicable |

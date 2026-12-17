@@ -26,7 +26,9 @@ import (
 // a work_limit gap, so that no such call stays silent. A function of the project that a
 // call of the language gets by its name (forEach(handle), setTimeout(later, 10, f)) is read
 // as a call of the function around that place, and a call from code for the browser is a
-// call from outside.
+// call from outside. A function that only code for the browser uses is code for the browser
+// (browserCode). A function handed to a package is a root wherever it stands, also in the
+// handler of a known entry (ownRoot).
 //
 // It runs after all readers of entries. No framework is named:
 // .zazz/standards/general-detection.md.
@@ -35,7 +37,7 @@ func (s *moduleSet) functionRoots(out *analysis.AnalysisReport, selected []strin
 		return // the search finds callers with the lookup
 	}
 	x := &rootSearch{set: s, out: out, uses: map[nodeKey]*functionUse{}, way: map[nodeKey]bool{}, seen: map[nodeKey]bool{}, made: map[nodeKey]*madeEntry{}, byID: map[string]*madeEntry{},
-		browser: map[*sourceModule]bool{}, started: map[string]*openCall{}, resolved: map[uintptr][]originRef{}, targets: map[string]map[nodeKey][]originRef{},
+		browser: map[*sourceModule]bool{}, browserFns: map[nodeKey]bool{}, started: map[string]*openCall{}, resolved: map[uintptr][]originRef{}, targets: map[string]map[nodeKey][]originRef{},
 		read1: map[nodeKey]bool{}, stale: map[nodeKey]bool{}, followed: map[nodeKey]map[placeKey]bool{}, sinks: map[placeKey]bool{}, entering: map[nodeKey]bool{}, names: map[nodeKey][]string{}, refs: map[nodeKey]originRef{}}
 	for _, file := range selected {
 		if m := s.modules[file]; m != nil && !testPath(file) && !m.tree.RootNode().HasError() {
@@ -99,14 +101,16 @@ type rootSearch struct {
 	known     map[nodeKey]analysis.EntryPoint // by the body of the handler
 	unread    []analysis.EntryPoint           // the entries whose handler is not read
 	browser   map[*sourceModule]bool
-	all       bool             // the first look, which reads every function
-	seen      map[nodeKey]bool // the closures of the first look
-	way       map[nodeKey]bool // the functions on the way up from a dangerous call
-	made      map[nodeKey]*madeEntry
-	byID      map[string]*madeEntry
-	pick      *recordPicker
-	reads     int  // the functions that were read after the first look
-	full      bool // the limit of entries or of functions to read is reached
+	// browserFns are the functions that only code for the browser uses (browserCode).
+	browserFns map[nodeKey]bool
+	all        bool             // the first look, which reads every function
+	seen       map[nodeKey]bool // the closures of the first look
+	way        map[nodeKey]bool // the functions on the way up from a dangerous call
+	made       map[nodeKey]*madeEntry
+	byID       map[string]*madeEntry
+	pick       *recordPicker
+	reads      int  // the functions that were read after the first look
+	full       bool // the limit of entries or of functions to read is reached
 	// read1 are the functions that were read as a whole; stale those of them in which a
 	// function came on the way after the read.
 	read1, stale map[nodeKey]bool
@@ -182,11 +186,11 @@ func (x *rootSearch) unreached() []*openCall {
 			}
 			for _, u := range x.read(m, n, false) {
 				key := dangerousCall(u)
-				if x.started[key] != nil || !x.counts(m, u) {
+				if x.started[key] != nil {
 					continue
 				}
 				if sink := parse.NodeAt(m.tree.RootNode(), u.Sink.Span.StartByte, u.Sink.Span.EndByte); sink != nil {
-					if fn := functionAround(sink); fn != nil {
+					if fn := functionAround(sink); fn != nil && x.counts(m, fn, u) {
 						c := &openCall{key: key, place: u.Sink.Span, fn: originRef{m: m, n: fn}, at: []originRef{{m: m, n: fn}}, seen: map[nodeKey]bool{}}
 						x.started[key], x.sinks[spanPlace(u.Sink.Span)] = c, true
 						open = append(open, c)
@@ -200,8 +204,48 @@ func (x *rootSearch) unreached() []*openCall {
 }
 
 // counts reports a record of a dangerous call in code that does not run in a browser.
-func (x *rootSearch) counts(m *sourceModule, u analysis.CandidateUse) bool {
-	return dangerousKind(u) && len(u.Dependencies) > 0 && (serverKinds[u.Kind] || !x.inBrowser(m))
+func (x *rootSearch) counts(m *sourceModule, fn *sitter.Node, u analysis.CandidateUse) bool {
+	return dangerousKind(u) && len(u.Dependencies) > 0 && (serverKinds[u.Kind] || !x.browserCode(m, fn))
+}
+
+// browserCode reports code for the browser: a file that says so, or a function, or one
+// around it, that only code for the browser uses, as the shared lib/api.ts wrappers of
+// fetch that only 'use client' files call. A function that nothing in the project uses
+// keeps the rule of its file; a known entry, such as a server action, is no browser code.
+func (x *rootSearch) browserCode(m *sourceModule, fn *sitter.Node) bool {
+	if x.inBrowser(m) {
+		return true
+	}
+	for ; fn != nil; fn = functionAround(fn) {
+		key := keyOf(m, fn)
+		known, asked := x.browserFns[key]
+		if !asked {
+			x.browserFns[key] = false // a function that its own users reach again is not
+			known = x.usedInBrowser(m, fn)
+			x.browserFns[key] = known
+		}
+		if known {
+			return true
+		}
+	}
+	return false
+}
+
+// usedInBrowser reports a function each of whose uses stands in code for the browser.
+func (x *rootSearch) usedInBrowser(m *sourceModule, fn *sitter.Node) bool {
+	if _, known := x.entryOf(m, fn); known {
+		return false
+	}
+	u := x.use(m, fn)
+	if len(u.users) == 0 {
+		return false
+	}
+	for _, at := range u.users {
+		if at.n == nil && !x.inBrowser(at.m) || at.n != nil && !x.browserCode(at.m, at.n) {
+			return false
+		}
+	}
+	return true
 }
 
 // loadsModules reports a file with a call of require or import.
@@ -339,6 +383,13 @@ func (x *rootSearch) knownRead(unit nodeKey, calls []*openCall) bool {
 		if !slices.ContainsFunc(x.pick.existing[c.key], func(u analysis.CandidateUse) bool { return u.EntryID == entry.ID }) {
 			return false
 		}
+		// A function in the handler that a package gets is a root of its own (ownRoot).
+		if slices.ContainsFunc(c.way, func(fn originRef) bool {
+			u := x.use(fn.m, fn.n)
+			return u.root && u.passed && fn.m == ref.m && fn.n.StartByte() > ref.n.StartByte() && fn.n.EndByte() <= ref.n.EndByte()
+		}) {
+			return false
+		}
 	}
 	followed := x.followedBy(unit)
 	for _, c := range calls {
@@ -367,10 +418,14 @@ func (x *rootSearch) readUnit(fn originRef, phase, round int) {
 		followed[at] = true
 	}
 	x.reached = nil
+	browser := x.browserCode(fn.m, fn.n)
 	for _, u := range uses {
 		followed[spanPlace(u.Sink.Span)] = true
 		if x.started[dangerousCall(u)] == nil || u.EntryID == "" || !dangerousKind(u) || len(u.Dependencies) == 0 {
 			continue
+		}
+		if browser && !serverKinds[u.Kind] {
+			continue // a function that only code for the browser uses, on a way that other code uses too
 		}
 		x.pick.add(u, phase, round, !inSpan(u.Sink.Span, parse.Span(fn.m.file, fn.n)))
 	}
@@ -525,6 +580,45 @@ func (f *flow) enterClosure(fn *sitter.Node, from value) {
 	x.bind(&child, fn, from)
 	child.statements(body)
 	f.uses = append(f.uses, child.uses...)
+	if x.ownRoot(f, fn) {
+		f.uses = append(f.uses, x.readOwnRoot(f, fn, from)...)
+	}
+}
+
+// ownRoot reports a function in the handler of a known entry that is handed to a package:
+// bus.on('job', (msg) => ...) in a route, a resolver or a gRPC method. The package calls it
+// with data of its own, whenever, so it is a root of its own, as it is anywhere else. The
+// entry reads it too, with its own values; those records stay as they are.
+func (x *rootSearch) ownRoot(f *flow, fn *sitter.Node) bool {
+	if x.all || f.entry.ID == "" || f.entry.Kind == analysis.FunctionEntryKind {
+		return false
+	}
+	if _, known := x.entryOf(f.module, fn); known {
+		return false
+	}
+	u := x.use(f.module, fn)
+	return u.root && u.passed
+}
+
+// readOwnRoot reads a function that ownRoot reports as its own root. It keeps the values
+// that it takes from the function around it, but a record of the root needs a value of its
+// own parameters: one with values of the entry only is the entry's record.
+func (x *rootSearch) readOwnRoot(f *flow, fn *sitter.Node, from value) []analysis.CandidateUse {
+	m := f.module
+	child := *f
+	child.entry, child.invocation = analysis.EntryPoint{}, analysis.InvocationContext{}
+	child.env, child.uses, child.returns, child.conditions, child.work = x.closureEnv(f.env, m, fn), nil, nil, nil, 0
+	child.context = append(slices.Clip(f.context), m.evidence("invoked_callable", fn.ChildByFieldName("body")))
+	// The limits of the entry are not those of the root.
+	child.gaps = slices.DeleteFunc(slices.Clone(f.gaps), func(g analysis.Gap) bool { return slices.Contains(f.entry.Gaps, g) })
+	x.bind(&child, fn, from)
+	child.statements(fn.ChildByFieldName("body"))
+	own := child.entry.ID
+	return slices.DeleteFunc(child.uses, func(u analysis.CandidateUse) bool {
+		return u.EntryID == own && !slices.ContainsFunc(u.Dependencies, func(d analysis.Dependency) bool {
+			return d.Source.Kind == "input_source" && x.pick.claims[own][spanPlace(d.Source.Span)]
+		})
+	})
 }
 
 // enterHanded reads a function of the project that a call of the language gets, as

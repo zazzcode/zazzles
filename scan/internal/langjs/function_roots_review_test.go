@@ -176,3 +176,95 @@ func byName(u analysis.CandidateUse) bool {
 	}
 	return gapKind(gaps, "callee_by_name")
 }
+
+// TestFunctionRootInKnownHandler: a function that the handler of a known entry hands to a
+// package is a root of its own: the package calls it with data of its own. The entry keeps
+// its own records; the root has a record only for the values of its own parameters.
+func TestFunctionRootInKnownHandler(t *testing.T) {
+	const app = "const express = require('express'); const { exec } = require('child_process'); const bus = require('bus'); const app = express();\n"
+	for _, tt := range []struct{ name, source, want string }{
+		{"written in the argument", "app.get('/watch', (req, res) => {\n  bus.on('job', (msg) => { exec('run ' + msg.cmd); });\n  res.send('ok');\n});\n", "function (no name) (a.js:3)"},
+		{"named and handed over", "app.get('/watch', (req, res) => {\n  function onJob(msg) { exec('run ' + msg.cmd); }\n  bus.on('job', onJob);\n  res.send('ok');\n});\n", "function onJob (a.js:3)"},
+		{"values of the route only", "app.get('/watch', (req, res) => {\n  bus.on('job', (msg) => { exec('run ' + req.query.cmd); });\n  res.send('ok');\n});\n", "GET /watch"},
+		{"values of both", "app.get('/watch', (req, res) => {\n  bus.on('job', (msg) => { exec('run ' + req.query.cmd + msg.cmd); });\n  res.send('ok');\n});\n", "GET /watch, function (no name) (a.js:3)"},
+		{"a callback of the language stays the route's", "app.get('/watch', (req, res) => {\n  req.query.list.forEach((item) => { exec('run ' + item); });\n  res.send('ok');\n});\n", "GET /watch"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := commandRecords(scanAll(t, map[string]string{"a.js": app + tt.source})); got != tt.want {
+				t.Errorf("records %q, want %q", got, tt.want)
+			}
+		})
+	}
+	// A resolver of a resolver map is a root itself; a function that it hands to a package
+	// is one too.
+	r := scanAll(t, map[string]string{"schema.js": "const { exec } = require('child_process');\nconst { ApolloServer, gql } = require('apollo-server');\nconst bus = require('bus');\n" +
+		"const typeDefs = gql`type Query { watch(name: String): String }`;\n" +
+		"const resolvers = { Query: { watch: (_, args) => {\n  bus.on('job', (msg) => { exec('run ' + msg.cmd); });\n  return args.name;\n} } };\n" +
+		"new ApolloServer({ typeDefs, resolvers }).listen();\n"})
+	if got := commandRecords(r); !strings.Contains(got, "function (no name) (schema.js:6)") {
+		t.Errorf("records %q, want the function handed over in the resolver", got)
+	}
+}
+
+// TestSQLTextOnlyThroughPush: SQL text that only push calls give is read in the function
+// roots' scan as in the readers of the routes: the per-scope list keeps every node.
+func TestSQLTextOnlyThroughPush(t *testing.T) {
+	for name, tc := range map[string]struct{ body, slot string }{
+		"bound value":     {"const parts = []\nparts.push('SELECT * FROM users WHERE id = ?')\nawait db.run(parts.join(' '), [req.query.id])", "sql_parameters"},
+		"text of a value": {"const parts = []\nparts.push('SELECT * FROM users')\nparts.push('WHERE id = ' + req.query.id)\nawait db.run(parts.join(' '))", "sql_text"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			expectOne(t, followRecords(t, "", tc.body), tc.slot)
+		})
+	}
+}
+
+// TestFunctionRootBrowserCallers: a function that only code for the browser uses is code
+// for the browser, as the shared fetch wrappers that only 'use client' files call. A
+// function that other code uses too, or that nothing uses, keeps the rule of its file; a
+// command counts in code for the browser too.
+func TestFunctionRootBrowserCallers(t *testing.T) {
+	api := "async function request(endpoint, options) {\n  const res = await fetch('http://localhost:3000' + endpoint, options);\n  return res.json();\n}\n" +
+		"export const api = {\n  get: (endpoint) => request(endpoint, { method: 'GET' }),\n  post: (endpoint, body) => request(endpoint, { method: 'POST', body }),\n  put: (endpoint, body) => request(endpoint, { method: 'PUT', body }),\n};\n" +
+		"export async function load(url) { return fetch(url); }\n"
+	client := "'use client'\nimport { api } from '../../lib/api';\nimport { run } from '../../lib/run';\nexport default function Page({ id }) {\n  const go = async () => { await api.get('/items/' + id); await api.post('/items', id); await run(id); };\n  return <button onClick={go}>go</button>;\n}\n"
+	files := map[string]string{
+		"lib/api.ts":       api,
+		"lib/run.ts":       "import { exec } from 'child_process';\nexport async function run(name) { exec('tool ' + name); }\n",
+		"app/a/Client.tsx": client,
+		"app/b/Other.tsx":  strings.ReplaceAll(client, "Page", "Other"),
+	}
+	r := scanAll(t, files)
+	// put and load: nothing in the project uses them, so they keep the rule of their file.
+	if got := recordsOf(r, "ssrf_candidate"); got != "function load (lib/api.ts:10), function put (lib/api.ts:8)" {
+		t.Errorf("SSRF records %q, want put and load, which nothing uses", got)
+	}
+	if got := commandRecords(r); got != "function run (lib/run.ts:2)" {
+		t.Errorf("command records %q, want run", got)
+	}
+	files["worker.ts"] = "import { api } from './lib/api';\nimport { on } from 'bus';\non('job', (job) => api.get(job.data.path));\n"
+	// The worker runs on the server: get is no browser code, post still is. The record of
+	// get covers the worker's way through its parameter.
+	if got := recordsOf(scanAll(t, files), "ssrf_candidate"); got != "function get (lib/api.ts:6), function load (lib/api.ts:10), function put (lib/api.ts:8)" {
+		t.Errorf("SSRF records %q, want get, put and load", got)
+	}
+}
+
+// TestFunctionRootRepeatScan: many imports of one function give the same records, in the
+// same order, scan after scan: the first callers in the file keep the records under the cap.
+func TestFunctionRootRepeatScan(t *testing.T) {
+	w := "import { on } from 'bus';\n"
+	for i := 1; i <= 7; i++ {
+		w += fmt.Sprintf("import go%d from './lib.js';\n", i)
+	}
+	for i := 1; i <= 7; i++ {
+		w += fmt.Sprintf("on('e%d', (m) => go%d(m.d%d));\n", i, i, i)
+	}
+	files := map[string]string{"w.js": w, "lib.js": "const { exec } = require('child_process');\nexport default function run(x) { exec('ls ' + x); }\n"}
+	const want = "function (no name) (w.js:10), function (no name) (w.js:11), function (no name) (w.js:12), function (no name) (w.js:9)"
+	for range 5 {
+		if got := commandRecords(scanAll(t, files)); got != want {
+			t.Fatalf("records %q, want %q", got, want)
+		}
+	}
+}

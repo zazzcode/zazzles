@@ -1,6 +1,8 @@
 package langjs
 
 import (
+	"cmp"
+	"maps"
 	"slices"
 	"strings"
 
@@ -41,6 +43,13 @@ type functionUse struct {
 	// next are the functions to read when this one does not lead to a record: those
 	// that call it, and the one around it.
 	next []originRef
+	// users are the functions in which the function is used, by a call or otherwise; a
+	// use outside of all functions has none. A function that only code for the browser uses
+	// is code for the browser (browserCode).
+	users []originRef
+	// passed is set when the function is an argument of a call that is not of the
+	// language: a package calls it, wherever it stands.
+	passed bool
 }
 
 // languageCallbacks call a function with data that the project gives them. The list says
@@ -145,6 +154,7 @@ func (x *rootSearch) placed(m *sourceModule, fn *sitter.Node, u *functionUse) bo
 				return false
 			}
 			u.handed = append(append(u.handed, m.before("function_reference", call, fn)), x.importOf(m, calleeOf(call))...)
+			u.passed = true
 			return true
 		case "call_expression":
 			u.language = sameNode(p.ChildByFieldName("function"), n) // called where it is written
@@ -190,6 +200,7 @@ func (x *rootSearch) references(m *sourceModule, fn *sitter.Node, u *functionUse
 		if constructor != (kind == isConstructed) {
 			continue
 		}
+		u.users = append(u.users, originRef{m: at.m, n: functionAround(expr)})
 		holder := expr.Parent()
 		for holder.Kind() == "member_expression" || holder.Kind() == "non_null_expression" || holder.Kind() == "parenthesized_expression" {
 			holder = holder.Parent()
@@ -205,11 +216,13 @@ func (x *rootSearch) references(m *sourceModule, fn *sitter.Node, u *functionUse
 			u.language = true
 		case kind == isArgument:
 			u.handed = append(append(u.handed, at.m.evidence("function_reference", holder.Parent())), x.importOf(at.m, calleeOf(holder.Parent()))...)
+			u.passed = true
 			continue
 		default:
 			if call := holder.Parent(); holder.Kind() == "call_expression" && call != nil && call.Kind() == "arguments" {
 				holder = call.Parent() // on(show.bind(this))
 				u.handed = append(u.handed, x.importOf(at.m, calleeOf(holder))...)
+				u.passed = u.passed || !x.set.languageCallback(at.m, holder)
 			}
 			u.handed = append(u.handed, at.m.evidence("function_reference", holder))
 			continue
@@ -365,7 +378,10 @@ func (x *rootSearch) renamed(m *sourceModule, fn *sitter.Node, name string) []or
 	if x.importers == nil {
 		x.importers = map[*sourceModule][]importedAs{}
 		for _, at := range x.files {
-			for local, imp := range at.imports {
+			// In the order of the file, so that the callers, their order and the records
+			// that the cap keeps are the same scan after scan.
+			for _, local := range importOrder(at) {
+				imp := at.imports[local]
 				if target := x.set.importModule(at, imp.module); target != nil {
 					x.importers[target] = append(x.importers[target], importedAs{at, local, imp.name})
 				}
@@ -385,6 +401,20 @@ func (x *rootSearch) renamed(m *sourceModule, fn *sitter.Node, name string) []or
 		}
 	}
 	return out
+}
+
+// importOrder lists the names that a file imports by the place of their declaration, then
+// by name.
+func importOrder(m *sourceModule) []string {
+	at := func(name string) uint {
+		if d := m.imports[name].declaration; d != nil {
+			return d.StartByte()
+		}
+		return 0
+	}
+	return slices.SortedFunc(maps.Keys(m.imports), func(a, b string) int {
+		return cmp.Or(cmp.Compare(at(a), at(b)), cmp.Compare(a, b))
+	})
 }
 
 type importedAs struct {

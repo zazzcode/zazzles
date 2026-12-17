@@ -187,16 +187,24 @@ The decision model is asked who can set the values that the dangerous call recei
 - **At most 4 functions** get a record at one call. A `work_limit` gap says how many others reach it.
 - **A function handed to the language** (`items.forEach(handle)`, `setTimeout(later, 10, file)`, `p.then(done)`, `process.nextTick(run, pid)`)
   is read as a call of the function around that place, also when another caller passes fixed text.
-- **A call from code for the browser** counts as a call from outside: a shared helper that only browser code calls gets the record.
+- **A function handed to a package** is a root wherever it stands, also in the handler of a route, a resolver or a gRPC method:
+  `app.get('/watch', (req, res) => { bus.on('job', (msg) => exec('run ' + msg.cmd)) })`, or a tool of an AI model in a route. The route keeps
+  its own records there; the function gets one only for the values of its own parameters.
+- **Code for the browser** is a file that says so, or a function that only code for the browser uses: a shared `lib/api.ts` wrapper of `fetch`
+  that only `'use client'` files call gives no SSRF record. In code for the browser only commands, file paths, SQL and NoSQL give a record. A
+  function that nothing in the project uses keeps the rule of its file, and a server action stays a route. A call from code for the browser to a
+  function that other code uses too counts as a call from outside.
 - **A way that is not read** still gives a record, under the function that holds the call, with `work_limit`: a way up longer than 8
   functions, more than 32 callers, `run.call(...)` and `run.apply(...)`.
 - **Read:** every kind of record except a field without a check, and a log line without a secret. The second parameter can be the response, as in
   a route known by its shape, so a page or a redirect is found too.
 - **A method found by its name only** gives its record the gap `callee_by_name`.
+- **Known limit:** in such a function, any method called on a value that holds outside data returns that value, whatever the method does
+  (`user.getName()`). That can give a record too many, never one too few.
 - **Limits:** 2,000 function entries for a scan. A gap says how many dangerous calls stayed without a record when it is reached.
-- **Time:** Juice Shop takes about 15% longer than without this step. A large library file takes longer: `lodash.js` alone takes
-  about 1.6 s, where it took 0.2 s without this step, and the whole lodash package 3 s instead of 1 s. The work is bounded by the
-  limits above, not by a clock.
+- **Time:** Juice Shop takes about 15% longer than without this step. A library takes longer: `lodash.js` alone takes about 1.4 s, where
+  it took 0.2 s without this step, the whole lodash package 3.3 s instead of 1 s, the npm package 1.8 s instead of 0.9 s, and
+  `corepack.cjs` 3.2 s instead of 2.2 s. The work is bounded by the limits above, not by a clock.
 
 ## Type facts and semantic judgment
 

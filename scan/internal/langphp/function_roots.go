@@ -115,6 +115,7 @@ func (s *phpSet) functionRoots(out *analysis.AnalysisReport, entry string) {
 	r.finalizeSymfonyResponses(scratch)
 	r.linkStorage(scratch)
 	parse.AssembleXSSClaims(scratch)
+	pick.claims = r.claims
 	pick.commit(out, scratch, s.withImports)
 	if left > 0 {
 		detail := fmt.Sprintf("%d more functions that the project does not call were not read: the limit is %d functions or %d steps", left, analysis.MaxFunctionEntries, phpRootWork)
@@ -152,7 +153,7 @@ func (s *phpSet) forRoots() *phpSet {
 	if s.account != nil {
 		r.accountState().plain = s.account.plain // read from the files, the same for every entry
 	}
-	r.run = maps.Clone(s.run)
+	r.run, r.claims = maps.Clone(s.run), maps.Clone(s.claims)
 	if r.run == nil {
 		r.run = map[string]bool{}
 	}

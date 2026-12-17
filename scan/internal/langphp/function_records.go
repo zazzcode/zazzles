@@ -11,7 +11,8 @@ import (
 // recordPicker chooses the records of the roots that were read. A record of one entry at a
 // call does not stand for another function's path to it: a protection holds for its own
 // claim only. So a root gets its own record at a call unless each value of it takes the same
-// way to the call as a value of a record there, from where that value starts (covered).
+// way to the call as a value of a record there, from a parameter of that record's own
+// function (covered).
 type recordPicker struct {
 	existing map[string][]analysis.CandidateUse
 	roots    map[string]*pickedRoot // by the id of the entry
@@ -19,6 +20,9 @@ type recordPicker struct {
 	// always are gaps that stay whether a root keeps a record or not: a function that the
 	// flow of an entry stopped at and that was not read as a root.
 	always []analysis.Gap
+	// claims are the parameters where the flow of each entry takes data from outside by
+	// claim (phpSet.claims).
+	claims map[string]map[[3]any]bool
 }
 
 // pickedRoot is a root that was read: its function, its list and the gaps of the set that
@@ -134,32 +138,35 @@ func (p *recordPicker) commit(out, scratch *analysis.AnalysisReport, imports fun
 }
 
 // covered reports a record that adds no path: an earlier record of the same entry, or one
-// each of whose values takes the same way to the call as a value of another record there,
-// from where that value starts (sameWay). For a function, that place is its parameter, and a
-// caller's value passes it with the argument. A value that comes to the call through a
-// property, a global or a static does not pass such a place, and one whose way from there
-// differs, as through another caller of a shared helper, may meet other code: its record stays.
+// each of whose values takes the same way to the call as a value of another entry's record
+// there, from a parameter of that record's own function (sameWay). That parameter holds data
+// from outside by claim, whatever its callers give: the other record is the raw way, and a
+// caller's value passes the parameter with the argument. A read of the request does not
+// cover across entries, also when it is shared: code before it, such as a check in one of
+// two functions that call the same helper, protects one way only. A value that comes to the
+// call through a property, a global or a static passes no parameter, and one whose way from
+// it differs may meet other code: its record stays.
 func (p *recordPicker) covered(f foundRecord, taken []foundRecord) bool {
 	for _, e := range p.existing[phpSinkKey(f.use)] {
-		if e.EntryID == f.use.EntryID || sameWay(f.use, e) {
+		if e.EntryID == f.use.EntryID || p.sameWay(f.use, e) {
 			return true
 		}
 	}
 	for _, t := range taken {
-		if t.use.EntryID == f.use.EntryID || sameWay(f.use, t.use) {
+		if t.use.EntryID == f.use.EntryID || p.sameWay(f.use, t.use) {
 			return true
 		}
 	}
 	return false
 }
 
-// sameWay reports a record each of whose values starts where a value from outside of the
-// other record starts, or passes that place, and then takes the same transfers to the call
-// as that value. A shared start alone says nothing about the code between it and the call.
-func sameWay(u, by analysis.CandidateUse) bool {
+// sameWay reports a record each of whose values starts at a parameter where the other
+// record's entry takes data from outside by claim, or passes it, and then takes the same
+// transfers to the call as that record's value from there.
+func (p *recordPicker) sameWay(u, by analysis.CandidateUse) bool {
 	var starts []analysis.Dependency
 	for _, d := range by.Dependencies {
-		if d.Source.Kind == "input_source" {
+		if d.Source.Kind == "input_source" && p.claims[by.EntryID][phpPlaceKey(d.Source.Span)] {
 			starts = append(starts, d)
 		}
 	}
@@ -204,6 +211,22 @@ func sameTransfers(a, b []analysis.Evidence) bool {
 }
 
 func phpPlaceKey(at analysis.Span) [3]any { return [3]any{at.File, at.StartByte, at.EndByte} }
+
+// claimParameter notes a parameter where the flow of an entry takes data from outside by
+// claim: of its own function, of the constructor of its class, of the handler of a route.
+// A flow that only collects what closures take (readEnclosing) claims nothing for them.
+func (f *phpFlow) claimParameter(at analysis.Span) {
+	if f.entry.ID == "" || f.capture != nil {
+		return
+	}
+	if f.set.claims == nil {
+		f.set.claims = map[string]map[[3]any]bool{}
+	}
+	if f.set.claims[f.entry.ID] == nil {
+		f.set.claims[f.entry.ID] = map[[3]any]bool{}
+	}
+	f.set.claims[f.entry.ID][phpPlaceKey(at)] = true
+}
 
 func rootGaps(root *pickedRoot) []analysis.Gap {
 	if root == nil {

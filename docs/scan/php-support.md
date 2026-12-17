@@ -66,22 +66,24 @@ where the call is read, and as a function of its own where it is not. A construc
 the project makes no object of its class and no function of the class is read. An unused private method is left
 out.
 
-A record of a page, a route or another function does not stand for the path of a function: each function that
-reaches a call gets its own record there, up to 4; a gap `work_limit` counts the others. A function has no record of
-its own only where each value of its record takes the same way to the call as a value of a record there, from where
-that value starts: the same read of the request, or the parameter of a function whose record reads it as data from
-outside, which a caller's value passes with the argument, and from there the same steps to the call. A value that
-reaches the call through a property, a global or a static passes no such place, and one that leaves a shared read by
-another way, such as a helper that two callers use with their own code before the call, takes another way: its record
-stays. A closure has parameters of its own: the record of the
-function around it does not stand for it. The reading of all such functions of a scan is bounded (2,000 steps, each
-function and each helper that it follows one step; 24 helpers for each function); a gap `work_limit` counts the
-functions that were left out. Where the flow of a page, a route or a function stops at a call, past its helpers or the
-depth of 4, and the function that it calls leads to a dangerous call, that function is read as a function of its own,
-also when another flow has read it with other values; its record stands for the path past the stop. Such a function
-that is not read is a gap `work_limit`: past the bound it is counted with the functions that were left out; when a
-scan reads one entry file, the gap is at the function and counts the calls where flows stopped. A failure in one
-function is a gap `php_analysis_failed`, and the scan goes on.
+A record of a page, a route or another function does not stand for the path of a function: each function that reaches
+a call gets its own record there, up to 4; a gap `work_limit` counts the others. Within one entry, a second way to the
+same call adds no record. Across entries, a record stands for another only where each value of the other starts at, or
+passes, a parameter of the record's own function (or of the constructor of its class, or of the handler of its route),
+and from there takes the same steps to the call. That parameter holds data from outside by claim, so its record is the
+raw way, and a caller's value passes it with the argument. A read of the request stands for no other entry, also when
+both reach it through one helper: when `index.php` checks `$_GET['c']` with `ctype_alnum()` and then calls `handle()`,
+which reads `$_GET['c']` and runs `system()`, a job that calls `handle()` keeps its own record, because the check
+protects the page's way only. A value that reaches the call through a property, a global or a static passes no
+parameter, and one that takes other steps after it may meet other code: its record stays. A closure has parameters of
+its own: the record of the function around it does not stand for it. The reading of all such functions of a scan is
+bounded (2,000 steps, each function and each helper that it follows one step; 24 helpers for each function); a gap
+`work_limit` counts the functions that were left out. Where the flow of a page, a route or a function stops at a call,
+past its helpers or the depth of 4, and the function that it calls leads to a dangerous call, that function is read as
+a function of its own, also when another flow has read it with other values; its record stands for the path past the
+stop. Such a function that is not read is a gap `work_limit`: past the bound it is counted with the functions that
+were left out; when a scan reads one entry file, the gap is at the function and counts the calls where flows stopped.
+A failure in one function is a gap `php_analysis_failed`, and the scan goes on.
 
 **Found under the function instead of the route:** `Route::resource`, `Route::controller(...)->group(...)`,
 routing by the name of the class (CodeIgniter, Yii, CakePHP), and routes in YAML files or comments outside Symfony.

@@ -303,9 +303,9 @@ func TestFunctionRootCoveredOnlyThroughAStart(t *testing.T) {
 	}
 }
 
-// Where the values of a function's record start at the same read as those of a page's
-// record, the page's record stands for it: here the read of the request inside readit, which
-// the page reaches and a job reaches past the stop of its flow.
+// A read of the request that a page and a function share is no parameter of either: the
+// page's record does not stand for the function's. Here the page and a job, past the stop
+// of its flow at b5, reach the read inside readit: each keeps its own record.
 func TestFunctionRootSameStartAsAPage(t *testing.T) {
 	chain := ""
 	for i := 1; i <= 6; i++ {
@@ -320,8 +320,8 @@ func TestFunctionRootSameStartAsAPage(t *testing.T) {
 		"src/J.php": "<?php\nclass J { public function handle($d) { b1($d); } }\n",
 		"page.php":  "<?php\nrequire_once 'lib.php';\nb5('x');\n",
 	}, "command_execution_candidate")
-	if len(names) != 1 || names[0] != "FILE /page.php" {
-		t.Errorf("records under %q, want the page alone", names)
+	if len(names) != 2 || names[0] != "FILE /page.php" || !strings.HasPrefix(names[1], "function b5 ") {
+		t.Errorf("records under %q, want the page and b5", names)
 	}
 }
 
@@ -351,6 +351,41 @@ func TestFunctionRootSharedStartOtherWay(t *testing.T) {
 			"src/A.php": "<?php\nclass A { public function a() { $b = body(); return run('ls ' . escapeshellarg($b['d'])); } }\n",
 			"src/B.php": "<?php\nclass B { public function b() { $b = body(); return run('ls ' . $b['d']); } }\n",
 		}, "command_execution_candidate", []string{"function A::a", "function B::b"}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			names, _, _ := functionRecords(t, c.files, c.kind)
+			for _, want := range c.want {
+				if !slices.ContainsFunc(names, func(n string) bool { return strings.HasPrefix(n, want) }) {
+					t.Errorf("no record under %s: %q", want, names)
+				}
+			}
+		})
+	}
+}
+
+// A check before a shared read of the request protects the way that runs it only. Across
+// entries, a record stands for another only from a parameter of its own function, never from
+// a shared read: each way here keeps its record.
+func TestFunctionRootCheckBeforeSharedRead(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		files map[string]string
+		kind  string
+		want  []string
+	}{
+		{"a page checks, then a helper reads the request", map[string]string{
+			"lib.php":     "<?php\nfunction handle() { $c = $_GET['c']; system('ls ' . $c); }\n",
+			"index.php":   "<?php\nrequire_once 'lib.php';\nif (!ctype_alnum($_GET['c'] ?? '')) { exit; }\nhandle();\n",
+			"src/Job.php": "<?php\nclass Job { public function run() { handle(); } }\n",
+		}, "command_execution_candidate", []string{"FILE /index.php", "function Job::run"}},
+		{"two hooks, one checks", map[string]string{
+			"plugin.php": "<?php\nadd_action('wp_ajax_one', 'rows_one');\nadd_action('wp_ajax_nopriv_all', 'rows_all');\nfunction rows_one() { if (!is_numeric($_POST['id'] ?? '')) { wp_die(); } echo rows_get(); }\nfunction rows_all() { echo rows_get(); }\nfunction rows_get() { global $wpdb; return $wpdb->get_var('SELECT name FROM t WHERE id = ' . $_POST['id']); }\n",
+		}, "sql_query_candidate", []string{"function rows_one", "function rows_all"}},
+		{"a flag decides the check", map[string]string{
+			"lib.php":     "<?php\nfunction handle2($strict) { $d = $_GET['d']; if ($strict && !ctype_digit($d)) { exit; } system('cat ' . $d); }\n",
+			"flag.php":    "<?php\nrequire_once 'lib.php';\nhandle2(true);\n",
+			"src/Job.php": "<?php\nclass Job { public function run() { handle2(false); } }\n",
+		}, "command_execution_candidate", []string{"FILE /flag.php", "function Job::run"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			names, _, _ := functionRecords(t, c.files, c.kind)

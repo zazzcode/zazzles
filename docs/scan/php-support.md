@@ -81,7 +81,11 @@ Details that apply to PHP only:
   upload record and a path record. `basename` and a fixed list of names are controls.
 - **SSRF.** `file_get_contents`, `fopen` and the cURL functions with a value from the request, and a literal `curl`
   or `wget` shell command, in every framework. In a function that nobody calls, a file opened for reading asks
-  SSRF only when its name is a request value or an address.
+  SSRF only when its name is a request value or an address. In a joined text only the first value counts:
+  `fopen($cache_path . md5($uri), 'rb')` names a file.
+- **Redirects.** `header('Location: ' . $url)` in every form of the text: `"Location: $url"`, `"Location: {$url}"`,
+  `sprintf('Location: %s', $url)`, and a variable that holds such a text. The fixed text before the first value
+  names the header. A `Refresh` header whose text holds `url=` counts as well.
 - **Mass assignment.** `foreach ($_POST as $k => $v) { $obj->$k = $v; }` and the same with `set…`
   methods of a class of the project. Which fields are sensitive is only a hint from their names.
 - **Authorization.** An address check as the only guard of a file that writes to the database or to
@@ -98,12 +102,17 @@ calls are recorded in every framework when the words of the name say what they d
 `operation_from_name` and is never Protected. The decision model sees the code. A function of the project is read
 instead, and so is a function or class of PHP itself (`syslog`, `SplFileObject`): its meaning is fixed.
 
-- **Redirects:** `redirect($url)`, `redirect()->to($url)`, `new RedirectResponse($url)`, `$response->withLocation($url)`.
-  A `Location` header counts only on a call whose name or object says header or headers (`->withHeader('Location', $url)`,
-  `$response->headers->set('Location', $url)` outside Symfony), or whose name says response or redirect, where an array of headers comes
-  after the body (`response('', 302, ['Location' => $url])`). `where('location', $city)`, `session()->put('location', $x)`
-  and `response()->json(['location' => $x])` are data. A destination that a fixed name chooses is no record:
-  `redirect(route('posts.show', $post))`, where an unread call gets a fixed text first and the request value only after it.
+- **Redirects:** `redirect($url)`, `redirect()->to($url)`, `new RedirectResponse($url)`, `$response->withLocation($url)`,
+  `$this->response->location($url)`, and a word that starts with redirect (`$this->redirector->to($url)`, a parameter
+  `Redirector $r`). A `Location` header counts only on a call whose name or object says header or headers
+  (`->withHeader('Location', $url)`, `$response->headers->set('Location', $url)` outside Symfony), or whose name says
+  response or redirect, where an array of headers comes after the body (`response('', 302, ['Location' => $url])`, or
+  `$h` that holds such an array). A `Refresh` header whose text holds `url=` counts as a `Location` header.
+  `where('location', $city)`, `session()->put('location', $x)` and `response()->json(['location' => $x])` are data.
+  A destination that a fixed name chooses is no record: `redirect(route('posts.show', $post))`. That holds for an
+  unread call whose name says route, URL or action and that gets a fixed text first and the request value only after
+  it. Any other unread call can return a later argument (`session('url.intended', $url)`, `old('next', $url)`), and a
+  function of PHP keeps its meaning (`vsprintf('%s', [$url])`).
 - **Requests to other servers:** `get`, `post`, `request` and the like on an object whose class or variable is named
   after HTTP or a client: `$client->get($url)`, `$this->httpClient->post($url)`, `Http::get($url)`. A variable named
   `$client` counts; a class named `Client` counts only with HTTP in its name (`GuzzleHttp\Client`, not `Predis\Client`).
@@ -112,9 +121,9 @@ instead, and so is a function or class of PHP itself (`syslog`, `SplFileObject`)
   outside text, as in `$api->get('https://' . $host . '/a')`.
 - **Files:** `response()->download($path)`, `File::put($path, ...)`, `new LazyOpenStream($path, 'r')`. A cache or a
   stream alone is no file.
-- **HTML:** `new HtmlResponse($html)`, and a text with markup given to a response, only in a route found by its form
-  (a framework that is not known). In plain PHP files and in Symfony, HTML output is read from `echo`, `print` and the
-  Symfony responses.
+- **HTML:** `new HtmlResponse($html)`, and a text with markup given to a response, in every framework and in plain PHP,
+  unless the reader of a framework records that call itself: Symfony's own `Response` in a Symfony project keeps its
+  own record. A text with markup that a handler returns counts only in a route found by its form.
 - **SQL parts:** `whereRaw('a = ' . $x)`, `DB::raw(...)`, and `where("a = '$x'")` when the text compares. A value
   in another argument is bound.
 - **Logs:** `debug`, `info`, `warning`, `error` and the like on an object named after a logger.

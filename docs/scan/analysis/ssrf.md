@@ -71,7 +71,7 @@ In every PHP framework and in plain PHP, the URL-capable functions (`file_get_co
 `copy`) and cURL identify the destination operand. Outside a Symfony project the record needs outside text at the
 start of the URL or where its host is: a value in the path of a fixed host chooses no host, and `fopen` for writing
 is no request. In a function that nobody calls, a file function asks SSRF only when its value comes from the request
-or has a name that says address. A client of a package is known by its name (`$client->get($url)`, `Http::post($url)`,
+or has a name that says address; in a joined text only the first value decides, since that value chooses the host. A client of a package is known by its name (`$client->get($url)`, `Http::post($url)`,
 `wp_remote_get($url)`): such a record has the gap `operation_from_name` and is never Protected.
 
 ## Symfony

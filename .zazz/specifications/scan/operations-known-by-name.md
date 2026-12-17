@@ -63,7 +63,23 @@ Rules from review 1 of the PHP slice:
 - What an unread call returns when its first argument is fixed text and the request value comes in only after it is
   chosen by that name: `redirect(route('posts.show', $post))` is no record.
 - Object words stop at a call named after an HTTP verb (what a request returned is no client), and an array is no URL.
-- HTML is read by name only in a route found by its form (a framework that is not known).
+- HTML is read by name only in a route found by its form (a framework that is not known). Review 2 replaced this rule
+  (below).
+
+Rules from review 2:
+
+- What an unread call returns is chosen by a fixed name only when the name of the call or of its object says route, URL
+  or action (`route`, `to_route`, `URL::signedRoute`, `$urls->generate`), a fixed text comes first and the request value
+  only after it. Any other unread call can return a later argument (`session('url.intended', $u)`, `old('next', $u)`,
+  `Cache::get('k', $u)`), and a function of PHP is never chosen by a name (`vsprintf`, `iconv`, `preg_split`).
+- A headers array can be held in a variable (`$h = ['Location' => $u]; response('', 302, $h)`).
+- A word that starts with redirect counts (`Redirector`); `location($u)` on an object named response counts; a `Refresh`
+  header whose text holds `url=` counts as a `Location` header, in `header()` too.
+- HTML is read by name wherever the reader of a framework does not record the call itself: plain PHP, standalone
+  HttpFoundation, and a response class of another package in a Symfony controller.
+- In a function that nobody calls, only the first value of a joined text decides whether a file function asks SSRF.
+- `header()` reads the fixed text before the first value in every form: `"Location: $u"`, `"Location: {$u}"`,
+  `sprintf('Location: %s', $u)`, and a variable that holds such a text.
 
 | Check | Result |
 | --- | --- |
@@ -72,3 +88,4 @@ Rules from review 1 of the PHP slice:
 | 13 applications, vuln-drupal, VulnerableSymfony, php-goof | no record lost, new or changed; same time |
 | Golden | 4 new records in `path`, `shell-url-client` and `symfony/logging`, all right |
 | Review 1 | 49 of 49, own forms unchanged; 13 applications, vuln-drupal, VulnerableSymfony, php-goof and UnSAFE_Bank unchanged; golden unchanged. [Sets and changes](../../learnings/detection-generalization/php-operations-known-by-name.md) |
+| Review 2 | 49 of 49, own forms unchanged; DVWA 122 new redirect records at `header("Location: {$pLocation}")`, all in Review; UnSAFE_Bank 155 before the slice, 166 after, none lost; other applications unchanged; same times. A paid check of two SQL part records: both Confirmed. [Sets and changes](../../learnings/detection-generalization/php-operations-known-by-name.md) |

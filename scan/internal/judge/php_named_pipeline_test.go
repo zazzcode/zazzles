@@ -16,13 +16,16 @@ import (
 )
 
 // phpNamedSource is a route that is known by its form, with one call of each kind that is
-// known by its name, and one command, which is known.
+// known by its name (a request, a file, HTML, a redirect, a part of SQL and a log), and one
+// command, which is known.
 const phpNamedSource = `<?php
 $app->get('/a', function ($r, $res) {
     exec('ls ' . $r->get('d'));
     Http::get($r->get('u'));
     File::put($r->get('f'), 'x');
     $res->getBody()->write('<b>' . $r->get('n') . '</b>');
+    $q->select(DB::raw('count(' . $r->get('c') . ')'));
+    Log::warning('password ' . $r->get('password'));
     return redirect($r->get('next'));
 });
 `
@@ -66,7 +69,8 @@ func phpChoiceStub(t *testing.T, last bool, asked *int) *httptest.Server {
 
 // The records of a PHP route known by its form, and of calls known by their name, reach the
 // model. Whatever the model answers, a record known by its name keeps the limit
-// operation_from_name and is never Protected.
+// operation_from_name and is never Protected. The part of SQL and the log have no contract of
+// their own; they are known by the limit.
 func TestPHPNamedOperationsReachTheModel(t *testing.T) {
 	root := t.TempDir()
 	if err := os.WriteFile(filepath.Join(root, "a.php"), []byte(phpNamedSource), 0600); err != nil {
@@ -95,16 +99,20 @@ func TestPHPNamedOperationsReachTheModel(t *testing.T) {
 			if u.APIModel != nil {
 				id = u.APIModel.ID
 			}
-			contracts[u.Kind+" "+id] = named[id]
+			fromName := slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool { return g.Kind == "operation_from_name" })
+			contracts[u.Kind+" "+id] = named[id] || fromName
 			before := asked
 			a, _ := c.AssessTrace(context.Background(), u)
-			if asked == before || a.Status != "completed" {
+			// A PHP log record with a request value is not asked yet: source.php-input-v1 does not
+			// apply to log_sink_candidate, so its assessment fails before the request. It is
+			// never Protected either way.
+			if u.Kind != "log_sink_candidate" && (asked == before || a.Status != "completed") {
 				t.Errorf("last %v, %s %s: asked %d times, assessment %s %s", last, u.Kind, id, asked-before, a.Status, a.Reason)
 			}
-			if !named[id] {
+			if !named[id] && !fromName {
 				continue
 			}
-			if !slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool { return g.Kind == "operation_from_name" }) {
+			if !fromName {
 				t.Errorf("%s %s: no gap operation_from_name: %+v", u.Kind, id, u.Gaps)
 			}
 			if a.FindingStatus == "protected_for_claim" || a.Protection == "protected" {
@@ -113,7 +121,8 @@ func TestPHPNamedOperationsReachTheModel(t *testing.T) {
 		}
 		server.Close()
 		for _, want := range []string{"ssrf_candidate " + analysispacks.PackageHTTPClientContract, "open_redirect_candidate " + analysispacks.NamedRedirectContract,
-			"xss_candidate " + analysispacks.NamedHTMLContract, "path_traversal_candidate " + analysispacks.PHPNamedFileContract} {
+			"xss_candidate " + analysispacks.NamedHTMLContract, "path_traversal_candidate " + analysispacks.PHPNamedFileContract,
+			"sql_query_candidate " + analysispacks.SQLTextContract, "log_sink_candidate "} {
 			if !contracts[want] {
 				t.Errorf("no record %s in %v", want, contracts)
 			}

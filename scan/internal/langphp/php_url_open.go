@@ -80,7 +80,16 @@ func (f *phpFlow) opensURL(nodes []*sitter.Node, v phpValue) bool {
 	address := func(text string) bool {
 		return phpHas(phpWords(text), "url", "urls", "uri", "link", "href", "host", "endpoint", "address", "remote", "feed", "webhook", "src")
 	}
-	return address(phpText(f.module, nodes[0])) || slices.ContainsFunc(v.deps, func(d phpDep) bool {
+	// Only the first value of a joined text decides: in $cache_path . md5($uri) the URI names
+	// the file, it is not the address.
+	deps, text := v.deps, phpText(f.module, nodes[0])
+	if i := phpLeadPieces(v); i < len(v.pieces) {
+		deps = v.pieces[i].val.deps
+		if k := nodes[0].Kind(); k == "binary_expression" || k == "encapsed_string" {
+			text = ""
+		}
+	}
+	return address(text) || slices.ContainsFunc(deps, func(d phpDep) bool {
 		return d.container == "http.value" || address(d.dep.Source.Text)
 	})
 }

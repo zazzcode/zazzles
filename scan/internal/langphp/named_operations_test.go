@@ -202,28 +202,160 @@ func TestBuiltinsAreNotReadByTheirName(t *testing.T) {
 	}
 }
 
-// HTML is read by name only in a handler of a framework that is not known: a plain PHP file
-// and a Symfony controller have their own records.
-func TestNamedHTMLOnlyForAnUnknownFramework(t *testing.T) {
-	plain, _ := namedRecords(t, `$res = new Laminas\Diactoros\Response(); $res->getBody()->write('<b>' . $_GET['n'] . '</b>');`)
-	if len(plain) > 0 {
-		t.Errorf("plain PHP: got %q, want no record", plain)
+// HTML is read by name wherever the reader of a framework does not record the call itself: a
+// plain PHP file and a Symfony controller get a record for a response class of another package;
+// Symfony's own Response keeps its own record only.
+func TestNamedHTMLWhereNoReaderRecordsTheCall(t *testing.T) {
+	for code, want := range map[string]string{
+		`$res = new Laminas\Diactoros\Response(); $res->getBody()->write('<b>' . $_GET['n'] . '</b>');`:                     "xss unknown-framework-html-v1",
+		`$res = new Laminas\Diactoros\Response\HtmlResponse('<b>' . $_GET['n'] . '</b>'); (new SapiEmitter())->emit($res);`: "xss unknown-framework-html-v1",
+		`$res = new Symfony\Component\HttpFoundation\Response('<p>' . $_GET['n'] . '</p>'); $res->send();`:                  "xss unknown-framework-html-v1",
+		`$res = new Symfony\Component\HttpFoundation\Response(htmlspecialchars($_GET['n'])); $res->send();`:                 "",
+	} {
+		if got, _ := namedRecords(t, code); strings.Join(got, ", ") != want {
+			t.Errorf("plain PHP %s: got %q, want %q", code, got, want)
+		}
 	}
 	r := phpAnalyze(t, phpFixture(t, map[string]string{
 		"composer.json": `{"require":{"symfony/framework-bundle":"7"}}`,
 		"src/Controller/A.php": `<?php
 namespace App\Controller;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Laminas\Diactoros\Response\HtmlResponse;
 class A {
     #[Route('/a')]
     public function f(Request $request) { return new HtmlResponse('<b>' . $request->query->get('n') . '</b>'); }
+    #[Route('/b')]
+    public function g(Request $request) { return new Response('<b>' . $request->query->get('n') . '</b>'); }
 }
 `}), "")
+	got := map[string]int{}
 	for _, u := range r.Uses {
-		if u.APIModel != nil && u.APIModel.ID == "unknown-framework-html-v1" {
-			t.Errorf("Symfony: %s %s", u.Kind, u.Sink.Text)
+		if u.APIModel != nil && u.Kind == "xss_candidate" {
+			got[u.APIModel.ID+" "+strings.Fields(u.Sink.Text)[1]]++
+		}
+	}
+	if want := map[string]int{"unknown-framework-html-v1 HtmlResponse('<b>'": 1, "symfony-response-v1 Response('<b>'": 1}; fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Errorf("Symfony: got %v, want %v", got, want)
+	}
+}
+
+// Review 2 of the PHP slice: each form is the body of a handler of a framework that is not
+// known, as above.
+func TestNamedOperationsReview2(t *testing.T) {
+	const redirect, ssrf = "open_redirect named-redirect-v1", "ssrf package-http-client-v1"
+	for _, tc := range []struct{ code, want string }{
+		// A function of PHP keeps its meaning: it is never "chosen by a fixed name".
+		{`return redirect(vsprintf('%s', [$r->u]));`, redirect},
+		{`return redirect(iconv('UTF-8', 'ASCII//TRANSLIT', $r->u));`, redirect},
+		{`return redirect(call_user_func('base64_decode', $r->u));`, redirect},
+		{`return redirect(preg_split('/,/', $r->u)[0]);`, redirect},
+		{`return redirect(array_map('trim', $r->urls)[0]);`, redirect},
+		{`return Http::get(vsprintf('%s', [$r->u]));`, ssrf},
+
+		// A call that was not read can return a later argument, unless its name says that it
+		// makes a route, a URL or an action.
+		{`return redirect(session('url.intended', $r->u));`, redirect},
+		{`return redirect(old('next', $r->u));`, redirect},
+		{`return redirect(config('app.home', $r->u));`, redirect},
+		{`return redirect(Cache::get('next', $r->u));`, redirect},
+		{`return redirect(env('HOME_URL', $r->u));`, redirect},
+		{`return redirect(Str::replace('http:', 'https:', $r->u));`, redirect},
+		{`return redirect(route('posts.show', $r->id));`, ""},
+		{`return redirect(to_route('posts.show', ['post' => $r->id]));`, ""},
+		{`return redirect(action('PostController@show', ['id' => $r->id]));`, ""},
+		{`return redirect($urls->generate('post', ['id' => $r->id]));`, ""},
+		{`return redirect(URL::signedRoute('unsubscribe', ['user' => $r->id]));`, ""},
+
+		// A headers array held in a variable.
+		{`$h = ['Location' => $r->u]; return response('', 302, $h);`, redirect},
+		{`$headers = []; $headers['Location'] = $r->u; return new Response('', 302, $headers);`, redirect},
+		{`$d = ['location' => $r->city]; return response()->json($d);`, ""},
+		{`$d = ['location' => $r->city]; return response($d);`, ""},
+		{`$d = ['location' => $r->city]; $u->update($d);`, ""},
+
+		// A word that starts with redirect; location() of a response; a Refresh header with url=.
+		{`return $redirector->to($r->u);`, redirect},
+		{`return $this->redirector->away($r->u);`, redirect},
+		{`$response->location($r->u); return $response;`, redirect},
+		{`return $res->withHeader('Refresh', '0; url=' . $r->u);`, redirect},
+		{`return response('', 200, ['Refresh' => "0;URL={$r->u}"]);`, redirect},
+		{`return $res->withHeader('Refresh', $r->n);`, ""},
+		{`return $res->withHeader('Refresh', '5; url=/home?next=' . $r->u);`, ""},
+		{`return $place->location($r->x);`, ""},
+		{`return User::where('location', $r->city)->get();`, ""},
+		{`$redirects->get($r->id);`, ""},
+	} {
+		t.Run(tc.code, func(t *testing.T) {
+			got, _ := namedRecords(t, `$app->get('/a', function ($r, $res) use ($u, $urls, $redirector, $response, $place, $redirects) { `+tc.code+` });`)
+			if strings.Join(got, ", ") != tc.want {
+				t.Fatalf("got %q, want %q", got, tc.want)
+			}
+		})
+	}
+	// A Redirector given to a method by its type.
+	r := phpAnalyze(t, phpFixture(t, map[string]string{
+		"routes/web.php": `<?php
+use Illuminate\Support\Facades\Route;
+Route::get('/a', [App\Http\Controllers\Go::class, 'a']);
+`,
+		"app/Http/Controllers/Go.php": `<?php
+namespace App\Http\Controllers;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Redirector;
+class Go {
+    public function a(Request $request, Redirector $r) { return $r->to($request->input('u')); }
+}
+`}), "")
+	if !slices.ContainsFunc(r.Uses, func(u analysis.CandidateUse) bool { return u.Kind == "open_redirect_candidate" }) {
+		t.Error("Redirector $r; $r->to($u): no record")
+	}
+}
+
+// The fixed text before the first value of a header() operand names the header, in every form
+// of a text; a Refresh header with url= redirects too.
+func TestHeaderPrefixOfEveryText(t *testing.T) {
+	for code, want := range map[string]string{
+		`$u = $_GET['u']; header("Location: $u");`:             "open_redirect php-header-redirect-v1",
+		`$u = $_GET['u']; header("Location: {$u}");`:           "open_redirect php-header-redirect-v1",
+		`header(sprintf('Location: %s', $_GET['u']));`:         "open_redirect php-header-redirect-v1",
+		`$to = 'Location: ' . $_GET['u']; header($to);`:        "open_redirect php-header-redirect-v1",
+		`header('Refresh: 0; url=' . $_GET['u']);`:             "open_redirect php-header-redirect-v1",
+		`$u = $_GET['u']; header("X-Next: $u");`:               "",
+		`header(sprintf('Content-Location: %s', $_GET['u']));`: "",
+		`header('Refresh: ' . $_GET['n']);`:                    "",
+	} {
+		if got, _ := namedRecords(t, code); strings.Join(got, ", ") != want {
+			t.Errorf("%s: got %q, want %q", code, got, want)
+		}
+	}
+}
+
+// A function of PHP that opens files and URLs, in a function that nobody calls, asks SSRF when
+// the first value of its operand names an address. A later value does not decide.
+func TestURLOpenFirstValueDecides(t *testing.T) {
+	for code, want := range map[string]int{
+		// CodeIgniter's output cache: the URI is hashed into the name of the file.
+		`function show($CFG, $URI) { $cache_path = $CFG->item('cache_path'); $uri = $CFG->item('base_url') . $URI->uri_string; $filepath = $cache_path . md5($uri); return fopen($filepath, 'rb'); }`: 0,
+		`function show($dir, $url) { return file_get_contents($dir . md5($url)); }`: 0,
+		`function load($url) { return file_get_contents($url); }`:                   1,
+		`function load($url) { return file_get_contents($url . '?a=1'); }`:          1,
+		`function load($feed, $page) { return file_get_contents($feed . $page); }`:  1,
+		`fopen($_GET['u'], 'r');`:                                 1,
+		`fopen($base . $_GET['u'], 'r');`:                         0, // the value in front chooses the host, as before
+		`$base = getenv('BASE'); fopen($base . $_GET['u'], 'r');`: 0, // a configured prefix chooses the host
+	} {
+		got, _ := namedRecords(t, code)
+		n := 0
+		for _, r := range got {
+			if strings.HasPrefix(r, "ssrf") {
+				n++
+			}
+		}
+		if n != want {
+			t.Errorf("%s: %d SSRF records, want %d: %v", code, n, want, got)
 		}
 	}
 }

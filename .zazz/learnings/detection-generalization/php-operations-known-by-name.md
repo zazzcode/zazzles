@@ -2,10 +2,10 @@
 
 The PHP slice of [operations known by their name](../../specifications/scan/operations-known-by-name.md) (PR 285, 2026-12-16 and
 2026-12-17). A call of a package that the scanner does not read is recorded when the words of its name, or of its object, say what it
-does. These are the sets it was checked against, what was found, what stays quiet, and what review 1 changed.
+does. These are the sets it was checked against, what was found, what stays quiet, and what reviews 1 and 2 changed.
 
 **How firm.** Every set was written by the implementer or the reviewer, for this work; none is an application. The applications
-below show only that nothing was lost. No set was judged by a model for this page.
+below show only that nothing was lost. No set was judged by a model; the one paid check is [below](#paid-check).
 
 ## The sets
 
@@ -66,8 +66,27 @@ The two plain PHP cases that were missing before were the URL functions and cURL
 ### Applications
 
 13 applications of the series, vuln-drupal, VulnerableSymfony and php-goof: no record lost, new or changed, and the same time,
-at the slice and again after review 1. UnSAFE_Bank's Backend (CodeIgniter 3 with its vendor folder) was also unchanged after
-review 1 (166 records).
+at the slice and again after review 1. Review 2 changed only DVWA (below).
+
+UnSAFE_Bank's Backend (CodeIgniter 3 with its system folder), against the code before the slice: 155 records before, 166
+after, none lost. The 11 new ones, all in functions that nobody calls:
+
+| Records | Where | Why |
+| --- | --- | --- |
+| 1 SSRF | `curl_init($url)` in a helper of `Model_edit_account` | cURL asks SSRF in every framework |
+| 1 SSRF | `fopen($cache_path . md5($uri), 'rb')` in `CI_Output::_display_cache` | the URI names a file; gone after review 2 |
+| 5 logs | `log_message('error', '... ' . $cache_path)` and the same with `$uri` in `CI_Output` | a log function known by its name; 4 need evidence, 1 is in Review |
+| 2 paths | `write_file($dir_path . $filename, ...)` in `CI_DB_Cache::write` and `CI_Cache_file` | a file function known by its name |
+| 2 SQL | `$this->where($field . ' IN(' . implode(',', $ids) . ')', NULL, FALSE)` in two `_update_batch` | a SQL part that compares |
+
+After review 2 the Backend still has 166: the cache SSRF is gone, and `header('Refresh:0;url=' . $uri)` in CodeIgniter's
+`redirect()` is a new redirect record.
+
+## Paid check
+
+2026-12-17, `gemini-decision-1`, 2 requests: the SQL part records `DB::raw("count($x)")` and `whereRaw('a = ' . $x)` are asked
+the operation question of `sql-text-v1`, whose other answer is that the call only builds a value. The model answered `runs_sql`
+at 0.999 for both, and both were Confirmed. The wording was not changed.
 
 ## What review 1 changed
 
@@ -87,13 +106,38 @@ has a test in `langphp/named_operations_test.go`; the reviewer's probes changed 
 A fuzz of every function and class of PHP 8.6 (2,542 small files) found the built-ins above as the only ones read by name before
 the change; after it, only `XMLWriter::writeRaw` and `Uri::toRawString` still give a SQL part record, through the SQL part rule.
 
+## What review 2 changed
+
+Each change has a test in `langphp/named_operations_test.go` that fails without it; the reviewer's probes changed only as listed.
+
+| Change | Before | After |
+| --- | --- | --- |
+| A call that was not read returns a value "chosen by a fixed name" only when the name of the call or its object says route, URL or action | `session('url.intended', $u)`, `old('next', $u)`, `config('k', $u)`, `Cache::get('k', $u)`, `env('X', $u)`, `Str::replace('a', 'b', $u)` were quiet | records; `redirect(route('posts.show', $id))`, `to_route(...)`, `action(...)`, `URL::signedRoute(...)`, `$urls->generate(...)` stay quiet |
+| A function of PHP is never chosen by a fixed name | `vsprintf('%s', [$u])`, `iconv(...)`, `call_user_func('base64_decode', $u)`, `preg_split(...)[0]`, `array_map('trim', ...)[0]` were quiet in `redirect()`, `Http::get()` and `file_get_contents()` | records. With the rule above this one decides no case in PHP's own list (only names such as `parse_url` say URL); it is kept because it is the rule |
+| A headers array can be held in a variable | `$h = ['Location' => $u]; response('', 302, $h)`, `$headers['Location'] = $u; new Response('', 302, $headers)` were quiet | records; `$d = ['location' => $city]; response()->json($d)` and `response($d)` stay quiet |
+| A word that starts with redirect; `location()` on a response; `Refresh` with `url=` | `$this->redirector->to($u)`, `Redirector $r; $r->to($u)`, `$this->response->location($u)`, `->withHeader('Refresh', '0; url=' . $u)` were quiet | records; `$place->location($x)`, a `Refresh` without `url=` and `where('location', $city)` stay quiet |
+| HTML by name wherever the reader of a framework does not record the call itself (review 1 had limited it to routes found by their form) | plain PHP `new HtmlResponse('<b>' . $_GET['n'])`, standalone HttpFoundation `new Response('<p>' . $_GET['n'])`, `new HtmlResponse(...)` in a Symfony controller were quiet | records (Poor practice); Symfony's own `Response` in a Symfony project keeps its one record |
+| In a function that nobody calls, the first value of a joined text decides whether a file function asks SSRF | `fopen($cache_path . md5($uri), 'rb')` gave SSRF because `$uri` holds `base_url` | no SSRF; `fopen($_GET['u'])` and `function load($url)` keep theirs. `fopen($base . $_GET['u'])` with `$base` unknown or configured gives no SSRF, as before: the value in front chooses the host |
+| `header()` reads the fixed text before the first value in every form of a text | `header("Location: $u")`, `header("Location: {$u}")`, `header(sprintf('Location: %s', $u))`, `$to = 'Location: ' . $u; header($to)` gave nothing | records; also `header('Refresh: 0; url=' . $u)` |
+
+Applications: DVWA has 122 new redirect records in 28 entries, all at `header("Location: {$pLocation}")` in `dvwaRedirect`
+(`dvwaPage.inc.php:604`), from `dvwaPageReload()` with `$_SERVER['HTTP_X_FORWARDED_PREFIX'] . $_SERVER['PHP_SELF']` and
+`$_SERVER['PHP_SELF']`; all in Review. That is the form of the last row, which the scanner missed before. The other 12
+applications, vuln-drupal, VulnerableSymfony and php-goof are unchanged; times are the same. The sets above are unchanged
+(49 of 49; 14 of 14 and 11 of 12; 11 of 12 and 12 of 12).
+
 ## Open
 
 - `new SplFileObject($path)` and `SplFileInfo::openFile` are PHP's own and are not covered by `php-filesystem-v1`, so they give no
   path record.
 - `Requests::get($url)` of the Requests library (WordPress) is no longer read by name; `wp_remote_get` is.
-- A call such as `Str::replace('a', 'b', $url)` puts the request value after a fixed first argument, so its result counts as chosen
-  by a name.
+- `Cache::get('next:' . $k, $u)`: the result takes the fixed start of the first argument, so `$u` does not start it.
+- A PHP log record with a request value cannot be judged: `source.php-input-v1` does not apply to `log_sink_candidate`, so
+  the selection fails before the request (also on `stage`; `error_log` in plain PHP too). Adding the kind and the logging
+  protocol to that component makes the records reach the model (checked with a stub).
+- `$this->http->respond(302, ['Location' => $u])`: a call whose name says neither response nor header.
+- In plain PHP, a response made with HTML and then written with `echo $res->getBody()` has the named record at the response
+  and none at the `echo`.
 - `Storage::download/get`, `Http::baseUrl`, `getimagesize`, Symfony `headers->set('Location', $u)` inside Symfony, an inherited
   static method, `'Hello ' . $name` without markup, and Laravel `e()` (known limits of the review).
 - The question for `php-named-file-v1` is added at the merge-up with the shared part (PR 281).

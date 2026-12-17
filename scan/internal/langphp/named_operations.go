@@ -11,6 +11,7 @@ import (
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 // A named operation is a call of a package that was not read: redirect($url), $client->get($url),
@@ -128,8 +129,10 @@ func (f *phpFlow) namedUse(op namedOperation) {
 // namedRedirect finds redirect($url), redirect()->away($url), new RedirectResponse($url),
 // and a header Location. A Location header needs a call that says header or headers, in its
 // name or in that of its object, or a call whose name says response or redirect; there an
-// array of headers comes after the body. where('location', $city) and
-// response()->json(['location' => $x]) are data.
+// array of headers, written in the call or held in a variable, comes after the body.
+// where('location', $city) and response()->json(['location' => $x]) are data. A Refresh
+// header whose text holds url= sends the browser on as Location does. A word that starts
+// with redirect counts: Redirector.
 func (f *phpFlow) namedRedirect(op namedOperation) bool {
 	use := func(node *sitter.Node, v phpValue) bool {
 		if !phpChoosesHost(v, true) {
@@ -140,18 +143,26 @@ func (f *phpFlow) namedRedirect(op namedOperation) bool {
 		return true
 	}
 	headers := phpHas(op.own, "header", "headers") || phpHas(op.on, "header", "headers")
-	response := phpHas(op.own, "response", "redirect")
+	response := phpHas(op.own, "response") || phpRedirectWord(op.own)
 	for i, node := range op.nodes {
 		if !headers && !response {
 			break
 		}
 		v := op.values[i]
-		if header, ok := phpSQLText(v); ok && strings.EqualFold(header, "location") && i+1 < len(op.nodes) {
-			return use(op.nodes[i+1], op.values[i+1])
+		if header, ok := phpSQLText(v); ok && i+1 < len(op.nodes) {
+			if strings.EqualFold(header, "location") {
+				return use(op.nodes[i+1], op.values[i+1])
+			}
+			if to, ok := phpRefreshTarget(op.values[i+1]); ok && strings.EqualFold(header, "refresh") {
+				return use(op.nodes[i+1], to)
+			}
 		}
 		for key, field := range v.fields {
-			if strings.EqualFold(key, "location") && node.Kind() == "array_creation_expression" && (headers || i > 0) {
+			if strings.EqualFold(key, "location") && (headers || i > 0) {
 				return use(node, field)
+			}
+			if to, ok := phpRefreshTarget(field); ok && strings.EqualFold(key, "refresh") && (headers || i > 0) {
+				return use(node, to)
 			}
 		}
 		if lead, rest := phpLead(v); len(lead) >= len("location:") && len(v.pieces) > 0 && strings.EqualFold(lead[:len("location:")], "location:") && rest {
@@ -159,12 +170,31 @@ func (f *phpFlow) namedRedirect(op namedOperation) bool {
 			return use(node, v)
 		}
 	}
-	located := phpHas(op.own, "location") && phpHas(op.own, "with", "set") && (headers || phpHas(op.on, "response", "redirect"))
-	named := located || phpHas(op.own, "redirect") && !phpHas(op.own, "is", "has", "get", "add", "route")
-	if phpHas(op.on, "redirect") && phpHas(op.own, "to", "away", "guest", "intended", "secure", "url") {
+	// withLocation($u), setLocation($u) of a response or redirect, and $this->response->location($u)
+	located := phpHas(op.own, "location") && (phpHas(op.own, "with", "set") && (headers || phpHas(op.on, "response") || phpRedirectWord(op.on)) ||
+		len(op.own) == 1 && phpHas(op.on, "response"))
+	named := located || phpRedirectWord(op.own) && !phpHas(op.own, "is", "has", "get", "add", "route")
+	if phpRedirectWord(op.on) && phpHas(op.own, "to", "away", "guest", "intended", "secure", "url") {
 		named = true
 	}
 	return named && op.nodes[0].Kind() != "array_creation_expression" && use(op.nodes[0], op.values[0])
+}
+
+// phpRedirectWord reports a word that starts with redirect: redirect, Redirector, redirection.
+func phpRedirectWord(words []string) bool {
+	return slices.ContainsFunc(words, func(w string) bool { return strings.HasPrefix(w, "redirect") })
+}
+
+// phpRefreshTarget is the address in the text of a Refresh header: '0; url=' . $u gives $u.
+// The fixed text in front has to hold url=.
+func phpRefreshTarget(v phpValue) (phpValue, bool) {
+	lead, rest := phpLead(v)
+	at := strings.Index(strings.ToLower(lead), "url=")
+	if at < 0 || !rest || len(v.pieces) == 0 {
+		return phpValue{}, false
+	}
+	v.pieces = append([]phpPiece{{text: strings.TrimSpace(lead[at+len("url="):])}}, v.pieces[phpLeadPieces(v):]...)
+	return v, true
 }
 
 // namedHTTPRequest finds $client->get($url), $http->request('GET', $url), Http::post($url)
@@ -239,9 +269,10 @@ var phpMarkup = regexp.MustCompile(`<[A-Za-z!/][^<]*`)
 
 // namedHTML finds a text with markup and a value that a response gets:
 // response('<b>' . $name), $response->getBody()->write("<b>$name</b>"), new HtmlResponse($html).
-// Only in a handler whose framework is not known: a known one has its own records.
+// A call that the reader of a framework records itself is left to it: new Response($html) of
+// Symfony in a Symfony project.
 func (f *phpFlow) namedHTML(op namedOperation) bool {
-	if !f.general || !phpHas(append(slices.Clone(op.own), op.on...), "response") && !(phpHas(op.on, "body") && phpHas(op.own, "write")) {
+	if !phpHas(append(slices.Clone(op.own), op.on...), "response") && !(phpHas(op.on, "body") && phpHas(op.own, "write")) || f.recordedAt(op.call) {
 		return false
 	}
 	for _, v := range op.values {
@@ -257,6 +288,14 @@ func (f *phpFlow) namedHTML(op namedOperation) bool {
 		}
 	}
 	return false
+}
+
+// recordedAt reports an HTML record of this entry whose operation is the call n.
+func (f *phpFlow) recordedAt(n *sitter.Node) bool {
+	span := parse.Span(f.module.file, n)
+	return slices.ContainsFunc(f.report.Uses, func(u analysis.CandidateUse) bool {
+		return u.Kind == "xss_candidate" && u.InvocationContextID == f.invocation.ID && u.Sink.Span == span
+	})
 }
 
 // returnedHTML records the text with markup that the handler of a route returns. Most

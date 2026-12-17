@@ -378,7 +378,8 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 		v := phpProtect(all, "unknown")
 		v = phpTransfer(v, f.module.evidence("call_argument_dependency", n))
 		v.gaps = append(v.gaps, f.gap("php_call_unresolved", "unmodeled return/content effect: "+qname, n))
-		v.chosenByName = phpChosenByName(f.module, nodes, values)
+		// A function of PHP itself has a fixed meaning: vsprintf('%s', [$u]) returns $u.
+		v.chosenByName = !phpBuiltinFunction(qname) && phpChosenByName(f.module, phpWords(qname), nodes, values)
 		return v
 	}
 	if len(all.configured) > 0 {
@@ -608,7 +609,7 @@ func (f *phpFlow) methodCall(n *sitter.Node, nodes []*sitter.Node, values []phpV
 		if len(v.deps) > 0 {
 			v = phpTransfer(phpProtect(v, "unknown"), m.evidence("call_argument_dependency", n))
 			v.gaps = append(v.gaps, f.gap("php_call_unresolved", "unmodeled method effect: "+method, n))
-			v.chosenByName = phpChosenByName(m, nodes, values)
+			v.chosenByName = phpChosenByName(m, append(phpWords(method), phpObjectWords(m, obj)...), nodes, values)
 			return v
 		}
 		return v
@@ -616,10 +617,14 @@ func (f *phpFlow) methodCall(n *sitter.Node, nodes []*sitter.Node, values []phpV
 	return phpValue{}
 }
 
-// phpChosenByName reports a call that was not read whose first argument is a fixed text and
-// whose outside values come in only after it: route('posts.show', $post), URL::route('a', ['id' => $id]).
-func phpChosenByName(m *phpModule, nodes []*sitter.Node, values []phpValue) bool {
-	if len(nodes) < 2 || len(values) < len(nodes) || len(values[0].deps) > 0 {
+// phpChosenByName reports a call that was not read whose name says that it makes a route, a
+// URL or an action, whose first argument is a fixed text and whose outside values come in
+// only after it: route('posts.show', $post), URL::route('a', ['id' => $id]),
+// $urls->generate('a', $params). The fixed name chooses the result; the values fill its path.
+// Any other call can return a later argument: session('url.intended', $u) and
+// Cache::get('k', $u) give $u when nothing is stored.
+func phpChosenByName(m *phpModule, words []string, nodes []*sitter.Node, values []phpValue) bool {
+	if len(nodes) < 2 || len(values) < len(nodes) || len(values[0].deps) > 0 || !phpHas(words, "route", "routes", "router", "routing", "url", "urls", "action", "actions") {
 		return false
 	}
 	_, fixed := phpStringLiteral(m, nodes[0])
@@ -673,7 +678,7 @@ func (f *phpFlow) staticCall(n *sitter.Node, nodes []*sitter.Node, values []phpV
 	}
 	v := sliceFrom(values, 0)
 	if decl == nil && len(v.deps) > 0 {
-		v.chosenByName = phpChosenByName(m, nodes, values)
+		v.chosenByName = phpChosenByName(m, append(phpWords(method), phpWords(clsName)...), nodes, values)
 	}
 	return v
 }

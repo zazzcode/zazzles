@@ -147,13 +147,11 @@ func mountAround(id *sitter.Node, uses map[uintptr]receiverCall) (receiverCall, 
 }
 
 // plainUse reports a use of the router by name that is surely no mount: a
-// registration on it, its declaration, its export, a type, and a call that passes it to
-// a function in which each use is plain too. Everything else can be a mount that is not
-// read, also admin.listen(80). seen holds the functions that are already being read.
+// registration on it, its declaration, a type, and a call that passes it to a function in
+// which each use is plain too. Everything else can be a mount that is not read, also
+// admin.listen(80) and an export: another file can mount the router. seen holds the
+// functions that are already being read.
 func (s *moduleSet) plainUse(m *sourceModule, id *sitter.Node, seen map[string]bool) bool {
-	if exported(m, id) {
-		return true
-	}
 	p := id.Parent()
 	switch p.Kind() {
 	case "member_expression":
@@ -168,7 +166,8 @@ func (s *moduleSet) plainUse(m *sourceModule, id *sitter.Node, seen map[string]b
 		}
 		return p.Kind() == "expression_statement"
 	case "variable_declarator":
-		return sameNode(p.ChildByFieldName("name"), id)
+		declaration := p.Parent()
+		return sameNode(p.ChildByFieldName("name"), id) && (declaration == nil || declaration.Parent() == nil || declaration.Parent().Kind() != "export_statement")
 	case "assignment_expression":
 		return sameNode(p.ChildByFieldName("left"), id)
 	case "arrow_function":
@@ -318,13 +317,15 @@ func (s *moduleSet) before(m *sourceModule, c receiverCall, target *sitter.Node,
 
 // guardsMounts reports that c runs before every mount of the router in this file.
 // Below a mount path the paths of both receivers differ, so a use call that has a
-// path of its own is not taken over. With sure, the router has no use that is not read.
+// path of its own is not taken over. With sure, the router has no use that is not read,
+// and every mount that the scan knows of it, also one that a limit left out, is one of
+// these: a mount in another file perhaps opens it without c.
 func (s *moduleSet) guardsMounts(m *sourceModule, c receiverCall, router string, depth int, sure bool) bool {
 	if depth == 0 {
 		return false
 	}
 	mounts, read := s.mountsOf(m, router)
-	if sure && !read {
+	if sure && (!read || !s.mountedOnlyBy(m, router, mounts)) {
 		return false
 	}
 	for _, mount := range mounts {
@@ -333,6 +334,38 @@ func (s *moduleSet) guardsMounts(m *sourceModule, c receiverCall, router string,
 		}
 	}
 	return len(mounts) > 0
+}
+
+// mountedOnlyBy reports that each mount the scan knows of the router is one of the calls.
+func (s *moduleSet) mountedOnlyBy(m *sourceModule, router string, calls []receiverCall) bool {
+	if s.mounts == nil {
+		return true
+	}
+	if s.mounts.byCall == nil {
+		s.mounts.byCall = map[uintptr][]routerID{}
+		for id, list := range s.mounts.of {
+			for _, mount := range list {
+				s.mounts.byCall[mount.call.Id()] = append(s.mounts.byCall[mount.call.Id()], id)
+			}
+		}
+	}
+	name, _, _ := strings.Cut(strings.TrimPrefix(router, m.file+":"), ":")
+	for _, call := range calls {
+		for _, id := range s.mounts.byCall[call.call.Id()] {
+			list := s.mounts.of[id]
+			if !slices.ContainsFunc(list, func(mount *routerMount) bool {
+				return sameNode(mount.call, call.call) && textNode(mount.router, mount.m.src) == name
+			}) {
+				continue // another router of the same call
+			}
+			for _, mount := range list {
+				if mount.m != m || !slices.ContainsFunc(calls, func(c receiverCall) bool { return sameNode(c.call, mount.call) }) {
+					return false
+				}
+			}
+		}
+	}
+	return true
 }
 
 func (s *moduleSet) limitedToPath(m *sourceModule, c receiverCall) bool {

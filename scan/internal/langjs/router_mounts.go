@@ -66,7 +66,6 @@ type mountPlace struct {
 	mounts []*routerMount // outermost first
 	open   bool           // a part of the prefix is not read
 	cut    *routerMount   // a mount that a limit left out of the ways to the router, nil when there is none
-	alone  bool           // the last mount is the only one of the router: every way to the router passes it
 }
 
 // routerWays is what is kept of a router: its ways, and a mount that a limit left out of
@@ -90,8 +89,9 @@ type routerMounts struct {
 	found      []mountCandidate
 	handed     map[routerID]bool // what can be a router and is handed to a call
 	tooDeep    []*routerMount
-	last       *routerMount // the mount that was left out last
-	cut, steps int          // ways that ended at a limit, and all that were followed
+	byCall     map[uintptr][]routerID // the routers that each mounting call hands on, made when first asked
+	last       *routerMount           // the mount that was left out last
+	cut, steps int                    // ways that ended at a limit, and all that were followed
 }
 
 // mountCandidate is a mount when one of its routers has routes.
@@ -407,11 +407,6 @@ func (s *moduleSet) placesOf(m *sourceModule, receiver *sitter.Node) []mountPlac
 			}
 		}
 	}
-	if len(origins) > 1 {
-		for i := range out {
-			out[i].alone = false // a way to another router skips the mount
-		}
-	}
 	if len(out) == 0 {
 		place := mountPlace{open: lost}
 		if lost {
@@ -471,7 +466,7 @@ func (s *moduleSet) placesAt(o routerOrigin, way []routerID) (out []mountPlace, 
 					leave(mount)
 					break
 				}
-				out = append(out, mountPlace{prefix: joinPath(joinPath(p.prefix, path), own), mounts: append(slices.Clone(p.mounts), mount), open: p.open || open || ownOpen, alone: len(s.mounts.of[id]) == 1})
+				out = append(out, mountPlace{prefix: joinPath(joinPath(p.prefix, path), own), mounts: append(slices.Clone(p.mounts), mount), open: p.open || open || ownOpen})
 			}
 		}
 	}
@@ -622,15 +617,16 @@ func (p mountPlace) owner(m *sourceModule) *sourceModule {
 
 // noteOpen says that the path of the newest entries lacks a prefix that is not read, and
 // that a limit left a mount of the router out: then a way to the route is not followed,
-// perhaps one without a login, and a login of these entries is not credited.
-func (p mountPlace) noteOpen(out *analysis.AnalysisReport, before int, at analysis.Span) {
+// perhaps one without a login, and a login of these entries is not credited unless
+// everyWay says that it runs on every way to the router (nil: none does).
+func (p mountPlace) noteOpen(out *analysis.AnalysisReport, before int, at analysis.Span, everyWay func(*analysis.EntryAccess) bool) {
 	for i := before; p.open && i < len(out.Entries); i++ {
 		out.Entries[i].Gaps = append(out.Entries[i].Gaps, analysis.Gap{Kind: "dynamic_path", Detail: "the path that the router is mounted at is not read; the path is shown without it", At: at})
 	}
 	if p.cut != nil {
 		gap := mountLimitGap(p.cut.m.callSpan(p.cut.call))
 		for i := before; i < len(out.Entries); i++ {
-			if p.lostWayRuns(out.Entries[i].Access) {
+			if everyWay != nil && everyWay(out.Entries[i].Access) {
 				out.Entries[i].Gaps = append(out.Entries[i].Gaps, gap)
 			} else {
 				stopped(out.Entries[i:i+1], gap)
@@ -639,20 +635,38 @@ func (p mountPlace) noteOpen(out *analysis.AnalysisReport, before int, at analys
 	}
 }
 
-// lostWayRuns reports a login that also runs on a way to the router that a limit left out.
-// That way reaches the router through one of its mounts, and passes the code of the router
-// and of the route: a login outside the last mount call runs on it, such as one in the
-// route's own call or in a use of the router. The login of the last mount runs on it only
-// when that mount is the router's only one.
-func (p mountPlace) lostWayRuns(access *analysis.EntryAccess) bool {
-	if access == nil || access.Authentication != analysis.AccessRequired || len(p.mounts) == 0 || p.alone {
-		return true
+// loginOnEveryWay reports a required login of the route of call, on the router receiver, that
+// runs on each way to the router, also on one that a limit left out: a login in the call
+// itself, or of a use call that surely runs before it, on the same router or before every
+// mount of the router that the scan knows (guardsMounts; a mount that a limit left out is one
+// of them). The login of a mount call is perhaps not on the way that is left out.
+func (s *moduleSet) loginOnEveryWay(m *sourceModule, call *sitter.Node, receiver string) func(*analysis.EntryAccess) bool {
+	return func(access *analysis.EntryAccess) bool {
+		if access == nil || access.Authentication != analysis.AccessRequired {
+			return false
+		}
+		var uses []receiverCall
+		for i, ev := range access.Sources {
+			if ev.Kind != "access_middleware" || ev.Span.File != m.file {
+				continue
+			}
+			if int(call.StartByte()) <= ev.Span.StartByte && ev.Span.EndByte <= int(call.EndByte()) {
+				return true
+			}
+			// A login of a use call follows the evidence of that call.
+			if use := access.Sources[max(i-1, 0)]; i > 0 && use.Kind == "access_registration" && use.Span.File == m.file {
+				if uses == nil {
+					uses = s.usesBefore(m, call, receiver)
+				}
+				if slices.ContainsFunc(uses, func(c receiverCall) bool {
+					return int(c.call.StartByte()) <= use.Span.StartByte && use.Span.EndByte == int(c.call.EndByte())
+				}) {
+					return true
+				}
+			}
+		}
+		return false
 	}
-	last := p.mounts[len(p.mounts)-1]
-	start, end := int(last.call.StartByte()), int(last.call.EndByte())
-	return slices.ContainsFunc(access.Sources, func(ev analysis.Evidence) bool {
-		return ev.Kind == "access_middleware" && (ev.Span.File != last.m.file || ev.Span.StartByte < start || ev.Span.EndByte > end)
-	})
 }
 
 // mountLimitGap says that a mount of a router is not followed.

@@ -47,9 +47,9 @@ const r = express.Router(); r.get('/b', show); app.use('/a', r)  // GET /b, righ
    made carries the limit gap on its entry, and its access is `unresolved` with `access_guard_uncertain`, never `required`: the route that was not made perhaps has no login (review 4).
    The same holds for each route of a router when a limit leaves one of its mounts out, with the gap `router_mount_limit` (review 5).
    That a way was lost is kept with the router, also when no way to it is left, and each router mounted below it inherits it, in whichever
-   order the files are read. The lost way reaches the router through one of its mounts, so only a login of a mount call is then not credited:
-   a login in the route's own call, `r.post('/x', login, show)`, in a `use` of the router, `r.use(login)`, or in a mount that is the router's
-   only one stays `required`, with the gap (owner, 2026-12-17, review 1 of PR 308).
+   order the files are read (review 1 of PR 308). The lost way reaches the router through one of its mounts, so a login in the route's own
+   call, `r.post('/x', login, show)`, in a `use` of the route's own router, `r.use(login)`, or in a `use` that runs before every mount of the
+   router (see below) stays `required`, with the gap. The login of a mount call is not credited (owner, 2026-12-17, review 1 of PR 311).
 
 **Known limits,** without a note in the report:
 
@@ -65,10 +65,13 @@ readers of literal tables and of mounts, `finiteRoutesAt`, `scanMounts` and `pat
 **A login is credited** to a route only when it is written in the call that registers the route and stands before any part of that call that is
 not read, as before, or when a `use` call without a path (or with `/`) surely runs before the route. A `use` call with a path counts only for a route
 whose path the registering call writes as text; before a path that is a name, a member, an import, a row or the value of `app.route(...)` it perhaps
-runs, as before a pattern (owner, 2026-12-17, review 5). A written path with `?`, `|`, `(`, `+` or `[` is a pattern for Express,
-`/admin/?x` also matches `/x`: a `use` call with a path perhaps runs before it, unless the `use` path is the same text. `*` and `:name` behind the
-prefix keep the route under it. The cost: `/admin/:id?` under `app.use('/admin', login)` is `unresolved`, not `required` (owner, 2026-12-17,
-review 1 of PR 308). A login that the call reaches through a name, a list in a constant, a member, an import or a row, perhaps runs: the code can
+runs, as before a pattern (owner, 2026-12-17, review 5). Behind the `use` path the route text has to be plain: letters, digits, `/ - _ . ~ %`,
+`:name` (with `?` only at the end) and `*`. Express reads anything else perhaps as a pattern, `/admin/?x` also matches `/adminx`, so the login
+perhaps runs, unless the `use` path is the same text; a route whose text does not start with the `use` path stays without it. The cost: an
+Express 5 optional part, `/admin/x{/:id}`, is `unresolved`, not `required` (owner, 2026-12-17, review 1 of PR 311). A `use` call on a receiver
+that mounts the router counts only when every mount that the scan knows of the router, also one that a limit left out, is one that it guards
+in that file. An export no longer counts as surely no mount: another file can mount the router without the login (review 1 of PR 311).
+A login that the call reaches through a name, a list in a constant, a member, an import or a row, perhaps runs: the code can
 change what a name holds in more ways than a list of them would hold (owner, 2026-12-17, review 2). Its access is `unresolved` with the gap
 `access_guard_uncertain`; the route and its records stay.
 
@@ -142,6 +145,7 @@ The last two reach the limit of 3,300 routes in a scan. Each route made costs ab
 again after review 5 with the reviewer's generator, two runs each, against stage at the parent commit: 700 of its routes lie past the limit, and
 each call that loses routes has a note.
 
-After review 1 of PR 308 (2026-12-17) the 13 saved applications give byte-identical results to stage, `juice-shop` in 13 s as before, and two
-runs are identical. The reviewer's cases change only where they should: the deep chain read in any file order, the patterns of a written path,
-and the logins of the route's call, of the router's `use` and of a router's only mount past a mount limit.
+After review 1 of PR 308 and review 1 of PR 311 (2026-12-17) the 13 saved applications give byte-identical results to stage, `juice-shop` in
+13 s as before, and two runs are identical. The reviewers' cases change only where they should: the deep chain read in any file order, route
+text that is not plain behind a `use` path, a `use` before the mounts of a router that is exported or mounted elsewhere, and the logins past a
+mount limit (the route's call and its router's `use` stay `required`, a mount call's login does not).

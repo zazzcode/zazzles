@@ -59,7 +59,8 @@ app.use(`/admin`, login); app.get('/x', h)
    the same file and runs before the mount.** With two mounts it has to run before both. A mount counts in each form: `(router)`,
    `[router]`, and a function that calls the router. Any other use of the router by name, such as `http.createServer(router)` or
    `server.use('/open', router)` on a server that is not read, can be one more mount, so the guard is then not sure. What is read are
-   registrations on the router, its declaration, its export, and a function that gets it when each use in that function is read too.
+   registrations on the router, its declaration, and a function that gets it when each use in that function is read too. An export is
+   not read: another file can mount the router (review 1 of PR 311, see [node route values](node-route-values.md)).
    `router.listen(80)` is no registration, and a chain of registrations whose result is used, `router.get('/a', h).listen(80)`, is not read. A name means the receiver that its nearest definition
    gives. A parameter stands for the receiver that the calls of its function pass, at the place of that call, also from another module. A call that
    passes something that is not read counts as one more receiver. The `use` calls in the declaration of a router, `const r = express.Router().use(login)`, are its own.

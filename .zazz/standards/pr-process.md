@@ -103,7 +103,7 @@ One logical change can still be too large to review in one pass. Authors MUST pl
 a multi-PR deliverable before implementation and MUST count each draft against its pinned base
 with `go run ./tools/prsize`. At the warning limit the author plans a split at the next green
 checkpoint. At the cap the pull request MUST be split or declare an exception; the review of
-the draft reports it as a blocking finding and the CI `size` check is red until then. The
+the draft reports it as a `[rock]` and the CI `size` check is red until then. The
 limits are settings in `.zazz/settings.yaml`. [PR slices and file counts](pr-slices.md) owns the slice table, the
 file classes, the limits, the exception format and the stack rules.
 
@@ -186,8 +186,8 @@ distinct from the excluded product capability of scanning target repositories fo
 A pull request gets one review pass at a time (owner direction, 2026-12-15). A pass is one complete review of one head commit; the
 Standards and Spec axes of one pass may run side by side. Different pull requests may be reviewed at the same time.
 
-- **Finish a pass before the next one starts.** Its findings are posted on the pull request. Each one is fixed or rejected, the
-  fixes are committed and pushed, and the outcome is posted.
+- **Finish a pass before the next one starts.** Its findings are posted on the pull request. Each one is fixed or rejected with evidence, or,
+  for `[sand]`, left with a reason; the fixes are committed and pushed, and the outcome is posted.
 - **The next pass starts from the fixed head.** Its reviewer reads the posted findings of all earlier passes, checks in the code that
   each is really fixed, and then reviews what changed since the last pass and what earlier passes may have missed.
 - **Every finding but sand MUST be fixed in the same pull request** (owner, 2026-12-17: the project is too young to carry
@@ -197,11 +197,12 @@ Standards and Spec axes of one pass may run side by side. Different pull request
   scope is not a finding: the author's lead creates a Feature issue for it (type set through the API, labels `enhancement`
   and the area) before the pull request is called ready, and links it.
 - **Two passes per pull request during the trial** (owner's trial, 2026-12-17). Pass 1, fixes, then pass 2, which checks
-  every fix of pass 1 in the code and looks for new problems. A third pass, and each later one, follows only a pass that
+  every fix of pass 1 in the code and looks for new problems. Pass 2 runs even when pass 1 found only `[pebble]`; when
+  pass 1 found no `[boulder]`, `[rock]` or `[pebble]`, no pass 2 is needed (lead's choice, 2026-12-17). A third pass, and each later one, follows only a pass that
   found a `[boulder]` or `[rock]`. When pass 2 or a later pass found only `[pebble]`, the author's lead checks the fixes with
   the tests and the reviewer's cases and posts the result on the pull request; no further pass (lead's rule that makes two
-  passes reachable, 2026-12-17). The hand-over comment has one line per pass: its head commit and its counts per size, so
-  the owner can judge the trial.
+  passes reachable, 2026-12-17). The fix comment of each pass ends with one line per pass so far: its head commit and its
+  counts per size, so the owner can judge the trial.
 - **The fifth pass, and each one after it, is a checkpoint, not a maximum** (owner, 2026-12-15). If it still has a `[boulder]` or `[rock]`, stop. Tell the owner why
   in a few lines and propose one of three ways: split the change, simplify it, or do one more pass. A pull request with an open
   `[boulder]`, `[rock]` or `[pebble]` is never called ready, whatever the number of passes.
@@ -237,8 +238,9 @@ Sand left, with the reason in the fix comment. Extension filed as a Feature issu
   trial-merge the branches above it.
 - Agents MUST NOT force-push, with or without an open pull request. Carry a lower fix upward by merging the lower branch into
   the one above it. Rebase only branches that were never pushed. This rule takes precedence over the stack guides.
-- A pull request is ready for the owner when its last review pass has no `[boulder]` or `[rock]`, every `[pebble]` is fixed and
-  checked, its gates passed and it has no conflict. Say which is missing.
+- A pull request is ready for the owner when its review passes ended as [Review passes run in series](#review-passes-run-in-series)
+  says, every `[boulder]`, `[rock]` and `[pebble]` is fixed and checked or its rejection is accepted by the owner, each proposed
+  extension has a linked issue, its gates passed and it has no conflict. Say which is missing.
 
 ## Codex contribution credit
 

@@ -48,16 +48,15 @@ it, then decide.
 
 | Disposition | When | Record |
 |---|---|---|
-| Fixed | The finding holds and the fix belongs in this PR | What changed, the test or check that proves it, the commit |
+| Fixed | The finding holds | What changed, the test or check that proves it, the commit |
 | Fixed differently | The finding holds, but the proposed fix is wrong or incomplete | The fix made and why the proposal was not used as is |
 | Left as sand | A `[sand]` finding: a preference that the reviewer could name no cost for | One line in the fix comment: which and why |
 | Extension made an issue | The review proposed an extension beyond the PR's scope (not a finding, never a defect of this change) | The created issue's number: type Feature (set through the API), labels `enhancement` and the area, with the case, a checked example, today and expected, an approach |
 | Challenged: rejected | The finding is wrong, out of scope, or conflicts with the spec, an owner decision or a standard | The evidence: a file and line, a spec clause, a test result, an owner decision |
 
-Every `[boulder]`, `[rock]` and `[pebble]` is fixed in this PR; none is deferred to later work (owner, 2026-12-17). A
-rejection, of any
-severity, is a proposal to the owner (the person who committed or owns the PR), not a final decision. A rejected
-`[boulder]`, `[rock]` or `[pebble]` keeps the PR unapprovable until the owner agrees.
+Every `[boulder]`, `[rock]` and `[pebble]` is fixed in this PR or rejected with evidence; none is deferred to later work
+(owner, 2026-12-17). A rejection, of any severity, is a proposal to the owner (the person who committed or owns the PR),
+not a final decision. A rejected `[boulder]`, `[rock]` or `[pebble]` keeps the PR unapprovable until the owner agrees.
 
 ## Where to work
 
@@ -114,30 +113,33 @@ this PR. Make it on the lowest branch, merge it upward, and name the files in st
    any acceptance evidence the fix may affect. Confirm that only the intended golden rows changed.
 6. **Discuss challenges with the owner.** Fixed findings need no discussion. For each challenged
    finding, start a dialog with the owner before you close it. In one message, give the finding,
-   your challenge and its evidence, the alternative (fixing it now, and what that would cost), and
+   your challenge and its evidence, the alternative (making the fix, and what that would cost), and
    your recommendation. The owner may accept the challenge, ask for the fix, or redirect you. Fix
    anything the owner sends back, and then go through steps 4 and 5 again. Record each item's final
    outcome, and who decided it, in the challenge comment. If the owner is unavailable, publish the
    fixes and post the challenge comment with each item marked as awaiting the owner's decision.
 7. **Publish.** Re-verify the branch, the Git identity and authentication. Then push the head
    branch only. Edit the PR title or body when a finding is about them.
-8. **Reply on the PR.** Create each proposed extension issue first (type Feature set through the API, not a label;
-   labels `enhancement` and the area), written for someone who picks it up after the release without reading this PR.
+8. **Reply on the PR.** The author's lead creates each proposed extension issue first (type Feature set through the API,
+   not a label; labels `enhancement` and the area), written for someone who picks it up after the release without reading
+   this PR. A fixer that is not the lead hands the lead the issue texts instead of creating them.
    Post one comment that lists the fixed findings, each with its commit and evidence, each `[sand]` that stayed with
    one line of why, and the issue numbers. When any finding is rejected, post a second, separate comment that lists
-   those findings and the evidence for each, so the owner can decide on them apart from the fixes.
+   those findings and the evidence for each, so the owner can decide on them apart from the fixes. End the fix comment
+   with one line per pass so far: its head commit and its counts per size.
 9. **Clean up.** Remove any temporary worktree you created, as described in "Where to work".
    An ordinary PR has nothing to clean up.
-10. **Hand over.** Name the new head commit. Another review pass is due when this pass had a `[boulder]` or `[rock]`.
-   When it had only `[pebble]`, the author's lead checks the fixes with the tests and the reviewer's cases and posts the
-   result on the PR. Add one line per pass to the hand-over comment: its head commit and its counts per size. After the
+10. **Hand over.** Name the new head commit. Pass 2 is due after the fixes of pass 1. After pass 2 or a later pass,
+   another pass is due only when that pass had a `[boulder]` or `[rock]`; when it had only `[pebble]`, the author's lead
+   checks the fixes with the tests and the reviewer's cases and posts the result on the PR. After the
    fifth or a later pass with a `[boulder]` or `[rock]`, do not ask for another one: tell the owner why in a few lines,
    and propose to split the change, simplify it, or do one more pass. Tell the owner what is ready for review, what still
    needs their decision, and what an upper stacked branch must now take in.
 
 ## Output
 
-The two PR comments are the durable record. Each one names the finding by its original label,
+The PR comments are the durable record: the fix comment, the rejection comment when there is one, and the lead's check
+result after a pebble-only pass. Each one names the finding by its original label,
 severity and location, so a reader can match it to the review without re-reading the review.
 
 ## Halt conditions

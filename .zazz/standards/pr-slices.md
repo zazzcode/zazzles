@@ -177,14 +177,13 @@ The independent review of a draft pull request MUST run the counter on the revie
 the pull request body, and record its summary line. The review treats the result as a
 standards finding:
 
-- At or over the cap with no declared exception, the review MUST report a blocking finding.
+- At or over the cap with no declared exception, the review MUST report a `[rock]`.
   The pull request is not approvable until it is split or an exception is declared.
 - A declared exception MUST be checked against the specification. An exception the
-  specification did not plan, or whose reason or verification does not hold, is a blocking
-  finding.
+  specification did not plan, or whose reason or verification does not hold, is a `[rock]`.
 - Each `generated` entry MUST be checked: its command reproduces the files it covers and its
   check holds. A declaration that covers a hand-written file, or whose command or check does
-  not hold, is a blocking finding.
+  not hold, is a `[rock]`.
 - The review MUST also run the counter without the pull request body. When only the `generated`
   declarations keep the pull request under the cap, the review says so and checks each entry
   as closely as an exception.

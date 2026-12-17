@@ -22,6 +22,9 @@ var templateFileExt = map[string]bool{".html": true, ".htm": true, ".xhtml": tru
 func (f *pythonFlow) namedTemplate(n *sitter.Node) (analysis.Evidence, bool) {
 	try := func(a *sitter.Node) (analysis.Evidence, bool) {
 		name, ok := pyLiteral(f.module, a)
+		if v, bound := f.env[pyText(f.module, a)]; !ok && a.Kind() == "identifier" && bound && v.constant && len(v.deps) == 0 {
+			name, ok = v.literal, true // a name that a function of the project got
+		}
 		if !ok || !templateFileExt[strings.ToLower(path.Ext(name))] || strings.ContainsAny(name, "\n{") {
 			return analysis.Evidence{}, false
 		}
@@ -68,11 +71,28 @@ func (s *pythonSet) templateFile(name string) (analysis.Evidence, bool) {
 	return analysis.Evidence{}, false
 }
 
+// projectCallee reports that the call goes to a function of the project. That function is
+// followed, with the template name it gets, and not read as a call that renders.
+func (f *pythonFlow) projectCallee(fn *sitter.Node, name string) bool {
+	if v, ok := f.env[name]; ok && (v.callable != nil || len(v.others) > 0) {
+		return true
+	}
+	root := strings.Split(name, ".")[0]
+	if v, shadow := f.env[root]; shadow {
+		if fn.Kind() == "attribute" && pyText(f.module, fn.ChildByFieldName("object")) == root {
+			return v.methods[pyText(f.module, fn.ChildByFieldName("attribute"))] != nil
+		}
+		return false
+	}
+	target, key := f.set.resolve(f.module, name, 0)
+	return target != nil && target.funcs[key] != nil
+}
+
 // renderNamed reads the template that the call names, with the keywords and the fields of
 // the dictionaries the call hands over. It reports whether the call names one.
 func (f *pythonFlow) renderNamed(n *sitter.Node) bool {
 	file, ok := f.namedTemplate(n)
-	if !ok {
+	if fn := n.ChildByFieldName("function"); !ok || fn == nil || f.projectCallee(fn, pyText(f.module, fn)) {
 		return false
 	}
 	locals := f.templateLocals(n)
@@ -105,14 +125,33 @@ func (f *pythonFlow) renderNamed(n *sitter.Node) bool {
 	return true
 }
 
-// parentEscapes reports that the template the text extends can be read and does not
-// change escaping, so its outputs keep the escaping of the child.
+// parentEscapes reports that the templates the text extends, up to pyExtendsLevels of
+// them, can be read and do not change escaping, so its outputs keep the escaping of the
+// child. A parent that cannot be read, or a chain that goes on, leaves escaping unknown.
 func (f *pythonFlow) parentEscapes(command string) bool {
-	name, ok := strings.CutPrefix(command, "extends ")
-	if !ok {
-		return false
+	for level := 0; level < pyExtendsLevels; level++ {
+		name, ok := strings.CutPrefix(command, "extends ")
+		if !ok {
+			return false
+		}
+		name = strings.Trim(strings.TrimSpace(name), `"'`)
+		parent, found := f.set.templateFile(name)
+		if !found || strings.Contains(parent.Text, "autoescape") {
+			return false
+		}
+		command = ""
+		for _, tag := range pythonJinjaTag.FindAllStringSubmatch(parent.Text, -1) {
+			if c := strings.TrimSpace(tag[1]); strings.HasPrefix(c, "extends ") {
+				command = c
+				break
+			}
+		}
+		if command == "" {
+			return true
+		}
 	}
-	name = strings.Trim(strings.TrimSpace(name), `"'`)
-	parent, found := f.set.templateFile(name)
-	return found && !strings.Contains(parent.Text, "autoescape")
+	return false
 }
+
+// pyExtendsLevels is how many templates up an extends chain is read.
+const pyExtendsLevels = 4

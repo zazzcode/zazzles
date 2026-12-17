@@ -23,23 +23,36 @@ logger.info('sign-in %s', request.POST.dict())           # nothing: request.POST
 
 1. **A template that a call names.** A call that names a template file of the project in a text argument, and hands values over as keywords or in a
    dictionary, renders that file. The file is looked up in the folders named `templates` beside the modules and above them. Django's `render`,
-   FastAPI's `TemplateResponse` and others are read so; no framework is named.
+   FastAPI's `TemplateResponse` and others are read so; no framework is named. A call of a function of the project is followed instead, and a
+   template name that the function gets as a constant is read where it renders.
 2. **Escaping decides at the output.** `{% autoescape off %}` and `on` are read like `false` and `true`. An output that escapes in HTML text or a
-   quoted attribute, with no value marked as markup, gets no record: it is settled where it is written. Other outputs keep their records. A
-   template that extends another is read when the other one does not change escaping.
+   quoted attribute, with no value marked as markup (`mark_safe`, `SafeString`, `Markup`), gets no record: it is settled where it is written.
+   Other outputs keep their records. A template that extends others is read when they can be read, up to 4 levels, and none changes escaping;
+   otherwise its escaping is unknown. Code of the project that sets `autoescape` to `False` (`'autoescape': False`, `autoescape=False`) makes the
+   escaping of every template unknown.
 3. **SQL known by the name of the call.** Text from outside without a statement of its own is SQL when every word of the call's name is a database
    word and one of them is `raw` or `execute` (`cursor.execute(q)`, `objects.raw(q)`, `RawSQL(q)`), or when it is a `where`, `select`,
-   `order_by`, `having` or `group_by` part of a query. The record has the contract `sql-text-v1` and the gap `operation_from_name`.
-4. **Whole parts of a request.** In a route of a framework found by its form, `request.POST`, `GET`, `form`, `args`, `headers`, `META`, `cookies`,
-   `body`, `json` and `query_params` are the whole part. Logging one is logging every field of it.
+   `order_by`, `having` or `group_by` part of a query, or a `tables` part whose text compares or orders. The record has the contract
+   `sql-text-v1` and the gap `operation_from_name`. When a call gets SQL text and has the text record, a call known by its name in the function
+   it calls, with the same data, gets no record of its own (`fetch_all(sql)` and its `cursor.execute(sql)`).
+4. **Whole parts of a request.** In a route of a framework found by its form, `request.POST`, `GET`, `form`, `data`, `body`, `json`, `args`,
+   `query`, `query_params`, `params`, `query_string`, `headers`, `META`, `environ` and `cookies` are the whole part when that attribute is the
+   last step that selects a field (`request.POST`, `request.POST.dict()`). Logging one is logging every field of it. `request.POST['data']` and
+   `request.POST.get('data')` are one field.
 5. **Tables of constants.** `TABLE.get(key, 'default')` and `TABLE[key]` on a dictionary of the module whose values are all constants give a
-   constant, unless the module writes into the table. This is a fact of the code, not a judgment of the check.
-6. **Logs in functions that the project does not call.** A log call that writes a credential, a sensitive field or a whole part of a request is a
-   dangerous call for [rule B](functions-called-from-outside.md); this finds logs in middleware.
+   constant when the table is only read: every use of its name in every module of the scan (`TABLE`, `module.TABLE`, an imported name) is the
+   definition, an import, `TABLE[key]` that is no target of an assignment, augmented assignment, `for`, `with` or `del`, `TABLE.get(...)` or
+   `key in TABLE`; and no module that sees it uses `globals()`, `vars()`, `__dict__`, `setattr`, `getattr` or the name in a text. Any other use
+   keeps the request data; no list of the ways to change a table is kept. The key is still read, so a call in it keeps its own records. This is
+   a fact of the code, not a judgment of the check.
+6. **Logs in functions that the project does not call.** A log call that writes a credential, a sensitive field, a whole part of a request or a
+   value through a call that was not read (`log_transform_unresolved`) is a dangerous call for [rule B](functions-called-from-outside.md); this
+   finds logs in middleware.
 
 ## Out of scope
 
-Values stored in the database and shown later (`{{ comment.body }}` of a model), `mark_safe` in code that is not read, Django `Template(text)`, the
+Values stored in the database and shown later (`{{ comment.body }}` of a model), `mark_safe` in code that is not read, template values handed on
+with `**kwargs` (`env.get_template(name).render(**kw)` in a function of the project), Django `Template(text)`, the
 values of `TemplateView.get_context_data`, `FilteredRelation` aliases, `Func(function=...)`, `importlib` and zip members (issue 282), and log
 injection (CWE-117).
 
@@ -49,6 +62,8 @@ injection (CWE-117).
 | --- | --- |
 | Django sample, kinds that Python reads, offline | 31 → 49 of 79 found |
 | Django sample judged by `gemini-decision-1` (58 requests) | 49 of 79 Confirmed or Review; the two safe twins that were Confirmed (`ranking_board`, `table_view`, both a table lookup) give no record with rule 5 |
+| Review 1, Django sample offline | 131 → 122 records: the `mark_safe` output of the notes route is recorded (rule 2); 10 records of `cursor.execute(sql)` in a helper whose caller has the SQL text record are dropped (rule 3); the table twins stay without a record |
+| Review 1, write and read forms | a key with brackets, an alias, a function that gets the table, another module, `globals()`, `%=`, a tuple target and `del` keep the SQL record; `key in TABLE` and reads from another module do not |
 | Look-alikes | `parse_raw_body(request.body)`, `get_raw(x)`, `pool.submit(x)`, `filter(title=x)`, a single plain field in a log: no record |
 | 13 sample applications | no record lost, new or changed; same time |
-| Tests | `TestNamedTemplates` (Django and FastAPI), `TestPythonSQLTextPastTheHelpers`, updated SQL text and log tests |
+| Tests | `TestNamedTemplates` (Django and FastAPI), `TestNamedTemplatesEscaping`, `TestNamedTemplatesThroughProjectFunctions`, `TestConstantTables`, `TestConstantTableKey`, `TestRequestPartsInLogs`, `TestSQLByNameAfterText`, `TestPythonSQLTextPastTheHelpers`, updated SQL text and log tests |

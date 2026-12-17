@@ -80,6 +80,8 @@ type pythonSet struct {
 	followed map[callSite]bool
 	// private is read once; see namedElsewhere.
 	private *privateText
+	// forms holds what the forms of constant_tables.go and templates.go read once.
+	forms pyFormFacts
 }
 
 // Run analyzes the inventory's Python files. A full scan of an inventory

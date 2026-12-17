@@ -73,7 +73,8 @@ comprehension, `async for`, a method that a subclass replaces, a helper beyond t
 
 A record of a route or of another function does not stand for the path of a function: each function that reaches a
 call gets its own record there, up to 4; a gap counts the others. A log call is recorded for such a function only when
-it writes a credential, a field of the project's sensitive list or a whole part of a request.
+it writes a credential, a field of the project's sensitive list, a whole part of a request, or a value through a call
+that was not read (the gap `log_transform_unresolved`).
 
 **Found under the function instead of the route:**
 
@@ -187,11 +188,18 @@ Details that apply to Python only:
   the parameters are separate: a bound parameter does not repair a name that was put into the text.
   A call of another driver is recorded when its text looks like SQL. Text from outside without SQL of its own
   is recorded when the call's name says SQL (`cursor.execute(q)`, `objects.raw(q)`, `RawSQL(q)`) or when it is a
-  `where`, `select` or `order_by` part of a query (`extra(where=[...])`); the record has the gap `operation_from_name`.
+  `where`, `select`, `order_by`, `having`, `group_by` or `tables` part of a query (`extra(where=[...])`; a `tables`
+  part only when its text compares or orders); the record has the gap `operation_from_name`. When a call of the project
+  gets SQL text, `fetch_all(sql)`, its record holds the data, and a call named `execute` inside it with the same data
+  gets no record of its own.
 - **Templates by name.** A call that names a template file and hands values over renders it in any framework:
   `render(request, 'polls/x.html', {'q': q})` in Django, `TemplateResponse('x.html', {...})` in FastAPI. The file is
-  looked up in the folders named `templates`. An output that the template escapes in HTML text or a quoted
-  attribute gives no record; `|safe`, `{% autoescape off %}` and outputs in scripts, URLs and unquoted attributes do.
+  looked up in the folders named `templates`. A call of a function of the project is followed instead, and a template
+  name that the function gets is read where it renders. An output that the template escapes in HTML text or a quoted
+  attribute gives no record. These do: `|safe`, `{% autoescape off %}`, a value marked as markup (`mark_safe`,
+  `SafeString`, `Markup`), outputs in scripts, URLs and unquoted attributes, and outputs whose escaping is not known:
+  a template that extends one that changes escaping, cannot be read or is more than 4 levels up, or a project whose
+  code sets `autoescape` to `False`.
 - **HTML output.** These are read: string returns in Flask, Quart and Bottle, Jinja templates,
   FastAPI HTML responses, Django and Pyramid responses, aiohttp and Falcon responses with a literal
   HTML content type, and WSGI output with a literal HTML type.
@@ -204,7 +212,8 @@ Details that apply to Python only:
 - **Logging.** `print`, the `logging` module and [loggers of installed
   packages](detection-capabilities/sensitive-data-logging.md#python-loggers) are read. A line that holds only the length or presence of a
   secret is not an exposure. A whole part of a request, such as `request.POST` or `request.headers`, counts as every field
-  of it, and a log in middleware that the framework calls is read when it writes a credential or such a part.
+  of it; one field of it, `request.POST['data']`, is one field, whatever its name. A log in middleware that the
+  framework calls is read when it writes a credential or such a part.
 
 ### Operations that are known by their name
 
@@ -228,8 +237,11 @@ Audit](../audit/README.md).
 ## How values are followed
 
 A lookup in a table of the module whose values are all constants, `COLUMNS.get(request.GET['sort'], 'votes')` or
-`COLUMNS[key]`, gives one of those constants, so it carries no request data. A table that the module changes is not
-such a table.
+`COLUMNS[key]`, gives one of those constants, so it carries no request data; a call in the key keeps its own records.
+The table must only be read: every use of its name in every module of the scan is its definition, an import,
+`TABLE[key]` that nothing assigns or deletes, `TABLE.get(...)` or `key in TABLE`, and no module that sees it uses
+`globals()`, `vars()`, `__dict__`, `setattr`, `getattr` or the name in a text. Any other use, such as an alias or
+passing the table to a function, keeps the request data.
 
 Values are followed through assignments, string building (f-strings, `%`, `format`, `+`),
 conditions, direct helper calls and imports of local modules. A check of the request method removes

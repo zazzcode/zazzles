@@ -246,14 +246,26 @@ func pythonMarkupPath(d analysis.Dependency) bool {
 	}
 	return false
 }
+
+// pyAutoescapeOff is code that turns escaping off for a renderer: 'autoescape': False in
+// the template settings of Django, autoescape=False for a Jinja environment.
+var pyAutoescapeOff = regexp.MustCompile(`(?:['"]autoescape['"]\s*:|\bautoescape\s*=)\s*False\b`)
+
+// rendererUnknown reports code of the project that changes how templates escape. It is
+// read once for the scan.
 func (f *pythonFlow) rendererUnknown() bool {
-	for _, m := range f.set.modules {
-		text := string(m.src)
-		if strings.Contains(text, "jinja_env") || strings.Contains(text, "jinja_options") || strings.Contains(text, "select_jinja_autoescape") {
-			return true
+	s := f.set
+	if !s.forms.rendererRead {
+		s.forms.rendererRead = true
+		for _, m := range s.modules {
+			text := string(m.src)
+			if strings.Contains(text, "jinja_env") || strings.Contains(text, "jinja_options") || strings.Contains(text, "select_jinja_autoescape") || pyAutoescapeOff.MatchString(text) {
+				s.forms.rendererOff = true
+				break
+			}
 		}
 	}
-	return false
+	return s.forms.rendererOff
 }
 
 func pyStaticString(m *pythonModule, n *sitter.Node) (string, bool) {

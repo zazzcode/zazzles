@@ -30,8 +30,9 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	if f.renderNamed(n) {
 		return pythonValue{rendered: true}
 	}
+	uses := len(f.report.Uses)
 	nodes, values, all, kwNodes, kwValues := f.callArgumentsKW(n)
-	defer f.sqlTextRecord(n, fn, nodes, values, kwNodes, kwValues)
+	defer f.sqlTextRecord(n, fn, nodes, values, kwNodes, kwValues, uses)
 	if len(nodes) > 0 && (q == "os.getenv" || q == "os.environ.get") {
 		if key, literal := pyLiteral(m, nodes[0]); literal && key != "" {
 			return f.pythonConfigurationRead(n)
@@ -435,7 +436,7 @@ func (f *pythonFlow) log(n *sitter.Node, v pythonValue) {
 	var entries []string
 	for _, d := range v.deps {
 		key := d.key
-		if d.container == "value" && pyWholeRequestPart[strings.ToLower(key)] != "" {
+		if pyWholePart(d) != "" {
 			key = "" // the whole part, every field of it
 		}
 		class, hint, entry := parse.LogDataClass(f.set.sensitiveFields, pyLogContainer(d), key)

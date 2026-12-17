@@ -210,7 +210,7 @@ gives the count for each application.
 ## 6. 13b A framework nobody knows
 
 For JavaScript and TypeScript this is done in [routes without the name of a framework](../../general-node-routes.md), with one difference: an unsafe
-answer there is Confirmed, not at most Review. Open for the owner.
+answer there is Confirmed, not at most Review. The owner decided on 2026-12-16 that this holds for the routes of every unknown framework, in each language.
 
 A registration of 4.1 whose package has no framework line gives an entry with framework `unknown`, under the extra conditions of 4.9:
 
@@ -219,7 +219,7 @@ A registration of 4.1 whose package has no framework line gives an entry with fr
   kind `framework_value`: "may hold request data". Its shape is `any`. This kind is added to the value flow of the three languages,
   which is why 13b runs last in lane A.
 - The entry has the gap `framework_unknown` with the package name. Every record of the entry carries it. It bars Protected, and the
-  status is at most Review.
+  model is asked. An unsafe answer is Confirmed.
 - The HTML report lists these entries apart with the note "Framework not known to Code Scan. Parameters of the handler are treated as
   request data."
 - PHP: a call on an object from a Composer package with a literal path and a closure or `[Class::class, 'method']` gives such an entry.

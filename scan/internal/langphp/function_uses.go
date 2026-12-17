@@ -13,8 +13,16 @@ type phpFunctionUse struct {
 	calls, handed []analysis.Evidence
 	// callers are the functions that the calls stand in, "" for the code of a file.
 	callers []string
-	// callback: the language itself calls it, with values that the code around it gives.
+	// callback: the language itself calls this closure, with values that the code around
+	// it gives. byName are the lines that give a function of the language this function
+	// by its name to call back: call_user_func('run', $d), array_map([$this, 'one'], $rows).
+	// The flow follows such a call (namedCallbacks); when no flow has read the function,
+	// it is a root.
 	callback bool
+	byName   []analysis.Evidence
+	// byNameIn are the functions in which those lines stand: the way up to the roots
+	// goes through them as through callers.
+	byNameIn []string
 	// data: a call gives an argument that is not a constant, or no argument at all.
 	// given and named are the arguments that are not constants; -1 is one whose place is
 	// not known (f(...$all)).
@@ -81,7 +89,7 @@ func (u *phpFunctionUses) ring(key string) bool {
 		}
 		seen[key] = true
 		use := u.of(key)
-		if key == "" || use.callback || len(use.handed) > 0 || len(use.callers) == 0 {
+		if key == "" || use.callback || len(use.handed) > 0 || len(use.byName) > 0 || len(use.callers) == 0 {
 			return false
 		}
 		for _, caller := range use.callers {
@@ -122,6 +130,14 @@ type phpFunctionUses struct {
 	imports map[string][]*sitter.Node
 	// below are the classes that extend a class or have an interface.
 	below map[*phpClassDecl][]*phpClassDecl
+	// dangerous are the operations that an analyzer of this package can record.
+	dangerous []phpModuleNode
+}
+
+// phpModuleNode is a node of a module.
+type phpModuleNode struct {
+	m *phpModule
+	n *sitter.Node
 }
 
 func (u *phpFunctionUses) of(key string) *phpFunctionUse {
@@ -140,7 +156,7 @@ func phpLanguageCallback(name string) bool {
 		"array_uintersect", "array_uintersect_assoc", "array_uintersect_uassoc", "array_intersect_uassoc", "array_intersect_ukey",
 		"call_user_func", "call_user_func_array", "forward_static_call", "forward_static_call_array", "iterator_apply",
 		"preg_replace_callback", "preg_replace_callback_array", "mb_ereg_replace_callback", "ob_start", "spl_autoload_register",
-		"register_shutdown_function", "register_tick_function", "set_error_handler", "set_exception_handler", "is_callable", "header_register_callback":
+		"register_shutdown_function", "register_tick_function", "set_error_handler", "set_exception_handler", "header_register_callback":
 		return true
 	}
 	return false
@@ -166,10 +182,17 @@ func (s *phpSet) functionUses() *phpFunctionUses {
 			continue
 		}
 		phpWalk(m.tree.RootNode(), func(n *sitter.Node) {
-			if phpIsFunction(n) && phpField(n, "body") != nil {
-				u.functions[file] = append(u.functions[file], n)
+			kind := n.Kind()
+			switch kind {
+			case "function_definition", "method_declaration", "anonymous_function", "arrow_function":
+				if phpField(n, "body") != nil {
+					u.functions[file] = append(u.functions[file], n)
+				}
 			}
-			switch n.Kind() {
+			if phpDangerousNode(m, n, kind) {
+				u.dangerous = append(u.dangerous, phpModuleNode{m, n})
+			}
+			switch kind {
 			case "function_call_expression", "member_call_expression", "nullsafe_member_call_expression", "scoped_call_expression":
 				calls = append(calls, call{m, n})
 			case "base_clause", "class_interface_clause":
@@ -296,12 +319,18 @@ func (s *phpSet) noteHanded(u *phpFunctionUses, m *phpModule, n *sitter.Node) {
 	if h == nil {
 		return
 	}
-	use := u.of(h.key())
+	use, line := u.of(h.key()), m.lineEvidence("function_handed_over", phpHandingCall(n))
 	if phpCallbackOf(m, n) {
-		use.callback = true
+		use.byName = append(use.byName, line)
+		for p := n.Parent(); p != nil; p = p.Parent() {
+			if phpIsFunction(p) {
+				use.byNameIn = append(use.byNameIn, phpFunctionPlace(m, p))
+				break
+			}
+		}
 		return
 	}
-	use.handed = append(use.handed, m.lineEvidence("function_handed_over", phpHandingCall(n)))
+	use.handed = append(use.handed, line)
 }
 
 // noteClosure reads what happens to a closure: it is called where it stands, it is a

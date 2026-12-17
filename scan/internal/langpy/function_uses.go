@@ -6,6 +6,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 // functionUse says what the project does with one of its functions.
@@ -16,7 +17,7 @@ type functionUse struct {
 	// list, a base class. Who calls it there is not read.
 	handed []analysis.Evidence
 	// unclear is set when a method with this name is used through an object that is not
-	// known: handler._run. It can be this one.
+	// known: handler._run, get_service().run. It can be this one.
 	unclear bool
 	// module is set when code outside of any function calls it.
 	module bool
@@ -45,6 +46,9 @@ type nameIndex struct {
 type functionGraph struct {
 	uses    map[string]*functionUse
 	callers map[string][]string
+	// callbacks are the functions that hand each function to the language, as b does with
+	// map(run, items): b is the caller on that edge, although b does not call run itself.
+	callbacks map[string][]analysis.Span
 	// built are the places that make an object of a class.
 	built map[string][]construction
 }
@@ -52,6 +56,7 @@ type functionGraph struct {
 // functionUses reads how the project uses its functions, outside of test files.
 func (s *pythonSet) functionUses() *functionGraph {
 	uses, callers, built := map[string]*functionUse{}, map[string][]string{}, map[string][]construction{}
+	callbacks := map[string][]analysis.Span{}
 	of := func(d pythonDefinition) *functionUse {
 		u := uses[d.key()]
 		if u == nil {
@@ -61,6 +66,7 @@ func (s *pythonSet) functionUses() *functionGraph {
 		return u
 	}
 	family, names := s.methodFamily()
+	methodUnclear := map[string]bool{}
 	unclear := func(name string) {
 		for _, d := range names.top[name] {
 			of(d).unclear = true
@@ -92,8 +98,11 @@ func (s *pythonSet) functionUses() *functionGraph {
 			}
 			named := s.functionsNamed(m, n, family)
 			if len(named) == 0 && n.Kind() == "attribute" {
-				// Only a private method needs this; a public one is read anyway.
-				if name := pyText(m, n.ChildByFieldName("attribute")); strings.HasPrefix(name, "_") && !strings.HasPrefix(name, "__") {
+				// get_service().run(c), registry.get('svc').run(c), svc.run(c) with a
+				// parameter svc: each method of that name can be the one, public or private,
+				// although the project also calls it with a constant elsewhere.
+				if name := pyText(m, n.ChildByFieldName("attribute")); !strings.HasPrefix(name, "__") && !methodUnclear[name] {
+					methodUnclear[name] = true // once for each name: x.get stands in many places
 					for _, o := range family[name] {
 						bound := o.methods[name]
 						of(pythonDefinition{bound.module, bound.fn}).unclear = true
@@ -123,6 +132,9 @@ func (s *pythonSet) functionUses() *functionGraph {
 					u.language = true
 					if around := enclosingFunctions(m, n); !slices.Contains(around, d.key()) {
 						callers[d.key()] = append(callers[d.key()], around...)
+						if fn := nearestFunction(n); fn != nil {
+							callbacks[d.key()] = append(callbacks[d.key()], parse.Span(m.file, fn))
+						}
 					}
 				default:
 					at := n.Parent()
@@ -134,7 +146,18 @@ func (s *pythonSet) functionUses() *functionGraph {
 			}
 		})
 	}
-	return &functionGraph{uses, callers, built}
+	return &functionGraph{uses, callers, callbacks, built}
+}
+
+// nearestFunction returns the function or lambda around a node, as enclosingFunctions
+// names it first.
+func nearestFunction(n *sitter.Node) *sitter.Node {
+	for p := n.Parent(); p != nil; p = p.Parent() {
+		if p.Kind() == "function_definition" || p.Kind() == "lambda" {
+			return p
+		}
+	}
+	return nil
 }
 
 // importOf returns the line that imports the package behind an expression: for

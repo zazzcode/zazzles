@@ -6,7 +6,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"flag"
-	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -16,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/judge"
 	"github.com/zazzcode/zazzles/scan/internal/pipeline"
 	reportpkg "github.com/zazzcode/zazzles/scan/internal/report"

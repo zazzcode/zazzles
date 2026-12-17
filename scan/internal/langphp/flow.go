@@ -64,6 +64,9 @@ type phpFlow struct {
 	authzGuards     []analysis.AuthorizationGuard
 	// general marks an entry whose caller was not read (outside_entry.go).
 	general bool
+	// capture, when set, keeps what each closure captures, and nothing else of the flow
+	// is wanted (enclosedValues).
+	capture map[string]map[string]phpValue
 }
 
 func (f *phpFlow) gap(kind, detail string, n *sitter.Node) analysis.Gap {

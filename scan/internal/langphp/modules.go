@@ -109,6 +109,20 @@ type phpSet struct {
 	captured   map[string]map[string]phpValue
 	uses       *phpFunctionUses
 	shortNames map[string][]*phpClassDecl
+	// rootWork counts the roots that were read and the functions that their flows
+	// followed (phpRootWork). enclosed is what the closures capture inside a function
+	// that the project does not call, by that function (enclosedValues).
+	rootWork int
+	enclosed map[string]map[string]map[string]phpValue
+	// stops are the calls that the flow of a root did not follow: past the limit of
+	// functions or of their depth (rootStop).
+	stops []phpRootStop
+	// claims are, by the id of an entry, the places of the parameters where its flow takes
+	// data from outside by claim (claimParameter).
+	claims map[string]map[[3]any]bool
+	// sole and constantsOf keep what soleValue and classConstant read.
+	sole        map[phpNodeKey]map[string]*sitter.Node
+	constantsOf map[*phpClassDecl]map[string]*sitter.Node
 }
 
 type phpWrite struct {
@@ -244,7 +258,7 @@ func phpWalk(n *sitter.Node, fn func(*sitter.Node)) {
 		return
 	}
 	fn(n)
-	for i := uint(0); i < n.ChildCount(); i++ {
+	for i, count := uint(0), n.ChildCount(); i < count; i++ {
 		if c := n.Child(i); c != nil && c.IsNamed() {
 			phpWalk(c, fn)
 		}

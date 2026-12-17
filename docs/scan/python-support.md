@@ -62,19 +62,26 @@ decision model is asked who can set the values that the dangerous call of the re
 constructor keeps (`self.host = host`) and a parameter of the function around a nested function.
 
 Such a function is one that the project does not call, or that it also hands over: by a mark, as an argument, as a
-method of a class whose base comes from a package (`_run` of a tool as well as `run`), or by its module and name in a
-text (`send_task('tasks.job')`). A call that is not resolved but can be the project's own (an import inside a
-function, a package that is not placed, `import *`) counts as handing it over. A private function (`_name`) is left
+method of a class whose base comes from a package (`_run` of a tool as well as `run`, also when the class calls it
+itself), or by its module and name in a text (`send_task('tasks.job')`). A call that is not resolved but can be the
+project's own (an import inside a function, a package that is not placed, `import *`) counts as handing it over, and so
+does a method that is called on an object that is not resolved: `get_service().run(c)` and `svc.run(c)` with a
+parameter `svc` can reach each method `run` of the project, public or private. A private function (`_name`) is left
 out only when its name stands nowhere else in the project and no text starts it (`'_run_' + name`).
 
-A dangerous call that an entry leads to, but that its value flow does not reach, is recorded under its own
-function with the gap `work_limit`: a callback (`map`, `Thread(target=...)`, `re.sub`, `sort(key=...)`), a lambda, a
-comprehension, `async for`, a method that a subclass replaces, a helper beyond the [limits](#limits).
+A dangerous call that an entry leads to, but that its value flow does not give a value, is recorded under its own
+function with the gap `work_limit`: a callback (`map`, `Thread(target=...)`, `re.sub`, `sort(key=...)`), a lambda,
+`async for`, a method that a subclass replaces, a helper beyond the [limits](#limits).
+A function that the language calls is read so also when a route calls it elsewhere with a constant or with a value
+that it made safe (`shlex.quote(c)`); only a record that starts in the function that hands it over, as a route
+that follows `Thread(target=f, args=(c,))` has, stands for that way. A generator given to a call
+(`''.join(run(x) for x in items)`) is the argument of that call, so its calls get the values of its loop.
 
-A record of a route or of another function does not stand for the path of a function: each function that reaches a
-call gets its own record there, up to 4; a gap counts the others. A log call is recorded for such a function only when
-it writes a credential, a field of the project's sensitive list, a whole part of a request, or a value through a call
-that was not read (the gap `log_transform_unresolved`).
+A record of a route or of another function does not stand for the path of a function: each function that the project
+does not call and that reaches a call, also through a helper that a route calls, gets its own record there, up to 4
+functions for each call beside the routes; a gap counts the others. A log call is recorded for such a function only
+when it writes a credential, a field of the project's sensitive list, a whole part of a request, or a value through a
+call that was not read (the gap `log_transform_unresolved`).
 
 **Found under the function instead of the route:**
 
@@ -89,11 +96,23 @@ that was not read (the gap `log_transform_unresolved`).
 
 - Bottle: a method written as a string (`"POST"`) instead of a list (`["POST"]`) gives a `GET` entry.
 - The prefix of a router in an unknown framework: `Router(prefix='/v1')` with `/files` gives `/files`.
-- A function that the project calls only with constants, or with `sys.argv` from a script, gives no record, also when a
-  text names it without its module (`globals()['job']`).
+- A function that the project calls only with constants gives no record, also when a text names it without its
+  module (`globals()['job']`).
+- A function that only code outside of any function leads to gives no record. That is more than the helpers of a
+  script that get constants or `sys.argv`: a server that a script starts, such as `main()` under
+  `if __name__ == '__main__':` that hands each connection of a socket to `Thread(target=handle, args=(conn,))`, is
+  not read either.
 - A field of a class that no constructor takes from a parameter, such as a field of a dataclass or of a Pydantic model,
   or `self.host = host or 'b'`, is not data from outside in a method that has no other parameter.
-- A call that a route has read with fixed values is not read again for another way to it that is not followed.
+- A call that a route has read with fixed values, or has a record of, is not read again for another way to it
+  that the value flow does not follow, unless the language calls the function on that way (`map`, `Thread`) or a
+  function that the project does not call is on it.
+- When one function both records a call with a safe value (`go(shlex.quote(x))`) and hands the same function to
+  `map` with raw values, the `map` way gets no record of its own: the existing record stands for it.
+- A function that the project names only through the module object, `getattr(sys.modules[__name__], 'run')(c)`, is
+  not found: the route gives no record there.
+- A loop variable of a `while` with `:=` (`while (line := f.readline()):`) and a loop target that is an attribute or
+  an item (`for s.c in items`, `for d['c'] in items`) do not carry the sources of the loop.
 - A name that a text builds from `'_'` alone (`getattr(self, '_' + action)`) does not keep a private function.
 - HTML that a Flask application made inside a function returns as text.
 - `marshal.loads` and the name of an archive given to `zipfile.ZipFile`.
@@ -104,7 +123,9 @@ that was not read (the gap `log_transform_unresolved`).
 - What the server sets from its own state is not data from outside in any framework: `method`, `remote_addr`,
   `scheme`, `is_secure`, `endpoint`, `url_rule`, `blueprint` and `resolver_match`. A value that the client sends,
   such as `request.path`, `url`, `host` or a header, is. So is `request.user`, because a user chooses the name and
-  the address at sign-up.
+  the address at sign-up. Behind `ProxyFix` or a proxy that the application trusts, `remote_addr` and `scheme` come
+  from the headers `X-Forwarded-For` and `X-Forwarded-Proto`, which a client can set; such a value is still not
+  read.
 
 `--routes` lists Flask, Quart, FastAPI and RESTX routes only. The others appear with `--analyze`.
 
@@ -240,14 +261,23 @@ Details that apply to Python only:
 ### Operations that are known by their name
 
 A package that the scanner does not know can still send a request or redirect. These calls are recorded when the
-name says what they do, and the record then has the gap `operation_from_name` and is never Protected:
+name says what they do, and the record then has the gap `operation_from_name` and is never Protected. The model is asked
+whether the call is that operation; a sure "no" makes the record Not Applicable
+([SSRF](analysis/ssrf.md#verified-clients)):
 
 - **Requests to other servers:** `get`, `post`, `request`, `stream` and the like on an object whose class or module
-  is named after HTTP, such as `requests.Session()`, `httpx.AsyncClient()` or `aiohttp.ClientSession()`. The object
-  can come from a `with` block, a typed parameter, a field of the class or another file.
+  is named after HTTP, `requests`, `urllib` or `fetch`, such as `requests.Session()`, `httpx.AsyncClient()` or
+  `aiohttp.ClientSession()`. The object can come from a `with` block, a typed parameter, a field of the class or another
+  file. What a request returned, such as `requests.get(url).json()`, is not a client.
 - **Redirects:** a function, method or class with `redirect` in its name.
-- **HTML:** in a route of an unknown framework, a text with markup that the handler returns or gives to a response.
-  The record has the gap `framework_unknown`.
+- **HTML:** in a route of an unknown framework, a text whose string literals hold a tag, which the handler returns or
+  gives to a response; a returned dictionary is JSON. The record has the gap `framework_unknown`.
+
+Names of the standard library keep their meaning and are not read by name: `contextlib.redirect_stdout` is no redirect
+and `http.cookies.SimpleCookie` no client. The standard library's own clients in `http.client` and `urllib.request` are
+read as clients. Its network clients whose names do not say HTTP, such as `smtplib.SMTP`, `ftplib.FTP`,
+`socket.create_connection` and `xmlrpc.client.ServerProxy`, are listed with their fixed meaning, so their records have no
+`operation_from_name` gap ([SSRF](analysis/ssrf.md#verified-clients)).
 
 ### Families without Python support
 
@@ -267,8 +297,9 @@ The table must only be read: every use of its name in every module of the scan i
 passing the table to a function, keeps the request data.
 
 Values are followed through assignments, string building (f-strings, `%`, `format`, `+`),
-conditions, direct helper calls and imports of local modules. A check of the request method removes
-the branches that cannot run. The text of an HTTP response is a separate kind of source.
+conditions, direct helper calls and imports of local modules. A loop variable carries the sources of what its loop
+goes over, in a `for` statement and in a comprehension: `for c in request.args.getlist('c')`. A check of the request
+method removes the branches that cannot run. The text of an HTTP response is a separate kind of source.
 
 A value that one entry writes to a SQLite table is linked to an entry that reads the same table and
 column, when the statements are literal. The link shows that the value can flow there, not that a
@@ -292,6 +323,9 @@ time, an unresolved callback or a member from another package leaves a gap.
 - Helper calls are followed to depth 3 and 24 calls per route. A source file can have 2 MiB, a value
   64 paths with 48 steps each. At most 2,000 functions without a route are read, each once. Generated routes: 128 for each registration site, loops of 128
   members, 8 factory levels and 10,000 steps per module.
+- **Packages take longer than applications.** A package without routes has many functions that the project does
+  not call: pip, setuptools, conda and pydantic scan in 4 to 7 times the time without them, at most 2,000 such
+  functions for each scan. Applications with routes take about the same time.
 - **Generated files are slower.** One expression of 20,000 terms takes about 6 seconds, and a file of 10,000
   functions about 3 GB of memory.
 - **Scan time grows with optional conditions.** A handler that adds 22 optional filters to one query

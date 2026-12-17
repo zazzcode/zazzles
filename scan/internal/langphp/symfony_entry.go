@@ -115,11 +115,10 @@ func (f *phpFlow) symfonyParameter(route string, param *sitter.Node, action bool
 	if class != "" {
 		return f.autowireSymfony(class, param)
 	}
-	what := "Unresolved Symfony argument $"
-	if f.symfony == nil {
-		what = "Unresolved constructor argument $"
+	if f.symfony == nil { // outside Symfony: an argument of a constructor that nothing gives
+		return phpValue{unknown: true, gaps: []analysis.Gap{f.gap("php_argument_unresolved", "Unresolved constructor argument $"+name, param)}}
 	}
-	return phpValue{unknown: true, gaps: []analysis.Gap{f.gap("symfony_argument_unresolved", what+name, param)}}
+	return phpValue{unknown: true, gaps: []analysis.Gap{f.gap("symfony_argument_unresolved", "Unresolved Symfony argument $"+name, param)}}
 }
 
 // symfonyScalarArgument applies the declared scalar type of a route or query

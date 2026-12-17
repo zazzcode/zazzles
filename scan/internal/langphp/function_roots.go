@@ -3,53 +3,72 @@ package langphp
 import (
 	"fmt"
 	"maps"
+	"runtime"
 	"slices"
 	"strings"
 
-	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
+// recordsPerCall is the number of functions that can each give a record at one dangerous
+// call. Each has its own callers, so one record says nothing about the values of another.
+// Above it, a gap counts the functions that were left out.
+const recordsPerCall = 4
+
+// phpRootWork bounds the reading of all roots of a scan together: each root counts one, and
+// each function that its flow follows one more. It keeps a library, where almost every
+// function is a root, within a few seconds. A gap counts the roots that were left out.
+const phpRootWork = 2000
+
+// phpRootHelperWork is the number of functions that the flow of one root follows.
+const phpRootHelperWork = 24
+
 // functionRoots finds the dangerous calls that no entry has reached: in a GraphQL resolver,
-// a job, a message handler, a controller whose route is not read. It reads each function
-// that the project does not call as an entry of its own (analysis.FunctionEntryKind), and
-// keeps a record only for a call that has none yet. A call gets one record, under the
-// function nearest to it.
+// a job, a message handler, a controller whose route is not read. It starts at the
+// functions that hold a dangerous call (dangerousFunctions) and goes up to those that the
+// project does not call. It reads each of these as an entry of its own
+// (analysis.FunctionEntryKind), as if its parameters held data from outside.
 //
 // A function is left out when the project calls it and does nothing else with it (its
-// callers are read), when the language calls it back, when nothing can reach it (an unused
-// private method), and in a file of tests. A function that the project calls, but that the
-// flow has not read, comes last: its calls were not followed, or only functions that call
-// each other call it.
+// callers are read), when the language calls this closure back, when nothing can reach it
+// (an unused private method), and in a file of tests. Some come last and only when no flow
+// has read them: a function that the project calls, one that a function of the language
+// gets by its name, and a constructor whose class has no object in the project.
 func (s *phpSet) functionRoots(out *analysis.AnalysisReport, entry string) {
-	have := map[string]bool{}
-	for _, u := range out.Uses {
-		have[phpSinkKey(u)] = true
+	holds := s.dangerousFunctions()
+	if len(holds) == 0 {
+		return
 	}
-	first, called := s.rootCandidates(entry)
+	reach := s.functionUses().leadTo(holds)
+	lists := s.rootCandidates(entry, reach)
 	r := s.forRoots()
+	pick := newRecordPicker(out)
 	scratch := &analysis.AnalysisReport{Entries: []analysis.EntryPoint{}, Uses: []analysis.CandidateUse{}, Gaps: []analysis.Gap{}}
-	left := 0
-	for i, list := range [][]phpFunction{first, called} {
+	read, left := 0, 0
+	var limit analysis.Span
+	for phase, list := range lists {
 		for _, h := range list {
-			if i > 0 && r.run[h.key()] {
+			if phase > 0 && r.run[h.key()] {
 				continue
 			}
-			if len(scratch.Entries) >= analysis.MaxFunctionEntries {
-				left++
+			if read >= analysis.MaxFunctionEntries || r.rootWork >= phpRootWork {
+				if left++; left == 1 {
+					limit = parse.Span(h.module.file, h.fn)
+				}
 				continue
 			}
-			r.rootEntry(scratch, h)
+			read++
+			r.readSafely(scratch, h, phase, pick)
 		}
-	}
-	if left > 0 {
-		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", Detail: fmt.Sprintf("%d more functions that the project does not call were not read", left), At: analysis.Span{File: s.files[0], StartLine: 1}})
 	}
 	r.finalizeSymfonyResponses(scratch)
 	r.linkStorage(scratch)
 	parse.AssembleXSSClaims(scratch)
-	s.keepNearest(out, scratch, have)
+	pick.commit(out, scratch, s.withImports)
+	if left > 0 {
+		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", Detail: fmt.Sprintf("%d more functions that the project does not call were not read: the limit is %d functions or %d steps", left, analysis.MaxFunctionEntries, phpRootWork), At: limit})
+	}
 	s.inputs = r.inputs
 }
 
@@ -71,13 +90,48 @@ func (s *phpSet) forRoots() *phpSet {
 	return &r
 }
 
+// readSafely reads one root. A failure leaves a gap instead of ending the scan, and what
+// the root had added is taken back.
+func (s *phpSet) readSafely(scratch *analysis.AnalysisReport, h phpFunction, phase int, pick *recordPicker) {
+	at := phpReportSizeOf(scratch)
+	gaps := len(s.gaps)
+	defer func() {
+		if cause := recover(); cause != nil {
+			at.restore(scratch)
+			s.gaps = s.gaps[:gaps]
+			kind := fmt.Sprintf("%T", cause)
+			if err, ok := cause.(runtime.Error); ok {
+				kind = err.Error()
+			}
+			pick.failed = append(pick.failed, analysis.Gap{Kind: "php_analysis_failed", Detail: "Analysis stopped in reading a function that the project does not call: " + kind, At: parse.Span(h.module.file, h.fn)})
+		}
+	}()
+	id := s.rootEntry(scratch, h)
+	pick.roots[id] = &pickedRoot{span: parse.Span(h.module.file, h.fn), phase: phase, gaps: slices.Clone(s.gaps[gaps:])}
+}
+
+// phpReportSize is the length of each list of a report, to take back what was added.
+type phpReportSize struct{ entries, registrations, bindings, callables, invocations, uses, gaps int }
+
+func phpReportSizeOf(r *analysis.AnalysisReport) phpReportSize {
+	return phpReportSize{len(r.Entries), len(r.Registrations), len(r.DispatchBindings), len(r.Callables), len(r.InvocationContexts), len(r.Uses), len(r.Gaps)}
+}
+
+func (n phpReportSize) restore(r *analysis.AnalysisReport) {
+	r.Entries, r.Registrations, r.DispatchBindings = r.Entries[:n.entries], r.Registrations[:n.registrations], r.DispatchBindings[:n.bindings]
+	r.Callables, r.InvocationContexts, r.Uses, r.Gaps = r.Callables[:n.callables], r.InvocationContexts[:n.invocations], r.Uses[:n.uses], r.Gaps[:n.gaps]
+}
+
 func phpSinkKey(u analysis.CandidateUse) string {
 	return fmt.Sprintf("%s@%s:%d", u.Kind, u.Sink.Span.File, u.Sink.Span.StartByte)
 }
 
-// rootCandidates returns the functions that the project does not call, and those that it
-// calls. The second list counts only for a function that the flow has not read.
-func (s *phpSet) rootCandidates(entry string) (first, called []phpFunction) {
+// rootCandidates returns, among the functions that lead to a dangerous call, those that the
+// project does not call; then those that it calls; then the constructors and the functions
+// that a function of the language gets by name. The last two lists count only for a
+// function that no flow has read.
+func (s *phpSet) rootCandidates(entry string, reach map[string]bool) [3][]phpFunction {
+	var lists [3][]phpFunction
 	uses := s.functionUses()
 	for _, file := range s.files {
 		m := s.modules[file]
@@ -85,10 +139,11 @@ func (s *phpSet) rootCandidates(entry string) (first, called []phpFunction) {
 			continue
 		}
 		for _, n := range uses.functions[file] {
-			if s.handlers[phpFunctionPlace(m, n)] || phpOnlyFields(phpField(n, "body")) {
+			key := phpFunctionPlace(m, n)
+			if !reach[key] || s.handlers[key] {
 				continue
 			}
-			use, h := uses.of(phpFunctionPlace(m, n)), phpFunction{module: m, fn: n}
+			use, h := uses.of(key), phpFunction{module: m, fn: n}
 			if n.Kind() != "function_definition" {
 				h.class = s.classAt(m, n)
 			}
@@ -96,107 +151,34 @@ func (s *phpSet) rootCandidates(entry string) (first, called []phpFunction) {
 			private := firstChildOfKind(n, "visibility_modifier")
 			switch {
 			case len(use.handed) > 0:
-				first = append(first, h)
+				lists[0] = append(lists[0], h)
 			case use.callback:
-			case name == "__construct": // it is read with the methods of its object
+			case name == "__construct" && h.class != nil && len(use.calls) > 0:
+				// the project makes its objects: what makes them is read
+			case len(use.byName) > 0, name == "__construct" && h.class != nil:
+				// read with the call of the language, or with a method of its object
+				lists[2] = append(lists[2], h)
 			case private != nil && phpText(m, private) == "private" && !uses.texts[name] && (len(use.calls) == 0 || uses.ring(h.key())):
 				// nothing that runs refers to it
 			case len(use.calls) > 0:
-				called = append(called, h)
+				lists[1] = append(lists[1], h)
 			default:
-				first = append(first, h)
+				lists[0] = append(lists[0], h)
 			}
 		}
 	}
-	return first, called
+	return lists
 }
 
-// phpOnlyFields reports the body of a getter or a setter: it reads and sets fields and has
-// nothing that can be a dangerous call. A model has many of them.
-func phpOnlyFields(n *sitter.Node) bool {
-	switch n.Kind() {
-	case "compound_statement", "expression_statement", "return_statement", "assignment_expression", "member_access_expression":
-		for i := uint(0); i < n.NamedChildCount(); i++ {
-			if !phpOnlyFields(n.NamedChild(i)) {
-				return false
-			}
-		}
-		return true
-	case "variable_name", "name", "integer", "boolean", "null", "comment":
-		return true
-	}
-	return false
-}
-
-func (s *phpSet) rootEntry(out *analysis.AnalysisReport, h phpFunction) {
+// rootEntry reads one root and returns the id of its entry.
+func (s *phpSet) rootEntry(out *analysis.AnalysisReport, h phpFunction) string {
 	use := s.functionUses().of(h.key())
 	location := h.module.lineEvidence("entry_registration", h.fn)
 	instance := "php:" + h.module.file + ":" + h.module.hash + ":" + h.name()
-	handed := append(slices.Clone(use.handed), s.classMarks(h.class)...)
+	handed := append(append(slices.Clone(use.handed), use.byName...), s.classMarks(h.class)...)
 	id := parse.SnapshotID("entry", location, instance, "function")
 	s.outsideEntry(out, analysis.NewFunctionEntry(id, instance, h.name(), location, handed, use.calls), h, "function_called_from_outside")
-}
-
-// keepNearest moves the records of new dangerous calls, and their entries, into the report.
-func (s *phpSet) keepNearest(out, scratch *analysis.AnalysisReport, have map[string]bool) {
-	definition, function := map[string]analysis.Span{}, map[string]analysis.Span{}
-	for _, c := range scratch.Callables {
-		definition[c.ID] = c.Definition.Span
-	}
-	for _, b := range scratch.DispatchBindings {
-		function[b.EntryID] = definition[b.CallableID]
-	}
-	// distance is the size of the function when the call stands in it.
-	distance := func(u analysis.CandidateUse) int {
-		f, at := function[u.EntryID], u.Sink.Span
-		if f.File == at.File && f.StartByte <= at.StartByte && at.EndByte <= f.EndByte {
-			return f.EndByte - f.StartByte
-		}
-		return 1 << 30
-	}
-	nearest := map[string]int{}
-	for i, u := range scratch.Uses {
-		key := phpSinkKey(u)
-		if have[key] || !slices.ContainsFunc(u.Dependencies, func(d analysis.Dependency) bool { return d.Source.Kind == "input_source" }) {
-			continue
-		}
-		if best, ok := nearest[key]; !ok || distance(u) < distance(scratch.Uses[best]) {
-			nearest[key] = i
-		}
-	}
-	kept := map[string]bool{}
-	for _, i := range slices.Sorted(maps.Values(nearest)) {
-		out.Uses = append(out.Uses, scratch.Uses[i])
-		kept[scratch.Uses[i].EntryID] = true
-	}
-	for _, e := range scratch.Entries {
-		if kept[e.ID] {
-			e.Function.HandedOver = s.withImports(e.Function.HandedOver)
-			out.Entries = append(out.Entries, e)
-		}
-	}
-	for _, r := range scratch.Registrations {
-		if kept[r.EntryID] {
-			out.Registrations = append(out.Registrations, r)
-		}
-	}
-	callables := map[string]bool{}
-	for _, b := range scratch.DispatchBindings {
-		if kept[b.EntryID] {
-			out.DispatchBindings = append(out.DispatchBindings, b)
-			callables[b.CallableID] = true
-		}
-	}
-	for _, c := range scratch.Callables {
-		if callables[c.ID] {
-			out.Callables = append(out.Callables, c)
-		}
-	}
-	for _, c := range scratch.InvocationContexts {
-		if kept[c.EntryID] {
-			out.InvocationContexts = append(out.InvocationContexts, c)
-		}
-	}
+	return id
 }
 
 // keepUnreadAround gives each record the limits around the handler of its entry. The

@@ -194,13 +194,78 @@ func phpParameters(fn *sitter.Node) []*sitter.Node {
 	return out
 }
 
-// soleValue returns the value of a variable that its scope assigns exactly once.
+// soleValue returns the value of a variable that its scope assigns exactly once. The
+// readers of routes and functions ask it for many variables, so each scope is read once.
 func (s *phpSet) soleValue(m *phpModule, n *sitter.Node) *sitter.Node {
-	assigns := (&phpFlow{set: s}).sqlTextAssigns(m, phpVariableScope(n), phpText(m, n))
-	if len(assigns) == 1 && assigns[0].op == "=" {
-		return assigns[0].right
+	scope := phpVariableScope(n)
+	if s.sole == nil {
+		s.sole = map[phpNodeKey]map[string]*sitter.Node{}
 	}
-	return nil
+	key := phpNodeKey{m, scope.Id()}
+	values, ok := s.sole[key]
+	if !ok {
+		values = phpSoleValues(m, scope)
+		s.sole[key] = values
+	}
+	return values[phpText(m, n)]
+}
+
+// phpSoleValues returns the variables of a scope that one plain assignment sets, with
+// their value. A function inside the scope has a scope of its own.
+func phpSoleValues(m *phpModule, scope *sitter.Node) map[string]*sitter.Node {
+	values, count := map[string]*sitter.Node{}, map[string]int{}
+	var walk func(n *sitter.Node)
+	walk = func(n *sitter.Node) {
+		switch n.Kind() {
+		case "function_definition", "method_declaration", "anonymous_function", "arrow_function":
+			if n.Id() != scope.Id() {
+				return
+			}
+		case "assignment_expression", "augmented_assignment_expression":
+			if l := phpField(n, "left"); l != nil && l.Kind() == "variable_name" {
+				name := phpText(m, l)
+				if count[name]++; n.Kind() == "assignment_expression" {
+					values[name] = phpField(n, "right")
+				}
+			}
+		}
+		for i := uint(0); i < n.NamedChildCount(); i++ {
+			if c := n.NamedChild(i); c != nil {
+				walk(c)
+			}
+		}
+	}
+	walk(scope)
+	for name, c := range count {
+		if c != 1 {
+			delete(values, name)
+		}
+	}
+	return values
+}
+
+// phpNodeKey is a node of a module.
+type phpNodeKey struct {
+	module *phpModule
+	id     uintptr
+}
+
+// classConstant returns the value of a constant of a class, read once for each class.
+func (s *phpSet) classConstant(d *phpClassDecl, name string) *sitter.Node {
+	if s.constantsOf == nil {
+		s.constantsOf = map[*phpClassDecl]map[string]*sitter.Node{}
+	}
+	values, ok := s.constantsOf[d]
+	if !ok {
+		values = map[string]*sitter.Node{}
+		phpWalk(phpField(d.node, "body"), func(c *sitter.Node) {
+			if c.Kind() == "const_element" {
+				values[phpText(d.module, c.NamedChild(0))] = c.NamedChild(1)
+			}
+		})
+		s.constantsOf[d] = values
+	}
+	return values[name]
 }
 
 // textOf reads an expression that is one fixed text: a literal, a constant, A::class, and
@@ -235,13 +300,7 @@ func (s *phpSet) textOf(m *phpModule, n *sitter.Node, depth int) (string, bool) 
 			return s.classIndex().qualify(m, phpText(m, scope), n.StartByte()), true
 		}
 		if d := s.classNamed(m, phpText(m, scope), scope, false); d != nil {
-			var value *sitter.Node
-			phpWalk(phpField(d.node, "body"), func(c *sitter.Node) {
-				if c.Kind() == "const_element" && phpText(d.module, c.NamedChild(0)) == name {
-					value = c.NamedChild(1)
-				}
-			})
-			return s.textOf(d.module, value, depth+1)
+			return s.textOf(d.module, s.classConstant(d, name), depth+1)
 		}
 	}
 	return "", false

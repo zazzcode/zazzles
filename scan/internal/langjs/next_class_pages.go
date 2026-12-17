@@ -1,6 +1,8 @@
 package langjs
 
 import (
+	"fmt"
+	"slices"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -131,6 +133,9 @@ func reactBase(m *sourceModule, n *sitter.Node) bool {
 func classMember(classes []originRef, name string) (ref originRef, found bool) {
 	for _, c := range classes {
 		members := classMembers(c.m, c.n.ChildByFieldName("body"), name)
+		members = slices.DeleteFunc(members, func(r originRef) bool { // this.show = this.show.bind(this)
+			return strings.HasPrefix(textNode(r.n, c.m.src), "this."+name+".bind(")
+		})
 		if len(members) == 1 {
 			return originRef{m: c.m, n: unwrapTS(members[0].n)}, true
 		}
@@ -147,23 +152,26 @@ func classMethod(classes []originRef, name string) (originRef, bool) {
 	return ref, ref.n != nil && (ref.n.Kind() == "method_definition" || isFunction(ref.n))
 }
 
-// pagesInitialProps finds getInitialProps of a page: a static member of its class, or an
-// assignment Page.getInitialProps = ... in the file of the page m or of its component.
+// pagesInitialProps finds getInitialProps of a page, as JavaScript does: an assignment
+// Page.getInitialProps = ... to the page or its component, in the file of the page m or of
+// the component, and then a static member of the class. An assignment to another name is
+// taken only when there is nothing else, and leaves a gap.
 func (s *moduleSet) pagesInitialProps(m *sourceModule, component *nextExport, page pageComponent) *nextExport {
 	if component == nil || component.value == nil {
 		return nil
 	}
-	if found, ok := classMember(page.classes, "getInitialProps"); ok {
-		return &nextExport{name: "getInitialProps", decl: component.decl, value: found.n, owner: found.m}
-	}
 	modules := []*sourceModule{component.owner}
-	if page.fn.m != nil {
-		modules = append(modules, page.fn.m)
+	if page.found() {
+		if at := page.fn.m; at != nil {
+			modules = append(modules, at)
+		}
+		for _, c := range page.classes {
+			modules = append(modules, c.m)
+		}
 	}
-	for _, c := range page.classes {
-		modules = append(modules, c.m)
-	}
+	var other *nextExport
 	for _, in := range modules {
+		names := pageNames(in, component, page)
 		root := in.tree.RootNode()
 		for j := root.NamedChildCount(); j > 0; j-- { // the last one counts
 			n := root.NamedChild(j - 1)
@@ -171,19 +179,67 @@ func (s *moduleSet) pagesInitialProps(m *sourceModule, component *nextExport, pa
 				continue
 			}
 			left, right := n.NamedChild(0).ChildByFieldName("left"), n.NamedChild(0).ChildByFieldName("right")
-			if left != nil && right != nil && strings.HasSuffix(left.Utf8Text(in.src), ".getInitialProps") {
-				decl := n
-				if in != m {
-					decl = component.decl // the entry stands in the file of the page
-				}
-				return &nextExport{name: "getInitialProps", decl: decl, value: right, owner: in}
+			name, ok := strings.CutSuffix(textNode(left, in.src), ".getInitialProps")
+			if !ok || right == nil {
+				continue
+			}
+			found := &nextExport{name: "getInitialProps", decl: n, value: right, owner: in}
+			if in != m {
+				found.decl = component.decl // the entry stands in the file of the page
+			}
+			if names[name] {
+				return found
+			}
+			if other == nil {
+				found.gaps = []analysis.Gap{{Kind: "unresolved_handler", Detail: "getInitialProps of " + name + " is read, which is not surely the page", At: parse.Span(in.file, n)}}
+				other = found
 			}
 		}
 	}
-	if page.base {
-		return &nextExport{name: "getInitialProps", decl: component.decl, owner: component.owner}
+	if found, ok := classMember(page.classes, "getInitialProps"); ok {
+		return &nextExport{name: "getInitialProps", decl: component.decl, value: found.n, owner: found.m}
 	}
-	return nil
+	if other == nil && page.base {
+		other = &nextExport{name: "getInitialProps", decl: component.decl, owner: component.owner}
+	}
+	return other
+}
+
+// pageNames lists the names in module m that stand for the page: those in its default
+// export, also behind const Page = wrap(View), and the name of its function or class.
+func pageNames(m *sourceModule, component *nextExport, page pageComponent) map[string]bool {
+	names := map[string]bool{}
+	var add func(n *sitter.Node, depth int)
+	add = func(n *sitter.Node, depth int) {
+		switch n = unwrapTS(n); {
+		case n == nil || depth > maxPageSteps:
+		case n.Kind() == "identifier":
+			if name := n.Utf8Text(m.src); !names[name] {
+				names[name] = true
+				add(topVariable(m, name), depth+1)
+			}
+		case n.Kind() == "call_expression":
+			for _, arg := range namedArgs(n.ChildByFieldName("arguments")) {
+				add(arg, depth+1)
+			}
+		}
+	}
+	if component.owner == m {
+		add(component.value, 0)
+	}
+	for _, c := range append([]originRef{page.fn}, page.classes...) {
+		if c.n == nil || c.m != m {
+			continue
+		}
+		id := c.n.ChildByFieldName("name")
+		if p := c.n.Parent(); id == nil && p != nil && p.Kind() == "variable_declarator" {
+			id = p.ChildByFieldName("name")
+		}
+		if id != nil {
+			names[id.Utf8Text(m.src)] = true
+		}
+	}
+	return names
 }
 
 // renderPage reads the component of a page with the props of the server. What is not read
@@ -206,43 +262,86 @@ func (f *flow) renderPage(page pageComponent, props value) {
 	f.pageClasses, f.methodThis = page.classes, true
 	f.env["this"] = value{fields: map[string]value{"props": props}}
 	f.context = append(f.context, render.m.evidence("page_component", render.n))
+	f.helpers.pageMethods = map[string]originRef{}
 	f.unreadThis(render.n)
 	if body := render.n.ChildByFieldName("body"); body.Kind() == "statement_block" {
 		f.statements(body)
 	} else {
 		f.eval(body)
 	}
+	for _, c := range page.classes {
+		f.unreadMethods(c)
+	}
+}
+
+// pageMethod returns a method of the page class. Each name is looked up once.
+func (f *flow) pageMethod(name string) (originRef, bool) {
+	ref, asked := f.helpers.pageMethods[name]
+	if !asked {
+		ref, _ = classMethod(f.pageClasses, name)
+		f.helpers.pageMethods[name] = ref
+	}
+	return ref, ref.n != nil && (ref.n.Kind() == "method_definition" || isFunction(ref.n))
 }
 
 // pageCallee returns the method that this.method(...) calls in a class page.
 func (f *flow) pageCallee(call *sitter.Node) (originRef, bool) {
 	fn := call.ChildByFieldName("function")
-	if len(f.pageClasses) == 0 || fn == nil || fn.Kind() != "member_expression" || fn.ChildByFieldName("object").Kind() != "this" {
+	if len(f.pageClasses) == 0 || f.helpers == nil || fn == nil || fn.Kind() != "member_expression" || fn.ChildByFieldName("object").Kind() != "this" {
 		return originRef{}, false
 	}
-	return classMethod(f.pageClasses, textNode(fn.ChildByFieldName("property"), f.module.src))
+	return f.pageMethod(textNode(fn.ChildByFieldName("property"), f.module.src))
 }
 
-// unreadThis notes a use of this, or of super, that is neither this.props nor a method of
-// the page: this.state, const self = this, super.render(). Its value is not followed, and
-// the entry says so once.
+// unreadThis notes a use of this, or of super, that is neither this.props nor a call of a
+// method of the page: this.state, const self = this, rows.map(this.row), super.render(). Its
+// value is not followed, and the entry says so once.
 func (f *flow) unreadThis(fn *sitter.Node) {
 	walkNodes(fn, func(n *sitter.Node) {
 		if n.Kind() != "this" && n.Kind() != "super" {
 			return
 		}
 		if p := n.Parent(); n.Kind() == "this" && len(f.pageClasses) > 0 && p.Kind() == "member_expression" {
-			name := textNode(p.ChildByFieldName("property"), f.module.src)
-			if _, method := classMethod(f.pageClasses, name); method || name == "props" {
+			if textNode(p.ChildByFieldName("property"), f.module.src) == "props" {
 				return
+			}
+			if call := p.Parent(); call != nil && call.Kind() == "call_expression" && sameNode(call.ChildByFieldName("function"), p) {
+				if _, ok := f.pageCallee(call); ok {
+					return // followed, or noted at the call
+				}
 			}
 		}
 		f.notePageLimit(n)
 	})
 }
 
+// unreadMethods notes a method of the page class that render does not reach, such as
+// componentDidMount, or a constructor that does more than call super.
+func (f *flow) unreadMethods(class originRef) {
+	body := class.n.ChildByFieldName("body")
+	for i := uint(0); body != nil && i < body.NamedChildCount(); i++ {
+		c := body.NamedChild(i)
+		name := textNode(c.ChildByFieldName("name"), class.m.src)
+		if c.Kind() != "method_definition" || name == "render" || name == "getInitialProps" || strings.HasPrefix(c.Utf8Text(class.m.src), "static ") {
+			continue
+		}
+		if name == "constructor" {
+			if b := c.ChildByFieldName("body"); b.NamedChildCount() <= 1 && strings.HasPrefix(strings.TrimSpace(strings.TrimPrefix(b.Utf8Text(class.m.src), "{")), "super(") {
+				continue
+			}
+		}
+		if f.helpers.pageLimit == nil && !f.helpers.pageEntered[fmt.Sprintf("%s:%d", class.m.file, c.StartByte())] {
+			f.helpers.pageLimit = pageLimit(class.m, c)
+		}
+	}
+}
+
 func (f *flow) notePageLimit(n *sitter.Node) {
 	if f.helpers != nil && f.helpers.pageLimit == nil {
-		f.helpers.pageLimit = &analysis.Gap{Kind: "unknown_value", Detail: "the page class uses a value or method of this that is not read", At: parse.Span(f.module.file, n)}
+		f.helpers.pageLimit = pageLimit(f.module, n)
 	}
+}
+
+func pageLimit(m *sourceModule, n *sitter.Node) *analysis.Gap {
+	return &analysis.Gap{Kind: "unknown_value", Detail: "the page class has a method or a value of this that is not read", At: parse.Span(m.file, n)}
 }

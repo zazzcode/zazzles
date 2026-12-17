@@ -49,9 +49,9 @@ Literal `rewrites()` in `next.config` add public alias paths to the entries they
 
 `getInitialProps` of a Pages Router page supplies request values, as `Page.getInitialProps = ...` and as a static method or
 field of a class, also of a class of the project that the page extends. `render()` of the class is then read with
-`this.props`, and so are the methods that it calls. A page inside a function such as `withRouter(Page)`, behind a decorator, or with a base
-class that is not read has the gap `unresolved_wrapper` and is never Protected. Other values of `this`, such as `this.state`, are not followed and
-leave the gap `unknown_value`. A component that stands in another file than `getServerSideProps` leaves `unresolved_handler`. A `getInitialProps` that
+`this.props`, and so are the methods that it calls. A page can stand inside a function such as `withRouter(Page)`, behind a decorator, or on a base
+class that is not read. Then the entry has the gap `unresolved_handler`, and what `render()` writes is never Protected. Other values of `this`, such as
+`this.state`, and methods that `render()` does not call, such as `componentDidMount`, are not followed and leave the gap `unknown_value`. A component that stands in another file than `getServerSideProps` leaves `unresolved_handler`. A `getInitialProps` that
 a wrapper adds is not seen. `getStaticProps` runs at build time and supplies none. `export * from` in a `route.ts` is followed. Layouts and templates belong to
 the page they wrap and are not entries of their own.
 

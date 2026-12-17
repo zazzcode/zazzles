@@ -25,6 +25,9 @@ type helperExpansion struct {
 	aliasWalk bool
 	// pageLimit is the first use of this in a class page that is not read (next_class_pages.go).
 	pageLimit *analysis.Gap
+	// pageMethods and pageEntered hold the methods of a class page by name, and those read by place.
+	pageMethods map[string]originRef
+	pageEntered map[string]bool
 }
 
 type boundParam struct {
@@ -114,6 +117,10 @@ func (f *flow) enterHelper(call *sitter.Node, name string, args []value) (ret va
 	var conditions []modeledCondition
 	child.conditions = &conditions
 	if ofPage {
+		if f.helpers.pageEntered == nil {
+			f.helpers.pageEntered = map[string]bool{}
+		}
+		f.helpers.pageEntered[key] = true
 		child.pageClasses, child.env["this"] = f.pageClasses, f.env["this"]
 		child.unreadThis(helper)
 	}

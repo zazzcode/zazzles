@@ -25,15 +25,17 @@ export default class Page extends React.Component {
 
 1. **The component of a page** is found from the default export: a function or class written there, by name, by import, re-exported from another
    file, behind a decorator, or as the one component among the arguments of a call such as `withRouter(Page)`.
-2. **`getInitialProps`** is a static method or field of that class, or of a class of the project that it extends. The first class that has the
-   name decides. Otherwise it is an assignment `Page.getInitialProps = ...` in the file of the page or of the component.
+2. **`getInitialProps`** is an assignment `Page.getInitialProps = ...` to the page or its component, in the file of either. Otherwise it is a static
+   method or field of the class, or of a class of the project that it extends; the first class that has the name decides. An assignment to another
+   name is read only when there is nothing else, and leaves a gap.
 3. **`render()`** is read with `this.props` as the returned value. `this.method(...)` is followed like every other function of the project, with the
    same limits on depth and number.
-4. **Code around the component that is not read** leaves the gap `unresolved_wrapper`: a wrapper, a decorator, a class above that is not of the
-   project. The model is asked and an unsafe answer stands, but the result is never Protected, as in [rule 5 and 8 of the general
-   routes](general-node-routes.md#behavior). This holds for function pages too.
-5. **One gap for the rest of `this`:** when `render`, one of its methods or `getInitialProps` uses `this` or `super` for anything but `this.props` and
-   methods that are read, the entry has the gap `unknown_value` once. There is no list of such uses. Examples: `this.state`, `const self = this`.
+4. **Code around the component that is not read,** a wrapper, a decorator, or a class above that is not of the project, leaves a gap on the entry, and the
+   limit `unresolved_wrapper` on the records of the render. The model is asked and an unsafe answer stands, but such a record is never Protected, as in
+   [rules 5 and 8 of the general routes](general-node-routes.md#behavior). This holds for function pages too. Records of the data function have no such
+   limit, because a wrapper does not run before it. A wrapper that is read leaves nothing.
+5. **One gap for the rest of the class,** `unknown_value` on the entry: a use of `this` or `super` other than `this.props` and a call of a method that is
+   read, and a method that `render` does not reach. There is no list of forms. Examples: `this.state`, `rows.map(this.row)`, `componentDidMount`.
 6. **A component or `render` method in another file** than the data function leaves `unresolved_handler`.
 7. A page without a function that gets request data gives no entry, as before. When its class extends one that is not read, it gives the entry
    with `unresolved_handler`.
@@ -49,7 +51,7 @@ No question, choice, protocol, saved field or status rule changes. This stands o
 ## Tests
 
 `next_class_pages_test.go` in `scan/internal/langjs`: each form with its record and gap, pages that stand in another file, a method that the page
-replaces, the limit on methods, a class without request data, and a class above that is not read.
+replaces, the limit on methods, the records that a wrapper limits, a class without request data, and a class above that is not read.
 
 ## Results
 

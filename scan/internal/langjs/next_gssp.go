@@ -2,6 +2,7 @@ package langjs
 
 import (
 	"path"
+	"slices"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -60,6 +61,18 @@ func (s *moduleSet) pagesPageEntries(out *analysis.AnalysisReport, m *sourceModu
 	if gssp == nil {
 		gssp = s.pagesInitialProps(m, component, page)
 	}
+	if component != nil {
+		if cres := s.nextHandler(component.owner, component.value, 0); cres.fn != nil {
+			page = pageComponent{fn: originRef{m: cres.module, n: cres.fn}} // a wrapper that is read
+		}
+	}
+	// The code around the component does not run before the data function. Only the records of
+	// the render get its limit; the entry says that it was not read.
+	around := []analysis.Gap{}
+	for _, g := range page.gaps {
+		g.Kind = "unresolved_handler"
+		around = append(around, g)
+	}
 	if gssp == nil {
 		return
 	}
@@ -72,7 +85,7 @@ func (s *moduleSet) pagesPageEntries(out *analysis.AnalysisReport, m *sourceModu
 		e.HTTP.Segments = append(e.HTTP.Segments, seg.raw)
 	}
 	e.HTTP.Aliases = s.nextAliases(p, pattern)
-	e.Gaps = append(append([]analysis.Gap{}, gssp.gaps...), page.gaps...)
+	e.Gaps = append([]analysis.Gap{}, gssp.gaps...)
 	res := nextResolved{gaps: []analysis.Gap{}}
 	if gssp.value != nil && gssp.value.Kind() == "method_definition" {
 		res.module, res.fn = gssp.owner, gssp.value
@@ -86,6 +99,7 @@ func (s *moduleSet) pagesPageEntries(out *analysis.AnalysisReport, m *sourceModu
 		if res.module != nil && res.module.tree.RootNode().HasError() {
 			e.Gaps = append(e.Gaps, analysis.Gap{Kind: "parse_error", Detail: "page module has syntax errors", At: parse.Span(res.module.file, res.fn)})
 		}
+		e.Gaps = append(e.Gaps, around...)
 		parse.RegisterInvocation(out, e, nil, "filesystem_route", nil, e.Gaps)
 		noteHTTPDeclaration(out, r, nil)
 		return
@@ -137,9 +151,6 @@ func (s *moduleSet) pagesPageEntries(out *analysis.AnalysisReport, m *sourceModu
 	f.nextData = false
 	// Stage 2: the page component renders with the returned props.
 	if component != nil && component.value != nil {
-		if cres := s.nextHandler(component.owner, component.value, 0); cres.fn != nil {
-			page = pageComponent{fn: originRef{m: cres.module, n: cres.fn}} // a wrapper that is read
-		}
 		if page.found() {
 			props := value{}
 			for _, ret := range f.returns {
@@ -153,14 +164,19 @@ func (s *moduleSet) pagesPageEntries(out *analysis.AnalysisReport, m *sourceModu
 			f.request, f.response, f.parts = "", "", nil
 			f.env = map[string]value{}
 			f.web = &webState{project: p, segments: map[string]nextSegment{}, framework: r.Framework, surface: "page"}
+			before := len(f.uses)
 			f.renderPage(page, props)
+			for i := range f.uses[before:] {
+				u := &f.uses[before+i]
+				u.Gaps = append(slices.Clip(u.Gaps), page.gaps...)
+			}
 		} else {
 			f.gaps = append(f.gaps, analysis.Gap{Kind: "unresolved_handler", Detail: "the page component is not read", At: parse.Span(component.owner.file, component.value)})
 		}
 	}
 	f.finishValidation()
 	out.Uses = append(out.Uses, f.uses...)
-	e.Gaps = append(e.Gaps, f.gaps[len(e.Gaps):]...)
+	e.Gaps = append(append(e.Gaps, f.gaps[len(e.Gaps):]...), around...)
 	if f.helpers.pageLimit != nil {
 		e.Gaps = append(e.Gaps, *f.helpers.pageLimit)
 	}

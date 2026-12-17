@@ -30,7 +30,7 @@ func TestNextClassPages(t *testing.T) {
 		{"assigned to the class", class + show + "} " + assigned + "export default Page;", 1, ""},
 		{"props taken apart", "export default " + class + load + "render() { const { html } = this.props; return <div dangerouslySetInnerHTML={{ __html: html }} /> } }", 1, ""},
 		{"method of the class", "export default " + class + load + "body(text) { return <div dangerouslySetInnerHTML={{ __html: text }} /> } render() { return this.body(this.props.html) } }", 1, ""},
-		{"handler for the browser", "export default " + class + load + "save() {} render() { return <div onClick={this.save} dangerouslySetInnerHTML={{ __html: this.props.html }} /> } }", 1, ""},
+		{"handler for the browser", "export default " + class + load + "save() {} render() { return <div onClick={this.save} dangerouslySetInnerHTML={{ __html: this.props.html }} /> } }", 1, "unknown_value"},
 		{"inside a wrapper", class + load + show + "} export default withRouter(Page);", 1, "unresolved_wrapper"},
 		{"assigned, inside a wrapper", class + show + "} " + assigned + "export default withRouter(Page);", 1, "unresolved_wrapper"},
 		{"name replaced by its wrapper", "let Page = " + class + load + show + "}; Page = withRouter(Page); export default Page;", 1, "unresolved_wrapper"},
@@ -43,6 +43,12 @@ func TestNextClassPages(t *testing.T) {
 		{"another name for this", "export default " + class + load + "render() { const { props } = this; return <div dangerouslySetInnerHTML={{ __html: props.html }} /> } }", 0, "unknown_value"},
 		{"method that is not entered", "export default " + class + load + "body({ html }) { return <div dangerouslySetInnerHTML={{ __html: html }} /> } render() { return this.body({ html: this.props.html }) } }", 0, "unknown_value"},
 		{"base data", "export default class Page extends Base { static async getInitialProps(ctx) { const more = await super.getInitialProps(ctx); return { html: ctx.query.html } } " + show + "}", 1, "unknown_value"},
+		{"method as a value", "export default " + class + load + "row(x) { return <p dangerouslySetInnerHTML={{ __html: x }} /> } render() { return this.props.html.map(this.row) } }", 0, "unknown_value"},
+		{"method that the browser runs", "export default " + class + load + "componentDidMount() { el.innerHTML = this.props.html } render() { return null } }", 0, "unknown_value"},
+		{"bound method", "export default " + class + load + "constructor(props) { super(props); this.body = this.body.bind(this) } body(text) { return <div dangerouslySetInnerHTML={{ __html: text }} /> } render() { return this.body(this.props.html) } }", 1, "unknown_value"},
+		{"constructor that only calls super", "export default " + class + "constructor(props) { super(props) } " + load + show + "}", 1, ""},
+		{"function of another component", "function Header() { return null } " + class + show + "} " + assigned + "Header.getInitialProps = async () => ({ user: 'x' }); export default Page;", 1, ""},
+		{"assignment beside a base class", "export default class Page extends Base { " + show + "} Page.getInitialProps = async ({ query }) => ({ html: query.html });", 1, ""},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			r := analyzeNext(t, nextRepo(t, map[string]string{
@@ -53,7 +59,7 @@ func TestNextClassPages(t *testing.T) {
 			if e == nil {
 				t.Fatal("no entry")
 			}
-			if tt.gap == "" && len(e.Gaps) > 0 || tt.gap != "" && !gapKind(e.Gaps, tt.gap) {
+			if tt.gap == "" && len(e.Gaps) > 0 || tt.gap == "unresolved_wrapper" && !gapKind(e.Gaps, "unresolved_handler") && !gapKind(e.Gaps, tt.gap) || tt.gap != "" && tt.gap != "unresolved_wrapper" && !gapKind(e.Gaps, tt.gap) {
 				t.Errorf("want the gap %q: %v", tt.gap, e.Gaps)
 			}
 			records := 0
@@ -72,6 +78,29 @@ func TestNextClassPages(t *testing.T) {
 				t.Errorf("%d records, want %d", records, tt.records)
 			}
 		})
+	}
+}
+
+// TestNextWrapperLimitsOnlyTheRender: a wrapper around the component does not run before
+// getServerSideProps, so a record there has no limit. A wrapper that is read leaves none.
+func TestNextWrapperLimitsOnlyTheRender(t *testing.T) {
+	const data = "import React from 'react'; export async function getServerSideProps({ query }) { console.log('n', query.password.length); return { props: { html: query.html } } } function Page({ html }) { return <div dangerouslySetInnerHTML={{ __html: html }} /> } "
+	for export, limited := range map[string]bool{
+		"export default React.memo(Page);":                                true,
+		"const id = (C) => (props) => C(props); export default id(Page);": false,
+	} {
+		r := analyzeNext(t, nextRepo(t, map[string]string{"pages/show.jsx": data + export}))
+		for kind, want := range map[string]bool{"log_sink_candidate": false, "xss_candidate": limited} {
+			uses := usesOf(r, kind, "pages/show.jsx")
+			if len(uses) == 0 {
+				t.Errorf("%s: no %s", export, kind)
+			}
+			for _, u := range uses {
+				if (len(analysis.UnreadAround(u)) > 0) != want {
+					t.Errorf("%s: %s has the limits %v", export, kind, analysis.UnreadAround(u))
+				}
+			}
+		}
 	}
 }
 
@@ -133,7 +162,7 @@ func TestNextClassPagesWithoutRequestData(t *testing.T) {
 	} {
 		r := analyzeNext(t, nextRepo(t, map[string]string{"pages/show.jsx": want.page}))
 		e := entryNamed(r, "GET /show")
-		if (e != nil) != want.gap || e != nil && (!gapKind(e.Gaps, "unresolved_handler") || !gapKind(e.Gaps, "unresolved_wrapper")) {
+		if (e != nil) != want.gap || e != nil && (!gapKind(e.Gaps, "unresolved_handler")) {
 			t.Errorf("%s: entry %+v", name, e)
 		}
 	}

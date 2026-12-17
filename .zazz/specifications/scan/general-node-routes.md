@@ -49,8 +49,8 @@ And `app.get('/a', asyncHandler(async (req, res) => {}))` gave an entry whose ha
 Both gaps no longer stop the question to the model. That changes the older rule that an unread wrapper alone gives Review, and follows the
 tracing standard: the model decides, and unread code is a limit.
 
-**Different from 13b:** the plan has "at most Review" for an unknown framework. Here an unsafe answer is Confirmed, because most of these entries are
-ordinary Express code under another name. The owner can still choose the stricter rule; it is one condition in `applyPolicy`.
+**Decided by the owner on 2026-12-16:** the plan had "at most Review" for an unknown framework. An unsafe answer is Confirmed, because most of these entries are
+ordinary Express code under another name. A record with this limit is never Protected.
 
 No question, answer choice, protocol or saved field changes.
 
@@ -59,7 +59,7 @@ No question, answer choice, protocol or saved field changes.
 - Paths from a loop or a table on an unknown object, `for (const p of PATHS) x.get(p, handler)`: nothing is shown. Package 1 owns loops.
 - Nothing is shown either for a list of paths or handlers, a handler from a condition or a table, a name before the path, `del`, a Hapi list of routes,
   and an object of a project class that extends a server, each on an object that is not followed. A simpler rule, a gap for each such call whose last
-  argument is not plainly data, shows most of them. It waits for the owner.
+  argument is not plainly data, shows most of them. It comes with [issue 271](https://github.com/zazzcode/zazzles/issues/271).
 - An HTTP client that gets a callback gives an entry too many.
 - The prefix of a router that is not followed: the path is shown without it.
 - Responses of other frameworks, such as `ctx.body = html` or `c.html(html)`: no record for XSS.

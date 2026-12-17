@@ -31,8 +31,8 @@ Routes of every framework are found, but the dangerous call in them was found on
    because the question of 6 cannot replace it: without a word, every `get(value)` would be sent. A name with `redirect` redirects. No other package is named. What a request
    returned (`requests.get(url).json()`) is not a client.
 3. **HTML in a route of an unknown framework:** a text whose string literals hold a tag, which the handler returns or gives to a call named `html`, `HTMLResponse`, `Response` or
-   `make_response`. A returned dictionary is JSON. A response that says it is not HTML gives no record: a string literal in it names a media type
-   (`application/json`, `text/plain`, `octet-stream`), or the whole text is what a call with `json` in its name returned (`json.dumps(...)`, `jsonify(...)`).
+   `make_response`. A returned dictionary is JSON. A response that says it is not HTML gives no record: a string literal in it is, as a whole, a media type
+   (`application/json`, `application/problem+json; charset=utf-8`, `text/plain`, `octet-stream`), or the body is what a call with `json` in its name returned (`json.dumps(...)`, `jsonify(...)`). A literal that holds markup or other words (`'<script type="application/ld+json">'`, `'JSON: <b>'`) and a header made by such a call say nothing.
    A name of a variable says nothing (`user_json` can hold markup), and markup around `json.dumps(value)` is still HTML.
 4. **A function of the project is never taken for a package.** It is read instead. **A name of the standard library keeps its meaning** (Behavior 1) and is not read by name:
    `contextlib.redirect_stdout`, `http.cookies`. Its own HTTP clients in `http.client` and `urllib.request` are read as clients are.
@@ -68,6 +68,7 @@ Logs, SQL and files of packages. `marshal.loads`, the name of an archive given t
 | Paid check: raw HTML with `mimetype="text/csv"` in an unknown framework, `not_this_operation` at 0.91 | Review, not Poor practice; with no answer Review, with `writes_html` the rule's Poor practice (offline stubs) |
 | Paid check fix: 13 applications | no record lost, new or changed |
 | Review 2: `user_json = k; return '<p>' + user_json + '</p>'`, `Response('<p>' + data_json + '</p>')`, markup around `json.dumps(k)`, a literal `'jsonish'` | XSS records; `content_type='application/json'`, `mimetype='text/plain'`, `Response(json.dumps(...))` and `jsonify(...)` stay quiet |
+| Review 3: `'<a href="/api/json">' + k`, `'<script type="application/ld+json"></script><p>' + k`, `'JSON: <b>' + k`, `Response('<p>' + k, headers={'X-Kind': 'json'})`, `headers=json_headers()` | XSS records; `content_type='application/problem+json; charset=utf-8'` and `Response(body=json.dumps(...))` stay quiet |
 | Review 2: the standard library's network clients of 1 | 13 forms recorded as `python-network-client-v1` without `operation_from_name`; a fixed server and a project module named `smtplib` are not |
 | Review 2: 13 applications, architecture baseline | no record lost, new or changed; same time; no fixture request changes |
 

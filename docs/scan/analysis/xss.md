@@ -231,9 +231,10 @@ In a route of a framework that the scanner does not know (gap `framework_unknown
 (`unknown-framework-html-v1`): the handler returns a text whose string literals hold a tag, or hands such a text to a call
 of a package named `html`, `HTMLResponse`, `Response` or `make_response`; a call whose name says HTML needs no tag. A
 comparison such as `len(n)<limit` is no markup, and a returned dictionary is sent as JSON, so neither gives a record. A
-response that says it is not HTML gives none either: a string literal in it names a media type (`application/json`,
-`text/plain`, `octet-stream`), or the whole text is what a call with `json` in its name returned (`json.dumps(...)`,
-`jsonify(...)`). The name of a variable says nothing: `user_json` can hold markup, and markup around `json.dumps(value)` is
+response that says it is not HTML gives none either: a string literal in it is, as a whole, a media type (`application/json`,
+`text/plain`, `octet-stream`), or the body is what a call with `json` in its name returned (`json.dumps(...)`,
+`jsonify(...)`). A literal that holds markup (`'<script type="application/ld+json">'`) and a header made by such a call
+say nothing. The name of a variable says nothing: `user_json` can hold markup, and markup around `json.dumps(value)` is
 still HTML. Whether the browser renders the text as HTML depends on the framework, so the
 request asks one more closed question, `resolve_named_operation` (`named-operation-v1`): is this value written to the HTTP
 response as HTML (`writes_html`, `not_this_operation`, `unknown`)? `not_this_operation` with a probability of 0.95 or more

@@ -57,6 +57,15 @@ func TestOperationsKnownByTheirName(t *testing.T) {
 		"import kit\n@kit.get('/a')\ndef page(a):\n    return kit.Response('<p>' + a + '</p>', mimetype='text/plain')":           "",
 		"import kit, json\n@kit.get('/a')\ndef page(a):\n    return kit.Response(json.dumps({'b': '<b>' + a}))":                  "",
 		"import kit\n@kit.get('/a')\ndef page(a):\n    return kit.jsonify(b='<b>' + a)":                                          "",
+		// Only a literal that is a media type as a whole says so, and only the body of a
+		// response is checked for a call that returns JSON.
+		"import kit\n@kit.get('/a')\ndef page(a):\n    return '<a href=\"/api/json\">' + a":                                                    "xss",
+		"import kit\n@kit.get('/a')\ndef page(a):\n    return '<script type=\"application/ld+json\"></script><p>' + a":                         "xss",
+		"import kit\n@kit.get('/a')\ndef page(a):\n    return 'JSON: <b>' + a":                                                                 "xss",
+		"import kit\n@kit.get('/a')\ndef page(a):\n    return kit.Response('<p>' + a, headers={'X-Kind': 'json'})":                             "xss",
+		"import kit\n@kit.get('/a')\ndef page(a):\n    return kit.Response('<p>' + a, headers=kit.json_headers())":                             "xss",
+		"import kit\n@kit.get('/a')\ndef page(a):\n    return kit.Response('<p>' + a, content_type='application/problem+json; charset=utf-8')": "",
+		"import kit, json\n@kit.get('/a')\ndef page(a):\n    return kit.Response(body=json.dumps({'b': '<b>' + a}))":                           "",
 	} {
 		t.Run(source, func(t *testing.T) {
 			r := pythonReport(t, map[string]string{"main.py": source + "\n"})

@@ -19,9 +19,13 @@ var (
 	// redirect, such as is_redirect(url), is left to the question about the operation.
 	redirectWord = regexp.MustCompile(`(?i)redirect`)
 	responseName = regexp.MustCompile(`(?i)^(html|html_?response|\w*html\w*response|response|make_response)$`)
-	// otherMedia is a media type of a response that is not HTML, in a string literal:
-	// 'application/json', 'text/plain'.
-	otherMedia = regexp.MustCompile(`(?i)(^|[/+])json\b|text/plain|octet-stream`)
+	// otherMedia is a string literal that is, as a whole, a media type of a response that is
+	// not HTML: 'application/json', 'application/problem+json; charset=utf-8', 'text/plain'.
+	// A literal that holds markup or other words, such as '<script type="application/ld+json">'
+	// or 'JSON: <b>', says nothing about the response.
+	otherMedia = regexp.MustCompile(`(?i)^\s*[\w.-]+/[\w.+-]*(json|plain|octet-stream)\s*(;[^<>]*)?$`)
+	// bodyKeyword is the name of a keyword that holds the text of a response.
+	bodyKeyword = regexp.MustCompile(`^(body|content|text|data|html)$`)
 	// serializer is the name of a call that returns JSON: json.dumps, jsonify.
 	serializer = regexp.MustCompile(`(?i)json`)
 	markup     = regexp.MustCompile(`<[a-zA-Z!][^<]*`)
@@ -82,7 +86,7 @@ func (f *pythonFlow) namedHTML(n, fn, object *sitter.Node, method string, receiv
 	if !responseName.MatchString(name[strings.LastIndexByte(name, '.')+1:]) || standardName(f.qualified(name)) || !f.packageCall(n, fn, object, method, receiver) {
 		return pythonValue{}, false
 	}
-	if f.otherContent(n, callArguments(n)...) {
+	if f.otherContent(n, bodyArguments(f.module, n)...) {
 		return pythonValue{rendered: true, binding: "non_html"}, true
 	}
 	if fromOutside(all) && (strings.Contains(strings.ToLower(name), "html") || hasMarkup(all)) {
@@ -114,13 +118,18 @@ func (f *pythonFlow) otherContent(n *sitter.Node, whole ...*sitter.Node) bool {
 	return found
 }
 
-// callArguments returns the arguments of a call, of a keyword its value.
-func callArguments(n *sitter.Node) []*sitter.Node {
+// bodyArguments returns the arguments of a response call that can be its text: the
+// positional ones, and a keyword that names a body. A header or a status made by a call
+// with json in its name says nothing about the text.
+func bodyArguments(m *pythonModule, n *sitter.Node) []*sitter.Node {
 	var out []*sitter.Node
 	if a := pyField(n, "arguments"); a != nil {
 		for i := uint(0); i < a.NamedChildCount(); i++ {
 			c := a.NamedChild(i)
 			if c.Kind() == "keyword_argument" {
+				if !bodyKeyword.MatchString(pyText(m, c.ChildByFieldName("name"))) {
+					continue
+				}
 				c = c.ChildByFieldName("value")
 			}
 			out = append(out, c)

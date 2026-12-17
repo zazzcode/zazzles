@@ -114,13 +114,13 @@ the list of entries of a scan:
   RESTX and FastAPI, PHP files and Symfony routes. Next.js pages and Server
   Actions, Hapi routes, Fastify `route({...})`, Django, Falcon,
   Bottle, Pyramid, aiohttp, WSGI, browser, GraphQL and gRPC entries appear only with `--analyze`.
-- An Express path has to be a text in the code that starts with `/`, or a list of such texts. A path
-  from a constant, an expression or a regular expression gives a `dynamic_path` gap and no route. A text
-  that does not start with `/`, and the verbs `options` and `head`, give neither. A handler from another file gives an `unresolved_handler`
+- An Express path has to be a text in the code that starts with `/`, `'*'`, or a list of such texts. A path
+  from a constant, an expression or a regular expression gives a `dynamic_path` gap and no route. Another
+  text that does not start with `/` gives neither. A handler from another file gives an `unresolved_handler`
   gap. A file that cannot be parsed gives `parse_error`.
-- It can list a route that `--analyze` does not analyze, such as
-  [`app.use(a).route('/path').get(...)`](analysis/node-inputs.md#supported-http-boundary) in Express. A chain
-  directly on the application or a router is analyzed.
+- It does not check that the object is an Express application, so it can list a route that
+  [`--analyze`](analysis/node-inputs.md#supported-http-boundary) does not analyze. For the same reason it leaves out `app.head(...)`
+  and `app.options(...)`, which `--analyze` reads.
 
 The JSON has `schema_version` 1 with `root`, `routes` and `gaps`. A route has `id`, `method`,
 `path_pattern`, `framework`, `registration`, `handler` and `steps`. Positions are the file, lines from

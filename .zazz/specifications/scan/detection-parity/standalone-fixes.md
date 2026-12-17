@@ -21,8 +21,8 @@ package.
 | S10 | URL fetches by functions of PHP in every project | none | 30 | Open |
 | S11 | Deployment files read in every project | 22 | 20 | Open |
 | S12 | JavaScript: a member of `module.exports` that is replaced later | none | 20 | Open |
-| S13 | Express: routes that are dropped without a word | none | 20 | Open |
-| S14 | Express: a guard that does not run before the handler is credited | none | 10 | Open |
+| S13 | Express: routes that are dropped without a word | none | 20 | Open, pull request 262 |
+| S14 | Express: a guard that does not run before the handler is credited | none | 10 | Open, pull request 262 |
 | S15 | Fastify and Hapi: routes in a plugin or on a server made in a function | 13a | 30 | Open |
 | S16 | Next.js: a page that is a class | none | 20 | Open |
 | S17 | The limit of references | 90 | 0 | Open |
@@ -167,6 +167,8 @@ although the `exports` name now holds an object that is no longer exported. The 
 
 ## S13 Express: routes that are dropped without a word
 
+Done with S14, in one pull request: [specification](../express-dropped-routes.md).
+
 On a verified receiver these forms give no entry, no record and no gap in `--analyze` (lead, 2026-12-15):
 
 ```js
@@ -191,6 +193,8 @@ for (const m of LIST) app.use(m)                 // `use` in a loop
 - Paid check: the new records, at most 20 requests, standard pass rule.
 
 ## S14 Express: a guard that does not run before the handler is credited
+
+Done with S13: [specification](../express-dropped-routes.md#behavior-guards).
 
 In `app.post('/x', work, auth, done)` the function `work` runs before `auth`. Its record says that `auth` guards it (`access`
 `unresolved`, or `required` for a listed middleware). That can hide a missing check. A route chain already has the right order

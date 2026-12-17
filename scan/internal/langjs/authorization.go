@@ -248,7 +248,7 @@ func (s *moduleSet) entryStages(e analysis.EntryPoint) (*sourceModule, routeRegi
 		return nil, routeRegistration{}, nil, false
 	}
 	stage := reg.last()
-	if c := s.nodeHTTP[e.ID]; c != nil && c.pathOnly && reg.route != nil {
+	if c := s.nodeHTTP[e.ID]; c != nil && c.pathOnly {
 		stage = uint(c.pathIndex)
 	}
 	return m, reg, reg.stagesBefore(m.src, stage), true

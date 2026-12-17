@@ -278,25 +278,15 @@ func (s *moduleSet) requestLogger(m *sourceModule, route *sitter.Node, receiver,
 	var binding, format analysis.Evidence
 	var notes []analysis.Gap
 	scope := enclosingFunction(route)
-	walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
-		if found != nil || call.StartByte() >= route.StartByte() || !sameNode(enclosingFunction(call), scope) {
-			return
+	for _, use := range m.useCalls() {
+		call := use.call
+		if !runsBefore(call, route) || textNode(registrationReceiver(m.src, call), m.src) != receiver {
+			continue
 		}
-		fn := call.ChildByFieldName("function")
-		args := call.ChildByFieldName("arguments")
-		if fn == nil || args == nil || fn.Kind() != "member_expression" {
-			return
-		}
-		obj := fn.ChildByFieldName("object")
-		prop := fn.ChildByFieldName("property")
-		if obj == nil || prop == nil || obj.Utf8Text(m.src) != receiver || prop.Utf8Text(m.src) != "use" {
-			return
-		}
-		for i := uint(0); i < args.NamedChildCount(); i++ {
-			a := args.NamedChild(i)
-			if prefix, ok := stringLiteral(a, m.src); ok && i == 0 {
-				if !strings.HasPrefix(path, prefix) {
-					return
+		for i, a := range unwrappedArgs(call) {
+			if prefix, ok := pathLiteral(a, m.src); ok && i == 0 {
+				if prefix != "*" && !strings.HasPrefix(path, prefix) {
+					break
 				}
 				continue
 			}
@@ -318,6 +308,9 @@ func (s *moduleSet) requestLogger(m *sourceModule, route *sitter.Node, receiver,
 			if !literal || !(urlLogFormats[text] || strings.Contains(text, ":url")) {
 				continue
 			}
+			if !sameNode(enclosingFunction(call), scope) {
+				break
+			}
 			found = call
 			binding = m.evidence("logger_binding", imp.declaration)
 			format = m.evidence("log_format", f0)
@@ -327,9 +320,9 @@ func (s *moduleSet) requestLogger(m *sourceModule, route *sitter.Node, receiver,
 			if conditionalWithin(call, scope) {
 				notes = append(notes, analysis.Gap{Kind: "log_request_line_conditional", Detail: "request logging is registered under a condition", At: parse.Span(m.file, call)})
 			}
-			return
+			return found, binding, format, notes
 		}
-	})
+	}
 	return found, binding, format, notes
 }
 

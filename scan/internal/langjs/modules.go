@@ -52,6 +52,26 @@ type sourceModule struct {
 	imports    map[string]importBinding
 	express    map[string]bool
 	receivers  map[string]bool
+	// uses caches the use calls on verified receivers; see guard_order.go.
+	uses     []receiverCall
+	usesRead bool
+	// mounts lists the use calls that get a router, by router.
+	mounts map[string][]receiverCall
+	// unreadUses names the receivers that have a use which is not read.
+	unreadUses map[string]bool
+	// identNodes lists the identifiers of the module by their text.
+	identNodes map[string][]*sitter.Node
+	// callsByName lists the calls of a plain name.
+	callsByName map[string][]*sitter.Node
+	// parameterPlaces caches parameterReceivers by function and position.
+	parameterPlaces map[string][]receiverPlace
+	// order caches runsFirst by the two calls.
+	order map[[2]uintptr]bool
+	// usePaths caches usePath by call.
+	usePaths map[uintptr]usePathResult
+	// generatedOn names the application that generated endpoints are registered
+	// on, empty when it is not known; see resources.go.
+	generatedOn string
 	// bindings is the lazily built write index; see binding_index.go.
 	bindings *bindingIndex
 	// calls caches call-site resolutions by node; see call_index.go.
@@ -61,12 +81,15 @@ type sourceModule struct {
 	refsUnstable map[string]bool
 	// origins is the lazily built index of assignments and calls; see package_origin.go.
 	origins *originIndex
-	// passedReceivers names, by function node, the parameters that a call in a
+	// passedReceivers gives, by function node, the parameters that calls in a
 	// scanned module binds to a verified Express receiver; see express_passed_receiver.go.
-	passedReceivers map[uintptr]map[string]bool
+	passedReceivers map[uintptr]map[string][]receiverPlace
 }
 
 type moduleSet struct {
+	// plainParameters says of a parameter that a router passed for it is mounted
+	// nowhere; see plainParameter.
+	plainParameters         map[string]bool
 	sensitiveFields         *sensitivefields.List // the list of names that counts for the target
 	inputs                  *analysis.InputRecorder
 	swaggerInitializerScope *bool
@@ -264,7 +287,8 @@ func (s *moduleSet) load(file string) (*sourceModule, error) {
 					}
 				}
 				if v.Kind() == "call_expression" {
-					fn := v.ChildByFieldName("function")
+					// const r = express.Router().use(mark) is the router too.
+					fn := registrationReceiver(src, v).ChildByFieldName("function")
 					if fn != nil && expressConstructor(m, fn) && !bindingReassigned(m, key) {
 						m.receivers[key] = true
 					}

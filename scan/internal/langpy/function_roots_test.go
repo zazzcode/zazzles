@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // withoutFunctionEntries leaves the routes in a report, for tests that are about them.
@@ -28,6 +29,14 @@ func pythonReport(t *testing.T, files map[string]string) *analysis.AnalysisRepor
 	for _, g := range r.Gaps {
 		if g.Kind == "python_analysis_failed" {
 			t.Fatalf("the analysis failed: %s", g.Detail)
+		}
+	}
+	for _, u := range r.Uses { // without components the model is not asked
+		if u.APIModel == nil {
+			continue
+		}
+		if _, err := analysispacks.Select(u); err != nil {
+			t.Errorf("%s with %s: %v", u.Kind, u.APIModel.ID, err)
 		}
 	}
 	return r

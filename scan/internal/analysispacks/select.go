@@ -21,6 +21,12 @@ func Select(use analysis.CandidateUse) (*analysis.ComponentSelection, error) {
 	return embedded.selectUse(use)
 }
 
+// anyLanguage reports a contract that belongs to no language, driver or package, so the
+// checks of the language do not apply.
+func anyLanguage(id string) bool {
+	return id == SQLTextContract || id == PackageHTTPClientContract || id == NamedRedirectContract || id == NamedHTMLContract
+}
+
 func (c *catalog) selectUse(use analysis.CandidateUse) (*analysis.ComponentSelection, error) {
 	family := FamFamily(use.Kind)
 	if family == nil {
@@ -42,22 +48,19 @@ func (c *catalog) selectUse(use analysis.CandidateUse) (*analysis.ComponentSelec
 		if contract == nil || !reflect.DeepEqual(contract, use.APIModel) {
 			return nil, fmt.Errorf("unsupported or conflicting verified %s API contract", family.Label)
 		}
-		if operandFamily(family.Name) && (language == lang.Python) != strings.HasPrefix(contract.ID, "python-") {
+		if operandFamily(family.Name) && !anyLanguage(contract.ID) && (language == lang.Python) != strings.HasPrefix(contract.ID, "python-") {
 			return nil, fmt.Errorf("language and interpreter/redirect API conflict")
 		}
 		phpContract := strings.HasPrefix(contract.ID, "php-") || contract.ID == SymfonyProcessContract ||
 			contract.ID == SymfonyFileResponseContract || contract.ID == SymfonyHTTPClientContract ||
 			contract.ID == SymfonyUploadedFileMove || contract.ID == SymfonyRedirectContract
-		// sql-text-v1 is language-neutral: it belongs to no driver, so the
-		// language, driver-prefix and capability checks below do not apply.
-		sqlText := family.Name == "sql" && contract.ID == SQLTextContract
-		if family.RequiresAPI && language == lang.PHP && !phpContract && !sqlText {
+		if family.RequiresAPI && language == lang.PHP && !phpContract && !anyLanguage(contract.ID) {
 			return nil, fmt.Errorf("PHP %s candidate requires a php- contract", family.Label)
 		}
 		if family.RequiresAPI && language != lang.PHP && phpContract {
 			return nil, fmt.Errorf("php contract selected for non-PHP %s candidate", family.Label)
 		}
-		if family.Name == "sql" && !sqlText && language != lang.PHP && (language == lang.Python) == JavaScriptSQLLibrary(contract.Library) {
+		if family.Name == "sql" && !anyLanguage(contract.ID) && language != lang.PHP && (language == lang.Python) == JavaScriptSQLLibrary(contract.Library) {
 			return nil, fmt.Errorf("%s language and API capability conflict", family.Label)
 		}
 	}

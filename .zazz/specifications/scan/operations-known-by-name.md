@@ -43,6 +43,7 @@ Logs, SQL and files of packages. `marshal.loads`, the name of an archive given t
 | Ten weaknesses in Flask, FastAPI, Django, Bottle, aiohttp | 50 of 50 |
 | 18 calls that only look alike (`redis.get`, `cache.get`, `is_redirect`, JSON with markup) | 18 quiet |
 | 13 applications | no record lost, new or changed; same time |
+| 14 routes judged by `gemini-decision-1`, real weaknesses beside safe twins | 9 of 9 real ones Confirmed, 0 of 5 safe ones |
 | Django sample | 1 new record, `redirect_to_login(request.get_full_path())`, harmless, in Review |
 
 The first slice is the shared part and Python. PHP and JavaScript follow in their own pull requests.

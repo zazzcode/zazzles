@@ -177,3 +177,20 @@ func TestFunctionRootHelperPlainCaller(t *testing.T) {
 		}
 	}
 }
+
+// TestFunctionRootHelperUnreadCallback: a callback whose read does not come to the call
+// (shared.call) hides no caller when another callback gives the call a record: the helper
+// keeps its own record with both calls of the project (review 2 of pull request 332).
+func TestFunctionRootHelperUnreadCallback(t *testing.T) {
+	src := "const { exec } = require('child_process');\nconst stream = require('kafka-streams').getKStream('t');\nfunction shared(c) {\n  exec('s ' + c);\n}\n" +
+		"['status', 'uptime'].forEach((n) => shared(n));\nstream.forEach((m) => shared.call(null, m.cmd));\n"
+	r := scanAll(t, map[string]string{"a.js": src})
+	if got := recordsOf(r, "command_execution_candidate"); got != "function (no name) (a.js:6), function shared (a.js:3)" {
+		t.Fatalf("records %q, want the list callback and shared", got)
+	}
+	for _, e := range r.Entries {
+		if e.Name == "function shared (a.js:3)" && (e.Function == nil || len(e.Function.ProjectCalls) != 2) {
+			t.Errorf("entry %s: want both calls of the project listed: %+v", e.Name, e.Function)
+		}
+	}
+}

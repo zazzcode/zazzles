@@ -80,8 +80,9 @@ AI model (owner, 2026-12-16). No rule below names one of them.
    about the list cannot close the call that the stream feeds (pull request 332). When the call's own function has a caller that no
    such function covers (a plain function that startup code calls), its record under that function, with all the calls of the project, stays beside them in the
    cap: a record hides no caller that the model would otherwise see (rule 6). A function is covered when the language calls it or every function that leads to
-   it is covered; the callers are compared with the callbacks, with no list of kinds of callers. A call that none of these reads comes to (a call by `.call`) is read in its own
-   function, for that call only: a second call of the helper with a fixed text does not take the first one from its callback. Its record has `function_origin_unread` only, and shows the statement that hands the function, so the model sorts out a fixed list (`[1, 2].forEach(f)`) or a
+   it is covered; the callers are compared with the callbacks, with no list of kinds of callers. A call that one of these reads does not come to (a call by `.call`) is read in its own
+   function, for that call only: a second call of the helper with a fixed text does not take the first one from its callback. When
+   another of these reads gave the call a record, that record of the own function stays beside it, as for a caller that is not covered. Its record has `function_origin_unread` only, and shows the statement that hands the function, so the model sorts out a fixed list (`[1, 2].forEach(f)`) or a
    folder that `fs` lists from a stream of a package (`stream.forEach(f)`). A call with a record at its place, also one through the function around the
    callback (`exports.c = (job) => job.items.forEach((k) => exec(k))`) or through a callback around it, which is read first, gets no second one. So a dangerous call that takes a parameter does not end without a
    record, and no list of the values that a method of the language is called on is kept (review 5 of pull request 284). A prototype write in a callback of a

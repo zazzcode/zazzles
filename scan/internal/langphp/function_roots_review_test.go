@@ -152,7 +152,7 @@ func TestFunctionRootFailure(t *testing.T) {
 	h := phpFunction{module: s.modules["a.php"], fn: s.functionUses().functions["a.php"][0]}
 	s.uses.uses = nil // the root fails as it reads its uses
 	scratch := &analysis.AnalysisReport{}
-	pick := newRecordPicker(&analysis.AnalysisReport{})
+	pick := newRecordPicker(&analysis.AnalysisReport{}, s.functionAround)
 	s.readSafely(scratch, h, 0, pick)
 	if len(pick.failed) != 1 || pick.failed[0].Kind != "php_analysis_failed" || len(scratch.Entries) != 0 || len(pick.roots) != 0 {
 		t.Errorf("failed %v, entries %d, roots %d", pick.failed, len(scratch.Entries), len(pick.roots))
@@ -168,6 +168,50 @@ func TestFunctionRootSetGaps(t *testing.T) {
 	}, "command_execution_candidate")
 	if len(names) != 1 || !hasGap(report.Gaps, "php_class_unresolved") {
 		t.Errorf("records under %q, gaps %v", names, report.Gaps)
+	}
+}
+
+// A root whose flow stops at a call, past the limit of functions that it follows, did not
+// read what the called function does with its value. The called function is read as a root
+// of its own, also when a page has read it with a constant, and the stop is a gap of the
+// report although the root keeps no record.
+func TestFunctionRootStoppedCall(t *testing.T) {
+	code := "<?php\nfunction exec_tool($c) { passthru('tool ' . $c); }\nfunction step($c) { $c = strtolower($c); if ($c) { exec_tool($c); } }\nfunction outer_step($c) { $c = ltrim($c); if ($c) { step($c); } }\n"
+	body := ""
+	for i := range phpRootHelperWork + 6 {
+		code += fmt.Sprintf("function clean%d($v) { $w = strtoupper($v); if (strlen($w) > %d) { $w = $w . '_'; } note($w); return $w; }\n", i, i)
+		body += fmt.Sprintf("        $name = clean%d($name);\n", i)
+	}
+	code += "function note($m) { error_log($m); }\nclass SyncTask {\n    public function perform($name) {\n" + body + "        outer_step($name);\n    }\n}\n"
+	names, _, report := functionRecords(t, map[string]string{
+		"src/lib.php": code,
+		"index.php":   "<?php\nrequire __DIR__ . '/src/lib.php';\n$mode = $_GET['m'] > 0 ? 'a' : 'b';\nouter_step($mode);\n",
+	}, "command_execution_candidate")
+	if !slices.ContainsFunc(names, func(n string) bool { return strings.Contains(n, "function ") }) {
+		t.Errorf("no record under a function at the call that the stopped flow leads to: %q", names)
+	}
+	if !slices.ContainsFunc(report.Gaps, func(g analysis.Gap) bool {
+		return g.Kind == "work_limit" && strings.Contains(g.Detail, "stopped at this call")
+	}) {
+		t.Errorf("no gap for the call where the flow stopped in %v", report.Gaps)
+	}
+}
+
+// A closure inside a root has parameters of its own. The record of the root, whose values
+// come only from the root's parameters, does not stand for the closure's record: the values
+// of the closure start in its own code, not in the root's.
+func TestFunctionRootClosureInsideRoot(t *testing.T) {
+	_, uses, report := functionRecords(t, map[string]string{"src/Plugin.php": "<?php\nnamespace Lib;\nclass Plugin {\n    public function register($bus, array $config) {\n        $tool = $config['tool'];\n        $bus->listen('import', function ($path) use ($tool) {\n            exec($tool . ' ' . $path);\n        });\n    }\n}\n"}, "command_execution_candidate")
+	closure := ""
+	for _, e := range report.Entries {
+		if e.Function != nil && strings.Contains(e.Name, "(no name)") {
+			closure = e.ID
+		}
+	}
+	if !slices.ContainsFunc(uses, func(u analysis.CandidateUse) bool {
+		return u.EntryID == closure && slices.ContainsFunc(u.Dependencies, func(d analysis.Dependency) bool { return d.Source.Span.StartLine == 6 })
+	}) {
+		t.Errorf("no record of the closure with the value of its parameter: %d records", len(uses))
 	}
 }
 

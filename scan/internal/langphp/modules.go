@@ -114,6 +114,9 @@ type phpSet struct {
 	// that the project does not call, by that function (enclosedValues).
 	rootWork int
 	enclosed map[string]map[string]map[string]phpValue
+	// stops are the calls that the flow of a root did not follow: past the limit of
+	// functions or of their depth (rootStop).
+	stops []phpRootStop
 	// sole and constantsOf keep what soleValue and classConstant read.
 	sole        map[phpNodeKey]map[string]*sitter.Node
 	constantsOf map[*phpClassDecl]map[string]*sitter.Node

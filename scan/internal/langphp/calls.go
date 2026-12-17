@@ -772,6 +772,9 @@ func (f *phpFlow) boundHelper(call *sitter.Node, callable *phpBoundCallable, val
 		if v, ok := f.applyPHPWitness(call, callable, values); ok {
 			return v
 		}
+		if !f.stack[key] { // a cycle: this flow reads the function already
+			f.rootStop(call, m, fn)
+		}
 		v := phpValue{}
 		for _, a := range values {
 			v = phpCombine(v, a)

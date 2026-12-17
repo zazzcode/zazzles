@@ -10,18 +10,27 @@ import (
 
 // recordPicker chooses the records of the roots that were read. A record of one entry at a
 // call does not stand for another function's path to it: a protection holds for its own
-// claim only. So a root gets its own record at a call unless a record there already starts
-// in it, or its path passes through a root that has one.
+// claim only. So a root gets its own record at a call unless every value of it starts in,
+// or passes through, the own code of a function that has a record there already.
 type recordPicker struct {
 	existing map[string][]analysis.CandidateUse
 	roots    map[string]*pickedRoot // by the id of the entry
 	failed   []analysis.Gap
+	// always are gaps that stay whether a root keeps a record or not: a call that its flow
+	// did not follow.
+	always []analysis.Gap
+	// around names the function nearest around a place (phpSet.functionAround), and
+	// handlers the function of each entry that has a record already.
+	around   func(analysis.Span) string
+	handlers map[string]string
+	places   map[analysis.Span]string
 }
 
 // pickedRoot is a root that was read: its function, its list and the gaps of the set that
 // its flow left (a class that was not resolved, a limit).
 type pickedRoot struct {
 	span  analysis.Span
+	key   string
 	phase int
 	gaps  []analysis.Gap
 }
@@ -33,12 +42,34 @@ type foundRecord struct {
 	order int // 2 * the list, and one more when the call stands outside of the root
 }
 
-func newRecordPicker(out *analysis.AnalysisReport) *recordPicker {
-	p := &recordPicker{existing: map[string][]analysis.CandidateUse{}, roots: map[string]*pickedRoot{}}
+func newRecordPicker(out *analysis.AnalysisReport, around func(analysis.Span) string) *recordPicker {
+	p := &recordPicker{existing: map[string][]analysis.CandidateUse{}, roots: map[string]*pickedRoot{}, around: around, handlers: map[string]string{}, places: map[analysis.Span]string{}}
 	for _, u := range out.Uses {
 		p.existing[phpSinkKey(u)] = append(p.existing[phpSinkKey(u)], u)
 	}
+	callables := map[string]analysis.Span{}
+	for _, c := range out.Callables {
+		callables[c.ID] = c.Definition.Span
+	}
+	for _, b := range out.DispatchBindings {
+		if at, ok := callables[b.CallableID]; ok && p.handlers[b.EntryID] == "" {
+			p.handlers[b.EntryID] = p.place(at)
+		}
+	}
 	return p
+}
+
+// place is the function nearest around a place, or "" when it is not known.
+func (p *recordPicker) place(at analysis.Span) string {
+	if p.around == nil {
+		return ""
+	}
+	if key, ok := p.places[at]; ok {
+		return key
+	}
+	key := p.around(at)
+	p.places[at] = key
+	return key
 }
 
 // commit moves the chosen records into the report, with their entries and the gaps of
@@ -75,18 +106,31 @@ func (p *recordPicker) commit(out, scratch *analysis.AnalysisReport, imports fun
 		out.Uses = append(out.Uses, scratch.Uses[i])
 	}
 	seen := map[string]bool{}
+	keep := func(g analysis.Gap) {
+		if key := fmt.Sprintf("%s|%s|%v", g.Kind, g.Detail, g.At); !seen[key] {
+			seen[key] = true
+			out.Gaps = append(out.Gaps, g)
+		}
+	}
 	for _, e := range scratch.Entries {
+		root := p.roots[e.ID]
 		if !kept[e.ID] {
+			// A limit of a root's flow stays, also when the root keeps no record.
+			for _, g := range rootGaps(root) {
+				if g.Kind == "work_limit" {
+					keep(g)
+				}
+			}
 			continue
 		}
 		e.Function.HandedOver = imports(e.Function.HandedOver)
 		out.Entries = append(out.Entries, e)
-		for _, g := range p.roots[e.ID].gaps {
-			if key := fmt.Sprintf("%s|%s|%v", g.Kind, g.Detail, g.At); !seen[key] {
-				seen[key] = true
-				out.Gaps = append(out.Gaps, g)
-			}
+		for _, g := range rootGaps(root) {
+			keep(g)
 		}
+	}
+	for _, g := range p.always {
+		keep(g)
 	}
 	for _, r := range scratch.Registrations {
 		if kept[r.EntryID] {
@@ -116,32 +160,42 @@ func (p *recordPicker) commit(out, scratch *analysis.AnalysisReport, imports fun
 	out.Gaps = append(out.Gaps, p.failed...)
 }
 
-// covered reports a record that adds no path: an earlier record of the same entry, one
-// whose values start in this root, or one of a root that this path goes through.
+// covered reports a record that adds no path: an earlier record of the same entry, or one
+// of a function through whose own code every value of this record comes: the record of
+// that function already reads these values as data from outside.
 func (p *recordPicker) covered(f foundRecord, taken []foundRecord) bool {
 	for _, e := range p.existing[phpSinkKey(f.use)] {
-		if e.EntryID == f.use.EntryID || startsIn(e, f.root.span) {
+		if e.EntryID == f.use.EntryID || p.passesThrough(f.use, p.handlers[e.EntryID]) {
 			return true
 		}
 	}
 	for _, t := range taken {
-		if t.use.EntryID == f.use.EntryID || startsIn(t.use, f.root.span) || passesThrough(f.use, t.root.span) {
+		if t.use.EntryID == f.use.EntryID || p.passesThrough(f.use, t.root.key) {
 			return true
 		}
 	}
 	return false
 }
 
-// startsIn reports a record whose values come from this place.
-func startsIn(u analysis.CandidateUse, at analysis.Span) bool {
-	return slices.ContainsFunc(u.Dependencies, func(d analysis.Dependency) bool { return inSpan(d.Source.Span, at) })
+// passesThrough reports a record each of whose values starts in, or goes through, the own
+// code of this function: not in a closure inside it, which has parameters of its own.
+func (p *recordPicker) passesThrough(u analysis.CandidateUse, function string) bool {
+	if function == "" || len(u.Dependencies) == 0 {
+		return false
+	}
+	for _, d := range u.Dependencies {
+		if p.place(d.Source.Span) != function && !slices.ContainsFunc(d.Transfers, func(e analysis.Evidence) bool { return p.place(e.Span) == function }) {
+			return false
+		}
+	}
+	return true
 }
 
-// passesThrough reports a record whose values go through this place on their way.
-func passesThrough(u analysis.CandidateUse, at analysis.Span) bool {
-	return slices.ContainsFunc(u.Dependencies, func(d analysis.Dependency) bool {
-		return slices.ContainsFunc(d.Transfers, func(e analysis.Evidence) bool { return inSpan(e.Span, at) })
-	})
+func rootGaps(root *pickedRoot) []analysis.Gap {
+	if root == nil {
+		return nil
+	}
+	return root.gaps
 }
 
 func inSpan(in, at analysis.Span) bool {

@@ -67,10 +67,15 @@ the project makes no object of its class and no function of the class is read. A
 out.
 
 A record of a page, a route or another function does not stand for the path of a function: each function that
-reaches a call gets its own record there, up to 4; a gap `work_limit` counts the others. The reading of all such
-functions of a scan is bounded (2,000 steps, each function and each helper that it follows one step; 24 helpers for
-each function); a gap `work_limit` counts the functions that were left out. A failure in one function is a gap
-`php_analysis_failed`, and the scan goes on.
+reaches a call gets its own record there, up to 4; a gap `work_limit` counts the others. A function has no record of
+its own only where each value of its record starts in, or goes through, the own code of a function that has a record
+there already. A closure has code of its own: the record of the function around it does not stand for it. The reading
+of all such functions of a scan is bounded (2,000 steps, each function and each helper that it follows one step; 24
+helpers for each function); a gap `work_limit` counts the functions that were left out. Where the reading of a function
+stops at a call, past its 24 helpers or the depth of 4, and the function that it calls leads to a dangerous call, that
+function is read as a function of its own, also when a page has read it with other values; a gap `work_limit` marks
+the call, whether a record follows or not. A failure in one function is a gap `php_analysis_failed`, and the scan goes
+on.
 
 **Found under the function instead of the route:** `Route::resource`, `Route::controller(...)->group(...)`,
 routing by the name of the class (CodeIgniter, Yii, CakePHP), and routes in YAML files or comments outside Symfony.

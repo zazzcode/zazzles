@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
@@ -43,24 +44,52 @@ func (s *phpSet) functionRoots(out *analysis.AnalysisReport, entry string) {
 	reach := s.functionUses().leadTo(holds)
 	lists := s.rootCandidates(entry, reach)
 	r := s.forRoots()
-	pick := newRecordPicker(out)
+	pick := newRecordPicker(out, s.functionAround)
 	scratch := &analysis.AnalysisReport{Entries: []analysis.EntryPoint{}, Uses: []analysis.CandidateUse{}, Gaps: []analysis.Gap{}}
 	read, left := 0, 0
+	rooted := map[string]bool{}
 	var limit analysis.Span
+	readOne := func(h phpFunction, phase int) {
+		if read >= analysis.MaxFunctionEntries || r.rootWork >= phpRootWork {
+			if left++; left == 1 {
+				limit = parse.Span(h.module.file, h.fn)
+			}
+			return
+		}
+		read++
+		r.readSafely(scratch, h, phase, pick)
+	}
 	for phase, list := range lists {
 		for _, h := range list {
 			if phase > 0 && r.run[h.key()] {
 				continue
 			}
-			if read >= analysis.MaxFunctionEntries || r.rootWork >= phpRootWork {
-				if left++; left == 1 {
-					limit = parse.Span(h.module.file, h.fn)
-				}
-				continue
-			}
-			read++
-			r.readSafely(scratch, h, phase, pick)
+			rooted[h.key()] = true
+			readOne(h, phase)
 		}
+	}
+	// A root whose flow stopped at a call, past the limit of functions or their depth, did
+	// not read what the called function does with its values. When that function leads to a
+	// dangerous call, it is read as a root of its own, also when another flow has read it
+	// with other values; the stop stays a gap. A cycle is no such stop: the flow is reading
+	// that function already.
+	stopped := map[string]bool{}
+	for i := 0; i < len(r.stops); i++ {
+		stop := r.stops[i]
+		key := stop.callee.key()
+		if !reach[key] || s.handlers[key] || phpTestFile(stop.callee.module.file) || stopped[stop.at.File+fmt.Sprint(stop.at.StartByte)+key] {
+			continue
+		}
+		stopped[stop.at.File+fmt.Sprint(stop.at.StartByte)+key] = true
+		pick.always = append(pick.always, analysis.Gap{Kind: "work_limit", Detail: "The flow of a function that the project does not call stopped at this call: the limit of functions that it follows, or of their depth. The function that it calls leads to a dangerous call and is read as a function of its own.", At: stop.at})
+		if rooted[key] || entry != "" && entry != stop.callee.module.file {
+			continue
+		}
+		rooted[key] = true
+		if stop.callee.fn.Kind() != "function_definition" {
+			stop.callee.class = s.classAt(stop.callee.module, stop.callee.fn)
+		}
+		readOne(stop.callee, 1)
 	}
 	r.finalizeSymfonyResponses(scratch)
 	r.linkStorage(scratch)
@@ -70,6 +99,36 @@ func (s *phpSet) functionRoots(out *analysis.AnalysisReport, entry string) {
 		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", Detail: fmt.Sprintf("%d more functions that the project does not call were not read: the limit is %d functions or %d steps", left, analysis.MaxFunctionEntries, phpRootWork), At: limit})
 	}
 	s.inputs = r.inputs
+}
+
+// phpRootStop is a call that the flow of a root did not follow, and the function it calls.
+type phpRootStop struct {
+	callee phpFunction
+	at     analysis.Span
+}
+
+// rootStop notes a call that the flow of a root does not follow, past the limit of functions
+// or their depth (functionRoots).
+func (f *phpFlow) rootStop(call *sitter.Node, m *phpModule, fn *sitter.Node) {
+	if f.entry.Function != nil {
+		f.set.stops = append(f.set.stops, phpRootStop{callee: phpFunction{module: m, fn: fn}, at: parse.Span(f.module.file, call)})
+	}
+}
+
+// functionAround returns the function that is nearest around a place: the function, method
+// or closure whose own body holds it, or the code of its file outside of any function.
+func (s *phpSet) functionAround(at analysis.Span) string {
+	m := s.modules[at.File]
+	if m == nil {
+		return ""
+	}
+	n := m.tree.RootNode().DescendantForByteRange(uint(at.StartByte), uint(at.EndByte))
+	for p := n; p != nil; p = p.Parent() {
+		if phpIsFunction(p) {
+			return phpFunctionPlace(m, p)
+		}
+	}
+	return at.File + ":file"
 }
 
 // forRoots returns the set with a state of its own. What a root stores must not change
@@ -94,11 +153,11 @@ func (s *phpSet) forRoots() *phpSet {
 // the root had added is taken back.
 func (s *phpSet) readSafely(scratch *analysis.AnalysisReport, h phpFunction, phase int, pick *recordPicker) {
 	at := phpReportSizeOf(scratch)
-	gaps := len(s.gaps)
+	gaps, stops := len(s.gaps), len(s.stops)
 	defer func() {
 		if cause := recover(); cause != nil {
 			at.restore(scratch)
-			s.gaps = s.gaps[:gaps]
+			s.gaps, s.stops = s.gaps[:gaps], s.stops[:stops]
 			kind := fmt.Sprintf("%T", cause)
 			if err, ok := cause.(runtime.Error); ok {
 				kind = err.Error()
@@ -107,7 +166,7 @@ func (s *phpSet) readSafely(scratch *analysis.AnalysisReport, h phpFunction, pha
 		}
 	}()
 	id := s.rootEntry(scratch, h)
-	pick.roots[id] = &pickedRoot{span: parse.Span(h.module.file, h.fn), phase: phase, gaps: slices.Clone(s.gaps[gaps:])}
+	pick.roots[id] = &pickedRoot{span: parse.Span(h.module.file, h.fn), key: h.key(), phase: phase, gaps: slices.Clone(s.gaps[gaps:])}
 }
 
 // phpReportSize is the length of each list of a report, to take back what was added.

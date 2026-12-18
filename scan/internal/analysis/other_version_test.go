@@ -38,6 +38,17 @@ func withMarks(t *testing.T, marks map[string]any) []byte {
 	return data
 }
 
+// withSourceMark returns the current sample with source_schema_version
+// written as the given JSON text.
+func withSourceMark(t *testing.T, raw string) []byte {
+	t.Helper()
+	data, err := os.ReadFile(currentSample)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return append([]byte(`{"source_schema_version":`+raw+`,`), data[1:]...)
+}
+
 // otherVersionCases are the reports of another version: the current sample
 // with one mark changed, and documents in the form of earlier builds.
 func otherVersionCases(t *testing.T) []struct {
@@ -70,6 +81,11 @@ func otherVersionCases(t *testing.T) []struct {
 		{"no presentation", withMarks(t, map[string]any{"presentation_version": nil}), presentation("")},
 		{"source schema 2", withMarks(t, map[string]any{"source_schema_version": 2}), source("2")},
 		{"source schema 0", withMarks(t, map[string]any{"source_schema_version": 0}), source("0")},
+		{"source schema 3", withSourceMark(t, "3"), source("3")},
+		{"source schema null", withSourceMark(t, "null"), source("null")},
+		{"source schema string", withSourceMark(t, `"1"`), source(`"1"`)},
+		{"source schema float", withSourceMark(t, "1.0"), source("1.0")},
+		{"source schema object, cut", withSourceMark(t, `{"from":"an older build"}`), source(`{"from":"an older bu…`)},
 		{"schema 1 route inventory", []byte(`{"schema_version":1,"routes":[]}`), schema("1")},
 		{"schema 2 entries", []byte(`{"schema_version":2,"entries":[{"route":{"id":"e","method":"GET","path_pattern":"/saved"}}],"uses":[{"id":"u","route_id":"e","kind":"outbound_http_candidate","assessment":{"status":"completed"}}]}`), schema("2")},
 		{"schema 3 without presentation", []byte(`{"schema_version":3,"uses":[]}`), schema("3")},

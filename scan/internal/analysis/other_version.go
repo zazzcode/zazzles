@@ -9,9 +9,10 @@ import (
 // which build's form the report has. A nil mark is an absent key.
 type ReportHeader struct {
 	SchemaVersion, PresentationVersion *int
-	// SourceSchemaVersion is a mark that no build writes any more. Any value
-	// is another version.
-	SourceSchemaVersion *int
+	// SourceSchemaVersion is the JSON text of a mark that no build writes any
+	// more, empty when the key is absent. The key is the mark: any value,
+	// null or a string included, is another version.
+	SourceSchemaVersion string
 }
 
 // Header returns the version marks of a report in memory as its writer
@@ -60,8 +61,8 @@ func CheckReportVersion(h ReportHeader) error {
 			return &OtherVersionError{Field: mark.field, Found: markText(mark.found), Want: strconv.Itoa(mark.want)}
 		}
 	}
-	if h.SourceSchemaVersion != nil {
-		return &OtherVersionError{Field: "source_schema_version", Found: markText(h.SourceSchemaVersion)}
+	if h.SourceSchemaVersion != "" {
+		return &OtherVersionError{Field: "source_schema_version", Found: h.SourceSchemaVersion}
 	}
 	return nil
 }

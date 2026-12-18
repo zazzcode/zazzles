@@ -101,7 +101,11 @@ func checkedRunBytes(manifestBytes, findings []byte) (validatedRun, error) {
 	var pair validatedRun
 	// The version comes first: a report of another version gets the one
 	// message, not a failure on a detail that hides the reason.
-	if other := (*analysis.OtherVersionError)(nil); errors.As(analysis.CheckSavedVersion(findings), &other) {
+	// Any other header error is kept and returned where the decode of the
+	// findings stands, so codes and their order stay; the bytes are read
+	// once.
+	header := analysis.CheckSavedVersion(findings)
+	if other := (*analysis.OtherVersionError)(nil); errors.As(header, &other) {
 		return pair, other
 	}
 	mCode, mErr := analysis.CheckRunJSON(manifestBytes, false)
@@ -121,6 +125,9 @@ func checkedRunBytes(manifestBytes, findings []byte) (validatedRun, error) {
 	}
 	if fErr != nil {
 		return pair, runProblem(fCode, fErr)
+	}
+	if header != nil {
+		return pair, runProblem("invalid_schema", header)
 	}
 	saved, err := analysis.DecodeRunFindings(findings)
 	if err != nil {

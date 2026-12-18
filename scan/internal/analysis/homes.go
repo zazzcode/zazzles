@@ -918,11 +918,15 @@ func (ev pageEvidence) owner(op Operation) (owner, direct string, ok bool) {
 
 // joinFindings joins each finding to its use by use ID. A use ID is unique
 // in a report: ValidateUses refuses a repeated one in a fresh report and the
-// saved report's reader in a saved one.
+// saved report's reader in a saved one; a report built otherwise gets no
+// homes.
 func joinFindings(r *AnalysisReport, h *Homes) error {
 	h.Use = make([]int, len(r.Findings))
 	uses := make(map[string]int, len(r.Uses))
 	for i := range r.Uses {
+		if _, repeated := uses[r.Uses[i].ID]; repeated {
+			return errors.New("a use ID is repeated")
+		}
 		uses[r.Uses[i].ID] = i
 	}
 	for i := range r.Findings {

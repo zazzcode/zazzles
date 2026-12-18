@@ -383,6 +383,24 @@ func TestCardRuleCompatibility(t *testing.T) {
 					t.Errorf("text notice %q: %v", line, !slices.Contains(tc.text, line))
 				}
 			}
+			// SARIF: the run names where the cards come from; a newer rule
+			// gives one result per record and says so; otherwise one result
+			// per problem; a converted report says it was regenerated.
+			raw, err := json.Marshal(SARIFPrepared(p))
+			if err != nil {
+				t.Fatal(err)
+			}
+			sarif := string(raw)
+			results := SARIFPrepared(p)["runs"].([]any)[0].(map[string]any)["results"].([]any)
+			want := len(p.Homes.Problems)
+			if tc.source == analysis.HomesWithheld {
+				want = len(r.Findings)
+			}
+			if len(results) != want || !strings.Contains(sarif, `"cards":"`+tc.source+`"`) ||
+				strings.Contains(sarif, sarifWithheldNote) != (tc.source == analysis.HomesWithheld) ||
+				strings.Contains(sarif, `"scan.presentationMode":"regenerated"`) != (tc.mode == PreparedRegenerated) {
+				t.Errorf("SARIF: %d results, want %d; source %s, mode %s", len(results), want, tc.source, tc.mode)
+			}
 		})
 	}
 }

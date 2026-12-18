@@ -81,21 +81,6 @@ func groupSinks(r *analysis.AnalysisReport) {
 	}
 }
 
-// groupMembers returns the use indexes of the grouped record IDs.
-func groupMembers(r *analysis.AnalysisReport, ids []string) []int {
-	want := map[string]bool{}
-	for _, id := range ids {
-		want[id] = true
-	}
-	var out []int
-	for i, u := range r.Uses {
-		if want[u.ID] {
-			out = append(out, i)
-		}
-	}
-	return out
-}
-
 // memberOrigins names each distinct dependency origin kind of one record.
 func memberOrigins(u analysis.CandidateUse) []string {
 	seen := map[string]bool{}

@@ -96,17 +96,16 @@ func TestBrowserEventPipeline(t *testing.T) {
 			if sarifRecords(results) != 4 {
 				t.Fatal("zero-use entry became a finding or use was lost")
 			}
-			shown := []int{}
-			for i, f := range saved.Findings {
-				if f.GroupedInto == "" {
-					shown = append(shown, i)
-				}
+			// Each result is read against its representative record.
+			index := map[string]int{}
+			for i, u := range saved.Uses {
+				index[u.ID] = i
 			}
-			for k, item := range results {
-				i := shown[k]
+			for _, item := range results {
 				result := item.(map[string]any)
 				props := result["properties"].(map[string]any)
 				f := props["scan.finding"].(analysis.Finding)
+				i := index[f.UseID]
 				if f.Status != saved.Findings[i].Status || props["scan.entryId"] != saved.Uses[i].EntryID || props["scan.invocationContextId"] != saved.Uses[i].InvocationContextID || props["scan.route"] != nil {
 					t.Fatal("SARIF status/context parity failed")
 				}

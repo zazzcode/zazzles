@@ -77,10 +77,42 @@ func TestOutboundObservationGrouping(t *testing.T) {
 			if err := HTML(&html, r); err != nil || !strings.Contains(html.String(), "3 equivalent observations from 2 distinct entries") {
 				t.Fatalf("HTML missing observation counts: %v", err)
 			}
+			// SARIF gives one result for each problem: every record stands
+			// in one result's members, with the records of its problem.
 			sarif, err := json.Marshal(SARIF(r))
-			if err != nil || bytes.Count(sarif, []byte(`"scan.useId"`)) != 2 ||
-				!bytes.Contains(sarif, []byte(`"scan.groupedUseIds":["b","c"]`)) {
-				t.Fatalf("SARIF rows or membership missing: %v", err)
+			var log struct {
+				Runs []struct {
+					Results []struct {
+						Properties struct {
+							Members []struct {
+								UseID string `json:"useId"`
+							} `json:"scan.members"`
+						} `json:"properties"`
+					} `json:"results"`
+				} `json:"runs"`
+			}
+			if err == nil {
+				err = json.Unmarshal(sarif, &log)
+			}
+			resultOf := map[string]int{}
+			for n, res := range log.Runs[0].Results {
+				for _, m := range res.Properties.Members {
+					if _, seen := resultOf[m.UseID]; seen {
+						t.Fatalf("use %s stands in two results", m.UseID)
+					}
+					resultOf[m.UseID] = n
+				}
+			}
+			homes, homesErr := analysis.BuildHomes(r)
+			if err != nil || homesErr != nil || len(resultOf) != 4 {
+				t.Fatalf("SARIF rows or membership missing: %v %v %v", err, homesErr, resultOf)
+			}
+			for i := range r.Uses {
+				for j := range r.Uses {
+					if (resultOf[r.Uses[i].ID] == resultOf[r.Uses[j].ID]) != (homes.ProblemOf[i] == homes.ProblemOf[j]) {
+						t.Fatalf("uses %s and %s: results differ from problems %v", r.Uses[i].ID, r.Uses[j].ID, resultOf)
+					}
+				}
 			}
 			raw, err := json.Marshal(r)
 			if err != nil {

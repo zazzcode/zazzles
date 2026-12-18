@@ -612,8 +612,8 @@ func TestSharedCodeExportPaths(t *testing.T) {
 		t.Fatal(err)
 	}
 	// A native report is read as written, without Enrich: the list it does
-	// not record is not computed for SARIF.
-	if property := sarif.Runs[0].Properties["zazzles_shared_code"]; property != nil {
+	// not record is not computed, and its cards are computed for the view.
+	if property := string(sarif.Runs[0].Properties["zazzles_shared_code"]); strings.Join(strings.Fields(property), "") != `{"cards":"view","counts":{"cards":2,"included_pages":0}}` {
 		t.Fatalf("SARIF of an older report: %s", property)
 	}
 	report["presentation_version"] = 0.0
@@ -649,8 +649,8 @@ func TestSharedCodeExportPaths(t *testing.T) {
 }
 
 // TestSARIFSharedCode carries each result's places as related locations, at
-// most five in saved order, and the rule version and place count by role on
-// the run.
+// most five in saved order, and on the run the rule version, the place count
+// by role, where the cards come from and their count.
 func TestSARIFSharedCode(t *testing.T) {
 	saved, err := analysis.ReadSaved(func() []byte {
 		raw, err := os.ReadFile("testdata/shared-code-capture/js/findings.json")
@@ -710,7 +710,7 @@ func TestSARIFSharedCode(t *testing.T) {
 		}
 		seen += len(got)
 	}
-	if seen == 0 || string(decoded.Runs[0].Properties["zazzles_shared_code"]) != `{"places":{"operation":2,"value_step":1,"wrapper":0},"version":1}` {
+	if seen == 0 || string(decoded.Runs[0].Properties["zazzles_shared_code"]) != `{"cards":"view","counts":{"cards":2,"included_pages":0},"places":{"operation":2,"value_step":1,"wrapper":0},"version":1}` {
 		t.Fatalf("run property %s, related %d", decoded.Runs[0].Properties["zazzles_shared_code"], seen)
 	}
 }

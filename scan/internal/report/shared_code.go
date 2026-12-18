@@ -53,13 +53,23 @@ func sharedPlaceMessage(p *analysis.SharedPlace) string {
 	return fmt.Sprintf("Shared code: %s, reached by %d entries, %d findings", strings.ToLower(sharedRoleWords(p.Role)), p.Counts.Entries, p.Counts.Findings)
 }
 
-// sharedCodeRunProperty is the rule version and the place count by role.
-func sharedCodeRunProperty(s *analysis.SharedCodeReport) map[string]any {
-	counts := map[string]int{analysis.SharedRoleOperation: 0, analysis.SharedRoleValueStep: 0, analysis.SharedRoleWrapper: 0}
-	for _, p := range s.ListedPlaces() {
-		counts[p.Role]++
+// sharedCodeRunProperty is the rule version and the place count by role of
+// a recorded list, where its cards come from (analysis.Homes.Source) and the
+// number of cards and included pages.
+func sharedCodeRunProperty(s *analysis.SharedCodeReport, h *analysis.Homes) map[string]any {
+	out := map[string]any{}
+	if s != nil {
+		counts := map[string]int{analysis.SharedRoleOperation: 0, analysis.SharedRoleValueStep: 0, analysis.SharedRoleWrapper: 0}
+		for _, p := range s.ListedPlaces() {
+			counts[p.Role]++
+		}
+		out["version"], out["places"] = s.Version, counts
 	}
-	return map[string]any{"version": s.Version, "places": counts}
+	if h != nil {
+		out["cards"] = h.Source
+		out["counts"] = map[string]int{"cards": len(h.Cards), "included_pages": len(h.Pages)}
+	}
+	return out
 }
 
 // SharedCodeConsoleLine is the one stderr line a scan prints after its

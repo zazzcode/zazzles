@@ -1,0 +1,1709 @@
+{
+  "finding_types": [
+    {
+      "id": "dom-xss",
+      "label": "Client-side XSS",
+      "description": "Browser or API data reaches a DOM or framework rendering operation in an active output context.",
+      "interpretation": "Client entries identify browser sources and verified sinks. Raw flows are construction findings; unknown origin, trust-to-template linkage or API response mapping remains Review. Framework defaults can protect a specific output.",
+      "remediation": "Prefer text APIs and default framework escaping/sanitization. Sanitize rich HTML before rendering, remove unnecessary trust bypasses and verify API origins.",
+      "coverage": "bounded browser DOM and Angular/React/Vue analysis"
+    },
+    {
+      "id": "rendering-flow-review",
+      "label": "Rendering Flow Review",
+      "description": "Data returned by an API needs its browser consumer linked before a rendering claim can be assessed.",
+      "interpretation": "JSON output alone is not an XSS sink or a vulnerability. This record is incomplete flow context for further analysis.",
+      "remediation": "Locate the browser consumer, establish its output context and protections, and assess that rendering flow before changing API data handling.",
+      "coverage": "bounded API response evidence"
+    },
+    {
+      "id": "sql-injection",
+      "label": "SQL Injection",
+      "description": "Input changes executable SQL structure instead of remaining a data value, potentially changing what the database reads or writes.",
+      "interpretation": "An SQL Injection pill identifies the risk family being reviewed. String-built executable SQL is poor practice to remediate even without a proven exploit; a library-managed search value may remain unresolved. The finding status and evidence determine the actual claim. The pill alone does not confirm injection.",
+      "remediation": "Use the verified driver's parameter-binding API for values. Review dynamic identifiers separately. Keep business-field validation independent of query-structure protection.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "nosql-injection",
+      "label": "NoSQL Injection",
+      "description": "Untrusted input changes a NoSQL query's operators, selector structure, or executable expression rather than remaining an allowed data value.",
+      "interpretation": "Executable $where string construction is poor practice to refactor even without a proven exploit. An unmodeled document constraint alone is Review, not an established defect. Inspect actual value types, keys, transformations, library behavior, and the named status.",
+      "remediation": "Prefer data-only query APIs, constrain scalar slots and permitted keys/operators, and avoid building executable $where strings from input.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "command-injection",
+      "label": "Command Injection",
+      "description": "Request-controlled values reach an operating-system process: shell command text, the executable, a separate argument or process shell configuration.",
+      "interpretation": "One record per process use, with separate shell-syntax, executable-selection and argument facets under a declared POSIX assumption. A confirmed record is a static source judgment, not runtime exploitation or independent Findings Review. Shell-disabled argument arrays do not by themselves establish protection; an unknown utility's options and unmodeled platform behavior remain Review.",
+      "remediation": "Prefer eliminating process execution. Otherwise use a fixed trusted absolute executable, pass values as separate arguments with the shell disabled, and enforce utility-specific constraints such as a finite set of permitted values. Do not rely on stripping punctuation or on `--` as a universal option terminator.",
+      "coverage": "bounded Node child_process and Python os/subprocess analysis"
+    },
+    {
+      "id": "path-traversal",
+      "label": "Path Traversal",
+      "description": "A request-controlled value selects the file a read or write operation opens, so '..' segments, an absolute path or an unconstrained name can reach files outside the intended directory.",
+      "interpretation": "One record per filesystem use, with separate traversal, containment-control and coverage assessments under a declared POSIX assumption. A confirmed record is a static source judgment (CWE-22), not runtime exploitation or independent Findings Review. Normalization, join or resolve calls, a '..' blacklist, a prefix check without a separator and error handling do not establish containment. Framework file-serving wrappers, uploads, deletes, archives and symbolic-link or race behavior are not modeled and stay Review or uncovered.",
+      "remediation": "Select files by a trusted identifier or a finite allow-list. Otherwise resolve the final path and enforce a path-component-boundary containment check against the trusted directory before the operation, and decide deliberately how symbolic links are treated.",
+      "coverage": "bounded Node fs and Python open/io.open/pathlib read and write analysis"
+    },
+    {
+      "id": "input-validation",
+      "label": "Input Validation",
+      "description": "Server-side checks enforce the business requirements for a field, such as required presence, runtime type, permitted format, range, or length.",
+      "interpretation": "Poor input validation means an applicable requirement is not adequately enforced. This neutral family label also covers unresolved checks and supported protection: no validator identified in an analyzed slice is not proof that every execution path lacks validation. Free-text punctuation is not itself a defect.",
+      "remediation": "Define field-specific requirements and enforce them before use on all applicable paths. Verify guard behavior and middleware. Apply destination-specific protection separately.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "account-creation-validation",
+      "label": "Account Creation Validation",
+      "description": "Required account fields and enforcing guards must be checked before an account is persisted.",
+      "interpretation": "Review field requirements, conditional bypasses, and generated persistence behavior. A modeled create operation alone does not prove a registration bypass.",
+      "remediation": "Enforce required fields before persistence, terminate rejected paths, add appropriate database constraints, and test the persisted result.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "server-side-request-forgery",
+      "label": "Server-Side Request Forgery",
+      "description": "A request-controlled value chooses the destination of an outbound HTTP request the server makes, so it can reach hosts the requester cannot reach directly.",
+      "interpretation": "One record per outbound call whose destination operand a request value reaches through a verified client, with separate destination-control, restriction and coverage assessments. A confirmed record is a static source judgment (CWE-918), not network reachability, DNS, redirect or deployment-policy analysis. A string prefix test is poor practice, not a restriction. Second-order destinations and unverified clients stay outbound observations.",
+      "remediation": "Select destinations from a fixed table of trusted URLs. Otherwise parse the URL, allow-list scheme and host before the request, and disable or re-check redirects.",
+      "coverage": "bounded global fetch, axios and Python requests/httpx/urllib destination analysis"
+    },
+    {
+      "id": "outbound-request-safety",
+      "label": "Outbound Request Safety",
+      "description": "Input used in an outbound request may affect its destination, headers, or other request values. Unrestricted destination control can lead to server-side request forgery (SSRF).",
+      "interpretation": "The current scanner records bounded outbound-use evidence. A pill does not establish SSRF, destination reachability, or complete response-flow analysis.",
+      "remediation": "Verify allowed destinations and protocols, redirect handling, network boundaries, and sensitive request values for the specific HTTP client.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "reflected-xss",
+      "label": "Reflected XSS",
+      "description": "Request-controlled content is reflected into a browser response in a context that allows it to execute as script.",
+      "interpretation": "Request input reaches an HTML response or template output. Raw output is a construction finding; unknown context or sanitizers remain Review. Escaping protects only its modeled output context. Runtime exploitation is not implied.",
+      "remediation": "Use context-appropriate output encoding and safe template or DOM APIs. Input validation alone does not replace correct output handling.",
+      "coverage": "bounded server response and template analysis"
+    },
+    {
+      "id": "stored-xss",
+      "label": "Stored XSS",
+      "description": "Untrusted data is persisted and later rendered in an active browser context.",
+      "interpretation": "A matching model and field link source writes to rendering reads. Unresolved write origins remain Review; a verified raw path is a construction finding. A dependency version alone does not establish a reachable XSS flow.",
+      "remediation": "Preserve the intended stored data; apply context-appropriate escaping or maintained sanitization at every rendering sink, and review existing stored content.",
+      "coverage": "bounded model-field write/read and server template analysis"
+    },
+    {
+      "id": "sensitive-data-logging",
+      "label": "Sensitive Data Logging",
+      "description": "Logs expose credentials, tokens, personal information, or other sensitive values to readers or storage that should not receive them.",
+      "interpretation": "Covers verified console and winston calls in analyzed route handlers that receive request values with credential or personal-data evidence. A field name is a hint for review, not proof; Authorization and Cookie headers are credentials by HTTP semantics. Morgan request logging that records URLs is checked against credentials read from the query string. Constant messages are not leaks. Non-request secrets and logger redaction configuration are not yet analyzed.",
+      "remediation": "Avoid logging secrets; minimize sensitive fields and apply verified redaction before emission. Review log access and retention.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "sensitive-operation-review",
+      "label": "Sensitive Operation Review",
+      "description": "A possible sensitive use was recorded but does not yet map to a more specific supported risk family.",
+      "interpretation": "This is an analysis category. Inspect the evidence and missing operation semantics before making a security claim.",
+      "remediation": "Resolve the source, operation, API behavior, and required protection before selecting a fix.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "unrestricted-upload",
+      "label": "Unrestricted File Upload",
+      "description": "A client upload is stored with a client-chosen type where it can be served.",
+      "interpretation": "The stored name, server-side type controls and destination are source facts; path containment is a separate claim.",
+      "remediation": "Generate the stored name, derive or allow-list the extension on the server, check or re-encode content, and store uploads outside the served tree.",
+      "coverage": "bounded upload write analysis"
+    }
+  ],
+  "presentation_version": 7,
+  "findings": [
+    {
+      "type_ids": [
+        "path-traversal"
+      ],
+      "id": "finding:candidate:v1:2892dcd2f8f1d3188f398ac5dafb0c19aa95a3dae4b7b7807cd64f6ab51b568b",
+      "use_id": "candidate:v1:2892dcd2f8f1d3188f398ac5dafb0c19aa95a3dae4b7b7807cd64f6ab51b568b",
+      "entry_id": "entry:v1:60145a012a298f60e1daf8e6ab1c237c664f1385d0a27bfa1ad618f05b6481c1",
+      "invocation_context_id": "invocation:v1:a4484b077312994624b076e842a27d807a7a3d1e8013e2ce376f6cbca408543b",
+      "record_type": "analysis",
+      "status": "needs_review",
+      "title": "File path needs review",
+      "summary": "Scan identified a request-derived value reaching the path operand of UploadedFile::move (write) under the declared posix assumption. Traversal, containment control and coverage are assessed as separate facets; write content and options are not path sources.",
+      "input_validation": "Not established from the supplied evidence.",
+      "use_protection": "Not established from the supplied evidence.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. Semantic assessment was not run. path analyzer not used for this run (--only-family configuration).",
+      "recommendations": {
+        "title": "Resolve the specific claim blockers",
+        "actions": [
+          "Investigate the operation at src/Controller/NoteController.php:38: $file-\u003emove($this-\u003egetParameter('media_directory'), $file-\u003egetClientOriginalName()). Its current Review status does not establish a code defect.",
+          "Identify the actual field requirement and the enforced guard before this operation, including rejection/return behavior and any helper body. Assess that requirement separately from the destination's protection."
+        ],
+        "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "contain-file-paths",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
+      },
+      "assessment_state": "not_run",
+      "linked_use_ids": [
+        "candidate:v1:72b54f936a2335c18b9a80943f46557d050f019a58af9cb4bc831ba5ab06c9b1"
+      ]
+    },
+    {
+      "type_ids": [
+        "unrestricted-upload"
+      ],
+      "id": "finding:candidate:v1:72b54f936a2335c18b9a80943f46557d050f019a58af9cb4bc831ba5ab06c9b1",
+      "use_id": "candidate:v1:72b54f936a2335c18b9a80943f46557d050f019a58af9cb4bc831ba5ab06c9b1",
+      "entry_id": "entry:v1:60145a012a298f60e1daf8e6ab1c237c664f1385d0a27bfa1ad618f05b6481c1",
+      "invocation_context_id": "invocation:v1:a4484b077312994624b076e842a27d807a7a3d1e8013e2ce376f6cbca408543b",
+      "record_type": "finding",
+      "status": "poor_practice",
+      "title": "Uploaded file keeps its client-chosen type",
+      "summary": "A client upload is stored by UploadedFile::move. Stored name: client; extension: client; destination served: yes. No server-side type control precedes the write. Generate the name and allow-list or verify the type on the server; this practice finding stands even before exploitability is judged.",
+      "input_validation": "Not established from the supplied evidence.",
+      "use_protection": "Not established from the supplied evidence.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. Semantic assessment was not run. upload analyzer not used for this run (--only-family configuration).",
+      "recommendations": {
+        "title": "Restrict what an upload can become",
+        "actions": [
+          "Change the observed operation at src/Controller/NoteController.php:38: $file-\u003emove($this-\u003egetParameter('media_directory'), $file-\u003egetClientOriginalName())",
+          "Remediate established vulnerabilities and poor practice. For Review items, resolve the named evidence before deciding whether or how behavior needs to change.",
+          "Generate the stored file name and choose its extension on the server from an allow-list or the verified content type.",
+          "Check the content (magic bytes, image decoding) or re-encode it, and store uploads outside the served document root."
+        ],
+        "example_status": ""
+      },
+      "strategy": {
+        "primary": "restrict-stored-files",
+        "also": [],
+        "established": true,
+        "basis": "practice_rule",
+        "matched": {},
+        "reason": null
+      },
+      "assessment_state": "not_run",
+      "linked_use_ids": [
+        "candidate:v1:2892dcd2f8f1d3188f398ac5dafb0c19aa95a3dae4b7b7807cd64f6ab51b568b"
+      ]
+    }
+  ],
+  "selected_scope": {
+    "route": "/locked/media"
+  },
+  "selected_route": "/locked/media",
+  "schema_version": 4,
+  "root": "app",
+  "registrations": [
+    {
+      "id": "registration:v1:d2481b6f283335017e0b6a800baa169152172f7778772ed8071304ec48713a3e",
+      "entry_id": "entry:v1:60145a012a298f60e1daf8e6ab1c237c664f1385d0a27bfa1ad618f05b6481c1",
+      "origin": {
+        "kind": "entry_registration",
+        "text": "Route('/locked/media', methods: ['POST'])",
+        "span": {
+          "file": "src/Controller/NoteController.php",
+          "start_line": 34,
+          "end_line": 34,
+          "start_byte": 1013,
+          "end_byte": 1054
+        },
+        "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+      },
+      "framework": "symfony",
+      "gaps": [
+        {
+          "kind": "symfony_config_unread",
+          "detail": "No readable routing configuration",
+          "at": {
+            "file": "src/Controller/NoteController.php",
+            "start_line": 34,
+            "end_line": 34,
+            "start_byte": 1013,
+            "end_byte": 1054
+          }
+        }
+      ]
+    }
+  ],
+  "dispatch_bindings": [
+    {
+      "id": "dispatch:v1:6b4b45f4d15519678f6e8dc60adc20c2d38d8914b518f72eff05db67a1763d70",
+      "entry_id": "entry:v1:60145a012a298f60e1daf8e6ab1c237c664f1385d0a27bfa1ad618f05b6481c1",
+      "registration_id": "registration:v1:d2481b6f283335017e0b6a800baa169152172f7778772ed8071304ec48713a3e",
+      "callable_id": "callable:v1:dd1bcbf11163206ea0da3fe0292de7c1a87140a1db0432dec2a673a29e5d23a1",
+      "mechanism": "attribute_route",
+      "resolution": "resolved",
+      "stage": 0,
+      "gaps": [
+        {
+          "kind": "symfony_config_unread",
+          "detail": "No readable routing configuration",
+          "at": {
+            "file": "src/Controller/NoteController.php",
+            "start_line": 34,
+            "end_line": 34,
+            "start_byte": 1013,
+            "end_byte": 1054
+          }
+        }
+      ]
+    }
+  ],
+  "callables": [
+    {
+      "id": "callable:v1:dd1bcbf11163206ea0da3fe0292de7c1a87140a1db0432dec2a673a29e5d23a1",
+      "name": "App\\Controller\\NoteController::media",
+      "language": "php",
+      "definition": {
+        "kind": "invoked_callable",
+        "text": "#[Route('/locked/media', methods: ['POST'])]\n    public function media(Request $request): Response\n    {\n        $file = $request-\u003efiles-\u003eget('doc');\n        $file-\u003emove($this-\u003egetParameter('media_directory'), $file-\u003egetClientOriginalName());\n        return new Response('');\n    }",
+        "span": {
+          "file": "src/Controller/NoteController.php",
+          "start_line": 34,
+          "end_line": 40,
+          "start_byte": 1011,
+          "end_byte": 1292
+        },
+        "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+      }
+    }
+  ],
+  "invocation_contexts": [
+    {
+      "id": "invocation:v1:a4484b077312994624b076e842a27d807a7a3d1e8013e2ce376f6cbca408543b",
+      "entry_id": "entry:v1:60145a012a298f60e1daf8e6ab1c237c664f1385d0a27bfa1ad618f05b6481c1",
+      "dispatch_binding_id": "dispatch:v1:6b4b45f4d15519678f6e8dc60adc20c2d38d8914b518f72eff05db67a1763d70",
+      "controls": [
+        {
+          "invocation_context_id": "invocation:v1:a4484b077312994624b076e842a27d807a7a3d1e8013e2ce376f6cbca408543b",
+          "dispatch_binding_id": "dispatch:v1:6b4b45f4d15519678f6e8dc60adc20c2d38d8914b518f72eff05db67a1763d70",
+          "evidence": {
+            "kind": "invoked_callable",
+            "text": "#[Route('/locked/media', methods: ['POST'])]\n    public function media(Request $request): Response\n    {\n        $file = $request-\u003efiles-\u003eget('doc');\n        $file-\u003emove($this-\u003egetParameter('media_directory'), $file-\u003egetClientOriginalName());\n        return new Response('');\n    }",
+            "span": {
+              "file": "src/Controller/NoteController.php",
+              "start_line": 34,
+              "end_line": 40,
+              "start_byte": 1011,
+              "end_byte": 1292
+            },
+            "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+          }
+        }
+      ],
+      "gaps": [
+        {
+          "kind": "symfony_config_unread",
+          "detail": "No readable routing configuration",
+          "at": {
+            "file": "src/Controller/NoteController.php",
+            "start_line": 34,
+            "end_line": 34,
+            "start_byte": 1013,
+            "end_byte": 1054
+          }
+        }
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "id": "entry:v1:60145a012a298f60e1daf8e6ab1c237c664f1385d0a27bfa1ad618f05b6481c1",
+      "kind": "http",
+      "name": "POST /locked/media",
+      "instance_id": "php:src/Controller/NoteController.php:cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d:App\\Controller\\NoteController::media",
+      "location": {
+        "kind": "entry_registration",
+        "text": "Route('/locked/media', methods: ['POST'])",
+        "span": {
+          "file": "src/Controller/NoteController.php",
+          "start_line": 34,
+          "end_line": 34,
+          "start_byte": 1013,
+          "end_byte": 1054
+        },
+        "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+      },
+      "http": {
+        "source_path": "src/Controller/NoteController.php",
+        "framework": "symfony",
+        "method": "POST",
+        "path": "/locked/media"
+      },
+      "gaps": [
+        {
+          "kind": "symfony_config_unread",
+          "detail": "No readable routing configuration",
+          "at": {
+            "file": "src/Controller/NoteController.php",
+            "start_line": 34,
+            "end_line": 34,
+            "start_byte": 1013,
+            "end_byte": 1054
+          }
+        }
+      ],
+      "access": {
+        "authentication": "required",
+        "roles": [
+          "ROLE_MEMBER"
+        ],
+        "sources": [
+          {
+            "kind": "access_rule",
+            "text": "^/locked, roles: ROLE_MEMBER }",
+            "span": {
+              "file": "config/packages/security.yaml",
+              "start_line": 3,
+              "end_line": 3,
+              "start_byte": 42,
+              "end_byte": 72
+            },
+            "sha256": "dbaef09f603235115fefaa899135c71be7704ff3f7f7f740aae018125fc28da9"
+          }
+        ]
+      }
+    }
+  ],
+  "uses": [
+    {
+      "input_facts": {
+        "version": 1,
+        "acquisition": "http",
+        "framework": "symfony",
+        "binding": {
+          "kind": "entry_registration",
+          "text": "Route('/locked/media', methods: ['POST'])",
+          "span": {
+            "file": "src/Controller/NoteController.php",
+            "start_line": 34,
+            "end_line": 34,
+            "start_byte": 1013,
+            "end_byte": 1054
+          },
+          "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+        },
+        "values": [
+          {
+            "dependency": 0,
+            "origin": "http.upload_filename",
+            "initial_type": "unknown",
+            "sink_type": "unknown",
+            "source": {
+              "kind": "input_source",
+              "text": "$file-\u003egetClientOriginalName()",
+              "span": {
+                "file": "src/Controller/NoteController.php",
+                "start_line": 38,
+                "end_line": 38,
+                "start_byte": 1221,
+                "end_byte": 1251
+              },
+              "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+            }
+          }
+        ],
+        "stages": [
+          {
+            "name": "request_field",
+            "order": 0,
+            "scope": "doc",
+            "evidence": {
+              "kind": "input_source",
+              "text": "$file-\u003egetClientOriginalName()",
+              "span": {
+                "file": "src/Controller/NoteController.php",
+                "start_line": 38,
+                "end_line": 38,
+                "start_byte": 1221,
+                "end_byte": 1251
+              },
+              "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+            }
+          }
+        ],
+        "controls": [
+          {
+            "kind": "invoked_callable",
+            "text": "#[Route('/locked/media', methods: ['POST'])]\n    public function media(Request $request): Response\n    {\n        $file = $request-\u003efiles-\u003eget('doc');\n        $file-\u003emove($this-\u003egetParameter('media_directory'), $file-\u003egetClientOriginalName());\n        return new Response('');\n    }",
+            "span": {
+              "file": "src/Controller/NoteController.php",
+              "start_line": 34,
+              "end_line": 40,
+              "start_byte": 1011,
+              "end_byte": 1292
+            },
+            "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+          },
+          {
+            "kind": "entry_registration",
+            "text": "Route('/locked/media', methods: ['POST'])",
+            "span": {
+              "file": "src/Controller/NoteController.php",
+              "start_line": 34,
+              "end_line": 34,
+              "start_byte": 1013,
+              "end_byte": 1054
+            },
+            "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+          },
+          {
+            "kind": "path_operand",
+            "text": "$this-\u003egetParameter('media_directory')",
+            "span": {
+              "file": "src/Controller/NoteController.php",
+              "start_line": 38,
+              "end_line": 38,
+              "start_byte": 1181,
+              "end_byte": 1219
+            },
+            "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+          },
+          {
+            "kind": "path_operand",
+            "text": "$file-\u003egetClientOriginalName()",
+            "span": {
+              "file": "src/Controller/NoteController.php",
+              "start_line": 38,
+              "end_line": 38,
+              "start_byte": 1221,
+              "end_byte": 1251
+            },
+            "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+          },
+          {
+            "kind": "sink_binding",
+            "text": "move",
+            "span": {
+              "file": "src/Controller/NoteController.php",
+              "start_line": 38,
+              "end_line": 38,
+              "start_byte": 1176,
+              "end_byte": 1180
+            },
+            "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+          }
+        ],
+        "gaps": [
+          {
+            "kind": "symfony_config_unread",
+            "detail": "No readable routing configuration",
+            "at": {
+              "file": "src/Controller/NoteController.php",
+              "start_line": 34,
+              "end_line": 34,
+              "start_byte": 1013,
+              "end_byte": 1054
+            }
+          }
+        ]
+      },
+      "analysis_components": {
+        "pack": {
+          "id": "pack.path",
+          "version": "1",
+          "digest": "cfe28f15ba57c0dbfe665b4d23af4ba7b9ffe79aa04948dde176a0cf3aae273b"
+        },
+        "components": [
+          {
+            "id": "api.symfony-uploaded-file-move-v1",
+            "version": "1",
+            "digest": "e93006ce57cebaa009dcdaa8bb0d7c4bdb50c0d74358214635c893913e9bbb97"
+          },
+          {
+            "id": "claim.path",
+            "version": "1",
+            "digest": "660391ad0d8c2c1c37a981096c9650d8e965ac7e2fc912d5c05784f590aae93e"
+          },
+          {
+            "id": "entry.http",
+            "version": "1",
+            "digest": "03f0809dda0170820f7a3c8aa0d6148173f4c37a8c0c7be803177778cda166bc"
+          },
+          {
+            "id": "evidence.path",
+            "version": "1",
+            "digest": "f3b7f9f6213d616781d85d24ad1d766bafbf1418c95eda805c246c280f1e8df6"
+          },
+          {
+            "id": "flow.path",
+            "version": "1",
+            "digest": "5fc3398194ede8d5f8246e48293d084cea6d3f82c8ed7f4ff8108d1480adb903"
+          },
+          {
+            "id": "language.path.php",
+            "version": "1",
+            "digest": "5c837ea590aeaa9fbbdcc528e85390813d71b3544d58b00144b72d1880461300"
+          },
+          {
+            "id": "pack.path",
+            "version": "1",
+            "digest": "cfe28f15ba57c0dbfe665b4d23af4ba7b9ffe79aa04948dde176a0cf3aae273b"
+          },
+          {
+            "id": "source.symfony-input-v1",
+            "version": "1",
+            "digest": "340c5981fa3819877e9e465a78c54b078a491442b0dcbc5b6fafc3ecdd14cd8a"
+          }
+        ],
+        "digest": "723a3aec91f9f6603f4c81ae09302f72126bee0e86c713b547e840615f7e0a5d",
+        "required": [
+          "control_flow",
+          "dispatch_binding",
+          "entry_registration",
+          "input_source",
+          "invoked_callable",
+          "path_operands",
+          "sink_binding"
+        ],
+        "limits": [
+          "bounded existing adapters only; no additional discovery or safety guarantees",
+          "bounded static adapters only; POSIX is a declared assumption, not inferred from the scanner host; symbolic-link and race state is never inferred",
+          "source-only Symfony route and argument binding; runtime container and framework validation are not inferred",
+          "supported transfers: direct assignment, string concatenation/templates, verified path join/resolve/normalize and pathlib operations, supported helper parameters and branches; unsupported calls, spreads and *args/**kwargs stay gaps",
+          "unknown relevant pre-sink helpers, reassignments, mutable operands, dispatch or guards block the affected witness; unrelated response/output gaps do not",
+          "verified registration/dispatch/invocation only; context-specific effects"
+        ]
+      },
+      "path": {
+        "operation": "UploadedFile::move",
+        "contract_id": "symfony-uploaded-file-move-v1",
+        "platform": "posix",
+        "role": "write",
+        "operands": [
+          {
+            "slot": "path",
+            "context": [
+              2
+            ],
+            "dynamic": true
+          },
+          {
+            "slot": "destination",
+            "dependencies": [
+              0
+            ],
+            "context": [
+              3
+            ],
+            "dynamic": true
+          }
+        ],
+        "paths": [
+          {
+            "dependency": 0,
+            "operand": "destination",
+            "protection": "guarded",
+            "controls": [
+              0
+            ]
+          }
+        ],
+        "guards": [
+          {
+            "context": 3,
+            "kind": "component_sanitizer"
+          }
+        ]
+      },
+      "api_model": {
+        "id": "symfony-uploaded-file-move-v1",
+        "library": "symfony/http-foundation",
+        "semantics": "UploadedFile::move(directory, name) stores the received upload under the directory in argument 0 and the optional name in argument 1. The framework extracts the final path component of a supplied name; if omitted or null the temporary file basename is used. getClientOriginalName, getClientOriginalExtension and getClientMimeType expose client metadata. getMimeType and guessExtension derive their result from file contents. The write occurs without applying an application-specific file type policy or constraining the directory operand to an application root.",
+        "reference": "https://github.com/symfony/symfony/blob/6.4/src/Symfony/Component/HttpFoundation/File/UploadedFile.php#L150"
+      },
+      "completeness": {
+        "claim_kind": "path_traversal",
+        "required": [
+          "input_source",
+          "sink_binding",
+          "invoked_callable",
+          "control_flow",
+          "path_operands",
+          "entry_registration",
+          "dispatch_binding"
+        ],
+        "evidence": {
+          "control_flow": [
+            {
+              "kind": "operation",
+              "text": "$file-\u003emove($this-\u003egetParameter('media_directory'), $file-\u003egetClientOriginalName())",
+              "span": {
+                "file": "src/Controller/NoteController.php",
+                "start_line": 38,
+                "end_line": 38,
+                "start_byte": 1169,
+                "end_byte": 1252
+              },
+              "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+            },
+            {
+              "kind": "invoked_callable",
+              "text": "#[Route('/locked/media', methods: ['POST'])]\n    public function media(Request $request): Response\n    {\n        $file = $request-\u003efiles-\u003eget('doc');\n        $file-\u003emove($this-\u003egetParameter('media_directory'), $file-\u003egetClientOriginalName());\n        return new Response('');\n    }",
+              "span": {
+                "file": "src/Controller/NoteController.php",
+                "start_line": 34,
+                "end_line": 40,
+                "start_byte": 1011,
+                "end_byte": 1292
+              },
+              "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+            },
+            {
+              "kind": "entry_registration",
+              "text": "Route('/locked/media', methods: ['POST'])",
+              "span": {
+                "file": "src/Controller/NoteController.php",
+                "start_line": 34,
+                "end_line": 34,
+                "start_byte": 1013,
+                "end_byte": 1054
+              },
+              "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+            }
+          ],
+          "dispatch_binding": [
+            {
+              "kind": "entry_registration",
+              "text": "Route('/locked/media', methods: ['POST'])",
+              "span": {
+                "file": "src/Controller/NoteController.php",
+                "start_line": 34,
+                "end_line": 34,
+                "start_byte": 1013,
+                "end_byte": 1054
+              },
+              "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+            }
+          ],
+          "entry_registration": [
+            {
+              "kind": "entry_registration",
+              "text": "Route('/locked/media', methods: ['POST'])",
+              "span": {
+                "file": "src/Controller/NoteController.php",
+                "start_line": 34,
+                "end_line": 34,
+                "start_byte": 1013,
+                "end_byte": 1054
+              },
+              "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+            }
+          ],
+          "input_source": [
+            {
+              "kind": "input_source",
+              "text": "$file-\u003egetClientOriginalName()",
+              "span": {
+                "file": "src/Controller/NoteController.php",
+                "start_line": 38,
+                "end_line": 38,
+                "start_byte": 1221,
+                "end_byte": 1251
+              },
+              "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+            }
+          ],
+          "invoked_callable": [
+            {
+              "kind": "invoked_callable",
+              "text": "#[Route('/locked/media', methods: ['POST'])]\n    public function media(Request $request): Response\n    {\n        $file = $request-\u003efiles-\u003eget('doc');\n        $file-\u003emove($this-\u003egetParameter('media_directory'), $file-\u003egetClientOriginalName());\n        return new Response('');\n    }",
+              "span": {
+                "file": "src/Controller/NoteController.php",
+                "start_line": 34,
+                "end_line": 40,
+                "start_byte": 1011,
+                "end_byte": 1292
+              },
+              "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+            }
+          ],
+          "path_operands": [
+            {
+              "kind": "path_operand",
+              "text": "$this-\u003egetParameter('media_directory')",
+              "span": {
+                "file": "src/Controller/NoteController.php",
+                "start_line": 38,
+                "end_line": 38,
+                "start_byte": 1181,
+                "end_byte": 1219
+              },
+              "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+            },
+            {
+              "kind": "path_operand",
+              "text": "$file-\u003egetClientOriginalName()",
+              "span": {
+                "file": "src/Controller/NoteController.php",
+                "start_line": 38,
+                "end_line": 38,
+                "start_byte": 1221,
+                "end_byte": 1251
+              },
+              "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+            }
+          ],
+          "sink_binding": [
+            {
+              "kind": "sink_binding",
+              "text": "move",
+              "span": {
+                "file": "src/Controller/NoteController.php",
+                "start_line": 38,
+                "end_line": 38,
+                "start_byte": 1176,
+                "end_byte": 1180
+              },
+              "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+            }
+          ]
+        },
+        "blockers": [],
+        "coverage": [],
+        "scope": "Bounded PHP source-to-file-operation flow; only the file-path operand is the claim."
+      },
+      "id": "candidate:v1:2892dcd2f8f1d3188f398ac5dafb0c19aa95a3dae4b7b7807cd64f6ab51b568b",
+      "entry_id": "entry:v1:60145a012a298f60e1daf8e6ab1c237c664f1385d0a27bfa1ad618f05b6481c1",
+      "invocation_context_id": "invocation:v1:a4484b077312994624b076e842a27d807a7a3d1e8013e2ce376f6cbca408543b",
+      "kind": "path_traversal_candidate",
+      "sink": {
+        "kind": "path_traversal_candidate",
+        "text": "$file-\u003emove($this-\u003egetParameter('media_directory'), $file-\u003egetClientOriginalName())",
+        "span": {
+          "file": "src/Controller/NoteController.php",
+          "start_line": 38,
+          "end_line": 38,
+          "start_byte": 1169,
+          "end_byte": 1252
+        },
+        "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+      },
+      "dependencies": [
+        {
+          "sink_slot": "destination",
+          "source": {
+            "kind": "input_source",
+            "text": "$file-\u003egetClientOriginalName()",
+            "span": {
+              "file": "src/Controller/NoteController.php",
+              "start_line": 38,
+              "end_line": 38,
+              "start_byte": 1221,
+              "end_byte": 1251
+            },
+            "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+          },
+          "transfers": []
+        }
+      ],
+      "context": [
+        {
+          "kind": "invoked_callable",
+          "text": "#[Route('/locked/media', methods: ['POST'])]\n    public function media(Request $request): Response\n    {\n        $file = $request-\u003efiles-\u003eget('doc');\n        $file-\u003emove($this-\u003egetParameter('media_directory'), $file-\u003egetClientOriginalName());\n        return new Response('');\n    }",
+          "span": {
+            "file": "src/Controller/NoteController.php",
+            "start_line": 34,
+            "end_line": 40,
+            "start_byte": 1011,
+            "end_byte": 1292
+          },
+          "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+        },
+        {
+          "kind": "entry_registration",
+          "text": "Route('/locked/media', methods: ['POST'])",
+          "span": {
+            "file": "src/Controller/NoteController.php",
+            "start_line": 34,
+            "end_line": 34,
+            "start_byte": 1013,
+            "end_byte": 1054
+          },
+          "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+        },
+        {
+          "kind": "path_operand",
+          "text": "$this-\u003egetParameter('media_directory')",
+          "span": {
+            "file": "src/Controller/NoteController.php",
+            "start_line": 38,
+            "end_line": 38,
+            "start_byte": 1181,
+            "end_byte": 1219
+          },
+          "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+        },
+        {
+          "kind": "path_operand",
+          "text": "$file-\u003egetClientOriginalName()",
+          "span": {
+            "file": "src/Controller/NoteController.php",
+            "start_line": 38,
+            "end_line": 38,
+            "start_byte": 1221,
+            "end_byte": 1251
+          },
+          "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+        },
+        {
+          "kind": "sink_binding",
+          "text": "move",
+          "span": {
+            "file": "src/Controller/NoteController.php",
+            "start_line": 38,
+            "end_line": 38,
+            "start_byte": 1176,
+            "end_byte": 1180
+          },
+          "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+        }
+      ],
+      "gaps": [],
+      "assessment": {
+        "status": "not_run",
+        "reason": "path analyzer not used for this run (--only-family configuration)"
+      }
+    },
+    {
+      "input_facts": {
+        "version": 1,
+        "acquisition": "http",
+        "framework": "symfony",
+        "binding": {
+          "kind": "entry_registration",
+          "text": "Route('/locked/media', methods: ['POST'])",
+          "span": {
+            "file": "src/Controller/NoteController.php",
+            "start_line": 34,
+            "end_line": 34,
+            "start_byte": 1013,
+            "end_byte": 1054
+          },
+          "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+        },
+        "values": [
+          {
+            "dependency": 0,
+            "origin": "http.upload",
+            "initial_type": "unknown",
+            "sink_type": "unknown",
+            "source": {
+              "kind": "input_source",
+              "text": "$request-\u003efiles-\u003eget('doc')",
+              "span": {
+                "file": "src/Controller/NoteController.php",
+                "start_line": 37,
+                "end_line": 37,
+                "start_byte": 1132,
+                "end_byte": 1159
+              },
+              "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+            },
+            "transfers": [
+              {
+                "kind": "assignment",
+                "text": "$file = $request-\u003efiles-\u003eget('doc')",
+                "span": {
+                  "file": "src/Controller/NoteController.php",
+                  "start_line": 37,
+                  "end_line": 37,
+                  "start_byte": 1124,
+                  "end_byte": 1159
+                },
+                "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+              },
+              {
+                "kind": "value_reference",
+                "text": "$file",
+                "span": {
+                  "file": "src/Controller/NoteController.php",
+                  "start_line": 38,
+                  "end_line": 38,
+                  "start_byte": 1169,
+                  "end_byte": 1174
+                },
+                "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+              }
+            ]
+          },
+          {
+            "dependency": 1,
+            "origin": "http.upload_filename",
+            "initial_type": "unknown",
+            "sink_type": "unknown",
+            "source": {
+              "kind": "input_source",
+              "text": "$file-\u003egetClientOriginalName()",
+              "span": {
+                "file": "src/Controller/NoteController.php",
+                "start_line": 38,
+                "end_line": 38,
+                "start_byte": 1221,
+                "end_byte": 1251
+              },
+              "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+            }
+          }
+        ],
+        "stages": [
+          {
+            "name": "request_field",
+            "order": 0,
+            "scope": "doc",
+            "evidence": {
+              "kind": "input_source",
+              "text": "$request-\u003efiles-\u003eget('doc')",
+              "span": {
+                "file": "src/Controller/NoteController.php",
+                "start_line": 37,
+                "end_line": 37,
+                "start_byte": 1132,
+                "end_byte": 1159
+              },
+              "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+            }
+          },
+          {
+            "name": "request_field",
+            "order": 1,
+            "scope": "doc",
+            "evidence": {
+              "kind": "input_source",
+              "text": "$file-\u003egetClientOriginalName()",
+              "span": {
+                "file": "src/Controller/NoteController.php",
+                "start_line": 38,
+                "end_line": 38,
+                "start_byte": 1221,
+                "end_byte": 1251
+              },
+              "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+            }
+          }
+        ],
+        "controls": [
+          {
+            "kind": "invoked_callable",
+            "text": "#[Route('/locked/media', methods: ['POST'])]\n    public function media(Request $request): Response\n    {\n        $file = $request-\u003efiles-\u003eget('doc');\n        $file-\u003emove($this-\u003egetParameter('media_directory'), $file-\u003egetClientOriginalName());\n        return new Response('');\n    }",
+            "span": {
+              "file": "src/Controller/NoteController.php",
+              "start_line": 34,
+              "end_line": 40,
+              "start_byte": 1011,
+              "end_byte": 1292
+            },
+            "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+          },
+          {
+            "kind": "entry_registration",
+            "text": "Route('/locked/media', methods: ['POST'])",
+            "span": {
+              "file": "src/Controller/NoteController.php",
+              "start_line": 34,
+              "end_line": 34,
+              "start_byte": 1013,
+              "end_byte": 1054
+            },
+            "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+          },
+          {
+            "kind": "sink_binding",
+            "text": "move",
+            "span": {
+              "file": "src/Controller/NoteController.php",
+              "start_line": 38,
+              "end_line": 38,
+              "start_byte": 1176,
+              "end_byte": 1180
+            },
+            "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+          },
+          {
+            "kind": "upload_operand",
+            "text": "$file",
+            "span": {
+              "file": "src/Controller/NoteController.php",
+              "start_line": 38,
+              "end_line": 38,
+              "start_byte": 1169,
+              "end_byte": 1174
+            },
+            "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+          },
+          {
+            "kind": "upload_operand",
+            "text": "$this-\u003egetParameter('media_directory')",
+            "span": {
+              "file": "src/Controller/NoteController.php",
+              "start_line": 38,
+              "end_line": 38,
+              "start_byte": 1181,
+              "end_byte": 1219
+            },
+            "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+          },
+          {
+            "kind": "upload_operand",
+            "text": "$file-\u003egetClientOriginalName()",
+            "span": {
+              "file": "src/Controller/NoteController.php",
+              "start_line": 38,
+              "end_line": 38,
+              "start_byte": 1221,
+              "end_byte": 1251
+            },
+            "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+          }
+        ],
+        "gaps": [
+          {
+            "kind": "symfony_config_unread",
+            "detail": "No readable routing configuration",
+            "at": {
+              "file": "src/Controller/NoteController.php",
+              "start_line": 34,
+              "end_line": 34,
+              "start_byte": 1013,
+              "end_byte": 1054
+            }
+          }
+        ]
+      },
+      "analysis_components": {
+        "pack": {
+          "id": "pack.upload",
+          "version": "1",
+          "digest": "ca7c9cd4cedb5519f96a2c6c2066b8d0dc7f802fe80822bb73a9297381771860"
+        },
+        "components": [
+          {
+            "id": "api.symfony-uploaded-file-move-v1",
+            "version": "1",
+            "digest": "dc7ee2150955f7202568e834da693c1f11d29794e80af0eb8d6b33f4382c1913"
+          },
+          {
+            "id": "claim.upload",
+            "version": "1",
+            "digest": "8a291046450a326b4f43d281d958551b222dc82c5cfcae42a008e9ad2069c243"
+          },
+          {
+            "id": "entry.http",
+            "version": "1",
+            "digest": "03f0809dda0170820f7a3c8aa0d6148173f4c37a8c0c7be803177778cda166bc"
+          },
+          {
+            "id": "evidence.upload",
+            "version": "1",
+            "digest": "fd000c33fdb9fb53e118d57f6a601653771b5fffbd60941289a5e17416953d42"
+          },
+          {
+            "id": "flow.upload",
+            "version": "1",
+            "digest": "34342406b481910793d0bd8b251558ed3dd145f1d76a29a7c540841cb829180d"
+          },
+          {
+            "id": "language.upload.php",
+            "version": "1",
+            "digest": "1a82155af19e1cc48fb040b6435ab6cc7db55630a14f7829b19b0e1729d09a4d"
+          },
+          {
+            "id": "pack.upload",
+            "version": "1",
+            "digest": "ca7c9cd4cedb5519f96a2c6c2066b8d0dc7f802fe80822bb73a9297381771860"
+          },
+          {
+            "id": "source.symfony-input-v1",
+            "version": "1",
+            "digest": "d44c3f1883f55ad8f1a6cb07cc0423e66c0c81e77946865600766a053e163303"
+          }
+        ],
+        "digest": "5de23ba0a9c11ca70bbdbcab63bf9eb3d83a6678fd6271d14f0cde83eab18cc2",
+        "required": [
+          "control_flow",
+          "dispatch_binding",
+          "entry_registration",
+          "input_source",
+          "invoked_callable",
+          "sink_binding",
+          "upload_operand"
+        ],
+        "limits": [
+          "bounded existing adapters only; no additional discovery or safety guarantees",
+          "source-only Symfony route and argument binding; runtime container and framework validation are not inferred",
+          "verified registration/dispatch/invocation only; context-specific effects"
+        ]
+      },
+      "upload": {
+        "operation": "UploadedFile::move",
+        "contract_id": "symfony-uploaded-file-move-v1",
+        "stored_name": "client",
+        "extension_origin": "client",
+        "destination_served": "yes",
+        "destination": "/public/media",
+        "paths": [
+          {
+            "dependency": 0,
+            "operand": "upload_content",
+            "protection": "raw"
+          },
+          {
+            "dependency": 1,
+            "operand": "stored_name",
+            "protection": "raw"
+          }
+        ]
+      },
+      "api_model": {
+        "id": "symfony-uploaded-file-move-v1",
+        "library": "symfony/http-foundation",
+        "semantics": "UploadedFile::move(directory, name) stores the received upload under the directory in argument 0 and the optional name in argument 1. The framework extracts the final path component of a supplied name; if omitted or null the temporary file basename is used. getClientOriginalName, getClientOriginalExtension and getClientMimeType expose client metadata. getMimeType and guessExtension derive their result from file contents. The write occurs without applying an application-specific file type policy or constraining the directory operand to an application root.",
+        "reference": "https://github.com/symfony/symfony/blob/6.4/src/Symfony/Component/HttpFoundation/File/UploadedFile.php#L150"
+      },
+      "completeness": {
+        "claim_kind": "upload",
+        "required": [
+          "input_source",
+          "sink_binding",
+          "invoked_callable",
+          "control_flow",
+          "upload_operand",
+          "entry_registration",
+          "dispatch_binding"
+        ],
+        "evidence": {
+          "control_flow": [
+            {
+              "kind": "operation",
+              "text": "$file-\u003emove($this-\u003egetParameter('media_directory'), $file-\u003egetClientOriginalName())",
+              "span": {
+                "file": "src/Controller/NoteController.php",
+                "start_line": 38,
+                "end_line": 38,
+                "start_byte": 1169,
+                "end_byte": 1252
+              },
+              "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+            },
+            {
+              "kind": "invoked_callable",
+              "text": "#[Route('/locked/media', methods: ['POST'])]\n    public function media(Request $request): Response\n    {\n        $file = $request-\u003efiles-\u003eget('doc');\n        $file-\u003emove($this-\u003egetParameter('media_directory'), $file-\u003egetClientOriginalName());\n        return new Response('');\n    }",
+              "span": {
+                "file": "src/Controller/NoteController.php",
+                "start_line": 34,
+                "end_line": 40,
+                "start_byte": 1011,
+                "end_byte": 1292
+              },
+              "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+            },
+            {
+              "kind": "entry_registration",
+              "text": "Route('/locked/media', methods: ['POST'])",
+              "span": {
+                "file": "src/Controller/NoteController.php",
+                "start_line": 34,
+                "end_line": 34,
+                "start_byte": 1013,
+                "end_byte": 1054
+              },
+              "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+            }
+          ],
+          "dispatch_binding": [
+            {
+              "kind": "entry_registration",
+              "text": "Route('/locked/media', methods: ['POST'])",
+              "span": {
+                "file": "src/Controller/NoteController.php",
+                "start_line": 34,
+                "end_line": 34,
+                "start_byte": 1013,
+                "end_byte": 1054
+              },
+              "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+            }
+          ],
+          "entry_registration": [
+            {
+              "kind": "entry_registration",
+              "text": "Route('/locked/media', methods: ['POST'])",
+              "span": {
+                "file": "src/Controller/NoteController.php",
+                "start_line": 34,
+                "end_line": 34,
+                "start_byte": 1013,
+                "end_byte": 1054
+              },
+              "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+            }
+          ],
+          "input_source": [
+            {
+              "kind": "input_source",
+              "text": "$request-\u003efiles-\u003eget('doc')",
+              "span": {
+                "file": "src/Controller/NoteController.php",
+                "start_line": 37,
+                "end_line": 37,
+                "start_byte": 1132,
+                "end_byte": 1159
+              },
+              "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+            },
+            {
+              "kind": "input_source",
+              "text": "$file-\u003egetClientOriginalName()",
+              "span": {
+                "file": "src/Controller/NoteController.php",
+                "start_line": 38,
+                "end_line": 38,
+                "start_byte": 1221,
+                "end_byte": 1251
+              },
+              "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+            }
+          ],
+          "invoked_callable": [
+            {
+              "kind": "invoked_callable",
+              "text": "#[Route('/locked/media', methods: ['POST'])]\n    public function media(Request $request): Response\n    {\n        $file = $request-\u003efiles-\u003eget('doc');\n        $file-\u003emove($this-\u003egetParameter('media_directory'), $file-\u003egetClientOriginalName());\n        return new Response('');\n    }",
+              "span": {
+                "file": "src/Controller/NoteController.php",
+                "start_line": 34,
+                "end_line": 40,
+                "start_byte": 1011,
+                "end_byte": 1292
+              },
+              "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+            }
+          ],
+          "sink_binding": [
+            {
+              "kind": "sink_binding",
+              "text": "move",
+              "span": {
+                "file": "src/Controller/NoteController.php",
+                "start_line": 38,
+                "end_line": 38,
+                "start_byte": 1176,
+                "end_byte": 1180
+              },
+              "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+            }
+          ],
+          "upload_operand": [
+            {
+              "kind": "upload_operand",
+              "text": "$file",
+              "span": {
+                "file": "src/Controller/NoteController.php",
+                "start_line": 38,
+                "end_line": 38,
+                "start_byte": 1169,
+                "end_byte": 1174
+              },
+              "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+            },
+            {
+              "kind": "upload_operand",
+              "text": "$this-\u003egetParameter('media_directory')",
+              "span": {
+                "file": "src/Controller/NoteController.php",
+                "start_line": 38,
+                "end_line": 38,
+                "start_byte": 1181,
+                "end_byte": 1219
+              },
+              "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+            },
+            {
+              "kind": "upload_operand",
+              "text": "$file-\u003egetClientOriginalName()",
+              "span": {
+                "file": "src/Controller/NoteController.php",
+                "start_line": 38,
+                "end_line": 38,
+                "start_byte": 1221,
+                "end_byte": 1251
+              },
+              "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+            }
+          ]
+        },
+        "blockers": [],
+        "coverage": [],
+        "scope": "unrestricted-upload claim over one verified upload write: stored-name origin, server-side type controls dominating the write and the destination; path containment is a separate claim"
+      },
+      "id": "candidate:v1:72b54f936a2335c18b9a80943f46557d050f019a58af9cb4bc831ba5ab06c9b1",
+      "entry_id": "entry:v1:60145a012a298f60e1daf8e6ab1c237c664f1385d0a27bfa1ad618f05b6481c1",
+      "invocation_context_id": "invocation:v1:a4484b077312994624b076e842a27d807a7a3d1e8013e2ce376f6cbca408543b",
+      "kind": "file_upload_candidate",
+      "sink": {
+        "kind": "file_upload_candidate",
+        "text": "$file-\u003emove($this-\u003egetParameter('media_directory'), $file-\u003egetClientOriginalName())",
+        "span": {
+          "file": "src/Controller/NoteController.php",
+          "start_line": 38,
+          "end_line": 38,
+          "start_byte": 1169,
+          "end_byte": 1252
+        },
+        "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+      },
+      "dependencies": [
+        {
+          "sink_slot": "upload_content",
+          "source": {
+            "kind": "input_source",
+            "text": "$request-\u003efiles-\u003eget('doc')",
+            "span": {
+              "file": "src/Controller/NoteController.php",
+              "start_line": 37,
+              "end_line": 37,
+              "start_byte": 1132,
+              "end_byte": 1159
+            },
+            "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+          },
+          "transfers": [
+            {
+              "kind": "assignment",
+              "text": "$file = $request-\u003efiles-\u003eget('doc')",
+              "span": {
+                "file": "src/Controller/NoteController.php",
+                "start_line": 37,
+                "end_line": 37,
+                "start_byte": 1124,
+                "end_byte": 1159
+              },
+              "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+            },
+            {
+              "kind": "value_reference",
+              "text": "$file",
+              "span": {
+                "file": "src/Controller/NoteController.php",
+                "start_line": 38,
+                "end_line": 38,
+                "start_byte": 1169,
+                "end_byte": 1174
+              },
+              "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+            }
+          ]
+        },
+        {
+          "sink_slot": "stored_name",
+          "source": {
+            "kind": "input_source",
+            "text": "$file-\u003egetClientOriginalName()",
+            "span": {
+              "file": "src/Controller/NoteController.php",
+              "start_line": 38,
+              "end_line": 38,
+              "start_byte": 1221,
+              "end_byte": 1251
+            },
+            "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+          },
+          "transfers": []
+        }
+      ],
+      "context": [
+        {
+          "kind": "invoked_callable",
+          "text": "#[Route('/locked/media', methods: ['POST'])]\n    public function media(Request $request): Response\n    {\n        $file = $request-\u003efiles-\u003eget('doc');\n        $file-\u003emove($this-\u003egetParameter('media_directory'), $file-\u003egetClientOriginalName());\n        return new Response('');\n    }",
+          "span": {
+            "file": "src/Controller/NoteController.php",
+            "start_line": 34,
+            "end_line": 40,
+            "start_byte": 1011,
+            "end_byte": 1292
+          },
+          "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+        },
+        {
+          "kind": "entry_registration",
+          "text": "Route('/locked/media', methods: ['POST'])",
+          "span": {
+            "file": "src/Controller/NoteController.php",
+            "start_line": 34,
+            "end_line": 34,
+            "start_byte": 1013,
+            "end_byte": 1054
+          },
+          "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+        },
+        {
+          "kind": "sink_binding",
+          "text": "move",
+          "span": {
+            "file": "src/Controller/NoteController.php",
+            "start_line": 38,
+            "end_line": 38,
+            "start_byte": 1176,
+            "end_byte": 1180
+          },
+          "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+        },
+        {
+          "kind": "upload_operand",
+          "text": "$file",
+          "span": {
+            "file": "src/Controller/NoteController.php",
+            "start_line": 38,
+            "end_line": 38,
+            "start_byte": 1169,
+            "end_byte": 1174
+          },
+          "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+        },
+        {
+          "kind": "upload_operand",
+          "text": "$this-\u003egetParameter('media_directory')",
+          "span": {
+            "file": "src/Controller/NoteController.php",
+            "start_line": 38,
+            "end_line": 38,
+            "start_byte": 1181,
+            "end_byte": 1219
+          },
+          "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+        },
+        {
+          "kind": "upload_operand",
+          "text": "$file-\u003egetClientOriginalName()",
+          "span": {
+            "file": "src/Controller/NoteController.php",
+            "start_line": 38,
+            "end_line": 38,
+            "start_byte": 1221,
+            "end_byte": 1251
+          },
+          "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+        }
+      ],
+      "gaps": [],
+      "assessment": {
+        "status": "not_run",
+        "reason": "upload analyzer not used for this run (--only-family configuration)"
+      }
+    }
+  ],
+  "gaps": [],
+  "files": [
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "blog/src/Controller/PostController.php",
+        "start_line": 1,
+        "end_line": 12,
+        "start_byte": 0,
+        "end_byte": 458
+      },
+      "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "public/index.php",
+        "start_line": 1,
+        "end_line": 2,
+        "start_byte": 0,
+        "end_byte": 6
+      },
+      "sha256": "00aba3928cd622ad67c0f81ecd5aa8699e07f8f4908c045fe34f6a2dc0067b37"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "src/Controller/NoteController.php",
+        "start_line": 1,
+        "end_line": 52,
+        "start_byte": 0,
+        "end_byte": 1652
+      },
+      "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "src/Entity/Account.php",
+        "start_line": 1,
+        "end_line": 54,
+        "start_byte": 0,
+        "end_byte": 1038
+      },
+      "sha256": "a2993ee13060f662c08053c5a8615d69811794363acf5c63b08d1fa8ecd71fd3"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "src/Entity/Note.php",
+        "start_line": 1,
+        "end_line": 17,
+        "start_byte": 0,
+        "end_byte": 234
+      },
+      "sha256": "ce0ed2142e0a743b31c1672bb05500b58c70bc0cf11cefbe0d7bb24c9375ad10"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "tools/job.php",
+        "start_line": 1,
+        "end_line": 2,
+        "start_byte": 0,
+        "end_byte": 6
+      },
+      "sha256": "00aba3928cd622ad67c0f81ecd5aa8699e07f8f4908c045fe34f6a2dc0067b37"
+    }
+  ],
+  "limitations": [
+    "ESM relative imports, literal CommonJS requires and direct exported handlers are resolved; dynamic imports, re-exports and mutated module bindings remain uncertain",
+    "Verified Express receiver construction required, with direct registrations or route(path) chains on it; a stored route object and effective middleware are not resolved",
+    "Supported helpers bind identifier parameters and direct returns; finite literal tables and local literal-argument factories retain closure contexts. Unsupported branches/captures, wrappers, unknown calls, recursion and asynchronous continuations remain gaps",
+    "SQL text, NoSQL $where strings, query documents, and request-field validation are candidate findings, not confirmed vulnerabilities",
+    "PHP supports server-mapped file entries with literal and finite-alternative include composition; unresolvable dynamic includes, loops, mutation and whole-program class hierarchies remain gaps",
+    "PHP helper expansion is bounded to depth 4 and 256 calls per entry; framework adapters and template engines are not modeled",
+    "PHP SQL text, command strings, output rendering and file operands are candidate findings, not confirmed vulnerabilities",
+    "Symfony route discovery covers source-backed attributes, annotations and YAML registrations",
+    "Analyzer family selection: skipped [], only [configuration]. Excluded records remain unassessed; existing deterministic findings are retained. This scope choice is not an assessment.",
+    "Judged 0 distinct candidate signatures across 0 total entry contexts (0 derived across equivalent entry contexts)."
+  ],
+  "analysis_guidelines": [
+    {
+      "id": "php",
+      "version": "2",
+      "languages": [
+        "php"
+      ]
+    }
+  ],
+  "only_families": [
+    "configuration"
+  ],
+  "shared_code": {
+    "version": 1,
+    "places": []
+  },
+  "applications": [
+    {
+      "id": "app:v1:008496a52725db00595c0615f72bcbd27a16d9ea5ae3688eee4d40536c1f53be",
+      "root": "blog",
+      "entry_ids": []
+    },
+    {
+      "id": "app:v1:5d96a11a35d9c89fbaf4aa7b1ef8a6d9e5bc2c3870de5f7fbddb57f57d913078",
+      "root": ".",
+      "entry_ids": [
+        "entry:v1:60145a012a298f60e1daf8e6ab1c237c664f1385d0a27bfa1ad618f05b6481c1"
+      ]
+    }
+  ],
+  "sensitive_fields": {
+    "source": "foundation",
+    "sha256": "f8be457fef15e970068a3d52ca3bc7eca0cce8986d8edb47fda72816e0b10e85",
+    "entries": {
+      "credentials": [
+        "*password*",
+        "*passwd*",
+        "*secret*",
+        "*token",
+        "*_token_*",
+        "*_pwd_*",
+        "*_passphrase_*",
+        "*_passcode_*",
+        "*_recovery_code_*",
+        "*_otp_*",
+        "*_totp_*",
+        "*_mfa_*",
+        "*_credential_*",
+        "*_credentials_*",
+        "*_jwt_*",
+        "*_bearer_*",
+        "*_api_key_*",
+        "*_private_key_*",
+        "*_access_key_*",
+        "*_session_id_*",
+        "*_cvv_*",
+        "*_cvv2_*",
+        "*_cvc_*",
+        "authorization",
+        "cookie"
+      ],
+      "identifiers": [
+        "username",
+        "address",
+        "*_email_*",
+        "*_email_address_*",
+        "*_phone_*",
+        "*_phone_number_*",
+        "*_telephone_*",
+        "*_cellphone_*",
+        "*_mobile_*",
+        "*_full_name_*",
+        "*_first_name_*",
+        "*_given_name_*",
+        "*_last_name_*",
+        "*_surname_*",
+        "*_family_name_*",
+        "*_street_address_*",
+        "*_dob_*",
+        "*_date_of_birth_*",
+        "*_birthdate_*",
+        "*_birthday_*",
+        "*_national_id_*",
+        "*_passport_*",
+        "*_driver_license_*",
+        "*_drivers_license_*",
+        "*_driver_licence_*",
+        "*_drivers_licence_*",
+        "*_driving_licence_*",
+        "*_diagnosis_*",
+        "*_medical_record_number_*",
+        "*_iban_*",
+        "*_bank_account_*",
+        "*_bank_acct_*",
+        "*_account_number_*",
+        "*_account_no_*",
+        "*_credit_card_*",
+        "*_credit_card_number_*",
+        "*_card_number_*",
+        "*_card_no_*"
+      ],
+      "tax_ids": [
+        "*_ssn_*",
+        "*_ss_number_*",
+        "*_ss_no_*",
+        "*_social_security_number_*",
+        "*_social_security_no_*",
+        "*_national_insurance_number_*",
+        "*_tax_id_*",
+        "*_taxpayer_identification_number_*",
+        "*_vat_number_*",
+        "tin",
+        "itin",
+        "ein"
+      ]
+    }
+  }
+}

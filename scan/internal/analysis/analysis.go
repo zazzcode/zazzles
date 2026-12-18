@@ -72,6 +72,9 @@ type CandidateUse struct {
 	Recovery        *RecoveryFacts        `json:"recovery,omitempty"`
 	PasswordHash    *PasswordHashFacts    `json:"password_hash,omitempty"`
 	Configuration   *ConfigurationFacts   `json:"configuration,omitempty"`
+	// SettingScope says how far a setting reaches. It stands beside
+	// Configuration and is never sent to the decision model.
+	SettingScope *SettingScope `json:"setting_scope,omitempty"`
 	// StoredOrigin is write-set evidence for a record whose stored origin is
 	// unresolved (blocked by storage_origin_unresolved). It is evidence, not a
 	// verdict: the record stays Review.
@@ -205,6 +208,9 @@ type AnalysisReport struct {
 	// SharedCode lists the places in the code that several entries reach,
 	// computed from the final statuses. Older reports have none.
 	SharedCode *SharedCodeReport `json:"shared_code,omitempty"`
+	// Applications are the project roots that settings name, with their
+	// entries. Older reports and reports without such a setting have none.
+	Applications []Application `json:"applications,omitempty"`
 	// SensitiveFields says which list of sensitive field names was used.
 	SensitiveFields *sensitivefields.Summary `json:"sensitive_fields,omitempty"`
 }

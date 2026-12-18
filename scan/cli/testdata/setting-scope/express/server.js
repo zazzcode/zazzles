@@ -1,0 +1,15 @@
+const express = require('express')
+const serveIndex = require('serve-index')
+const session = require('express-session')
+
+const app = express()
+const admin = express.Router()
+
+app.use(session({ secret: 's', cookie: { httpOnly: false } }))
+app.use('/ftp', serveIndex('ftp'))
+admin.use(session({ secret: 't', cookie: { secure: false } }))
+admin.get('/panel', (req, res) => { res.send('panel') })
+app.use('/admin', admin)
+app.use(serveIndex('public'))
+app.get('/', (req, res) => { res.send('ok') })
+app.listen(3000)

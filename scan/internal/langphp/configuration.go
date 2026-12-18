@@ -31,13 +31,29 @@ func (s *phpSet) finishConfiguration(out *analysis.AnalysisReport) {
 		s.emitSymfonyChecks(out, p)
 		s.emitDeploy(out, p.root, p)
 	}
+	out.AssignApplications()
+}
+
+// settingReach is how far a setting reaches, as the producer that read it
+// knows: kind is a kind of analysis.SettingScope, qualifier is set only when
+// the producer knows more than the raw scope, and project is the proven
+// project root of an application setting, nil when no root is proven.
+type settingReach struct {
+	kind, qualifier string
+	project         *symfonyProject
+}
+
+// projectReach is the reach of a project or deployment setting: the
+// application of the project root when a project is known.
+func projectReach(p *symfonyProject) settingReach {
+	return settingReach{kind: analysis.SettingApplication, project: p}
 }
 
 // emitConfig records one candidate. scope is the evidence of the setting's
 // real scope: a directory block, a project manifest, a deployment file. A
 // candidate without it keeps the role empty, and the policy then holds the
 // claim for evidence.
-func (s *phpSet) emitConfig(out *analysis.AnalysisReport, root string, facts *analysis.ConfigurationFacts, scope analysis.Evidence, gaps []analysis.Gap) {
+func (s *phpSet) emitConfig(out *analysis.AnalysisReport, root string, facts *analysis.ConfigurationFacts, scope analysis.Evidence, reach settingReach, gaps []analysis.Gap) {
 	setting := facts.Setting
 	entryID, invocationID, ok := s.configEntry(out, root)
 	if !ok {
@@ -57,10 +73,18 @@ func (s *phpSet) emitConfig(out *analysis.AnalysisReport, root string, facts *an
 			blockers = append(blockers, g)
 		}
 	}
+	saved, ok := analysis.SaveableSettingScope(analysis.SettingScope{Kind: reach.kind, Qualifier: reach.qualifier}, facts.Scope)
+	if !ok {
+		out.Gaps = append(out.Gaps, analysis.SettingScopeGap(facts.Check, setting.Span))
+	}
+	settingScope := &saved
+	if ok && saved.Kind == analysis.SettingApplication && reach.project != nil && analysis.ValidApplicationRoot(reach.project.root) {
+		settingScope.ApplicationID = out.AddApplication(reach.project.root)
+	}
 	out.Uses = append(out.Uses, analysis.CandidateUse{
 		ID:      fmt.Sprintf("use:configuration:%s:%d:%s", setting.Span.File, setting.Span.StartLine, facts.Check),
 		EntryID: entryID, InvocationContextID: invocationID, Kind: analysis.ConfigurationKind,
-		Sink: setting, Configuration: facts, Gaps: append([]analysis.Gap{}, gaps...),
+		Sink: setting, Configuration: facts, SettingScope: settingScope, Gaps: append([]analysis.Gap{}, gaps...),
 		Assessment: analysis.Assessment{Status: "not_run"},
 		Completeness: &analysis.Completeness{
 			ClaimKind: "configuration", Required: []string{"setting", "scope"},
@@ -320,7 +344,7 @@ func (v *deployView) mappingGaps() []analysis.Gap {
 	var out []analysis.Gap
 	for _, img := range v.images {
 		for _, g := range img.Gaps {
-			out = append(out, analysis.Gap{Kind: g.Kind, Detail: g.Detail, At: analysis.Span{File: g.File, StartLine: g.Line}})
+			out = append(out, analysis.Gap{Kind: g.Kind, Detail: g.Detail, At: analysis.Span{File: g.File, StartLine: g.Line, EndLine: g.Line}})
 		}
 	}
 	return out

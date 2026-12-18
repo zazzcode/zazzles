@@ -125,7 +125,7 @@ func falseFlag(m *phpModule, n *sitter.Node) (string, []analysis.Evidence, bool)
 }
 
 // emitSourceCookies records the session cookie flags PHP code sets to false.
-func (s *phpSet) emitSourceCookies(out *analysis.AnalysisReport, root string, scope func(file string) analysis.Evidence) {
+func (s *phpSet) emitSourceCookies(out *analysis.AnalysisReport, root string, scope func(file string) analysis.Evidence, reach settingReach) {
 	for _, c := range s.projectSourceSettings(root).cookies {
 		file, line := c.setting.Span.File, c.setting.Span.StartLine
 		facts := &analysis.ConfigurationFacts{
@@ -135,7 +135,7 @@ func (s *phpSet) emitSourceCookies(out *analysis.AnalysisReport, root string, sc
 		if ev, ok := s.deployment(root).shipped(file); ok {
 			facts.Joined = append(facts.Joined, ev)
 		}
-		s.emitConfig(out, root, facts, scope(file), nil)
+		s.emitConfig(out, root, facts, scope(file), reach, nil)
 	}
 }
 
@@ -156,7 +156,7 @@ func (s *phpSet) emitPlainSource(out *analysis.AnalysisReport, root string) {
 		if shipped, ok := s.deployment(root).shipped(file); ok {
 			facts.Joined = append(facts.Joined, shipped)
 		}
-		s.emitConfig(out, root, facts, s.sourceScope(file), nil)
+		s.emitConfig(out, root, facts, s.sourceScope(file), projectReach(nil), nil)
 	}
-	s.emitSourceCookies(out, root, s.sourceScope)
+	s.emitSourceCookies(out, root, s.sourceScope, projectReach(nil))
 }

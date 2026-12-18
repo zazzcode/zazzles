@@ -29,6 +29,9 @@ the same definitions.
   analysis and not block the claim.
 - **Candidate, use, record:** an operation that the scanner found in the source, with its locations,
   helpers, conditions and open points. The decision model judges candidates.
+- **Carrier:** the entry that a setting is recorded on, because every record needs one. It links to
+  the setting and is not its cause. [Where each problem is
+  shown](interpreting-results.md#where-each-problem-is-shown)
 - **Claim:** one security question about one operation, field or control, such as whether an input can
   change a database query.
 - **Decision model, judge:** a model that picks one answer for each question from a fixed list and
@@ -38,6 +41,9 @@ the same definitions.
   answer never fills a gap in the evidence.
 - **Family:** a group of checks that you can select together, such as `sql`.
   [Families](running-scans.md#analyzer-families)
+- **Home:** the one place in the report where a record is shown with its full detail: the Settings
+  part for a setting that holds beyond one entry, otherwise its entry. Other places link to it.
+  [Where each problem is shown](interpreting-results.md#where-each-problem-is-shown)
 - **Model-resolved:** the status rests on a point that the scanner could not settle and the model
   answered with evidence that was checked. [Model-resolved
   records](interpreting-results.md#model-resolved-records)

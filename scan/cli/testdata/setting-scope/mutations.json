@@ -1,0 +1,45 @@
+{
+ "note": "Changes to a pinned capture that both saved-report readers must refuse. at selects the object to change: use:<kind> is the setting_scope of the first setting of that kind, use:none is the first use without a configuration, app:<n> is a row of applications and report is the report. set merges keys, delete removes keys. In values, $E0 and $E1 are the first two entry IDs in sorted order, $OWN is the selected use's entry, $APP is the first application ID, $OTHER is an entry that is not the selected use's, $RAW is the selected setting's raw scope and $LONG is 121 letters. Keys with special effects: null_scope makes the scope null, rehash recomputes the row ID from the new root, reverse_applications and repeat_application change the rows, copy_members_of copies the members of another row. schema reject marks a change that the published v4 schema refuses as well; every valid case passes it.",
+ "valid": [
+  {"name": "old report without scopes", "capture": "php", "at": "strip"},
+  {"name": "group without members", "capture": "php", "at": "use:group"},
+  {"name": "group of two sorted entries", "capture": "php", "at": "use:group", "set": {"entry_ids": ["$E0", "$E1"]}}
+ ],
+ "invalid": [
+  {"name": "unknown kind", "schema": "reject", "capture": "php", "at": "use:group", "set": {"kind": "everywhere"}},
+  {"name": "missing kind", "schema": "reject", "capture": "php", "at": "use:group", "delete": ["kind"]},
+  {"name": "null scope", "schema": "reject", "capture": "php", "at": "use:application", "set": {"null_scope": true}},
+  {"name": "scope on a use that is not a setting", "capture": "php", "at": "use:none", "set": {"kind": "application"}},
+  {"name": "application lists entries", "capture": "php", "at": "use:application", "set": {"entry_ids": ["$E0", "$E1"]}},
+  {"name": "unknown lists entries", "capture": "php", "at": "use:group", "set": {"kind": "unknown", "entry_ids": ["$E0", "$E1"]}},
+  {"name": "unknown with a qualifier", "capture": "php", "at": "use:group", "set": {"kind": "unknown", "qualifier": "somewhere"}},
+  {"name": "group of one entry", "capture": "php", "at": "use:group", "set": {"entry_ids": ["$E0"]}},
+  {"name": "group of unsorted entries", "capture": "php", "at": "use:group", "set": {"entry_ids": ["$E1", "$E0"]}},
+  {"name": "group of a repeated entry", "capture": "php", "at": "use:group", "set": {"entry_ids": ["$E0", "$E0"]}},
+  {"name": "group of an unknown entry", "capture": "php", "at": "use:group", "set": {"entry_ids": ["$E0", "entry:v1:ffff"]}},
+  {"name": "group with null entries", "schema": "reject", "capture": "php", "at": "use:group", "set": {"entry_ids": null}},
+  {"name": "entry without members", "capture": "express", "at": "use:entry", "delete": ["entry_ids"]},
+  {"name": "entry naming another entry", "capture": "express", "at": "use:entry", "set": {"entry_ids": ["$OTHER"]}},
+  {"name": "entry naming two entries", "capture": "express", "at": "use:entry", "set": {"entry_ids": ["$E0", "$E1"]}},
+  {"name": "application ID of no row", "capture": "php", "at": "use:application", "set": {"application_id": "app:v1:0000000000000000000000000000000000000000000000000000000000000000"}},
+  {"name": "application ID on a group", "capture": "php", "at": "use:group", "set": {"application_id": "$APP"}},
+  {"name": "qualifier equal to the raw scope", "capture": "php", "at": "use:application", "set": {"qualifier": "$RAW"}},
+  {"name": "qualifier of two lines", "capture": "php", "at": "use:application", "set": {"qualifier": "a\nb"}},
+  {"name": "qualifier with a line separator", "capture": "php", "at": "use:application", "set": {"qualifier": "a b"}},
+  {"name": "empty qualifier", "schema": "reject", "capture": "php", "at": "use:application", "set": {"qualifier": ""}},
+  {"name": "null qualifier", "schema": "reject", "capture": "php", "at": "use:application", "set": {"qualifier": null}},
+  {"name": "empty application ID", "schema": "reject", "capture": "php", "at": "use:application", "set": {"application_id": ""}},
+  {"name": "null application ID", "schema": "reject", "capture": "php", "at": "use:application", "set": {"application_id": null}},
+  {"name": "qualifier too long", "schema": "reject", "capture": "php", "at": "use:application", "set": {"qualifier": "$LONG"}},
+  {"name": "application with a wrong ID", "capture": "php", "at": "app:0", "set": {"id": "app:v1:0000000000000000000000000000000000000000000000000000000000000000"}},
+  {"name": "application outside the scan root", "capture": "php", "at": "app:0", "set": {"root": "../x", "rehash": true}},
+  {"name": "application root not clean", "capture": "php", "at": "app:0", "set": {"root": "blog/", "rehash": true}},
+  {"name": "applications not sorted", "capture": "php", "at": "report", "set": {"reverse_applications": true}},
+  {"name": "applications repeated", "capture": "php", "at": "report", "set": {"repeat_application": true}},
+  {"name": "applications null", "schema": "reject", "capture": "php", "at": "report", "set": {"applications": null}},
+  {"name": "application members null", "schema": "reject", "capture": "php", "at": "app:0", "set": {"entry_ids": null}},
+  {"name": "application members missing", "schema": "reject", "capture": "php", "at": "app:0", "delete": ["entry_ids"]},
+  {"name": "application member unknown", "capture": "php", "at": "app:0", "set": {"entry_ids": ["entry:v1:ffff"]}},
+  {"name": "application members shared", "capture": "php", "at": "app:1", "set": {"copy_members_of": 0}}
+ ]
+}

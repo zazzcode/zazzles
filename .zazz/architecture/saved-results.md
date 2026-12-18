@@ -86,6 +86,7 @@ A file over 512 MiB is refused. A problem is reported with the field and the rea
 | Accepts | Native reports, and older ones through the compatibility decoder | Native reports only |
 | Run manifest | Needed for `--validate-run` and `--run-manifest-file` | Optional; without it, or without coverage, the import records a hold |
 | Shared code | Recomputes a list of its own rule version and compares | Checks the shape |
+| Setting scope | `ValidateSettingScopes` in `analysis/setting_scope.go` | `validateSettingScopes` in `wire_setting_scope.go`; same rules, same corpus |
 
 The Agent reader shares no Go type with the scanner, because the installed tools must read a bundle without the scanner. So each
 rule exists twice, and nothing in the compiler keeps the copies equal:
@@ -158,6 +159,25 @@ can compute it again.
 The members and the rule are in [shared code](../../docs/scan/findings-schema.md#shared-code), the decision in
 [its specification](../specifications/scan/remediation-strategies/06-shared-code.md).
 
+## Settings
+
+A configuration use carries `setting_scope`, and the report `applications`: the reach of a setting as the analyzer that read it
+saw it. The producer sets the kind; there is no table from scope text to kind. `analysis/setting_scope.go` holds the types, the
+application rows (`AddApplication`, `AssignApplications` after the merge of languages, `selectApplications` for a selection) and
+`PartitionSettings`, which reports read.
+
+- It changes no status, count, ID or request. `scan/cli/setting_scope_test.go` pins request bodies and IDs from before the field.
+- Both readers check the rules with one corpus, `scan/cli/testdata/setting-scope/mutations.json`.
+- A report without the field gets a derived home: a `project` or `deployment` scope is application-wide unless the check's scope
+  names a place (`analysis.ScopeNamesPlace`: a listed directory), a mount stays with its entry only when the scope evidence span
+  and path equal the entry's, and everything else has no recorded scope.
+- A producer saves a scope through `analysis.SaveableSettingScope`: a qualifier that both readers would refuse makes the scope
+  `unknown` with a report gap `setting_scope_unrecorded`, so the scanner always reads its own report.
+- HTML and text build their rows from one partition, `settingUnits` in `report/settings.go`, so they count the same rows.
+- HTML and text show settings first. A setting that is not of kind `entry` leaves its carrier's row, which links to it.
+
+Members are in [settings](../../docs/scan/findings-schema.md#settings).
+
 ## List of sensitive field names
 
 `sensitive_fields` says which list of names the scan used: the project's file or the foundation list, with path, SHA-256,
@@ -199,6 +219,8 @@ Labels for users are in the [glossary](../../docs/scan/glossary.md) and in
   no safety badge. The row shows where the entry is declared; the place of the operation is inside.
 - **Colors.** Red is only for `confirmed_vulnerability`, orange for poor practice, blue for Review, green only for a final
   `protected_for_claim`. The label is always there as well. One green claim never colors another claim of the same record.
+- **Settings first.** The settings part, from `report/settings.go`, precedes shared code and the rows. It uses the entries grid
+  with eight columns, adding "Entries behind it". Every color it uses is a variable in `:root` (`TestSettingsPalette`).
 - **Only results of Code Scan.** Comparisons with other tools belong to `.zazz/evaluation/`.
 
 The entry labels of all views come from `report/entries.go` ([presentation of entries](common-entry-dispatch.md#presentation)).

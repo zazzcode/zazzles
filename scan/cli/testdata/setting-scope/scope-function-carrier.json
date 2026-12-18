@@ -1,0 +1,12 @@
+[
+ {
+  "setting": "csrf_disabled config/packages/framework.yaml:2",
+  "kind": "application",
+  "application": "."
+ },
+ {
+  "setting": "debug_enabled deploy/php.ini:2",
+  "kind": "application",
+  "application": "."
+ }
+]

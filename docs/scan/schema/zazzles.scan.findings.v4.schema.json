@@ -34,7 +34,8 @@
       "anyOf": [{"type": "array", "items": {"$ref": "#/$defs/evidence"}}, {"type": "null"}]
     },
     "shared_code": {"$ref": "#/$defs/sharedCode"},
-    "sensitive_fields": {"$ref": "#/$defs/sensitiveFields"}
+    "sensitive_fields": {"$ref": "#/$defs/sensitiveFields"},
+    "applications": {"type": "array", "items": {"$ref": "#/$defs/application"}}
   },
   "if": {
     "required": ["uses"],
@@ -537,6 +538,7 @@
         "sink": {"$ref": "#/$defs/evidence"},
         "assessment": {"$ref": "#/$defs/assessment"},
         "sensitive_field_entries": {"$ref": "#/$defs/sensitiveFieldEntries"},
+        "setting_scope": {"$ref": "#/$defs/settingScope"},
         "dependencies": {
           "anyOf": [{"type": "array", "items": {"$ref": "#/$defs/dependency"}}, {"type": "null"}]
         },
@@ -656,6 +658,27 @@
       "type": "array",
       "uniqueItems": true,
       "items": {"type": "string", "pattern": "^[*]?[A-Za-z0-9_-]+[*]?$", "maxLength": 64}
+    },
+    "settingScope": {
+      "description": "How far a setting reaches, set by the analyzer that read it. Only a configuration use has one. Absent in a report from a build before setting scopes. An entry setting names its own entry; a group names two or more sorted entries or none; an application or unknown setting names none. application_id names a row of applications.",
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": {"enum": ["application", "group", "entry", "unknown"]},
+        "application_id": {"type": "string", "pattern": "^app:v1:[0-9a-f]{64}$"},
+        "entry_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "qualifier": {"type": "string", "minLength": 1, "maxLength": 120}
+      }
+    },
+    "application": {
+      "description": "A project root that a setting names, with the entries whose file lies under it and under no deeper application root. The ID is app:v1: and the SHA-256 of the JSON array [\"application\", root]. Rows are sorted by ID; member lists are sorted and disjoint.",
+      "type": "object",
+      "required": ["id", "root", "entry_ids"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^app:v1:[0-9a-f]{64}$"},
+        "root": {"type": "string", "minLength": 1},
+        "entry_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
+      }
     },
     "sharedCode": {
       "description": "Places in the code that two or more entries reach, computed from the final statuses by the rule of the named version. Sharing is a fact; it does not show that one repair is enough. Absent in a report from a build before shared code. A reader of another rule version accepts a role it does not know.",

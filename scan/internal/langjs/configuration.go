@@ -51,12 +51,12 @@ func (s *moduleSet) configurationCandidates(out *analysis.AnalysisReport, select
 				case libraryCall(m, arg, "express-session", ""):
 					if opts := argumentObject(m, arg, 0); opts != nil {
 						if cookie := resolvedProperty(m, opts, "cookie"); cookie != nil {
-							s.cookieSettings(out, m, call, arg, cookie, receiver)
+							s.cookieSettings(out, m, call, arg, cookie, i, receiver)
 						}
 					}
 				case libraryCall(m, arg, "cookie-session", ""):
 					if opts := argumentObject(m, arg, 0); opts != nil {
-						s.cookieSettings(out, m, call, arg, opts, receiver)
+						s.cookieSettings(out, m, call, arg, opts, i, receiver)
 					}
 				}
 			}
@@ -97,9 +97,45 @@ func (s *moduleSet) directoryListing(out *analysis.AnalysisReport, m *sourceModu
 	for i := first; i < index; i++ {
 		joined = append(joined, s.mountMiddleware(m, args.NamedChild(i)))
 	}
+	// A listing with a path is the setting of its own registration.
+	reach := analysis.SettingScope{Kind: analysis.SettingEntry}
+	if !hasPath {
+		reach = s.settingReach(m, use, index)
+	}
 	s.recordConfiguration(out, m, use, receiver, &analysis.ConfigurationFacts{
 		Check: analysis.CheckDirectoryListing, Setting: setting, Value: "serve-index", Scope: rel, Joined: joined,
-	}, m.callEvidence("scope", use))
+	}, m.callEvidence("scope", use), reach)
+}
+
+// settingReach is how far a middleware registered by a use call reaches.
+// A call without a path on a receiver that nothing mounts reaches every
+// request the application serves. A path, or one known mount of the
+// receiver, limits it to a prefix of routes, which are not listed. Any other
+// registration, such as a path that is not a literal or a receiver mounted in
+// several places or through a part that is not read, is unknown.
+func (s *moduleSet) settingReach(m *sourceModule, use *sitter.Node, index uint) analysis.SettingScope {
+	unknown := analysis.SettingScope{Kind: analysis.SettingUnknown}
+	args := use.ChildByFieldName("arguments")
+	prefix, hasPath := pathLiteral(args.NamedChild(0), m.src)
+	if !hasPath && index > 0 && !s.isMiddleware(m, args.NamedChild(0), 0) {
+		return unknown
+	}
+	fn, _ := memberCall(use)
+	if fn == nil {
+		return unknown
+	}
+	places := s.placesOf(m, registrationReceiver(m.src, fn.ChildByFieldName("object")))
+	if len(places) != 1 || places[0].open || places[0].cut != nil {
+		return unknown
+	}
+	if len(places[0].mounts) > 0 {
+		prefix = joinPath(places[0].prefix, prefix)
+	}
+	if strings.Trim(prefix, "/") == "" {
+		return analysis.SettingScope{Kind: analysis.SettingApplication}
+	}
+	// recordConfiguration saves the prefix only when it is one short label.
+	return analysis.SettingScope{Kind: analysis.SettingGroup, Qualifier: prefix}
 }
 
 // mountMiddleware is the evidence of a middleware argument: its function body
@@ -113,7 +149,7 @@ func (s *moduleSet) mountMiddleware(m *sourceModule, arg *sitter.Node) analysis.
 
 // cookieSettings records an explicit false httpOnly or secure option of the
 // cookie options object.
-func (s *moduleSet) cookieSettings(out *analysis.AnalysisReport, m *sourceModule, use, middleware, options *sitter.Node, receiver string) {
+func (s *moduleSet) cookieSettings(out *analysis.AnalysisReport, m *sourceModule, use, middleware, options *sitter.Node, index uint, receiver string) {
 	for _, st := range []struct{ option, check string }{
 		{"httpOnly", analysis.CheckSessionCookieScript},
 		{"secure", analysis.CheckSessionCookieTransport},
@@ -138,7 +174,7 @@ func (s *moduleSet) cookieSettings(out *analysis.AnalysisReport, m *sourceModule
 		}
 		s.recordConfiguration(out, m, use, receiver, &analysis.ConfigurationFacts{
 			Check: st.check, Setting: setting, Value: "false", Scope: "session cookie", Joined: joined,
-		}, m.evidence("scope", middleware))
+		}, m.evidence("scope", middleware), s.settingReach(m, use, index))
 	}
 }
 
@@ -189,7 +225,10 @@ func resolvedProperty(m *sourceModule, obj *sitter.Node, name string) *sitter.No
 }
 
 // recordConfiguration emits one candidate riding the entry of the registration.
-func (s *moduleSet) recordConfiguration(out *analysis.AnalysisReport, m *sourceModule, use *sitter.Node, receiver string, facts *analysis.ConfigurationFacts, scope analysis.Evidence) {
+// reach is the setting's scope as the caller knows it. An entry setting names
+// the entry of the registration; a registration that is the entry of several
+// mounts is a group of exactly those entries.
+func (s *moduleSet) recordConfiguration(out *analysis.AnalysisReport, m *sourceModule, use *sitter.Node, receiver string, facts *analysis.ConfigurationFacts, scope analysis.Evidence, reach analysis.SettingScope) {
 	entries := s.entriesFor(out, m.callSpan(use))
 	if len(entries) == 0 {
 		entries = s.mountEntry(out, m, use, receiver)
@@ -204,6 +243,18 @@ func (s *moduleSet) recordConfiguration(out *analysis.AnalysisReport, m *sourceM
 	deployed.ModelText = "This application source file registers the setting above on the Express application it builds; the application runs this registration when it starts."
 	facts.Joined = append(facts.Joined, deployed)
 	e := entries[0]
+	if reach.Kind == analysis.SettingEntry {
+		for _, other := range entries {
+			reach.EntryIDs = append(reach.EntryIDs, other.ID)
+		}
+		if len(reach.EntryIDs) > 1 {
+			reach.Kind = analysis.SettingGroup
+		}
+	}
+	reach, saveable := analysis.SaveableSettingScope(reach, facts.Scope)
+	if !saveable {
+		out.Gaps = append(out.Gaps, analysis.SettingScopeGap(facts.Check, facts.Setting.Span))
+	}
 	evidence := map[string][]analysis.Evidence{"setting": {facts.Setting}, "scope": {scope}, "dispatch_binding": {e.Location}}
 	for _, joined := range facts.Joined {
 		switch joined.Kind {
@@ -218,7 +269,7 @@ func (s *moduleSet) recordConfiguration(out *analysis.AnalysisReport, m *sourceM
 		}
 	}
 	out.Uses = append(out.Uses, analysis.CandidateUse{
-		EntryID: e.ID, Kind: analysis.ConfigurationKind, Sink: facts.Setting, Configuration: facts,
+		EntryID: e.ID, Kind: analysis.ConfigurationKind, Sink: facts.Setting, Configuration: facts, SettingScope: &reach,
 		Gaps:       []analysis.Gap{},
 		Assessment: analysis.Assessment{Status: "not_run"},
 		Completeness: &analysis.Completeness{

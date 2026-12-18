@@ -1,0 +1,51 @@
+[
+ {
+  "setting": "csrf_disabled blog/config/packages/framework.yaml:2",
+  "kind": "application",
+  "application": "blog"
+ },
+ {
+  "setting": "csrf_disabled config/packages/framework.yaml:2",
+  "kind": "application",
+  "application": "."
+ },
+ {
+  "setting": "debug_enabled config/packages/web_profiler.yaml:2",
+  "kind": "application",
+  "application": "."
+ },
+ {
+  "setting": "debug_enabled deploy/env.stage:2",
+  "kind": "application",
+  "application": "."
+ },
+ {
+  "setting": "debug_enabled deploy/php.ini:2",
+  "kind": "application",
+  "application": "."
+ },
+ {
+  "setting": "directory_listing deploy/site.conf:2",
+  "kind": "group"
+ },
+ {
+  "setting": "directory_listing deploy/site.conf:5",
+  "kind": "group"
+ },
+ {
+  "setting": "scheduled_privileged_writable Dockerfile:7",
+  "kind": "application",
+  "application": "."
+ },
+ {
+  "setting": "session_cookie_insecure_transport config/packages/framework.yaml:8",
+  "kind": "application",
+  "application": ".",
+  "qualifier": "when@prod"
+ },
+ {
+  "setting": "session_cookie_script_readable config/packages/framework.yaml:4",
+  "kind": "application",
+  "application": "."
+ }
+]

@@ -1,0 +1,3746 @@
+{
+  "finding_types": [
+    {
+      "id": "dom-xss",
+      "label": "Client-side XSS",
+      "description": "Browser or API data reaches a DOM or framework rendering operation in an active output context.",
+      "interpretation": "Client entries identify browser sources and verified sinks. Raw flows are construction findings; unknown origin, trust-to-template linkage or API response mapping remains Review. Framework defaults can protect a specific output.",
+      "remediation": "Prefer text APIs and default framework escaping/sanitization. Sanitize rich HTML before rendering, remove unnecessary trust bypasses and verify API origins.",
+      "coverage": "bounded browser DOM and Angular/React/Vue analysis"
+    },
+    {
+      "id": "rendering-flow-review",
+      "label": "Rendering Flow Review",
+      "description": "Data returned by an API needs its browser consumer linked before a rendering claim can be assessed.",
+      "interpretation": "JSON output alone is not an XSS sink or a vulnerability. This record is incomplete flow context for further analysis.",
+      "remediation": "Locate the browser consumer, establish its output context and protections, and assess that rendering flow before changing API data handling.",
+      "coverage": "bounded API response evidence"
+    },
+    {
+      "id": "sql-injection",
+      "label": "SQL Injection",
+      "description": "Input changes executable SQL structure instead of remaining a data value, potentially changing what the database reads or writes.",
+      "interpretation": "An SQL Injection pill identifies the risk family being reviewed. String-built executable SQL is poor practice to remediate even without a proven exploit; a library-managed search value may remain unresolved. The finding status and evidence determine the actual claim. The pill alone does not confirm injection.",
+      "remediation": "Use the verified driver's parameter-binding API for values. Review dynamic identifiers separately. Keep business-field validation independent of query-structure protection.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "nosql-injection",
+      "label": "NoSQL Injection",
+      "description": "Untrusted input changes a NoSQL query's operators, selector structure, or executable expression rather than remaining an allowed data value.",
+      "interpretation": "Executable $where string construction is poor practice to refactor even without a proven exploit. An unmodeled document constraint alone is Review, not an established defect. Inspect actual value types, keys, transformations, library behavior, and the named status.",
+      "remediation": "Prefer data-only query APIs, constrain scalar slots and permitted keys/operators, and avoid building executable $where strings from input.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "command-injection",
+      "label": "Command Injection",
+      "description": "Request-controlled values reach an operating-system process: shell command text, the executable, a separate argument or process shell configuration.",
+      "interpretation": "One record per process use, with separate shell-syntax, executable-selection and argument facets under a declared POSIX assumption. A confirmed record is a static source judgment, not runtime exploitation or independent Findings Review. Shell-disabled argument arrays do not by themselves establish protection; an unknown utility's options and unmodeled platform behavior remain Review.",
+      "remediation": "Prefer eliminating process execution. Otherwise use a fixed trusted absolute executable, pass values as separate arguments with the shell disabled, and enforce utility-specific constraints such as a finite set of permitted values. Do not rely on stripping punctuation or on `--` as a universal option terminator.",
+      "coverage": "bounded Node child_process and Python os/subprocess analysis"
+    },
+    {
+      "id": "path-traversal",
+      "label": "Path Traversal",
+      "description": "A request-controlled value selects the file a read or write operation opens, so '..' segments, an absolute path or an unconstrained name can reach files outside the intended directory.",
+      "interpretation": "One record per filesystem use, with separate traversal, containment-control and coverage assessments under a declared POSIX assumption. A confirmed record is a static source judgment (CWE-22), not runtime exploitation or independent Findings Review. Normalization, join or resolve calls, a '..' blacklist, a prefix check without a separator and error handling do not establish containment. Framework file-serving wrappers, uploads, deletes, archives and symbolic-link or race behavior are not modeled and stay Review or uncovered.",
+      "remediation": "Select files by a trusted identifier or a finite allow-list. Otherwise resolve the final path and enforce a path-component-boundary containment check against the trusted directory before the operation, and decide deliberately how symbolic links are treated.",
+      "coverage": "bounded Node fs and Python open/io.open/pathlib read and write analysis"
+    },
+    {
+      "id": "input-validation",
+      "label": "Input Validation",
+      "description": "Server-side checks enforce the business requirements for a field, such as required presence, runtime type, permitted format, range, or length.",
+      "interpretation": "Poor input validation means an applicable requirement is not adequately enforced. This neutral family label also covers unresolved checks and supported protection: no validator identified in an analyzed slice is not proof that every execution path lacks validation. Free-text punctuation is not itself a defect.",
+      "remediation": "Define field-specific requirements and enforce them before use on all applicable paths. Verify guard behavior and middleware. Apply destination-specific protection separately.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "account-creation-validation",
+      "label": "Account Creation Validation",
+      "description": "Required account fields and enforcing guards must be checked before an account is persisted.",
+      "interpretation": "Review field requirements, conditional bypasses, and generated persistence behavior. A modeled create operation alone does not prove a registration bypass.",
+      "remediation": "Enforce required fields before persistence, terminate rejected paths, add appropriate database constraints, and test the persisted result.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "server-side-request-forgery",
+      "label": "Server-Side Request Forgery",
+      "description": "A request-controlled value chooses the destination of an outbound HTTP request the server makes, so it can reach hosts the requester cannot reach directly.",
+      "interpretation": "One record per outbound call whose destination operand a request value reaches through a verified client, with separate destination-control, restriction and coverage assessments. A confirmed record is a static source judgment (CWE-918), not network reachability, DNS, redirect or deployment-policy analysis. A string prefix test is poor practice, not a restriction. Second-order destinations and unverified clients stay outbound observations.",
+      "remediation": "Select destinations from a fixed table of trusted URLs. Otherwise parse the URL, allow-list scheme and host before the request, and disable or re-check redirects.",
+      "coverage": "bounded global fetch, axios and Python requests/httpx/urllib destination analysis"
+    },
+    {
+      "id": "outbound-request-safety",
+      "label": "Outbound Request Safety",
+      "description": "Input used in an outbound request may affect its destination, headers, or other request values. Unrestricted destination control can lead to server-side request forgery (SSRF).",
+      "interpretation": "The current scanner records bounded outbound-use evidence. A pill does not establish SSRF, destination reachability, or complete response-flow analysis.",
+      "remediation": "Verify allowed destinations and protocols, redirect handling, network boundaries, and sensitive request values for the specific HTTP client.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "reflected-xss",
+      "label": "Reflected XSS",
+      "description": "Request-controlled content is reflected into a browser response in a context that allows it to execute as script.",
+      "interpretation": "Request input reaches an HTML response or template output. Raw output is a construction finding; unknown context or sanitizers remain Review. Escaping protects only its modeled output context. Runtime exploitation is not implied.",
+      "remediation": "Use context-appropriate output encoding and safe template or DOM APIs. Input validation alone does not replace correct output handling.",
+      "coverage": "bounded server response and template analysis"
+    },
+    {
+      "id": "stored-xss",
+      "label": "Stored XSS",
+      "description": "Untrusted data is persisted and later rendered in an active browser context.",
+      "interpretation": "A matching model and field link source writes to rendering reads. Unresolved write origins remain Review; a verified raw path is a construction finding. A dependency version alone does not establish a reachable XSS flow.",
+      "remediation": "Preserve the intended stored data; apply context-appropriate escaping or maintained sanitization at every rendering sink, and review existing stored content.",
+      "coverage": "bounded model-field write/read and server template analysis"
+    },
+    {
+      "id": "sensitive-data-logging",
+      "label": "Sensitive Data Logging",
+      "description": "Logs expose credentials, tokens, personal information, or other sensitive values to readers or storage that should not receive them.",
+      "interpretation": "Covers verified console and winston calls in analyzed route handlers that receive request values with credential or personal-data evidence. A field name is a hint for review, not proof; Authorization and Cookie headers are credentials by HTTP semantics. Morgan request logging that records URLs is checked against credentials read from the query string. Constant messages are not leaks. Non-request secrets and logger redaction configuration are not yet analyzed.",
+      "remediation": "Avoid logging secrets; minimize sensitive fields and apply verified redaction before emission. Review log access and retention.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "sensitive-operation-review",
+      "label": "Sensitive Operation Review",
+      "description": "A possible sensitive use was recorded but does not yet map to a more specific supported risk family.",
+      "interpretation": "This is an analysis category. Inspect the evidence and missing operation semantics before making a security claim.",
+      "remediation": "Resolve the source, operation, API behavior, and required protection before selecting a fix.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "insecure-configuration",
+      "label": "Insecure Configuration",
+      "description": "A framework or deployment setting weakens the application in a way the joined facts make concrete (CWE-548, CWE-352, CWE-1004, CWE-614, CWE-489, CWE-98, CWE-732, CWE-269).",
+      "interpretation": "The record holds one setting, its scope and the application facts it joins. The scanner does not decide that the setting is a defect. A hardened value is not recorded.",
+      "remediation": "Change the setting, or keep the joined condition from applying: disable directory listing where uploads are stored, keep CSRF protection on for state-changing entries, mark the session cookie HttpOnly and Secure, and do not run a writable project file from a privileged schedule.",
+      "coverage": "bounded framework and deployment configuration analysis"
+    }
+  ],
+  "presentation_version": 7,
+  "findings": [
+    {
+      "type_ids": [
+        "reflected-xss"
+      ],
+      "id": "finding:candidate:v1:96549596907fdd8df8f56ce43ca9d632a3950a44c127dc31c993aec68b124b8a",
+      "use_id": "candidate:v1:96549596907fdd8df8f56ce43ca9d632a3950a44c127dc31c993aec68b124b8a",
+      "entry_id": "entry:v1:9c1871d7f530264df256b425a70970cd3c8d45a86830fd3979ee05f66192f630",
+      "invocation_context_id": "invocation:v1:f25505224c02e7ccb826efba8a4a7b0f3ce620ef774f65cbab045aa0809f1462",
+      "record_type": "finding",
+      "status": "poor_practice",
+      "title": "Untrusted data reaches raw HTML output",
+      "summary": "A source-backed input flow reaches a verified rendering sink without established context-appropriate encoding or effective sanitization. Correct the output construction; runtime exploit confirmation is separate.",
+      "input_validation": "Input validation is separate from context-appropriate output encoding and sanitization.",
+      "use_protection": "Output context: html_text. A supported source path reaches HTML without context-appropriate escaping; unknown siblings remain explicit. Per-path protection: path 1 raw.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. Semantic assessment was not run. xss analyzer not used for this run (--only-family configuration). Exploitability is separate from the established construction practice; a missing or inconclusive semantic assessment does not remove this remediation task.",
+      "recommendations": {
+        "title": "Repair this HTML output",
+        "actions": [
+          "At blog/src/Controller/PostController.php:8, encode the untrusted value for the established html_text HTML output context before passing it to new Response((string) $request-\u003erequest-\u003eget('title')).",
+          "Use a constant autoescaping template with data passed separately when appropriate. If markup is intentionally allowed, use a verified context-appropriate sanitizer after rendering or transformation.",
+          "Test the final rendered output with HTML-significant input and preserve separate tests for URL, script and attribute contexts; HTML text escaping is not a universal protection."
+        ],
+        "example_status": "source-derived candidate; review intended output semantics and test before applying"
+      },
+      "strategy": {
+        "primary": "encode-for-the-output",
+        "also": [],
+        "established": true,
+        "basis": "practice_rule",
+        "matched": {},
+        "reason": null
+      },
+      "assessment_state": "not_run"
+    },
+    {
+      "type_ids": [
+        "insecure-configuration"
+      ],
+      "id": "finding:candidate:v1:1bf1aa506194a2603e8219750a872fcd989a64ca9868381abf90906c7b494ba2",
+      "use_id": "candidate:v1:1bf1aa506194a2603e8219750a872fcd989a64ca9868381abf90906c7b494ba2",
+      "entry_id": "entry:v1:9c1871d7f530264df256b425a70970cd3c8d45a86830fd3979ee05f66192f630",
+      "invocation_context_id": "invocation:v1:f25505224c02e7ccb826efba8a4a7b0f3ce620ef774f65cbab045aa0809f1462",
+      "record_type": "analysis",
+      "status": "needs_evidence",
+      "title": "Configuration setting needs review",
+      "summary": "Setting csrf_disabled is recorded with the application facts it joins (CWE-352).",
+      "input_validation": "Not established from the supplied evidence.",
+      "use_protection": "Configuration assessment: effect Inconclusive, weakness Inconclusive, mitigation Inconclusive",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
+      "recommendations": {
+        "title": "Resolve the specific claim blockers",
+        "actions": [
+          "Investigate the operation at blog/config/packages/framework.yaml:2: csrf_protection: false. Its current Review status does not establish a code defect.",
+          "Reconcile the semantic assessment with this exact source claim: "
+        ],
+        "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "secure-the-setting",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
+      },
+      "assessment_state": "completed"
+    },
+    {
+      "type_ids": [
+        "insecure-configuration"
+      ],
+      "id": "finding:candidate:v1:51153d555fcfa298fcd0f268d0b56a2e304e675aaa7f61928e71b515ad49e35a",
+      "use_id": "candidate:v1:51153d555fcfa298fcd0f268d0b56a2e304e675aaa7f61928e71b515ad49e35a",
+      "entry_id": "entry:v1:9c1871d7f530264df256b425a70970cd3c8d45a86830fd3979ee05f66192f630",
+      "invocation_context_id": "invocation:v1:f25505224c02e7ccb826efba8a4a7b0f3ce620ef774f65cbab045aa0809f1462",
+      "record_type": "analysis",
+      "status": "needs_evidence",
+      "title": "Configuration setting needs review",
+      "summary": "Setting csrf_disabled is recorded with the application facts it joins (CWE-352).",
+      "input_validation": "Not established from the supplied evidence.",
+      "use_protection": "Configuration assessment: effect Inconclusive, weakness Inconclusive, mitigation Inconclusive",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
+      "recommendations": {
+        "title": "Resolve the specific claim blockers",
+        "actions": [
+          "Investigate the operation at config/packages/framework.yaml:2: csrf_protection: false. Its current Review status does not establish a code defect.",
+          "Reconcile the semantic assessment with this exact source claim: "
+        ],
+        "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "secure-the-setting",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
+      },
+      "assessment_state": "completed"
+    },
+    {
+      "type_ids": [
+        "insecure-configuration"
+      ],
+      "id": "finding:candidate:v1:d2fd6a507863d8b2521c83b3e6cb63b8b22c1444570b4feae14d1b069b357754",
+      "use_id": "candidate:v1:d2fd6a507863d8b2521c83b3e6cb63b8b22c1444570b4feae14d1b069b357754",
+      "entry_id": "entry:v1:9c1871d7f530264df256b425a70970cd3c8d45a86830fd3979ee05f66192f630",
+      "invocation_context_id": "invocation:v1:f25505224c02e7ccb826efba8a4a7b0f3ce620ef774f65cbab045aa0809f1462",
+      "record_type": "analysis",
+      "status": "needs_evidence",
+      "title": "Configuration setting needs review",
+      "summary": "Setting session_cookie_script_readable is recorded with the application facts it joins (CWE-1004).",
+      "input_validation": "Not established from the supplied evidence.",
+      "use_protection": "Configuration assessment: effect Inconclusive, weakness Inconclusive, mitigation Inconclusive",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
+      "recommendations": {
+        "title": "Resolve the specific claim blockers",
+        "actions": [
+          "Investigate the operation at config/packages/framework.yaml:4: cookie_httponly: false. Its current Review status does not establish a code defect.",
+          "Reconcile the semantic assessment with this exact source claim: "
+        ],
+        "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "secure-the-setting",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
+      },
+      "assessment_state": "completed"
+    },
+    {
+      "type_ids": [
+        "insecure-configuration"
+      ],
+      "id": "finding:candidate:v1:69fa87e8c949a582b56d33bce94648fcd4a5370e87e6aa0a7398ebfa84980a4b",
+      "use_id": "candidate:v1:69fa87e8c949a582b56d33bce94648fcd4a5370e87e6aa0a7398ebfa84980a4b",
+      "entry_id": "entry:v1:9c1871d7f530264df256b425a70970cd3c8d45a86830fd3979ee05f66192f630",
+      "invocation_context_id": "invocation:v1:f25505224c02e7ccb826efba8a4a7b0f3ce620ef774f65cbab045aa0809f1462",
+      "record_type": "analysis",
+      "status": "needs_evidence",
+      "title": "Configuration setting needs review",
+      "summary": "Setting session_cookie_insecure_transport is recorded with the application facts it joins (CWE-614).",
+      "input_validation": "Not established from the supplied evidence.",
+      "use_protection": "Configuration assessment: effect Inconclusive, weakness Inconclusive, mitigation Inconclusive",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
+      "recommendations": {
+        "title": "Resolve the specific claim blockers",
+        "actions": [
+          "Investigate the operation at config/packages/framework.yaml:8: cookie_secure: false. Its current Review status does not establish a code defect.",
+          "Reconcile the semantic assessment with this exact source claim: "
+        ],
+        "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "secure-the-setting",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
+      },
+      "assessment_state": "completed"
+    },
+    {
+      "type_ids": [
+        "insecure-configuration"
+      ],
+      "id": "finding:candidate:v1:8d8f904c914eefebc3213745719cc3a5e63ebf875940f8f5b17460e2020bf10c",
+      "use_id": "candidate:v1:8d8f904c914eefebc3213745719cc3a5e63ebf875940f8f5b17460e2020bf10c",
+      "entry_id": "entry:v1:9c1871d7f530264df256b425a70970cd3c8d45a86830fd3979ee05f66192f630",
+      "invocation_context_id": "invocation:v1:f25505224c02e7ccb826efba8a4a7b0f3ce620ef774f65cbab045aa0809f1462",
+      "record_type": "analysis",
+      "status": "needs_evidence",
+      "title": "Configuration setting needs review",
+      "summary": "Setting debug_enabled is recorded with the application facts it joins (CWE-489).",
+      "input_validation": "Not established from the supplied evidence.",
+      "use_protection": "Configuration assessment: effect Inconclusive, weakness Inconclusive, mitigation Inconclusive",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
+      "recommendations": {
+        "title": "Resolve the specific claim blockers",
+        "actions": [
+          "Investigate the operation at config/packages/web_profiler.yaml:2: web_profiler enabled. Its current Review status does not establish a code defect.",
+          "Reconcile the semantic assessment with this exact source claim: "
+        ],
+        "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "secure-the-setting",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
+      },
+      "assessment_state": "completed"
+    },
+    {
+      "type_ids": [
+        "insecure-configuration"
+      ],
+      "id": "finding:candidate:v1:f27f3d4df8e24c5dff29036c24247a74e6cfcda6b5653dfe760971599f4abbba",
+      "use_id": "candidate:v1:f27f3d4df8e24c5dff29036c24247a74e6cfcda6b5653dfe760971599f4abbba",
+      "entry_id": "entry:v1:9c1871d7f530264df256b425a70970cd3c8d45a86830fd3979ee05f66192f630",
+      "invocation_context_id": "invocation:v1:f25505224c02e7ccb826efba8a4a7b0f3ce620ef774f65cbab045aa0809f1462",
+      "record_type": "analysis",
+      "status": "needs_evidence",
+      "title": "Configuration setting needs review",
+      "summary": "Setting directory_listing is recorded with the application facts it joins (CWE-548).",
+      "input_validation": "Not established from the supplied evidence.",
+      "use_protection": "Configuration assessment: effect Inconclusive, weakness Inconclusive, mitigation Inconclusive",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
+      "recommendations": {
+        "title": "Resolve the specific claim blockers",
+        "actions": [
+          "Investigate the operation at deploy/site.conf:2: Options +Indexes. Its current Review status does not establish a code defect.",
+          "Reconcile the semantic assessment with this exact source claim: "
+        ],
+        "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "secure-the-setting",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
+      },
+      "assessment_state": "completed"
+    },
+    {
+      "type_ids": [
+        "insecure-configuration"
+      ],
+      "id": "finding:candidate:v1:6d9b43a46b6c576c31a7738f25726357a6e190694a4fbefb7cd37876911f822d",
+      "use_id": "candidate:v1:6d9b43a46b6c576c31a7738f25726357a6e190694a4fbefb7cd37876911f822d",
+      "entry_id": "entry:v1:9c1871d7f530264df256b425a70970cd3c8d45a86830fd3979ee05f66192f630",
+      "invocation_context_id": "invocation:v1:f25505224c02e7ccb826efba8a4a7b0f3ce620ef774f65cbab045aa0809f1462",
+      "record_type": "analysis",
+      "status": "needs_evidence",
+      "title": "Configuration setting needs review",
+      "summary": "Setting directory_listing is recorded with the application facts it joins (CWE-548).",
+      "input_validation": "Not established from the supplied evidence.",
+      "use_protection": "Configuration assessment: effect Inconclusive, weakness Inconclusive, mitigation Inconclusive",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
+      "recommendations": {
+        "title": "Resolve the specific claim blockers",
+        "actions": [
+          "Investigate the operation at deploy/site.conf:5: Options +Indexes. Its current Review status does not establish a code defect.",
+          "Reconcile the semantic assessment with this exact source claim: "
+        ],
+        "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "secure-the-setting",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
+      },
+      "assessment_state": "completed"
+    },
+    {
+      "type_ids": [
+        "insecure-configuration"
+      ],
+      "id": "finding:candidate:v1:0de9f3cc0c562952774eefcf705617fad38b9aaabf9985841fceb391deb01edf",
+      "use_id": "candidate:v1:0de9f3cc0c562952774eefcf705617fad38b9aaabf9985841fceb391deb01edf",
+      "entry_id": "entry:v1:9c1871d7f530264df256b425a70970cd3c8d45a86830fd3979ee05f66192f630",
+      "invocation_context_id": "invocation:v1:f25505224c02e7ccb826efba8a4a7b0f3ce620ef774f65cbab045aa0809f1462",
+      "record_type": "analysis",
+      "status": "needs_evidence",
+      "title": "Configuration setting needs review",
+      "summary": "Setting debug_enabled is recorded with the application facts it joins (CWE-489).",
+      "input_validation": "Not established from the supplied evidence.",
+      "use_protection": "Configuration assessment: effect Inconclusive, weakness Inconclusive, mitigation Inconclusive",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
+      "recommendations": {
+        "title": "Resolve the specific claim blockers",
+        "actions": [
+          "Investigate the operation at deploy/env.stage:2: APP_ENV=dev. Its current Review status does not establish a code defect.",
+          "Reconcile the semantic assessment with this exact source claim: "
+        ],
+        "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "secure-the-setting",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
+      },
+      "assessment_state": "completed"
+    },
+    {
+      "type_ids": [
+        "insecure-configuration"
+      ],
+      "id": "finding:candidate:v1:22f54c564c60a761f235c513a6adc95c17624baea518c898c89d84e6c04557f7",
+      "use_id": "candidate:v1:22f54c564c60a761f235c513a6adc95c17624baea518c898c89d84e6c04557f7",
+      "entry_id": "entry:v1:9c1871d7f530264df256b425a70970cd3c8d45a86830fd3979ee05f66192f630",
+      "invocation_context_id": "invocation:v1:f25505224c02e7ccb826efba8a4a7b0f3ce620ef774f65cbab045aa0809f1462",
+      "record_type": "analysis",
+      "status": "needs_evidence",
+      "title": "Configuration setting needs review",
+      "summary": "Setting debug_enabled is recorded with the application facts it joins (CWE-489).",
+      "input_validation": "Not established from the supplied evidence.",
+      "use_protection": "Configuration assessment: effect Inconclusive, weakness Inconclusive, mitigation Inconclusive",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
+      "recommendations": {
+        "title": "Resolve the specific claim blockers",
+        "actions": [
+          "Investigate the operation at deploy/php.ini:2: display_errors=On. Its current Review status does not establish a code defect.",
+          "Reconcile the semantic assessment with this exact source claim: "
+        ],
+        "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "secure-the-setting",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
+      },
+      "assessment_state": "completed"
+    },
+    {
+      "type_ids": [
+        "insecure-configuration"
+      ],
+      "id": "finding:candidate:v1:af01b1962aaa516872f5279cd550e095b7b14738bae953c377eded803275ac34",
+      "use_id": "candidate:v1:af01b1962aaa516872f5279cd550e095b7b14738bae953c377eded803275ac34",
+      "entry_id": "entry:v1:9c1871d7f530264df256b425a70970cd3c8d45a86830fd3979ee05f66192f630",
+      "invocation_context_id": "invocation:v1:f25505224c02e7ccb826efba8a4a7b0f3ce620ef774f65cbab045aa0809f1462",
+      "record_type": "analysis",
+      "status": "needs_evidence",
+      "title": "Configuration setting needs review",
+      "summary": "Setting scheduled_privileged_writable is recorded with the application facts it joins (CWE-732).",
+      "input_validation": "Not established from the supplied evidence.",
+      "use_protection": "Configuration assessment: effect Inconclusive, weakness Inconclusive, mitigation Inconclusive",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
+      "recommendations": {
+        "title": "Resolve the specific claim blockers",
+        "actions": [
+          "Investigate the operation at Dockerfile:7: root runs cd /srv/site \u0026\u0026 sh tools/tick.sh. Its current Review status does not establish a code defect.",
+          "Reconcile the semantic assessment with this exact source claim: "
+        ],
+        "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "secure-the-setting",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
+      },
+      "assessment_state": "completed"
+    }
+  ],
+  "selected_scope": {
+    "route": "/posts"
+  },
+  "selected_route": "/posts",
+  "schema_version": 4,
+  "root": "app",
+  "registrations": [
+    {
+      "id": "registration:v1:7a9689d751efdce898f34e785b6dea2c65703f1ac173603fb0f4a30c6b749068",
+      "entry_id": "entry:v1:9c1871d7f530264df256b425a70970cd3c8d45a86830fd3979ee05f66192f630",
+      "origin": {
+        "kind": "entry_registration",
+        "text": "Route('/posts', methods: ['POST'])",
+        "span": {
+          "file": "blog/src/Controller/PostController.php",
+          "start_line": 7,
+          "end_line": 7,
+          "start_byte": 200,
+          "end_byte": 234
+        },
+        "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+      },
+      "framework": "symfony",
+      "gaps": [
+        {
+          "kind": "symfony_config_unread",
+          "detail": "No readable routing configuration",
+          "at": {
+            "file": "blog/src/Controller/PostController.php",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 200,
+            "end_byte": 234
+          }
+        }
+      ]
+    }
+  ],
+  "dispatch_bindings": [
+    {
+      "id": "dispatch:v1:642d9d4f3dc82df137dfb301fe5e7803d5b1ae336e430d0f5c01acace89eae52",
+      "entry_id": "entry:v1:9c1871d7f530264df256b425a70970cd3c8d45a86830fd3979ee05f66192f630",
+      "registration_id": "registration:v1:7a9689d751efdce898f34e785b6dea2c65703f1ac173603fb0f4a30c6b749068",
+      "callable_id": "callable:v1:d32867cf939bc0b5fc7d7279d7674aa9b37611bd1c7dbb9750f5396f77ab3d91",
+      "mechanism": "attribute_route",
+      "resolution": "resolved",
+      "stage": 0,
+      "gaps": [
+        {
+          "kind": "symfony_config_unread",
+          "detail": "No readable routing configuration",
+          "at": {
+            "file": "blog/src/Controller/PostController.php",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 200,
+            "end_byte": 234
+          }
+        }
+      ]
+    }
+  ],
+  "callables": [
+    {
+      "id": "callable:v1:d32867cf939bc0b5fc7d7279d7674aa9b37611bd1c7dbb9750f5396f77ab3d91",
+      "name": "Blog\\Controller\\PostController::create",
+      "language": "php",
+      "definition": {
+        "kind": "invoked_callable",
+        "text": "#[Route('/posts', methods: ['POST'])]\n  public function create(Request $request): Response { return new Response((string) $request-\u003erequest-\u003eget('title')); }",
+        "span": {
+          "file": "blog/src/Controller/PostController.php",
+          "start_line": 7,
+          "end_line": 8,
+          "start_byte": 198,
+          "end_byte": 355
+        },
+        "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+      }
+    }
+  ],
+  "invocation_contexts": [
+    {
+      "id": "invocation:v1:f25505224c02e7ccb826efba8a4a7b0f3ce620ef774f65cbab045aa0809f1462",
+      "entry_id": "entry:v1:9c1871d7f530264df256b425a70970cd3c8d45a86830fd3979ee05f66192f630",
+      "dispatch_binding_id": "dispatch:v1:642d9d4f3dc82df137dfb301fe5e7803d5b1ae336e430d0f5c01acace89eae52",
+      "controls": [
+        {
+          "invocation_context_id": "invocation:v1:f25505224c02e7ccb826efba8a4a7b0f3ce620ef774f65cbab045aa0809f1462",
+          "dispatch_binding_id": "dispatch:v1:642d9d4f3dc82df137dfb301fe5e7803d5b1ae336e430d0f5c01acace89eae52",
+          "evidence": {
+            "kind": "invoked_callable",
+            "text": "#[Route('/posts', methods: ['POST'])]\n  public function create(Request $request): Response { return new Response((string) $request-\u003erequest-\u003eget('title')); }",
+            "span": {
+              "file": "blog/src/Controller/PostController.php",
+              "start_line": 7,
+              "end_line": 8,
+              "start_byte": 198,
+              "end_byte": 355
+            },
+            "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+          }
+        }
+      ],
+      "gaps": [
+        {
+          "kind": "symfony_config_unread",
+          "detail": "No readable routing configuration",
+          "at": {
+            "file": "blog/src/Controller/PostController.php",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 200,
+            "end_byte": 234
+          }
+        }
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "id": "entry:v1:9c1871d7f530264df256b425a70970cd3c8d45a86830fd3979ee05f66192f630",
+      "kind": "http",
+      "name": "POST /posts",
+      "instance_id": "php:blog/src/Controller/PostController.php:4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf:Blog\\Controller\\PostController::create",
+      "location": {
+        "kind": "entry_registration",
+        "text": "Route('/posts', methods: ['POST'])",
+        "span": {
+          "file": "blog/src/Controller/PostController.php",
+          "start_line": 7,
+          "end_line": 7,
+          "start_byte": 200,
+          "end_byte": 234
+        },
+        "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+      },
+      "http": {
+        "source_path": "blog/src/Controller/PostController.php",
+        "framework": "symfony",
+        "method": "POST",
+        "path": "/posts"
+      },
+      "gaps": [
+        {
+          "kind": "symfony_config_unread",
+          "detail": "No readable routing configuration",
+          "at": {
+            "file": "blog/src/Controller/PostController.php",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 200,
+            "end_byte": 234
+          }
+        }
+      ],
+      "access": {
+        "authentication": "unresolved",
+        "sources": [],
+        "gaps": [
+          {
+            "kind": "symfony_config_unread",
+            "detail": "security.yaml is absent or unreadable",
+            "at": {
+              "file": "blog/config/packages/security.yaml",
+              "start_line": 1,
+              "end_line": 0,
+              "start_byte": 0,
+              "end_byte": 0
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "uses": [
+    {
+      "input_facts": {
+        "version": 1,
+        "acquisition": "http",
+        "framework": "symfony",
+        "binding": {
+          "kind": "entry_registration",
+          "text": "Route('/posts', methods: ['POST'])",
+          "span": {
+            "file": "blog/src/Controller/PostController.php",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 200,
+            "end_byte": 234
+          },
+          "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+        },
+        "values": [
+          {
+            "dependency": 0,
+            "origin": "http.form",
+            "initial_type": "unknown",
+            "sink_type": "unknown",
+            "source": {
+              "kind": "input_source",
+              "text": "$request-\u003erequest-\u003eget('title')",
+              "span": {
+                "file": "blog/src/Controller/PostController.php",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 320,
+                "end_byte": 351
+              },
+              "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+            },
+            "transfers": [
+              {
+                "kind": "string_conversion",
+                "text": "(string) $request-\u003erequest-\u003eget('title')",
+                "span": {
+                  "file": "blog/src/Controller/PostController.php",
+                  "start_line": 8,
+                  "end_line": 8,
+                  "start_byte": 311,
+                  "end_byte": 351
+                },
+                "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+              }
+            ]
+          }
+        ],
+        "stages": [
+          {
+            "name": "request_field",
+            "order": 0,
+            "scope": "title",
+            "evidence": {
+              "kind": "input_source",
+              "text": "$request-\u003erequest-\u003eget('title')",
+              "span": {
+                "file": "blog/src/Controller/PostController.php",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 320,
+                "end_byte": 351
+              },
+              "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+            }
+          }
+        ],
+        "controls": [
+          {
+            "kind": "invoked_callable",
+            "text": "#[Route('/posts', methods: ['POST'])]\n  public function create(Request $request): Response { return new Response((string) $request-\u003erequest-\u003eget('title')); }",
+            "span": {
+              "file": "blog/src/Controller/PostController.php",
+              "start_line": 7,
+              "end_line": 8,
+              "start_byte": 198,
+              "end_byte": 355
+            },
+            "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+          },
+          {
+            "kind": "entry_registration",
+            "text": "Route('/posts', methods: ['POST'])",
+            "span": {
+              "file": "blog/src/Controller/PostController.php",
+              "start_line": 7,
+              "end_line": 7,
+              "start_byte": 200,
+              "end_byte": 234
+            },
+            "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+          },
+          {
+            "kind": "render_binding",
+            "text": "new Response((string) $request-\u003erequest-\u003eget('title'))",
+            "span": {
+              "file": "blog/src/Controller/PostController.php",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 298,
+              "end_byte": 352
+            },
+            "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+          }
+        ],
+        "gaps": [
+          {
+            "kind": "symfony_config_unread",
+            "detail": "No readable routing configuration",
+            "at": {
+              "file": "blog/src/Controller/PostController.php",
+              "start_line": 7,
+              "end_line": 7,
+              "start_byte": 200,
+              "end_byte": 234
+            }
+          }
+        ]
+      },
+      "analysis_components": {
+        "pack": {
+          "id": "pack.xss",
+          "version": "1",
+          "digest": "e1a0836bb3ddf0de4ba038a07255167c288786d4d918fdddaa66dd373b2980ad"
+        },
+        "components": [
+          {
+            "id": "claim.xss",
+            "version": "1",
+            "digest": "f669171003745f3641279d346937235cc3daa06c934649040b63b89885d1a1c1"
+          },
+          {
+            "id": "context.xss",
+            "version": "1",
+            "digest": "c1c97fd88df5210feb15cedc47f7def8e83c1d6b4a0b2fefe05c0f59dca0f7d3"
+          },
+          {
+            "id": "evidence.xss",
+            "version": "1",
+            "digest": "fcb9f2e2413a93777d0c4101b319b0e3d39a128eb7d912ba63a424b1f9a1fe64"
+          },
+          {
+            "id": "flow.xss",
+            "version": "1",
+            "digest": "f65d1c52b2542148e08517334b4792caad8e6e1a44eb17094db72100e4585746"
+          },
+          {
+            "id": "language.xss.php",
+            "version": "2",
+            "digest": "093463765c7011c217a56fc8478063b701589082222c3efa0b34ac99a011fdea"
+          },
+          {
+            "id": "pack.xss",
+            "version": "1",
+            "digest": "e1a0836bb3ddf0de4ba038a07255167c288786d4d918fdddaa66dd373b2980ad"
+          },
+          {
+            "id": "protection.xss",
+            "version": "1",
+            "digest": "1b273b0eaeb9d88f3f9292bfe378b9912e8f3101bd760d118e950f9ceacc2a69"
+          },
+          {
+            "id": "render.symfony-response-v1",
+            "version": "1",
+            "digest": "b43c2e1da924b43e90b34234902d1bc2e4e0c69169ea968fb0030a3de3f058aa"
+          },
+          {
+            "id": "source.symfony-input-v1",
+            "version": "1",
+            "digest": "e6aefc9a84b391f1d2600e3a11712f215308318fe2c369b01db0256ce63b04e4"
+          }
+        ],
+        "digest": "522ae31b97dca237a7f72e3be05cef75d6df9d2b3089e23562ad61abe9d1bdfb",
+        "required": [
+          "dispatch_binding",
+          "entry_registration",
+          "render_binding",
+          "render_context",
+          "render_source"
+        ],
+        "limits": [
+          "bounded existing adapters only; no additional discovery or safety guarantees",
+          "existing bounded XSS adapters only; selected interpretation never supplies missing source facts",
+          "source-only Symfony route and argument binding; runtime container and framework validation are not inferred"
+        ]
+      },
+      "xss": {
+        "type": "reflected",
+        "entry_kind": "server",
+        "output_context": "html_text",
+        "content_type": "text/html",
+        "protection": "raw",
+        "protection_reason": "A supported source path reaches HTML without context-appropriate escaping; unknown siblings remain explicit.",
+        "origin_resolved": true,
+        "paths": [
+          {
+            "dependency": 0,
+            "protection": "raw",
+            "output_context": "html_text"
+          }
+        ]
+      },
+      "api_model": {
+        "id": "symfony-response-v1",
+        "library": "symfony/http-foundation",
+        "semantics": "Response argument 0 is the body. Without an overriding Content-Type, the response is HTML. Argument 2 contains headers. A literal non-HTML content type removes the HTML rendering claim. Content reaches this response without output encoding by the constructor.",
+        "reference": "https://symfony.com/doc/6.4/components/http_foundation.html#response"
+      },
+      "completeness": {
+        "model_facts": [
+          "output_context=html_text",
+          "protection=raw",
+          "origin_resolved=true"
+        ],
+        "claim_kind": "xss",
+        "required": [
+          "render_source",
+          "render_binding",
+          "render_context",
+          "entry_registration",
+          "dispatch_binding"
+        ],
+        "evidence": {
+          "dispatch_binding": [
+            {
+              "kind": "entry_registration",
+              "text": "Route('/posts', methods: ['POST'])",
+              "span": {
+                "file": "blog/src/Controller/PostController.php",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 200,
+                "end_byte": 234
+              },
+              "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+            }
+          ],
+          "entry_registration": [
+            {
+              "kind": "entry_registration",
+              "text": "Route('/posts', methods: ['POST'])",
+              "span": {
+                "file": "blog/src/Controller/PostController.php",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 200,
+                "end_byte": 234
+              },
+              "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+            }
+          ],
+          "render_binding": [
+            {
+              "kind": "render_binding",
+              "text": "new Response((string) $request-\u003erequest-\u003eget('title'))",
+              "span": {
+                "file": "blog/src/Controller/PostController.php",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 298,
+                "end_byte": 352
+              },
+              "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+            }
+          ],
+          "render_context": [
+            {
+              "kind": "html_output",
+              "text": "new Response((string) $request-\u003erequest-\u003eget('title'))",
+              "span": {
+                "file": "blog/src/Controller/PostController.php",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 298,
+                "end_byte": 352
+              },
+              "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+            }
+          ],
+          "render_source": [
+            {
+              "kind": "input_source",
+              "text": "$request-\u003erequest-\u003eget('title')",
+              "span": {
+                "file": "blog/src/Controller/PostController.php",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 320,
+                "end_byte": 351
+              },
+              "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+            }
+          ]
+        },
+        "blockers": [],
+        "coverage": [],
+        "scope": "Bounded source-to-rendering flow; output context and protections are scoped to this sink."
+      },
+      "id": "candidate:v1:96549596907fdd8df8f56ce43ca9d632a3950a44c127dc31c993aec68b124b8a",
+      "entry_id": "entry:v1:9c1871d7f530264df256b425a70970cd3c8d45a86830fd3979ee05f66192f630",
+      "invocation_context_id": "invocation:v1:f25505224c02e7ccb826efba8a4a7b0f3ce620ef774f65cbab045aa0809f1462",
+      "kind": "xss_candidate",
+      "sink": {
+        "kind": "html_output",
+        "text": "new Response((string) $request-\u003erequest-\u003eget('title'))",
+        "span": {
+          "file": "blog/src/Controller/PostController.php",
+          "start_line": 8,
+          "end_line": 8,
+          "start_byte": 298,
+          "end_byte": 352
+        },
+        "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+      },
+      "dependencies": [
+        {
+          "source": {
+            "kind": "input_source",
+            "text": "$request-\u003erequest-\u003eget('title')",
+            "span": {
+              "file": "blog/src/Controller/PostController.php",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 320,
+              "end_byte": 351
+            },
+            "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+          },
+          "transfers": [
+            {
+              "kind": "string_conversion",
+              "text": "(string) $request-\u003erequest-\u003eget('title')",
+              "span": {
+                "file": "blog/src/Controller/PostController.php",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 311,
+                "end_byte": 351
+              },
+              "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+            }
+          ]
+        }
+      ],
+      "context": [
+        {
+          "kind": "invoked_callable",
+          "text": "#[Route('/posts', methods: ['POST'])]\n  public function create(Request $request): Response { return new Response((string) $request-\u003erequest-\u003eget('title')); }",
+          "span": {
+            "file": "blog/src/Controller/PostController.php",
+            "start_line": 7,
+            "end_line": 8,
+            "start_byte": 198,
+            "end_byte": 355
+          },
+          "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+        },
+        {
+          "kind": "entry_registration",
+          "text": "Route('/posts', methods: ['POST'])",
+          "span": {
+            "file": "blog/src/Controller/PostController.php",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 200,
+            "end_byte": 234
+          },
+          "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+        },
+        {
+          "kind": "render_binding",
+          "text": "new Response((string) $request-\u003erequest-\u003eget('title'))",
+          "span": {
+            "file": "blog/src/Controller/PostController.php",
+            "start_line": 8,
+            "end_line": 8,
+            "start_byte": 298,
+            "end_byte": 352
+          },
+          "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+        }
+      ],
+      "gaps": [],
+      "assessment": {
+        "status": "not_run",
+        "reason": "xss analyzer not used for this run (--only-family configuration)"
+      }
+    },
+    {
+      "analysis_components": {
+        "pack": {
+          "id": "pack.configuration",
+          "version": "1",
+          "digest": "becd9513f649e21e62eafb5767cb1032f99951b276ac9d7203d659f8ec67a2bb"
+        },
+        "components": [
+          {
+            "id": "claim.configuration",
+            "version": "1",
+            "digest": "c99740bf3572be88d7241548d610f5fa543e055fff417600d4b0cc27565b32e5"
+          },
+          {
+            "id": "evidence.configuration",
+            "version": "1",
+            "digest": "31a4327a9d673677450ab68e70486d11ba22104587d81d9891ad8361eab1f4ff"
+          },
+          {
+            "id": "flow.configuration",
+            "version": "1",
+            "digest": "11aa93171212f0e51c32ba9d3f7563c7eab311659ae9ed0ba743476dc3453471"
+          },
+          {
+            "id": "language.configuration.php",
+            "version": "1",
+            "digest": "9847967fa42039d5f75e2d3a54c2591ebc7308ad81cca9dc6d1958d3a60ae769"
+          },
+          {
+            "id": "pack.configuration",
+            "version": "1",
+            "digest": "becd9513f649e21e62eafb5767cb1032f99951b276ac9d7203d659f8ec67a2bb"
+          }
+        ],
+        "digest": "24ac0241ed1756223eb617f3a1139d69eb75fe91192a8cd9c015c466fe702442",
+        "required": [
+          "dispatch_binding",
+          "entry_registration",
+          "scope",
+          "setting"
+        ],
+        "limits": [
+          "source-only PHP adapter; the application is never run and vendor code is not read"
+        ]
+      },
+      "configuration": {
+        "check": "csrf_disabled",
+        "setting": {
+          "model_text": "csrf_protection: false",
+          "kind": "setting",
+          "text": "csrf_protection: false",
+          "span": {
+            "file": "blog/config/packages/framework.yaml",
+            "start_line": 2,
+            "end_line": 2,
+            "start_byte": 11,
+            "end_byte": 35
+          },
+          "sha256": "84e9a057fda3db2324a21e69e2838e632eb779103324f7a631fe7b26569f1d47"
+        },
+        "value": "false",
+        "scope": "project",
+        "joined": [
+          {
+            "model_text": "top level of blog/config/packages/framework.yaml, which Symfony loads in every environment; no when@prod block overrides it",
+            "kind": "environment",
+            "text": "top level of blog/config/packages/framework.yaml, which Symfony loads in every environment; no when@prod block overrides it",
+            "span": {
+              "file": "blog/config/packages/framework.yaml",
+              "start_line": 2,
+              "end_line": 2,
+              "start_byte": 11,
+              "end_byte": 35
+            },
+            "sha256": "84e9a057fda3db2324a21e69e2838e632eb779103324f7a631fe7b26569f1d47"
+          },
+          {
+            "model_text": "blog/config/packages/framework.yaml",
+            "kind": "config_installed",
+            "text": "blog/config/packages/framework.yaml",
+            "span": {
+              "file": "blog/config/packages/framework.yaml",
+              "start_line": 1,
+              "end_line": 1,
+              "start_byte": 0,
+              "end_byte": 10
+            },
+            "sha256": "84e9a057fda3db2324a21e69e2838e632eb779103324f7a631fe7b26569f1d47"
+          }
+        ]
+      },
+      "setting_scope": {
+        "kind": "application",
+        "application_id": "app:v1:008496a52725db00595c0615f72bcbd27a16d9ea5ae3688eee4d40536c1f53be"
+      },
+      "completeness": {
+        "claim_kind": "configuration",
+        "required": [
+          "setting",
+          "scope",
+          "entry_registration",
+          "dispatch_binding"
+        ],
+        "evidence": {
+          "dispatch_binding": [
+            {
+              "kind": "entry_registration",
+              "text": "Route('/posts', methods: ['POST'])",
+              "span": {
+                "file": "blog/src/Controller/PostController.php",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 200,
+                "end_byte": 234
+              },
+              "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+            }
+          ],
+          "entry_registration": [
+            {
+              "kind": "entry_registration",
+              "text": "Route('/posts', methods: ['POST'])",
+              "span": {
+                "file": "blog/src/Controller/PostController.php",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 200,
+                "end_byte": 234
+              },
+              "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+            }
+          ],
+          "scope": [
+            {
+              "model_text": "project blog",
+              "kind": "scope",
+              "text": "project blog",
+              "span": {
+                "file": "blog/composer.json",
+                "start_line": 1,
+                "end_line": 1,
+                "start_byte": 0,
+                "end_byte": 1
+              },
+              "sha256": "ce1ff0403f0bdb67ddb8bdaae08f189af99eedb2890b186e27db1d357bc9ebd1"
+            }
+          ],
+          "setting": [
+            {
+              "model_text": "csrf_protection: false",
+              "kind": "setting",
+              "text": "csrf_protection: false",
+              "span": {
+                "file": "blog/config/packages/framework.yaml",
+                "start_line": 2,
+                "end_line": 2,
+                "start_byte": 11,
+                "end_byte": 35
+              },
+              "sha256": "84e9a057fda3db2324a21e69e2838e632eb779103324f7a631fe7b26569f1d47"
+            }
+          ]
+        },
+        "blockers": [],
+        "coverage": [],
+        "scope": "One allow-listed setting joined to the application facts that give it meaning. The scanner does not decide that the setting is a defect."
+      },
+      "id": "candidate:v1:1bf1aa506194a2603e8219750a872fcd989a64ca9868381abf90906c7b494ba2",
+      "entry_id": "entry:v1:9c1871d7f530264df256b425a70970cd3c8d45a86830fd3979ee05f66192f630",
+      "invocation_context_id": "invocation:v1:f25505224c02e7ccb826efba8a4a7b0f3ce620ef774f65cbab045aa0809f1462",
+      "kind": "configuration_candidate",
+      "sink": {
+        "model_text": "csrf_protection: false",
+        "kind": "setting",
+        "text": "csrf_protection: false",
+        "span": {
+          "file": "blog/config/packages/framework.yaml",
+          "start_line": 2,
+          "end_line": 2,
+          "start_byte": 11,
+          "end_byte": 35
+        },
+        "sha256": "84e9a057fda3db2324a21e69e2838e632eb779103324f7a631fe7b26569f1d47"
+      },
+      "dependencies": null,
+      "context": null,
+      "gaps": [],
+      "assessment": {
+        "request_digest": "b0ef32bfffe39429f719995e0c53b2f94bf4920fd5d3206925e869a21d718a33",
+        "answer_details": {
+          "mitigation": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "setting_effect": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "weakness": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          }
+        },
+        "finding_status": "needs_evidence",
+        "answers": {
+          "mitigation": "unknown",
+          "setting_effect": "unknown",
+          "weakness": "unknown"
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "status": "completed",
+        "provider": "openai",
+        "model": "fixture-model",
+        "question_version": "configuration-components-v7",
+        "protection": "uncertain"
+      }
+    },
+    {
+      "analysis_components": {
+        "pack": {
+          "id": "pack.configuration",
+          "version": "1",
+          "digest": "becd9513f649e21e62eafb5767cb1032f99951b276ac9d7203d659f8ec67a2bb"
+        },
+        "components": [
+          {
+            "id": "claim.configuration",
+            "version": "1",
+            "digest": "c99740bf3572be88d7241548d610f5fa543e055fff417600d4b0cc27565b32e5"
+          },
+          {
+            "id": "evidence.configuration",
+            "version": "1",
+            "digest": "31a4327a9d673677450ab68e70486d11ba22104587d81d9891ad8361eab1f4ff"
+          },
+          {
+            "id": "flow.configuration",
+            "version": "1",
+            "digest": "11aa93171212f0e51c32ba9d3f7563c7eab311659ae9ed0ba743476dc3453471"
+          },
+          {
+            "id": "language.configuration.php",
+            "version": "1",
+            "digest": "9847967fa42039d5f75e2d3a54c2591ebc7308ad81cca9dc6d1958d3a60ae769"
+          },
+          {
+            "id": "pack.configuration",
+            "version": "1",
+            "digest": "becd9513f649e21e62eafb5767cb1032f99951b276ac9d7203d659f8ec67a2bb"
+          }
+        ],
+        "digest": "24ac0241ed1756223eb617f3a1139d69eb75fe91192a8cd9c015c466fe702442",
+        "required": [
+          "dispatch_binding",
+          "entry_registration",
+          "scope",
+          "setting"
+        ],
+        "limits": [
+          "source-only PHP adapter; the application is never run and vendor code is not read"
+        ]
+      },
+      "configuration": {
+        "check": "csrf_disabled",
+        "setting": {
+          "model_text": "csrf_protection: false",
+          "kind": "setting",
+          "text": "csrf_protection: false",
+          "span": {
+            "file": "config/packages/framework.yaml",
+            "start_line": 2,
+            "end_line": 2,
+            "start_byte": 11,
+            "end_byte": 35
+          },
+          "sha256": "6183d7af1b34fc9447fbd8e9dd05fdbfc38c51f06703509e3c6d4243ba471434"
+        },
+        "value": "false",
+        "scope": "project",
+        "joined": [
+          {
+            "model_text": "top level of config/packages/framework.yaml, which Symfony loads in every environment; no when@prod block overrides it",
+            "kind": "environment",
+            "text": "top level of config/packages/framework.yaml, which Symfony loads in every environment; no when@prod block overrides it",
+            "span": {
+              "file": "config/packages/framework.yaml",
+              "start_line": 2,
+              "end_line": 2,
+              "start_byte": 11,
+              "end_byte": 35
+            },
+            "sha256": "6183d7af1b34fc9447fbd8e9dd05fdbfc38c51f06703509e3c6d4243ba471434"
+          },
+          {
+            "model_text": "copied . to /srv/site including config/packages/framework.yaml",
+            "kind": "config_installed",
+            "text": "copied . to /srv/site including config/packages/framework.yaml",
+            "span": {
+              "file": "Dockerfile",
+              "start_line": 3,
+              "end_line": 3,
+              "start_byte": 31,
+              "end_byte": 47
+            },
+            "sha256": "cedfa793094d53193a3659b80ffe1d8a0e19a449d1ce711b4d2af47ec6d4768f"
+          },
+          {
+            "model_text": "POST /locked/{account}/grants authentication required",
+            "kind": "state_changing_entry",
+            "text": "POST /locked/{account}/grants authentication required",
+            "span": {
+              "file": "src/Controller/NoteController.php",
+              "start_line": 42,
+              "end_line": 42,
+              "start_byte": 1294,
+              "end_byte": 1353
+            },
+            "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+          },
+          {
+            "model_text": "POST /locked/{note}/rename authentication required",
+            "kind": "state_changing_entry",
+            "text": "POST /locked/{note}/rename authentication required",
+            "span": {
+              "file": "src/Controller/NoteController.php",
+              "start_line": 20,
+              "end_line": 20,
+              "start_byte": 559,
+              "end_byte": 615
+            },
+            "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+          },
+          {
+            "model_text": "POST /locked/{note}/write authentication required",
+            "kind": "state_changing_entry",
+            "text": "POST /locked/{note}/write authentication required",
+            "span": {
+              "file": "src/Controller/NoteController.php",
+              "start_line": 13,
+              "end_line": 13,
+              "start_byte": 335,
+              "end_byte": 390
+            },
+            "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+          }
+        ]
+      },
+      "setting_scope": {
+        "kind": "application",
+        "application_id": "app:v1:5d96a11a35d9c89fbaf4aa7b1ef8a6d9e5bc2c3870de5f7fbddb57f57d913078"
+      },
+      "completeness": {
+        "claim_kind": "configuration",
+        "required": [
+          "setting",
+          "scope",
+          "entry_registration",
+          "dispatch_binding"
+        ],
+        "evidence": {
+          "dispatch_binding": [
+            {
+              "kind": "entry_registration",
+              "text": "Route('/posts', methods: ['POST'])",
+              "span": {
+                "file": "blog/src/Controller/PostController.php",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 200,
+                "end_byte": 234
+              },
+              "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+            }
+          ],
+          "entry_registration": [
+            {
+              "kind": "entry_registration",
+              "text": "Route('/posts', methods: ['POST'])",
+              "span": {
+                "file": "blog/src/Controller/PostController.php",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 200,
+                "end_byte": 234
+              },
+              "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+            }
+          ],
+          "scope": [
+            {
+              "model_text": "project .",
+              "kind": "scope",
+              "text": "project .",
+              "span": {
+                "file": "composer.json",
+                "start_line": 1,
+                "end_line": 1,
+                "start_byte": 0,
+                "end_byte": 1
+              },
+              "sha256": "035448fe153821cacb737534e0b1c5b8e20942517d038e11d9d4b97e6d8449bd"
+            }
+          ],
+          "setting": [
+            {
+              "model_text": "csrf_protection: false",
+              "kind": "setting",
+              "text": "csrf_protection: false",
+              "span": {
+                "file": "config/packages/framework.yaml",
+                "start_line": 2,
+                "end_line": 2,
+                "start_byte": 11,
+                "end_byte": 35
+              },
+              "sha256": "6183d7af1b34fc9447fbd8e9dd05fdbfc38c51f06703509e3c6d4243ba471434"
+            }
+          ]
+        },
+        "blockers": [],
+        "coverage": [],
+        "scope": "One allow-listed setting joined to the application facts that give it meaning. The scanner does not decide that the setting is a defect."
+      },
+      "id": "candidate:v1:51153d555fcfa298fcd0f268d0b56a2e304e675aaa7f61928e71b515ad49e35a",
+      "entry_id": "entry:v1:9c1871d7f530264df256b425a70970cd3c8d45a86830fd3979ee05f66192f630",
+      "invocation_context_id": "invocation:v1:f25505224c02e7ccb826efba8a4a7b0f3ce620ef774f65cbab045aa0809f1462",
+      "kind": "configuration_candidate",
+      "sink": {
+        "model_text": "csrf_protection: false",
+        "kind": "setting",
+        "text": "csrf_protection: false",
+        "span": {
+          "file": "config/packages/framework.yaml",
+          "start_line": 2,
+          "end_line": 2,
+          "start_byte": 11,
+          "end_byte": 35
+        },
+        "sha256": "6183d7af1b34fc9447fbd8e9dd05fdbfc38c51f06703509e3c6d4243ba471434"
+      },
+      "dependencies": null,
+      "context": null,
+      "gaps": [],
+      "assessment": {
+        "request_digest": "f664bd96acba99207cf1a1a3beb3dd564313d491c9610a35e2cb68e4c993cc20",
+        "answer_details": {
+          "mitigation": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "setting_effect": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "weakness": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          }
+        },
+        "finding_status": "needs_evidence",
+        "answers": {
+          "mitigation": "unknown",
+          "setting_effect": "unknown",
+          "weakness": "unknown"
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "status": "completed",
+        "provider": "openai",
+        "model": "fixture-model",
+        "question_version": "configuration-components-v7",
+        "protection": "uncertain"
+      }
+    },
+    {
+      "analysis_components": {
+        "pack": {
+          "id": "pack.configuration",
+          "version": "1",
+          "digest": "becd9513f649e21e62eafb5767cb1032f99951b276ac9d7203d659f8ec67a2bb"
+        },
+        "components": [
+          {
+            "id": "claim.configuration",
+            "version": "1",
+            "digest": "c99740bf3572be88d7241548d610f5fa543e055fff417600d4b0cc27565b32e5"
+          },
+          {
+            "id": "evidence.configuration",
+            "version": "1",
+            "digest": "31a4327a9d673677450ab68e70486d11ba22104587d81d9891ad8361eab1f4ff"
+          },
+          {
+            "id": "flow.configuration",
+            "version": "1",
+            "digest": "11aa93171212f0e51c32ba9d3f7563c7eab311659ae9ed0ba743476dc3453471"
+          },
+          {
+            "id": "language.configuration.php",
+            "version": "1",
+            "digest": "9847967fa42039d5f75e2d3a54c2591ebc7308ad81cca9dc6d1958d3a60ae769"
+          },
+          {
+            "id": "pack.configuration",
+            "version": "1",
+            "digest": "becd9513f649e21e62eafb5767cb1032f99951b276ac9d7203d659f8ec67a2bb"
+          }
+        ],
+        "digest": "24ac0241ed1756223eb617f3a1139d69eb75fe91192a8cd9c015c466fe702442",
+        "required": [
+          "dispatch_binding",
+          "entry_registration",
+          "scope",
+          "setting"
+        ],
+        "limits": [
+          "source-only PHP adapter; the application is never run and vendor code is not read"
+        ]
+      },
+      "configuration": {
+        "check": "session_cookie_script_readable",
+        "setting": {
+          "model_text": "cookie_httponly: false",
+          "kind": "setting",
+          "text": "cookie_httponly: false",
+          "span": {
+            "file": "config/packages/framework.yaml",
+            "start_line": 4,
+            "end_line": 4,
+            "start_byte": 47,
+            "end_byte": 73
+          },
+          "sha256": "6183d7af1b34fc9447fbd8e9dd05fdbfc38c51f06703509e3c6d4243ba471434"
+        },
+        "value": "false",
+        "scope": "project",
+        "joined": [
+          {
+            "model_text": "session_authenticated: yes",
+            "kind": "session_authenticated",
+            "text": "session_authenticated: yes",
+            "span": {
+              "file": "config/packages/framework.yaml",
+              "start_line": 4,
+              "end_line": 4,
+              "start_byte": 47,
+              "end_byte": 73
+            },
+            "sha256": "6183d7af1b34fc9447fbd8e9dd05fdbfc38c51f06703509e3c6d4243ba471434"
+          },
+          {
+            "model_text": "top level of config/packages/framework.yaml, which Symfony loads in every environment; no when@prod block overrides it",
+            "kind": "environment",
+            "text": "top level of config/packages/framework.yaml, which Symfony loads in every environment; no when@prod block overrides it",
+            "span": {
+              "file": "config/packages/framework.yaml",
+              "start_line": 4,
+              "end_line": 4,
+              "start_byte": 47,
+              "end_byte": 73
+            },
+            "sha256": "6183d7af1b34fc9447fbd8e9dd05fdbfc38c51f06703509e3c6d4243ba471434"
+          },
+          {
+            "model_text": "copied . to /srv/site including config/packages/framework.yaml",
+            "kind": "config_installed",
+            "text": "copied . to /srv/site including config/packages/framework.yaml",
+            "span": {
+              "file": "Dockerfile",
+              "start_line": 3,
+              "end_line": 3,
+              "start_byte": 31,
+              "end_byte": 47
+            },
+            "sha256": "cedfa793094d53193a3659b80ffe1d8a0e19a449d1ce711b4d2af47ec6d4768f"
+          }
+        ]
+      },
+      "setting_scope": {
+        "kind": "application",
+        "application_id": "app:v1:5d96a11a35d9c89fbaf4aa7b1ef8a6d9e5bc2c3870de5f7fbddb57f57d913078"
+      },
+      "completeness": {
+        "claim_kind": "configuration",
+        "required": [
+          "setting",
+          "scope",
+          "entry_registration",
+          "dispatch_binding"
+        ],
+        "evidence": {
+          "dispatch_binding": [
+            {
+              "kind": "entry_registration",
+              "text": "Route('/posts', methods: ['POST'])",
+              "span": {
+                "file": "blog/src/Controller/PostController.php",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 200,
+                "end_byte": 234
+              },
+              "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+            }
+          ],
+          "entry_registration": [
+            {
+              "kind": "entry_registration",
+              "text": "Route('/posts', methods: ['POST'])",
+              "span": {
+                "file": "blog/src/Controller/PostController.php",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 200,
+                "end_byte": 234
+              },
+              "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+            }
+          ],
+          "scope": [
+            {
+              "model_text": "project .",
+              "kind": "scope",
+              "text": "project .",
+              "span": {
+                "file": "composer.json",
+                "start_line": 1,
+                "end_line": 1,
+                "start_byte": 0,
+                "end_byte": 1
+              },
+              "sha256": "035448fe153821cacb737534e0b1c5b8e20942517d038e11d9d4b97e6d8449bd"
+            }
+          ],
+          "setting": [
+            {
+              "model_text": "cookie_httponly: false",
+              "kind": "setting",
+              "text": "cookie_httponly: false",
+              "span": {
+                "file": "config/packages/framework.yaml",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 47,
+                "end_byte": 73
+              },
+              "sha256": "6183d7af1b34fc9447fbd8e9dd05fdbfc38c51f06703509e3c6d4243ba471434"
+            }
+          ]
+        },
+        "blockers": [],
+        "coverage": [],
+        "scope": "One allow-listed setting joined to the application facts that give it meaning. The scanner does not decide that the setting is a defect."
+      },
+      "id": "candidate:v1:d2fd6a507863d8b2521c83b3e6cb63b8b22c1444570b4feae14d1b069b357754",
+      "entry_id": "entry:v1:9c1871d7f530264df256b425a70970cd3c8d45a86830fd3979ee05f66192f630",
+      "invocation_context_id": "invocation:v1:f25505224c02e7ccb826efba8a4a7b0f3ce620ef774f65cbab045aa0809f1462",
+      "kind": "configuration_candidate",
+      "sink": {
+        "model_text": "cookie_httponly: false",
+        "kind": "setting",
+        "text": "cookie_httponly: false",
+        "span": {
+          "file": "config/packages/framework.yaml",
+          "start_line": 4,
+          "end_line": 4,
+          "start_byte": 47,
+          "end_byte": 73
+        },
+        "sha256": "6183d7af1b34fc9447fbd8e9dd05fdbfc38c51f06703509e3c6d4243ba471434"
+      },
+      "dependencies": null,
+      "context": null,
+      "gaps": [],
+      "assessment": {
+        "request_digest": "df1cac3f9d34ace9f4395779692a3afb6a947d6667a04b1a24e8ad58a6be607f",
+        "answer_details": {
+          "mitigation": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "setting_effect": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "weakness": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          }
+        },
+        "finding_status": "needs_evidence",
+        "answers": {
+          "mitigation": "unknown",
+          "setting_effect": "unknown",
+          "weakness": "unknown"
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "status": "completed",
+        "provider": "openai",
+        "model": "fixture-model",
+        "question_version": "configuration-components-v7",
+        "protection": "uncertain"
+      }
+    },
+    {
+      "analysis_components": {
+        "pack": {
+          "id": "pack.configuration",
+          "version": "1",
+          "digest": "becd9513f649e21e62eafb5767cb1032f99951b276ac9d7203d659f8ec67a2bb"
+        },
+        "components": [
+          {
+            "id": "claim.configuration",
+            "version": "1",
+            "digest": "c99740bf3572be88d7241548d610f5fa543e055fff417600d4b0cc27565b32e5"
+          },
+          {
+            "id": "evidence.configuration",
+            "version": "1",
+            "digest": "31a4327a9d673677450ab68e70486d11ba22104587d81d9891ad8361eab1f4ff"
+          },
+          {
+            "id": "flow.configuration",
+            "version": "1",
+            "digest": "11aa93171212f0e51c32ba9d3f7563c7eab311659ae9ed0ba743476dc3453471"
+          },
+          {
+            "id": "language.configuration.php",
+            "version": "1",
+            "digest": "9847967fa42039d5f75e2d3a54c2591ebc7308ad81cca9dc6d1958d3a60ae769"
+          },
+          {
+            "id": "pack.configuration",
+            "version": "1",
+            "digest": "becd9513f649e21e62eafb5767cb1032f99951b276ac9d7203d659f8ec67a2bb"
+          }
+        ],
+        "digest": "24ac0241ed1756223eb617f3a1139d69eb75fe91192a8cd9c015c466fe702442",
+        "required": [
+          "dispatch_binding",
+          "entry_registration",
+          "scope",
+          "setting"
+        ],
+        "limits": [
+          "source-only PHP adapter; the application is never run and vendor code is not read"
+        ]
+      },
+      "configuration": {
+        "check": "session_cookie_insecure_transport",
+        "setting": {
+          "model_text": "cookie_secure: false",
+          "kind": "setting",
+          "text": "cookie_secure: false",
+          "span": {
+            "file": "config/packages/framework.yaml",
+            "start_line": 8,
+            "end_line": 8,
+            "start_byte": 111,
+            "end_byte": 137
+          },
+          "sha256": "6183d7af1b34fc9447fbd8e9dd05fdbfc38c51f06703509e3c6d4243ba471434"
+        },
+        "value": "false",
+        "scope": "project",
+        "joined": [
+          {
+            "model_text": "session_authenticated: yes",
+            "kind": "session_authenticated",
+            "text": "session_authenticated: yes",
+            "span": {
+              "file": "config/packages/framework.yaml",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 111,
+              "end_byte": 137
+            },
+            "sha256": "6183d7af1b34fc9447fbd8e9dd05fdbfc38c51f06703509e3c6d4243ba471434"
+          },
+          {
+            "model_text": "inside when@prod of config/packages/framework.yaml, which Symfony loads in that environment",
+            "kind": "environment",
+            "text": "inside when@prod of config/packages/framework.yaml, which Symfony loads in that environment",
+            "span": {
+              "file": "config/packages/framework.yaml",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 111,
+              "end_byte": 137
+            },
+            "sha256": "6183d7af1b34fc9447fbd8e9dd05fdbfc38c51f06703509e3c6d4243ba471434"
+          },
+          {
+            "model_text": "copied . to /srv/site including config/packages/framework.yaml",
+            "kind": "config_installed",
+            "text": "copied . to /srv/site including config/packages/framework.yaml",
+            "span": {
+              "file": "Dockerfile",
+              "start_line": 3,
+              "end_line": 3,
+              "start_byte": 31,
+              "end_byte": 47
+            },
+            "sha256": "cedfa793094d53193a3659b80ffe1d8a0e19a449d1ce711b4d2af47ec6d4768f"
+          }
+        ]
+      },
+      "setting_scope": {
+        "kind": "application",
+        "application_id": "app:v1:5d96a11a35d9c89fbaf4aa7b1ef8a6d9e5bc2c3870de5f7fbddb57f57d913078",
+        "qualifier": "when@prod"
+      },
+      "completeness": {
+        "claim_kind": "configuration",
+        "required": [
+          "setting",
+          "scope",
+          "entry_registration",
+          "dispatch_binding"
+        ],
+        "evidence": {
+          "dispatch_binding": [
+            {
+              "kind": "entry_registration",
+              "text": "Route('/posts', methods: ['POST'])",
+              "span": {
+                "file": "blog/src/Controller/PostController.php",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 200,
+                "end_byte": 234
+              },
+              "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+            }
+          ],
+          "entry_registration": [
+            {
+              "kind": "entry_registration",
+              "text": "Route('/posts', methods: ['POST'])",
+              "span": {
+                "file": "blog/src/Controller/PostController.php",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 200,
+                "end_byte": 234
+              },
+              "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+            }
+          ],
+          "scope": [
+            {
+              "model_text": "when@prod",
+              "kind": "scope",
+              "text": "when@prod",
+              "span": {
+                "file": "config/packages/framework.yaml",
+                "start_line": 5,
+                "end_line": 5,
+                "start_byte": 74,
+                "end_byte": 84
+              },
+              "sha256": "6183d7af1b34fc9447fbd8e9dd05fdbfc38c51f06703509e3c6d4243ba471434"
+            }
+          ],
+          "setting": [
+            {
+              "model_text": "cookie_secure: false",
+              "kind": "setting",
+              "text": "cookie_secure: false",
+              "span": {
+                "file": "config/packages/framework.yaml",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 111,
+                "end_byte": 137
+              },
+              "sha256": "6183d7af1b34fc9447fbd8e9dd05fdbfc38c51f06703509e3c6d4243ba471434"
+            }
+          ]
+        },
+        "blockers": [],
+        "coverage": [],
+        "scope": "One allow-listed setting joined to the application facts that give it meaning. The scanner does not decide that the setting is a defect."
+      },
+      "id": "candidate:v1:69fa87e8c949a582b56d33bce94648fcd4a5370e87e6aa0a7398ebfa84980a4b",
+      "entry_id": "entry:v1:9c1871d7f530264df256b425a70970cd3c8d45a86830fd3979ee05f66192f630",
+      "invocation_context_id": "invocation:v1:f25505224c02e7ccb826efba8a4a7b0f3ce620ef774f65cbab045aa0809f1462",
+      "kind": "configuration_candidate",
+      "sink": {
+        "model_text": "cookie_secure: false",
+        "kind": "setting",
+        "text": "cookie_secure: false",
+        "span": {
+          "file": "config/packages/framework.yaml",
+          "start_line": 8,
+          "end_line": 8,
+          "start_byte": 111,
+          "end_byte": 137
+        },
+        "sha256": "6183d7af1b34fc9447fbd8e9dd05fdbfc38c51f06703509e3c6d4243ba471434"
+      },
+      "dependencies": null,
+      "context": null,
+      "gaps": [],
+      "assessment": {
+        "request_digest": "bd8e8793b7eb57d40ad044ed0ad81b5372481ae1ac0bf070931c8bc69efc3047",
+        "answer_details": {
+          "mitigation": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "setting_effect": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "weakness": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          }
+        },
+        "finding_status": "needs_evidence",
+        "answers": {
+          "mitigation": "unknown",
+          "setting_effect": "unknown",
+          "weakness": "unknown"
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "status": "completed",
+        "provider": "openai",
+        "model": "fixture-model",
+        "question_version": "configuration-components-v7",
+        "protection": "uncertain"
+      }
+    },
+    {
+      "analysis_components": {
+        "pack": {
+          "id": "pack.configuration",
+          "version": "1",
+          "digest": "becd9513f649e21e62eafb5767cb1032f99951b276ac9d7203d659f8ec67a2bb"
+        },
+        "components": [
+          {
+            "id": "claim.configuration",
+            "version": "1",
+            "digest": "c99740bf3572be88d7241548d610f5fa543e055fff417600d4b0cc27565b32e5"
+          },
+          {
+            "id": "evidence.configuration",
+            "version": "1",
+            "digest": "31a4327a9d673677450ab68e70486d11ba22104587d81d9891ad8361eab1f4ff"
+          },
+          {
+            "id": "flow.configuration",
+            "version": "1",
+            "digest": "11aa93171212f0e51c32ba9d3f7563c7eab311659ae9ed0ba743476dc3453471"
+          },
+          {
+            "id": "language.configuration.php",
+            "version": "1",
+            "digest": "9847967fa42039d5f75e2d3a54c2591ebc7308ad81cca9dc6d1958d3a60ae769"
+          },
+          {
+            "id": "pack.configuration",
+            "version": "1",
+            "digest": "becd9513f649e21e62eafb5767cb1032f99951b276ac9d7203d659f8ec67a2bb"
+          }
+        ],
+        "digest": "24ac0241ed1756223eb617f3a1139d69eb75fe91192a8cd9c015c466fe702442",
+        "required": [
+          "dispatch_binding",
+          "entry_registration",
+          "scope",
+          "setting"
+        ],
+        "limits": [
+          "source-only PHP adapter; the application is never run and vendor code is not read"
+        ]
+      },
+      "configuration": {
+        "check": "debug_enabled",
+        "setting": {
+          "model_text": "web_profiler enabled",
+          "kind": "setting",
+          "text": "web_profiler enabled",
+          "span": {
+            "file": "config/packages/web_profiler.yaml",
+            "start_line": 2,
+            "end_line": 2,
+            "start_byte": 14,
+            "end_byte": 29
+          },
+          "sha256": "e48695196e8cc24b90ddc65287a32bf546717db03c014d0c15241023b6d7d52c"
+        },
+        "value": "true",
+        "scope": "project",
+        "joined": [
+          {
+            "model_text": "config/packages/web_profiler.yaml",
+            "kind": "deployed_file",
+            "text": "config/packages/web_profiler.yaml",
+            "span": {
+              "file": "config/packages/web_profiler.yaml",
+              "start_line": 2,
+              "end_line": 2,
+              "start_byte": 14,
+              "end_byte": 29
+            },
+            "sha256": "e48695196e8cc24b90ddc65287a32bf546717db03c014d0c15241023b6d7d52c"
+          },
+          {
+            "model_text": "top level of config/packages/web_profiler.yaml, which Symfony loads in every environment; no when@prod block overrides it",
+            "kind": "environment",
+            "text": "top level of config/packages/web_profiler.yaml, which Symfony loads in every environment; no when@prod block overrides it",
+            "span": {
+              "file": "config/packages/web_profiler.yaml",
+              "start_line": 2,
+              "end_line": 2,
+              "start_byte": 14,
+              "end_byte": 29
+            },
+            "sha256": "e48695196e8cc24b90ddc65287a32bf546717db03c014d0c15241023b6d7d52c"
+          }
+        ]
+      },
+      "setting_scope": {
+        "kind": "application",
+        "application_id": "app:v1:5d96a11a35d9c89fbaf4aa7b1ef8a6d9e5bc2c3870de5f7fbddb57f57d913078"
+      },
+      "completeness": {
+        "claim_kind": "configuration",
+        "required": [
+          "setting",
+          "scope",
+          "entry_registration",
+          "dispatch_binding"
+        ],
+        "evidence": {
+          "dispatch_binding": [
+            {
+              "kind": "entry_registration",
+              "text": "Route('/posts', methods: ['POST'])",
+              "span": {
+                "file": "blog/src/Controller/PostController.php",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 200,
+                "end_byte": 234
+              },
+              "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+            }
+          ],
+          "entry_registration": [
+            {
+              "kind": "entry_registration",
+              "text": "Route('/posts', methods: ['POST'])",
+              "span": {
+                "file": "blog/src/Controller/PostController.php",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 200,
+                "end_byte": 234
+              },
+              "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+            }
+          ],
+          "scope": [
+            {
+              "model_text": "project .",
+              "kind": "scope",
+              "text": "project .",
+              "span": {
+                "file": "composer.json",
+                "start_line": 1,
+                "end_line": 1,
+                "start_byte": 0,
+                "end_byte": 1
+              },
+              "sha256": "035448fe153821cacb737534e0b1c5b8e20942517d038e11d9d4b97e6d8449bd"
+            }
+          ],
+          "setting": [
+            {
+              "model_text": "web_profiler enabled",
+              "kind": "setting",
+              "text": "web_profiler enabled",
+              "span": {
+                "file": "config/packages/web_profiler.yaml",
+                "start_line": 2,
+                "end_line": 2,
+                "start_byte": 14,
+                "end_byte": 29
+              },
+              "sha256": "e48695196e8cc24b90ddc65287a32bf546717db03c014d0c15241023b6d7d52c"
+            }
+          ]
+        },
+        "blockers": [],
+        "coverage": [],
+        "scope": "One allow-listed setting joined to the application facts that give it meaning. The scanner does not decide that the setting is a defect."
+      },
+      "id": "candidate:v1:8d8f904c914eefebc3213745719cc3a5e63ebf875940f8f5b17460e2020bf10c",
+      "entry_id": "entry:v1:9c1871d7f530264df256b425a70970cd3c8d45a86830fd3979ee05f66192f630",
+      "invocation_context_id": "invocation:v1:f25505224c02e7ccb826efba8a4a7b0f3ce620ef774f65cbab045aa0809f1462",
+      "kind": "configuration_candidate",
+      "sink": {
+        "model_text": "web_profiler enabled",
+        "kind": "setting",
+        "text": "web_profiler enabled",
+        "span": {
+          "file": "config/packages/web_profiler.yaml",
+          "start_line": 2,
+          "end_line": 2,
+          "start_byte": 14,
+          "end_byte": 29
+        },
+        "sha256": "e48695196e8cc24b90ddc65287a32bf546717db03c014d0c15241023b6d7d52c"
+      },
+      "dependencies": null,
+      "context": null,
+      "gaps": [],
+      "assessment": {
+        "request_digest": "3720fd96ab7116d541dcc68b0067ffee261816b6dc626c3a016e8356fff880a6",
+        "answer_details": {
+          "mitigation": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "setting_effect": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "weakness": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          }
+        },
+        "finding_status": "needs_evidence",
+        "answers": {
+          "mitigation": "unknown",
+          "setting_effect": "unknown",
+          "weakness": "unknown"
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "status": "completed",
+        "provider": "openai",
+        "model": "fixture-model",
+        "question_version": "configuration-components-v7",
+        "protection": "uncertain"
+      }
+    },
+    {
+      "analysis_components": {
+        "pack": {
+          "id": "pack.configuration",
+          "version": "1",
+          "digest": "becd9513f649e21e62eafb5767cb1032f99951b276ac9d7203d659f8ec67a2bb"
+        },
+        "components": [
+          {
+            "id": "claim.configuration",
+            "version": "1",
+            "digest": "c99740bf3572be88d7241548d610f5fa543e055fff417600d4b0cc27565b32e5"
+          },
+          {
+            "id": "evidence.configuration",
+            "version": "1",
+            "digest": "31a4327a9d673677450ab68e70486d11ba22104587d81d9891ad8361eab1f4ff"
+          },
+          {
+            "id": "flow.configuration",
+            "version": "1",
+            "digest": "11aa93171212f0e51c32ba9d3f7563c7eab311659ae9ed0ba743476dc3453471"
+          },
+          {
+            "id": "language.configuration.php",
+            "version": "1",
+            "digest": "9847967fa42039d5f75e2d3a54c2591ebc7308ad81cca9dc6d1958d3a60ae769"
+          },
+          {
+            "id": "pack.configuration",
+            "version": "1",
+            "digest": "becd9513f649e21e62eafb5767cb1032f99951b276ac9d7203d659f8ec67a2bb"
+          }
+        ],
+        "digest": "24ac0241ed1756223eb617f3a1139d69eb75fe91192a8cd9c015c466fe702442",
+        "required": [
+          "dispatch_binding",
+          "entry_registration",
+          "scope",
+          "setting"
+        ],
+        "limits": [
+          "source-only PHP adapter; the application is never run and vendor code is not read"
+        ]
+      },
+      "configuration": {
+        "check": "directory_listing",
+        "setting": {
+          "model_text": "Options +Indexes",
+          "kind": "setting",
+          "text": "Options +Indexes",
+          "span": {
+            "file": "deploy/site.conf",
+            "start_line": 2,
+            "end_line": 2,
+            "start_byte": 29,
+            "end_byte": 49
+          },
+          "sha256": "93c9e099e615a5c7af2623133a619fb4b5fa452bd412a5a3723b93f8cfced655"
+        },
+        "value": "+Indexes",
+        "scope": "public",
+        "joined": [
+          {
+            "model_text": "public",
+            "kind": "scope_mapping",
+            "text": "public",
+            "span": {
+              "file": "deploy/site.conf",
+              "start_line": 2,
+              "end_line": 2,
+              "start_byte": 29,
+              "end_byte": 49
+            },
+            "sha256": "93c9e099e615a5c7af2623133a619fb4b5fa452bd412a5a3723b93f8cfced655"
+          },
+          {
+            "model_text": "served yes directory public",
+            "kind": "scope_served",
+            "text": "served yes directory public",
+            "span": {
+              "file": "deploy/site.conf",
+              "start_line": 2,
+              "end_line": 2,
+              "start_byte": 29,
+              "end_byte": 49
+            },
+            "sha256": "93c9e099e615a5c7af2623133a619fb4b5fa452bd412a5a3723b93f8cfced655"
+          },
+          {
+            "model_text": "deploy/site.conf is copied to /etc/apache2/conf-enabled/site.conf in the web server configuration",
+            "kind": "config_installed",
+            "text": "deploy/site.conf is copied to /etc/apache2/conf-enabled/site.conf in the web server configuration",
+            "span": {
+              "file": "Dockerfile",
+              "start_line": 4,
+              "end_line": 4,
+              "start_byte": 48,
+              "end_byte": 105
+            },
+            "sha256": "cedfa793094d53193a3659b80ffe1d8a0e19a449d1ce711b4d2af47ec6d4768f"
+          },
+          {
+            "model_text": "upload destination /public/media is inside public",
+            "kind": "upload_destination",
+            "text": "upload destination /public/media is inside public",
+            "span": {
+              "file": "src/Controller/NoteController.php",
+              "start_line": 38,
+              "end_line": 38,
+              "start_byte": 1161,
+              "end_byte": 1253
+            },
+            "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+          }
+        ]
+      },
+      "setting_scope": {
+        "kind": "group"
+      },
+      "completeness": {
+        "claim_kind": "configuration",
+        "required": [
+          "setting",
+          "scope",
+          "entry_registration",
+          "dispatch_binding"
+        ],
+        "evidence": {
+          "dispatch_binding": [
+            {
+              "kind": "entry_registration",
+              "text": "Route('/posts', methods: ['POST'])",
+              "span": {
+                "file": "blog/src/Controller/PostController.php",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 200,
+                "end_byte": 234
+              },
+              "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+            }
+          ],
+          "entry_registration": [
+            {
+              "kind": "entry_registration",
+              "text": "Route('/posts', methods: ['POST'])",
+              "span": {
+                "file": "blog/src/Controller/PostController.php",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 200,
+                "end_byte": 234
+              },
+              "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+            }
+          ],
+          "scope": [
+            {
+              "model_text": "/srv/site/public",
+              "kind": "scope",
+              "text": "/srv/site/public",
+              "span": {
+                "file": "deploy/site.conf",
+                "start_line": 1,
+                "end_line": 1,
+                "start_byte": 0,
+                "end_byte": 28
+              },
+              "sha256": "93c9e099e615a5c7af2623133a619fb4b5fa452bd412a5a3723b93f8cfced655"
+            }
+          ],
+          "setting": [
+            {
+              "model_text": "Options +Indexes",
+              "kind": "setting",
+              "text": "Options +Indexes",
+              "span": {
+                "file": "deploy/site.conf",
+                "start_line": 2,
+                "end_line": 2,
+                "start_byte": 29,
+                "end_byte": 49
+              },
+              "sha256": "93c9e099e615a5c7af2623133a619fb4b5fa452bd412a5a3723b93f8cfced655"
+            }
+          ]
+        },
+        "blockers": [],
+        "coverage": [],
+        "scope": "One allow-listed setting joined to the application facts that give it meaning. The scanner does not decide that the setting is a defect."
+      },
+      "id": "candidate:v1:f27f3d4df8e24c5dff29036c24247a74e6cfcda6b5653dfe760971599f4abbba",
+      "entry_id": "entry:v1:9c1871d7f530264df256b425a70970cd3c8d45a86830fd3979ee05f66192f630",
+      "invocation_context_id": "invocation:v1:f25505224c02e7ccb826efba8a4a7b0f3ce620ef774f65cbab045aa0809f1462",
+      "kind": "configuration_candidate",
+      "sink": {
+        "model_text": "Options +Indexes",
+        "kind": "setting",
+        "text": "Options +Indexes",
+        "span": {
+          "file": "deploy/site.conf",
+          "start_line": 2,
+          "end_line": 2,
+          "start_byte": 29,
+          "end_byte": 49
+        },
+        "sha256": "93c9e099e615a5c7af2623133a619fb4b5fa452bd412a5a3723b93f8cfced655"
+      },
+      "dependencies": null,
+      "context": null,
+      "gaps": [],
+      "assessment": {
+        "request_digest": "380d4494bbbc04e59077bcba00154d5ce1f40adef037d73faa4c131343166e9f",
+        "answer_details": {
+          "mitigation": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "setting_effect": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "weakness": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          }
+        },
+        "finding_status": "needs_evidence",
+        "answers": {
+          "mitigation": "unknown",
+          "setting_effect": "unknown",
+          "weakness": "unknown"
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "status": "completed",
+        "provider": "openai",
+        "model": "fixture-model",
+        "question_version": "configuration-components-v7",
+        "protection": "uncertain"
+      }
+    },
+    {
+      "analysis_components": {
+        "pack": {
+          "id": "pack.configuration",
+          "version": "1",
+          "digest": "becd9513f649e21e62eafb5767cb1032f99951b276ac9d7203d659f8ec67a2bb"
+        },
+        "components": [
+          {
+            "id": "claim.configuration",
+            "version": "1",
+            "digest": "c99740bf3572be88d7241548d610f5fa543e055fff417600d4b0cc27565b32e5"
+          },
+          {
+            "id": "evidence.configuration",
+            "version": "1",
+            "digest": "31a4327a9d673677450ab68e70486d11ba22104587d81d9891ad8361eab1f4ff"
+          },
+          {
+            "id": "flow.configuration",
+            "version": "1",
+            "digest": "11aa93171212f0e51c32ba9d3f7563c7eab311659ae9ed0ba743476dc3453471"
+          },
+          {
+            "id": "language.configuration.php",
+            "version": "1",
+            "digest": "9847967fa42039d5f75e2d3a54c2591ebc7308ad81cca9dc6d1958d3a60ae769"
+          },
+          {
+            "id": "pack.configuration",
+            "version": "1",
+            "digest": "becd9513f649e21e62eafb5767cb1032f99951b276ac9d7203d659f8ec67a2bb"
+          }
+        ],
+        "digest": "24ac0241ed1756223eb617f3a1139d69eb75fe91192a8cd9c015c466fe702442",
+        "required": [
+          "dispatch_binding",
+          "entry_registration",
+          "scope",
+          "setting"
+        ],
+        "limits": [
+          "source-only PHP adapter; the application is never run and vendor code is not read"
+        ]
+      },
+      "configuration": {
+        "check": "directory_listing",
+        "setting": {
+          "model_text": "Options +Indexes",
+          "kind": "setting",
+          "text": "Options +Indexes",
+          "span": {
+            "file": "deploy/site.conf",
+            "start_line": 5,
+            "end_line": 5,
+            "start_byte": 90,
+            "end_byte": 110
+          },
+          "sha256": "93c9e099e615a5c7af2623133a619fb4b5fa452bd412a5a3723b93f8cfced655"
+        },
+        "value": "+Indexes",
+        "scope": "docs",
+        "joined": [
+          {
+            "model_text": "docs",
+            "kind": "scope_mapping",
+            "text": "docs",
+            "span": {
+              "file": "deploy/site.conf",
+              "start_line": 5,
+              "end_line": 5,
+              "start_byte": 90,
+              "end_byte": 110
+            },
+            "sha256": "93c9e099e615a5c7af2623133a619fb4b5fa452bd412a5a3723b93f8cfced655"
+          },
+          {
+            "model_text": "served no directory docs",
+            "kind": "scope_served",
+            "text": "served no directory docs",
+            "span": {
+              "file": "deploy/site.conf",
+              "start_line": 5,
+              "end_line": 5,
+              "start_byte": 90,
+              "end_byte": 110
+            },
+            "sha256": "93c9e099e615a5c7af2623133a619fb4b5fa452bd412a5a3723b93f8cfced655"
+          },
+          {
+            "model_text": "deploy/site.conf is copied to /etc/apache2/conf-enabled/site.conf in the web server configuration",
+            "kind": "config_installed",
+            "text": "deploy/site.conf is copied to /etc/apache2/conf-enabled/site.conf in the web server configuration",
+            "span": {
+              "file": "Dockerfile",
+              "start_line": 4,
+              "end_line": 4,
+              "start_byte": 48,
+              "end_byte": 105
+            },
+            "sha256": "cedfa793094d53193a3659b80ffe1d8a0e19a449d1ce711b4d2af47ec6d4768f"
+          }
+        ]
+      },
+      "setting_scope": {
+        "kind": "group"
+      },
+      "completeness": {
+        "claim_kind": "configuration",
+        "required": [
+          "setting",
+          "scope",
+          "entry_registration",
+          "dispatch_binding"
+        ],
+        "evidence": {
+          "dispatch_binding": [
+            {
+              "kind": "entry_registration",
+              "text": "Route('/posts', methods: ['POST'])",
+              "span": {
+                "file": "blog/src/Controller/PostController.php",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 200,
+                "end_byte": 234
+              },
+              "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+            }
+          ],
+          "entry_registration": [
+            {
+              "kind": "entry_registration",
+              "text": "Route('/posts', methods: ['POST'])",
+              "span": {
+                "file": "blog/src/Controller/PostController.php",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 200,
+                "end_byte": 234
+              },
+              "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+            }
+          ],
+          "scope": [
+            {
+              "model_text": "/srv/site/docs",
+              "kind": "scope",
+              "text": "/srv/site/docs",
+              "span": {
+                "file": "deploy/site.conf",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 63,
+                "end_byte": 89
+              },
+              "sha256": "93c9e099e615a5c7af2623133a619fb4b5fa452bd412a5a3723b93f8cfced655"
+            }
+          ],
+          "setting": [
+            {
+              "model_text": "Options +Indexes",
+              "kind": "setting",
+              "text": "Options +Indexes",
+              "span": {
+                "file": "deploy/site.conf",
+                "start_line": 5,
+                "end_line": 5,
+                "start_byte": 90,
+                "end_byte": 110
+              },
+              "sha256": "93c9e099e615a5c7af2623133a619fb4b5fa452bd412a5a3723b93f8cfced655"
+            }
+          ]
+        },
+        "blockers": [],
+        "coverage": [],
+        "scope": "One allow-listed setting joined to the application facts that give it meaning. The scanner does not decide that the setting is a defect."
+      },
+      "id": "candidate:v1:6d9b43a46b6c576c31a7738f25726357a6e190694a4fbefb7cd37876911f822d",
+      "entry_id": "entry:v1:9c1871d7f530264df256b425a70970cd3c8d45a86830fd3979ee05f66192f630",
+      "invocation_context_id": "invocation:v1:f25505224c02e7ccb826efba8a4a7b0f3ce620ef774f65cbab045aa0809f1462",
+      "kind": "configuration_candidate",
+      "sink": {
+        "model_text": "Options +Indexes",
+        "kind": "setting",
+        "text": "Options +Indexes",
+        "span": {
+          "file": "deploy/site.conf",
+          "start_line": 5,
+          "end_line": 5,
+          "start_byte": 90,
+          "end_byte": 110
+        },
+        "sha256": "93c9e099e615a5c7af2623133a619fb4b5fa452bd412a5a3723b93f8cfced655"
+      },
+      "dependencies": null,
+      "context": null,
+      "gaps": [],
+      "assessment": {
+        "request_digest": "6ddc705984983b9c98969470026d6303d7108cce3d00391e8833acda8dfb9d1d",
+        "answer_details": {
+          "mitigation": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "setting_effect": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "weakness": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          }
+        },
+        "finding_status": "needs_evidence",
+        "answers": {
+          "mitigation": "unknown",
+          "setting_effect": "unknown",
+          "weakness": "unknown"
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "status": "completed",
+        "provider": "openai",
+        "model": "fixture-model",
+        "question_version": "configuration-components-v7",
+        "protection": "uncertain"
+      }
+    },
+    {
+      "analysis_components": {
+        "pack": {
+          "id": "pack.configuration",
+          "version": "1",
+          "digest": "becd9513f649e21e62eafb5767cb1032f99951b276ac9d7203d659f8ec67a2bb"
+        },
+        "components": [
+          {
+            "id": "claim.configuration",
+            "version": "1",
+            "digest": "c99740bf3572be88d7241548d610f5fa543e055fff417600d4b0cc27565b32e5"
+          },
+          {
+            "id": "evidence.configuration",
+            "version": "1",
+            "digest": "31a4327a9d673677450ab68e70486d11ba22104587d81d9891ad8361eab1f4ff"
+          },
+          {
+            "id": "flow.configuration",
+            "version": "1",
+            "digest": "11aa93171212f0e51c32ba9d3f7563c7eab311659ae9ed0ba743476dc3453471"
+          },
+          {
+            "id": "language.configuration.php",
+            "version": "1",
+            "digest": "9847967fa42039d5f75e2d3a54c2591ebc7308ad81cca9dc6d1958d3a60ae769"
+          },
+          {
+            "id": "pack.configuration",
+            "version": "1",
+            "digest": "becd9513f649e21e62eafb5767cb1032f99951b276ac9d7203d659f8ec67a2bb"
+          }
+        ],
+        "digest": "24ac0241ed1756223eb617f3a1139d69eb75fe91192a8cd9c015c466fe702442",
+        "required": [
+          "dispatch_binding",
+          "entry_registration",
+          "scope",
+          "setting"
+        ],
+        "limits": [
+          "source-only PHP adapter; the application is never run and vendor code is not read"
+        ]
+      },
+      "configuration": {
+        "check": "debug_enabled",
+        "setting": {
+          "model_text": "APP_ENV=dev",
+          "kind": "setting",
+          "text": "APP_ENV=dev",
+          "span": {
+            "file": "deploy/env.stage",
+            "start_line": 2,
+            "end_line": 2,
+            "start_byte": 39,
+            "end_byte": 50
+          },
+          "sha256": "a1e423cf69bbfa82f301dc0bae2d7723ae2006aede24297c695f080a4f9e097b"
+        },
+        "value": "dev",
+        "scope": "deployment",
+        "joined": [
+          {
+            "model_text": "deploy/env.stage -\u003e /srv/site/.env.local",
+            "kind": "deployed_file",
+            "text": "deploy/env.stage -\u003e /srv/site/.env.local",
+            "span": {
+              "file": "Dockerfile",
+              "start_line": 5,
+              "end_line": 5,
+              "start_byte": 106,
+              "end_byte": 148
+            },
+            "sha256": "cedfa793094d53193a3659b80ffe1d8a0e19a449d1ce711b4d2af47ec6d4768f"
+          }
+        ]
+      },
+      "setting_scope": {
+        "kind": "application",
+        "application_id": "app:v1:5d96a11a35d9c89fbaf4aa7b1ef8a6d9e5bc2c3870de5f7fbddb57f57d913078"
+      },
+      "completeness": {
+        "claim_kind": "configuration",
+        "required": [
+          "setting",
+          "scope",
+          "entry_registration",
+          "dispatch_binding"
+        ],
+        "evidence": {
+          "dispatch_binding": [
+            {
+              "kind": "entry_registration",
+              "text": "Route('/posts', methods: ['POST'])",
+              "span": {
+                "file": "blog/src/Controller/PostController.php",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 200,
+                "end_byte": 234
+              },
+              "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+            }
+          ],
+          "entry_registration": [
+            {
+              "kind": "entry_registration",
+              "text": "Route('/posts', methods: ['POST'])",
+              "span": {
+                "file": "blog/src/Controller/PostController.php",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 200,
+                "end_byte": 234
+              },
+              "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+            }
+          ],
+          "scope": [
+            {
+              "model_text": "deploy/env.stage -\u003e /srv/site/.env.local",
+              "kind": "scope",
+              "text": "deploy/env.stage -\u003e /srv/site/.env.local",
+              "span": {
+                "file": "Dockerfile",
+                "start_line": 5,
+                "end_line": 5,
+                "start_byte": 106,
+                "end_byte": 148
+              },
+              "sha256": "cedfa793094d53193a3659b80ffe1d8a0e19a449d1ce711b4d2af47ec6d4768f"
+            }
+          ],
+          "setting": [
+            {
+              "model_text": "APP_ENV=dev",
+              "kind": "setting",
+              "text": "APP_ENV=dev",
+              "span": {
+                "file": "deploy/env.stage",
+                "start_line": 2,
+                "end_line": 2,
+                "start_byte": 39,
+                "end_byte": 50
+              },
+              "sha256": "a1e423cf69bbfa82f301dc0bae2d7723ae2006aede24297c695f080a4f9e097b"
+            }
+          ]
+        },
+        "blockers": [],
+        "coverage": [],
+        "scope": "One allow-listed setting joined to the application facts that give it meaning. The scanner does not decide that the setting is a defect."
+      },
+      "id": "candidate:v1:0de9f3cc0c562952774eefcf705617fad38b9aaabf9985841fceb391deb01edf",
+      "entry_id": "entry:v1:9c1871d7f530264df256b425a70970cd3c8d45a86830fd3979ee05f66192f630",
+      "invocation_context_id": "invocation:v1:f25505224c02e7ccb826efba8a4a7b0f3ce620ef774f65cbab045aa0809f1462",
+      "kind": "configuration_candidate",
+      "sink": {
+        "model_text": "APP_ENV=dev",
+        "kind": "setting",
+        "text": "APP_ENV=dev",
+        "span": {
+          "file": "deploy/env.stage",
+          "start_line": 2,
+          "end_line": 2,
+          "start_byte": 39,
+          "end_byte": 50
+        },
+        "sha256": "a1e423cf69bbfa82f301dc0bae2d7723ae2006aede24297c695f080a4f9e097b"
+      },
+      "dependencies": null,
+      "context": null,
+      "gaps": [],
+      "assessment": {
+        "request_digest": "b1b05c679a65fef71d90e8a28e9ba5fc30b7f4e562d5dcdeeac847c12866ff28",
+        "answer_details": {
+          "mitigation": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "setting_effect": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "weakness": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          }
+        },
+        "finding_status": "needs_evidence",
+        "answers": {
+          "mitigation": "unknown",
+          "setting_effect": "unknown",
+          "weakness": "unknown"
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "status": "completed",
+        "provider": "openai",
+        "model": "fixture-model",
+        "question_version": "configuration-components-v7",
+        "protection": "uncertain"
+      }
+    },
+    {
+      "analysis_components": {
+        "pack": {
+          "id": "pack.configuration",
+          "version": "1",
+          "digest": "becd9513f649e21e62eafb5767cb1032f99951b276ac9d7203d659f8ec67a2bb"
+        },
+        "components": [
+          {
+            "id": "claim.configuration",
+            "version": "1",
+            "digest": "c99740bf3572be88d7241548d610f5fa543e055fff417600d4b0cc27565b32e5"
+          },
+          {
+            "id": "evidence.configuration",
+            "version": "1",
+            "digest": "31a4327a9d673677450ab68e70486d11ba22104587d81d9891ad8361eab1f4ff"
+          },
+          {
+            "id": "flow.configuration",
+            "version": "1",
+            "digest": "11aa93171212f0e51c32ba9d3f7563c7eab311659ae9ed0ba743476dc3453471"
+          },
+          {
+            "id": "language.configuration.php",
+            "version": "1",
+            "digest": "9847967fa42039d5f75e2d3a54c2591ebc7308ad81cca9dc6d1958d3a60ae769"
+          },
+          {
+            "id": "pack.configuration",
+            "version": "1",
+            "digest": "becd9513f649e21e62eafb5767cb1032f99951b276ac9d7203d659f8ec67a2bb"
+          }
+        ],
+        "digest": "24ac0241ed1756223eb617f3a1139d69eb75fe91192a8cd9c015c466fe702442",
+        "required": [
+          "dispatch_binding",
+          "entry_registration",
+          "scope",
+          "setting"
+        ],
+        "limits": [
+          "source-only PHP adapter; the application is never run and vendor code is not read"
+        ]
+      },
+      "configuration": {
+        "check": "debug_enabled",
+        "setting": {
+          "model_text": "display_errors=On",
+          "kind": "setting",
+          "text": "display_errors=On",
+          "span": {
+            "file": "deploy/php.ini",
+            "start_line": 2,
+            "end_line": 2,
+            "start_byte": 17,
+            "end_byte": 36
+          },
+          "sha256": "b370c1771800b46d1d0967dc80bbb8e112e256cbe0280d76af91546dfb1d0d3a"
+        },
+        "value": "On",
+        "scope": "deployment",
+        "joined": [
+          {
+            "model_text": "deploy/php.ini",
+            "kind": "deployed_file",
+            "text": "deploy/php.ini",
+            "span": {
+              "file": "deploy/php.ini",
+              "start_line": 2,
+              "end_line": 2,
+              "start_byte": 17,
+              "end_byte": 36
+            },
+            "sha256": "b370c1771800b46d1d0967dc80bbb8e112e256cbe0280d76af91546dfb1d0d3a"
+          }
+        ]
+      },
+      "setting_scope": {
+        "kind": "application",
+        "application_id": "app:v1:5d96a11a35d9c89fbaf4aa7b1ef8a6d9e5bc2c3870de5f7fbddb57f57d913078"
+      },
+      "completeness": {
+        "claim_kind": "configuration",
+        "required": [
+          "setting",
+          "scope",
+          "entry_registration",
+          "dispatch_binding"
+        ],
+        "evidence": {
+          "dispatch_binding": [
+            {
+              "kind": "entry_registration",
+              "text": "Route('/posts', methods: ['POST'])",
+              "span": {
+                "file": "blog/src/Controller/PostController.php",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 200,
+                "end_byte": 234
+              },
+              "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+            }
+          ],
+          "entry_registration": [
+            {
+              "kind": "entry_registration",
+              "text": "Route('/posts', methods: ['POST'])",
+              "span": {
+                "file": "blog/src/Controller/PostController.php",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 200,
+                "end_byte": 234
+              },
+              "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+            }
+          ],
+          "scope": [
+            {
+              "model_text": "deployment file deploy/php.ini",
+              "kind": "scope",
+              "text": "deployment file deploy/php.ini",
+              "span": {
+                "file": "deploy/php.ini",
+                "start_line": 1,
+                "end_line": 1,
+                "start_byte": 0,
+                "end_byte": 16
+              },
+              "sha256": "b370c1771800b46d1d0967dc80bbb8e112e256cbe0280d76af91546dfb1d0d3a"
+            }
+          ],
+          "setting": [
+            {
+              "model_text": "display_errors=On",
+              "kind": "setting",
+              "text": "display_errors=On",
+              "span": {
+                "file": "deploy/php.ini",
+                "start_line": 2,
+                "end_line": 2,
+                "start_byte": 17,
+                "end_byte": 36
+              },
+              "sha256": "b370c1771800b46d1d0967dc80bbb8e112e256cbe0280d76af91546dfb1d0d3a"
+            }
+          ]
+        },
+        "blockers": [],
+        "coverage": [],
+        "scope": "One allow-listed setting joined to the application facts that give it meaning. The scanner does not decide that the setting is a defect."
+      },
+      "id": "candidate:v1:22f54c564c60a761f235c513a6adc95c17624baea518c898c89d84e6c04557f7",
+      "entry_id": "entry:v1:9c1871d7f530264df256b425a70970cd3c8d45a86830fd3979ee05f66192f630",
+      "invocation_context_id": "invocation:v1:f25505224c02e7ccb826efba8a4a7b0f3ce620ef774f65cbab045aa0809f1462",
+      "kind": "configuration_candidate",
+      "sink": {
+        "model_text": "display_errors=On",
+        "kind": "setting",
+        "text": "display_errors=On",
+        "span": {
+          "file": "deploy/php.ini",
+          "start_line": 2,
+          "end_line": 2,
+          "start_byte": 17,
+          "end_byte": 36
+        },
+        "sha256": "b370c1771800b46d1d0967dc80bbb8e112e256cbe0280d76af91546dfb1d0d3a"
+      },
+      "dependencies": null,
+      "context": null,
+      "gaps": [],
+      "assessment": {
+        "request_digest": "812da3578c61e991433886f91c9564ad8decce64026af828ad9ad9dbbf8851d0",
+        "answer_details": {
+          "mitigation": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "setting_effect": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "weakness": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          }
+        },
+        "finding_status": "needs_evidence",
+        "answers": {
+          "mitigation": "unknown",
+          "setting_effect": "unknown",
+          "weakness": "unknown"
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "status": "completed",
+        "provider": "openai",
+        "model": "fixture-model",
+        "question_version": "configuration-components-v7",
+        "protection": "uncertain"
+      }
+    },
+    {
+      "analysis_components": {
+        "pack": {
+          "id": "pack.configuration",
+          "version": "1",
+          "digest": "becd9513f649e21e62eafb5767cb1032f99951b276ac9d7203d659f8ec67a2bb"
+        },
+        "components": [
+          {
+            "id": "claim.configuration",
+            "version": "1",
+            "digest": "c99740bf3572be88d7241548d610f5fa543e055fff417600d4b0cc27565b32e5"
+          },
+          {
+            "id": "evidence.configuration",
+            "version": "1",
+            "digest": "31a4327a9d673677450ab68e70486d11ba22104587d81d9891ad8361eab1f4ff"
+          },
+          {
+            "id": "flow.configuration",
+            "version": "1",
+            "digest": "11aa93171212f0e51c32ba9d3f7563c7eab311659ae9ed0ba743476dc3453471"
+          },
+          {
+            "id": "language.configuration.php",
+            "version": "1",
+            "digest": "9847967fa42039d5f75e2d3a54c2591ebc7308ad81cca9dc6d1958d3a60ae769"
+          },
+          {
+            "id": "pack.configuration",
+            "version": "1",
+            "digest": "becd9513f649e21e62eafb5767cb1032f99951b276ac9d7203d659f8ec67a2bb"
+          }
+        ],
+        "digest": "24ac0241ed1756223eb617f3a1139d69eb75fe91192a8cd9c015c466fe702442",
+        "required": [
+          "dispatch_binding",
+          "entry_registration",
+          "scope",
+          "setting"
+        ],
+        "limits": [
+          "source-only PHP adapter; the application is never run and vendor code is not read"
+        ]
+      },
+      "configuration": {
+        "check": "scheduled_privileged_writable",
+        "setting": {
+          "model_text": "root runs cd /srv/site \u0026\u0026 sh tools/tick.sh",
+          "kind": "setting",
+          "text": "root runs cd /srv/site \u0026\u0026 sh tools/tick.sh",
+          "span": {
+            "file": "Dockerfile",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 191,
+            "end_byte": 270
+          },
+          "sha256": "cedfa793094d53193a3659b80ffe1d8a0e19a449d1ce711b4d2af47ec6d4768f"
+        },
+        "value": "root cd /srv/site \u0026\u0026 sh tools/tick.sh",
+        "scope": "deployment",
+        "joined": [
+          {
+            "model_text": "schedule is in the deployment file",
+            "kind": "config_installed",
+            "text": "schedule is in the deployment file",
+            "span": {
+              "file": "Dockerfile",
+              "start_line": 7,
+              "end_line": 7,
+              "start_byte": 191,
+              "end_byte": 270
+            },
+            "sha256": "cedfa793094d53193a3659b80ffe1d8a0e19a449d1ce711b4d2af47ec6d4768f"
+          },
+          {
+            "model_text": "root runs cd /srv/site \u0026\u0026 sh tools/tick.sh",
+            "kind": "schedule",
+            "text": "root runs cd /srv/site \u0026\u0026 sh tools/tick.sh",
+            "span": {
+              "file": "Dockerfile",
+              "start_line": 7,
+              "end_line": 7,
+              "start_byte": 191,
+              "end_byte": 270
+            },
+            "sha256": "cedfa793094d53193a3659b80ffe1d8a0e19a449d1ce711b4d2af47ec6d4768f"
+          },
+          {
+            "model_text": "the scheduled script runs tools/job.php",
+            "kind": "chain",
+            "text": "the scheduled script runs tools/job.php",
+            "span": {
+              "file": "tools/tick.sh",
+              "start_line": 2,
+              "end_line": 2,
+              "start_byte": 10,
+              "end_byte": 27
+            },
+            "sha256": "1d67abb287b9a32ecf7a1dd73adc33cbc6c0279e1aa69a32ef414f703ec92b8e"
+          },
+          {
+            "model_text": "web owns /srv/site/tools/job.php, not the schedule user root",
+            "kind": "ownership",
+            "text": "web owns /srv/site/tools/job.php, not the schedule user root",
+            "span": {
+              "file": "Dockerfile",
+              "start_line": 6,
+              "end_line": 6,
+              "start_byte": 149,
+              "end_byte": 190
+            },
+            "sha256": "cedfa793094d53193a3659b80ffe1d8a0e19a449d1ce711b4d2af47ec6d4768f"
+          }
+        ]
+      },
+      "setting_scope": {
+        "kind": "application",
+        "application_id": "app:v1:5d96a11a35d9c89fbaf4aa7b1ef8a6d9e5bc2c3870de5f7fbddb57f57d913078"
+      },
+      "completeness": {
+        "claim_kind": "configuration",
+        "required": [
+          "setting",
+          "scope",
+          "entry_registration",
+          "dispatch_binding"
+        ],
+        "evidence": {
+          "dispatch_binding": [
+            {
+              "kind": "entry_registration",
+              "text": "Route('/posts', methods: ['POST'])",
+              "span": {
+                "file": "blog/src/Controller/PostController.php",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 200,
+                "end_byte": 234
+              },
+              "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+            }
+          ],
+          "entry_registration": [
+            {
+              "kind": "entry_registration",
+              "text": "Route('/posts', methods: ['POST'])",
+              "span": {
+                "file": "blog/src/Controller/PostController.php",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 200,
+                "end_byte": 234
+              },
+              "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+            }
+          ],
+          "scope": [
+            {
+              "model_text": "image built from Dockerfile",
+              "kind": "scope",
+              "text": "image built from Dockerfile",
+              "span": {
+                "file": "Dockerfile",
+                "start_line": 1,
+                "end_line": 1,
+                "start_byte": 0,
+                "end_byte": 12
+              },
+              "sha256": "cedfa793094d53193a3659b80ffe1d8a0e19a449d1ce711b4d2af47ec6d4768f"
+            }
+          ],
+          "setting": [
+            {
+              "model_text": "root runs cd /srv/site \u0026\u0026 sh tools/tick.sh",
+              "kind": "setting",
+              "text": "root runs cd /srv/site \u0026\u0026 sh tools/tick.sh",
+              "span": {
+                "file": "Dockerfile",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 191,
+                "end_byte": 270
+              },
+              "sha256": "cedfa793094d53193a3659b80ffe1d8a0e19a449d1ce711b4d2af47ec6d4768f"
+            }
+          ]
+        },
+        "blockers": [],
+        "coverage": [],
+        "scope": "One allow-listed setting joined to the application facts that give it meaning. The scanner does not decide that the setting is a defect."
+      },
+      "id": "candidate:v1:af01b1962aaa516872f5279cd550e095b7b14738bae953c377eded803275ac34",
+      "entry_id": "entry:v1:9c1871d7f530264df256b425a70970cd3c8d45a86830fd3979ee05f66192f630",
+      "invocation_context_id": "invocation:v1:f25505224c02e7ccb826efba8a4a7b0f3ce620ef774f65cbab045aa0809f1462",
+      "kind": "configuration_candidate",
+      "sink": {
+        "model_text": "root runs cd /srv/site \u0026\u0026 sh tools/tick.sh",
+        "kind": "setting",
+        "text": "root runs cd /srv/site \u0026\u0026 sh tools/tick.sh",
+        "span": {
+          "file": "Dockerfile",
+          "start_line": 7,
+          "end_line": 7,
+          "start_byte": 191,
+          "end_byte": 270
+        },
+        "sha256": "cedfa793094d53193a3659b80ffe1d8a0e19a449d1ce711b4d2af47ec6d4768f"
+      },
+      "dependencies": null,
+      "context": null,
+      "gaps": [],
+      "assessment": {
+        "request_digest": "1353825e65035fd90cb01f6a828ce6407a55880bafc57cbc274eeb57bcefe118",
+        "answer_details": {
+          "mitigation": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "setting_effect": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "weakness": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          }
+        },
+        "finding_status": "needs_evidence",
+        "answers": {
+          "mitigation": "unknown",
+          "setting_effect": "unknown",
+          "weakness": "unknown"
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "status": "completed",
+        "provider": "openai",
+        "model": "fixture-model",
+        "question_version": "configuration-components-v7",
+        "protection": "uncertain"
+      }
+    }
+  ],
+  "gaps": [],
+  "files": [
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "blog/src/Controller/PostController.php",
+        "start_line": 1,
+        "end_line": 12,
+        "start_byte": 0,
+        "end_byte": 458
+      },
+      "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "public/index.php",
+        "start_line": 1,
+        "end_line": 2,
+        "start_byte": 0,
+        "end_byte": 6
+      },
+      "sha256": "00aba3928cd622ad67c0f81ecd5aa8699e07f8f4908c045fe34f6a2dc0067b37"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "src/Controller/NoteController.php",
+        "start_line": 1,
+        "end_line": 52,
+        "start_byte": 0,
+        "end_byte": 1652
+      },
+      "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "src/Entity/Account.php",
+        "start_line": 1,
+        "end_line": 54,
+        "start_byte": 0,
+        "end_byte": 1038
+      },
+      "sha256": "a2993ee13060f662c08053c5a8615d69811794363acf5c63b08d1fa8ecd71fd3"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "src/Entity/Note.php",
+        "start_line": 1,
+        "end_line": 17,
+        "start_byte": 0,
+        "end_byte": 234
+      },
+      "sha256": "ce0ed2142e0a743b31c1672bb05500b58c70bc0cf11cefbe0d7bb24c9375ad10"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "tools/job.php",
+        "start_line": 1,
+        "end_line": 2,
+        "start_byte": 0,
+        "end_byte": 6
+      },
+      "sha256": "00aba3928cd622ad67c0f81ecd5aa8699e07f8f4908c045fe34f6a2dc0067b37"
+    }
+  ],
+  "limitations": [
+    "ESM relative imports, literal CommonJS requires and direct exported handlers are resolved; dynamic imports, re-exports and mutated module bindings remain uncertain",
+    "Verified Express receiver construction required, with direct registrations or route(path) chains on it; a stored route object and effective middleware are not resolved",
+    "Supported helpers bind identifier parameters and direct returns; finite literal tables and local literal-argument factories retain closure contexts. Unsupported branches/captures, wrappers, unknown calls, recursion and asynchronous continuations remain gaps",
+    "SQL text, NoSQL $where strings, query documents, and request-field validation are candidate findings, not confirmed vulnerabilities",
+    "PHP supports server-mapped file entries with literal and finite-alternative include composition; unresolvable dynamic includes, loops, mutation and whole-program class hierarchies remain gaps",
+    "PHP helper expansion is bounded to depth 4 and 256 calls per entry; framework adapters and template engines are not modeled",
+    "PHP SQL text, command strings, output rendering and file operands are candidate findings, not confirmed vulnerabilities",
+    "Symfony route discovery covers source-backed attributes, annotations and YAML registrations",
+    "Analyzer family selection: skipped [], only [configuration]. Excluded records remain unassessed; existing deterministic findings are retained. This scope choice is not an assessment.",
+    "Judged 10 distinct candidate signatures across 10 total entry contexts (0 derived across equivalent entry contexts)."
+  ],
+  "analysis_guidelines": [
+    {
+      "id": "php",
+      "version": "2",
+      "languages": [
+        "php"
+      ]
+    }
+  ],
+  "only_families": [
+    "configuration"
+  ],
+  "shared_code": {
+    "version": 1,
+    "places": []
+  },
+  "applications": [
+    {
+      "id": "app:v1:008496a52725db00595c0615f72bcbd27a16d9ea5ae3688eee4d40536c1f53be",
+      "root": "blog",
+      "entry_ids": [
+        "entry:v1:9c1871d7f530264df256b425a70970cd3c8d45a86830fd3979ee05f66192f630"
+      ]
+    },
+    {
+      "id": "app:v1:5d96a11a35d9c89fbaf4aa7b1ef8a6d9e5bc2c3870de5f7fbddb57f57d913078",
+      "root": ".",
+      "entry_ids": []
+    }
+  ],
+  "sensitive_fields": {
+    "source": "foundation",
+    "sha256": "f8be457fef15e970068a3d52ca3bc7eca0cce8986d8edb47fda72816e0b10e85",
+    "entries": {
+      "credentials": [
+        "*password*",
+        "*passwd*",
+        "*secret*",
+        "*token",
+        "*_token_*",
+        "*_pwd_*",
+        "*_passphrase_*",
+        "*_passcode_*",
+        "*_recovery_code_*",
+        "*_otp_*",
+        "*_totp_*",
+        "*_mfa_*",
+        "*_credential_*",
+        "*_credentials_*",
+        "*_jwt_*",
+        "*_bearer_*",
+        "*_api_key_*",
+        "*_private_key_*",
+        "*_access_key_*",
+        "*_session_id_*",
+        "*_cvv_*",
+        "*_cvv2_*",
+        "*_cvc_*",
+        "authorization",
+        "cookie"
+      ],
+      "identifiers": [
+        "username",
+        "address",
+        "*_email_*",
+        "*_email_address_*",
+        "*_phone_*",
+        "*_phone_number_*",
+        "*_telephone_*",
+        "*_cellphone_*",
+        "*_mobile_*",
+        "*_full_name_*",
+        "*_first_name_*",
+        "*_given_name_*",
+        "*_last_name_*",
+        "*_surname_*",
+        "*_family_name_*",
+        "*_street_address_*",
+        "*_dob_*",
+        "*_date_of_birth_*",
+        "*_birthdate_*",
+        "*_birthday_*",
+        "*_national_id_*",
+        "*_passport_*",
+        "*_driver_license_*",
+        "*_drivers_license_*",
+        "*_driver_licence_*",
+        "*_drivers_licence_*",
+        "*_driving_licence_*",
+        "*_diagnosis_*",
+        "*_medical_record_number_*",
+        "*_iban_*",
+        "*_bank_account_*",
+        "*_bank_acct_*",
+        "*_account_number_*",
+        "*_account_no_*",
+        "*_credit_card_*",
+        "*_credit_card_number_*",
+        "*_card_number_*",
+        "*_card_no_*"
+      ],
+      "tax_ids": [
+        "*_ssn_*",
+        "*_ss_number_*",
+        "*_ss_no_*",
+        "*_social_security_number_*",
+        "*_social_security_no_*",
+        "*_national_insurance_number_*",
+        "*_tax_id_*",
+        "*_taxpayer_identification_number_*",
+        "*_vat_number_*",
+        "tin",
+        "itin",
+        "ein"
+      ]
+    }
+  }
+}

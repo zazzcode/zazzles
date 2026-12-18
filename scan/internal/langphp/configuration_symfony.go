@@ -13,9 +13,9 @@ func (s *phpSet) emitSymfonyChecks(out *analysis.AnalysisReport, p *symfonyProje
 	s.emitFramework(out, p)
 	s.emitProfiler(out, p)
 	for _, ev := range s.projectSourceSettings(p.root).iniSets["session.cookie_httponly"] {
-		s.emitCookie(out, p, analysis.CheckSessionCookieScript, ev.Span.File, ev.Text, ev.Span.StartLine, s.projectScope(p))
+		s.emitCookie(out, p, analysis.CheckSessionCookieScript, ev.Span.File, ev.Text, ev.Span.StartLine, s.projectScope(p), "")
 	}
-	s.emitSourceCookies(out, p.root, func(string) analysis.Evidence { return s.projectScope(p) })
+	s.emitSourceCookies(out, p.root, func(string) analysis.Evidence { return s.projectScope(p) }, projectReach(p))
 }
 
 // configDocument parses one allow-listed YAML file of a project. A listed
@@ -121,21 +121,31 @@ func (s *phpSet) emitFramework(out *analysis.AnalysisReport, p *symfonyProject) 
 			facts.Joined = append(facts.Joined, s.lineEvidence(e.Location.Span.File, "state_changing_entry", entryJoin(e), e.Location.Span.StartLine))
 		}
 		facts.Mitigations = s.projectSourceSettings(p.root).csrf
-		s.emitConfig(out, p.root, facts, s.settingScope(p, file, n), nil)
+		s.emitConfig(out, p.root, facts, s.settingScope(p, file, n), projectReach(p), nil)
 	}
 	for _, n := range effectiveSettings(doc, "framework", "session", "cookie_httponly") {
 		if falseScalar(n.node) {
-			s.emitCookie(out, p, analysis.CheckSessionCookieScript, file, "cookie_httponly: false", n.node.Line, s.settingScope(p, file, n), s.loadedFact(file, n))
+			s.emitCookie(out, p, analysis.CheckSessionCookieScript, file, "cookie_httponly: false", n.node.Line, s.settingScope(p, file, n), environment(n), s.loadedFact(file, n))
 		}
 	}
 	for _, n := range effectiveSettings(doc, "framework", "session", "cookie_secure") {
 		if falseScalar(n.node) {
-			s.emitCookie(out, p, analysis.CheckSessionCookieTransport, file, "cookie_secure: false", n.node.Line, s.settingScope(p, file, n), s.loadedFact(file, n))
+			s.emitCookie(out, p, analysis.CheckSessionCookieTransport, file, "cookie_secure: false", n.node.Line, s.settingScope(p, file, n), environment(n), s.loadedFact(file, n))
 		}
 	}
 }
 
-func (s *phpSet) emitCookie(out *analysis.AnalysisReport, p *symfonyProject, check, file, text string, line int, scope analysis.Evidence, loaded ...analysis.Evidence) {
+// environment is the environment block a YAML setting was read in, empty at
+// the top level. A cookie record keeps the raw scope project, so its setting
+// scope carries the environment as qualifier.
+func environment(n scopedNode) string {
+	if n.line > 0 {
+		return n.scope
+	}
+	return ""
+}
+
+func (s *phpSet) emitCookie(out *analysis.AnalysisReport, p *symfonyProject, check, file, text string, line int, scope analysis.Evidence, qualifier string, loaded ...analysis.Evidence) {
 	facts := &analysis.ConfigurationFacts{
 		Check: check, Value: "false", Scope: "project", Setting: s.lineEvidence(file, "setting", text, line),
 		Joined: append([]analysis.Evidence{s.sessionJoin(out, p.root, file, line)}, loaded...),
@@ -143,7 +153,9 @@ func (s *phpSet) emitCookie(out *analysis.AnalysisReport, p *symfonyProject, che
 	if ev, ok := s.deployment(p.root).shipped(file); ok {
 		facts.Joined = append(facts.Joined, ev)
 	}
-	s.emitConfig(out, p.root, facts, scope, nil)
+	reach := projectReach(p)
+	reach.qualifier = qualifier
+	s.emitConfig(out, p.root, facts, scope, reach, nil)
 }
 
 func (s *phpSet) emitProfiler(out *analysis.AnalysisReport, p *symfonyProject) {
@@ -164,7 +176,7 @@ func (s *phpSet) emitProfiler(out *analysis.AnalysisReport, p *symfonyProject) {
 			Setting: s.lineEvidence(file, "setting", "web_profiler enabled", n.node.Line),
 			Joined:  []analysis.Evidence{s.lineEvidence(file, "deployed_file", file, n.node.Line), s.loadedFact(file, n)},
 		}
-		s.emitConfig(out, p.root, facts, s.settingScope(p, file, n), nil)
+		s.emitConfig(out, p.root, facts, s.settingScope(p, file, n), projectReach(p), nil)
 	}
 }
 

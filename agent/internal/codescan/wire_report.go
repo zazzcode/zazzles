@@ -72,6 +72,9 @@ func index(r report) (i reportIndex, err error) {
 	if r.SensitiveFields.Validate() != nil {
 		return i, errors.New("invalid_schema: invalid summary of the list of sensitive fields")
 	}
+	if err := validateSettingScopes(r, i); err != nil {
+		return i, err
+	}
 	matches := map[[2]string]int{}
 	for _, m := range r.CheckMatches {
 		k := [2]string{m.InvocationID, m.CheckID}

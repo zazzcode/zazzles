@@ -199,7 +199,9 @@ type scanUse struct {
 	Deserialization *savedDeserializationFacts `json:"deserialization"`
 	Outbound        *savedOutbound             `json:"outbound"`
 	Configuration   *savedConfiguration        `json:"configuration"`
-	Exposure        *struct {
+	// SettingScope is absent in a report from a build before setting scopes.
+	SettingScope *savedSettingScope `json:"setting_scope"`
+	Exposure     *struct {
 		Guards []evidence `json:"guards"`
 	} `json:"exposure"`
 	Enumeration    *savedEnumeration    `json:"enumeration"`
@@ -270,6 +272,9 @@ type report struct {
 	Skipped []string `json:"skipped_families"`
 	// SharedCode is absent in a report from a build before shared code.
 	SharedCode *savedSharedCode `json:"shared_code"`
+	// Applications is absent in a report from a build before setting scopes
+	// and in a report with no setting of a proven project root.
+	Applications []savedApplication `json:"applications"`
 	// SensitiveFields is absent in a report from a build before the project list.
 	SensitiveFields *sensitivefields.Summary `json:"sensitive_fields"`
 	Discovery       []struct {

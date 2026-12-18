@@ -14,6 +14,13 @@ const (
 	CheckRemoteInclude          = "remote_include_enabled"
 )
 
+// ScopeNamesPlace reports a check whose recorded scope names a place, such as
+// the directory a listing shows, so that its text is never read as the
+// structural labels project or deployment of an older report.
+func ScopeNamesPlace(check string) bool {
+	return check == CheckDirectoryListing
+}
+
 // ConfigurationFacts is one setting, its scope and the application facts it
 // joins. The scanner does not decide that the setting is a defect.
 type ConfigurationFacts struct {

@@ -334,3 +334,42 @@ func savedReviewOnly(use, finding map[string]any) {
 	finding["record_type"] = "analysis"
 	finding["assessment_state"] = "not_run"
 }
+
+// writeCounter counts the write calls it receives.
+type writeCounter struct {
+	bytes.Buffer
+	writes int
+}
+
+func (w *writeCounter) Write(p []byte) (int, error) {
+	w.writes++
+	return w.Buffer.Write(p)
+}
+
+// TestExportWritesBuffered (PR 348 review pass 4): an HTML export reaches
+// stdout in buffer-sized writes, not one write for each part of the page
+// template, from a saved report and from a run's findings and manifest.
+func TestExportWritesBuffered(t *testing.T) {
+	check := func(t *testing.T, name string, run func(out, stderr *writeCounter) int) {
+		t.Helper()
+		var out, stderr writeCounter
+		if code := run(&out, &stderr); code != exitOK {
+			t.Fatalf("%s: exit %d: %s", name, code, stderr.String())
+		}
+		if want := out.Len()/exportBuffer + 2; out.Len() == 0 || out.writes > want {
+			t.Errorf("%s: %d bytes in %d writes, want at most %d", name, out.Len(), out.writes, want)
+		}
+	}
+	check(t, "saved report", func(out, stderr *writeCounter) int {
+		return runExport("../../docs/samples/python-insecure-app/findings.json", true, out, stderr)
+	})
+	_, _, bundle := buildCoverageTestRun(t, "../internal/langjs/testdata/javascript/path-traversal")
+	check(t, "run pair", func(out, stderr *writeCounter) int {
+		return runExportRunHTML(filepath.Join(bundle, "findings.json"), filepath.Join(bundle, "scan-run.json"), out, stderr)
+	})
+	// A failed export still flushes what it wrote and keeps its exit.
+	var out, stderr writeCounter
+	if code := runExport(filepath.Join(t.TempDir(), "missing.json"), true, &out, &stderr); code != exitError || out.Len() != 0 {
+		t.Errorf("missing report: exit %d, %d bytes", code, out.Len())
+	}
+}

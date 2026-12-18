@@ -44,6 +44,9 @@ type htmlSetting struct {
 	Findings, Review, Protected, NotApplicable int
 	// Pills are the status chips of the setting's records, in status order.
 	Pills []settingPill
+	// Behind says how many entries the setting covers: the members of its
+	// application or group, one entry, or that the reach is not recorded.
+	Behind string
 
 	app   string
 	order settingOrder
@@ -152,6 +155,31 @@ func (s *reviewSettings) add(item htmlItem) {
 	}
 }
 
+// behind counts the entries a setting covers. A setting with no listed
+// members has its qualifier, when it has one, and is otherwise not recorded.
+func (s *reviewSettings) behind(set *htmlSetting) string {
+	switch {
+	case set.Kind == analysis.SettingEntry:
+		return "1 entry"
+	case set.Kind == analysis.SettingApplication && set.app != "":
+		if a, ok := s.apps[set.app]; ok {
+			return entryCount(len(a.EntryIDs)) + " of the application"
+		}
+	case set.Kind == analysis.SettingGroup && len(set.Members) > 0:
+		return entryCount(len(set.Members))
+	case set.Kind == analysis.SettingGroup && set.Qualifier.Text != "":
+		return "under " + set.Qualifier.Text
+	}
+	return "not recorded"
+}
+
+func entryCount(n int) string {
+	if n == 1 {
+		return "1 entry"
+	}
+	return fmt.Sprintf("%d entries", n)
+}
+
 func (s *reviewSettings) entryLink(id string) reviewLink {
 	if row := s.entries[id]; row != nil {
 		return reviewLink{Anchor: row.Anchor, Label: row.EntryLabel.Text}
@@ -173,6 +201,7 @@ func (s *reviewSettings) view(entryScoped bool) *htmlSettings {
 			countItem(set.Items[i].Finding, &set.Findings, &set.Review, &set.Protected, &set.NotApplicable)
 		}
 		set.Pills = settingPills(set.Items)
+		set.Behind = s.behind(set)
 		v.Findings += set.Findings
 		v.Review += set.Review
 		v.Protected += set.Protected

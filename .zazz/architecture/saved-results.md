@@ -214,8 +214,8 @@ Labels for users are in the [glossary](../../docs/scan/glossary.md) and in
   no safety badge. The row shows where the entry is declared; the place of the operation is inside.
 - **Colors.** Red is only for `confirmed_vulnerability`, orange for poor practice, blue for Review, green only for a final
   `protected_for_claim`. The label is always there as well. One green claim never colors another claim of the same record.
-- **Settings first.** The settings part, from `report/settings.go`, precedes shared code and the rows. Its cards, status chips and
-  link rows follow the report mock-up and use the report's status colors.
+- **Settings first.** The settings part, from `report/settings.go`, precedes shared code and the rows. It uses the entries grid
+  with eight columns, adding "Entries behind it". Every color it uses is a variable in `:root` (`TestSettingsPalette`).
 - **Only results of Code Scan.** Comparisons with other tools belong to `.zazz/evaluation/`.
 
 The entry labels of all views come from `report/entries.go` ([presentation of entries](common-entry-dispatch.md#presentation)).

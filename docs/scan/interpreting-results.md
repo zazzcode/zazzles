@@ -322,6 +322,11 @@ the setting holds beyond one entry:
 
 A setting written for one entry, such as a directory listing at one mount, stays with that entry.
 
+Each setting is one row, with the same columns as the entry rows and one more: **Entries behind it**
+counts the entries the setting covers, such as "6 entries of the application". A setting for a
+directory or prefix whose entries are not listed shows its scope ("under public"), and a setting whose
+reach is not recorded says so. Unknown reach is a limit, not zero.
+
 Every record needs an entry, so Code Scan records each setting on one: the carrier route. That entry is
 not the cause of the setting, and changing it does not change the setting. Its row links to the
 settings recorded on it, and each setting names its carrier routes. IDs, statuses and the saved

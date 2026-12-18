@@ -172,3 +172,58 @@ func TestSettingsHostileLabels(t *testing.T) {
 		t.Fatalf("settings cards without script: %d", strings.Count(noScript, `class="entry setting"`))
 	}
 }
+
+// TestSettingsPalette checks the look of the settings part: every color its
+// rules use is a variable declared in :root, no rule of the part writes a
+// color value itself, the part opens with a heading and one muted line, uses
+// the eight-column header with "Entries behind it", and its chips are pills.
+func TestSettingsPalette(t *testing.T) {
+	page := htmlSource
+	root := regexp.MustCompile(`:root\{([^}]*)\}`).FindStringSubmatch(page)
+	if root == nil {
+		t.Fatal("no :root")
+	}
+	declared := map[string]bool{}
+	for _, m := range regexp.MustCompile(`(--[a-z0-9-]+):`).FindAllStringSubmatch(root[1], -1) {
+		declared[m[1]] = true
+	}
+	rules := regexp.MustCompile(`([^{}]+)\{([^{}]*)\}`).FindAllStringSubmatch(page, -1)
+	seen := 0
+	for _, r := range rules {
+		sel := r[1]
+		if !strings.Contains(sel, ".settings") && !strings.Contains(sel, ".pill") && !strings.Contains(sel, ".linkrow") && !strings.Contains(sel, ".where") {
+			continue
+		}
+		seen++
+		if regexp.MustCompile(`#[0-9a-fA-F]{3,8}\b|rgba?\(|\b(white|black)\b`).MatchString(r[2]) {
+			t.Errorf("settings rule %q writes a color value: %s", strings.TrimSpace(sel), r[2])
+		}
+		for _, v := range regexp.MustCompile(`var\((--[a-z0-9-]+)\)`).FindAllStringSubmatch(r[2], -1) {
+			if !declared[v[1]] {
+				t.Errorf("settings rule %q uses undeclared %s", strings.TrimSpace(sel), v[1])
+			}
+		}
+	}
+	if seen < 8 {
+		t.Fatalf("found %d settings rules", seen)
+	}
+	r := readSettingCapture(t, "php", nil)
+	var out bytes.Buffer
+	if err := HTMLStandaloneSaved(&out, r); err != nil {
+		t.Fatal(err)
+	}
+	html := out.String()
+	part := html[strings.Index(html, `id="settings"`):]
+	if !regexp.MustCompile(`^[^>]*>\s*<h2>Settings · 10</h2><p class="sub">`).MatchString(part) {
+		t.Fatal("the settings part does not open with a heading and one muted line")
+	}
+	head := regexp.MustCompile(`<div class="grid-head">(.*?)</div>`).FindStringSubmatch(part)
+	if head == nil || strings.Count(head[1], "<span") != 9 || !strings.Contains(head[1], "Entries behind it") {
+		t.Fatalf("settings header: %v", head)
+	}
+	for _, want := range []string{`class="pill s-review"`, `<span class="behind">6 entries of the application</span>`, `<span class="behind">2 entries of the application</span>`, `<span class="behind">under public</span>`} {
+		if !strings.Contains(part, want) {
+			t.Fatalf("settings part lacks %s", want)
+		}
+	}
+}

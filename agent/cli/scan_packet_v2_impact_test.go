@@ -156,10 +156,19 @@ func TestPacketV2RepairList(t *testing.T) {
 	dir = writeScanPair(t, scanJSON(t, report), nil)
 	doc = askPacketV2(t, dir, "work_ids", sortedValues(intakeWorkIDs(t, dir))...)
 	homes := rowsBy(doc, "packets", "use_id")
+	var mounted any
+	for _, v := range report["uses"].([]any) {
+		if u := v.(map[string]any); mounts[u["id"].(string)] != "" {
+			mounted = u["configuration"].(map[string]any)["scope"]
+		}
+	}
 	for use, entry := range mounts {
 		home := homes[use]["home"].(map[string]any)
 		if home["kind"] != "route" || home["entry_id"] != entry || home["card_id"] != nil {
 			t.Errorf("a single mount of %s has the home %v", entry, home)
+		}
+		if scope, _ := homes[use]["setting_scope"].(map[string]any); scope["kind"] != "entry" || scope["qualifier"] != mounted {
+			t.Errorf("a single mount of %s has the scope %v, not %v", entry, scope, mounted)
 		}
 	}
 	if unknown != 3 || len(rangeless) != 2 {

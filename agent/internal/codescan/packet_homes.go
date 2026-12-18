@@ -123,7 +123,9 @@ func newHomeIndex(c capture, prose map[string]packetProse) *homeIndex {
 		r := homeRecord{outcome: scanmeaning.OutcomeOf(f.RecordType, f.Status),
 			typ: scanmeaning.PrimaryType(proseList(prose[item.FindingID].TypeIDs), check, u.Kind)}
 		var target any
-		if r.setting = settingHome(u); r.setting != nil {
+		r.setting = settingHome(u)
+		grouped := r.setting != nil && r.setting.Kind != scanmeaning.SettingEntry
+		if grouped {
 			target = scanmeaning.SettingTarget(*r.setting)
 		} else {
 			r.home = h.operationHome(c.index, u)
@@ -135,7 +137,7 @@ func newHomeIndex(c capture, prose map[string]packetProse) *homeIndex {
 		if s := u.Sink.Span; scanmeaning.Located(s.File, s.StartByte, s.EndByte) {
 			key = scanmeaning.ProblemKey(s.File, s.StartByte, s.EndByte, r.typ, target)
 		}
-		if r.setting != nil {
+		if grouped {
 			r.home = recordHome{item: repairSetting, id: scanmeaning.SettingGroupKey(*r.setting, cmp.Or(key, unnamed[n]))}
 		}
 		pk := problemKey{r.home, key}
@@ -162,9 +164,9 @@ func (p *homeProblem) add(record int, entry string, o scanmeaning.Outcome) {
 	}
 }
 
-// settingHome is the reach of a setting that stands in a setting group. It
-// is nil for any other record and for a setting of one registration, which
-// stays at its entry and never on a card.
+// settingHome is the reach of a setting, nil for any other record. A setting
+// of one registration stands in no setting group: it stays at its entry and
+// never on a card.
 func settingHome(u scanUse) *scanmeaning.SettingHome {
 	if u.Configuration == nil {
 		return nil
@@ -174,9 +176,6 @@ func settingHome(u scanUse) *scanmeaning.SettingHome {
 		scope = &scanmeaning.SettingScope{Kind: s.Kind, ApplicationID: s.ApplicationID, Qualifier: s.Qualifier, EntryIDs: s.EntryIDs}
 	}
 	home := scanmeaning.SettingHomeOf(scope, u.Configuration.Scope)
-	if home.Kind == scanmeaning.SettingEntry {
-		return nil
-	}
 	return &home
 }
 

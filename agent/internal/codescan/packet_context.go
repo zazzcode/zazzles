@@ -8,7 +8,6 @@ package codescan
 // never grows: a context row names work, it does not assign it.
 
 import (
-	"cmp"
 	"maps"
 	"slices"
 	"strings"
@@ -229,13 +228,7 @@ func (p *packetContext) item(record int, v packet) packetItemV2 {
 	for n, g := range v.Blockers {
 		out.Blockers[n] = packetBlockerV2{g.Ledger, g.Index, g.Kind, g.Detail, p.at(g.At)}
 	}
-	if u.Configuration != nil {
-		s := scanmeaning.SettingHome{Kind: scanmeaning.SettingEntry}
-		if home.setting != nil {
-			s = *home.setting
-		} else {
-			s.Qualifier = cmp.Or(u.SettingScope.Qualifier, u.Configuration.Scope)
-		}
+	if s := home.setting; s != nil {
 		out.SettingScope = &packetSettingScope{s.Kind, nonempty(s.ApplicationID), nonempty(s.Qualifier)}
 	}
 	return out

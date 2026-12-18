@@ -69,8 +69,8 @@ explicitly scoped fixtures. M means modify and N means new.
 | M | `scan/internal/langjs/configuration_express_test.go`, `scan/internal/langphp/{configuration,symfony_config}_test.go` | The producers get one more argument. Their tests assert the scope they pass. |
 | M | `.zazz/architecture/saved-results.md` | List the two saved fields and both readers. |
 | M | `A/{analysis,report_entries}.go`, `scan/internal/parse/assemble.go` | Add fields, merge and filter membership with the catalog. |
-| N | `A/{setting_scope,setting_scope_test}.go`, `C/{wire_setting_scope,wire_setting_scope_test}.go` | Validate scope and partition settings. |
-| M | `C/wire_descriptor.go` | Read existing raw scope without changing claim descriptors. |
+| N | `A/{setting_scope,setting_scope_test}.go`, `C/{wire_setting_scope,setting_scope_test}.go` | Validate scope and partition settings. |
+| M | `C/{wire_descriptor,wire_native}.go` | Read existing raw scope without changing claim descriptors; native presence of the new field. |
 | M | `R/{review.go,html.go,report.html,report-sort.js,text.go,shared_code.go}` | First section, correct links, filters and retained entry details. |
 | N | `R/{settings,settings_test}.go`, `scan/cli/setting_scope_test.go`, `agent/cli/scan_setting_scope_test.go` | Projection and consumer checks. |
 | M | `docs/scan/interpreting-results.md` | Explain carriers, qualifiers and uncertainty, and “Where each problem is shown” as true after 01. |

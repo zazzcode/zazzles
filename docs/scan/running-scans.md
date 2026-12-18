@@ -298,8 +298,11 @@ and its own result stay visible. An outbound request record also has its own `ou
 digest of the destination claim it was grouped by. Two callers with different proofs keep their
 own values in one result. `scan.home` names the home (`settings`, `shared` or `route`); a result in shared
 code has `scan.cardId`, and one at a page that includes the file has `scan.ownerEntryId` and
-`scan.directEntryId`. A member whose semantic assessment did not complete gets a note that names
-its own entry.
+`scan.directEntryId`. A member whose semantic assessment did not complete has that status,
+`not_run` or `failed`, in its own `assessmentStatus`; the field is left out when the assessment
+completed. The result also gets one note for each such status, which names the problem as the
+message does and counts the members, such as "SQL Injection at lib/store.php:9: semantic
+assessment not_run on 1 of 3 records". A failed member makes `executionSuccessful` false.
 
 The key `partialFingerprints["zazzlesProblem/v1"]` is the problem key: a SHA-256 of the file,
 the start and end byte and the type, with the entry for a problem at one entry or page, or the

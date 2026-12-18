@@ -86,7 +86,7 @@ view goes through one prepared report (`report/prepared.go`): `PrepareFresh` aft
 | Used by | `--export-html`, `--export-sarif`, `--validate-run` | `remediate` commands that take a scan bundle |
 | Accepts | Native reports, and older ones through the compatibility decoder | Native reports only |
 | Run manifest | Needed for `--validate-run` and `--run-manifest-file` | Optional; without it, or without coverage, the import records a hold |
-| Shared code | Recomputes a list of rule 2 and compares; another rule version on its shape, its index unread | Checks the shape; for rule 2, each card and included page against the records (`card_index.go`) |
+| Shared code | Recomputes a list of rule 2 and compares; another rule version refused first, with the one message (`ValidateSaved`) | Checks the shape; for rule 2, each card and included page against the records (`card_index.go`) |
 | Setting scope | `ValidateSettingScopes` in `analysis/setting_scope.go` | `validateSettingScopes` in `wire_setting_scope.go`; same rules, same corpus |
 | Function around an operation | `ValidateFunctions` in `analysis/functions.go` | `validateFunctions` in `wire_functions.go`; same rules, same corpus |
 
@@ -156,12 +156,12 @@ can compute it again.
 - It is not a list of all callers. Only entries with a recorded use are in it, and a scan of selected entries sees only those.
 - Every change to the rule raises `SharedCodeRuleVersion`, because the scanner's reader rejects a list of its own version that it
   computes differently. Rule 2 (`SharedCodeRuleVersion = 2`) also saves `cards` and `included_pages`, the homes of the eligible
-  operations, and lists operation places whose records are all quiet; `ListedPlaces` keeps the rule 1 filter for the views'
-  facts.
+  operations, and lists operation places whose records are all quiet; `ListedPlaces` keeps the filter on active records for
+  the views' facts.
 - `BuildHomes` reads the saved cards and pages of a rule 2 report and computes them for a report without the field. For a
   report of another rule it returns `OtherRuleError`, the one message that names the rule and asks for a rescan: HTML fails
   with it, SARIF writes no result and one error notification, and `--validate-run`, `--export-html` and `--export-sarif` stop
-  with it (`CheckSharedCodeRule`). Saved and computed homes are equal for every rule 2 capture
+  with it (`CheckSharedCodeRule`, which `ValidateSaved` runs before its other checks). Saved and computed homes are equal for every rule 2 capture
   (`TestCardSavedEqualsComputed`).
 - A report without the field was written before it existed. HTML says so in place of the list of facts.
 
@@ -315,7 +315,7 @@ The entry labels of all views come from `report/entries.go` ([presentation of en
 | Protected | `pass`, level `none`. It holds for the named claim only |
 | Not Applicable | `notApplicable`, level `none` |
 | Kind or check | A rule with ID, CWE and help (`ruleIdentity`) |
-| Problem | One result, represented by its worst record (`OutcomeOf`, then finding ID); every record in `scan.members` with its entry, use, finding, status and rule; `scan.home`, and `scan.cardId` or `scan.ownerEntryId` and `scan.directEntryId` |
+| Problem | One result, represented by its worst record (`OutcomeOf`, then finding ID); every record in `scan.members` with its entry, use, finding, status and rule, and `assessmentStatus` when its assessment did not complete; `scan.home`, and `scan.cardId` or `scan.ownerEntryId` and `scan.directEntryId` |
 | Operation | The primary location; registration, handler, schema, the other members' entries and up to five shared places are related locations |
 | Traced values | `codeFlows`, only from recorded dependencies, one for each evidence group, marked with its `scan.useId` |
 | Evidence, assessment, gaps, strategy, entry | Properties that start with `scan.` |
@@ -323,7 +323,9 @@ The entry labels of all views come from `report/entries.go` ([presentation of en
 | Unjudged record | A result with kind `review`, and a notification |
 
 `executionSuccessful` is false when an assessment failed, when the report has gaps of its own, when a route proposal is unverified
-or when findings were left unjudged by a test run. A result carries `zazzlesProblem/v1`, its `ProblemKey`. It is stable while
+or when findings were left unjudged by a test run. A result gets one note for each assessment status other than completed among
+its members, naming the problem and counting them; which members they are stands in their `assessmentStatus`. A report without
+homes, of another shared code rule, gets no result and one error notification. A result carries `zazzlesProblem/v1`, its `ProblemKey`. It is stable while
 callers, statuses and the representative change, not when the file is edited or the problem moves to another home. It is the
 only key: no key of an earlier build is carried. `scan.entry` and `scan.entries` are written
 through `SARIFEntry`, so a new field of an entry is not added to SARIF unannounced.

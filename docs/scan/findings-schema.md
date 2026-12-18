@@ -324,8 +324,9 @@ values and sorted lists. For cards and pages they check that each ID is well for
 derived as above, that each place is an operation of the list on one card or page at most,
 and that a function is known. The scanner's reader recomputes a list of rule 2 and rejects
 any difference; the Agent checks each card and page of rule 2 against the records. Neither
-reader reads the cards or pages of another rule, and the scanner's HTML and SARIF exports of
-such a report stop with one message that names the rule and asks for a rescan.
+reader reads the cards or pages of another rule. The scanner's reader refuses such a report
+before any of these checks, with one message that names the rule and asks for a rescan:
+`--validate-run` and the HTML and SARIF exports stop with it.
 
 ### List of sensitive field names
 

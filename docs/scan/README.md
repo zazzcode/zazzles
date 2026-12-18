@@ -39,6 +39,8 @@ the evidence and what the scanner's own rules settle.
 
 ## Coverage
 
+- [How Code Scan works](how-it-works.md) follows one finding from the source to the result. It shows how entries are found in
+  each framework, in GraphQL, gRPC, jobs and tools for AI models, and what the decision model is asked.
 - [Detection capabilities](detection-capabilities.md) lists the weaknesses with their languages, CWE
   and family name. Each has a page with what is recorded, what stays in Review and what is not covered.
 - [Node.js servers](analysis/node-inputs.md), [Next.js](nextjs-support.md), [Python](python-support.md),

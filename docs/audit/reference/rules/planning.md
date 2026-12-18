@@ -1,0 +1,276 @@
+# Planning changes and assigning credit
+
+[Dependency Audit](../../README.md) · [Rules index](../../rules.md)
+
+See [candidate selection](candidates.md#candidate-recommendations) for release eligibility and [reading the digest](../../guides/results.md#read-the-digest) for an example.
+
+[Plan and next steps](#plan-and-next-steps) · [A parent move that keeps the locked child](#a-parent-move-that-keeps-the-locked-child) · [Steps on the planned graph](#steps-on-the-planned-graph) · [Plan on the combined graph](#plan-on-the-combined-graph) · [Controllers moved together](#controllers-moved-together) · [Vendored copies](#vendored-copies) · [Archive inspection](#archive-inspection) · [Unmet peers](#unmet-peers) · [Change size and refactors](#change-size-and-refactors) · [Highest compatible target](#highest-compatible-target) · [Bounds](#bounds) · [Digest rows](#digest-rows) · [Joint rows](#joint-rows) · [Override commands](#override-commands) · [Route preference for a left copy](#route-preference-for-a-left-copy) · [Action classes](#action-classes)
+
+## Plan and next steps
+
+Audit combines a project's recommendations into one plan that
+covers the most affected copies, merges identical actions and names conflicting targets.
+For each copy a recommendation leaves, Audit names the highest compatible eligible clearing
+release, on the same major line as the lowest one, and how to reach it: a lock refresh when the selectors already admit it, a manifest range to edit,
+a parent release that admits it, or an override (npm and pnpm only). A parent upgrade is
+named only when it can be carried out: every selector of that parent admits the new parent
+release, or is a root declaration the step lists for editing. A refresh also names the
+release the package manager selects today, the highest stable release every selector
+admits, and whether that release is clear. The plan lists only actions that change
+something, and names each recommendation it leaves out with the reason: a conflicting
+target, no added coverage, or the recommendation's own status. When a clearing release
+exists but cannot be installed, the step is `upgrade-blocked` and names the unbound runtime,
+extension, Composer conflict or parent selector. `replace` means no release clears the copy.
+A copy that depends on what the package manager resolves (`requires_resolution`), or whose
+release evidence is incomplete, gets no step. When a newer runtime would let the controller clear,
+the recommendation names that release and its `engines`. When the chosen target is above
+the lowest candidate release, the minimum is listed as an alternative.
+
+## A parent move that keeps the locked child
+
+A `parent-upgrade` step names a parent release
+only when that release's declaration excludes the child's locked version. A release whose
+declaration still admits it leaves the child where it is, because the package manager keeps a
+locked version that satisfies every selector; the step would clear nothing alone and is
+skipped for the next release. Audit does not name the two-command route (move the parent, then
+refresh the child) as a step; a recommendation names it as a `child-refresh` action.
+
+## Steps on the planned graph
+
+Next steps are judged on the graph the recommendation's own
+plan produces, so a step names the parent release the plan installs, not the one locked
+today. A parent-upgrade step skips parent releases that a known advisory covers. When the
+parent is pinned by a single other package, Audit also looks one level higher and names the
+grandparent release whose refresh installs a clearing copy, listing the releases it expects
+in `through`, when the parent's other selectors admit that parent release or are root
+declarations the step lists for editing. When a changed release makes the package manager reuse another locked copy
+that is still affected, the copy is `becomes_locked_copy` and names that location in
+`becomes`; that copy's own entry carries the steps. A recommendation's own steps stay on its
+own graph, so a reader of one recommendation sees a self-consistent answer. A refresh of an
+intermediate that makes the package manager select another locked copy of the parent, so the
+copy's route disappears, is not a step: the copy keeps the override or other route the steps
+name, and the package manager's `why` command shows the shorter one.
+
+## Plan on the combined graph
+
+Audit judges the plan on the graph that all its picked
+recommendations produce together: the union of their controller and intermediate releases and
+the releases the plan's refreshes install (`resolves_to`, the release the package manager
+selects, else `target`), routed from every controller the recommendations
+were computed for. Each affected copy those changes reach gets the same clearing rule a single
+recommendation uses, so the plan and the recommendations agree on what clears; a copy they do
+not reach keeps its disposition. A copy the combined graph no longer selects is judged only
+against the dependencies resolved afresh by the recommendations that reach it, because
+another recommendation's resolved subtree could at most install a new copy elsewhere. A
+picked recommendation whose target rests on a projected tree routes through that tree on the
+combined graph, so the residuals beneath it get steps instead of
+`consolidated_graph_unknown`; a copy the projection drops that other declarations still
+select is judged on their selectors. A covered copy the combined graph no longer clears returns to
+`remaining` and the refresh that served only it is dropped; a refresh whose target the
+combined selectors exclude moves to the highest admitted clearing release on its line, else
+the lowest; a remaining copy the combined graph clears is covered, with a `child-refresh`
+appended when it needs one. When that retargets, removes or appends a refresh the graph
+routes through, Audit builds the graph again through what the plan now installs, at most three
+times. `plan.reconciled` lists each such change. The steps of what
+remains are searched on the combined graph, so a parent step for a package the plan moves
+starts from the plan's release and offers only higher ones. A parent or manifest step that
+leaves other selectors excluding every clearing release lists them in
+`remaining_selectors`, because it does not clear the copy alone. Where the combined graph
+cannot be built (an unknown route, two picks moving one location differently, an ambiguous
+dependency route or a spent allowance), the copies it reaches keep their own reason, get no
+step and carry `hold`; nothing is derived from missing evidence. Why: a step judged on one
+recommendation's graph can name a release the plan already passes, or a parent move that a
+second pin defeats, and a planner acting on it would do work that clears nothing.
+
+## Controllers moved together
+
+After the plan is reconciled, Audit tries sets of two or
+three declared dependencies that the evidence names: the declarations that reach a copy the
+plan leaves (a copy reached by four or more is skipped), a controller whose trial release is
+held by another's peer or selector, and a controller whose release declares another. Sets are
+ordered by production scope, worst band and number of the copies the plan leaves beneath
+them, and at most 32 are tried (`joint_limit` otherwise). Each member contributes its selected
+target, the newest eligible release of its installed line and the newest eligible release of
+the nearest later line that has one, using only releases its own search evaluated or
+projected, so the pass looks nothing up. At most nine combinations per set are tried, lowest
+total breaking distance first; a set stops at its first success. A combination is the plan's
+combined graph with every member moved: each member must be eligible on its own, with peers
+between members judged at their moved releases; its manifest declaration is edited and every
+other selector must admit it; a release 06 projected routes through its projected tree, any
+other resolves only its own new dependencies afresh. It succeeds when it covers a copy the
+plan does not, no member clears that copy alone (with the others left installed), it
+introduces no affected version and it leaves no copy the plan covers. The plan picks such a
+joint recommendation when its targets equal the picked actions, replace a lower target of a
+member's own single recommendation, or meet no picked action; any other difference is a
+conflict. A pick supersedes (`superseded_by_joint`) every picked single recommendation of a
+member that does not stay at its own selected target, whatever its actions, because the trial
+judged the member without it; its actions leave the plan. Then the plan is reconciled again on
+the final actions, and a pick none of whose copies the reconciled plan covers is dropped and
+the plan built again; each action of a picked joint recommendation carries `joint`, and a
+pick's `covered` and `added` are the copies the plan covers through it. Each graph build of a
+combination has the allowance of 200,000 visits, an evaluation at most three builds, and a
+combination its evaluation and one per member alone. Why: a copy two controllers pin
+together is cleared by neither alone, and without trying them together the only route left is
+an override.
+
+## Vendored copies
+
+A copy installed inside another package's published archive (npm and
+pnpm bundled dependencies) cannot move on its own. Audit groups such affected copies by the
+package that vendors them, the owner, and routes each group at the declared dependencies whose
+paths reach the owner (`candidates[].vendored`). A trial covers a vendored copy only when its
+projected or evidenced tree no longer reaches the owner on any path and installs no other
+release of it (`vendored_owner_removed`), or when it moves the owner to a release whose
+published archive was inspected, matches its registry release and vendors the package at an
+unaffected version (`verified_archive`; an affected archived version leaves the copy with
+`affected_release`). Such a release counts the copies as cleared when the controller's target
+is chosen. For a group the plan leaves open, each controller's own outcome is read from its
+selected target and the newest release of each line its search tried: `owner_removed`,
+`owner_updated_verified` or `owner_updated_unverified` when a release drops or moves the
+owner, `owner_kept` when every such release keeps it, `no_later_release` when the controller
+has no eligible later release (an opaque declaration has none), `shared_owner` when another
+declared dependency still reaches the owner (such groups are also tried as joint sets), and
+`unknown` when the trials could not tell. When the owner's own copy is affected and its route
+is an override to another release, the group's outcome is `owner_overridden`: its copies keep
+reason `vendored_owner_override_unverified` and an `owner-override` step naming the owner, the
+forced release and `verify: "inspect-artifacts"`; with a verified clear archive the override
+row clears them. Otherwise the group takes the outcome of its first controller in the order
+`owner_kept`, `no_later_release`, `owner_updated_unverified`, then the others: reasons
+`vendored_owner_kept` and `vendored_no_route` (route: replace the controller),
+`vendored_owner_update_unverified` with an `owner-upgrade` step naming the controller, its
+target, the owner's new release and `verify`, `vendored_owner_removed` (or `verified_archive`)
+with a `parent-upgrade` step when a controller release above the plan's target that is not the
+controller's target removes the owner (or moves it with a clear archive), or the projection's stop reason (`bundle_unverified`
+when no controller was projected). An override or refresh is never proposed for a vendored
+copy. Why: registry metadata names vendored packages but not their versions, so only a removed
+owner or an inspected archive is evidence; an owner upgrade without inspection is a step.
+
+## Archive inspection
+
+`--inspect-artifacts` requires `--remediation-facts` and stays off by
+default. It downloads the published archives of vendoring owners at the releases a trial
+considers, at most 50 archives, 16 MiB each and 128 MiB in total, compressed, checks each
+against the registry's integrity digest before reading it, reads only the packaged
+`package.json` files and executes nothing. It turns `owner_updated_unverified` and
+`owner_overridden` into a verified result. The archive evidence is saved with the candidate
+inputs, so raw replay reads it back without a request; the digest's run conditions name the
+number of archive entries in the saved candidate inputs, which includes entries not downloaded
+(archive limit, offline) and archives that failed the integrity check. Why: a gate audit should not download archives by default, and
+the digest says when inspection would settle a group.
+
+## Unmet peers
+
+A refresh or resolution names the peers a release it installs requires and
+an installed copy does not satisfy, as `unmet_peers` on the plan action. Every installed copy
+of the peer is checked, so an entry can name a copy the dependent would not use. They are
+reported for the planner and do not hold the recommendation.
+
+## Change size and refactors
+
+Each controller action and each manifest edit, parent
+upgrade, override or blocked upgrade records its `change_size`. A change that crosses a
+major, or a minor below 1.0, sets `refactor_required`, because such a release may remove or
+change APIs and the planner writes a refactor specification first. A child moved inside its
+parent's own range is part of the parent's change and is not flagged.
+
+## Highest compatible target
+
+A controller moves to the highest release on the same major
+line as the lowest release with the best coverage (the same minor for 0.x), as long as it is
+eligible, covers at least as many copies and needs no more actions, resolutions or
+conditional copies. Semver promises such a release needs no rework, and it carries later
+fixes, so it outlasts the minimum. A new major is never chosen for this reason.
+
+## Bounds
+
+One controller search visits at most 200,000 graph locations, and the
+resolution search has its own allowance. The combined plan graph has its own allowance of
+200,000 visits, and its step search 20,000 release scans per picked recommendation; a spent
+allowance holds the copies not yet judged with `consolidated_limit`, which the project
+reasons name. A trial changes at most two intermediate packages
+at once. The search on the current declarations may spend a quarter of the remaining
+allowance and each controller release an eighth, so higher controller releases are still
+tried on large graphs; a cut-short search leaves the minimum unknown. A tenth of the
+allowance is kept for the controller's newest stable release, and a controller that leaves
+copies also tries the exact versions its sibling controllers move to, because publishers
+release companions in step. A target found only that way leaves the minimum unknown.
+Evaluated releases held by `range_excludes` name the excluding selectors. A run looks up at most 2,000 packages and 1 GiB of
+metadata, and keeps at most 256 MiB of candidate evidence for replay.
+
+## Digest rows
+
+`digest.md` and `dependencies.jsonl` turn the plan into one row per declared
+direct dependency, plus a runtime row and the refresh, parent and override sets. Every count
+is in affected copies, and each affected copy is cleared by exactly one row or left in exactly
+one line of `## Left open`. Per-location refreshes of one package merge into one package
+record. A refresh whose selectors all come from releases another plan action installs, whose
+locked release those selectors exclude and which the ranges locked today do not admit, runs
+when that action does: it is no refresh-set or parent-set member, the row that moves the
+controller clears its copies, and an intermediate the controller installs gets no row. A
+copy that becomes another locked copy (`becomes_locked_copy`) is cleared by the row that
+clears that copy, counts in that row's `Clears` and not in its `Alone`, and is no longer
+left. A refresh set member shows the release the package manager selects (`resolves_to`).
+A left copy whose refresh step `clears` joins the refresh set; a parent move of a
+package that is not a declared dependency joins the parent set, or the override set when its
+dependents' ranges exclude the target. A step naming a declared dependency without its own
+action becomes that row's action, marked `step`. A package keeps each location's own target;
+a record lists `moves` when they differ. When the plan or an earlier chosen route already
+moves a step's package at that location to the same or a higher target, the copy joins that
+move, whatever the file order. A step is dropped when its copy is already covered or when its
+`current` differs from what the plan leaves there; the count is a run condition. From
+evaluator 6 the plan's steps are already judged on the combined graph, so for its companions
+this check finds nothing; it stays for companions of earlier evaluators. A step with
+`remaining_selectors` is never a clearing route: the copy takes the next route that has
+none, or is left with that step's route. A location `plan.reconciled` marks `covered` is
+cleared by the controller row its `moved_by` names, since only that recommendation's changed
+releases select it and it cannot move before that row; otherwise by its `child-refresh` row,
+else by the controller action of the first recommendation it names, and a held copy with no step is left with its `hold` as reason. When a
+refresh or parent set moves a declared dependency's own copy at least as far as the
+dependency's own action, the set's move replaces that action; when the own action goes
+further, the set no longer names it.
+
+## Joint rows
+
+The members of a picked joint recommendation keep their own rows in the
+canonical order, each with its own class, target and command; `action.with` names the other
+members and the flag `joint:#n` points from an earlier member to the member last in canonical
+order, and from that member to the first. The copies only the combination clears count in
+`clears` of that last member and in its `joint_clears`, so `open_after` holds once every
+member is applied, and in no member's `standalone_clears` or `leaves`. When a member's usage is
+`not-found`, the rows are not shown as joint: the removal claims what removal clears and the
+other members keep their rows; a copy only the combination cleared goes to a member it is
+reached from, and when none is it is left with `own_action_removed`.
+
+## Override commands
+
+With npm 12 an override member writes one key per installed version,
+`overrides[<name>@<from>]=<to>`, so it forces only the copies the record covers. Without that
+confirmed template a flat key is written only when every installed copy of the name is a
+member copy with one target and no other row moves the name. A command that would change a
+copy an earlier row moves to another version is withheld (`command_conflicts_earlier_row`)
+and counted in the run conditions.
+
+## Route preference for a left copy
+
+First available wins: a refresh that `clears`, a parent
+move inside the breaking line, an override inside it, a parent move across it, an override
+across it, then replace. A parent step naming a package that is not a declared dependency is
+not chosen, and an override is never written into a vendored copy.
+
+## Action classes
+
+Each row has one class, chosen in this order: `remove-unused` (the usage
+scan found no reference in any category; see [Usage evidence](maintenance.md#usage-evidence)), `replace` (no release of the
+dependency clears a copy, every left copy it alone controls has a `replace` step for it, or
+every such copy is in a vendored group whose outcome is `no_later_release` or `owner_kept`,
+and nothing it reaches is cleared; when a release or set clears some of its copies the class
+comes from what clears them and the record carries `partial_replace`),
+`major`, `bump` or `parent-led` for a row with its own action (across the breaking line, own
+copy affected, own copy clear; a move of the dependency's own copy to a release its declared
+range admits needs no manifest edit and is a refresh, not a `bump`), then `override` or
+`refresh-in-range` when a set clears its
+copies, else `none`. Rows sort by class, then the copies each row clears alone, worst band,
+production first, name and ID. With an unbound runtime, a target whose runtime requirement
+every line of the runtime schedule released at the assessment time satisfies needs no runtime
+move. A Python line counts only when the requirement admits all its releases.
+[Record fields](../records.md#digest-and-dependency-records)

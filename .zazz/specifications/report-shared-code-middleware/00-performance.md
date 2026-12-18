@@ -38,7 +38,7 @@ switching to another checkout, altering evidence or dropping records to improve 
 
 ## 3. Scope and review shape
 
-One measurement section per implementation PR, plus cumulative comparisons in 06 and at completion of 07. No tracked
+One measurement section per implementation PR, plus cumulative comparisons in 06, at completion of 07 and, when it is built, 08. No tracked
 files, program, schema, benchmark service or additional checkout. The private measurement
 record and build artifacts are the only outputs. New tests and improvements belong to the
 feature that owns the measured path. Keep raw reports outside the checkout and target.
@@ -70,7 +70,7 @@ resource monitoring or missing parent binaries. Continue unaffected checks and r
 | ID | Observable result | Check |
 | --- | --- | --- |
 | P1 | Each pair identifies its two builds, identical input and configuration, execution order and limits. | Pair audit |
-| P2 | Raw times, peak RSS, byte counts, sample counts and stops are recorded, with parent deltas for each step and original-base deltas at 06 and after the last 07 sibling. | Cost matrix |
+| P2 | Raw times, peak RSS, byte counts, sample counts and stops are recorded, with parent deltas for each step and original-base deltas at 06, after 07 and after 08 when it is built. | Cost matrix |
 | P3 | Functional differences match only the step contract. IDs, request parity, member coverage and evidence remain intact. | Membership audit and the assigned step's named tests |
 | P4 | Large and doubled cases expose scaling, including isolated page and packet work. | Growth check |
 | P5 | Each signal has a cause or documented uncertainty and an action. A measured improvement, rejected experiment or reason no safe opportunity exists is recorded. | Cost review |
@@ -81,14 +81,13 @@ resource monitoring or missing parent binaries. Continue unaffected checks and r
 **Pair audit.** Build the base before editing, retain its executables and hashes privately, then
 build the candidate with identical Go toolchain and flags. Use `go build -o` with distinct
 private destinations for `./scan/cmd/scan` and `./agent/cmd/remediate`. Preserve the initial
-baseline through 07. For a sibling landing after another repeat against current integration. Record OS,
+baseline through 08. For a sibling landing after another repeat against current integration. Record OS,
 architecture, CPU, memory, power mode, browser, revision, exact arguments, target pin, read
 inventory, selecting entry IDs, workload counts and output mode. Keep application caches,
 background load and storage conditions comparable. Never time under the race detector.
 
 **Cost matrix.** Start with the cases in [design section 6](design.md#6-cost-and-acceptance-measurements).
-Reserve one owner-eligible, previously unused application before tuning. Check its pin and
-development history. Withhold it until integrated evaluation. Use each applicable lane below
+Use each applicable lane below
 with a warm-up per binary and five pairs alternating which runs first. Use an OS process
 monitor with elapsed wall time and maximum resident set size. On macOS use `/usr/bin/time -l`
 and record RSS in bytes, on Linux `/usr/bin/time -v` and convert KiB to bytes. A separate
@@ -119,7 +118,7 @@ measure a fresh pair rather than treating historical figures as the base.
 
 **Growth check.** Use synthetic records owned by the feature tests. Compare 2,000 and 4,000
 entries at constant degree, then increase memberships per entry at fixed entry count. Include a
-single shared function and a sparse folder with many registrations. Exercise up to 100,000
+single shared function and one object with many registrations and few tied entries. Exercise up to 100,000
 lightweight records in memory in the feature's projection tests, separately from the largest
 pinned end-to-end corpus both readers accept. Respect the 512 MiB findings and reference
 budgets and the scan limits. Record attempted and actual sizes and reasons for stopping.
@@ -144,15 +143,53 @@ the timer. Try the smallest compatible improvement within scope and repeat the s
 Consider reusing the prepared presentation, interning definitions or skipping allocation of
 unselected places. Wider evidence compression stays separate.
 
+### Held-out check
+
+**Why we need this.** A rule that was shaped on an application passes on that application.
+Only an application that nobody looked at can show that the rule is general.
+
+**No working application is held out today.** Every pinned application was used to develop
+the scanner. One more, a NestJS gateway with three services and a catalog of its weaknesses,
+was pinned on 2026-12-17. It was read for this design and the owner wants its GraphQL and
+settings detected well. So it is a development and acceptance application for 06 to 09.
+Record its first scan before any step changes code. That scan is its only untouched result.
+
+| Step | What a held-out application would add | Rule |
+| --- | --- | --- |
+| 01 to 05 | Nothing. They change no detection and compare each build with its parent on the same input. | None needed. Never write "held out" in their results. |
+| 06 and 08 | Whether the collection and the question work on code nobody tuned for. | The rule below. Without a pass, acceptance needs the owner's recorded word. |
+
+1. **Blind fixtures, before the collector exists.** The first commit of 06 holds three small
+   applications, one for each language. Each uses an invented registration interface, such as
+   `bus.before(check)`. Their author has read only [06 section 0](06-middleware.md#0-capability).
+   Their expected rows are written from the source and are not changed afterwards.
+2. **One real application, pinned by the owner before the acceptance of 06.** It is public,
+   in a supported language, uses a framework that no reader names, and registers at least one
+   function for several entries. No agent has scanned it or read it for development.
+3. **Its inventory comes first.** A labeller who works on neither the collector nor the
+   question, and who has not seen any scan of the application, lists from the source every
+   registration, whether its own lines or its object tie it to entries, and the entries behind
+   it. For 08 the labeller also writes `runs` and `reach` for each row. The list is committed
+   to the local log before the scan and is not changed afterwards.
+4. **Then one scan, judged by the rule written here.** Scan it once with the integrated build.
+   The points of the [06 pass rule](06-middleware.md#7-test-strategy) apply with their numbers:
+   at least nine of ten listed registrations found, no false tie, at most one saved row in four
+   clearly not for requests, and at least nine of ten registrations listed as tied get a tie.
+   For 08 the points 2 and 3 of its [paid check](08-registration-question.md#7-test-strategy)
+   apply to the application's candidates. Every point met is a pass, written “held out: passed”.
+5. **A failed point** is written “held out: failed”, with the table, and is reported to the
+   owner before acceptance. **When none is pinned,** 06.7 and 08.6 say “not held out”.
+   Neither is a pass. Acceptance then needs the owner's recorded word, and the design is not
+   called general in any guide. A failed or missing held-out check never passes silently.
+
 ## 8. TDD entry point and execution sequence
 
 1. First exercise Pair audit on intentionally mismatched selection metadata. It must refuse a delta.
 2. Pin the inputs and capture the base. Store one row per build, sample, lane and repetition.
 3. Check membership before interpreting candidate costs. Run the paired matrix and growth check.
 4. Recheck improvements and overhead. Review differences with the verifier. Compare 06 against the
-   first base using its held-out application. Repeat after the last of 07a–c lands, using
-   the same initial base and fresh reserved framework samples. Keep the two checkpoints
-   separate. Record which siblings were present in each paired run.
+   first base. Repeat after 07 and, when it is built, after 08, using the same initial base.
+   Keep the checkpoints separate. Use the [held-out check](#held-out-check) at 06 and 08.
 5. Attach aggregate results to the owning review. No production skeleton applies.
 
 Example of the reporting format, using illustrative values only.
@@ -171,7 +208,8 @@ Example of the reporting format, using illustrative values only.
 
 ## 10. Open questions
 
-None on thresholds. Identify the reserved application and monitoring method at the baseline check.
+None on thresholds. Identify the monitoring method at the baseline check. The owner pins the
+held-out application before the acceptance of 06, as the [held-out check](#held-out-check) says.
 
 ## 11. Run log protocol
 
@@ -203,3 +241,10 @@ checking for improvements. The resource stops remain in force.
 
 2026-12-16 · Cost review · Sections 6 and 7 separate legacy fan-out, new actions and
 bounded projection tests from comparable end-to-end measurements.
+
+2026-12-17 · Owner direction on general detection · Section 7 says honestly that no application
+is held out, where one is required and how to proceed. Checkpoints follow the new steps 06 to 08.
+
+2026-12-17 · Review pass 1 · The held-out check has a pass rule written before the scan, a
+labeller who has not seen the result, and the words “held out: failed” and “not held out”,
+neither of which is a pass. The growth case is one object with many registrations.

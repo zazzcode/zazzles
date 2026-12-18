@@ -1,0 +1,81 @@
+# Run a dependency audit
+
+[Dependency Audit](../README.md)
+
+For a default run, follow the [first steps](../README.md#first-steps). The examples
+below use the same `TARGET` and a fresh output folder for each variation.
+
+## Choose an input
+
+| Project | Detection input | Tool | Coverage to check |
+|---|---|---|---|
+| npm | `package.json` and `package-lock.json` | npm | [Package manager pin](../install-tools.md#package-manager-pins) and workspaces |
+| pnpm | `package.json` and `pnpm-lock.yaml` | pnpm | Package manager pin and workspace membership |
+| Python with locks | `uv.lock`, `poetry.lock`, `Pipfile.lock`, `pdm.lock` or `pylock.toml` | OSV-Scanner | Each supported lock runs separately. TOML locks count packages as production. |
+| Python without a supported lock | Pinned requirements | pip-audit | Only listed pins active in the captured marker environment |
+| Composer-based PHP | `composer.json` and `composer.lock` | Composer | Public Packagist coverage, both passes where required and abandonment evidence |
+
+For Node.js, keep one manager's lockfile at each project root. Competing lockfiles
+fail discovery. If the lockfile is missing, [create and review one](../install-tools.md#create-a-lockfile)
+before a noninteractive run. For Python, a supported lockfile takes precedence over
+requirements in the same directory.
+
+Yarn and Bun support is planned. Audit can discover unsupported or excluded projects.
+[Recommendation inputs](../reference/rules/candidates.md#candidate-recommendations) have additional format and evidence requirements.
+
+## Select projects and scope
+
+This example checks only production dependencies of npm and pnpm projects in a mixed repository.
+
+```bash
+./bin/audit run --target "$TARGET" --out ./audit-prod --ecosystems npm,pnpm --scope prod --no-input
+```
+
+The default `--scope all` includes production and development. Use `--scope prod` for production
+or `--scope dev` for development and test. An advisory in both scopes counts once
+in each and once in the project total. `--ecosystems npm,pnpm` marks other projects
+as excluded. Review [scope rules](../reference/rules/discovery.md#production-and-development) before comparing totals.
+
+`--out` is required for `run` and `ingest`. Choose a new or empty directory, or use
+`--replace` to replace [managed files](../reference/rules/evidence.md#run-folders) in a previous output folder.
+To include OS package evidence, supply a [digest-bound Trivy report](../image-os-evidence.md)
+with `--image-report`.
+
+## Workspace members
+
+For a workspace served by one lockfile, run Audit at the workspace root. Use repeatable
+`--member <dir>` flags to focus the decision outputs on target-relative member directories.
+
+```bash
+./bin/audit run --target "$TARGET" --out ./audit-accounts --member apps/accounts --no-input
+```
+
+The selected report lists the affected copies the member reaches, their scopes and which
+copies other workspace members reach too. The whole-lockfile findings, native audit and
+`--fail-on` still cover the project. A directory with no member attribution fails selection
+before the package manager runs.
+
+## Python and PHP
+
+To limit a mixed repository to one ecosystem, choose the matching command.
+
+```bash
+./bin/audit run --target "$TARGET" --ecosystems python --no-input --out ./audit-py
+./bin/audit run --target "$TARGET" --ecosystems php --no-input --out ./audit-php
+```
+
+- **Python** — Check each input’s status. A failed input can coexist with findings
+  from completed inputs. [Setup](../install-tools.md#python) · [Python coverage](../how-it-works.md#python-audits)
+- **PHP** — Use PHP CLI and a [supported Composer version](../install-tools.md#php-and-composer).
+  Audit checks public Packagist dependencies with plugins and scripts disabled.
+  [Composer abandonment](../how-it-works.md#php-audits) and [runtime support](maintenance.md)
+  are separate from vulnerability findings. Components outside Composer and source
+  reachability are outside this check.
+
+If you already have tool reports, [import their JSON](saved-audits.md#import-tool-output).
+
+## Review coverage
+
+Open [the report](results.md) and check excluded or incomplete projects.
+If an input failed or a tool was unavailable, [diagnose the run](troubleshooting.md)
+before interpreting the counts.

@@ -2,10 +2,22 @@
 
 [Dependency Audit](README.md) · [Findings schema](findings-schema.md)
 
-Use `audit run --image-report binding.json` to import an existing Trivy SchemaVersion 2 image
-report. The flag is repeatable. Audit discovers image declarations across Dockerfiles, Compose,
-supported CI jobs and package scripts, independently of application language. Run a declaration
-audit to obtain the image `id` and normalized `repository` from `findings.json.platform.images`.
+Use an existing Trivy SchemaVersion 2 report to add operating system package
+evidence to an audit. Audit discovers image declarations in Dockerfiles, Compose,
+supported CI jobs and package scripts, independently of application language.
+
+1. [Run Audit](README.md#first-steps) without `--image-report` to inventory declarations.
+   In `findings.json`, find the image under `platform.images`. Copy its `id` and
+   normalized `repository`.
+2. Prepare `binding.json` using the [fields below](#binding-fields). The binding
+   identifies the declaration and points to the report and original OCI files.
+3. Run again with the same `TARGET` and a fresh output folder. Pass the binding
+   file to `--image-report`. Repeat the flag for additional bindings.
+
+```bash
+./bin/audit run --target "$TARGET" --out ./audit-images --no-input \
+  --image-report ./binding.json
+```
 
 ## Binding fields
 
@@ -34,7 +46,7 @@ An index used to resolve a declared or reported index digest must hash to that d
 descriptor must match both the manifest digest and OCI platform. Preserve the original JSON bytes
 when saving manifests, indexes and scanner exports so the hashes still match. Audit checks the
 applicable repository digest and platform metadata reported by Trivy.
-[OCI image index](https://github.com/opencontainers/image-spec/blob/main/image-index.md)
+[OCI image index ↗](https://github.com/opencontainers/image-spec/blob/main/image-index.md)
 
 ## Interpreting results
 
@@ -46,8 +58,8 @@ applicable repository digest and platform metadata reported by Trivy.
   An incomplete scan can still supply validated positive findings.
 - OS findings retain distro revisions and advisory sources. Coverage and lifecycle are separate.
   Vendor backports can change the fixed revision while leaving the upstream version unchanged.
-  [Debian security FAQ](https://www.debian.org/security/faq) ·
-  [Trivy OS package sources](https://trivy.dev/docs/latest/scanner/vulnerability/#os-packages)
+  [Debian security FAQ ↗](https://www.debian.org/security/faq) ·
+  [Trivy OS package sources ↗](https://trivy.dev/docs/latest/scanner/vulnerability/#os-packages)
 - Audit counts each manifest digest and platform once and retains its verified declaration
   associations. Reuse the same report bytes and scan metadata when binding that image to several
   declarations. Supply one consistent scan snapshot per subject in a run. Conflicting snapshots

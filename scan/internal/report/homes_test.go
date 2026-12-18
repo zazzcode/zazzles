@@ -420,8 +420,9 @@ const state = (label) => out.push(label + ' ' + JSON.stringify({ g1: byId(body, 
   count4: byId(body, 'review-g4').querySelector('[data-group-count]').textContent, status: status.textContent }));
 `
 
-// TestReportScriptFilters runs report-sort.js on a small document with node,
-// and skips without node: a filter that hides every record of an origin
+// TestReportScriptFilters runs report-sort.js on a small document with node.
+// Without node it skips on a developer machine and fails under CI (CI set),
+// whose test jobs set node up. A filter that hides every record of an origin
 // group line or of a problem block hides that line or block too, the line's
 // count says how many of its records are shown, a problem whose every record
 // is Not Applicable is hidden by default, and a link to a hidden record
@@ -429,6 +430,9 @@ const state = (label) => out.push(label + ' ' + JSON.stringify({ g1: byId(body, 
 func TestReportScriptFilters(t *testing.T) {
 	node, err := exec.LookPath("node")
 	if err != nil {
+		if os.Getenv("CI") != "" {
+			t.Fatal("node is not installed, and CI must run this test")
+		}
 		t.Skip("node is not installed")
 	}
 	code := scriptHarness + sortSource + `
@@ -559,9 +563,28 @@ func TestHomeGroupLines(t *testing.T) {
 	if strings.Count(card, "<pre") != strings.Count(card, `<pre id="review-excerpt-`) || !strings.Contains(card, `· <a data-review-link href="#review-excerpt-`) {
 		t.Error("an excerpt on the card is shown without the card's index")
 	}
-	if !strings.Contains(card, "Input 1 · also the path of input 2") || !strings.Contains(card, "data-same-as") {
-		t.Error("a repeated input or a record of a group's evidence is shown again")
+	// One rule for every later use: a place and a link, never a bare place.
+	// Input 2 repeats the path of input 1 in each first record, so its steps
+	// link to it; the operation is the card's own line.
+	var bare []string
+	for _, m := range regexp.MustCompile(`<p class="(?:location|technical)">([^<]*)</p>(?:[^<]|<[^p])`).FindAllStringSubmatch(card, -1) {
+		if !strings.HasPrefix(m[1], "Operation ") && !strings.HasPrefix(m[1], "Entry ") {
+			bare = append(bare, m[0])
+		}
 	}
+	if len(bare) > 0 || !strings.Contains(card, `<p class="technical">Input 2</p><p class="location">routes/a.js:3 · <a data-review-link href="#review-excerpt-`) {
+		t.Errorf("a later use of an excerpt is not a linked place: %q", bare)
+	}
+	if strings.Contains(card, "<h4>Observed operation</h4>") || !strings.Contains(card, `<p class="location">Observed operation · lib/notify.js:18 · <a data-review-link href="#review-excerpt-`) {
+		t.Error("the observed operation on a card is not a linked place")
+	}
+	// A later record of a group prints no block that is that of the group's
+	// first record: here every one, so each of the 11 - 2 later records has
+	// one "same as" line and no evidence block of its own.
+	if n := strings.Count(problem, "data-same-as>Same as the <a"); n != 9 || strings.Count(problem, "<summary>Source &amp; transfer") != 2 || strings.Count(problem, "<summary>Input origin") != 0 {
+		t.Errorf("later records: %d same-as lines, %d source blocks", n, strings.Count(problem, "<summary>Source &amp; transfer"))
+	}
+	assertOwnReasons(t, page, r)
 	ids := map[string]int{}
 	for _, m := range htmlIDPattern.FindAllStringSubmatch(page, -1) {
 		ids[m[1]]++
@@ -596,5 +619,191 @@ func TestHomeGroupLines(t *testing.T) {
 	// In text every record needs review, so the first setting leads.
 	if want := "\nstart here: Review · Insecure Configuration (csrf_disabled) at config/app.yml:1 · reach: 3 entries of the application\n"; !strings.Contains(text.String(), want) {
 		t.Errorf("text start here: want %q", want)
+	}
+}
+
+// assertOwnReasons checks that no record's own reason is missing (review
+// pass 2): every record on a card or settings row links to one reason
+// block, and each part of its own reason, title, summary, the two facets,
+// what remains and each repair step, is printed there or in the earlier
+// reason the block links to for that part. A saved fold's summary stands on
+// its own record.
+func assertOwnReasons(t *testing.T, page string, r *analysis.AnalysisReport) {
+	t.Helper()
+	h, err := analysis.BuildHomes(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	heads := map[string]string{}
+	for _, m := range regexp.MustCompile(`<div class="reason" id="([^"]+)" tabindex="-1">`).FindAllStringSubmatchIndex(page, -1) {
+		rest := page[m[1]:]
+		end := strings.Index(rest, `<details class="evgroup"`)
+		if a := strings.Index(rest, `<span class="alias"`); a >= 0 && a < end {
+			end = a
+		}
+		heads[page[m[2]:m[3]]] = rest[:end]
+	}
+	given := regexp.MustCompile(`data-same-as>Given above, the same text: (.*?)\.</p>`)
+	checked := 0
+	for i, f := range r.Findings {
+		if k := h.Of[i].Kind; k != analysis.HomeCard && k != analysis.HomeSetting {
+			continue
+		}
+		at := strings.Index(page, `<article class="finding record" id="`+reviewAnchor("finding", f.ID)+`"`)
+		if at < 0 {
+			t.Errorf("record %s is not on its card or row", f.ID)
+			continue
+		}
+		art := page[at:]
+		art = art[:strings.Index(art, "</article>")]
+		m := regexp.MustCompile(`href="#([^"]+)" data-record-reason`).FindStringSubmatch(art)
+		if m == nil || heads[m[1]] == "" {
+			t.Errorf("record %s does not link to a reason", f.ID)
+			continue
+		}
+		head, first := heads[m[1]], ""
+		if g := given.FindStringSubmatch(head); g != nil {
+			for _, l := range htmlHrefPattern.FindAllStringSubmatch(g[1], -1) {
+				first += heads[l[1]]
+			}
+		}
+		parts := []string{f.Title, f.Validation, f.Protection}
+		if f.Status != "not_applicable" {
+			parts = append(parts, f.Uncertainty)
+		}
+		parts = append(parts, f.Recommendations.Actions...)
+		if len(f.GroupedUseIDs) > 0 && f.GroupedInto == "" {
+			if !strings.Contains(art, template.HTMLEscapeString(f.Summary)) {
+				t.Errorf("record %s: its saved summary is not on the record", f.ID)
+			}
+		} else {
+			parts = append(parts, f.Summary)
+		}
+		for _, p := range parts {
+			e := template.HTMLEscapeString(p)
+			if p != "" && !strings.Contains(head, e) && !strings.Contains(first, e) {
+				t.Errorf("record %s: its own %q is not in the reason it links to", f.ID, p)
+			}
+		}
+		checked++
+	}
+	if checked == 0 {
+		t.Error("no record on a card or settings row")
+	}
+}
+
+// rockReport is homePageReport whose eleven records of notify() line 40,
+// one origin group, each give their own reason: three summaries name three
+// models; two records have another title and validation; the first record's
+// open question is its own; one record has a repair step more.
+func rockReport() *analysis.AnalysisReport {
+	r := homePageReport()
+	for n := range 11 {
+		f := &r.Findings[2*n+1]
+		f.Title, f.Summary = "Request-chosen property names need review", fmt.Sprintf("The request chooses which properties of Model%d are written.", n%3)
+		f.Validation, f.Protection, f.Uncertainty = "Validation is not recorded.", "No protection is recorded.", "Check each caller of notify()."
+		f.Recommendations = analysis.Recommendation{Title: "Recommended changes", Actions: []string{"Allow only listed properties."}}
+		switch n {
+		case 0:
+			f.Uncertainty = "The project does not call this function itself."
+		case 3, 4:
+			f.Title, f.Validation = "Request-field validation needs review", "A call receives request.text() before the sink, and that call is not a proven validator."
+		case 6:
+			f.Recommendations.Actions = append(f.Recommendations.Actions, "Bound the loop at Mail.php:23.")
+		}
+	}
+	return r
+}
+
+// TestHomeOwnReasons (review pass 2): every record of one origin group gives
+// its own reason, never its group's first record's. Each distinct text is
+// printed once in the problem: a later reason leaves out a part an earlier
+// reason prints and links to it; text writes each summary once.
+func TestHomeOwnReasons(t *testing.T) {
+	r := rockReport()
+	page := renderSharedHTML(t, r)
+	assertOwnReasons(t, page, r)
+	h, _ := analysis.BuildHomes(r)
+	n40 := -1
+	for p := range h.Problems {
+		if pr := &h.Problems[p]; pr.StartLine == 40 && pr.Home.Kind == analysis.HomeCard {
+			n40 = p
+		}
+	}
+	if n40 < 0 || len(h.Problems[n40].Groups) != 1 {
+		t.Fatalf("line 40 is not one origin group")
+	}
+	problem := page[strings.Index(page, `id="`+problemAnchor(&h.Problems[n40], n40)+`"`):]
+	problem = problem[:strings.Index(problem, "</section>")]
+	// Model0 to Model2, the title and validation of records 3 and 4, the
+	// open question of the first record and the step of record 6: each once.
+	for _, want := range []string{"Model0", "Model1", "Model2", "request.text() before the sink", "The project does not call this function itself.", "Bound the loop at Mail.php:23."} {
+		if n := strings.Count(problem, want); n != 1 {
+			t.Errorf("%q printed %d times in the problem", want, n)
+		}
+	}
+	// Seven distinct reasons, one line each under it; the group's anchor
+	// stands on the line of its first record.
+	if strings.Count(problem, `<div class="reason"`) != 7 || strings.Count(problem, `<details class="evgroup"`) != 7 || !strings.Contains(problem, `id="`+reviewAnchor("group", reviewAnchor("finding", r.Findings[1].ID))+`"`) {
+		t.Errorf("reasons %d, lines %d", strings.Count(problem, `<div class="reason"`), strings.Count(problem, `<details class="evgroup"`))
+	}
+	// The open question of the first record is in the reason of that record
+	// only: no other record links to it.
+	reasonOf := func(i int) string {
+		art := problem[strings.Index(problem, `id="`+reviewAnchor("finding", r.Findings[i].ID)+`"`):]
+		return regexp.MustCompile(`href="#([^"]+)" data-record-reason`).FindStringSubmatch(art[:strings.Index(art, "</article>")])[1]
+	}
+	for n := 1; n < 11; n++ {
+		if reasonOf(2*n+1) == reasonOf(1) {
+			t.Errorf("record %d links to the first record's reason", n)
+		}
+	}
+	// Text: each record's own summary, each text once in the problem.
+	var text bytes.Buffer
+	tw := &textWriter{w: &text, r: r, h: h, words: newHomeWords(r, h)}
+	tw.groups(&h.Problems[n40])
+	for n := range 3 {
+		if c := strings.Count(text.String(), fmt.Sprintf("properties of Model%d are written.", n)); c != 1 {
+			t.Errorf("text writes the summary of Model%d %d times", n, c)
+		}
+	}
+}
+
+// TestHomePageStart (review pass 2): "Start here" names a problem at a page
+// that includes its file by the page and the entry that opens the file
+// directly, not by its first record's entry; text writes the same words.
+func TestHomePageStart(t *testing.T) {
+	digest := strings.Repeat("d", 64)
+	file := func(name string) analysis.Evidence {
+		return analysis.Evidence{SHA256: digest, Span: analysis.Span{File: name, StartLine: 1, EndLine: 20, StartByte: 0, EndByte: 500}}
+	}
+	r := &analysis.AnalysisReport{SchemaVersion: analysis.ReportSchemaVersion, PresentationVersion: 7,
+		Entries: []analysis.EntryPoint{
+			testHTTPEntry(analysis.Route{ID: "page", Method: "GET", PathPattern: "/index.php", Registration: analysis.Span{File: "index.php", StartLine: 1}}),
+			testHTTPEntry(analysis.Route{ID: "direct", Method: "GET", PathPattern: "/inc/lib.php", Registration: analysis.Span{File: "inc/lib.php", StartLine: 1}}),
+		},
+		Registrations: []analysis.EntryRegistration{{ID: "reg-page", EntryID: "page", Origin: file("index.php")}, {ID: "reg-direct", EntryID: "direct", Origin: file("inc/lib.php")}},
+		Callables:     []analysis.Callable{{ID: "call-page", Definition: file("index.php")}, {ID: "call-direct", Definition: file("inc/lib.php")}},
+		DispatchBindings: []analysis.DispatchBinding{{ID: "d-page", EntryID: "page", RegistrationID: "reg-page", CallableID: "call-page", Mechanism: "server_file_mapping"},
+			{ID: "d-direct", EntryID: "direct", RegistrationID: "reg-direct", CallableID: "call-direct", Mechanism: "server_file_mapping"}},
+	}
+	for _, c := range []struct{ entry, status, kind string }{{"direct", "confirmed_vulnerability", "finding"}, {"page", "needs_review", "analysis"}} {
+		u := analysis.CandidateUse{ID: "use-" + c.entry, EntryID: c.entry, InvocationContextID: "ctx-" + c.entry, Kind: "sql_query_candidate",
+			Sink: analysis.Evidence{Kind: "operation", Text: "query($q)", SHA256: digest, Span: analysis.Span{File: "inc/lib.php", StartLine: 4, EndLine: 4, StartByte: 100, EndByte: 140}}}
+		r.Uses = append(r.Uses, u)
+		r.Findings = append(r.Findings, analysis.Finding{ID: "finding-" + u.ID, UseID: u.ID, EntryID: c.entry, Status: c.status, RecordType: c.kind,
+			TypeIDs: []string{"sql-injection"}, Title: "Query", AssessmentState: "completed"})
+	}
+	r.SharedCode = analysis.SharedCode(r)
+	page := renderSharedHTML(t, r)
+	want := "Confirmed · SQL Injection at inc/lib.php:4 · included by GET /index.php · also opened directly as GET /inc/lib.php"
+	start := regexp.MustCompile(`<strong>Start here:</strong> <a data-review-link href="#([^"]+)">([^<]+)</a>`).FindStringSubmatch(page)
+	if start == nil || start[2] != want || start[1] != reviewAnchor("finding", "finding-use-direct") {
+		t.Errorf("start here: %v", start)
+	}
+	// Text writes the same words.
+	h, _ := analysis.BuildHomes(r)
+	if got := newHomeWords(r, h).startWords(&h.Problems[h.Start()]); got != want {
+		t.Errorf("text start here: %q", got)
 	}
 }

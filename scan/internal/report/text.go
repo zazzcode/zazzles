@@ -112,16 +112,27 @@ func (t *textWriter) printf(format string, args ...any) { fmt.Fprintf(t.w, forma
 
 // groups writes the evidence groups of a problem: for each its line with
 // result, check, value origin and records, the full lines of its first
-// record and one line for each other record.
+// record and one line for each other record. Each record keeps its own
+// summary: a later record writes it when the problem has not shown that
+// text yet, and a saved summary written for other records always, labelled.
 func (t *textWriter) groups(p *analysis.Problem) {
+	shown := map[string]bool{}
 	for _, g := range p.Groups {
 		rep := g.Records[0]
 		u := t.r.Uses[t.h.Use[rep]]
 		t.printf("group [%s] check=%s origin=%q records=%d\n", g.Status, g.Check, originWords(&u), len(g.Records))
 		t.record(rep, savedText(t.r, t.h, rep, g.Records))
+		shown[t.r.Findings[rep].Summary] = true
 		for _, i := range g.Records[1:] {
 			f, u := t.r.Findings[i], t.r.Uses[t.h.Use[i]]
 			t.printf("grouped %s [%s] check=%s entry=%s finding=%s with=%s\n", f.Title, f.Status, g.Check, u.EntryID, f.ID, t.r.Findings[rep].ID)
+			switch {
+			case savedText(t.r, t.h, i, g.Records):
+				t.printf("%s: %s\n%s\n", savedTextHead, savedTextNote, f.Summary)
+			case f.Summary != "" && !shown[f.Summary]:
+				t.printf("summary: %s\n", f.Summary)
+			}
+			shown[f.Summary] = true
 			t.note(i)
 		}
 	}

@@ -273,8 +273,9 @@ func TestHomePartition(t *testing.T) {
 
 // TestHomeStart: "Start here" is the worst active problem of the page across
 // the settings, the shared code and the entries; ties follow repair_rank
-// (settings, cards, entries, each in its part's order); a page without an
-// active problem has none.
+// (settings, cards, entries, each in its part's order); a problem at an
+// including page has the page as its home; a page without an active problem
+// has none.
 func TestHomeStart(t *testing.T) {
 	x := newHomeFixture()
 	routes := x.routes("r", 4)
@@ -312,6 +313,12 @@ func TestHomeStart(t *testing.T) {
 	y.add("r01", op{"routes/r01.js", 7, 70, 80, ""}, "sql-injection", "needs_review")
 	if h := buildHomes(t, y.r); h.Start() < 0 || h.Problems[h.Start()].Home.Kind != HomeCard {
 		t.Fatal("a card of the same outcome does not lead an entry")
+	}
+	// A problem at a page that includes its file leads with the page as its
+	// home and both entries as its callers, the page's first.
+	pg := pageFixture()
+	if h := buildHomes(t, pg.r); h.Start() < 0 || h.Problems[h.Start()].Home != (Home{HomePage, "page"}) || len(h.Problems[h.Start()].Callers) != 2 {
+		t.Fatal("a problem at an including page does not lead with the page as its home")
 	}
 	// Nothing active: no start.
 	z := newHomeFixture()

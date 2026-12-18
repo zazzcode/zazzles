@@ -177,8 +177,9 @@ type ProblemCaller struct {
 }
 
 // EvidenceGroup is one group of records of a problem that share their raw
-// status, check and value origin. Records[0] represents it: its reason and
-// repair are shown once for the group; every record keeps its own evidence.
+// status, check and value origin. Every record gives its own reason and
+// keeps its own evidence; readers show a later record against Records[0],
+// the group's first record.
 type EvidenceGroup struct {
 	Status, Check, Origin string
 	Records               []int

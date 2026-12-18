@@ -20,7 +20,7 @@ func Enrich(r *analysis.AnalysisReport) {
 
 // enrichFindings builds every display record except the shared code list.
 func enrichFindings(r *analysis.AnalysisReport) {
-	r.PresentationVersion = 7
+	r.PresentationVersion = analysis.PresentationVersion
 	r.FindingTypes = append([]analysis.FindingType(nil), findingTypes...)
 	for _, t := range interpreterFindingTypes {
 		for _, u := range r.Uses {

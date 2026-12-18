@@ -404,14 +404,20 @@ func checkSharedHelperDigests(source fs.FS) error {
 	return nil
 }
 
-// TestJudgedRunShare: a judged run records the follow-up share 100. A run
-// that records another share was written by an earlier build: --validate-run
-// and the pair export give the one rescan message and write nothing.
+// judgedShareRefusal is what both readers say about a judged run that does not
+// record the follow-up share 100, under the code invalid_reference.
+const judgedShareRefusal = "invalid_reference: judgment.caps: a judged run records follow_up_percent 100"
+
+// TestJudgedRunShare: a judged run records the follow-up share 100. Any other
+// share, lower, higher or negative, is a cap that contradicts the run:
+// --validate-run and the pair export refuse it with invalid_reference, the
+// same answer for each share, and write nothing. The Agent's
+// TestJudgedRunShare refuses the same shares with the same text.
 func TestJudgedRunShare(t *testing.T) {
 	reference := filepath.Join("..", "testdata", "remediation", "shared-helper", "reference", "before")
 	findings := targetTestRead(t, filepath.Join(reference, analysis.RunFindingsName))
 	manifest := targetTestRead(t, filepath.Join(reference, analysis.RunManifestName))
-	for _, share := range []string{"25", "0", "99"} {
+	for _, share := range []string{"25", "0", "50", "99", "-5"} {
 		dir := t.TempDir()
 		writeCoverageFixture(t, dir, analysis.RunFindingsName, string(findings))
 		changed := bytes.Replace(manifest, []byte(`"follow_up_percent":100`), []byte(`"follow_up_percent":`+share), 1)
@@ -419,7 +425,7 @@ func TestJudgedRunShare(t *testing.T) {
 			t.Fatal("the reference records no share of 100")
 		}
 		writeCoverageFixture(t, dir, analysis.RunManifestName, string(changed))
-		want := "scan: " + (&analysis.OtherVersionError{Field: "judgment.caps.follow_up_percent", Found: share, Want: "100"}).Error() + "\n"
+		want := "scan: " + judgedShareRefusal + "\n"
 		for _, args := range [][]string{
 			{"--validate-run", dir},
 			{"--export-html", filepath.Join(dir, analysis.RunFindingsName), "--run-manifest-file", filepath.Join(dir, analysis.RunManifestName)},

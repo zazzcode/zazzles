@@ -29,8 +29,8 @@ type OtherRuleError = reportversion.OtherRuleError
 // CheckSharedCodeRule returns an OtherRuleError for a report whose shared
 // code was saved under another rule, and nil otherwise.
 func CheckSharedCodeRule(r *AnalysisReport) error {
-	if s := r.SharedCode; s != nil && s.Version != SharedCodeRuleVersion {
-		return &OtherRuleError{Version: s.Version, Want: SharedCodeRuleVersion}
+	if s := r.SharedCode; s != nil {
+		return reportversion.CheckRule(s.Version)
 	}
 	return nil
 }

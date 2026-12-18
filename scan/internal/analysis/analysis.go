@@ -1,9 +1,17 @@
 package analysis
 
-import "github.com/zazzcode/zazzles/internal/sensitivefields"
+import (
+	"github.com/zazzcode/zazzles/internal/reportversion"
+	"github.com/zazzcode/zazzles/internal/sensitivefields"
+)
 
-// ReportSchemaVersion identifies fresh analysis reports with component provenance.
-const ReportSchemaVersion = 4
+// ReportSchemaVersion identifies fresh analysis reports with component
+// provenance. internal/reportversion owns it, with the presentation version,
+// so both readers read the number this build writes.
+const ReportSchemaVersion = reportversion.SchemaVersion
+
+// PresentationVersion is the presentation_version this build writes and reads.
+const PresentationVersion = reportversion.PresentationVersion
 
 // Evidence binds an observed operation to an immutable source file snapshot.
 type Evidence struct {

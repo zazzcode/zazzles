@@ -27,5 +27,5 @@ func (r *AnalysisReport) Header() ReportHeader {
 // call it on the header before any other check, so an older report is never
 // refused for a detail that hides the reason.
 func CheckReportVersion(h ReportHeader) error {
-	return reportversion.Check(h, ReportSchemaVersion, savedPresentationVersion)
+	return reportversion.Check(h)
 }

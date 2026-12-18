@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"fmt"
 	"slices"
-	"strconv"
 )
 
 // Judgment records scheduler outcomes and actual transport calls separately
@@ -33,8 +32,8 @@ const (
 
 // JudgedFollowUpPercent is the follow-up share a judged run records: no share
 // limits follow-ups, so every record that qualifies gets its one follow-up. A
-// run that recorded another share was written by an earlier build and gets
-// the rescan message.
+// judged run that records another share is refused like any other cap that
+// contradicts the run. The Agent's reader has the same check.
 const JudgedFollowUpPercent = 100
 
 type JudgmentCaps struct {
@@ -254,8 +253,7 @@ func ValidateJudgment(j *Judgment, report *AnalysisReport, familyForKind func(st
 func validateJudgmentConfiguration(j *Judgment, report *AnalysisReport) error {
 	caps := j.Caps
 	if (j.Stop.State == "finished" || j.Stop.State == "stopped") && caps.FollowUpPercent != JudgedFollowUpPercent {
-		return &OtherVersionError{Field: "judgment.caps.follow_up_percent", Found: strconv.Itoa(caps.FollowUpPercent),
-			Want: strconv.Itoa(JudgedFollowUpPercent)}
+		return fmt.Errorf("judgment.caps: a judged run records follow_up_percent %d", JudgedFollowUpPercent)
 	}
 	if !j.Discovery.Enabled && j.Discovery.Limit != 0 {
 		return fmt.Errorf("judgment.discovery: disabled discovery has an effective cap")

@@ -9,6 +9,12 @@ import (
 	"testing"
 )
 
+// decodeReport decodes saved findings as the intake does, reading the header
+// once.
+func decodeReport(raw []byte, b *budget) (report, error) {
+	return decodeCheckedReport(raw, reportHeaderError(raw), b)
+}
+
 func TestSavedWireBounds(t *testing.T) {
 	for _, tt := range []struct{ label, wire, class string }{
 		{"empty native", `{"schema_version":4,"presentation_version":7,"uses":[]}`, ""},

@@ -3,10 +3,7 @@ package codescan
 import (
 	"fmt"
 	"slices"
-	"strconv"
 	"strings"
-
-	"github.com/zazzcode/zazzles/internal/reportversion"
 )
 
 type judgmentKey struct {
@@ -19,9 +16,9 @@ type observedRequest struct {
 }
 
 // judgedFollowUpPercent is the follow-up share a judged run records: no share
-// limits follow-ups, so they never outnumber the assessment requests. A run
-// that recorded another share was written by an earlier build and gets the
-// scanner's rescan message.
+// limits follow-ups, so they never outnumber the assessment requests. A judged
+// run that records another share is refused like any other cap that
+// contradicts the run, as the scanner's reader does.
 const judgedFollowUpPercent = 100
 
 func validateJudgment(j scanJudgment, i reportIndex, r report) error {
@@ -36,16 +33,15 @@ func validateJudgment(j scanJudgment, i reportIndex, r report) error {
 	if len(j.Caps) != len(keys) {
 		return referenceError("invalid judgment cap keys")
 	}
+	if share, ok := j.Caps["follow_up_percent"]; ok && oneOf(j.Stop.State, "finished", "stopped") && share != judgedFollowUpPercent {
+		return referenceError(fmt.Sprintf("judgment.caps: a judged run records follow_up_percent %d", judgedFollowUpPercent))
+	}
 	for _, k := range keys {
 		if n, ok := j.Caps[k]; !ok || n < 0 {
 			return referenceError("invalid judgment cap")
 		}
 	}
 	base := *j.FollowUpBase
-	if share := j.Caps["follow_up_percent"]; oneOf(j.Stop.State, "finished", "stopped") && share != judgedFollowUpPercent {
-		return fmt.Errorf("invalid_schema: %w", &reportversion.OtherVersionError{Field: "judgment.caps.follow_up_percent",
-			Found: strconv.Itoa(share), Want: strconv.Itoa(judgedFollowUpPercent)})
-	}
 	if base < 0 || base > j.Caps["use_limit"] || j.Discovery.Limit < 0 || !j.Discovery.Enabled && j.Discovery.Limit != 0 {
 		return referenceError("invalid effective judgment limit")
 	}

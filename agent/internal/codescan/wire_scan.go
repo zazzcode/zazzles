@@ -463,17 +463,6 @@ type judgmentAttempt struct {
 	RequestedModel *string `json:"requested_model"`
 }
 
-// The versions of the report this reader reads: the ones this build's
-// scanner writes.
-const (
-	readerSchemaVersion       = 4
-	readerPresentationVersion = 7
-)
-
-func decodeReport(raw []byte, b *budget) (report, error) {
-	return decodeCheckedReport(raw, reportHeaderError(raw), b)
-}
-
 // reportHeaderError reads the version marks of saved findings with the
 // scanner's rule. It returns the one rescan message for a report of another
 // version, an error for marks that cannot be read, and nil otherwise.
@@ -482,7 +471,7 @@ func reportHeaderError(raw []byte) error {
 	if err != nil {
 		return err
 	}
-	return reportversion.Check(h, readerSchemaVersion, readerPresentationVersion)
+	return reportversion.Check(h)
 }
 
 // decodeCheckedReport decodes findings whose header was read once. A report
@@ -500,8 +489,10 @@ func decodeCheckedReport(raw []byte, header error, b *budget) (report, error) {
 	if err := json.Unmarshal(raw, &r); err != nil {
 		return r, errors.New("invalid_schema: findings fields are malformed")
 	}
-	if s := r.SharedCode; s != nil && s.Version != sharedCodeRuleVersion {
-		return r, fmt.Errorf("invalid_schema: %w", &reportversion.OtherRuleError{Version: s.Version, Want: sharedCodeRuleVersion})
+	if s := r.SharedCode; s != nil {
+		if err := reportversion.CheckRule(s.Version); err != nil {
+			return r, fmt.Errorf("invalid_schema: %w", err)
+		}
 	}
 	if err := checkExactKeys(raw, reflect.TypeFor[report](), false); err != nil {
 		return r, err
@@ -553,8 +544,7 @@ func decodeManifest(raw []byte, b *budget) (manifest, error) {
 	if enc.Encode(generic) != nil || !bytes.Equal(raw, compact.Bytes()) {
 		return m, errors.New("invalid_schema: noncanonical manifest")
 	}
-	if err := reportversion.Check(reportversion.Header{SchemaVersion: &m.Artifact.Schema, PresentationVersion: &m.Artifact.Presentation},
-		readerSchemaVersion, readerPresentationVersion); err != nil {
+	if err := reportversion.Check(reportversion.Header{SchemaVersion: &m.Artifact.Schema, PresentationVersion: &m.Artifact.Presentation}); err != nil {
 		return m, fmt.Errorf("invalid_schema: %w", err)
 	}
 	if m.Schema != "zazzles.scan.run/v1" || m.Artifact.Path != "findings.json" ||

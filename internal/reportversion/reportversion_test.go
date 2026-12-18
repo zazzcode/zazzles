@@ -30,7 +30,7 @@ func TestCheckMessages(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			err = Check(h, 4, 7)
+			err = Check(h)
 			if got := fmt.Sprint(err); tc.want == "" && err != nil || tc.want != "" && got != tc.want {
 				t.Fatalf("got %v, want %q", err, tc.want)
 			}
@@ -39,8 +39,8 @@ func TestCheckMessages(t *testing.T) {
 			}
 		})
 	}
-	rule := &OtherRuleError{Version: 1, Want: 2}
-	if rule.Error() != "shared code of this report was saved under rule 1; this build reads rule 2"+rescan || !IsRescan(fmt.Errorf("x: %w", rule)) {
+	rule := CheckRule(1)
+	if CheckRule(SharedCodeRule) != nil || rule.Error() != "shared code of this report was saved under rule 1; this build reads rule 2"+rescan || !IsRescan(fmt.Errorf("x: %w", rule)) {
 		t.Fatalf("rule message %q", rule.Error())
 	}
 	if IsRescan(errors.New("other")) {

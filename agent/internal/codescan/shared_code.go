@@ -11,11 +11,6 @@ import (
 	"unicode/utf8"
 )
 
-// sharedCodeRuleVersion is the shared code rule this reader reads: the one
-// the scanner's analysis.SharedCodeRuleVersion writes. A report of another
-// rule gets the scanner's message (internal/reportversion) and is not read.
-const sharedCodeRuleVersion = 2
-
 var sharedPlaceIDPattern = regexp.MustCompile(`^place:v[1-9][0-9]*:[0-9a-f]{64}$`)
 
 // savedSharedCode is the scanner's list of places in the code that several

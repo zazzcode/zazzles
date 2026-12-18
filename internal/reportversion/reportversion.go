@@ -1,9 +1,10 @@
-// Package reportversion owns the one message that Code Scan and the
-// remediation Agent give for a saved report of another build, and the reading
-// of the marks that say which build wrote it. Each reader supports the report
-// its own build writes: given another version, rule or share it names what it
-// found and asks for a rescan, and it converts nothing. Both readers use this
-// package, so it imports neither of them.
+// Package reportversion owns the version marks of a saved report: the numbers
+// this build writes and reads, the reading of the marks, and the one message
+// that Code Scan and the remediation Agent give for a report of another
+// schema, presentation or shared code rule. Each reader supports the report
+// its own build writes: given another version it names what it found and asks
+// for a rescan, and it converts nothing. Both readers use this package, so it
+// imports neither of them.
 package reportversion
 
 import (
@@ -13,6 +14,18 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+)
+
+// The versions this build writes and reads. A change to one is a change of
+// both tools.
+const (
+	// SchemaVersion is the schema_version of findings.json.
+	SchemaVersion = 4
+	// PresentationVersion is the presentation_version of findings.json.
+	PresentationVersion = 7
+	// SharedCodeRule is the version of the shared code rule, saved as
+	// shared_code.version.
+	SharedCodeRule = 2
 )
 
 // Header holds the version marks of a saved report: the marks that say
@@ -61,18 +74,18 @@ func (e *OtherRuleError) Error() string {
 }
 
 // Check returns an OtherVersionError for a report whose version marks differ
-// from the schema and presentation the reader reads, or that has
+// from SchemaVersion and PresentationVersion, or that has
 // source_schema_version, and nil otherwise. Readers call it on the header
 // before any other check, so an older report is never refused for a detail
 // that hides the reason.
-func Check(h Header, schema, presentation int) error {
+func Check(h Header) error {
 	for _, mark := range []struct {
 		field string
 		found *int
 		want  int
 	}{
-		{"schema_version", h.SchemaVersion, schema},
-		{"presentation_version", h.PresentationVersion, presentation},
+		{"schema_version", h.SchemaVersion, SchemaVersion},
+		{"presentation_version", h.PresentationVersion, PresentationVersion},
 	} {
 		if mark.found == nil || *mark.found != mark.want {
 			return &OtherVersionError{Field: mark.field, Found: markText(mark.found), Want: strconv.Itoa(mark.want)}
@@ -80,6 +93,15 @@ func Check(h Header, schema, presentation int) error {
 	}
 	if h.HasSourceSchemaVersion {
 		return &OtherVersionError{Field: "source_schema_version", Found: markText(h.SourceSchemaVersion)}
+	}
+	return nil
+}
+
+// CheckRule returns an OtherRuleError for shared code saved under another rule
+// than SharedCodeRule, and nil otherwise.
+func CheckRule(version int) error {
+	if version != SharedCodeRule {
+		return &OtherRuleError{Version: version, Want: SharedCodeRule}
 	}
 	return nil
 }

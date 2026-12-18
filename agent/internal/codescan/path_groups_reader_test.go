@@ -8,8 +8,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-
-	"github.com/zazzcode/zazzles/internal/reportversion"
 )
 
 // TestJudgmentGroupsAnyCount mirrors the scanner's reader: the digest of a
@@ -54,11 +52,11 @@ func TestJudgmentGroupsAnyCount(t *testing.T) {
 }
 
 // TestJudgedRunShare mirrors the scanner's reader: a judged run records the
-// follow-up share 100, and a run that records another share gets the
-// scanner's rescan message under invalid_schema, with no inspection.
+// follow-up share 100, and any other share, negative included, is refused
+// with invalid_reference and the scanner's text, the same for each share.
 func TestJudgedRunShare(t *testing.T) {
 	reference := filepath.Join("..", "..", "..", "scan", "testdata", "remediation", "shared-helper", "reference", "before")
-	for _, share := range []int{25, 0, 99} {
+	for _, share := range []int{25, 0, 50, 99, -5} {
 		dir := t.TempDir()
 		for _, name := range []string{"findings.json", "scan-run.json"} {
 			raw, err := os.ReadFile(filepath.Join(reference, name))
@@ -76,7 +74,7 @@ func TestJudgedRunShare(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		want := "invalid_schema: " + (&reportversion.OtherVersionError{Field: "judgment.caps.follow_up_percent", Found: strconv.Itoa(share), Want: "100"}).Error()
+		want := "invalid_reference: judgment.caps: a judged run records follow_up_percent 100"
 		if _, err := loadCapture(dir, new(budget)); err == nil || err.Error() != want {
 			t.Errorf("share %d: %v, want %q", share, err, want)
 		}

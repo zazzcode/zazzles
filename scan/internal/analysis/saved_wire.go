@@ -15,9 +15,8 @@ import (
 )
 
 const (
-	savedPresentationVersion = 7
-	savedMaxDepth            = 80
-	savedMaxReferences       = 1_000_000
+	savedMaxDepth      = 80
+	savedMaxReferences = 1_000_000
 )
 
 // ReadSaved reads a saved report of this build. The version marks are

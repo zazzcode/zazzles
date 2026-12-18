@@ -636,15 +636,18 @@ execution failure, or a judge that stopped
 ([reliability](decision-models.md#judged-scan-reliability)); a report that was written can still
 hold useful findings. Exit 2 is a wrong argument. There is no severity and no gate on findings.
 
-A report of another version asks for a rescan: when its shared code was saved under another rule
-than this build writes, `--validate-run` and both exports name the rule and ask for a rescan with
-this build. Reports from before 2026-12-15 can hold the reasons
+A report of another version asks for a rescan: when its `schema_version` or
+`presentation_version` differs from what this build writes, or its shared code was saved under
+another rule, `--validate-run` and both exports stop before any other check with one message that
+names the version or rule found and asks for a rescan with this build. Reports from before 2026-12-15 can hold the reasons
 `follow_up_cap_reached` and `path_group_cap`, which the scanner no longer uses.
 [Which versions are accepted](findings-schema.md)
 
-### Evidence wire versions and historical judgments
+<a id="evidence-wire-versions-and-historical-judgments"></a>
+
+### Evidence wire versions and saved answers
 
 The format of the request to the model has a version, now 8. A change of the format or of the questions
-means that saved answers cannot be reused for a new request, so a new scan needs new answers. Older
-reports keep the answers that they were given. What a request holds and how it is made smaller is in
+means that saved answers cannot be reused for a new request, so a new scan needs new answers. A report
+holds the answers of its own scan, each with the question version it was asked under. What a request holds and how it is made smaller is in
 [request size and evidence relevance](../../.zazz/architecture/request-size-and-evidence-relevance.md).

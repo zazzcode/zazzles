@@ -40,24 +40,25 @@ of the target and need the same access control as that source.
 | Findings in it | `presentation_version` 7 | `enrichFindings` |
 | Route inventory of `--routes` | 1 | `analysis/routes.go`. It is another document, not a report |
 | Run manifest | `zazzles.scan.run/v1` | `RunSchemaV1` in `analysis/run.go` |
-| Shared code rule | 1 | `SharedCodeRuleVersion` in `analysis/shared_code.go` |
+| Shared code rule | 2 | `SharedCodeRuleVersion` in `analysis/shared_code.go` |
 | Questions of a record | `assessment.question_version` | [Analyzer table](analysis-packs.md#current-implementation-status) |
 
-A new field of `findings.json` is optional, so the schema version stays. Reports of schema 1 to 3 stay readable for the scanner's
-views. `AnalysisReport.UnmarshalJSON` (`analysis/json.go`) converts them once, keeps the old answers, statuses, spans and
-candidate IDs, and records the original version in `source_schema_version`. Facts that the old report never had become gaps; they
-are not guessed.
+A new field of `findings.json` is optional, so the schema version stays. A reader reads the version that its own build writes.
+A report of another `schema_version` or `presentation_version`, or with `source_schema_version`, a mark that no build writes any
+more, gets one `OtherVersionError` (`analysis/other_version.go`): "this report has `<field>` `<found>`; this build reads `<want>`:
+rescan the application with this build". It is never converted.
 
 IDs belong to one snapshot of the source. They contain hashes and positions, so an edit can change them. There is no ID that
 survives edits, and no baseline built on one.
 
 ## Reading a saved report
 
-`analysis.ReadSaved` (`analysis/saved_wire.go`) reads the original bytes before anything is converted:
+`analysis.ReadSaved` (`analysis/saved_wire.go`) reads the original bytes in one path:
 
-1. **Which kind of report.** Schema 4 with presentation 7 and no older origin is native. Anything else goes through the
-   compatibility decoder.
-2. **The bytes** of a native report (`validateSavedWire`): one JSON value, valid Unicode, no duplicate or differently cased keys,
+1. **The version** (`CheckReportVersion` on the header): another version stops here with `OtherVersionError`, before any other
+   check, so an older file never fails on a detail that hides the reason. `--validate-run` checks the findings first in the
+   same way, and the artifact versions of `scan-run.json` with the same function.
+2. **The bytes** (`validateSavedWire`): one JSON value, valid Unicode, no duplicate or differently cased keys,
    required fields present, at most 80 levels and 1,000,000 indexed records and references.
 3. **The relations** (`ValidateSaved`, `analysis/saved.go`): unique IDs, one finding for each use, the same entry and invocation
    on both, groups and claim links that point both ways, control indexes in range, spans and file hashes that fit, reuse of an
@@ -67,16 +68,11 @@ survives edits, and no baseline built on one.
 5. **The groups** (`ValidateSavedGroups`, `report/saved.go`): each member fits its group, and a fresh presentation would not show
    a Protected that the evidence does not support.
 
-**Steps 2 to 5 run only for a native report.** An older report, and a schema 4 report with another presentation version or with
-`source_schema_version`, is converted without these checks, and its views run `Enrich` again from the saved uses and assessments.
-So a Protected in an old report was not checked again.
-
 A file over 512 MiB is refused. A problem is reported with the field and the reason, never with source text.
 
-**A view of an old report can differ from the old view.** HTML and SARIF of a native report read the saved findings and the
-saved cards as they are, without `Enrich`. An older or converted report is regenerated with `Enrich`, and HTML says so. Every
-view goes through one prepared report (`report/prepared.go`): `PrepareFresh` after a scan runs `Enrich` once in place,
-`PrepareSaved` reads a native report, and `PrepareRegenerated` works on a copy. A scan's bundle, console line, JSON, SARIF and text share one prepared report, so `Enrich` and `BuildHomes` run once.
+Every report that `ReadSaved` returns gets all five steps, and the exports check its groups too. HTML and SARIF of a saved
+report read the saved findings and the saved cards as they are, without `Enrich`. Every view goes through one prepared report
+(`report/prepared.go`): `PrepareFresh` after a scan runs `Enrich` once in place, and `PrepareSaved` reads a saved report. A scan's bundle, console line, JSON, SARIF and text share one prepared report, so `Enrich` and `BuildHomes` run once.
 
 ## The two readers
 
@@ -84,7 +80,7 @@ view goes through one prepared report (`report/prepared.go`): `PrepareFresh` aft
 | --- | --- | --- |
 | Code | `analysis/saved*.go`, `report/saved.go`, `report/run*.go` | `agent/internal/codescan/wire*.go`, `pair.go` |
 | Used by | `--export-html`, `--export-sarif`, `--validate-run` | `remediate` commands that take a scan bundle |
-| Accepts | Native reports, and older ones through the compatibility decoder | Native reports only |
+| Accepts | Reports of this build's version; another version gets the rescan message first | Reports of this build's version |
 | Run manifest | Needed for `--validate-run` and `--run-manifest-file` | Optional; without it, or without coverage, the import records a hold |
 | Shared code | Recomputes a list of rule 2 and compares; another rule version refused first, with the one message (`ValidateSaved`) | Checks the shape; for rule 2, each card and included page against the records (`card_index.go`) |
 | Setting scope | `ValidateSettingScopes` in `analysis/setting_scope.go` | `validateSettingScopes` in `wire_setting_scope.go`; same rules, same corpus |
@@ -257,7 +253,7 @@ the names in use, the problem of a file that was not used, and the foundation en
 `sensitive_field_entries` of a log record has the entries that found a name.
 
 - The summary never has a part of a file that is invalid. An entry can have only letters, digits, `_`, `-` and the star.
-- Both fields are optional, so an older report stays readable. They are not in the request to the decision model.
+- Both fields are optional in the readers. They are not in the request to the decision model.
 - Both readers check the summary with `internal/sensitivefields`, the package that also makes it. It imports neither tool.
 
 The members are in [list of sensitive field names](../../docs/scan/findings-schema.md#list-of-sensitive-field-names).
@@ -341,8 +337,8 @@ with 2. There is no gate on findings or severity.
 
 ## What must not break
 
-- Saved reports are never rewritten. Older ones stay readable, and a converted report never gives its answers to a changed
-  request. One exception: a Protected result that a later rule no longer supports is refused, and the project is scanned again.
+- Saved reports are never rewritten or converted. A reader reads the version its own build writes and asks for a rescan of
+  any other. A Protected result that a later rule no longer supports is refused, and the project is scanned again.
 - The order in `Enrich`, with the shared code list last.
 - Output is the same for the same report: no map order, no time, no local path beyond the recorded root.
 - `scan-run.json` gets no new key.

@@ -248,9 +248,8 @@ Packages such as `flow`, `trace`, `policy` or `findings` do not exist. A new pac
 
 - `--strings` is an old name for `--analyze`. The internal functions are `pipeline.Analyze`, `AnalyzeWithChecks` and
   `AnalyzeWithOptions`.
-- New reports write `analysis_guidelines`. The old field `practice` of schema 1 is still read. It has nothing to do with the
-  finding status Poor practice.
-- Versions of reports and how old ones are read are in [saved results](saved-results.md#versions).
+- Reports write `analysis_guidelines`. It has nothing to do with the finding status Poor practice.
+- Versions of reports, and the one message for a report of another version, are in [saved results](saved-results.md#versions).
 - Old reports, transcripts and samples are never rewritten.
 
 ## Where older sections went

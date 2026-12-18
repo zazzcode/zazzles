@@ -5,28 +5,29 @@
 
 `findings.json` stores the evidence and presentation together. Keep the original
 bytes when saving evidence for remediation. Standalone HTML and SARIF exports
-can regenerate presentation from the saved use records. Use the persisted JSON
-for IDs, group membership, assessment answers and provenance.
+read the saved presentation as written. Use the persisted JSON for IDs, group
+membership, assessment answers and provenance.
 
-| Original saved analysis | Offline HTML and SARIF | Remediation reader |
+A reader reads the report that its own build writes: `schema_version` 4 and
+`presentation_version` 7, without `source_schema_version`. The version is checked
+first. A report of another version is not converted: `--validate-run` and both
+exports exit 1, leave stdout empty and print one message that names the version
+found, for example:
+
+```text
+scan: this report has schema_version 3; this build reads schema_version 4: rescan the application with this build
+```
+
+| Saved report | Offline HTML and SARIF | Remediation reader |
 | --- | --- | --- |
-| v1 or v2 | Convert once and retain the original version and historical answers | Investigation only |
-| v3 | Render with v3 provenance | Investigation only |
-| Native v4 with presentation 7 | Validate the saved records before rendering | Validate the same persisted evidence. Qualification also needs run provenance, input and coverage evidence, and independent pins |
-| v4 with another supported presentation | Render with the existing compatibility behavior | Unsupported for comparison |
-| Re-encoded v3/v4 with a recorded v1/v2 origin | Render as historical analysis | Investigation only |
-| Route inventory, malformed or unsupported input, missing or null `uses` | Exit 1, report the reason on stderr, and leave stdout empty | Reject |
-
-The native projection requires `schema_version: 4` and `presentation_version: 7`.
-Omit `source_schema_version` on native reports. A recorded origin of 1 or 2 on
-a compatible v3/v4 document keeps it historical. Explicit null, zero and
-unsupported origin markers are invalid. Classify original bytes before decoding
-or converting, since conversion can produce a v4 record from a historical input.
+| `schema_version` 4 and `presentation_version` 7 | Validate the saved records before rendering | Validate the same persisted evidence. Qualification also needs run provenance, input and coverage evidence, and independent pins |
+| Another version, or a `source_schema_version` | Exit 1 with the message above | Reject |
+| Malformed input, missing or null `uses` | Exit 1, report the reason on stderr, and leave stdout empty | Reject |
 
 ## Structural projection
 
 The [Draft 2020-12 JSON Schema](schema/zazzles.scan.findings.v4.schema.json)
-covers the fields an independent reader uses from native v4/p7 data.
+covers the fields an independent reader uses from v4/p7 data.
 It permits additional analyzer metadata. Apply the cross-record and
 raw-input rules below as well as the schema assertions.
 
@@ -64,7 +65,7 @@ Catalog collections (`entries`,
 records are supplied. An optional null or omitted field supplies no positive
 evidence. Array items in the projection are non-null.
 
-Offline exports cap saved input at 512 MiB. The native reader requires one
+Offline exports cap saved input at 512 MiB. The reader requires one
 well-formed JSON value and rejects invalid UTF-8, unpaired Unicode surrogates,
 duplicate member names after escape decoding, case aliases of contract fields,
 and wrong types. It allows up to 80 levels of nesting and 1,000,000 indexed
@@ -394,7 +395,7 @@ three-file scan output remains available.
 | --- | --- |
 | `schema`, `profile` | `zazzles.scan.run/v1` with `report`, `inputs` or `coverage`. New opt-in runs use `coverage`. |
 | `producer` | `scanner_version`, `build_revision` and `binary_sha256` of the scanner that produced the run, or explicit null for an unknown value. Version and revision use 1–128 ASCII characters and begin with a letter or digit. Subsequent characters may also include periods, underscores, plus signs and hyphens. |
-| `artifact` | Fixed `path` of `findings.json`, exact byte count in `bytes`, lowercase SHA-256 in `sha256`, and native `schema_version: 4` and `presentation_version: 7`. |
+| `artifact` | Fixed `path` of `findings.json`, exact byte count in `bytes`, lowercase SHA-256 in `sha256`, and `schema_version: 4` and `presentation_version: 7`; other versions get the rescan message. |
 | `target`, `scope` | Both null in `report`. In `inputs` and `coverage` they hold target observations and requested and applied scope. |
 | `coverage`, `judgment`, `claims` | All null in `report` and `inputs`. In `coverage` they hold typed evidence and counts. An empty array records an observed empty collection. |
 | `limits` | A sorted array. `report` includes `coverage_unrecorded` and `inputs_unrecorded`. `inputs` keeps `coverage_unrecorded` and adds observation limits. `coverage` records observation limits and its ledgers record coverage and judgment limitations. Include `binary_sha256_unknown`, `build_revision_unknown`, or `scanner_version_unknown` exactly when its corresponding producer field is null. |

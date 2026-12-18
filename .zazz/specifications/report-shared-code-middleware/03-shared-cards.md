@@ -25,7 +25,7 @@ entries and their outcomes, and the cards are ordered by it. Each caller is stil
 
 ### Review model
 
-Base of the dependent stack after 01 and 02 have landed. Review the count and navigation changes before freezing any new wire relations.
+Stacked on `report-functions` (02), which holds 01: while 02 is open the pull request targets `report-functions`, it is retargeted to `stage` when 02 lands, and its parity compares with that stacked parent. Only the owner merges. It is the base of the dependent stack. Review the count and navigation changes before freezing any new wire relations.
 Use the assigned sibling worktree for the whole lane. See [branch ownership](README.md#pull-requests)
 for the sequence diagram, bases, estimates and propagation rules. Use `gh-stack` in this lane. Rebase only unpublished layers. Merge the updated base into published feature branches.
 
@@ -57,8 +57,9 @@ schema, Agent and manifest shape unchanged. Do not persist cards yet.
 **Approved shape** · Only this step's row of the [slice table](README.md#pull-requests).
 No other branch's implementation belongs here. Paths below are relative to the repository
 root. `A` means `scan/internal/analysis`, `R` means `scan/internal/report`, `C` means
-`agent/internal/codescan`. Braces enumerate files. Change only listed paths and their
-explicitly scoped fixtures. M means modify and N means new.
+`agent/internal/codescan`. Braces enumerate files. Change the listed paths, their explicitly scoped fixtures and the
+unlisted files that the [file-list rule](README.md#implementation-gates) admits, each with
+one line of why. M means modify and N means new.
 
 | Change | Files | Purpose |
 | --- | --- | --- |
@@ -66,6 +67,7 @@ explicitly scoped fixtures. M means modify and N means new.
 | M | `A/{shared_code,setting_scope}.go` | Share the operation collector and setting partition. |
 | N | `A/{homes,homes_test}.go`, `R/{homes,homes_test}.go` | Typed projection, display and parity checks. |
 | M | `R/{review,html,html_types,shared_code,text,findings}.go`, `R/report.html`, `R/report-sort.js` | Replace representative attachment, shared block, navigation and console counts. |
+| M | `R/{settings,settings_test}.go` | Order the settings rows by the setting order of `repair_rank`. |
 | M | `R/{review,html,shared_code}_test.go`, `R/testdata/shared-code-section.html`, `scan/cli/shared_code_test.go` | Golden section, filters, text and entry paths. |
 | M | `docs/scan/{README,glossary,interpreting-results,running-scans}.md` | Explain totals, direct links, filters, status and partial coverage. |
 
@@ -95,7 +97,8 @@ explicitly scoped fixtures. M means modify and N means new.
   Records are never a column; the top of the page says once how many records the problems
   stand for. Order rows by the card order of `repair_rank` ([05](05-agent-packet.md#4-decisions)):
   entries with an active outcome, then all entries, then worst outcome, then ID. The rows
-  start in that order. The part's muted line says “Repair once,
+  start in that order. The settings rows follow the setting order of `repair_rank` in the
+  same way: 01 built them in file order, and this step sorts them in `R/settings.go`. The part's muted line says “Repair once,
   check each caller”. There is no separate list. The count orders work. It never says that
   one repair is enough.
 - **Kind** is `Function` for a card with a function reference and `Code line` for a card
@@ -104,11 +107,14 @@ explicitly scoped fixtures. M means modify and N means new.
   with `registered_in`. Which row and item hold a problem follows the one rule of
   [05 section 0](05-agent-packet.md#0-capability).
 - **An entry row counts only the problems whose home it is.** The column “Shown
-  elsewhere”, the seventh of the eight in place of “Entries behind it”, counts the distinct problems it reaches with a home on a card or at an
-  including page. Its body lists “Shown elsewhere, reached by this entry”: one line for each
-  place, such as “`notify()` → Outbound Request Safety: Review here · Sensitive Data
-  Logging: Review here”, linked to this entry's line in the place's list of callers, which
-  links back. Entry rows keep today's order, then “Shown elsewhere”. Browser entries follow
+  elsewhere”, the seventh of the eight in place of “Entries behind it”, counts the distinct problems it reaches whose home is
+  elsewhere, each once by its `zazzlesProblem/v1` key: on a card, at an including page or
+  in a setting group of the settings part whose members include the entry. Example · an
+  entry of an application with four application settings counts those 4. Its body lists
+  “Shown elsewhere, reached by this entry”: one line for each place or setting group, such
+  as “`notify()` → Outbound Request Safety: Review here · Sensitive Data Logging: Review
+  here”, linked to this entry's line in the place's list of callers, which links back, or to
+  the setting's row. Entry rows keep today's order, then “Shown elsewhere”. Browser entries follow
   the same rules in their own table and count as callers on cards. A card with mixed callers
   says “5 entries · 3 routes · 2 browser”, and each line of its caller list names the kind.
   When labels repeat, the caller list adds the declaration line.
@@ -116,8 +122,10 @@ explicitly scoped fixtures. M means modify and N means new.
   ([design](design.md#first-screen-and-order)). This step brings the cards, the routes and
   the rest of the page to it. The three parts use the header pattern of the entries part:
   heading with count, muted line, sort status line, `grid-head`, and rows as `details.entry`
-  on one grid of eight columns (Kind, Place, Location, Findings, Review, Protected, Entries
-  behind it, Categories). In both entry tables the seventh column is “Shown elsewhere” in
+  on one grid of eight columns. The shared code part's columns are Kind, Place, Location,
+  Findings, Review, Protected, Entries behind it, Categories. The settings part keeps the
+  columns that [01.7](01-app-wide-settings.md#6-acceptance-criteria) built: Reach, Setting,
+  Where, Findings, Review, Protected, Entries behind it, Status. In both entry tables the seventh column is “Shown elsewhere” in
   place of “Entries behind it”, and the first three keep today's names: Source type, Entry,
   Declaration location, and Source type, Component / source, Source location. Heading:
   “Shared code and middleware”. The order is settings, shared code and middleware, then the
@@ -193,9 +201,9 @@ change log before a material change. A cost signal alone calls for investigation
 | 03.11 | Two operations in different methods of one service have 20 and 10 distinct callers. Two aliases of one definition share a card. A single-caller line remains local. Unrelated same-named methods remain distinct. | `TestHomeServiceMethods` |
 | 03.12 | Distinct caller sets inside one function survive grouping. Disjoint one-entry lines stay local. Duplicate uses from one entry never establish sharing. Identical text at another location stays separate. | `TestHomeFunctionRoster` and Caller audit |
 | 03.13 | One route and one function entry at the same operation give a card with “2 entries · 1 route · 1 function entry”. Two routes say “2 routes”. A closed function entry stays on the roster as quiet. No rule reads the entry kind to decide the home. | `TestHomeEntryKinds` and Caller audit |
-| 03.14 | Each row states its problem counts by worst outcome and its distinct entries; each problem line states distinct entries for each outcome. Rows follow the stated order on shuffled input. HTML and text agree. No sentence says that one repair is enough. | `TestHomeImpact` |
+| 03.14 | Each row states its problem counts by worst outcome and its distinct entries; each problem line states distinct entries for each outcome. Rows follow the stated order on shuffled input, in the shared code part and in the settings part, whose rows follow the setting order of `repair_rank` and no longer file order. HTML and text agree. No sentence says that one repair is enough. | `TestHomeImpact` |
 | 03.15 | The page matches the look of the owner's mock-up, kept in the lead's record: a page regenerated for the application of that mock-up, viewed next to it, has the same three parts, column header and row layout, status chips and tints, and every new color is a variable in `:root`. Screenshots go in the local record, not in the pull request. | Side-by-side view and `report.html` review |
-| 03.16 | In each part the Findings and Review columns sum to the part's figure at the top, and the three figures sum to the total. An entry row counts only its own problems, and “Shown elsewhere” counts each problem with a home elsewhere once. The settings part, the shared code part and both entry tables have eight columns each, the seventh “Entries behind it” in the first two and “Shown elsewhere” in the two entry tables. | `TestHomeTotalsAddUp` |
+| 03.16 | In each part the Findings and Review columns sum to the part's figure at the top, and the three figures sum to the total. An entry row counts only its own problems, and “Shown elsewhere” counts each problem whose home is elsewhere once by its `zazzlesProblem/v1` key: on a card, at an including page or in a setting group whose members include the entry; an entry of an application with four application settings shows 4 for them. The settings part, the shared code part and both entry tables have eight columns each, the settings part with the names of 01.7, the seventh “Entries behind it” in the first two and “Shown elsewhere” in the two entry tables. | `TestHomeTotalsAddUp` |
 | 03.17 | Fixture with mixed callers: a card with one route and one browser entry says “2 entries · 1 route · 1 browser”, and a card with two browser entries says “2 browser entries”. Each browser row links to its line on the card and back. Two browser entries with the same label are told apart by their declaration line. | `TestHomeEntryKinds` |
 | 03.18 | Fixture with a Protected caller on a shared place: one problem with one Confirmed and one Protected caller counts once in Findings and not in Protected, and its problem line shows “Confirmed · 1 route” and “Protected · 1 route”. The caller list gives each caller its own result. A place whose every caller is Protected counts in Protected only and is hidden by “Hide protected”. | `TestHomeProtectedCaller` |
 | 03.D | From the scan index a reader can explain one shared problem, find the exceptional caller and return without losing its outcome. | [User guide walkthrough](README.md#user-guide-walkthrough) 03 |
@@ -349,3 +357,8 @@ entry” without “recorded”, which the part's line says once.
 2026-12-17 · Review pass 5 and owner request · 03 replaces “Where each problem is shown” with the full rule.
 
 2026-12-17 · Review pass 6 · The guide's rule names a setting of one mount at its route.
+
+2026-12-17 · Review pass 7 · Section 0: 03 is stacked on 02 and retargeted to `stage`
+when 02 lands. Section 4: this step orders the settings part by `repair_rank`
+(`R/settings.go` is listed, 03.14), the settings part keeps the columns of 01.7, and “Shown
+elsewhere” counts setting groups too, each problem once by its key (03.16).

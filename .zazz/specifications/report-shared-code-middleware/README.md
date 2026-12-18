@@ -234,7 +234,7 @@ and caller membership.
 | [09 · Headers and unknown settings](09-security-headers.md) | A proxy can set a header that the application never mentions. A server library that no reader knows can be told to be unsafe. | Outline for a separate decision, after 01. | One qualified settings result where warranted, with unknown deployment behavior visible. |
 
 Read 01 and 02 as independent inputs. Settings are useful immediately. Definition identity solves
-the ambiguity of assigned functions. Let both land before 03 so it has one base. Exercise the
+the ambiguity of assigned functions. 02 is stacked on 01 and 03 on 02, so 03 has one base that holds both. Exercise the
 projection before persisting it. This separates navigation review from compatibility review.
 05 consumes that index and upgrades the installed guidance once. Splitting access into an early
 packet would force a second migration. 06 then adds the registrations as saved facts with
@@ -243,12 +243,26 @@ right, and is it said honestly. 08 can land at any time after 07, or never. Only
 an outline.
 
 **Checkpoint after 05 (owner decision, 2026-12-17).** Build 02 to 05, then stop before 06.
+Only the owner merges, so while a parent is open its child is stacked on it: 02 is based on
+`report-settings` (01) and 03 on `report-functions` (02). Each pull request targets its
+parent and is retargeted to `stage` when the parent lands ([pull requests](#pull-requests)).
 Four steps form the gate:
 
-1. Refresh the juice-shop, dvwa and vuln-symfony reports with the build of 05.
+1. Three judged scans with the build of 05, of juice-shop, dvwa and vuln-symfony, each with
+   the standard live check: the judge `gemini` with the model `gemini-decision-1`, judging
+   every finding that needs it. The owner's checkpoint decision authorizes these three scans
+   and no others. The pass rule of the checkpoint is written in the checkpoint note before the
+   first scan, and the number of model requests of each scan is reported to the owner after
+   it. The reports stay local and private: they are not published and they are not the
+   sample refresh 10a, which remains its own request.
 2. Review the real pages with the owner.
-3. Run one remediation Agent pass on the juice-shop `notify()` card.
+3. Run one remediation Agent pass on the juice-shop `notify()` card, in a scratch copy of the
+   application, never in its own checkout.
 4. Adjust the plan and the built steps by what the first three show.
+
+The record of the checkpoint is a local checkpoint note in the series log: the pass rule,
+the commands, the request counts, the owner's review and the Agent pass. It is not tracked
+and holds no published page.
 
 06 to 08 are revised with what the checkpoint shows before they are built.
 
@@ -337,13 +351,18 @@ The rows after the two document rows describe future implementation only. Perfor
 | Documents | `report-shared-code-middleware` | `stage` | 19 | Merged | 15 bundle documents, planning skill and two specification templates, links and lint | Design, contracts and measurement protocol only |
 | Revision | `report-shared-code-general` | `stage` | 17 | Owner review | 12 documents changed or new, 4 withdrawn, 1 renamed, links and lint | The plan follows the general rule. No product change |
 | 01 | `report-settings` | `stage` | 46 | Revision and baseline | Scope round trip and request parity | Settings separated, rule 1 and packet v1 |
-| 02 | `report-functions` | `stage` | 36 | Revision and baseline | Four language forms, both readers | Definition references available independently of 01 |
-| 03 | `report-cards` | `stage` | 27 | 01 and 02 merged | ID partition, impact order and accessible links | New HTML and text, old JSON membership and SARIF |
+| 02 | `report-functions` | `report-settings`, then `stage` | 36 | 01 | Four language forms, both readers | Definition references available |
+| 03 | `report-cards` | `report-functions`, then `stage` | 27 | 02 | ID partition, impact order and accessible links | New HTML and text, old JSON membership and SARIF |
 | 04 | `report-card-index` | `report-cards` | 49 | 03 | Corruptions, SARIF membership and export parity | Rule 2 checked, old packet still usable |
 | 05 | `report-packet` | `report-card-index` | 38 | 04 | Old and compact packets, impact counts, installed guidance | v2 available, registration fields null |
-| 06 | `report-registrations` | `report-packet` | 42 | 05, the collection of [issue 328](https://github.com/zazzcode/zazzles/issues/328) merged, the free measurement passed | Rule 3, old reports, blind fixtures, no framework name | Registrations saved and validated. No page change |
+| 06 | `report-registrations` | `report-packet` | 42 | 05, the checkpoint after 05, the collection of [issue 328](https://github.com/zazzcode/zazzles/issues/328) merged, the free measurement passed | Rule 3, old reports, blind fixtures, no framework name | Registrations saved and validated. No page change |
 | 07 | `report-middleware` | `report-registrations` | 48 | 06 | Wording of every state, homes by the rule of 05 section 0, saved cards by ties (rule 4), packet limits | Both audiences get registered functions on cards and routes, and the repair order |
 | 08, optional | `report-registration-question` | `stage` | 19 | 07 merged, the owner's request, the paid check passed | Request parity, no status from an answer | Open rows carry a model answer in judged scans |
+
+The base of a step is its parent's branch while the parent is open. Each pull request
+targets that parent, is retargeted to `stage` when the parent lands, and its parity compares
+with the stacked parent. Only the owner merges. For the checkpoint after 05, 02 is stacked
+on 01 and 03 on 02 ([delivery order](#delivery-order)).
 
 06 is at the size warning. Its last phase, the facts of the existing Express and Next.js
 readers, is the green boundary. When the size warning is reached, that phase becomes its
@@ -360,9 +379,9 @@ Estimates include the listed non-fixture paths even where some parity checks may
 untouched. The estimates of 01 and 02 rose with the design review against `fef2aa39`:
 producer tests, the architecture page and the contract correction.
 
-01 owns the first optional findings additions. 02 owns separate fields on the same schema.
-Whichever sibling lands second reconciles shared schema, fixtures and reader hunks against
-updated `stage`. Run both suites together. 03 owns the evaluator, 04 its saved encoding,
+01 owns the first optional findings additions. 02 owns separate fields on the same schema
+and, stacked on 01, builds on its schema, fixtures and reader hunks without repeating them.
+Run both suites together. 03 owns the evaluator, 04 its saved encoding,
 05 the v2 packet, 06 rule 3, 07 its presentation, 08 the one question. Review the lower layer before stacking.
 If a parent has landed, base the child on updated `stage`. The single assigned lane is reused.
 Use [stack maintenance](../../docs/using-gh-stack.md#sync-versus-rebase) only for dependent work.
@@ -543,8 +562,22 @@ predecessor fixture for compatibility. Do not rebaseline unexplained changes.
 
 **Scope.** Record the exact parent commit as `BASE`. Inspect `git diff --stat "$BASE" HEAD`,
 `git diff --check "$BASE" HEAD` and `git status --short`. Run `go run ./tools/prsize -base "$BASE"`
-and report counted, fixture and generated totals. Keep changes within the step's listed files.
-Verify the lower contract again on the combined tip.
+and report counted, fixture and generated totals. Keep changes within the step's files as
+the file-list rule below admits them. Verify the lower contract again on the combined tip.
+
+**File lists.** The file list in a step's section 3 is the planned shape and the basis of
+its size estimate, not a fence. A step may also change a file that its list does not name
+when the file is one of these:
+
+1. a table that every new saved field enters: `agent/internal/codescan/wire_native.go`,
+   `scan/internal/analysis/saved_wire.go` and the `registered_kinds` tests of the analysis
+   package, the Agent's `codescan` package and the report package;
+2. a test file for the step's own new code;
+3. a file that a parent step of this bundle created for the same part.
+
+Each such file gets one line of why in the run log and in the pull request. Any other
+unlisted file, of another area or of another step's behavior, is out of scope: the stop of
+the step's section 5 holds, and the lead records it and asks the owner.
 
 **Build and test.** Use [contributor verification](../../../docs/contributing.md#verification),
 including changed-file formatting, `gofmt -l audit agent scan cmd tools`, `go vet ./...`,
@@ -648,3 +681,12 @@ key in `scan.previousProblemKeys`; a rule 3 report has the homes of rule 2; 08 a
 to change only by a chosen group; each entry stands once on a card; `entry_sources` has a
 shape; the guide wording is true at each step; 07 has a rule 4 step and a new estimate. The
 owner set a checkpoint after 05 (Delivery order).
+
+Review pass 7 (Claude Fable 5.2) found 1 rock and 8 pebbles. All were fixed: the packet
+never rejects a record for its saved protection string, reads the assessment first and
+carries an unknown string as “not judged” (05 section 4); a file list is the planned shape
+with three named exceptions, not a fence (implementation gates); 02 and 03 are stacked on
+their parents; the checkpoint's three scans and its record are defined; 03 orders the
+settings part and names its columns; 05 states nothing of 07 as built and reads the page
+pin of 04; “Shown elsewhere” counts setting groups; an eligible operation is counted over
+the selected entries.

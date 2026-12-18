@@ -45,7 +45,8 @@ the decision model the one question that syntax cannot answer.
 
 ### Review model
 
-One upper layer. Target the immediate parent while open and `stage` after it lands. The
+One upper layer. Target the immediate parent while open and `stage` after it lands. It
+starts after the [checkpoint after 05](README.md#delivery-order). The
 collector, the saved rule and both readers land together so that no saved field is unread.
 Use the assigned sibling worktree for the whole lane. See [branch ownership](README.md#pull-requests)
 for the sequence diagram, bases, estimates and propagation rules. Use `gh-stack` in this lane.
@@ -114,8 +115,9 @@ language lacks it, stop and report to the owner. Do not write a second collector
 **Approved shape** · Only this step's row of the [slice table](README.md#pull-requests).
 No other branch's implementation belongs here. Paths below are relative to the repository
 root. `A` means `scan/internal/analysis`, `R` means `scan/internal/report`, `C` means
-`agent/internal/codescan`. Braces enumerate files. Change only listed paths and their
-explicitly scoped fixtures. M means modify and N means new.
+`agent/internal/codescan`. Braces enumerate files. Change the listed paths, their explicitly scoped fixtures and the
+unlisted files that the [file-list rule](README.md#implementation-gates) admits, each with
+one line of why. M means modify and N means new.
 
 | Change | Files | Purpose |
 | --- | --- | --- |
@@ -537,3 +539,7 @@ first-version bound of 07 drops on each application.
 
 2026-12-17 · Review pass 4 · The validation of `placement` and its `group` is in section 4
 and in 06.5, not only in the change log.
+
+2026-12-17 · Review pass 7 · Section 0 names the checkpoint after 05 as a condition, as
+the slice table does. Section 3 admits unlisted files by the file-list rule of the
+implementation gates.

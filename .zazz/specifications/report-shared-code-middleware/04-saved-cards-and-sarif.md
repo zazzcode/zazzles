@@ -52,8 +52,9 @@ packet versions. 05 consumes the validated index and 06 extends it without chang
 **Approved shape** · Only this step's row of the [slice table](README.md#pull-requests).
 No other branch's implementation belongs here. Paths below are relative to the repository
 root. `A` means `scan/internal/analysis`, `R` means `scan/internal/report`, `C` means
-`agent/internal/codescan`. Braces enumerate files. Change only listed paths and their
-explicitly scoped fixtures. M means modify and N means new.
+`agent/internal/codescan`. Braces enumerate files. Change the listed paths, their explicitly scoped fixtures and the
+unlisted files that the [file-list rule](README.md#implementation-gates) admits, each with
+one line of why. M means modify and N means new.
 
 | Change | Files | Purpose |
 | --- | --- | --- |
@@ -63,6 +64,8 @@ explicitly scoped fixtures. M means modify and N means new.
 | M | `R/{findings,shared_code,homes,saved,bundle,run_publication,sarif,text,flows,grouping,outbound_grouping}.go`, `scan/cli/{analysis,main_test}.go` | Preserve native membership, prepare a bundle once and index result provenance. |
 | M | `R/{bundle,sarif,shared_code,homes}_test.go`, `docs/scan/{interpreting-results,running-scans}.md` | Identity migration, output and coverage. |
 | N | `C/card_index.go`, `C/card_index_test.go`, `R/sarif_homes_test.go` | Membership constraints and migration corpus. |
+| M | `C/wire_native.go` | Native presence of the saved cards and included pages. |
+| N, fixture | `page-pin.json` beside the new capture under `scan/cli/testdata/shared-code-capture/`, written by `TestCardPagePin` in `scan/cli/shared_code_test.go` | The page's card rows and the SARIF problem keys of each card, pinned for the Agent's 05.16. |
 | M | `A/{saved.go,saved_wire.go,saved_schema_test.go}`, `C/{wire_scan.go,wire_report.go,wire_shape_test.go}` | Native presence, reference accounting, schema and independent Agent validation. |
 | M | `docs/scan/schema/zazzles.scan.findings.v4.schema.json`, `docs/scan/findings-schema.md` | Optional fields, version conditions and legacy examples. |
 | M | `scan/cli/{shared_code_test.go,architecture_baseline_test.go,shared_helper_test.go,strategy_test.go}`, `scan/internal/judge/outbound_components_test.go` | Isolate additive bytes and keep old controls. Only affected captures in `scan/cli/testdata/{shared-code-capture/,strategy-capture/,architecture-baseline.json}` may change. |
@@ -140,6 +143,7 @@ change log before a material change. A cost signal alone calls for investigation
 | 04.4 | Prepared bundle and standalone export agree for identical final inputs. Native HTML never revises a saved outcome. Regeneration leaves original data intact and makes no request. | `TestCardBundlePreparedOnce`, existing `TestSavedSARIFExportMakesNoJudgeRequest` |
 | 04.5 | Mixed statuses yield one problem result with correct priority, members, proofs, flows and rule definitions. Settings and included pages agree with HTML. No registration-only result. | `TestSARIFHomeCoverage` and existing `TestSARIFStatusAndRouteEvidence` |
 | 04.6 | Changing caller or status keeps the new shared problem key. A moved file, other site, type or setting target differs. Ambiguous old keys carry no promise of continuity. | `TestSARIFProblemMigration` |
+| 04.7 | Beside the new capture, `page-pin.json` lists for each card its row position in the shared code part, its Findings, Review and Protected counts, its entry counts and the `zazzlesProblem/v1` keys of its SARIF results. The test fails when the HTML builder or the SARIF export of the same capture disagrees with the pin; the existing `-update-shared-code-capture` flag rewrites the capture and the pin together. | `TestCardPagePin` |
 | 04.D | A reader can reconcile a mixed-outcome example across HTML, text, saved JSON and SARIF and interpret a prior export. | [User guide walkthrough](README.md#user-guide-walkthrough) 04 |
 | 04.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 04.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
@@ -168,7 +172,7 @@ partition. Exercise equal-status ties, a different outbound proof per caller, ch
 representative, one-to-many and many-to-one legacy cases. Assert no second enrichment by
 counting CLI, bundle and stdout preparations separately from saved validation in tests and verifying unchanged saved artifacts.
 
-Start with a small synthetic application and the local stub pattern in `scan/cli/shared_code_test.go`. Pin a new capture alongside the legacy control. Feed identical bytes to `analysis.ReadSaved` and the Agent via `scan-inspect` and `scan-packet`, following `agent/cli/scan_packet_shared_test.go`. Mutate one relation at a time in an unpaired copy so a manifest digest failure cannot mask a reader bug. Also validate an intact pair. Reuse `TestSavedReportSchema`, `TestManifestClosedShapeAndAppliedScope` and the parity gates. Verify redacted diagnostics and no partial success.
+Start with a small synthetic application and the local stub pattern in `scan/cli/shared_code_test.go`. Pin a new capture alongside the legacy control, and beside it `page-pin.json` (04.7): the Agent cannot import the scanner, so its 05.16 reads the page and SARIF side from this pin. Feed identical bytes to `analysis.ReadSaved` and the Agent via `scan-inspect` and `scan-packet`, following `agent/cli/scan_packet_shared_test.go`. Mutate one relation at a time in an unpaired copy so a manifest digest failure cannot mask a reader bug. Also validate an intact pair. Reuse `TestSavedReportSchema`, `TestManifestClosedShapeAndAppliedScope` and the parity gates. Verify redacted diagnostics and no partial success.
 
 **Use and cost** · Measure index construction, validation, bundle publication and standalone
 export separately. Compare repeated enrichment, peak live maps and serialized relation
@@ -234,3 +238,7 @@ No paid calls, push, PR creation, merge or following step without owner instruct
 
 2026-12-17 · Layout recommendation · Section 4: the `zazzlesProblem/v1` key is the identity
 of a problem on the page and in the packet. No saved field changes.
+
+2026-12-17 · Review pass 7 · Section 3 lists `C/wire_native.go` and admits unlisted files
+by the file-list rule of the implementation gates. 04.7 pins the page's card rows and the
+SARIF keys beside the new capture, for 05.16.

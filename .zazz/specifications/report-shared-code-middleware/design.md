@@ -317,7 +317,7 @@ The entries are counted as `entries_by_source` over the sources that the saved r
 from rule 4 on ([step 07](07-middleware-report.md#2-invariants-and-cross-branch-contract)) also the ties of the innermost registered
 definition that holds it and the members of a group chosen by a saved placement. A rule 3 file holds ties as facts only. One function
 computes the count; the scanner and the Agent each implement it once, from the same definition, and the shared corpus compares the two. The
-scanner counts from the full set before any budget cut or selection. A saved row that was cut says so with its `entries_left_out` or
+scanner counts from the full set before any budget cut. A saved row that was cut says so with its `entries_left_out` or
 `lines_left_out`; a reader accepts a saved count that is at least the count it recomputes from the saved rows and at most that count plus
 the entries left out, and recomputes it exactly when nothing was left out. Both readers require, for each eligible operation, exactly one
 card or included-page relation with its `places` row, and reject any other; `count_sources` and `entries_by_source` must equal the counts
@@ -464,7 +464,8 @@ and definitions separately.
    part says once that registered functions were not recorded.
 3. **Routes** (the entries part) retains its two tables, “Server / API entries” and “Browser / client-side”, other entry kinds, registration
    locations, sorting, gaps and entries with no local problem. A row counts only its own problems, a route gap included, and the
-   column “Shown elsewhere”, the seventh of the eight in place of “Entries behind it”, counts the problems it reaches with a home elsewhere.
+   column “Shown elsewhere”, the seventh of the eight in place of “Entries behind it”, counts the problems it reaches whose home is elsewhere,
+   each once by its `zazzlesProblem/v1` key: on a card, at an including page or in a setting group whose members include the entry.
    The first three columns keep today's names. Sort by own Findings, Review and Protected counts, then
    problems shown elsewhere, label and ID. Keep routes with shared links visible.
    Fold entries with neither local nor shared active work behind a count. Each still has an
@@ -509,7 +510,7 @@ handler reaches one. A person or the repair Agent who orders the work needs that
 | Card of a registered function with a problem inside | The card of the function. Its count is the union of its roster and the entries tied by the two ties of [06](06-middleware.md#4-decisions): entries tied by their own lines, entries on its object and on objects handed to it, each source named. After [08](08-registration-question.md), the model can pick one listed group of entries, and its members join the union, marked as such. A problem with fewer than two entries behind its operation stays with its entry, which says “Entries behind it: not established” when the ties are unknown | The outcomes of the problems inside |
 
 - Name the kinds when they are mixed: “44 entries · 42 routes · 2 function entries”.
-- Order the settings part and the shared code part as `repair_rank` orders their kinds: by entries with an active outcome, descending,
+- Order the settings part and the shared code part as `repair_rank` orders their kinds ([step 03](03-shared-cards.md#4-decisions) builds both orders): by entries with an active outcome, descending,
   then by all entries, descending, with unknown counts after known ones, then by worst outcome, then by ID. The entry tables keep their own sort.
   For a registered function with an active problem inside, every entry behind it counts as an entry with an active outcome: the
   repair inside the function reaches each of them. Its two numbers are therefore equal. Example · a card with 50 entries, 3 of them
@@ -751,9 +752,11 @@ A route item with no record left is not written. A registration row without a fl
 its route's item, or after the last card when the route has none.
 
 **A protection is never a blanket.** It holds for some attacks and not others. A saved assessment holds one `protection` answer for its
-record and a reason, and names no protecting line. So each record shows its own answer for its own claim: `sufficient` or `protected` is
-“protected”, `insufficient` “not protected”, `uncertain` or no request “not judged”, `not_applicable` “not applicable”, and a record
-settled as Protected without a model request “protected, established without a model request”. That is per attack, because a record has one family. `protections`
+record and a reason, and names no protecting line. So each record shows its own answer for its own claim, by one rule that reads the
+assessment status first ([05](05-agent-packet.md#4-decisions)): a record whose request was not run is “not judged”, unless it was
+settled as Protected without a model request, “protected, established without a model request”; for a completed request
+`sufficient` or `protected` is “protected”, `insufficient` or `vulnerable` “not protected”, `not_applicable` “not applicable”, and
+`uncertain` or any other string “not judged”, the string carried verbatim. The packet never rejects a record for this open saved string. That is per attack, because a record has one family. `protections`
 lists each protection line once with the coordinates its `prot:v1:` ID is hashed from, and `runs` for each entry it concerns: `runs_here`,
 `conditional` or `not_established`. A line never claims to be the cause. Example · `checkToken` runs for 40 routes. The SQL injection record
 at `orders.js:12` says “runs here; this record's judgment for SQL injection: not protected”, and the missing authorization record at the

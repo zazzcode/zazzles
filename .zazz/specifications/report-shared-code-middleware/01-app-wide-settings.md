@@ -60,8 +60,9 @@ setting partition. Rule 1, native v4/p7 and packet v1 remain in effect.
 **Approved shape** · Only this step's row of the [slice table](README.md#pull-requests).
 No other branch's implementation belongs here. Paths below are relative to the repository
 root. `A` means `scan/internal/analysis`, `R` means `scan/internal/report`, `C` means
-`agent/internal/codescan`. Braces enumerate files. Change only listed paths and their
-explicitly scoped fixtures. M means modify and N means new.
+`agent/internal/codescan`. Braces enumerate files. Change the listed paths, their explicitly scoped fixtures and the
+unlisted files that the [file-list rule](README.md#implementation-gates) admits, each with
+one line of why. M means modify and N means new.
 
 | Change | Files | Purpose |
 | --- | --- | --- |
@@ -71,6 +72,9 @@ explicitly scoped fixtures. M means modify and N means new.
 | M | `A/{analysis,report_entries}.go`, `scan/internal/parse/assemble.go` | Add fields, merge and filter membership with the catalog. |
 | N | `A/{setting_scope,setting_scope_test}.go`, `C/{wire_setting_scope,setting_scope_test}.go` | Validate scope and partition settings. |
 | M | `C/{wire_descriptor,wire_native}.go` | Read existing raw scope without changing claim descriptors; native presence of the new field. |
+| M | `A/configuration.go` | The configuration facts carry the scope their producer passes. |
+| N | `A/setting_scope_readers_test.go` | Both readers agree on every saved scope. |
+| M | `A/saved_registered_kinds_test.go`, `C/registered_kinds_test.go` | The new saved kinds enter the registered tables. |
 | M | `R/{review.go,html.go,report.html,report-sort.js,text.go,shared_code.go}` | First section, correct links, filters and retained entry details. |
 | N | `R/{settings,settings_test}.go`, `scan/cli/setting_scope_test.go`, `agent/cli/scan_setting_scope_test.go` | Projection and consumer checks. |
 | M | `docs/scan/interpreting-results.md` | Explain carriers, qualifiers and uncertainty, and “Where each problem is shown” as true after 01. |
@@ -272,3 +276,12 @@ behind it”.
 
 2026-12-17 · Review pass 6 · The guide states what is true after 01, a setting of one
 mount stays at that route, and the Code Scan guide and the glossary are in the file list.
+
+2026-12-17 · File list against the step 01 build (`dc7297e0`) · Section 3 names
+`C/setting_scope_test.go` in place of `C/wire_setting_scope_test.go` and adds
+`C/wire_native.go`.
+
+2026-12-17 · Review pass 7 · Section 3 adds the four other files that the build changed,
+`A/configuration.go`, `A/setting_scope_readers_test.go`, `A/saved_registered_kinds_test.go`
+and `C/registered_kinds_test.go`, and admits unlisted files by the file-list rule of the
+implementation gates.

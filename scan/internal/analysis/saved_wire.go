@@ -36,7 +36,7 @@ func ReadSaved(data []byte) (*AnalysisReport, error) {
 	}
 	var r AnalysisReport
 	if err := json.Unmarshal(data, &r); err != nil {
-		return nil, errors.New("$: invalid native analysis record field type")
+		return nil, errors.New("$: invalid analysis record field type")
 	}
 	if err := ValidateSaved(&r); err != nil {
 		return nil, err

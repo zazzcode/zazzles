@@ -81,6 +81,10 @@ A file over 512 MiB is refused. A problem is reported with the field and the rea
 Every report that `ReadSaved` returns has passed steps 1 to 4. Both exports and `--validate-run` add step 5. HTML and SARIF of a saved
 report read the saved findings and the saved cards as they are, without `Enrich`. Every view goes through one prepared report
 (`report/prepared.go`): `PrepareFresh` after a scan runs `Enrich` once in place, and `PrepareSaved` reads a saved report. A scan's bundle, console line, JSON, SARIF and text share one prepared report, so `Enrich` and `BuildHomes` run once.
+`report.HTML` and `report.SARIF`, which tests call with reports built in memory, decide by the presentation alone: a report
+without `presentation_version` is a report of this run and is prepared fresh, in place; any other is read as saved. No view
+rebuilds a saved report. A use ID and a finding ID occur once in a report, so the views join a finding to its use by ID and
+give each record one anchor.
 
 ## The two readers
 
@@ -196,7 +200,7 @@ confirmed groups (`data-group-unit` for the filter). Each source excerpt is prin
 file, byte range and text); every later use links to it. `homes_rebuild_test.go` rebuilds every record from the page, its
 blocks that are one value included, and compares it with the saved record. Text (`text.go`, `groups`) writes every record on
 its own lines and compares none with another; only the summary of a reason is written once in a problem and named by number.
-The same file rebuilds every record from the text. The places of rule 1
+The same file rebuilds every record from the text. The listed places (`ListedPlaces`)
 that are no line of a card stay a list of facts, with their old `review-place-` anchors.
 
 The members and the rule are in [shared code](../../docs/scan/findings-schema.md#shared-code), the decision in

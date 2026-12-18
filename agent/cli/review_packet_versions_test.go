@@ -112,6 +112,20 @@ func TestReviewPacketVersions(t *testing.T) {
 		{"context marked as selected", saved, func(d map[string]any) { unselected(d)["selected"] = true }, "selects a member without its item"},
 		{"dangling location", saved, func(d map[string]any) { first(d, "packets")["operation"].(map[string]any)["location"] = 9999 }, "names a location that it does not hold"},
 		{"changed answer", saved, func(d map[string]any) { first(d, "packets")["answer_source"] = "without_model_request" }, "check answer differs"},
+		{"changed answer of the item's own row", saved, func(d map[string]any) {
+			for _, m := range tableRows(d, "members") {
+				if m["selected"] == true {
+					m["protection_answer"], m["answer_source"], m["answer_with_status"] = "not_judged", nil, false
+				}
+			}
+		}, "check answer differs"},
+		{"changed saved word of the item's own row", saved, func(d map[string]any) {
+			for _, m := range tableRows(d, "members") {
+				if m["selected"] == true {
+					m["saved_protection"] = "partly"
+				}
+			}
+		}, "check answer differs"},
 		{"changed words", saved, func(d map[string]any) {
 			unselected(d)["answer_with_status"] = unselected(d)["answer_with_status"] != true
 		}, "check answer differs"},

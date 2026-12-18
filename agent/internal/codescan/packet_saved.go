@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"reflect"
 
 	"github.com/zazzcode/zazzles/internal/scanmeaning"
 )
@@ -214,6 +215,9 @@ func readSavedPacketV2(raw []byte) (savedPacketV1, error) {
 		n, listed := members[p.WorkID]
 		if !listed || !doc.Members[n].Selected || doc.Members[n].EntryID != p.EntryID || doc.Members[n].Status != p.Status {
 			return out, errors.New("invalid_schema: a saved packet item and its member row differ")
+		}
+		if !reflect.DeepEqual(doc.Members[n].packetCheckAnswer, p.packetCheckAnswer) {
+			return out, errSavedAnswer
 		}
 		answer, source := scanmeaning.ProtectionAnswer(p.AssessmentState, str(p.Saved), savedOutcome(p.Status))
 		if _, with := scanmeaning.AnswerWords(answer, savedOutcome(p.Status)); answer != p.Answer || source != str(p.Source) || with != p.WithStatus {

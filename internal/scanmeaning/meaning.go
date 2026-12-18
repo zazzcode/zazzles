@@ -64,6 +64,69 @@ func (o Outcome) Words() string {
 	return "Not applicable"
 }
 
+// Key is the count key of an outcome: the name of its column in the results of
+// a query.
+func (o Outcome) Key() string {
+	switch o {
+	case OutcomeConfirmed:
+		return "vulnerable"
+	case OutcomePoorPractice:
+		return "poor_practice"
+	case OutcomeReview:
+		return "review"
+	case OutcomeProtected:
+		return "protected"
+	}
+	return "not_applicable"
+}
+
+// The answer of one check in front of an operation, for the record's own
+// claim.
+const (
+	answerProtects       = "protects"
+	answerDoesNotProtect = "does_not_protect"
+	answerNotJudged      = "not_judged"
+)
+
+// ProtectionAnswer is what the saved assessment of one record says about its
+// check, and who said it: model, without_model_request, or empty when nobody
+// answered. The status of the assessment is read before the saved word, so a
+// word beside a failed or never sent request claims nothing. A word this
+// function does not know reads as not judged and is never an error; the
+// caller keeps it as saved.
+func ProtectionAnswer(assessmentStatus, savedProtection string, outcome Outcome) (answer, source string) {
+	switch assessmentStatus {
+	case "not_run":
+		if outcome == OutcomeProtected {
+			return answerProtects, "without_model_request"
+		}
+	case "completed":
+		switch savedProtection {
+		case "sufficient", "protected":
+			return answerProtects, "model"
+		case "insufficient", "vulnerable":
+			return answerDoesNotProtect, "model"
+		}
+		return answerNotJudged, "model"
+	}
+	return answerNotJudged, ""
+}
+
+// AnswerWords is the words of an answer, and whether the record's status and
+// its reason or limit must be printed with them. The answer is about the
+// operation and the status is the record's outcome; where the two differ in
+// meaning, the answer alone would mislead. An answer that is not judged
+// claims nothing.
+func AnswerWords(answer string, outcome Outcome) (words string, withStatus bool) {
+	switch answer {
+	case answerProtects:
+		return "protects", outcome != OutcomeProtected
+	case answerDoesNotProtect:
+		return "does not protect", !outcome.Active()
+	}
+	return "not judged", false
+}
+
 // PrimaryType is the primary type of a record: its first finding type, else
 // the kind of its declared check, else the kind of its use.
 func PrimaryType(typeIDs []string, checkKind, useKind string) string {

@@ -45,22 +45,22 @@ func TestOutcomeOf(t *testing.T) {
 	for _, tc := range []struct {
 		recordType, status string
 		want               Outcome
-		words              string
+		words, key         string
 		active             bool
 	}{
-		{"finding", "confirmed_vulnerability", OutcomeConfirmed, "Confirmed", true},
-		{"finding", "poor_practice", OutcomePoorPractice, "Poor practice", true},
-		{"candidate", "needs_review", OutcomeReview, "Review", true},
-		{"candidate", "needs_evidence", OutcomeReview, "Review", true},
-		{"candidate", "supported_potential", OutcomeReview, "Review", true},
-		{"candidate", "a_new_status", OutcomeReview, "Review", true},
-		{"protection", "protected_for_claim", OutcomeProtected, "Protected", false},
-		{"candidate", "not_applicable", OutcomeNotApplicable, "Not applicable", false},
-		{"finding", "not_applicable", OutcomeNotApplicable, "Not applicable", false},
+		{"finding", "confirmed_vulnerability", OutcomeConfirmed, "Confirmed", "vulnerable", true},
+		{"finding", "poor_practice", OutcomePoorPractice, "Poor practice", "poor_practice", true},
+		{"candidate", "needs_review", OutcomeReview, "Review", "review", true},
+		{"candidate", "needs_evidence", OutcomeReview, "Review", "review", true},
+		{"candidate", "supported_potential", OutcomeReview, "Review", "review", true},
+		{"candidate", "a_new_status", OutcomeReview, "Review", "review", true},
+		{"protection", "protected_for_claim", OutcomeProtected, "Protected", "protected", false},
+		{"candidate", "not_applicable", OutcomeNotApplicable, "Not applicable", "not_applicable", false},
+		{"finding", "not_applicable", OutcomeNotApplicable, "Not applicable", "not_applicable", false},
 	} {
 		got := OutcomeOf(tc.recordType, tc.status)
-		if got != tc.want || got.Words() != tc.words || got.Active() != tc.active {
-			t.Errorf("%s %s: %v %q active %v", tc.recordType, tc.status, got, got.Words(), got.Active())
+		if got != tc.want || got.Words() != tc.words || got.Key() != tc.key || got.Active() != tc.active {
+			t.Errorf("%s %s: %d %q %q active %v", tc.recordType, tc.status, got, got.Words(), got.Key(), got.Active())
 		}
 	}
 }
@@ -186,5 +186,53 @@ func TestSettingRecordName(t *testing.T) {
 	}
 	if got := SettingRecordName(nil); len(got) != 0 {
 		t.Errorf("no record: names %q", got)
+	}
+}
+
+// TestProtectionAnswer is the reference of what a saved check answer means:
+// the assessment status first, then the saved word.
+func TestProtectionAnswer(t *testing.T) {
+	outcomes := []Outcome{OutcomeConfirmed, OutcomePoorPractice, OutcomeReview, OutcomeProtected, OutcomeNotApplicable}
+	words := []string{"sufficient", "protected", "insufficient", "vulnerable", "uncertain", "not_applicable", "", "unsafe", "partial", "needs_evidence", "partly"}
+	for _, tc := range []struct {
+		status         string
+		words          []string
+		outcomes       []Outcome
+		answer, source string
+	}{
+		{"not_run", words, []Outcome{OutcomeProtected}, "protects", "without_model_request"},
+		{"not_run", words, []Outcome{OutcomeConfirmed, OutcomePoorPractice, OutcomeReview, OutcomeNotApplicable}, "not_judged", ""},
+		{"completed", []string{"sufficient", "protected"}, outcomes, "protects", "model"},
+		{"completed", []string{"insufficient", "vulnerable"}, outcomes, "does_not_protect", "model"},
+		{"completed", []string{"uncertain", "not_applicable", "", "unsafe", "partial", "needs_evidence", "partly"}, outcomes, "not_judged", "model"},
+		{"failed", words, outcomes, "not_judged", ""},
+		{"a_new_status", words, outcomes, "not_judged", ""},
+		{"", words, outcomes, "not_judged", ""},
+	} {
+		for _, word := range tc.words {
+			for _, o := range tc.outcomes {
+				if answer, source := ProtectionAnswer(tc.status, word, o); answer != tc.answer || source != tc.source {
+					t.Errorf("%q %q %s: %q %q, want %q %q", tc.status, word, o.Words(), answer, source, tc.answer, tc.source)
+				}
+			}
+		}
+	}
+}
+
+// TestAnswerWords holds each answer beside each outcome.
+func TestAnswerWords(t *testing.T) {
+	for _, tc := range []struct {
+		answer, words string
+		withStatus    map[Outcome]bool
+	}{
+		{"protects", "protects", map[Outcome]bool{OutcomeConfirmed: true, OutcomePoorPractice: true, OutcomeReview: true, OutcomeProtected: false, OutcomeNotApplicable: true}},
+		{"does_not_protect", "does not protect", map[Outcome]bool{OutcomeConfirmed: false, OutcomePoorPractice: false, OutcomeReview: false, OutcomeProtected: true, OutcomeNotApplicable: true}},
+		{"not_judged", "not judged", map[Outcome]bool{OutcomeConfirmed: false, OutcomePoorPractice: false, OutcomeReview: false, OutcomeProtected: false, OutcomeNotApplicable: false}},
+	} {
+		for o, want := range tc.withStatus {
+			if words, withStatus := AnswerWords(tc.answer, o); words != tc.words || withStatus != want {
+				t.Errorf("%s beside %s: %q with status %v", tc.answer, o.Words(), words, withStatus)
+			}
+		}
 	}
 }

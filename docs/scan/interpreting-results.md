@@ -642,8 +642,9 @@ hold useful findings. Exit 2 is a wrong argument. There is no severity and no ga
 A report of another version asks for a rescan: when its `schema_version` or
 `presentation_version` differs from what this build writes, or its shared code was saved under
 another rule, `--validate-run` and both exports stop before any other check with one message that
-names the version or rule found and asks for a rescan with this build. Reports from before 2026-12-15 can hold the reasons
-`follow_up_cap_reached` and `path_group_cap`, which the scanner no longer uses.
+names the version or rule found and asks for a rescan with this build. So does a judged run that
+records a follow-up share other than 100, which only an earlier build wrote. The remediation Agent
+reads the same reports and gives the same message.
 [Which versions are accepted](findings-schema.md)
 
 <a id="evidence-wire-versions-and-historical-judgments"></a>

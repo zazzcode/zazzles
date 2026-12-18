@@ -212,8 +212,7 @@ A rendering record whose evidence is over the request limit is judged in path gr
 request per group of dependency paths (by source file, packed while a request still fits; every group is
 judged), each stating how many paths it withholds per source file. One Confirmed group makes the
 record Confirmed for that path; Protected needs every group judged and Protected; anything else is
-Review. Groups still over the limit, and in reports written before 2026-12-15 groups past the fifth
-(`path_group_cap`), are reported, never read as safe.
+Review. Groups still over the limit are reported, never read as safe.
 
 The protocol asks output context, encoding adequacy, sanitizer effectiveness, path protection and
 exposure. Provider confidence/probabilities are retained for audit but never establish a verdict.

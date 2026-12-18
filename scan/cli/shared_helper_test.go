@@ -274,6 +274,9 @@ func checkSharedHelperCapture(t *testing.T, phase string, m analysis.RunManifest
 	t.Logf("%s revision=%s tree=%s findings=%s", phase, revision, tree, m.Artifact.SHA256)
 }
 
+// checkSharedHelperReference reports a difference without stopping the test,
+// so that with SCAN_SHARED_HELPER_OUTPUT the recipe writes both pairs in one
+// run.
 func checkSharedHelperReference(t *testing.T, source, phase string, m analysis.RunManifest, findings []byte) {
 	t.Helper()
 	dir := filepath.Join(source, "reference", phase)
@@ -283,13 +286,15 @@ func checkSharedHelperReference(t *testing.T, source, phase string, m analysis.R
 	decodeCoverageFixture(t, refManifest, &ref)
 	var out, stderr bytes.Buffer
 	if code := Run([]string{"--validate-run", dir}, &out, &stderr); code != 0 {
-		t.Fatalf("reference capture exit %d: %s", code, &stderr)
+		t.Errorf("%s reference capture exit %d: %s", phase, code, &stderr)
+		return
 	}
 	// The pinned pair is this build's report: the regenerated findings
 	// equal it byte for byte, with no field removed.
 	if !bytes.Equal(refFindings, findings) || m.Artifact.SHA256 != fmt.Sprintf("%x", sha256.Sum256(findings)) ||
 		ref.Artifact.SHA256 != fmt.Sprintf("%x", sha256.Sum256(refFindings)) {
-		t.Fatalf("%s regenerated findings differ from the pinned capture", phase)
+		t.Errorf("%s regenerated findings differ from the pinned capture", phase)
+		return
 	}
 	// Each regenerating executable has its own producer identity, and the
 	// limit codes that say which part of it is unknown.
@@ -297,7 +302,7 @@ func checkSharedHelperReference(t *testing.T, source, phase string, m analysis.R
 	m.Limits = sharedHelperEvidenceLimits(m.Limits)
 	ref.Limits = sharedHelperEvidenceLimits(ref.Limits)
 	if !reflect.DeepEqual(m, ref) {
-		t.Fatalf("%s regenerated receipt evidence differs from the pinned capture", phase)
+		t.Errorf("%s regenerated receipt evidence differs from the pinned capture", phase)
 	}
 }
 

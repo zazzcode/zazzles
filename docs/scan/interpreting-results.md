@@ -422,18 +422,24 @@ records form groups by result, check and value origin:
   same words, and links to it: "Given above, the same text: repair".
 - Each group is one line: its result, its origin, such as "Value from request query at
   routes/a.js:3", or "Origin not recorded", and the number of records. Open the line to see them.
-- Every record keeps its ID, its link to its entry and its result. The first record of a group
-  shows all its evidence. A later record shows what differs from that record, IDs aside: a block that
-  is the same, such as the model answer or the source and transfer evidence, is left out, and of a
-  list only the other items are shown. One line names what is left out and links to the first
-  record: "Same as the first record of its group: model answer, observed operation".
+  A group is counted once in **Displayed groups** and **Confirmed groups**, also when it has a line
+  under two reasons.
+- No record stands for another. Every record keeps its ID, its link to its entry and its result.
+- Lists, such as the controls and values of the input evidence, the inputs with their transfers, the
+  conditional value paths and the additional source context: a line of two or more records first
+  shows, under "In all N records below", the items that every record of the line has. Each record,
+  the first included, then lists only its other items. A record's list is the two together.
+- Blocks that are one value, such as the model answer, the observed operation or the decision
+  answers and declared checks: a later record leaves out a block that is the same as that of its
+  group's first record, IDs aside. One line names what is left out and links to the first record:
+  "Same as the first record of its group: model answer, observed operation".
 - A source excerpt is shown in full once on the row. Every later use, in another record or in the
   same one, names its place, says "shown above" and links to the text. **Additional source
   context** lists only places that the record does not show otherwise.
-- The first record of a saved fold shows the summary the scanner wrote for the whole fold on its own
-  record, labelled **Saved text of this record**. When the fold holds other records than the ones
-  shown, the label adds that its counts are not current, so read the records listed. Text output
-  labels that case alike.
+- The summary the scanner wrote for a whole saved fold is never a reason. Its first record shows it,
+  labelled **Saved text of this record**, while its counts are those of the records of its group.
+  When the fold holds other records than its group, its counts are no longer true and it is not
+  shown, in HTML or in text output.
 - **Settings** rows show their problems the same way.
 
 Below an open row, **All entries behind this place** lists each caller once, with its own result for
@@ -493,7 +499,8 @@ evidence does not hold the name. SARIF names the places as related locations. JS
   results, no coverage gap and nothing shown elsewhere. **Show Not Applicable results** adds those.
   Neither changes the totals or the saved files.
 - A filter that hides every record of a group line, a reason or a problem hides that line or block
-  too; a group line then says "1 of 2 records shown". A link to a hidden record turns its filter off.
+  too; a group line then says "1 of 2 records shown". A group stays one shown group while one of its
+  lines is shown. A link to a hidden record turns its filter off.
 - A link to an old anchor of a grouped row or a setting still leads to the record it stood for.
 - A record that stays at its entry although its place is shared says why in one line: its place has
   no byte range or file digest, its file was read in two versions, or its entry is not in the report.

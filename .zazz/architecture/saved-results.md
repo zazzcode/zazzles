@@ -171,12 +171,16 @@ the owner entry), and counted once by its worst `Outcome`. Inside a problem, rec
 and value origin. Cards (`CardID`, `card:v1:`) and setting groups follow the repair order of `repair_rank`.
 `Homes.Start` is the worst active problem of the page across the three parts, ties in repair order (settings, cards, entries);
 HTML's "Start here" and text's `start here:` line name it, with the reach of its home (`startWords`). On a card or settings
-row the report package (`report/homes.go`, `problemBody`) prints by one rule, print once and link the rest: each record's own
-reason and repair (`recordReason`; a saved fold's summary stays labelled on its record), each distinct one once within a
-problem, with the group lines of the records that give it; a part an earlier reason gives in the same words is linked. Every
-record keeps its ID and anchor; a later record of a group prints only the blocks, and of a list the items, that differ from
-the group's first record, IDs aside (`recordEvidence`), with one "same as" line. Each source excerpt is printed once per row
-(`excerptIndex`, keyed by file, byte range and text); every later use links to it. The places of rule 1
+row the report package (`report/homes.go`, `problemBody`) prints by one rule, no record stands for another and what is
+printed once is linked: each record's own reason and repair (`recordReason`, built from its own fields; a saved fold's summary
+is never a reason and stays labelled on its record only while its counts hold for the records of its group), each distinct one
+once within a problem, with the group lines of the records that give it; a part an earlier reason gives in the same words is
+linked. Every record keeps its ID and anchor. Of each list block a line of two or more records prints once the items all its
+records have (`lineCommon`), and each record its other items; a later record leaves out a block that is one value and equal
+to the group's first record's, IDs aside (`recordEvidence`), with one "same as" line. A group counts once in the displayed and
+confirmed groups (`data-group-unit` for the filter). Each source excerpt is printed once per row (`excerptIndex`, keyed by
+file, byte range and text); every later use links to it. `homes_rebuild_test.go` rebuilds every record from the page and
+compares it with the saved record. The places of rule 1
 that are no line of a card stay a list of facts, with their old `review-place-` anchors.
 
 The members and the rule are in [shared code](../../docs/scan/findings-schema.md#shared-code), the decision in

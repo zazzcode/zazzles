@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/zazzcode/zazzles/internal/reportversion"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
@@ -141,7 +142,7 @@ func checkedRunBytes(manifestBytes, findings []byte) (validatedRun, error) {
 		// A report of another shared code rule is not valid for this build:
 		// the one message of the exports names the rule and asks for a
 		// rescan.
-		if other := (*analysis.OtherRuleError)(nil); errors.As(err, &other) {
+		if reportversion.IsRescan(err) {
 			return pair, err
 		}
 		return pair, runProblem("invalid_reference", err)
@@ -154,6 +155,11 @@ func checkedRunBytes(manifestBytes, findings []byte) (validatedRun, error) {
 	}
 	if m.Profile == analysis.RunCoverageProfile {
 		if err := validateRunCoverage(m, saved); err != nil {
+			// A judged run of an earlier build recorded another follow-up
+			// share: the one message asks for a rescan.
+			if reportversion.IsRescan(err) {
+				return pair, err
+			}
 			return pair, runProblem("invalid_reference", err)
 		}
 	}

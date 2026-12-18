@@ -193,3 +193,17 @@ func TestDuplicateUseRefused(t *testing.T) {
 		t.Fatalf("ValidateUses = %v, want a refused duplicate", err)
 	}
 }
+
+// TestReadSavedUnknownKeys: keys that no build of this version writes, among
+// them names an earlier version used, are unknown keys, which the reader
+// accepts (decision 6 of issue 352). The Agent's reader has the same row.
+func TestReadSavedUnknownKeys(t *testing.T) {
+	raw := editSharedCode(t, sharedCodeCapture(t, "rule2/js"), func(r map[string]any) {
+		r["practice"], r["client_entries"] = []any{}, nil
+		use := r["uses"].([]any)[0].(map[string]any)
+		use["route_id"], use["client_id"] = "r", "c"
+	})
+	if _, err := analysis.ReadSaved(raw); err != nil {
+		t.Fatal(err)
+	}
+}

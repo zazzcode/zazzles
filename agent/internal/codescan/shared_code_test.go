@@ -10,9 +10,11 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	"github.com/zazzcode/zazzles/internal/reportversion"
 )
 
-// sharedCodeCapture reads a judged report of the scanner, pinned by the
+// sharedCodeCapture reads a report of the scanner under rule 2, pinned by the
 // scanner's TestSharedCodeCapture, so this reader reads real output.
 func sharedCodeCapture(t *testing.T, name string) []byte {
 	t.Helper()
@@ -21,7 +23,7 @@ func sharedCodeCapture(t *testing.T, name string) []byte {
 		// Stored compressed: its strings hold control characters on purpose.
 		file += ".gz"
 	}
-	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "scan", "cli", "testdata", "shared-code-capture", name, file))
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "scan", "cli", "testdata", "shared-code-capture", "rule2", name, file))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,19 +88,6 @@ func resortSharedPlaces(r map[string]any) {
 		}
 		return places[i].(map[string]any)["id"].(string) < places[j].(map[string]any)["id"].(string)
 	})
-}
-
-func newerMiddlewarePlace(r map[string]any) {
-	shared := r["shared_code"].(map[string]any)
-	shared["version"] = 99.0
-	place := map[string]any{}
-	for k, v := range sharedPlaceOfRole(r, "operation") {
-		place[k] = v
-	}
-	place["id"] = "place:v2:" + strings.Repeat("ab", 32)
-	place["role"], place["evidence_kind"] = "middleware", "middleware_definition"
-	shared["places"] = append(sharedPlacesOf(r), place)
-	resortSharedPlaces(r)
 }
 
 // sharedCodeMalformed is the list of the scanner's TestSavedSharedCode: edits
@@ -173,9 +162,9 @@ var sharedCodeMalformed = []struct {
 }
 
 // TestReadSharedCode is the Agent half of the reader checks. The intake
-// reader accepts the scanner's reports, an older report without shared code
-// and a rule version 99 report with a middleware place, which it skips with
-// the newer-version note; it rejects each shape case.
+// reader accepts the scanner's reports and a report without shared code; it
+// rejects each shape case, and a report of another rule gets the scanner's
+// message.
 func TestReadSharedCode(t *testing.T) {
 	raw := sharedCodeCapture(t, "js")
 	r, err := readSharedCodeReport(raw)
@@ -192,16 +181,12 @@ func TestReadSharedCode(t *testing.T) {
 	if err != nil || older.SharedCode != nil {
 		t.Fatalf("older report: %v", err)
 	}
-	newer, err := readSharedCodeReport(editSharedCode(t, raw, newerMiddlewarePlace))
-	if err != nil {
-		t.Fatalf("newer rule version rejected: %v", err)
-	}
-	places, skipped := knownSharedPlaces(newer.SharedCode)
-	if !skipped || len(places) != len(newer.SharedCode.Places)-1 || !strings.HasSuffix(sharedNewerVersionNote, "Places of a role this build does not know are not shown.") {
-		t.Fatalf("middleware place not skipped: %d of %d", len(places), len(newer.SharedCode.Places))
-	}
-	if places, skipped := knownSharedPlaces(r.SharedCode); skipped || len(places) != len(r.SharedCode.Places) {
-		t.Fatal("a place of a known role was skipped")
+	for _, version := range []int{0, 1, 3, 99} {
+		other := editSharedCode(t, raw, func(r map[string]any) { r["shared_code"].(map[string]any)["version"] = float64(version) })
+		want := "invalid_schema: " + (&reportversion.OtherRuleError{Version: version, Want: 2}).Error()
+		if _, err := readSharedCodeReport(other); err == nil || err.Error() != want {
+			t.Errorf("rule %d: %v, want %q", version, err, want)
+		}
 	}
 	// This reader cannot recompute the list, so an edit that keeps the
 	// shape valid passes here; the scanner's reader rejects it.
@@ -212,16 +197,6 @@ func TestReadSharedCode(t *testing.T) {
 	for _, tc := range sharedCodeMalformed {
 		if _, err := readSharedCodeReport(editSharedCode(t, raw, tc.edit)); err == nil {
 			t.Errorf("%s accepted", tc.name)
-		}
-		if tc.name == "version zero" || tc.name == "unknown role of this rule version" {
-			continue
-		}
-		newerEdit := editSharedCode(t, raw, func(r map[string]any) {
-			tc.edit(r)
-			r["shared_code"].(map[string]any)["version"] = 99.0
-		})
-		if _, err := readSharedCodeReport(newerEdit); err == nil {
-			t.Errorf("version 99, %s accepted", tc.name)
 		}
 	}
 	if _, err := readSharedCodeReport(editSharedCode(t, raw, func(r map[string]any) { r["shared_code"] = nil })); err == nil {

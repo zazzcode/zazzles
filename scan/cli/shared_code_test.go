@@ -357,8 +357,7 @@ var updateSharedCodeCapture = flag.Bool("update-shared-code-capture", false, "re
 // Python, PHP, Next.js, cards and hostile-text fixtures, pinned so that both
 // saved-report readers and the Agent's packet read real scanner output with
 // operation, value step and wrapper places, cards and an included page. They
-// are written by rule 2, under rule2/; the seven captures rule 1 wrote stay
-// beside them for the Agent's tests, and no test rewrites them.
+// are written by rule 2, the only rule this build reads, under rule2/.
 var sharedCodeCaptures = []struct {
 	file, fixture, families string
 	files                   map[string]string
@@ -513,7 +512,7 @@ func TestSharedCodePlaceIDs(t *testing.T) {
 // the build did not record the list. A file without presentation 7 asks for a
 // rescan.
 func TestSharedCodeExportPaths(t *testing.T) {
-	raw, err := os.ReadFile("testdata/shared-code-capture/js/findings.json")
+	raw, err := os.ReadFile("testdata/shared-code-capture/rule2/js/findings.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -900,24 +899,23 @@ func TestCardPagePin(t *testing.T) {
 }
 
 // TestCardOtherRuleExport: the page and SARIF exports of a report of another
-// shared code rule, the frozen rule 1 capture or the cards capture under rule
-// 99, write nothing and give the one message that names the rule and asks
-// for a rescan.
+// shared code rule, the cards capture under rule 1 or rule 99, write nothing
+// and give the one message that names the rule and asks for a rescan.
 func TestCardOtherRuleExport(t *testing.T) {
-	newer := map[string]any{}
-	if err := json.Unmarshal(must(os.ReadFile(sharedCardsCapture)), &newer); err != nil {
-		t.Fatal(err)
-	}
-	newer["shared_code"].(map[string]any)["version"] = 99
-	newerPath := filepath.Join(t.TempDir(), "newer.json")
-	if err := os.WriteFile(newerPath, must(json.Marshal(newer)), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	for path, version := range map[string]int{"testdata/shared-code-capture/js/findings.json": 1, newerPath: 99} {
+	for _, version := range []int{1, 99} {
+		other := map[string]any{}
+		if err := json.Unmarshal(must(os.ReadFile(sharedCardsCapture)), &other); err != nil {
+			t.Fatal(err)
+		}
+		other["shared_code"].(map[string]any)["version"] = version
+		path := filepath.Join(t.TempDir(), "other.json")
+		if err := os.WriteFile(path, must(json.Marshal(other)), 0o600); err != nil {
+			t.Fatal(err)
+		}
 		for _, flag := range []string{"--export-html", "--export-sarif"} {
 			var out, errOut bytes.Buffer
 			code := run([]string{flag, path}, &out, &errOut)
-			want := (&analysis.OtherRuleError{Version: version}).Error()
+			want := (&analysis.OtherRuleError{Version: version, Want: analysis.SharedCodeRuleVersion}).Error()
 			if code != exitError || out.Len() > 0 || errOut.String() != "scan: "+want+"\n" {
 				t.Fatalf("%s of rule %d: exit %d, %d bytes, %q", flag, version, code, out.Len(), errOut.String())
 			}
@@ -977,7 +975,7 @@ func TestCardOtherRuleValidateRun(t *testing.T) {
 		if err := os.WriteFile(manifestPath, receipt, 0o600); err != nil {
 			t.Fatal(err)
 		}
-		want := "scan: " + (&analysis.OtherRuleError{Version: version}).Error() + "\n"
+		want := "scan: " + (&analysis.OtherRuleError{Version: version, Want: analysis.SharedCodeRuleVersion}).Error() + "\n"
 		for _, args := range [][]string{{"--validate-run", bundle}, {"--export-html", findingsPath, "--run-manifest-file", manifestPath}, {"--export-sarif", findingsPath}} {
 			out.Reset()
 			errOut.Reset()

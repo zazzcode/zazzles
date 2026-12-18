@@ -20,10 +20,6 @@ import (
 	"unicode/utf8"
 )
 
-// sharedCodeCardsVersion is the first rule version that saves cards and
-// included pages.
-const sharedCodeCardsVersion = 2
-
 // fileMappingMechanism is the dispatch of a request path to a file of the
 // project, the only dispatch that makes an included page.
 const fileMappingMechanism = "server_file_mapping"
@@ -46,7 +42,7 @@ type savedIncludedPage struct {
 	DirectEntryID string `json:"direct_entry_id"`
 }
 
-// cardIndex is the home of each shared operation place of a rule 2 report.
+// cardIndex is the home of each shared operation place of a report.
 type cardIndex struct {
 	cardByPlace map[string]string
 	pageByPlace map[string]savedIncludedPage
@@ -72,10 +68,10 @@ func savedCardID(function, place string) string {
 	return "card:v1:" + hex.EncodeToString(sum[:])
 }
 
-// validateCardIndexShape checks that a rule 2 report has both index arrays,
-// not null. The index of another rule is not read.
+// validateCardIndexShape checks that saved shared code has both index
+// arrays, not null.
 func validateCardIndexShape(s *savedSharedCode) error {
-	if s.Version == sharedCodeCardsVersion && (s.Cards == nil || s.IncludedPages == nil) {
+	if s.Cards == nil || s.IncludedPages == nil {
 		return errors.New("invalid_schema: shared code rule 2 needs cards and included_pages arrays")
 	}
 	return nil
@@ -99,8 +95,8 @@ func (o *sharedOperation) eligible() bool {
 	return len(o.uses) > 0 && len(o.digests) == 1 && len(o.entries) >= 2
 }
 
-// validateCardIndex checks the cards and included pages of a rule 2 report
-// against its records:
+// validateCardIndex checks the cards and included pages of a report against
+// its records:
 //  1. the shape and order of both arrays, and each card ID;
 //  2. every eligible operation, one file version and two or more entries
 //     with a non-setting use, has its place row, which lists exactly the uses
@@ -113,11 +109,9 @@ func (o *sharedOperation) eligible() bool {
 //  5. an included page has exactly two entries, one opening the file
 //     directly and the other a page registered in another file, as owner and
 //     direct entry; a place that meets this stands on no card.
-//
-// The index of another rule is not read: no card is derived from it.
 func validateCardIndex(r report, i reportIndex) (cardIndex, error) {
 	s := r.SharedCode
-	if s == nil || s.Version != sharedCodeCardsVersion {
+	if s == nil {
 		return cardIndex{}, nil
 	}
 	places := make(map[string]*savedSharedPlace, len(s.Places))

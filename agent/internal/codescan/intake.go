@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"io"
 	"slices"
+
+	"github.com/zazzcode/zazzles/internal/reportversion"
 )
 
 // Run reads and validates an intake request before publishing its response.
@@ -138,6 +140,12 @@ func loadCaptureBytes(path string, b *budget) (capture, []byte, error) {
 	if err != nil {
 		return c, nil, err
 	}
+	// The version of the findings comes first: a report of another version
+	// gets the one message, not a failure on a detail that hides the reason.
+	header := reportHeaderError(raw.findings)
+	if reportversion.IsRescan(header) {
+		return c, nil, fmt.Errorf("invalid_schema: %w", header)
+	}
 	if raw.manifest != nil {
 		m, err := decodeManifest(raw.manifest, b)
 		if err != nil {
@@ -152,7 +160,7 @@ func loadCaptureBytes(path string, b *budget) (capture, []byte, error) {
 	} else {
 		c.findingsDigest = digest(raw.findings)
 	}
-	c.report, err = decodeReport(raw.findings, b)
+	c.report, err = decodeCheckedReport(raw.findings, header, b)
 	if err != nil {
 		return c, nil, err
 	}

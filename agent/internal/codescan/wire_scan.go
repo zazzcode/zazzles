@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/zazzcode/zazzles/internal/reportversion"
 	"github.com/zazzcode/zazzles/internal/sensitivefields"
 )
 
@@ -252,7 +253,6 @@ type report struct {
 	AnalysisGuidelines []judgmentGuideline `json:"analysis_guidelines"`
 	Schema             int                 `json:"schema_version"`
 	Presentation       int                 `json:"presentation_version"`
-	SourceVersion      *int                `json:"source_schema_version"`
 	Root               string              `json:"root"`
 	Findings           []scanFinding       `json:"findings"`
 	Uses               []scanUse           `json:"uses"`
@@ -463,19 +463,54 @@ type judgmentAttempt struct {
 	RequestedModel *string `json:"requested_model"`
 }
 
+// The versions of the report this reader reads: the ones this build's
+// scanner writes.
+const (
+	readerSchemaVersion       = 4
+	readerPresentationVersion = 7
+)
+
 func decodeReport(raw []byte, b *budget) (report, error) {
+	return decodeCheckedReport(raw, reportHeaderError(raw), b)
+}
+
+// reportHeaderError reads the version marks of saved findings with the
+// scanner's rule. It returns the one rescan message for a report of another
+// version, an error for marks that cannot be read, and nil otherwise.
+func reportHeaderError(raw []byte) error {
+	h, err := reportversion.ReadHeader(raw)
+	if err != nil {
+		return err
+	}
+	return reportversion.Check(h, readerSchemaVersion, readerPresentationVersion)
+}
+
+// decodeCheckedReport decodes findings whose header was read once. A report
+// of another version or another shared code rule gets the scanner's message
+// under invalid_schema before any check of its records; it is not read.
+// Any other header error is kept and returned after the key check.
+func decodeCheckedReport(raw []byte, header error, b *budget) (report, error) {
 	var r report
 	if err := uniqueJSON(raw, b); err != nil {
 		return r, err
 	}
+	if reportversion.IsRescan(header) {
+		return r, fmt.Errorf("invalid_schema: %w", header)
+	}
 	if err := json.Unmarshal(raw, &r); err != nil {
 		return r, errors.New("invalid_schema: findings fields are malformed")
+	}
+	if s := r.SharedCode; s != nil && s.Version != sharedCodeRuleVersion {
+		return r, fmt.Errorf("invalid_schema: %w", &reportversion.OtherRuleError{Version: s.Version, Want: sharedCodeRuleVersion})
 	}
 	if err := checkExactKeys(raw, reflect.TypeFor[report](), false); err != nil {
 		return r, err
 	}
-	if r.Schema != 4 || r.Presentation != 7 || r.Uses == nil {
-		return r, errors.New("invalid_schema: expected native v4/p7 findings")
+	if header != nil {
+		return r, fmt.Errorf("invalid_schema: %w", header)
+	}
+	if r.Uses == nil {
+		return r, errors.New("invalid_schema: findings need a uses array")
 	}
 	return r, nil
 }
@@ -518,7 +553,11 @@ func decodeManifest(raw []byte, b *budget) (manifest, error) {
 	if enc.Encode(generic) != nil || !bytes.Equal(raw, compact.Bytes()) {
 		return m, errors.New("invalid_schema: noncanonical manifest")
 	}
-	if m.Schema != "zazzles.scan.run/v1" || m.Artifact.Path != "findings.json" || m.Artifact.Schema != 4 || m.Artifact.Presentation != 7 ||
+	if err := reportversion.Check(reportversion.Header{SchemaVersion: &m.Artifact.Schema, PresentationVersion: &m.Artifact.Presentation},
+		readerSchemaVersion, readerPresentationVersion); err != nil {
+		return m, fmt.Errorf("invalid_schema: %w", err)
+	}
+	if m.Schema != "zazzles.scan.run/v1" || m.Artifact.Path != "findings.json" ||
 		m.Artifact.Bytes < 0 || !isHex(m.Artifact.Digest, 64) || !sortedSet(m.Limits) {
 		return m, errors.New("invalid_schema: invalid run profile or artifact")
 	}
@@ -628,9 +667,6 @@ func checkKeyValue(d *json.Decoder, t reflect.Type, closed bool, cache map[refle
 			}
 			if t != nil && t.Kind() == reflect.Map {
 				f.kind = t.Elem()
-			}
-			if native && nativeLegacyField(t, key) {
-				return errors.New("invalid_schema: native findings include a legacy field")
 			}
 			if known && (closed || t == reflect.TypeFor[judgmentUse]() || len(nativeRequired) > 0) {
 				seen[f.name] = true

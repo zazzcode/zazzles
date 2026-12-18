@@ -1,5 +1,5 @@
 {
- "note": "Changes of the rule 2 captures (rule2/\u003cname\u003e) and of the frozen rule 1 captures (\u003cname\u003e) under testdata/shared-code-capture that both saved-report readers accept (valid) or refuse (invalid). Each case names its capture and the members of shared_code it sets or deletes; strip deletes shared_code and budget repeats the first place ID of the first card 1,000,001 times. Written by TestCardCorpusPinned with -update-shared-code-capture.",
+ "note": "Changes of the rule 2 captures (rule2/\u003cname\u003e) under testdata/shared-code-capture that both saved-report readers accept (valid) or refuse (invalid). Each case names its capture and the members of shared_code it sets or deletes; strip deletes shared_code and budget repeats the first place ID of the first card 1,000,001 times. Written by TestCardCorpusPinned with -update-shared-code-capture.",
  "valid": [
   {
    "name": "rule 2 capture",
@@ -42,12 +42,10 @@
    }
   },
   {
-   "name": "rule 2 on a rule 1 body",
-   "capture": "js",
+   "name": "empty card index on a body with shared operations",
+   "capture": "rule2/js",
    "set": {
-    "cards": [],
-    "included_pages": [],
-    "version": 2
+    "cards": []
    }
   },
   {

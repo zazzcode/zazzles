@@ -16,23 +16,21 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+
+	"github.com/zazzcode/zazzles/internal/reportversion"
 )
 
 // OtherRuleError is the one message for a report whose shared code was saved
-// under another rule than the one this build writes. Older reports are not
-// read: no cards, view, notice or problem key is derived from it.
-type OtherRuleError struct{ Version int }
-
-func (e *OtherRuleError) Error() string {
-	return fmt.Sprintf("shared code of this report was saved under rule %d; this build reads rule %d: rescan the application with this build",
-		e.Version, SharedCodeRuleVersion)
-}
+// under another rule than the one this build writes. Such a report is not
+// read: no cards, view, notice or problem key is derived from it. The Agent's
+// reader gives the same text (internal/reportversion).
+type OtherRuleError = reportversion.OtherRuleError
 
 // CheckSharedCodeRule returns an OtherRuleError for a report whose shared
 // code was saved under another rule, and nil otherwise.
 func CheckSharedCodeRule(r *AnalysisReport) error {
 	if s := r.SharedCode; s != nil && s.Version != SharedCodeRuleVersion {
-		return &OtherRuleError{Version: s.Version}
+		return &OtherRuleError{Version: s.Version, Want: SharedCodeRuleVersion}
 	}
 	return nil
 }

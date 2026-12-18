@@ -152,8 +152,9 @@ func TestCardRoundTrip(t *testing.T) {
 			t.Fatalf("included page at %s", file[place])
 		}
 	}
-	// A rule 1 report has no index.
-	if i, err := readCardReport(cardCapture(t, "js")); err != nil || i.cards.cardByPlace != nil {
+	// A report of another rule is not read: no card is derived from it.
+	other := editSharedCode(t, cardCapture(t, "rule2/cards"), func(r map[string]any) { r["shared_code"].(map[string]any)["version"] = 1.0 })
+	if i, err := readCardReport(other); err == nil || !strings.Contains(err.Error(), "saved under rule 1") || i.cards.cardByPlace != nil {
 		t.Fatalf("rule 1: %v %v", err, i.cards)
 	}
 }

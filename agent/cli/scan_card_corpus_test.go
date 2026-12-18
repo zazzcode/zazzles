@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
-	"slices"
 	"testing"
 )
 
@@ -77,31 +76,5 @@ func TestCardMutationCorpus(t *testing.T) {
 			runScanInspectBytes(t, intakeRequest(dir), 1)
 			runScanPacketBytes(t, packetRequest(intakeRequest(dir), "work_ids", work[c.Capture]...), 1)
 		})
-	}
-}
-
-// TestCardPacketNotes: a rule 2 report gets the notes of a rule 1 report of
-// the same fixture, not the newer rule note, and its packet lists the places
-// of the rule 1 report.
-func TestCardPacketNotes(t *testing.T) {
-	places := func(result map[string]any) []string {
-		var out []string
-		for _, p := range result["packets"].([]any) {
-			for _, s := range p.(map[string]any)["shared_places"].([]any) {
-				out = append(out, s.(map[string]any)["id"].(string))
-			}
-		}
-		slices.Sort(out)
-		return slices.Compact(out)
-	}
-	for _, name := range []string{"js", "py", "php", "next"} {
-		old, _ := sharedPacket(t, sharedCodeCaptureBytes(t, name), nil)
-		now, _ := sharedPacket(t, sharedCodeCaptureBytes(t, "rule2/"+name), nil)
-		if !slices.Equal(notesOf(old), notesOf(now)) || slices.Contains(notesOf(now), sharedNewerNote) {
-			t.Errorf("%s: notes %q, rule 1 %q", name, notesOf(now), notesOf(old))
-		}
-		if !slices.Equal(places(old), places(now)) {
-			t.Errorf("%s: places differ from rule 1", name)
-		}
 	}
 }

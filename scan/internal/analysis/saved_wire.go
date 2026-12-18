@@ -10,6 +10,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/zazzcode/zazzles/internal/reportversion"
 	"github.com/zazzcode/zazzles/internal/sensitivefields"
 )
 
@@ -24,7 +25,7 @@ const (
 // is not read at all. A report of this version is checked on its original
 // bytes, decoded and validated.
 func ReadSaved(data []byte) (*AnalysisReport, error) {
-	header, err := readSavedHeader(data)
+	header, err := reportversion.ReadHeader(data)
 	if err != nil {
 		return nil, err
 	}
@@ -49,125 +50,11 @@ func ReadSaved(data []byte) (*AnalysisReport, error) {
 // an OtherVersionError for a report of another version, another error for
 // bytes without a readable header, and nil otherwise.
 func CheckSavedVersion(data []byte) error {
-	header, err := readSavedHeader(data)
+	header, err := reportversion.ReadHeader(data)
 	if err != nil {
 		return err
 	}
 	return CheckReportVersion(header)
-}
-
-// readSavedHeader reads the version marks by their exact names. This scan
-// skips nested values without imposing the limits of the wire check, which
-// runs only on a report of this version.
-func readSavedHeader(data []byte) (ReportHeader, error) {
-	var header ReportHeader
-	if !json.Valid(data) {
-		return header, errors.New("$: malformed saved analysis JSON")
-	}
-	data = bytes.TrimSpace(data)
-	if len(data) == 0 || data[0] != '{' {
-		return header, errors.New("$: expected saved analysis object")
-	}
-	seen := map[string]bool{}
-	for i := skipSavedSpace(data, 1); data[i] != '}'; i = skipSavedSpace(data, i+1) {
-		end := endSavedString(data, i)
-		var key string
-		raw := data[i:end]
-		if bytes.IndexByte(raw, '\\') >= 0 {
-			_ = json.Unmarshal(raw, &key)
-		} else {
-			key = string(raw[1 : len(raw)-1])
-		}
-		i = skipSavedSpace(data, skipSavedSpace(data, end)+1)
-		end = endSavedValue(data, i)
-		if err := recordSavedMark(&header, seen, key, data[i:end]); err != nil {
-			return header, err
-		}
-		i = skipSavedSpace(data, end)
-		if data[i] == '}' {
-			break
-		}
-	}
-	return header, nil
-}
-
-func recordSavedMark(h *ReportHeader, seen map[string]bool, key string, raw []byte) error {
-	canonical := savedFoldKey(key)
-	switch canonical {
-	case "schema_version", "presentation_version", "source_schema_version":
-	default:
-		return nil
-	}
-	if canonical != key || seen[canonical] {
-		return fmt.Errorf("%s: duplicate discriminator or case alias", canonical)
-	}
-	seen[key] = true
-	n, err := strconv.Atoi(string(raw))
-	if key == "source_schema_version" {
-		// The key is the mark, whatever its value. Only an integer value
-		// is named in the message.
-		h.HasSourceSchemaVersion = true
-		if err == nil {
-			h.SourceSchemaVersion = &n
-		}
-		return nil
-	}
-	if err != nil {
-		return fmt.Errorf("%s: expected integer version", key)
-	}
-	if key == "schema_version" {
-		h.SchemaVersion = &n
-	} else {
-		h.PresentationVersion = &n
-	}
-	return nil
-}
-
-func savedFoldKey(key string) string {
-	// encoding/json's fold also maps the Unicode long s and Kelvin sign to
-	// their ASCII equivalents. ToLower handles Kelvin but not long s.
-	return strings.ReplaceAll(strings.ToLower(key), "ſ", "s")
-}
-
-func skipSavedSpace(data []byte, i int) int {
-	for i < len(data) && (data[i] == ' ' || data[i] == '\t' || data[i] == '\n' || data[i] == '\r') {
-		i++
-	}
-	return i
-}
-
-func endSavedString(data []byte, i int) int {
-	for i++; data[i] != '"'; i++ {
-		if data[i] == '\\' {
-			i++
-		}
-	}
-	return i + 1
-}
-
-func endSavedValue(data []byte, i int) int {
-	switch data[i] {
-	case '"':
-		return endSavedString(data, i)
-	case '[', '{':
-		depth := 1
-		for i++; depth > 0; i++ {
-			switch data[i] {
-			case '"':
-				i = endSavedString(data, i) - 1
-			case '[', '{':
-				depth++
-			case ']', '}':
-				depth--
-			}
-		}
-		return i
-	default:
-		for data[i] != ',' && data[i] != '}' && skipSavedSpace(data, i) == i {
-			i++
-		}
-		return i
-	}
 }
 
 var (
@@ -303,7 +190,7 @@ func (r *savedWireReader) object(path string, ty reflect.Type, depth int) error 
 			return fmt.Errorf("%s: malformed object member", path)
 		}
 		key := keyToken.(string)
-		field, known := fields[savedFoldKey(key)]
+		field, known := fields[reportversion.FoldKey(key)]
 		child := path
 		if known {
 			child += "." + field.name
@@ -317,10 +204,6 @@ func (r *savedWireReader) object(path string, ty reflect.Type, depth int) error 
 		seen[key] = true
 		if ty != nil && ty.Kind() == reflect.Map {
 			field.kind = ty.Elem()
-		}
-		if !r.wireOnly && (ty == savedReportType && (key == "practice" || key == "client_entries") ||
-			ty == reflect.TypeFor[CandidateUse]() && (key == "route_id" || key == "client_id")) {
-			return fmt.Errorf("%s: native report includes a legacy field", path)
 		}
 		required := savedFieldRequired(ty, key) || ty == reflect.TypeFor[map[string]string]() ||
 			ty == reflect.TypeFor[map[string]int64]()
@@ -402,7 +285,7 @@ func (r *savedWireReader) structFields(ty reflect.Type) map[string]savedWireFiel
 		if name == "" {
 			name = field.Name
 		}
-		fields[savedFoldKey(name)] = savedWireField{name, field.Type}
+		fields[reportversion.FoldKey(name)] = savedWireField{name, field.Type}
 	}
 	r.fields[ty] = fields
 	return fields

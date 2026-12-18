@@ -15,7 +15,7 @@ func TestSavedWireBounds(t *testing.T) {
 		{"optional native entries absent", `{"schema_version":4,"presentation_version":7,"uses":[],"entries":null}`, ""},
 		{"present findings null", `{"schema_version":4,"presentation_version":7,"uses":[],"findings":null}`, "invalid_schema"},
 		{"legacy null discriminator", `{"schema_version":4,"presentation_version":7,"uses":[],"findings":[],"source_schema_version":null}`, "invalid_schema"},
-		{"legacy field present", `{"schema_version":4,"presentation_version":7,"uses":[],"findings":[],"client_entries":null}`, "invalid_schema"},
+		{"keys no build writes are unknown keys", `{"schema_version":4,"presentation_version":7,"uses":[],"findings":[],"client_entries":null,"practice":[]}`, ""},
 		{"unknown extension", `{"schema_version":4,"presentation_version":7,"uses":[],"extension":{"value":1e88}}`, ""},
 		{"nullable use element", `{"schema_version":4,"presentation_version":7,"uses":[null],"findings":[]}`, "invalid_schema"},
 		{"nullable entry element", `{"schema_version":4,"presentation_version":7,"uses":[],"findings":[],"entries":[null]}`, "invalid_schema"},
@@ -214,5 +214,20 @@ func TestLegacyProbeAndTreeIdentityInputs(t *testing.T) {
 	identity := inputObservation{Path: "README.md", State: "read", Roles: []string{"tree_identity"}, Digest: &digest, Size: &size}
 	if err := validateInputShape(identity, nil); err != nil {
 		t.Fatalf("tree identity read rejected: %v", err)
+	}
+}
+
+// TestReadUnknownKeys: keys that no build of this version writes, among them
+// names an earlier version used, are unknown keys, which the reader accepts
+// (decision 6 of issue 352). The scanner's TestReadSavedUnknownKeys has the
+// same edit.
+func TestReadUnknownKeys(t *testing.T) {
+	raw := editSharedCode(t, sharedCodeCapture(t, "js"), func(r map[string]any) {
+		r["practice"], r["client_entries"] = []any{}, nil
+		use := r["uses"].([]any)[0].(map[string]any)
+		use["route_id"], use["client_id"] = "r", "c"
+	})
+	if _, err := readSharedCodeReport(raw); err != nil {
+		t.Fatal(err)
 	}
 }

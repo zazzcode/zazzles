@@ -439,10 +439,14 @@ describe the bytes the reader validated.
 | `unsafe_file` | The directory or a required file is unsafe, linked, nonregular, or changes during reading. |
 | `size_limit` | A byte or structural ceiling is exceeded. |
 | `invalid_json` | Malformed JSON or Unicode, duplicate member names, case aliases, or trailing data. |
-| `invalid_schema` | Unsupported core schema, invalid version or field shape, or noncanonical manifest bytes. |
+| `invalid_schema` | Unsupported run manifest schema, a version mark that is not an integer, an invalid field shape, or noncanonical manifest bytes. |
 | `unsupported_profile` | The manifest declares a reserved profile this reader cannot validate. |
 | `digest_mismatch` | Exact findings bytes differ from the manifest's declared count or digest. |
 | `invalid_reference` | Saved joins, folds, protection evidence, or other findings references fail validation. |
+
+A report of another version, in the marks of `findings.json` or the artifact marks of `scan-run.json`, and a report of
+another shared code rule print the rescan message without a code. The version of `findings.json` is checked before all
+the checks above.
 
 Validation checks file safety and limits, wire encoding, schema, artifact
 binding and saved relationships. It succeeds only after all applicable checks.

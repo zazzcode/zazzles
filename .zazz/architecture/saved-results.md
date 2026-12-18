@@ -45,8 +45,13 @@ of the target and need the same access control as that source.
 
 A new field of `findings.json` is optional, so the schema version stays. A reader reads the version that its own build writes.
 A report of another `schema_version` or `presentation_version`, or with `source_schema_version`, a mark that no build writes any
-more, gets one `OtherVersionError` (`analysis/other_version.go`): "this report has `<field>` `<found>`; this build reads `<want>`:
-rescan the application with this build". It is never converted.
+more, gets one `OtherVersionError` (`analysis/other_version.go`). It is never converted. The message has three forms:
+
+- A mark of another value: "this report has `<field>` `<found>`; this build reads `<field>` `<want>`: rescan the application
+  with this build".
+- An absent mark: "this report has no `<field>`; this build reads `<field>` `<want>`: rescan the application with this build".
+- `source_schema_version`: "this report has source_schema_version `<found>`; this build reads reports without
+  source_schema_version: rescan the application with this build".
 
 IDs belong to one snapshot of the source. They contain hashes and positions, so an edit can change them. There is no ID that
 survives edits, and no baseline built on one.
@@ -70,7 +75,7 @@ survives edits, and no baseline built on one.
 
 A file over 512 MiB is refused. A problem is reported with the field and the reason, never with source text.
 
-Every report that `ReadSaved` returns gets all five steps, and the exports check its groups too. HTML and SARIF of a saved
+Every report that `ReadSaved` returns has passed steps 1 to 4. Both exports and `--validate-run` add step 5. HTML and SARIF of a saved
 report read the saved findings and the saved cards as they are, without `Enrich`. Every view goes through one prepared report
 (`report/prepared.go`): `PrepareFresh` after a scan runs `Enrich` once in place, and `PrepareSaved` reads a saved report. A scan's bundle, console line, JSON, SARIF and text share one prepared report, so `Enrich` and `BuildHomes` run once.
 

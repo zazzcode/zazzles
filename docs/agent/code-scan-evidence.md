@@ -32,8 +32,8 @@ remediate scan-inspect private/request.json > private/intake.json
 Use macOS or Linux for the secure paired-file reader. The reader checks
 the saved native v4 JSON and presentation 7. A missing
 manifest permits an unbound inspection and records `manifest_missing`.
-Use [offline Scan export](../scan/running-scans.md#offline-development-and-troubleshooting)
-for older formats. A malformed pair fails before stdout. The command
+A report of another version must be scanned again with this build.
+A malformed pair fails before stdout. The command
 reads fixed files through bounded opens. It does not open report-supplied
 paths or execute report content.
 

@@ -158,6 +158,20 @@ func mutateFunctionCapture(t *testing.T, capture []byte, m functionMutation) []b
 		}
 		return s
 	}
+	// outside is one past the given edge of the row that the use target
+	// names: one before its start, one after its end.
+	outside := func(use map[string]any, edge string) float64 {
+		for _, f := range rows {
+			if f := f.(map[string]any); f["id"] == use["function_id"] {
+				if strings.HasPrefix(edge, "start_") {
+					return f["span"].(map[string]any)[edge].(float64) - 1
+				}
+				return f["span"].(map[string]any)[edge].(float64) + 1
+			}
+		}
+		t.Fatalf("no row named by %v", use["function_id"])
+		return 0
+	}
 	unname := func() {
 		for _, u := range uses {
 			if u := u.(map[string]any); u["function_id"] == target["id"] {
@@ -190,7 +204,11 @@ func mutateFunctionCapture(t *testing.T, capture []byte, m functionMutation) []b
 			for _, p := range path[:len(path)-1] {
 				at = at[p].(map[string]any)
 			}
-			at[path[len(path)-1]] = token(v)
+			edge := path[len(path)-1]
+			at[edge] = token(v)
+			if v == "$OUT" {
+				at[edge] = outside(target, edge)
+			}
 		default:
 			target[k] = token(v)
 		}

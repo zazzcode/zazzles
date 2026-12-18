@@ -140,7 +140,7 @@ func TestSavedWireBounds(t *testing.T) {
 		{"depth exceeds", prefix + `,"meta":` + strings.Repeat("[", 80) + "0" + strings.Repeat("]", 80) + "}", "depth"},
 		{"count boundary", synthetic + strings.Repeat(`"u",`, 999998) + suffix, "one finding per use"},
 		{"count exceeds", synthetic + strings.Repeat(`"u",`, 999999) + suffix, "indexed"},
-		{"historical depth", `{"schema_version":3,"uses":[],"meta":` + strings.Repeat("[", 80) + "0" + strings.Repeat("]", 80) + "}", ""},
+		{"depth of another version", `{"schema_version":3,"uses":[],"meta":` + strings.Repeat("[", 80) + "0" + strings.Repeat("]", 80) + "}", "this report has schema_version 3"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, err := analysis.ReadSaved([]byte(tc.input))

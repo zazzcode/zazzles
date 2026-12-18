@@ -261,7 +261,7 @@ func TestSARIFCLI(t *testing.T) {
 func TestSavedSARIFExportMakesNoJudgeRequest(t *testing.T) {
 	t.Setenv("OPENAI_API_KEY", "")
 	file := filepath.Join(t.TempDir(), "report.json")
-	if err := os.WriteFile(file, []byte(`{"schema_version":1,"uses":[],"files":[],"gaps":[]}`), 0600); err != nil {
+	if err := os.WriteFile(file, []byte(`{"schema_version":4,"presentation_version":7,"uses":[],"files":[],"gaps":[]}`), 0600); err != nil {
 		t.Fatal(err)
 	}
 	var out, errOut bytes.Buffer

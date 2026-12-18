@@ -187,7 +187,6 @@ type AnalysisReport struct {
 	SelectedRoute          string                        `json:"selected_route,omitempty"`
 	SchemaVersion          int                           `json:"schema_version"`
 	Root                   string                        `json:"root"`
-	SourceSchemaVersion    int                           `json:"source_schema_version,omitempty"`
 	Registrations          []EntryRegistration           `json:"registrations"`
 	DispatchBindings       []DispatchBinding             `json:"dispatch_bindings"`
 	Callables              []Callable                    `json:"callables"`

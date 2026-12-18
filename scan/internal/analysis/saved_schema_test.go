@@ -2,6 +2,7 @@ package analysis_test
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"os"
@@ -145,16 +146,15 @@ func TestSavedReportSchema(t *testing.T) {
 
 	t.Run("reader agreement", func(t *testing.T) {
 		for _, tc := range []struct {
-			name       string
-			data       string
-			eligible   bool
-			provenance int
+			name     string
+			data     string
+			eligible bool
 		}{
-			{name: "native", data: empty, eligible: true},
-			{name: "native with empty findings", data: strings.Replace(empty, `"uses":[]`, `"uses":[],"findings":[]`, 1), eligible: true},
-			{name: "original v2", data: `{"schema_version":2,"uses":[]}`, provenance: 2},
-			{name: "converted v4/p7", data: strings.Replace(empty, `"uses":[]`, `"uses":[],"source_schema_version":2`, 1), provenance: 2},
-			{name: "original v3", data: strings.Replace(empty, `"schema_version":4`, `"schema_version":3`, 1)},
+			{name: "this version", data: empty, eligible: true},
+			{name: "this version with empty findings", data: strings.Replace(empty, `"uses":[]`, `"uses":[],"findings":[]`, 1), eligible: true},
+			{name: "schema 2", data: `{"schema_version":2,"uses":[]}`},
+			{name: "source schema on schema 4", data: strings.Replace(empty, `"uses":[]`, `"uses":[],"source_schema_version":2`, 1)},
+			{name: "schema 3", data: strings.Replace(empty, `"schema_version":4`, `"schema_version":3`, 1)},
 			{name: "other presentation", data: strings.Replace(empty, `"presentation_version":7`, `"presentation_version":6`, 1)},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
@@ -167,14 +167,18 @@ func TestSavedReportSchema(t *testing.T) {
 					t.Fatalf("schema eligibility = %t, want %t (%v)", err == nil, tc.eligible, err)
 				}
 				report, err := analysis.ReadSaved(data)
-				if err != nil {
-					t.Fatalf("compatible report was unreadable: %v", err)
+				if tc.eligible {
+					if err != nil {
+						t.Fatal(err)
+					}
+					if err := analysis.ValidateSaved(report); err != nil {
+						t.Fatal(err)
+					}
+					return
 				}
-				if report.SourceSchemaVersion != tc.provenance {
-					t.Fatalf("legacy provenance = %d, want %d", report.SourceSchemaVersion, tc.provenance)
-				}
-				if err := analysis.ValidateSaved(report); (err == nil) != tc.eligible {
-					t.Fatalf("native reader eligibility = %t, want %t (%v)", err == nil, tc.eligible, err)
+				var other *analysis.OtherVersionError
+				if report != nil || !errors.As(err, &other) {
+					t.Fatalf("reader of this build = %v, want the version message", err)
 				}
 			})
 		}

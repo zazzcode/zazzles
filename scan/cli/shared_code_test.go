@@ -508,9 +508,10 @@ func TestSharedCodePlaceIDs(t *testing.T) {
 }
 
 // TestSharedCodeExportPaths checks each path that runs Enrich: the text
-// output and HTML of a report that is not native presentation 7. Native HTML
-// of a report without the list reads it as written: the page says that the
-// build did not record the list.
+// output and the HTML of a report built in memory without presentation. HTML
+// of a saved report without the list reads it as written: the page says that
+// the build did not record the list. A file without presentation 7 asks for a
+// rescan.
 func TestSharedCodeExportPaths(t *testing.T) {
 	raw, err := os.ReadFile("testdata/shared-code-capture/js/findings.json")
 	if err != nil {
@@ -543,13 +544,10 @@ func TestSharedCodeExportPaths(t *testing.T) {
 		t.Fatal(err)
 	}
 	out.Reset()
-	if code := run([]string{"--export-html", unpresentedPath}, &out, &errOut); code != exitOK {
+	errOut.Reset()
+	if code := run([]string{"--export-html", unpresentedPath}, &out, &errOut); code != exitError || out.Len() != 0 ||
+		errOut.String() != "scan: "+(&analysis.OtherVersionError{Field: "presentation_version", Found: "0", Want: "7"}).Error()+"\n" {
 		t.Fatalf("export-html exit %d: %s", code, errOut.String())
-	}
-	// Two operations on cards; the function the input passes through is a
-	// fact computed from the records.
-	if !strings.Contains(out.String(), `data-shared-code-places="2"`) || !strings.Contains(out.String(), `id="shared-facts"`) {
-		t.Fatal("regenerated HTML lacks the computed section")
 	}
 	saved, err := analysis.ReadSaved(older)
 	if err != nil {
@@ -559,11 +557,13 @@ func TestSharedCodeExportPaths(t *testing.T) {
 	if saved.SharedCode == nil || len(saved.SharedCode.Places) != 3 {
 		t.Fatal("text output did not compute the list")
 	}
+	// Two operations on cards; the function the input passes through is a
+	// fact computed from the records.
 	saved, _ = analysis.ReadSaved(older)
-	saved.SchemaVersion, saved.PresentationVersion = 2, 0
+	saved.PresentationVersion, saved.Findings = 0, nil
 	out.Reset()
 	if err := reportpkg.HTML(&out, saved); err != nil || !strings.Contains(out.String(), `data-shared-code-places="2"`) || !strings.Contains(out.String(), `id="shared-facts"`) {
-		t.Fatalf("HTML of an earlier schema lacks the computed section: %v", err)
+		t.Fatalf("HTML of a report without presentation lacks the computed section: %v", err)
 	}
 }
 

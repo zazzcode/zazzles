@@ -13,19 +13,30 @@ import (
 )
 
 func TestExportHTMLFromSavedReport(t *testing.T) {
+	t.Setenv("SCAN_FINDINGS_DIR", "")
 	dir := t.TempDir()
 	file := filepath.Join(dir, "report.json")
-	saved := json.RawMessage(`{"schema_version":1,"root":"target-no-longer-present","entries":[{"route":{"id":"r","method":"POST","path_pattern":"/login"}}],"uses":[{"id":"u","route_id":"r","kind":"sql_query_candidate","sink":{"text":"db.query(sql)"},"assessment":{"status":"not_run"}}]}`)
-	data, _ := json.Marshal(saved)
-	if err := os.WriteFile(file, data, 0600); err != nil {
+	// A report of this build with a record that was not judged: a free scan
+	// of a small fixture, saved and exported without the source.
+	var data, errout bytes.Buffer
+	if code := run([]string{"--analyze", "--json", "--entry", "server.ts", "../internal/langjs/testdata/string-flow"}, &data, &errout); code != exitOK {
+		t.Fatalf("scan: code=%d stderr=%s", code, errout.String())
+	}
+	var saved analysis.AnalysisReport
+	if err := json.Unmarshal(data.Bytes(), &saved); err != nil || len(saved.Uses) != 1 || saved.Uses[0].Assessment.Status != "not_run" {
+		t.Fatalf("fixture must give one record that was not judged: %v", err)
+	}
+	if err := os.WriteFile(file, data.Bytes(), 0600); err != nil {
 		t.Fatal(err)
 	}
-	var out, errout bytes.Buffer
-	if code := run([]string{"--export-html", file}, &out, &errout); code != 0 || !strings.Contains(out.String(), "POST /login") || !strings.Contains(out.String(), "Not assessed") {
+	var out bytes.Buffer
+	errout.Reset()
+	row := "Use ID <code>" + saved.Uses[0].ID + "</code> · " + saved.Uses[0].Kind + " · Not assessed"
+	if code := run([]string{"--export-html", file}, &out, &errout); code != 0 || !strings.Contains(out.String(), "POST /login") || !strings.Contains(out.String(), row) {
 		t.Fatalf("code=%d stderr=%s", code, errout.String())
 	}
 	after, _ := os.ReadFile(file)
-	if !bytes.Equal(data, after) {
+	if !bytes.Equal(data.Bytes(), after) {
 		t.Fatal("export changed canonical JSON")
 	}
 	for _, args := range [][]string{{"--export-html", file, "--export-sarif", file}, {"--export-html", file, "--json"}, {"--export-html", file, "--analyze", "target"}, {"--export-html", file, "--judge", "openai"}} {

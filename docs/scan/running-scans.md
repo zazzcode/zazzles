@@ -315,7 +315,8 @@ problem that becomes shared. A record without a byte range has no key.
 `--export-sarif` reads the saved findings and the saved cards, as the page does. A report whose
 shared code was saved under another rule than this build writes asks for a rescan:
 `--validate-run`, `--export-html` and `--export-sarif` stop with one message that names the rule
-and asks for a rescan with this build.
+and asks for a rescan with this build. A report of another version gets the same kind of message
+first ([reports of another version](#analysis-naming-and-saved-report-compatibility)).
 
 <a id="sarif-migration"></a>
 
@@ -335,11 +336,18 @@ one status at one operation had `zazzlesSinkGroup/v1` and listed the others in
 
 <a id="analysis-naming-and-saved-report-compatibility"></a>
 
-### Older reports
+### Reports of another version
 
-The exports read reports of schema 1 to 4. New reports have `schema_version` 4 and
-`presentation_version` 7. Remediation needs a report in that format. An unsupported report exits 1
-with the reason. [Compatibility](findings-schema.md)
+The exports and `--validate-run` read the report that this build writes: `schema_version` 4 and
+`presentation_version` 7. A report of another version is not converted. They exit 1 before any
+other check, leave stdout empty, and print one message that names the version found and asks for
+a rescan:
+
+```text
+scan: this report has presentation_version 6; this build reads presentation_version 7: rescan the application with this build
+```
+
+Scan the application again with this build. [The saved format](findings-schema.md)
 
 `--strings` is an old name of `--analyze`.
 

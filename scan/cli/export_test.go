@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"testing"
 
@@ -13,72 +12,23 @@ import (
 )
 
 func TestExportSavedMatrix(t *testing.T) {
-	dir := t.TempDir()
-	root := filepath.Join(dir, "missing-source")
-	input := []byte(strings.ReplaceAll(`{
-		"schema_version":3,"root":"/missing-source",
-		"entries":[{"id":"e","kind":"http","name":"GET /saved","instance_id":"app","location":{"sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","span":{"file":"missing.ts","start_line":1,"end_line":1,"start_byte":1,"end_byte":2}},"http":{"method":"GET","path":"/saved"}}],
-		"registrations":[{"id":"r","entry_id":"e","origin":{"sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","span":{"file":"missing.ts","start_line":1,"end_line":1,"start_byte":1,"end_byte":2}}}],
-		"dispatch_bindings":[{"id":"d","entry_id":"e","registration_id":"r","callable_id":"c","mechanism":"direct_registration","resolution":"resolved"}],
-		"callables":[{"id":"c","name":"handle","language":"typescript","definition":{"sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","span":{"file":"missing.ts","start_line":1,"end_line":1,"start_byte":1,"end_byte":2}}}],
-		"invocation_contexts":[{"id":"i","entry_id":"e","dispatch_binding_id":"d"}],
-		"uses":[{"id":"u","entry_id":"e","invocation_context_id":"i","kind":"outbound_http_candidate",
-			"sink":{"kind":"call","text":"saved evidence","span":{"file":"missing.ts","start_line":1,"end_line":1,"start_byte":1,"end_byte":2}},
-			"assessment":{"status":"completed","answers":{"protection":"sufficient"},"finding_status":"protected_for_claim"}}]
-	}`, `"/missing-source"`, `"`+root+`"`))
-	var decoded analysis.AnalysisReport
-	if err := json.Unmarshal(input, &decoded); err != nil {
-		t.Fatal(err)
-	}
-	if decoded.SchemaVersion != 3 || decoded.SourceSchemaVersion != 0 || decoded.Uses[0].Assessment.Answers["protection"] != "sufficient" {
-		t.Fatal("lost historical provenance or raw answer")
-	}
-	checkSavedExportsWithLabel(t, input, true, "GET /saved")
-	for _, version := range []int{1, 2} {
-		versionText := strconv.Itoa(version)
-		t.Run("v"+versionText, func(t *testing.T) {
-			old := []byte(`{"schema_version":` + versionText + `,"root":` + strconv.Quote(root) + `,"entries":[{"route":{"id":"e","method":"GET","path_pattern":"/saved"}}],"uses":[{"id":"u","route_id":"e","kind":"outbound_http_candidate","assessment":{"status":"completed","answers":{"protection":"sufficient"}}}]}`)
-			legacy, err := analysis.ReadSaved(old)
-			if err != nil || legacy.SchemaVersion != 4 || legacy.SourceSchemaVersion != version ||
-				len(legacy.Uses) != 1 || legacy.Uses[0].Assessment.Answers["protection"] != "sufficient" {
-				t.Fatalf("legacy conversion lost provenance or raw evidence: %v", err)
-			}
-			checkSavedExportsWithLabel(t, old, true, "GET /saved")
-			legacy.PresentationVersion = 7
-			converted, err := json.Marshal(legacy)
-			if err != nil {
-				t.Fatal(err)
-			}
-			again, err := analysis.ReadSaved(converted)
-			if err != nil || again.SourceSchemaVersion != version || again.Uses[0].Assessment.Answers["protection"] != "sufficient" {
-				t.Fatalf("converted input lost provenance or raw evidence: %v", err)
-			}
-			checkSavedExportsWithLabel(t, converted, true, "GET /saved")
-		})
-	}
 	t.Run("v4", func(t *testing.T) {
 		current, err := os.ReadFile("../../docs/samples/python-insecure-app/findings.json")
 		if err != nil {
 			t.Fatal(err)
 		}
 		native, err := analysis.ReadSaved(current)
-		if err != nil || native.SchemaVersion != 4 || native.SourceSchemaVersion != 0 ||
+		if err != nil || native.SchemaVersion != 4 ||
 			native.Uses[0].Assessment.Answers["xss_exposure"] != "vulnerable" {
-			t.Fatalf("native input lost provenance or raw evidence: %v", err)
+			t.Fatalf("saved input lost raw evidence: %v", err)
 		}
 		checkSavedExportsWithLabel(t, current, true, "GET /")
 	})
-	t.Run("v4 other presentation", func(t *testing.T) {
-		input := bytes.Replace(input, []byte(`"schema_version":3`), []byte(`"schema_version":4,"presentation_version":6`), 1)
-		checkSavedExportsWithLabel(t, input, true, "GET /saved")
-	})
 	for name, invalid := range map[string]string{
-		"route inventory": `{"schema_version":1,"routes":[]}`,
-		"null uses":       `{"schema_version":4,"uses":null}`,
-		"wrong uses type": `{"schema_version":4,"uses":{}}`,
-		"unsupported":     `{"schema_version":5,"uses":[]}`,
-		"malformed":       `{"schema_version":4,"uses":[}`,
-		"trailing value":  `{"schema_version":4,"uses":[]}[]`,
+		"null uses":       `{"schema_version":4,"presentation_version":7,"uses":null}`,
+		"wrong uses type": `{"schema_version":4,"presentation_version":7,"uses":{}}`,
+		"malformed":       `{"schema_version":4,"presentation_version":7,"uses":[}`,
+		"trailing value":  `{"schema_version":4,"presentation_version":7,"uses":[]}[]`,
 	} {
 		t.Run(name, func(t *testing.T) { checkSavedExports(t, []byte(invalid), false) })
 	}

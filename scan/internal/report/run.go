@@ -99,6 +99,15 @@ func validateRunBytes(manifestBytes, findings []byte) (RunSummary, error) {
 
 func checkedRunBytes(manifestBytes, findings []byte) (validatedRun, error) {
 	var pair validatedRun
+	// The version comes first: a report of another version gets the one
+	// message, not a failure on a detail that hides the reason.
+	// Any other header error is kept and returned where the decode of the
+	// findings stands, so codes and their order stay; the bytes are read
+	// once.
+	header := analysis.CheckSavedVersion(findings)
+	if other := (*analysis.OtherVersionError)(nil); errors.As(header, &other) {
+		return pair, other
+	}
 	mCode, mErr := analysis.CheckRunJSON(manifestBytes, false)
 	if mErr != nil && mCode != "invalid_schema" {
 		return pair, runProblem(mCode, mErr)
@@ -116,6 +125,9 @@ func checkedRunBytes(manifestBytes, findings []byte) (validatedRun, error) {
 	}
 	if fErr != nil {
 		return pair, runProblem(fCode, fErr)
+	}
+	if header != nil {
+		return pair, runProblem("invalid_schema", header)
 	}
 	saved, err := analysis.DecodeRunFindings(findings)
 	if err != nil {
@@ -204,8 +216,10 @@ func validateRunManifest(m analysis.RunManifest) error {
 		return runFormat("invalid_schema", "unsupported run schema")
 	}
 	a := m.Artifact
-	if a.Path != analysis.RunFindingsName || a.Bytes < 0 || !runDigestValid(a.SHA256) ||
-		a.SchemaVersion != analysis.ReportSchemaVersion || a.PresentationVersion != 7 {
+	if err := analysis.CheckReportVersion(analysis.ReportHeader{SchemaVersion: &a.SchemaVersion, PresentationVersion: &a.PresentationVersion}); err != nil {
+		return err
+	}
+	if a.Path != analysis.RunFindingsName || a.Bytes < 0 || !runDigestValid(a.SHA256) {
 		return runFormat("invalid_schema", "artifact metadata is invalid")
 	}
 	if a.Bytes > analysis.RunFindingsMaxBytes {

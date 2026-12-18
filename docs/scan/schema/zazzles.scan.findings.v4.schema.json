@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Zazzles Code Scan findings v4 remediation projection",
-  "description": "Structural subset for native v4/p7 report bytes. Persisted references and evidence require separate validation.",
+  "description": "Structural subset for v4/p7 report bytes, the version this build writes; a reader asks for a rescan of any other. Persisted references and evidence require separate validation.",
   "type": "object",
   "required": ["schema_version", "presentation_version", "uses"],
   "properties": {

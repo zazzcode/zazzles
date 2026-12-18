@@ -85,7 +85,7 @@ func newPrepared(r *analysis.AnalysisReport, mode string, source int) *Prepared 
 // nativeSaved reports a saved report in this build's presentation: it is
 // read as written.
 func nativeSaved(r *analysis.AnalysisReport) bool {
-	return r.SchemaVersion == analysis.ReportSchemaVersion && r.SourceSchemaVersion == 0 &&
+	return r.SchemaVersion == analysis.ReportSchemaVersion &&
 		r.PresentationVersion == 7 && len(r.Uses) == len(r.Findings)
 }
 
@@ -98,7 +98,7 @@ func prepareInPlace(r *analysis.AnalysisReport) *Prepared {
 	case nativeSaved(r):
 		p, _ := PrepareSaved(r)
 		return p
-	case r.SchemaVersion == analysis.ReportSchemaVersion && r.SourceSchemaVersion == 0 && r.PresentationVersion == 0:
+	case r.SchemaVersion == analysis.ReportSchemaVersion && r.PresentationVersion == 0:
 		return PrepareFresh(r)
 	}
 	source := r.PresentationVersion

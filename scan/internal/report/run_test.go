@@ -97,9 +97,6 @@ func TestValidateRun(t *testing.T) {
 			changeRunFile(t, dir, analysis.RunManifestName, `"target":null}`, `"target":null}{}`)
 		}},
 		{"wrong manifest version", "invalid_schema", func(t *testing.T, dir string) { changeRunFile(t, dir, analysis.RunManifestName, "/v1", "/v0") }},
-		{"wrong findings version", "invalid_schema", func(t *testing.T, dir string) {
-			changeRunFile(t, dir, analysis.RunFindingsName, `"schema_version": 4`, `"schema_version": 3`)
-		}},
 		{"null findings uses", "invalid_schema", func(t *testing.T, dir string) {
 			changeRunFile(t, dir, analysis.RunFindingsName, `"uses": []`, `"uses": null`)
 		}},

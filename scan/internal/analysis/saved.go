@@ -15,13 +15,18 @@ type savedIndex struct {
 	findingsByUse map[string]int
 }
 
-// ValidateSaved validates persisted native evidence and presentation joins.
-// Call ReadSaved for untrusted bytes so the original wire shape is checked too.
-// A report of another shared code rule gets one OtherRuleError before any
-// other check of its records, so every reader gives the same message.
+// ValidateSaved validates persisted evidence and presentation joins of a
+// report of this build. Call ReadSaved for untrusted bytes so the original
+// wire shape is checked too. A report of another version gets one
+// OtherVersionError, and one of another shared code rule one OtherRuleError,
+// before any other check of its records, so every reader gives the same
+// message.
 func ValidateSaved(r *AnalysisReport) error {
-	if r == nil || r.SchemaVersion != ReportSchemaVersion || r.PresentationVersion != savedPresentationVersion || r.SourceSchemaVersion != 0 {
-		return errors.New("schema_version: remediation requires native schema 4, presentation 7 and no legacy provenance")
+	if r == nil {
+		return errors.New("$: no saved report")
+	}
+	if err := CheckReportVersion(r.Header()); err != nil {
+		return err
 	}
 	if err := CheckSharedCodeRule(r); err != nil {
 		return err

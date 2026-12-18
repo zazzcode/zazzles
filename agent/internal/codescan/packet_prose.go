@@ -34,27 +34,50 @@ type packetRecommendation struct {
 	Example       *string  `json:"illustrative_example"`
 }
 
+// entryAccessDetail holds the recorded access facts of an entry that the
+// intake reader does not type.
+type entryAccessDetail struct {
+	Roles      json.RawMessage `json:"roles"`
+	Gaps       json.RawMessage `json:"gaps"`
+	RejectsAll json.RawMessage `json:"rejects_all"`
+}
+
 // loadCaptureForPacket loads a capture and the prose of each finding from the
 // same validated findings bytes.
 func loadCaptureForPacket(path string, b *budget) (capture, map[string]packetProse, error) {
+	c, prose, _, err := loadCaptureWithAccess(path, b)
+	return c, prose, err
+}
+
+// loadCaptureWithAccess also returns the access detail of each entry, read in
+// the same pass as the prose.
+func loadCaptureWithAccess(path string, b *budget) (capture, map[string]packetProse, map[string]entryAccessDetail, error) {
 	c, raw, err := loadCaptureBytes(path, b)
 	if err != nil {
-		return c, nil, err
+		return c, nil, nil, err
 	}
 	var doc struct {
 		Findings []struct {
 			ID string `json:"id"`
 			packetProse
 		} `json:"findings"`
+		Entries []struct {
+			ID     string            `json:"id"`
+			Access entryAccessDetail `json:"access"`
+		} `json:"entries"`
 	}
 	if err := json.Unmarshal(raw, &doc); err != nil {
-		return c, nil, errors.New("invalid_schema: findings fields are malformed")
+		return c, nil, nil, errors.New("invalid_schema: findings fields are malformed")
 	}
 	prose := make(map[string]packetProse, len(doc.Findings))
 	for _, f := range doc.Findings {
 		prose[f.ID] = f.packetProse
 	}
-	return c, prose, nil
+	access := make(map[string]entryAccessDetail, len(doc.Entries))
+	for _, e := range doc.Entries {
+		access[e.ID] = e.Access
+	}
+	return c, prose, access, nil
 }
 
 func proseText(raw json.RawMessage) *string {

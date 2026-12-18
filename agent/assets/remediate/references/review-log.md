@@ -18,9 +18,9 @@ The rules are in the handoff. This card shows the commands. Run them from the ta
 ## Requests
 
 Every request has `"schema": "zazzles.agent.review/v1"`. Item requests name a saved `scan-packet` response as an
-absolute `packet` path and its `work_ids`. `application` is the absolute directory the packet's paths are relative to.
-`by` names `role` (`engineer`, `verifier` or `owner`), `branch`, the full `commit` and a `name`, so that a verifier can
-be told apart from the engineer.
+absolute `packet` path and its `work_ids`. Packet v1 and v2 are accepted; only `packets` are items, never context.
+`application` is the absolute directory the packet's paths are relative to. `by` names `role` (`engineer`, `verifier`
+or `owner`), `branch`, the full `commit` and a `name`, so that a verifier can be told apart from the engineer.
 
 | Command | Request members besides the item | Result |
 | --- | --- | --- |

@@ -217,6 +217,8 @@ Packages such as `flow`, `trace`, `policy` or `findings` do not exist. A new pac
 | Package | Responsibility |
 | --- | --- |
 | `internal/sensitivefields` | The list of sensitive field names: the embedded foundation list, safe reading of the project's file, matching. It imports neither tool |
+| `internal/reportversion` | The version marks of a saved report and the rescan messages. It imports neither tool |
+| `internal/scanmeaning` | The meanings the Agent reads: outcomes, check answers, problem keys, setting groups. It imports neither tool ([one owner for each meaning](decisions.md#one-owner-for-each-meaning)) |
 
 ### Dependency Audit
 

@@ -13,11 +13,11 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"slices"
 	"strings"
 
 	"github.com/zazzcode/zazzles/internal/reportversion"
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 )
 
 // OtherRuleError is the one message for a report whose shared code was saved
@@ -48,54 +48,21 @@ const (
 // file.
 const fileMappingMechanism = "server_file_mapping"
 
-// Outcome is the result of one record as people read it. The order is the
-// order of severity: a lower value is worse.
-type Outcome int
+// Outcome is the result of one record as people read it
+// (internal/scanmeaning).
+type Outcome = scanmeaning.Outcome
 
 const (
-	OutcomeConfirmed Outcome = iota
-	OutcomePoorPractice
-	OutcomeReview
-	OutcomeProtected
-	OutcomeNotApplicable
+	OutcomeConfirmed     = scanmeaning.OutcomeConfirmed
+	OutcomePoorPractice  = scanmeaning.OutcomePoorPractice
+	OutcomeReview        = scanmeaning.OutcomeReview
+	OutcomeProtected     = scanmeaning.OutcomeProtected
+	OutcomeNotApplicable = scanmeaning.OutcomeNotApplicable
 )
 
-// OutcomeOf is the outcome of a record: Not applicable by its status; a
-// finding is Confirmed or Poor practice by its status; a protection record is
-// Protected; any other record is Review. Rows, cards, totals, text and the
+// OutcomeOf is the outcome of a record. Rows, cards, totals, text and the
 // console line all read this one rule.
-func OutcomeOf(f Finding) Outcome {
-	switch {
-	case f.Status == "not_applicable":
-		return OutcomeNotApplicable
-	case f.RecordType == "finding" && f.Status == "confirmed_vulnerability":
-		return OutcomeConfirmed
-	case f.RecordType == "finding":
-		return OutcomePoorPractice
-	case f.RecordType == "protection":
-		return OutcomeProtected
-	}
-	return OutcomeReview
-}
-
-// Active reports an outcome that still asks for work: Confirmed, Poor
-// practice or Review.
-func (o Outcome) Active() bool { return o <= OutcomeReview }
-
-// Words names an outcome for people.
-func (o Outcome) Words() string {
-	switch o {
-	case OutcomeConfirmed:
-		return "Confirmed"
-	case OutcomePoorPractice:
-		return "Poor practice"
-	case OutcomeReview:
-		return "Review"
-	case OutcomeProtected:
-		return "Protected"
-	}
-	return "Not applicable"
-}
+func OutcomeOf(f Finding) Outcome { return scanmeaning.OutcomeOf(f.RecordType, f.Status) }
 
 // OutcomeCounts counts problems by the column of their worst outcome.
 type OutcomeCounts struct {
@@ -128,32 +95,20 @@ func (c OutcomeCounts) Plus(o OutcomeCounts) OutcomeCounts {
 // behind the operation. The kind of an entry is never read.
 func CardEligible(entriesBehind int) bool { return entriesBehind >= 2 }
 
-// ProblemKey is the identity of one problem, zazzlesProblem/v1: the
-// lowercase hexadecimal SHA-256 of the compact JSON array [file, start byte,
-// end byte, primary type], as encoding/json writes it, with one more member
-// when the problem has a target: the setting target (SettingTarget) for a
-// setting, or the owner entry ID for a problem at one entry or page. A
-// problem on a card has no target.
+// ProblemKey is the identity of one problem, zazzlesProblem/v1
+// (internal/scanmeaning).
 func ProblemKey(file string, start, end int, primaryType string, target any) string {
-	key := []any{file, start, end, primaryType}
-	if target != nil {
-		key = append(key, target)
-	}
-	raw, _ := json.Marshal(key)
-	sum := sha256.Sum256(raw)
-	return hex.EncodeToString(sum[:])
+	return scanmeaning.ProblemKey(file, start, end, primaryType, target)
 }
 
 // PrimaryType is the primary type of a record: its first finding type, else
 // the kind of its declared check, else the kind of its use.
 func PrimaryType(u *CandidateUse, f Finding) string {
-	switch {
-	case len(f.TypeIDs) > 0:
-		return f.TypeIDs[0]
-	case u.Check != nil && u.Check.Kind != "":
-		return u.Check.Kind
+	check := ""
+	if u.Check != nil {
+		check = u.Check.Kind
 	}
-	return u.Kind
+	return scanmeaning.PrimaryType(f.TypeIDs, check, u.Kind)
 }
 
 // CardID derives the ID of a card: "card:v1:" and the SHA-256 of the compact
@@ -499,7 +454,7 @@ func BuildHomes(r *AnalysisReport) (*Homes, error) {
 			target = h.Of[i].ID
 		}
 		key := ""
-		if s.File != "" && s.EndByte > s.StartByte && s.StartByte >= 0 {
+		if scanmeaning.Located(s.File, s.StartByte, s.EndByte) {
 			key = ProblemKey(s.File, s.StartByte, s.EndByte, typ, target)
 		}
 		if settingHome[i] != nil {
@@ -693,28 +648,23 @@ func BuildHomes(r *AnalysisReport) (*Homes, error) {
 }
 
 // rangelessSettingNames names each setting record without a byte range by
-// its finding ID and its occurrence among the records of that ID, in the
-// order of their use ID, entry, invocation context and sink, so that the
-// name does not change when the records are reordered.
+// its saved fields (scanmeaning.SettingRecordName), so that the name does not
+// change when the records are reordered.
 func rangelessSettingNames(r *AnalysisReport, uses []int) map[int]string {
-	byID := map[string][]int{}
+	var at []int
+	var records []scanmeaning.SettingRecord
 	for i, f := range r.Findings {
 		u := &r.Uses[uses[i]]
 		s := u.Sink.Span
-		if u.Configuration != nil && !(s.File != "" && s.EndByte > s.StartByte && s.StartByte >= 0) {
-			byID[f.ID] = append(byID[f.ID], i)
+		if u.Configuration != nil && !scanmeaning.Located(s.File, s.StartByte, s.EndByte) {
+			at = append(at, i)
+			records = append(records, scanmeaning.SettingRecord{FindingID: f.ID, UseID: u.ID, EntryID: u.EntryID,
+				InvocationContextID: u.InvocationContextID, File: s.File, StartLine: s.StartLine, SinkText: u.Sink.Text})
 		}
 	}
-	names := map[int]string{}
-	for id, list := range byID {
-		slices.SortStableFunc(list, func(a, b int) int {
-			x, y := &r.Uses[uses[a]], &r.Uses[uses[b]]
-			return cmp.Or(strings.Compare(x.ID, y.ID), strings.Compare(x.EntryID, y.EntryID), strings.Compare(x.InvocationContextID, y.InvocationContextID),
-				strings.Compare(x.Sink.Span.File, y.Sink.Span.File), cmp.Compare(x.Sink.Span.StartLine, y.Sink.Span.StartLine), strings.Compare(x.Sink.Text, y.Sink.Text))
-		})
-		for n, i := range list {
-			names[i] = fmt.Sprintf("record %s %d", id, n)
-		}
+	names := make(map[int]string, len(at))
+	for n, name := range scanmeaning.SettingRecordName(records) {
+		names[at[n]] = name
 	}
 	return names
 }

@@ -109,7 +109,8 @@ with a repeated use ID gets no homes.
 
 The Agent reader shares no Go type of the report with the scanner, because the installed tools must read a bundle without the
 scanner. Only module-root packages that import neither tool are shared: `internal/reportversion` for the version marks and the
-rescan messages, and `internal/sensitivefields`. So each other rule exists twice, and nothing in the compiler keeps the copies
+rescan messages, `internal/sensitivefields`, and `internal/scanmeaning` for the meanings the Agent reads
+([one owner for each meaning](decisions.md#one-owner-for-each-meaning)). So each other rule exists twice, and nothing in the compiler keeps the copies
 equal:
 
 - A new saved field is validated in both readers in the same change. Until then it passes unseen: both ignore most unknown fields

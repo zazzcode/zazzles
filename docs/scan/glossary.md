@@ -32,6 +32,12 @@ the same definitions.
 - **Carrier:** the entry that a setting is recorded on, because every record needs one. It links to
   the setting and is not its cause. [Where each problem is
   shown](interpreting-results.md#where-each-problem-is-shown)
+- **Check answer:** what the saved check in front of one operation says for its own claim. It is not the
+  status of the finding. [A finding's status and a check's
+  answer](interpreting-results.md#status-and-check-answer)
+  - **protects:** the check is enough for this claim. The finding can still be Review.
+  - **does not protect:** the check is not enough for this claim.
+  - **not judged:** there is no answer, or its word is not known. It says nothing about the code.
 - **Claim:** one security question about one operation, field or control, such as whether an input can
   change a database query.
 - **Decision model, judge:** a model that picks one answer for each question from a fixed list and

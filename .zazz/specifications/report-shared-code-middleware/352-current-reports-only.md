@@ -229,3 +229,24 @@ the fields that PR 3 makes required; in-memory `HTML` and `SARIF` keep working; 
 2026-12-18 · Lead · Committed as the tracked contract on `report-current-reader`, pinned at `85763550` (step 04 after its
 review loop). At that base `ValidateSaved` already gives `OtherRuleError` for `--validate-run`, `--export-html` and
 `--export-sarif`; PR 1a adds the version check before it.
+
+2026-12-18 · PR 1a (Opus implementer) · Removed, by file: `scan/internal/analysis/json.go` (whole file:
+`AnalysisReport.UnmarshalJSON`, `reportWire`, `legacyEntry`, `legacyClientEntry`, `convertLegacyEntries`,
+`legacyLocation`, `addLegacyEntry`, `normalizeUseRoles`); `json_test.go` (`TestGuidelineMetadataCompatibility`) and
+`report_compatibility_test.go` (`TestReportSchemaCompatibility`, `TestLegacyEntryNamespacesRemainDistinct`);
+`saved_wire.go`: the second path of `ReadSaved`, `savedHeader` with `Origin` and its "origin 1 or 2" rule (now
+`ReportHeader` and `recordSavedMark`), and `source_schema_version` in the wire check's list of legacy keys (the header
+check owns it; `practice`, `client_entries`, `route_id`, `client_id` stay until PR 2); `analysis.go`:
+`SourceSchemaVersion`; `report_entries.go`: duplicate use IDs under an origin; `saved.go`, `run.go`, `report/run.go`: the
+three own wordings ("remediation requires native schema 4 …", "findings require native schema 4 and presentation 7", the
+version part of "artifact metadata is invalid"), now `OtherVersionError`; `report/prepared.go`, `report/html.go`: the
+`SourceSchemaVersion` conjuncts only; `scan/cli/export.go`: the native condition on the group check. Added
+`analysis/other_version.go` (`ReportHeader`, `OtherVersionError`, `CheckReportVersion`, `CheckSavedVersion` in
+`saved_wire.go`); `checkedRunBytes` checks the findings version before any other check. Message, as decided: "this report
+has `<field>` `<found>`; this build reads `<field>` `<want>`: rescan the application with this build"; an absent mark reads
+"no `<field>`", and `source_schema_version` reads "reports without `source_schema_version`". A version mark that is not an
+integer stays a malformed header, as before. Tests: `TestSavedAnalysisSchemaExports` moved into
+`TestExportOtherVersion`; schema 1 to 3 rows removed from `TestCommandReportHistory`, `TestOutboundComponentHistory`,
+`TestXSSComponentHistory`; `TestComponentReportCompatibility` rows now schema 4 holding earlier question versions (the
+`validation-use-v2` display stays covered until PR 1b decides it). `.zazz/standards/scan-design.md` ("older reports keep
+validating") is not edited here: PR 337 owns that paragraph (C8).

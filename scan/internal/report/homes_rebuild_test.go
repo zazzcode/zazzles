@@ -101,10 +101,11 @@ func rbOneValue(art, finding string) map[string]string {
 }
 
 // savedOneValue renders, for every record on a card or settings row, each
-// block that is one value from the record's own data, none left out, and
-// reads it as rbOneValue reads the page.
-func savedOneValue(r *analysis.AnalysisReport) (map[string]map[string]string, error) {
-	v, err := BuildReview(r, nil)
+// block that is one value from the record's own data and the run manifest
+// the page was rendered with (nil for none), none left out, and reads it as
+// rbOneValue reads the page.
+func savedOneValue(r *analysis.AnalysisReport, run *analysis.RunManifest) (map[string]map[string]string, error) {
+	v, err := BuildReview(r, run)
 	if err != nil {
 		return nil, err
 	}
@@ -485,15 +486,16 @@ func savedEvidence(u *analysis.CandidateUse) *rebuiltRecord {
 }
 
 // rebuildDiffs compares every record on a card or settings row of page with
-// the saved record of r and returns the differences, with the number of
-// records compared.
-func rebuildDiffs(page string, r *analysis.AnalysisReport) (int, []string) {
+// the saved record of r, and the run manifest the page was rendered with
+// (nil for none), and returns the differences, with the number of records
+// compared.
+func rebuildDiffs(page string, r *analysis.AnalysisReport, run *analysis.RunManifest) (int, []string) {
 	h, err := analysis.BuildHomes(r)
 	if err != nil {
 		return 0, []string{err.Error()}
 	}
 	got := rebuildFromPage(page)
-	saved, err := savedOneValue(r)
+	saved, err := savedOneValue(r, run)
 	if err != nil {
 		return 0, []string{err.Error()}
 	}
@@ -637,7 +639,7 @@ func foldReasonDiff(r *analysis.AnalysisReport, i int, group, problem []int, got
 // saved records.
 func assertRebuilt(t *testing.T, page string, r *analysis.AnalysisReport) {
 	t.Helper()
-	checked, diffs := rebuildDiffs(page, r)
+	checked, diffs := rebuildDiffs(page, r, nil)
 	if checked == 0 {
 		t.Error("no record on a card or settings row")
 	}

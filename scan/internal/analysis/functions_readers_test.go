@@ -250,9 +250,48 @@ func mutateFunctionCapture(t *testing.T, capture []byte, m functionMutation) []b
 	for _, k := range m.Delete {
 		delete(target, k)
 	}
+	rekeyFunctionCards(doc, oldID, target["id"])
 	out, err := json.Marshal(doc)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return out
+}
+
+// rekeyFunctionCards keeps the saved cards of a rule 2 capture in step with
+// a change of its function references, as the scanner saves them: a card
+// whose function was renamed takes the new ID, and a card whose function no
+// use names any more becomes one card for each of its places.
+func rekeyFunctionCards(doc map[string]any, oldID, newID any) {
+	shared, _ := doc["shared_code"].(map[string]any)
+	cards, _ := shared["cards"].([]any)
+	if cards == nil {
+		return
+	}
+	named := map[any]bool{}
+	for _, u := range doc["uses"].([]any) {
+		if id, ok := u.(map[string]any)["function_id"]; ok {
+			named[id] = true
+		}
+	}
+	out := []any{}
+	for _, c := range cards {
+		c := c.(map[string]any)
+		fn, ok := c["function_id"]
+		switch {
+		case !ok || named[fn]:
+			out = append(out, c)
+		case fn == oldID && named[newID]:
+			c["function_id"], c["id"] = newID, analysis.CardID(newID.(string), "")
+			out = append(out, c)
+		default:
+			for _, place := range c["place_ids"].([]any) {
+				out = append(out, map[string]any{"id": analysis.CardID("", place.(string)), "place_ids": []any{place}})
+			}
+		}
+	}
+	slices.SortFunc(out, func(a, b any) int {
+		return strings.Compare(a.(map[string]any)["id"].(string), b.(map[string]any)["id"].(string))
+	})
+	shared["cards"] = out
 }

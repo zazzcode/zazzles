@@ -1082,7 +1082,7 @@ func TestTextRebuiltRecords(t *testing.T) {
 				if fresh {
 					Text(&b, r)
 				} else {
-					writeText(&b, r)
+					textSaved(&b, r)
 				}
 				checked, diffs := textRebuildDiffs(b.String(), r)
 				if checked == 0 || strings.Contains(b.String(), " with=") || strings.Contains(b.String(), "\ngrouped ") {
@@ -1098,10 +1098,16 @@ func TestTextRebuiltRecords(t *testing.T) {
 	// current, and its reason's summary, record 9's, once in the problem.
 	r := foldReasonReport(true)
 	var b strings.Builder
-	writeText(&b, r)
+	textSaved(&b, r)
 	text := b.String()
 	if !strings.Contains(text, "id="+r.Findings[1].ID+" summary=") || strings.Count(text, r.Findings[2*9+1].Summary+"\n") != 1 ||
 		!strings.Contains(text, savedTextHead+": "+savedTextNote+"\n"+r.Findings[1].Summary+"\n") {
 		t.Errorf("the stale fold's first record is not written with its own text:\n%s", text)
 	}
+}
+
+// textSaved writes the text of a report read as saved, without Enrich.
+func textSaved(w *strings.Builder, r *analysis.AnalysisReport) {
+	p, _ := PrepareSaved(r)
+	TextPrepared(w, p)
 }

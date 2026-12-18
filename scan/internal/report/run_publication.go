@@ -82,8 +82,16 @@ func runExecutableDigest() *string {
 
 // WriteRunBundle writes a fresh report run and publishes its marker only
 // after all existing artifacts are closed and their exact bytes verified.
+// It prepares a copy of the report as a report of this run.
 func WriteRunBundle(base string, r *analysis.AnalysisReport, m analysis.RunManifest) (string, error) {
-	return writeBundle(base, r, newRunPublication(m))
+	c := *r
+	return writeBundle(base, PrepareFresh(&c), newRunPublication(m))
+}
+
+// WritePreparedRunBundle writes and publishes the run of a prepared report
+// of this run.
+func WritePreparedRunBundle(base string, p *Prepared, m analysis.RunManifest) (string, error) {
+	return writeBundle(base, p, newRunPublication(m))
 }
 
 type runPublication struct {

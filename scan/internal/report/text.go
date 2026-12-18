@@ -14,18 +14,20 @@ import (
 // other exports. Its parts and counts are those of the HTML page: the
 // settings, the shared code cards, then each entry with its own problems and
 // the problems it reaches that are shown elsewhere.
+// Text prepares the report as a report of this run, in place; a scan that
+// has prepared its report passes it to TextPrepared.
 func Text(w io.Writer, r *analysis.AnalysisReport) {
-	Enrich(r)
-	writeText(w, r)
+	TextPrepared(w, PrepareFresh(r))
 }
 
-// writeText writes the text report of a report whose records are final.
-func writeText(w io.Writer, r *analysis.AnalysisReport) {
+// TextPrepared writes the text report of a prepared report.
+func TextPrepared(w io.Writer, p *Prepared) {
+	r := p.Report
 	fmt.Fprintf(w, "entries: %d result records: %d\n", len(r.Entries), len(r.Uses))
 	for _, line := range sensitiveFieldLines(r.SensitiveFields) {
 		fmt.Fprintf(w, "sensitive fields: %s\n", line)
 	}
-	h, err := analysis.BuildHomes(r)
+	h, err := p.Homes, p.HomesErr
 	if err != nil {
 		fmt.Fprintf(w, "homes: %v\n", err)
 		return

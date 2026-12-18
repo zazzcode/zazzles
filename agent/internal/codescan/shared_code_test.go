@@ -90,7 +90,7 @@ func resortSharedPlaces(r map[string]any) {
 
 func newerMiddlewarePlace(r map[string]any) {
 	shared := r["shared_code"].(map[string]any)
-	shared["version"] = 2.0
+	shared["version"] = 99.0
 	place := map[string]any{}
 	for k, v := range sharedPlaceOfRole(r, "operation") {
 		place[k] = v
@@ -174,7 +174,7 @@ var sharedCodeMalformed = []struct {
 
 // TestReadSharedCode is the Agent half of the reader checks. The intake
 // reader accepts the scanner's reports, an older report without shared code
-// and a rule version 2 report with a middleware place, which it skips with
+// and a rule version 99 report with a middleware place, which it skips with
 // the newer-version note; it rejects each shape case.
 func TestReadSharedCode(t *testing.T) {
 	raw := sharedCodeCapture(t, "js")
@@ -218,10 +218,10 @@ func TestReadSharedCode(t *testing.T) {
 		}
 		newerEdit := editSharedCode(t, raw, func(r map[string]any) {
 			tc.edit(r)
-			r["shared_code"].(map[string]any)["version"] = 2.0
+			r["shared_code"].(map[string]any)["version"] = 99.0
 		})
 		if _, err := readSharedCodeReport(newerEdit); err == nil {
-			t.Errorf("version 2, %s accepted", tc.name)
+			t.Errorf("version 99, %s accepted", tc.name)
 		}
 	}
 	if _, err := readSharedCodeReport(editSharedCode(t, raw, func(r map[string]any) { r["shared_code"] = nil })); err == nil {

@@ -139,9 +139,9 @@ func TestMixedEntryPipeline(t *testing.T) {
 			}
 			represented := 0
 			for _, result := range sarif.Runs[0].Results {
-				var grouped []string
-				json.Unmarshal(result.Properties["scan.groupedUseIds"], &grouped)
-				represented += 1 + len(grouped)
+				var members []json.RawMessage
+				json.Unmarshal(result.Properties["scan.members"], &members)
+				represented += len(members)
 			}
 			if len(sarif.Runs) != 1 || represented != len(r.Findings) {
 				t.Fatal("SARIF count drift")

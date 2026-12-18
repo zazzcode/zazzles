@@ -269,7 +269,8 @@ sent to the decision model, and neither changes an ID, status, assessment or req
 check that a row carries the digest of its file in `files` where the file is listed, that each
 reference names a row of the operation's file and digest whose bytes and lines hold the operation,
 that no smaller row holds it, that uses at one operation agree, and that two rows of one file are
-nested or apart. No page, SARIF result or Agent packet shows the function yet.
+nested or apart. The page names the function on its row of shared code, and a saved card names it
+in [`function_id`](#shared-code).
 
 ### Shared code
 
@@ -281,7 +282,7 @@ control is missing, or that an entry without a finding is safe.
 
 | Member | Values and interpretation |
 | --- | --- |
-| `version` | Rule version. Rule version 1 lists operations, value steps and wrappers, and no middleware. |
+| `version` | Rule version, now 2. Rule 2 lists operations, value steps and wrappers, and no middleware, and saves `cards` and `included_pages`. A report of another version asks for a rescan. |
 | `places` | Every shared place, without a cap, ordered by `counts.findings`, `counts.review` and `counts.entries`, each descending, then by `id`. |
 | `places[].id` | `place:v1:` and a SHA-256 of the role, file, start and end byte and the file digest. An edit to the file gives a new ID. |
 | `places[].role` | `operation`: the operation of a use. `value_step`: a function, recorded as `helper_definition`, that the use's value passes through. `wrapper`: a `wrapper_definition` that the framework analysis recorded for an entry. |
@@ -291,9 +292,17 @@ control is missing, or that an entry without a finding is safe.
 | `places[].entries[]` | `entry_id`, the `use_ids` of that entry at the place and their distinct final `statuses`, each sorted. Sorted by entry ID. |
 | `places[].entries[].input_source_here` | For a value step: `inside` when every recorded source of the values that pass through lies inside the place, `outside` when none does, `mixed` otherwise. It says where the analyzer recorded the input, not where the code reads it. Null for other roles. |
 | `places[].siblings_without` | For a wrapper: entries in the folder of an entry that records it, that record neither it nor another wrapper place. Empty for other roles. |
+| `cards` | The rows of the shared code part: one card for each [function](#function-around-an-operation) that holds a shared operation, or one for a shared operation without a recorded function. Sorted by `id`. An empty array when there is none. |
+| `cards[].id` | `card:v1:` and the SHA-256 of the compact JSON array `["card", function ID]`, or `["operation", place ID]` for a card without a function. |
+| `cards[].function_id` | The function's ID; absent for a card without a function. |
+| `cards[].place_ids` | The operation places of the card, sorted. A card without a function holds one. |
+| `included_pages` | Shared operations in a file that one page includes and one other entry opens directly; the page's entry owns their records, and they are on no card. Sorted by `place_id`. An empty array when there is none. |
+| `included_pages[]` | `place_id` of the operation, `owner_entry_id` of the page, `direct_entry_id` of the entry that opens the file. |
 
-A place is listed when two or more entries reach it and, for an operation or a value
-step, at least one use there is a finding or Review. A value step needs a transfer of
+A place is listed when two or more entries reach it and, for a value step, at least one
+use there is a finding or Review. An operation whose records are all Protected or Not
+Applicable is listed too, because a card shows every caller; the page and SARIF list as
+facts only the operations with a finding or Review. A value step needs a transfer of
 one of the use's dependencies inside it whose kind is not `sink_binding`,
 `receiver_binding`, `logger_binding`, `module_import` or `call_binding`; those kinds
 bind the object an operation is called on, not the value. The use's handler, its entry
@@ -301,11 +310,23 @@ registration and the smallest function holding its operation are not value steps
 wrapper place lists every use of every entry that records it, also an entry without
 uses.
 
+An operation goes on a card or an included page when it has records, its file was read in
+one version, and two or more entries reach it with a record that is no setting. It is an
+included page when exactly two entries reach it: one opens its file directly, by a callable
+registered in that file that holds the operation, and the other is a page registered in another
+file that includes it. Every other such operation goes on the card of its function, or on a
+card of its own. A reader derives the rest from the saved records: the problems, their keys
+and counts, the order of the rows and the entries behind each.
+
 Both readers check the shape: well-formed unique IDs, known entries and uses, each use
 under its own entry, counts that match the listed statuses, known `input_source_here`
-values and sorted lists. The scanner's reader recomputes a list of its own rule version
-and rejects any difference. A list of another rule version passes on its shape, and a
-role the reader does not know is accepted there and not shown.
+values and sorted lists. For cards and pages they check that each ID is well formed and
+derived as above, that each place is an operation of the list on one card or page at most,
+and that a function is known. The scanner's reader recomputes a list of rule 2 and rejects
+any difference; the Agent checks each card and page of rule 2 against the records. Neither
+reader reads the cards or pages of another rule. The scanner's reader refuses such a report
+before any of these checks, with one message that names the rule and asks for a rescan:
+`--validate-run` and the HTML and SARIF exports stop with it.
 
 ### List of sensitive field names
 

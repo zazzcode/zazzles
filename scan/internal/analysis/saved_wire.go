@@ -208,6 +208,8 @@ var savedRequired = map[reflect.Type][]string{
 	reflect.TypeFor[SharedPlace]():             {"id", "role", "evidence_kind", "location", "sha256", "title", "counts", "entries", "siblings_without"},
 	reflect.TypeFor[SharedPlaceCounts]():       {"entries", "entries_with_finding", "findings", "review", "protected", "not_applicable"},
 	reflect.TypeFor[SharedPlaceEntry]():        {"entry_id", "use_ids", "statuses", "input_source_here"},
+	reflect.TypeFor[SharedCard]():              {"id", "place_ids"},
+	reflect.TypeFor[SharedIncludedPage]():      {"place_id", "owner_entry_id", "direct_entry_id"},
 	reflect.TypeFor[sensitivefields.Summary](): {"source", "entries", "sha256"},
 	reflect.TypeFor[SettingScope]():            {"kind"},
 	reflect.TypeFor[Application]():             {"id", "root", "entry_ids"},
@@ -326,7 +328,7 @@ func (r *savedWireReader) object(path string, ty reflect.Type, depth int) error 
 		if r.runManifest && runCoverageWirePath(path) {
 			required = required || known && field.kind.Kind() != reflect.Pointer || ty == reflect.TypeFor[map[string]int]()
 		}
-		if !r.wireOnly && ty == reflect.TypeFor[CandidateUse]() && key == "function_id" {
+		if !r.wireOnly && (ty == reflect.TypeFor[CandidateUse]() || ty == reflect.TypeFor[SharedCard]()) && key == "function_id" {
 			// A writer leaves the reference out when there is none.
 			token, err := r.decoder.Token()
 			if err == nil && token == nil {
@@ -367,6 +369,8 @@ func savedFieldRequired(ty reflect.Type, key string) bool {
 	switch ty {
 	case savedReportType:
 		return key == "findings" || key == "shared_code" || key == "sensitive_fields" || key == "applications" || key == "functions"
+	case reflect.TypeFor[SharedCodeReport]():
+		return key == "cards" || key == "included_pages"
 	case reflect.TypeFor[CandidateUse]():
 		return key == "sensitive_field_entries" || key == "setting_scope" || key == "function_id"
 	case reflect.TypeFor[SettingScope]():
@@ -417,7 +421,7 @@ func savedIndexedList(path string, elem reflect.Type) bool {
 	case "grouped_use_ids", "linked_use_ids", "related_findings", "server_side_requests",
 		"use_ids", "coverage_row_ids", "linked_finding_ids", "resolution_indices", "omission_indices",
 		"related_entries", "citation", "cited_ids", "dependencies", "omitted", "controls", "context", "required",
-		"eligible_entries", "selected_entries", "check_ids", "siblings_without", "entry_ids":
+		"eligible_entries", "selected_entries", "check_ids", "siblings_without", "entry_ids", "place_ids":
 		return true
 	default:
 		return false

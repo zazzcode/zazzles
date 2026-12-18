@@ -97,20 +97,20 @@ func TestPathPipelineParity(t *testing.T) {
 			if err := json.Unmarshal(sarifRaw, &sarif); err != nil {
 				t.Fatal(err)
 			}
-			grouped := 0
-			for _, f := range findings {
-				if f.GroupedInto != "" {
-					grouped++
-				}
-			}
-			count, failures, passes := grouped, 0, 0
+			// One SARIF result stands for each problem: its members are
+			// counted by their own status.
+			count, failures, passes := 0, 0, 0
 			for _, res := range sarif.Runs[0].Results {
-				if id, _ := res["ruleId"].(string); strings.HasPrefix(id, "scan/path-traversal") {
+				if id, _ := res["ruleId"].(string); !strings.HasPrefix(id, "scan/path-traversal") {
+					continue
+				}
+				members, _ := res["properties"].(map[string]any)["scan.members"].([]any)
+				for _, m := range members {
 					count++
-					switch res["kind"] {
-					case "fail":
+					switch m.(map[string]any)["status"] {
+					case "confirmed_vulnerability", "poor_practice":
 						failures++
-					case "pass":
+					case "protected_for_claim":
 						passes++
 					}
 				}
@@ -137,14 +137,6 @@ func TestPathPipelineParity(t *testing.T) {
 				}
 				if f.RecordType == "protection" && f.Status == "protected_for_claim" {
 					wantPass++
-				}
-				if f.GroupedInto != "" {
-					// One SARIF result stands for its group (grouped_use_ids).
-					if f.RecordType == "finding" {
-						failures++
-					} else if f.RecordType == "protection" {
-						passes++
-					}
 				}
 			}
 			if count != len(findings) || failures != wantFail || passes != wantPass || wantFail != confirmed+poor || wantPass != protected {

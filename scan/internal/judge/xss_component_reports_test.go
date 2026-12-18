@@ -58,15 +58,14 @@ func TestXSSComponentReportParity(t *testing.T) {
 		run := sarif["runs"].([]any)[0].(map[string]any)
 		represented := 0
 		for _, item := range run["results"].([]any) {
-			f := item.(map[string]any)["properties"].(map[string]any)["scan.finding"].(analysis.Finding)
-			represented += 1 + len(f.GroupedUseIDs)
+			represented += len(item.(map[string]any)["properties"].(map[string]any)["scan.members"].([]report.SARIFMember))
 		}
 		if represented != 4 {
 			t.Fatal("SARIF use count drift")
 		}
 		invocation := run["invocations"].([]any)[0].(map[string]any)
 		props := invocation["properties"].(map[string]any)
-		if len(props["scan.entries"].([]analysis.EntryPoint)) != 6 {
+		if len(props["scan.entries"].([]report.SARIFEntry)) != 6 {
 			t.Fatal("SARIF lost zero-use registrations")
 		}
 		data, _ := json.Marshal(r)
@@ -90,18 +89,23 @@ func TestXSSComponentReportParity(t *testing.T) {
 				t.Fatal("HTML lost coverage location")
 			}
 		}
-		var shown []int
-		for i, f := range r.Findings {
-			if f.GroupedInto == "" {
-				shown = append(shown, i)
-			}
+		// Each result is read against its representative record, and each
+		// member keeps its own status.
+		byUse := map[string]int{}
+		for i, u := range r.Uses {
+			byUse[u.ID] = i
 		}
-		for k, raw := range run["results"].([]any) {
-			i := shown[k]
+		for _, raw := range run["results"].([]any) {
 			p := raw.(map[string]any)["properties"].(map[string]any)
 			f := p["scan.finding"].(analysis.Finding)
+			i := byUse[f.UseID]
 			if f.Status != r.Findings[i].Status || p["scan.useId"] != r.Uses[i].ID {
 				t.Fatal("SARIF status/source association drift")
+			}
+			for _, m := range p["scan.members"].([]report.SARIFMember) {
+				if m.Status != r.Findings[byUse[m.UseID]].Status {
+					t.Fatal("SARIF member status drift")
+				}
 			}
 		}
 	}

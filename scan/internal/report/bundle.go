@@ -15,11 +15,18 @@ import (
 
 // WriteBundle creates a fresh private run folder under base, never replacing an earlier run.
 // The directory name is operational metadata; artifact contents remain deterministic.
+// It prepares the report as a report of this run, in place.
 func WriteBundle(base string, r *analysis.AnalysisReport) (string, error) {
-	return writeBundle(base, r, nil)
+	return writeBundle(base, PrepareFresh(r), nil)
 }
 
-func writeBundle(base string, r *analysis.AnalysisReport, publication *runPublication) (string, error) {
+// WritePreparedBundle writes the bundle of a prepared report of this run.
+func WritePreparedBundle(base string, p *Prepared) (string, error) {
+	return writeBundle(base, p, nil)
+}
+
+func writeBundle(base string, p *Prepared, publication *runPublication) (string, error) {
+	r := p.Report
 	base, err := filepath.Abs(base)
 	if err != nil {
 		return "", err
@@ -44,13 +51,8 @@ func writeBundle(base string, r *analysis.AnalysisReport, publication *runPublic
 	if err != nil {
 		return "", err
 	}
-	if publication != nil {
-		// Only this fresh bundle's presentation is enriched. The validated
-		// HTML view uses the report decoded after the encoded stream closes.
-		bundleReport := *r
-		r = &bundleReport
-	}
-	Enrich(r)
+	// The validated HTML view of a published run uses the report decoded
+	// after the encoded stream closes.
 	var prepared preparedRun
 	outputs := []struct {
 		name  string
@@ -61,12 +63,12 @@ func writeBundle(base string, r *analysis.AnalysisReport, publication *runPublic
 			if publication != nil {
 				return HTMLSaved(w, prepared.pair.saved, &prepared.pair.manifest)
 			}
-			return HTML(w, r)
+			return HTMLPrepared(w, p, nil)
 		}},
 		{"findings.sarif", func(w io.Writer) error {
 			enc := json.NewEncoder(w)
 			enc.SetIndent("", "  ")
-			return enc.Encode(SARIF(r))
+			return enc.Encode(SARIFPrepared(p))
 		}},
 	}
 	for _, output := range outputs {

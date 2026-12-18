@@ -3654,8 +3654,10 @@
     "configuration"
   ],
   "shared_code": {
-    "version": 1,
-    "places": []
+    "version": 2,
+    "places": [],
+    "cards": [],
+    "included_pages": []
   },
   "applications": [
     {

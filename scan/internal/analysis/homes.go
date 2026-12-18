@@ -18,6 +18,25 @@ import (
 	"strings"
 )
 
+// OtherRuleError is the one message for a report whose shared code was saved
+// under another rule than the one this build writes. Older reports are not
+// read: no cards, view, notice or problem key is derived from it.
+type OtherRuleError struct{ Version int }
+
+func (e *OtherRuleError) Error() string {
+	return fmt.Sprintf("shared code of this report was saved under rule %d; this build reads rule %d: rescan the application with this build",
+		e.Version, SharedCodeRuleVersion)
+}
+
+// CheckSharedCodeRule returns an OtherRuleError for a report whose shared
+// code was saved under another rule, and nil otherwise.
+func CheckSharedCodeRule(r *AnalysisReport) error {
+	if s := r.SharedCode; s != nil && s.Version != SharedCodeRuleVersion {
+		return &OtherRuleError{Version: s.Version}
+	}
+	return nil
+}
+
 // Kinds of a home.
 const (
 	HomeSetting = "setting"
@@ -386,24 +405,17 @@ func (p *Problem) CallerOf(entry string) (ProblemCaller, bool) {
 // saved fields only and never grouped_into, prose or names: it is a pure
 // function of the report and gives equal output for shuffled records.
 func BuildHomes(r *AnalysisReport) (*Homes, error) {
+	if err := CheckSharedCodeRule(r); err != nil {
+		return nil, err
+	}
 	h := &Homes{Functions: r.Functions != nil, Entries: map[string]*EntryHomes{}, cardIndex: map[string]int{}, settingIndex: map[string]int{}}
+	if err := joinFindings(r, h); err != nil {
+		return nil, err
+	}
 	n := len(r.Findings)
-	h.Use, h.Of, h.ProblemOf = make([]int, n), make([]Home, n), make([]int, n)
-	queues := make(map[string][]int, len(r.Uses))
-	for i := range r.Uses {
-		queues[r.Uses[i].ID] = append(queues[r.Uses[i].ID], i)
-	}
-	for i := range r.Findings {
-		q := queues[r.Findings[i].UseID]
-		if len(q) == 0 {
-			return nil, errors.New("finding lacks its contextual use")
-		}
-		h.Use[i], queues[r.Findings[i].UseID] = q[0], q[1:]
-	}
+	h.Of, h.ProblemOf = make([]Home, n), make([]int, n)
 	use := func(i int) *CandidateUse { return &r.Uses[h.Use[i]] }
-	known := make(map[string]bool, len(r.Entries))
 	for _, e := range r.Entries {
-		known[e.ID] = true
 		h.Entries[e.ID] = &EntryHomes{}
 	}
 	notes := map[string][]int{}
@@ -422,93 +434,52 @@ func BuildHomes(r *AnalysisReport) (*Homes, error) {
 	}
 
 	// 2. Operations: every other record that is no setting, at a source span,
-	// of a known entry, quiet ones included.
-	type opState struct {
-		key     OperationKey
-		records []int
-		entries map[string]bool
-		digests map[string]bool
-		fn      string
-	}
-	ops := map[OperationKey]*opState{}
-	var opOrder []OperationKey
-	for i := range n {
-		u := use(i)
-		if settingHome[i] != nil || u.Configuration != nil {
-			continue
-		}
-		if !known[u.EntryID] {
-			notes[NoteUnknownEntry] = append(notes[NoteUnknownEntry], i)
-			continue
-		}
-		k, ok := OperationOf(u)
-		if !ok {
-			// A record whose place has a file but no range or digest the
-			// readers accept cannot be shared: it stays at its entry.
-			if u.Sink.Span.File != "" {
-				notes[NoteNoRange] = append(notes[NoteNoRange], i)
-			}
-			continue
-		}
-		o := ops[k]
-		if o == nil {
-			o = &opState{key: k, entries: map[string]bool{}, digests: map[string]bool{}}
-			ops[k] = o
-			opOrder = append(opOrder, k)
-		}
-		o.records = append(o.records, i)
-		o.entries[u.EntryID] = true
-		o.digests[u.Sink.SHA256] = true
-		if o.fn == "" {
-			o.fn = u.FunctionID
-		}
-	}
-	slices.SortFunc(opOrder, compareOperationKeys)
+	// of a known entry, quiet ones included. Its card or page comes from the
+	// saved index, or from the rule when no shared code is recorded.
+	set := collectOperations(r, h.Use, notes)
 	functions := map[string]EnclosingFunction{}
 	for _, f := range r.Functions {
 		functions[f.ID] = f
 	}
-	pages := pageIndex(r)
-	cards := map[string]*Card{}
-	newOperation := func(o *opState) Operation {
-		first := slices.MinFunc(o.records, func(a, b int) int { return cmp.Compare(h.Use[a], h.Use[b]) })
-		s := use(first).Sink
-		return Operation{File: s.Span.File, SHA256: s.SHA256, StartByte: s.Span.StartByte, EndByte: s.Span.EndByte, StartLine: s.Span.StartLine,
-			PlaceID: SharedPlaceID(SharedRoleOperation, s.Span, s.SHA256), Use: h.Use[first], Records: slices.Clone(o.records), Entries: sortedKeys(o.entries)}
+	var relations map[string]operationRelation
+	if r.SharedCode != nil {
+		relations = savedRelations(r.SharedCode)
+	} else {
+		relations = set.relations(r, h.Use, functions)
 	}
-	for _, k := range opOrder {
-		o := ops[k]
+	cards := map[string]*Card{}
+	for _, k := range set.order {
+		o := set.ops[k]
+		if len(o.records) == 0 {
+			continue
+		}
 		if len(o.digests) > 1 {
 			if CardEligible(len(o.entries)) {
 				notes[NoteTwoDigests] = append(notes[NoteTwoDigests], o.records...)
 			}
 			continue
 		}
-		if !CardEligible(len(o.entries)) {
+		op := newOperation(r, h.Use, o)
+		rel, ok := relations[op.PlaceID]
+		if !ok {
 			continue
 		}
-		op := newOperation(o)
-		if owner, direct, ok := pages.owner(op); ok {
-			h.Pages = append(h.Pages, IncludedPage{Operation: op, Owner: owner, Direct: direct})
+		if rel.owner != "" {
+			h.Pages = append(h.Pages, IncludedPage{Operation: op, Owner: rel.owner, Direct: rel.direct})
 			for _, i := range o.records {
-				h.Of[i] = Home{HomePage, owner}
+				h.Of[i] = Home{HomePage, rel.owner}
 			}
 			continue
 		}
-		fn := o.fn
-		if _, ok := functions[fn]; !ok {
-			fn = ""
-		}
-		id := CardID(fn, op.PlaceID)
-		c := cards[id]
+		c := cards[rel.card]
 		if c == nil {
-			c = &Card{ID: id, FunctionID: fn, FunctionName: functions[fn].Name}
-			cards[id] = c
+			c = &Card{ID: rel.card, FunctionID: rel.function, FunctionName: functions[rel.function].Name}
+			cards[rel.card] = c
 		}
 		c.Operations = append(c.Operations, op)
 		c.Entries = append(c.Entries, op.Entries...)
 		for _, i := range o.records {
-			h.Of[i] = Home{HomeCard, id}
+			h.Of[i] = Home{HomeCard, rel.card}
 		}
 	}
 
@@ -943,4 +914,202 @@ func (ev pageEvidence) owner(op Operation) (owner, direct string, ok bool) {
 		}
 	}
 	return owner, direct, found == 1
+}
+
+// joinFindings joins each finding to its use by use ID in report order; a
+// report that repeats a use ID joins its findings to the occurrences in turn.
+func joinFindings(r *AnalysisReport, h *Homes) error {
+	h.Use = make([]int, len(r.Findings))
+	queues := make(map[string][]int, len(r.Uses))
+	for i := range r.Uses {
+		queues[r.Uses[i].ID] = append(queues[r.Uses[i].ID], i)
+	}
+	for i := range r.Findings {
+		q := queues[r.Findings[i].UseID]
+		if len(q) == 0 {
+			return errors.New("finding lacks its contextual use")
+		}
+		h.Use[i], queues[r.Findings[i].UseID] = q[0], q[1:]
+	}
+	return nil
+}
+
+// operationRecords are the records of one operation that are no setting and
+// whose entry is known. Digests holds the file digest of every record at the
+// operation, settings included: an operation read in two versions has no
+// home of its own.
+type operationRecords struct {
+	key     OperationKey
+	records []int
+	entries map[string]bool
+	digests map[string]bool
+	fn      string
+}
+
+// operationSet is every operation of a report in file and byte order.
+type operationSet struct {
+	ops   map[OperationKey]*operationRecords
+	order []OperationKey
+}
+
+// collectOperations collects the operations of a report's records: the one
+// collector of the homes (BuildHomes) and of the saved index (SharedCode).
+// A record of an unknown entry or with a file but no range the readers
+// accept is noted when notes is not nil.
+func collectOperations(r *AnalysisReport, uses []int, notes map[string][]int) operationSet {
+	known := make(map[string]bool, len(r.Entries))
+	for _, e := range r.Entries {
+		known[e.ID] = true
+	}
+	set := operationSet{ops: map[OperationKey]*operationRecords{}}
+	at := func(k OperationKey) *operationRecords {
+		o := set.ops[k]
+		if o == nil {
+			o = &operationRecords{key: k, entries: map[string]bool{}, digests: map[string]bool{}}
+			set.ops[k] = o
+			set.order = append(set.order, k)
+		}
+		return o
+	}
+	note := func(kind string, i int) {
+		if notes != nil {
+			notes[kind] = append(notes[kind], i)
+		}
+	}
+	for i := range r.Findings {
+		u := &r.Uses[uses[i]]
+		k, ok := OperationOf(u)
+		if u.Configuration != nil {
+			// A setting is no member of an operation; its digest still
+			// names the version of the file read at that place.
+			if ok && known[u.EntryID] {
+				at(k).digests[u.Sink.SHA256] = true
+			}
+			continue
+		}
+		if !known[u.EntryID] {
+			note(NoteUnknownEntry, i)
+			continue
+		}
+		if !ok {
+			// A record whose place has a file but no range or digest the
+			// readers accept cannot be shared: it stays at its entry.
+			if u.Sink.Span.File != "" {
+				note(NoteNoRange, i)
+			}
+			continue
+		}
+		o := at(k)
+		o.records = append(o.records, i)
+		o.entries[u.EntryID] = true
+		o.digests[u.Sink.SHA256] = true
+		if o.fn == "" && u.FunctionID != "" {
+			o.fn = u.FunctionID
+		}
+	}
+	slices.SortFunc(set.order, compareOperationKeys)
+	return set
+}
+
+// eligible reports an operation that stands on a card or an included page:
+// one file version, and two or more entries behind it (CardEligible).
+func (o *operationRecords) eligible() bool {
+	return len(o.records) > 0 && len(o.digests) == 1 && CardEligible(len(o.entries))
+}
+
+// newOperation is the operation of a group of records, described by its
+// first use in report order.
+func newOperation(r *AnalysisReport, uses []int, o *operationRecords) Operation {
+	first := slices.MinFunc(o.records, func(a, b int) int { return cmp.Compare(uses[a], uses[b]) })
+	s := r.Uses[uses[first]].Sink
+	return Operation{File: s.Span.File, SHA256: s.SHA256, StartByte: s.Span.StartByte, EndByte: s.Span.EndByte, StartLine: s.Span.StartLine,
+		PlaceID: SharedPlaceID(SharedRoleOperation, s.Span, s.SHA256), Use: uses[first], Records: slices.Clone(o.records), Entries: sortedKeys(o.entries)}
+}
+
+// operationRelation is the home of one eligible operation place: a card and
+// its function, or an included page with its owner and direct entry.
+type operationRelation struct {
+	card, function string
+	owner, direct  string
+}
+
+// relations decides, once, the home of each eligible operation of a report:
+// an included page when the page predicate holds, else the card of its
+// function, else a card of the operation alone. Keyed by place ID.
+func (set operationSet) relations(r *AnalysisReport, uses []int, functions map[string]EnclosingFunction) map[string]operationRelation {
+	pages := pageIndex(r)
+	out := map[string]operationRelation{}
+	for _, k := range set.order {
+		o := set.ops[k]
+		if !o.eligible() {
+			continue
+		}
+		op := newOperation(r, uses, o)
+		if owner, direct, ok := pages.owner(op); ok {
+			out[op.PlaceID] = operationRelation{owner: owner, direct: direct}
+			continue
+		}
+		fn := o.fn
+		if _, ok := functions[fn]; !ok {
+			fn = ""
+		}
+		out[op.PlaceID] = operationRelation{card: CardID(fn, op.PlaceID), function: fn}
+	}
+	return out
+}
+
+// savedRelations reads the homes of a saved index, keyed by place ID.
+func savedRelations(s *SharedCodeReport) map[string]operationRelation {
+	out := make(map[string]operationRelation, len(s.IncludedPages))
+	for _, c := range s.Cards {
+		for _, id := range c.PlaceIDs {
+			out[id] = operationRelation{card: c.ID, function: c.FunctionID}
+		}
+	}
+	for _, p := range s.IncludedPages {
+		out[p.PlaceID] = operationRelation{owner: p.OwnerEntryID, direct: p.DirectEntryID}
+	}
+	return out
+}
+
+// sharedRelationSet is the rule 2 index of a report: its relations by place.
+type sharedRelationSet map[string]operationRelation
+
+// sharedRelations computes the rule 2 index of a report from its records.
+func sharedRelations(r *AnalysisReport) sharedRelationSet {
+	h := &Homes{}
+	if r == nil || joinFindings(r, h) != nil {
+		return nil
+	}
+	functions := make(map[string]EnclosingFunction, len(r.Functions))
+	for _, f := range r.Functions {
+		functions[f.ID] = f
+	}
+	return collectOperations(r, h.Use, nil).relations(r, h.Use, functions)
+}
+
+// saved serializes the index: cards by ID, each with its places by ID, and
+// included pages by place ID. Both are arrays, possibly empty.
+func (rel sharedRelationSet) saved() ([]SharedCard, []SharedIncludedPage) {
+	cards, pages := []SharedCard{}, []SharedIncludedPage{}
+	byID := map[string]int{}
+	for place, x := range rel {
+		if x.owner != "" {
+			pages = append(pages, SharedIncludedPage{PlaceID: place, OwnerEntryID: x.owner, DirectEntryID: x.direct})
+			continue
+		}
+		n, ok := byID[x.card]
+		if !ok {
+			n = len(cards)
+			byID[x.card] = n
+			cards = append(cards, SharedCard{ID: x.card, FunctionID: x.function, PlaceIDs: []string{}})
+		}
+		cards[n].PlaceIDs = append(cards[n].PlaceIDs, place)
+	}
+	for i := range cards {
+		slices.Sort(cards[i].PlaceIDs)
+	}
+	slices.SortFunc(cards, func(a, b SharedCard) int { return strings.Compare(a.ID, b.ID) })
+	slices.SortFunc(pages, func(a, b SharedIncludedPage) int { return strings.Compare(a.PlaceID, b.PlaceID) })
+	return cards, pages
 }

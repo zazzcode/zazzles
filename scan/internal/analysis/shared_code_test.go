@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"compress/gzip"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"io"
 	"os"
 	"reflect"
@@ -20,7 +22,7 @@ import (
 func sharedCodeCapture(t *testing.T, name string) []byte {
 	t.Helper()
 	path := "../../cli/testdata/shared-code-capture/" + name + "/findings.json"
-	if name == "hostile" {
+	if strings.HasSuffix(name, "hostile") {
 		// Stored compressed: its strings hold control characters on purpose.
 		path += ".gz"
 	}
@@ -84,11 +86,11 @@ func resortSharedPlaces(report map[string]any) {
 	})
 }
 
-// newerMiddlewarePlace turns a report into one of rule version 2 with an
+// newerMiddlewarePlace turns a report into one of rule version 99 with an
 // added middleware place, a role this build does not know.
 func newerMiddlewarePlace(report map[string]any) {
 	shared := report["shared_code"].(map[string]any)
-	shared["version"] = 2.0
+	shared["version"] = 99.0
 	base := sharedPlaceOfRole(report, "operation")
 	place := map[string]any{}
 	for k, v := range base {
@@ -195,29 +197,32 @@ var sharedCodeRecomputed = []struct {
 }
 
 // TestSavedSharedCode is the scanner half of the reader checks: the saved
-// reader accepts the scanner's report, an older report without shared code
-// and a newer rule version with a role it does not know, and rejects every
-// edit of a place of its own rule version.
+// reader accepts the scanner's report and an older report without shared
+// code, refuses a newer rule version, also one with a role it does not know,
+// with the one message that asks for a rescan, and rejects every edit of a
+// place of its own rule version.
 func TestSavedSharedCode(t *testing.T) {
-	raw := sharedCodeCapture(t, "js")
+	raw := sharedCodeCapture(t, "rule2/js")
 	saved, err := analysis.ReadSaved(raw)
 	if err != nil || saved.SharedCode == nil || len(saved.SharedCode.Places) == 0 {
 		t.Fatalf("capture: %v", err)
 	}
-	if _, err := analysis.ReadSaved(sharedCodeCapture(t, "next")); err != nil {
+	if _, err := analysis.ReadSaved(sharedCodeCapture(t, "rule2/next")); err != nil {
 		t.Fatalf("wrapper capture: %v", err)
 	}
-	if _, err := analysis.ReadSaved(sharedCodeCapture(t, "hostile")); err != nil {
+	if _, err := analysis.ReadSaved(sharedCodeCapture(t, "rule2/hostile")); err != nil {
 		t.Fatalf("capture of source with hostile text: %v", err)
 	}
-	accepted := map[string][]byte{
-		"older report":          editSharedCode(t, raw, func(r map[string]any) { delete(r, "shared_code") }),
-		"newer rule version":    editSharedCode(t, raw, func(r map[string]any) { r["shared_code"].(map[string]any)["version"] = 2.0 }),
-		"newer role middleware": editSharedCode(t, raw, newerMiddlewarePlace),
+	if _, err := analysis.ReadSaved(editSharedCode(t, raw, func(r map[string]any) { delete(r, "shared_code") })); err != nil {
+		t.Errorf("older report rejected: %v", err)
 	}
-	for name, input := range accepted {
-		if _, err := analysis.ReadSaved(input); err != nil {
-			t.Errorf("%s rejected: %v", name, err)
+	for name, input := range map[string][]byte{
+		"newer rule version":    editSharedCode(t, raw, func(r map[string]any) { r["shared_code"].(map[string]any)["version"] = 99.0 }),
+		"newer role middleware": editSharedCode(t, raw, newerMiddlewarePlace),
+	} {
+		var other *analysis.OtherRuleError
+		if _, err := analysis.ReadSaved(input); !errors.As(err, &other) || other.Version != 99 {
+			t.Errorf("%s: %v, want the message of rule 99", name, err)
 		}
 	}
 	for _, tc := range append(append([]struct {
@@ -237,14 +242,14 @@ func TestSavedSharedCode(t *testing.T) {
 		input := editSharedCode(t, raw, func(r map[string]any) {
 			tc.edit(r)
 			if tc.name != "version zero" {
-				r["shared_code"].(map[string]any)["version"] = 2.0
+				r["shared_code"].(map[string]any)["version"] = 99.0
 			}
 		})
 		if _, err := analysis.ReadSaved(input); err == nil && tc.name != "unknown role of this rule version" {
-			t.Errorf("version 2, %s accepted", tc.name)
+			t.Errorf("version 99, %s accepted", tc.name)
 		}
 	}
-	wrappers := sharedCodeCapture(t, "next")
+	wrappers := sharedCodeCapture(t, "rule2/next")
 	listedSibling := editSharedCode(t, wrappers, func(r map[string]any) {
 		p := sharedPlaceOfRole(r, "wrapper")
 		p["siblings_without"] = []any{p["entries"].([]any)[0].(map[string]any)["entry_id"]}
@@ -257,7 +262,7 @@ func TestSavedSharedCode(t *testing.T) {
 // TestSharedCodeIsPure recomputes the list of a saved report and leaves the
 // report itself unchanged.
 func TestSharedCodeIsPure(t *testing.T) {
-	saved, err := analysis.ReadSaved(sharedCodeCapture(t, "js"))
+	saved, err := analysis.ReadSaved(sharedCodeCapture(t, "rule2/js"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -279,16 +284,24 @@ func TestSharedCodeSchema(t *testing.T) {
 	if ref := schema["properties"].(map[string]any)["shared_code"].(map[string]any)["$ref"]; ref != "#/$defs/sharedCode" {
 		t.Fatalf("shared_code property: %v", ref)
 	}
+	// Optional members: the index arrays, required by the version, and a
+	// card's function.
+	optional := map[string]bool{"cards": true, "included_pages": true, "function_id": true}
 	for def, ty := range map[string]reflect.Type{
-		"sharedCode":   reflect.TypeFor[analysis.SharedCodeReport](),
-		"sharedPlace":  reflect.TypeFor[analysis.SharedPlace](),
-		"sharedCounts": reflect.TypeFor[analysis.SharedPlaceCounts](),
-		"sharedEntry":  reflect.TypeFor[analysis.SharedPlaceEntry](),
+		"sharedCode":         reflect.TypeFor[analysis.SharedCodeReport](),
+		"sharedPlace":        reflect.TypeFor[analysis.SharedPlace](),
+		"sharedCounts":       reflect.TypeFor[analysis.SharedPlaceCounts](),
+		"sharedEntry":        reflect.TypeFor[analysis.SharedPlaceEntry](),
+		"sharedCard":         reflect.TypeFor[analysis.SharedCard](),
+		"sharedIncludedPage": reflect.TypeFor[analysis.SharedIncludedPage](),
 	} {
-		var names []string
+		var names, mandatory []string
 		for i := range ty.NumField() {
 			name, _, _ := strings.Cut(ty.Field(i).Tag.Get("json"), ",")
 			names = append(names, name)
+			if !optional[name] {
+				mandatory = append(mandatory, name)
+			}
 		}
 		var properties, required []string
 		for name := range defs[def].(map[string]any)["properties"].(map[string]any) {
@@ -298,13 +311,14 @@ func TestSharedCodeSchema(t *testing.T) {
 			required = append(required, name.(string))
 		}
 		slices.Sort(names)
+		slices.Sort(mandatory)
 		slices.Sort(properties)
 		slices.Sort(required)
-		if !slices.Equal(names, properties) || !slices.Equal(names, required) {
+		if !slices.Equal(names, properties) || !slices.Equal(mandatory, required) {
 			t.Errorf("%s: Go fields %v, schema properties %v, required %v", def, names, properties, required)
 		}
 	}
-	for _, input := range [][]byte{sharedCodeCapture(t, "js"), sharedCodeCapture(t, "next"), editSharedCode(t, sharedCodeCapture(t, "js"), newerMiddlewarePlace)} {
+	for _, input := range [][]byte{sharedCodeCapture(t, "rule2/js"), sharedCodeCapture(t, "rule2/next"), editSharedCode(t, sharedCodeCapture(t, "rule2/js"), newerMiddlewarePlace)} {
 		var value any
 		if err := json.Unmarshal(input, &value); err != nil {
 			t.Fatal(err)
@@ -313,7 +327,7 @@ func TestSharedCodeSchema(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	bad := editSharedCode(t, sharedCodeCapture(t, "js"), func(r map[string]any) {
+	bad := editSharedCode(t, sharedCodeCapture(t, "rule2/js"), func(r map[string]any) {
 		sharedPlaceOfRole(r, "value_step")["entries"].([]any)[0].(map[string]any)["input_source_here"] = "here"
 	})
 	var value any
@@ -328,7 +342,7 @@ func TestSharedCodeSchema(t *testing.T) {
 // request can only supply a value to the database call." Both wordings are
 // saved values and this reader accepts a report with either.
 func TestSavedReasonWording(t *testing.T) {
-	raw := sharedCodeCapture(t, "js")
+	raw := sharedCodeCapture(t, "rule2/js")
 	const current, older = "The request can only supply a value to the database call.", "Every request value reaches the database call as data."
 	if !bytes.Contains(raw, []byte(current)) {
 		t.Fatal("the capture does not hold the current reason")
@@ -336,6 +350,178 @@ func TestSavedReasonWording(t *testing.T) {
 	for _, input := range [][]byte{raw, bytes.ReplaceAll(raw, []byte(current), []byte(older))} {
 		if _, err := analysis.ReadSaved(input); err != nil {
 			t.Fatal(err)
+		}
+	}
+}
+
+// cardCase is one case of the shared card corpus (cardCorpusPath), as the
+// scanner's TestCardCorpusPinned writes it.
+type cardCase struct {
+	Name    string         `json:"name"`
+	Capture string         `json:"capture"`
+	Strip   bool           `json:"strip"`
+	Set     map[string]any `json:"set"`
+	Delete  []string       `json:"delete"`
+	Budget  bool           `json:"budget"`
+}
+
+const cardCorpusPath = "../../cli/testdata/shared-code-capture/rule2/cards/mutations.json"
+
+func readCardCorpus(t *testing.T) (valid, invalid []cardCase) {
+	t.Helper()
+	raw, err := os.ReadFile(cardCorpusPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var corpus struct{ Valid, Invalid []cardCase }
+	if err := json.Unmarshal(raw, &corpus); err != nil {
+		t.Fatal(err)
+	}
+	if len(corpus.Valid) == 0 || len(corpus.Invalid) == 0 {
+		t.Fatal("empty card corpus")
+	}
+	return corpus.Valid, corpus.Invalid
+}
+
+// applyCardCase returns the findings bytes of a case: its capture with the
+// members of shared_code set or deleted.
+func applyCardCase(t *testing.T, c cardCase) []byte {
+	t.Helper()
+	return editSharedCode(t, sharedCodeCapture(t, c.Capture), func(r map[string]any) {
+		if c.Strip {
+			delete(r, "shared_code")
+			return
+		}
+		s := r["shared_code"].(map[string]any)
+		for _, key := range c.Delete {
+			delete(s, key)
+		}
+		for key, value := range c.Set {
+			s[key] = value
+		}
+		if c.Budget {
+			card := s["cards"].([]any)[0].(map[string]any)
+			ids := make([]any, 1_000_001)
+			for i := range ids {
+				ids[i] = card["place_ids"].([]any)[0]
+			}
+			card["place_ids"] = ids
+		}
+	})
+}
+
+// TestCardMutationCorpus is the scanner half of the shared card corpus: the
+// saved reader accepts each valid case and refuses each invalid one, on an
+// unpaired copy, with an error that names a field and holds no source text.
+// The Agent's codescan and command tests read the same corpus.
+func TestCardMutationCorpus(t *testing.T) {
+	valid, invalid := readCardCorpus(t)
+	for _, c := range valid {
+		if _, err := analysis.ReadSaved(applyCardCase(t, c)); err != nil {
+			t.Errorf("%s refused: %v", c.Name, err)
+		}
+	}
+	for _, c := range invalid {
+		_, err := analysis.ReadSaved(applyCardCase(t, c))
+		switch {
+		case err == nil:
+			t.Errorf("%s accepted", c.Name)
+		case strings.Contains(err.Error(), "$_") || strings.Contains(err.Error(), "lookup") || !strings.Contains(err.Error(), ":"):
+			t.Errorf("%s: error holds source text or names no field: %v", c.Name, err)
+		}
+	}
+}
+
+// TestCardRoundTrip reads the cards capture: the saved reader accepts it,
+// its homes come from the saved index, and every non-setting record at an
+// eligible place stands on one card or one included page: the lookup lines
+// on one function card, the quiet line on its own card, the top-level line on
+// a card without a function and the footer on the page that includes it.
+func TestCardRoundTrip(t *testing.T) {
+	r, err := analysis.ReadSaved(sharedCodeCapture(t, "rule2/cards"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	h, err := analysis.BuildHomes(r)
+	if err != nil {
+		t.Fatalf("homes: %v", err)
+	}
+	files := map[string][]string{}
+	for _, c := range h.Cards {
+		for _, op := range c.Operations {
+			files[c.ID] = append(files[c.ID], fmt.Sprintf("%s:%d", op.File, op.StartLine))
+		}
+		if (c.FunctionID == "") != (len(c.Operations) == 1 && c.Operations[0].File == "lib/banner.php") {
+			t.Errorf("card %v: function %q", files[c.ID], c.FunctionID)
+		}
+	}
+	var got []string
+	for _, f := range files {
+		got = append(got, strings.Join(f, ","))
+	}
+	slices.Sort(got)
+	if want := []string{"lib/banner.php:2", "lib/count.php:4", "lib/store.php:8,lib/store.php:9"}; !slices.Equal(got, want) {
+		t.Fatalf("cards %v, want %v", got, want)
+	}
+	if len(h.Pages) != 1 || h.Pages[0].Operation.File != "lib/footer.php" {
+		t.Fatalf("included pages: %+v", h.Pages)
+	}
+	// One line holds Confirmed, Poor practice and Review of three callers.
+	statuses := map[string]bool{}
+	for _, c := range h.Cards {
+		for _, p := range c.Problems {
+			if pr := h.Problems[p]; pr.File == "lib/store.php" && pr.StartLine == 8 {
+				for _, i := range pr.Records {
+					statuses[r.Findings[i].Status] = true
+				}
+			}
+		}
+	}
+	if !statuses["confirmed_vulnerability"] || !statuses["poor_practice"] || !statuses["needs_review"] {
+		t.Fatalf("statuses at lookup line 8: %v", statuses)
+	}
+	// The records in lib/ stand on a card or the page, the two settings of
+	// php.ini in one setting group, every other record at its entry.
+	for i, home := range h.Of {
+		u := r.Uses[h.Use[i]]
+		want := analysis.HomeEntry
+		switch {
+		case u.Configuration != nil:
+			want = analysis.HomeSetting
+		case strings.HasPrefix(u.Sink.Span.File, "lib/"):
+			want = home.Kind
+			if home.Kind == analysis.HomeEntry || home.Kind == analysis.HomeSetting {
+				want = analysis.HomeCard
+			}
+		}
+		if home.Kind != want {
+			t.Errorf("record %s at %s: home %v", r.Findings[i].ID, u.Sink.Span.File, home)
+		}
+	}
+	if len(h.Settings) != 1 || len(h.Settings[0].Problems) != 2 {
+		t.Fatalf("settings: %+v", h.Settings)
+	}
+}
+
+// TestCardSavedEqualsComputed: for every rule 2 capture, the homes read from
+// the saved index equal the homes computed from the same report without it.
+func TestCardSavedEqualsComputed(t *testing.T) {
+	for _, name := range []string{"js", "py", "php", "next", "js-kind", "js-route", "cards", "hostile"} {
+		saved, err := analysis.ReadSaved(sharedCodeCapture(t, "rule2/"+name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		a, err := analysis.BuildHomes(saved)
+		if err != nil {
+			t.Fatal(err)
+		}
+		saved.SharedCode = nil
+		b, err := analysis.BuildHomes(saved)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if !reflect.DeepEqual(a, b) {
+			t.Errorf("%s: homes from the saved index differ from the computed ones", name)
 		}
 	}
 }

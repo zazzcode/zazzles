@@ -3,6 +3,8 @@ package cli
 import (
 	"bytes"
 	"compress/gzip"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -14,6 +16,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -24,8 +27,9 @@ import (
 
 // sharedCodeStubClient answers the SQL statement questions for a local
 // stub judge. A request whose source reads the shelf parameter is answered
-// as data only, so that use is protected; every other request is answered
-// as statement text. Other questions get unknown.
+// as data only, so that use is protected; one whose source holds
+// cookie_name as vulnerable statement text; every other request as
+// statement text. Other questions get unknown.
 func sharedCodeStubClient(t *testing.T) func(string, string, string) (*judge.Client, error) {
 	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -41,7 +45,11 @@ func sharedCodeStubClient(t *testing.T) func(string, string, string) (*judge.Cli
 		}
 		_ = json.Unmarshal(raw.Bytes(), &body)
 		control, injection := "statement_text", "unknown"
-		if strings.Contains(raw.String(), "shelf") {
+		switch {
+		case strings.Contains(raw.String(), "cookie_name"):
+			// The cards fixture: a cookie value reaches the query text.
+			injection = "vulnerable"
+		case strings.Contains(raw.String(), "shelf"):
 			control, injection = "data_only", "protected"
 		}
 		values := map[string]string{"operation": "runs_sql", "request_control": control, "injection_protection": injection}
@@ -343,30 +351,40 @@ func TestSharedCodeWrappers(t *testing.T) {
 	}
 }
 
-var updateSharedCodeCapture = flag.Bool("update-shared-code-capture", false, "rewrite the pinned shared code captures")
+var updateSharedCodeCapture = flag.Bool("update-shared-code-capture", false, "rewrite the pinned rule 2 shared code captures and the page pin")
 
 // sharedCodeCaptures are judged reports of this scanner for the JavaScript,
-// Python, PHP, Next.js and hostile-text fixtures, pinned so that both
+// Python, PHP, Next.js, cards and hostile-text fixtures, pinned so that both
 // saved-report readers and the Agent's packet read real scanner output with
-// operation, value step and wrapper places.
+// operation, value step and wrapper places, cards and an included page. They
+// are written by rule 2, under rule2/; the seven captures rule 1 wrote stay
+// beside them for the Agent's tests, and no test rewrites them.
 var sharedCodeCaptures = []struct {
 	file, fixture, families string
 	files                   map[string]string
 	// args select entries; a run of one route lists no place.
 	args []string
 }{
-	{"testdata/shared-code-capture/js/findings.json", "js", "sql,xss", nil, nil},
-	{"testdata/shared-code-capture/py/findings.json", "py", "sql,xss", nil, nil},
-	{"testdata/shared-code-capture/php/findings.json", "php", "sql,xss", nil, nil},
-	{"testdata/shared-code-capture/next/findings.json", "next", "command", nil, nil},
-	{"testdata/shared-code-capture/js-kind/findings.json", "js", "sql,xss", nil, []string{"--entry-kind", "http"}},
-	{"testdata/shared-code-capture/js-route/findings.json", "js", "sql,xss", nil, []string{"--route", "/one"}},
+	{"testdata/shared-code-capture/rule2/js/findings.json", "js", "sql,xss", nil, nil},
+	{"testdata/shared-code-capture/rule2/py/findings.json", "py", "sql,xss", nil, nil},
+	{"testdata/shared-code-capture/rule2/php/findings.json", "php", "sql,xss", nil, nil},
+	{"testdata/shared-code-capture/rule2/next/findings.json", "next", "command", nil, nil},
+	{"testdata/shared-code-capture/rule2/js-kind/findings.json", "js", "sql,xss", nil, []string{"--entry-kind", "http"}},
+	{"testdata/shared-code-capture/rule2/js-route/findings.json", "js", "sql,xss", nil, []string{"--route", "/one"}},
+	{sharedCardsCapture, "cards", "sql,xss", nil, nil},
 	// Last: scanSharedCodeFiles moves the fixture root until the test ends.
-	{"testdata/shared-code-capture/hostile/findings.json.gz", "", "sql,xss", sharedHostileApp, nil},
+	{"testdata/shared-code-capture/rule2/hostile/findings.json.gz", "", "sql,xss", sharedHostileApp, nil},
 }
 
-// TestSharedCodeCapture holds the pinned captures equal to the scanner's
-// output. Run it with -update-shared-code-capture after a deliberate change.
+// sharedCardsCapture is the judged report of the cards fixture: one
+// function's two lines with three callers, Confirmed, Poor practice and
+// Review at one line, a line whose records are all Protected, a line outside
+// a function on three entries and an included page.
+const sharedCardsCapture = "testdata/shared-code-capture/rule2/cards/findings.json"
+
+// TestSharedCodeCapture holds the pinned rule 2 captures equal to the
+// scanner's output. Run it with -update-shared-code-capture after a
+// deliberate change; it rewrites rule2/ only.
 func TestSharedCodeCapture(t *testing.T) {
 	paths := make([]string, len(sharedCodeCaptures))
 	for n, c := range sharedCodeCaptures {
@@ -490,9 +508,9 @@ func TestSharedCodePlaceIDs(t *testing.T) {
 }
 
 // TestSharedCodeExportPaths checks each path that runs Enrich: the text
-// output, SARIF export of a report without the list, and HTML of a report
-// that is not native presentation 7. Native HTML of a report without the list
-// renders no section and says that the build did not record it.
+// output and HTML of a report that is not native presentation 7. Native HTML
+// of a report without the list reads it as written: the page says that the
+// build did not record the list.
 func TestSharedCodeExportPaths(t *testing.T) {
 	raw, err := os.ReadFile("testdata/shared-code-capture/js/findings.json")
 	if err != nil {
@@ -516,26 +534,6 @@ func TestSharedCodeExportPaths(t *testing.T) {
 	// The cards come from the records; the facts list is not recorded.
 	if html := out.String(); !strings.Contains(html, `class="part shared-code"`) || !strings.Contains(html, "Functions an input passes through and wrappers are not recorded by the build that wrote this report.") {
 		t.Fatal("native HTML of an older report")
-	}
-	out.Reset()
-	if code := run([]string{"--export-sarif", olderPath}, &out, &errOut); code != exitOK {
-		t.Fatalf("export-sarif exit %d: %s", code, errOut.String())
-	}
-	var sarif struct {
-		Runs []struct {
-			Properties map[string]json.RawMessage `json:"properties"`
-		} `json:"runs"`
-	}
-	if err := json.Unmarshal(out.Bytes(), &sarif); err != nil {
-		t.Fatal(err)
-	}
-	var property struct {
-		Version int            `json:"version"`
-		Places  map[string]int `json:"places"`
-	}
-	if err := json.Unmarshal(sarif.Runs[0].Properties["zazzles_shared_code"], &property); err != nil || property.Version != 1 ||
-		property.Places["operation"] != 2 || property.Places["value_step"] != 1 || property.Places["wrapper"] != 0 {
-		t.Fatalf("SARIF of an older report: %s", sarif.Runs[0].Properties["zazzles_shared_code"])
 	}
 	report["presentation_version"] = 0.0
 	delete(report, "findings")
@@ -570,11 +568,11 @@ func TestSharedCodeExportPaths(t *testing.T) {
 }
 
 // TestSARIFSharedCode carries each result's places as related locations, at
-// most five in saved order, and the rule version and place count by role on
-// the run.
+// most five in saved order, and on the run the rule version, the place count
+// by role and the counts of cards and included pages.
 func TestSARIFSharedCode(t *testing.T) {
 	saved, err := analysis.ReadSaved(func() []byte {
-		raw, err := os.ReadFile("testdata/shared-code-capture/js/findings.json")
+		raw, err := os.ReadFile("testdata/shared-code-capture/rule2/js/findings.json")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -631,7 +629,7 @@ func TestSARIFSharedCode(t *testing.T) {
 		}
 		seen += len(got)
 	}
-	if seen == 0 || string(decoded.Runs[0].Properties["zazzles_shared_code"]) != `{"places":{"operation":2,"value_step":1,"wrapper":0},"version":1}` {
+	if seen == 0 || string(decoded.Runs[0].Properties["zazzles_shared_code"]) != `{"counts":{"cards":2,"included_pages":0},"places":{"operation":2,"value_step":1,"wrapper":0},"version":2}` {
 		t.Fatalf("run property %s, related %d", decoded.Runs[0].Properties["zazzles_shared_code"], seen)
 	}
 }
@@ -742,4 +740,520 @@ func TestSharedCodeHostileText(t *testing.T) {
 			t.Fatalf("%s exit %d: %s", mode, code, errOut.String())
 		}
 	}
+}
+
+// cardPagePinFile pins the page's setting groups and card rows of the cards
+// capture, and the SARIF problem keys of each, for the Agent's tests, which
+// cannot import the scanner.
+const cardPagePinFile = "testdata/shared-code-capture/rule2/cards/page-pin.json"
+
+// settingPagePinFile pins, in the same form, the setting groups of step 01's
+// PHP setting capture.
+const settingPagePinFile = "testdata/setting-scope/page-pin-php.json"
+
+// rangelessCaptureFile is step 01's capture-php-unknown.json whose two
+// settings of unknown scope in config/packages/framework.yaml keep their file
+// and lose their byte range; rangelessPagePinFile pins its setting groups.
+// TestCardPagePin writes both.
+const (
+	rangelessSource      = "testdata/setting-scope/capture-php-unknown.json"
+	rangelessCaptureFile = "testdata/setting-scope/capture-php-rangeless.json"
+	rangelessPagePinFile = "testdata/setting-scope/page-pin-php-rangeless.json"
+	rangelessFile        = "config/packages/framework.yaml"
+)
+
+type pagePin struct {
+	Schema         string           `json:"schema"`
+	FindingsSHA256 string           `json:"findings_sha256"`
+	Settings       []pagePinSetting `json:"settings"`
+	Cards          []pagePinCard    `json:"cards"`
+}
+
+// pagePinSetting is one setting group in page order, keyed by its
+// analysis.SettingGroupKey: one application holds one group, whatever the
+// targets of its settings. Targets lists, as data, the distinct targets of
+// its problems in problem order: each a SettingTarget, or "not_recorded"
+// and the use ID for a setting without a recorded scope.
+type pagePinSetting struct {
+	Row           int      `json:"row"`
+	Key           string   `json:"key"`
+	Kind          string   `json:"kind"`
+	Targets       [][]any  `json:"targets"`
+	Findings      int      `json:"findings"`
+	Review        int      `json:"review"`
+	Protected     int      `json:"protected"`
+	NotApplicable int      `json:"not_applicable"`
+	UseIDs        []string `json:"use_ids"`
+	Problems      []string `json:"problems"`
+}
+
+// pagePinCard is one card row in page order with its columns, its entry
+// counts, its entry kinds when they are mixed, and the sorted problem keys
+// of its SARIF results.
+type pagePinCard struct {
+	ID            string         `json:"id"`
+	Row           int            `json:"row"`
+	Findings      int            `json:"findings"`
+	Review        int            `json:"review"`
+	Protected     int            `json:"protected"`
+	NotApplicable int            `json:"not_applicable"`
+	EntriesTotal  int            `json:"entries_total"`
+	EntriesActive int            `json:"entries_active"`
+	Kinds         map[string]int `json:"kinds,omitempty"`
+	Problems      []string       `json:"problems"`
+}
+
+// pagePinFromHomes is the pin as BuildHomes gives it; the problem keys come
+// from the problems of each home.
+func pagePinFromHomes(t *testing.T, r *analysis.AnalysisReport, raw []byte) pagePin {
+	t.Helper()
+	h, err := analysis.BuildHomes(r)
+	if err != nil {
+		t.Fatalf("homes: %v", err)
+	}
+	sum := sha256.Sum256(raw)
+	pin := pagePin{Schema: "zazzles.test.page-pin/v1", FindingsSHA256: hex.EncodeToString(sum[:]), Settings: []pagePinSetting{}, Cards: []pagePinCard{}}
+	keys := func(problems []int) []string {
+		out := []string{}
+		for _, p := range problems {
+			out = append(out, h.Problems[p].Key)
+		}
+		return out
+	}
+	entryOf := map[string]*analysis.EntryPoint{}
+	for i := range r.Entries {
+		if _, seen := entryOf[r.Entries[i].ID]; !seen {
+			entryOf[r.Entries[i].ID] = &r.Entries[i]
+		}
+	}
+	for n, g := range h.Settings {
+		s := pagePinSetting{Row: n + 1, Key: g.Key, Kind: g.Home.Kind, Findings: g.Counts.Findings, Review: g.Counts.Review, Protected: g.Counts.Protected,
+			NotApplicable: g.Counts.NotApplicable, Problems: keys(g.Problems), UseIDs: []string{}, Targets: [][]any{}}
+		seen := map[string]bool{}
+		for _, p := range g.Problems {
+			for _, i := range h.Problems[p].Records {
+				s.UseIDs = append(s.UseIDs, r.Uses[h.Use[i]].ID)
+			}
+			u := &r.Uses[h.Use[h.Problems[p].Records[0]]]
+			home, _ := analysis.SettingHomeOf(u, entryOf[u.EntryID])
+			target := analysis.SettingTarget(home)
+			if !home.Recorded {
+				target = []any{"not_recorded", u.ID}
+			}
+			if raw := string(must(json.Marshal(target))); !seen[raw] {
+				seen[raw] = true
+				s.Targets = append(s.Targets, target)
+			}
+		}
+		slices.Sort(s.UseIDs)
+		pin.Settings = append(pin.Settings, s)
+	}
+	kindOf := map[string]string{}
+	for _, e := range r.Entries {
+		kindOf[e.ID] = e.Kind
+	}
+	for n, c := range h.Cards {
+		card := pagePinCard{ID: c.ID, Row: n + 1, Findings: c.Counts.Findings, Review: c.Counts.Review, Protected: c.Counts.Protected,
+			NotApplicable: c.Counts.NotApplicable, EntriesTotal: len(c.Entries), EntriesActive: c.EntriesActive, Problems: keys(c.Problems)}
+		kinds := map[string]int{}
+		for _, e := range c.Entries {
+			kinds[kindOf[e]]++
+		}
+		if len(kinds) > 1 {
+			card.Kinds = kinds
+		}
+		slices.Sort(card.Problems)
+		pin.Cards = append(pin.Cards, card)
+	}
+	return pin
+}
+
+var (
+	pinSettingGroup = regexp.MustCompile(`<div class="settings-group" id="[^"]*" data-setting-group="([^"]*)">`)
+	pinCardRow      = regexp.MustCompile(`<div class="place" id="[^"]*" data-filter-row data-card-id="([^"]*)" data-label="[^"]*" data-findings="(\d+)" data-review="(\d+)" data-protected="(\d+)" data-not-applicable="(\d+)" data-behind="(\d+)" data-active="(\d+)"`)
+	pinProblem      = regexp.MustCompile(` data-problem="([^"]*)"`)
+	pinSettingRow   = regexp.MustCompile(`<details class="entry setting"[^>]* data-findings="(\d+)" data-review="(\d+)" data-protected="(\d+)" data-not-applicable="(\d+)"`)
+)
+
+// TestCardPagePin (04.7) holds each page pin equal to three readings of
+// its capture: BuildHomes, the rendered page and the SARIF export: the
+// cards capture's setting groups and card rows, and the setting groups of
+// step 01's PHP setting capture. -update-shared-code-capture rewrites the
+// pins from the captures.
+func TestCardPagePin(t *testing.T) {
+	rangeless := rangelessCapture(t)
+	if *updateSharedCodeCapture {
+		if err := os.WriteFile(rangelessCaptureFile, rangeless, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !bytes.Equal(must(os.ReadFile(rangelessCaptureFile)), rangeless) {
+		t.Fatalf("%s differs from %s without the byte ranges; run with -update-shared-code-capture", rangelessCaptureFile, rangelessSource)
+	}
+	for _, c := range []struct{ capture, pin string }{
+		{"testdata/shared-code-capture/rule2/cards/findings.json", cardPagePinFile},
+		{"testdata/setting-scope/capture-php.json", settingPagePinFile},
+		{rangelessCaptureFile, rangelessPagePinFile},
+	} {
+		t.Run(filepath.Base(c.pin), func(t *testing.T) { checkPagePin(t, c.capture, c.pin) })
+	}
+}
+
+// TestCardOtherRuleExport: the page and SARIF exports of a report of another
+// shared code rule, the frozen rule 1 capture or the cards capture under rule
+// 99, write nothing and give the one message that names the rule and asks
+// for a rescan.
+func TestCardOtherRuleExport(t *testing.T) {
+	newer := map[string]any{}
+	if err := json.Unmarshal(must(os.ReadFile(sharedCardsCapture)), &newer); err != nil {
+		t.Fatal(err)
+	}
+	newer["shared_code"].(map[string]any)["version"] = 99
+	newerPath := filepath.Join(t.TempDir(), "newer.json")
+	if err := os.WriteFile(newerPath, must(json.Marshal(newer)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for path, version := range map[string]int{"testdata/shared-code-capture/js/findings.json": 1, newerPath: 99} {
+		for _, flag := range []string{"--export-html", "--export-sarif"} {
+			var out, errOut bytes.Buffer
+			code := run([]string{flag, path}, &out, &errOut)
+			want := (&analysis.OtherRuleError{Version: version}).Error()
+			if code != exitError || out.Len() > 0 || errOut.String() != "scan: "+want+"\n" {
+				t.Fatalf("%s of rule %d: exit %d, %d bytes, %q", flag, version, code, out.Len(), errOut.String())
+			}
+		}
+	}
+}
+
+// TestCardOtherRuleValidateRun: --validate-run of a run whose shared code was
+// saved under another rule exits 1 with the one message of the exports, as
+// does --export-html with the run's manifest; the unchanged run validates.
+func TestCardOtherRuleValidateRun(t *testing.T) {
+	t.Setenv("SCAN_FINDINGS_DIR", "")
+	t.Setenv("JUDGE_SKIP_FAMILY", "")
+	t.Setenv("JUDGE_ONLY_FAMILY", "")
+	parent, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	copyTree(t, filepath.Join(sharedFixtureRoot, "cards"), filepath.Join(parent, "app"))
+	t.Chdir(parent)
+	dir := t.TempDir()
+	var out, errOut bytes.Buffer
+	if code := run([]string{"--analyze", "--output-dir", dir, "--run-manifest", "app"}, &out, &errOut); code != exitOK {
+		t.Fatalf("scan: exit %d: %s", code, errOut.String())
+	}
+	found, _ := filepath.Glob(filepath.Join(dir, "*", "run-*"))
+	if len(found) != 1 {
+		t.Fatalf("bundles: %v", found)
+	}
+	bundle := found[0]
+	findingsPath, manifestPath := filepath.Join(bundle, analysis.RunFindingsName), filepath.Join(bundle, analysis.RunManifestName)
+	original, manifestRaw := must(os.ReadFile(findingsPath)), must(os.ReadFile(manifestPath))
+	out.Reset()
+	errOut.Reset()
+	if code := run([]string{"--validate-run", bundle}, &out, &errOut); code != exitOK {
+		t.Fatalf("rule 2 run: exit %d: %s", code, errOut.String())
+	}
+	const rule2 = "\n  \"shared_code\": {\n    \"version\": 2,"
+	if bytes.Count(original, []byte(rule2)) != 1 {
+		t.Fatal("the run's findings.json has no rule 2 shared code")
+	}
+	for _, version := range []int{1, 99} {
+		edited := bytes.Replace(original, []byte(rule2), []byte(strings.Replace(rule2, "2,", strconv.Itoa(version)+",", 1)), 1)
+		var m analysis.RunManifest
+		if err := json.Unmarshal(manifestRaw, &m); err != nil {
+			t.Fatal(err)
+		}
+		m.Artifact.Bytes = int64(len(edited))
+		m.Artifact.SHA256 = fmt.Sprintf("%x", sha256.Sum256(edited))
+		receipt, err := analysis.RunCanonicalJSON(m)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(findingsPath, edited, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(manifestPath, receipt, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		want := "scan: " + (&analysis.OtherRuleError{Version: version}).Error() + "\n"
+		for _, args := range [][]string{{"--validate-run", bundle}, {"--export-html", findingsPath, "--run-manifest-file", manifestPath}, {"--export-sarif", findingsPath}} {
+			out.Reset()
+			errOut.Reset()
+			if code := run(args, &out, &errOut); code != exitError || out.Len() > 0 || errOut.String() != want {
+				t.Fatalf("%v of rule %d: exit %d, %d bytes, %q", args, version, code, out.Len(), errOut.String())
+			}
+		}
+	}
+}
+
+func checkPagePin(t *testing.T, capture, pinFile string) {
+	raw, err := os.ReadFile(capture)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := analysis.ReadSaved(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	homes := pagePinFromHomes(t, r, raw)
+	if *updateSharedCodeCapture {
+		data, _ := json.MarshalIndent(homes, "", "  ")
+		if err := os.WriteFile(pinFile, append(data, '\n'), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	data, err := os.ReadFile(pinFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var pin pagePin
+	if err := json.Unmarshal(data, &pin); err != nil {
+		t.Fatal(err)
+	}
+	if want, _ := json.Marshal(pin); !bytes.Equal(must(json.Marshal(homes)), want) {
+		t.Fatalf("%s differs from BuildHomes; run go test ./scan/cli -run 'TestSharedCodeCapture|TestCardPagePin' -update-shared-code-capture", pinFile)
+	}
+	if len(pin.Settings) == 0 || (pinFile == cardPagePinFile && len(pin.Cards) < 2) {
+		t.Fatalf("the pin holds %d setting groups and %d cards", len(pin.Settings), len(pin.Cards))
+	}
+
+	// The page: setting groups and card rows in document order, each with
+	// its problem keys.
+	p, err := reportpkg.PrepareSaved(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var page bytes.Buffer
+	if err := reportpkg.HTMLPrepared(&page, p, nil); err != nil {
+		t.Fatal(err)
+	}
+	html := page.String()
+	settings := pinSettingGroup.FindAllStringSubmatchIndex(html, -1)
+	shared := strings.Index(html, `<section class="part shared-code"`)
+	if len(settings) != len(pin.Settings) || shared < 0 {
+		t.Fatalf("page: %d setting groups, pin %d", len(settings), len(pin.Settings))
+	}
+	for n, m := range settings {
+		end := shared
+		if n+1 < len(settings) {
+			end = settings[n+1][0]
+		}
+		var got []string
+		for _, k := range pinProblem.FindAllStringSubmatch(html[m[1]:end], -1) {
+			got = append(got, k[1])
+		}
+		// The group's columns are the sums of its rows' columns.
+		var counts [4]int
+		for _, row := range pinSettingRow.FindAllStringSubmatch(html[m[1]:end], -1) {
+			for k := range counts {
+				v, _ := strconv.Atoi(row[k+1])
+				counts[k] += v
+			}
+		}
+		s := pin.Settings[n]
+		if html[m[2]:m[3]] != s.Kind || !slices.Equal(got, s.Problems) || counts != [4]int{s.Findings, s.Review, s.Protected, s.NotApplicable} {
+			t.Errorf("setting group %d: page %s %v %v, pin %s %v %+v", n+1, html[m[2]:m[3]], got, counts, s.Kind, s.Problems, s)
+		}
+	}
+	cards := pinCardRow.FindAllStringSubmatchIndex(html, -1)
+	if len(cards) != len(pin.Cards) {
+		t.Fatalf("page: %d card rows, pin %d", len(cards), len(pin.Cards))
+	}
+	for n, m := range cards {
+		c := pin.Cards[n]
+		end := len(html)
+		if n+1 < len(cards) {
+			end = cards[n+1][0]
+		} else if part := strings.Index(html[m[1]:], "</section>"); part >= 0 {
+			end = m[1] + part
+		}
+		var got []string
+		for _, k := range pinProblem.FindAllStringSubmatch(html[m[1]:end], -1) {
+			got = append(got, k[1])
+		}
+		slices.Sort(got)
+		got = slices.Compact(got)
+		attr := func(k int) string { return html[m[2*k]:m[2*k+1]] }
+		want := []string{c.ID, fmt.Sprint(c.Findings), fmt.Sprint(c.Review), fmt.Sprint(c.Protected), fmt.Sprint(c.NotApplicable), fmt.Sprint(c.EntriesTotal), fmt.Sprint(c.EntriesActive)}
+		for k, w := range want {
+			if attr(k+1) != w {
+				t.Errorf("card row %d: attribute %d is %s, pin %s", n+1, k+1, attr(k+1), w)
+			}
+		}
+		if !slices.Equal(got, c.Problems) {
+			t.Errorf("card row %d: page problems %v, pin %v", n+1, got, c.Problems)
+		}
+	}
+
+	// SARIF: the results of each card and of the settings, by problem key.
+	var log struct {
+		Runs []struct {
+			Results []struct {
+				Fingerprints map[string]string `json:"partialFingerprints"`
+				Properties   struct {
+					Home   string `json:"scan.home"`
+					CardID string `json:"scan.cardId"`
+				} `json:"properties"`
+			} `json:"results"`
+		} `json:"runs"`
+	}
+	if err := json.Unmarshal(must(json.Marshal(reportpkg.SARIF(r))), &log); err != nil {
+		t.Fatal(err)
+	}
+	byCard := map[string][]string{}
+	var settingKeys, wantSettings []string
+	for _, res := range log.Runs[0].Results {
+		key := res.Fingerprints["zazzlesProblem/v1"]
+		switch res.Properties.Home {
+		case "shared":
+			byCard[res.Properties.CardID] = append(byCard[res.Properties.CardID], key)
+		case "settings":
+			settingKeys = append(settingKeys, key)
+		}
+	}
+	for _, c := range pin.Cards {
+		got := byCard[c.ID]
+		slices.Sort(got)
+		if !slices.Equal(got, c.Problems) {
+			t.Errorf("card %s: SARIF keys %v, pin %v", c.ID, got, c.Problems)
+		}
+	}
+	for _, s := range pin.Settings {
+		wantSettings = append(wantSettings, s.Problems...)
+	}
+	slices.Sort(settingKeys)
+	slices.Sort(wantSettings)
+	if len(byCard) != len(pin.Cards) || !slices.Equal(settingKeys, wantSettings) {
+		t.Errorf("SARIF: %d cards, settings %v; pin %d cards, settings %v", len(byCard), settingKeys, len(pin.Cards), wantSettings)
+	}
+}
+
+// TestPagePinSettingGroupTargets reads the PHP settings pin: one
+// application with settings under project, deployment and when@prod is one
+// group, keyed by its group key with each target under it; no application
+// has two groups; the groups public and docs, whose reach is not recorded,
+// are two groups with equal counts.
+func TestPagePinSettingGroupTargets(t *testing.T) {
+	var pin pagePin
+	if err := json.Unmarshal(must(os.ReadFile(settingPagePinFile)), &pin); err != nil {
+		t.Fatal(err)
+	}
+	groupOf := map[any]string{}
+	scopes := map[string]pagePinSetting{}
+	threeTargets := false
+	for _, g := range pin.Settings {
+		if !strings.HasPrefix(g.Key, "setting:") || len(g.Targets) == 0 {
+			t.Fatalf("group %+v", g)
+		}
+		var qualifiers []string
+		for _, target := range g.Targets {
+			if g.Kind == analysis.SettingApplication {
+				if target[0] != analysis.SettingApplication || target[1] == nil {
+					t.Fatalf("target %v in application group %s", target, g.Key)
+				}
+				if key, seen := groupOf[target[1]]; seen && key != g.Key {
+					t.Fatalf("application %v in groups %s and %s", target[1], key, g.Key)
+				}
+				groupOf[target[1]] = g.Key
+			}
+			if q, ok := target[2].(string); ok {
+				qualifiers = append(qualifiers, q)
+			}
+		}
+		slices.Sort(qualifiers)
+		if slices.Equal(qualifiers, []string{"deployment", "project", "when@prod"}) {
+			threeTargets = true
+		}
+		if len(qualifiers) == 1 {
+			scopes[qualifiers[0]] = g
+		}
+	}
+	public, docs := scopes["public"], scopes["docs"]
+	if !threeTargets || public.Key == "" || docs.Key == "" || public.Key == docs.Key ||
+		[4]int{public.Findings, public.Review, public.Protected, public.NotApplicable} != [4]int{docs.Findings, docs.Review, docs.Protected, docs.NotApplicable} {
+		t.Fatalf("groups: %+v", pin.Settings)
+	}
+}
+
+// rangelessCapture is the source capture with the sink and setting spans of
+// its two unknown-scope settings in rangelessFile cut to no byte range.
+func rangelessCapture(t *testing.T) []byte {
+	t.Helper()
+	var doc map[string]any
+	if err := json.Unmarshal(must(os.ReadFile(rangelessSource)), &doc); err != nil {
+		t.Fatal(err)
+	}
+	cut := 0
+	for _, raw := range doc["uses"].([]any) {
+		u := raw.(map[string]any)
+		scope, _ := u["setting_scope"].(map[string]any)
+		sink := u["sink"].(map[string]any)["span"].(map[string]any)
+		if scope == nil || scope["kind"] != "unknown" || sink["file"] != rangelessFile {
+			continue
+		}
+		setting := u["configuration"].(map[string]any)["setting"].(map[string]any)["span"].(map[string]any)
+		for _, span := range []map[string]any{sink, setting} {
+			span["start_byte"], span["end_byte"] = 0, 0
+		}
+		cut++
+	}
+	if cut != 2 {
+		t.Fatalf("%s: %d settings of unknown scope in %s, want 2", rangelessSource, cut, rangelessFile)
+	}
+	data, err := json.MarshalIndent(doc, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return append(data, '\n')
+}
+
+// TestPagePinRangelessSettings reads the rangeless pin: each of the two
+// settings without a byte range is a group of its own, keyed by
+// analysis.SettingGroupKey of its name "record <finding ID> 0", and its one
+// SARIF result has no problem key.
+func TestPagePinRangelessSettings(t *testing.T) {
+	r, err := analysis.ReadSaved(must(os.ReadFile(rangelessCaptureFile)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var pin pagePin
+	if err := json.Unmarshal(must(os.ReadFile(rangelessPagePinFile)), &pin); err != nil {
+		t.Fatal(err)
+	}
+	keys := map[string]pagePinSetting{}
+	for _, g := range pin.Settings {
+		keys[g.Key] = g
+	}
+	findingOf := map[string]string{}
+	for _, f := range r.Findings {
+		findingOf[f.UseID] = f.ID
+	}
+	found := 0
+	for _, u := range r.Uses {
+		s := u.Sink.Span
+		if u.SettingScope == nil || u.SettingScope.Kind != analysis.SettingUnknown || s.File != rangelessFile {
+			continue
+		}
+		if s.EndByte > s.StartByte {
+			t.Fatalf("use %s keeps a byte range", u.ID)
+		}
+		key := analysis.SettingGroupKey(analysis.SettingHome{Kind: analysis.SettingUnknown}, "record "+findingOf[u.ID]+" 0")
+		g, ok := keys[key]
+		if !ok || !slices.Equal(g.UseIDs, []string{u.ID}) || !slices.Equal(g.Problems, []string{""}) {
+			t.Fatalf("use %s: group %s %+v", u.ID, key, g)
+		}
+		found++
+	}
+	if found != 2 {
+		t.Fatalf("%d rangeless settings", found)
+	}
+}
+
+func must(data []byte, err error) []byte {
+	if err != nil {
+		panic(err)
+	}
+	return data
 }

@@ -329,8 +329,8 @@ func assertComponentReportParity(t *testing.T, r *analysis.AnalysisReport) {
 	}
 	run := report.SARIF(r)["runs"].([]any)[0].(map[string]any)
 	results := run["results"].([]any)
-	// Records grouped into a representative row stay in JSON and SARIF shows
-	// one result per group. HTML gives every record one anchor. An entry or
+	// Records grouped into a representative row stay in JSON. HTML gives
+	// every record one anchor. An entry or
 	// a page that includes the file shows one row per saved fold, with the
 	// status of its representative; a card or settings row shows every
 	// record with its own status, and so does a fold member whose home is
@@ -345,12 +345,8 @@ func assertComponentReportParity(t *testing.T, r *analysis.AnalysisReport) {
 			index[f.ID] = i
 		}
 	}
-	var shown []int
 	statuses := map[string]int{}
 	for i, f := range r.Findings {
-		if f.GroupedInto == "" {
-			shown = append(shown, i)
-		}
 		home := h.Of[i].Kind
 		if f.GroupedInto == "" || home == analysis.HomeCard || home == analysis.HomeSetting || h.Of[index[f.GroupedInto]] != h.Of[i] {
 			statuses[f.Status]++
@@ -359,15 +355,25 @@ func assertComponentReportParity(t *testing.T, r *analysis.AnalysisReport) {
 			t.Fatalf("HTML shows record %s at %d anchors", f.ID, n)
 		}
 	}
-	if len(results) != len(shown) {
-		t.Fatal("JSON/SARIF record counts differ")
+	// SARIF gives one result for each problem: its members are every record
+	// once, and it carries its representative's finding and assessment as
+	// saved.
+	byUse := map[string]int{}
+	for i, u := range r.Uses {
+		byUse[u.ID] = i
 	}
-	for k, i := range shown {
-		f := r.Findings[i]
-		props := results[k].(map[string]any)["properties"].(map[string]any)
-		if !reflect.DeepEqual(props["scan.finding"], f) || !reflect.DeepEqual(props["scan.assessment"], r.Uses[i].Assessment) {
+	members := 0
+	for _, item := range results {
+		props := item.(map[string]any)["properties"].(map[string]any)
+		members += len(props["scan.members"].([]report.SARIFMember))
+		f := props["scan.finding"].(analysis.Finding)
+		i := byUse[f.UseID]
+		if !reflect.DeepEqual(f, r.Findings[i]) || !reflect.DeepEqual(props["scan.assessment"], r.Uses[i].Assessment) {
 			t.Fatal("SARIF changed canonical finding or raw assessment")
 		}
+	}
+	if len(results) != len(h.Problems) || members != len(r.Findings) {
+		t.Fatal("JSON/SARIF record counts differ")
 	}
 	for status, count := range statuses {
 		if strings.Count(html.String(), `data-record-status="`+status+`"`) != count {

@@ -114,7 +114,8 @@ func runAnalysisConfigured(root, entry, checksFile, provider, model string, limi
 			fmt.Fprintf(stderr, "scan: test run with --judge-limit %d; the limit was not reached\n", limit)
 		}
 	}
-	reportpkg.Enrich(report)
+	// The records are final: prepare them once for every output of the run.
+	prepared := reportpkg.PrepareFresh(report)
 	bundleDir := ""
 	if outputDir != "" {
 		if inputs != nil {
@@ -132,20 +133,20 @@ func runAnalysisConfigured(root, entry, checksFile, provider, model string, limi
 			judgment := accounting.Snapshot(report)
 			manifest.Profile, manifest.Coverage, manifest.Judgment, manifest.Claims = analysis.RunCoverageProfile, &coverage, &judgment, claims
 			manifest.Limits = slices.DeleteFunc(manifest.Limits, func(code string) bool { return code == "coverage_unrecorded" })
-			bundleDir, err = reportpkg.WriteRunBundle(outputDir, report, manifest)
+			bundleDir, err = reportpkg.WritePreparedRunBundle(outputDir, prepared, manifest)
 			if err == nil && client != nil {
 				c := judgment.Counts
 				fmt.Fprintf(stderr, "scan: judgment completed=%d reused=%d skipped=%d failed=%d not_run=%d transport_attempts=%d%s; see judgment.uses in scan-run.json for per-use outcomes\n",
 					c.Completed, c.Reused, c.Skipped, c.Failed, c.NotRun, c.TransportAttempts, skippedJudgmentSummary(judgment.Uses))
 			}
 		} else {
-			bundleDir, err = reportpkg.WriteBundle(outputDir, report)
+			bundleDir, err = reportpkg.WritePreparedBundle(outputDir, prepared)
 		}
 		if err != nil {
 			fmt.Fprintf(stderr, "scan: output bundle incomplete at %s: %v\n", bundleDir, err)
 			return exitError
 		}
-		reportpkg.SharedCodeConsoleLine(stderr, report)
+		reportpkg.SharedCodeConsoleLinePrepared(stderr, prepared)
 		reportpkg.SensitiveFieldsConsoleLine(stderr, report)
 		if asJSON || asSARIF {
 			fmt.Fprintf(stderr, "scan: findings saved to %s\n", bundleDir)
@@ -156,7 +157,7 @@ func runAnalysisConfigured(root, entry, checksFile, provider, model string, limi
 		enc.SetIndent("", "  ")
 		var output any = report
 		if asSARIF {
-			output = reportpkg.SARIF(report)
+			output = reportpkg.SARIFPrepared(prepared)
 		}
 		if err := enc.Encode(output); err != nil {
 			fmt.Fprintf(stderr, "scan: %v\n", err)
@@ -169,7 +170,7 @@ func runAnalysisConfigured(root, entry, checksFile, provider, model string, limi
 			return exitError
 		}
 	} else {
-		reportpkg.Text(stdout, report)
+		reportpkg.TextPrepared(stdout, prepared)
 	}
 	return judgedExit(client, report, failed, stderr)
 }

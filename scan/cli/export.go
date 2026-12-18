@@ -86,6 +86,7 @@ func exportSaved(path string, asHTML bool, stdout, stderr io.Writer) int {
 	}
 	enc := json.NewEncoder(stdout)
 	enc.SetIndent("", "  ")
+	// A native report is read as written, without Enrich.
 	if err := enc.Encode(report.SARIF(saved)); err != nil {
 		fmt.Fprintf(stderr, "scan: %v\n", err)
 		return exitError

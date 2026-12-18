@@ -280,7 +280,7 @@ func checkSchemaKeywords(t *testing.T, schema any, defs map[string]any) {
 			for _, property := range v.(map[string]any) {
 				checkSchemaKeywords(t, property, defs)
 			}
-		case "anyOf":
+		case "anyOf", "allOf":
 			for _, alternative := range v.([]any) {
 				checkSchemaKeywords(t, alternative, defs)
 			}
@@ -322,6 +322,13 @@ func checkSchemaValue(schema, value any, defs map[string]any, path string) error
 			}
 		}
 		return first
+	}
+	if parts, ok := rules["allOf"].([]any); ok {
+		for _, part := range parts {
+			if err := checkSchemaValue(part, value, defs, path); err != nil {
+				return err
+			}
+		}
 	}
 	if kind, exists := rules["type"]; exists && !schemaTypeMatches(kind.(string), value) {
 		return fmt.Errorf("%s: expected %s", path, kind)

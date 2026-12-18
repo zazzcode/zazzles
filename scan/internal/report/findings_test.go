@@ -55,19 +55,20 @@ func TestSinkGroups(t *testing.T) {
 		uses        []analysis.CandidateUse
 		grouped     map[int]int // folded use index -> representative index
 		shown       int
+		results     int // SARIF results: one for each problem, here one for each entry and operation
 		summary     string
 		fingerprint bool
 	}{
 		{"equivalent outbound observations fold by call site", []analysis.CandidateUse{
 			obs("a", "e1", 10, analysis.DestinationEnvironment), obs("b", "e2", 10, analysis.DestinationEnvironment), obs("c", "e3", 10, analysis.DestinationEnvironment),
 			obs("d", "e1", 90, analysis.DestinationEnvironment), obs("e", "e1", 200, analysis.DestinationRequest), obs("f", "e2", 200, analysis.DestinationRequest),
-		}, map[int]int{1: 0, 2: 0}, 4, "3 equivalent observations from 3 distinct entries", true},
+		}, map[int]int{1: 0, 2: 0}, 4, 6, "3 equivalent observations from 3 distinct entries", true},
 		{"one kind, sink and status fold across entries", []analysis.CandidateUse{
 			sql("a", "e1", 10, dep("input_source")), sql("b", "e2", 10, dep("storage_source")), sql("c", "e2", 10, dep("input_source")), sql("d", "e1", 90, dep("input_source")),
-		}, map[int]int{1: 0, 2: 0}, 2, "This row stands for 3 records from 2 entries", true},
+		}, map[int]int{1: 0, 2: 0}, 2, 3, "This row stands for 3 records from 2 entries", true},
 		{"different statuses never share a row", []analysis.CandidateUse{
 			sql("a", "e1", 10, dep("input_source")), sql("b", "e2", 10, nil), sql("c", "e3", 10, dep("input_source")), sql("d", "e4", 10, nil),
-		}, map[int]int{2: 0, 3: 1}, 2, "status poor_practice", true},
+		}, map[int]int{2: 0, 3: 1}, 2, 4, "status poor_practice", true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			r := &analysis.AnalysisReport{Uses: tt.uses}
@@ -101,9 +102,12 @@ func TestSinkGroups(t *testing.T) {
 			}
 			var text bytes.Buffer
 			Text(&text, r)
+			// SARIF gives one result for each problem; its members are every
+			// record.
 			results := SARIF(r)["runs"].([]any)[0].(map[string]any)["results"].([]any)
-			if len(results) != tt.shown || sarifRecords(results) != len(r.Uses) {
-				t.Fatalf("renderers: SARIF %d/%d", len(results), sarifRecords(results))
+			homes, err := analysis.BuildHomes(r)
+			if err != nil || len(results) != tt.results || len(homes.Problems) != tt.results || sarifRecords(results) != len(r.Uses) {
+				t.Fatalf("renderers: SARIF %d/%d: %v", len(results), sarifRecords(results), err)
 			}
 			// The text writes each record at its home: a record reached by
 			// two entries stands under its problem on a card with its own
@@ -116,11 +120,14 @@ func TestSinkGroups(t *testing.T) {
 			if fp != tt.fingerprint {
 				t.Fatalf("group fingerprint present=%v", fp)
 			}
-			if tt.fingerprint {
-				related := first["relatedLocations"].([]any)
-				if !strings.Contains(fmt.Sprint(related), "grouped entry") {
-					t.Fatalf("grouped entries are not related locations: %v", related)
-				}
+			// Each other member's entry is a related location.
+			entries := map[string]bool{}
+			for _, m := range first["properties"].(map[string]any)["scan.members"].([]SARIFMember) {
+				entries[m.EntryID] = true
+			}
+			related, _ := first["relatedLocations"].([]any)
+			if strings.Contains(fmt.Sprint(related), "grouped entry") != (len(entries) > 1) {
+				t.Fatalf("member entries %v, related locations %v", entries, related)
 			}
 			// Canonical JSON keeps every record with its own evidence and ID.
 			data, _ := json.Marshal(struct {
@@ -183,19 +190,17 @@ func requestDependency() []analysis.Dependency {
 	return []analysis.Dependency{{Source: analysis.Evidence{Kind: "input_source", Text: "req.query.q", Span: analysis.Span{File: "handler.ts", StartLine: 1}}}}
 }
 
-// sarifRecords counts the records SARIF results stand for: each result plus
-// the records grouped into it (grouped_use_ids).
+// sarifRecords counts the records SARIF results stand for: the members of
+// each result (scan.members).
 func sarifRecords(results []any) int {
 	n := 0
 	for _, item := range results {
-		n++
 		props, _ := item.(map[string]any)["properties"].(map[string]any)
-		switch f := props["scan.finding"].(type) {
-		case analysis.Finding:
-			n += len(f.GroupedUseIDs)
-		case map[string]any:
-			ids, _ := f["grouped_use_ids"].([]any)
-			n += len(ids)
+		switch m := props["scan.members"].(type) {
+		case []SARIFMember:
+			n += len(m)
+		case []any:
+			n += len(m)
 		}
 	}
 	return n

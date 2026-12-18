@@ -1,0 +1,182 @@
+{
+  "schema": "zazzles.test.page-pin/v1",
+  "findings_sha256": "e6b20edd21410cc5f6d391fcd4f2287bcb2426554987d272391a5b141f06bcf5",
+  "settings": [
+    {
+      "row": 1,
+      "key": "setting:af7b8aa28e5ee52e1f261f484df0d0c8add19aa1906d8aefa9c69bd9c81dcbb9",
+      "kind": "application",
+      "targets": [
+        [
+          "application",
+          "app:v1:5d96a11a35d9c89fbaf4aa7b1ef8a6d9e5bc2c3870de5f7fbddb57f57d913078",
+          "deployment",
+          null
+        ],
+        [
+          "application",
+          "app:v1:5d96a11a35d9c89fbaf4aa7b1ef8a6d9e5bc2c3870de5f7fbddb57f57d913078",
+          "project",
+          null
+        ]
+      ],
+      "findings": 0,
+      "review": 5,
+      "protected": 0,
+      "not_applicable": 0,
+      "use_ids": [
+        "candidate:v1:025dbc078a96a8c568df0defc7b9bec7fd1e7282bba5e23bf7a461079b495c02",
+        "candidate:v1:0de9f3cc0c562952774eefcf705617fad38b9aaabf9985841fceb391deb01edf",
+        "candidate:v1:22f54c564c60a761f235c513a6adc95c17624baea518c898c89d84e6c04557f7",
+        "candidate:v1:8d8f904c914eefebc3213745719cc3a5e63ebf875940f8f5b17460e2020bf10c",
+        "candidate:v1:af01b1962aaa516872f5279cd550e095b7b14738bae953c377eded803275ac34"
+      ],
+      "problems": [
+        "c8a2c4e8271172d6a0b48919950cc5aa6020a9d01df26d6f322ec211af809ad1",
+        "66dd3a44e93e3711d189faccfe97da727d0fd0d36e4535b299e694b281d31be2",
+        "ef37d05bbc4eb6f7f91d7b4c3ca7d52d83678950b7768af28d23f0d266e6ae82",
+        "165831943d95c1c07f1d37004fcc5bd96820ddfa95f09c916ea03deadfa52b46",
+        "19ce25bd4391b43313a745f2b8b0f536467b24b1b5eba70778d44f1006cbb483"
+      ]
+    },
+    {
+      "row": 2,
+      "key": "setting:c807d54e2bd2444d60af82273cdc3582bf68e653f38cf1adda840c1206267043",
+      "kind": "application",
+      "targets": [
+        [
+          "application",
+          "app:v1:008496a52725db00595c0615f72bcbd27a16d9ea5ae3688eee4d40536c1f53be",
+          "project",
+          null
+        ]
+      ],
+      "findings": 0,
+      "review": 1,
+      "protected": 0,
+      "not_applicable": 0,
+      "use_ids": [
+        "candidate:v1:1bf1aa506194a2603e8219750a872fcd989a64ca9868381abf90906c7b494ba2"
+      ],
+      "problems": [
+        "e1fde25d19d0c316032cd06f1043df013e172bd2f670a3045021d816f349be41"
+      ]
+    },
+    {
+      "row": 3,
+      "key": "setting:013505e5877a0f61efac046a3ef152c4ff9ea9323440827020ae79eefd0adca9",
+      "kind": "group",
+      "targets": [
+        [
+          "group",
+          null,
+          "docs",
+          null
+        ]
+      ],
+      "findings": 0,
+      "review": 1,
+      "protected": 0,
+      "not_applicable": 0,
+      "use_ids": [
+        "candidate:v1:6d9b43a46b6c576c31a7738f25726357a6e190694a4fbefb7cd37876911f822d"
+      ],
+      "problems": [
+        "f35892d1911483d567313d6bbc86b86e385d09c702b818164c720773f7eb3cf0"
+      ]
+    },
+    {
+      "row": 4,
+      "key": "setting:59c80fd33692c6931bd44e2c41e1ba44de719c9ed7ee39e2071159945071b7cb",
+      "kind": "unknown",
+      "targets": [
+        [
+          "unknown",
+          null,
+          "project",
+          null
+        ]
+      ],
+      "findings": 0,
+      "review": 1,
+      "protected": 0,
+      "not_applicable": 0,
+      "use_ids": [
+        "candidate:v1:5ae9207be36d3425ecce6c317dede63b18b28cb4b9dd6ac476702a9b09099871"
+      ],
+      "problems": [
+        ""
+      ]
+    },
+    {
+      "row": 5,
+      "key": "setting:7bfa482c1699bc6519a7c29e0ed0df7057657dd45a118021784108ad8aecdfa7",
+      "kind": "group",
+      "targets": [
+        [
+          "group",
+          null,
+          "public",
+          null
+        ]
+      ],
+      "findings": 0,
+      "review": 1,
+      "protected": 0,
+      "not_applicable": 0,
+      "use_ids": [
+        "candidate:v1:f27f3d4df8e24c5dff29036c24247a74e6cfcda6b5653dfe760971599f4abbba"
+      ],
+      "problems": [
+        "6901b53263da173cda88a61492d46fea8ecb74301feae14ec2724eeee9eca588"
+      ]
+    },
+    {
+      "row": 6,
+      "key": "setting:e6e6995d462a361b634aa3c6ee616764728d1cb41eff531cc77d43aae898a18d",
+      "kind": "unknown",
+      "targets": [
+        [
+          "unknown",
+          null,
+          "project",
+          null
+        ]
+      ],
+      "findings": 0,
+      "review": 1,
+      "protected": 0,
+      "not_applicable": 0,
+      "use_ids": [
+        "candidate:v1:01a0d097af8124071600047343f052b9ea54064ba66485c73831127579d60b9a"
+      ],
+      "problems": [
+        ""
+      ]
+    },
+    {
+      "row": 7,
+      "key": "setting:fbfb12bae09694606aaa12ecc58704a05058746c4bad4d5e4b4d11472083aee1",
+      "kind": "unknown",
+      "targets": [
+        [
+          "unknown",
+          null,
+          "/var/www/shared",
+          null
+        ]
+      ],
+      "findings": 0,
+      "review": 1,
+      "protected": 0,
+      "not_applicable": 0,
+      "use_ids": [
+        "candidate:v1:b53f7f8918ec6ba5ff4fc401a14bc031f536d260686086e885770cc54af9a1d3"
+      ],
+      "problems": [
+        "98753e7a7330a859c6de5d1c67f891f14edf0a35719064b527361ac0b09552d9"
+      ]
+    }
+  ],
+  "cards": []
+}

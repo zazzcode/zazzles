@@ -1,0 +1,73 @@
+{
+  "schema": "zazzles.test.page-pin/v1",
+  "findings_sha256": "881676ea22ef147d38434c80faaed594b9f3fa17437879800667e63f3551e50b",
+  "settings": [
+    {
+      "row": 1,
+      "key": "setting:cfe27d5bedb51c534be6758b5b0e2702ed91cddca906e325350d94c0eeb01e35",
+      "kind": "application",
+      "targets": [
+        [
+          "application",
+          null,
+          "deployment",
+          null
+        ]
+      ],
+      "findings": 0,
+      "review": 2,
+      "protected": 0,
+      "not_applicable": 0,
+      "use_ids": [
+        "candidate:v1:5a8f93fb6ef73ee92c3d3984b3dcc547b6c20f8f44773c3ade8878a8a542f62b",
+        "candidate:v1:97bb51ba366f8cecbace21252274e84d1a399efabfb7e2bd83460ebf112fbd4d"
+      ],
+      "problems": [
+        "e3051d033a4ba58b511e1eea97193acd87f8a83240bf9e5a3e732e87d5e1e779",
+        "4383ffb9133ef700057869ebf0ee07c7c2b9b88563925682c0fa1746c347d0fd"
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "id": "card:v1:562742c6a84a5619d82ce6eecce34fe94985c9265f832299e3642ed3903fa9e7",
+      "row": 1,
+      "findings": 2,
+      "review": 0,
+      "protected": 0,
+      "not_applicable": 0,
+      "entries_total": 3,
+      "entries_active": 3,
+      "problems": [
+        "76fb60e44be565f28ac81fcf4538a327d44c359df17303b940cd01e14643ed18",
+        "c1b33023187a410ab601bf345b0a519ba5c6cfcb6b8ac359275b0edaae3632e6"
+      ]
+    },
+    {
+      "id": "card:v1:8d5a3f79d8055c0c5a9a8edb3d02a1dbbb8789b46b85328fffbf6f5d84eb5b81",
+      "row": 2,
+      "findings": 1,
+      "review": 0,
+      "protected": 0,
+      "not_applicable": 0,
+      "entries_total": 3,
+      "entries_active": 3,
+      "problems": [
+        "dfdec6cc58208362e298babaefb1f9736209d38af19f60b92898355aa29be4ed"
+      ]
+    },
+    {
+      "id": "card:v1:162821d0bdfe618b6d42a6e1f7f2e8c208f8b8cec9a94937b6a8f546b5eb5d32",
+      "row": 3,
+      "findings": 0,
+      "review": 0,
+      "protected": 1,
+      "not_applicable": 0,
+      "entries_total": 2,
+      "entries_active": 0,
+      "problems": [
+        "5b0143adad3659f64ca385df2ee6bdcb5b17270bfa8896ed41de8eb5bfee07ed"
+      ]
+    }
+  ]
+}

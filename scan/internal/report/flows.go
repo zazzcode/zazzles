@@ -29,15 +29,17 @@ func checkedDependency(d analysis.Dependency, use analysis.CandidateUse) bool {
 	return analysis.MatchesFields(d, use.Check.Fields)
 }
 
-func codeFlows(report *analysis.AnalysisReport, use analysis.CandidateUse) []any {
+// codeFlows are the dependency paths of a use; entries are the indexes of
+// the use's entry rows in the report.
+func codeFlows(report *analysis.AnalysisReport, use analysis.CandidateUse, entries []int) []any {
 	out := []any{}
 	for _, dep := range use.Dependencies {
 		if !checkedDependency(dep, use) {
 			continue
 		}
 		records := []analysis.Evidence{}
-		for _, e := range report.Entries {
-			if e.HTTP != nil && e.ID == use.EntryID {
+		for _, n := range entries {
+			if e := report.Entries[n]; e.HTTP != nil && e.ID == use.EntryID {
 				records = append(records, analysis.Evidence{Kind: "inbound_route", Span: e.HTTPRoute().Registration})
 				break
 			}

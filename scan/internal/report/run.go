@@ -126,6 +126,12 @@ func checkedRunBytes(manifestBytes, findings []byte) (validatedRun, error) {
 		return pair, runFormat("digest_mismatch", "recorded findings size or digest differs")
 	}
 	if err := analysis.ValidateSaved(saved); err != nil {
+		// A report of another shared code rule is not valid for this build:
+		// the one message of the exports names the rule and asks for a
+		// rescan.
+		if other := (*analysis.OtherRuleError)(nil); errors.As(err, &other) {
+			return pair, err
+		}
 		return pair, runProblem("invalid_reference", err)
 	}
 	if err := validateInputFindings(m, saved); err != nil {

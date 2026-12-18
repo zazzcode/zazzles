@@ -1,0 +1,159 @@
+package codescan
+
+import (
+	"bytes"
+	"compress/gzip"
+	"encoding/json"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// cardCase is one case of the scanner's card corpus,
+// scan/cli/testdata/shared-code-capture/rule2/cards/mutations.json, which
+// the scanner's reader and the Agent's commands read too.
+type cardCase struct {
+	Name    string         `json:"name"`
+	Capture string         `json:"capture"`
+	Strip   bool           `json:"strip"`
+	Set     map[string]any `json:"set"`
+	Delete  []string       `json:"delete"`
+	Budget  bool           `json:"budget"`
+}
+
+var cardCaptureRoot = filepath.Join("..", "..", "..", "scan", "cli", "testdata", "shared-code-capture")
+
+func readCardCorpus(t *testing.T) (valid, invalid []cardCase) {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join(cardCaptureRoot, "rule2", "cards", "mutations.json"))
+	var corpus struct{ Valid, Invalid []cardCase }
+	if err != nil || json.Unmarshal(raw, &corpus) != nil || len(corpus.Valid) == 0 || len(corpus.Invalid) == 0 {
+		t.Fatalf("card corpus: %v", err)
+	}
+	return corpus.Valid, corpus.Invalid
+}
+
+// cardCapture reads a pinned capture by name: rule2/<name> or a frozen rule
+// 1 capture.
+func cardCapture(t *testing.T, name string) []byte {
+	t.Helper()
+	path := filepath.Join(cardCaptureRoot, filepath.FromSlash(name), "findings.json")
+	raw, err := os.ReadFile(path)
+	if os.IsNotExist(err) {
+		if raw, err = os.ReadFile(path + ".gz"); err == nil {
+			var r *gzip.Reader
+			if r, err = gzip.NewReader(bytes.NewReader(raw)); err == nil {
+				raw, err = io.ReadAll(r)
+			}
+		}
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	return raw
+}
+
+// applyCardCase returns the report bytes of one case.
+func applyCardCase(t *testing.T, c cardCase) []byte {
+	t.Helper()
+	var doc map[string]any
+	if err := json.Unmarshal(cardCapture(t, c.Capture), &doc); err != nil {
+		t.Fatal(err)
+	}
+	if c.Strip {
+		delete(doc, "shared_code")
+	} else {
+		s := doc["shared_code"].(map[string]any)
+		for _, key := range c.Delete {
+			delete(s, key)
+		}
+		for key, value := range c.Set {
+			s[key] = value
+		}
+		if c.Budget {
+			card := s["cards"].([]any)[0].(map[string]any)
+			ids := make([]any, 1_000_001)
+			for n := range ids {
+				ids[n] = card["place_ids"].([]any)[0]
+			}
+			card["place_ids"] = ids
+		}
+	}
+	raw, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return raw
+}
+
+func readCardReport(raw []byte) (reportIndex, error) {
+	r, err := decodeReport(raw, new(budget))
+	if err != nil {
+		return reportIndex{}, err
+	}
+	return index(r)
+}
+
+// TestCardMutationCorpus is the Agent's half of the card corpus: each valid
+// case is read and each invalid one refused, as the scanner's reader does,
+// with an error that holds no source text.
+func TestCardMutationCorpus(t *testing.T) {
+	valid, invalid := readCardCorpus(t)
+	for _, c := range valid {
+		if _, err := readCardReport(applyCardCase(t, c)); err != nil {
+			t.Errorf("%s refused: %v", c.Name, err)
+		}
+	}
+	for _, c := range invalid {
+		_, err := readCardReport(applyCardCase(t, c))
+		switch {
+		case err == nil:
+			t.Errorf("%s accepted", c.Name)
+		case strings.Contains(err.Error(), "$_") || strings.Contains(err.Error(), "lookup"):
+			t.Errorf("%s: error holds source text: %v", c.Name, err)
+		case testing.Verbose():
+			t.Logf("%s: %v", c.Name, err)
+		}
+	}
+}
+
+// TestCardRoundTrip reads the cards capture: every eligible place has one
+// home, the lookup lines one function card, the quiet line its own card,
+// the top-level line a card without a function, and the footer an included
+// page.
+func TestCardRoundTrip(t *testing.T) {
+	i, err := readCardReport(cardCapture(t, "rule2/cards"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, _ := decodeReport(cardCapture(t, "rule2/cards"), new(budget))
+	file := map[string]string{}
+	for _, p := range r.SharedCode.Places {
+		file[p.ID] = p.Location.File
+	}
+	cards := map[string][]string{}
+	for place, card := range i.cards.cardByPlace {
+		cards[card] = append(cards[card], file[place])
+	}
+	shape := map[string]int{}
+	for _, files := range cards {
+		shape[strings.Join(files, ",")]++
+	}
+	if len(cards) != 3 || shape["lib/store.php,lib/store.php"] != 1 || shape["lib/count.php"] != 1 || shape["lib/banner.php"] != 1 {
+		t.Fatalf("cards: %v", shape)
+	}
+	if len(i.cards.pageByPlace) != 1 {
+		t.Fatalf("included pages: %v", i.cards.pageByPlace)
+	}
+	for place := range i.cards.pageByPlace {
+		if file[place] != "lib/footer.php" {
+			t.Fatalf("included page at %s", file[place])
+		}
+	}
+	// A rule 1 report has no index.
+	if i, err := readCardReport(cardCapture(t, "js")); err != nil || i.cards.cardByPlace != nil {
+		t.Fatalf("rule 1: %v %v", err, i.cards)
+	}
+}

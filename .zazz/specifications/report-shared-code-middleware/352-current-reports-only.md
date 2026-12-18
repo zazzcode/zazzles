@@ -260,3 +260,10 @@ free scan made in the test and keeps "Not assessed" on the record's row. The que
 code table says the rescan message has no code and comes first; `saved-results.md` quotes the three forms of the message and
 says `ReadSaved` runs steps 1 to 4. Sand 7 (manifest marks reported as "this report has") and 9 (a route inventory is told
 to rescan) stay, as the review allows.
+
+2026-12-18 · PR 1a review pass 2 (Fable, 0/1/0/1) fixed (Opus) · Rock: since the pass-1 fix the run path dropped header
+errors that were not a version error, so a `source_schema_version` of null, a string or a float passed `--validate-run`
+and the pair export. One rule, two parts: no header error is dropped (`checkedRunBytes` keeps its one header read and
+returns any other header error as `invalid_schema` where the decode stood, codes and order as at `9c6ffb0b`), and
+`source_schema_version` is a version mark by its presence, whatever its value (decision 6), with the value's JSON text in
+the message. Sand: the guide says the findings version comes after the file checks and before every other coded check.

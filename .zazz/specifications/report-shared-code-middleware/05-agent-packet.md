@@ -120,18 +120,19 @@ one line of why. M means modify and N means new.
 
 | Change | Files | Purpose |
 | --- | --- | --- |
-| M | `C/{packet,packet_saved,packet_prose}.go` | Dispatch only in `packet.go`; the saved packet reader; in `packet_prose.go` one more member of the second decode, which reads the entry's access (`roles`, `gaps`, `rejects_all`) apart from the intake wire types. `C/wire_*.go`, `C/packet_shared.go` and `C/packet_locations.go` stay byte-equal, so the intake reader accepts exactly what it accepts today. |
+| M | `C/{packet,packet_saved,packet_prose}.go` | Dispatch only in `packet.go`; the saved packet reader; in `packet_prose.go` one more member of the second decode, which reads the entry's access (`roles`, `gaps`, `rejects_all`) apart from the intake wire types. `C/wire_*.go`, `C/packet_shared.go` and `C/packet_locations.go` stay byte-equal, except that the switch from a status to its record type in `C/wire_protection.go` becomes one helper that `packet_saved.go` also calls, so the intake reader accepts exactly what it accepts today. |
 | N | `internal/scanmeaning/{meaning,meaning_test}.go` | Code Scan's one owner of the meanings the Agent reads ([design 2](design.md#2-data-contract)), on saved values: `ProtectionAnswer` with its test table, `AnswerWords`, `OutcomeOf` with the five outcome words and the five count keys (`Key`), `PrimaryType`, `ProblemKey` with `SettingTarget` and `Located`, `SettingHomeOf`, `SettingRecordName` and `SettingGroupKey`. |
 | N | `scan/internal/judge/protection_words_test.go` | `TestProtectionWordsHaveMeaning`: every word written to an assessment's `Protection` has a row of the table of `ProtectionAnswer` (section 4). |
 | M | `A/{homes,setting_scope}.go` | The functions of the same names call `internal/scanmeaning`: `SettingHomeOf` (the reading of a saved `setting_scope` moves; the older readings of a scope stay in `A/setting_scope.go` until 352 PR 3 removes them, and the Agent has none), and the name of a setting without reliable coordinates (`rangelessSettingNames`). No result changes for a report of this build, which records `setting_scope` on every setting, and the pins of 03 and 04 stay byte-equal. |
 | N | `C/{packet_homes,packet_homes_test}.go` | Over saved rows: the home of each record over the saved relations, the members of a setting group and the order of the groups and items, held equal by the pins of 04.7; primary type, problem key, outcome, setting home, setting record name and setting group key come from `internal/scanmeaning`. |
-| N | `C/{packet_v2,packet_context,packet_v2_test}.go` | Compact response types, selection and limits. |
-| N | `C/{packet_protections,packet_protections_test}.go` | Protection lines once, with their coordinates and `runs`, and each record's own protection answer. |
+| N | `C/{packet_v2,packet_tables,packet_context,packet_impact,packet_v2_test}.go` | Selection, compact response types, context and limits, and the counts over the whole report. |
+| N | `C/packet_protections.go` | Protection lines once, with their coordinates and `runs`, and each record's own protection answer. Its tests are in `agent/cli/scan_packet_v2_impact_test.go`. |
 | N | `C/{packet_index,packet_index_test}.go`, `docs/agent/schema/zazzles.agent.scan-index.v1.schema.json`, `agent/cli/scan_index_test.go` | The `scan-index` command, its pages and cursor, the paging of a large selection, and its closed schema. |
 | M | `agent/cli/cli.go` | Dispatch `scan-index` beside `scan-packet`. |
 | M | `agent/cli/scan_packet_test.go` | One line: the refused future version `/v2` becomes `/v99`. It is the only edit to an existing Agent test. |
-| N | `agent/cli/{scan_packet_v2,review_packet_versions}_test.go`, `docs/agent/schema/zazzles.agent.scan-packet.v2.schema.json` | Paired request and response tests and closed schema. |
-| M | `docs/agent/code-scan-evidence.md`, `agent/assets/remediate/{SKILL.md,references/shared-code.md,references/sources.md,references/review-log.md}` | Select by version and explain evidence and omissions; the evidence guide links to the new subsection on check answers. |
+| N | `agent/cli/{scan_packet_v2,scan_packet_v2_impact,review_packet_versions}_test.go`, `docs/agent/schema/zazzles.agent.scan-packet.v2.schema.json` | Paired request and response tests and closed schema. |
+| N | `agent/cli/{packet_no_loss,packet_report,packet_v2_check}_test.go`, `agent/cli/testdata/no-loss/pins.json` | The pinned answers of every earlier query, the writer of synthetic reports and the checks that hold for every v2 response. |
+| M | `docs/agent/{code-scan-evidence,how-it-works}.md`, `agent/assets/remediate/{SKILL.md,references/shared-code.md,references/sources.md,references/review-log.md}` | Select by version and explain evidence and omissions; the evidence guide links to the new subsection on check answers. |
 | M | `docs/scan/{interpreting-results,glossary}.md`, `.zazz/architecture/decisions.md` | How it works: a finding's status and a check's answer, the one owner and its test (section 4). |
 | M | `.zazz/architecture/{README,saved-results}.md`, `docs/contributing.md` | The package lists name `internal/scanmeaning`, one row or sentence each: the meanings the Agent reads; imports neither tool (section 4). |
 | N | `agent/install/packet_versions_test.go` | Routing to v2, installed bytes and file-list coverage. |
@@ -168,7 +169,9 @@ installed guides keep every sentence that the existing install tests pin.
   keyed by its ID, the ID of its `setting` item: one application's settings under several
   qualifiers are one row, and each record keeps its own qualifier in `setting_scope`. Include explicit total, omitted and retained
   IDs under the same per-roster and global entry caps. A missing exact group roster
-  stays unknown. No reference may point to an omitted entry.
+  stays unknown. No reference may point to an omitted entry. A place names each entry without a
+  record there, and each of its `siblings_without`, by ID alone, as v1 does: without an `entries` row of
+  its own, without a charge and never cut.
   Without supported membership return the available place facts, null unavailable tables
   and a reason for unknown homes. Never parse a title to infer a function or a chain.
 - Replace `shared_places` with the response `places` directory and item `place_ids`. Each
@@ -358,7 +361,8 @@ installed guides keep every sentence that the existing install tests pin.
     fails it until the table has its row. The table test stays in `internal/scanmeaning`.
     Both packet readers, the v2 schema check and `ReadSavedPacket`, accept any string in
     `saved_protection`; they check only that the other three keys hold the function's
-    results for the row. The answer holds for the record's own claim. A record has one primary type, so
+    results for the item, and that its own member row has the same four values. The answer of a
+    context row is not recomputed, because a context row is never work. The answer holds for the record's own claim. A record has one primary type, so
     the answer is per attack.
 
     **Answer and status, one function.** The answer is about the operation, for the record's
@@ -412,9 +416,10 @@ installed guides keep every sentence that the existing install tests pin.
   ([design 2.5](design.md#25-identity-validation-and-compatibility)), so it is stable on
   identical report bytes. Both packet readers, the v2 schema check and `ReadSavedPacket`,
   recompute it from the row and reject a mismatch.
-- For `same_operation` cache the first 65 in work-ID order plus selected items. Filter self
-  before taking the first 64 for each item, as `packetIndex.sameOperation` does. Keep per-item
-  `same_operation_omitted` from the full distinct peer count less the emitted peer count.
+- A site lists its first 65 records in work-ID order, the selected ones, and every other record that
+  already has a member row in the response; `same_operation_omitted` is the site's `members_total` less its
+  listed members. v1's peers are the first 64 of the site without the item itself, as
+  `packetIndex.sameOperation` takes them.
   Preserve peer-specific group and link flags by relation. Test the first and last items of
   one 70-member site in the same selection in `TestPacketV2Expand`.
 - Plan context before materializing evidence. Selected rows and direct facts have priority.
@@ -724,3 +729,8 @@ with the pin's `findings`. The older readings of a setting scope stay in the sca
 wrapper until 352 PR 3. `scanmeaning.Located` owns the range test of a problem key. A report
 of another rule never reaches a packet, so the only report without cards is one without
 `shared_code`.
+
+2026-12-18 · Review pass 1 of the pull request · Section 4: a place names entries without a record
+by ID alone, uncut, as v1 does. A site lists every record that the response holds, so
+`context_complete` is false only when something is missing. The saved reader compares the answer of
+an item with its member row and does not recompute a context row. Section 3 names the files as built.

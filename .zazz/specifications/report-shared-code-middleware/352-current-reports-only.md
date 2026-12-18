@@ -250,3 +250,13 @@ integer stays a malformed header, as before. Tests: `TestSavedAnalysisSchemaExpo
 `TestXSSComponentHistory`; `TestComponentReportCompatibility` rows now schema 4 holding earlier question versions (the
 `validation-use-v2` display stays covered until PR 1b decides it). `.zazz/standards/scan-design.md` ("older reports keep
 validating") is not edited here: PR 337 owns that paragraph (C8).
+
+2026-12-18 · PR 1a review pass 1 (Fable, 0/0/5/4) fixed (Opus) · `DecodeRunFindings` no longer reads the header: the run path
+reads it once, first, and `ValidateSaved` checks the decoded marks. `ReportHeader` marks are pointers, so a written 0 is not
+an absent mark; `AnalysisReport.Header` gives the marks as the writer saves them. `TestExportHTMLFromSavedReport` exports a
+free scan made in the test and keeps "Not assessed" on the record's row. The question-version tests are renamed
+(`TestComponentsOfEarlierQuestionVersions`, `TestOutboundEarlierQuestionVersion`, `TestXSSEarlierQuestionVersion`,
+`TestCommandFactsNotInvented`). Guides: the Agent guide no longer sends older formats to the export; the `--validate-run`
+code table says the rescan message has no code and comes first; `saved-results.md` quotes the three forms of the message and
+says `ReadSaved` runs steps 1 to 4. Sand 7 (manifest marks reported as "this report has") and 9 (a route inventory is told
+to rescan) stay, as the review allows.

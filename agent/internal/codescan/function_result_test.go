@@ -1,6 +1,9 @@
 package codescan
 
-import "testing"
+import (
+	"encoding/json"
+	"testing"
+)
 
 // The reader of the scanner has the same table (TestFunctionResult).
 func TestFunctionResult(t *testing.T) {
@@ -57,6 +60,20 @@ func TestFunctionResult(t *testing.T) {
 		if got := validFunctionResult(u, scanFinding{Status: tc.status}, &savedFunction{Name: "f", CallsLeftOut: tc.left}); got != tc.valid {
 			t.Errorf("%s: %v", tc.name, got)
 		}
+	}
+	// A record that carries no uses of its function, as one of a route known only by its
+	// form, cannot be closed; its other results stay valid (issue 328).
+	var u scanUse
+	if err := json.Unmarshal([]byte(`{"dependencies": [{"source": {"text": "job"}}], "assessment": {"status": "completed", "reason": "`+closed+`",
+		"resolutions": [{"question": "resolve_function_origin", "answer": "operator"}]}}`), &u); err != nil {
+		t.Fatal(err)
+	}
+	if validFunctionResult(u, scanFinding{Status: "not_applicable"}, nil) {
+		t.Error("closed without the uses of the function")
+	}
+	u.Assessment.Reason = ""
+	if !validFunctionResult(u, scanFinding{Status: "confirmed_vulnerability"}, nil) {
+		t.Error("a closing answer that keeps a weakness, without the uses")
 	}
 	if nativeEntryKind(entry{Kind: "function", Function: &savedFunction{}}) {
 		t.Error("a function without a name is accepted")

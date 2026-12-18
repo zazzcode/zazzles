@@ -227,10 +227,9 @@ func TestSARIFHomeCoverage(t *testing.T) {
 	checkAssessmentNotes(t, r, results)
 }
 
-// checkAssessmentNotes: each result writes one note for each entry and
-// assessment status other than completed among its members, naming that
-// member's own entry, not the entry of the result's worst record.
-func checkAssessmentNotes(t *testing.T, r *analysis.AnalysisReport, results []sarifTestResult) {
+// sarifAssessmentNotes are the assessment notes of a report's SARIF log and
+// its executionSuccessful.
+func sarifAssessmentNotes(t *testing.T, r *analysis.AnalysisReport) ([]string, bool) {
 	t.Helper()
 	raw, err := json.Marshal(SARIF(r))
 	if err != nil {
@@ -239,6 +238,7 @@ func checkAssessmentNotes(t *testing.T, r *analysis.AnalysisReport, results []sa
 	var log struct {
 		Runs []struct {
 			Invocations []struct {
+				Successful    bool `json:"executionSuccessful"`
 				Notifications []struct {
 					Message struct {
 						Text string `json:"text"`
@@ -250,43 +250,105 @@ func checkAssessmentNotes(t *testing.T, r *analysis.AnalysisReport, results []sa
 	if err := json.Unmarshal(raw, &log); err != nil {
 		t.Fatal(err)
 	}
-	var got []string
+	var notes []string
 	for _, n := range log.Runs[0].Invocations[0].Notifications {
 		if strings.Contains(n.Message.Text, ": semantic assessment ") {
-			got = append(got, n.Message.Text)
+			notes = append(notes, n.Message.Text)
 		}
 	}
-	labels, statuses := map[string]string{}, map[string]string{}
-	for _, e := range r.Entries {
-		labels[e.ID] = EntryLabel(e)
-	}
+	return notes, log.Runs[0].Invocations[0].Successful
+}
+
+// checkAssessmentNotes: each member carries the assessment status of its own
+// saved use, found by use ID, when that assessment did not complete, and none
+// when it did. Each result has one note for each such status, which counts
+// the members with it and, for a result of several records, names the
+// problem as the message does.
+func checkAssessmentNotes(t *testing.T, r *analysis.AnalysisReport, results []sarifTestResult) {
+	t.Helper()
+	got, _ := sarifAssessmentNotes(t, r)
+	statuses := map[string]string{}
 	for _, u := range r.Uses {
 		statuses[u.ID] = u.Assessment.Status
 	}
-	var want []string
+	var want, gotCounts, named []string
 	others := 0
 	for _, res := range results {
-		seen := map[string]bool{}
+		counts := map[string]int{}
 		for _, m := range res.Properties.Members {
-			note := labels[m.EntryID] + ": semantic assessment " + statuses[m.UseID]
-			if statuses[m.UseID] == "completed" || seen[note] {
+			status := statuses[m.UseID]
+			if status == "completed" {
+				status = ""
+			}
+			if m.AssessmentStatus != status {
+				t.Fatalf("member %s: assessmentStatus %q, saved use %q", m.UseID, m.AssessmentStatus, statuses[m.UseID])
+			}
+			if status == "" {
 				continue
 			}
-			seen[note] = true
-			want = append(want, note)
-			// A note of a member that is not the worst record: at
-			// lib/store.php:9 the worst record of /c.php was assessed and
-			// the note names /a.php, whose record was not.
+			counts[status]++
+			// A member that is not the worst record: at lib/store.php:9 the
+			// worst record of /c.php was assessed and that of /a.php was not.
 			if m.UseID != res.Properties.UseID {
 				others++
 			}
 		}
+		total := plural(len(res.Properties.Members), "record")
+		for status, n := range counts {
+			count := fmt.Sprintf("semantic assessment %s on %d of %s", status, n, total)
+			want = append(want, count)
+			if len(res.Properties.Members) > 1 {
+				name, _, _ := strings.Cut(res.Message.Text, fmt.Sprintf(": %s from ", total))
+				named = append(named, name+": "+count)
+			}
+		}
 	}
-	slices.Sort(got)
+	for _, note := range got {
+		gotCounts = append(gotCounts, note[strings.Index(note, "semantic assessment "):])
+	}
+	slices.Sort(gotCounts)
 	slices.Sort(want)
-	if !slices.Equal(got, want) || others == 0 {
-		t.Fatalf("assessment notes %q, want %q (%d of another member)", got, want, others)
+	if !slices.Equal(gotCounts, want) || others == 0 {
+		t.Fatalf("assessment notes %q, want %q (%d members of another record)", got, want, others)
 	}
+	for _, note := range named {
+		if !slices.Contains(got, note) {
+			t.Fatalf("no note %q in %q", note, got)
+		}
+	}
+}
+
+// TestSARIFAssessmentNotes: two entries with one label whose records were not
+// assessed are two members, each with its own assessmentStatus, and one note
+// that counts both; a failed member has a note of its own and makes the run
+// unsuccessful; a completed member has no field and no note.
+func TestSARIFAssessmentNotes(t *testing.T) {
+	r := migrationReport(true, [3]string{"u1", "e1", "input"}, [3]string{"u2", "e2", "input"}, [3]string{"u3", "e3", ""}, [3]string{"u4", "e4", ""})
+	for i, status := range []string{"not_run", "not_run", "failed", "completed"} {
+		r.Uses[i].Assessment.Status = status
+	}
+	r.Entries[1].HTTP.Path = r.Entries[0].HTTP.Path
+	Enrich(r)
+	if EntryLabel(r.Entries[0]) != EntryLabel(r.Entries[1]) {
+		t.Fatal("entries e1 and e2 must share one label")
+	}
+	results, _ := sarifTestResults(t, r)
+	if len(results) != 1 || len(results[0].Properties.Members) != 4 {
+		t.Fatalf("results %+v", results)
+	}
+	want := map[string]string{"u1": "not_run", "u2": "not_run", "u3": "failed", "u4": ""}
+	for _, m := range results[0].Properties.Members {
+		if m.AssessmentStatus != want[m.UseID] {
+			t.Fatalf("member %s: assessmentStatus %q, want %q", m.UseID, m.AssessmentStatus, want[m.UseID])
+		}
+	}
+	name, _, _ := strings.Cut(results[0].Message.Text, ": 4 records from ")
+	notes, successful := sarifAssessmentNotes(t, r)
+	wantNotes := []string{name + ": semantic assessment failed on 1 of 4 records", name + ": semantic assessment not_run on 2 of 4 records"}
+	if !slices.Equal(notes, wantNotes) || successful || !strings.HasSuffix(name, " at lib/q.php:3") {
+		t.Fatalf("notes %q, want %q; executionSuccessful %v", notes, wantNotes, successful)
+	}
+	checkAssessmentNotes(t, r, results)
 }
 
 // TestSARIFEntryShape writes an entry in SARIF with the members and order of
@@ -461,5 +523,44 @@ func TestSARIFProblemMigration(t *testing.T) {
 				t.Fatalf("%s: a result without its problem key", name)
 			}
 		}
+	}
+}
+
+// TestSARIFUnjoinedRecords: a report whose records cannot be joined to their
+// uses has no homes, and SARIF writes no result for it: one error
+// notification gives the reason, as the page returns it. The readers of a
+// saved report refuse such a file before this.
+func TestSARIFUnjoinedRecords(t *testing.T) {
+	r := homePageReport()
+	r.Findings[0].UseID = "no-such-use"
+	p, err := PrepareSaved(r)
+	if err == nil || p.Homes != nil {
+		t.Fatalf("prepared: %v", err)
+	}
+	raw, err := json.Marshal(SARIFPrepared(p))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var log struct {
+		Runs []struct {
+			Results     []any `json:"results"`
+			Invocations []struct {
+				Successful    bool `json:"executionSuccessful"`
+				Notifications []struct {
+					Level   string `json:"level"`
+					Message struct {
+						Text string `json:"text"`
+					} `json:"message"`
+				} `json:"toolExecutionNotifications"`
+			} `json:"invocations"`
+		} `json:"runs"`
+	}
+	if err := json.Unmarshal(raw, &log); err != nil {
+		t.Fatal(err)
+	}
+	run := log.Runs[0]
+	if len(run.Results) != 0 || run.Invocations[0].Successful || len(run.Invocations[0].Notifications) != 1 ||
+		run.Invocations[0].Notifications[0].Level != "error" || run.Invocations[0].Notifications[0].Message.Text != p.HomesErr.Error() {
+		t.Fatalf("SARIF: %s", raw)
 	}
 }

@@ -4,8 +4,8 @@ package report
 import (
 	"cmp"
 	"encoding/json"
-	"errors"
 	"fmt"
+	"maps"
 	"net/url"
 	"slices"
 	"strings"
@@ -25,40 +25,23 @@ func SARIF(report *analysis.AnalysisReport) map[string]any {
 // SARIFPrepared is the SARIF log of a prepared report: one result for each
 // problem of its homes (analysis.BuildHomes), represented by its worst
 // member. Every member stays listed in scan.members, and the result claims
-// nothing that a member lacks. A report whose records cannot be joined gives
-// one result for each record, without a key. A report of another shared code
-// rule gives no result: one error notification names the rule and asks for a
-// rescan.
+// nothing that a member lacks. A report without homes gives no result: one
+// error notification says why. That is a report of another shared code rule,
+// which names the rule and asks for a rescan; the readers of a saved report
+// refuse one whose records cannot be joined before this.
 func SARIFPrepared(p *Prepared) map[string]any {
+	if p.HomesErr != nil {
+		return sarifNoResults(p.HomesErr)
+	}
 	report := p.Report
-	var other *analysis.OtherRuleError
-	if errors.As(p.HomesErr, &other) {
-		return sarifOtherRule(other)
-	}
-	w := &sarifWriter{r: report, h: p.Homes, ix: newSARIFIndex(report), ruleIndex: map[string]int{}, rules: []any{}, results: []any{}, successful: true,
+	w := &sarifWriter{r: report, h: p.Homes, ix: newSARIFIndex(report), useOf: p.Homes.Use, ruleIndex: map[string]int{}, rules: []any{}, results: []any{}, successful: true,
 		shared: sharedPlacesByUse(report.SharedCode)}
-	grouped := p.Homes != nil
-	if grouped {
-		w.useOf = p.Homes.Use
-	} else {
-		w.useOf = make([]int, min(len(report.Findings), len(report.Uses)))
-		for i := range w.useOf {
-			w.useOf[i] = i
-		}
-		w.notifications = append(w.notifications, map[string]any{"level": "warning", "message": map[string]string{"text": sarifUngroupedNote}})
+	problems := make([]sarifProblem, 0, len(p.Homes.Problems))
+	for n := range p.Homes.Problems {
+		pr := &p.Homes.Problems[n]
+		problems = append(problems, sarifProblem{records: slices.Sorted(slices.Values(pr.Records)), problem: pr})
 	}
-	var problems []sarifProblem
-	if grouped {
-		for n := range p.Homes.Problems {
-			pr := &p.Homes.Problems[n]
-			problems = append(problems, sarifProblem{records: slices.Sorted(slices.Values(pr.Records)), problem: pr})
-		}
-		slices.SortStableFunc(problems, func(a, b sarifProblem) int { return cmp.Compare(a.records[0], b.records[0]) })
-	} else {
-		for i := range w.useOf {
-			problems = append(problems, sarifProblem{records: []int{i}})
-		}
-	}
+	slices.SortStableFunc(problems, func(a, b sarifProblem) int { return cmp.Compare(a.records[0], b.records[0]) })
 	for n := range problems {
 		w.result(&problems[n])
 	}
@@ -107,13 +90,9 @@ func SARIFPrepared(p *Prepared) map[string]any {
 	return map[string]any{"$schema": SchemaURI, "version": "2.1.0", "runs": []any{run}}
 }
 
-const sarifUngroupedNote = "The records of this report could not be joined to their uses: each record is a result of its own, " +
-	"without a problem key."
-
-// sarifOtherRule is the log of a report of another shared code rule: no
-// result, no key, and one error notification that names the rule and asks
-// for a rescan.
-func sarifOtherRule(e *analysis.OtherRuleError) map[string]any {
+// sarifNoResults is the log of a report without homes: no result, no key,
+// and one error notification with the reason.
+func sarifNoResults(e error) map[string]any {
 	invocation := map[string]any{"executionSuccessful": false,
 		"toolExecutionNotifications": []any{map[string]any{"level": "error", "message": map[string]string{"text": e.Error()}}}}
 	run := map[string]any{"tool": map[string]any{"driver": map[string]any{"name": "scan", "informationUri": "https://github.com/zazzcode/zazzles", "rules": []any{}}},
@@ -221,14 +200,17 @@ func (w *sarifWriter) representative(records []int) int {
 	})
 }
 
-// SARIFMember is one record of a SARIF result (scan.members).
+// SARIFMember is one record of a SARIF result (scan.members). Its
+// AssessmentStatus is the status of a semantic assessment that did not
+// complete, and is left out when it completed.
 type SARIFMember struct {
-	EntryID       string `json:"entryId"`
-	UseID         string `json:"useId"`
-	FindingID     string `json:"findingId"`
-	Status        string `json:"status"`
-	RuleID        string `json:"ruleId"`
-	OutboundProof string `json:"outboundProof,omitempty"`
+	EntryID          string `json:"entryId"`
+	UseID            string `json:"useId"`
+	FindingID        string `json:"findingId"`
+	Status           string `json:"status"`
+	RuleID           string `json:"ruleId"`
+	AssessmentStatus string `json:"assessmentStatus,omitempty"`
+	OutboundProof    string `json:"outboundProof,omitempty"`
 }
 
 func (w *sarifWriter) result(pr *sarifProblem) {
@@ -239,10 +221,16 @@ func (w *sarifWriter) result(pr *sarifProblem) {
 	g := finding.Recommendations
 	id, index := w.rule(use, g)
 	members := make([]SARIFMember, 0, len(pr.records))
+	unassessed := map[string]int{}
 	for _, m := range pr.records {
 		u, f := report.Uses[w.useOf[m]], report.Findings[m]
 		ruleID, _ := w.rule(u, f.Recommendations)
-		members = append(members, SARIFMember{EntryID: u.EntryID, UseID: u.ID, FindingID: f.ID, Status: f.Status, RuleID: ruleID, OutboundProof: outboundObservationFingerprint(u, f.Status)})
+		member := SARIFMember{EntryID: u.EntryID, UseID: u.ID, FindingID: f.ID, Status: f.Status, RuleID: ruleID, OutboundProof: outboundObservationFingerprint(u, f.Status)}
+		if s := u.Assessment.Status; s != "completed" {
+			member.AssessmentStatus = s
+			unassessed[s]++
+		}
+		members = append(members, member)
 	}
 	slices.SortStableFunc(members, func(a, b SARIFMember) int { return strings.Compare(a.FindingID, b.FindingID) })
 	kind, level := resultKind(finding)
@@ -385,22 +373,19 @@ func (w *sarifWriter) result(pr *sarifProblem) {
 		props["scan.controlEdges"] = control
 	}
 	w.results = append(w.results, result)
-	// One note for each entry and assessment status other than completed
-	// among the members, naming the member's own entry; a failed member makes
-	// the run unsuccessful.
-	noted := map[[2]string]bool{}
-	for _, m := range append([]int{i}, pr.records...) {
-		member := report.Uses[w.useOf[m]]
-		status := member.Assessment.Status
-		note := [2]string{w.routeName(member), status}
-		if status == "completed" || noted[note] {
-			continue
+	// Which member was not assessed is its own field in scan.members; the
+	// result gets one note for each status other than completed, naming the
+	// problem and counting its members. A failed member makes the run
+	// unsuccessful.
+	if len(unassessed) > 0 {
+		problem := w.problemName(pr.records, use)
+		for _, status := range slices.Sorted(maps.Keys(unassessed)) {
+			if status == "failed" {
+				w.successful = false
+			}
+			text := fmt.Sprintf("%s: semantic assessment %s on %d of %s", problem, status, unassessed[status], plural(len(pr.records), "record"))
+			w.notifications = append(w.notifications, map[string]any{"level": "note", "message": map[string]string{"text": text}})
 		}
-		noted[note] = true
-		if status == "failed" {
-			w.successful = false
-		}
-		w.notifications = append(w.notifications, map[string]any{"level": "note", "message": map[string]string{"text": note[0] + ": semantic assessment " + status}})
 	}
 }
 
@@ -408,10 +393,6 @@ func (w *sarifWriter) result(pr *sarifProblem) {
 // its place and the outcome on each entry. The saved summary of an earlier
 // fold stays in scan.finding.
 func (w *sarifWriter) membersMessage(records []int, use analysis.CandidateUse) string {
-	typ := analysis.PrimaryType(&use, w.r.Findings[w.representative(records)])
-	if label := w.ix.types[typ]; label != "" {
-		typ = label
-	}
 	// Each outcome names its entries, each once, by label and then ID; two
 	// entries with one label are two entries, so "and N more" counts entries.
 	byOutcome := map[analysis.Outcome][]string{}
@@ -443,6 +424,17 @@ func (w *sarifWriter) membersMessage(records []int, use analysis.CandidateUse) s
 		}
 		parts = append(parts, o.Words()+" on "+shown)
 	}
+	return fmt.Sprintf("%s: %s from %s: %s.", w.problemName(records, use), plural(len(records), "record"), pluralEntries(len(entries)), strings.Join(parts, "; "))
+}
+
+// problemName names a result by its type and place, "SQL Injection at
+// lib/store.php:9", as its message and its notes do. The place is the
+// representative's entry when the operation has no file.
+func (w *sarifWriter) problemName(records []int, use analysis.CandidateUse) string {
+	typ := analysis.PrimaryType(&use, w.r.Findings[w.representative(records)])
+	if label := w.ix.types[typ]; label != "" {
+		typ = label
+	}
 	place := use.Sink.Span.File
 	if use.Sink.Span.StartLine > 0 {
 		place += fmt.Sprintf(":%d", use.Sink.Span.StartLine)
@@ -450,7 +442,7 @@ func (w *sarifWriter) membersMessage(records []int, use analysis.CandidateUse) s
 	if place == "" {
 		place = w.entryLabel(use.EntryID)
 	}
-	return fmt.Sprintf("%s at %s: %s from %s: %s.", typ, place, plural(len(records), "record"), pluralEntries(len(entries)), strings.Join(parts, "; "))
+	return typ + " at " + place
 }
 
 func pluralEntries(n int) string {
@@ -463,9 +455,6 @@ func pluralEntries(n int) string {
 // home writes where the page shows the result's records: the packet's words
 // settings, shared, route or unknown, with the card or the owner entry.
 func (w *sarifWriter) home(props map[string]any, i int, pr *analysis.Problem) {
-	if w.h == nil {
-		return
-	}
 	home := w.h.Of[i]
 	switch home.Kind {
 	case analysis.HomeSetting:
@@ -477,7 +466,7 @@ func (w *sarifWriter) home(props map[string]any, i int, pr *analysis.Problem) {
 		props["scan.home"] = "route"
 		props["scan.ownerEntryId"] = home.ID
 		for _, page := range w.h.Pages {
-			if pr != nil && page.Owner == home.ID && page.Operation.File == pr.File && page.Operation.StartByte == pr.StartByte && page.Operation.EndByte == pr.EndByte {
+			if page.Owner == home.ID && page.Operation.File == pr.File && page.Operation.StartByte == pr.StartByte && page.Operation.EndByte == pr.EndByte {
 				props["scan.directEntryId"] = page.Direct
 				break
 			}
@@ -496,7 +485,7 @@ func (w *sarifWriter) home(props map[string]any, i int, pr *analysis.Problem) {
 // from the group's first record, each flow marked with its use ID.
 func (w *sarifWriter) flows(pr *sarifProblem, rep int) []any {
 	firsts := []int{rep}
-	if pr.problem != nil && len(pr.problem.Groups) > 0 {
+	if len(pr.problem.Groups) > 0 {
 		firsts = firsts[:0]
 		for _, g := range pr.problem.Groups {
 			firsts = append(firsts, g.Records[0])
@@ -515,7 +504,7 @@ func (w *sarifWriter) flows(pr *sarifProblem, rep int) []any {
 
 // fingerprints writes the problem key of a result.
 func (w *sarifWriter) fingerprints(result map[string]any, pr *sarifProblem) {
-	if pr.problem != nil && pr.problem.Key != "" {
+	if pr.problem.Key != "" {
 		result["partialFingerprints"] = map[string]string{sarifProblemKey: pr.problem.Key}
 	}
 }

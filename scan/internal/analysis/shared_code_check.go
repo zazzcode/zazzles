@@ -19,23 +19,18 @@ func SharedRoleKnown(role string) bool {
 	return role == SharedRoleOperation || role == SharedRoleValueStep || role == SharedRoleWrapper
 }
 
-// validateSavedSharedCode checks a saved shared_code object. For the rule
-// this build writes it recomputes the object, with its cards and included
-// pages, and requires equality. That one comparison refuses every missing,
-// doubled, split, moved, extra, forged and reordered relation. For another
-// rule it applies the shape checks and accepts unknown roles; the views and
-// the run validation refuse such a report with one message
-// (CheckSharedCodeRule).
+// validateSavedSharedCode checks a saved shared_code object of the rule this
+// build writes (ValidateSaved refuses another rule first): after the shape
+// checks it recomputes the object, with its cards and included pages, and
+// requires equality. That one comparison refuses every missing, doubled,
+// split, moved, extra, forged and reordered relation.
 func validateSavedSharedCode(r *AnalysisReport) error {
 	s := r.SharedCode
 	if s == nil {
 		return nil
 	}
-	if err := ValidateSharedCodeShape(r, s); err != nil {
+	if err := validateSharedCodeShape(r, s); err != nil {
 		return err
-	}
-	if s.Version != SharedCodeRuleVersion {
-		return nil
 	}
 	want, err := json.Marshal(SharedCode(r))
 	if err != nil {
@@ -48,14 +43,12 @@ func validateSavedSharedCode(r *AnalysisReport) error {
 	return nil
 }
 
-// ValidateSharedCodeShape applies the checks both readers share: well-formed
-// unique IDs, known entries and uses, each use under its own entry, counts
-// that match the uses' final statuses, known input_source_here values and
-// sorted lists. It accepts a role it does not know.
-func ValidateSharedCodeShape(r *AnalysisReport, s *SharedCodeReport) error {
-	if s.Version < 1 {
-		return errors.New("shared_code.version: expected a positive rule version")
-	}
+// validateSharedCodeShape names the first broken part of a saved object
+// before the recompute: well-formed unique IDs, known entries and uses, each
+// use under its own entry, counts that match the uses' final statuses, known
+// input_source_here values and sorted lists. A role this build does not know
+// passes here; the recompute refuses it.
+func validateSharedCodeShape(r *AnalysisReport, s *SharedCodeReport) error {
 	if s.Places == nil {
 		return errors.New("shared_code.places: non-null array is required")
 	}
@@ -87,16 +80,12 @@ func ValidateSharedCodeShape(r *AnalysisReport, s *SharedCodeReport) error {
 	return validateSharedIndexShape(r, s, ids, entries)
 }
 
-// validateSharedIndexShape checks the cards and included pages of rule 2:
-// non-null arrays; IDs well formed, sorted and unique; every place an
-// operation place of the list, on one card or one page at most; a card's ID
-// derived from its function or its one place; a function of the table; an
-// owner and a direct entry that are two listed entries of the place. The
-// index of another rule is not read (CheckSharedCodeRule).
+// validateSharedIndexShape checks the cards and included pages: non-null
+// arrays; IDs well formed, sorted and unique; every place an operation place
+// of the list, on one card or one page at most; a card's ID derived from its
+// function or its one place; a function of the table; an owner and a direct
+// entry that are two listed entries of the place.
 func validateSharedIndexShape(r *AnalysisReport, s *SharedCodeReport, places map[string]*SharedPlace, entries map[string]bool) error {
-	if s.Version != SharedCodeRuleVersion {
-		return nil
-	}
 	if s.Cards == nil || s.IncludedPages == nil {
 		return errors.New("shared_code.cards: non-null cards and included_pages arrays are required under rule 2")
 	}

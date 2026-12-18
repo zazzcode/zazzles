@@ -14,11 +14,11 @@ import (
 
 // SharedCodeRuleVersion identifies the rule that lists shared places. Any
 // change to the rule raises it, so a reader recomputes only a report written
-// by the same rule. Rule 2 lists the operation places without the rule 1
-// filter on active outcomes and saves the cards and included pages.
+// by the same rule. Rule 2 lists every shared operation place, active or
+// quiet, and saves the cards and included pages.
 const SharedCodeRuleVersion = 2
 
-// Roles of a shared place under rule versions 1 and 2.
+// Roles of a shared place.
 const (
 	SharedRoleOperation = "operation"
 	SharedRoleValueStep = "value_step"
@@ -38,9 +38,8 @@ const sharedTitleLimit = 120
 
 // SharedCodeReport lists the places in the code that several entries reach.
 // Sharing is a fact; it says nothing about whether one repair is enough.
-// From rule 2 it also saves which places stand on one card of the shared
-// code part and which on an included page: cards and included pages are nil
-// in a rule 1 file and arrays, possibly empty, from rule 2.
+// It also saves which places stand on one card of the shared code part and
+// which on an included page, each as an array, possibly empty.
 type SharedCodeReport struct {
 	Version       int                  `json:"version"`
 	Places        []SharedPlace        `json:"places"`
@@ -66,8 +65,7 @@ type SharedIncludedPage struct {
 }
 
 // ListedPlaces are the places the views show as facts and as links: the
-// operation places with an active record, as rule 1 listed them, and every
-// other place. A quiet operation place stays in the saved file for the cards
+// operation places with an active record and every other place. A quiet operation place stays in the saved file for the cards
 // and is no fact of its own. Views read only a report of this rule
 // (CheckSharedCodeRule).
 func (s *SharedCodeReport) ListedPlaces() []SharedPlace {
@@ -83,8 +81,9 @@ func (s *SharedCodeReport) ListedPlaces() []SharedPlace {
 	return out
 }
 
-// sharedListed is the rule 1 filter: an operation or value step is listed
-// when one of its records is active; a wrapper and any other role always.
+// sharedListed is the filter on active records: an operation or value step
+// is listed when one of its records is active; a wrapper and any other role
+// always.
 func sharedListed(p SharedPlace) bool {
 	return p.Role != SharedRoleOperation && p.Role != SharedRoleValueStep || p.Counts.Findings+p.Counts.Review > 0
 }
@@ -155,7 +154,7 @@ func SharedCode(r *AnalysisReport) *SharedCodeReport {
 
 // sharedPlaces lists the place rows of rule 2: every operation, value step
 // and wrapper that two or more entries reach. An operation is listed with
-// quiet records only too; a value step needs an active record, as in rule 1.
+// quiet records only too; a value step needs an active record.
 func sharedPlaces(r *AnalysisReport) *SharedCodeReport {
 	out := &SharedCodeReport{Version: SharedCodeRuleVersion, Places: []SharedPlace{}}
 	if r == nil {

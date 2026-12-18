@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -196,9 +197,10 @@ var sharedCodeRecomputed = []struct {
 }
 
 // TestSavedSharedCode is the scanner half of the reader checks: the saved
-// reader accepts the scanner's report, an older report without shared code
-// and a newer rule version with a role it does not know, and rejects every
-// edit of a place of its own rule version.
+// reader accepts the scanner's report and an older report without shared
+// code, refuses a newer rule version, also one with a role it does not know,
+// with the one message that asks for a rescan, and rejects every edit of a
+// place of its own rule version.
 func TestSavedSharedCode(t *testing.T) {
 	raw := sharedCodeCapture(t, "rule2/js")
 	saved, err := analysis.ReadSaved(raw)
@@ -211,14 +213,16 @@ func TestSavedSharedCode(t *testing.T) {
 	if _, err := analysis.ReadSaved(sharedCodeCapture(t, "rule2/hostile")); err != nil {
 		t.Fatalf("capture of source with hostile text: %v", err)
 	}
-	accepted := map[string][]byte{
-		"older report":          editSharedCode(t, raw, func(r map[string]any) { delete(r, "shared_code") }),
+	if _, err := analysis.ReadSaved(editSharedCode(t, raw, func(r map[string]any) { delete(r, "shared_code") })); err != nil {
+		t.Errorf("older report rejected: %v", err)
+	}
+	for name, input := range map[string][]byte{
 		"newer rule version":    editSharedCode(t, raw, func(r map[string]any) { r["shared_code"].(map[string]any)["version"] = 99.0 }),
 		"newer role middleware": editSharedCode(t, raw, newerMiddlewarePlace),
-	}
-	for name, input := range accepted {
-		if _, err := analysis.ReadSaved(input); err != nil {
-			t.Errorf("%s rejected: %v", name, err)
+	} {
+		var other *analysis.OtherRuleError
+		if _, err := analysis.ReadSaved(input); !errors.As(err, &other) || other.Version != 99 {
+			t.Errorf("%s: %v, want the message of rule 99", name, err)
 		}
 	}
 	for _, tc := range append(append([]struct {

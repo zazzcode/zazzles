@@ -227,11 +227,13 @@ func TestSharedCodeChangesNothingElse(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	with, err := analysis.ReadSaved(raw)
+	// The capture is of rule 1, which the saved reader refuses: its records
+	// are decoded without it and enriched again.
+	with, err := analysis.DecodeRunFindings(raw)
 	if err != nil {
 		t.Fatal(err)
 	}
-	without, _ := analysis.ReadSaved(raw)
+	without, _ := analysis.DecodeRunFindings(raw)
 	without.SharedCode = nil
 	Enrich(with)
 	enrichFindings(without)
@@ -286,11 +288,13 @@ func TestHTMLSharedCodeWrapperSiblings(t *testing.T) {
 
 // TestCardOtherRule: a rule 2 report with an empty index is read as written.
 // A report of another shared code rule, the frozen rule 1 capture and the
-// cards capture under rule 1 or 99, is read, but the page, the text and
-// SARIF derive nothing from it: each gives the one message that names the
-// rule and asks for a rescan, and no card, notice or problem key.
+// cards capture under rule 1 or 99, is refused by the saved report's reader
+// with the one message that names the rule and asks for a rescan. Decoded
+// without that reader, the page, the text and SARIF derive nothing from it:
+// each gives the same message, and no card, notice or problem key.
 func TestCardOtherRule(t *testing.T) {
 	read := func(name string, version int) *analysis.AnalysisReport {
+		t.Helper()
 		raw, err := os.ReadFile("../../cli/testdata/shared-code-capture/" + name + "/findings.json")
 		if err != nil {
 			t.Fatal(err)
@@ -304,8 +308,18 @@ func TestCardOtherRule(t *testing.T) {
 			raw, _ = json.Marshal(doc)
 		}
 		r, err := analysis.ReadSaved(raw)
-		if err != nil {
-			t.Fatalf("%s under rule %d: %v", name, version, err)
+		if version == 0 && name != "js" {
+			if err != nil {
+				t.Fatalf("%s: %v", name, err)
+			}
+			return r
+		}
+		var other *analysis.OtherRuleError
+		if !errors.As(err, &other) {
+			t.Fatalf("%s under rule %d: read %v", name, version, err)
+		}
+		if r, err = analysis.DecodeRunFindings(raw); err != nil {
+			t.Fatal(err)
 		}
 		return r
 	}

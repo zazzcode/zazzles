@@ -70,19 +70,10 @@ func sharedCodeRunProperty(s *analysis.SharedCodeReport, h *analysis.Homes) map[
 	return out
 }
 
-// SharedCodeConsoleLine is the one stderr line a scan prints after its
-// judgment line: the places on the cards of the shared code part, the
+// SharedCodeConsoleLinePrepared is the one stderr line a scan prints after
+// its judgment line: the places on the cards of the shared code part, the
 // problems to check there and in the whole report, each counted once, and
-// the other shared places of rule 1. Rule version 1 lists no middleware.
-func SharedCodeConsoleLine(w io.Writer, r *analysis.AnalysisReport) {
-	if r.SharedCode == nil {
-		return
-	}
-	SharedCodeConsoleLinePrepared(w, prepareInPlace(r))
-}
-
-// SharedCodeConsoleLinePrepared prints the shared code line of a prepared
-// report.
+// the value steps and wrappers listed as facts. No middleware is listed.
 func SharedCodeConsoleLinePrepared(w io.Writer, p *Prepared) {
 	r, h := p.Report, p.Homes
 	s := r.SharedCode
@@ -128,7 +119,7 @@ func plural(n int, noun string) string {
 	return fmt.Sprintf("%d %ss", n, noun)
 }
 
-// Visible limits of a list of the shared places of rule 1: entries per list
+// Visible limits of a list of shared places: entries per list
 // before "show the others", and links from one record.
 const (
 	sharedHTMLEntries = 25
@@ -211,7 +202,7 @@ func splitPlaceList(all []htmlPlaceEntry) htmlPlaceList {
 	return l
 }
 
-// sharedPlaceLinks names, for each use, every shared place of rule 1 that
+// sharedPlaceLinks names, for each use, every listed shared place that
 // holds it, in the order of the places.
 func sharedPlaceLinks(r *analysis.AnalysisReport) map[string][]htmlSharedLink {
 	links := map[string][]htmlSharedLink{}
@@ -251,7 +242,7 @@ func capSharedLinks(all []htmlSharedLink, skip map[string]bool) ([]htmlSharedLin
 	return shown, more
 }
 
-// buildSharedFacts lists the shared places of rule 1 that are no line of a
+// buildSharedFacts gives the listed shared places that are no line of a
 // card: functions an input passes through, wrappers, and operations whose
 // records are shown at a page, an entry or in the settings. They are facts
 // about which entries a place serves; no record is counted here. Each entry

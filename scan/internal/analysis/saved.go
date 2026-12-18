@@ -17,9 +17,14 @@ type savedIndex struct {
 
 // ValidateSaved validates persisted native evidence and presentation joins.
 // Call ReadSaved for untrusted bytes so the original wire shape is checked too.
+// A report of another shared code rule gets one OtherRuleError before any
+// other check of its records, so every reader gives the same message.
 func ValidateSaved(r *AnalysisReport) error {
 	if r == nil || r.SchemaVersion != ReportSchemaVersion || r.PresentationVersion != savedPresentationVersion || r.SourceSchemaVersion != 0 {
 		return errors.New("schema_version: remediation requires native schema 4, presentation 7 and no legacy provenance")
+	}
+	if err := CheckSharedCodeRule(r); err != nil {
+		return err
 	}
 	if r.Uses == nil {
 		return errors.New("uses: non-null array is required")

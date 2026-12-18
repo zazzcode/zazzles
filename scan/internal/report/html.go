@@ -79,7 +79,7 @@ type htmlFigures struct {
 }
 
 // htmlShared is the shared code part: its cards in repair order and the
-// other shared places of rule 1, as facts.
+// other listed shared places (ListedPlaces), as facts.
 type htmlShared struct {
 	Cards                     []*htmlCard
 	Places                    int

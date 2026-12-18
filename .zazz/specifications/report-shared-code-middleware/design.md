@@ -302,7 +302,7 @@ digest, start byte and exclusive end byte, in that order. Lines are one-based. K
 | `card:v1:` | `["card",function_id]` or `["operation",place_id]` |
 | `obj:v1:` | `["object",file,digest,start,end]` of the place that binds the object |
 | `reg:v1:` | `["registration",site kind,site file,site digest,site start,site end,definition file or null,definition start or null,definition end or null]` |
-| `prot:v1:` | `["protection",file,digest,start,end]` of a protection line: the saved span of a control, an access source or, for a registration, the row's site. Written in the packet by step 05 with these coordinates in the row, so that both packet readers recompute it |
+| `prot:v1:` | `["protection",file,digest,start,end]` of a protection line: the saved span of an access source or, for a registration, the row's site. Written in the packet by step 05 with these coordinates in the row, so that both packet readers recompute it |
 | `setting:v1:` | `["setting",kind,application ID or null,effective qualifier or null,sorted exact entry IDs or null]`, the setting target of [SARIF](#sarif-210), or `["setting","not_recorded",work_id]` for a setting record without a recorded scope. Computed in the packet by step 05, so step 01 saves nothing new |
 | `gap:v1:` | `["gap",entry_id,function_id]` of a route gap: the route's entry ID and the `fn:v1:` ID of the function its similar routes have. Written in the packet by step 07, checked by both packet readers |
 
@@ -681,8 +681,8 @@ under v2, with explicit unknowns.
                 "card_id":"c1","other_members":[],"other_total":0,"other_omitted":0}],
   "cards":[{"id":"c1","function_id":"fn1",
             "entry_ids":["e1","e2"],"place_ids":["p1","p2"],"entries_omitted":0,
-            "entries_total":2,"entry_sources":{},"outcomes":{"needs_review":2}}],
-  "repair_order":[{"kind":"card","id":"c1","place_kind":"shared_function","worst":"needs_review","entries_active":2,
+            "entries_total":2,"entry_sources":{},"outcomes":{"review":2}}],
+  "repair_order":[{"kind":"card","id":"c1","repair_rank":1,"place_kind":"shared_function","worst":"review","entries_active":2,
                    "entries_total":2,"count_sources":["roster"],"entries_by_source":{"roster":2},"entry_id":null,"function_id":"fn1","work_ids":["w1","w3","w4","w5"]}],
   "registrations":null,"objects":null,"registration_context":null,
   "members":[
@@ -712,7 +712,7 @@ the normalized kind, application or exact member references if known and its rec
 `{"id":"app:v1:abc…","root":"shop","entry_ids":["e1"],"entries_total":1,"entries_omitted":0}`.
 Reference exact group rosters once by target. Apply the 128 additional-entry limit per
 application or group and the global context limits below, with the same counts. Include
-selected members even beyond the cap. No extra work IDs are selected. Project access authentication, roles, source kind, safe bounded label, location, gap codes and `rejects_all` where recorded, once per entry.
+selected members even beyond the cap. No extra work IDs are selected. Project access authentication, roles, source kind, safe bounded label, location, gap codes and `rejects_all` (true or null), once per entry.
 Use null for unavailable access or registrations. Keep access separate from registration references, whose rows use the response directory. Include
 requested entries with no work items. Keep the empty-selection and hold semantics.
 
@@ -766,16 +766,17 @@ record and a reason, and names no protecting line. So each record shows its own 
 assessment status first ([05](05-agent-packet.md#4-decisions)): a record whose request was not run is “not judged”, unless it was
 settled as Protected without a model request, “protected, established without a model request”; for a completed request
 `sufficient` or `protected` is “protected”, `insufficient` or `vulnerable` “not protected”, `not_applicable` “not applicable”, and
-`uncertain` or any other string “not judged”, the string carried verbatim. The packet never rejects a record for this open saved string. That is per attack, because a record has one family. `protections`
+`uncertain` or any other string “not judged”, the string carried verbatim. The packet never rejects a record for this open saved string. That is per attack, because a record has one primary type. `protections`
 lists each protection line once with the coordinates its `prot:v1:` ID is hashed from, and `runs` for each entry it concerns: `runs_here`,
 `conditional` or `not_established`. A line never claims to be the cause. Example · `checkToken` runs for 40 routes. The SQL injection record
 at `orders.js:12` says “runs here; this record's judgment for SQL injection: not protected”, and the missing authorization record at the
 same place says “runs here; this record's judgment for missing authorization: protected”. Which line protects a record, per attack, is
 deferred to [issue 340](https://github.com/zazzcode/zazzles/issues/340). [Step 05](05-agent-packet.md#4-decisions) owns the shape and the
-mapping from saved facts, and [step 07](07-middleware-report.md#4-decisions) adds lines with the source `registration`.
+mapping from saved facts, and [step 07](07-middleware-report.md#4-decisions) adds lines with the source `registration`. In step 05 the lines
+are the entry's recorded access sources only. Controls recorded on an invocation are control-flow facts, not protections, and are not carried.
 
 Selecting one member pulls in the card's other problems, their recorded callers and their statuses, without selecting them for work. Link other local problems in
-the same function. For `notify` the card lists 42 entries once, with 112 member references split by operation. For a large selection retain all selected items and
+the same function. On the judged capture of 2026-12-15 the `notify` card lists 42 entries once, with 112 member references split by operation; a fresh scan has 44 entries and 116 records. For a large selection retain all selected items and
 their direct facts. Limit additional context per function, card or place to 128 unselected entries and 512 unselected use memberships, in ID order, and the whole response to
 4,096 additional memberships. Charge a shared reference once per relation. Bound additional entry-only context to 1,024 distinct entries overall. Include each
 omitted count by list, full distinct totals, and `context_complete:false` if anything is omitted. Keep operation summaries even for omitted callers. Never emit a

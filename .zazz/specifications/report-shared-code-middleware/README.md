@@ -257,7 +257,10 @@ Four steps form the gate:
    sample refresh 10a, which remains its own request.
 2. Review the real pages with the owner.
 3. Run one remediation Agent pass on the juice-shop `notify()` card, in a scratch copy of the
-   application, never in its own checkout.
+   application, never in its own checkout. The `notify()` records are Review with an
+   assessment that did not run, and the installed triage covers document operations only,
+   so the expected result, written in the checkpoint note before the pass, is planning by
+   card with no edit.
 4. Adjust the plan and the built steps by what the first three show.
 
 The record of the checkpoint is a local checkpoint note in the series log: the pass rule,
@@ -354,7 +357,7 @@ The rows after the two document rows describe future implementation only. Perfor
 | 02 | `report-functions` | `report-settings`, then `stage` | 36 | 01 | Four language forms, both readers | Definition references available |
 | 03 | `report-cards` | `report-functions`, then `stage` | 27 | 02 | ID partition, impact order and accessible links | New HTML and text, old JSON membership and SARIF |
 | 04 | `report-card-index` | `report-cards` | 54 to 60 | 03 | Corruptions, SARIF membership and export parity | Rule 2 checked, old packet still usable |
-| 05 | `report-packet` | `report-card-index` | 38 | 04 | Old and compact packets, impact counts, installed guidance | v2 available, registration fields null |
+| 05 | `report-packet` | `report-card-index` | 30 to 34 | 04 | Old and compact packets, impact counts, installed guidance | v2 available, registration fields null |
 | 06 | `report-registrations` | `report-packet` | 42 | 05, the checkpoint after 05, the collection of [issue 328](https://github.com/zazzcode/zazzles/issues/328) merged, the free measurement passed | Rule 3, old reports, blind fixtures, no framework name | Registrations saved and validated. No page change |
 | 07 | `report-middleware` | `report-registrations` | 48 | 06 | Wording of every state, homes by the rule of 05 section 0, saved cards by ties (rule 4), packet limits | Both audiences get registered functions on cards and routes, and the repair order |
 | 08, optional | `report-registration-question` | `stage` | 19 | 07 merged, the owner's request, the paid check passed | Request parity, no status from an answer | Open rows carry a model answer in judged scans |
@@ -536,11 +539,13 @@ design differs from a straightforward move of today's rows.
    Groups, cards, registrations and protections are added to the Agent. Nothing it does today
    is removed or narrowed. On old and new reports these keep working: the `scan-inspect`
    intake; lookup by Finding ID, Use ID and entry; packets selected by `work_ids` or
-   `entry_ids`; packet v1, `capture` and `carry_forward`; “Hand one item to an implementer”
+   `entry_ids`; packet v1 and its `capture`, nested without `carry_forward` (a packet request with
+   `carry_forward`, even an empty one, is refused today, in v1 and in v2); `scan-inspect` with `carry_forward`; “Hand one item to an implementer”
    and “Keep every affected caller in scope”; planning item by item, by work ID; binding,
    comparing, rescan verification and history checkpoints. Planning by card or registration
    is an addition to item-by-item planning, not a replacement. 05 and 07 each have an
-   acceptance row: the existing Agent tests pass unchanged, and today's requests give
+   acceptance row: the existing Agent tests pass unchanged, apart from a refused future
+   version number moved out of the way (`/v2` to `/v99` in 05), and today's requests give
    byte-identical responses on the saved reports used for parity.
 
 ## Implementation gates

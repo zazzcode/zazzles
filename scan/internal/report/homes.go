@@ -413,8 +413,9 @@ type reviewBuilder struct {
 	settingRow map[int]string
 	// links are the shared places of each use.
 	links map[string][]htmlSharedLink
-	// excerpts numbers the excerpts of cards and settings rows.
-	excerpts int
+	// excerpts numbers the excerpts of cards and settings rows, units their
+	// origin groups.
+	excerpts, units int
 }
 
 // item shows records together under the first: its reason and repair once,
@@ -568,21 +569,27 @@ func originWords(u *analysis.CandidateUse) string {
 }
 
 // problemBody builds what a problem shows on a card or a settings row, by
-// one rule: what is printed once is not printed again, it is linked.
+// one rule: no record stands for another, and what is printed once is not
+// printed again, it is linked.
 //
 //   - Reasons: each distinct reason and repair of the problem's records is
-//     one block, in the order of its first record. Under it stands one line
-//     for each origin group with the records that give that reason, so a
-//     group whose records give two reasons stands under both. A record's
-//     reason is its own text (recordReason), never its group's.
-//   - Records: a later record of a group prints, of each block of its
-//     evidence, only what differs from the same block of the group's first
-//     record, IDs aside (recordEvidence), and one line links to that record
-//     for the rest.
+//     one block, in the order of its first record, built from that record's
+//     own fields (recordReason). Under it stands one line for each origin
+//     group with the records that give that reason, so a group whose records
+//     give two reasons stands under both.
+//   - Lists (input values, controls and gaps, inputs, conditional paths and
+//     additional context): a line of two or more records prints once the
+//     items that every record on it has (lineCommon); each record, the first
+//     included, prints its other items. A record's list is the line's common
+//     items and its own.
+//   - Blocks that are one value: a later record leaves out a block equal to
+//     the same block of its group's first record, IDs aside, and one line
+//     links to that record (recordEvidence).
 //   - Excerpts: each is printed once in the card or row (x); every later use
 //     names its place and links to that print.
 //
-// Links to the places in skip, the card's own lines, are left out.
+// Links to the places in skip, the card's own lines, are left out. A group
+// is counted once, on the line of its first record.
 func (b *reviewBuilder) problemBody(p *analysis.Problem, n int, x *excerptIndex, skip map[string]bool) htmlProblemBody {
 	body := htmlProblemBody{Groups: len(p.Groups)}
 	scope := problemAnchor(p, n)
@@ -593,6 +600,8 @@ func (b *reviewBuilder) problemBody(p *analysis.Problem, n int, x *excerptIndex,
 		if len(g.Records) > 1 {
 			anchor = reviewAnchor("group", b.callers[g.Records[0]].Anchor)
 		}
+		b.units++
+		unit := "g" + strconv.Itoa(b.units)
 		lines := map[*htmlReason]*htmlEvidenceGroup{}
 		var order []*htmlEvidenceGroup
 		var first *htmlHomeRecord
@@ -601,20 +610,31 @@ func (b *reviewBuilder) problemBody(p *analysis.Problem, n int, x *excerptIndex,
 			k, summary, own := b.recordReason(i, g.Records)
 			rs := reasons[k]
 			if rs == nil {
-				rs = &htmlReason{Anchor: reviewAnchor("reason", scope+"\x00"+k), Finding: *c.Finding, Summary: summary}
+				// The reason prints the record's own fields; for a saved
+				// fold's first record, the summary recordReason found.
+				f := *c.Finding
+				f.Summary = summary
+				rs = &htmlReason{Anchor: reviewAnchor("reason", scope+"\x00"+k), Finding: f}
 				reasons[k] = rs
 				body.Reasons = append(body.Reasons, rs)
 			}
 			line := lines[rs]
 			if line == nil {
-				line = &htmlEvidenceGroup{Status: g.Status, Check: g.Check, Origin: origin}
+				line = &htmlEvidenceGroup{Status: g.Status, Check: g.Check, Origin: origin, Unit: unit}
 				lines[rs] = line
 				order = append(order, line)
 				rs.Groups = append(rs.Groups, line)
 			}
-			rec := &htmlHomeRecord{reviewCaller: c, SavedText: own, Stale: own && savedText(b.r, b.homes, i, g.Records), Reason: rs.Anchor}
+			// A saved fold's summary stands on its own record, labelled, while
+			// its counts hold for the records of its group; otherwise not at
+			// all.
+			rec := &htmlHomeRecord{reviewCaller: c, SavedText: own && !savedText(b.r, b.homes, i, g.Records), Reason: rs.Anchor}
 			if first == nil {
 				first, line.Anchor = rec, anchor
+				b.counts.DisplayedGroups++
+				if c.Finding.Status == "confirmed_vulnerability" {
+					b.counts.ConfirmedGroups++
+				}
 			} else {
 				rec.first = first
 			}
@@ -637,18 +657,13 @@ func (b *reviewBuilder) problemBody(p *analysis.Problem, n int, x *excerptIndex,
 			if len(entries) == 1 {
 				line.Entries = b.words.label(entries[0])
 			}
-			b.counts.DisplayedGroups++
-			if line.Records[0].Finding.Status == "confirmed_vulnerability" {
-				b.counts.ConfirmedGroups++
-			}
 		}
 	}
 	given := map[string]string{}
 	for _, rs := range body.Reasons {
 		rs.leaveOutGiven(given)
 	}
-	records := body.records()
-	for _, rec := range records {
+	for _, rec := range body.records() {
 		rec.SharedLinks, rec.SharedMore = capSharedLinks(b.links[rec.Use.ID], skip)
 	}
 	blocks := map[*htmlHomeRecord]*recordBlocks{}
@@ -661,16 +676,25 @@ func (b *reviewBuilder) problemBody(p *analysis.Problem, n int, x *excerptIndex,
 		return k
 	}
 	// Excerpts follow the order of the page, so that the first use shows
-	// the text.
-	for _, rec := range records {
-		if rec.first == nil {
-			recordEvidence(rec, nil, nil, x)
-			continue
-		}
-		first, own := of(rec.first), of(rec)
-		recordEvidence(rec, first, own, x)
-		if rec.Same.any() {
-			rec.SameAs = &reviewLink{Anchor: rec.first.Anchor}
+	// the text: each line's common items, then its records.
+	for _, rs := range body.Reasons {
+		for _, line := range rs.Groups {
+			own := make([]*recordBlocks, len(line.Records))
+			for j, rec := range line.Records {
+				own[j] = of(rec)
+			}
+			common := commonOf(own)
+			line.Common = common.view(line.Records[0], own[0], x)
+			for j, rec := range line.Records {
+				var first *recordBlocks
+				if rec.first != nil {
+					first = of(rec.first)
+				}
+				recordEvidence(rec, first, own[j], common, x)
+				if rec.Same.any() {
+					rec.SameAs = &reviewLink{Anchor: rec.first.Anchor}
+				}
+			}
 		}
 	}
 	return body
@@ -682,50 +706,90 @@ func foldRepresentative(f *analysis.Finding) bool {
 	return len(f.GroupedUseIDs) > 0 && f.GroupedInto == ""
 }
 
-// recordReason returns the key of the reason record i gives, whether the
-// reason has a summary, and whether the record shows its own summary. A
-// record's reason is its own title, summary, facets, what remains, strategy
-// and recommendations. A saved fold's text is no reason (design 3: labelled
-// original detail only): its record shows it, labelled, and its reason has
-// the summary of another record of its group whose other parts are equal
-// and whose summary its own begins with, or none.
-func (b *reviewBuilder) recordReason(i int, group []int) (key string, summary, own bool) {
+// recordReason returns the key of the reason record i gives, the summary
+// that reason prints, and whether the record is a saved fold's first
+// record, whose saved summary is its own labelled text. A record's reason is
+// its own title, summary, facets, what remains, strategy and
+// recommendations. A saved fold's text is never a reason (design 3:
+// labelled original detail only): the fold's first record gives the summary
+// of another record of its group whose other parts are equal and whose
+// summary its own begins with, or none.
+func (b *reviewBuilder) recordReason(i int, group []int) (key, summary string, own bool) {
 	f := b.r.Findings[i]
 	if !foldRepresentative(&f) {
-		return reasonKey(&f, f.Summary), f.Summary != "", false
+		return reasonKey(&f, f.Summary), f.Summary, false
 	}
 	for _, j := range group {
 		o := &b.r.Findings[j]
 		if j != i && !foldRepresentative(o) && o.Summary != "" && strings.HasPrefix(f.Summary, o.Summary) && reasonKey(&f, o.Summary) == reasonKey(o, o.Summary) {
-			return reasonKey(o, o.Summary), true, true
+			return reasonKey(o, o.Summary), o.Summary, true
 		}
 	}
-	return reasonKey(&f, ""), false, true
+	return reasonKey(&f, ""), "", true
+}
+
+// The list blocks of a record. Each is printed as items: input values,
+// controls and gaps of the input facts, inputs, conditional value paths and
+// additional context.
+const (
+	listValues = iota
+	listControls
+	listGaps
+	listInputs
+	listConditional
+	listContext
+	listCount
+)
+
+// listItem is one item of a record's list: its printed text (key), its
+// occurrence among equal items of the list, from 1, and its position in
+// the record's saved list.
+type listItem struct {
+	key   string
+	n, at int
+}
+
+// itemID is an item as compared between records: its text and occurrence,
+// so that a record with an input twice keeps both.
+type itemID struct {
+	key string
+	n   int
+}
+
+func listOf(keys []string, at []int) []listItem {
+	seen := map[string]int{}
+	out := make([]listItem, len(keys))
+	for i, k := range keys {
+		seen[k]++
+		out[i] = listItem{key: k, n: seen[k], at: i}
+		if at != nil {
+			out[i].at = at[i]
+		}
+	}
+	return out
 }
 
 // recordBlocks are the blocks of evidence a record on a card or settings
-// row prints, each as the text it prints, the record's own finding, use and
-// context IDs aside: those the record always shows. A block that is a list
-// keeps its items, so that a later record prints the items the first record
-// of its group does not.
+// row prints. A block that is one value is the text it prints, the
+// record's own finding, use and context IDs aside: those the record always
+// shows. A list block is its items.
 type recordBlocks struct {
-	answers, assessment, resolved, xss, shared string
-	factHead, technical                        string
-	values, gaps                               []string
-	controls, conditional, context             []itemKey
-	observed                                   excerptKey
-	inputs                                     [][]itemKey
-	present                                    blocksPresent
+	answers, assessment, resolved, xss, shared, technical string
+	observed                                              excerptKey
+	present                                               blocksPresent
+	// facts says the record has input facts, with factHead its head.
+	facts    bool
+	factHead string
+	lists    [listCount][]listItem
 }
 
-// itemKey is one excerpt item of a list as printed: its head and its
-// excerpt.
-type itemKey struct {
-	head string
-	excerptKey
-}
+type blocksPresent struct{ assessment, resolved, xss, shared, technical bool }
 
-type blocksPresent struct{ assessment, resolved, facts, xss, shared, technical bool }
+// excerptText is an excerpt item as printed: its head, its place and its
+// text.
+func excerptText(head string, e analysis.Evidence) string {
+	return fmt.Sprintf("%s\x00%s\x00%d\x00%d\x00%s", head, e.Span.File, e.Span.StartByte, e.Span.EndByte, e.Text)
+}
 
 // blocksOf reads the blocks of one record.
 func blocksOf(rec *htmlHomeRecord) *recordBlocks {
@@ -762,133 +826,268 @@ func blocksOf(rec *htmlHomeRecord) *recordBlocks {
 	k.resolved, k.present.resolved = key(c.Finding.ModelResolved), c.Finding.ModelResolved != nil
 	k.xss, k.present.xss = key(u.XSS), u.XSS != nil
 	k.shared, k.present.shared = key([]any{rec.SharedLinks, rec.SharedMore}), len(rec.SharedLinks) > 0
+	k.technical, k.present.technical = key([]any{a.AnswerDetails, u.Check}), len(a.AnswerDetails) > 0 || u.Check != nil
+	k.observed = keyOf(u.Sink)
+	var lists [listCount][]string
 	if facts := u.InputFacts; facts != nil {
-		k.present.facts = true
-		k.factHead = facts.Acquisition + "\x00" + facts.Framework
+		k.facts, k.factHead = true, facts.Acquisition+"\x00"+facts.Framework
 		for _, v := range facts.Values {
-			k.values = append(k.values, key([]any{v.Origin, v.InitialType, v.SinkType, spanWords(v.Source.Span)}))
+			lists[listValues] = append(lists[listValues], strings.Join([]string{v.Origin, v.InitialType, v.SinkType, spanWords(v.Source.Span)}, "\x00"))
 		}
 		for _, e := range facts.Controls {
-			k.controls = append(k.controls, itemKey{controlHead(e), keyOf(e)})
+			lists[listControls] = append(lists[listControls], excerptText(controlHead(e), e))
 		}
 		for _, g := range facts.Gaps {
-			k.gaps = append(k.gaps, key([]any{g.Kind, g.Detail}))
+			lists[listGaps] = append(lists[listGaps], g.Kind+"\x00"+g.Detail)
 		}
 	}
-	k.observed = keyOf(u.Sink)
 	for _, d := range u.Dependencies {
-		in := []itemKey{{"", keyOf(d.Source)}}
+		in := []string{excerptText(spanWords(d.Source.Span), d.Source)}
 		for _, t := range d.Transfers {
-			in = append(in, itemKey{controlHead(t), keyOf(t)})
+			in = append(in, excerptText(controlHead(t), t))
 		}
-		k.inputs = append(k.inputs, in)
+		lists[listInputs] = append(lists[listInputs], strings.Join(in, "\x01"))
 	}
-	k.technical = key([]any{a.AnswerDetails, u.Check})
-	if u.Completeness != nil {
-		for _, e := range u.Completeness.Evidence["conditional_value"] {
-			k.conditional = append(k.conditional, itemKey{"", keyOf(e)})
+	for _, e := range conditionalPaths(u) {
+		lists[listConditional] = append(lists[listConditional], excerptText(spanWords(e.Span), e))
+	}
+	var at []int
+	for n := range contextPlaces(u) {
+		e := u.Context[n]
+		lists[listContext] = append(lists[listContext], excerptText(spanWords(e.Span), e))
+		at = append(at, n)
+	}
+	for l := range listCount {
+		if l == listContext {
+			k.lists[l] = listOf(lists[l], at)
+			continue
 		}
+		k.lists[l] = listOf(lists[l], nil)
 	}
-	for _, e := range u.Context {
-		k.context = append(k.context, itemKey{"", keyOf(e)})
-	}
-	k.present.technical = len(a.AnswerDetails) > 0 || u.Check != nil || len(k.conditional) > 0 || len(k.context) > 0
 	return k
+}
+
+// conditionalPaths are the conditional value paths of a use.
+func conditionalPaths(u *analysis.CandidateUse) []analysis.Evidence {
+	if u.Completeness == nil {
+		return nil
+	}
+	return u.Completeness.Evidence["conditional_value"]
+}
+
+// contextPlaces yields the positions of a use's additional context that it
+// prints: each place once, and none that the record shows otherwise, its
+// operation, an input's source or transfer, a control or a conditional
+// path. A record's context list on the page is this list.
+func contextPlaces(u *analysis.CandidateUse) func(func(int) bool) {
+	return func(yield func(int) bool) {
+		shown := map[excerptKey]bool{keyOf(u.Sink): true}
+		for _, d := range u.Dependencies {
+			shown[keyOf(d.Source)] = true
+			for _, t := range d.Transfers {
+				shown[keyOf(t)] = true
+			}
+		}
+		if u.InputFacts != nil {
+			for _, c := range u.InputFacts.Controls {
+				shown[keyOf(c)] = true
+			}
+		}
+		for _, c := range conditionalPaths(u) {
+			shown[keyOf(c)] = true
+		}
+		for n, c := range u.Context {
+			if shown[keyOf(c)] {
+				continue
+			}
+			shown[keyOf(c)] = true
+			if !yield(n) {
+				return
+			}
+		}
+	}
 }
 
 // controlHead is the head of a control or transfer: its kind and place.
 func controlHead(e analysis.Evidence) string { return e.Kind + " · " + spanWords(e.Span) }
 
-// sameBlocksView names the blocks of a later record that it leaves out
-// because they are those of its group's first record: whole, or in part
-// for a list whose other items it prints.
+// lineCommon is what every record on a line of two or more records has:
+// for each list, its common items; facts when every record has input facts
+// with one head and the line prints that block (common items, or none in
+// any record); noInputs when no record has an input.
+type lineCommon struct {
+	count          int
+	facts, noInput bool
+	items          [listCount]map[itemID]bool
+}
+
+// commonOf is the common part of a line's records, nil for a line of one
+// record.
+func commonOf(blocks []*recordBlocks) *lineCommon {
+	if len(blocks) < 2 {
+		return nil
+	}
+	c := &lineCommon{count: len(blocks), noInput: true}
+	for l := range listCount {
+		set := map[itemID]bool{}
+		for _, it := range blocks[0].lists[l] {
+			set[itemID{it.key, it.n}] = true
+		}
+		for _, k := range blocks[1:] {
+			other := map[itemID]bool{}
+			for _, it := range k.lists[l] {
+				other[itemID{it.key, it.n}] = true
+			}
+			for id := range set {
+				if !other[id] {
+					delete(set, id)
+				}
+			}
+		}
+		c.items[l] = set
+	}
+	head, empty := true, true
+	for _, k := range blocks {
+		head = head && k.facts && k.factHead == blocks[0].factHead
+		empty = empty && len(k.lists[listValues])+len(k.lists[listControls])+len(k.lists[listGaps]) == 0
+		c.noInput = c.noInput && len(k.lists[listInputs]) == 0
+	}
+	if !head {
+		c.items[listValues], c.items[listControls], c.items[listGaps] = nil, nil, nil
+	}
+	c.facts = head && (empty || len(c.items[listValues])+len(c.items[listControls])+len(c.items[listGaps]) > 0)
+	return c
+}
+
+// has reports an item of list l that every record of the line has.
+func (c *lineCommon) has(l int, it listItem) bool {
+	return c != nil && c.items[l][itemID{it.key, it.n}]
+}
+
+// view is what the line prints of its common part, from its first record
+// rec, whose items are the common ones: nil when there is nothing.
+func (c *lineCommon) view(rec *htmlHomeRecord, k *recordBlocks, x *excerptIndex) *htmlCommon {
+	if c == nil {
+		return nil
+	}
+	u := rec.Use
+	common := func(l int, it listItem) bool { return c.has(l, it) }
+	v := &htmlCommon{Count: c.count, NoInputs: c.noInput}
+	if c.facts {
+		v.Facts = factsView(u.InputFacts, k, common, true, x)
+	}
+	for _, it := range k.lists[listInputs] {
+		if common(listInputs, it) {
+			v.Inputs = append(v.Inputs, inputView(u.Dependencies[it.at], 0, x))
+		}
+	}
+	v.Conditional = excerptItems(conditionalPaths(u), k.lists[listConditional], listConditional, common, x)
+	v.Context = excerptItems(u.Context, k.lists[listContext], listContext, common, x)
+	if v.Facts == nil && len(v.Inputs) == 0 && !v.NoInputs && len(v.Conditional) == 0 && len(v.Context) == 0 {
+		return nil
+	}
+	return v
+}
+
+// factsView is the input facts block with the items keep selects; caveat
+// adds the line that facts are not protection.
+func factsView(facts *analysis.InputFacts, k *recordBlocks, keep func(int, listItem) bool, caveat bool, x *excerptIndex) *htmlFacts {
+	v := &htmlFacts{InputFacts: facts, Caveat: caveat}
+	for _, it := range k.lists[listValues] {
+		if keep(listValues, it) {
+			v.Values = append(v.Values, facts.Values[it.at])
+		}
+	}
+	for _, it := range k.lists[listControls] {
+		if keep(listControls, it) {
+			e := facts.Controls[it.at]
+			v.Controls = append(v.Controls, x.use(e, controlHead(e), "technical"))
+		}
+	}
+	for _, it := range k.lists[listGaps] {
+		if keep(listGaps, it) {
+			v.Gaps = append(v.Gaps, facts.Gaps[it.at])
+		}
+	}
+	return v
+}
+
+// inputView is one input with its source and transfers; number 0 is an
+// input of every record of a line, which has no number of its own.
+func inputView(d analysis.Dependency, number int, x *excerptIndex) *htmlInput {
+	in := &htmlInput{Number: number, Source: x.use(d.Source, spanWords(d.Source.Span), "location")}
+	for _, t := range d.Transfers {
+		in.Transfers = append(in.Transfers, x.use(t, controlHead(t), "technical"))
+	}
+	return in
+}
+
+// excerptItems are the excerpts of list l that keep selects.
+func excerptItems(all []analysis.Evidence, items []listItem, l int, keep func(int, listItem) bool, x *excerptIndex) []htmlExcerpt {
+	var out []htmlExcerpt
+	for _, it := range items {
+		if keep(l, it) {
+			e := all[it.at]
+			out = append(out, x.use(e, spanWords(e.Span), "location"))
+		}
+	}
+	return out
+}
+
+// sameBlocksView names the blocks of a later record that are one value and
+// equal to the same block of its group's first record: the record leaves
+// them out and links to that record. Lists are never compared with one
+// record (lineCommon).
 type sameBlocksView struct {
-	Answers, Assessment, Resolved, Facts, XSS, Shared, Observed, Sources, Technical bool
-	// Part names the list blocks of which the record prints only the items
-	// the first record does not have.
-	FactsPart, SourcesPart, TechnicalPart bool
+	Answers, Assessment, Resolved, XSS, Shared, Observed, Technical bool
 }
 
 func (s sameBlocksView) any() bool { return s.words() != "" }
 
 // words lists the blocks of the record's "same as" line, in page order.
 func (s sameBlocksView) words() string {
-	var whole, part []string
+	var out []string
 	for _, b := range []struct {
-		same, part bool
-		name       string
-	}{{s.Answers, false, "model answer"}, {s.Assessment, false, "gaps and judgment"}, {s.Resolved, false, "model-resolved provenance"},
-		{s.Facts, s.FactsPart, "input origin and type evidence"}, {s.XSS, false, "rendering"}, {s.Shared, false, "shared code links"},
-		{s.Observed, false, "observed operation"}, {s.Sources, s.SourcesPart, "source and transfer evidence"}, {s.Technical, s.TechnicalPart, "technical record"}} {
-		switch {
-		case b.same:
-			whole = append(whole, b.name)
-		case b.part:
-			part = append(part, b.name)
+		same bool
+		name string
+	}{{s.Answers, "model answer"}, {s.Assessment, "gaps and judgment"}, {s.Resolved, "model-resolved provenance"}, {s.XSS, "rendering"},
+		{s.Shared, "shared code links"}, {s.Observed, "observed operation"}, {s.Technical, "decision answers and declared checks"}} {
+		if b.same {
+			out = append(out, b.name)
 		}
 	}
-	out := strings.Join(whole, ", ")
-	if len(part) > 0 {
-		if out != "" {
-			out += "; "
-		}
-		out += "in part, " + strings.Join(part, ", ")
-	}
-	return out
+	return strings.Join(out, ", ")
 }
 
 // SameWords is the text of the record's "same as" line.
 func (r *htmlHomeRecord) SameWords() string { return r.Same.words() }
 
-// newItems returns the items of a list that are not in the first record's
-// list, in the record's order.
-func newItems[T comparable](items, first []T) (out []int) {
-	for n, it := range items {
-		if !slices.Contains(first, it) {
-			out = append(out, n)
-		}
-	}
-	return out
-}
-
 // recordEvidence fills a record's blocks and their excerpts in the order
-// the page shows them. first and own are the blocks of the group's first
-// record and of this record, nil for the first record itself: a later
-// record leaves out a block equal to the first record's, and of a list
-// block the items the first record has (Same). Each excerpt is printed in
-// full once per card or settings row; every later use, in this record or
-// another, names its place and links to that print.
-func recordEvidence(rec *htmlHomeRecord, first, own *recordBlocks, x *excerptIndex) {
+// the page shows them. first is the blocks of the group's first record, nil
+// for that record itself, own the record's, and common what every record
+// of its line has. A later record leaves out a block that is one value and
+// equal to the first record's (Same). Of each list the record prints the
+// items outside the line's common items. Each excerpt is printed in full
+// once per card or settings row; every later use names its place and links
+// to that print.
+func recordEvidence(rec *htmlHomeRecord, first, own *recordBlocks, common *lineCommon, x *excerptIndex) {
 	u := rec.Use
-	later := first != nil
 	s := &rec.Same
-	if later {
+	if first != nil {
 		s.Answers = first.answers == own.answers
 		s.Assessment = first.present.assessment && first.assessment == own.assessment
 		s.Resolved = first.present.resolved && first.resolved == own.resolved
 		s.XSS = first.present.xss && first.xss == own.xss
 		s.Shared = first.present.shared && first.shared == own.shared
 		s.Observed = first.observed == own.observed
+		s.Technical = first.present.technical && first.technical == own.technical
 	}
-	if facts := u.InputFacts; facts != nil {
-		values, controls, gaps := allItems(len(facts.Values)), allItems(len(facts.Controls)), allItems(len(facts.Gaps))
-		if later && first.present.facts && first.factHead == own.factHead {
-			values, controls, gaps = newItems(own.values, first.values), newItems(own.controls, first.controls), newItems(own.gaps, first.gaps)
-			s.Facts = len(values)+len(controls)+len(gaps) == 0
-			s.FactsPart = !s.Facts
-		}
-		if !s.Facts {
-			rec.Facts = &htmlFacts{InputFacts: facts, Caveat: !s.FactsPart}
-			for _, n := range values {
-				rec.Facts.Values = append(rec.Facts.Values, facts.Values[n])
-			}
-			for _, n := range controls {
-				c := facts.Controls[n]
-				rec.Facts.Controls = append(rec.Facts.Controls, x.use(c, controlHead(c), "technical"))
-			}
-			for _, n := range gaps {
-				rec.Facts.Gaps = append(rec.Facts.Gaps, facts.Gaps[n])
-			}
+	mine := func(l int, it listItem) bool { return !common.has(l, it) }
+	if u.InputFacts != nil {
+		whole := common == nil || !common.facts
+		f := factsView(u.InputFacts, own, mine, whole, x)
+		if whole || len(f.Values)+len(f.Controls)+len(f.Gaps) > 0 {
+			rec.Facts = f
 		}
 	}
 	if !s.Observed {
@@ -896,82 +1095,17 @@ func recordEvidence(rec *htmlHomeRecord, first, own *recordBlocks, x *excerptInd
 		rec.Observed = &e
 	}
 	rec.InputCount = len(u.Dependencies)
-	inputs := allItems(len(u.Dependencies))
-	if later {
-		inputs = nil
-		for n, in := range own.inputs {
-			if !slices.ContainsFunc(first.inputs, func(f []itemKey) bool { return slices.Equal(f, in) }) {
-				inputs = append(inputs, n)
-			}
-		}
-		switch {
-		case len(inputs) == 0 && len(own.inputs) == len(first.inputs):
-			s.Sources = true
-		case len(inputs) < len(own.inputs):
-			s.SourcesPart = true
+	for _, it := range own.lists[listInputs] {
+		if mine(listInputs, it) {
+			rec.Inputs = append(rec.Inputs, inputView(u.Dependencies[it.at], it.at+1, x))
 		}
 	}
 	// The block is printed with an input of its own, or to say that the
-	// record has none.
-	rec.ShowSources = len(inputs) > 0 || len(u.Dependencies) == 0 && !s.Sources
-	if rec.ShowSources {
-		for _, n := range inputs {
-			d := u.Dependencies[n]
-			in := &htmlInput{Number: n + 1, Source: x.use(d.Source, spanWords(d.Source.Span), "location")}
-			for _, t := range d.Transfers {
-				in.Transfers = append(in.Transfers, x.use(t, controlHead(t), "technical"))
-			}
-			rec.Inputs = append(rec.Inputs, in)
-		}
-	}
-	var conditional []analysis.Evidence
-	if u.Completeness != nil {
-		conditional = u.Completeness.Evidence["conditional_value"]
-	}
-	condItems, ctxItems := allItems(len(conditional)), allItems(len(u.Context))
-	rec.TechnicalHead = true
-	if later && first.present.technical {
-		condItems, ctxItems = newItems(own.conditional, first.conditional), newItems(own.context, first.context)
-		rec.TechnicalHead = first.technical != own.technical
-		s.Technical = !rec.TechnicalHead && len(condItems)+len(ctxItems) == 0
-		s.TechnicalPart = !s.Technical && len(condItems)+len(ctxItems) < len(conditional)+len(u.Context)
-	}
-	for _, n := range condItems {
-		rec.Conditional = append(rec.Conditional, x.use(conditional[n], spanWords(conditional[n].Span), "location"))
-	}
-	// Additional context is what the record does not show otherwise: a
-	// place of its operation, inputs, controls or conditional paths is not
-	// listed again.
-	shown := map[excerptKey]bool{keyOf(u.Sink): true}
-	for _, d := range u.Dependencies {
-		shown[keyOf(d.Source)] = true
-		for _, t := range d.Transfers {
-			shown[keyOf(t)] = true
-		}
-	}
-	if u.InputFacts != nil {
-		for _, c := range u.InputFacts.Controls {
-			shown[keyOf(c)] = true
-		}
-	}
-	for _, c := range conditional {
-		shown[keyOf(c)] = true
-	}
-	for _, n := range ctxItems {
-		if c := u.Context[n]; !shown[keyOf(c)] {
-			shown[keyOf(c)] = true
-			rec.Context = append(rec.Context, x.use(c, spanWords(c.Span), "location"))
-		}
-	}
-}
-
-// allItems lists the positions 0 to n-1.
-func allItems(n int) []int {
-	out := make([]int, n)
-	for i := range out {
-		out[i] = i
-	}
-	return out
+	// record has none when its line does not say so.
+	rec.ShowSources = len(rec.Inputs) > 0 || len(u.Dependencies) == 0 && (common == nil || !common.noInput)
+	rec.TechnicalHead = !s.Technical
+	rec.Conditional = excerptItems(conditionalPaths(u), own.lists[listConditional], listConditional, mine, x)
+	rec.Context = excerptItems(u.Context, own.lists[listContext], listContext, mine, x)
 }
 
 // settings builds the settings part: its groups in the setting order of
@@ -1305,14 +1439,13 @@ func (body htmlProblemBody) records() []*htmlHomeRecord {
 }
 
 // htmlReason is one reason and repair of a problem, printed once, and the
-// origin group lines of the records that give it. Summary is false when the
-// reason has no summary. A part that an earlier reason of the problem
-// prints already, the same text, is left out (Same) and linked (Given);
-// the title stays.
+// origin group lines of the records that give it. Finding holds the fields
+// of the record that gives it first, with the summary recordReason found. A
+// part that an earlier reason of the problem prints already, the same text,
+// is left out (Same) and linked (Given); the title stays.
 type htmlReason struct {
 	Anchor  string
 	Finding analysis.Finding
-	Summary bool
 	Same    reasonParts
 	Given   []reviewLink
 	Groups  []*htmlEvidenceGroup
@@ -1333,7 +1466,7 @@ func (rs *htmlReason) leaveOutGiven(given map[string]string) {
 		name, text string
 		printed    bool
 	}{
-		{&rs.Same.Summary, "summary", f.Summary, rs.Summary},
+		{&rs.Same.Summary, "summary", f.Summary, f.Summary != ""},
 		{&rs.Same.Validation, "input validation", f.Validation, true},
 		{&rs.Same.Protection, "protection at this use", f.Protection, true},
 		{&rs.Same.Uncertainty, "what remains", f.RecordType + "\x00" + f.Uncertainty, f.Status != "not_applicable"},
@@ -1353,28 +1486,42 @@ func (rs *htmlReason) leaveOutGiven(given map[string]string) {
 }
 
 // htmlEvidenceGroup is one origin group as a line under one reason: its
-// result, origin, check, records and entries, and under it each record of
-// the group that gives this reason. The line that holds the group's first
-// record has the group's anchor.
+// result, origin, check, records and entries, what every record on it has
+// (Common), and under it each record of the group that gives this reason.
+// The line that holds the group's first record has the group's anchor; all
+// lines of a group have its Unit, by which the filter counts it once.
 type htmlEvidenceGroup struct {
-	Anchor                         string
-	Aliases                        []string
-	Status, Check, Origin, Entries string
-	Count                          int
-	Records                        []*htmlHomeRecord
+	Anchor                               string
+	Aliases                              []string
+	Status, Check, Origin, Entries, Unit string
+	Count                                int
+	Common                               *htmlCommon
+	Records                              []*htmlHomeRecord
+}
+
+// htmlCommon is what every record on a line of two or more records has,
+// printed once on the line: the input facts head with its common values,
+// controls and gaps, the common inputs, or that no record has an input,
+// and the common conditional paths and context places.
+type htmlCommon struct {
+	Count                int
+	Facts                *htmlFacts
+	Inputs               []*htmlInput
+	NoInputs             bool
+	Conditional, Context []htmlExcerpt
 }
 
 // htmlHomeRecord is one record on a card or a settings row with its own
 // evidence. Reason is the anchor of the reason it gives. SavedText marks a
-// saved fold's first record: it shows its summary, labelled, and Stale
-// says when that summary was written for other records.
+// saved fold's first record whose saved summary still counts the records
+// of its group: it shows that summary, labelled.
 type htmlHomeRecord struct {
 	*reviewCaller
-	SavedText, Stale bool
-	Reason           string
+	SavedText bool
+	Reason    string
 	// first is the first record of the group, nil for that record. Same
-	// names the blocks equal to that record's, which this record leaves
-	// out, and SameAs links to it.
+	// names the blocks that are one value and equal to that record's, which
+	// this record leaves out, and SameAs links to it.
 	first         *htmlHomeRecord
 	Same          sameBlocksView
 	SameAs        *reviewLink
@@ -1390,9 +1537,9 @@ type htmlHomeRecord struct {
 	Context       []htmlExcerpt
 }
 
-// htmlFacts is what a record prints of its input origin and type evidence:
-// the head, and the values, controls and gaps it prints. Caveat is false
-// for a part of the block.
+// htmlFacts is what a record or a line prints of input origin and type
+// evidence: the head, and the values, controls and gaps it prints. Caveat
+// is false for a record's part of a block its line prints.
 type htmlFacts struct {
 	*analysis.InputFacts
 	Values   []analysis.InputValueFact
@@ -1401,8 +1548,8 @@ type htmlFacts struct {
 	Caveat   bool
 }
 
-// htmlInput is one input of a record: its number and the excerpts of its
-// source and transfers.
+// htmlInput is one input of a record: its number, 0 on a line for an input
+// of every record, and the excerpts of its source and transfers.
 type htmlInput struct {
 	Number    int
 	Source    htmlExcerpt

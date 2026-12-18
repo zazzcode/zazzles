@@ -397,14 +397,16 @@ class El {
   focus() {} scrollIntoView() {}
 }
 const record = (id, type, status) => new El('article', { class: 'finding record', id, 'data-record-type': type, 'data-record-status': status });
-const group = (id, records) => new El('details', { class: 'evgroup', id, 'data-group-unit': '' }, [new El('summary', {}, [new El('span', { 'data-group-count': records.length })]), ...records]);
+const group = (id, records, unit = '') => new El('details', { class: 'evgroup', id, 'data-group-unit': unit }, [new El('summary', {}, [new El('span', { 'data-group-count': records.length })]), ...records]);
 const problem = (id, groups) => new El('section', { class: 'problem', id }, [new El('div', { class: 'reason', id: id + '-reason' }, groups)]);
 const confirmed = record('review-r1', 'finding', 'confirmed_vulnerability');
 const protectedRecord = record('review-r2', 'protection', 'protected_for_claim');
 const mixed = problem('review-p1', [group('review-g1', [confirmed]), group('review-g2', [protectedRecord])]);
 const na = problem('review-p2', [group('review-g3', [record('review-r3', 'analysis', 'not_applicable'), record('review-r4', 'analysis', 'not_applicable')])]);
 const partial = problem('review-p3', [group('review-g4', [record('review-r5', 'finding', 'poor_practice'), record('review-r6', 'protection', 'protected_for_claim')])]);
-const card = new El('div', { class: 'place', 'data-filter-row': '', 'data-findings': 1, 'data-review': 0, 'data-protected': 0, 'data-not-applicable': 1, 'data-gaps': 0, 'data-elsewhere': 0 }, [mixed, na, partial]);
+// One origin group whose records give two reasons: two lines, one group.
+const split = problem('review-p4', [group('review-g5', [record('review-r7', 'protection', 'protected_for_claim')], 'g9'), group('review-g6', [record('review-r8', 'finding', 'confirmed_vulnerability')], 'g9')]);
+const card = new El('div', { class: 'place', 'data-filter-row': '', 'data-findings': 1, 'data-review': 0, 'data-protected': 0, 'data-not-applicable': 1, 'data-gaps': 0, 'data-elsewhere': 0 }, [mixed, na, partial, split]);
 const entryItem = new El('article', { class: 'finding', id: 'review-e1', 'data-group-unit': '', 'data-record-type': 'analysis', 'data-record-status': 'needs_review' });
 const hide = new El('input', { id: 'hide-protected' });
 const show = new El('input', { id: 'show-not-applicable' });
@@ -425,7 +427,8 @@ const state = (label) => out.push(label + ' ' + JSON.stringify({ g1: byId(body, 
 // whose test jobs set node up. A filter that hides every record of an origin
 // group line or of a problem block hides that line or block too, the line's
 // count says how many of its records are shown, a problem whose every record
-// is Not Applicable is hidden by default, and a link to a hidden record
+// is Not Applicable is hidden by default, a group whose records stand on two
+// lines counts once, shown while one line is, and a link to a hidden record
 // turns its filter off and shows it.
 func TestReportScriptFilters(t *testing.T) {
 	node, err := exec.LookPath("node")
@@ -452,9 +455,9 @@ console.log(out.join('\n'));
 		t.Fatalf("node: %v\n%s", err, got)
 	}
 	want := []string{
-		`default {"g1":false,"g2":false,"p1":false,"p2":true,"g4":false,"count4":"2 records","status":"Showing 4 of 5 displayed groups. Not Applicable results are hidden. Whole-report totals include hidden results."}`,
-		`hide-protected {"g1":false,"g2":true,"p1":false,"p2":true,"g4":false,"count4":"1 of 2 records shown","status":"Showing 3 of 5 displayed groups. Showing open Findings and Review items. Protected and Not Applicable results are hidden. Whole-report totals include hidden results."}`,
-		`reveal {"g1":false,"g2":false,"p1":false,"p2":true,"g4":false,"count4":"2 records","status":"Showing 4 of 5 displayed groups. Not Applicable results are hidden. Whole-report totals include hidden results."}`,
+		`default {"g1":false,"g2":false,"p1":false,"p2":true,"g4":false,"count4":"2 records","status":"Showing 5 of 6 displayed groups. Not Applicable results are hidden. Whole-report totals include hidden results."}`,
+		`hide-protected {"g1":false,"g2":true,"p1":false,"p2":true,"g4":false,"count4":"1 of 2 records shown","status":"Showing 4 of 6 displayed groups. Showing open Findings and Review items. Protected and Not Applicable results are hidden. Whole-report totals include hidden results."}`,
+		`reveal {"g1":false,"g2":false,"p1":false,"p2":true,"g4":false,"count4":"2 records","status":"Showing 5 of 6 displayed groups. Not Applicable results are hidden. Whole-report totals include hidden results."}`,
 	}
 	if lines := strings.Split(strings.TrimSpace(string(got)), "\n"); !slices.Equal(lines, want) {
 		t.Fatalf("script states:\n%s\nwant:\n%s", strings.Join(lines, "\n"), strings.Join(want, "\n"))
@@ -564,27 +567,28 @@ func TestHomeGroupLines(t *testing.T) {
 		t.Error("an excerpt on the card is shown without the card's index")
 	}
 	// One rule for every later use: a place and a link, never a bare place.
-	// Input 2 repeats the path of input 1 in each first record, so its steps
-	// link to it; the operation is the card's own line.
+	// The second input of every record repeats the path of the first, so its
+	// steps link to it; the operation is the card's own line.
 	var bare []string
 	for _, m := range regexp.MustCompile(`<p class="(?:location|technical)">([^<]*)</p>(?:[^<]|<[^p])`).FindAllStringSubmatch(card, -1) {
 		if !strings.HasPrefix(m[1], "Operation ") && !strings.HasPrefix(m[1], "Entry ") {
 			bare = append(bare, m[0])
 		}
 	}
-	if len(bare) > 0 || !strings.Contains(card, `<p class="technical">Input 2</p><p class="location">routes/a.js:3 · <a data-review-link href="#review-excerpt-`) {
+	if len(bare) > 0 || !strings.Contains(card, `<p class="technical">Input</p><p class="location">routes/a.js:3 · <a data-review-link href="#review-excerpt-`) {
 		t.Errorf("a later use of an excerpt is not a linked place: %q", bare)
 	}
 	if strings.Contains(card, "<h4>Observed operation</h4>") || !strings.Contains(card, `<p class="location">Observed operation · lib/notify.js:18 · <a data-review-link href="#review-excerpt-`) {
 		t.Error("the observed operation on a card is not a linked place")
 	}
-	// A later record of a group prints no block that is that of the group's
-	// first record: here every one, so each of the 11 - 2 later records has
-	// one "same as" line and no evidence block of its own.
-	if n := strings.Count(problem, "data-same-as>Same as the <a"); n != 9 || strings.Count(problem, "<summary>Source &amp; transfer") != 2 || strings.Count(problem, "<summary>Input origin") != 0 {
+	// Every record of a line has the same inputs and context: the line
+	// prints them once and no record prints its own. A later record leaves
+	// out its blocks that are one value and equal to the group's first
+	// record's, here all, with one "same as" line each (11 - 2).
+	if n := strings.Count(problem, "data-same-as>Same as the <a"); n != 9 || strings.Count(problem, "<summary>Source &amp; transfer") != 2 || strings.Count(problem, "data-group-common>") != 2 || strings.Count(problem, "<summary>Input origin") != 0 {
 		t.Errorf("later records: %d same-as lines, %d source blocks", n, strings.Count(problem, "<summary>Source &amp; transfer"))
 	}
-	assertOwnReasons(t, page, r)
+	assertRebuilt(t, page, r)
 	ids := map[string]int{}
 	for _, m := range htmlIDPattern.FindAllStringSubmatch(page, -1) {
 		ids[m[1]]++
@@ -599,10 +603,11 @@ func TestHomeGroupLines(t *testing.T) {
 			t.Errorf("record %s: anchor %d, ID shown %d times", f.ID, ids[reviewAnchor("finding", f.ID)], strings.Count(page, "<code>"+f.ID+"</code>"))
 		}
 	}
-	// The saved summary of the fold of the eleven records stands on its
-	// record, labelled, and is no reason of either group.
-	if !strings.Contains(card, `<h4 data-saved-text>`+savedTextHead+`</h4><p class="where">`+savedTextNote+`</p>`) || !strings.Contains(text.String(), "\n"+savedTextHead+": "+savedTextNote+"\n") {
-		t.Error("a saved summary written for another group is not labelled in HTML and text")
+	// The saved summary of the fold of the eleven records counts records
+	// that are no longer its group: it is shown nowhere, in HTML or text,
+	// and is no reason.
+	if strings.Contains(page, "Eleven routes") || strings.Contains(card, `<h4 data-saved-text>`) || strings.Contains(text.String(), "Eleven routes") {
+		t.Error("a saved summary whose counts do not hold is shown")
 	}
 	// A record kept at its entry says why.
 	words := homeNoteWords(analysis.NoteNoRange)
@@ -619,76 +624,6 @@ func TestHomeGroupLines(t *testing.T) {
 	// In text every record needs review, so the first setting leads.
 	if want := "\nstart here: Review · Insecure Configuration (csrf_disabled) at config/app.yml:1 · reach: 3 entries of the application\n"; !strings.Contains(text.String(), want) {
 		t.Errorf("text start here: want %q", want)
-	}
-}
-
-// assertOwnReasons checks that no record's own reason is missing (review
-// pass 2): every record on a card or settings row links to one reason
-// block, and each part of its own reason, title, summary, the two facets,
-// what remains and each repair step, is printed there or in the earlier
-// reason the block links to for that part. A saved fold's summary stands on
-// its own record.
-func assertOwnReasons(t *testing.T, page string, r *analysis.AnalysisReport) {
-	t.Helper()
-	h, err := analysis.BuildHomes(r)
-	if err != nil {
-		t.Fatal(err)
-	}
-	heads := map[string]string{}
-	for _, m := range regexp.MustCompile(`<div class="reason" id="([^"]+)" tabindex="-1">`).FindAllStringSubmatchIndex(page, -1) {
-		rest := page[m[1]:]
-		end := strings.Index(rest, `<details class="evgroup"`)
-		if a := strings.Index(rest, `<span class="alias"`); a >= 0 && a < end {
-			end = a
-		}
-		heads[page[m[2]:m[3]]] = rest[:end]
-	}
-	given := regexp.MustCompile(`data-same-as>Given above, the same text: (.*?)\.</p>`)
-	checked := 0
-	for i, f := range r.Findings {
-		if k := h.Of[i].Kind; k != analysis.HomeCard && k != analysis.HomeSetting {
-			continue
-		}
-		at := strings.Index(page, `<article class="finding record" id="`+reviewAnchor("finding", f.ID)+`"`)
-		if at < 0 {
-			t.Errorf("record %s is not on its card or row", f.ID)
-			continue
-		}
-		art := page[at:]
-		art = art[:strings.Index(art, "</article>")]
-		m := regexp.MustCompile(`href="#([^"]+)" data-record-reason`).FindStringSubmatch(art)
-		if m == nil || heads[m[1]] == "" {
-			t.Errorf("record %s does not link to a reason", f.ID)
-			continue
-		}
-		head, first := heads[m[1]], ""
-		if g := given.FindStringSubmatch(head); g != nil {
-			for _, l := range htmlHrefPattern.FindAllStringSubmatch(g[1], -1) {
-				first += heads[l[1]]
-			}
-		}
-		parts := []string{f.Title, f.Validation, f.Protection}
-		if f.Status != "not_applicable" {
-			parts = append(parts, f.Uncertainty)
-		}
-		parts = append(parts, f.Recommendations.Actions...)
-		if len(f.GroupedUseIDs) > 0 && f.GroupedInto == "" {
-			if !strings.Contains(art, template.HTMLEscapeString(f.Summary)) {
-				t.Errorf("record %s: its saved summary is not on the record", f.ID)
-			}
-		} else {
-			parts = append(parts, f.Summary)
-		}
-		for _, p := range parts {
-			e := template.HTMLEscapeString(p)
-			if p != "" && !strings.Contains(head, e) && !strings.Contains(first, e) {
-				t.Errorf("record %s: its own %q is not in the reason it links to", f.ID, p)
-			}
-		}
-		checked++
-	}
-	if checked == 0 {
-		t.Error("no record on a card or settings row")
 	}
 }
 
@@ -722,7 +657,7 @@ func rockReport() *analysis.AnalysisReport {
 func TestHomeOwnReasons(t *testing.T) {
 	r := rockReport()
 	page := renderSharedHTML(t, r)
-	assertOwnReasons(t, page, r)
+	assertRebuilt(t, page, r)
 	h, _ := analysis.BuildHomes(r)
 	n40 := -1
 	for p := range h.Problems {

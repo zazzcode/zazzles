@@ -26,12 +26,18 @@
     for (const block of document.querySelectorAll('.reason, section.problem')) {
       block.hidden = !Array.from(block.querySelectorAll('article.finding')).some((record) => !record.hidden);
     }
-    let shown = 0;
-    let total = 0;
+    // A group is counted once: the lines of one origin group under two
+    // reasons share their data-group-unit value, and a group stays shown
+    // while one of its lines is.
+    const units = new Set();
+    const shownUnits = new Set();
     for (const unit of document.querySelectorAll('[data-group-unit]')) {
-      total++;
-      if (!unit.hidden) shown++;
+      const key = unit.dataset.groupUnit || unit;
+      units.add(key);
+      if (!unit.hidden) shownUnits.add(key);
     }
+    const shown = shownUnits.size;
+    const total = units.size;
     for (const label of document.querySelectorAll('[data-applicability-only]')) {
       label.hidden = !showNotApplicable;
     }

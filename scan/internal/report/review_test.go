@@ -101,10 +101,10 @@ func TestReviewSampleCounts(t *testing.T) {
 		counts map[string]int
 	}{
 		// One saved fold of juice-shop has members at two homes: each part
-		// is a displayed group of its own (210 before homes). On a card a
-		// group whose records give different reasons is a line under each
-		// (211 before): the mass assignment of 12 models, for one.
-		{"juice-shop", map[string]int{"contextual-records": 347, "displayed-groups": 222, "confirmed-records": 51, "confirmed-groups": 45}},
+		// is a displayed group of its own (210 before homes). A group whose
+		// records give different reasons is a line under each, and is still
+		// counted once: the mass assignment of 12 models, for one.
+		{"juice-shop", map[string]int{"contextual-records": 347, "displayed-groups": 211, "confirmed-records": 51, "confirmed-groups": 40}},
 		{"vuln-nextjs", map[string]int{"contextual-records": 54, "displayed-groups": 54, "report-gaps": 0, "uses-with-gaps": 44, "practice-observations": 5}},
 	} {
 		t.Run(sample.name, func(t *testing.T) {

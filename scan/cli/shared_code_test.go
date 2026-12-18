@@ -546,7 +546,7 @@ func TestSharedCodeExportPaths(t *testing.T) {
 	out.Reset()
 	errOut.Reset()
 	if code := run([]string{"--export-html", unpresentedPath}, &out, &errOut); code != exitError || out.Len() != 0 ||
-		errOut.String() != "scan: "+(&analysis.OtherVersionError{Field: "presentation_version", Want: "7"}).Error()+"\n" {
+		errOut.String() != "scan: "+(&analysis.OtherVersionError{Field: "presentation_version", Found: "0", Want: "7"}).Error()+"\n" {
 		t.Fatalf("export-html exit %d: %s", code, errOut.String())
 	}
 	saved, err := analysis.ReadSaved(older)

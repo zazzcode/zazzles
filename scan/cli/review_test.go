@@ -121,7 +121,11 @@ func TestReviewExport(t *testing.T) {
 				}
 				path := filepath.Join(t.TempDir(), "other-presentation.json")
 				writeReviewArtifact(t, path, payload)
-				run([]string{"--export-html", path}, exitError, "scan: this report has no presentation_version; this build reads presentation_version 7: rescan the application with this build")
+				found := "no presentation_version"
+				if mode == "zero" {
+					found = "presentation_version 0"
+				}
+				run([]string{"--export-html", path}, exitError, "scan: this report has "+found+"; this build reads presentation_version 7: rescan the application with this build")
 				if !bytes.Equal(payload, readReviewArtifact(t, path)) {
 					t.Fatal("export mutated the input")
 				}

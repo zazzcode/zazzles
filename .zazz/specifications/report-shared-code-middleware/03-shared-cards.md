@@ -16,7 +16,7 @@ problem and a direct path from each route to its own evidence.
 
 From one saved report a person can find the worst active problem, follow a route to its
 own outcome and return, or inspect all the callers of a function. HTML and text agree on the
-three totals. Example · “12 recorded routes · Confirmed 11 · Review 1”. The Review link
+three totals. Example · “12 routes · Confirmed 11 · Review 1”. The Review link
 from `ANY /reset` lands on its proof, even when the first caller has a different status.
 
 Each card also answers **what to repair first**. A shared function is repaired in one place
@@ -78,8 +78,10 @@ explicitly scoped fixtures. M means modify and N means new.
   resolver. A function entry is a possible way in from outside. In a framework that no reader
   knows, a queue consumer or a resolver appears as exactly that. Leaving it out would hide
   the callers this plan most needs to show. Example · a helper reached by `GET /orders` and by
-  the function entry `process` is shared by two entries. The card says “2 recorded entries ·
-  1 route · 1 function entry”. Say “routes” only when every caller is a route. A function
+  the function entry `process` is shared by two entries. The cell “Entries behind it” says
+  “2 entries · 1 route · 1 function entry”. Say “routes” only when every caller is a route.
+  The cell and the caller list heading (“All 42 routes behind this place”) do not repeat
+  “recorded”: the part's line “Recorded callers only: others may exist” says it once. A function
   entry that an answer closed stays on the roster as a quiet caller, like every quiet caller.
   The caller audit reports how many cards exist only because of a function entry.
 - **Show the impact first** ([design](design.md#impact-what-to-repair-first)). **One row is
@@ -91,15 +93,17 @@ explicitly scoped fixtures. M means modify and N means new.
   shows “Entries behind it”: distinct entries, their kinds when mixed, and “N with an open
   result” when that is fewer. Distinct entries for each outcome stand on each problem line.
   Records are never a column; the top of the page says once how many records the problems
-  stand for. Order rows by worst active outcome, then by entries with an active outcome, then
-  by all entries. The rows start in that order. The part's muted line says “Repair once,
+  stand for. Order rows by the card order of `repair_rank` ([05](05-agent-packet.md#4-decisions)):
+  entries with an active outcome, then all entries, then worst outcome, then ID. The rows
+  start in that order. The part's muted line says “Repair once,
   check each caller”. There is no separate list. The count orders work. It never says that
   one repair is enough.
 - **Kind** is `Function` for a card with a function reference and `Code line` for a card
   without one. No other value in this step. An included file is no kind: it stays with its
-  page. [07](07-middleware-report.md#4-decisions) adds `Registered function`.
-- **An entry row counts only the problems whose home it is.** A new column, “Shown
-  elsewhere”, counts the distinct problems it reaches with a home on a card or at an
+  page. [07](07-middleware-report.md#4-decisions) adds `Registered function`. Which row and
+  item hold a problem follows the one rule of [05 section 0](05-agent-packet.md#0-capability).
+- **An entry row counts only the problems whose home it is.** The column “Shown
+  elsewhere”, the seventh of the eight in place of “Entries behind it”, counts the distinct problems it reaches with a home on a card or at an
   including page. Its body lists “Shown elsewhere, reached by this entry”: one line for each
   place, such as “`notify()` → Outbound Request Safety: Review here · Sensitive Data
   Logging: Review here”, linked to this entry's line in the place's list of callers, which
@@ -112,7 +116,9 @@ explicitly scoped fixtures. M means modify and N means new.
   the rest of the page to it. The three parts use the header pattern of the entries part:
   heading with count, muted line, sort status line, `grid-head`, and rows as `details.entry`
   on one grid of eight columns (Kind, Place, Location, Findings, Review, Protected, Entries
-  behind it, Categories). The entries tables gain the column “Shown elsewhere”. Heading:
+  behind it, Categories). In both entry tables the seventh column is “Shown elsewhere” in
+  place of “Entries behind it”, and the first three keep today's names: Source type, Entry,
+  Declaration location, and Source type, Component / source, Source location. Heading:
   “Shared code and middleware”. The order is settings, shared code and middleware, then the
   entries part with its two tables, “Server / API entries” and “Browser / client-side”.
   Status chips are tinted pills, route links green monospace, and “Show more” a rounded button. Use the report's base
@@ -185,10 +191,10 @@ change log before a material change. A cost signal alone calls for investigation
 | 03.10 | Native saved export, bundle and text agree on membership. Rule 1, old groups and SARIF bytes stay stable for the same input. | `TestHomeOutputParity` and existing `TestSharedCodeExportPaths` |
 | 03.11 | Two operations in different methods of one service have 20 and 10 distinct callers. Two aliases of one definition share a card. A single-caller line remains local. Unrelated same-named methods remain distinct. | `TestHomeServiceMethods` |
 | 03.12 | Distinct caller sets inside one function survive grouping. Disjoint one-entry lines stay local. Duplicate uses from one entry never establish sharing. Identical text at another location stays separate. | `TestHomeFunctionRoster` and Caller audit |
-| 03.13 | One route and one function entry at the same operation give a card with “2 recorded entries · 1 route · 1 function entry”. Two routes say “2 recorded routes”. A closed function entry stays on the roster as quiet. No rule reads the entry kind to decide the home. | `TestHomeEntryKinds` and Caller audit |
+| 03.13 | One route and one function entry at the same operation give a card with “2 entries · 1 route · 1 function entry”. Two routes say “2 routes”. A closed function entry stays on the roster as quiet. No rule reads the entry kind to decide the home. | `TestHomeEntryKinds` and Caller audit |
 | 03.14 | Each row states its problem counts by worst outcome and its distinct entries; each problem line states distinct entries for each outcome. Rows follow the stated order on shuffled input. HTML and text agree. No sentence says that one repair is enough. | `TestHomeImpact` |
 | 03.15 | The page matches the look of the owner's mock-up, kept in the lead's record: a page regenerated for the application of that mock-up, viewed next to it, has the same three parts, column header and row layout, status chips and tints, and every new color is a variable in `:root`. Screenshots go in the local record, not in the pull request. | Side-by-side view and `report.html` review |
-| 03.16 | In each part the Findings and Review columns sum to the part's figure at the top, and the three figures sum to the total. An entry row counts only its own problems, and “Shown elsewhere” counts each problem with a home elsewhere once. | `TestHomeTotalsAddUp` |
+| 03.16 | In each part the Findings and Review columns sum to the part's figure at the top, and the three figures sum to the total. An entry row counts only its own problems, and “Shown elsewhere” counts each problem with a home elsewhere once. The settings part, the shared code part and both entry tables have eight columns each, the seventh “Entries behind it” in the first two and “Shown elsewhere” in the two entry tables. | `TestHomeTotalsAddUp` |
 | 03.17 | Fixture with mixed callers: a card with one route and one browser entry says “2 entries · 1 route · 1 browser”, and a card with two browser entries says “2 browser entries”. Each browser row links to its line on the card and back. Two browser entries with the same label are told apart by their declaration line. | `TestHomeEntryKinds` |
 | 03.18 | Fixture with a Protected caller on a shared place: one problem with one Confirmed and one Protected caller counts once in Findings and not in Protected, and its problem line shows “Confirmed · 1 route” and “Protected · 1 route”. The caller list gives each caller its own result. A place whose every caller is Protected counts in Protected only and is hidden by “Hide protected”. | `TestHomeProtectedCaller` |
 | 03.D | From the scan index a reader can explain one shared problem, find the exceptional caller and return without losing its outcome. | [User guide walkthrough](README.md#user-guide-walkthrough) 03 |
@@ -329,3 +335,8 @@ row is one place and counts its problems once each by the `zazzlesProblem/v1` ke
 parts use the eight-column grid of the entries part, with “Entries behind it” and, on entry
 rows, “Shown elsewhere”. No separate list of ten. Kinds `Function` and `Code line`. 03.16 to
 03.18 test the sums, mixed server and browser callers and a Protected caller.
+
+2026-12-17 · Review pass 4 · Rows follow the card order of `repair_rank`, and the item of a
+problem follows the one rule of 05. “Shown elsewhere” is the seventh column of the entry
+tables, not a ninth. The cell and the caller list say “2 entries · 1 route · 1 function
+entry” without “recorded”, which the part's line says once.

@@ -302,6 +302,7 @@ digest, start byte and exclusive end byte, in that order. Lines are one-based. K
 | `obj:v1:` | `["object",file,digest,start,end]` of the place that binds the object |
 | `reg:v1:` | `["registration",site kind,site file,site digest,site start,site end,definition file or null,definition start or null,definition end or null]` |
 | `prot:v1:` | `["protection",file,digest,start,end]` of a protection line: the saved span of a control, an access source or, for a registration, the row's site. Written in the packet by step 05 with these coordinates in the row, so that both packet readers recompute it |
+| `setting:v1:` | `["setting",kind,application ID or null,effective qualifier or null,sorted exact entry IDs or null]`, the setting target of [SARIF](#sarif-210), or `["setting","not_recorded",work_id]` for a setting record without a recorded scope. Computed in the packet by step 05, so step 01 saves nothing new |
 | `gap:v1:` | `["gap",entry_id,function_id]` of a route gap: the route's entry ID and the `fn:v1:` ID of the function its similar routes have. Written in the packet by step 07, checked by both packet readers |
 
 Names are display labels. Accept valid, nonempty single-line labels up to 120 Unicode characters without control or line separator characters. A writer unable to
@@ -434,8 +435,8 @@ and definitions separately.
 1. **Settings** has separate counts for “App-wide settings”, “For this scope” and “Scope
    not recorded”. List known applications separately. Give each setting its location, scope, status, reason and
    evidence. Link to an exact member roster where known. List application membership once.
-2. **Shared code and middleware** shows one row per function or fallback code line, highest priority
-   first. Use reach as the next sort key. A row shows kind, name, file and lines, problem counts
+2. **Shared code and middleware** shows one row per function or fallback code line, in the card order of
+   `repair_rank` ([impact](#impact-what-to-repair-first)). A row shows kind, name, file and lines, problem counts
    (Findings, Review, Protected), entries behind it and categories, under the same column header
    as the entries part. Opening it reveals operations in line order, each excerpt once, then one
    block for each problem, worst first, then one list of callers for the place.
@@ -444,7 +445,8 @@ and definitions separately.
    part says once that registered functions were not recorded.
 3. **Routes** (the entries part) retains its two tables, “Server / API entries” and “Browser / client-side”, other entry kinds, registration
    locations, sorting, gaps and entries with no local problem. A row counts only its own problems, a route gap included, and the
-   column “Shown elsewhere” counts the problems it reaches with a home elsewhere. Sort by own Findings, Review and Protected counts, then
+   column “Shown elsewhere”, the seventh of the eight in place of “Entries behind it”, counts the problems it reaches with a home elsewhere.
+   The first three columns keep today's names. Sort by own Findings, Review and Protected counts, then
    problems shown elsewhere, label and ID. Keep routes with shared links visible.
    Fold entries with neither local nor shared active work behind a count. Each still has an
    addressable summary, its own gaps and access to settings. With step 07 each route record also shows the registered functions of its own
@@ -488,17 +490,18 @@ handler reaches one. A person or the repair Agent who orders the work needs that
 | Registered function with a problem inside | Only entries tied by the two ties of [06](06-middleware.md#4-decisions): entries tied by their own lines, entries on its object and on objects handed to it, each named as such. An untied function says “Entries behind it: not established”. After [08](08-registration-question.md), the model can pick one listed group of entries, and its members are the count, marked as such | The outcomes of the problems inside |
 
 - Name the kinds when they are mixed: “44 entries · 42 routes · 2 function entries”.
-- Order each part by worst active outcome, then by entries with an active outcome, then by all entries, then by file and offset.
+- Order the settings part and the shared code part as `repair_rank` orders their kinds: by entries with an active outcome, descending,
+  then by all entries, descending, with unknown counts after known ones, then by worst outcome, then by ID. The entry tables keep their own sort.
   For a registered function with an active problem inside, every entry behind it counts as an entry with an active outcome: the
   repair inside the function reaches each of them. Its two numbers are therefore equal. Example · a card with 50 entries, 3 of them
   with an active outcome, stands below a registered function with 10 tied entries of the same worst outcome.
-- Unknown reach is a limit, not zero. A registered function whose entries are not established stands after every place of the same
-  worst outcome with a known count, in the rows below and in `repair_order`, and its entry's record says why.
+- Unknown reach is a limit, not zero. A registered function whose entries are not established stands after every place with a known
+  count, in the rows below and in `repair_order`, and its entry's record says why.
 - The shared code part starts in this order and says “Repair once, check each caller” in its muted line. There is no separate list.
   [Step 07](07-middleware-report.md#4-decisions) adds registered functions as rows, each its own row.
   Broad settings keep their own part above and their own counts. The packet carries the same order as `repair_order`.
-- With several applications in one scan, such as a gateway and three services, give each known application its own subtotal in the list, so that the work of
-  one service can be planned alone.
+- With several applications in one scan, such as a gateway and three services, give each known application its own subtotal in the summary
+  line at the top of the page, so that the work of one service can be planned alone.
 - The count orders work. It never says that one repair is enough, and a tie through an object never says that the function runs for those entries.
 
 Example · a hook that removes security headers has two problems inside and is handed to the server object. No route's own line names that
@@ -506,7 +509,7 @@ object, so steps 06 and 07 tie no entry to it: it gets no card, its entry says �
 helper of the same outcome with two callers. A function in the registration of nine routes with a problem of the same outcome is a card and
 stands above both. When step 08 is built and the model answers that the hook runs before the handler and picks the listed group of the 140
 routes in the gateway's folder, at or above the floor, the row counts those routes, labelled “count from the model”, the hook gets a card
-and stands first. Each entry is still checked after every repair.
+and stands first in the shared code part. Each entry is still checked after every repair.
 
 ### Reading and returning
 
@@ -530,7 +533,7 @@ POST /api/Feedbacks     0 findings  0 review  0 protected   2 shown elsewhere
   Shown elsewhere, reached by this entry:  notify() →  Outbound Request Safety: Review here · Sensitive Data Logging: Review here
 ```
 
-Give each card one “All N recorded routes” roster, deduplicated by entry ID across lines,
+Give each card one list, “All N routes behind this place” (or “N entries”, with the kinds when mixed), deduplicated by entry ID across lines,
 origins and statuses, including quiet outcomes. Opening the card reveals up to ten route
 names. Use a labelled checkbox and a remainder count for the rest. Keep origin and subset
 lists collapsed initially, with their counts. Link identical sets to the same roster.
@@ -700,23 +703,25 @@ Step 05 adds the selector `card_ids` and the `scan-index` command, which lists c
 than 256 items through these selectors comes in pages with the same cursor. Nothing the Agent does today is removed or narrowed
 ([issue 338](https://github.com/zazzcode/zazzles/issues/338)).
 
-`repair_order` is the Agent's list: the referenced items in the order of the report. Every referenced work ID is in exactly one item.
-There are four kinds, also after step 07:
+`repair_order` is the Agent's list: the referenced items in the order of `repair_rank` (kind, then entries with an active outcome, all
+entries, worst outcome and ID). Every referenced work ID is in exactly one item, by one rule: its setting group, else its saved card, else
+the innermost registered definition that holds its sink, else its route ([step 05](05-agent-packet.md#0-capability)). There are four
+kinds, also after step 07:
 
 | Kind | What it is | `id` |
 | --- | --- | --- |
-| `setting` | One setting group: the setting records with one effective target. Ranked first, because one change covers the whole application or group | The saved application ID or the `setting_groups` ID |
-| `card` | A shared place: one repair, then a check of each caller. `place_kind` is `shared_function` (a shared function, or the shared operation when no function is recorded), `registered` (a registered function or middleware that holds a flaw, from step 07) or `included_file` | The saved card ID, otherwise the `fn:v1:` ID of the registered definition |
+| `setting` | One setting group: the setting records with one effective target. Ranked first, because one change covers the whole application or group. A setting without a recorded scope is its own item, “scope not recorded” | `setting:v1:` |
+| `card` | A shared place: one repair, then a check of each caller. `place_kind` is `shared_function` (a shared function, or the shared operation when no function is recorded), `registered` (from step 07: a saved card inside a registered definition, counted by its roster, or a registered definition that holds a flaw) or `included_file` | The saved card ID, otherwise the `fn:v1:` ID of the innermost registered definition |
 | `route` | A route's own problems | The entry ID |
 | `route_gap` | A route that lacks a function its similar routes have, from step 07: a problem at the route with status Review, found by comparison and not judged by the model | The `gap:v1:` ID |
 
-Precedence is setting, then card, then route: a setting record is in its `setting` item, a record inside a registered definition or on a
-shared card is in that `card` item, and no route item lists either. A route item with no record left is not written. A registration row
-without a flaw is a fact, not an item.
+A route item with no record left is not written. A registration row without a flaw is a fact, not an item. A `route_gap` stands right after
+its route's item, or after the last card when the route has none.
 
 **A protection is never a blanket.** It holds for some attacks and not others. A saved assessment holds one `protection` answer for its
-record and a reason, and names no protecting line. So each record shows its own answer for its own claim: `sufficient` is “protected”,
-`insufficient` “not protected”, `uncertain` or no judgment “not judged”. That is per attack, because a record has one family. `protections`
+record and a reason, and names no protecting line. So each record shows its own answer for its own claim: `sufficient` or `protected` is
+“protected”, `insufficient` “not protected”, `uncertain` or no request “not judged”, `not_applicable` “not applicable”, and a record
+settled as Protected without a model request “protected, established without a model request”. That is per attack, because a record has one family. `protections`
 lists each protection line once with the coordinates its `prot:v1:` ID is hashed from, and `runs` for each entry it concerns: `runs_here`,
 `conditional` or `not_established`. A line never claims to be the cause. Example · `checkToken` runs for 40 routes. The SQL injection record
 at `orders.js:12` says “runs here; this record's judgment for SQL injection: not protected”, and the missing authorization record at the

@@ -50,8 +50,7 @@ Without step 08 the hook therefore gets no card and stands in the repair list af
 of the same outcome with a known count. The optional step 08 asks the model whether it runs,
 and for which of the groups of entries listed in the request: groups by object and by folder,
 built from saved facts. An answer of before the handler with the group of the 140 routes in
-the gateway's folder, at or above the floor, gives “140 recorded routes in `apps/gateway`
-(count from the model)”, a card, and the first place in the repair list. Without a chosen
+the gateway's folder, at or above the floor, gives “140 recorded routes in” the deepest folder that holds them, “(count from the model)”, a card, and the first row of the shared code part. Without a chosen
 group the count stays “not established”. Services such as a webhook client that several resolvers and routes use
 are shared code cards in the same report.
 
@@ -265,8 +264,8 @@ repair Agent's packet is then ready for the remediation framework to plan by the
 - VCX-nestjs-key is a development and measurement application only. It is not one of the
   published sample applications (owner, 2026-12-17).
 - What the remediation framework needs from this plan: packet v2 of 05 with `cards`, callers,
-  `entries_total`, `outcomes`, `repair_order` as the list of what to fix and `protections`
-  with an effect for each record, then `registrations`, `objects` and
+  `entries_total`, `outcomes`, `repair_order` as the list of what to fix, each record's own
+  protection answer and `protections` with `runs` for each entry, then `registrations`, `objects` and
   `registration_context` of 07. v1 stays for old reports. Omissions and “not established”
   are stated, never filled in.
 
@@ -394,8 +393,8 @@ Decisions of 2026-12-17.
 | 14 | The report keeps three parts, as on the owner's mock-ups: settings, shared code, routes. Middleware is no part of its own. A flaw inside a middleware or protection is a shared code card with “Also used by” and “Similar routes without it”. A route without a function that most of its similar routes have is a route gap: a problem at that route with status Review, “found by comparison, not judged by the model”, counted in the route's Review count and never as Confirmed. A registered function without a problem, or whose entries are not established, has no card: its facts stand on the route records and in the packet. One repair list. Saved rule 3, the packet, the counts and the order do not depend on the layout ([07](07-middleware-report.md#4-decisions)). |
 | 15 | Every place that is repaired once for many entries shows how many entries stand behind it and their outcomes, in the report and in the packet, or says that the number is not established. The count orders the work, and an unknown count stands after known ones of the same outcome. Each caller is still checked. |
 | 16 | No application is held out. The NestJS development application is the main development example for Node.js with several services and GraphQL. Steps 06 and 08 follow the [held-out check](00-performance.md#held-out-check). |
-| 17 | The repair Agent keeps its query interface and gets more of it: selectors by card, registration, protection line and route gap, the `scan-index` command that lists them in pages, and pages for a selection of more than 256 items. It also gets a list of what to fix: `repair_order`, grouped by item and ordered as the report. There are four kinds: `setting`, one setting group, ranked first because one change covers the whole application, `card`, a shared place (a shared function, a registered function or middleware with a flaw, or an included file), `route`, a route's own problems, and `route_gap`. Each work ID is in exactly one item: setting, then card, then route. A protection is never a blanket: each record shows its own saved protection answer for its own claim, and a protection line shows only whether it runs for the entry. Which line protects a record is [issue 340](https://github.com/zazzcode/zazzles/issues/340). |
-| 18 | The three parts use the column header and expandable rows of the entries part, on one grid of eight columns. A shared row is one place and counts its problems once each, by the `zazzlesProblem/v1` key that SARIF and the packet use; callers are listed once for each place. Entry rows count only their own problems and add “Shown elsewhere”. Heading “Shared code and middleware”, then the entries part with its server / API and browser tables. Mixed callers read “5 entries · 3 routes · 2 browser”. The owner accepted the layout recommendation for the first implementation (2026-12-17); it can be tweaked later. |
+| 17 | The repair Agent keeps its query interface and gets more of it: selectors by card, registration, protection line and route gap, the `scan-index` command that lists them in pages, and pages for a selection of more than 256 items. It also gets a list of what to fix: `repair_order`, grouped by item and ordered as the report. There are four kinds: `setting`, one setting group, ranked first because one change covers the whole application, `card`, a shared place (a shared function, a registered function or middleware with a flaw, or an included file), `route`, a route's own problems, and `route_gap`. Each work ID is in exactly one item, by one rule: its setting group, else its saved card, else the innermost registered definition, else its route. A protection is never a blanket: each record shows its own saved protection answer for its own claim, and a protection line shows only whether it runs for the entry. Which line protects a record is [issue 340](https://github.com/zazzcode/zazzles/issues/340). |
+| 18 | The three parts use the column header and expandable rows of the entries part, on one grid of eight columns. A shared row is one place and counts its problems once each, by the `zazzlesProblem/v1` key that SARIF and the packet use; callers are listed once for each place. Entry rows count only their own problems and show “Shown elsewhere” as their seventh column, in place of “Entries behind it”. Heading “Shared code and middleware”, then the entries part with its server / API and browser tables. Mixed callers read “5 entries · 3 routes · 2 browser”. The owner accepted the layout recommendation for the first implementation (2026-12-17); it can be tweaked later. |
 
 The owner confirmed decision 12 and decided decisions 14, 17 and 18 on 2026-12-17. The held-out
 procedure of decision 16 is the architect's recommendation, recorded here for the owner's
@@ -597,3 +596,16 @@ fifteen answer pairs; each record shows its own saved protection answer and a pr
 only whether it runs, with per-line protection deferred to issue 340; `repair_order` has three
 kinds, each record in one item; a route gap is Review at its route with its own ID and
 selector; the index has its command, rank and order; and the look has a check in 01.
+
+The layout recommendation, accepted by the owner for the first implementation, followed
+(`39c69894`): one row per place, problems counted once by the `zazzlesProblem/v1` key, one
+grid of eight columns for the three parts, “Entries behind it” and “Shown elsewhere”
+(decision 18). The lead then put settings in the repair list as a fourth kind, `setting`,
+ranked first (`5450422f`).
+
+Review pass 4 (Claude Fable 5.2) found 1 rock, 12 pebbles and 1 sand grain. All were fixed:
+one rule decides the item of every record (setting group, else saved card, else innermost
+registered definition, else route); `repair_rank` orders by kind, then entries and worst
+outcome; setting items have a `setting:v1:` ID and their work IDs in the index; the
+protection answer covers every saved value; a folder group takes its deepest common folder;
+06 validates `group`; 01.7 checks the columns; and 07.4 fits the route gap bound.

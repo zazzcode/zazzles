@@ -268,7 +268,11 @@ inspection of what a function checks. No unrelated cleanup or refresh of publish
   readers already know the order of a chain, which mount covers which route, and the project
   middleware file with its matcher. `registrations_readers.go` passes that on: a `placement`
   with `source: "reader"`, further tied entries, and a row with the site kind `reader` for
-  the Next.js project file, which no line hands over. The general collector runs first and
+  the Next.js project file, which no line hands over. Both readers validate a `placement`
+  against [design 2.4](design.md#24-registered-functions) from this step, including its
+  closed `group`: null unless `reach` is `group`, rejected with the source `reader`, and
+  rejected when `by`, `kind`, `object_id` or `path` is not a valid value or reference. Only
+  08 writes a `group`. The general collector runs first and
   alone finds every row that a line can show. A test turns the readers off and still finds
   the Express rows, then with `runs` unknown. This phase adds no reading rule. It is the
   green boundary: when the size warning is reached, it becomes its own pull request.
@@ -315,7 +319,7 @@ the affected section and change log before a material change. A cost signal alon
 | 06.2 | Each collection case and each tie has a positive and a negative example in each language: a called factory, an inline function, a mark through an object, a mark on a handler's class, a base class or interface, a full name in a list of strings and in a file that is no program. Each of the three exclusions of the first case gives no row: the definition, an import or export, a call whose result is not handed over. An equal word that is no full name gives no row. An entry's own handler gives no row at its registration line, also when one handler serves two registrations or is also handed to the object. A marked controller class with two routes gives no row, and a guard class named in a mark on it gives one, tied to both routes. An inline callback inside an inline handler gives no row. A value handed over inside the body of a setup function gives a row, and so does one inside the body of a function entry that is a setup function, with no tie to that entry. A guard named in a mark on a resolver method inside a marked resolver class gives a row tied to that resolver. The PHP attribute form `#[UseGuard(AuthGuard::class)]` gives a row for `AuthGuard`. Two function entries handed to one object are tied neither to each other nor to themselves, and a definition on that object that is no entry is tied to both. | `TestRegistrationLines`, `TestRegistrationTies` |
 | 06.3 | Identical original IDs, statuses, request bytes, access, gaps, stages, evidence and rule 2 card links on the same inputs. | `TestRegistrationsChangeNothingElse` |
 | 06.4 | Untied rows appear only for a definition that the project never calls and only for lines that pass the span rule: none inside a handler or inside a class or object whose methods are entries, none for a definition that holds the handler of an entry with a registration of its own. A function entry handed to an object with no other entries gives an untied row. A function entry's line with no object gives none. Budgets cut in source order and every cut is counted. Each limit of the closed list is produced by one fixture. | `TestRegistrationBudgets`, `TestRegistrationLimits` |
-| 06.5 | Both readers accept an absent, an empty and a valid rule 3 and reject each mutation of ID, digest, reference, order, duplicate, unknown kind, unknown limit and stray field. Earlier and future rules keep their notices. | `TestSharedCodeRegistrations`, existing `TestReadSharedCode` |
+| 06.5 | Both readers accept an absent, an empty and a valid rule 3 and reject each mutation of ID, digest, reference, order, duplicate, unknown kind, unknown limit and stray field, and each invalid `placement`: a `group` with `reach` not `group`, a `group` from the source `reader`, and an unknown `by`, `kind`, `object_id` or `path`. Earlier and future rules keep their notices. | `TestSharedCodeRegistrations`, existing `TestReadSharedCode` |
 | 06.6 | With the readers of the last phase turned off, the Express fixture keeps every row and tie and loses only `placement`. With them on, order and mount reach equal what the access evidence already records. The Next.js project file gives one row of kind `reader`. No existing stage or access result changes. | `TestRegistrationReaders` |
 | 06.7 | The free measurement of section 7 passed before the saved shape was built, and its table is in the pull request. The held-out result passed under the rule of the [held-out check](00-performance.md#held-out-check), or the pull request says “held out: failed” or “not held out”. Neither of the two is a pass: acceptance then needs the owner's recorded word, and no guide calls the design general. | Measurement record and [held-out check](00-performance.md#held-out-check) |
 | 06.8 | The collector in `scan/internal/parse/registrations.go` and the three language files `scan/internal/{langjs,langpy,langphp}/registrations.go` name no framework, queue or library. `registrations_readers.go` is the one bridge to the existing readers. It adds no reading rule, is outside the test and is checked by review. | `TestRegistrationCollectorNamesNothing` and review |
@@ -530,3 +534,6 @@ and both readers validate it from 06.
 
 2026-12-17 · Lead decision on the route gap bound · Point 5 reports how many route gaps the
 first-version bound of 07 drops on each application.
+
+2026-12-17 · Review pass 4 · The validation of `placement` and its `group` is in section 4
+and in 06.5, not only in the change log.

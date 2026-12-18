@@ -29,8 +29,16 @@ this”). `repair_order` is the list of what to fix. Each item groups its record
 and is one of four kinds: `setting`, one setting group, ranked first because one change
 covers the whole application or group, `card`, a shared place (one repair, then a check of
 each caller), `route`, a route's own problems, or `route_gap`, from [07](07-middleware-report.md#4-decisions),
-a route that lacks a function its similar routes have. A flaw inside a registered function
-or middleware is a `card` with the place kind `registered`. Today's query interface stays:
+a route that lacks a function its similar routes have.
+
+**One rule decides the item of each record**, here and in [03](03-shared-cards.md#4-decisions)
+and [07](07-middleware-report.md#4-decisions), with no cases beside it: its setting group,
+else its saved card, else the innermost registered definition that holds its sink, else its
+route. A record belongs to exactly one item. A saved card keeps its ID and counts by its
+roster, also when its function lies inside a registered definition; it then has the place
+kind `registered` and the Kind “Registered function”. So a registered class with two shared
+methods gives two card items, and its other records one item of the class. A further case
+is answered by this rule, never by a new case. Today's query interface stays:
 the private `scan-inspect` intake, lookup by Finding ID, Use ID and entry
 ([navigate and query privately](../../../docs/agent/code-scan-evidence.md#navigate-and-query-privately)),
 and packets by `work_ids` or `entry_ids`. This step adds the selector `card_ids` and the
@@ -169,27 +177,33 @@ explicitly scoped fixtures. M means modify and N means new.
   The guide says that the order helps to plan and that every selected item is still
   verified alone.
 - **The list of what to fix.** The response has `repair_order`: the referenced items in the
-  order of the report, by the key of [impact](design.md#impact-what-to-repair-first). Each row
+  order of `repair_rank` below. Each row
   has `kind`, `id`, `place_kind`, `worst`, `entries_active`, `entries_total`, `count_source`,
   `entry_id`, `function_id` and `work_ids`, the referenced records it groups. There are four
   kinds, in this step and after 07:
 
   | Kind | What it is | `id` | Keys that are null |
   | --- | --- | --- | --- |
-  | `setting` | One setting group: the setting records with one effective target, an application or a group of entries. Ranked before every other kind, because one change covers the whole target | The saved application ID, or the response's `setting_groups` ID | `place_kind`, `entry_id`, `function_id`. Both counts when reach is not recorded |
-  | `card` | A shared place. `place_kind` is `shared_function` (a shared function, or the shared operation when no function is recorded) or `included_file` in this step, and `registered` from 07 | The saved card ID, or from 07 the `fn:v1:` ID of a registered definition without a saved card | `entry_id`. `function_id` when no function is recorded |
+  | `setting` | One setting group: the records whose home is settings and that share one effective target, an application or a group of entries. A setting record without a recorded scope is its own item, labelled “scope not recorded”. A single mount stays local, so its record is a route's record | `setting:v1:` and the hash of the group key ([design 2.5](design.md#25-identity-validation-and-compatibility)) | `place_kind`, `entry_id`, `function_id`. Both counts when reach is not recorded |
+  | `card` | A shared place. `place_kind` is `shared_function` (a shared function, or the shared operation when no function is recorded) or `included_file` in this step, and from 07 `registered` for a saved card inside a registered definition and for the item of a registered definition | The saved card ID, or from 07 the `fn:v1:` ID of the innermost registered definition | `entry_id`. `function_id` when no function is recorded |
   | `route` | A route's own problems, with 1 entry | The entry ID | `place_kind`, `function_id` |
   | `route_gap` | From 07: a route that lacks a function its similar routes have | The `gap:v1:` ID | `place_kind`. `work_ids` is empty |
 
-  `count_source` is `roster` for a setting with known members, a card of this step, a route
-  and a route gap, and null with null counts for a setting whose reach is not recorded; 07
-  adds `ties` and `model` for a registered card, and null with null counts when its entries
-  are not established. **Each referenced work ID is in exactly one item.** Precedence is
-  setting, then card, then route: a setting record is in its `setting` item, a record on a
-  card, or from 07 inside a registered definition, is in that `card` item, and no `route`
-  item lists either. A `route` item with no record left is not written. A registration
-  without a flaw is a fact, not an item. `setting` items stand first, ordered among
-  themselves by the key of impact; the other kinds follow in the order above.
+  `count_source` is `roster` for a setting with known members, a saved card (also one with
+  the place kind `registered`), a route and a route gap, and null with null counts for a
+  setting whose reach is not recorded; 07 adds `ties` and `model` for the `fn:v1:` item of a
+  registered definition, and null with null counts when its entries are not established.
+  **Each referenced work ID is in exactly one item, by the rule of [section 0](#0-capability).**
+  A `route` item with no record left is not written. A registration without a flaw is a
+  fact, not an item.
+
+  **`repair_rank`** orders the whole list: by kind (`setting`, `card`, `route`), then by
+  entries behind it with an active outcome, descending, then by all entries behind it,
+  descending, with null counts after known ones, then by worst outcome, then by ID. A
+  `route_gap` stands right after its route's own item, or after the last card when the
+  route has none. The rows of the settings part and of the shared code part follow this
+  order by default. The entry tables of the page keep their own default sort, so route
+  items follow this key and not the page.
   Example ·
   `{"kind":"card","id":"c1","place_kind":"shared_function","worst":"needs_review","entries_active":42,"entries_total":44,"count_source":"roster","entry_id":null,"function_id":"fn1","work_ids":["w1","w3"]}`.
   The Agent finds what to fix in this list, or through the index below, and selects with
@@ -205,13 +219,16 @@ explicitly scoped fixtures. M means modify and N means new.
   5. a `cursor`, when present, from this report and this selection: “cursor belongs to
      another report or selection”.
 
-  The same order and texts, with their own key, hold for `work_ids` and `entry_ids` in v2,
-  and for the selectors of 07. v1 keeps its own errors. **A selection of more than 256
+  The same order and texts, with their own key, hold for the selectors of 07. For
+  `work_ids` and `entry_ids` in v2, steps 1 to 4 hold with their own key, then the limit:
+  “work_ids: the selection holds N items; at most 256 can be selected” (and the same for
+  `entry_ids`), today's limit and meaning. A `cursor` with them is rejected: “cursor:
+  only card_ids, registration_ids, protection_ids and gap_ids are paged”. v1 keeps its own errors. **A selection of more than 256
   items comes in pages**, as the index does: the response holds the first 256 selected items
   in work-ID order and `next_cursor`, and the next request repeats the selector with
   `cursor`. Each page is a complete response with its own context and limits. The cursor is
   bound to the report digest, the selector and the last work ID, and is null on the last
-  page. `work_ids` and `entry_ids` keep today's limit of 256 selected items and its error.
+  page.
 - **The `scan-index` command.** `scan-index` takes
   `{"schema":"zazzles.agent.scan-index/v1","capture":{…},"kinds":["setting","card"],"cursor":null}` and
   lists cards without item bodies. The kind `setting` lists setting groups the same way. Each line has `id`, `kind`, `path`, `start_line`, `worst`,
@@ -222,16 +239,27 @@ explicitly scoped fixtures. M means modify and N means new.
   that is no item. A page holds at most 256 lines: ranked lines by `repair_rank`, then lines
   without a rank by ID. `next_cursor` is an opaque token bound to the report digest and the
   last line, or null on the last page. A cursor from another report is rejected: “cursor
-  belongs to another report or selection”. 07 adds the kinds `registration`, `protection`
-  and `gap`. The index is a query: it selects nothing and holds no work.
+  belongs to another report or selection”. A `setting` line also lists the item's
+  `work_ids`; there is no setting selector, and the Agent selects a setting group by those
+  work IDs. 07 adds the kinds `registration`, `protection` and `gap`. The index is a query: it selects nothing and holds no work.
 - **Protections per claim, never a blanket.** A saved assessment holds one `protection`
-  answer for its record (`sufficient`, `insufficient` or `uncertain`) and a reason. It names
+  answer for its record (`sufficient`, `insufficient`, `uncertain`, `not_applicable`, or
+  `protected` on a configuration record) and a reason. It names
   no protecting line. So the packet keeps two facts apart, both read from saved fields and
   never computed in Go:
   - **The record's own answer.** Each selected item and each member row has
-    `protection_answer`: `protects` for `sufficient`, `does_not_protect` for
-    `insufficient`, `not_judged` for `uncertain` or no judgment. It holds for the record's
-    own claim. A record has one family, so the answer is per attack.
+    `protection_answer` and `answer_source`, closed over every saved value:
+
+    | Saved | `protection_answer` | `answer_source` | Words |
+    | --- | --- | --- | --- |
+    | `sufficient` or `protected` | `protects` | `model` | “this record's judgment for SQL injection: protected” |
+    | `insufficient` | `does_not_protect` | `model` | “… not protected” |
+    | `uncertain`, or the request was not run | `not_judged` | `model`, or null when not run | “… not judged” |
+    | `not_applicable` | `not_applicable` | `model` | “… not applicable” |
+    | Status Protected settled by the scanner without a model request | `protects` | `without_model_request` | “… protected, established without a model request” |
+
+    An unknown saved value is rejected by both packet readers. The answer holds for the
+    record's own claim. A record has one family, so the answer is per attack.
   - **The protection line.** The response has `protections`: each line once,
     `{"id","source","path","sha256","start_byte","end_byte","start_line","label","entries","work_ids"}`.
     `entries` holds `{"entry_id","runs"}` for each referenced entry it concerns, and
@@ -309,11 +337,11 @@ change log before a material change. A cost signal alone calls for investigation
 | 05.7 | Installed guide teaches version choice, limits and individual checks. | Existing `TestInstallSharedCodeGuidance` and `TestInstallFileList` plus `TestInstalledPacketVersions` |
 | 05.8 | Save each packet version. Review check, record and report preserve selected items and entry fields. Reject dangling entries, duplicates and context-only selection. | `TestReviewPacketVersions` and installed review-log journey |
 | 05.9 | A selected local line returns its enclosing function and bounded other work with and without a shared card. Caller and home stay unchanged. Legacy, unknown and truncated cases are distinct. | `TestPacketV2LocalFunction` |
-| 05.10 | A card with 44 entries, 129 unselected members and a selected member past the cutoff reports `entries_total` 44 and the same outcome counts as the report. `repair_order` matches the order of the report on shuffled input. The registration keys are `null` and the schema rejects any other value for them. | `TestPacketV2Impact` |
-| 05.11 | Two records at one line, SQL injection judged `sufficient` and reflected output judged `insufficient`, have `protection_answer` `protects` and `does_not_protect`; a record judged `uncertain` and one without a judgment have `not_judged`. A control line on their entry is one `protections` row with `runs_here`, both work IDs and no answer of its own. Its `prot:v1:` ID is recomputed from the row by both readers, and a changed byte offset is rejected. No text calls a line the protection or a route protected without the claim. | `TestPacketV2ProtectionPerClaim` |
-| 05.12 | `repair_order` has the four kinds and their keys with their nulls. Every referenced work ID is in exactly one item: a setting record in its `setting` item, one item per setting group, a record on a card in the card item, and neither in a route item; a route left without records has no item. `setting` items come before every other item, a setting with unrecorded reach has null counts, and the order equals the report's on shuffled input. `scan-index` gives `setting` lines ranked first. | `TestPacketV2RepairList` |
-| 05.13 | `card_ids` selects every item of two cards with their callers. Each validation step fails with its own text in the stated order: two selectors, 0 and 257 IDs, unsorted, duplicate, unknown card, a cursor of another report. A card of 600 items comes in pages of 256, 256 and 88 items that together select each item once. `work_ids` and `entry_ids` keep their results and their limit. | `TestPacketV2SelectCards` |
-| 05.14 | `scan-index` on 600 cards gives three pages of 256, 256 and 88 lines by `repair_rank` over the whole report, with no item bodies. A line that is no item has a null rank and follows the ranked lines by ID. The cursor resumes exactly and is rejected for another report. Lines of not-established counts show null. | `TestScanIndexPages` |
+| 05.10 | A card with 44 entries, 129 unselected members and a selected member past the cutoff reports `entries_total` 44 and the same outcome counts as the report. `repair_order` follows `repair_rank` on shuffled input, and its setting and card items equal the order of the settings part and of the shared code part. The registration keys are `null` and the schema rejects any other value for them. | `TestPacketV2Impact` |
+| 05.11 | Two records at one line, SQL injection judged `sufficient` and reflected output judged `insufficient`, have `protection_answer` `protects` and `does_not_protect`; a record judged `uncertain` and one whose request was not run have `not_judged`; a `not_applicable` record has `not_applicable`; a configuration record saved as `protected` has `protects`; an output record that the scanner settled as Protected without a request has `protects` with `answer_source` `without_model_request`. An unknown value is rejected. A control line on their entry is one `protections` row with `runs_here`, both work IDs and no answer of its own. Its `prot:v1:` ID is recomputed from the row by both readers, and a changed byte offset is rejected. No text calls a line the protection or a route protected without the claim. | `TestPacketV2ProtectionPerClaim` |
+| 05.12 | `repair_order` has the four kinds and their keys with their nulls. Each referenced work ID is in exactly one item by the rule of section 0: a setting record in its `setting` item, one item per setting group with a `setting:v1:` ID that is equal on identical report bytes, a setting record without a recorded scope in its own item “scope not recorded”, a single-mount setting in its route item, a record on a card in the card item, and none of them in another route item; a route left without records has no item. Items follow `repair_rank`: settings, cards, routes, each by active entries, all entries, worst and ID, null counts after known ones, and a gap right after its route or after the last card. | `TestPacketV2RepairList` |
+| 05.13 | `card_ids` selects every item of two cards with their callers. Each validation step fails with its own text in the stated order: two selectors, 0 and 257 IDs, unsorted, duplicate, unknown card, a cursor of another report. A card of 600 items comes in pages of 256, 256 and 88 items that together select each item once. `work_ids` and `entry_ids` keep their results; an `entry_ids` selection of 257 items fails with its limit text after steps 1 to 4, and a `cursor` with either fails with its text. | `TestPacketV2SelectCards` |
+| 05.14 | `scan-index` on 600 cards gives three pages of 256, 256 and 88 lines by `repair_rank` over the whole report, with no item bodies. A line that is no item has a null rank and follows the ranked lines by ID. A `setting` line comes before every card line and lists its `work_ids`, and selecting those work IDs returns the group's records. The cursor resumes exactly and is rejected for another report. Lines of not-established counts show null. | `TestScanIndexPages` |
 | 05.15 | The existing Agent tests pass unchanged. Every v1 request gives a byte-identical response before and after on the saved reports used for parity, and intake, lookup, binding, comparison, rescan verification and history checkpoints are unchanged. | Existing `agent/...` suites and `TestPacketNoLoss` |
 | 05.16 | For each card, the `scan-index` line and the HTML row of the same report give the same problem counts, entry counts and rank. Each `cards` row lists its `problems` by `zazzlesProblem/v1` key, equal to the SARIF keys of the same report. | `TestScanIndexMatchesPage` |
 | 05.D | A reader can separate packet context from assigned work and find omitted callers in the full result. | [User guide walkthrough](README.md#user-guide-walkthrough) 05 |
@@ -443,3 +471,11 @@ checks that the index and the page agree.
 2026-12-17 · Lead decision on settings · `repair_order` gains a fourth kind, `setting`, one
 item per setting group, ranked first because one change covers the whole application or
 group. Each work ID is in exactly one item. The index lists `setting` lines. 05.12 tests it.
+
+2026-12-17 · Review pass 4 · One rule decides the item of every record (section 0): its
+setting group, else its saved card, else the innermost registered definition, else its
+route. A saved card inside a registered definition keeps its roster counts with the place
+kind `registered`. `repair_rank` orders by kind, then active entries, all entries, worst and
+ID. A setting item has a `setting:v1:` ID, its index line lists its work IDs, and a setting
+without a recorded scope is its own item. The protection answer covers every saved value.
+`work_ids` and `entry_ids` keep their limit with a named text and reject a cursor.

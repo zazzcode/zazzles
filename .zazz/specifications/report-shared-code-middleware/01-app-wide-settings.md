@@ -143,6 +143,7 @@ change log before a material change. A cost signal alone calls for investigation
 | 01.4 | Both readers reject invalid kinds, duplicate or cross-project members, a scope on a non-setting, wrong single owner, bad app digest and null arrays. Old and new reports produce valid v1 packets. | `TestSettingScopeReaders`, `TestScanSettingScope` |
 | 01.5 | Identical IDs, requests, statuses and existing fold membership. No setting repeated in a legacy shared-place row as a second full finding. | `TestSettingScopeParity` and `TestSettingsHomes` |
 | 01.6 | Every color that the settings part uses is a variable declared in `:root` of `report.html`. No rule of the settings part writes a color value itself. The part opens with a heading and one muted line, and its status chips are tinted pills. | `TestSettingsPalette` in `R/settings_test.go` |
+| 01.7 | The settings part has eight columns in this order under the entries column header: Reach, Setting, Where, Findings, Review, Protected, Entries behind it, Status. “Entries behind it” shows the member count of an application, the member count of a group, and “not recorded” for a missing or empty roster. HTML and text agree. | `TestSettingsColumns` in `R/settings_test.go` |
 | 01.D | A reader can explain the difference between an application setting, a qualified group and one mount, including the filtered case. | [User guide walkthrough](README.md#user-guide-walkthrough) 01 |
 | 01.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 01.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
@@ -258,3 +259,6 @@ variable in `:root`. The mock-up is named as the owner's mock-up, kept in the le
 
 2026-12-17 · Layout recommendation · The settings part uses the eight-column grid of the
 entries part and adds “Entries behind it”.
+
+2026-12-17 · Review pass 4 · 01.7 checks the eight columns and the three states of “Entries
+behind it”.

@@ -140,9 +140,9 @@ the existing transport rules. No unrelated cleanup or refresh of published sampl
      scan root. A package is one of these folders. Go reads no manifest for it.
 
   An empty group is not listed. A group with the same entries as one already listed is not
-  listed again, and a folder group takes the label of the highest folder that holds exactly
-  its entries. For a function entry no group of function entries is listed: two function
-  entries are never counted behind each other. At most 12 groups, in the order above and
+  listed again. The label and the saved `path` of a folder group are the deepest folder that
+  holds all its entries, their deepest common folder. For a function entry no group of
+  function entries is listed: two function entries are never counted behind each other. At most 12 groups, in the order above and
   nearest folder first, with the number cut stated. Each group is shown with its number,
   label, kind and total, and across all groups at most eight entry registration lines: the
   first of each group in list order, then in source order. Eight is the bound of the tied
@@ -363,3 +363,6 @@ folders), one kind each, and the closed answer picks one group or none. A count 
 model needs a before or after answer and a chosen group. One table gives the fifteen answer
 pairs. `publicScope` passes when the model picks the group of the 140 gateway routes. 01
 writes no application row for this step.
+
+2026-12-17 · Review pass 4 · A folder group is labelled, and saved, by the deepest folder
+that holds all its entries.

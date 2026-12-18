@@ -55,19 +55,20 @@ func TestSinkGroups(t *testing.T) {
 		uses        []analysis.CandidateUse
 		grouped     map[int]int // folded use index -> representative index
 		shown       int
+		results     int // SARIF results: one for each problem, here one for each entry and operation
 		summary     string
 		fingerprint bool
 	}{
 		{"equivalent outbound observations fold by call site", []analysis.CandidateUse{
 			obs("a", "e1", 10, analysis.DestinationEnvironment), obs("b", "e2", 10, analysis.DestinationEnvironment), obs("c", "e3", 10, analysis.DestinationEnvironment),
 			obs("d", "e1", 90, analysis.DestinationEnvironment), obs("e", "e1", 200, analysis.DestinationRequest), obs("f", "e2", 200, analysis.DestinationRequest),
-		}, map[int]int{1: 0, 2: 0}, 4, "3 equivalent observations from 3 distinct entries", true},
+		}, map[int]int{1: 0, 2: 0}, 4, 6, "3 equivalent observations from 3 distinct entries", true},
 		{"one kind, sink and status fold across entries", []analysis.CandidateUse{
 			sql("a", "e1", 10, dep("input_source")), sql("b", "e2", 10, dep("storage_source")), sql("c", "e2", 10, dep("input_source")), sql("d", "e1", 90, dep("input_source")),
-		}, map[int]int{1: 0, 2: 0}, 2, "This row stands for 3 records from 2 entries", true},
+		}, map[int]int{1: 0, 2: 0}, 2, 3, "This row stands for 3 records from 2 entries", true},
 		{"different statuses never share a row", []analysis.CandidateUse{
 			sql("a", "e1", 10, dep("input_source")), sql("b", "e2", 10, nil), sql("c", "e3", 10, dep("input_source")), sql("d", "e4", 10, nil),
-		}, map[int]int{2: 0, 3: 1}, 2, "status poor_practice", true},
+		}, map[int]int{2: 0, 3: 1}, 2, 4, "status poor_practice", true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			r := &analysis.AnalysisReport{Uses: tt.uses}
@@ -105,7 +106,7 @@ func TestSinkGroups(t *testing.T) {
 			// record.
 			results := SARIF(r)["runs"].([]any)[0].(map[string]any)["results"].([]any)
 			homes, err := analysis.BuildHomes(r)
-			if err != nil || len(results) != len(homes.Problems) || sarifRecords(results) != len(r.Uses) {
+			if err != nil || len(results) != tt.results || len(homes.Problems) != tt.results || sarifRecords(results) != len(r.Uses) {
 				t.Fatalf("renderers: SARIF %d/%d: %v", len(results), sarifRecords(results), err)
 			}
 			// The text writes each record at its home: a record reached by

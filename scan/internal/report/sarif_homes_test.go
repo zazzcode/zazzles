@@ -224,6 +224,69 @@ func TestSARIFHomeCoverage(t *testing.T) {
 	if got := strings.Join(strings.Fields(string(property["zazzles_shared_code"])), ""); !strings.Contains(got, `"counts":{"cards":3,"included_pages":1}`) {
 		t.Fatalf("run property %s", got)
 	}
+	checkAssessmentNotes(t, r, results)
+}
+
+// checkAssessmentNotes: each result writes one note for each entry and
+// assessment status other than completed among its members, naming that
+// member's own entry, not the entry of the result's worst record.
+func checkAssessmentNotes(t *testing.T, r *analysis.AnalysisReport, results []sarifTestResult) {
+	t.Helper()
+	raw, err := json.Marshal(SARIF(r))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var log struct {
+		Runs []struct {
+			Invocations []struct {
+				Notifications []struct {
+					Message struct {
+						Text string `json:"text"`
+					} `json:"message"`
+				} `json:"toolExecutionNotifications"`
+			} `json:"invocations"`
+		} `json:"runs"`
+	}
+	if err := json.Unmarshal(raw, &log); err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, n := range log.Runs[0].Invocations[0].Notifications {
+		if strings.Contains(n.Message.Text, ": semantic assessment ") {
+			got = append(got, n.Message.Text)
+		}
+	}
+	labels, statuses := map[string]string{}, map[string]string{}
+	for _, e := range r.Entries {
+		labels[e.ID] = EntryLabel(e)
+	}
+	for _, u := range r.Uses {
+		statuses[u.ID] = u.Assessment.Status
+	}
+	var want []string
+	others := 0
+	for _, res := range results {
+		seen := map[string]bool{}
+		for _, m := range res.Properties.Members {
+			note := labels[m.EntryID] + ": semantic assessment " + statuses[m.UseID]
+			if statuses[m.UseID] == "completed" || seen[note] {
+				continue
+			}
+			seen[note] = true
+			want = append(want, note)
+			// A note of a member that is not the worst record: at
+			// lib/store.php:9 the worst record of /c.php was assessed and
+			// the note names /a.php, whose record was not.
+			if m.UseID != res.Properties.UseID {
+				others++
+			}
+		}
+	}
+	slices.Sort(got)
+	slices.Sort(want)
+	if !slices.Equal(got, want) || others == 0 {
+		t.Fatalf("assessment notes %q, want %q (%d of another member)", got, want, others)
+	}
 }
 
 // TestSARIFEntryShape writes an entry in SARIF with the members and order of

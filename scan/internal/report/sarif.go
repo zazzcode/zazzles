@@ -385,19 +385,22 @@ func (w *sarifWriter) result(pr *sarifProblem) {
 		props["scan.controlEdges"] = control
 	}
 	w.results = append(w.results, result)
-	// One note for each assessment status other than completed among the
-	// members; a failed member makes the run unsuccessful.
-	var noted []string
+	// One note for each entry and assessment status other than completed
+	// among the members, naming the member's own entry; a failed member makes
+	// the run unsuccessful.
+	noted := map[[2]string]bool{}
 	for _, m := range append([]int{i}, pr.records...) {
-		status := report.Uses[w.useOf[m]].Assessment.Status
-		if status == "completed" || slices.Contains(noted, status) {
+		member := report.Uses[w.useOf[m]]
+		status := member.Assessment.Status
+		note := [2]string{w.routeName(member), status}
+		if status == "completed" || noted[note] {
 			continue
 		}
-		noted = append(noted, status)
+		noted[note] = true
 		if status == "failed" {
 			w.successful = false
 		}
-		w.notifications = append(w.notifications, map[string]any{"level": "note", "message": map[string]string{"text": route + ": semantic assessment " + status}})
+		w.notifications = append(w.notifications, map[string]any{"level": "note", "message": map[string]string{"text": note[0] + ": semantic assessment " + status}})
 	}
 }
 

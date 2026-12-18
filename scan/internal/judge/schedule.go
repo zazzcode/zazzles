@@ -86,8 +86,8 @@ func (c *Client) AssessScheduled(ctx context.Context, report *analysis.AnalysisR
 	})
 	startHalted := c.limiter.haltReason() != ""
 	groups, early := c.plan(ctx, report, order, opts)
-	results := c.waves(ctx, groups, opts.Limit, n)
-	failed := c.finalize(ctx, report, order, opts, groups, early, results, startHalted)
+	results, stopped := c.waves(ctx, groups, opts.Limit, n)
+	failed := c.finalize(ctx, report, order, opts, groups, early, results, stopped, startHalted)
 	rec.finish(ctx.Err() != nil)
 	return failed
 }
@@ -191,8 +191,15 @@ func nextSpender(group []planned, from int) int {
 // waves dispatches slotted leaders, then promotes the next spending member of
 // each group whose dispatched member did not complete, while unassigned slots
 // remain and the limiter is open. Results are keyed by use index.
-func (c *Client) waves(ctx context.Context, groups [][]planned, limit, n int) map[int]result {
+//
+// It also decides why a group stopped sending. A group whose next member finds
+// no unassigned slot was stopped by the request cap. When the scan halts, or
+// its context ends, each group that would still have promoted a member is
+// stopped by the halt instead: its unsent members are returned in stopped,
+// keyed by group, and never receive the request-limit reason.
+func (c *Client) waves(ctx context.Context, groups [][]planned, limit, n int) (map[int]result, map[int]bool) {
 	results := map[int]result{}
+	stopped := map[int]bool{}
 	free := limit
 	type cursor struct{ group, member int }
 	var wave []cursor
@@ -215,23 +222,28 @@ func (c *Client) waves(ctx context.Context, groups [][]planned, limit, n int) ma
 		for index, r := range c.dispatch(ctx, leaders, n) {
 			results[index] = r
 		}
-		if c.limiter.haltReason() != "" || ctx.Err() != nil {
-			break
-		}
+		halted := c.limiter.haltReason() != "" || ctx.Err() != nil
 		var next []cursor
 		for _, at := range wave {
 			if results[groups[at.group][at.member].index].assessment.Status == "completed" {
 				continue
 			}
 			if m := nextSpender(groups[at.group], at.member+1); m >= 0 && free >= groupCost(groups[at.group][m].preview) {
+				free -= groupCost(groups[at.group][m].preview)
+				if halted {
+					stopped[at.group] = true
+					continue
+				}
 				groups[at.group][m].slot = true
 				next = append(next, cursor{at.group, m})
-				free -= groupCost(groups[at.group][m].preview)
 			}
+		}
+		if halted {
+			break
 		}
 		wave = next
 	}
-	return results
+	return results, stopped
 }
 
 // dispatch sends leaders, in the given order, through at most n workers.
@@ -267,8 +279,10 @@ func (c *Client) dispatch(ctx context.Context, leaders []planned, n int) map[int
 // the request cap and halt outcomes, saves traces and writes limitations in
 // that order. It never sends a request: a candidate that needs an attempt the
 // plan did not dispatch either cannot reach HTTP (closed limiter, canceled
-// context, preflight refusal) or receives the request-limit outcome.
-func (c *Client) finalize(ctx context.Context, report *analysis.AnalysisReport, order []int, opts ScheduleOptions, groups [][]planned, early map[int]analysis.Assessment, results map[int]result, halted bool) bool {
+// context, preflight refusal) or, when the request cap stopped its group,
+// receives the request-limit outcome. A group the halt stopped (stopped) gets
+// the halt's own outcome, whatever the priority order of the halting request.
+func (c *Client) finalize(ctx context.Context, report *analysis.AnalysisReport, order []int, opts ScheduleOptions, groups [][]planned, early map[int]analysis.Assessment, results map[int]result, stopped map[int]bool, halted bool) bool {
 	rec := accountingFrom(ctx)
 	byIndex := map[int]*planned{}
 	for g := range groups {
@@ -283,9 +297,9 @@ func (c *Client) finalize(ctx context.Context, report *analysis.AnalysisReport, 
 		if p.offline != nil && !halted {
 			return *p.offline
 		}
-		if !p.spends || halted || ctx.Err() != nil {
+		if !p.spends || halted || stopped[p.group] || ctx.Err() != nil {
 			attemptCtx := withAccountingCall(ctx, accountingCall{group: p.group, useID: p.use.ID, phase: p.phase})
-			a, trace := c.AssessTrace(attemptCtx, p.use) // returns before transport
+			a, trace := c.AssessTrace(attemptCtx, p.use) // returns before transport: the limiter is closed
 			return result{assessment: a, trace: trace}
 		}
 		rec.cut(p.use.ID, "request_cap", "use_slots", 0, int64(groupCost(p.preview)))

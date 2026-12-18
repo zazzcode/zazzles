@@ -13,7 +13,6 @@ import (
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/judge"
-	reportpkg "github.com/zazzcode/zazzles/scan/internal/report"
 )
 
 // limitedRunFixture writes a synthetic app whose three routes each send one
@@ -160,40 +159,100 @@ func TestLimitedTestRunIsUnmistakable(t *testing.T) {
 	}
 }
 
-// A report without the limited-run limitation whose records carry the
-// request-limit reason, as the scheduler gives a record it did not send
-// before a halt, still puts the notice first.
-func TestLimitedRunNoticeWithoutLimitation(t *testing.T) {
-	root, _ := limitedRunFixture(t)
-	dir, _ := limitedRunBundle(t, root, "--judge-limit", "1")
+// TestHaltedRunIsNotALimitedRun: a run without --judge-limit whose first
+// answer is malformed and whose second request is rejected by the account
+// halts. Each record it did not send names the halt, none carries the
+// request-limit reason or a request_cap gate, and no output reads as a
+// limited run.
+func TestHaltedRunIsNotALimitedRun(t *testing.T) {
+	for _, key := range []string{"SCAN_OPENAI_MODEL", "SCAN_FINDINGS_DIR", "JUDGE_RPM", "JUDGE_TPM", "JUDGE_CONCURRENCY", "JUDGE_SKIP_FAMILY", "JUDGE_ONLY_FAMILY", "JUDGE_LIMIT"} {
+		t.Setenv(key, "")
+	}
+	t.Setenv("JUDGE_DECISION_MODEL", "fixture-model")
+	t.Setenv("OPENAI_API_KEY", "synthetic-noncredential")
+	root := t.TempDir()
+	// Two handlers, each on two routes: two equivalent groups of two records.
+	source := `import express from 'express';import {Sequelize} from 'sequelize';const app=express();const db=new Sequelize('sqlite::memory:');` +
+		`function one(req,res){db.query('SELECT '+req.query.a)}function two(req,res){db.query('SELECT '+req.query.b)}` +
+		`app.get('/one/a',one);app.get('/one/b',one);app.get('/two/a',two);app.get('/two/b',two);`
+	if err := os.WriteFile(filepath.Join(root, "server.ts"), []byte(source), 0600); err != nil {
+		t.Fatal(err)
+	}
+	var calls atomic.Int64
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch calls.Add(1) {
+		case 1:
+			_, _ = w.Write([]byte(`{"model":"fixture-model","answers":"not-a-list"}`))
+		default:
+			w.WriteHeader(http.StatusUnauthorized)
+		}
+	}))
+	t.Cleanup(server.Close)
+	old := newJudgeClient
+	t.Cleanup(func() { newJudgeClient = old })
+	newJudgeClient = func(provider, model, key string) (*judge.Client, error) {
+		c, err := judge.New(provider, model, key)
+		if err == nil {
+			c.UseEndpoint(server.URL, server.Client())
+		}
+		return c, err
+	}
+	out := t.TempDir()
+	var stdout, stderr bytes.Buffer
+	if code := run([]string{"--analyze", "--run-manifest", "--judge", "openai", "--judge-concurrency", "1", "--output-dir", out, root}, &stdout, &stderr); code != exitError ||
+		!strings.Contains(stderr.String(), "scan: judge stopped: decision model account or credentials rejected (judge HTTP 401)") {
+		t.Fatalf("code=%d stderr=%s", code, stderr.String())
+	}
+	if calls.Load() != 2 || strings.Contains(strings.ToLower(stderr.String()), "limited") {
+		t.Fatalf("calls=%d stderr=%s", calls.Load(), stderr.String())
+	}
+	found, err := filepath.Glob(filepath.Join(out, "*", "*", "findings.json"))
+	if err != nil || len(found) != 1 {
+		t.Fatalf("bundle %v %v", found, err)
+	}
+	dir := filepath.Dir(found[0])
 	var report analysis.AnalysisReport
 	if err := json.Unmarshal([]byte(readLimitedRunFile(t, dir, "findings.json")), &report); err != nil {
 		t.Fatal(err)
 	}
-	kept := report.Limitations[:0]
-	for _, l := range report.Limitations {
-		if !strings.HasPrefix(l, analysis.LimitedTestRunPrefix) {
-			kept = append(kept, l)
+	unsent := 0
+	for _, u := range report.Uses {
+		if u.Assessment.Reason == analysis.JudgeRequestLimitReason {
+			t.Fatalf("%s names a request limit in a run without one", u.ID)
+		}
+		if u.Assessment.Status == "not_run" && u.Assessment.Reason == "judge limit: stopped after decision model account or credentials rejected (judge HTTP 401)" {
+			unsent++
 		}
 	}
-	report.Limitations = kept
-	want := "Limited run: " + analysis.RecordsWere(analysis.CountJudgeRequestLimited(&report)) + " not judged because a judge request limit was reached. This report is not complete."
-	if got := analysis.LimitedRunNotice(&report); got != want {
-		t.Fatalf("notice %q", got)
+	if unsent != 2 || analysis.LimitedRunNotice(&report) != "" {
+		t.Fatalf("unsent records naming the halt=%d, notice %q", unsent, analysis.LimitedRunNotice(&report))
 	}
-	var html bytes.Buffer
-	if err := reportpkg.HTML(&html, &report); err != nil {
+	for _, name := range []string{"findings.json", "findings.html", "findings.sarif"} {
+		if text := readLimitedRunFile(t, dir, name); strings.Contains(text, "Limited test run") || strings.Contains(text, "data-limited-run") || strings.Contains(text, "request limit") {
+			t.Fatalf("halted %s reads as limited", name)
+		}
+	}
+	var manifest analysis.RunManifest
+	if err := json.Unmarshal([]byte(readLimitedRunFile(t, dir, "scan-run.json")), &manifest); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(html.String(), `data-limited-run="true"`) || !strings.Contains(html.String(), want) ||
-		!strings.Contains(html.String(), "Limited run · this report is not complete.") || strings.Contains(html.String(), "Limited test run") {
-		t.Fatal("the page lacks the notice")
+	stopped := 0
+	for _, u := range manifest.Judgment.Uses {
+		if u.Gate != nil && u.Gate.Code == "request_cap" {
+			t.Fatalf("%s carries a request_cap gate", u.UseID)
+		}
+		if u.Outcome == "not_run" && u.Reason != nil && *u.Reason == "judge_stopped" {
+			stopped++
+		}
 	}
-	sarif, err := json.Marshal(reportpkg.SARIF(&report))
-	if err != nil {
-		t.Fatal(err)
+	if stopped != unsent {
+		t.Fatalf("manifest judge_stopped uses=%d, want %d", stopped, unsent)
 	}
-	assertLimitedSARIF(t, string(sarif), want)
+	stdout.Reset()
+	stderr.Reset()
+	if code := run([]string{"--validate-run", dir}, &stdout, &stderr); code != exitOK {
+		t.Fatalf("halted run does not validate: %s", stderr.String())
+	}
 }
 
 func TestJudgeLimitEnvironmentIgnored(t *testing.T) {

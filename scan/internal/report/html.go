@@ -91,30 +91,30 @@ type htmlShared struct {
 }
 
 type htmlView struct {
-	Counts                      reviewCounts
-	Run                         *analysis.RunManifest
-	PresentationVersion         int
-	RendererProducer            analysis.RunProducer
-	FullLabels                  []reviewFullLabel
-	Discovery                   []analysis.DiscoveryProposal
-	SortScript                  template.JS
-	ScriptHash                  string
-	Glossary                    []analysis.FindingType
-	CheckMatches                []analysis.CheckMatch
-	Root                        string
-	Rows                        []*htmlRow
-	ClientRows                  []*htmlRow
-	Gaps                        []analysis.Gap
-	Limitations                 []string
-	LimitedRun, LimitedRunTitle string
-	Practice                    []analysis.PracticeObservation
-	Skipped                     []string
-	Only                        []string
-	Settings                    *htmlSettings
-	Shared                      *htmlShared
-	SensitiveFields             []string
-	EntryCount                  int
-	Figures                     htmlFigures
+	Counts              reviewCounts
+	Run                 *analysis.RunManifest
+	PresentationVersion int
+	RendererProducer    analysis.RunProducer
+	FullLabels          []reviewFullLabel
+	Discovery           []analysis.DiscoveryProposal
+	SortScript          template.JS
+	ScriptHash          string
+	Glossary            []analysis.FindingType
+	CheckMatches        []analysis.CheckMatch
+	Root                string
+	Rows                []*htmlRow
+	ClientRows          []*htmlRow
+	Gaps                []analysis.Gap
+	Limitations         []string
+	LimitedRun          string
+	Practice            []analysis.PracticeObservation
+	Skipped             []string
+	Only                []string
+	Settings            *htmlSettings
+	Shared              *htmlShared
+	SensitiveFields     []string
+	EntryCount          int
+	Figures             htmlFigures
 	// Start leads to the worst active problem of the page
 	// (analysis.Homes.Start), with its location and reach.
 	Start                                      *reviewLink
@@ -149,7 +149,7 @@ func HTMLPrepared(w io.Writer, p *Prepared, run *analysis.RunManifest) error {
 	v := htmlView{Counts: review.Counts, Run: review.Run, Rows: review.Rows, PresentationVersion: r.PresentationVersion,
 		RendererProducer: currentRunProducer(), FullLabels: review.FullLabels,
 		Discovery: r.Discovery, CheckMatches: r.CheckMatches, Glossary: r.FindingTypes, Root: r.Root,
-		Gaps: r.Gaps, Limitations: r.Limitations, LimitedRun: analysis.LimitedRunNotice(r), LimitedRunTitle: limitedRunTitle(r), Practice: r.Practice, Skipped: r.SkippedFamilies, Only: r.OnlyFamilies}
+		Gaps: r.Gaps, Limitations: r.Limitations, LimitedRun: analysis.LimitedRunNotice(r), Practice: r.Practice, Skipped: r.SkippedFamilies, Only: r.OnlyFamilies}
 	hash := sha256.Sum256([]byte(sortSource))
 	v.ScriptHash = base64.StdEncoding.EncodeToString(hash[:])
 	// Trust only the compiled-in script. Report/source values stay escaped.
@@ -261,14 +261,4 @@ func itemRank(f analysis.Finding) int {
 	default:
 		return 2
 	}
-}
-
-// limitedRunTitle heads the limited-run notice: a run with --judge-limit is a
-// limited test run; a run without it whose records carry the request-limit
-// reason is a limited run.
-func limitedRunTitle(r *analysis.AnalysisReport) string {
-	if strings.HasPrefix(analysis.LimitedRunNotice(r), analysis.LimitedTestRunPrefix) {
-		return "Limited test run"
-	}
-	return "Limited run"
 }

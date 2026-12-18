@@ -201,7 +201,9 @@ less, they scan one route, GraphQL resolver or entry. When you test or debug sca
 only: no guide, example, installed file or workflow passes it, it is not listed in `--help`, and
 the `JUDGE_LIMIT` environment variable is ignored with one warning. The console, `findings.json`,
 the HTML report and SARIF say that the run was a limited test run and how many records were not
-judged because of it, and the run manifest records the limit in `judgment.caps.use_limit`. When the
+judged because of it, and the run manifest records the limit in `judgment.caps.use_limit`. Only those
+records have the reason `judge request limit reached`; a scan that stops early names the stop instead
+([judged-scan reliability](scan/decision-models.md#judged-scan-reliability)). When the
 limit is never reached, the run is complete and says only "Test run with --judge-limit N; the limit
 was not reached."
 

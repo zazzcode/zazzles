@@ -159,9 +159,11 @@ the decision-model account fails, or the decision model stops responding.
 - **An outage stops the scan.** Five requests in a row that fail after their retries, with no
   success between them, stop new requests as "decision model not responding".
 
-A stopped scan keeps every completed answer, marks the rest `not_run` with the stop reason, prints
-`scan: judge stopped: <reason>` to stderr and exits 1. Requests that were already sent still finish and are
-recorded. A scan that ran to the end exits 0, even when some assessments are incomplete; it then prints
+A stopped scan keeps every completed answer and marks each record it did not send `not_run` with a
+reason that names the stop, such as `judge limit: stopped after decision model account or credentials
+rejected (judge HTTP 401)`. It is not a limited run: no record says `judge request limit reached` and
+no output shows a limited-run notice. It prints `scan: judge stopped: <reason>` to stderr and exits 1.
+Requests that were already sent still finish and are recorded. A scan that ran to the end exits 0, even when some assessments are incomplete; it then prints
 `scan: warning: some assessments are incomplete` and each record gives its reason.
 
 ## Reference

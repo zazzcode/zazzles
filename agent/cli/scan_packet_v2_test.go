@@ -119,7 +119,7 @@ func TestPacketV2Siblings(t *testing.T) {
 		}
 		return append(out, stringList(row["siblings_without"])...)
 	}
-	if v1 == nil || len(ids(v1)) != 1102 || !slices.Equal(ids(v1), ids(v2)) || v2["siblings_omitted"] != 0.0 || v2["entries_omitted"] != 0.0 {
+	if v1 == nil || len(ids(v1)) != 1102 || !slices.Equal(ids(v1), ids(v2)) || v2["entries_omitted"] != 0.0 {
 		t.Errorf("packet v1 names %d entries at the wrapper and v2 %d", len(ids(v1)), len(ids(v2)))
 	}
 	if len(tableRows(doc, "entries")) != 2 || doc["context_complete"] != true {

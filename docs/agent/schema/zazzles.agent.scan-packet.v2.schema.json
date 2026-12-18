@@ -326,7 +326,7 @@
     "place": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "role", "evidence_kind", "title", "location", "entries", "entries_total", "entries_omitted", "outcomes", "records_by_outcome", "members", "members_total", "members_omitted", "siblings_without", "siblings_omitted"],
+      "required": ["id", "role", "evidence_kind", "title", "location", "entries", "entries_total", "entries_omitted", "outcomes", "records_by_outcome", "members", "members_total", "members_omitted", "siblings_without"],
       "description": "A saved place that several entries reach. Sharing is a fact; it does not show that one repair is enough.",
       "properties": {
         "id": {"$ref": "zazzles.agent.scan-packet.v1.schema.json#/$defs/placeID"},
@@ -344,9 +344,8 @@
         "members_omitted": {"$ref": "#/$defs/count"},
         "siblings_without": {
           "$ref": "#/$defs/entryIDs",
-          "description": "For a wrapper: entries in the same folders that record no listed wrapper, by ID, all of them. An ID can have no row in entries; find its route by that ID in entries of findings.json. Not a list of unprotected entries."
-        },
-        "siblings_omitted": {"$ref": "#/$defs/count", "description": "Always 0: no limit cuts siblings_without."}
+          "description": "For a wrapper: entries in the same folders that record no listed wrapper, by ID. No limit cuts this list, so it has no omitted count. An ID can have no row in entries; find its route by that ID in entries of findings.json. Not a list of unprotected entries."
+        }
       }
     },
     "site": {

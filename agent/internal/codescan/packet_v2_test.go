@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 )
 
 // packetContextOf builds the context of a saved capture for selected records.
@@ -63,6 +65,121 @@ func TestPacketContextLimits(t *testing.T) {
 		if p.omit(1) != 1 || p.complete {
 			t.Error("a cut list leaves the context complete")
 		}
+	}
+}
+
+// TestPacketCutLists holds context_complete to each list alone: one function
+// fills one list at an exhausted limit while no other list is cut.
+func TestPacketCutLists(t *testing.T) {
+	findings := readTestFile(t, cardCaptureRoot, cardRule, "cards", "findings.json")
+	// with is a context whose limits are used up.
+	with := func(t *testing.T, selected ...int) *packetContext {
+		p := packetContextOf(t, findings, selected...)
+		p.relations, p.extra = maxContextRelations, maxContextEntries
+		return p
+	}
+	all := with(t)
+	// fill is the whole response for one record that no list is cut for.
+	fill := func(t *testing.T, change func(p *packetContext, record, other int, v *packet)) (packetItemV2, bool) {
+		for n := range all.c.items {
+			p := with(t, n)
+			result := packetResponseV2{Packets: []packet{p.facts(p.c.items[n], packetProse{})}}
+			if err := p.fill(&result, new(budget)); err != nil {
+				t.Fatal(err)
+			}
+			if !result.ContextComplete {
+				continue
+			}
+			p = with(t, n)
+			change(p, n, (n+1)%len(p.c.items), &result.Packets[0])
+			if err := p.fill(&result, new(budget)); err != nil {
+				t.Fatal(err)
+			}
+			return result.Items[0], result.ContextComplete
+		}
+		t.Fatal("every record of the capture has context")
+		return packetItemV2{}, false
+	}
+	// group lists a group of one member beside a representative.
+	group := func(t *testing.T, representative, member int) (packetRosterV2, bool) {
+		p := with(t, 0)
+		id := p.c.items[representative].FindingID
+		f := p.c.index.findings[id]
+		f.GroupedUseIDs = []string{p.c.items[member].UseID}
+		p.c.index.findings[id] = f
+		if representative != 0 {
+			p.c.items[0].GroupedInto = &id
+		}
+		p.fillGroups(make([]packetItemV2, 1))
+		return p.tables.Groups[0], p.complete
+	}
+	reached := func(r packetReach) (int, bool) {
+		return r.EntriesOmitted, r.EntriesTotal != nil && len(r.EntryIDs)+r.EntriesOmitted == *r.EntriesTotal
+	}
+	for name, cut := range map[string]func(t *testing.T) (omitted int, complete bool){
+		"evidence of an item": func(t *testing.T) (int, bool) {
+			item, complete := fill(t, func(_ *packetContext, _, _ int, v *packet) { v.EvidenceOmitted = 1 })
+			return item.EvidenceOmitted, complete
+		},
+		"linked records": func(t *testing.T) (int, bool) {
+			item, complete := fill(t, func(p *packetContext, n, other int, _ *packet) {
+				p.c.items[n].LinkedFindingIDs = []string{p.c.items[other].FindingID}
+			})
+			return item.LinkedOmitted, complete
+		},
+		"representative of a group": func(t *testing.T) (int, bool) {
+			row, complete := group(t, 1, 0)
+			if row.MembersOmitted != 0 || row.Representative != nil {
+				t.Errorf("the group is %+v", row)
+			}
+			return 1, complete
+		},
+		"members of a group": func(t *testing.T) (int, bool) {
+			row, complete := group(t, 0, 1)
+			if row.Representative == nil {
+				t.Error("a selected representative is cut")
+			}
+			return row.MembersOmitted, complete
+		},
+		"records of a place": func(t *testing.T) (int, bool) {
+			p := with(t)
+			p.place(&roster{}, &p.c.report.SharedCode.Places[0])
+			return p.tables.Places[0].MembersOmitted, p.complete
+		},
+		"entries of a card": func(t *testing.T) (int, bool) {
+			p := with(t)
+			row := p.reach(p.homes.repairItemOf(repairCard, p.c.report.SharedCode.Cards[0].ID), []string{})
+			omitted, adds := reached(row)
+			if !adds {
+				t.Errorf("the reach of a card is %+v", row)
+			}
+			return omitted, p.complete
+		},
+		"entries of a setting group and its application": func(t *testing.T) (int, bool) {
+			settings := readTestFile(t, settingCaptureRoot, "capture-php.json")
+			p := packetContextOf(t, settings)
+			n := slices.IndexFunc(p.homes.records, func(r homeRecord) bool {
+				return r.home.item == repairSetting && r.setting.Kind == scanmeaning.SettingApplication && len(p.homes.repairItemOf(repairSetting, r.home.id).entries) > 1
+			})
+			if n < 0 {
+				t.Fatal("the capture has no setting of an application with several entries")
+			}
+			p = packetContextOf(t, settings, n)
+			p.relations, p.extra = maxContextRelations, maxContextEntries
+			p.fillSettings()
+			group, application := p.tables.SettingGroups[0].packetReach, p.tables.Applications[0].packetReach
+			omitted, adds := reached(group)
+			if other, also := reached(application); !adds || !also || other != omitted {
+				t.Errorf("the group is %+v, the application %+v", group, application)
+			}
+			return omitted, p.complete
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if omitted, complete := cut(t); omitted == 0 || complete {
+				t.Errorf("%d rows left out, complete %v", omitted, complete)
+			}
+		})
 	}
 }
 

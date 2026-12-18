@@ -171,7 +171,7 @@ installed guides keep every sentence that the existing install tests pin.
   IDs under the same per-roster and global entry caps. A missing exact group roster
   stays unknown. No reference may point to an omitted entry. A place names each entry without a
   record there, and each of its `siblings_without`, by ID alone, as v1 does: without an `entries` row of
-  its own, without a charge and never cut.
+  its own, without a charge and never cut. So `siblings_without` has no omitted count.
   Without supported membership return the available place facts, null unavailable tables
   and a reason for unknown homes. Never parse a title to infer a function or a chain.
 - Replace `shared_places` with the response `places` directory and item `place_ids`. Each
@@ -734,3 +734,6 @@ of another rule never reaches a packet, so the only report without cards is one 
 by ID alone, uncut, as v1 does. A site lists every record that the response holds, so
 `context_complete` is false only when something is missing. The saved reader compares the answer of
 an item with its member row and does not recompute a context row. Section 3 names the files as built.
+
+2026-12-18 · Review pass 2 of the pull request · Section 4: `siblings_omitted` is gone, because it
+could only be 0. `TestPacketCutLists` holds `context_complete` to each cut list alone.

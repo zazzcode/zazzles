@@ -59,7 +59,6 @@ type packetPlaceV2 struct {
 	MembersTotal     int                `json:"members_total"`
 	MembersOmitted   int                `json:"members_omitted"`
 	SiblingsWithout  []string           `json:"siblings_without"`
-	SiblingsOmitted  int                `json:"siblings_omitted"`
 }
 
 type packetPlaceEntry struct {

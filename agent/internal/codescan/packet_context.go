@@ -332,7 +332,9 @@ func (p *packetContext) place(r *roster, s *savedSharedPlace) []int {
 			row.Entries = append(row.Entries, packetPlaceEntry{e.EntryID, e.InputSourceHere})
 		}
 	}
-	row.EntriesOmitted = p.omit(row.EntriesTotal - len(row.Entries))
+	// An entry is left out only with all its records, which the members
+	// count, so this count alone never makes the context incomplete.
+	row.EntriesOmitted = row.EntriesTotal - len(row.Entries)
 	row.SiblingsWithout = append(row.SiblingsWithout, s.SiblingsWithout...)
 	p.named += len(row.Entries) + len(row.SiblingsWithout)
 	p.tables.Places = append(p.tables.Places, row)

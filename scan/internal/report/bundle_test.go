@@ -12,7 +12,7 @@ import (
 
 func TestBundlesPreserveFailedAssessmentAndEarlierRuns(t *testing.T) {
 	base := t.TempDir()
-	r := &analysis.AnalysisReport{SchemaVersion: 1, Root: "sample", Uses: []analysis.CandidateUse{{ID: "use", Kind: "sql_query_candidate", Assessment: analysis.Assessment{Status: "failed", Reason: "offline failure"}}}}
+	r := &analysis.AnalysisReport{SchemaVersion: analysis.ReportSchemaVersion, Root: "sample", Uses: []analysis.CandidateUse{{ID: "use", Kind: "sql_query_candidate", Assessment: analysis.Assessment{Status: "failed", Reason: "offline failure"}}}}
 	first, err := WriteBundle(base, r)
 	if err != nil {
 		t.Fatal(err)

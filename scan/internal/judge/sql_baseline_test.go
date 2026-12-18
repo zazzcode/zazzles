@@ -16,7 +16,6 @@ func TestSQLDiscoveryBaseline(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			r.SchemaVersion = 3
 			r.SensitiveFields = nil // which list of names was used is no SQL evidence
 			// Command-injection candidates are a later family: this baseline freezes the
 			// predecessor families, which must be byte-identical without them.
@@ -40,7 +39,9 @@ func TestSQLDiscoveryBaseline(t *testing.T) {
 			// E4 phase-2 Python file APIs retarget dynamic-vulnpy discovery bytes.
 			// Phase 3B: fixtures moved to internal/langpy and internal/langjs; only the embedded root changed.
 			// The limitation text about Express routes changed (2026-12-15, 2026-12-16).
-			want := map[string]string{"string-flow": "ece583d7f243f16ec059f15b6cc29ab573b006c47206cd55a78bb6ba3b068adb", "javascript/grpc": "e1b5c20a5a131553bf21258b588c3fdd96a6e0818214aa1e50f5c689b352a82a", "typescript/grpc": "aed83cb3f37c02c15052498fd51917f9a54fe87e9f23a75b74bf43a678e9d47f", "javascript/graphql": "5f7c0593e6cfc1f5d70239eee93e52fd99a9b788257d220393227d6d8613b32a", "typescript/graphql": "359c0410c2cf9ab556a42119ae5bb7972e60ce0951334edf613578da9b9a4a1f", "javascript/dynamic-dispatch": "ff800745d360474bfdff07c4bf8288c4bbf1ee41efafa648f6031015d53e7da7", "typescript/dynamic-dispatch": "5b9ab3733804724f7a5de37b1fac5132f6d1432ccecbad4414beef7fa2027466", "python/routes": "094519f4a8548a937a2642ca6c97d4a7c18828f039d1965e5d7c26a316a5805f", "python/dynamic-vulnpy": "66352c0cea06b6e7f3eea2cb6134f39826f32e125de59ca4ed64f3698ecd1bf9"}[fixture]
+			// The report carries this build's schema version (352 PR 1b); with 3
+			// in its place each digest is the earlier one.
+			want := map[string]string{"string-flow": "662597255bf59d78d9a5277dddb1a33c027dd586872a207e38faefd1d1f2e48a", "javascript/grpc": "48ae353e342d731aee7f2e562128032acd6e0cc8e3595b541721fa9f42fdad06", "typescript/grpc": "bda457d07ffd4614e8b550aad85b424257dff3d2015708c36ae4ee8d4115a264", "javascript/graphql": "cbe53a4b90e6f7004d1188f3e1bcbd2317ce3ce179d3ca3a8fe3374aeb3b8772", "typescript/graphql": "d415565bafcfeae1f8e58c1fd07a1aff54999aa9869eaddc7d4ea45837a9f615", "javascript/dynamic-dispatch": "7cd2ab3ae2caa2e54be3b24c9723a8e02f680df152455732d748cbe1e2cf83df", "typescript/dynamic-dispatch": "7bf7bfd95e0213981177a0fe0e63a3f4dfe459c8249b0a6316bc1f7b714ccc45", "python/routes": "ecccc6d1ea2ad59347a6221263c92e2e79a27d99efc9253af025d6905d328cf7", "python/dynamic-vulnpy": "f62f274c0f4c6e354b80d64de4bccc30de3e57c1e8401100da3753e623dab277"}[fixture]
 			if got := fmt.Sprintf("%x", sha256.Sum256(b)); got != want {
 				t.Fatalf("source/evidence/outcome baseline drift: got %s want %s", got, want)
 			}

@@ -13,7 +13,7 @@ import (
 )
 
 func TestClientResultsHaveSeparateHeadingsAndIdentity(t *testing.T) {
-	r := &analysis.AnalysisReport{SchemaVersion: 1,
+	r := &analysis.AnalysisReport{SchemaVersion: analysis.ReportSchemaVersion,
 		Entries: []analysis.EntryPoint{{ID: "client:view", Kind: "browser", Name: "SearchComponent", Browser: &analysis.BrowserEntryMetadata{Category: "component", Framework: "angular"}, Location: analysis.Evidence{Span: analysis.Span{File: "search.component.ts", StartLine: 10}}}},
 		Uses:    []analysis.CandidateUse{{ID: "x", EntryID: "client:view", EntryKind: "browser", Kind: "xss_candidate", XSS: &analysis.XSSFacts{Type: "dom", EntryKind: "client", Protection: "raw", OutputContext: "html_text", OriginResolved: true}, Sink: analysis.Evidence{Text: `[innerHTML]="value"`, Span: analysis.Span{File: "search.component.html", StartLine: 5}}, Assessment: analysis.Assessment{Status: "not_run"}}}}
 	var html bytes.Buffer

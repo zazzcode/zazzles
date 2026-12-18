@@ -18,6 +18,8 @@ type reportIndex struct {
 	uses          map[string]scanUse
 	findings      map[string]scanFinding
 	byUse         map[string]scanFinding
+	// cards is the saved card index of a rule 2 report.
+	cards cardIndex
 }
 
 func indexRecords[T any](records []T, key func(T) string) (map[string]T, error) {
@@ -128,7 +130,12 @@ func index(r report) (i reportIndex, err error) {
 	if err := validateFolds(r, i); err != nil {
 		return i, err
 	}
-	return i, validateSharedCode(r.SharedCode, i)
+	if err := validateSharedCode(r.SharedCode, i); err != nil {
+		return i, err
+	}
+	cards, err := validateCardIndex(r, i)
+	i.cards = cards
+	return i, err
 }
 
 func oneOf(v string, options ...string) bool { return slices.Contains(options, v) }

@@ -13,7 +13,7 @@ import (
 
 // sharedCodeReaderVersion is the newest shared code rule version this reader
 // knows. The scanner's analysis.SharedCodeRuleVersion writes it.
-const sharedCodeReaderVersion = 1
+const sharedCodeReaderVersion = 2
 
 // sharedNewerVersionNote is shown for a list of a newer rule version. Places
 // of the roles this reader knows are shown; places of other roles are not.
@@ -28,6 +28,9 @@ var sharedPlaceIDPattern = regexp.MustCompile(`^place:v[1-9][0-9]*:[0-9a-f]{64}$
 type savedSharedCode struct {
 	Version int                `json:"version"`
 	Places  []savedSharedPlace `json:"places"`
+	// Cards and IncludedPages are saved from rule 2 (card_index.go).
+	Cards         []savedCard         `json:"cards"`
+	IncludedPages []savedIncludedPage `json:"included_pages"`
 }
 
 type savedSharedPlace struct {
@@ -132,6 +135,9 @@ func validateSharedCode(s *savedSharedCode, i reportIndex) error {
 	}
 	if s.Version < 1 || s.Places == nil {
 		return errors.New("invalid_schema: shared code needs a rule version and a places array")
+	}
+	if err := validateCardIndexShape(s); err != nil {
+		return err
 	}
 	ids := map[string]bool{}
 	for n, p := range s.Places {

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -181,8 +182,10 @@ func TestHTMLSharedCode(t *testing.T) {
 		t.Fatal("older report: the cards come from the records, the facts are not recorded")
 	}
 
+	// A newer rule: its places are facts and its cards are withheld, so every
+	// record stays at its entry.
 	r = sharedHTMLReport()
-	r.SharedCode.Version = 2
+	r.SharedCode.Version = 99
 	var step int
 	for step = range r.SharedCode.Places {
 		if r.SharedCode.Places[step].Role == analysis.SharedRoleValueStep {
@@ -191,26 +194,37 @@ func TestHTMLSharedCode(t *testing.T) {
 	}
 	r.SharedCode.Places[step].Role = "middleware"
 	newer := renderSharedHTML(t, r)
-	if !strings.Contains(newer, "These places were recorded by another rule version.") ||
-		strings.Contains(newer, `id="`+sharedPlaceAnchor(r.SharedCode.Places[step].ID)+`"`) || strings.Count(newer, `<details class="fact"`) != 6 {
-		t.Fatal("another rule version")
+	if !strings.Contains(newer, "These places were recorded by another rule version.") || !strings.Contains(newer, `data-shared-code="newer-rule"`) ||
+		!strings.Contains(newer, `<h2>Shared code and middleware · 0</h2>`) ||
+		strings.Contains(newer, `id="`+sharedPlaceAnchor(r.SharedCode.Places[step].ID)+`"`) || strings.Count(newer, `<details class="fact"`) != len(r.SharedCode.ListedPlaces())-1 {
+		t.Fatalf("another rule version: %d facts", strings.Count(newer, `<details class="fact"`))
 	}
 }
 
-// TestHTMLSharedCodeGolden pins the section of the JavaScript capture.
+// TestHTMLSharedCodeGolden pins the section of the JavaScript capture, which
+// reads its saved cards. The frozen rule 1 capture of the same fixture gives
+// the same section with the notice that its cards are computed for the view.
 func TestHTMLSharedCodeGolden(t *testing.T) {
-	raw, err := os.ReadFile("../../cli/testdata/shared-code-capture/js/findings.json")
-	if err != nil {
-		t.Fatal(err)
+	sectionOf := func(path string) string {
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		saved, err := analysis.ReadSaved(raw)
+		if err != nil {
+			t.Fatal(err)
+		}
+		html := renderSharedHTML(t, saved)
+		start := strings.Index(html, `<section class="part shared-code"`)
+		end := strings.Index(html, `<div class="note"><label>`)
+		return html[start:end]
 	}
-	saved, err := analysis.ReadSaved(raw)
-	if err != nil {
-		t.Fatal(err)
+	section := sectionOf("../../cli/testdata/shared-code-capture/rule2/js/findings.json")
+	const notice = `<p class="sub" data-shared-code="view">Grouped for this view: this report was saved before cards were recorded, so the rows below are computed from its saved findings.</p>`
+	if old := sectionOf("../../cli/testdata/shared-code-capture/js/findings.json"); strings.Contains(section, notice) ||
+		strings.Count(old, notice) != 1 || strings.Replace(old, notice, "", 1) != section {
+		t.Fatal("the rule 1 capture's section differs by more than the view notice")
 	}
-	html := renderSharedHTML(t, saved)
-	start := strings.Index(html, `<section class="part shared-code"`)
-	end := strings.Index(html, `<div class="note"><label>`)
-	section := html[start:end]
 	const golden = "testdata/shared-code-section.html"
 	if *updateSharedCodeHTML {
 		if err := os.MkdirAll("testdata", 0o755); err != nil {
@@ -291,5 +305,84 @@ func TestHTMLSharedCodeWrapperSiblings(t *testing.T) {
 		if strings.Contains(html, "without this wrapper recorded") {
 			t.Errorf("%s: the old sibling wording is still shown", tc.capture)
 		}
+	}
+}
+
+// TestCardRuleCompatibility is the table of what each output does with each
+// kind of report, one case a row: where its cards come from and the notice
+// of the page and the text.
+func TestCardRuleCompatibility(t *testing.T) {
+	read := func(name string) *analysis.AnalysisReport {
+		raw, err := os.ReadFile("../../cli/testdata/shared-code-capture/" + name + "/findings.json")
+		if err != nil {
+			t.Fatal(err)
+		}
+		r, err := analysis.ReadSaved(raw)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return r
+	}
+	const (
+		viewHTML    = `data-shared-code="view"`
+		newerHTML   = `data-shared-code="newer-rule"`
+		absentHTML  = `data-shared-code="not-recorded"`
+		viewText    = "Grouped for this view: this report was saved before cards were recorded."
+		newerText   = "Recorded by a newer rule than this build knows: its cards are not shown, and every record stays at its entry."
+		noneMessage = "No shared"
+	)
+	for _, tc := range []struct {
+		name, capture string
+		edit          func(r *analysis.AnalysisReport)
+		source, mode  string
+		html, text    []string
+		cards         bool
+	}{
+		{"native rule 2", "rule2/cards", nil, analysis.HomesSaved, PreparedSaved, nil, nil, true},
+		{"native rule 2 without places", "rule2/js-route", nil, analysis.HomesSaved, PreparedSaved, []string{noneMessage}, nil, false},
+		{"native rule 1", "js", nil, analysis.HomesView, PreparedSaved, []string{viewHTML}, []string{viewText}, true},
+		{"native without shared code", "rule2/js", func(r *analysis.AnalysisReport) { r.SharedCode = nil }, analysis.HomesView, PreparedSaved,
+			[]string{viewHTML, absentHTML}, []string{viewText}, true},
+		{"native newer rule", "rule2/cards", func(r *analysis.AnalysisReport) { r.SharedCode.Version = 99 }, analysis.HomesWithheld, PreparedSaved,
+			[]string{newerHTML}, []string{newerText}, false},
+		{"converted", "rule2/js", func(r *analysis.AnalysisReport) { r.PresentationVersion = 0; r.SourceSchemaVersion = 3 }, analysis.HomesSaved, PreparedRegenerated,
+			nil, nil, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := read(tc.capture)
+			if tc.edit != nil {
+				tc.edit(r)
+			}
+			var p *Prepared
+			if nativeSaved(r) {
+				p, _ = PrepareSaved(r)
+			} else {
+				p = PrepareRegenerated(r)
+			}
+			if p.HomesErr != nil || p.Homes.Source != tc.source || p.Mode != tc.mode || (len(p.Homes.Cards) > 0) != tc.cards {
+				t.Fatalf("source %s, mode %s, %d cards: %v", p.Homes.Source, p.Mode, len(p.Homes.Cards), p.HomesErr)
+			}
+			if tc.source == analysis.HomesWithheld && len(p.Homes.Pages) > 0 {
+				t.Fatal("a newer rule's pages are shown")
+			}
+			var page, text bytes.Buffer
+			if err := HTMLPrepared(&page, p, nil); err != nil {
+				t.Fatal(err)
+			}
+			TextPrepared(&text, p)
+			for _, marker := range []string{viewHTML, newerHTML, absentHTML} {
+				if strings.Contains(page.String(), marker) != slices.Contains(tc.html, marker) {
+					t.Errorf("page notice %s: %v", marker, !slices.Contains(tc.html, marker))
+				}
+			}
+			if slices.Contains(tc.html, noneMessage) && !strings.Contains(page.String(), noneMessage) {
+				t.Error("the page does not say that no shared code was found")
+			}
+			for _, line := range []string{viewText, newerText} {
+				if strings.Contains(text.String(), line) != slices.Contains(tc.text, line) {
+					t.Errorf("text notice %q: %v", line, !slices.Contains(tc.text, line))
+				}
+			}
+		})
 	}
 }

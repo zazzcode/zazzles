@@ -2958,8 +2958,10 @@
     "sql"
   ],
   "shared_code": {
-    "version": 1,
-    "places": []
+    "version": 2,
+    "places": [],
+    "cards": [],
+    "included_pages": []
   },
   "sensitive_fields": {
     "source": "foundation",

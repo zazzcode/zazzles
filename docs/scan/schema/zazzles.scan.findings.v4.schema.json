@@ -694,12 +694,37 @@
       }
     },
     "sharedCode": {
-      "description": "Places in the code that two or more entries reach, computed from the final statuses by the rule of the named version. Sharing is a fact; it does not show that one repair is enough. Absent in a report from a build before shared code. A reader of another rule version accepts a role it does not know.",
+      "description": "Places in the code that two or more entries reach, computed from the final statuses by the rule of the named version. Sharing is a fact; it does not show that one repair is enough. Absent in a report from a build before shared code. A reader of another rule version accepts a role it does not know. Rule 1 saves places only. Rule 2 also lists an operation place whose records are all quiet and saves the cards of the shared code part and the included pages; a reader derives problems, keys, counts and order from them.",
       "type": "object",
       "required": ["version", "places"],
       "properties": {
         "version": {"type": "integer", "minimum": 1},
-        "places": {"type": "array", "items": {"$ref": "#/$defs/sharedPlace"}}
+        "places": {"type": "array", "items": {"$ref": "#/$defs/sharedPlace"}},
+        "cards": {"description": "From rule 2: one card for each function whose operation places two or more entries reach with a record that is no setting, or for one such place without a function. Sorted by ID.", "type": "array", "items": {"$ref": "#/$defs/sharedCard"}},
+        "included_pages": {"description": "From rule 2: an operation place in a file that one page includes and one other entry opens directly, instead of a card. Sorted by place ID.", "type": "array", "items": {"$ref": "#/$defs/sharedIncludedPage"}}
+      },
+      "allOf": [
+        {"if": {"properties": {"version": {"const": 1}}}, "then": {"properties": {"cards": false, "included_pages": false}}},
+        {"if": {"properties": {"version": {"const": 2}}}, "then": {"required": ["cards", "included_pages"]}}
+      ]
+    },
+    "sharedCard": {
+      "description": "card:v1: and the SHA-256 of the compact JSON array [\"card\", function ID], or [\"operation\", place ID] for a card without a function, which holds one place.",
+      "type": "object",
+      "required": ["id", "place_ids"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^card:v1:[0-9a-f]{64}$"},
+        "function_id": {"type": "string", "pattern": "^fn:v1:[0-9a-f]{64}$"},
+        "place_ids": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^place:v[1-9][0-9]*:[0-9a-f]{64}$"}}
+      }
+    },
+    "sharedIncludedPage": {
+      "type": "object",
+      "required": ["place_id", "owner_entry_id", "direct_entry_id"],
+      "properties": {
+        "place_id": {"type": "string", "pattern": "^place:v[1-9][0-9]*:[0-9a-f]{64}$"},
+        "owner_entry_id": {"type": "string"},
+        "direct_entry_id": {"type": "string"}
       }
     },
     "sharedPlace": {

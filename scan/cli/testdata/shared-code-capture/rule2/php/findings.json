@@ -1,0 +1,4509 @@
+{
+  "finding_types": [
+    {
+      "id": "dom-xss",
+      "label": "Client-side XSS",
+      "description": "Browser or API data reaches a DOM or framework rendering operation in an active output context.",
+      "interpretation": "Client entries identify browser sources and verified sinks. Raw flows are construction findings; unknown origin, trust-to-template linkage or API response mapping remains Review. Framework defaults can protect a specific output.",
+      "remediation": "Prefer text APIs and default framework escaping/sanitization. Sanitize rich HTML before rendering, remove unnecessary trust bypasses and verify API origins.",
+      "coverage": "bounded browser DOM and Angular/React/Vue analysis"
+    },
+    {
+      "id": "rendering-flow-review",
+      "label": "Rendering Flow Review",
+      "description": "Data returned by an API needs its browser consumer linked before a rendering claim can be assessed.",
+      "interpretation": "JSON output alone is not an XSS sink or a vulnerability. This record is incomplete flow context for further analysis.",
+      "remediation": "Locate the browser consumer, establish its output context and protections, and assess that rendering flow before changing API data handling.",
+      "coverage": "bounded API response evidence"
+    },
+    {
+      "id": "sql-injection",
+      "label": "SQL Injection",
+      "description": "Input changes executable SQL structure instead of remaining a data value, potentially changing what the database reads or writes.",
+      "interpretation": "An SQL Injection pill identifies the risk family being reviewed. String-built executable SQL is poor practice to remediate even without a proven exploit; a library-managed search value may remain unresolved. The finding status and evidence determine the actual claim. The pill alone does not confirm injection.",
+      "remediation": "Use the verified driver's parameter-binding API for values. Review dynamic identifiers separately. Keep business-field validation independent of query-structure protection.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "nosql-injection",
+      "label": "NoSQL Injection",
+      "description": "Untrusted input changes a NoSQL query's operators, selector structure, or executable expression rather than remaining an allowed data value.",
+      "interpretation": "Executable $where string construction is poor practice to refactor even without a proven exploit. An unmodeled document constraint alone is Review, not an established defect. Inspect actual value types, keys, transformations, library behavior, and the named status.",
+      "remediation": "Prefer data-only query APIs, constrain scalar slots and permitted keys/operators, and avoid building executable $where strings from input.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "command-injection",
+      "label": "Command Injection",
+      "description": "Request-controlled values reach an operating-system process: shell command text, the executable, a separate argument or process shell configuration.",
+      "interpretation": "One record per process use, with separate shell-syntax, executable-selection and argument facets under a declared POSIX assumption. A confirmed record is a static source judgment, not runtime exploitation or independent Findings Review. Shell-disabled argument arrays do not by themselves establish protection; an unknown utility's options and unmodeled platform behavior remain Review.",
+      "remediation": "Prefer eliminating process execution. Otherwise use a fixed trusted absolute executable, pass values as separate arguments with the shell disabled, and enforce utility-specific constraints such as a finite set of permitted values. Do not rely on stripping punctuation or on `--` as a universal option terminator.",
+      "coverage": "bounded Node child_process and Python os/subprocess analysis"
+    },
+    {
+      "id": "path-traversal",
+      "label": "Path Traversal",
+      "description": "A request-controlled value selects the file a read or write operation opens, so '..' segments, an absolute path or an unconstrained name can reach files outside the intended directory.",
+      "interpretation": "One record per filesystem use, with separate traversal, containment-control and coverage assessments under a declared POSIX assumption. A confirmed record is a static source judgment (CWE-22), not runtime exploitation or independent Findings Review. Normalization, join or resolve calls, a '..' blacklist, a prefix check without a separator and error handling do not establish containment. Framework file-serving wrappers, uploads, deletes, archives and symbolic-link or race behavior are not modeled and stay Review or uncovered.",
+      "remediation": "Select files by a trusted identifier or a finite allow-list. Otherwise resolve the final path and enforce a path-component-boundary containment check against the trusted directory before the operation, and decide deliberately how symbolic links are treated.",
+      "coverage": "bounded Node fs and Python open/io.open/pathlib read and write analysis"
+    },
+    {
+      "id": "input-validation",
+      "label": "Input Validation",
+      "description": "Server-side checks enforce the business requirements for a field, such as required presence, runtime type, permitted format, range, or length.",
+      "interpretation": "Poor input validation means an applicable requirement is not adequately enforced. This neutral family label also covers unresolved checks and supported protection: no validator identified in an analyzed slice is not proof that every execution path lacks validation. Free-text punctuation is not itself a defect.",
+      "remediation": "Define field-specific requirements and enforce them before use on all applicable paths. Verify guard behavior and middleware. Apply destination-specific protection separately.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "account-creation-validation",
+      "label": "Account Creation Validation",
+      "description": "Required account fields and enforcing guards must be checked before an account is persisted.",
+      "interpretation": "Review field requirements, conditional bypasses, and generated persistence behavior. A modeled create operation alone does not prove a registration bypass.",
+      "remediation": "Enforce required fields before persistence, terminate rejected paths, add appropriate database constraints, and test the persisted result.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "server-side-request-forgery",
+      "label": "Server-Side Request Forgery",
+      "description": "A request-controlled value chooses the destination of an outbound HTTP request the server makes, so it can reach hosts the requester cannot reach directly.",
+      "interpretation": "One record per outbound call whose destination operand a request value reaches through a verified client, with separate destination-control, restriction and coverage assessments. A confirmed record is a static source judgment (CWE-918), not network reachability, DNS, redirect or deployment-policy analysis. A string prefix test is poor practice, not a restriction. Second-order destinations and unverified clients stay outbound observations.",
+      "remediation": "Select destinations from a fixed table of trusted URLs. Otherwise parse the URL, allow-list scheme and host before the request, and disable or re-check redirects.",
+      "coverage": "bounded global fetch, axios and Python requests/httpx/urllib destination analysis"
+    },
+    {
+      "id": "outbound-request-safety",
+      "label": "Outbound Request Safety",
+      "description": "Input used in an outbound request may affect its destination, headers, or other request values. Unrestricted destination control can lead to server-side request forgery (SSRF).",
+      "interpretation": "The current scanner records bounded outbound-use evidence. A pill does not establish SSRF, destination reachability, or complete response-flow analysis.",
+      "remediation": "Verify allowed destinations and protocols, redirect handling, network boundaries, and sensitive request values for the specific HTTP client.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "reflected-xss",
+      "label": "Reflected XSS",
+      "description": "Request-controlled content is reflected into a browser response in a context that allows it to execute as script.",
+      "interpretation": "Request input reaches an HTML response or template output. Raw output is a construction finding; unknown context or sanitizers remain Review. Escaping protects only its modeled output context. Runtime exploitation is not implied.",
+      "remediation": "Use context-appropriate output encoding and safe template or DOM APIs. Input validation alone does not replace correct output handling.",
+      "coverage": "bounded server response and template analysis"
+    },
+    {
+      "id": "stored-xss",
+      "label": "Stored XSS",
+      "description": "Untrusted data is persisted and later rendered in an active browser context.",
+      "interpretation": "A matching model and field link source writes to rendering reads. Unresolved write origins remain Review; a verified raw path is a construction finding. A dependency version alone does not establish a reachable XSS flow.",
+      "remediation": "Preserve the intended stored data; apply context-appropriate escaping or maintained sanitization at every rendering sink, and review existing stored content.",
+      "coverage": "bounded model-field write/read and server template analysis"
+    },
+    {
+      "id": "sensitive-data-logging",
+      "label": "Sensitive Data Logging",
+      "description": "Logs expose credentials, tokens, personal information, or other sensitive values to readers or storage that should not receive them.",
+      "interpretation": "Covers verified console and winston calls in analyzed route handlers that receive request values with credential or personal-data evidence. A field name is a hint for review, not proof; Authorization and Cookie headers are credentials by HTTP semantics. Morgan request logging that records URLs is checked against credentials read from the query string. Constant messages are not leaks. Non-request secrets and logger redaction configuration are not yet analyzed.",
+      "remediation": "Avoid logging secrets; minimize sensitive fields and apply verified redaction before emission. Review log access and retention.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "sensitive-operation-review",
+      "label": "Sensitive Operation Review",
+      "description": "A possible sensitive use was recorded but does not yet map to a more specific supported risk family.",
+      "interpretation": "This is an analysis category. Inspect the evidence and missing operation semantics before making a security claim.",
+      "remediation": "Resolve the source, operation, API behavior, and required protection before selecting a fix.",
+      "coverage": "bounded analysis"
+    }
+  ],
+  "presentation_version": 7,
+  "findings": [
+    {
+      "type_ids": [
+        "sql-injection",
+        "input-validation"
+      ],
+      "id": "finding:candidate:v1:080701367641695e90cdedda73a62be442b9f785876de1237f724c8be33a4a5f",
+      "use_id": "candidate:v1:080701367641695e90cdedda73a62be442b9f785876de1237f724c8be33a4a5f",
+      "entry_id": "entry:v1:280233c951e773a51956f6f02905bfbf8752f0cc441ba73fbccfcf569c3a4b63",
+      "invocation_context_id": "invocation:v1:b5287be9daa421a43050b00ead65fb2233b7828a770f57f0839e5c4c8669bc8c",
+      "record_type": "analysis",
+      "status": "needs_evidence",
+      "title": "SQL database call needs binding review",
+      "summary": "Scan identified a database-call pattern. Verify the driver and how it separates query structure from values. This row stands for 2 records from 2 entries that reach this sink with status needs_evidence (grouped_use_ids lists the other 1; each keeps its own evidence and judgment in JSON). Origins across them: input source in 2.",
+      "input_validation": "Complete enforcement of an applicable field policy was not established in this operation record. Consult any separate field-policy assessment; query binding is a different claim. Evidence: No complete business-policy enforcement established for GET.name",
+      "use_protection": "Assessed injection/use protection: Inconclusive. The answer that the request changes the statement has no request value in the statement text; the record stays Review.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
+      "recommendations": {
+        "title": "Resolve the specific claim blockers",
+        "actions": [
+          "Investigate the operation at store.php:8: $statement-\u003eexecute([$name]). Its current Review status does not establish a code defect.",
+          "Resolve bound_parameters_only at store.php:8: A vulnerable answer needs request-derived data in the SQL text; every request-derived value of this call is in another argument and the scanner found no interpolated statement text",
+          "Reconcile the semantic assessment with this exact source claim: The answer that the request changes the statement has no request value in the statement text; the record stays Review."
+        ],
+        "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "bind-values",
+        "also": [],
+        "established": false,
+        "basis": "answer",
+        "matched": {
+          "request_control": "statement_text"
+        },
+        "reason": null
+      },
+      "assessment_state": "completed",
+      "blocking_evidence": [
+        {
+          "kind": "bound_parameters_only",
+          "detail": "A vulnerable answer needs request-derived data in the SQL text; every request-derived value of this call is in another argument and the scanner found no interpolated statement text",
+          "source": "policy",
+          "at": {
+            "file": "store.php",
+            "start_line": 8,
+            "end_line": 8,
+            "start_byte": 185,
+            "end_byte": 213
+          }
+        }
+      ],
+      "grouped_use_ids": [
+        "candidate:v1:98e15c5c634cd88cbd58923e28bf3e3073ab38137cb934e864f78adae2e07c99"
+      ]
+    },
+    {
+      "type_ids": [
+        "reflected-xss"
+      ],
+      "id": "finding:candidate:v1:0f23e9ece85d2d483e197579139bd80c08491c4090d75a55beb94aa79d3480d4",
+      "use_id": "candidate:v1:0f23e9ece85d2d483e197579139bd80c08491c4090d75a55beb94aa79d3480d4",
+      "entry_id": "entry:v1:280233c951e773a51956f6f02905bfbf8752f0cc441ba73fbccfcf569c3a4b63",
+      "invocation_context_id": "invocation:v1:b5287be9daa421a43050b00ead65fb2233b7828a770f57f0839e5c4c8669bc8c",
+      "record_type": "finding",
+      "status": "poor_practice",
+      "title": "Untrusted data reaches raw HTML output",
+      "summary": "A source-backed input flow reaches a verified rendering sink without established context-appropriate encoding or effective sanitization. Correct the output construction; runtime exploit confirmation is separate.",
+      "input_validation": "Input validation is separate from context-appropriate output encoding and sanitization.",
+      "use_protection": "Decision XSS exposure: Inconclusive. Scanner policy: The XSS claim has missing or unresolved source-backed evidence.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. Exploitability is separate from the established construction practice; a missing or inconclusive semantic assessment does not remove this remediation task.",
+      "recommendations": {
+        "title": "Repair this HTML output",
+        "actions": [
+          "At one.php:4, encode the untrusted value for the established html_text HTML output context before passing it to '\u003cp\u003e' . theme_name() . '\u003c/p\u003e'.",
+          "Use a constant autoescaping template with data passed separately when appropriate. If markup is intentionally allowed, use a verified context-appropriate sanitizer after rendering or transformation.",
+          "Test the final rendered output with HTML-significant input and preserve separate tests for URL, script and attribute contexts; HTML text escaping is not a universal protection."
+        ],
+        "example_status": "source-derived candidate; review intended output semantics and test before applying"
+      },
+      "strategy": {
+        "primary": "encode-for-the-output",
+        "also": [],
+        "established": true,
+        "basis": "practice_rule",
+        "matched": {},
+        "reason": null
+      },
+      "assessment_state": "completed"
+    },
+    {
+      "type_ids": [
+        "sql-injection",
+        "input-validation"
+      ],
+      "id": "finding:candidate:v1:8d3623833b9968385afae448038cc73877fdfeb516f883cb167f8c6e9f9a1291",
+      "use_id": "candidate:v1:8d3623833b9968385afae448038cc73877fdfeb516f883cb167f8c6e9f9a1291",
+      "entry_id": "entry:v1:9cfd7de77ae366e7e2dfc87c9b55f2f3c60c3d8aae1a196377ef26fd506642d2",
+      "invocation_context_id": "invocation:v1:29ef74ea5bd6f607210d18692ec8929bfc3743d90bdc4f478a201db4f9bdbe13",
+      "record_type": "protection",
+      "status": "protected_for_claim",
+      "title": "SQL values remain separate from query syntax",
+      "summary": "The verified driver binding and injection assessment support data/statement separation for this operation. Field validity and authorization are separate claims.",
+      "input_validation": "A type, conversion, or length restriction was observed. Whether it meets the field's business requirements still needs review; it does not establish query protection. Evidence: No complete business-policy enforcement established for GET.shelf",
+      "use_protection": "Assessed injection/use protection: sufficient. The request can only supply a value to the database call.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
+      "recommendations": {
+        "title": "Preserve the verified protection",
+        "actions": [
+          "Preserve the SQL text/data separation at store.php:8: $statement-\u003eexecute([$name]). Keep values in the driver's separate parameter operand; do not move them into interpolated SQL.",
+          "Keep a regression test with HTML-significant or SQL-significant input, as appropriate to this claim. Input-validation requirements are assessed separately."
+        ],
+        "example_status": "no repair proposed for a protected claim"
+      },
+      "strategy": {
+        "primary": null,
+        "also": [],
+        "established": false,
+        "basis": null,
+        "matched": {},
+        "reason": "no_repair_for_status"
+      },
+      "assessment_state": "completed"
+    },
+    {
+      "type_ids": [
+        "sql-injection",
+        "input-validation"
+      ],
+      "id": "finding:candidate:v1:98e15c5c634cd88cbd58923e28bf3e3073ab38137cb934e864f78adae2e07c99",
+      "use_id": "candidate:v1:98e15c5c634cd88cbd58923e28bf3e3073ab38137cb934e864f78adae2e07c99",
+      "entry_id": "entry:v1:e018372823388262db8f265d38660bf550c3c6d261261453f009878d8e480799",
+      "invocation_context_id": "invocation:v1:9cf8e552937c33c0fa7e96adc3a9e7d24a34f7e56d55c61da6476f7f1e3238b6",
+      "record_type": "analysis",
+      "status": "needs_evidence",
+      "title": "SQL database call needs binding review",
+      "summary": "Scan identified a database-call pattern. Verify the driver and how it separates query structure from values.",
+      "input_validation": "Complete enforcement of an applicable field policy was not established in this operation record. Consult any separate field-policy assessment; query binding is a different claim. Evidence: No complete business-policy enforcement established for GET.title",
+      "use_protection": "Assessed injection/use protection: Inconclusive. The answer that the request changes the statement has no request value in the statement text; the record stays Review.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
+      "recommendations": {
+        "title": "Resolve the specific claim blockers",
+        "actions": [
+          "Investigate the operation at store.php:8: $statement-\u003eexecute([$name]). Its current Review status does not establish a code defect.",
+          "Resolve bound_parameters_only at store.php:8: A vulnerable answer needs request-derived data in the SQL text; every request-derived value of this call is in another argument and the scanner found no interpolated statement text",
+          "Reconcile the semantic assessment with this exact source claim: The answer that the request changes the statement has no request value in the statement text; the record stays Review."
+        ],
+        "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "bind-values",
+        "also": [],
+        "established": false,
+        "basis": "answer",
+        "matched": {
+          "request_control": "statement_text"
+        },
+        "reason": null
+      },
+      "assessment_state": "completed",
+      "blocking_evidence": [
+        {
+          "kind": "bound_parameters_only",
+          "detail": "A vulnerable answer needs request-derived data in the SQL text; every request-derived value of this call is in another argument and the scanner found no interpolated statement text",
+          "source": "policy",
+          "at": {
+            "file": "store.php",
+            "start_line": 8,
+            "end_line": 8,
+            "start_byte": 185,
+            "end_byte": 213
+          }
+        }
+      ],
+      "grouped_into": "finding:candidate:v1:080701367641695e90cdedda73a62be442b9f785876de1237f724c8be33a4a5f"
+    },
+    {
+      "type_ids": [
+        "reflected-xss"
+      ],
+      "id": "finding:candidate:v1:05535a0c3b0f0b5f219f4455618b24197588064ede2cf8ddae9071b74fd16436",
+      "use_id": "candidate:v1:05535a0c3b0f0b5f219f4455618b24197588064ede2cf8ddae9071b74fd16436",
+      "entry_id": "entry:v1:e018372823388262db8f265d38660bf550c3c6d261261453f009878d8e480799",
+      "invocation_context_id": "invocation:v1:9cf8e552937c33c0fa7e96adc3a9e7d24a34f7e56d55c61da6476f7f1e3238b6",
+      "record_type": "finding",
+      "status": "poor_practice",
+      "title": "Untrusted data reaches raw HTML output",
+      "summary": "A source-backed input flow reaches a verified rendering sink without established context-appropriate encoding or effective sanitization. Correct the output construction; runtime exploit confirmation is separate.",
+      "input_validation": "Input validation is separate from context-appropriate output encoding and sanitization.",
+      "use_protection": "Decision XSS exposure: Inconclusive. Scanner policy: The XSS claim has missing or unresolved source-backed evidence.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. Exploitability is separate from the established construction practice; a missing or inconclusive semantic assessment does not remove this remediation task.",
+      "recommendations": {
+        "title": "Repair this HTML output",
+        "actions": [
+          "At two.php:4, encode the untrusted value for the established html_text HTML output context before passing it to '\u003cdiv\u003e' . theme_name() . '\u003c/div\u003e'.",
+          "Use a constant autoescaping template with data passed separately when appropriate. If markup is intentionally allowed, use a verified context-appropriate sanitizer after rendering or transformation.",
+          "Test the final rendered output with HTML-significant input and preserve separate tests for URL, script and attribute contexts; HTML text escaping is not a universal protection."
+        ],
+        "example_status": "source-derived candidate; review intended output semantics and test before applying"
+      },
+      "strategy": {
+        "primary": "encode-for-the-output",
+        "also": [],
+        "established": true,
+        "basis": "practice_rule",
+        "matched": {},
+        "reason": null
+      },
+      "assessment_state": "completed"
+    }
+  ],
+  "selected_scope": {},
+  "schema_version": 4,
+  "root": "app",
+  "registrations": [
+    {
+      "id": "registration:v1:1b11c3430e13bd94c584f3f027a27810b4a9e662f62a2947c6cc1cb5cd753d1b",
+      "entry_id": "entry:v1:e018372823388262db8f265d38660bf550c3c6d261261453f009878d8e480799",
+      "origin": {
+        "kind": "entry_registration",
+        "text": "",
+        "span": {
+          "file": "two.php",
+          "start_line": 1,
+          "end_line": 5,
+          "start_byte": 0,
+          "end_byte": 102
+        },
+        "sha256": "0566254628ef368be6272dbff70bd190cb10c7d519ea3eb064caeb0958d535f3"
+      },
+      "framework": "php"
+    },
+    {
+      "id": "registration:v1:50caa429d0f63b755e0e942d8be6f4f30e0bce18ca213d38b96831c5e40052a7",
+      "entry_id": "entry:v1:fb62fd5a79dc6e573b1b05687225c1dd7029e0b3abbf44d1e228adec41be5ff6",
+      "origin": {
+        "kind": "entry_registration",
+        "text": "",
+        "span": {
+          "file": "store.php",
+          "start_line": 1,
+          "end_line": 16,
+          "start_byte": 0,
+          "end_byte": 318
+        },
+        "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+      },
+      "framework": "php"
+    },
+    {
+      "id": "registration:v1:6159123407dfeefbf6e16212c2288c70ac5216730dcb31bff0570dcbee4561db",
+      "entry_id": "entry:v1:9cfd7de77ae366e7e2dfc87c9b55f2f3c60c3d8aae1a196377ef26fd506642d2",
+      "origin": {
+        "kind": "entry_registration",
+        "text": "",
+        "span": {
+          "file": "three.php",
+          "start_line": 1,
+          "end_line": 5,
+          "start_byte": 0,
+          "end_byte": 81
+        },
+        "sha256": "4f064c67beac0223dd3b51f3f9a07f8e293af71f83e2c7ff50cef99418805fca"
+      },
+      "framework": "php"
+    },
+    {
+      "id": "registration:v1:a9772428cc13adb33192b8f1a85d6554c3249369d7965dfd1a11a73ac6a98661",
+      "entry_id": "entry:v1:280233c951e773a51956f6f02905bfbf8752f0cc441ba73fbccfcf569c3a4b63",
+      "origin": {
+        "kind": "entry_registration",
+        "text": "",
+        "span": {
+          "file": "one.php",
+          "start_line": 1,
+          "end_line": 5,
+          "start_byte": 0,
+          "end_byte": 97
+        },
+        "sha256": "853e6a69002c10ed3e261614f40fd2663fc7dc13ea9d25f8d413fb82ab647628"
+      },
+      "framework": "php"
+    }
+  ],
+  "dispatch_bindings": [
+    {
+      "id": "dispatch:v1:1b5638b1cacdce842b46fff3932908d11cf035511e17cde5f1ccbdc2b273a818",
+      "entry_id": "entry:v1:fb62fd5a79dc6e573b1b05687225c1dd7029e0b3abbf44d1e228adec41be5ff6",
+      "registration_id": "registration:v1:50caa429d0f63b755e0e942d8be6f4f30e0bce18ca213d38b96831c5e40052a7",
+      "callable_id": "callable:v1:23a0771b33d6f559e5c121528bf1741da7693e8fac701374d574029a4e59674f",
+      "mechanism": "server_file_mapping",
+      "resolution": "resolved",
+      "stage": 0
+    },
+    {
+      "id": "dispatch:v1:aa98723eac391e3cf88d80d2a1b6d3948a065b3d2f00f5b71383340d0020d17c",
+      "entry_id": "entry:v1:e018372823388262db8f265d38660bf550c3c6d261261453f009878d8e480799",
+      "registration_id": "registration:v1:1b11c3430e13bd94c584f3f027a27810b4a9e662f62a2947c6cc1cb5cd753d1b",
+      "callable_id": "callable:v1:3790fab27aa22d0a1f45d68654196a7a2801a685ef75aeea439dd72ab0ae8d00",
+      "mechanism": "server_file_mapping",
+      "resolution": "resolved",
+      "stage": 0
+    },
+    {
+      "id": "dispatch:v1:e20f207fe33450c5d3f734d1e24e5bb66d34aff1223ebf7898471d50527157c4",
+      "entry_id": "entry:v1:280233c951e773a51956f6f02905bfbf8752f0cc441ba73fbccfcf569c3a4b63",
+      "registration_id": "registration:v1:a9772428cc13adb33192b8f1a85d6554c3249369d7965dfd1a11a73ac6a98661",
+      "callable_id": "callable:v1:0a915e826bab0e4382f5bf2a18439fe3b7b2b0339da670134ea766d6dbadaafb",
+      "mechanism": "server_file_mapping",
+      "resolution": "resolved",
+      "stage": 0
+    },
+    {
+      "id": "dispatch:v1:fbce6f883e9314eef02cac78221d7783ec0b295039e746cbaaba5fed98a5de3a",
+      "entry_id": "entry:v1:9cfd7de77ae366e7e2dfc87c9b55f2f3c60c3d8aae1a196377ef26fd506642d2",
+      "registration_id": "registration:v1:6159123407dfeefbf6e16212c2288c70ac5216730dcb31bff0570dcbee4561db",
+      "callable_id": "callable:v1:b0c7f7e7a8eebec0f60f6057e0a6e07e9a9c495c7a2b7c4c32f3bbae0b5a9b09",
+      "mechanism": "server_file_mapping",
+      "resolution": "resolved",
+      "stage": 0
+    }
+  ],
+  "callables": [
+    {
+      "id": "callable:v1:0a915e826bab0e4382f5bf2a18439fe3b7b2b0339da670134ea766d6dbadaafb",
+      "language": "php",
+      "definition": {
+        "kind": "invoked_callable",
+        "text": "\u003c?php\nrequire_once 'store.php';\nfind_by_name($_GET['name']);\necho '\u003cp\u003e' . theme_name() . '\u003c/p\u003e';\n",
+        "span": {
+          "file": "one.php",
+          "start_line": 1,
+          "end_line": 5,
+          "start_byte": 0,
+          "end_byte": 97
+        },
+        "sha256": "853e6a69002c10ed3e261614f40fd2663fc7dc13ea9d25f8d413fb82ab647628"
+      }
+    },
+    {
+      "id": "callable:v1:23a0771b33d6f559e5c121528bf1741da7693e8fac701374d574029a4e59674f",
+      "language": "php",
+      "definition": {
+        "kind": "invoked_callable",
+        "text": "\u003c?php\nfunction connection() {\n    return new PDO('sqlite:items.db');\n}\n\nfunction find_by_name($name) {\n    $statement = connection()-\u003eprepare('SELECT * FROM items WHERE name = ?');\n    $statement-\u003eexecute([$name]);\n    return $statement;\n}\n\nfunction theme_name() {\n    $theme = $_COOKIE['theme'];\n    return $theme;\n}\n",
+        "span": {
+          "file": "store.php",
+          "start_line": 1,
+          "end_line": 16,
+          "start_byte": 0,
+          "end_byte": 318
+        },
+        "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+      }
+    },
+    {
+      "id": "callable:v1:3790fab27aa22d0a1f45d68654196a7a2801a685ef75aeea439dd72ab0ae8d00",
+      "language": "php",
+      "definition": {
+        "kind": "invoked_callable",
+        "text": "\u003c?php\nrequire_once 'store.php';\nfind_by_name($_GET['title']);\necho '\u003cdiv\u003e' . theme_name() . '\u003c/div\u003e';\n",
+        "span": {
+          "file": "two.php",
+          "start_line": 1,
+          "end_line": 5,
+          "start_byte": 0,
+          "end_byte": 102
+        },
+        "sha256": "0566254628ef368be6272dbff70bd190cb10c7d519ea3eb064caeb0958d535f3"
+      }
+    },
+    {
+      "id": "callable:v1:b0c7f7e7a8eebec0f60f6057e0a6e07e9a9c495c7a2b7c4c32f3bbae0b5a9b09",
+      "language": "php",
+      "definition": {
+        "kind": "invoked_callable",
+        "text": "\u003c?php\nrequire_once 'store.php';\nfind_by_name(intval($_GET['shelf']));\necho 'ok';\n",
+        "span": {
+          "file": "three.php",
+          "start_line": 1,
+          "end_line": 5,
+          "start_byte": 0,
+          "end_byte": 81
+        },
+        "sha256": "4f064c67beac0223dd3b51f3f9a07f8e293af71f83e2c7ff50cef99418805fca"
+      }
+    }
+  ],
+  "functions": [
+    {
+      "id": "fn:v1:ad9dba3f87a9ad06b15c552d8ab70ea53dc9bfa572e7a41534a541c5967b2b24",
+      "name": "find_by_name",
+      "span": {
+        "file": "store.php",
+        "start_line": 6,
+        "end_line": 10,
+        "start_byte": 72,
+        "end_byte": 239
+      },
+      "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+    }
+  ],
+  "invocation_contexts": [
+    {
+      "id": "invocation:v1:2216ab956a44639e145a6f2c6023e97c83217ac6959ef1efc472150e6a3e5eb7",
+      "entry_id": "entry:v1:fb62fd5a79dc6e573b1b05687225c1dd7029e0b3abbf44d1e228adec41be5ff6",
+      "dispatch_binding_id": "dispatch:v1:1b5638b1cacdce842b46fff3932908d11cf035511e17cde5f1ccbdc2b273a818"
+    },
+    {
+      "id": "invocation:v1:29ef74ea5bd6f607210d18692ec8929bfc3743d90bdc4f478a201db4f9bdbe13",
+      "entry_id": "entry:v1:9cfd7de77ae366e7e2dfc87c9b55f2f3c60c3d8aae1a196377ef26fd506642d2",
+      "dispatch_binding_id": "dispatch:v1:fbce6f883e9314eef02cac78221d7783ec0b295039e746cbaaba5fed98a5de3a",
+      "controls": [
+        {
+          "invocation_context_id": "invocation:v1:29ef74ea5bd6f607210d18692ec8929bfc3743d90bdc4f478a201db4f9bdbe13",
+          "dispatch_binding_id": "dispatch:v1:fbce6f883e9314eef02cac78221d7783ec0b295039e746cbaaba5fed98a5de3a",
+          "evidence": {
+            "kind": "invoked_callable",
+            "text": "\u003c?php\nrequire_once 'store.php';\nfind_by_name(intval($_GET['shelf']));\necho 'ok';\n",
+            "span": {
+              "file": "three.php",
+              "start_line": 1,
+              "end_line": 5,
+              "start_byte": 0,
+              "end_byte": 81
+            },
+            "sha256": "4f064c67beac0223dd3b51f3f9a07f8e293af71f83e2c7ff50cef99418805fca"
+          }
+        }
+      ]
+    },
+    {
+      "id": "invocation:v1:9cf8e552937c33c0fa7e96adc3a9e7d24a34f7e56d55c61da6476f7f1e3238b6",
+      "entry_id": "entry:v1:e018372823388262db8f265d38660bf550c3c6d261261453f009878d8e480799",
+      "dispatch_binding_id": "dispatch:v1:aa98723eac391e3cf88d80d2a1b6d3948a065b3d2f00f5b71383340d0020d17c",
+      "controls": [
+        {
+          "invocation_context_id": "invocation:v1:9cf8e552937c33c0fa7e96adc3a9e7d24a34f7e56d55c61da6476f7f1e3238b6",
+          "dispatch_binding_id": "dispatch:v1:aa98723eac391e3cf88d80d2a1b6d3948a065b3d2f00f5b71383340d0020d17c",
+          "evidence": {
+            "kind": "invoked_callable",
+            "text": "\u003c?php\nrequire_once 'store.php';\nfind_by_name($_GET['title']);\necho '\u003cdiv\u003e' . theme_name() . '\u003c/div\u003e';\n",
+            "span": {
+              "file": "two.php",
+              "start_line": 1,
+              "end_line": 5,
+              "start_byte": 0,
+              "end_byte": 102
+            },
+            "sha256": "0566254628ef368be6272dbff70bd190cb10c7d519ea3eb064caeb0958d535f3"
+          }
+        }
+      ]
+    },
+    {
+      "id": "invocation:v1:b5287be9daa421a43050b00ead65fb2233b7828a770f57f0839e5c4c8669bc8c",
+      "entry_id": "entry:v1:280233c951e773a51956f6f02905bfbf8752f0cc441ba73fbccfcf569c3a4b63",
+      "dispatch_binding_id": "dispatch:v1:e20f207fe33450c5d3f734d1e24e5bb66d34aff1223ebf7898471d50527157c4",
+      "controls": [
+        {
+          "invocation_context_id": "invocation:v1:b5287be9daa421a43050b00ead65fb2233b7828a770f57f0839e5c4c8669bc8c",
+          "dispatch_binding_id": "dispatch:v1:e20f207fe33450c5d3f734d1e24e5bb66d34aff1223ebf7898471d50527157c4",
+          "evidence": {
+            "kind": "invoked_callable",
+            "text": "\u003c?php\nrequire_once 'store.php';\nfind_by_name($_GET['name']);\necho '\u003cp\u003e' . theme_name() . '\u003c/p\u003e';\n",
+            "span": {
+              "file": "one.php",
+              "start_line": 1,
+              "end_line": 5,
+              "start_byte": 0,
+              "end_byte": 97
+            },
+            "sha256": "853e6a69002c10ed3e261614f40fd2663fc7dc13ea9d25f8d413fb82ab647628"
+          }
+        }
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "id": "entry:v1:280233c951e773a51956f6f02905bfbf8752f0cc441ba73fbccfcf569c3a4b63",
+      "kind": "http",
+      "name": "FILE /one.php",
+      "instance_id": "php:one.php:853e6a69002c10ed3e261614f40fd2663fc7dc13ea9d25f8d413fb82ab647628",
+      "location": {
+        "kind": "entry_registration",
+        "text": "",
+        "span": {
+          "file": "one.php",
+          "start_line": 1,
+          "end_line": 5,
+          "start_byte": 0,
+          "end_byte": 97
+        },
+        "sha256": "853e6a69002c10ed3e261614f40fd2663fc7dc13ea9d25f8d413fb82ab647628"
+      },
+      "http": {
+        "source_path": "one.php",
+        "framework": "php",
+        "path": "/one.php"
+      }
+    },
+    {
+      "id": "entry:v1:9cfd7de77ae366e7e2dfc87c9b55f2f3c60c3d8aae1a196377ef26fd506642d2",
+      "kind": "http",
+      "name": "FILE /three.php",
+      "instance_id": "php:three.php:4f064c67beac0223dd3b51f3f9a07f8e293af71f83e2c7ff50cef99418805fca",
+      "location": {
+        "kind": "entry_registration",
+        "text": "",
+        "span": {
+          "file": "three.php",
+          "start_line": 1,
+          "end_line": 5,
+          "start_byte": 0,
+          "end_byte": 81
+        },
+        "sha256": "4f064c67beac0223dd3b51f3f9a07f8e293af71f83e2c7ff50cef99418805fca"
+      },
+      "http": {
+        "source_path": "three.php",
+        "framework": "php",
+        "path": "/three.php"
+      }
+    },
+    {
+      "id": "entry:v1:e018372823388262db8f265d38660bf550c3c6d261261453f009878d8e480799",
+      "kind": "http",
+      "name": "FILE /two.php",
+      "instance_id": "php:two.php:0566254628ef368be6272dbff70bd190cb10c7d519ea3eb064caeb0958d535f3",
+      "location": {
+        "kind": "entry_registration",
+        "text": "",
+        "span": {
+          "file": "two.php",
+          "start_line": 1,
+          "end_line": 5,
+          "start_byte": 0,
+          "end_byte": 102
+        },
+        "sha256": "0566254628ef368be6272dbff70bd190cb10c7d519ea3eb064caeb0958d535f3"
+      },
+      "http": {
+        "source_path": "two.php",
+        "framework": "php",
+        "path": "/two.php"
+      }
+    },
+    {
+      "id": "entry:v1:fb62fd5a79dc6e573b1b05687225c1dd7029e0b3abbf44d1e228adec41be5ff6",
+      "kind": "http",
+      "name": "FILE /store.php",
+      "instance_id": "php:store.php:991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617",
+      "location": {
+        "kind": "entry_registration",
+        "text": "",
+        "span": {
+          "file": "store.php",
+          "start_line": 1,
+          "end_line": 16,
+          "start_byte": 0,
+          "end_byte": 318
+        },
+        "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+      },
+      "http": {
+        "source_path": "store.php",
+        "framework": "php",
+        "path": "/store.php"
+      }
+    }
+  ],
+  "uses": [
+    {
+      "input_facts": {
+        "version": 1,
+        "acquisition": "http",
+        "framework": "php",
+        "binding": {
+          "kind": "entry_registration",
+          "text": "",
+          "span": {
+            "file": "one.php",
+            "start_line": 1,
+            "end_line": 5,
+            "start_byte": 0,
+            "end_byte": 97
+          },
+          "sha256": "853e6a69002c10ed3e261614f40fd2663fc7dc13ea9d25f8d413fb82ab647628"
+        },
+        "values": [
+          {
+            "dependency": 0,
+            "origin": "http.query",
+            "initial_type": "unknown",
+            "sink_type": "unknown",
+            "source": {
+              "kind": "input_source",
+              "text": "$_GET['name']",
+              "span": {
+                "file": "one.php",
+                "start_line": 3,
+                "end_line": 3,
+                "start_byte": 45,
+                "end_byte": 58
+              },
+              "sha256": "853e6a69002c10ed3e261614f40fd2663fc7dc13ea9d25f8d413fb82ab647628"
+            },
+            "transfers": [
+              {
+                "kind": "argument_to_parameter",
+                "text": "$name",
+                "span": {
+                  "file": "store.php",
+                  "start_line": 6,
+                  "end_line": 6,
+                  "start_byte": 94,
+                  "end_byte": 99
+                },
+                "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+              },
+              {
+                "kind": "value_reference",
+                "text": "$name",
+                "span": {
+                  "file": "store.php",
+                  "start_line": 8,
+                  "end_line": 8,
+                  "start_byte": 206,
+                  "end_byte": 211
+                },
+                "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+              }
+            ]
+          }
+        ],
+        "controls": [
+          {
+            "kind": "invoked_callable",
+            "text": "\u003c?php\nrequire_once 'store.php';\nfind_by_name($_GET['name']);\necho '\u003cp\u003e' . theme_name() . '\u003c/p\u003e';\n",
+            "span": {
+              "file": "one.php",
+              "start_line": 1,
+              "end_line": 5,
+              "start_byte": 0,
+              "end_byte": 97
+            },
+            "sha256": "853e6a69002c10ed3e261614f40fd2663fc7dc13ea9d25f8d413fb82ab647628"
+          },
+          {
+            "kind": "entry_registration",
+            "text": "",
+            "span": {
+              "file": "one.php",
+              "start_line": 1,
+              "end_line": 5,
+              "start_byte": 0,
+              "end_byte": 97
+            },
+            "sha256": "853e6a69002c10ed3e261614f40fd2663fc7dc13ea9d25f8d413fb82ab647628"
+          },
+          {
+            "kind": "helper_definition",
+            "text": "function find_by_name($name) {\n    $statement = connection()-\u003eprepare('SELECT * FROM items WHERE name = ?');\n    $statement-\u003eexecute([$name]);\n    return $statement;\n}",
+            "span": {
+              "file": "store.php",
+              "start_line": 6,
+              "end_line": 10,
+              "start_byte": 72,
+              "end_byte": 239
+            },
+            "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+          },
+          {
+            "kind": "call_binding",
+            "text": "find_by_name($_GET['name'])",
+            "span": {
+              "file": "one.php",
+              "start_line": 3,
+              "end_line": 3,
+              "start_byte": 32,
+              "end_byte": 59
+            },
+            "sha256": "853e6a69002c10ed3e261614f40fd2663fc7dc13ea9d25f8d413fb82ab647628"
+          },
+          {
+            "kind": "helper_definition",
+            "text": "function connection() {\n    return new PDO('sqlite:items.db');\n}",
+            "span": {
+              "file": "store.php",
+              "start_line": 2,
+              "end_line": 4,
+              "start_byte": 6,
+              "end_byte": 70
+            },
+            "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+          },
+          {
+            "kind": "call_binding",
+            "text": "connection()",
+            "span": {
+              "file": "store.php",
+              "start_line": 7,
+              "end_line": 7,
+              "start_byte": 120,
+              "end_byte": 132
+            },
+            "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+          },
+          {
+            "kind": "sink_binding",
+            "text": "execute",
+            "span": {
+              "file": "store.php",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 197,
+              "end_byte": 204
+            },
+            "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+          },
+          {
+            "kind": "statement_preparation",
+            "text": "$statement = connection()-\u003eprepare('SELECT * FROM items WHERE name = ?')",
+            "span": {
+              "file": "store.php",
+              "start_line": 7,
+              "end_line": 7,
+              "start_byte": 107,
+              "end_byte": 179
+            },
+            "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+          },
+          {
+            "kind": "query_text",
+            "text": "'SELECT * FROM items WHERE name = ?'",
+            "span": {
+              "file": "store.php",
+              "start_line": 7,
+              "end_line": 7,
+              "start_byte": 142,
+              "end_byte": 178
+            },
+            "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+          },
+          {
+            "kind": "source_excerpt",
+            "text": "\u003c?php\nfunction connection() {\n    return new PDO('sqlite:items.db');\n}\n\nfunction find_by_name($name) {\n    $statement = connection()-\u003eprepare('SELECT * FROM items WHERE name = ?');\n    $statement-\u003eexecute([$name]);\n    return $statement;\n}\n\nfunction theme_name() {\n    $theme = $_COOKIE['theme'];\n    return $theme;\n}\n",
+            "span": {
+              "file": "store.php",
+              "start_line": 1,
+              "end_line": 16,
+              "start_byte": 0,
+              "end_byte": 318
+            },
+            "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+          }
+        ],
+        "gaps": [
+          {
+            "kind": "input_validation_absent",
+            "detail": "No complete business-policy enforcement established for GET.name",
+            "at": {
+              "file": "store.php",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 185,
+              "end_byte": 213
+            }
+          }
+        ]
+      },
+      "analysis_components": {
+        "pack": {
+          "id": "pack.sql",
+          "version": "1",
+          "digest": "ee533c53ed669ad9cc0ae19e732784e9c6992d8dcc9107237f0f02e71dce4048"
+        },
+        "components": [
+          {
+            "id": "api.sql-text-v1",
+            "version": "1",
+            "digest": "cf84a626cb44a509bb407bab5b4f6c4543a81a0f7e4f7be298042cf616d3cbb9"
+          },
+          {
+            "id": "claim.sql",
+            "version": "1",
+            "digest": "fd51866e668d7ff8035fb2f884a70e2d9110f1fb20551bed084d5665b526f570"
+          },
+          {
+            "id": "entry.http",
+            "version": "1",
+            "digest": "a183b3e75baf1e86c9fb2f9c2cc1e220eaa0486131344e42ddeaf45ce669feb2"
+          },
+          {
+            "id": "evidence.sql",
+            "version": "1",
+            "digest": "01bd2c0a5ecf255c59d245ee18febf72777708b3a579742c44454d0fe1ee2a6e"
+          },
+          {
+            "id": "flow.local",
+            "version": "1",
+            "digest": "258967dec85bb0c4459c0cb9996d7ab1caa3855ae8c145fd0dc31fb2733a3968"
+          },
+          {
+            "id": "language.php",
+            "version": "2",
+            "digest": "29b5dcc2892c5a180c32922fe1489b10bb70f8d09a517042b853f1aaa86e2249"
+          },
+          {
+            "id": "pack.sql",
+            "version": "1",
+            "digest": "ee533c53ed669ad9cc0ae19e732784e9c6992d8dcc9107237f0f02e71dce4048"
+          },
+          {
+            "id": "source.php-input-v1",
+            "version": "1",
+            "digest": "b11deabd768d7a78ee0bfdd157b1765f53d8b1201a02245b67334afbc4d7af3b"
+          }
+        ],
+        "digest": "9a571546bac8a89557785b377baf30aff4287f017a2156de0104932fcecc7ccf",
+        "required": [
+          "control_flow",
+          "dispatch_binding",
+          "entry_registration",
+          "input_source",
+          "invoked_callable",
+          "sink_binding"
+        ],
+        "limits": [
+          "bounded existing adapters only; no additional discovery or safety guarantees",
+          "existing bounded PHP adapters; runtime types remain unknown; unresolved helper bodies, loops and dynamic includes retain existing gaps",
+          "library version not inferred; only existing verified operation/operand contract applies",
+          "verified registration/dispatch/invocation only; context-specific effects"
+        ]
+      },
+      "api_model": {
+        "id": "sql-text-v1",
+        "library": "sql-text",
+        "semantics": "SQL statement text recognized in an argument; no driver contract.",
+        "reference": ""
+      },
+      "check": {
+        "id": "automatic-php-query",
+        "path": "/one.php",
+        "kind": "sql_query",
+        "fields": [
+          "name"
+        ],
+        "validation": "Assess only requirements established by supplied server code and source-backed form-field policy. A browser form can declare a requirement but does not enforce it on direct HTTP requests. Missing business requirements remain uncertain.",
+        "protection": "Request values must remain data and must not change SQL syntax. Bound values and dynamic identifiers are separate slots."
+      },
+      "completeness": {
+        "claim_kind": "injection",
+        "required": [
+          "input_source",
+          "sink_binding",
+          "invoked_callable",
+          "control_flow",
+          "entry_registration",
+          "dispatch_binding"
+        ],
+        "evidence": {
+          "control_flow": [
+            {
+              "kind": "operation",
+              "text": "$statement-\u003eexecute([$name])",
+              "span": {
+                "file": "store.php",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 185,
+                "end_byte": 213
+              },
+              "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+            },
+            {
+              "kind": "invoked_callable",
+              "text": "\u003c?php\nrequire_once 'store.php';\nfind_by_name($_GET['name']);\necho '\u003cp\u003e' . theme_name() . '\u003c/p\u003e';\n",
+              "span": {
+                "file": "one.php",
+                "start_line": 1,
+                "end_line": 5,
+                "start_byte": 0,
+                "end_byte": 97
+              },
+              "sha256": "853e6a69002c10ed3e261614f40fd2663fc7dc13ea9d25f8d413fb82ab647628"
+            },
+            {
+              "kind": "entry_registration",
+              "text": "",
+              "span": {
+                "file": "one.php",
+                "start_line": 1,
+                "end_line": 5,
+                "start_byte": 0,
+                "end_byte": 97
+              },
+              "sha256": "853e6a69002c10ed3e261614f40fd2663fc7dc13ea9d25f8d413fb82ab647628"
+            },
+            {
+              "kind": "helper_definition",
+              "text": "function find_by_name($name) {\n    $statement = connection()-\u003eprepare('SELECT * FROM items WHERE name = ?');\n    $statement-\u003eexecute([$name]);\n    return $statement;\n}",
+              "span": {
+                "file": "store.php",
+                "start_line": 6,
+                "end_line": 10,
+                "start_byte": 72,
+                "end_byte": 239
+              },
+              "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+            },
+            {
+              "kind": "call_binding",
+              "text": "find_by_name($_GET['name'])",
+              "span": {
+                "file": "one.php",
+                "start_line": 3,
+                "end_line": 3,
+                "start_byte": 32,
+                "end_byte": 59
+              },
+              "sha256": "853e6a69002c10ed3e261614f40fd2663fc7dc13ea9d25f8d413fb82ab647628"
+            },
+            {
+              "kind": "helper_definition",
+              "text": "function connection() {\n    return new PDO('sqlite:items.db');\n}",
+              "span": {
+                "file": "store.php",
+                "start_line": 2,
+                "end_line": 4,
+                "start_byte": 6,
+                "end_byte": 70
+              },
+              "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+            },
+            {
+              "kind": "call_binding",
+              "text": "connection()",
+              "span": {
+                "file": "store.php",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 120,
+                "end_byte": 132
+              },
+              "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+            }
+          ],
+          "dispatch_binding": [
+            {
+              "kind": "entry_registration",
+              "text": "",
+              "span": {
+                "file": "one.php",
+                "start_line": 1,
+                "end_line": 5,
+                "start_byte": 0,
+                "end_byte": 97
+              },
+              "sha256": "853e6a69002c10ed3e261614f40fd2663fc7dc13ea9d25f8d413fb82ab647628"
+            }
+          ],
+          "entry_registration": [
+            {
+              "kind": "entry_registration",
+              "text": "",
+              "span": {
+                "file": "one.php",
+                "start_line": 1,
+                "end_line": 5,
+                "start_byte": 0,
+                "end_byte": 97
+              },
+              "sha256": "853e6a69002c10ed3e261614f40fd2663fc7dc13ea9d25f8d413fb82ab647628"
+            }
+          ],
+          "input_source": [
+            {
+              "kind": "input_source",
+              "text": "$_GET['name']",
+              "span": {
+                "file": "one.php",
+                "start_line": 3,
+                "end_line": 3,
+                "start_byte": 45,
+                "end_byte": 58
+              },
+              "sha256": "853e6a69002c10ed3e261614f40fd2663fc7dc13ea9d25f8d413fb82ab647628"
+            }
+          ],
+          "invoked_callable": [
+            {
+              "kind": "invoked_callable",
+              "text": "\u003c?php\nrequire_once 'store.php';\nfind_by_name($_GET['name']);\necho '\u003cp\u003e' . theme_name() . '\u003c/p\u003e';\n",
+              "span": {
+                "file": "one.php",
+                "start_line": 1,
+                "end_line": 5,
+                "start_byte": 0,
+                "end_byte": 97
+              },
+              "sha256": "853e6a69002c10ed3e261614f40fd2663fc7dc13ea9d25f8d413fb82ab647628"
+            }
+          ],
+          "query_text": [
+            {
+              "kind": "statement_preparation",
+              "text": "$statement = connection()-\u003eprepare('SELECT * FROM items WHERE name = ?')",
+              "span": {
+                "file": "store.php",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 107,
+                "end_byte": 179
+              },
+              "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+            },
+            {
+              "kind": "query_text",
+              "text": "'SELECT * FROM items WHERE name = ?'",
+              "span": {
+                "file": "store.php",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 142,
+                "end_byte": 178
+              },
+              "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+            }
+          ],
+          "sink_binding": [
+            {
+              "kind": "sink_binding",
+              "text": "execute",
+              "span": {
+                "file": "store.php",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 197,
+                "end_byte": 204
+              },
+              "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+            }
+          ]
+        },
+        "blockers": [],
+        "coverage": [
+          {
+            "kind": "input_validation_absent",
+            "detail": "No complete business-policy enforcement established for GET.name",
+            "at": {
+              "file": "store.php",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 185,
+              "end_byte": 213
+            }
+          }
+        ],
+        "scope": "Bounded PHP source-to-operation flow; SQL text and bound parameters have separate roles."
+      },
+      "id": "candidate:v1:080701367641695e90cdedda73a62be442b9f785876de1237f724c8be33a4a5f",
+      "entry_id": "entry:v1:280233c951e773a51956f6f02905bfbf8752f0cc441ba73fbccfcf569c3a4b63",
+      "invocation_context_id": "invocation:v1:b5287be9daa421a43050b00ead65fb2233b7828a770f57f0839e5c4c8669bc8c",
+      "function_id": "fn:v1:ad9dba3f87a9ad06b15c552d8ab70ea53dc9bfa572e7a41534a541c5967b2b24",
+      "kind": "sql_query_candidate",
+      "sink": {
+        "kind": "sql_query_candidate",
+        "text": "$statement-\u003eexecute([$name])",
+        "span": {
+          "file": "store.php",
+          "start_line": 8,
+          "end_line": 8,
+          "start_byte": 185,
+          "end_byte": 213
+        },
+        "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+      },
+      "dependencies": [
+        {
+          "sink_slot": "sql_parameters",
+          "source": {
+            "kind": "input_source",
+            "text": "$_GET['name']",
+            "span": {
+              "file": "one.php",
+              "start_line": 3,
+              "end_line": 3,
+              "start_byte": 45,
+              "end_byte": 58
+            },
+            "sha256": "853e6a69002c10ed3e261614f40fd2663fc7dc13ea9d25f8d413fb82ab647628"
+          },
+          "transfers": [
+            {
+              "kind": "argument_to_parameter",
+              "text": "$name",
+              "span": {
+                "file": "store.php",
+                "start_line": 6,
+                "end_line": 6,
+                "start_byte": 94,
+                "end_byte": 99
+              },
+              "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+            },
+            {
+              "kind": "value_reference",
+              "text": "$name",
+              "span": {
+                "file": "store.php",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 206,
+                "end_byte": 211
+              },
+              "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+            }
+          ]
+        }
+      ],
+      "context": [
+        {
+          "kind": "invoked_callable",
+          "text": "\u003c?php\nrequire_once 'store.php';\nfind_by_name($_GET['name']);\necho '\u003cp\u003e' . theme_name() . '\u003c/p\u003e';\n",
+          "span": {
+            "file": "one.php",
+            "start_line": 1,
+            "end_line": 5,
+            "start_byte": 0,
+            "end_byte": 97
+          },
+          "sha256": "853e6a69002c10ed3e261614f40fd2663fc7dc13ea9d25f8d413fb82ab647628"
+        },
+        {
+          "kind": "entry_registration",
+          "text": "",
+          "span": {
+            "file": "one.php",
+            "start_line": 1,
+            "end_line": 5,
+            "start_byte": 0,
+            "end_byte": 97
+          },
+          "sha256": "853e6a69002c10ed3e261614f40fd2663fc7dc13ea9d25f8d413fb82ab647628"
+        },
+        {
+          "kind": "helper_definition",
+          "text": "function find_by_name($name) {\n    $statement = connection()-\u003eprepare('SELECT * FROM items WHERE name = ?');\n    $statement-\u003eexecute([$name]);\n    return $statement;\n}",
+          "span": {
+            "file": "store.php",
+            "start_line": 6,
+            "end_line": 10,
+            "start_byte": 72,
+            "end_byte": 239
+          },
+          "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+        },
+        {
+          "kind": "call_binding",
+          "text": "find_by_name($_GET['name'])",
+          "span": {
+            "file": "one.php",
+            "start_line": 3,
+            "end_line": 3,
+            "start_byte": 32,
+            "end_byte": 59
+          },
+          "sha256": "853e6a69002c10ed3e261614f40fd2663fc7dc13ea9d25f8d413fb82ab647628"
+        },
+        {
+          "kind": "helper_definition",
+          "text": "function connection() {\n    return new PDO('sqlite:items.db');\n}",
+          "span": {
+            "file": "store.php",
+            "start_line": 2,
+            "end_line": 4,
+            "start_byte": 6,
+            "end_byte": 70
+          },
+          "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+        },
+        {
+          "kind": "call_binding",
+          "text": "connection()",
+          "span": {
+            "file": "store.php",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 120,
+            "end_byte": 132
+          },
+          "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+        },
+        {
+          "kind": "sink_binding",
+          "text": "execute",
+          "span": {
+            "file": "store.php",
+            "start_line": 8,
+            "end_line": 8,
+            "start_byte": 197,
+            "end_byte": 204
+          },
+          "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+        },
+        {
+          "kind": "statement_preparation",
+          "text": "$statement = connection()-\u003eprepare('SELECT * FROM items WHERE name = ?')",
+          "span": {
+            "file": "store.php",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 107,
+            "end_byte": 179
+          },
+          "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+        },
+        {
+          "kind": "query_text",
+          "text": "'SELECT * FROM items WHERE name = ?'",
+          "span": {
+            "file": "store.php",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 142,
+            "end_byte": 178
+          },
+          "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+        },
+        {
+          "kind": "source_excerpt",
+          "text": "\u003c?php\nfunction connection() {\n    return new PDO('sqlite:items.db');\n}\n\nfunction find_by_name($name) {\n    $statement = connection()-\u003eprepare('SELECT * FROM items WHERE name = ?');\n    $statement-\u003eexecute([$name]);\n    return $statement;\n}\n\nfunction theme_name() {\n    $theme = $_COOKIE['theme'];\n    return $theme;\n}\n",
+          "span": {
+            "file": "store.php",
+            "start_line": 1,
+            "end_line": 16,
+            "start_byte": 0,
+            "end_byte": 318
+          },
+          "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+        }
+      ],
+      "gaps": [
+        {
+          "kind": "input_validation_absent",
+          "detail": "No complete business-policy enforcement established for GET.name",
+          "at": {
+            "file": "store.php",
+            "start_line": 8,
+            "end_line": 8,
+            "start_byte": 185,
+            "end_byte": 213
+          }
+        }
+      ],
+      "assessment": {
+        "request_digest": "834e4f44ece028d28ef07480f13951d7855c3699acaf8a80c12d6749f867b16b",
+        "answer_details": {
+          "operation": {
+            "choice": "runs_sql",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "runs_sql",
+                "probability": 0.97
+              }
+            ]
+          },
+          "request_control": {
+            "choice": "statement_text",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "statement_text",
+                "probability": 0.97
+              }
+            ]
+          }
+        },
+        "finding_status": "needs_evidence",
+        "blocking_gaps": [
+          {
+            "kind": "bound_parameters_only",
+            "detail": "A vulnerable answer needs request-derived data in the SQL text; every request-derived value of this call is in another argument and the scanner found no interpolated statement text",
+            "at": {
+              "file": "store.php",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 185,
+              "end_byte": 213
+            }
+          }
+        ],
+        "answers": {
+          "injection_protection": "unknown",
+          "operation": "runs_sql",
+          "request_control": "statement_text"
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "status": "completed",
+        "provider": "openai",
+        "model": "fixture-model",
+        "question_version": "sql-text-operation-v1",
+        "protection": "uncertain",
+        "reason": "The answer that the request changes the statement has no request value in the statement text; the record stays Review."
+      }
+    },
+    {
+      "input_facts": {
+        "version": 1,
+        "acquisition": "http",
+        "framework": "php",
+        "binding": {
+          "kind": "entry_registration",
+          "text": "",
+          "span": {
+            "file": "one.php",
+            "start_line": 1,
+            "end_line": 5,
+            "start_byte": 0,
+            "end_byte": 97
+          },
+          "sha256": "853e6a69002c10ed3e261614f40fd2663fc7dc13ea9d25f8d413fb82ab647628"
+        },
+        "values": [
+          {
+            "dependency": 0,
+            "origin": "http.cookies",
+            "initial_type": "unknown",
+            "sink_type": "unknown",
+            "source": {
+              "kind": "input_source",
+              "text": "$_COOKIE['theme']",
+              "span": {
+                "file": "store.php",
+                "start_line": 13,
+                "end_line": 13,
+                "start_byte": 278,
+                "end_byte": 295
+              },
+              "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+            },
+            "transfers": [
+              {
+                "kind": "assignment",
+                "text": "$theme = $_COOKIE['theme']",
+                "span": {
+                  "file": "store.php",
+                  "start_line": 13,
+                  "end_line": 13,
+                  "start_byte": 269,
+                  "end_byte": 295
+                },
+                "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+              },
+              {
+                "kind": "value_reference",
+                "text": "$theme",
+                "span": {
+                  "file": "store.php",
+                  "start_line": 14,
+                  "end_line": 14,
+                  "start_byte": 308,
+                  "end_byte": 314
+                },
+                "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+              },
+              {
+                "kind": "helper_return",
+                "text": "theme_name()",
+                "span": {
+                  "file": "one.php",
+                  "start_line": 4,
+                  "end_line": 4,
+                  "start_byte": 74,
+                  "end_byte": 86
+                },
+                "sha256": "853e6a69002c10ed3e261614f40fd2663fc7dc13ea9d25f8d413fb82ab647628"
+              },
+              {
+                "kind": "string_construction",
+                "text": "'\u003cp\u003e' . theme_name()",
+                "span": {
+                  "file": "one.php",
+                  "start_line": 4,
+                  "end_line": 4,
+                  "start_byte": 66,
+                  "end_byte": 86
+                },
+                "sha256": "853e6a69002c10ed3e261614f40fd2663fc7dc13ea9d25f8d413fb82ab647628"
+              }
+            ]
+          }
+        ],
+        "controls": [
+          {
+            "kind": "invoked_callable",
+            "text": "\u003c?php\nrequire_once 'store.php';\nfind_by_name($_GET['name']);\necho '\u003cp\u003e' . theme_name() . '\u003c/p\u003e';\n",
+            "span": {
+              "file": "one.php",
+              "start_line": 1,
+              "end_line": 5,
+              "start_byte": 0,
+              "end_byte": 97
+            },
+            "sha256": "853e6a69002c10ed3e261614f40fd2663fc7dc13ea9d25f8d413fb82ab647628"
+          },
+          {
+            "kind": "entry_registration",
+            "text": "",
+            "span": {
+              "file": "one.php",
+              "start_line": 1,
+              "end_line": 5,
+              "start_byte": 0,
+              "end_byte": 97
+            },
+            "sha256": "853e6a69002c10ed3e261614f40fd2663fc7dc13ea9d25f8d413fb82ab647628"
+          },
+          {
+            "kind": "helper_definition",
+            "text": "function find_by_name($name) {\n    $statement = connection()-\u003eprepare('SELECT * FROM items WHERE name = ?');\n    $statement-\u003eexecute([$name]);\n    return $statement;\n}",
+            "span": {
+              "file": "store.php",
+              "start_line": 6,
+              "end_line": 10,
+              "start_byte": 72,
+              "end_byte": 239
+            },
+            "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+          },
+          {
+            "kind": "call_binding",
+            "text": "find_by_name($_GET['name'])",
+            "span": {
+              "file": "one.php",
+              "start_line": 3,
+              "end_line": 3,
+              "start_byte": 32,
+              "end_byte": 59
+            },
+            "sha256": "853e6a69002c10ed3e261614f40fd2663fc7dc13ea9d25f8d413fb82ab647628"
+          },
+          {
+            "kind": "helper_definition",
+            "text": "function connection() {\n    return new PDO('sqlite:items.db');\n}",
+            "span": {
+              "file": "store.php",
+              "start_line": 2,
+              "end_line": 4,
+              "start_byte": 6,
+              "end_byte": 70
+            },
+            "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+          },
+          {
+            "kind": "call_binding",
+            "text": "connection()",
+            "span": {
+              "file": "store.php",
+              "start_line": 7,
+              "end_line": 7,
+              "start_byte": 120,
+              "end_byte": 132
+            },
+            "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+          },
+          {
+            "kind": "helper_definition",
+            "text": "function theme_name() {\n    $theme = $_COOKIE['theme'];\n    return $theme;\n}",
+            "span": {
+              "file": "store.php",
+              "start_line": 12,
+              "end_line": 15,
+              "start_byte": 241,
+              "end_byte": 317
+            },
+            "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+          },
+          {
+            "kind": "call_binding",
+            "text": "theme_name()",
+            "span": {
+              "file": "one.php",
+              "start_line": 4,
+              "end_line": 4,
+              "start_byte": 74,
+              "end_byte": 86
+            },
+            "sha256": "853e6a69002c10ed3e261614f40fd2663fc7dc13ea9d25f8d413fb82ab647628"
+          },
+          {
+            "kind": "render_binding",
+            "text": "'\u003cp\u003e' . theme_name() . '\u003c/p\u003e'",
+            "span": {
+              "file": "one.php",
+              "start_line": 4,
+              "end_line": 4,
+              "start_byte": 66,
+              "end_byte": 95
+            },
+            "sha256": "853e6a69002c10ed3e261614f40fd2663fc7dc13ea9d25f8d413fb82ab647628"
+          }
+        ]
+      },
+      "analysis_components": {
+        "pack": {
+          "id": "pack.xss",
+          "version": "1",
+          "digest": "e1a0836bb3ddf0de4ba038a07255167c288786d4d918fdddaa66dd373b2980ad"
+        },
+        "components": [
+          {
+            "id": "claim.xss",
+            "version": "1",
+            "digest": "f669171003745f3641279d346937235cc3daa06c934649040b63b89885d1a1c1"
+          },
+          {
+            "id": "context.xss",
+            "version": "1",
+            "digest": "c1c97fd88df5210feb15cedc47f7def8e83c1d6b4a0b2fefe05c0f59dca0f7d3"
+          },
+          {
+            "id": "evidence.xss",
+            "version": "1",
+            "digest": "fcb9f2e2413a93777d0c4101b319b0e3d39a128eb7d912ba63a424b1f9a1fe64"
+          },
+          {
+            "id": "flow.xss",
+            "version": "1",
+            "digest": "f65d1c52b2542148e08517334b4792caad8e6e1a44eb17094db72100e4585746"
+          },
+          {
+            "id": "language.xss.php",
+            "version": "2",
+            "digest": "093463765c7011c217a56fc8478063b701589082222c3efa0b34ac99a011fdea"
+          },
+          {
+            "id": "pack.xss",
+            "version": "1",
+            "digest": "e1a0836bb3ddf0de4ba038a07255167c288786d4d918fdddaa66dd373b2980ad"
+          },
+          {
+            "id": "protection.xss",
+            "version": "1",
+            "digest": "1b273b0eaeb9d88f3f9292bfe378b9912e8f3101bd760d118e950f9ceacc2a69"
+          },
+          {
+            "id": "render.php-html-output-v1",
+            "version": "1",
+            "digest": "7f065e5bb86bdda98610b95e675adbbecb75e2749f1d24b668d92a1a75f4fa67"
+          },
+          {
+            "id": "source.php-input-v1",
+            "version": "1",
+            "digest": "9ed1ea3cbc21126cf212818d58b875f6b3fc8646218e37616b30434a6cc46fcc"
+          }
+        ],
+        "digest": "4532a9b2cc5e8a007164a88dd91463697369d6d7f044eb0bd7d62ac65bd8d2ac",
+        "required": [
+          "dispatch_binding",
+          "entry_registration",
+          "render_binding",
+          "render_context",
+          "render_source"
+        ],
+        "limits": [
+          "bounded existing adapters only; no additional discovery or safety guarantees",
+          "existing bounded PHP adapters; runtime types remain unknown; unresolved helper bodies, loops and dynamic includes retain existing gaps",
+          "existing bounded XSS adapters only; selected interpretation never supplies missing source facts"
+        ]
+      },
+      "xss": {
+        "type": "reflected",
+        "entry_kind": "server",
+        "output_context": "html_text",
+        "content_type": "text/html",
+        "protection": "raw",
+        "protection_reason": "A supported source path reaches HTML without context-appropriate escaping; unknown siblings remain explicit.",
+        "origin_resolved": true,
+        "paths": [
+          {
+            "dependency": 0,
+            "protection": "raw",
+            "output_context": "html_text"
+          }
+        ]
+      },
+      "api_model": {
+        "id": "php-html-output-v1",
+        "library": "php",
+        "semantics": "PHP echo/print and string interpolation emit HTML directly; there is no autoescaping. htmlspecialchars (with its actual flags) escapes HTML text and quoted non-active attributes; it does not establish script or URL-scheme safety.",
+        "reference": "https://www.php.net/manual/en/function.echo.php"
+      },
+      "completeness": {
+        "model_facts": [
+          "output_context=html_text",
+          "protection=raw",
+          "origin_resolved=true"
+        ],
+        "claim_kind": "xss",
+        "required": [
+          "render_source",
+          "render_binding",
+          "render_context",
+          "entry_registration",
+          "dispatch_binding"
+        ],
+        "evidence": {
+          "dispatch_binding": [
+            {
+              "kind": "entry_registration",
+              "text": "",
+              "span": {
+                "file": "one.php",
+                "start_line": 1,
+                "end_line": 5,
+                "start_byte": 0,
+                "end_byte": 97
+              },
+              "sha256": "853e6a69002c10ed3e261614f40fd2663fc7dc13ea9d25f8d413fb82ab647628"
+            }
+          ],
+          "entry_registration": [
+            {
+              "kind": "entry_registration",
+              "text": "",
+              "span": {
+                "file": "one.php",
+                "start_line": 1,
+                "end_line": 5,
+                "start_byte": 0,
+                "end_byte": 97
+              },
+              "sha256": "853e6a69002c10ed3e261614f40fd2663fc7dc13ea9d25f8d413fb82ab647628"
+            }
+          ],
+          "render_binding": [
+            {
+              "kind": "render_binding",
+              "text": "'\u003cp\u003e' . theme_name() . '\u003c/p\u003e'",
+              "span": {
+                "file": "one.php",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 66,
+                "end_byte": 95
+              },
+              "sha256": "853e6a69002c10ed3e261614f40fd2663fc7dc13ea9d25f8d413fb82ab647628"
+            }
+          ],
+          "render_context": [
+            {
+              "kind": "html_output",
+              "text": "'\u003cp\u003e' . theme_name() . '\u003c/p\u003e'",
+              "span": {
+                "file": "one.php",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 66,
+                "end_byte": 95
+              },
+              "sha256": "853e6a69002c10ed3e261614f40fd2663fc7dc13ea9d25f8d413fb82ab647628"
+            }
+          ],
+          "render_source": [
+            {
+              "kind": "input_source",
+              "text": "$_COOKIE['theme']",
+              "span": {
+                "file": "store.php",
+                "start_line": 13,
+                "end_line": 13,
+                "start_byte": 278,
+                "end_byte": 295
+              },
+              "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+            }
+          ]
+        },
+        "blockers": [],
+        "coverage": [],
+        "scope": "Bounded source-to-rendering flow; output context and protections are scoped to this sink."
+      },
+      "id": "candidate:v1:0f23e9ece85d2d483e197579139bd80c08491c4090d75a55beb94aa79d3480d4",
+      "entry_id": "entry:v1:280233c951e773a51956f6f02905bfbf8752f0cc441ba73fbccfcf569c3a4b63",
+      "invocation_context_id": "invocation:v1:b5287be9daa421a43050b00ead65fb2233b7828a770f57f0839e5c4c8669bc8c",
+      "kind": "xss_candidate",
+      "sink": {
+        "kind": "html_output",
+        "text": "'\u003cp\u003e' . theme_name() . '\u003c/p\u003e'",
+        "span": {
+          "file": "one.php",
+          "start_line": 4,
+          "end_line": 4,
+          "start_byte": 66,
+          "end_byte": 95
+        },
+        "sha256": "853e6a69002c10ed3e261614f40fd2663fc7dc13ea9d25f8d413fb82ab647628"
+      },
+      "dependencies": [
+        {
+          "source": {
+            "kind": "input_source",
+            "text": "$_COOKIE['theme']",
+            "span": {
+              "file": "store.php",
+              "start_line": 13,
+              "end_line": 13,
+              "start_byte": 278,
+              "end_byte": 295
+            },
+            "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+          },
+          "transfers": [
+            {
+              "kind": "assignment",
+              "text": "$theme = $_COOKIE['theme']",
+              "span": {
+                "file": "store.php",
+                "start_line": 13,
+                "end_line": 13,
+                "start_byte": 269,
+                "end_byte": 295
+              },
+              "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+            },
+            {
+              "kind": "value_reference",
+              "text": "$theme",
+              "span": {
+                "file": "store.php",
+                "start_line": 14,
+                "end_line": 14,
+                "start_byte": 308,
+                "end_byte": 314
+              },
+              "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+            },
+            {
+              "kind": "helper_return",
+              "text": "theme_name()",
+              "span": {
+                "file": "one.php",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 74,
+                "end_byte": 86
+              },
+              "sha256": "853e6a69002c10ed3e261614f40fd2663fc7dc13ea9d25f8d413fb82ab647628"
+            },
+            {
+              "kind": "string_construction",
+              "text": "'\u003cp\u003e' . theme_name()",
+              "span": {
+                "file": "one.php",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 66,
+                "end_byte": 86
+              },
+              "sha256": "853e6a69002c10ed3e261614f40fd2663fc7dc13ea9d25f8d413fb82ab647628"
+            }
+          ]
+        }
+      ],
+      "context": [
+        {
+          "kind": "invoked_callable",
+          "text": "\u003c?php\nrequire_once 'store.php';\nfind_by_name($_GET['name']);\necho '\u003cp\u003e' . theme_name() . '\u003c/p\u003e';\n",
+          "span": {
+            "file": "one.php",
+            "start_line": 1,
+            "end_line": 5,
+            "start_byte": 0,
+            "end_byte": 97
+          },
+          "sha256": "853e6a69002c10ed3e261614f40fd2663fc7dc13ea9d25f8d413fb82ab647628"
+        },
+        {
+          "kind": "entry_registration",
+          "text": "",
+          "span": {
+            "file": "one.php",
+            "start_line": 1,
+            "end_line": 5,
+            "start_byte": 0,
+            "end_byte": 97
+          },
+          "sha256": "853e6a69002c10ed3e261614f40fd2663fc7dc13ea9d25f8d413fb82ab647628"
+        },
+        {
+          "kind": "helper_definition",
+          "text": "function find_by_name($name) {\n    $statement = connection()-\u003eprepare('SELECT * FROM items WHERE name = ?');\n    $statement-\u003eexecute([$name]);\n    return $statement;\n}",
+          "span": {
+            "file": "store.php",
+            "start_line": 6,
+            "end_line": 10,
+            "start_byte": 72,
+            "end_byte": 239
+          },
+          "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+        },
+        {
+          "kind": "call_binding",
+          "text": "find_by_name($_GET['name'])",
+          "span": {
+            "file": "one.php",
+            "start_line": 3,
+            "end_line": 3,
+            "start_byte": 32,
+            "end_byte": 59
+          },
+          "sha256": "853e6a69002c10ed3e261614f40fd2663fc7dc13ea9d25f8d413fb82ab647628"
+        },
+        {
+          "kind": "helper_definition",
+          "text": "function connection() {\n    return new PDO('sqlite:items.db');\n}",
+          "span": {
+            "file": "store.php",
+            "start_line": 2,
+            "end_line": 4,
+            "start_byte": 6,
+            "end_byte": 70
+          },
+          "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+        },
+        {
+          "kind": "call_binding",
+          "text": "connection()",
+          "span": {
+            "file": "store.php",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 120,
+            "end_byte": 132
+          },
+          "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+        },
+        {
+          "kind": "helper_definition",
+          "text": "function theme_name() {\n    $theme = $_COOKIE['theme'];\n    return $theme;\n}",
+          "span": {
+            "file": "store.php",
+            "start_line": 12,
+            "end_line": 15,
+            "start_byte": 241,
+            "end_byte": 317
+          },
+          "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+        },
+        {
+          "kind": "call_binding",
+          "text": "theme_name()",
+          "span": {
+            "file": "one.php",
+            "start_line": 4,
+            "end_line": 4,
+            "start_byte": 74,
+            "end_byte": 86
+          },
+          "sha256": "853e6a69002c10ed3e261614f40fd2663fc7dc13ea9d25f8d413fb82ab647628"
+        },
+        {
+          "kind": "render_binding",
+          "text": "'\u003cp\u003e' . theme_name() . '\u003c/p\u003e'",
+          "span": {
+            "file": "one.php",
+            "start_line": 4,
+            "end_line": 4,
+            "start_byte": 66,
+            "end_byte": 95
+          },
+          "sha256": "853e6a69002c10ed3e261614f40fd2663fc7dc13ea9d25f8d413fb82ab647628"
+        }
+      ],
+      "gaps": [],
+      "assessment": {
+        "request_digest": "86f413f5ddac88ed2c21f8c2e9bf361c9b417198dcbcb91e0a8f42b676732bc2",
+        "answer_details": {
+          "encoding_adequacy": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "output_context": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "sanitizer_effectiveness": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "xss_all_paths_protected": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "xss_exposure": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          }
+        },
+        "finding_status": "needs_evidence",
+        "blocking_gaps": [
+          {
+            "kind": "xss_context_unresolved",
+            "detail": "Answers must agree with the established rendering context and protection facts.",
+            "at": {
+              "file": "",
+              "start_line": 0,
+              "end_line": 0,
+              "start_byte": 0,
+              "end_byte": 0
+            }
+          }
+        ],
+        "answers": {
+          "encoding_adequacy": "unknown",
+          "output_context": "unknown",
+          "sanitizer_effectiveness": "unknown",
+          "xss_all_paths_protected": "unknown",
+          "xss_exposure": "unknown"
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "status": "completed",
+        "provider": "openai",
+        "model": "fixture-model",
+        "question_version": "xss-components-v4",
+        "protection": "uncertain",
+        "reason": "The XSS claim has missing or unresolved source-backed evidence."
+      }
+    },
+    {
+      "input_facts": {
+        "version": 1,
+        "acquisition": "http",
+        "framework": "php",
+        "binding": {
+          "kind": "entry_registration",
+          "text": "",
+          "span": {
+            "file": "three.php",
+            "start_line": 1,
+            "end_line": 5,
+            "start_byte": 0,
+            "end_byte": 81
+          },
+          "sha256": "4f064c67beac0223dd3b51f3f9a07f8e293af71f83e2c7ff50cef99418805fca"
+        },
+        "values": [
+          {
+            "dependency": 0,
+            "origin": "http.query",
+            "initial_type": "unknown",
+            "sink_type": "unknown",
+            "source": {
+              "kind": "input_source",
+              "text": "$_GET['shelf']",
+              "span": {
+                "file": "three.php",
+                "start_line": 3,
+                "end_line": 3,
+                "start_byte": 52,
+                "end_byte": 66
+              },
+              "sha256": "4f064c67beac0223dd3b51f3f9a07f8e293af71f83e2c7ff50cef99418805fca"
+            },
+            "transfers": [
+              {
+                "kind": "numeric_conversion",
+                "text": "intval($_GET['shelf'])",
+                "span": {
+                  "file": "three.php",
+                  "start_line": 3,
+                  "end_line": 3,
+                  "start_byte": 45,
+                  "end_byte": 67
+                },
+                "sha256": "4f064c67beac0223dd3b51f3f9a07f8e293af71f83e2c7ff50cef99418805fca"
+              },
+              {
+                "kind": "argument_to_parameter",
+                "text": "$name",
+                "span": {
+                  "file": "store.php",
+                  "start_line": 6,
+                  "end_line": 6,
+                  "start_byte": 94,
+                  "end_byte": 99
+                },
+                "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+              },
+              {
+                "kind": "value_reference",
+                "text": "$name",
+                "span": {
+                  "file": "store.php",
+                  "start_line": 8,
+                  "end_line": 8,
+                  "start_byte": 206,
+                  "end_byte": 211
+                },
+                "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+              }
+            ]
+          }
+        ],
+        "controls": [
+          {
+            "kind": "invoked_callable",
+            "text": "\u003c?php\nrequire_once 'store.php';\nfind_by_name(intval($_GET['shelf']));\necho 'ok';\n",
+            "span": {
+              "file": "three.php",
+              "start_line": 1,
+              "end_line": 5,
+              "start_byte": 0,
+              "end_byte": 81
+            },
+            "sha256": "4f064c67beac0223dd3b51f3f9a07f8e293af71f83e2c7ff50cef99418805fca"
+          },
+          {
+            "kind": "entry_registration",
+            "text": "",
+            "span": {
+              "file": "three.php",
+              "start_line": 1,
+              "end_line": 5,
+              "start_byte": 0,
+              "end_byte": 81
+            },
+            "sha256": "4f064c67beac0223dd3b51f3f9a07f8e293af71f83e2c7ff50cef99418805fca"
+          },
+          {
+            "kind": "helper_definition",
+            "text": "function find_by_name($name) {\n    $statement = connection()-\u003eprepare('SELECT * FROM items WHERE name = ?');\n    $statement-\u003eexecute([$name]);\n    return $statement;\n}",
+            "span": {
+              "file": "store.php",
+              "start_line": 6,
+              "end_line": 10,
+              "start_byte": 72,
+              "end_byte": 239
+            },
+            "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+          },
+          {
+            "kind": "call_binding",
+            "text": "find_by_name(intval($_GET['shelf']))",
+            "span": {
+              "file": "three.php",
+              "start_line": 3,
+              "end_line": 3,
+              "start_byte": 32,
+              "end_byte": 68
+            },
+            "sha256": "4f064c67beac0223dd3b51f3f9a07f8e293af71f83e2c7ff50cef99418805fca"
+          },
+          {
+            "kind": "helper_definition",
+            "text": "function connection() {\n    return new PDO('sqlite:items.db');\n}",
+            "span": {
+              "file": "store.php",
+              "start_line": 2,
+              "end_line": 4,
+              "start_byte": 6,
+              "end_byte": 70
+            },
+            "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+          },
+          {
+            "kind": "call_binding",
+            "text": "connection()",
+            "span": {
+              "file": "store.php",
+              "start_line": 7,
+              "end_line": 7,
+              "start_byte": 120,
+              "end_byte": 132
+            },
+            "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+          },
+          {
+            "kind": "sink_binding",
+            "text": "execute",
+            "span": {
+              "file": "store.php",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 197,
+              "end_byte": 204
+            },
+            "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+          },
+          {
+            "kind": "statement_preparation",
+            "text": "$statement = connection()-\u003eprepare('SELECT * FROM items WHERE name = ?')",
+            "span": {
+              "file": "store.php",
+              "start_line": 7,
+              "end_line": 7,
+              "start_byte": 107,
+              "end_byte": 179
+            },
+            "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+          },
+          {
+            "kind": "query_text",
+            "text": "'SELECT * FROM items WHERE name = ?'",
+            "span": {
+              "file": "store.php",
+              "start_line": 7,
+              "end_line": 7,
+              "start_byte": 142,
+              "end_byte": 178
+            },
+            "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+          },
+          {
+            "kind": "source_excerpt",
+            "text": "\u003c?php\nfunction connection() {\n    return new PDO('sqlite:items.db');\n}\n\nfunction find_by_name($name) {\n    $statement = connection()-\u003eprepare('SELECT * FROM items WHERE name = ?');\n    $statement-\u003eexecute([$name]);\n    return $statement;\n}\n\nfunction theme_name() {\n    $theme = $_COOKIE['theme'];\n    return $theme;\n}\n",
+            "span": {
+              "file": "store.php",
+              "start_line": 1,
+              "end_line": 16,
+              "start_byte": 0,
+              "end_byte": 318
+            },
+            "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+          }
+        ],
+        "gaps": [
+          {
+            "kind": "validation_type_only",
+            "detail": "No complete business-policy enforcement established for GET.shelf",
+            "at": {
+              "file": "store.php",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 185,
+              "end_byte": 213
+            }
+          }
+        ]
+      },
+      "analysis_components": {
+        "pack": {
+          "id": "pack.sql",
+          "version": "1",
+          "digest": "ee533c53ed669ad9cc0ae19e732784e9c6992d8dcc9107237f0f02e71dce4048"
+        },
+        "components": [
+          {
+            "id": "api.sql-text-v1",
+            "version": "1",
+            "digest": "cf84a626cb44a509bb407bab5b4f6c4543a81a0f7e4f7be298042cf616d3cbb9"
+          },
+          {
+            "id": "claim.sql",
+            "version": "1",
+            "digest": "fd51866e668d7ff8035fb2f884a70e2d9110f1fb20551bed084d5665b526f570"
+          },
+          {
+            "id": "entry.http",
+            "version": "1",
+            "digest": "a183b3e75baf1e86c9fb2f9c2cc1e220eaa0486131344e42ddeaf45ce669feb2"
+          },
+          {
+            "id": "evidence.sql",
+            "version": "1",
+            "digest": "01bd2c0a5ecf255c59d245ee18febf72777708b3a579742c44454d0fe1ee2a6e"
+          },
+          {
+            "id": "flow.local",
+            "version": "1",
+            "digest": "258967dec85bb0c4459c0cb9996d7ab1caa3855ae8c145fd0dc31fb2733a3968"
+          },
+          {
+            "id": "language.php",
+            "version": "2",
+            "digest": "29b5dcc2892c5a180c32922fe1489b10bb70f8d09a517042b853f1aaa86e2249"
+          },
+          {
+            "id": "pack.sql",
+            "version": "1",
+            "digest": "ee533c53ed669ad9cc0ae19e732784e9c6992d8dcc9107237f0f02e71dce4048"
+          },
+          {
+            "id": "source.php-input-v1",
+            "version": "1",
+            "digest": "b11deabd768d7a78ee0bfdd157b1765f53d8b1201a02245b67334afbc4d7af3b"
+          }
+        ],
+        "digest": "9a571546bac8a89557785b377baf30aff4287f017a2156de0104932fcecc7ccf",
+        "required": [
+          "control_flow",
+          "dispatch_binding",
+          "entry_registration",
+          "input_source",
+          "invoked_callable",
+          "sink_binding"
+        ],
+        "limits": [
+          "bounded existing adapters only; no additional discovery or safety guarantees",
+          "existing bounded PHP adapters; runtime types remain unknown; unresolved helper bodies, loops and dynamic includes retain existing gaps",
+          "library version not inferred; only existing verified operation/operand contract applies",
+          "verified registration/dispatch/invocation only; context-specific effects"
+        ]
+      },
+      "api_model": {
+        "id": "sql-text-v1",
+        "library": "sql-text",
+        "semantics": "SQL statement text recognized in an argument; no driver contract.",
+        "reference": ""
+      },
+      "check": {
+        "id": "automatic-php-query",
+        "path": "/three.php",
+        "kind": "sql_query",
+        "fields": [
+          "shelf"
+        ],
+        "validation": "Assess only requirements established by supplied server code and source-backed form-field policy. A browser form can declare a requirement but does not enforce it on direct HTTP requests. Missing business requirements remain uncertain.",
+        "protection": "Request values must remain data and must not change SQL syntax. Bound values and dynamic identifiers are separate slots."
+      },
+      "completeness": {
+        "claim_kind": "injection",
+        "required": [
+          "input_source",
+          "sink_binding",
+          "invoked_callable",
+          "control_flow",
+          "entry_registration",
+          "dispatch_binding"
+        ],
+        "evidence": {
+          "control_flow": [
+            {
+              "kind": "operation",
+              "text": "$statement-\u003eexecute([$name])",
+              "span": {
+                "file": "store.php",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 185,
+                "end_byte": 213
+              },
+              "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+            },
+            {
+              "kind": "invoked_callable",
+              "text": "\u003c?php\nrequire_once 'store.php';\nfind_by_name(intval($_GET['shelf']));\necho 'ok';\n",
+              "span": {
+                "file": "three.php",
+                "start_line": 1,
+                "end_line": 5,
+                "start_byte": 0,
+                "end_byte": 81
+              },
+              "sha256": "4f064c67beac0223dd3b51f3f9a07f8e293af71f83e2c7ff50cef99418805fca"
+            },
+            {
+              "kind": "entry_registration",
+              "text": "",
+              "span": {
+                "file": "three.php",
+                "start_line": 1,
+                "end_line": 5,
+                "start_byte": 0,
+                "end_byte": 81
+              },
+              "sha256": "4f064c67beac0223dd3b51f3f9a07f8e293af71f83e2c7ff50cef99418805fca"
+            },
+            {
+              "kind": "helper_definition",
+              "text": "function find_by_name($name) {\n    $statement = connection()-\u003eprepare('SELECT * FROM items WHERE name = ?');\n    $statement-\u003eexecute([$name]);\n    return $statement;\n}",
+              "span": {
+                "file": "store.php",
+                "start_line": 6,
+                "end_line": 10,
+                "start_byte": 72,
+                "end_byte": 239
+              },
+              "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+            },
+            {
+              "kind": "call_binding",
+              "text": "find_by_name(intval($_GET['shelf']))",
+              "span": {
+                "file": "three.php",
+                "start_line": 3,
+                "end_line": 3,
+                "start_byte": 32,
+                "end_byte": 68
+              },
+              "sha256": "4f064c67beac0223dd3b51f3f9a07f8e293af71f83e2c7ff50cef99418805fca"
+            },
+            {
+              "kind": "helper_definition",
+              "text": "function connection() {\n    return new PDO('sqlite:items.db');\n}",
+              "span": {
+                "file": "store.php",
+                "start_line": 2,
+                "end_line": 4,
+                "start_byte": 6,
+                "end_byte": 70
+              },
+              "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+            },
+            {
+              "kind": "call_binding",
+              "text": "connection()",
+              "span": {
+                "file": "store.php",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 120,
+                "end_byte": 132
+              },
+              "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+            }
+          ],
+          "dispatch_binding": [
+            {
+              "kind": "entry_registration",
+              "text": "",
+              "span": {
+                "file": "three.php",
+                "start_line": 1,
+                "end_line": 5,
+                "start_byte": 0,
+                "end_byte": 81
+              },
+              "sha256": "4f064c67beac0223dd3b51f3f9a07f8e293af71f83e2c7ff50cef99418805fca"
+            }
+          ],
+          "entry_registration": [
+            {
+              "kind": "entry_registration",
+              "text": "",
+              "span": {
+                "file": "three.php",
+                "start_line": 1,
+                "end_line": 5,
+                "start_byte": 0,
+                "end_byte": 81
+              },
+              "sha256": "4f064c67beac0223dd3b51f3f9a07f8e293af71f83e2c7ff50cef99418805fca"
+            }
+          ],
+          "input_source": [
+            {
+              "kind": "input_source",
+              "text": "$_GET['shelf']",
+              "span": {
+                "file": "three.php",
+                "start_line": 3,
+                "end_line": 3,
+                "start_byte": 52,
+                "end_byte": 66
+              },
+              "sha256": "4f064c67beac0223dd3b51f3f9a07f8e293af71f83e2c7ff50cef99418805fca"
+            }
+          ],
+          "invoked_callable": [
+            {
+              "kind": "invoked_callable",
+              "text": "\u003c?php\nrequire_once 'store.php';\nfind_by_name(intval($_GET['shelf']));\necho 'ok';\n",
+              "span": {
+                "file": "three.php",
+                "start_line": 1,
+                "end_line": 5,
+                "start_byte": 0,
+                "end_byte": 81
+              },
+              "sha256": "4f064c67beac0223dd3b51f3f9a07f8e293af71f83e2c7ff50cef99418805fca"
+            }
+          ],
+          "query_text": [
+            {
+              "kind": "statement_preparation",
+              "text": "$statement = connection()-\u003eprepare('SELECT * FROM items WHERE name = ?')",
+              "span": {
+                "file": "store.php",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 107,
+                "end_byte": 179
+              },
+              "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+            },
+            {
+              "kind": "query_text",
+              "text": "'SELECT * FROM items WHERE name = ?'",
+              "span": {
+                "file": "store.php",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 142,
+                "end_byte": 178
+              },
+              "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+            }
+          ],
+          "sink_binding": [
+            {
+              "kind": "sink_binding",
+              "text": "execute",
+              "span": {
+                "file": "store.php",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 197,
+                "end_byte": 204
+              },
+              "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+            }
+          ]
+        },
+        "blockers": [],
+        "coverage": [
+          {
+            "kind": "validation_type_only",
+            "detail": "No complete business-policy enforcement established for GET.shelf",
+            "at": {
+              "file": "store.php",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 185,
+              "end_byte": 213
+            }
+          }
+        ],
+        "scope": "Bounded PHP source-to-operation flow; SQL text and bound parameters have separate roles."
+      },
+      "id": "candidate:v1:8d3623833b9968385afae448038cc73877fdfeb516f883cb167f8c6e9f9a1291",
+      "entry_id": "entry:v1:9cfd7de77ae366e7e2dfc87c9b55f2f3c60c3d8aae1a196377ef26fd506642d2",
+      "invocation_context_id": "invocation:v1:29ef74ea5bd6f607210d18692ec8929bfc3743d90bdc4f478a201db4f9bdbe13",
+      "function_id": "fn:v1:ad9dba3f87a9ad06b15c552d8ab70ea53dc9bfa572e7a41534a541c5967b2b24",
+      "kind": "sql_query_candidate",
+      "sink": {
+        "kind": "sql_query_candidate",
+        "text": "$statement-\u003eexecute([$name])",
+        "span": {
+          "file": "store.php",
+          "start_line": 8,
+          "end_line": 8,
+          "start_byte": 185,
+          "end_byte": 213
+        },
+        "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+      },
+      "dependencies": [
+        {
+          "sink_slot": "sql_parameters",
+          "source": {
+            "kind": "input_source",
+            "text": "$_GET['shelf']",
+            "span": {
+              "file": "three.php",
+              "start_line": 3,
+              "end_line": 3,
+              "start_byte": 52,
+              "end_byte": 66
+            },
+            "sha256": "4f064c67beac0223dd3b51f3f9a07f8e293af71f83e2c7ff50cef99418805fca"
+          },
+          "transfers": [
+            {
+              "kind": "numeric_conversion",
+              "text": "intval($_GET['shelf'])",
+              "span": {
+                "file": "three.php",
+                "start_line": 3,
+                "end_line": 3,
+                "start_byte": 45,
+                "end_byte": 67
+              },
+              "sha256": "4f064c67beac0223dd3b51f3f9a07f8e293af71f83e2c7ff50cef99418805fca"
+            },
+            {
+              "kind": "argument_to_parameter",
+              "text": "$name",
+              "span": {
+                "file": "store.php",
+                "start_line": 6,
+                "end_line": 6,
+                "start_byte": 94,
+                "end_byte": 99
+              },
+              "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+            },
+            {
+              "kind": "value_reference",
+              "text": "$name",
+              "span": {
+                "file": "store.php",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 206,
+                "end_byte": 211
+              },
+              "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+            }
+          ]
+        }
+      ],
+      "context": [
+        {
+          "kind": "invoked_callable",
+          "text": "\u003c?php\nrequire_once 'store.php';\nfind_by_name(intval($_GET['shelf']));\necho 'ok';\n",
+          "span": {
+            "file": "three.php",
+            "start_line": 1,
+            "end_line": 5,
+            "start_byte": 0,
+            "end_byte": 81
+          },
+          "sha256": "4f064c67beac0223dd3b51f3f9a07f8e293af71f83e2c7ff50cef99418805fca"
+        },
+        {
+          "kind": "entry_registration",
+          "text": "",
+          "span": {
+            "file": "three.php",
+            "start_line": 1,
+            "end_line": 5,
+            "start_byte": 0,
+            "end_byte": 81
+          },
+          "sha256": "4f064c67beac0223dd3b51f3f9a07f8e293af71f83e2c7ff50cef99418805fca"
+        },
+        {
+          "kind": "helper_definition",
+          "text": "function find_by_name($name) {\n    $statement = connection()-\u003eprepare('SELECT * FROM items WHERE name = ?');\n    $statement-\u003eexecute([$name]);\n    return $statement;\n}",
+          "span": {
+            "file": "store.php",
+            "start_line": 6,
+            "end_line": 10,
+            "start_byte": 72,
+            "end_byte": 239
+          },
+          "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+        },
+        {
+          "kind": "call_binding",
+          "text": "find_by_name(intval($_GET['shelf']))",
+          "span": {
+            "file": "three.php",
+            "start_line": 3,
+            "end_line": 3,
+            "start_byte": 32,
+            "end_byte": 68
+          },
+          "sha256": "4f064c67beac0223dd3b51f3f9a07f8e293af71f83e2c7ff50cef99418805fca"
+        },
+        {
+          "kind": "helper_definition",
+          "text": "function connection() {\n    return new PDO('sqlite:items.db');\n}",
+          "span": {
+            "file": "store.php",
+            "start_line": 2,
+            "end_line": 4,
+            "start_byte": 6,
+            "end_byte": 70
+          },
+          "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+        },
+        {
+          "kind": "call_binding",
+          "text": "connection()",
+          "span": {
+            "file": "store.php",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 120,
+            "end_byte": 132
+          },
+          "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+        },
+        {
+          "kind": "sink_binding",
+          "text": "execute",
+          "span": {
+            "file": "store.php",
+            "start_line": 8,
+            "end_line": 8,
+            "start_byte": 197,
+            "end_byte": 204
+          },
+          "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+        },
+        {
+          "kind": "statement_preparation",
+          "text": "$statement = connection()-\u003eprepare('SELECT * FROM items WHERE name = ?')",
+          "span": {
+            "file": "store.php",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 107,
+            "end_byte": 179
+          },
+          "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+        },
+        {
+          "kind": "query_text",
+          "text": "'SELECT * FROM items WHERE name = ?'",
+          "span": {
+            "file": "store.php",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 142,
+            "end_byte": 178
+          },
+          "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+        },
+        {
+          "kind": "source_excerpt",
+          "text": "\u003c?php\nfunction connection() {\n    return new PDO('sqlite:items.db');\n}\n\nfunction find_by_name($name) {\n    $statement = connection()-\u003eprepare('SELECT * FROM items WHERE name = ?');\n    $statement-\u003eexecute([$name]);\n    return $statement;\n}\n\nfunction theme_name() {\n    $theme = $_COOKIE['theme'];\n    return $theme;\n}\n",
+          "span": {
+            "file": "store.php",
+            "start_line": 1,
+            "end_line": 16,
+            "start_byte": 0,
+            "end_byte": 318
+          },
+          "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+        }
+      ],
+      "gaps": [
+        {
+          "kind": "validation_type_only",
+          "detail": "No complete business-policy enforcement established for GET.shelf",
+          "at": {
+            "file": "store.php",
+            "start_line": 8,
+            "end_line": 8,
+            "start_byte": 185,
+            "end_byte": 213
+          }
+        }
+      ],
+      "assessment": {
+        "request_digest": "08df6771558cd81f1b543b060107d6c37f73bf53cfeaa4223e3f4a89750e663e",
+        "answer_details": {
+          "operation": {
+            "choice": "runs_sql",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "runs_sql",
+                "probability": 0.97
+              }
+            ]
+          },
+          "request_control": {
+            "choice": "data_only",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "data_only",
+                "probability": 0.97
+              }
+            ]
+          }
+        },
+        "finding_status": "protected_for_claim",
+        "answers": {
+          "injection_protection": "protected",
+          "operation": "runs_sql",
+          "request_control": "data_only"
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "status": "completed",
+        "provider": "openai",
+        "model": "fixture-model",
+        "question_version": "sql-text-operation-v1",
+        "protection": "sufficient",
+        "reason": "The request can only supply a value to the database call."
+      }
+    },
+    {
+      "input_facts": {
+        "version": 1,
+        "acquisition": "http",
+        "framework": "php",
+        "binding": {
+          "kind": "entry_registration",
+          "text": "",
+          "span": {
+            "file": "two.php",
+            "start_line": 1,
+            "end_line": 5,
+            "start_byte": 0,
+            "end_byte": 102
+          },
+          "sha256": "0566254628ef368be6272dbff70bd190cb10c7d519ea3eb064caeb0958d535f3"
+        },
+        "values": [
+          {
+            "dependency": 0,
+            "origin": "http.query",
+            "initial_type": "unknown",
+            "sink_type": "unknown",
+            "source": {
+              "kind": "input_source",
+              "text": "$_GET['title']",
+              "span": {
+                "file": "two.php",
+                "start_line": 3,
+                "end_line": 3,
+                "start_byte": 45,
+                "end_byte": 59
+              },
+              "sha256": "0566254628ef368be6272dbff70bd190cb10c7d519ea3eb064caeb0958d535f3"
+            },
+            "transfers": [
+              {
+                "kind": "argument_to_parameter",
+                "text": "$name",
+                "span": {
+                  "file": "store.php",
+                  "start_line": 6,
+                  "end_line": 6,
+                  "start_byte": 94,
+                  "end_byte": 99
+                },
+                "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+              },
+              {
+                "kind": "value_reference",
+                "text": "$name",
+                "span": {
+                  "file": "store.php",
+                  "start_line": 8,
+                  "end_line": 8,
+                  "start_byte": 206,
+                  "end_byte": 211
+                },
+                "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+              }
+            ]
+          }
+        ],
+        "controls": [
+          {
+            "kind": "invoked_callable",
+            "text": "\u003c?php\nrequire_once 'store.php';\nfind_by_name($_GET['title']);\necho '\u003cdiv\u003e' . theme_name() . '\u003c/div\u003e';\n",
+            "span": {
+              "file": "two.php",
+              "start_line": 1,
+              "end_line": 5,
+              "start_byte": 0,
+              "end_byte": 102
+            },
+            "sha256": "0566254628ef368be6272dbff70bd190cb10c7d519ea3eb064caeb0958d535f3"
+          },
+          {
+            "kind": "entry_registration",
+            "text": "",
+            "span": {
+              "file": "two.php",
+              "start_line": 1,
+              "end_line": 5,
+              "start_byte": 0,
+              "end_byte": 102
+            },
+            "sha256": "0566254628ef368be6272dbff70bd190cb10c7d519ea3eb064caeb0958d535f3"
+          },
+          {
+            "kind": "helper_definition",
+            "text": "function find_by_name($name) {\n    $statement = connection()-\u003eprepare('SELECT * FROM items WHERE name = ?');\n    $statement-\u003eexecute([$name]);\n    return $statement;\n}",
+            "span": {
+              "file": "store.php",
+              "start_line": 6,
+              "end_line": 10,
+              "start_byte": 72,
+              "end_byte": 239
+            },
+            "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+          },
+          {
+            "kind": "call_binding",
+            "text": "find_by_name($_GET['title'])",
+            "span": {
+              "file": "two.php",
+              "start_line": 3,
+              "end_line": 3,
+              "start_byte": 32,
+              "end_byte": 60
+            },
+            "sha256": "0566254628ef368be6272dbff70bd190cb10c7d519ea3eb064caeb0958d535f3"
+          },
+          {
+            "kind": "helper_definition",
+            "text": "function connection() {\n    return new PDO('sqlite:items.db');\n}",
+            "span": {
+              "file": "store.php",
+              "start_line": 2,
+              "end_line": 4,
+              "start_byte": 6,
+              "end_byte": 70
+            },
+            "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+          },
+          {
+            "kind": "call_binding",
+            "text": "connection()",
+            "span": {
+              "file": "store.php",
+              "start_line": 7,
+              "end_line": 7,
+              "start_byte": 120,
+              "end_byte": 132
+            },
+            "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+          },
+          {
+            "kind": "sink_binding",
+            "text": "execute",
+            "span": {
+              "file": "store.php",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 197,
+              "end_byte": 204
+            },
+            "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+          },
+          {
+            "kind": "statement_preparation",
+            "text": "$statement = connection()-\u003eprepare('SELECT * FROM items WHERE name = ?')",
+            "span": {
+              "file": "store.php",
+              "start_line": 7,
+              "end_line": 7,
+              "start_byte": 107,
+              "end_byte": 179
+            },
+            "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+          },
+          {
+            "kind": "query_text",
+            "text": "'SELECT * FROM items WHERE name = ?'",
+            "span": {
+              "file": "store.php",
+              "start_line": 7,
+              "end_line": 7,
+              "start_byte": 142,
+              "end_byte": 178
+            },
+            "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+          },
+          {
+            "kind": "source_excerpt",
+            "text": "\u003c?php\nfunction connection() {\n    return new PDO('sqlite:items.db');\n}\n\nfunction find_by_name($name) {\n    $statement = connection()-\u003eprepare('SELECT * FROM items WHERE name = ?');\n    $statement-\u003eexecute([$name]);\n    return $statement;\n}\n\nfunction theme_name() {\n    $theme = $_COOKIE['theme'];\n    return $theme;\n}\n",
+            "span": {
+              "file": "store.php",
+              "start_line": 1,
+              "end_line": 16,
+              "start_byte": 0,
+              "end_byte": 318
+            },
+            "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+          }
+        ],
+        "gaps": [
+          {
+            "kind": "input_validation_absent",
+            "detail": "No complete business-policy enforcement established for GET.title",
+            "at": {
+              "file": "store.php",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 185,
+              "end_byte": 213
+            }
+          }
+        ]
+      },
+      "analysis_components": {
+        "pack": {
+          "id": "pack.sql",
+          "version": "1",
+          "digest": "ee533c53ed669ad9cc0ae19e732784e9c6992d8dcc9107237f0f02e71dce4048"
+        },
+        "components": [
+          {
+            "id": "api.sql-text-v1",
+            "version": "1",
+            "digest": "cf84a626cb44a509bb407bab5b4f6c4543a81a0f7e4f7be298042cf616d3cbb9"
+          },
+          {
+            "id": "claim.sql",
+            "version": "1",
+            "digest": "fd51866e668d7ff8035fb2f884a70e2d9110f1fb20551bed084d5665b526f570"
+          },
+          {
+            "id": "entry.http",
+            "version": "1",
+            "digest": "a183b3e75baf1e86c9fb2f9c2cc1e220eaa0486131344e42ddeaf45ce669feb2"
+          },
+          {
+            "id": "evidence.sql",
+            "version": "1",
+            "digest": "01bd2c0a5ecf255c59d245ee18febf72777708b3a579742c44454d0fe1ee2a6e"
+          },
+          {
+            "id": "flow.local",
+            "version": "1",
+            "digest": "258967dec85bb0c4459c0cb9996d7ab1caa3855ae8c145fd0dc31fb2733a3968"
+          },
+          {
+            "id": "language.php",
+            "version": "2",
+            "digest": "29b5dcc2892c5a180c32922fe1489b10bb70f8d09a517042b853f1aaa86e2249"
+          },
+          {
+            "id": "pack.sql",
+            "version": "1",
+            "digest": "ee533c53ed669ad9cc0ae19e732784e9c6992d8dcc9107237f0f02e71dce4048"
+          },
+          {
+            "id": "source.php-input-v1",
+            "version": "1",
+            "digest": "b11deabd768d7a78ee0bfdd157b1765f53d8b1201a02245b67334afbc4d7af3b"
+          }
+        ],
+        "digest": "9a571546bac8a89557785b377baf30aff4287f017a2156de0104932fcecc7ccf",
+        "required": [
+          "control_flow",
+          "dispatch_binding",
+          "entry_registration",
+          "input_source",
+          "invoked_callable",
+          "sink_binding"
+        ],
+        "limits": [
+          "bounded existing adapters only; no additional discovery or safety guarantees",
+          "existing bounded PHP adapters; runtime types remain unknown; unresolved helper bodies, loops and dynamic includes retain existing gaps",
+          "library version not inferred; only existing verified operation/operand contract applies",
+          "verified registration/dispatch/invocation only; context-specific effects"
+        ]
+      },
+      "api_model": {
+        "id": "sql-text-v1",
+        "library": "sql-text",
+        "semantics": "SQL statement text recognized in an argument; no driver contract.",
+        "reference": ""
+      },
+      "check": {
+        "id": "automatic-php-query",
+        "path": "/two.php",
+        "kind": "sql_query",
+        "fields": [
+          "title"
+        ],
+        "validation": "Assess only requirements established by supplied server code and source-backed form-field policy. A browser form can declare a requirement but does not enforce it on direct HTTP requests. Missing business requirements remain uncertain.",
+        "protection": "Request values must remain data and must not change SQL syntax. Bound values and dynamic identifiers are separate slots."
+      },
+      "completeness": {
+        "claim_kind": "injection",
+        "required": [
+          "input_source",
+          "sink_binding",
+          "invoked_callable",
+          "control_flow",
+          "entry_registration",
+          "dispatch_binding"
+        ],
+        "evidence": {
+          "control_flow": [
+            {
+              "kind": "operation",
+              "text": "$statement-\u003eexecute([$name])",
+              "span": {
+                "file": "store.php",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 185,
+                "end_byte": 213
+              },
+              "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+            },
+            {
+              "kind": "invoked_callable",
+              "text": "\u003c?php\nrequire_once 'store.php';\nfind_by_name($_GET['title']);\necho '\u003cdiv\u003e' . theme_name() . '\u003c/div\u003e';\n",
+              "span": {
+                "file": "two.php",
+                "start_line": 1,
+                "end_line": 5,
+                "start_byte": 0,
+                "end_byte": 102
+              },
+              "sha256": "0566254628ef368be6272dbff70bd190cb10c7d519ea3eb064caeb0958d535f3"
+            },
+            {
+              "kind": "entry_registration",
+              "text": "",
+              "span": {
+                "file": "two.php",
+                "start_line": 1,
+                "end_line": 5,
+                "start_byte": 0,
+                "end_byte": 102
+              },
+              "sha256": "0566254628ef368be6272dbff70bd190cb10c7d519ea3eb064caeb0958d535f3"
+            },
+            {
+              "kind": "helper_definition",
+              "text": "function find_by_name($name) {\n    $statement = connection()-\u003eprepare('SELECT * FROM items WHERE name = ?');\n    $statement-\u003eexecute([$name]);\n    return $statement;\n}",
+              "span": {
+                "file": "store.php",
+                "start_line": 6,
+                "end_line": 10,
+                "start_byte": 72,
+                "end_byte": 239
+              },
+              "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+            },
+            {
+              "kind": "call_binding",
+              "text": "find_by_name($_GET['title'])",
+              "span": {
+                "file": "two.php",
+                "start_line": 3,
+                "end_line": 3,
+                "start_byte": 32,
+                "end_byte": 60
+              },
+              "sha256": "0566254628ef368be6272dbff70bd190cb10c7d519ea3eb064caeb0958d535f3"
+            },
+            {
+              "kind": "helper_definition",
+              "text": "function connection() {\n    return new PDO('sqlite:items.db');\n}",
+              "span": {
+                "file": "store.php",
+                "start_line": 2,
+                "end_line": 4,
+                "start_byte": 6,
+                "end_byte": 70
+              },
+              "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+            },
+            {
+              "kind": "call_binding",
+              "text": "connection()",
+              "span": {
+                "file": "store.php",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 120,
+                "end_byte": 132
+              },
+              "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+            }
+          ],
+          "dispatch_binding": [
+            {
+              "kind": "entry_registration",
+              "text": "",
+              "span": {
+                "file": "two.php",
+                "start_line": 1,
+                "end_line": 5,
+                "start_byte": 0,
+                "end_byte": 102
+              },
+              "sha256": "0566254628ef368be6272dbff70bd190cb10c7d519ea3eb064caeb0958d535f3"
+            }
+          ],
+          "entry_registration": [
+            {
+              "kind": "entry_registration",
+              "text": "",
+              "span": {
+                "file": "two.php",
+                "start_line": 1,
+                "end_line": 5,
+                "start_byte": 0,
+                "end_byte": 102
+              },
+              "sha256": "0566254628ef368be6272dbff70bd190cb10c7d519ea3eb064caeb0958d535f3"
+            }
+          ],
+          "input_source": [
+            {
+              "kind": "input_source",
+              "text": "$_GET['title']",
+              "span": {
+                "file": "two.php",
+                "start_line": 3,
+                "end_line": 3,
+                "start_byte": 45,
+                "end_byte": 59
+              },
+              "sha256": "0566254628ef368be6272dbff70bd190cb10c7d519ea3eb064caeb0958d535f3"
+            }
+          ],
+          "invoked_callable": [
+            {
+              "kind": "invoked_callable",
+              "text": "\u003c?php\nrequire_once 'store.php';\nfind_by_name($_GET['title']);\necho '\u003cdiv\u003e' . theme_name() . '\u003c/div\u003e';\n",
+              "span": {
+                "file": "two.php",
+                "start_line": 1,
+                "end_line": 5,
+                "start_byte": 0,
+                "end_byte": 102
+              },
+              "sha256": "0566254628ef368be6272dbff70bd190cb10c7d519ea3eb064caeb0958d535f3"
+            }
+          ],
+          "query_text": [
+            {
+              "kind": "statement_preparation",
+              "text": "$statement = connection()-\u003eprepare('SELECT * FROM items WHERE name = ?')",
+              "span": {
+                "file": "store.php",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 107,
+                "end_byte": 179
+              },
+              "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+            },
+            {
+              "kind": "query_text",
+              "text": "'SELECT * FROM items WHERE name = ?'",
+              "span": {
+                "file": "store.php",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 142,
+                "end_byte": 178
+              },
+              "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+            }
+          ],
+          "sink_binding": [
+            {
+              "kind": "sink_binding",
+              "text": "execute",
+              "span": {
+                "file": "store.php",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 197,
+                "end_byte": 204
+              },
+              "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+            }
+          ]
+        },
+        "blockers": [],
+        "coverage": [
+          {
+            "kind": "input_validation_absent",
+            "detail": "No complete business-policy enforcement established for GET.title",
+            "at": {
+              "file": "store.php",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 185,
+              "end_byte": 213
+            }
+          }
+        ],
+        "scope": "Bounded PHP source-to-operation flow; SQL text and bound parameters have separate roles."
+      },
+      "id": "candidate:v1:98e15c5c634cd88cbd58923e28bf3e3073ab38137cb934e864f78adae2e07c99",
+      "entry_id": "entry:v1:e018372823388262db8f265d38660bf550c3c6d261261453f009878d8e480799",
+      "invocation_context_id": "invocation:v1:9cf8e552937c33c0fa7e96adc3a9e7d24a34f7e56d55c61da6476f7f1e3238b6",
+      "function_id": "fn:v1:ad9dba3f87a9ad06b15c552d8ab70ea53dc9bfa572e7a41534a541c5967b2b24",
+      "kind": "sql_query_candidate",
+      "sink": {
+        "kind": "sql_query_candidate",
+        "text": "$statement-\u003eexecute([$name])",
+        "span": {
+          "file": "store.php",
+          "start_line": 8,
+          "end_line": 8,
+          "start_byte": 185,
+          "end_byte": 213
+        },
+        "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+      },
+      "dependencies": [
+        {
+          "sink_slot": "sql_parameters",
+          "source": {
+            "kind": "input_source",
+            "text": "$_GET['title']",
+            "span": {
+              "file": "two.php",
+              "start_line": 3,
+              "end_line": 3,
+              "start_byte": 45,
+              "end_byte": 59
+            },
+            "sha256": "0566254628ef368be6272dbff70bd190cb10c7d519ea3eb064caeb0958d535f3"
+          },
+          "transfers": [
+            {
+              "kind": "argument_to_parameter",
+              "text": "$name",
+              "span": {
+                "file": "store.php",
+                "start_line": 6,
+                "end_line": 6,
+                "start_byte": 94,
+                "end_byte": 99
+              },
+              "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+            },
+            {
+              "kind": "value_reference",
+              "text": "$name",
+              "span": {
+                "file": "store.php",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 206,
+                "end_byte": 211
+              },
+              "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+            }
+          ]
+        }
+      ],
+      "context": [
+        {
+          "kind": "invoked_callable",
+          "text": "\u003c?php\nrequire_once 'store.php';\nfind_by_name($_GET['title']);\necho '\u003cdiv\u003e' . theme_name() . '\u003c/div\u003e';\n",
+          "span": {
+            "file": "two.php",
+            "start_line": 1,
+            "end_line": 5,
+            "start_byte": 0,
+            "end_byte": 102
+          },
+          "sha256": "0566254628ef368be6272dbff70bd190cb10c7d519ea3eb064caeb0958d535f3"
+        },
+        {
+          "kind": "entry_registration",
+          "text": "",
+          "span": {
+            "file": "two.php",
+            "start_line": 1,
+            "end_line": 5,
+            "start_byte": 0,
+            "end_byte": 102
+          },
+          "sha256": "0566254628ef368be6272dbff70bd190cb10c7d519ea3eb064caeb0958d535f3"
+        },
+        {
+          "kind": "helper_definition",
+          "text": "function find_by_name($name) {\n    $statement = connection()-\u003eprepare('SELECT * FROM items WHERE name = ?');\n    $statement-\u003eexecute([$name]);\n    return $statement;\n}",
+          "span": {
+            "file": "store.php",
+            "start_line": 6,
+            "end_line": 10,
+            "start_byte": 72,
+            "end_byte": 239
+          },
+          "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+        },
+        {
+          "kind": "call_binding",
+          "text": "find_by_name($_GET['title'])",
+          "span": {
+            "file": "two.php",
+            "start_line": 3,
+            "end_line": 3,
+            "start_byte": 32,
+            "end_byte": 60
+          },
+          "sha256": "0566254628ef368be6272dbff70bd190cb10c7d519ea3eb064caeb0958d535f3"
+        },
+        {
+          "kind": "helper_definition",
+          "text": "function connection() {\n    return new PDO('sqlite:items.db');\n}",
+          "span": {
+            "file": "store.php",
+            "start_line": 2,
+            "end_line": 4,
+            "start_byte": 6,
+            "end_byte": 70
+          },
+          "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+        },
+        {
+          "kind": "call_binding",
+          "text": "connection()",
+          "span": {
+            "file": "store.php",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 120,
+            "end_byte": 132
+          },
+          "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+        },
+        {
+          "kind": "sink_binding",
+          "text": "execute",
+          "span": {
+            "file": "store.php",
+            "start_line": 8,
+            "end_line": 8,
+            "start_byte": 197,
+            "end_byte": 204
+          },
+          "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+        },
+        {
+          "kind": "statement_preparation",
+          "text": "$statement = connection()-\u003eprepare('SELECT * FROM items WHERE name = ?')",
+          "span": {
+            "file": "store.php",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 107,
+            "end_byte": 179
+          },
+          "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+        },
+        {
+          "kind": "query_text",
+          "text": "'SELECT * FROM items WHERE name = ?'",
+          "span": {
+            "file": "store.php",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 142,
+            "end_byte": 178
+          },
+          "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+        },
+        {
+          "kind": "source_excerpt",
+          "text": "\u003c?php\nfunction connection() {\n    return new PDO('sqlite:items.db');\n}\n\nfunction find_by_name($name) {\n    $statement = connection()-\u003eprepare('SELECT * FROM items WHERE name = ?');\n    $statement-\u003eexecute([$name]);\n    return $statement;\n}\n\nfunction theme_name() {\n    $theme = $_COOKIE['theme'];\n    return $theme;\n}\n",
+          "span": {
+            "file": "store.php",
+            "start_line": 1,
+            "end_line": 16,
+            "start_byte": 0,
+            "end_byte": 318
+          },
+          "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+        }
+      ],
+      "gaps": [
+        {
+          "kind": "input_validation_absent",
+          "detail": "No complete business-policy enforcement established for GET.title",
+          "at": {
+            "file": "store.php",
+            "start_line": 8,
+            "end_line": 8,
+            "start_byte": 185,
+            "end_byte": 213
+          }
+        }
+      ],
+      "assessment": {
+        "request_digest": "4b2b83277c92302f975cd9d26fe268ce4df0ec6c80862cf1dc24ba91bf3a192c",
+        "answer_details": {
+          "operation": {
+            "choice": "runs_sql",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "runs_sql",
+                "probability": 0.97
+              }
+            ]
+          },
+          "request_control": {
+            "choice": "statement_text",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "statement_text",
+                "probability": 0.97
+              }
+            ]
+          }
+        },
+        "finding_status": "needs_evidence",
+        "blocking_gaps": [
+          {
+            "kind": "bound_parameters_only",
+            "detail": "A vulnerable answer needs request-derived data in the SQL text; every request-derived value of this call is in another argument and the scanner found no interpolated statement text",
+            "at": {
+              "file": "store.php",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 185,
+              "end_byte": 213
+            }
+          }
+        ],
+        "answers": {
+          "injection_protection": "unknown",
+          "operation": "runs_sql",
+          "request_control": "statement_text"
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "status": "completed",
+        "provider": "openai",
+        "model": "fixture-model",
+        "question_version": "sql-text-operation-v1",
+        "protection": "uncertain",
+        "reason": "The answer that the request changes the statement has no request value in the statement text; the record stays Review."
+      }
+    },
+    {
+      "input_facts": {
+        "version": 1,
+        "acquisition": "http",
+        "framework": "php",
+        "binding": {
+          "kind": "entry_registration",
+          "text": "",
+          "span": {
+            "file": "two.php",
+            "start_line": 1,
+            "end_line": 5,
+            "start_byte": 0,
+            "end_byte": 102
+          },
+          "sha256": "0566254628ef368be6272dbff70bd190cb10c7d519ea3eb064caeb0958d535f3"
+        },
+        "values": [
+          {
+            "dependency": 0,
+            "origin": "http.cookies",
+            "initial_type": "unknown",
+            "sink_type": "unknown",
+            "source": {
+              "kind": "input_source",
+              "text": "$_COOKIE['theme']",
+              "span": {
+                "file": "store.php",
+                "start_line": 13,
+                "end_line": 13,
+                "start_byte": 278,
+                "end_byte": 295
+              },
+              "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+            },
+            "transfers": [
+              {
+                "kind": "assignment",
+                "text": "$theme = $_COOKIE['theme']",
+                "span": {
+                  "file": "store.php",
+                  "start_line": 13,
+                  "end_line": 13,
+                  "start_byte": 269,
+                  "end_byte": 295
+                },
+                "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+              },
+              {
+                "kind": "value_reference",
+                "text": "$theme",
+                "span": {
+                  "file": "store.php",
+                  "start_line": 14,
+                  "end_line": 14,
+                  "start_byte": 308,
+                  "end_byte": 314
+                },
+                "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+              },
+              {
+                "kind": "helper_return",
+                "text": "theme_name()",
+                "span": {
+                  "file": "two.php",
+                  "start_line": 4,
+                  "end_line": 4,
+                  "start_byte": 77,
+                  "end_byte": 89
+                },
+                "sha256": "0566254628ef368be6272dbff70bd190cb10c7d519ea3eb064caeb0958d535f3"
+              },
+              {
+                "kind": "string_construction",
+                "text": "'\u003cdiv\u003e' . theme_name()",
+                "span": {
+                  "file": "two.php",
+                  "start_line": 4,
+                  "end_line": 4,
+                  "start_byte": 67,
+                  "end_byte": 89
+                },
+                "sha256": "0566254628ef368be6272dbff70bd190cb10c7d519ea3eb064caeb0958d535f3"
+              }
+            ]
+          }
+        ],
+        "controls": [
+          {
+            "kind": "invoked_callable",
+            "text": "\u003c?php\nrequire_once 'store.php';\nfind_by_name($_GET['title']);\necho '\u003cdiv\u003e' . theme_name() . '\u003c/div\u003e';\n",
+            "span": {
+              "file": "two.php",
+              "start_line": 1,
+              "end_line": 5,
+              "start_byte": 0,
+              "end_byte": 102
+            },
+            "sha256": "0566254628ef368be6272dbff70bd190cb10c7d519ea3eb064caeb0958d535f3"
+          },
+          {
+            "kind": "entry_registration",
+            "text": "",
+            "span": {
+              "file": "two.php",
+              "start_line": 1,
+              "end_line": 5,
+              "start_byte": 0,
+              "end_byte": 102
+            },
+            "sha256": "0566254628ef368be6272dbff70bd190cb10c7d519ea3eb064caeb0958d535f3"
+          },
+          {
+            "kind": "helper_definition",
+            "text": "function find_by_name($name) {\n    $statement = connection()-\u003eprepare('SELECT * FROM items WHERE name = ?');\n    $statement-\u003eexecute([$name]);\n    return $statement;\n}",
+            "span": {
+              "file": "store.php",
+              "start_line": 6,
+              "end_line": 10,
+              "start_byte": 72,
+              "end_byte": 239
+            },
+            "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+          },
+          {
+            "kind": "call_binding",
+            "text": "find_by_name($_GET['title'])",
+            "span": {
+              "file": "two.php",
+              "start_line": 3,
+              "end_line": 3,
+              "start_byte": 32,
+              "end_byte": 60
+            },
+            "sha256": "0566254628ef368be6272dbff70bd190cb10c7d519ea3eb064caeb0958d535f3"
+          },
+          {
+            "kind": "helper_definition",
+            "text": "function connection() {\n    return new PDO('sqlite:items.db');\n}",
+            "span": {
+              "file": "store.php",
+              "start_line": 2,
+              "end_line": 4,
+              "start_byte": 6,
+              "end_byte": 70
+            },
+            "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+          },
+          {
+            "kind": "call_binding",
+            "text": "connection()",
+            "span": {
+              "file": "store.php",
+              "start_line": 7,
+              "end_line": 7,
+              "start_byte": 120,
+              "end_byte": 132
+            },
+            "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+          },
+          {
+            "kind": "helper_definition",
+            "text": "function theme_name() {\n    $theme = $_COOKIE['theme'];\n    return $theme;\n}",
+            "span": {
+              "file": "store.php",
+              "start_line": 12,
+              "end_line": 15,
+              "start_byte": 241,
+              "end_byte": 317
+            },
+            "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+          },
+          {
+            "kind": "call_binding",
+            "text": "theme_name()",
+            "span": {
+              "file": "two.php",
+              "start_line": 4,
+              "end_line": 4,
+              "start_byte": 77,
+              "end_byte": 89
+            },
+            "sha256": "0566254628ef368be6272dbff70bd190cb10c7d519ea3eb064caeb0958d535f3"
+          },
+          {
+            "kind": "render_binding",
+            "text": "'\u003cdiv\u003e' . theme_name() . '\u003c/div\u003e'",
+            "span": {
+              "file": "two.php",
+              "start_line": 4,
+              "end_line": 4,
+              "start_byte": 67,
+              "end_byte": 100
+            },
+            "sha256": "0566254628ef368be6272dbff70bd190cb10c7d519ea3eb064caeb0958d535f3"
+          }
+        ]
+      },
+      "analysis_components": {
+        "pack": {
+          "id": "pack.xss",
+          "version": "1",
+          "digest": "e1a0836bb3ddf0de4ba038a07255167c288786d4d918fdddaa66dd373b2980ad"
+        },
+        "components": [
+          {
+            "id": "claim.xss",
+            "version": "1",
+            "digest": "f669171003745f3641279d346937235cc3daa06c934649040b63b89885d1a1c1"
+          },
+          {
+            "id": "context.xss",
+            "version": "1",
+            "digest": "c1c97fd88df5210feb15cedc47f7def8e83c1d6b4a0b2fefe05c0f59dca0f7d3"
+          },
+          {
+            "id": "evidence.xss",
+            "version": "1",
+            "digest": "fcb9f2e2413a93777d0c4101b319b0e3d39a128eb7d912ba63a424b1f9a1fe64"
+          },
+          {
+            "id": "flow.xss",
+            "version": "1",
+            "digest": "f65d1c52b2542148e08517334b4792caad8e6e1a44eb17094db72100e4585746"
+          },
+          {
+            "id": "language.xss.php",
+            "version": "2",
+            "digest": "093463765c7011c217a56fc8478063b701589082222c3efa0b34ac99a011fdea"
+          },
+          {
+            "id": "pack.xss",
+            "version": "1",
+            "digest": "e1a0836bb3ddf0de4ba038a07255167c288786d4d918fdddaa66dd373b2980ad"
+          },
+          {
+            "id": "protection.xss",
+            "version": "1",
+            "digest": "1b273b0eaeb9d88f3f9292bfe378b9912e8f3101bd760d118e950f9ceacc2a69"
+          },
+          {
+            "id": "render.php-html-output-v1",
+            "version": "1",
+            "digest": "7f065e5bb86bdda98610b95e675adbbecb75e2749f1d24b668d92a1a75f4fa67"
+          },
+          {
+            "id": "source.php-input-v1",
+            "version": "1",
+            "digest": "9ed1ea3cbc21126cf212818d58b875f6b3fc8646218e37616b30434a6cc46fcc"
+          }
+        ],
+        "digest": "4532a9b2cc5e8a007164a88dd91463697369d6d7f044eb0bd7d62ac65bd8d2ac",
+        "required": [
+          "dispatch_binding",
+          "entry_registration",
+          "render_binding",
+          "render_context",
+          "render_source"
+        ],
+        "limits": [
+          "bounded existing adapters only; no additional discovery or safety guarantees",
+          "existing bounded PHP adapters; runtime types remain unknown; unresolved helper bodies, loops and dynamic includes retain existing gaps",
+          "existing bounded XSS adapters only; selected interpretation never supplies missing source facts"
+        ]
+      },
+      "xss": {
+        "type": "reflected",
+        "entry_kind": "server",
+        "output_context": "html_text",
+        "content_type": "text/html",
+        "protection": "raw",
+        "protection_reason": "A supported source path reaches HTML without context-appropriate escaping; unknown siblings remain explicit.",
+        "origin_resolved": true,
+        "paths": [
+          {
+            "dependency": 0,
+            "protection": "raw",
+            "output_context": "html_text"
+          }
+        ]
+      },
+      "api_model": {
+        "id": "php-html-output-v1",
+        "library": "php",
+        "semantics": "PHP echo/print and string interpolation emit HTML directly; there is no autoescaping. htmlspecialchars (with its actual flags) escapes HTML text and quoted non-active attributes; it does not establish script or URL-scheme safety.",
+        "reference": "https://www.php.net/manual/en/function.echo.php"
+      },
+      "completeness": {
+        "model_facts": [
+          "output_context=html_text",
+          "protection=raw",
+          "origin_resolved=true"
+        ],
+        "claim_kind": "xss",
+        "required": [
+          "render_source",
+          "render_binding",
+          "render_context",
+          "entry_registration",
+          "dispatch_binding"
+        ],
+        "evidence": {
+          "dispatch_binding": [
+            {
+              "kind": "entry_registration",
+              "text": "",
+              "span": {
+                "file": "two.php",
+                "start_line": 1,
+                "end_line": 5,
+                "start_byte": 0,
+                "end_byte": 102
+              },
+              "sha256": "0566254628ef368be6272dbff70bd190cb10c7d519ea3eb064caeb0958d535f3"
+            }
+          ],
+          "entry_registration": [
+            {
+              "kind": "entry_registration",
+              "text": "",
+              "span": {
+                "file": "two.php",
+                "start_line": 1,
+                "end_line": 5,
+                "start_byte": 0,
+                "end_byte": 102
+              },
+              "sha256": "0566254628ef368be6272dbff70bd190cb10c7d519ea3eb064caeb0958d535f3"
+            }
+          ],
+          "render_binding": [
+            {
+              "kind": "render_binding",
+              "text": "'\u003cdiv\u003e' . theme_name() . '\u003c/div\u003e'",
+              "span": {
+                "file": "two.php",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 67,
+                "end_byte": 100
+              },
+              "sha256": "0566254628ef368be6272dbff70bd190cb10c7d519ea3eb064caeb0958d535f3"
+            }
+          ],
+          "render_context": [
+            {
+              "kind": "html_output",
+              "text": "'\u003cdiv\u003e' . theme_name() . '\u003c/div\u003e'",
+              "span": {
+                "file": "two.php",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 67,
+                "end_byte": 100
+              },
+              "sha256": "0566254628ef368be6272dbff70bd190cb10c7d519ea3eb064caeb0958d535f3"
+            }
+          ],
+          "render_source": [
+            {
+              "kind": "input_source",
+              "text": "$_COOKIE['theme']",
+              "span": {
+                "file": "store.php",
+                "start_line": 13,
+                "end_line": 13,
+                "start_byte": 278,
+                "end_byte": 295
+              },
+              "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+            }
+          ]
+        },
+        "blockers": [],
+        "coverage": [],
+        "scope": "Bounded source-to-rendering flow; output context and protections are scoped to this sink."
+      },
+      "id": "candidate:v1:05535a0c3b0f0b5f219f4455618b24197588064ede2cf8ddae9071b74fd16436",
+      "entry_id": "entry:v1:e018372823388262db8f265d38660bf550c3c6d261261453f009878d8e480799",
+      "invocation_context_id": "invocation:v1:9cf8e552937c33c0fa7e96adc3a9e7d24a34f7e56d55c61da6476f7f1e3238b6",
+      "kind": "xss_candidate",
+      "sink": {
+        "kind": "html_output",
+        "text": "'\u003cdiv\u003e' . theme_name() . '\u003c/div\u003e'",
+        "span": {
+          "file": "two.php",
+          "start_line": 4,
+          "end_line": 4,
+          "start_byte": 67,
+          "end_byte": 100
+        },
+        "sha256": "0566254628ef368be6272dbff70bd190cb10c7d519ea3eb064caeb0958d535f3"
+      },
+      "dependencies": [
+        {
+          "source": {
+            "kind": "input_source",
+            "text": "$_COOKIE['theme']",
+            "span": {
+              "file": "store.php",
+              "start_line": 13,
+              "end_line": 13,
+              "start_byte": 278,
+              "end_byte": 295
+            },
+            "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+          },
+          "transfers": [
+            {
+              "kind": "assignment",
+              "text": "$theme = $_COOKIE['theme']",
+              "span": {
+                "file": "store.php",
+                "start_line": 13,
+                "end_line": 13,
+                "start_byte": 269,
+                "end_byte": 295
+              },
+              "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+            },
+            {
+              "kind": "value_reference",
+              "text": "$theme",
+              "span": {
+                "file": "store.php",
+                "start_line": 14,
+                "end_line": 14,
+                "start_byte": 308,
+                "end_byte": 314
+              },
+              "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+            },
+            {
+              "kind": "helper_return",
+              "text": "theme_name()",
+              "span": {
+                "file": "two.php",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 77,
+                "end_byte": 89
+              },
+              "sha256": "0566254628ef368be6272dbff70bd190cb10c7d519ea3eb064caeb0958d535f3"
+            },
+            {
+              "kind": "string_construction",
+              "text": "'\u003cdiv\u003e' . theme_name()",
+              "span": {
+                "file": "two.php",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 67,
+                "end_byte": 89
+              },
+              "sha256": "0566254628ef368be6272dbff70bd190cb10c7d519ea3eb064caeb0958d535f3"
+            }
+          ]
+        }
+      ],
+      "context": [
+        {
+          "kind": "invoked_callable",
+          "text": "\u003c?php\nrequire_once 'store.php';\nfind_by_name($_GET['title']);\necho '\u003cdiv\u003e' . theme_name() . '\u003c/div\u003e';\n",
+          "span": {
+            "file": "two.php",
+            "start_line": 1,
+            "end_line": 5,
+            "start_byte": 0,
+            "end_byte": 102
+          },
+          "sha256": "0566254628ef368be6272dbff70bd190cb10c7d519ea3eb064caeb0958d535f3"
+        },
+        {
+          "kind": "entry_registration",
+          "text": "",
+          "span": {
+            "file": "two.php",
+            "start_line": 1,
+            "end_line": 5,
+            "start_byte": 0,
+            "end_byte": 102
+          },
+          "sha256": "0566254628ef368be6272dbff70bd190cb10c7d519ea3eb064caeb0958d535f3"
+        },
+        {
+          "kind": "helper_definition",
+          "text": "function find_by_name($name) {\n    $statement = connection()-\u003eprepare('SELECT * FROM items WHERE name = ?');\n    $statement-\u003eexecute([$name]);\n    return $statement;\n}",
+          "span": {
+            "file": "store.php",
+            "start_line": 6,
+            "end_line": 10,
+            "start_byte": 72,
+            "end_byte": 239
+          },
+          "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+        },
+        {
+          "kind": "call_binding",
+          "text": "find_by_name($_GET['title'])",
+          "span": {
+            "file": "two.php",
+            "start_line": 3,
+            "end_line": 3,
+            "start_byte": 32,
+            "end_byte": 60
+          },
+          "sha256": "0566254628ef368be6272dbff70bd190cb10c7d519ea3eb064caeb0958d535f3"
+        },
+        {
+          "kind": "helper_definition",
+          "text": "function connection() {\n    return new PDO('sqlite:items.db');\n}",
+          "span": {
+            "file": "store.php",
+            "start_line": 2,
+            "end_line": 4,
+            "start_byte": 6,
+            "end_byte": 70
+          },
+          "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+        },
+        {
+          "kind": "call_binding",
+          "text": "connection()",
+          "span": {
+            "file": "store.php",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 120,
+            "end_byte": 132
+          },
+          "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+        },
+        {
+          "kind": "helper_definition",
+          "text": "function theme_name() {\n    $theme = $_COOKIE['theme'];\n    return $theme;\n}",
+          "span": {
+            "file": "store.php",
+            "start_line": 12,
+            "end_line": 15,
+            "start_byte": 241,
+            "end_byte": 317
+          },
+          "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+        },
+        {
+          "kind": "call_binding",
+          "text": "theme_name()",
+          "span": {
+            "file": "two.php",
+            "start_line": 4,
+            "end_line": 4,
+            "start_byte": 77,
+            "end_byte": 89
+          },
+          "sha256": "0566254628ef368be6272dbff70bd190cb10c7d519ea3eb064caeb0958d535f3"
+        },
+        {
+          "kind": "render_binding",
+          "text": "'\u003cdiv\u003e' . theme_name() . '\u003c/div\u003e'",
+          "span": {
+            "file": "two.php",
+            "start_line": 4,
+            "end_line": 4,
+            "start_byte": 67,
+            "end_byte": 100
+          },
+          "sha256": "0566254628ef368be6272dbff70bd190cb10c7d519ea3eb064caeb0958d535f3"
+        }
+      ],
+      "gaps": [],
+      "assessment": {
+        "request_digest": "a5f4c699fb74e471e1a18d04d87ded17883d5284e78ee8594f83714118b97e62",
+        "answer_details": {
+          "encoding_adequacy": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "output_context": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "sanitizer_effectiveness": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "xss_all_paths_protected": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "xss_exposure": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          }
+        },
+        "finding_status": "needs_evidence",
+        "blocking_gaps": [
+          {
+            "kind": "xss_context_unresolved",
+            "detail": "Answers must agree with the established rendering context and protection facts.",
+            "at": {
+              "file": "",
+              "start_line": 0,
+              "end_line": 0,
+              "start_byte": 0,
+              "end_byte": 0
+            }
+          }
+        ],
+        "answers": {
+          "encoding_adequacy": "unknown",
+          "output_context": "unknown",
+          "sanitizer_effectiveness": "unknown",
+          "xss_all_paths_protected": "unknown",
+          "xss_exposure": "unknown"
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "status": "completed",
+        "provider": "openai",
+        "model": "fixture-model",
+        "question_version": "xss-components-v4",
+        "protection": "uncertain",
+        "reason": "The XSS claim has missing or unresolved source-backed evidence."
+      }
+    }
+  ],
+  "gaps": [],
+  "files": [
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "one.php",
+        "start_line": 1,
+        "end_line": 5,
+        "start_byte": 0,
+        "end_byte": 97
+      },
+      "sha256": "853e6a69002c10ed3e261614f40fd2663fc7dc13ea9d25f8d413fb82ab647628"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "store.php",
+        "start_line": 1,
+        "end_line": 16,
+        "start_byte": 0,
+        "end_byte": 318
+      },
+      "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "three.php",
+        "start_line": 1,
+        "end_line": 5,
+        "start_byte": 0,
+        "end_byte": 81
+      },
+      "sha256": "4f064c67beac0223dd3b51f3f9a07f8e293af71f83e2c7ff50cef99418805fca"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "two.php",
+        "start_line": 1,
+        "end_line": 5,
+        "start_byte": 0,
+        "end_byte": 102
+      },
+      "sha256": "0566254628ef368be6272dbff70bd190cb10c7d519ea3eb064caeb0958d535f3"
+    }
+  ],
+  "limitations": [
+    "ESM relative imports, literal CommonJS requires and direct exported handlers are resolved; dynamic imports, re-exports and mutated module bindings remain uncertain",
+    "Verified Express receiver construction required, with direct registrations or route(path) chains on it; a stored route object and effective middleware are not resolved",
+    "Supported helpers bind identifier parameters and direct returns; finite literal tables and local literal-argument factories retain closure contexts. Unsupported branches/captures, wrappers, unknown calls, recursion and asynchronous continuations remain gaps",
+    "SQL text, NoSQL $where strings, query documents, and request-field validation are candidate findings, not confirmed vulnerabilities",
+    "PHP supports server-mapped file entries with literal and finite-alternative include composition; unresolvable dynamic includes, loops, mutation and whole-program class hierarchies remain gaps",
+    "PHP helper expansion is bounded to depth 4 and 256 calls per entry; framework adapters and template engines are not modeled",
+    "PHP SQL text, command strings, output rendering and file operands are candidate findings, not confirmed vulnerabilities",
+    "Analyzer family selection: skipped [], only [sql,xss]. Excluded records remain unassessed; existing deterministic findings are retained. This scope choice is not an assessment.",
+    "Judged 5 distinct candidate signatures across 5 total entry contexts (0 derived across equivalent entry contexts)."
+  ],
+  "analysis_guidelines": [
+    {
+      "id": "php",
+      "version": "2",
+      "languages": [
+        "php"
+      ]
+    }
+  ],
+  "only_families": [
+    "sql",
+    "xss"
+  ],
+  "shared_code": {
+    "version": 2,
+    "places": [
+      {
+        "id": "place:v1:29c897e45e58c3e4f03b8fc0f0c21bebd46c6f2f4ac19cce81e863b37392edaa",
+        "role": "value_step",
+        "evidence_kind": "helper_definition",
+        "location": {
+          "file": "store.php",
+          "start_line": 12,
+          "end_line": 15,
+          "start_byte": 241,
+          "end_byte": 317
+        },
+        "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617",
+        "title": "function theme_name() {",
+        "counts": {
+          "entries": 2,
+          "entries_with_finding": 2,
+          "findings": 2,
+          "review": 0,
+          "protected": 0,
+          "not_applicable": 0
+        },
+        "entries": [
+          {
+            "entry_id": "entry:v1:280233c951e773a51956f6f02905bfbf8752f0cc441ba73fbccfcf569c3a4b63",
+            "use_ids": [
+              "candidate:v1:0f23e9ece85d2d483e197579139bd80c08491c4090d75a55beb94aa79d3480d4"
+            ],
+            "statuses": [
+              "poor_practice"
+            ],
+            "input_source_here": "inside"
+          },
+          {
+            "entry_id": "entry:v1:e018372823388262db8f265d38660bf550c3c6d261261453f009878d8e480799",
+            "use_ids": [
+              "candidate:v1:05535a0c3b0f0b5f219f4455618b24197588064ede2cf8ddae9071b74fd16436"
+            ],
+            "statuses": [
+              "poor_practice"
+            ],
+            "input_source_here": "inside"
+          }
+        ],
+        "siblings_without": []
+      },
+      {
+        "id": "place:v1:919f783559e7408c4e409f86410e91e12065202b2f9a50667cf15d6d63460cc8",
+        "role": "operation",
+        "evidence_kind": "sql_query_candidate",
+        "location": {
+          "file": "store.php",
+          "start_line": 8,
+          "end_line": 8,
+          "start_byte": 185,
+          "end_byte": 213
+        },
+        "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617",
+        "title": "function find_by_name($name) {",
+        "counts": {
+          "entries": 3,
+          "entries_with_finding": 0,
+          "findings": 0,
+          "review": 2,
+          "protected": 1,
+          "not_applicable": 0
+        },
+        "entries": [
+          {
+            "entry_id": "entry:v1:280233c951e773a51956f6f02905bfbf8752f0cc441ba73fbccfcf569c3a4b63",
+            "use_ids": [
+              "candidate:v1:080701367641695e90cdedda73a62be442b9f785876de1237f724c8be33a4a5f"
+            ],
+            "statuses": [
+              "needs_evidence"
+            ],
+            "input_source_here": null
+          },
+          {
+            "entry_id": "entry:v1:9cfd7de77ae366e7e2dfc87c9b55f2f3c60c3d8aae1a196377ef26fd506642d2",
+            "use_ids": [
+              "candidate:v1:8d3623833b9968385afae448038cc73877fdfeb516f883cb167f8c6e9f9a1291"
+            ],
+            "statuses": [
+              "protected_for_claim"
+            ],
+            "input_source_here": null
+          },
+          {
+            "entry_id": "entry:v1:e018372823388262db8f265d38660bf550c3c6d261261453f009878d8e480799",
+            "use_ids": [
+              "candidate:v1:98e15c5c634cd88cbd58923e28bf3e3073ab38137cb934e864f78adae2e07c99"
+            ],
+            "statuses": [
+              "needs_evidence"
+            ],
+            "input_source_here": null
+          }
+        ],
+        "siblings_without": []
+      }
+    ],
+    "cards": [
+      {
+        "id": "card:v1:06376b4b316374f93886aee09793014ccac684769db02fb879a8c5c8191803f9",
+        "function_id": "fn:v1:ad9dba3f87a9ad06b15c552d8ab70ea53dc9bfa572e7a41534a541c5967b2b24",
+        "place_ids": [
+          "place:v1:919f783559e7408c4e409f86410e91e12065202b2f9a50667cf15d6d63460cc8"
+        ]
+      }
+    ],
+    "included_pages": []
+  },
+  "sensitive_fields": {
+    "source": "foundation",
+    "sha256": "f8be457fef15e970068a3d52ca3bc7eca0cce8986d8edb47fda72816e0b10e85",
+    "entries": {
+      "credentials": [
+        "*password*",
+        "*passwd*",
+        "*secret*",
+        "*token",
+        "*_token_*",
+        "*_pwd_*",
+        "*_passphrase_*",
+        "*_passcode_*",
+        "*_recovery_code_*",
+        "*_otp_*",
+        "*_totp_*",
+        "*_mfa_*",
+        "*_credential_*",
+        "*_credentials_*",
+        "*_jwt_*",
+        "*_bearer_*",
+        "*_api_key_*",
+        "*_private_key_*",
+        "*_access_key_*",
+        "*_session_id_*",
+        "*_cvv_*",
+        "*_cvv2_*",
+        "*_cvc_*",
+        "authorization",
+        "cookie"
+      ],
+      "identifiers": [
+        "username",
+        "address",
+        "*_email_*",
+        "*_email_address_*",
+        "*_phone_*",
+        "*_phone_number_*",
+        "*_telephone_*",
+        "*_cellphone_*",
+        "*_mobile_*",
+        "*_full_name_*",
+        "*_first_name_*",
+        "*_given_name_*",
+        "*_last_name_*",
+        "*_surname_*",
+        "*_family_name_*",
+        "*_street_address_*",
+        "*_dob_*",
+        "*_date_of_birth_*",
+        "*_birthdate_*",
+        "*_birthday_*",
+        "*_national_id_*",
+        "*_passport_*",
+        "*_driver_license_*",
+        "*_drivers_license_*",
+        "*_driver_licence_*",
+        "*_drivers_licence_*",
+        "*_driving_licence_*",
+        "*_diagnosis_*",
+        "*_medical_record_number_*",
+        "*_iban_*",
+        "*_bank_account_*",
+        "*_bank_acct_*",
+        "*_account_number_*",
+        "*_account_no_*",
+        "*_credit_card_*",
+        "*_credit_card_number_*",
+        "*_card_number_*",
+        "*_card_no_*"
+      ],
+      "tax_ids": [
+        "*_ssn_*",
+        "*_ss_number_*",
+        "*_ss_no_*",
+        "*_social_security_number_*",
+        "*_social_security_no_*",
+        "*_national_insurance_number_*",
+        "*_tax_id_*",
+        "*_taxpayer_identification_number_*",
+        "*_vat_number_*",
+        "tin",
+        "itin",
+        "ein"
+      ]
+    }
+  }
+}

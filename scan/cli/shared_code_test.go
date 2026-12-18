@@ -3,6 +3,8 @@ package cli
 import (
 	"bytes"
 	"compress/gzip"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -24,8 +26,9 @@ import (
 
 // sharedCodeStubClient answers the SQL statement questions for a local
 // stub judge. A request whose source reads the shelf parameter is answered
-// as data only, so that use is protected; every other request is answered
-// as statement text. Other questions get unknown.
+// as data only, so that use is protected; one whose source holds
+// cookie_name as vulnerable statement text; every other request as
+// statement text. Other questions get unknown.
 func sharedCodeStubClient(t *testing.T) func(string, string, string) (*judge.Client, error) {
 	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -41,7 +44,11 @@ func sharedCodeStubClient(t *testing.T) func(string, string, string) (*judge.Cli
 		}
 		_ = json.Unmarshal(raw.Bytes(), &body)
 		control, injection := "statement_text", "unknown"
-		if strings.Contains(raw.String(), "shelf") {
+		switch {
+		case strings.Contains(raw.String(), "cookie_name"):
+			// The cards fixture: a cookie value reaches the query text.
+			injection = "vulnerable"
+		case strings.Contains(raw.String(), "shelf"):
 			control, injection = "data_only", "protected"
 		}
 		values := map[string]string{"operation": "runs_sql", "request_control": control, "injection_protection": injection}
@@ -343,30 +350,105 @@ func TestSharedCodeWrappers(t *testing.T) {
 	}
 }
 
-var updateSharedCodeCapture = flag.Bool("update-shared-code-capture", false, "rewrite the pinned shared code captures")
+var updateSharedCodeCapture = flag.Bool("update-shared-code-capture", false, "rewrite the pinned rule 2 shared code captures and the page pin")
 
 // sharedCodeCaptures are judged reports of this scanner for the JavaScript,
-// Python, PHP, Next.js and hostile-text fixtures, pinned so that both
+// Python, PHP, Next.js, cards and hostile-text fixtures, pinned so that both
 // saved-report readers and the Agent's packet read real scanner output with
-// operation, value step and wrapper places.
+// operation, value step and wrapper places, cards and an included page. They
+// are written by rule 2, under rule2/; the seven captures rule 1 wrote stay
+// frozen beside them (TestSharedCodeRule1Control).
 var sharedCodeCaptures = []struct {
 	file, fixture, families string
 	files                   map[string]string
 	// args select entries; a run of one route lists no place.
 	args []string
 }{
-	{"testdata/shared-code-capture/js/findings.json", "js", "sql,xss", nil, nil},
-	{"testdata/shared-code-capture/py/findings.json", "py", "sql,xss", nil, nil},
-	{"testdata/shared-code-capture/php/findings.json", "php", "sql,xss", nil, nil},
-	{"testdata/shared-code-capture/next/findings.json", "next", "command", nil, nil},
-	{"testdata/shared-code-capture/js-kind/findings.json", "js", "sql,xss", nil, []string{"--entry-kind", "http"}},
-	{"testdata/shared-code-capture/js-route/findings.json", "js", "sql,xss", nil, []string{"--route", "/one"}},
+	{"testdata/shared-code-capture/rule2/js/findings.json", "js", "sql,xss", nil, nil},
+	{"testdata/shared-code-capture/rule2/py/findings.json", "py", "sql,xss", nil, nil},
+	{"testdata/shared-code-capture/rule2/php/findings.json", "php", "sql,xss", nil, nil},
+	{"testdata/shared-code-capture/rule2/next/findings.json", "next", "command", nil, nil},
+	{"testdata/shared-code-capture/rule2/js-kind/findings.json", "js", "sql,xss", nil, []string{"--entry-kind", "http"}},
+	{"testdata/shared-code-capture/rule2/js-route/findings.json", "js", "sql,xss", nil, []string{"--route", "/one"}},
+	{sharedCardsCapture, "cards", "sql,xss", nil, nil},
 	// Last: scanSharedCodeFiles moves the fixture root until the test ends.
-	{"testdata/shared-code-capture/hostile/findings.json.gz", "", "sql,xss", sharedHostileApp, nil},
+	{"testdata/shared-code-capture/rule2/hostile/findings.json.gz", "", "sql,xss", sharedHostileApp, nil},
 }
 
-// TestSharedCodeCapture holds the pinned captures equal to the scanner's
-// output. Run it with -update-shared-code-capture after a deliberate change.
+// sharedCardsCapture is the judged report of the cards fixture: one
+// function's two lines with three callers, Confirmed, Poor practice and
+// Review at one line, a line whose records are all Protected, a line outside
+// a function on three entries and an included page.
+const sharedCardsCapture = "testdata/shared-code-capture/rule2/cards/findings.json"
+
+// sharedCodeRule1Captures are the seven captures rule 1 wrote, by name, with
+// the SHA-256 of their bytes. They are frozen controls: no test rewrites
+// them, both readers accept them and the Agent's packet tests read them.
+var sharedCodeRule1Captures = map[string]string{
+	"js/findings.json":         "871cb3d648bee5b48bccdfd844e5460e33d020da913d2c0b25bc7dc3bbf1136a",
+	"py/findings.json":         "207172d8b9ad001e549bf8381877971efd8dba155464d5dcd8a71cf3a1a88c63",
+	"php/findings.json":        "a4aff59cb62042870ab80a8aa08a240b63b394fc803180baa17d3c393fcb5f38",
+	"next/findings.json":       "16b41de8b5ef0afae7105864c68b494dd4f574739c0d9383fe741c8d6355ff72",
+	"js-kind/findings.json":    "aa91d1072d789589cc99fa7a01517fdbb1f7e6444a52ea965aa08d2d24d155fa",
+	"js-route/findings.json":   "1bc95101b8329350a55f374851ceb154d4394f3a06a5c535ea47309d679d0e21",
+	"hostile/findings.json.gz": "edf9b3e6a04b9d11ea73fd79a6c8a03edb385542c985c1a303c2f03a28b3088b",
+}
+
+// TestSharedCodeRule1Control holds the seven rule 1 captures to their bytes,
+// reads each with the saved reader, which recomputes rule 1 and requires
+// equal bytes, and compares it with the rule 2 capture of the same fixture:
+// every member but shared_code is equal, and rule 2's places that rule 1
+// lists are rule 1's places.
+func TestSharedCodeRule1Control(t *testing.T) {
+	for name, digest := range sharedCodeRule1Captures {
+		raw, err := os.ReadFile(filepath.Join("testdata/shared-code-capture", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if sum := sha256.Sum256(raw); hex.EncodeToString(sum[:]) != digest {
+			t.Fatalf("%s: the frozen rule 1 capture changed", name)
+		}
+		if strings.HasSuffix(name, ".gz") {
+			if raw, err = sharedCaptureDecode(raw); err != nil {
+				t.Fatal(err)
+			}
+		}
+		old, err := analysis.ReadSaved(raw)
+		if err != nil || old.SharedCode == nil || old.SharedCode.Version != 1 || old.SharedCode.Cards != nil {
+			t.Fatalf("%s: rule 1 capture: %v", name, err)
+		}
+		current, err := os.ReadFile(filepath.Join("testdata/shared-code-capture/rule2", name))
+		if err == nil && strings.HasSuffix(name, ".gz") {
+			current, err = sharedCaptureDecode(current)
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		rule2, err := analysis.ReadSaved(current)
+		if err != nil || rule2.SharedCode.Version != analysis.SharedCodeRuleVersion {
+			t.Fatalf("%s: rule 2 capture: %v", name, err)
+		}
+		without := func(raw []byte) map[string]any {
+			var doc map[string]any
+			if err := json.Unmarshal(raw, &doc); err != nil {
+				t.Fatal(err)
+			}
+			delete(doc, "shared_code")
+			return doc
+		}
+		a, _ := json.Marshal(without(raw))
+		b, _ := json.Marshal(without(current))
+		listed, _ := json.Marshal(rule2.SharedCode.ListedPlaces())
+		places, _ := json.Marshal(old.SharedCode.Places)
+		if !bytes.Equal(a, b) || !bytes.Equal(listed, places) {
+			t.Fatalf("%s: rule 2 changed more than the shared code list", name)
+		}
+	}
+}
+
+// TestSharedCodeCapture holds the pinned rule 2 captures equal to the
+// scanner's output. Run it with -update-shared-code-capture after a
+// deliberate change; it rewrites rule2/ only.
 func TestSharedCodeCapture(t *testing.T) {
 	paths := make([]string, len(sharedCodeCaptures))
 	for n, c := range sharedCodeCaptures {
@@ -490,9 +572,9 @@ func TestSharedCodePlaceIDs(t *testing.T) {
 }
 
 // TestSharedCodeExportPaths checks each path that runs Enrich: the text
-// output, SARIF export of a report without the list, and HTML of a report
-// that is not native presentation 7. Native HTML of a report without the list
-// renders no section and says that the build did not record it.
+// output and HTML of a report that is not native presentation 7. Native HTML
+// and SARIF of a report without the list read it as written: the page says
+// that the build did not record the list.
 func TestSharedCodeExportPaths(t *testing.T) {
 	raw, err := os.ReadFile("testdata/shared-code-capture/js/findings.json")
 	if err != nil {
@@ -529,13 +611,10 @@ func TestSharedCodeExportPaths(t *testing.T) {
 	if err := json.Unmarshal(out.Bytes(), &sarif); err != nil {
 		t.Fatal(err)
 	}
-	var property struct {
-		Version int            `json:"version"`
-		Places  map[string]int `json:"places"`
-	}
-	if err := json.Unmarshal(sarif.Runs[0].Properties["zazzles_shared_code"], &property); err != nil || property.Version != 1 ||
-		property.Places["operation"] != 2 || property.Places["value_step"] != 1 || property.Places["wrapper"] != 0 {
-		t.Fatalf("SARIF of an older report: %s", sarif.Runs[0].Properties["zazzles_shared_code"])
+	// A native report is read as written, without Enrich: the list it does
+	// not record is not computed for SARIF.
+	if property := sarif.Runs[0].Properties["zazzles_shared_code"]; property != nil {
+		t.Fatalf("SARIF of an older report: %s", property)
 	}
 	report["presentation_version"] = 0.0
 	delete(report, "findings")

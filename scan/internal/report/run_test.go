@@ -235,7 +235,7 @@ func TestRunPublicationFailure(t *testing.T) {
 			if tc.stage == "size" {
 				p.limit = 1
 			}
-			dir, err := writeBundle(base, newRunTestReport(), p)
+			dir, err := writeBundle(base, PrepareFresh(newRunTestReport()), p)
 			if err == nil || dir == "" {
 				t.Fatalf("partial run = %q, err = %v", dir, err)
 			}
@@ -250,7 +250,7 @@ func TestRunPublicationFailure(t *testing.T) {
 	t.Run("manifest over its limit", func(t *testing.T) {
 		p := newRunPublication(m)
 		p.manifestLimit = len(expected) - 1
-		dir, err := writeBundle(base, newRunTestReport(), p)
+		dir, err := writeBundle(base, PrepareFresh(newRunTestReport()), p)
 		if err == nil || !strings.HasPrefix(err.Error(), "size_limit:") {
 			t.Fatalf("err = %v", err)
 		}
@@ -301,7 +301,7 @@ func TestRunPublicationFailure(t *testing.T) {
 				}
 				return nil
 			}
-			dir, err := writeBundle(base, newRunTestReport(), p)
+			dir, err := writeBundle(base, PrepareFresh(newRunTestReport()), p)
 			if err == nil || !strings.Contains(err.Error(), "unsafe_file") {
 				t.Fatalf("unexpected publication: %v", err)
 			}

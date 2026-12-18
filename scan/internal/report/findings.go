@@ -11,6 +11,7 @@ import (
 // Enrich adds deterministic display records while preserving raw evidence and assessments.
 // Rebuilding from uses also lets older saved reports use the current presentation guidelines.
 func Enrich(r *analysis.AnalysisReport) {
+	prepareCounts.enrich.Add(1)
 	enrichFindings(r)
 	// Shared code reads the final statuses, so it runs last and changes
 	// nothing else.

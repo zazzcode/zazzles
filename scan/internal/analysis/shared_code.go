@@ -14,10 +14,15 @@ import (
 
 // SharedCodeRuleVersion identifies the rule that lists shared places. Any
 // change to the rule raises it, so a reader recomputes only a report written
-// by the same rule.
-const SharedCodeRuleVersion = 1
+// by the same rule. Rule 2 lists the operation places without the rule 1
+// filter on active outcomes and saves the cards and included pages.
+const SharedCodeRuleVersion = 2
 
-// Roles of a shared place under rule version 1.
+// sharedCodeRuleOne is the rule that listed places only: no cards, and an
+// operation place only when one of its records is active.
+const sharedCodeRuleOne = 1
+
+// Roles of a shared place under rule versions 1 and 2.
 const (
 	SharedRoleOperation = "operation"
 	SharedRoleValueStep = "value_step"
@@ -37,9 +42,57 @@ const sharedTitleLimit = 120
 
 // SharedCodeReport lists the places in the code that several entries reach.
 // Sharing is a fact; it says nothing about whether one repair is enough.
+// From rule 2 it also saves which places stand on one card of the shared
+// code part and which on an included page: cards and included pages are nil
+// in a rule 1 file and arrays, possibly empty, from rule 2.
 type SharedCodeReport struct {
-	Version int           `json:"version"`
-	Places  []SharedPlace `json:"places"`
+	Version       int                  `json:"version"`
+	Places        []SharedPlace        `json:"places"`
+	Cards         []SharedCard         `json:"cards,omitzero"`
+	IncludedPages []SharedIncludedPage `json:"included_pages,omitzero"`
+}
+
+// SharedCard is one card of the shared code part: the operation places of
+// one function, or the one place of an operation without a recorded
+// function. Its ID is CardID; FunctionID is the only optional member.
+type SharedCard struct {
+	ID         string   `json:"id"`
+	FunctionID string   `json:"function_id,omitempty"`
+	PlaceIDs   []string `json:"place_ids"`
+}
+
+// SharedIncludedPage is an operation place in a file that one page includes
+// and one other entry opens directly: the page's entry owns its records.
+type SharedIncludedPage struct {
+	PlaceID       string `json:"place_id"`
+	OwnerEntryID  string `json:"owner_entry_id"`
+	DirectEntryID string `json:"direct_entry_id"`
+}
+
+// ListedPlaces are the places the views show as facts and as links: under
+// rule 2 and later, the operation places with an active record, as rule 1
+// listed them, and every other place. A quiet operation place stays in the
+// saved file for the cards and is no fact of its own.
+func (s *SharedCodeReport) ListedPlaces() []SharedPlace {
+	if s == nil {
+		return nil
+	}
+	if s.Version <= sharedCodeRuleOne {
+		return s.Places
+	}
+	out := make([]SharedPlace, 0, len(s.Places))
+	for _, p := range s.Places {
+		if sharedListed(p) {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+// sharedListed is the rule 1 filter: an operation or value step is listed
+// when one of its records is active; a wrapper and any other role always.
+func sharedListed(p SharedPlace) bool {
+	return p.Role != SharedRoleOperation && p.Role != SharedRoleValueStep || p.Counts.Findings+p.Counts.Review > 0
 }
 
 // SharedPlace is one place reached by at least two entries.
@@ -96,10 +149,29 @@ type sharedCandidate struct {
 	holder   *Span             // operation: the smallest function holding it
 }
 
-// SharedCode lists the shared places of a report after its final statuses.
-// It reads saved fields only: evidence kinds, spans and digests, entry and use
-// joins, and final statuses. It is a pure function of the report.
+// SharedCode lists the shared places of a report after its final statuses,
+// with its cards and included pages (rule 2). It reads saved fields only:
+// evidence kinds, spans and digests, entry and use joins, and final
+// statuses. It is a pure function of the report.
 func SharedCode(r *AnalysisReport) *SharedCodeReport {
+	out := sharedPlaces(r)
+	out.Cards, out.IncludedPages = sharedRelations(r).saved()
+	return out
+}
+
+// sharedCodeRule1 is the list rule 1 saves for a report: the places of rule
+// 2 that rule 1 listed, and no cards. Only a rule 1 file is checked by it.
+func sharedCodeRule1(r *AnalysisReport) *SharedCodeReport {
+	s := sharedPlaces(r)
+	s.Places = s.ListedPlaces()
+	s.Version = sharedCodeRuleOne
+	return s
+}
+
+// sharedPlaces lists the place rows of rule 2: every operation, value step
+// and wrapper that two or more entries reach. An operation is listed with
+// quiet records only too; a value step needs an active record, as in rule 1.
+func sharedPlaces(r *AnalysisReport) *SharedCodeReport {
 	out := &SharedCodeReport{Version: SharedCodeRuleVersion, Places: []SharedPlace{}}
 	if r == nil {
 		return out
@@ -245,7 +317,7 @@ func sharedPlace(c *sharedCandidate, status, useEntry map[string]string) (Shared
 	}
 	slices.SortFunc(p.Entries, func(a, b SharedPlaceEntry) int { return cmp.Compare(a.EntryID, b.EntryID) })
 	p.Counts = SharedCountsOf(p.Entries, status)
-	if c.key.role != SharedRoleWrapper && p.Counts.Findings+p.Counts.Review == 0 {
+	if c.key.role == SharedRoleValueStep && p.Counts.Findings+p.Counts.Review == 0 {
 		return p, false
 	}
 	return p, true
@@ -530,10 +602,13 @@ func sharedSiblings(r *AnalysisReport, places []SharedPlace, wrappers []sharedKe
 	for _, k := range wrappers {
 		listed[k] = true
 	}
-	folders := map[string]string{}
+	// The folder of an entry is that of its first row; the entries of a
+	// folder are indexed once, so a wrapper reads only its own folders.
+	folders, byFolder := map[string]string{}, map[string][]string{}
 	for _, e := range r.Entries {
 		if _, seen := folders[e.ID]; !seen {
 			folders[e.ID] = path.Dir(e.Location.Span.File)
+			byFolder[folders[e.ID]] = append(byFolder[folders[e.ID]], e.ID)
 		}
 	}
 	for i := range places {
@@ -549,12 +624,13 @@ func sharedSiblings(r *AnalysisReport, places []SharedPlace, wrappers []sharedKe
 				dirs[dir] = true
 			}
 		}
-		for _, e := range r.Entries {
-			if inPlace[e.ID] || !dirs[folders[e.ID]] || slices.Contains(p.SiblingsWithout, e.ID) ||
-				slices.ContainsFunc(cited[e.ID], func(k sharedKey) bool { return k != key && listed[k] }) {
-				continue
+		for dir := range dirs {
+			for _, id := range byFolder[dir] {
+				if inPlace[id] || slices.ContainsFunc(cited[id], func(k sharedKey) bool { return k != key && listed[k] }) {
+					continue
+				}
+				p.SiblingsWithout = append(p.SiblingsWithout, id)
 			}
-			p.SiblingsWithout = append(p.SiblingsWithout, e.ID)
 		}
 		slices.Sort(p.SiblingsWithout)
 	}

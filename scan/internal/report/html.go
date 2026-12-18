@@ -86,8 +86,12 @@ type htmlShared struct {
 	Findings, Review, Protect int
 	Functions, EntryScoped    bool
 	OtherVersion, NotRecorded bool
-	Skipped, Only             []string
-	Facts                     []htmlPlace
+	// View marks cards grouped for this view from a report saved before
+	// cards were recorded; Withheld, a report of a newer rule whose cards
+	// this viewer does not show.
+	View, Withheld bool
+	Skipped, Only  []string
+	Facts          []htmlPlace
 }
 
 type htmlView struct {
@@ -130,12 +134,11 @@ type htmlView struct {
 func HTML(w io.Writer, r *analysis.AnalysisReport) error {
 	if r.SchemaVersion < 3 && r.SourceSchemaVersion == 0 {
 		Enrich(r)
-		return renderReviewHTML(w, r, nil, "regenerated", 0)
+		return HTMLPrepared(w, newPrepared(r, PreparedRegenerated, 0), nil)
 	}
 	if r.SchemaVersion == analysis.ReportSchemaVersion && r.SourceSchemaVersion == 0 && r.PresentationVersion == 0 {
 		copy := *r
-		Enrich(&copy)
-		return HTMLSaved(w, &copy, nil)
+		return HTMLPrepared(w, PrepareFresh(&copy), nil)
 	}
 	return HTMLStandaloneSaved(w, r)
 }
@@ -143,23 +146,32 @@ func HTML(w io.Writer, r *analysis.AnalysisReport) error {
 // HTMLStandaloneSaved renders a decoded saved file without a run manifest.
 // Use its native presentation when available, otherwise regenerate on a copy.
 func HTMLStandaloneSaved(w io.Writer, r *analysis.AnalysisReport) error {
-	if r.SchemaVersion == analysis.ReportSchemaVersion && r.SourceSchemaVersion == 0 &&
-		r.PresentationVersion == 7 && len(r.Uses) == len(r.Findings) {
+	if nativeSaved(r) {
 		return HTMLSaved(w, r, nil)
 	}
-	copy := *r
-	Enrich(&copy)
-	return renderReviewHTML(w, &copy, nil, "regenerated", r.PresentationVersion)
+	return HTMLPrepared(w, PrepareRegenerated(r), nil)
 }
 
 // HTMLSaved renders the supplied presentation and optional already validated
 // run context without recomputing findings, groups or authority.
 func HTMLSaved(w io.Writer, r *analysis.AnalysisReport, run *analysis.RunManifest) error {
-	return renderReviewHTML(w, r, run, "saved", r.PresentationVersion)
+	p, _ := PrepareSaved(r)
+	return HTMLPrepared(w, p, run)
 }
 
-func renderReviewHTML(w io.Writer, r *analysis.AnalysisReport, run *analysis.RunManifest, mode string, sourcePresentation int) error {
-	review, err := BuildReview(r, run)
+// HTMLPrepared renders a prepared report and optional already validated run
+// context. A report of this run is shown as its saved presentation.
+func HTMLPrepared(w io.Writer, p *Prepared, run *analysis.RunManifest) error {
+	mode := PreparedSaved
+	if p.Mode == PreparedRegenerated {
+		mode = PreparedRegenerated
+	}
+	return renderReviewHTML(w, p, run, mode)
+}
+
+func renderReviewHTML(w io.Writer, p *Prepared, run *analysis.RunManifest, mode string) error {
+	r, sourcePresentation := p.Report, p.SourcePresentation
+	review, err := buildReview(r, run, p.Homes, p.HomesErr)
 	if err != nil {
 		return err
 	}
@@ -182,9 +194,10 @@ func renderReviewHTML(w io.Writer, r *analysis.AnalysisReport, run *analysis.Run
 	v.Settings = review.Settings
 	v.Shared = &htmlShared{Cards: review.Cards, Places: h.Totals.Places, Functions: h.Functions, EntryScoped: sharedEntryScoped(r),
 		Skipped: r.SkippedFamilies, Only: r.OnlyFamilies, NotRecorded: r.SharedCode == nil && mode == "saved",
-		Findings: h.Totals.Shared.Findings, Review: h.Totals.Shared.Review, Protect: h.Totals.Shared.Protected}
+		Findings: h.Totals.Shared.Findings, Review: h.Totals.Shared.Review, Protect: h.Totals.Shared.Protected,
+		View: h.Source == analysis.HomesView, Withheld: h.Source == analysis.HomesWithheld}
 	if r.SharedCode != nil {
-		v.Shared.OtherVersion = r.SharedCode.Version != analysis.SharedCodeRuleVersion
+		v.Shared.OtherVersion = r.SharedCode.Version > analysis.SharedCodeRuleVersion
 		v.Shared.Facts = buildSharedFacts(r, h)
 	}
 	v.SensitiveFields = sensitiveFieldLines(r.SensitiveFields)

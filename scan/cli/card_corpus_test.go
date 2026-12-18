@@ -1,0 +1,377 @@
+package cli
+
+import (
+	"bytes"
+	"encoding/json"
+	"os"
+	"slices"
+	"sort"
+	"strings"
+	"testing"
+
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
+)
+
+// cardCorpusFile is the shared corpus of saved cards: changes of the rule 2
+// captures that both saved-report readers accept or refuse. The scanner's
+// analysis tests, the Agent's codescan tests and its scan-inspect and
+// scan-packet commands read it.
+const cardCorpusFile = "testdata/shared-code-capture/rule2/cards/mutations.json"
+
+// cardCase is one change of a capture, written as the members of shared_code
+// it sets or deletes, so that every reader applies it the same way without
+// knowing what it means. Strip deletes shared_code; budget repeats the first
+// place ID of the first card 1,000,001 times.
+type cardCase struct {
+	Name    string         `json:"name"`
+	Capture string         `json:"capture"`
+	Strip   bool           `json:"strip,omitempty"`
+	Set     map[string]any `json:"set,omitempty"`
+	Delete  []string       `json:"delete,omitempty"`
+	Budget  bool           `json:"budget,omitempty"`
+}
+
+type cardCorpus struct {
+	Note    string     `json:"note"`
+	Valid   []cardCase `json:"valid"`
+	Invalid []cardCase `json:"invalid"`
+}
+
+// cardEdit is a change of one capture's shared_code object.
+type cardEdit struct {
+	name, capture string
+	edit          func(t *testing.T, s map[string]any)
+}
+
+// The cards capture holds one function card with the two lookup lines of
+// lib/store.php, one function card with the quiet line of lib/count.php, one
+// card without a function for the top-level line of lib/banner.php and the
+// included page of lib/footer.php.
+var cardValid = []cardEdit{
+	{"rule 2 capture", "rule2/cards", nil},
+	{"no shared place: empty cards and included pages", "rule2/js-route", nil},
+	{"rule 2 capture with value steps", "rule2/js", nil},
+	{"frozen rule 1 capture", "js", nil},
+	{"report without shared code", "rule2/cards", nil},
+	{"newer rule with an unknown role and an unknown member", "rule2/cards", func(t *testing.T, s map[string]any) {
+		s["version"] = 99.0
+		place := map[string]any{}
+		for k, v := range cardPlace(t, s, "lib/banner.php", 0) {
+			place[k] = v
+		}
+		place["id"] = "place:v2:" + strings.Repeat("ab", 32)
+		place["role"], place["evidence_kind"] = "middleware", "middleware_definition"
+		s["places"] = append(s["places"].([]any), place)
+		cardResortPlaces(s)
+		s["registrations"] = []any{}
+	}},
+}
+
+var cardInvalid = []cardEdit{
+	{"cards missing under rule 2", "rule2/cards", func(t *testing.T, s map[string]any) { delete(s, "cards") }},
+	{"included pages missing under rule 2", "rule2/cards", func(t *testing.T, s map[string]any) { delete(s, "included_pages") }},
+	{"null cards", "rule2/cards", func(t *testing.T, s map[string]any) { s["cards"] = nil }},
+	{"cards under rule 1", "js", func(t *testing.T, s map[string]any) { s["cards"], s["included_pages"] = []any{}, []any{} }},
+	{"rule 2 on a rule 1 body", "js", func(t *testing.T, s map[string]any) {
+		s["version"], s["cards"], s["included_pages"] = 2.0, []any{}, []any{}
+	}},
+	{"card of the quiet line removed", "rule2/cards", func(t *testing.T, s map[string]any) {
+		cardRemove(t, s, cardOf(t, s, "lib/count.php"))
+	}},
+	{"place on two cards", "rule2/cards", func(t *testing.T, s map[string]any) {
+		c := cardOf(t, s, "lib/store.php")
+		c["place_ids"] = cardSorted(append(c["place_ids"].([]any), cardPlace(t, s, "lib/banner.php", 0)["id"]))
+	}},
+	{"function card split in two", "rule2/cards", func(t *testing.T, s map[string]any) {
+		c := cardOf(t, s, "lib/store.php")
+		ids := c["place_ids"].([]any)
+		c["place_ids"] = ids[:1]
+		cardAdd(s, "", ids[1].(string))
+	}},
+	{"two functions merged", "rule2/cards", func(t *testing.T, s map[string]any) {
+		quiet := cardOf(t, s, "lib/count.php")
+		c := cardOf(t, s, "lib/store.php")
+		c["place_ids"] = cardSorted(append(c["place_ids"].([]any), quiet["place_ids"].([]any)...))
+		cardRemove(t, s, quiet)
+	}},
+	{"card place moved to an included page", "rule2/cards", func(t *testing.T, s map[string]any) {
+		place := cardPlace(t, s, "lib/banner.php", 0)
+		cardRemove(t, s, cardOf(t, s, "lib/banner.php"))
+		entries := place["entries"].([]any)
+		cardAddPage(s, place["id"].(string), entries[0].(map[string]any)["entry_id"].(string), entries[1].(map[string]any)["entry_id"].(string))
+	}},
+	{"included page turned into a card", "rule2/cards", func(t *testing.T, s map[string]any) {
+		page := s["included_pages"].([]any)[0].(map[string]any)
+		s["included_pages"] = []any{}
+		cardAdd(s, "", page["place_id"].(string))
+	}},
+	{"owner and direct entry swapped", "rule2/cards", func(t *testing.T, s map[string]any) {
+		page := s["included_pages"].([]any)[0].(map[string]any)
+		page["owner_entry_id"], page["direct_entry_id"] = page["direct_entry_id"], page["owner_entry_id"]
+	}},
+	{"card for a wrapper", "rule2/next", func(t *testing.T, s map[string]any) {
+		for _, p := range s["places"].([]any) {
+			if p.(map[string]any)["role"] == analysis.SharedRoleWrapper {
+				cardAdd(s, "", p.(map[string]any)["id"].(string))
+				return
+			}
+		}
+		t.Fatal("no wrapper place")
+	}},
+	{"forged card ID", "rule2/cards", func(t *testing.T, s map[string]any) {
+		c := cardOf(t, s, "lib/count.php")
+		id := c["id"].(string)
+		c["id"] = id[:len(id)-1] + map[bool]string{true: "1", false: "0"}[strings.HasSuffix(id, "0")]
+		cardResortCards(s)
+	}},
+	{"unknown function", "rule2/cards", func(t *testing.T, s map[string]any) {
+		c := cardOf(t, s, "lib/count.php")
+		c["function_id"] = "fn:v1:" + strings.Repeat("0", 64)
+		c["id"] = analysis.CardID(c["function_id"].(string), "")
+		cardResortCards(s)
+	}},
+	{"function of another card", "rule2/cards", func(t *testing.T, s map[string]any) {
+		c := cardOf(t, s, "lib/count.php")
+		c["function_id"] = cardOf(t, s, "lib/store.php")["function_id"]
+		c["id"] = analysis.CardID(c["function_id"].(string), "")
+		cardResortCards(s)
+	}},
+	{"card without its function", "rule2/cards", func(t *testing.T, s map[string]any) {
+		c := cardOf(t, s, "lib/count.php")
+		delete(c, "function_id")
+		c["id"] = analysis.CardID("", c["place_ids"].([]any)[0].(string))
+		cardResortCards(s)
+	}},
+	{"cards out of order", "rule2/cards", func(t *testing.T, s map[string]any) { slices.Reverse(s["cards"].([]any)) }},
+	{"place repeated on its card", "rule2/cards", func(t *testing.T, s map[string]any) {
+		c := cardOf(t, s, "lib/count.php")
+		c["place_ids"] = append(c["place_ids"].([]any), c["place_ids"].([]any)[0])
+	}},
+	{"eligible place and its card removed", "rule2/cards", func(t *testing.T, s map[string]any) {
+		cardRemovePlace(t, s, cardOf(t, s, "lib/banner.php"))
+	}},
+	{"quiet-only place and its card removed", "rule2/cards", func(t *testing.T, s map[string]any) {
+		cardRemovePlace(t, s, cardOf(t, s, "lib/count.php"))
+	}},
+	{"third entry on an included page place", "rule2/cards", func(t *testing.T, s map[string]any) {
+		// Another entry's use of another place, listed under the page place.
+		p := cardPlace(t, s, "lib/footer.php", 0)
+		other := cardPlace(t, s, "lib/count.php", 0)["entries"].([]any)[0].(map[string]any)
+		entries := append(p["entries"].([]any), cardDeepCopy(t, other))
+		sort.SliceStable(entries, func(i, j int) bool {
+			return entries[i].(map[string]any)["entry_id"].(string) < entries[j].(map[string]any)["entry_id"].(string)
+		})
+		p["entries"] = entries
+		counts := p["counts"].(map[string]any)
+		counts["entries"] = float64(len(entries))
+		counts["protected"] = counts["protected"].(float64) + 1
+		cardResortPlaces(s)
+	}},
+	{"use removed from an eligible place, counts corrected", "rule2/cards", func(t *testing.T, s map[string]any) {
+		p := cardPlace(t, s, "lib/store.php", 8)
+		entries := p["entries"].([]any)
+		p["entries"] = entries[1:]
+		counts := p["counts"].(map[string]any)
+		counts["entries"] = float64(len(entries) - 1)
+		for _, status := range entries[0].(map[string]any)["statuses"].([]any) {
+			switch analysis.SharedStatusGroup(status.(string)) {
+			case "findings":
+				counts["findings"] = counts["findings"].(float64) - 1
+				counts["entries_with_finding"] = counts["entries_with_finding"].(float64) - 1
+			case "review":
+				counts["review"] = counts["review"].(float64) - 1
+			case "protected":
+				counts["protected"] = counts["protected"].(float64) - 1
+			case "not_applicable":
+				counts["not_applicable"] = counts["not_applicable"].(float64) - 1
+			}
+		}
+		cardResortPlaces(s)
+	}},
+	{"place IDs past the reference budget", "rule2/cards", nil},
+}
+
+// cardCorpus builds the corpus from the captures.
+func buildCardCorpus(t *testing.T) cardCorpus {
+	t.Helper()
+	corpus := cardCorpus{Note: "Changes of the rule 2 captures (rule2/<name>) and of the frozen rule 1 captures (<name>) under " +
+		"testdata/shared-code-capture that both saved-report readers accept (valid) or refuse (invalid). Each case names its " +
+		"capture and the members of shared_code it sets or deletes; strip deletes shared_code and budget repeats the first place " +
+		"ID of the first card 1,000,001 times. Written by TestCardCorpusPinned with -update-shared-code-capture."}
+	build := func(e cardEdit) cardCase {
+		c := cardCase{Name: e.name, Capture: e.capture}
+		switch {
+		case e.name == "report without shared code":
+			c.Strip = true
+			return c
+		case e.name == "place IDs past the reference budget":
+			c.Budget = true
+			return c
+		case e.edit == nil:
+			return c
+		}
+		var doc map[string]any
+		if err := json.Unmarshal(cardCaptureBytes(t, e.capture), &doc); err != nil {
+			t.Fatal(err)
+		}
+		before := doc["shared_code"].(map[string]any)
+		after := cardDeepCopy(t, before)
+		e.edit(t, after)
+		for key, value := range after {
+			old, _ := json.Marshal(before[key])
+			now, _ := json.Marshal(value)
+			if _, had := before[key]; !had || !bytes.Equal(old, now) {
+				if c.Set == nil {
+					c.Set = map[string]any{}
+				}
+				c.Set[key] = value
+			}
+		}
+		for key := range before {
+			if _, ok := after[key]; !ok {
+				c.Delete = append(c.Delete, key)
+			}
+		}
+		slices.Sort(c.Delete)
+		return c
+	}
+	for _, e := range cardValid {
+		corpus.Valid = append(corpus.Valid, build(e))
+	}
+	for _, e := range cardInvalid {
+		corpus.Invalid = append(corpus.Invalid, build(e))
+	}
+	return corpus
+}
+
+// TestCardCorpusPinned holds the corpus file equal to the corpus built from
+// the captures, and checks the scanner's verdict on each case; the analysis,
+// codescan and Agent command tests read the same file.
+func TestCardCorpusPinned(t *testing.T) {
+	raw, err := json.MarshalIndent(buildCardCorpus(t), "", " ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw = append(raw, '\n')
+	if *updateSharedCodeCapture {
+		if err := os.WriteFile(cardCorpusFile, raw, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want, err := os.ReadFile(cardCorpusFile)
+	if err != nil || !bytes.Equal(want, raw) {
+		t.Fatalf("%s differs from the corpus the captures give; run go test ./scan/cli -run 'TestSharedCodeCapture|TestCardCorpusPinned' -update-shared-code-capture", cardCorpusFile)
+	}
+}
+
+func cardCaptureBytes(t *testing.T, name string) []byte {
+	t.Helper()
+	raw, err := os.ReadFile("testdata/shared-code-capture/" + name + "/findings.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return raw
+}
+
+func cardDeepCopy(t *testing.T, v map[string]any) map[string]any {
+	t.Helper()
+	raw, _ := json.Marshal(v)
+	var out map[string]any
+	if err := json.Unmarshal(raw, &out); err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+// cardPlace returns the operation place of a file, on a line when line is
+// not 0.
+func cardPlace(t *testing.T, s map[string]any, file string, line int) map[string]any {
+	t.Helper()
+	for _, p := range s["places"].([]any) {
+		place := p.(map[string]any)
+		loc := place["location"].(map[string]any)
+		if place["role"] == analysis.SharedRoleOperation && loc["file"] == file && (line == 0 || loc["start_line"] == float64(line)) {
+			return place
+		}
+	}
+	t.Fatalf("no operation place in %s", file)
+	return nil
+}
+
+// cardOf returns the card that holds an operation place of a file.
+func cardOf(t *testing.T, s map[string]any, file string) map[string]any {
+	t.Helper()
+	ids := map[any]bool{}
+	for _, p := range s["places"].([]any) {
+		place := p.(map[string]any)
+		if place["location"].(map[string]any)["file"] == file {
+			ids[place["id"]] = true
+		}
+	}
+	for _, c := range s["cards"].([]any) {
+		for _, id := range c.(map[string]any)["place_ids"].([]any) {
+			if ids[id] {
+				return c.(map[string]any)
+			}
+		}
+	}
+	t.Fatalf("no card in %s", file)
+	return nil
+}
+
+// cardRemovePlace removes a card with a function-less place, and the place.
+func cardRemovePlace(t *testing.T, s map[string]any, card map[string]any) {
+	t.Helper()
+	id := card["place_ids"].([]any)[0]
+	cardRemove(t, s, card)
+	s["places"] = slices.DeleteFunc(s["places"].([]any), func(p any) bool { return p.(map[string]any)["id"] == id })
+}
+
+func cardRemove(t *testing.T, s map[string]any, card map[string]any) {
+	t.Helper()
+	s["cards"] = slices.DeleteFunc(s["cards"].([]any), func(c any) bool { return c.(map[string]any)["id"] == card["id"] })
+}
+
+// cardAdd adds a card with a valid ID for a function, or for one place.
+func cardAdd(s map[string]any, function, place string) {
+	c := map[string]any{"id": analysis.CardID(function, place), "place_ids": []any{place}}
+	if function != "" {
+		c["function_id"] = function
+	}
+	s["cards"] = append(s["cards"].([]any), c)
+	cardResortCards(s)
+}
+
+func cardAddPage(s map[string]any, place, owner, direct string) {
+	pages := append(s["included_pages"].([]any), map[string]any{"place_id": place, "owner_entry_id": owner, "direct_entry_id": direct})
+	sort.SliceStable(pages, func(i, j int) bool {
+		return pages[i].(map[string]any)["place_id"].(string) < pages[j].(map[string]any)["place_id"].(string)
+	})
+	s["included_pages"] = pages
+}
+
+func cardSorted(ids []any) []any {
+	sort.SliceStable(ids, func(i, j int) bool { return ids[i].(string) < ids[j].(string) })
+	return ids
+}
+
+func cardResortCards(s map[string]any) {
+	cards := s["cards"].([]any)
+	sort.SliceStable(cards, func(i, j int) bool {
+		return cards[i].(map[string]any)["id"].(string) < cards[j].(map[string]any)["id"].(string)
+	})
+}
+
+// cardResortPlaces restores the saved order of places after an edit.
+func cardResortPlaces(s map[string]any) {
+	places := s["places"].([]any)
+	count := func(p any, key string) float64 { return p.(map[string]any)["counts"].(map[string]any)[key].(float64) }
+	sort.SliceStable(places, func(i, j int) bool {
+		for _, key := range []string{"findings", "review", "entries"} {
+			if a, b := count(places[i], key), count(places[j], key); a != b {
+				return a > b
+			}
+		}
+		return places[i].(map[string]any)["id"].(string) < places[j].(map[string]any)["id"].(string)
+	})
+}

@@ -1,7 +1,9 @@
 package cli_test
 
 import (
+	"crypto/sha256"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -26,6 +28,21 @@ func functionCapture(t *testing.T, name string, strip bool) []byte {
 	delete(doc, "functions")
 	for _, u := range doc["uses"].([]any) {
 		delete(u.(map[string]any), "function_id")
+	}
+	// Without functions, each card of a function is one card for each of
+	// its places, as the scanner saves them under rule 2.
+	if shared, _ := doc["shared_code"].(map[string]any); shared["cards"] != nil {
+		cards := []any{}
+		for _, c := range shared["cards"].([]any) {
+			for _, place := range c.(map[string]any)["place_ids"].([]any) {
+				key, _ := json.Marshal([]any{"operation", place})
+				cards = append(cards, map[string]any{"id": fmt.Sprintf("card:v1:%x", sha256.Sum256(key)), "place_ids": []any{place}})
+			}
+		}
+		sort.Slice(cards, func(i, j int) bool {
+			return cards[i].(map[string]any)["id"].(string) < cards[j].(map[string]any)["id"].(string)
+		})
+		shared["cards"] = cards
 	}
 	if raw, err = json.Marshal(doc); err != nil {
 		t.Fatal(err)

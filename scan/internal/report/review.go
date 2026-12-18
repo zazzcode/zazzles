@@ -66,6 +66,11 @@ type reviewCaller struct {
 // part, or an entry. A saved fold groups records only within one home.
 func BuildReview(r *analysis.AnalysisReport, run *analysis.RunManifest) (Review, error) {
 	homes, err := analysis.BuildHomes(r)
+	return buildReview(r, run, homes, err)
+}
+
+// buildReview projects a report whose homes are built.
+func buildReview(r *analysis.AnalysisReport, run *analysis.RunManifest, homes *analysis.Homes, err error) (Review, error) {
 	if err != nil {
 		return Review{}, err
 	}

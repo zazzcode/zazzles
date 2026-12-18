@@ -407,7 +407,7 @@ func TestScanPacketSharedPlaces(t *testing.T) {
 	t.Run("newer rule version", func(t *testing.T) {
 		report := decodeSaved(t, sharedCodeCaptureBytes(t, "js"))
 		shared := report["shared_code"].(map[string]any)
-		shared["version"] = 2
+		shared["version"] = 99
 		result, ids := sharedPacket(t, scanJSON(t, report), nil)
 		if !slices.Equal(notesOf(result), []string{sharedIntroNote, sharedNewerNote, sharedListedNote, sharedOnlyFamiliesNote}) {
 			t.Errorf("newer version notes = %q", notesOf(result))

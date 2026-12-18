@@ -31,8 +31,9 @@ func sharedPlacesByUse(s *analysis.SharedCodeReport) map[string][]*analysis.Shar
 	if s == nil {
 		return out
 	}
-	for i := range s.Places {
-		p := &s.Places[i]
+	places := s.ListedPlaces()
+	for i := range places {
+		p := &places[i]
 		if !analysis.SharedRoleKnown(p.Role) {
 			continue
 		}
@@ -55,7 +56,7 @@ func sharedPlaceMessage(p *analysis.SharedPlace) string {
 // sharedCodeRunProperty is the rule version and the place count by role.
 func sharedCodeRunProperty(s *analysis.SharedCodeReport) map[string]any {
 	counts := map[string]int{analysis.SharedRoleOperation: 0, analysis.SharedRoleValueStep: 0, analysis.SharedRoleWrapper: 0}
-	for _, p := range s.Places {
+	for _, p := range s.ListedPlaces() {
 		counts[p.Role]++
 	}
 	return map[string]any{"version": s.Version, "places": counts}
@@ -66,16 +67,22 @@ func sharedCodeRunProperty(s *analysis.SharedCodeReport) map[string]any {
 // problems to check there and in the whole report, each counted once, and
 // the other shared places of rule 1. Rule version 1 lists no middleware.
 func SharedCodeConsoleLine(w io.Writer, r *analysis.AnalysisReport) {
-	s := r.SharedCode
-	if s == nil {
+	if r.SharedCode == nil {
 		return
 	}
-	h, err := analysis.BuildHomes(r)
-	if err != nil {
+	SharedCodeConsoleLinePrepared(w, prepareInPlace(r))
+}
+
+// SharedCodeConsoleLinePrepared prints the shared code line of a prepared
+// report.
+func SharedCodeConsoleLinePrepared(w io.Writer, p *Prepared) {
+	r, h := p.Report, p.Homes
+	s := r.SharedCode
+	if s == nil || h == nil {
 		return
 	}
 	steps, wrappers := 0, 0
-	for _, p := range s.Places {
+	for _, p := range s.ListedPlaces() {
 		switch p.Role {
 		case analysis.SharedRoleValueStep:
 			steps++
@@ -203,8 +210,9 @@ func sharedPlaceLinks(r *analysis.AnalysisReport) map[string][]htmlSharedLink {
 	if r.SharedCode == nil {
 		return links
 	}
-	for i := range r.SharedCode.Places {
-		p := &r.SharedCode.Places[i]
+	places := r.SharedCode.ListedPlaces()
+	for i := range places {
+		p := &places[i]
 		words := sharedRoleWords(p.Role)
 		if words == "" {
 			continue
@@ -275,8 +283,9 @@ func buildSharedFacts(r *analysis.AnalysisReport, h *analysis.Homes) []htmlPlace
 	}
 	others := sharedWrapperIndex(r)
 	var places []htmlPlace
-	for i := range s.Places {
-		p := &s.Places[i]
+	listed := s.ListedPlaces()
+	for i := range listed {
+		p := &listed[i]
 		words := sharedRoleWords(p.Role)
 		if words == "" || p.Role == analysis.SharedRoleOperation && onCard[p.ID] {
 			continue
@@ -370,7 +379,7 @@ func sharedWrapperIndex(r *analysis.AnalysisReport) sharedWrappers {
 			x.folders[e.ID] = path.Dir(e.Location.Span.File)
 		}
 	}
-	for _, p := range r.SharedCode.Places {
+	for _, p := range r.SharedCode.ListedPlaces() {
 		if p.Role != analysis.SharedRoleWrapper {
 			continue
 		}

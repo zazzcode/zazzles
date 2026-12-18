@@ -9,16 +9,22 @@ import (
 	"slices"
 )
 
-var sharedPlaceIDPattern = regexp.MustCompile(`^place:v[1-9][0-9]*:[0-9a-f]{64}$`)
+var (
+	sharedPlaceIDPattern = regexp.MustCompile(`^place:v[1-9][0-9]*:[0-9a-f]{64}$`)
+	sharedCardIDPattern  = regexp.MustCompile(`^card:v1:[0-9a-f]{64}$`)
+)
 
 // SharedRoleKnown reports whether this build knows a role.
 func SharedRoleKnown(role string) bool {
 	return role == SharedRoleOperation || role == SharedRoleValueStep || role == SharedRoleWrapper
 }
 
-// validateSavedSharedCode checks a saved shared_code object. For the rule
-// version of this build it recomputes the object and requires equality; for
-// another version it applies the shape checks and accepts unknown roles.
+// validateSavedSharedCode checks a saved shared_code object. For a rule
+// this build knows it recomputes the object and requires equality: rule 2
+// with its cards and included pages, rule 1 with its places only. That one
+// comparison refuses every missing, doubled, split, moved, extra, forged and
+// reordered relation. For a newer rule it applies the shape checks and
+// accepts unknown roles.
 func validateSavedSharedCode(r *AnalysisReport) error {
 	s := r.SharedCode
 	if s == nil {
@@ -27,10 +33,16 @@ func validateSavedSharedCode(r *AnalysisReport) error {
 	if err := ValidateSharedCodeShape(r, s); err != nil {
 		return err
 	}
-	if s.Version != SharedCodeRuleVersion {
+	var recomputed *SharedCodeReport
+	switch s.Version {
+	case SharedCodeRuleVersion:
+		recomputed = SharedCode(r)
+	case sharedCodeRuleOne:
+		recomputed = sharedCodeRule1(r)
+	default:
 		return nil
 	}
-	want, err := json.Marshal(SharedCode(r))
+	want, err := json.Marshal(recomputed)
 	if err != nil {
 		return errors.New("shared_code: cannot recompute")
 	}
@@ -63,18 +75,83 @@ func ValidateSharedCodeShape(r *AnalysisReport, s *SharedCodeReport) error {
 	for _, f := range r.Findings {
 		status[f.UseID] = f.Status
 	}
-	ids := map[string]bool{}
+	ids := map[string]*SharedPlace{}
 	for i, p := range s.Places {
 		at := fmt.Sprintf("shared_code.places[%d]", i)
-		if !sharedPlaceIDPattern.MatchString(p.ID) || ids[p.ID] {
+		if !sharedPlaceIDPattern.MatchString(p.ID) || ids[p.ID] != nil {
 			return fmt.Errorf("%s.id: malformed or duplicate place ID", at)
 		}
-		ids[p.ID] = true
+		ids[p.ID] = &s.Places[i]
 		if i > 0 && compareSharedPlaces(s.Places[i-1], p) >= 0 {
 			return fmt.Errorf("%s: places are not in saved order", at)
 		}
 		if err := validateSharedPlace(p, entries, useEntry, status); err != nil {
 			return fmt.Errorf("%s.%w", at, err)
+		}
+	}
+	return validateSharedIndexShape(r, s, ids, entries)
+}
+
+// validateSharedIndexShape checks the cards and included pages: absent under
+// rule 1, non-null arrays under rule 2, and checked where present under a
+// newer rule; IDs well formed, sorted and
+// unique; every place an operation place of the list, on one card or one
+// page at most; a card's ID derived from its function or its one place; a
+// function of the table; an owner and a direct entry that are two listed
+// entries of the place.
+func validateSharedIndexShape(r *AnalysisReport, s *SharedCodeReport, places map[string]*SharedPlace, entries map[string]bool) error {
+	if s.Version <= sharedCodeRuleOne {
+		if s.Cards != nil || s.IncludedPages != nil {
+			return errors.New("shared_code.cards: rule 1 saves no cards or included pages")
+		}
+		return nil
+	}
+	if s.Version == SharedCodeRuleVersion && (s.Cards == nil || s.IncludedPages == nil) {
+		return errors.New("shared_code.cards: non-null cards and included_pages arrays are required under rule 2")
+	}
+	functions := make(map[string]bool, len(r.Functions))
+	for _, f := range r.Functions {
+		functions[f.ID] = true
+	}
+	placed := map[string]bool{}
+	operation := func(id string) bool {
+		p := places[id]
+		return p != nil && p.Role == SharedRoleOperation
+	}
+	for i, c := range s.Cards {
+		at := fmt.Sprintf("shared_code.cards[%d]", i)
+		if !sharedCardIDPattern.MatchString(c.ID) || i > 0 && s.Cards[i-1].ID >= c.ID {
+			return fmt.Errorf("%s.id: malformed, duplicate or unsorted card ID", at)
+		}
+		if len(c.PlaceIDs) == 0 || c.FunctionID == "" && len(c.PlaceIDs) != 1 {
+			return fmt.Errorf("%s.place_ids: a card holds its function's places, or one place without a function", at)
+		}
+		if c.FunctionID != "" && !functions[c.FunctionID] {
+			return fmt.Errorf("%s.function_id: names no row of functions", at)
+		}
+		for j, id := range c.PlaceIDs {
+			if !operation(id) || placed[id] || j > 0 && c.PlaceIDs[j-1] >= id {
+				return fmt.Errorf("%s.place_ids[%d]: unknown, repeated, unsorted or no operation place", at, j)
+			}
+			placed[id] = true
+		}
+		if c.ID != CardID(c.FunctionID, c.PlaceIDs[0]) {
+			return fmt.Errorf("%s.id: differs from the ID of its function or place", at)
+		}
+	}
+	for i, p := range s.IncludedPages {
+		at := fmt.Sprintf("shared_code.included_pages[%d]", i)
+		if !operation(p.PlaceID) || placed[p.PlaceID] || i > 0 && s.IncludedPages[i-1].PlaceID >= p.PlaceID {
+			return fmt.Errorf("%s.place_id: unknown, repeated, unsorted or no operation place", at)
+		}
+		placed[p.PlaceID] = true
+		listed := map[string]bool{}
+		for _, e := range places[p.PlaceID].Entries {
+			listed[e.EntryID] = true
+		}
+		if !entries[p.OwnerEntryID] || !entries[p.DirectEntryID] || p.OwnerEntryID == p.DirectEntryID ||
+			!listed[p.OwnerEntryID] || !listed[p.DirectEntryID] {
+			return fmt.Errorf("%s: owner and direct entry are two entries of the place", at)
 		}
 	}
 	return nil

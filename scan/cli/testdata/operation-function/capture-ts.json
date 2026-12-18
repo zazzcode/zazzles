@@ -9032,7 +9032,7 @@
     }
   ],
   "shared_code": {
-    "version": 1,
+    "version": 2,
     "places": [
       {
         "id": "place:v1:426202054a1947fb89da479ba09803ed34627ec2494b89cc353feab39896d2cd",
@@ -9124,7 +9124,18 @@
         ],
         "siblings_without": []
       }
-    ]
+    ],
+    "cards": [
+      {
+        "id": "card:v1:856a75857b071bb1ff8d694e8c83ce38734129a3c8fe4d55289ba2901626207a",
+        "function_id": "fn:v1:f70525def152ac849e864809406bd587757429b83193f90e99ed44a517e49cea",
+        "place_ids": [
+          "place:v1:426202054a1947fb89da479ba09803ed34627ec2494b89cc353feab39896d2cd",
+          "place:v1:c74f2d0dad89ded02649db96599732c34def021891f743c25f7c522bfc4a75ca"
+        ]
+      }
+    ],
+    "included_pages": []
   },
   "sensitive_fields": {
     "source": "foundation",

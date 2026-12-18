@@ -23,17 +23,7 @@ func (c *coverageComparison) comparePolicies() {
 	c.policy.checks = !sameCoverageChecks(a.Scope.Requested, b.Scope.Requested) ||
 		!sameCoverageChecks(leftScope.ScopePolicy, rightScope.ScopePolicy)
 	c.policy.judgment = !sameCoverageJudgePolicy(left, right)
-	// Since 2026-12-15 runs record follow_up_percent 100: no share limits
-	// follow-ups. An older run recorded 25. A different share changes the
-	// evaluator only when it cut a follow-up on either side; otherwise it is
-	// recorded as workload and holds nothing.
-	shareChanged := left.Caps["follow_up_percent"] != right.Caps["follow_up_percent"]
-	c.policy.caps = !maps.Equal(capsWithoutShare(left.Caps), capsWithoutShare(right.Caps)) ||
-		shareChanged && (c.before.followUpShareCut() || c.after.followUpShareCut())
-	if shareChanged && !c.policy.caps {
-		c.recordCoverage("judgment_workload:follow_up_percent", strconv.Itoa(left.Caps["follow_up_percent"]),
-			strconv.Itoa(right.Caps["follow_up_percent"]), "judgment_workload_changed", false)
-	}
+	c.policy.caps = !maps.Equal(left.Caps, right.Caps)
 	c.policy.discovery = !sameCoverageDiscovery(a.Scope.Requested, b.Scope.Requested) ||
 		!sameCoverageDiscovery(leftScope.ScopePolicy, rightScope.ScopePolicy) || left.Discovery != right.Discovery
 	c.policy.runners = !sameCoverageRunners(c.before.capture, c.after.capture)
@@ -254,21 +244,4 @@ func coverageInputState(state string) string {
 		return "missing"
 	}
 	return state
-}
-
-func capsWithoutShare(caps map[string]int) map[string]int {
-	out := maps.Clone(caps)
-	delete(out, "follow_up_percent")
-	return out
-}
-
-// followUpShareCut reports whether the run's follow-up share left a record's
-// follow-up unsent (follow_up_cap_reached, written before 2026-12-15).
-func (c comparisonCoverageSide) followUpShareCut() bool {
-	for _, u := range c.index.uses {
-		if f := u.Assessment.FollowUp; f != nil && f.Status == "follow_up_cap_reached" {
-			return true
-		}
-	}
-	return false
 }

@@ -110,7 +110,13 @@ func TestSharedHelperBundle(t *testing.T) {
 				t.Fatal("capture must identify its clean local Git snapshot")
 			}
 			checkSharedHelperCapture(t, phase, m, saved)
+			checkSharedHelperStrategies(t, saved, phase == "before")
 			if copyNumber == 0 {
+				// The capture is written before it is compared, so the
+				// recipe can replace a reference that differs.
+				if output := os.Getenv("SCAN_SHARED_HELPER_OUTPUT"); output != "" {
+					saveSharedHelperPair(t, output, phase, sharedHelperCapture{manifest, findings})
+				}
 				checkSharedHelperReference(t, source, phase, m, findings)
 				t.Run(phase+" changed bytes", func(t *testing.T) {
 					path := filepath.Join(dir, analysis.RunFindingsName)
@@ -138,9 +144,6 @@ func TestSharedHelperBundle(t *testing.T) {
 
 			if copyNumber == 0 {
 				first[i] = sharedHelperCapture{manifest, findings}
-				if output := os.Getenv("SCAN_SHARED_HELPER_OUTPUT"); output != "" {
-					saveSharedHelperPair(t, output, phase, first[i])
-				}
 			} else if !bytes.Equal(first[i].manifest, manifest) || !bytes.Equal(first[i].findings, findings) {
 				t.Errorf("canonical %s capture changed across root paths", phase)
 			}
@@ -282,42 +285,27 @@ func checkSharedHelperReference(t *testing.T, source, phase string, m analysis.R
 	if code := Run([]string{"--validate-run", dir}, &out, &stderr); code != 0 {
 		t.Fatalf("reference capture exit %d: %s", code, &stderr)
 	}
-	// The pinned pair is a capture of a build before strategies, shared code,
-	// the list of sensitive fields and functions: it stays the older report that intake
-	// and packet tests read. The regenerated report equals it byte for byte
-	// once these are removed.
-	if !bytes.Equal(refFindings, sharedHelperWithoutStrategies(t, findings, phase == "before")) || m.Artifact.SHA256 != fmt.Sprintf("%x", sha256.Sum256(findings)) ||
+	// The pinned pair is this build's report: the regenerated findings
+	// equal it byte for byte, with no field removed.
+	if !bytes.Equal(refFindings, findings) || m.Artifact.SHA256 != fmt.Sprintf("%x", sha256.Sum256(findings)) ||
 		ref.Artifact.SHA256 != fmt.Sprintf("%x", sha256.Sum256(refFindings)) {
 		t.Fatalf("%s regenerated findings differ from the pinned capture", phase)
 	}
-	m.Artifact.SHA256, m.Artifact.Bytes, ref.Artifact.SHA256, ref.Artifact.Bytes = "", 0, "", 0
-	// Each regenerating executable has its own producer identity.
+	// Each regenerating executable has its own producer identity, and the
+	// limit codes that say which part of it is unknown.
 	m.Producer, ref.Producer = analysis.RunProducer{}, analysis.RunProducer{}
 	m.Limits = sharedHelperEvidenceLimits(m.Limits)
 	ref.Limits = sharedHelperEvidenceLimits(ref.Limits)
-	// The pinned capture predates 2026-12-15 and records the historical 25%
-	// follow-up share; current runs record 100, no share. Both validate above.
-	if m.Judgment == nil || ref.Judgment == nil || m.Judgment.Caps.FollowUpPercent != 100 || ref.Judgment.Caps.FollowUpPercent != 25 {
-		t.Fatalf("%s follow-up share: regenerated and pinned captures", phase)
-	}
-	ref.Judgment.Caps.FollowUpPercent = 100
 	if !reflect.DeepEqual(m, ref) {
 		t.Fatalf("%s regenerated receipt evidence differs from the pinned capture", phase)
 	}
 }
 
-// sharedHelperWithoutStrategies removes every finding's strategy, the shared
-// code list, the summary of the list of sensitive fields and the functions
-// table with its references, and writes the report as the bundle writer does, after
-// checking that each finding has a strategy that fits its status and answers
-// and, when both callers were scanned, that the shared helper's query is
-// listed as a shared operation.
-func sharedHelperWithoutStrategies(t *testing.T, findings []byte, bothCallers bool) []byte {
+// checkSharedHelperStrategies checks that each finding has a strategy that
+// fits its status and answers and, when both callers were scanned, that the
+// shared helper's query is listed as a shared operation.
+func checkSharedHelperStrategies(t *testing.T, saved *analysis.AnalysisReport, bothCallers bool) {
 	t.Helper()
-	saved, err := analysis.DecodeRunFindings(findings)
-	if err != nil {
-		t.Fatal(err)
-	}
 	for _, f := range saved.Findings {
 		answers := map[string]string{}
 		for _, u := range saved.Uses {
@@ -332,30 +320,11 @@ func sharedHelperWithoutStrategies(t *testing.T, findings []byte, bothCallers bo
 			t.Fatalf("%s: confirmed SQL caller strategy %+v", f.ID, f.Strategy)
 		}
 	}
-	for i := range saved.Findings {
-		saved.Findings[i].Strategy = nil
-	}
 	if saved.SharedCode == nil || bothCallers != slices.ContainsFunc(saved.SharedCode.Places, func(p analysis.SharedPlace) bool {
 		return p.Role == analysis.SharedRoleOperation && p.Counts.Entries == 2
 	}) {
 		t.Fatalf("regenerated shared code: %+v", saved.SharedCode)
 	}
-	saved.SharedCode, saved.SensitiveFields, saved.Functions = nil, nil, nil
-	for i := range saved.Uses {
-		saved.Uses[i].FunctionID = ""
-	}
-	// The same encoder settings as the bundle writer.
-	var out bytes.Buffer
-	enc := json.NewEncoder(&out)
-	enc.SetIndent("", "  ")
-	if err := enc.Encode(saved); err != nil {
-		t.Fatal(err)
-	}
-	// The pinned capture predates the reading of Express route chains and holds
-	// the limitation text of its build.
-	return bytes.Replace(out.Bytes(),
-		[]byte("Verified Express receiver construction required, with direct registrations or route(path) chains on it; a stored route object"),
-		[]byte("Verified Express receiver construction and direct registrations required; chained routes, mount composition"), 1)
 }
 
 func sharedHelperEvidenceLimits(limits []string) []string {
@@ -428,4 +397,32 @@ func checkSharedHelperDigests(source fs.FS) error {
 		}
 	}
 	return nil
+}
+
+// TestJudgedRunShare: a judged run records the follow-up share 100. A run
+// that records another share was written by an earlier build: --validate-run
+// and the pair export give the one rescan message and write nothing.
+func TestJudgedRunShare(t *testing.T) {
+	reference := filepath.Join("..", "testdata", "remediation", "shared-helper", "reference", "before")
+	findings := targetTestRead(t, filepath.Join(reference, analysis.RunFindingsName))
+	manifest := targetTestRead(t, filepath.Join(reference, analysis.RunManifestName))
+	for _, share := range []string{"25", "0", "99"} {
+		dir := t.TempDir()
+		writeCoverageFixture(t, dir, analysis.RunFindingsName, string(findings))
+		changed := bytes.Replace(manifest, []byte(`"follow_up_percent":100`), []byte(`"follow_up_percent":`+share), 1)
+		if bytes.Equal(changed, manifest) {
+			t.Fatal("the reference records no share of 100")
+		}
+		writeCoverageFixture(t, dir, analysis.RunManifestName, string(changed))
+		want := "scan: " + (&analysis.OtherVersionError{Field: "judgment.caps.follow_up_percent", Found: share, Want: "100"}).Error() + "\n"
+		for _, args := range [][]string{
+			{"--validate-run", dir},
+			{"--export-html", filepath.Join(dir, analysis.RunFindingsName), "--run-manifest-file", filepath.Join(dir, analysis.RunManifestName)},
+		} {
+			var out, stderr bytes.Buffer
+			if code := Run(args, &out, &stderr); code != 1 || out.Len() != 0 || stderr.String() != want {
+				t.Errorf("share %s, %s: exit %d, %d bytes, stderr %q, want %q", share, args[0], code, out.Len(), stderr.String(), want)
+			}
+		}
+	}
 }

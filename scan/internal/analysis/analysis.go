@@ -155,8 +155,7 @@ type FollowUp struct {
 	Symbol string `json:"symbol"`
 	// Status is "sent", "unresolved" (the snapshot did not resolve the
 	// symbol exactly), "answered_by_contract" (a guard contract on the
-	// request already describes the member), "failed", or, in reports
-	// written before 2026-12-15, "follow_up_cap_reached".
+	// request already describes the member) or "failed".
 	Status   string    `json:"status"`
 	Evidence *Evidence `json:"evidence,omitempty"`
 	Reason   string    `json:"reason,omitempty"`

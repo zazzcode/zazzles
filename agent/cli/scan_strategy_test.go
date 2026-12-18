@@ -170,8 +170,12 @@ func TestScanPacketStrategy(t *testing.T) {
 			t.Errorf("%s: unknown card %v", id, card)
 		}
 	}
-	_, older := savedScanObject(t, scanReference(t, "before"), "findings.json")
-	for id, p := range packets(scanJSON(t, older)) {
+	older := editStrategyCapture(t, raw, func(report map[string]any) {
+		for _, f := range report["findings"].([]any) {
+			delete(f.(map[string]any), "strategy")
+		}
+	})
+	for id, p := range packets(older) {
 		if s, present := p["finding"].(map[string]any)["strategy"]; !present || s != nil {
 			t.Errorf("%s: older report strategy = %v, want null", id, s)
 		}

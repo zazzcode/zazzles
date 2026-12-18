@@ -155,11 +155,6 @@ func indexFollowUpRequests(expected map[judgmentRequestKey]judgmentRequest, row 
 		followUp.PathGroups, digest, sent, true)
 }
 
-// legacyPathGroupLimit is how many groups a record was judged in before
-// 2026-12-15. Older reports record later groups as not_run with a null digest
-// and digest only the first five; current reports judge and digest every group.
-const legacyPathGroupLimit = 5
-
 func judgmentPrimarySlots(row JudgmentUse) int {
 	if len(row.PrimaryPathGroups) == 0 {
 		if row.PrimaryRequestSHA256 != nil {
@@ -179,7 +174,6 @@ func judgmentPrimarySlots(row JudgmentUse) int {
 func indexJudgmentPathGroups(expected map[judgmentRequestKey]judgmentRequest, key judgmentRequestKey,
 	groups []JudgmentPathGroup, digest string, completed, index bool) error {
 	digests := make([]string, len(groups))
-	legacy := true // groups after the fifth were never sent
 	hasCompleted := false
 	for i, group := range groups {
 		groupDigest := inputString(group.RequestSHA256)
@@ -187,7 +181,6 @@ func indexJudgmentPathGroups(expected map[judgmentRequestKey]judgmentRequest, ke
 			group.RequestSHA256 != nil && !validSavedDigest(groupDigest) || group.Status == "completed" && groupDigest == "" {
 			return fmt.Errorf("judgment.uses: invalid %s path group", key.phase)
 		}
-		legacy = legacy && (i < legacyPathGroupLimit || group.Status == "not_run" && groupDigest == "")
 		hasCompleted = hasCompleted || group.Status == "completed"
 		digests[i] = groupDigest
 		if index && groupDigest != "" {
@@ -195,10 +188,8 @@ func indexJudgmentPathGroups(expected map[judgmentRequestKey]judgmentRequest, ke
 			expected[key] = judgmentRequest{groupDigest, group.Status != "not_run"}
 		}
 	}
+	// The aggregate digest covers every group.
 	sum := fmt.Sprintf("%x", sha256.Sum256([]byte("path-groups:"+strings.Join(digests, ","))))
-	if legacy && len(digests) > legacyPathGroupLimit && digest != sum {
-		sum = fmt.Sprintf("%x", sha256.Sum256([]byte("path-groups:"+strings.Join(digests[:legacyPathGroupLimit], ","))))
-	}
 	if digest != sum || hasCompleted != completed {
 		return fmt.Errorf("judgment.uses: %s path-group digest or outcome disagrees with its records", key.phase)
 	}

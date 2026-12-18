@@ -139,6 +139,14 @@
         ],
         "example_status": "no repair proposed for a protected claim"
       },
+      "strategy": {
+        "primary": null,
+        "also": [],
+        "established": false,
+        "basis": null,
+        "matched": {},
+        "reason": "no_repair_for_status"
+      },
       "assessment_state": "completed"
     }
   ],
@@ -202,6 +210,20 @@
         },
         "sha256": "84cd18cf182ae09ffef1ab79128bcbdb3d87e13d9af02159d79d86cc9b0430d9"
       }
+    }
+  ],
+  "functions": [
+    {
+      "id": "fn:v1:767965a0ed6ee65fdb1d29be5b34e686bbdacc431fb910d21861b10bba9730aa",
+      "name": "fetch",
+      "span": {
+        "file": "app.py",
+        "start_line": 6,
+        "end_line": 8,
+        "start_byte": 72,
+        "end_byte": 181
+      },
+      "sha256": "84cd18cf182ae09ffef1ab79128bcbdb3d87e13d9af02159d79d86cc9b0430d9"
     }
   ],
   "invocation_contexts": [
@@ -828,6 +850,7 @@
       "id": "candidate:v1:512da92640ff2eed1498e099a726ae018211ffb78099a708257e702df2d10b91",
       "entry_id": "entry:v1:b1eaa11d53c1e423f3366ce134a207cca2612ca318ebfaf12f5969b517bc7eb3",
       "invocation_context_id": "invocation:v1:9a6a2aca9d6ddb9880f28576897f4ade13de5fbc4ccc46c2ca6572e4f74cb4bd",
+      "function_id": "fn:v1:767965a0ed6ee65fdb1d29be5b34e686bbdacc431fb910d21861b10bba9730aa",
       "kind": "sql_query_candidate",
       "sink": {
         "kind": "sql_query_candidate",
@@ -1110,7 +1133,7 @@
   ],
   "limitations": [
     "ESM relative imports, literal CommonJS requires and direct exported handlers are resolved; dynamic imports, re-exports and mutated module bindings remain uncertain",
-    "Verified Express receiver construction and direct registrations required; chained routes, mount composition and effective middleware are not resolved",
+    "Verified Express receiver construction required, with direct registrations or route(path) chains on it; a stored route object and effective middleware are not resolved",
     "Supported helpers bind identifier parameters and direct returns; finite literal tables and local literal-argument factories retain closure contexts. Unsupported branches/captures, wrappers, unknown calls, recursion and asynchronous continuations remain gaps",
     "SQL text, NoSQL $where strings, query documents, and request-field validation are candidate findings, not confirmed vulnerabilities",
     "Python supports static Flask/Blueprint, RESTX Resource and FastAPI routes plus bounded source-derived Flask/FastAPI generation; runtime registry mutation, unsupported decorators and response overrides remain gaps",
@@ -1126,5 +1149,98 @@
         "python"
       ]
     }
-  ]
+  ],
+  "shared_code": {
+    "version": 2,
+    "places": [],
+    "cards": [],
+    "included_pages": []
+  },
+  "sensitive_fields": {
+    "source": "foundation",
+    "sha256": "f8be457fef15e970068a3d52ca3bc7eca0cce8986d8edb47fda72816e0b10e85",
+    "entries": {
+      "credentials": [
+        "*password*",
+        "*passwd*",
+        "*secret*",
+        "*token",
+        "*_token_*",
+        "*_pwd_*",
+        "*_passphrase_*",
+        "*_passcode_*",
+        "*_recovery_code_*",
+        "*_otp_*",
+        "*_totp_*",
+        "*_mfa_*",
+        "*_credential_*",
+        "*_credentials_*",
+        "*_jwt_*",
+        "*_bearer_*",
+        "*_api_key_*",
+        "*_private_key_*",
+        "*_access_key_*",
+        "*_session_id_*",
+        "*_cvv_*",
+        "*_cvv2_*",
+        "*_cvc_*",
+        "authorization",
+        "cookie"
+      ],
+      "identifiers": [
+        "username",
+        "address",
+        "*_email_*",
+        "*_email_address_*",
+        "*_phone_*",
+        "*_phone_number_*",
+        "*_telephone_*",
+        "*_cellphone_*",
+        "*_mobile_*",
+        "*_full_name_*",
+        "*_first_name_*",
+        "*_given_name_*",
+        "*_last_name_*",
+        "*_surname_*",
+        "*_family_name_*",
+        "*_street_address_*",
+        "*_dob_*",
+        "*_date_of_birth_*",
+        "*_birthdate_*",
+        "*_birthday_*",
+        "*_national_id_*",
+        "*_passport_*",
+        "*_driver_license_*",
+        "*_drivers_license_*",
+        "*_driver_licence_*",
+        "*_drivers_licence_*",
+        "*_driving_licence_*",
+        "*_diagnosis_*",
+        "*_medical_record_number_*",
+        "*_iban_*",
+        "*_bank_account_*",
+        "*_bank_acct_*",
+        "*_account_number_*",
+        "*_account_no_*",
+        "*_credit_card_*",
+        "*_credit_card_number_*",
+        "*_card_number_*",
+        "*_card_no_*"
+      ],
+      "tax_ids": [
+        "*_ssn_*",
+        "*_ss_number_*",
+        "*_ss_no_*",
+        "*_social_security_number_*",
+        "*_social_security_no_*",
+        "*_national_insurance_number_*",
+        "*_tax_id_*",
+        "*_taxpayer_identification_number_*",
+        "*_vat_number_*",
+        "tin",
+        "itin",
+        "ein"
+      ]
+    }
+  }
 }

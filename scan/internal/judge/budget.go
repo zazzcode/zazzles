@@ -460,9 +460,8 @@ func sectionSizes(payload []byte) string {
 // source (its file), split by storage key only when a file group alone is
 // over the limit.
 
-// Every path group of a record is judged. Until 2026-12-15 a record was
-// judged in at most five groups, and older reports record later groups as
-// not_run with the reason path_group_cap.
+// Every path group of a record is judged, and the aggregate digest of a
+// record's groups covers all of them.
 
 // pathGroupFamilies are the families whose policy combines path groups
 // (D-17: XSS first).

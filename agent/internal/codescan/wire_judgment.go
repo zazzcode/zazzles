@@ -1,8 +1,12 @@
 package codescan
 
 import (
+	"fmt"
 	"slices"
+	"strconv"
 	"strings"
+
+	"github.com/zazzcode/zazzles/internal/reportversion"
 )
 
 type judgmentKey struct {
@@ -13,6 +17,12 @@ type observedRequest struct {
 	sha      string
 	required bool
 }
+
+// judgedFollowUpPercent is the follow-up share a judged run records: no share
+// limits follow-ups, so they never outnumber the assessment requests. A run
+// that recorded another share was written by an earlier build and gets the
+// scanner's rescan message.
+const judgedFollowUpPercent = 100
 
 func validateJudgment(j scanJudgment, i reportIndex, r report) error {
 	if j.Uses == nil || j.Attempts == nil || j.FollowUpBase == nil || len(j.Uses) != len(i.uses) ||
@@ -31,8 +41,12 @@ func validateJudgment(j scanJudgment, i reportIndex, r report) error {
 			return referenceError("invalid judgment cap")
 		}
 	}
-	base, share := *j.FollowUpBase, j.Caps["follow_up_percent"]
-	if base < 0 || base > j.Caps["use_limit"] || share > 100 || j.Discovery.Limit < 0 || !j.Discovery.Enabled && j.Discovery.Limit != 0 {
+	base := *j.FollowUpBase
+	if share := j.Caps["follow_up_percent"]; oneOf(j.Stop.State, "finished", "stopped") && share != judgedFollowUpPercent {
+		return fmt.Errorf("invalid_schema: %w", &reportversion.OtherVersionError{Field: "judgment.caps.follow_up_percent",
+			Found: strconv.Itoa(share), Want: strconv.Itoa(judgedFollowUpPercent)})
+	}
+	if base < 0 || base > j.Caps["use_limit"] || j.Discovery.Limit < 0 || !j.Discovery.Enabled && j.Discovery.Limit != 0 {
 		return referenceError("invalid effective judgment limit")
 	}
 	switch j.Stop.State {
@@ -124,7 +138,7 @@ func validateJudgment(j scanJudgment, i reportIndex, r report) error {
 		counts[row.Outcome]++
 		uses[row.UseID] = row
 	}
-	if base > slots || followCount > base/100*share+base%100*share/100 {
+	if base > slots || followCount > base {
 		return referenceError("judgment jobs exceed configured limits")
 	}
 	for _, row := range j.Uses {
@@ -406,12 +420,8 @@ func sameSavedGroups(gs []judgmentPathGroup, a assessment) bool {
 }
 
 func indexJudgmentGroups(dst map[judgmentKey]observedRequest, use, phase string, groups []judgmentPathGroup, aggregate string, completed, transport bool) (int, error) {
-	// Before 2026-12-15 a record was judged in at most five groups: later
-	// groups are not_run with a null digest and only the first five are
-	// digested. Current reports judge and digest every group.
-	const legacyJudgedGroups = 5
 	digests := make([]string, len(groups))
-	legacy, slots := true, 0
+	slots := 0
 	sawComplete := false
 	for i, g := range groups {
 		sha := str(g.Digest)
@@ -419,7 +429,6 @@ func indexJudgmentGroups(dst map[judgmentKey]observedRequest, use, phase string,
 			g.Status == "completed" && sha == "" {
 			return 0, referenceError("invalid judgment group proof")
 		}
-		legacy = legacy && (i < legacyJudgedGroups || g.Status == "not_run" && sha == "")
 		sawComplete = sawComplete || g.Status == "completed"
 		digests[i] = sha
 		if sha != "" {
@@ -429,10 +438,8 @@ func indexJudgmentGroups(dst map[judgmentKey]observedRequest, use, phase string,
 			}
 		}
 	}
+	// The aggregate digest covers every group.
 	want := digest([]byte("path-groups:" + strings.Join(digests, ",")))
-	if legacy && len(digests) > legacyJudgedGroups && aggregate != want {
-		want = digest([]byte("path-groups:" + strings.Join(digests[:legacyJudgedGroups], ",")))
-	}
 	if completed != sawComplete || aggregate != want {
 		return 0, referenceError("judgment group aggregate disagrees")
 	}

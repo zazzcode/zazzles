@@ -86,7 +86,11 @@ one line of why. M means modify and N means new.
   (`function each() {…}`, wherever it stands), or the right side of a plain assignment or
   declaration whose left side is made of name tokens only, with no index and no computed part, such as `exports.index = function …`, `this.x = () => …`,
   `$this->cb = function …` or `obj.cb = lambda …`. The label is the name, or the target's name tokens joined as
-  written, without whitespace or comments; a label that cannot be saved gives no reference. The identity stays the range of the expression, so a label never groups two
+  written, without whitespace or comments; a label that cannot be saved gives no reference. The same rule names a
+  key: an object property, method or class field is named by its key when the key is a name
+  token; a string, number or computed key gives none. An operation belongs to a callable only
+  when it lies in the callable's parameters or body; decorators and attributes attached to it,
+  its name and a computed key are outside. A PHP property hook is a callable without a name. The identity stays the range of the expression, so a label never groups two
   definitions. An unnamed `export default` callable gets the label `default`, the name the
   language gives the export. A PHP method's label is `Class::method`, with the class as
   declared in its node and no namespace; the ID carries the file, so nothing collides. Include a method's
@@ -284,7 +288,8 @@ fields, while step 01's parity and scope pins stay byte equal; the new fixture f
 `operation-function/`. Section 4 (lead decisions): a callable bound to a member with a fixed
 name is named, labelled as written; after review pass 1 of the 02 build, one rule by name
 tokens replaces the node-kind lists, and a function expression with its own name is named
-wherever it stands; an unnamed default export is `default`; a PHP method is
+wherever it stands; after pass 2, keys follow the same rule, only parameters and body are the
+callable's own code, and a PHP property hook is a callable without a name; an unnamed default export is `default`; a PHP method is
 `Class::method` without namespace; a returned function gets no reference and the audit
 counts it; one rule for every use. 02.4 leaves out work IDs and digest pins when comparing
 with a stripped copy. Section 8 takes the look-up by byte offsets.

@@ -195,7 +195,8 @@ func TestSettingsHostileLabels(t *testing.T) {
 // TestSettingsPalette checks the look of the settings part: every color its
 // rules use is a variable declared in :root, no rule of the part writes a
 // color value itself, the part opens with a heading and one muted line, uses
-// the eight-column header with "Entries behind it", and its chips are pills.
+// the eight-column header with "Entries behind it", whose cell wraps a long
+// word, and its chips are pills.
 func TestSettingsPalette(t *testing.T) {
 	page := htmlSource
 	root := regexp.MustCompile(`:root\{([^}]*)\}`).FindStringSubmatch(page)
@@ -225,6 +226,9 @@ func TestSettingsPalette(t *testing.T) {
 	}
 	if seen < 8 {
 		t.Fatalf("found %d settings rules", seen)
+	}
+	if !regexp.MustCompile(`\.settings \.behind\{[^}]*overflow-wrap:anywhere`).MatchString(page) {
+		t.Error("a long word in Entries behind it does not wrap")
 	}
 	r := readSettingCapture(t, "php", nil)
 	var out bytes.Buffer
@@ -332,7 +336,7 @@ func TestSettingsColumns(t *testing.T) {
 			"session_cookie_script_readable server.js:8":     {"App-wide", "not recorded"},
 		}},
 		{selectedPart, selectedText, map[string][2]string{
-			"csrf_disabled config/packages/framework.yaml:2":      {"App-wide", "not recorded"},
+			"csrf_disabled config/packages/framework.yaml:2":      {"App-wide", "none of its entries in this selection"},
 			"csrf_disabled blog/config/packages/framework.yaml:2": {"App-wide", "1 entry recorded in this selection"},
 		}},
 	} {
@@ -352,7 +356,23 @@ func TestSettingsColumns(t *testing.T) {
 			t.Errorf("HTML total %v, rows %d, text %q", total, len(rows), firstLine(c.text, "settings: "))
 		}
 	}
-	if !strings.Contains(selectedPart, "Application at the scan root · not recorded") || !strings.Contains(selectedPart, "1 entry recorded in this selection</p>") {
+	// A scope at the label limit prints as its bounded label, as under Where.
+	long := strings.Repeat("é", 120)
+	wide := readSettingCapture(t, "php", func(doc map[string]any) {
+		for _, u := range doc["uses"].([]any) {
+			if s, _ := u.(map[string]any)["setting_scope"].(map[string]any); s != nil && s["kind"] == "group" {
+				s["qualifier"] = long
+			}
+		}
+	})
+	widePart, wideText := settingsPage(t, wide)
+	bounded := "under " + boundedReviewText(long)
+	if !strings.HasSuffix(bounded, "…") || !strings.Contains(widePart, `<span class="behind">`+bounded+`</span>`) || !strings.Contains(wideText, `behind="`+bounded+`"`) ||
+		strings.Contains(widePart, `<span class="behind">under `+long) {
+		t.Error("a long scope is not printed as its bounded label in Entries behind it")
+	}
+	if !strings.Contains(selectedPart, "Application at the scan root · none of its entries in this selection</p>") || !strings.Contains(selectedPart, "1 entry recorded in this selection</p>") ||
+		strings.Contains(selectedPart, "not recorded</span>") || strings.Contains(selectedPart, "· not recorded</p>") {
 		t.Error("the application lines of a selected run do not say what the selection recorded")
 	}
 }

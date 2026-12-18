@@ -353,8 +353,9 @@ record do not change; only where the report shows the record.
 
 A run of selected entries shows only the settings recorded on them, and says so. A setting recorded on
 an entry outside the selection is not shown and is not moved to a selected entry. Entries behind it
-then reads "2 entries recorded in this selection", or "not recorded" when the selection holds none of
-the application's entries; it never reads zero. A report written before settings had a scope keeps
+then reads "2 entries recorded in this selection", or "none of its entries in this selection" when
+the selection holds none of the application's entries; the application is still recorded, and "not
+recorded" stays the words of an unknown reach. A report written before settings had a scope keeps
 project and deployment settings as app-wide, keeps a mount with its entry only when the record proves
 it, and shows every other setting, such as a listed directory, under Scope not recorded.
 

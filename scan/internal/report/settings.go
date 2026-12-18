@@ -183,7 +183,8 @@ func settingPartCounts(units []*settingUnit) (app, scope, unknown int) {
 
 // settingBehind says how many entries a setting covers, the same words in
 // HTML and text. A roster narrowed by a selection counts what the selection
-// recorded; an empty one, or a reach without members, is not recorded.
+// recorded; a reach without members is not recorded. A scope is printed as
+// its bounded label, as under Where.
 func settingBehind(h analysis.SettingHome, apps map[string]analysis.Application, entryScoped bool) string {
 	switch {
 	case h.Kind == analysis.SettingEntry:
@@ -195,15 +196,19 @@ func settingBehind(h analysis.SettingHome, apps map[string]analysis.Application,
 	case h.Kind == analysis.SettingGroup && len(h.EntryIDs) > 0:
 		return applicationMembers(len(h.EntryIDs), entryScoped, "")
 	case h.Kind == analysis.SettingGroup && h.Qualifier != "":
-		return "under " + h.Qualifier
+		return "under " + boundedReviewText(h.Qualifier)
 	}
 	return "not recorded"
 }
 
 // applicationMembers counts members: "6 entries" with a suffix, "2 entries
-// recorded in this selection" after a selection, "not recorded" for none.
+// recorded in this selection" after a selection. An empty roster after a
+// selection holds "none of its entries in this selection"; outside a
+// selection it is not recorded, the words of an unknown reach.
 func applicationMembers(n int, entryScoped bool, suffix string) string {
 	switch {
+	case n == 0 && entryScoped:
+		return "none of its entries in this selection"
 	case n == 0:
 		return "not recorded"
 	case entryScoped:

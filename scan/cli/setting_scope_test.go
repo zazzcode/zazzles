@@ -306,8 +306,8 @@ func TestSettingScopeJourney(t *testing.T) {
 			if settings < 0 || rows >= 0 && settings > rows {
 				t.Fatalf("the settings part is missing or not first")
 			}
-			if len(lines) == 0 && !strings.Contains(html, `data-settings="none-selected"`) {
-				t.Fatal("a selection without settings does not say so")
+			if len(lines) == 0 && (!strings.Contains(html, `data-settings="none-selected"`) || !strings.Contains(text.String(), "settings: 0\nNo settings recorded in this selection.\n")) {
+				t.Fatal("a selection without settings does not say so in HTML and text")
 			}
 			if shared := strings.Index(html, `class="shared-code"`); shared >= 0 && shared < settings {
 				t.Fatal("shared code comes before settings")

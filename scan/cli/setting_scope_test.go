@@ -312,9 +312,16 @@ func TestSettingScopeJourney(t *testing.T) {
 			if shared := strings.Index(html, `class="shared-code"`); shared >= 0 && shared < settings {
 				t.Fatal("shared code comes before settings")
 			}
-			first := strings.SplitN(text.String(), "\n", 5)
-			if !strings.HasPrefix(first[2], "settings: ") && !strings.HasPrefix(first[3], "settings: ") {
-				t.Fatalf("text does not start with settings: %q", first)
+			// The header (counts, sensitive fields, totals, start here) comes
+			// first, then the settings part.
+			first := strings.SplitN(text.String(), "\n", 6)
+			for _, line := range first {
+				if strings.HasPrefix(line, "settings: ") {
+					break
+				}
+				if !strings.HasPrefix(line, "entries: ") && !strings.HasPrefix(line, "sensitive fields: ") && !strings.HasPrefix(line, "problems to check: ") && !strings.HasPrefix(line, "start here: ") {
+					t.Fatalf("text does not start with settings: %q", first)
+				}
 			}
 		})
 	}
@@ -411,7 +418,7 @@ func TestSettingScopeUnsaveable(t *testing.T) {
 	if err := reportpkg.HTMLStandaloneSaved(&page, saved); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(page.String(), "Scope not recorded · ") {
+	if !strings.Contains(page.String(), "Scope not recorded: the reach is missing, contradictory or unresolved.") || !strings.Contains(page.String(), " · Scope not recorded ") || strings.Contains(page.String(), " · Scope not recorded 0.") {
 		t.Fatal("unknown settings are not shown under Scope not recorded")
 	}
 	pin := filepath.Join(settingScopeRoot, "capture-php-unknown.json")

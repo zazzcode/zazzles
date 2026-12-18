@@ -155,7 +155,37 @@ can compute it again.
 - It is not a list of all callers. Only entries with a recorded use are in it, and a scan of selected entries sees only those.
 - Every change to the rule raises `SharedCodeRuleVersion`, because the scanner's reader rejects a list of its own version that it
   computes differently.
-- A report without the field was written before it existed. HTML says so instead of showing an empty list.
+- A report without the field was written before it existed. HTML says so in place of the list of facts.
+
+**Homes.** `analysis.BuildHomes` (`analysis/homes.go`) gives every record one home and is the one place that decides it; HTML,
+text and the console line read its index and save nothing. The order of the rule: a setting beyond one entry belongs to its
+setting group; an operation that exactly two entries reach, one a page and the other opening the operation's file through a
+`server_file_mapping` dispatch whose callable holds it, belongs to the page; an operation with two or more distinct entries
+behind it (`CardEligible`, quiet records included, any entry kind) belongs to a card, one for each `function_id` with a
+function row, else one for each operation; everything else stays at its entry. An operation read with two digests at a place
+that two or more entries reach, a record whose place has a file and no range, and a record of an unknown entry stay at their
+entry with a note (`Homes.Notes`, `NoteOf`); HTML and text print one line on that record. A setting without a range and
+without a recorded scope is a group of its own, keyed by its finding ID and occurrence (`rangelessSettingNames`), never by its
+index. A problem is one operation and one primary
+type at one home, keyed by `ProblemKey` (`zazzlesProblem/v1`: SHA-256 of `[file,start,end,type]` and the target of a setting or
+the owner entry), and counted once by its worst `Outcome`. Inside a problem, records form evidence groups by raw status, check
+and value origin. Cards (`CardID`, `card:v1:`) and setting groups follow the repair order of `repair_rank`.
+`Homes.Start` is the worst active problem of the page across the three parts, ties in repair order (settings, cards, entries);
+HTML's "Start here" and text's `start here:` line name it, with the reach of its home (`startWords`). On a card or settings
+row the report package (`report/homes.go`, `problemBody`) prints by one rule, no record stands for another and what is
+printed once is linked: each record's own reason and repair (`recordReason`, built from its own fields; a saved fold's summary
+is never a reason: it stays on its record, labelled, with the note that its counts are not current when they do not hold for
+the records of its group, as on entry rows; its reason's summary comes from a record of its group or of its fold), each distinct one
+once within a problem, with the group lines of the records that give it; a part an earlier reason gives in the same words is
+linked. Every record keeps its ID and anchor. Of each list block a line of two or more records prints once the items all its
+records have (`lineCommon`), and each record its other items; a later record leaves out a block that is one value and equal
+to the group's first record's, IDs aside (`recordEvidence`), with one "same as" line. A group counts once in the displayed and
+confirmed groups (`data-group-unit` for the filter). Each source excerpt is printed once per row (`excerptIndex`, keyed by
+file, byte range and text); every later use links to it. `homes_rebuild_test.go` rebuilds every record from the page, its
+blocks that are one value included, and compares it with the saved record. Text (`text.go`, `groups`) writes every record on
+its own lines and compares none with another; only the summary of a reason is written once in a problem and named by number.
+The same file rebuilds every record from the text. The places of rule 1
+that are no line of a card stay a list of facts, with their old `review-place-` anchors.
 
 The members and the rule are in [shared code](../../docs/scan/findings-schema.md#shared-code), the decision in
 [its specification](../specifications/scan/remediation-strategies/06-shared-code.md).
@@ -174,8 +204,11 @@ application rows (`AddApplication`, `AssignApplications` after the merge of lang
   and path equal the entry's, and everything else has no recorded scope.
 - A producer saves a scope through `analysis.SaveableSettingScope`: a qualifier that both readers would refuse makes the scope
   `unknown` with a report gap `setting_scope_unrecorded`, so the scanner always reads its own report.
-- HTML and text build their rows from one partition, `settingUnits` in `report/settings.go`, so they count the same rows.
-- HTML and text show settings first. A setting that is not of kind `entry` leaves its carrier's row, which links to it.
+- HTML and text build their rows from the home index: one row for each setting problem (`ProblemKey` with `SettingTarget`), in
+  groups by `SettingGroupKey` and the setting order of `repair_rank`, so they count the same rows. Several checks at one place
+  are details of one row.
+- HTML and text show settings first. A setting that is not of kind `entry` leaves its carrier's row; a member entry counts it
+  under Shown elsewhere, and a carrier that is no member links to it.
 
 Members are in [settings](../../docs/scan/findings-schema.md#settings).
 
@@ -233,7 +266,9 @@ description, an interpretation, a repair approach and its coverage.
 - A published ID keeps its meaning. A label says what is looked at, so it is "Input Validation", not "Poor Input Validation".
 
 **Groups.** Records of one kind at one operation with one status are shown as one row. `groupSinks` marks the members with
-`grouped_into`; JSON keeps every record with its own evidence and assessment. Records with different statuses are never grouped,
+`grouped_into`; JSON keeps every record with its own evidence and assessment. HTML uses a saved group only within one
+home, and text writes each of its records on its own lines: a member whose home differs from its representative's is shown at its own home and links to it, and the old anchors of a
+group stay on the item that now holds its representative. Records with different statuses are never grouped,
 so a finding cannot hide behind a Review row. Outbound observations also need the same proof of their destination
 (`outbound_grouping.go`).
 
@@ -250,8 +285,14 @@ Labels for users are in the [glossary](../../docs/scan/glossary.md) and in
   no safety badge. The row shows where the entry is declared; the place of the operation is inside.
 - **Colors.** Red is only for `confirmed_vulnerability`, orange for poor practice, blue for Review, green only for a final
   `protected_for_claim`. The label is always there as well. One green claim never colors another claim of the same record.
-- **Settings first.** The settings part, from `report/settings.go`, precedes shared code and the rows. It uses the entries grid
-  with eight columns, adding "Entries behind it". Every color it uses is a variable in `:root` (`TestSettingsPalette`).
+- **Three parts.** Settings (`report/settings.go`), then Shared code and middleware (`report/homes.go`, one row for each card),
+  then the entries. All four tables share one eight-column grid, `--grid` in `:root`: the seventh column is "Entries behind it"
+  in the first two and "Shown elsewhere" in the entry tables. Every color is a variable in `:root` (`TestSettingsPalette`).
+- **Figures count problems.** The five figures at the top and every Findings, Review and Protected column count problems, each
+  once, at their home, by worst outcome; they sum per part (`TestHomeTotalsAddUpPage`). An entry row counts its own problems and
+  its "Shown elsewhere" problems apart.
+- **Callers.** A card's list of callers is a sibling of its `details`, shown by CSS when the card is open or holds the target, so
+  a link reaches a caller line without the script; ten lines show, the rest behind one control, and print shows all.
 - **Only results of Code Scan.** Comparisons with other tools belong to `.zazz/evaluation/`.
 
 The entry labels of all views come from `report/entries.go` ([presentation of entries](common-entry-dispatch.md#presentation)).

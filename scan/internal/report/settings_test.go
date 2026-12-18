@@ -51,8 +51,8 @@ func TestSettingsHomes(t *testing.T) {
 			}
 			shown := map[string]int{}
 			for _, set := range v.Settings.all() {
-				for _, item := range set.Items {
-					shown[item.Use.ID]++
+				for _, rec := range set.Body.records() {
+					shown[rec.Use.ID]++
 				}
 				if len(set.Carriers) == 0 {
 					t.Fatalf("setting %s names no entry it was recorded on", set.Check)
@@ -67,7 +67,7 @@ func TestSettingsHomes(t *testing.T) {
 			}
 			for _, u := range r.Uses {
 				f := findingOfUse(r, u.ID)
-				if f.GroupedInto == "" && shown[u.ID] != 1 {
+				if (f.GroupedInto == "" || v.SettingUses[u.ID]) && shown[u.ID] != 1 {
 					t.Fatalf("use %s shown %d times", u.ID, shown[u.ID])
 				}
 				if u.Configuration != nil && u.SettingScope.Kind != analysis.SettingEntry && !v.SettingUses[u.ID] {
@@ -372,22 +372,29 @@ func TestSettingsColumns(t *testing.T) {
 		t.Error("a long scope is not printed as its bounded label in Entries behind it")
 	}
 	if !strings.Contains(selectedPart, "Application at the scan root · none of its entries in this selection</p>") || !strings.Contains(selectedPart, "1 entry recorded in this selection</p>") ||
-		strings.Contains(selectedPart, "not recorded</span>") || strings.Contains(selectedPart, "· not recorded</p>") {
+		strings.Contains(selectedPart, `class="behind">not recorded</span>`) || strings.Contains(selectedPart, "· not recorded</p>") {
 		t.Error("the application lines of a selected run do not say what the selection recorded")
 	}
 }
 
-// TestSettingsFolding folds two setting checks into one row, and a setting
-// into a record shown at an entry. HTML and text count the same rows; the
-// folded setting keeps a line in the text; the split setting is a row of its
-// own that links to its representative.
+// TestSettingsFolding: two checks read at one place of one application are
+// one setting problem, one row whose checks are its details; HTML and text
+// count the same rows and the text keeps a line for each record. A saved
+// fold of a setting into a record shown at an entry is split: the setting is
+// a row of its own that links to its representative.
 func TestSettingsFolding(t *testing.T) {
 	r := readSettingCapture(t, "php", nil)
+	// The settings of the application with the most of them, and the
+	// records that are no setting.
+	byApp := map[string][]int{}
 	var app, xss []int
 	for i, u := range r.Uses {
 		switch {
 		case u.Configuration != nil && u.SettingScope.Kind == analysis.SettingApplication:
-			app = append(app, i)
+			id := u.SettingScope.ApplicationID
+			if byApp[id] = append(byApp[id], i); len(byApp[id]) > len(app) {
+				app = byApp[id]
+			}
 		case u.Configuration == nil:
 			xss = append(xss, i)
 		}
@@ -395,8 +402,6 @@ func TestSettingsFolding(t *testing.T) {
 	if len(app) < 3 || len(xss) == 0 {
 		t.Fatalf("capture lacks records: %d settings, %d others", len(app), len(xss))
 	}
-	// Two checks read at one place fold into one record group, as the scanner
-	// groups them.
 	r.Uses[app[1]].Sink = r.Uses[app[0]].Sink
 	Enrich(r)
 	if r.Findings[app[1]].GroupedInto == "" && r.Findings[app[0]].GroupedInto == "" {
@@ -409,10 +414,24 @@ func TestSettingsFolding(t *testing.T) {
 	if v.Settings.Total != 9 {
 		t.Fatalf("rows %d, want 9: one folded", v.Settings.Total)
 	}
+	var two *htmlSetting
+	for _, set := range v.Settings.all() {
+		if len(set.Checks) == 2 {
+			two = set
+		}
+	}
+	if two == nil || two.Body.Groups != 2 || len(two.Body.records()) != 2 {
+		t.Fatal("the two checks at one place are not the details of one row")
+	}
 	var text bytes.Buffer
 	Text(&text, r)
-	if !strings.Contains(text.String(), "settings: 9 ") || !strings.Contains(text.String(), "\ngrouped ") {
+	if !strings.Contains(text.String(), "settings: 9 ") {
 		t.Fatalf("text: %q", firstLine(text.String(), "settings: "))
+	}
+	for i, u := range r.Uses {
+		if u.Configuration != nil && !strings.Contains(text.String(), "context="+u.InvocationContextID+" ") && !strings.Contains(text.String(), "finding="+r.Findings[i].ID+" ") {
+			t.Fatalf("the text has no line for setting %s", u.ID)
+		}
 	}
 	// A setting folded into a record shown at an entry is split from it.
 	r.Findings[app[2]].GroupedInto = r.Findings[xss[0]].ID
@@ -424,9 +443,9 @@ func TestSettingsFolding(t *testing.T) {
 	}
 	split := false
 	for _, set := range v.Settings.all() {
-		for _, item := range set.Items {
-			if item.Use.ID == r.Uses[app[2]].ID {
-				split = slices.ContainsFunc(item.Caller.Links, func(l reviewLink) bool { return l.Label == boundedReviewText(r.Findings[xss[0]].ID) })
+		for _, rec := range set.Body.records() {
+			if rec.Use.ID == r.Uses[app[2]].ID {
+				split = slices.ContainsFunc(rec.Links, func(l reviewLink) bool { return l.Label == boundedReviewText(r.Findings[xss[0]].ID) })
 			}
 		}
 	}

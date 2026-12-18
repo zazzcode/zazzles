@@ -3,7 +3,9 @@ package judge
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -283,6 +285,38 @@ func TestSQLComponentPipelineParity(t *testing.T) {
 	}
 }
 
+// TestComponentParityIncludedPage: two records of one operation in a file
+// that page index.php includes and entry direct opens are one saved fold
+// at the page. The page's row shows the fold with one status, as an entry
+// does, so the helper counts the folded member's status there once.
+func TestComponentParityIncludedPage(t *testing.T) {
+	digest := strings.Repeat("d", 64)
+	at := analysis.Span{File: "inc/lib.php", StartLine: 4, EndLine: 4, StartByte: 100, EndByte: 140}
+	file := func(name string) analysis.Evidence {
+		return analysis.Evidence{SHA256: digest, Span: analysis.Span{File: name, StartLine: 1, EndLine: 20, StartByte: 0, EndByte: 500}}
+	}
+	r := &analysis.AnalysisReport{SchemaVersion: analysis.ReportSchemaVersion,
+		Entries: []analysis.EntryPoint{
+			{ID: "page", InstanceID: "page", Kind: "http", HTTP: &analysis.HTTPEntryMetadata{Method: "GET", Path: "/index.php"}, Location: file("index.php")},
+			{ID: "direct", InstanceID: "direct", Kind: "http", HTTP: &analysis.HTTPEntryMetadata{Method: "GET", Path: "/inc/lib.php"}, Location: file("inc/lib.php")},
+		},
+		Registrations: []analysis.EntryRegistration{{ID: "reg-page", EntryID: "page", Origin: file("index.php")}, {ID: "reg-direct", EntryID: "direct", Origin: file("inc/lib.php")}},
+		Callables:     []analysis.Callable{{ID: "call-page", Language: "php", Definition: file("index.php")}, {ID: "call-direct", Language: "php", Definition: file("inc/lib.php")}},
+		DispatchBindings: []analysis.DispatchBinding{{ID: "d-page", EntryID: "page", RegistrationID: "reg-page", CallableID: "call-page", Mechanism: "server_file_mapping", Resolution: "resolved"},
+			{ID: "d-direct", EntryID: "direct", RegistrationID: "reg-direct", CallableID: "call-direct", Mechanism: "server_file_mapping", Resolution: "resolved"}},
+		InvocationContexts: []analysis.InvocationContext{{ID: "ctx-page", EntryID: "page", DispatchBindingID: "d-page"}, {ID: "ctx-direct", EntryID: "direct", DispatchBindingID: "d-direct"}},
+	}
+	for _, entry := range []string{"page", "direct"} {
+		r.Uses = append(r.Uses, analysis.CandidateUse{ID: "use-" + entry, EntryID: entry, InvocationContextID: "ctx-" + entry, Kind: "sql_query_candidate",
+			Sink: analysis.Evidence{Kind: "operation", Text: "query($q)", SHA256: digest, Span: at}})
+	}
+	assertComponentReportParity(t, r)
+	h, err := analysis.BuildHomes(r)
+	if err != nil || len(h.Pages) != 1 || r.Findings[1].GroupedInto != r.Findings[0].ID || h.Of[0] != h.Of[1] || h.Of[0].Kind != analysis.HomePage {
+		t.Fatalf("the fixture must hold one saved fold at an included page: %v, %+v", err, h.Of)
+	}
+}
+
 func assertComponentReportParity(t *testing.T, r *analysis.AnalysisReport) {
 	t.Helper()
 	report.Enrich(r)
@@ -295,28 +329,48 @@ func assertComponentReportParity(t *testing.T, r *analysis.AnalysisReport) {
 	}
 	run := report.SARIF(r)["runs"].([]any)[0].(map[string]any)
 	results := run["results"].([]any)
-	// Records grouped into a representative row stay in JSON; the views show
-	// one row per group.
+	// Records grouped into a representative row stay in JSON and SARIF shows
+	// one result per group. HTML gives every record one anchor. An entry or
+	// a page that includes the file shows one row per saved fold, with the
+	// status of its representative; a card or settings row shows every
+	// record with its own status, and so does a fold member whose home is
+	// not its representative's.
+	h, err := analysis.BuildHomes(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	index := map[string]int{}
+	for i, f := range r.Findings {
+		if _, seen := index[f.ID]; !seen {
+			index[f.ID] = i
+		}
+	}
 	var shown []int
+	statuses := map[string]int{}
 	for i, f := range r.Findings {
 		if f.GroupedInto == "" {
 			shown = append(shown, i)
 		}
+		home := h.Of[i].Kind
+		if f.GroupedInto == "" || home == analysis.HomeCard || home == analysis.HomeSetting || h.Of[index[f.GroupedInto]] != h.Of[i] {
+			statuses[f.Status]++
+		}
+		if n := strings.Count(html.String(), fmt.Sprintf(`id="review-finding-%x"`, sha256.Sum256([]byte(f.ID)))); n != 1 {
+			t.Fatalf("HTML shows record %s at %d anchors", f.ID, n)
+		}
 	}
-	if len(results) != len(shown) || strings.Count(html.String(), `<article class="finding"`) != len(shown) {
-		t.Fatal("JSON/HTML/SARIF record counts differ")
+	if len(results) != len(shown) {
+		t.Fatal("JSON/SARIF record counts differ")
 	}
-	statuses := map[string]int{}
 	for k, i := range shown {
 		f := r.Findings[i]
-		statuses[f.Status]++
 		props := results[k].(map[string]any)["properties"].(map[string]any)
 		if !reflect.DeepEqual(props["scan.finding"], f) || !reflect.DeepEqual(props["scan.assessment"], r.Uses[i].Assessment) {
 			t.Fatal("SARIF changed canonical finding or raw assessment")
 		}
 	}
 	for status, count := range statuses {
-		if strings.Count(html.String(), `status-`+status+`"`) != count {
+		if strings.Count(html.String(), `data-record-status="`+status+`"`) != count {
 			t.Fatalf("HTML status %s count differs from JSON: want %d", status, count)
 		}
 	}

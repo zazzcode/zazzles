@@ -26,6 +26,8 @@ var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
 	"strategy":           strategyTitle,
 	"answerMeaningsNote": func() string { return analysispacks.AnswerMeaningsNote },
 	"settingKind":        settingKindWords,
+	"savedTextHead":      func() string { return savedTextHead },
+	"savedTextNote":      func() string { return savedTextNote },
 }).Parse(htmlSource))
 
 type htmlItem struct {
@@ -34,6 +36,12 @@ type htmlItem struct {
 	Caller  *reviewCaller
 	Anchor  string
 	Callers []*reviewCaller
+	// Aliases are anchors of the saved groups of a former presentation that
+	// now lead to this item.
+	Aliases []string
+	// SavedText marks a summary written for a saved group whose records are
+	// not the records shown here: its counts are not current.
+	SavedText bool
 	// SharedLinks name the shared places of the item's use, at most five,
 	// and SharedMore counts the rest.
 	SharedLinks []htmlSharedLink
@@ -47,14 +55,41 @@ type htmlRow struct {
 	Details                           []reviewEntryDetail
 	Locations                         []reviewLocation
 	Items                             []htmlItem
-	CallerLinks                       []reviewLink
 	// SettingLinks lead to settings in the settings part whose records this
-	// entry carries; the entry is not their cause.
-	SettingLinks                               []reviewLink
+	// entry carries without being a member; the entry is not their cause.
+	SettingLinks []reviewLink
+	// ElsewhereLinks lead to the problems this entry reaches whose home is a
+	// card, a page or a setting group; Elsewhere counts them, each once.
+	ElsewhereLinks []htmlElsewhere
+	Elsewhere      int
+	// Pages are, on a page's row, the included files that another entry
+	// opens directly.
+	Pages                                      []*htmlPageNote
 	Types                                      []htmlTypePill
 	Gaps                                       []analysis.Gap
 	Findings, Review, Protected, NotApplicable int
 }
+
+// htmlFigures are the figures at the top of the page: problems to check, each
+// counted once, by part, and the entries and records they stand for.
+type htmlFigures struct {
+	Problems, Settings, Shared, Places, Cards, Single int
+	Entries, Server, Browser, Records                 int
+	Protected, NotApplicable                          int
+}
+
+// htmlShared is the shared code part: its cards in repair order and the
+// other shared places of rule 1, as facts.
+type htmlShared struct {
+	Cards                     []*htmlCard
+	Places                    int
+	Findings, Review, Protect int
+	Functions, EntryScoped    bool
+	OtherVersion, NotRecorded bool
+	Skipped, Only             []string
+	Facts                     []htmlPlace
+}
+
 type htmlView struct {
 	Counts                                         reviewCounts
 	Run                                            *analysis.RunManifest
@@ -77,11 +112,17 @@ type htmlView struct {
 	Skipped                                        []string
 	Only                                           []string
 	Settings                                       *htmlSettings
-	SharedCode                                     *htmlSharedCode
-	SharedCodeMissing                              bool
+	Shared                                         *htmlShared
 	SensitiveFields                                []string
 	EntryCount                                     int
-	Findings, Review, Protected, NotApplicable     int
+	Figures                                        htmlFigures
+	// Start leads to the worst active problem of the page
+	// (analysis.Homes.Start), with its location and reach.
+	Start                                      *reviewLink
+	Findings, Review, Protected, NotApplicable int
+	// HasNotApplicable is true when any record is Not applicable, so the page
+	// offers the filter that shows them.
+	HasNotApplicable bool
 }
 
 // HTML renders an in-memory report. Bare pre-v3 callers still receive their
@@ -130,29 +171,35 @@ func renderReviewHTML(w io.Writer, r *analysis.AnalysisReport, run *analysis.Run
 	v.ScriptHash = base64.StdEncoding.EncodeToString(hash[:])
 	// Trust only the compiled-in script. Report/source values stay escaped.
 	v.SortScript = template.JS(sortSource)
-	shared, links, more := buildSharedCodeView(r, review.SettingUses)
-	// Settings come first. Their counts are part of the report's totals.
-	v.Settings = review.Settings
-	if s := v.Settings; s != nil {
-		v.Findings, v.Review, v.Protected, v.NotApplicable = s.Findings, s.Review, s.Protected, s.NotApplicable
-		for _, set := range s.all() {
-			for i := range set.Items {
-				set.Items[i].SharedLinks, set.Items[i].SharedMore = links[set.Items[i].Use.ID], more[set.Items[i].Use.ID]
-			}
+	h := review.Homes
+	attach := func(items []htmlItem) {
+		for i := range items {
+			items[i].SharedLinks, items[i].SharedMore = capSharedLinks(review.links[items[i].Use.ID], nil)
 		}
 	}
-	v.SharedCode = shared
-	v.SharedCodeMissing = shared == nil && mode == "saved"
+	// Settings come first, then shared code, then the entries. Each part
+	// counts the problems whose home it is, each once.
+	v.Settings = review.Settings
+	v.Shared = &htmlShared{Cards: review.Cards, Places: h.Totals.Places, Functions: h.Functions, EntryScoped: sharedEntryScoped(r),
+		Skipped: r.SkippedFamilies, Only: r.OnlyFamilies, NotRecorded: r.SharedCode == nil && mode == "saved",
+		Findings: h.Totals.Shared.Findings, Review: h.Totals.Shared.Review, Protect: h.Totals.Shared.Protected}
+	if r.SharedCode != nil {
+		v.Shared.OtherVersion = r.SharedCode.Version != analysis.SharedCodeRuleVersion
+		v.Shared.Facts = buildSharedFacts(r, h)
+	}
 	v.SensitiveFields = sensitiveFieldLines(r.SensitiveFields)
 	for _, row := range v.Rows {
-		for i := range row.Items {
-			row.Items[i].SharedLinks, row.Items[i].SharedMore = links[row.Items[i].Use.ID], more[row.Items[i].Use.ID]
-		}
-		for _, item := range row.Items {
-			countItem(item.Finding, &row.Findings, &row.Review, &row.Protected, &row.NotApplicable)
-			countItem(item.Finding, &v.Findings, &v.Review, &v.Protected, &v.NotApplicable)
+		attach(row.Items)
+	}
+	for i := range r.Findings {
+		if r.Findings[i].Status == "not_applicable" {
+			v.HasNotApplicable = true
+			break
 		}
 	}
+	t := h.Totals
+	all := t.Settings.Plus(t.Shared).Plus(t.Entries)
+	v.Findings, v.Review, v.Protected, v.NotApplicable = all.Findings, all.Review, all.Protected, all.NotApplicable
 	sort.SliceStable(v.Rows, func(i, j int) bool {
 		a, b := v.Rows[i], v.Rows[j]
 		if a.Findings != b.Findings {
@@ -163,6 +210,9 @@ func renderReviewHTML(w io.Writer, r *analysis.AnalysisReport, run *analysis.Run
 		}
 		if a.Protected != b.Protected {
 			return a.Protected > b.Protected
+		}
+		if a.Elsewhere != b.Elsewhere {
+			return a.Elsewhere > b.Elsewhere
 		}
 		if (a.Path == "") != (b.Path == "") {
 			return a.Path != ""
@@ -185,6 +235,10 @@ func renderReviewHTML(w io.Writer, r *analysis.AnalysisReport, run *analysis.Run
 		}
 	}
 	v.Rows = serverRows
+	v.Figures = htmlFigures{Problems: all.Active(), Settings: t.Settings.Active(), Shared: t.Shared.Active(), Places: t.Places, Cards: t.Cards,
+		Single: t.Entries.Active(), Entries: v.EntryCount, Server: len(serverRows), Browser: len(v.ClientRows), Records: t.Records,
+		Protected: all.Protected, NotApplicable: all.NotApplicable}
+	v.Start = review.Start
 	return htmlReport.Execute(w, v)
 }
 func displayLabel(value string) string {

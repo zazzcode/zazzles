@@ -1,0 +1,753 @@
+package report
+
+import (
+	"bytes"
+	"fmt"
+	"html/template"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
+)
+
+var homeTestDigest = strings.Repeat("c", 64)
+
+// homePageReport is a saved report with every kind of home: 12 routes, a
+// function entry and two browser entries with one label; notify() reached
+// by 11 routes and the function entry at two lines; a query with a
+// Confirmed and a Protected caller; a place every caller of which is
+// Protected; places a route and a browser entry, and two browser entries,
+// reach; four application settings; a record at one route; a hostile path.
+func homePageReport() *analysis.AnalysisReport {
+	r := &analysis.AnalysisReport{SchemaVersion: analysis.ReportSchemaVersion, PresentationVersion: 7,
+		Functions: []analysis.EnclosingFunction{{ID: "fn-notify", Name: "notify"}}}
+	for n := range 12 {
+		path := fmt.Sprintf("/r%02d", n)
+		if n == 11 {
+			path = `/x"<script>alert(1)</script>`
+		}
+		r.Entries = append(r.Entries, testHTTPEntry(analysis.Route{ID: fmt.Sprintf("r%02d", n), Method: "GET", PathPattern: path,
+			Registration: analysis.Span{File: fmt.Sprintf("routes/r%02d.js", n), StartLine: 1}}))
+	}
+	r.Entries = append(r.Entries,
+		analysis.EntryPoint{ID: "job", Kind: analysis.FunctionEntryKind, Name: "nightly", Location: analysis.Evidence{Span: analysis.Span{File: "jobs/nightly.js", StartLine: 3}}},
+		analysis.EntryPoint{ID: "b1", Kind: "browser", Name: "click #go", Browser: &analysis.BrowserEntryMetadata{Category: "dom_event", Event: "click", Target: "#go"}, Location: analysis.Evidence{Span: analysis.Span{File: "web/a.js", StartLine: 4}}},
+		analysis.EntryPoint{ID: "b2", Kind: "browser", Name: "click #go", Browser: &analysis.BrowserEntryMetadata{Category: "dom_event", Event: "click", Target: "#go"}, Location: analysis.Evidence{Span: analysis.Span{File: "web/b.js", StartLine: 9}}},
+	)
+	r.Applications = []analysis.Application{{ID: "app1", Root: ".", EntryIDs: []string{"r00", "r01", "r02"}}}
+	add := func(entry, file string, line, start int, fn, typ, status string) {
+		n := len(r.Uses)
+		u := analysis.CandidateUse{ID: fmt.Sprintf("use-%03d", n), EntryID: entry, InvocationContextID: "ctx-" + entry, Kind: "sql_query_candidate", FunctionID: fn,
+			Sink: analysis.Evidence{Kind: "operation", Text: "call(" + file + ")", SHA256: homeTestDigest,
+				Span: analysis.Span{File: file, StartLine: line, EndLine: line, StartByte: start, EndByte: start + 10}}}
+		kind := map[string]string{"confirmed_vulnerability": "finding", "poor_practice": "finding", "protected_for_claim": "protection"}[status]
+		if kind == "" {
+			kind = "analysis"
+		}
+		r.Uses = append(r.Uses, u)
+		r.Findings = append(r.Findings, analysis.Finding{ID: "finding-" + u.ID, UseID: u.ID, EntryID: entry, Status: status, RecordType: kind,
+			TypeIDs: []string{typ}, Title: "Record " + u.ID, AssessmentState: "completed"})
+	}
+	for n := range 11 {
+		add(fmt.Sprintf("r%02d", n), "lib/notify.js", 18, 400, "fn-notify", "sql-injection", "needs_review")
+		add(fmt.Sprintf("r%02d", n), "lib/notify.js", 40, 900, "fn-notify", "log-injection", "needs_review")
+	}
+	add("job", "lib/notify.js", 18, 400, "fn-notify", "server-side-request-forgery", "confirmed_vulnerability")
+	add("r00", "lib/q.js", 2, 10, "", "sql-injection", "confirmed_vulnerability")
+	add("r01", "lib/q.js", 2, 10, "", "sql-injection", "protected_for_claim")
+	add("r02", "lib/safe.js", 2, 10, "", "sql-injection", "protected_for_claim")
+	add("r03", "lib/safe.js", 2, 10, "", "sql-injection", "protected_for_claim")
+	add("r04", "lib/mixed.js", 2, 10, "", "cross-site-scripting-reflected", "needs_review")
+	add("b1", "lib/mixed.js", 2, 10, "", "cross-site-scripting-reflected", "needs_review")
+	add("b1", "web/dom.js", 2, 10, "", "cross-site-scripting-dom", "needs_review")
+	add("b2", "web/dom.js", 2, 10, "", "cross-site-scripting-dom", "needs_review")
+	add("r05", "routes/r05.js", 7, 70, "", "sql-injection", "needs_review")
+	for k, check := range []string{"csrf_disabled", "debug_enabled", "session_cookie_script_readable", "session_cookie_insecure_transport"} {
+		add("r00", "config/app.yml", k+1, 20*k, "", "insecure-configuration", "poor_practice")
+		u := &r.Uses[len(r.Uses)-1]
+		u.Kind = "configuration_candidate"
+		u.Configuration = &analysis.ConfigurationFacts{Check: check, Scope: "project"}
+		u.SettingScope = &analysis.SettingScope{Kind: analysis.SettingApplication, ApplicationID: "app1"}
+	}
+	r.SharedCode = analysis.SharedCode(r)
+	return r
+}
+
+var (
+	figurePattern = regexp.MustCompile(`data-figure="([a-z]+)">(\d+)<`)
+	rowCounts     = regexp.MustCompile(`data-findings="(\d+)" data-review="(\d+)"`)
+)
+
+// partCounts sums the Findings and Review columns of the rows that match a
+// row's opening pattern in one part of the page.
+func partCounts(t *testing.T, part string, row *regexp.Regexp) int {
+	t.Helper()
+	sum := 0
+	for _, m := range row.FindAllString(part, -1) {
+		c := rowCounts.FindStringSubmatch(m)
+		if c == nil {
+			t.Fatalf("row without counts: %s", m)
+		}
+		f, _ := strconv.Atoi(c[1])
+		r, _ := strconv.Atoi(c[2])
+		sum += f + r
+	}
+	return sum
+}
+
+// TestHomeTotalsAddUpPage (03.16): the Findings and Review columns of each
+// part sum to its figure, and the figures to the total; the entry with four
+// application settings and three shared problems shows 7 elsewhere; the
+// parts have one
+// eight-column header pattern.
+func TestHomeTotalsAddUpPage(t *testing.T) {
+	r := homePageReport()
+	page := renderSharedHTML(t, r)
+	figures := map[string]int{}
+	for _, m := range figurePattern.FindAllStringSubmatch(page, -1) {
+		figures[m[1]], _ = strconv.Atoi(m[2])
+	}
+	settings := page[strings.Index(page, `id="settings"`):strings.Index(page, `<section class="part shared-code"`)]
+	shared := page[strings.Index(page, `<section class="part shared-code"`):strings.Index(page, "<h2>Server / API entries</h2>")]
+	entries := page[strings.Index(page, "<h2>Server / API entries</h2>"):]
+	got := map[string]int{
+		"settings": partCounts(t, settings, regexp.MustCompile(`<details class="entry setting"[^>]*>`)),
+		"shared":   partCounts(t, shared, regexp.MustCompile(`<div class="place"[^>]*>`)),
+		"single":   partCounts(t, entries, regexp.MustCompile(`<details class="entry" id="review-entry-[^>]*>`)),
+	}
+	for part, n := range got {
+		if figures[part] != n {
+			t.Errorf("%s: figure %d, columns %d", part, figures[part], n)
+		}
+	}
+	if figures["problems"] != figures["settings"]+figures["shared"]+figures["single"] || figures["settings"] != 4 || figures["shared"] != 6 || figures["single"] != 1 {
+		t.Fatalf("figures: %v", figures)
+	}
+	// r00 reaches two problems of notify(), the query and four settings.
+	if !strings.Contains(page, `data-entry-id="r00" data-filter-row data-elsewhere="7"`) {
+		t.Fatalf("r00 does not show its 4 settings and 3 shared problems elsewhere")
+	}
+	for _, head := range regexp.MustCompile(`<div class="grid-head"[^>]*>(.*?)</div>`).FindAllStringSubmatch(page, -1) {
+		cells := regexp.MustCompile(`^<span>|</span><span>|</span><button|</button><span|</button><button|</span><span class=`).FindAllString(head[1], -1)
+		if len(cells) < 6 {
+			t.Errorf("header with %d cells: %s", len(cells), head[1])
+		}
+	}
+	if strings.Count(page, `<div class="grid-head"`) != 4 || strings.Count(page, ">Shown elsewhere<") != 2 || strings.Count(page, ">Entries behind it<") != 2 {
+		t.Fatal("the four tables do not share one header pattern")
+	}
+}
+
+// TestHomesOutputs (03.7): the figures of the page and the text are equal,
+// and the notices of selected entries, selected families and a report
+// without function rows appear in both.
+func TestHomesOutputs(t *testing.T) {
+	r := homePageReport()
+	page := renderSharedHTML(t, r)
+	var text bytes.Buffer
+	Text(&text, homePageReport())
+	figures := map[string]string{}
+	for _, m := range figurePattern.FindAllStringSubmatch(page, -1) {
+		figures[m[1]] = m[2]
+	}
+	want := fmt.Sprintf("problems to check: %s (settings %s, shared code %s at ", figures["problems"], figures["settings"], figures["shared"])
+	if !strings.Contains(text.String(), want) || !strings.Contains(text.String(), ", single entries "+figures["single"]+") ") {
+		t.Fatalf("text %q, want %q", firstLine(text.String(), "problems to check:"), want)
+	}
+	cards := strings.Count(page, `<div class="place" id=`)
+	if !strings.Contains(text.String(), fmt.Sprintf(" on %d cards ", cards)) || strings.Count(text.String(), "\nplace ") != cards {
+		t.Fatalf("text cards differ from the page's %d", cards)
+	}
+	own := 0
+	for _, m := range regexp.MustCompile(`(?m)^  own: findings=(\d+) review=(\d+)`).FindAllStringSubmatch(text.String(), -1) {
+		f, _ := strconv.Atoi(m[1])
+		rv, _ := strconv.Atoi(m[2])
+		own += f + rv
+	}
+	if strconv.Itoa(own) != figures["single"] {
+		t.Fatalf("text entries own %d, page %s", own, figures["single"])
+	}
+	r = homePageReport()
+	r.SelectedScope = &analysis.EntrySelection{Route: "/r00"}
+	r.SkippedFamilies = []string{"xss"}
+	r.Functions = nil
+	page = renderSharedHTML(t, r)
+	text.Reset()
+	Text(&text, r)
+	for _, want := range []string{`data-shared-code="entry-scope"`, `data-settings="entry-scope"`, `data-shared-code="families"`, `data-shared-code="no-functions"`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("page lacks %s", want)
+		}
+	}
+	for _, want := range []string{"callers outside them are not shown", "does not record the function around each line"} {
+		if !strings.Contains(text.String(), want) {
+			t.Errorf("text lacks %q", want)
+		}
+	}
+}
+
+// TestHomeKindWords (03.13, 03.17): entries behind a place are counted by
+// kind in one wording, and two entries with one label are told apart by
+// their declaration line.
+func TestHomeKindWords(t *testing.T) {
+	r := homePageReport()
+	h, err := analysis.BuildHomes(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := newHomeWords(r, h)
+	for _, c := range []struct {
+		ids  []string
+		want string
+	}{
+		{[]string{"r00", "job"}, "2 entries · 1 route · 1 function entry"},
+		{[]string{"r00", "r01"}, "2 routes"},
+		{[]string{"r04", "b1"}, "2 entries · 1 route · 1 browser"},
+		{[]string{"b1", "b2"}, "2 browser entries"},
+	} {
+		if got := w.entriesWords(c.ids); got != c.want {
+			t.Errorf("%v: %q, want %q", c.ids, got, c.want)
+		}
+	}
+	if a, b := w.label("b1"), w.label("b2"); a == b || !strings.HasSuffix(a, "web/a.js:4") {
+		t.Fatalf("browser labels %q and %q", a, b)
+	}
+	page := renderSharedHTML(t, r)
+	for _, want := range []string{`title="12 entries · 11 routes · 1 function entry">12<small>entries · 11 routes · 1 function entry</small>`,
+		`title="2 entries · 1 route · 1 browser">2<small>entries · 1 route · 1 browser</small>`, `title="2 browser entries">2<small>browser entries</small>`,
+		"<h4>All 12 entries behind this place · 11 routes · 1 function entry</h4>"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("page lacks %q", want)
+		}
+	}
+	// Each browser caller links to its line on the card and back to its row.
+	for _, id := range []string{"b1", "b2"} {
+		row := page[strings.Index(page, `data-entry-id="`+id+`"`):]
+		if end := strings.Index(row, `<details class="entry" id=`); end > 0 {
+			row = row[:end]
+		}
+		if !strings.Contains(row, `href="#review-caller-`) {
+			t.Errorf("%s does not link to its caller line", id)
+		}
+		if !strings.Contains(page, `<a data-review-link href="#`+reviewAnchor("entry", id)+`" aria-label="Back to the entry`) {
+			t.Errorf("%s caller line does not lead back", id)
+		}
+	}
+}
+
+// TestHomeFragments (03.8): ids are unique, every internal link resolves,
+// every record and shared place keeps its anchor, the eleventh caller has
+// its line, a hostile path is shown literally and nothing is loaded from
+// elsewhere.
+func TestHomeFragments(t *testing.T) {
+	r := homePageReport()
+	page := renderSharedHTML(t, r)
+	ids := map[string]bool{}
+	for _, m := range htmlIDPattern.FindAllStringSubmatch(page, -1) {
+		if ids[m[1]] {
+			t.Errorf("id %s twice", m[1])
+		}
+		ids[m[1]] = true
+	}
+	for _, m := range htmlHrefPattern.FindAllStringSubmatch(page, -1) {
+		if !ids[m[1]] {
+			t.Errorf("#%s does not resolve", m[1])
+		}
+	}
+	for _, f := range r.Findings {
+		if !ids[reviewAnchor("finding", f.ID)] {
+			t.Errorf("record %s lost its anchor", f.ID)
+		}
+	}
+	for _, p := range r.SharedCode.Places {
+		if sharedRoleWords(p.Role) != "" && !ids[sharedPlaceAnchor(p.ID)] {
+			t.Errorf("place %s lost its anchor", p.ID)
+		}
+	}
+	h, _ := analysis.BuildHomes(r)
+	notify := h.CardOf(analysis.CardID("fn-notify", ""))
+	if notify == nil || len(notify.Entries) != 12 || !ids[callerAnchor(notify.ID, "r10")] || !ids[callerAnchor(notify.ID, "job")] {
+		t.Fatal("the eleventh caller has no line")
+	}
+	if strings.Contains(page, `<script>alert(1)</script>`) || !strings.Contains(page, `/x&#34;&lt;script&gt;alert(1)&lt;/script&gt;`) {
+		t.Fatal("a hostile path is not shown literally")
+	}
+	if regexp.MustCompile(`(src|href)="(https?:)?//`).MatchString(page) || strings.Count(page, `<section class="part shared-code"`) != 1 {
+		t.Fatal("a remote resource or a second shared code part")
+	}
+}
+
+// TestHomeOutputParity (03.10): the regenerated page, the saved page and the
+// text agree on which records stand on each card.
+func TestHomeOutputParity(t *testing.T) {
+	cardsOf := func(page string) map[string][]string {
+		out := map[string][]string{}
+		starts := regexp.MustCompile(`<div class="place" id="[^"]+" data-filter-row data-card-id="([^"]+)"`).FindAllStringSubmatchIndex(page, -1)
+		for k, m := range starts {
+			end := strings.Index(page, `<section class="part`)
+			if k+1 < len(starts) {
+				end = starts[k+1][0]
+			} else {
+				end = strings.Index(page, "<h2>Server / API entries</h2>")
+			}
+			id := page[m[2]:m[3]]
+			for _, f := range regexp.MustCompile(`<code>(finding-use-\d+)</code>`).FindAllStringSubmatch(page[m[0]:end], -1) {
+				out[id] = append(out[id], f[1])
+			}
+			slices.Sort(out[id])
+			out[id] = slices.Compact(out[id])
+		}
+		return out
+	}
+	r := homePageReport()
+	saved := cardsOf(renderSharedHTML(t, r))
+	var standalone bytes.Buffer
+	if err := HTMLStandaloneSaved(&standalone, homePageReport()); err != nil {
+		t.Fatal(err)
+	}
+	if got := cardsOf(standalone.String()); fmt.Sprint(got) != fmt.Sprint(saved) || len(saved) != 5 {
+		t.Fatalf("standalone %v, saved %v", got, saved)
+	}
+	h, _ := analysis.BuildHomes(r)
+	for _, c := range h.Cards {
+		var want []string
+		for _, p := range c.Problems {
+			for _, i := range h.Problems[p].Records {
+				want = append(want, r.Findings[i].ID)
+			}
+		}
+		slices.Sort(want)
+		if !slices.Equal(saved[c.ID], want) {
+			t.Fatalf("card %s: page %v, homes %v", c.ID, saved[c.ID], want)
+		}
+	}
+}
+
+// TestHomeProtectedCallerPage (03.18): the query with a Confirmed and a
+// Protected caller counts once in Findings, its problem line names both
+// outcomes, each caller keeps its own result; the place whose callers are
+// all Protected counts in Protected only, so the filter can hide it.
+func TestHomeProtectedCallerPage(t *testing.T) {
+	page := renderSharedHTML(t, homePageReport())
+	if !strings.Contains(page, `data-label="call(lib/q.js)" data-findings="1" data-review="0" data-protected="0"`) {
+		t.Fatalf("the query does not count once in Findings")
+	}
+	for _, want := range []string{`<span class="pill s-confirmed_vulnerability">Confirmed · 1 route</span>`, `<span class="pill s-protected_for_claim">Protected · 1 route</span>`,
+		`<span class="pill s-protected_for_claim">Protected</span>`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("page lacks %s", want)
+		}
+	}
+	if !strings.Contains(page, `data-label="call(lib/safe.js)" data-findings="0" data-review="0" data-protected="1"`) {
+		t.Fatal("the place whose callers are all Protected is not counted in Protected only")
+	}
+	if strings.Contains(page, "one repair is enough") || strings.Contains(page, "repair is enough for") {
+		t.Fatal("a sentence says one repair is enough")
+	}
+}
+
+// scriptHarness is a small document for report-sort.js under node: elements
+// with tag, classes, data attributes, hidden and children, and the selectors
+// the script uses (tag.class[attr], lists, ":scope > ").
+const scriptHarness = `
+class El {
+  constructor(tag, attrs = {}, children = []) {
+    this.tagName = tag.toUpperCase(); this.attrs = {}; this.dataset = {}; this.children = []; this.parentElement = null;
+    this.hidden = false; this.textContent = ''; this.listeners = {}; this.checked = false; this.disabled = true; this.open = false;
+    for (const [k, v] of Object.entries(attrs)) this.setAttribute(k, v);
+    for (const c of children) this.append(c);
+    const el = this;
+    this.classList = { contains: (c) => (el.attrs.class ?? '').split(' ').includes(c) };
+  }
+  setAttribute(k, v) {
+    this.attrs[k] = String(v);
+    if (k.startsWith('data-')) this.dataset[k.slice(5).replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = String(v);
+    if (k === 'id') this.id = String(v);
+    if (k === 'hidden') this.hidden = true;
+  }
+  append(c) { c.parentElement = this; this.children.push(c); }
+  get nextElementSibling() { const s = this.parentElement?.children ?? []; return s[s.indexOf(this) + 1] ?? null; }
+  matches(sel) {
+    return sel.split(',').some((one) => {
+      one = one.trim();
+      if (one === '[hidden]') return this.hidden;
+      const m = one.match(/^([a-z]*)((?:\.[\w-]+)*)((?:\[[\w-]+\])*)$/);
+      if (!m) throw new Error('selector ' + one);
+      if (m[1] && this.tagName !== m[1].toUpperCase()) return false;
+      for (const c of m[2].split('.').filter(Boolean)) if (!this.classList.contains(c)) return false;
+      for (const a of (m[3].match(/[\w-]+/g) ?? [])) if (!(a in this.attrs)) return false;
+      return true;
+    });
+  }
+  querySelectorAll(sel) {
+    const out = [];
+    if (sel.startsWith(':scope > ')) { const s = sel.slice(9); return this.children.filter((c) => c.matches(s)); }
+    const walk = (n) => { for (const c of n.children) { if (c.matches(sel)) out.push(c); walk(c); } };
+    walk(this); return out;
+  }
+  querySelector(sel) { return this.querySelectorAll(sel)[0] ?? null; }
+  closest(sel) { for (let n = this; n; n = n.parentElement) if (n.matches && n.matches(sel)) return n; return null; }
+  addEventListener(type, fn) { (this.listeners[type] ??= []).push(fn); }
+  focus() {} scrollIntoView() {}
+}
+const record = (id, type, status) => new El('article', { class: 'finding record', id, 'data-record-type': type, 'data-record-status': status });
+const group = (id, records, unit = '') => new El('details', { class: 'evgroup', id, 'data-group-unit': unit }, [new El('summary', {}, [new El('span', { 'data-group-count': records.length })]), ...records]);
+const problem = (id, groups) => new El('section', { class: 'problem', id }, [new El('div', { class: 'reason', id: id + '-reason' }, groups)]);
+const confirmed = record('review-r1', 'finding', 'confirmed_vulnerability');
+const protectedRecord = record('review-r2', 'protection', 'protected_for_claim');
+const mixed = problem('review-p1', [group('review-g1', [confirmed]), group('review-g2', [protectedRecord])]);
+const na = problem('review-p2', [group('review-g3', [record('review-r3', 'analysis', 'not_applicable'), record('review-r4', 'analysis', 'not_applicable')])]);
+const partial = problem('review-p3', [group('review-g4', [record('review-r5', 'finding', 'poor_practice'), record('review-r6', 'protection', 'protected_for_claim')])]);
+// One origin group whose records give two reasons: two lines, one group.
+const split = problem('review-p4', [group('review-g5', [record('review-r7', 'protection', 'protected_for_claim')], 'g9'), group('review-g6', [record('review-r8', 'finding', 'confirmed_vulnerability')], 'g9')]);
+const card = new El('div', { class: 'place', 'data-filter-row': '', 'data-findings': 1, 'data-review': 0, 'data-protected': 0, 'data-not-applicable': 1, 'data-gaps': 0, 'data-elsewhere': 0 }, [mixed, na, partial, split]);
+const entryItem = new El('article', { class: 'finding', id: 'review-e1', 'data-group-unit': '', 'data-record-type': 'analysis', 'data-record-status': 'needs_review' });
+const hide = new El('input', { id: 'hide-protected' });
+const show = new El('input', { id: 'show-not-applicable' });
+const status = new El('p', { id: 'filter-status' });
+const body = new El('body', {}, [hide, show, status, card, entryItem]);
+const byId = (n, id) => { if (n.id === id) return n; for (const c of n.children) { const f = byId(c, id); if (f) return f; } return null; };
+const listeners = {};
+globalThis.document = { getElementById: (id) => byId(body, id), querySelectorAll: (s) => body.querySelectorAll(s), addEventListener: (t, f) => ((listeners[t] ??= []).push(f)) };
+globalThis.window = { location: { hash: '' }, addEventListener: (t, f) => ((listeners[t] ??= []).push(f)) };
+globalThis.setTimeout = (f) => f();
+const out = [];
+const state = (label) => out.push(label + ' ' + JSON.stringify({ g1: byId(body, 'review-g1').hidden, g2: byId(body, 'review-g2').hidden, p1: mixed.hidden, p2: na.hidden, g4: byId(body, 'review-g4').hidden,
+  count4: byId(body, 'review-g4').querySelector('[data-group-count]').textContent, status: status.textContent }));
+`
+
+// TestReportScriptFilters runs report-sort.js on a small document with node.
+// Without node it skips on a developer machine and fails under CI (CI set),
+// whose test jobs set node up. A filter that hides every record of an origin
+// group line or of a problem block hides that line or block too, the line's
+// count says how many of its records are shown, a problem whose every record
+// is Not Applicable is hidden by default, a group whose records stand on two
+// lines counts once, shown while one line is, and a link to a hidden record
+// turns its filter off and shows it.
+func TestReportScriptFilters(t *testing.T) {
+	node, err := exec.LookPath("node")
+	if err != nil {
+		if os.Getenv("CI") != "" {
+			t.Fatal("node is not installed, and CI must run this test")
+		}
+		t.Skip("node is not installed")
+	}
+	code := scriptHarness + sortSource + `
+state('default');
+hide.checked = true; for (const f of hide.listeners.change) f();
+state('hide-protected');
+window.location.hash = '#review-r2'; for (const f of listeners.hashchange) f();
+state('reveal');
+console.log(out.join('\n'));
+`
+	path := filepath.Join(t.TempDir(), "script.js")
+	if err := os.WriteFile(path, []byte(code), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	got, err := exec.Command(node, path).CombinedOutput()
+	if err != nil {
+		t.Fatalf("node: %v\n%s", err, got)
+	}
+	want := []string{
+		`default {"g1":false,"g2":false,"p1":false,"p2":true,"g4":false,"count4":"2 records","status":"Showing 5 of 6 displayed groups. Not Applicable results are hidden. Whole-report totals include hidden results."}`,
+		`hide-protected {"g1":false,"g2":true,"p1":false,"p2":true,"g4":false,"count4":"1 of 2 records shown","status":"Showing 4 of 6 displayed groups. Showing open Findings and Review items. Protected and Not Applicable results are hidden. Whole-report totals include hidden results."}`,
+		`reveal {"g1":false,"g2":false,"p1":false,"p2":true,"g4":false,"count4":"2 records","status":"Showing 5 of 6 displayed groups. Not Applicable results are hidden. Whole-report totals include hidden results."}`,
+	}
+	if lines := strings.Split(strings.TrimSpace(string(got)), "\n"); !slices.Equal(lines, want) {
+		t.Fatalf("script states:\n%s\nwant:\n%s", strings.Join(lines, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+// originReport is homePageReport with value origins and evidence on
+// notify() line 18: r00 to r04 read the value in routes/a.js, r05 to r10 in
+// routes/b.js; every record passes one transfer twice and has the function
+// body as context; all have one reason and repair, and r00 holds a saved
+// fold of all eleven, whose summary is the only one. r05 has a record whose place has a file and no range.
+func originReport() *analysis.AnalysisReport {
+	r := homePageReport()
+	body := analysis.Evidence{Kind: "function", Text: "function notify(q) {\n  call(q)\n}", SHA256: homeTestDigest, Span: analysis.Span{File: "lib/notify.js", StartLine: 16, EndLine: 19, StartByte: 300, EndByte: 450}}
+	transfer := analysis.Evidence{Kind: "assignment", Text: "const v = q.trim()", SHA256: homeTestDigest, Span: analysis.Span{File: "lib/notify.js", StartLine: 17, EndLine: 17, StartByte: 320, EndByte: 338}}
+	for i := range r.Uses {
+		u := &r.Uses[i]
+		if u.Sink.Span.File != "lib/notify.js" || u.Sink.Span.StartLine != 18 || u.EntryID == "job" {
+			continue
+		}
+		file := "routes/a.js"
+		if u.EntryID >= "r05" {
+			file = "routes/b.js"
+		}
+		source := analysis.Evidence{Kind: "request_query", Text: "req.query.q", SHA256: homeTestDigest, Span: analysis.Span{File: file, StartLine: 3, EndLine: 3, StartByte: 30, EndByte: 41}}
+		u.Dependencies = []analysis.Dependency{{SinkSlot: "arg0", Source: source, Transfers: []analysis.Evidence{transfer, transfer}}, {SinkSlot: "arg1", Source: source, Transfers: []analysis.Evidence{transfer, transfer}}}
+		u.Context = []analysis.Evidence{body}
+		f := &r.Findings[i]
+		f.Title, f.Uncertainty = "SQL query built from request input", "Bind the value as a parameter."
+		if i == 0 {
+			f.Summary = "Eleven routes build this query from request input."
+		} else {
+			f.GroupedInto = r.Findings[0].ID
+			r.Findings[0].GroupedUseIDs = append(r.Findings[0].GroupedUseIDs, u.ID)
+		}
+	}
+	n := len(r.Uses)
+	u := analysis.CandidateUse{ID: fmt.Sprintf("use-%03d", n), EntryID: "r05", InvocationContextID: "ctx-r05", Kind: "sql_query_candidate",
+		Sink: analysis.Evidence{Kind: "operation", Text: "call(x)", SHA256: homeTestDigest, Span: analysis.Span{File: "routes/r05.js", StartLine: 9, EndLine: 9}}}
+	r.Uses = append(r.Uses, u)
+	r.Findings = append(r.Findings, analysis.Finding{ID: "finding-" + u.ID, UseID: u.ID, EntryID: "r05", Status: "needs_review", RecordType: "analysis",
+		TypeIDs: []string{"sql-injection"}, Title: "Record " + u.ID, AssessmentState: "completed"})
+	r.SharedCode = analysis.SharedCode(r)
+	return r
+}
+
+// TestHomeGroupLines (03.4, 03.7): on a card the reason and repair of a
+// problem's groups are shown once for each distinct text; each origin group
+// is a line that names its origin, or "Origin not recorded", in HTML and
+// text; each excerpt is shown once on the card and later uses link to it or
+// name their place; every record keeps its ID once and its anchor; a saved
+// summary written for another group is labelled alike in HTML and text; a
+// record kept at its entry names why in both; "Start here" is one problem
+// with its location and reach, the same in both.
+func TestHomeGroupLines(t *testing.T) {
+	r := originReport()
+	page := renderSharedHTML(t, r)
+	// Text prepares the report as a fresh scan: its own statuses and a
+	// fresh fold of the twelve records of line 18 across three groups.
+	var text bytes.Buffer
+	Text(&text, originReport())
+	h, err := analysis.BuildHomes(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	notify := h.CardOf(analysis.CardID("fn-notify", ""))
+	var line18 *analysis.Problem
+	n18 := -1
+	for _, p := range notify.Problems {
+		if pr := &h.Problems[p]; pr.StartLine == 18 && pr.Type == "sql-injection" {
+			line18, n18 = pr, p
+		}
+	}
+	if line18 == nil || len(line18.Groups) != 2 {
+		t.Fatalf("line 18 does not have two origin groups: %+v", line18)
+	}
+	card := page[strings.Index(page, `data-card-id="`+notify.ID+`"`):]
+	card = card[:strings.Index(card, `<div class="callers"`)]
+	problem := card[strings.Index(card, `id="`+problemAnchor(line18, n18)):]
+	problem = problem[:strings.Index(problem, "</section>")]
+	for _, want := range []string{`<span class="origin">Value from request query at routes/a.js:3</span>`, `<span class="origin">Value from request query at routes/b.js:3</span>`,
+		`<span data-group-count="5">5 records</span> · 5 routes`, `<span data-group-count="6">6 records</span> · 6 routes`} {
+		if !strings.Contains(problem, want) {
+			t.Errorf("the problem block lacks %s", want)
+		}
+	}
+	if strings.Count(problem, `<div class="reason"`) != 1 || strings.Count(problem, `<details class="evgroup"`) != 2 || strings.Count(problem, "<h4>Fix scope")+strings.Count(problem, "<h4>What remains") != 1 {
+		t.Fatalf("the two groups do not share one reason and repair: %d reasons", strings.Count(problem, `<div class="reason"`))
+	}
+	if !strings.Contains(page, `<span class="origin">Origin not recorded</span>`) {
+		t.Error("a group without a recorded origin does not say so")
+	}
+	for _, want := range []string{`group [needs_review] check= origin="Value from request query at routes/a.js:3" records=5`, `origin="Origin not recorded"`} {
+		if !strings.Contains(text.String(), want) {
+			t.Errorf("text lacks %s", want)
+		}
+	}
+	// Each excerpt once on the card: the operation, the body and the
+	// transfer; later uses link to it or, in one record, name their place.
+	for _, text := range []string{"function notify(q) {\n  call(q)\n}", "const v = q.trim()", "req.query.q"} {
+		esc := template.HTMLEscapeString(text)
+		if n := strings.Count(card, `tabindex="-1">`+esc+`</pre>`); n != 1 && !(text == "req.query.q" && n == 2) {
+			t.Errorf("excerpt %q shown %d times on the card", text, n)
+		}
+	}
+	if strings.Count(card, "<pre") != strings.Count(card, `<pre id="review-excerpt-`) || !strings.Contains(card, `· <a data-review-link href="#review-excerpt-`) {
+		t.Error("an excerpt on the card is shown without the card's index")
+	}
+	// One rule for every later use: a place and a link, never a bare place.
+	// The second input of every record repeats the path of the first, so its
+	// steps link to it; the operation is the card's own line.
+	var bare []string
+	for _, m := range regexp.MustCompile(`<p class="(?:location|technical)">([^<]*)</p>(?:[^<]|<[^p])`).FindAllStringSubmatch(card, -1) {
+		if !strings.HasPrefix(m[1], "Operation ") && !strings.HasPrefix(m[1], "Entry ") {
+			bare = append(bare, m[0])
+		}
+	}
+	if len(bare) > 0 || !strings.Contains(card, `<p class="technical">Input</p><p class="location">routes/a.js:3 · <a data-review-link href="#review-excerpt-`) {
+		t.Errorf("a later use of an excerpt is not a linked place: %q", bare)
+	}
+	if strings.Contains(card, "<h4>Observed operation</h4>") || !strings.Contains(card, `<p class="location">Observed operation · lib/notify.js:18 · <a data-review-link href="#review-excerpt-`) {
+		t.Error("the observed operation on a card is not a linked place")
+	}
+	// Every record of a line has the same inputs and context: the line
+	// prints them once and no record prints its own. A later record leaves
+	// out its blocks that are one value and equal to the group's first
+	// record's, here all, with one "same as" line each (11 - 2).
+	if n := strings.Count(problem, "data-same-as>Same as the <a"); n != 9 || strings.Count(problem, "<summary>Source &amp; transfer") != 2 || strings.Count(problem, "data-group-common>") != 2 || strings.Count(problem, "<summary>Input origin") != 0 {
+		t.Errorf("later records: %d same-as lines, %d source blocks", n, strings.Count(problem, "<summary>Source &amp; transfer"))
+	}
+	assertRebuilt(t, page, r)
+	ids := map[string]int{}
+	for _, m := range htmlIDPattern.FindAllStringSubmatch(page, -1) {
+		ids[m[1]]++
+	}
+	for _, m := range htmlHrefPattern.FindAllStringSubmatch(page, -1) {
+		if ids[m[1]] != 1 {
+			t.Errorf("#%s resolves to %d targets", m[1], ids[m[1]])
+		}
+	}
+	for _, f := range r.Findings {
+		if ids[reviewAnchor("finding", f.ID)] != 1 || strings.Count(page, "<code>"+f.ID+"</code>") != 1 {
+			t.Errorf("record %s: anchor %d, ID shown %d times", f.ID, ids[reviewAnchor("finding", f.ID)], strings.Count(page, "<code>"+f.ID+"</code>"))
+		}
+	}
+	// The saved summary of the fold of the eleven records counts records
+	// that are no longer its group: it stays on its own record, labelled
+	// with the note that its counts are not current, as entry rows label it,
+	// in HTML and text, and is no reason.
+	saved := `<h4 data-saved-text>` + savedTextHead + `</h4><p class="where">` + template.HTMLEscapeString(savedTextNote) + `</p><p>Eleven routes build this query from request input.</p>`
+	// Text writes the saved report's records as saved (Text itself
+	// prepares a fresh scan).
+	var savedText bytes.Buffer
+	sr := originReport()
+	sh, _ := analysis.BuildHomes(sr)
+	(&textWriter{w: &savedText, r: sr, h: sh, words: newHomeWords(sr, sh)}).shared()
+	if strings.Count(page, "Eleven routes") != 1 || strings.Count(card, saved) != 1 || strings.Count(savedText.String(), "Eleven routes") != 1 ||
+		!strings.Contains(savedText.String(), "\n"+savedTextHead+": "+savedTextNote+"\nEleven routes build this query from request input.\nentry=r00 ") {
+		t.Error("a saved summary whose counts do not hold is not on its record, labelled as not current")
+	}
+	// A record kept at its entry says why.
+	words := homeNoteWords(analysis.NoteNoRange)
+	if !strings.Contains(page, `<p class="where" data-home-note>`+template.HTMLEscapeString(words)+`</p>`) || !strings.Contains(text.String(), "note: "+words+"\n") {
+		t.Error("the record without a range does not say why it stays at its entry")
+	}
+	// Start here: the worst active problem, the SSRF of the function entry
+	// on notify(), with its place and its reach.
+	start := regexp.MustCompile(`<strong>Start here:</strong> <a data-review-link href="#([^"]+)">([^<]+)</a>`).FindStringSubmatch(page)
+	want := "Confirmed · Server-Side Request Forgery in notify() at lib/notify.js:18 · 1 function entry behind it"
+	if start == nil || ids[start[1]] != 1 || template.HTMLEscapeString(want) != start[2] {
+		t.Errorf("start here: %v", start)
+	}
+	// In text every record needs review, so the first setting leads.
+	if want := "\nstart here: Review · Insecure Configuration (csrf_disabled) at config/app.yml:1 · reach: 3 entries of the application\n"; !strings.Contains(text.String(), want) {
+		t.Errorf("text start here: want %q", want)
+	}
+}
+
+// rockReport is homePageReport whose eleven records of notify() line 40,
+// one origin group, each give their own reason: three summaries name three
+// models; two records have another title and validation; the first record's
+// open question is its own; one record has a repair step more.
+func rockReport() *analysis.AnalysisReport {
+	r := homePageReport()
+	for n := range 11 {
+		f := &r.Findings[2*n+1]
+		f.Title, f.Summary = "Request-chosen property names need review", fmt.Sprintf("The request chooses which properties of Model%d are written.", n%3)
+		f.Validation, f.Protection, f.Uncertainty = "Validation is not recorded.", "No protection is recorded.", "Check each caller of notify()."
+		f.Recommendations = analysis.Recommendation{Title: "Recommended changes", Actions: []string{"Allow only listed properties."}}
+		switch n {
+		case 0:
+			f.Uncertainty = "The project does not call this function itself."
+		case 3, 4:
+			f.Title, f.Validation = "Request-field validation needs review", "A call receives request.text() before the sink, and that call is not a proven validator."
+		case 6:
+			f.Recommendations.Actions = append(f.Recommendations.Actions, "Bound the loop at Mail.php:23.")
+		}
+	}
+	return r
+}
+
+// TestHomeOwnReasons (review pass 2): every record of one origin group gives
+// its own reason, never its group's first record's. Each distinct text is
+// printed once in the problem: a later reason leaves out a part an earlier
+// reason prints and links to it; text writes each summary once.
+func TestHomeOwnReasons(t *testing.T) {
+	r := rockReport()
+	page := renderSharedHTML(t, r)
+	assertRebuilt(t, page, r)
+	h, _ := analysis.BuildHomes(r)
+	n40 := -1
+	for p := range h.Problems {
+		if pr := &h.Problems[p]; pr.StartLine == 40 && pr.Home.Kind == analysis.HomeCard {
+			n40 = p
+		}
+	}
+	if n40 < 0 || len(h.Problems[n40].Groups) != 1 {
+		t.Fatalf("line 40 is not one origin group")
+	}
+	problem := page[strings.Index(page, `id="`+problemAnchor(&h.Problems[n40], n40)+`"`):]
+	problem = problem[:strings.Index(problem, "</section>")]
+	// Model0 to Model2, the title and validation of records 3 and 4, the
+	// open question of the first record and the step of record 6: each once.
+	for _, want := range []string{"Model0", "Model1", "Model2", "request.text() before the sink", "The project does not call this function itself.", "Bound the loop at Mail.php:23."} {
+		if n := strings.Count(problem, want); n != 1 {
+			t.Errorf("%q printed %d times in the problem", want, n)
+		}
+	}
+	// Seven distinct reasons, one line each under it; the group's anchor
+	// stands on the line of its first record.
+	if strings.Count(problem, `<div class="reason"`) != 7 || strings.Count(problem, `<details class="evgroup"`) != 7 || !strings.Contains(problem, `id="`+reviewAnchor("group", reviewAnchor("finding", r.Findings[1].ID))+`"`) {
+		t.Errorf("reasons %d, lines %d", strings.Count(problem, `<div class="reason"`), strings.Count(problem, `<details class="evgroup"`))
+	}
+	// The open question of the first record is in the reason of that record
+	// only: no other record links to it.
+	reasonOf := func(i int) string {
+		art := problem[strings.Index(problem, `id="`+reviewAnchor("finding", r.Findings[i].ID)+`"`):]
+		return regexp.MustCompile(`href="#([^"]+)" data-record-reason`).FindStringSubmatch(art[:strings.Index(art, "</article>")])[1]
+	}
+	for n := 1; n < 11; n++ {
+		if reasonOf(2*n+1) == reasonOf(1) {
+			t.Errorf("record %d links to the first record's reason", n)
+		}
+	}
+	// Text: each record's own summary, each text once in the problem.
+	var text bytes.Buffer
+	tw := &textWriter{w: &text, r: r, h: h, words: newHomeWords(r, h)}
+	tw.groups(&h.Problems[n40])
+	for n := range 3 {
+		if c := strings.Count(text.String(), fmt.Sprintf("properties of Model%d are written.", n)); c != 1 {
+			t.Errorf("text writes the summary of Model%d %d times", n, c)
+		}
+	}
+}
+
+// TestHomePageStart (review pass 2): "Start here" names a problem at a page
+// that includes its file by the page and the entry that opens the file
+// directly, not by its first record's entry; text writes the same words.
+func TestHomePageStart(t *testing.T) {
+	digest := strings.Repeat("d", 64)
+	file := func(name string) analysis.Evidence {
+		return analysis.Evidence{SHA256: digest, Span: analysis.Span{File: name, StartLine: 1, EndLine: 20, StartByte: 0, EndByte: 500}}
+	}
+	r := &analysis.AnalysisReport{SchemaVersion: analysis.ReportSchemaVersion, PresentationVersion: 7,
+		Entries: []analysis.EntryPoint{
+			testHTTPEntry(analysis.Route{ID: "page", Method: "GET", PathPattern: "/index.php", Registration: analysis.Span{File: "index.php", StartLine: 1}}),
+			testHTTPEntry(analysis.Route{ID: "direct", Method: "GET", PathPattern: "/inc/lib.php", Registration: analysis.Span{File: "inc/lib.php", StartLine: 1}}),
+		},
+		Registrations: []analysis.EntryRegistration{{ID: "reg-page", EntryID: "page", Origin: file("index.php")}, {ID: "reg-direct", EntryID: "direct", Origin: file("inc/lib.php")}},
+		Callables:     []analysis.Callable{{ID: "call-page", Definition: file("index.php")}, {ID: "call-direct", Definition: file("inc/lib.php")}},
+		DispatchBindings: []analysis.DispatchBinding{{ID: "d-page", EntryID: "page", RegistrationID: "reg-page", CallableID: "call-page", Mechanism: "server_file_mapping"},
+			{ID: "d-direct", EntryID: "direct", RegistrationID: "reg-direct", CallableID: "call-direct", Mechanism: "server_file_mapping"}},
+	}
+	for _, c := range []struct{ entry, status, kind string }{{"direct", "confirmed_vulnerability", "finding"}, {"page", "needs_review", "analysis"}} {
+		u := analysis.CandidateUse{ID: "use-" + c.entry, EntryID: c.entry, InvocationContextID: "ctx-" + c.entry, Kind: "sql_query_candidate",
+			Sink: analysis.Evidence{Kind: "operation", Text: "query($q)", SHA256: digest, Span: analysis.Span{File: "inc/lib.php", StartLine: 4, EndLine: 4, StartByte: 100, EndByte: 140}}}
+		r.Uses = append(r.Uses, u)
+		r.Findings = append(r.Findings, analysis.Finding{ID: "finding-" + u.ID, UseID: u.ID, EntryID: c.entry, Status: c.status, RecordType: c.kind,
+			TypeIDs: []string{"sql-injection"}, Title: "Query", AssessmentState: "completed"})
+	}
+	r.SharedCode = analysis.SharedCode(r)
+	page := renderSharedHTML(t, r)
+	want := "Confirmed · SQL Injection at inc/lib.php:4 · included by GET /index.php · also opened directly as GET /inc/lib.php"
+	start := regexp.MustCompile(`<strong>Start here:</strong> <a data-review-link href="#([^"]+)">([^<]+)</a>`).FindStringSubmatch(page)
+	if start == nil || start[2] != want || start[1] != reviewAnchor("finding", "finding-use-direct") {
+		t.Errorf("start here: %v", start)
+	}
+	// Text writes the same words.
+	h, _ := analysis.BuildHomes(r)
+	if got := newHomeWords(r, h).startWords(&h.Problems[h.Start()]); got != want {
+		t.Errorf("text start here: %q", got)
+	}
+}

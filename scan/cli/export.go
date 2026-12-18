@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bufio"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -13,12 +14,32 @@ import (
 // Full multi-framework reports can exceed the former 64 MiB input ceiling.
 const maxSavedReportBytes = 512 << 20
 
-func runExportRunHTML(findingsPath, manifestPath string, stdout, stderr io.Writer) int {
-	if err := report.HTMLRunPair(stdout, findingsPath, manifestPath); err != nil {
+// exportBuffer is the size of the buffer around an export's stdout. The
+// page template writes many small parts; unbuffered, each part is a write
+// call.
+const exportBuffer = 1 << 20
+
+// buffered runs export with stdout behind a buffer and flushes it on every
+// return, an error included, so what export wrote reaches stdout as it did
+// unbuffered. A failed flush is an error.
+func buffered(stdout, stderr io.Writer, export func(io.Writer) int) int {
+	w := bufio.NewWriterSize(stdout, exportBuffer)
+	code := export(w)
+	if err := w.Flush(); err != nil {
 		fmt.Fprintf(stderr, "scan: %v\n", err)
 		return exitError
 	}
-	return exitOK
+	return code
+}
+
+func runExportRunHTML(findingsPath, manifestPath string, stdout, stderr io.Writer) int {
+	return buffered(stdout, stderr, func(out io.Writer) int {
+		if err := report.HTMLRunPair(out, findingsPath, manifestPath); err != nil {
+			fmt.Fprintf(stderr, "scan: %v\n", err)
+			return exitError
+		}
+		return exitOK
+	})
 }
 
 func runExportSARIF(path string, stdout, stderr io.Writer) int {
@@ -26,6 +47,10 @@ func runExportSARIF(path string, stdout, stderr io.Writer) int {
 }
 
 func runExport(path string, asHTML bool, stdout, stderr io.Writer) int {
+	return buffered(stdout, stderr, func(out io.Writer) int { return exportSaved(path, asHTML, out, stderr) })
+}
+
+func exportSaved(path string, asHTML bool, stdout, stderr io.Writer) int {
 	f, err := os.Open(path)
 	if err != nil {
 		fmt.Fprintf(stderr, "scan: %v\n", err)

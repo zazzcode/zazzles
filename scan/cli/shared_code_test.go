@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -512,7 +513,8 @@ func TestSharedCodeExportPaths(t *testing.T) {
 	if code := run([]string{"--export-html", olderPath}, &out, &errOut); code != exitOK {
 		t.Fatalf("export-html exit %d: %s", code, errOut.String())
 	}
-	if html := out.String(); strings.Contains(html, `class="shared-code"`) || !strings.Contains(html, "Shared code is not recorded by the build that wrote this report.") {
+	// The cards come from the records; the facts list is not recorded.
+	if html := out.String(); !strings.Contains(html, `class="part shared-code"`) || !strings.Contains(html, "Functions an input passes through and wrappers are not recorded by the build that wrote this report.") {
 		t.Fatal("native HTML of an older report")
 	}
 	out.Reset()
@@ -546,7 +548,9 @@ func TestSharedCodeExportPaths(t *testing.T) {
 	if code := run([]string{"--export-html", unpresentedPath}, &out, &errOut); code != exitOK {
 		t.Fatalf("export-html exit %d: %s", code, errOut.String())
 	}
-	if !strings.Contains(out.String(), `data-shared-code-places="3"`) {
+	// Two operations on cards; the function the input passes through is a
+	// fact computed from the records.
+	if !strings.Contains(out.String(), `data-shared-code-places="2"`) || !strings.Contains(out.String(), `id="shared-facts"`) {
 		t.Fatal("regenerated HTML lacks the computed section")
 	}
 	saved, err := analysis.ReadSaved(older)
@@ -560,7 +564,7 @@ func TestSharedCodeExportPaths(t *testing.T) {
 	saved, _ = analysis.ReadSaved(older)
 	saved.SchemaVersion, saved.PresentationVersion = 2, 0
 	out.Reset()
-	if err := reportpkg.HTML(&out, saved); err != nil || !strings.Contains(out.String(), `data-shared-code-places="3"`) {
+	if err := reportpkg.HTML(&out, saved); err != nil || !strings.Contains(out.String(), `data-shared-code-places="2"`) || !strings.Contains(out.String(), `id="shared-facts"`) {
 		t.Fatalf("HTML of an earlier schema lacks the computed section: %v", err)
 	}
 }
@@ -636,8 +640,11 @@ func TestSARIFSharedCode(t *testing.T) {
 // line for a fixture with places and for one without.
 func TestScanConsoleSharedCode(t *testing.T) {
 	_, stderr := scanSharedCodeFixture(t, "js", "sql,xss", "--run-manifest")
-	const want = "scan: shared code: 2 operations and 1 function the input passes through, reached by 2+ entries, hold 2 findings; 0 wrappers; " +
-		"analyzer families selected, unjudged records counted with their unjudged status; middleware not listed; see Shared code in findings.html\n"
+	// The two operations are two cards with a Review problem each; the two
+	// findings are the entries' own, reached through the listed function.
+	const want = "scan: shared code and middleware: 2 places on 2 cards, reached by 2+ entries, hold 2 problems to check (0 findings, 2 review); " +
+		"problems to check in all 4 (settings 0, single entries 2); 1 function the input passes through and 0 wrappers listed as facts; " +
+		"analyzer families selected, unjudged records counted with their unjudged status; middleware not listed; see Shared code and middleware in findings.html\n"
 	judgment := strings.Index(stderr, "scan: judgment ")
 	line := strings.Index(stderr, want)
 	if judgment < 0 || line < judgment {
@@ -655,8 +662,9 @@ app.get('/ok',(req,res)=>{res.end('ok')});`}, "sql", "--run-manifest")
 	if err != nil || len(saved.SharedCode.Places) != 0 {
 		t.Fatalf("zero-place fixture: %v", err)
 	}
-	if !strings.Contains(stderr, "scan: shared code: 0 operations and 0 functions the input passes through, reached by 2+ entries, hold 0 findings; 0 wrappers; "+
-		"analyzer families selected, unjudged records counted with their unjudged status; middleware not listed; see Shared code in findings.html\n") {
+	if !regexp.MustCompile(`scan: shared code and middleware: 0 places on 0 cards, reached by 2\+ entries, hold 0 problems to check \(0 findings, 0 review\); ` +
+		`problems to check in all \d+ \(settings 0, single entries \d+\); 0 functions the input passes through and 0 wrappers listed as facts; ` +
+		`analyzer families selected, unjudged records counted with their unjudged status; middleware not listed; see Shared code and middleware in findings.html\n`).MatchString(stderr) {
 		t.Fatalf("stderr without places:\n%s", stderr)
 	}
 }

@@ -62,37 +62,25 @@ func sharedCodeRunProperty(s *analysis.SharedCodeReport) map[string]any {
 }
 
 // SharedCodeConsoleLine is the one stderr line a scan prints after its
-// judgment line. It counts use-level places, the distinct findings they hold,
-// and wrapper places. Rule version 1 lists no middleware.
+// judgment line: the places on the cards of the shared code part, the
+// problems to check there and in the whole report, each counted once, and
+// the other shared places of rule 1. Rule version 1 lists no middleware.
 func SharedCodeConsoleLine(w io.Writer, r *analysis.AnalysisReport) {
 	s := r.SharedCode
 	if s == nil {
 		return
 	}
-	status := make(map[string]string, len(r.Findings))
-	for _, f := range r.Findings {
-		status[f.UseID] = f.Status
+	h, err := analysis.BuildHomes(r)
+	if err != nil {
+		return
 	}
-	operations, steps, wrappers := 0, 0, 0
-	findings := map[string]bool{}
+	steps, wrappers := 0, 0
 	for _, p := range s.Places {
 		switch p.Role {
-		case analysis.SharedRoleOperation:
-			operations++
 		case analysis.SharedRoleValueStep:
 			steps++
 		case analysis.SharedRoleWrapper:
 			wrappers++
-			continue
-		default:
-			continue
-		}
-		for _, e := range p.Entries {
-			for _, id := range e.UseIDs {
-				if analysis.SharedStatusGroup(status[id]) == "findings" {
-					findings[id] = true
-				}
-			}
 		}
 	}
 	functions := fmt.Sprintf("%d functions the input passes through", steps)
@@ -106,8 +94,10 @@ func SharedCodeConsoleLine(w io.Writer, r *analysis.AnalysisReport) {
 	if len(r.SkippedFamilies)+len(r.OnlyFamilies) > 0 {
 		scope += "; analyzer families selected, unjudged records counted with their unjudged status"
 	}
-	fmt.Fprintf(w, "scan: shared code: %s and %s, reached by 2+ entries, hold %s; %s%s; middleware not listed; see Shared code in findings.html\n",
-		plural(operations, "operation"), functions, plural(len(findings), "finding"), plural(wrappers, "wrapper"), scope)
+	t := h.Totals
+	fmt.Fprintf(w, "scan: shared code and middleware: %s on %s, reached by 2+ entries, hold %s to check (%d findings, %d review); problems to check in all %d (settings %d, single entries %d); %s and %s listed as facts%s; middleware not listed; see Shared code and middleware in findings.html\n",
+		plural(t.Places, "place"), plural(t.Cards, "card"), plural(t.Shared.Active(), "problem"), t.Shared.Findings, t.Shared.Review,
+		t.Settings.Active()+t.Shared.Active()+t.Entries.Active(), t.Settings.Active(), t.Entries.Active(), functions, plural(wrappers, "wrapper"), scope)
 }
 
 // sharedEntryScoped reports whether the run analyzed only selected entries.
@@ -123,21 +113,12 @@ func plural(n int, noun string) string {
 	return fmt.Sprintf("%d %ss", n, noun)
 }
 
-// Visible limits of the HTML section: places before "more places", and
-// entries per list before "show the others".
+// Visible limits of a list of the shared places of rule 1: entries per list
+// before "show the others", and links from one record.
 const (
-	sharedHTMLPlaces  = 50
 	sharedHTMLEntries = 25
 	sharedHTMLLinks   = 5
 )
-
-type htmlSharedCode struct {
-	OtherVersion bool
-	EntryScoped  bool
-	Places, More []htmlPlace
-	Skipped      []string
-	Only         []string
-}
 
 type htmlPlace struct {
 	Anchor, Role, File, Title string
@@ -215,22 +196,62 @@ func splitPlaceList(all []htmlPlaceEntry) htmlPlaceList {
 	return l
 }
 
-// buildSharedCodeView projects the saved shared_code object. Each entry line
-// links to the caller line of its first listed use, which is the finding
-// article or, for a folded member, its line in the representative's list.
-// settingUses are the uses whose records the settings part shows. A place
-// reached only by them is listed there, not again as shared code.
-func buildSharedCodeView(r *analysis.AnalysisReport, settingUses map[string]bool) (*htmlSharedCode, map[string][]htmlSharedLink, map[string]int) {
-	s := r.SharedCode
-	if s == nil {
-		return nil, nil, nil
+// sharedPlaceLinks names, for each use, every shared place of rule 1 that
+// holds it, in the order of the places.
+func sharedPlaceLinks(r *analysis.AnalysisReport) map[string][]htmlSharedLink {
+	links := map[string][]htmlSharedLink{}
+	if r.SharedCode == nil {
+		return links
 	}
-	v := &htmlSharedCode{OtherVersion: s.Version != analysis.SharedCodeRuleVersion, EntryScoped: sharedEntryScoped(r),
-		Skipped: r.SkippedFamilies, Only: r.OnlyFamilies}
-	labels, folders := map[string]string{}, map[string]string{}
+	for i := range r.SharedCode.Places {
+		p := &r.SharedCode.Places[i]
+		words := sharedRoleWords(p.Role)
+		if words == "" {
+			continue
+		}
+		for _, e := range p.Entries {
+			for _, id := range e.UseIDs {
+				links[id] = append(links[id], htmlSharedLink{Anchor: sharedPlaceAnchor(p.ID), Label: fmt.Sprintf("%s, %s:%d", words, p.Location.File, p.Location.StartLine)})
+			}
+		}
+	}
+	return links
+}
+
+// capSharedLinks keeps the first links of a record that are not in skip, at
+// most sharedHTMLLinks, and counts the rest.
+func capSharedLinks(all []htmlSharedLink, skip map[string]bool) ([]htmlSharedLink, int) {
+	var shown []htmlSharedLink
+	more := 0
+	for _, l := range all {
+		switch {
+		case skip[l.Anchor]:
+		case len(shown) < sharedHTMLLinks:
+			shown = append(shown, l)
+		default:
+			more++
+		}
+	}
+	return shown, more
+}
+
+// buildSharedFacts lists the shared places of rule 1 that are no line of a
+// card: functions an input passes through, wrappers, and operations whose
+// records are shown at a page, an entry or in the settings. They are facts
+// about which entries a place serves; no record is counted here. Each entry
+// line links to the record of its first listed use.
+func buildSharedFacts(r *analysis.AnalysisReport, h *analysis.Homes) []htmlPlace {
+	s := r.SharedCode
+	onCard := map[string]bool{}
+	for _, c := range h.Cards {
+		for _, op := range c.Operations {
+			onCard[op.PlaceID] = true
+		}
+	}
+	labels := map[string]string{}
 	for _, e := range r.Entries {
 		if _, ok := labels[e.ID]; !ok {
-			labels[e.ID], folders[e.ID] = EntryLabel(e), path.Dir(e.Location.Span.File)
+			labels[e.ID] = EntryLabel(e)
 		}
 	}
 	label := func(id string) string {
@@ -245,16 +266,6 @@ func buildSharedCodeView(r *analysis.AnalysisReport, settingUses map[string]bool
 			sinkText[u.ID] = analysis.SharedTitle(u.Sink.Text)
 		}
 	}
-	wrapperEntries := map[string]map[string]bool{}
-	for _, p := range s.Places {
-		if p.Role == analysis.SharedRoleWrapper {
-			set := map[string]bool{}
-			for _, e := range p.Entries {
-				set[e.EntryID] = true
-			}
-			wrapperEntries[p.ID] = set
-		}
-	}
 	status := map[string]string{}
 	findingOf := map[string]string{}
 	for _, f := range r.Findings {
@@ -262,12 +273,12 @@ func buildSharedCodeView(r *analysis.AnalysisReport, settingUses map[string]bool
 			status[f.UseID], findingOf[f.UseID] = f.Status, f.ID
 		}
 	}
-	links, more := map[string][]htmlSharedLink{}, map[string]int{}
+	others := sharedWrapperIndex(r)
 	var places []htmlPlace
 	for i := range s.Places {
 		p := &s.Places[i]
 		words := sharedRoleWords(p.Role)
-		if words == "" || settingsOnly(p, settingUses) {
+		if words == "" || p.Role == analysis.SharedRoleOperation && onCard[p.ID] {
 			continue
 		}
 		hp := htmlPlace{Anchor: sharedPlaceAnchor(p.ID), Role: words, File: p.Location.File, Line: p.Location.StartLine, Title: p.Title,
@@ -286,7 +297,7 @@ func buildSharedCodeView(r *analysis.AnalysisReport, settingUses map[string]bool
 			}
 		}
 		if hp.Wrapper {
-			hp.Others = sharedOtherWrapperEntries(p, wrapperEntries, folders, label)
+			hp.Others = others.of(p, label)
 			hp.OtherCount = len(hp.Others)
 			if len(hp.Others) > sharedHTMLEntries {
 				hp.Others, hp.OthersMore = hp.Others[:sharedHTMLEntries], hp.Others[sharedHTMLEntries:]
@@ -322,13 +333,6 @@ func buildSharedCodeView(r *analysis.AnalysisReport, settingUses map[string]bool
 			} else {
 				without = append(without, line)
 			}
-			for _, id := range e.UseIDs {
-				if len(links[id]) < sharedHTMLLinks {
-					links[id] = append(links[id], htmlSharedLink{Anchor: hp.Anchor, Label: fmt.Sprintf("%s, %s:%d", sharedRoleWords(p.Role), p.Location.File, p.Location.StartLine)})
-				} else {
-					more[id]++
-				}
-			}
 		}
 		byLabel := func(a, b htmlPlaceEntry) int {
 			if c := strings.Compare(a.Label, b.Label); c != 0 {
@@ -348,49 +352,59 @@ func buildSharedCodeView(r *analysis.AnalysisReport, settingUses map[string]bool
 		}
 		places = append(places, hp)
 	}
-	v.Places = places
-	if len(places) > sharedHTMLPlaces {
-		v.Places, v.More = places[:sharedHTMLPlaces], places[sharedHTMLPlaces:]
-	}
-	return v, links, more
+	return places
 }
 
-// settingsOnly reports a place whose every listed use is a setting shown in
-// the settings part.
-func settingsOnly(p *analysis.SharedPlace, settingUses map[string]bool) bool {
-	listed := false
-	for _, e := range p.Entries {
-		for _, id := range e.UseIDs {
-			if !settingUses[id] {
-				return false
-			}
-			listed = true
+// sharedWrappers indexes, once for the report, the folder of each entry and
+// the listed wrapper places each entry cites.
+type sharedWrappers struct {
+	folders map[string]string
+	byDir   map[string][]string // folder -> entries that cite a listed wrapper
+	cites   map[string][]string // entry -> wrapper place IDs
+}
+
+func sharedWrapperIndex(r *analysis.AnalysisReport) sharedWrappers {
+	x := sharedWrappers{folders: map[string]string{}, byDir: map[string][]string{}, cites: map[string][]string{}}
+	for _, e := range r.Entries {
+		if _, ok := x.folders[e.ID]; !ok {
+			x.folders[e.ID] = path.Dir(e.Location.Span.File)
 		}
 	}
-	return listed
+	for _, p := range r.SharedCode.Places {
+		if p.Role != analysis.SharedRoleWrapper {
+			continue
+		}
+		for _, e := range p.Entries {
+			if len(x.cites[e.EntryID]) == 0 {
+				if dir, ok := x.folders[e.EntryID]; ok {
+					x.byDir[dir] = append(x.byDir[dir], e.EntryID)
+				}
+			}
+			x.cites[e.EntryID] = append(x.cites[e.EntryID], p.ID)
+		}
+	}
+	return x
 }
 
-// sharedOtherWrapperEntries lists, by label, the entries in the folders of a
-// wrapper place's entries that record a different listed wrapper place. The
+// of lists, by label, the entries in the folders of a wrapper place's
+// entries that cite a different listed wrapper place and not this one. The
 // saved siblings leave these out.
-func sharedOtherWrapperEntries(p *analysis.SharedPlace, wrapperEntries map[string]map[string]bool, folders map[string]string, label func(string) string) []string {
-	own, dirs := wrapperEntries[p.ID], map[string]bool{}
-	for id := range own {
-		if dir, ok := folders[id]; ok {
+func (x sharedWrappers) of(p *analysis.SharedPlace, label func(string) string) []string {
+	dirs := map[string]bool{}
+	for _, e := range p.Entries {
+		if dir, ok := x.folders[e.EntryID]; ok {
 			dirs[dir] = true
 		}
 	}
 	seen := map[string]bool{}
 	var out []string
-	for place, entries := range wrapperEntries {
-		if place == p.ID {
-			continue
-		}
-		for id := range entries {
-			if dir, ok := folders[id]; ok && dirs[dir] && !own[id] && !seen[id] {
-				seen[id] = true
-				out = append(out, label(id))
+	for dir := range dirs {
+		for _, id := range x.byDir[dir] {
+			if seen[id] || slices.Contains(x.cites[id], p.ID) {
+				continue
 			}
+			seen[id] = true
+			out = append(out, label(id))
 		}
 	}
 	slices.Sort(out)

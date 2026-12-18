@@ -14,7 +14,9 @@ import (
 )
 
 func TestGroupedCallerNavigation(t *testing.T) {
-	sink := analysis.Evidence{Kind: "sql_query_candidate", Text: "shared operation", Span: analysis.Span{File: "helper.py", StartLine: 8, EndLine: 8, StartByte: 30, EndByte: 46}}
+	// A source-backed operation reached by two entries: the two records stand
+	// on one card, one problem with one evidence group.
+	sink := analysis.Evidence{Kind: "sql_query_candidate", Text: "shared operation", SHA256: strings.Repeat("a", 64), Span: analysis.Span{File: "helper.py", StartLine: 8, EndLine: 8, StartByte: 30, EndByte: 46}}
 	r := &analysis.AnalysisReport{
 		SchemaVersion: analysis.ReportSchemaVersion,
 		Entries: []analysis.EntryPoint{
@@ -50,8 +52,7 @@ func TestGroupedCallerNavigation(t *testing.T) {
 			t.Fatalf("group disclosure must contain Finding ID %s exactly once, got %d", f.ID, count)
 		}
 		caller := html[strings.Index(html, marker):]
-		card, _, _ := strings.Cut(caller, `</details>
-</li>`)
+		card, _, _ := strings.Cut(caller, `</article>`)
 		for _, text := range []string{r.Uses[i].ID, r.Uses[i].InvocationContextID, f.BlockingEvidence[0].Kind, r.Entries[i].Location.Span.File,
 			`href="#` + reviewAnchor("entry", f.EntryID) + `"`, `href="#` + reviewAnchor("finding", r.Findings[1-i].ID) + `"`} {
 			if !strings.Contains(card, text) {
@@ -59,17 +60,26 @@ func TestGroupedCallerNavigation(t *testing.T) {
 			}
 		}
 	}
-	foldedEntry := `id="` + reviewAnchor("entry", "entry-two") + `"`
-	row := html[strings.Index(html, foldedEntry):]
-	if !strings.Contains(row, `data-caller-links="1"`) || !strings.Contains(row, `href="#`+reviewAnchor("finding", r.Findings[1].ID)+`"`) {
-		t.Fatal("folded-only caller lost its backlink")
+	// Each entry row leads to the problem on the card, counted once as shown
+	// elsewhere; the old group anchor stays on the page.
+	h, err := analysis.BuildHomes(r)
+	if err != nil || len(h.Cards) != 1 || len(h.Problems) != 1 {
+		t.Fatalf("fixture must hold one card with one problem: %v", err)
 	}
-	owningArticle := reviewAnchor("group", reviewAnchor("finding", r.Findings[0].ID))
-	if !strings.Contains(row, `href="#`+owningArticle+`">Representative group</a>`) {
-		t.Error("folded-only backlink does not target the filterable group")
+	for _, id := range []string{"entry-one", "entry-two"} {
+		row := html[strings.Index(html, `id="`+reviewAnchor("entry", id)+`"`):]
+		row, _, _ = strings.Cut(row, "</details>\n")
+		if !strings.Contains(row, `data-elsewhere="1"`) || !strings.Contains(row, `href="#`+problemAnchor(&h.Problems[0], 0)+`"`) {
+			t.Fatalf("entry %s lost its link to the shared problem", id)
+		}
 	}
-	if strings.Count(html, `<article class="finding"`) != 1 || strings.Count(html, `class="caller-group"`) != 1 {
-		t.Fatal("a caller changed the displayed-group total")
+	if !strings.Contains(html, `id="`+reviewAnchor("group", reviewAnchor("finding", r.Findings[0].ID))+`"`) {
+		t.Error("the old group anchor is gone")
+	}
+	// On the card the two callers are one origin group: one line with
+	// each record under it, and one reason and repair.
+	if strings.Count(html, `<details class="evgroup"`) != 1 || strings.Count(html, `<article class="finding record"`) != 2 || strings.Count(html, `<div class="reason"`) != 1 {
+		t.Fatalf("a caller changed the displayed-group total: %d groups, %d records, %d reasons", strings.Count(html, `<details class="evgroup"`), strings.Count(html, `<article class="finding record"`), strings.Count(html, `<div class="reason"`))
 	}
 	after, err := json.Marshal(r)
 	if err != nil || !bytes.Equal(before, after) {
@@ -90,7 +100,11 @@ func TestReviewSampleCounts(t *testing.T) {
 		name   string
 		counts map[string]int
 	}{
-		{"juice-shop", map[string]int{"contextual-records": 347, "displayed-groups": 210, "confirmed-records": 51, "confirmed-groups": 40}},
+		// One saved fold of juice-shop has members at two homes: each part
+		// is a displayed group of its own (210 before homes). A group whose
+		// records give different reasons is a line under each, and is still
+		// counted once: the mass assignment of 12 models, for one.
+		{"juice-shop", map[string]int{"contextual-records": 347, "displayed-groups": 211, "confirmed-records": 51, "confirmed-groups": 40}},
 		{"vuln-nextjs", map[string]int{"contextual-records": 54, "displayed-groups": 54, "report-gaps": 0, "uses-with-gaps": 44, "practice-observations": 5}},
 	} {
 		t.Run(sample.name, func(t *testing.T) {

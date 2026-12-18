@@ -80,11 +80,13 @@ var (
 	htmlHrefPattern = regexp.MustCompile(`href="#([^"]+)"`)
 )
 
-// TestHTMLSharedCode renders the section of a saved report: placed after the
-// totals with both fixed sentences, places in saved order with the 50-place
-// and 25-entry limits, links in both directions, folded members linked to
-// their caller line, skipped families named, and the lines for an older
-// report and another rule version.
+// TestHTMLSharedCode renders the part of a saved report: after the figures
+// and settings, before the entries, with its fixed sentences. The query that
+// 32 entries reach is the first card in repair order, one problem with one
+// evidence group per result, its caller list with ten lines shown; the 60
+// operations two entries share are cards of their own; the seven functions
+// the input passes through are facts, with no record counted. Every link
+// resolves, old anchors stay, and a record's links name at most five places.
 func TestHTMLSharedCode(t *testing.T) {
 	r := sharedHTMLReport()
 	places := r.SharedCode.Places
@@ -93,57 +95,65 @@ func TestHTMLSharedCode(t *testing.T) {
 	}
 	r.SkippedFamilies = []string{"xss"}
 	html := renderSharedHTML(t, r)
-	totals, section, servers := strings.Index(html, `aria-label="Whole-report totals"`), strings.Index(html, `<section class="shared-code"`), strings.Index(html, "<h2>Server / API entries</h2>")
-	if totals < 0 || section < totals || servers < section {
-		t.Fatalf("section order: totals %d, shared %d, servers %d", totals, section, servers)
+	figures, section, servers := strings.Index(html, `aria-label="Problems to check"`), strings.Index(html, `<section class="part shared-code"`), strings.Index(html, "<h2>Server / API entries</h2>")
+	if figures < 0 || section < figures || servers < section {
+		t.Fatalf("section order: figures %d, shared %d, servers %d", figures, section, servers)
 	}
+	part := html[section:servers]
 	for _, want := range []string{
-		"Several entries reach these places in the code. A repair here can affect all of them. Sharing is a fact; it does not show that one repair is enough. An item can meet several places, and a repair at one place covers only the values that pass through it. Check every entry listed, also those without a finding.",
-		"Middleware is not listed in this report. That no middleware is listed proves nothing about an entry.",
+		"<h2>Shared code and middleware · 61</h2>",
+		"Repair once, check each caller: one repair does not have to be enough for all. Recorded callers only: others may exist. Registered functions and middleware are not recorded in this report.",
+		"This report does not record the function around each line: each shared line is a row of its own.",
 		"This run did not judge these analyzer families: <code>xss</code>.",
-		"<summary>18 more places</summary>",
-		"Entries with a finding (30)", "<summary>Show the other 5</summary>", "Entries without a finding (2)",
-		"Only entries with a recorded use are listed, and a wrapper lists the entries that record it, so this is not a complete list of callers. Search the code for other callers before changing a shared place.",
-		`<span class="role">Operation</span> at <code>lib/db.js:2</code>: <code>db.query(text)</code>`,
+		`<span class="signature">db.query(text)</span><span class="location">lib/db.js:2</span>`,
+		"<h4>All 32 routes behind this place</h4>", `<label for="more-`, ">Show 22 more</label>",
+		"<summary>Functions an input passes through, wrappers and other shared lines · 7</summary>",
 		`<span class="role">Function the input passes through</span> at <code>lib/steps.js:10</code>: <code>function step0(value) {</code>`,
 	} {
-		if !strings.Contains(html, want) {
+		if !strings.Contains(part, want) {
 			t.Errorf("missing %q", want)
 		}
 	}
-	end := strings.Index(html[section:], "</section>") + section
-	more := strings.Index(html[section:end], `<details class="more-places">`) + section
-	var order []string
-	for _, m := range regexp.MustCompile(`<details class="place" id="([^"]+)"`).FindAllStringSubmatch(html[section:end], -1) {
-		order = append(order, m[1])
+	cards := regexp.MustCompile(`<div class="place" id="([^"]+)"`).FindAllStringSubmatch(part, -1)
+	if len(cards) != 61 || !strings.Contains(part[:strings.Index(part, `id="`+cards[1][1]+`"`)], "db.query(text)") {
+		t.Fatalf("cards %d, or the query reached by 32 entries is not first", len(cards))
 	}
-	if len(order) != len(places) || strings.Count(html[section:more], `<details class="place"`) != 50 {
-		t.Fatalf("places shown %d, before the limit %d", len(order), strings.Count(html[section:more], `<details class="place"`))
+	first := part[strings.Index(part, cards[0][1]):strings.Index(part, cards[1][1])]
+	if strings.Count(first, `<section class="problem"`) != 1 || strings.Count(first, `class="evgroup"`) != 2 || strings.Count(first, `<li id="review-caller-`) != 32 {
+		t.Fatalf("first card: problems %d, groups %d, callers %d", strings.Count(first, `<section class="problem"`), strings.Count(first, `class="evgroup"`), strings.Count(first, `<li id="review-caller-`))
 	}
-	for n, p := range places {
-		if order[n] != sharedPlaceAnchor(p.ID) {
-			t.Fatalf("place %d out of saved order", n)
-		}
+	if strings.Count(part, `<details class="fact"`) != 7 {
+		t.Fatalf("facts %d, want the 7 functions", strings.Count(part, `<details class="fact"`))
 	}
 	ids := map[string]string{}
 	for _, m := range htmlIDPattern.FindAllStringSubmatchIndex(html, -1) {
 		start := strings.LastIndex(html[:m[0]+1], "<")
-		ids[html[m[2]:m[3]]] = html[start : m[0]+1]
+		id := html[m[2]:m[3]]
+		if _, dup := ids[id]; dup {
+			t.Errorf("id %s is not unique", id)
+		}
+		ids[id] = html[start : m[0]+1]
 	}
 	for _, m := range htmlHrefPattern.FindAllStringSubmatch(html, -1) {
 		if _, ok := ids[m[1]]; !ok {
 			t.Errorf("link #%s does not resolve", m[1])
 		}
 	}
-	member := reviewAnchor("finding", r.Findings[1].ID)
-	if !strings.Contains(html[section:end], `href="#`+member+`"`) || !strings.HasPrefix(ids[member], "<li") {
-		t.Fatalf("folded member does not link to its caller line: %q", ids[member])
+	for _, p := range places {
+		if _, ok := ids[sharedPlaceAnchor(p.ID)]; !ok {
+			t.Errorf("place %s lost its anchor", p.ID)
+		}
 	}
-	article := strings.Index(html, `id="`+reviewAnchor("group", reviewAnchor("finding", r.Findings[0].ID))+`"`)
-	links := html[article:]
+	member := reviewAnchor("finding", r.Findings[1].ID)
+	if !strings.HasPrefix(ids[member], `<article class="finding record"`) || !strings.Contains(first, `id="`+member+`"`) {
+		t.Fatalf("folded member is not a record of its group on the card: %q", ids[member])
+	}
+	group := reviewAnchor("group", reviewAnchor("finding", r.Findings[0].ID))
+	links := html[strings.Index(html, `id="`+group+`"`):]
 	links = links[strings.Index(links, `<p class="shared-links">`):]
 	links = links[:strings.Index(links, "</p>")]
-	if strings.Count(links, "<a ") != 5 || !strings.Contains(links, " and 3 more") || !strings.Contains(links, sharedPlaceAnchor(places[0].ID)) {
+	// A record on the card does not link to the card's own line (places[0]).
+	if strings.Count(links, "<a ") != 5 || !strings.Contains(links, " and 2 more") || strings.Contains(links, sharedPlaceAnchor(places[0].ID)) || places[0].Role != analysis.SharedRoleOperation {
 		t.Fatalf("finding back links: %s", links)
 	}
 
@@ -154,26 +164,35 @@ func TestHTMLSharedCode(t *testing.T) {
 	if scoped := renderSharedHTML(t, r); !strings.Contains(scoped, "This run analyzed only selected entries. Places are counted only within those entries; shared use by entries outside the selection is not shown.") {
 		t.Error("a scoped run does not say so")
 	}
-	empty := *r
-	empty.SharedCode = &analysis.SharedCodeReport{Version: 1, Places: []analysis.SharedPlace{}}
-	if scoped := renderSharedHTML(t, &empty); !strings.Contains(scoped, "No shared place is recorded among the selected entries. Places shared with entries outside the selection are not shown.") ||
-		strings.Contains(scoped, "No shared place is recorded in this report.") {
+	one := sharedHTMLReport()
+	one.Uses, one.Findings = one.Uses[:1], one.Findings[:1]
+	one.Findings[0].GroupedUseIDs = nil
+	one.SharedCode = analysis.SharedCode(one)
+	one.SelectedScope = &analysis.EntrySelection{Route: "/page/00"}
+	if scoped := renderSharedHTML(t, one); !strings.Contains(scoped, "No shared place among the selected entries. Places shared with entries outside the selection are not shown.") ||
+		strings.Contains(scoped, "No place in this report is reached by two or more entries.") {
 		t.Error("a scoped run without places reads as if there were none")
 	}
 	r.SelectedScope = nil
 
 	r.SharedCode = nil
 	older := renderSharedHTML(t, r)
-	if strings.Contains(older, `class="shared-code"`) || !strings.Contains(older, "Shared code is not recorded by the build that wrote this report.") {
-		t.Fatal("older report line")
+	if !strings.Contains(older, `<h2>Shared code and middleware · 61</h2>`) || !strings.Contains(older, "Functions an input passes through and wrappers are not recorded by the build that wrote this report.") {
+		t.Fatal("older report: the cards come from the records, the facts are not recorded")
 	}
 
 	r = sharedHTMLReport()
 	r.SharedCode.Version = 2
-	r.SharedCode.Places[0].Role = "middleware"
+	var step int
+	for step = range r.SharedCode.Places {
+		if r.SharedCode.Places[step].Role == analysis.SharedRoleValueStep {
+			break
+		}
+	}
+	r.SharedCode.Places[step].Role = "middleware"
 	newer := renderSharedHTML(t, r)
 	if !strings.Contains(newer, "These places were recorded by another rule version.") ||
-		strings.Contains(newer, `id="`+sharedPlaceAnchor(r.SharedCode.Places[0].ID)+`"`) || strings.Count(newer, `<details class="place"`) != 67 {
+		strings.Contains(newer, `id="`+sharedPlaceAnchor(r.SharedCode.Places[step].ID)+`"`) || strings.Count(newer, `<details class="fact"`) != 6 {
 		t.Fatal("another rule version")
 	}
 }
@@ -189,8 +208,9 @@ func TestHTMLSharedCodeGolden(t *testing.T) {
 		t.Fatal(err)
 	}
 	html := renderSharedHTML(t, saved)
-	start := strings.Index(html, `<section class="shared-code"`)
-	section := html[start:start+strings.Index(html[start:], "</section>")+len("</section>")] + "\n"
+	start := strings.Index(html, `<section class="part shared-code"`)
+	end := strings.Index(html, `<div class="note"><label>`)
+	section := html[start:end]
 	const golden = "testdata/shared-code-section.html"
 	if *updateSharedCodeHTML {
 		if err := os.MkdirAll("testdata", 0o755); err != nil {
@@ -238,8 +258,8 @@ func TestSharedCodeChangesNothingElse(t *testing.T) {
 
 // TestHTMLSharedCodeWrapperSiblings renders the wrapper capture. Each wrapper
 // row names the entries in its folders with no listed wrapper, from the saved
-// field, and apart from them those with a different listed wrapper; an
-// operation inside a function names that function.
+// field, and apart from them those with a different listed wrapper; a card
+// for an operation inside a function names that function.
 func TestHTMLSharedCodeWrapperSiblings(t *testing.T) {
 	for _, tc := range []struct {
 		capture string
@@ -250,7 +270,9 @@ func TestHTMLSharedCodeWrapperSiblings(t *testing.T) {
 			`<p data-shared-siblings="1">Entries in the same folder with no listed wrapper (1): <code>POST /api/items</code></p><p data-shared-other-wrappers="1">Entries in the same folder with a different listed wrapper (1): <code>PUT /api/items</code></p>`,
 			`<p data-shared-siblings="2">Entries in the same folder with no listed wrapper (2): <code>POST /api/items</code>, <code>POST /api/status</code></p><p data-shared-other-wrappers="1">Entries in the same folder with a different listed wrapper (1): <code>GET /api/items</code></p>`,
 		}},
-		{"js", []string{`<span class="role">Operation</span> at <code>lib/store.js:9</code>, in <code>function findByName(name) {</code>`}},
+		// The operation inside a function that two entries reach is a card
+		// named by that function.
+		{"js", []string{`<span class="source">Function</span><span class="signature">findByName()</span><span class="location">lib/store.js:9</span>`}},
 	} {
 		raw, err := os.ReadFile("../../cli/testdata/shared-code-capture/" + tc.capture + "/findings.json")
 		if err != nil {

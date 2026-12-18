@@ -183,7 +183,7 @@ the current v1 packet writer. Neither contacted a model.
 | Input and selection | Entries / uses | Findings bytes | Packet bytes | Selected items |
 | --- | ---: | ---: | ---: | ---: |
 | Published Juice Shop, security.txt GET above | 193 / 347 | 15,857,075 | 291,649 | 5 |
-| [JavaScript capture](../../../scan/cli/testdata/shared-code-capture/js/findings.json), all entries | 3 / 7 | 191,441 | 94,770 | 7 |
+| JavaScript capture of rule 1 (`shared-code-capture/js`, deleted by issue 352), all entries | 3 / 7 | 191,441 | 94,770 | 7 |
 
 The first has no saved places. Four peer arrays contain 64 members each with five omitted
 per array. The fifth has 41. Compact JSON for those arrays alone totals 176,909 bytes,

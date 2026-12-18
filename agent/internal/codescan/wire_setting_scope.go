@@ -20,6 +20,31 @@ type savedSettingScope struct {
 	Qualifier     string   `json:"qualifier"`
 }
 
+// UnmarshalJSON refuses an empty application_id or qualifier, as the
+// scanner's reader does: a writer leaves out a member it has no value for.
+func (s *savedSettingScope) UnmarshalJSON(raw []byte) error {
+	type plain savedSettingScope
+	var wire struct {
+		plain
+		ApplicationID *string `json:"application_id"`
+		Qualifier     *string `json:"qualifier"`
+	}
+	if err := json.Unmarshal(raw, &wire); err != nil {
+		return err
+	}
+	if wire.ApplicationID != nil && *wire.ApplicationID == "" || wire.Qualifier != nil && *wire.Qualifier == "" {
+		return errors.New("invalid_schema: setting scope application_id and qualifier are left out when empty")
+	}
+	*s = savedSettingScope(wire.plain)
+	if wire.ApplicationID != nil {
+		s.ApplicationID = *wire.ApplicationID
+	}
+	if wire.Qualifier != nil {
+		s.Qualifier = *wire.Qualifier
+	}
+	return nil
+}
+
 // savedApplication is a project root that a setting names, with the entries
 // under it and under no deeper application root.
 type savedApplication struct {

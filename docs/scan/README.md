@@ -29,6 +29,7 @@ the evidence and what the scanner's own rules settle.
 | Guide | What it covers |
 |---|---|
 | [Interpreting results](interpreting-results.md) | What each result means, how it was decided, the model's answers, what to do, and the HTML report |
+| [Where each problem is shown](interpreting-results.md#where-each-problem-is-shown) | The one place in the report where each record is shown in full, and what links to it |
 | [Glossary](glossary.md) | Short meanings of the labels and words in a report |
 | [Sample reports](../samples/README.md) | Saved reports of sample applications, and how to verify a finding yourself |
 | [Saved evidence for remediation](../agent/code-scan-evidence.md) | Inspecting, comparing and verifying saved runs with `remediate` |

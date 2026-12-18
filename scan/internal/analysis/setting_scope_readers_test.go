@@ -1,4 +1,4 @@
-package cli
+package analysis_test
 
 import (
 	"crypto/sha256"
@@ -22,11 +22,19 @@ type settingMutation struct {
 	At      string         `json:"at"`
 	Set     map[string]any `json:"set"`
 	Delete  []string       `json:"delete"`
+	// Schema is "reject" when the published schema refuses the change too.
+	Schema string `json:"schema"`
 }
 
+// settingScopeRoot holds the scanner's setting scope captures and corpus.
+var settingScopeRoot = filepath.Join("..", "..", "cli", "testdata", "setting-scope")
+
 // TestSettingScopeReaders gives the scanner's saved-report reader each change
-// of the shared corpus: the valid ones are read, the others refused.
+// of the shared corpus: the valid ones are read, the others refused. The
+// published v4 schema accepts every valid case and refuses the shape cases.
 func TestSettingScopeReaders(t *testing.T) {
+	schema := readSchemaJSON(t, "../../../docs/scan/schema/zazzles.scan.findings.v4.schema.json").(map[string]any)
+	defs := schema["$defs"].(map[string]any)
 	var corpus struct{ Valid, Invalid []settingMutation }
 	raw, err := os.ReadFile(filepath.Join(settingScopeRoot, "mutations.json"))
 	if err != nil || json.Unmarshal(raw, &corpus) != nil || len(corpus.Invalid) == 0 {
@@ -43,9 +51,18 @@ func TestSettingScopeReaders(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				_, err = analysis.ReadSaved(mutateSettingCapture(t, capture, m))
+				changed := mutateSettingCapture(t, capture, m)
+				_, err = analysis.ReadSaved(changed)
 				if valid != (err == nil) {
 					t.Fatalf("valid %v: %v", valid, err)
+				}
+				var value any
+				if err := json.Unmarshal(changed, &value); err != nil {
+					t.Fatal(err)
+				}
+				schemaErr := checkSchemaValue(schema, value, defs, "$")
+				if valid && schemaErr != nil || m.Schema == "reject" && schemaErr == nil {
+					t.Fatalf("schema: valid %v, %q: %v", valid, m.Schema, schemaErr)
 				}
 				if testing.Verbose() && err != nil {
 					t.Log(err)

@@ -134,9 +134,7 @@ func (s *moduleSet) settingReach(m *sourceModule, use *sitter.Node, index uint) 
 	if strings.Trim(prefix, "/") == "" {
 		return analysis.SettingScope{Kind: analysis.SettingApplication}
 	}
-	if !analysis.ValidSettingLabel(prefix) {
-		return unknown
-	}
+	// recordConfiguration saves the prefix only when it is one short label.
 	return analysis.SettingScope{Kind: analysis.SettingGroup, Qualifier: prefix}
 }
 
@@ -252,6 +250,10 @@ func (s *moduleSet) recordConfiguration(out *analysis.AnalysisReport, m *sourceM
 		if len(reach.EntryIDs) > 1 {
 			reach.Kind = analysis.SettingGroup
 		}
+	}
+	reach, saveable := analysis.SaveableSettingScope(reach, facts.Scope)
+	if !saveable {
+		out.Gaps = append(out.Gaps, analysis.SettingScopeGap(facts.Check, facts.Setting.Span))
 	}
 	evidence := map[string][]analysis.Evidence{"setting": {facts.Setting}, "scope": {scope}, "dispatch_binding": {e.Location}}
 	for _, joined := range facts.Joined {

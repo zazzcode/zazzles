@@ -19,11 +19,7 @@ func Text(w io.Writer, r *analysis.AnalysisReport) {
 	// Settings come first, with the full lines of their records.
 	settings := textSettings(settingsWriter{
 		printf: func(format string, args ...any) { fmt.Fprintf(w, format, args...) },
-		record: func(i int) {
-			if r.Findings[i].GroupedInto == "" {
-				textRecord(w, r.Uses[i], r.Findings[i])
-			}
-		},
+		record: func(i int) { textRecord(w, r.Uses[i], r.Findings[i]) },
 	}, r)
 	entries := append([]analysis.EntryPoint(nil), r.Entries...)
 	sort.Slice(entries, func(i, j int) bool {

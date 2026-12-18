@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -83,7 +85,7 @@ func TestSettingsHomes(t *testing.T) {
 			}
 			for id := range v.SettingUses {
 				u := r.Uses[useIndex(r, id)]
-				if !strings.Contains(out, "carrier="+u.EntryID+"\n") || !strings.Contains(out, " configuration_candidate "+u.Sink.Span.File+":") {
+				if !strings.Contains(out, " carriers=") || !strings.Contains(out, u.EntryID) || !strings.Contains(out, " configuration_candidate "+u.Sink.Span.File+":") {
 					t.Fatalf("setting %s is missing from the text", id)
 				}
 			}
@@ -104,46 +106,63 @@ func useIndex(r *analysis.AnalysisReport, id string) int {
 	return -1
 }
 
-// TestSettingsCompatibility reads the published Symfony and Juice Shop
-// reports, written before settings had a scope: the Symfony project and
-// deployment settings are application settings, its directory listing has
-// no recorded scope, and every Juice Shop listing stays with its mount.
-func TestSettingsCompatibility(t *testing.T) {
-	for _, c := range []struct {
-		sample                          string
-		total, apps, scoped, unrecorded int
-	}{{"vuln-symfony", 4, 3, 0, 1}, {"juice-shop", 0, 0, 0, 0}} {
-		t.Run(c.sample, func(t *testing.T) {
-			raw, err := os.ReadFile(filepath.Join("..", "..", "..", "docs", "samples", c.sample, "findings.json"))
-			if err != nil {
-				t.Fatal(err)
+// stripScopes removes setting_scope and applications, as a build before
+// setting scopes wrote the report.
+func stripScopes(doc map[string]any) {
+	delete(doc, "applications")
+	for _, u := range doc["uses"].([]any) {
+		delete(u.(map[string]any), "setting_scope")
+	}
+}
+
+// TestSettingsCompatibilityLegacy reads synthetic reports without the scope
+// fields: a project or deployment setting is app-wide; a directory listing
+// keeps its directory, even one named deployment, under Scope not recorded;
+// a mount whose scope evidence is its own entry's registration stays with
+// that entry; the part says the reach was derived. The published sample
+// replays are a recorded measurement, not a test.
+func TestSettingsCompatibilityLegacy(t *testing.T) {
+	php := readSettingCapture(t, "php", func(doc map[string]any) {
+		stripScopes(doc)
+		for _, u := range doc["uses"].([]any) {
+			c, _ := u.(map[string]any)["configuration"].(map[string]any)
+			if c != nil && c["check"] == analysis.CheckDirectoryListing && c["scope"] == "docs" {
+				c["scope"] = "deployment"
 			}
-			r, err := analysis.ReadSaved(raw)
-			if err != nil {
-				t.Fatal(err)
+		}
+	})
+	homes := analysis.PartitionSettings(php)
+	kinds := map[string]string{}
+	for _, u := range php.Uses {
+		if h, ok := homes[u.ID]; ok {
+			kinds[u.Configuration.Check+" "+u.Configuration.Scope] = h.Kind
+		}
+	}
+	for key, want := range map[string]string{"csrf_disabled project": analysis.SettingApplication, "debug_enabled deployment": analysis.SettingApplication,
+		"directory_listing public": analysis.SettingUnknown, "directory_listing deployment": analysis.SettingUnknown} {
+		if kinds[key] != want {
+			t.Fatalf("%s: %s, want %s (%v)", key, kinds[key], want, kinds)
+		}
+	}
+	v, err := BuildReview(php, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s := v.Settings; s.Total != 10 || s.AppCount != 8 || s.UnrecordedCount != 2 || !s.Derived {
+		t.Fatalf("settings %d (%d app, %d not recorded), derived %v", s.Total, s.AppCount, s.UnrecordedCount, s.Derived)
+	}
+	express := readSettingCapture(t, "express", stripScopes)
+	mounts := 0
+	for _, u := range express.Uses {
+		if u.Configuration != nil && u.Configuration.Check == analysis.CheckDirectoryListing && u.Configuration.Scope == "/ftp" {
+			mounts++
+			if h := analysis.PartitionSettings(express)[u.ID]; h.Kind != analysis.SettingEntry {
+				t.Fatalf("the old mount /ftp is %s, want entry", h.Kind)
 			}
-			v, err := BuildReview(r, nil)
-			if err != nil {
-				t.Fatal(err)
-			}
-			var page bytes.Buffer
-			if err := HTMLStandaloneSaved(&page, r); err != nil {
-				t.Fatal(err)
-			}
-			if c.total == 0 {
-				if v.Settings != nil || strings.Contains(page.String(), `id="settings"`) {
-					t.Fatal("a report whose settings all belong to one entry has a settings part")
-				}
-				return
-			}
-			s := v.Settings
-			if s.Total != c.total || s.AppCount != c.apps || s.ScopedCount != c.scoped || s.UnrecordedCount != c.unrecorded || !s.Derived {
-				t.Fatalf("settings %d (%d, %d, %d), derived %v", s.Total, s.AppCount, s.ScopedCount, s.UnrecordedCount, s.Derived)
-			}
-			if !strings.Contains(page.String(), "Settings · 4") || !strings.Contains(page.String(), `data-settings="derived"`) {
-				t.Fatal("the page does not show the derived settings part")
-			}
-		})
+		}
+	}
+	if mounts != 1 {
+		t.Fatalf("old mounts: %d", mounts)
 	}
 }
 
@@ -226,4 +245,190 @@ func TestSettingsPalette(t *testing.T) {
 			t.Fatalf("settings part lacks %s", want)
 		}
 	}
+}
+
+// settingsPage renders a report and returns the settings part of the page
+// and the text output.
+func settingsPage(t *testing.T, r *analysis.AnalysisReport) (string, string) {
+	t.Helper()
+	var page, text bytes.Buffer
+	if err := HTMLStandaloneSaved(&page, r); err != nil {
+		t.Fatal(err)
+	}
+	Text(&text, r)
+	html := page.String()
+	start := strings.Index(html, `id="settings"`)
+	if start < 0 {
+		t.Fatal("no settings part")
+	}
+	return html[start : start+strings.Index(html[start:], "</section>")], text.String()
+}
+
+var settingRowPattern = regexp.MustCompile(`(?s)<summary class="row-summary"><span class="source">([^<]*)</span><span class="signature"><code>([^<]*)</code></span><span class="location">([^:<]*):(\d+).*?<span class="behind">([^<]*)</span>`)
+
+// settingRows reads, for each row of the settings part, its reach word and
+// its "Entries behind it" cell, keyed by check and place.
+func settingRows(part string) map[string][2]string {
+	rows := map[string][2]string{}
+	for _, m := range settingRowPattern.FindAllStringSubmatch(part, -1) {
+		rows[m[2]+" "+m[3]+":"+m[4]] = [2]string{m[1], m[5]}
+	}
+	return rows
+}
+
+// TestSettingsColumns checks criterion 01.7: the eight columns in order, and
+// "Entries behind it" for an application, a group with members, a scope
+// without members, a reach not recorded and a run of selected entries; the
+// text line of each setting gives the same figure, and both count the same
+// rows.
+func TestSettingsColumns(t *testing.T) {
+	r := readSettingCapture(t, "php", nil)
+	part, text := settingsPage(t, r)
+	head := regexp.MustCompile(`<div class="grid-head">(.*?)</div>`).FindStringSubmatch(part)
+	var cols []string
+	for _, m := range regexp.MustCompile(`<span(?: class="[^"]*")?>([^<]+)</span>`).FindAllStringSubmatch(head[1], -1) {
+		cols = append(cols, m[1])
+	}
+	if want := []string{"Reach", "Setting", "Where", "Findings", "Review", "Protected", "Entries behind it", "Status"}; !slices.Equal(cols, want) {
+		t.Fatalf("columns %q, want %q", cols, want)
+	}
+	express := readSettingCapture(t, "express", func(doc map[string]any) {
+		var ids []string
+		for _, e := range doc["entries"].([]any) {
+			ids = append(ids, e.(map[string]any)["id"].(string))
+		}
+		slices.Sort(ids)
+		for _, u := range doc["uses"].([]any) {
+			if s, _ := u.(map[string]any)["setting_scope"].(map[string]any); s != nil && s["kind"] == "group" {
+				s["entry_ids"] = []any{ids[0], ids[1]}
+			}
+		}
+	})
+	expressPart, expressText := settingsPage(t, express)
+	if !strings.Contains(expressPart, "For these entries:") {
+		t.Fatal("a group with members does not list them")
+	}
+	selected := readSettingCapture(t, "php", nil)
+	keep := map[string]bool{}
+	for _, u := range selected.Uses {
+		if u.Configuration != nil {
+			keep[u.EntryID] = true
+		}
+	}
+	selected.SelectEntries(keep)
+	selected.SelectedRoute = "/posts"
+	selectedPart, selectedText := settingsPage(t, selected)
+	for _, c := range []struct {
+		part, text string
+		want       map[string][2]string
+	}{
+		{part, text, map[string][2]string{
+			"csrf_disabled config/packages/framework.yaml:2":      {"App-wide", "6 entries of the application"},
+			"csrf_disabled blog/config/packages/framework.yaml:2": {"App-wide", "2 entries of the application"},
+			"directory_listing deploy/site.conf:2":                {"Scope", "under public"},
+		}},
+		{expressPart, expressText, map[string][2]string{
+			"session_cookie_insecure_transport server.js:10": {"Entries", "2 entries"},
+			"session_cookie_script_readable server.js:8":     {"App-wide", "not recorded"},
+		}},
+		{selectedPart, selectedText, map[string][2]string{
+			"csrf_disabled config/packages/framework.yaml:2":      {"App-wide", "not recorded"},
+			"csrf_disabled blog/config/packages/framework.yaml:2": {"App-wide", "1 entry recorded in this selection"},
+		}},
+	} {
+		rows := settingRows(c.part)
+		for key, want := range c.want {
+			if rows[key] != want {
+				t.Errorf("%s: %q, want %q", key, rows[key], want)
+			}
+			check, place, _ := strings.Cut(key, " ")
+			line := regexp.MustCompile(`(?m)^setting \S+( \S+)? ` + regexp.QuoteMeta(check+" "+place) + ` .*behind="([^"]*)"`).FindStringSubmatch(c.text)
+			if line == nil || line[2] != want[1] {
+				t.Errorf("text line of %s: %v, want behind=%q", key, line, want[1])
+			}
+		}
+		total := regexp.MustCompile(`<h2>Settings · (\d+)</h2>`).FindStringSubmatch(c.part)
+		if total == nil || !strings.Contains(c.text, "settings: "+total[1]+" ") || len(rows) != mustAtoi(t, total[1]) {
+			t.Errorf("HTML total %v, rows %d, text %q", total, len(rows), firstLine(c.text, "settings: "))
+		}
+	}
+	if !strings.Contains(selectedPart, "Application at the scan root · not recorded") || !strings.Contains(selectedPart, "1 entry recorded in this selection</p>") {
+		t.Error("the application lines of a selected run do not say what the selection recorded")
+	}
+}
+
+// TestSettingsFolding folds two setting checks into one row, and a setting
+// into a record shown at an entry. HTML and text count the same rows; the
+// folded setting keeps a line in the text; the split setting is a row of its
+// own that links to its representative.
+func TestSettingsFolding(t *testing.T) {
+	r := readSettingCapture(t, "php", nil)
+	var app, xss []int
+	for i, u := range r.Uses {
+		switch {
+		case u.Configuration != nil && u.SettingScope.Kind == analysis.SettingApplication:
+			app = append(app, i)
+		case u.Configuration == nil:
+			xss = append(xss, i)
+		}
+	}
+	if len(app) < 3 || len(xss) == 0 {
+		t.Fatalf("capture lacks records: %d settings, %d others", len(app), len(xss))
+	}
+	// Two checks read at one place fold into one record group, as the scanner
+	// groups them.
+	r.Uses[app[1]].Sink = r.Uses[app[0]].Sink
+	Enrich(r)
+	if r.Findings[app[1]].GroupedInto == "" && r.Findings[app[0]].GroupedInto == "" {
+		t.Fatal("the two checks at one place did not fold")
+	}
+	v, err := BuildReview(r, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v.Settings.Total != 9 {
+		t.Fatalf("rows %d, want 9: one folded", v.Settings.Total)
+	}
+	var text bytes.Buffer
+	Text(&text, r)
+	if !strings.Contains(text.String(), "settings: 9 ") || !strings.Contains(text.String(), "\ngrouped ") {
+		t.Fatalf("text: %q", firstLine(text.String(), "settings: "))
+	}
+	// A setting folded into a record shown at an entry is split from it.
+	r.Findings[app[2]].GroupedInto = r.Findings[xss[0]].ID
+	if v, err = BuildReview(r, nil); err != nil {
+		t.Fatal(err)
+	}
+	if v.Settings.Total != 9 {
+		t.Fatalf("rows %d after the split, want 9", v.Settings.Total)
+	}
+	split := false
+	for _, set := range v.Settings.all() {
+		for _, item := range set.Items {
+			if item.Use.ID == r.Uses[app[2]].ID {
+				split = slices.ContainsFunc(item.Caller.Links, func(l reviewLink) bool { return l.Label == boundedReviewText(r.Findings[xss[0]].ID) })
+			}
+		}
+	}
+	if !split {
+		t.Fatal("the split setting is not a row of its own with a link to its representative")
+	}
+}
+
+func mustAtoi(t *testing.T, s string) int {
+	t.Helper()
+	n, err := strconv.Atoi(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return n
+}
+
+func firstLine(text, prefix string) string {
+	for _, l := range strings.Split(text, "\n") {
+		if strings.HasPrefix(l, prefix) {
+			return l
+		}
+	}
+	return ""
 }

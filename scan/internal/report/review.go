@@ -42,6 +42,9 @@ type reviewCaller struct {
 	GapSections                               []reviewGapSection
 	Judgment                                  *analysis.JudgmentUse
 	Answers                                   modelAnswerView
+	// Carrier marks a record shown in the settings part: its entry carries
+	// the record and is not the setting's cause.
+	Carrier bool
 }
 
 // BuildReview projects the saved presentation without rewriting findings or

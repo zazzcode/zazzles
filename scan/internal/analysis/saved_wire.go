@@ -358,7 +358,7 @@ func savedFieldRequired(ty reflect.Type, key string) bool {
 	case reflect.TypeFor[CandidateUse]():
 		return key == "sensitive_field_entries" || key == "setting_scope"
 	case reflect.TypeFor[SettingScope]():
-		return key == "entry_ids"
+		return key == "entry_ids" || key == "application_id" || key == "qualifier"
 	case reflect.TypeFor[Finding]():
 		switch key {
 		case "grouped_into", "grouped_use_ids", "linked_use_ids", "related_findings", "strategy":

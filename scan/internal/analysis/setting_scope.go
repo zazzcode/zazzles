@@ -45,6 +45,48 @@ type SettingScope struct {
 	Qualifier string `json:"qualifier,omitempty"`
 }
 
+// UnmarshalJSON refuses an empty application_id or qualifier: a writer
+// leaves out a member it has no value for.
+func (s *SettingScope) UnmarshalJSON(raw []byte) error {
+	type plain SettingScope
+	var wire struct {
+		plain
+		ApplicationID *string `json:"application_id"`
+		Qualifier     *string `json:"qualifier"`
+	}
+	if err := json.Unmarshal(raw, &wire); err != nil {
+		return err
+	}
+	if wire.ApplicationID != nil && *wire.ApplicationID == "" || wire.Qualifier != nil && *wire.Qualifier == "" {
+		return errors.New("setting_scope: application_id and qualifier are left out when empty")
+	}
+	*s = SettingScope(wire.plain)
+	if wire.ApplicationID != nil {
+		s.ApplicationID = *wire.ApplicationID
+	}
+	if wire.Qualifier != nil {
+		s.Qualifier = *wire.Qualifier
+	}
+	return nil
+}
+
+// SaveableSettingScope returns a scope that both readers accept for a
+// setting whose configuration has the raw scope raw. A qualifier that is not
+// one short line, or that repeats the raw scope, cannot be saved: the scope
+// becomes unknown, and ok is false so that the producer records a gap.
+func SaveableSettingScope(s SettingScope, raw string) (SettingScope, bool) {
+	if s.Qualifier == "" || ValidSettingLabel(s.Qualifier) && s.Qualifier != raw {
+		return s, true
+	}
+	return SettingScope{Kind: SettingUnknown}, false
+}
+
+// SettingScopeGap is the report gap of a setting whose scope could not be
+// saved. The detail names no source text.
+func SettingScopeGap(check string, at Span) Gap {
+	return Gap{Kind: "setting_scope_unrecorded", Detail: "the reach of setting " + check + " was read but cannot be saved as one short label, so it is not recorded", At: at}
+}
+
 // Application is a project root that a producer proved, with the entries
 // whose files lie under it and under no deeper application root.
 type Application struct {
@@ -274,7 +316,8 @@ type SettingHome struct {
 
 // SettingHomeOf returns the home of a setting use; ok is false for any other
 // use. A use without a recorded scope comes from an older build: a project
-// or deployment scope is shown as recorded, a mount is accepted only when the
+// or deployment scope is shown as recorded when the check's scope is a
+// structural label, not the name of a place such as a listed directory, a mount is accepted only when the
 // scope evidence is the registration of its own entry with the same path,
 // and every other scope is unknown with its recorded text as qualifier.
 func SettingHomeOf(u *CandidateUse, entry *EntryPoint) (SettingHome, bool) {
@@ -290,7 +333,7 @@ func SettingHomeOf(u *CandidateUse, entry *EntryPoint) (SettingHome, bool) {
 		return h, true
 	}
 	switch {
-	case raw == "project" || raw == "deployment":
+	case (raw == "project" || raw == "deployment") && !ScopeNamesPlace(u.Configuration.Check):
 		return SettingHome{Kind: SettingApplication, Qualifier: raw}, true
 	case legacyMount(u, entry):
 		return SettingHome{Kind: SettingEntry, Qualifier: raw, EntryIDs: []string{u.EntryID}}, true

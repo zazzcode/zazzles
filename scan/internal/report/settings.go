@@ -26,8 +26,9 @@ type htmlSettingApp struct {
 	Anchor     string
 	Root       reviewLabel
 	Identified bool
-	Members    int
-	Settings   []*htmlSetting
+	// Members says how many entries the application has in this report.
+	Members  string
+	Settings []*htmlSetting
 }
 
 // htmlSetting is one setting: one place in the application's files, one check
@@ -48,6 +49,7 @@ type htmlSetting struct {
 	// application or group, one entry, or that the reach is not recorded.
 	Behind string
 
+	home  analysis.SettingHome
 	app   string
 	order settingOrder
 }
@@ -58,7 +60,8 @@ type settingOrder struct {
 	check       string
 }
 
-// settingPill is one status chip: the status class and its words.
+// settingPill is one status chip: the status class and its words. The
+// chip counts records, folded checks included; the columns count rows.
 type settingPill struct{ Status, Label string }
 
 // settingPills counts the records of a setting by status, in the mock-up's
@@ -96,10 +99,125 @@ type settingKey struct {
 	check, kind, app, qal string
 }
 
+func settingKeyOf(u *analysis.CandidateUse, h analysis.SettingHome) settingKey {
+	return settingKey{file: u.Sink.Span.File, digest: u.Sink.SHA256, start: u.Sink.Span.StartByte, end: u.Sink.Span.EndByte,
+		check: u.Configuration.Check, kind: h.Kind, app: h.ApplicationID, qal: h.Qualifier}
+}
+
+// settingUnit is one row of the settings part: one place, check and reach,
+// with every record of it. The HTML and the text build their rows from
+// settingUnits, so both count the same rows.
+type settingUnit struct {
+	key  settingKey
+	home analysis.SettingHome
+	// reps are the uses shown with their full record, in report order;
+	// folded are uses grouped into one of them.
+	reps, folded []int
+}
+
+// settingUnits partitions the setting records shown in the settings part,
+// as BuildReview shows them: a record folded into a representative of the
+// settings part joins its row; a record whose representative is shown at an
+// entry is a row of its own. It returns the rows in report order and the row
+// of every use ID it holds.
+func settingUnits(r *analysis.AnalysisReport, homes map[string]analysis.SettingHome) ([]*settingUnit, map[string]*settingUnit) {
+	homed := func(i int) bool {
+		h, ok := homes[r.Uses[i].ID]
+		return ok && h.Kind != analysis.SettingEntry
+	}
+	byFinding := make(map[string]int, len(r.Findings))
+	for i := range r.Findings {
+		byFinding[r.Findings[i].ID] = i
+	}
+	var units []*settingUnit
+	byKey := map[settingKey]*settingUnit{}
+	of := map[string]*settingUnit{}
+	place := func(rep, i int) {
+		h := homes[r.Uses[rep].ID]
+		k := settingKeyOf(&r.Uses[rep], h)
+		u := byKey[k]
+		if u == nil {
+			u = &settingUnit{key: k, home: h}
+			byKey[k] = u
+			units = append(units, u)
+		}
+		if rep == i {
+			u.reps = append(u.reps, i)
+		} else {
+			u.folded = append(u.folded, i)
+		}
+		of[r.Uses[i].ID] = u
+	}
+	for i := range r.Uses {
+		if !homed(i) || of[r.Uses[i].ID] != nil || i >= len(r.Findings) {
+			continue
+		}
+		rep := i
+		if g := r.Findings[i].GroupedInto; g != "" {
+			if o, ok := byFinding[g]; ok && homed(o) {
+				rep = o
+			}
+		}
+		if rep != i && of[r.Uses[rep].ID] == nil {
+			place(rep, rep)
+		}
+		place(rep, i)
+	}
+	return units, of
+}
+
+// settingPartCounts counts rows by part: application, scope, not recorded.
+func settingPartCounts(units []*settingUnit) (app, scope, unknown int) {
+	for _, u := range units {
+		switch u.home.Kind {
+		case analysis.SettingApplication:
+			app++
+		case analysis.SettingGroup:
+			scope++
+		default:
+			unknown++
+		}
+	}
+	return app, scope, unknown
+}
+
+// settingBehind says how many entries a setting covers, the same words in
+// HTML and text. A roster narrowed by a selection counts what the selection
+// recorded; an empty one, or a reach without members, is not recorded.
+func settingBehind(h analysis.SettingHome, apps map[string]analysis.Application, entryScoped bool) string {
+	switch {
+	case h.Kind == analysis.SettingEntry:
+		return "1 entry"
+	case h.Kind == analysis.SettingApplication && h.ApplicationID != "":
+		if a, ok := apps[h.ApplicationID]; ok {
+			return applicationMembers(len(a.EntryIDs), entryScoped, " of the application")
+		}
+	case h.Kind == analysis.SettingGroup && len(h.EntryIDs) > 0:
+		return applicationMembers(len(h.EntryIDs), entryScoped, "")
+	case h.Kind == analysis.SettingGroup && h.Qualifier != "":
+		return "under " + h.Qualifier
+	}
+	return "not recorded"
+}
+
+// applicationMembers counts members: "6 entries" with a suffix, "2 entries
+// recorded in this selection" after a selection, "not recorded" for none.
+func applicationMembers(n int, entryScoped bool, suffix string) string {
+	switch {
+	case n == 0:
+		return "not recorded"
+	case entryScoped:
+		return entryCount(n) + " recorded in this selection"
+	}
+	return entryCount(n) + suffix
+}
+
 // reviewSettings collects the callers whose setting is shown in the settings
 // part, before items are attached to entries.
 type reviewSettings struct {
 	homes   map[string]analysis.SettingHome
+	units   []*settingUnit
+	unitOf  map[string]*settingUnit
 	byKey   map[settingKey]*htmlSetting
 	apps    map[string]analysis.Application
 	entries map[string]*htmlRow
@@ -112,6 +230,7 @@ func newReviewSettings(r *analysis.AnalysisReport, rows map[string]*htmlRow, lab
 	for _, a := range r.Applications {
 		s.apps[a.ID] = a
 	}
+	s.units, s.unitOf = settingUnits(r, s.homes)
 	return s
 }
 
@@ -126,14 +245,13 @@ func (s *reviewSettings) homed(call *reviewCaller) bool {
 // the entry that carries each of its records.
 func (s *reviewSettings) add(item htmlItem) {
 	u := item.Use
-	h := s.homes[u.ID]
-	k := settingKey{file: u.Sink.Span.File, digest: u.Sink.SHA256, start: u.Sink.Span.StartByte, end: u.Sink.Span.EndByte,
-		check: u.Configuration.Check, kind: h.Kind, app: h.ApplicationID, qal: h.Qualifier}
+	unit := s.unitOf[u.ID]
+	h, k := unit.home, unit.key
 	set := s.byKey[k]
 	if set == nil {
 		set = &htmlSetting{Anchor: reviewAnchor("setting", fmt.Sprintf("%q %d %d %q %q %q %q %q", k.file, k.start, k.end, k.digest, k.check, k.kind, k.app, k.qal)), Title: item.Finding.Title, Check: k.check, Kind: h.Kind,
 			Qualifier: s.labels.label(h.Qualifier), Location: s.labels.location(u.Sink.Span, ""), Recorded: h.Recorded,
-			app: h.ApplicationID, order: settingOrder{k.file, u.Sink.Span.StartLine, k.start, k.check}}
+			home: h, app: h.ApplicationID, order: settingOrder{k.file, u.Sink.Span.StartLine, k.start, k.check}}
 		for _, id := range h.EntryIDs {
 			set.Members = append(set.Members, s.entryLink(id))
 		}
@@ -145,6 +263,7 @@ func (s *reviewSettings) add(item htmlItem) {
 		callers = []*reviewCaller{item.Caller}
 	}
 	for _, c := range callers {
+		c.Carrier = true
 		link := s.entryLink(c.Use.EntryID)
 		if !slices.ContainsFunc(set.Carriers, func(l reviewLink) bool { return l.Anchor == link.Anchor }) {
 			set.Carriers = append(set.Carriers, link)
@@ -153,24 +272,6 @@ func (s *reviewSettings) add(item htmlItem) {
 			row.SettingLinks = append(row.SettingLinks, reviewLink{Anchor: set.Anchor, Label: boundedReviewText(fmt.Sprintf("%s at %s:%d", set.Check, u.Sink.Span.File, u.Sink.Span.StartLine))})
 		}
 	}
-}
-
-// behind counts the entries a setting covers. A setting with no listed
-// members has its qualifier, when it has one, and is otherwise not recorded.
-func (s *reviewSettings) behind(set *htmlSetting) string {
-	switch {
-	case set.Kind == analysis.SettingEntry:
-		return "1 entry"
-	case set.Kind == analysis.SettingApplication && set.app != "":
-		if a, ok := s.apps[set.app]; ok {
-			return entryCount(len(a.EntryIDs)) + " of the application"
-		}
-	case set.Kind == analysis.SettingGroup && len(set.Members) > 0:
-		return entryCount(len(set.Members))
-	case set.Kind == analysis.SettingGroup && set.Qualifier.Text != "":
-		return "under " + set.Qualifier.Text
-	}
-	return "not recorded"
 }
 
 func entryCount(n int) string {
@@ -191,7 +292,7 @@ func (s *reviewSettings) entryLink(id string) reviewLink {
 // application not identified, then settings for a scope, then settings whose
 // scope is not recorded. entryScoped marks a run over selected entries.
 func (s *reviewSettings) view(entryScoped bool) *htmlSettings {
-	if len(s.byKey) == 0 && !entryScoped {
+	if len(s.units) == 0 && !entryScoped {
 		return nil
 	}
 	v := &htmlSettings{EntryScoped: entryScoped}
@@ -201,7 +302,7 @@ func (s *reviewSettings) view(entryScoped bool) *htmlSettings {
 			countItem(set.Items[i].Finding, &set.Findings, &set.Review, &set.Protected, &set.NotApplicable)
 		}
 		set.Pills = settingPills(set.Items)
-		set.Behind = s.behind(set)
+		set.Behind = settingBehind(set.home, s.apps, entryScoped)
 		v.Findings += set.Findings
 		v.Review += set.Review
 		v.Protected += set.Protected
@@ -214,20 +315,19 @@ func (s *reviewSettings) view(entryScoped bool) *htmlSettings {
 			if app == nil {
 				app = &htmlSettingApp{Anchor: reviewAnchor("application", id)}
 				if a, ok := s.apps[id]; ok && id != "" {
-					app.Identified, app.Root, app.Members = true, s.labels.label(a.Root), len(a.EntryIDs)
+					app.Identified, app.Root, app.Members = true, s.labels.label(a.Root), applicationMembers(len(a.EntryIDs), entryScoped, "")
 				}
 				apps[id] = app
 				v.Applications = append(v.Applications, app)
 			}
 			app.Settings = append(app.Settings, set)
-			v.AppCount++
 		case analysis.SettingGroup:
 			v.Scoped = append(v.Scoped, set)
 		default:
 			v.Unrecorded = append(v.Unrecorded, set)
 		}
 	}
-	v.ScopedCount, v.UnrecordedCount = len(v.Scoped), len(v.Unrecorded)
+	v.AppCount, v.ScopedCount, v.UnrecordedCount = settingPartCounts(s.units)
 	v.Total = v.AppCount + v.ScopedCount + v.UnrecordedCount
 	slices.SortFunc(v.Applications, func(a, b *htmlSettingApp) int {
 		if a.Identified != b.Identified {
@@ -311,63 +411,62 @@ func settingKindWords(set *htmlSetting) string {
 	return "Not recorded"
 }
 
-// textSettings writes the settings part of the text report: one line for each
-// setting and the full lines of its records, before the entries. It returns
+// textSettings writes the settings part of the text report before the
+// entries: the rows of settingUnits, as in the HTML, each with the full lines
+// of its records and one line for each record folded into them. It returns
 // the use IDs it wrote, so the record list does not repeat them.
 func textSettings(w settingsWriter, r *analysis.AnalysisReport) map[string]bool {
-	homes := analysis.PartitionSettings(r)
-	written := map[string]bool{}
-	type line struct {
-		home  analysis.SettingHome
-		index int
+	units, of := settingUnits(r, analysis.PartitionSettings(r))
+	written := make(map[string]bool, len(of))
+	for id := range of {
+		written[id] = true
 	}
-	var apps, scoped, unknown []line
-	for i, u := range r.Uses {
-		h, ok := homes[u.ID]
-		if !ok || h.Kind == analysis.SettingEntry || written[u.ID] {
-			continue
-		}
-		written[u.ID] = true
-		switch h.Kind {
-		case analysis.SettingApplication:
-			apps = append(apps, line{h, i})
-		case analysis.SettingGroup:
-			scoped = append(scoped, line{h, i})
-		default:
-			unknown = append(unknown, line{h, i})
-		}
-	}
-	if len(written) == 0 {
-		if sharedEntryScoped(r) {
+	scoped := sharedEntryScoped(r)
+	if len(units) == 0 {
+		if scoped {
 			w.printf("settings: 0\nNo settings recorded in this selection.\n")
 		}
 		return written
 	}
-	roots := map[string]string{}
+	apps, roots := map[string]analysis.Application{}, map[string]string{}
 	for _, a := range r.Applications {
-		roots[a.ID] = a.Root
+		apps[a.ID], roots[a.ID] = a, a.Root
 	}
-	w.printf("settings: %d (application %d, for a scope %d, scope not recorded %d)\n", len(written), len(apps), len(scoped), len(unknown))
-	if sharedEntryScoped(r) {
+	app, scope, unknown := settingPartCounts(units)
+	w.printf("settings: %d (application %d, for a scope %d, scope not recorded %d)\n", len(units), app, scope, unknown)
+	if scoped {
 		w.printf("This run analyzed only selected entries; settings recorded on other entries are not shown.\n")
 	}
-	for _, part := range []struct {
-		name  string
-		lines []line
-	}{{"application", apps}, {"scope", scoped}, {"not recorded", unknown}} {
-		for _, l := range part.lines {
-			u := r.Uses[l.index]
+	for _, part := range []struct{ name, kind string }{{"application", analysis.SettingApplication}, {"scope", analysis.SettingGroup}, {"not recorded", analysis.SettingUnknown}} {
+		for _, u := range units {
+			if u.home.Kind != part.kind {
+				continue
+			}
+			first := r.Uses[u.reps[0]]
 			where := ""
 			switch {
-			case l.home.Kind == analysis.SettingApplication && roots[l.home.ApplicationID] != "":
-				where = " application=" + roots[l.home.ApplicationID]
-			case l.home.Kind == analysis.SettingApplication:
+			case u.home.Kind == analysis.SettingApplication && roots[u.home.ApplicationID] != "":
+				where = " application=" + roots[u.home.ApplicationID]
+			case u.home.Kind == analysis.SettingApplication:
 				where = " application=not identified"
-			case len(l.home.EntryIDs) > 0:
-				where = " entries=" + strings.Join(l.home.EntryIDs, ",")
+			case len(u.home.EntryIDs) > 0:
+				where = " entries=" + strings.Join(u.home.EntryIDs, ",")
 			}
-			w.printf("setting %s %s %s:%d scope=%q%s carrier=%s\n", part.name, u.Configuration.Check, u.Sink.Span.File, u.Sink.Span.StartLine, l.home.Qualifier, where, u.EntryID)
-			w.record(l.index)
+			var carriers []string
+			for _, i := range append(append([]int{}, u.reps...), u.folded...) {
+				if !slices.Contains(carriers, r.Uses[i].EntryID) {
+					carriers = append(carriers, r.Uses[i].EntryID)
+				}
+			}
+			w.printf("setting %s %s %s:%d scope=%q%s behind=%q carriers=%s\n", part.name, first.Configuration.Check, first.Sink.Span.File, first.Sink.Span.StartLine,
+				u.home.Qualifier, where, settingBehind(u.home, apps, scoped), strings.Join(carriers, ","))
+			for _, i := range u.reps {
+				w.record(i)
+			}
+			for _, i := range u.folded {
+				f := r.Findings[i]
+				w.printf("grouped %s [%s] check=%s entry=%s into=%s\n", f.Title, f.Status, r.Uses[i].Configuration.Check, r.Uses[i].EntryID, f.GroupedInto)
+			}
 		}
 	}
 	return written

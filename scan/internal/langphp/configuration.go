@@ -73,8 +73,12 @@ func (s *phpSet) emitConfig(out *analysis.AnalysisReport, root string, facts *an
 			blockers = append(blockers, g)
 		}
 	}
-	settingScope := &analysis.SettingScope{Kind: reach.kind, Qualifier: reach.qualifier}
-	if reach.project != nil && analysis.ValidApplicationRoot(reach.project.root) {
+	saved, ok := analysis.SaveableSettingScope(analysis.SettingScope{Kind: reach.kind, Qualifier: reach.qualifier}, facts.Scope)
+	if !ok {
+		out.Gaps = append(out.Gaps, analysis.SettingScopeGap(facts.Check, setting.Span))
+	}
+	settingScope := &saved
+	if ok && saved.Kind == analysis.SettingApplication && reach.project != nil && analysis.ValidApplicationRoot(reach.project.root) {
 		settingScope.ApplicationID = out.AddApplication(reach.project.root)
 	}
 	out.Uses = append(out.Uses, analysis.CandidateUse{

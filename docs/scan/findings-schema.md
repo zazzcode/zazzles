@@ -180,8 +180,10 @@ build stays readable, and reject a strategy that breaks these rules.
 ### Settings
 
 A configuration use can carry `setting_scope`: how far the setting reaches, set by the analyzer
-that read it. Both are optional and absent in a report from a build before setting scopes; when
-present they are never null. They change no ID, status, assessment or request.
+that read it. The report can carry `applications`, the project roots that settings name. Both fields
+are optional and absent in a report from a build before setting scopes; when present they are never
+null, and an `application_id` or `qualifier` is never empty. A reach that cannot be saved is kind
+`unknown`, with a report gap `setting_scope_unrecorded`. They change no ID, status, assessment or request.
 
 | Member | Values and interpretation |
 | --- | --- |

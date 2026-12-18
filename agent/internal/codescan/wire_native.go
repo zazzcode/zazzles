@@ -69,7 +69,7 @@ func nativeNonNullIfPresent(t reflect.Type, key string) bool {
 	case reflect.TypeFor[scanUse]():
 		return key == "sensitive_field_entries" || key == "setting_scope"
 	case reflect.TypeFor[savedSettingScope]():
-		return key == "entry_ids"
+		return key == "entry_ids" || key == "application_id" || key == "qualifier"
 	case reflect.TypeFor[scanFinding]():
 		return oneOf(key, "grouped_into", "grouped_use_ids", "linked_use_ids", "related_findings", "strategy")
 	case reflect.TypeFor[assessment]():

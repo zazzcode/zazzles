@@ -167,8 +167,12 @@ application rows (`AddApplication`, `AssignApplications` after the merge of lang
 
 - It changes no status, count, ID or request. `scan/cli/setting_scope_test.go` pins request bodies and IDs from before the field.
 - Both readers check the rules with one corpus, `scan/cli/testdata/setting-scope/mutations.json`.
-- A report without the field gets a derived home: a `project` or `deployment` scope is application-wide, a mount stays with its
-  entry only when the scope evidence span and path equal the entry's, and everything else has no recorded scope.
+- A report without the field gets a derived home: a `project` or `deployment` scope is application-wide unless the check's scope
+  names a place (`analysis.ScopeNamesPlace`: a listed directory), a mount stays with its entry only when the scope evidence span
+  and path equal the entry's, and everything else has no recorded scope.
+- A producer saves a scope through `analysis.SaveableSettingScope`: a qualifier that both readers would refuse makes the scope
+  `unknown` with a report gap `setting_scope_unrecorded`, so the scanner always reads its own report.
+- HTML and text build their rows from one partition, `settingUnits` in `report/settings.go`, so they count the same rows.
 - HTML and text show settings first. A setting that is not of kind `entry` leaves its carrier's row, which links to it.
 
 Members are in [settings](../../docs/scan/findings-schema.md#settings).

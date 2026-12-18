@@ -303,6 +303,23 @@ The strategies and the families whose findings can name them:
 JSON, SARIF (`scan.strategy`) and the Agent packet carry the same choice
 ([the saved field](findings-schema.md)).
 
+<a id="where-each-problem-is-shown"></a>
+
+### Where each problem is shown
+
+Each record of the report is shown once, with its full detail, in one place: its home. Other places
+that concern it link to it instead of repeating it.
+
+- **A setting that holds beyond one entry** has its home in the [Settings](#settings) part. The entry
+  the scan recorded it on, its carrier, links to it and is not its cause.
+- **Every other record** has its home at its entry, in the entry rows. This includes a setting written
+  for one entry, such as a directory listing at one mount.
+- **Shared code** is a map, not a home: it lists the places that two or more entries reach and links to
+  the records at their entries ([Shared code](#shared-code)).
+
+The totals count each record once, at its home. Records that the scan grouped are counted as one
+group where the group is shown.
+
 <a id="settings"></a>
 
 ### Settings
@@ -320,22 +337,29 @@ the setting holds beyond one entry:
 - **Scope not recorded** means the reach is missing, contradictory or unresolved. Do not count such a
   setting as affecting every entry, or only the entry it was recorded on.
 
-A setting written for one entry, such as a directory listing at one mount, stays with that entry.
+A setting written for one entry, such as a directory listing at one mount, stays with that entry
+([where each problem is shown](#where-each-problem-is-shown)).
 
 Each setting is one row, with the same columns as the entry rows and one more: **Entries behind it**
 counts the entries the setting covers, such as "6 entries of the application". A setting for a
 directory or prefix whose entries are not listed shows its scope ("under public"), and a setting whose
-reach is not recorded says so. Unknown reach is a limit, not zero.
+reach is not recorded says "not recorded". Unknown reach is a limit, not zero. The status chips count
+records, including checks folded into the row; the Findings, Review and Protected columns count rows.
 
 Every record needs an entry, so Code Scan records each setting on one: the carrier route. That entry is
 not the cause of the setting, and changing it does not change the setting. Its row links to the
 settings recorded on it, and each setting names its carrier routes. IDs, statuses and the saved
 record do not change; only where the report shows the record.
 
-A run of selected entries shows only the settings recorded on them, and says so; a group then lists
-only selected entries. A report written before settings had a scope keeps project and deployment
-settings as app-wide, keeps a mount with its entry only when the record proves it, and shows every
-other setting under Scope not recorded.
+A run of selected entries shows only the settings recorded on them, and says so. A setting recorded on
+an entry outside the selection is not shown and is not moved to a selected entry. Entries behind it
+then reads "2 entries recorded in this selection", or "not recorded" when the selection holds none of
+the application's entries; it never reads zero. A report written before settings had a scope keeps
+project and deployment settings as app-wide, keeps a mount with its entry only when the record proves
+it, and shows every other setting, such as a listed directory, under Scope not recorded.
+
+A setting whose reach Code Scan read but cannot save as one short label, such as an environment block
+with a very long name, is under Scope not recorded, with a report gap `setting_scope_unrecorded`.
 
 JSON has the reach in [`setting_scope`](findings-schema.md#settings) of the use.
 
@@ -343,7 +367,8 @@ JSON has the reach in [`setting_scope`](findings-schema.md#settings) of the use.
 
 ### Shared code
 
-The "Shared code" section, after the totals, lists the places in the code that two or more entries reach:
+The "Shared code" section, after the settings, lists the places in the code that two or more entries reach.
+Each record stays at its home and the list links to it ([where each problem is shown](#where-each-problem-is-shown)):
 
 - **Operation**: the same operation, such as one query in a helper that several routes call.
 - **Function the input passes through**: a function on the path of a request value, such as a helper that

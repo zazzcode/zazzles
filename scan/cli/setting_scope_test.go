@@ -102,7 +102,11 @@ func scanWithClient(t *testing.T, fixture string, client func(string, string, st
 	if err != nil {
 		t.Fatal(err)
 	}
-	copyTree(t, filepath.Join(settingScopeRoot, fixture), filepath.Join(parent, "app"))
+	from := fixture
+	if !filepath.IsAbs(from) {
+		from = filepath.Join(settingScopeRoot, fixture)
+	}
+	copyTree(t, from, filepath.Join(parent, "app"))
 	t.Chdir(parent)
 	newJudgeClient = client
 	t.Setenv("OPENAI_API_KEY", "synthetic-key")
@@ -338,5 +342,149 @@ func TestSettingScopeKeptOnJudgedRun(t *testing.T) {
 	}
 	if !slices.Contains(kinds, analysis.SettingApplication) || !slices.Contains(kinds, analysis.SettingGroup) {
 		t.Fatalf("kinds %v", kinds)
+	}
+}
+
+// settingFixtureWith copies a fixture of testdata/setting-scope and writes
+// the given files over it, for a scan of a changed application.
+func settingFixtureWith(t *testing.T, fixture string, files map[string]string) string {
+	t.Helper()
+	dir := filepath.Join(t.TempDir(), "src")
+	copyTree(t, filepath.Join(settingScopeRoot, fixture), dir)
+	for name, body := range files {
+		path := filepath.Join(dir, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return dir
+}
+
+// TestSettingScopeUnsaveable scans settings whose reach the scanner cannot
+// save: an environment block whose key is 130 letters long, one whose key
+// holds a control character, and a web server directory that matches no
+// project directory. Each setting is saved with kind unknown and a gap, and
+// the scanner reads its own report back. The report with the unresolved
+// directory is pinned for the Agent's reader.
+func TestSettingScopeUnsaveable(t *testing.T) {
+	long := "when@" + strings.Repeat("a", 130)
+	dir := settingFixtureWith(t, "php", map[string]string{
+		"config/packages/framework.yaml": "framework:\n  csrf_protection: false\n" + long + ":\n  framework:\n    session:\n      cookie_secure: false\n" +
+			"\"when@a\\tb\":\n  framework:\n    session:\n      cookie_httponly: false\n",
+		"docker/extra.conf": "<Directory /var/www/shared>\n    Options Indexes\n</Directory>\n",
+	})
+	raw, _ := scanSettingFixture(t, dir)
+	saved, err := analysis.ReadSaved(raw)
+	if err != nil {
+		t.Fatalf("the scanner cannot read its own report: %v", err)
+	}
+	unknown := map[string]bool{}
+	for _, u := range saved.Uses {
+		if u.Configuration != nil && u.SettingScope.Kind == analysis.SettingUnknown {
+			unknown[u.Configuration.Check+" "+u.Sink.Span.File] = true
+			if u.SettingScope.Qualifier != "" || u.SettingScope.ApplicationID != "" {
+				t.Fatalf("unknown scope keeps %+v", u.SettingScope)
+			}
+		}
+	}
+	for _, want := range []string{"session_cookie_insecure_transport config/packages/framework.yaml", "session_cookie_script_readable config/packages/framework.yaml", "directory_listing docker/extra.conf"} {
+		if !unknown[want] {
+			t.Fatalf("%s is not unknown: %v", want, unknown)
+		}
+	}
+	gaps := 0
+	for _, g := range saved.Gaps {
+		if g.Kind == "setting_scope_unrecorded" {
+			gaps++
+			if strings.Contains(g.Detail, "aaaa") || strings.Contains(g.Detail, "\t") {
+				t.Fatalf("the gap repeats source text: %q", g.Detail)
+			}
+		}
+	}
+	if gaps != 2 {
+		t.Fatalf("setting_scope_unrecorded gaps: %d, want 2", gaps)
+	}
+	var page bytes.Buffer
+	if err := reportpkg.HTMLStandaloneSaved(&page, saved); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(page.String(), "Scope not recorded · ") {
+		t.Fatal("unknown settings are not shown under Scope not recorded")
+	}
+	pin := filepath.Join(settingScopeRoot, "capture-php-unknown.json")
+	if *updateSettingScope {
+		if err := os.WriteFile(pin, raw, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	if want, err := os.ReadFile(pin); err != nil || !bytes.Equal(want, raw) {
+		t.Fatalf("%s differs from the scanner's output; run go test ./scan/cli -run TestSettingScope -update-setting-scope", pin)
+	}
+}
+
+// TestSettingsCompatibility selects entries of an application whose
+// deployment and project settings ride one entry, A (POST /posts), and apply
+// to the others. A alone keeps every setting record of the full run; B alone
+// (/locked/media) has none, because a selection drops the carrier's records
+// and never moves them to a remaining entry. Each selected run's records and
+// requests are the full run's for those entries. The two selected reports
+// are pinned for the Agent's intake.
+func TestSettingsCompatibility(t *testing.T) {
+	parentRaw, parentBodies := scanSettingFixture(t, "php")
+	parent := settingParityOf(t, parentRaw, parentBodies)
+	byUse := map[string]settingParityRecord{}
+	settings := 0
+	for _, r := range parent.Records {
+		byUse[r.Use] = r
+		if r.Kind == analysis.ConfigurationKind {
+			settings++
+		}
+	}
+	requests := map[string]bool{}
+	for _, d := range parent.Requests {
+		requests[d] = true
+	}
+	for _, c := range []struct {
+		name, route string
+		settings    int
+	}{{"php-carrier-only", "/posts", settings}, {"php-other-only", "/locked/media", 0}} {
+		t.Run(c.name, func(t *testing.T) {
+			raw, bodies := scanSettingFixture(t, "php", "--route", c.route)
+			got := settingParityOf(t, raw, bodies)
+			n := 0
+			for _, r := range got.Records {
+				if want, ok := byUse[r.Use]; !ok || want != r {
+					t.Fatalf("record %s differs from the full run: %+v, want %+v", r.Use, r, want)
+				}
+				if r.Kind == analysis.ConfigurationKind {
+					n++
+				}
+			}
+			if n != c.settings {
+				t.Fatalf("setting records: %d, want %d", n, c.settings)
+			}
+			for _, d := range got.Requests {
+				if !requests[d] {
+					t.Fatalf("request %s is not one of the full run's", d)
+				}
+			}
+			if _, err := analysis.ReadSaved(raw); err != nil {
+				t.Fatal(err)
+			}
+			pin := filepath.Join(settingScopeRoot, "capture-"+c.name+".json")
+			if *updateSettingScope {
+				if err := os.WriteFile(pin, raw, 0o644); err != nil {
+					t.Fatal(err)
+				}
+				return
+			}
+			if want, err := os.ReadFile(pin); err != nil || !bytes.Equal(want, raw) {
+				t.Fatalf("%s differs from the scanner's output; run go test ./scan/cli -run TestSettings -update-setting-scope", pin)
+			}
+		})
 	}
 }

@@ -29,8 +29,7 @@ on `scan-shared-code`.
    - the console prints at the start and at the end that this is a limited test run, and at the end
      how many records were not judged because of it;
    - the saved report gains one `limitations` entry that begins `Limited test run:` and says the same;
-   - the HTML report shows that entry as a notice at the top of the page, and also shows a notice for
-     an older report whose records were not judged because a request limit was reached;
+   - the HTML report shows that entry as a notice at the top of the page;
    - SARIF carries the entry as a warning notification and sets `executionSuccessful` to false.
    A limited run is never shown as complete. A limit that left nothing unjudged was never reached:
    the run is complete, the console and saved report say only "Test run with --judge-limit N; the
@@ -148,3 +147,14 @@ on `scan-shared-code`.
 - 2026-12-15: The thirteen dated records have the notice (behavior 6). Two wordings from the last review of zazzcode/zazzles#228 stay as
   known limits of the text guard, because no document has them: "Cap judged findings at once to 20" passes, and "The provider
   enforces a rate limit on model requests" is a false alarm.
+- 2026-12-18: A scan that stops (an account failure, an unresponsive model or an ended context) no
+  longer gives the request-limit reason to records it did not send (zazzcode/zazzles#355). The scheduler
+  decides per group, at the moment its next member would be sent: a stopped scan first, then no free
+  use slot. Records a stop kept from being sent say `not sent: the scan stopped after <cause>` (before:
+  `judge limit: stopped after <cause>`). The notice for a report whose records carry the request-limit
+  reason without a `Limited test run:` limitation is removed with its "Limited run" title, by this
+  search: `git grep -n JudgeRequestLimitReason -- scan agent ':!*_test.go'` finds two writers, both in
+  `scan/internal/judge/schedule.go` and both needing a binding limit; without `--judge-limit` the limit
+  is `math.MaxInt32`, and with it the CLI always saves the limitation when a record was left unjudged;
+  `runAnalysis`, the one path that passed a limit without that marker, had no caller and is removed.
+  Older saved reports are not read for compatibility.

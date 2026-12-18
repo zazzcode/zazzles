@@ -29,7 +29,7 @@ func (c *Client) exchange(ctx context.Context, payload []byte, trace *DecisionTr
 			return data, reason
 		}
 		if err := c.limiter.waitRetry(ctx, retryDelay(retryAfter, attempt)); err != nil {
-			return nil, "judge limit: pacing canceled: " + err.Error()
+			return nil, pacingCanceled(err)
 		}
 	}
 }

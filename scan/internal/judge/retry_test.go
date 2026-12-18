@@ -272,7 +272,7 @@ func TestAccountFailureStopsScan(t *testing.T) {
 			if first.Status != "failed" || stub.count() != 1 || len(*waits) != 0 || c.StopReason() != tc.stop {
 				t.Fatalf("first=%s requests=%d waits=%v stop=%q", first.Status, stub.count(), *waits, c.StopReason())
 			}
-			if second.Status != "not_run" || second.Reason != "judge limit: stopped after "+tc.stop {
+			if second.Status != "not_run" || second.Reason != stoppedReason(tc.stop) {
 				t.Fatalf("second=%s %q", second.Status, second.Reason)
 			}
 		})
@@ -378,7 +378,7 @@ func TestRetryAcquiresThroughLimiter(t *testing.T) {
 		return ctx.Err()
 	}
 	trace = DecisionTrace{}
-	if _, reason := c.exchange(context.Background(), []byte(`{}`), &trace); reason != "judge limit: stopped after account rejected" || stub.count() != 1 || trace.Retries != 0 || c.limiter.attempts != 1 {
+	if _, reason := c.exchange(context.Background(), []byte(`{}`), &trace); reason != stoppedReason("account rejected") || stub.count() != 1 || trace.Retries != 0 || c.limiter.attempts != 1 {
 		t.Fatalf("reason=%q requests=%d retries=%d attempts=%d", reason, stub.count(), trace.Retries, c.limiter.attempts)
 	}
 }

@@ -1,7 +1,7 @@
 {
   "failed": true,
   "requests": 2,
-  "report_sha256": "39f090d2d600d1118b80dd5a07346caaee03657509d204e93368617744ca4b66",
+  "report_sha256": "120de3b19192483882d24038fa4d3f413591f79eb29829daeaddf5e8cff98ccf",
   "assessments": [
     {
       "id": "candidate:v1:d8162060a6116488b55e138acb8901263ca69afe897738e236ebb1718cf1cd4e",
@@ -44,40 +44,28 @@
         "provider": "openai",
         "model": "fixture-model",
         "question_version": "sql-components-v4",
-        "reason": "judge limit: stopped after decision model account or credentials rejected (judge HTTP 401)"
+        "reason": "not sent: the scan stopped after decision model account or credentials rejected (judge HTTP 401)"
       }
     },
     {
       "id": "candidate:v1:ee9880539056b21d266dcf05054e864233e1457a0c8c0ef55046cf8d39df88c7",
       "assessment": {
-        "request_digest": "7c2f9172a7d8e86f8f0791bfe258f6649c604d254e39ad2de01d1084a8b92a38",
         "status": "not_run",
-        "provider": "openai",
-        "model": "fixture-model",
-        "question_version": "sql-components-v4",
-        "reason": "judge limit: stopped after decision model account or credentials rejected (judge HTTP 401)"
+        "reason": "judge request limit reached"
       }
     },
     {
       "id": "candidate:v1:84d2c26caa2e85437f2bd592d546c4ed656e3301d17e60a9beddeb0cf93ce675",
       "assessment": {
-        "request_digest": "4f156b4f80600ab634549cc10fad40eb5c64d1ac0f94cc9aa89bcba3a565dcb7",
         "status": "not_run",
-        "provider": "openai",
-        "model": "fixture-model",
-        "question_version": "sql-components-v4",
-        "reason": "judge limit: stopped after decision model account or credentials rejected (judge HTTP 401)"
+        "reason": "judge request limit reached"
       }
     },
     {
       "id": "candidate:v1:945bfa96b57ee2d7bbc21753022afe77c5e77374f7c068733f586f2a9a627808",
       "assessment": {
-        "request_digest": "dbe72265b5b65dec92c0ff2914b379cfbe002b6dc439d110b7faf17bd750f8e3",
         "status": "not_run",
-        "provider": "openai",
-        "model": "fixture-model",
-        "question_version": "sql-components-v4",
-        "reason": "judge limit: stopped after decision model account or credentials rejected (judge HTTP 401)"
+        "reason": "judge request limit reached"
       }
     }
   ],
@@ -96,28 +84,10 @@
       "http_status": 401,
       "request_bytes": 17335
     },
-    "candidate:v1:84d2c26caa2e85437f2bd592d546c4ed656e3301d17e60a9beddeb0cf93ce675": {
-      "sha256": "3405427229bfff93e0b3c3d7e19905c93b85af3aa256defc8e23b447eea6cf58",
-      "request_digest": "4f156b4f80600ab634549cc10fad40eb5c64d1ac0f94cc9aa89bcba3a565dcb7",
-      "http_status": 0,
-      "request_bytes": 17335
-    },
-    "candidate:v1:945bfa96b57ee2d7bbc21753022afe77c5e77374f7c068733f586f2a9a627808": {
-      "sha256": "0245a4c36f456ef281978a5c633d62bc5c55982d2264cac6942eb7be572dab33",
-      "request_digest": "dbe72265b5b65dec92c0ff2914b379cfbe002b6dc439d110b7faf17bd750f8e3",
-      "http_status": 0,
-      "request_bytes": 17335
-    },
     "candidate:v1:d8162060a6116488b55e138acb8901263ca69afe897738e236ebb1718cf1cd4e": {
       "sha256": "c0d9bef6b5d68cac789d4fc4f9305755ebb3ddc105ba4b197e332539e1d223be",
       "request_digest": "b2c6339b8cf770b085abfcf718cbe9b31c11883ae8dded51ae6b0cdf267728aa",
       "http_status": 200,
-      "request_bytes": 17335
-    },
-    "candidate:v1:ee9880539056b21d266dcf05054e864233e1457a0c8c0ef55046cf8d39df88c7": {
-      "sha256": "33d896532ecebfbd45aa5de6567c987722e292a2c66b826db903ee4d303e187e",
-      "request_digest": "7c2f9172a7d8e86f8f0791bfe258f6649c604d254e39ad2de01d1084a8b92a38",
-      "http_status": 0,
       "request_bytes": 17335
     },
     "candidate:v1:f78d08d14db6acb2ea573d0f0026656afef934c002bcab0ce04269e6dc9039b2": {

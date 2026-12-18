@@ -83,7 +83,7 @@ func TestSSRFRequestUnchanged(t *testing.T) {
 	}
 	requestFor := func(opts ScheduleOptions) []byte {
 		t.Helper()
-		groups, excluded := c.plan(context.Background(), r, order, opts)
+		groups, excluded, _ := c.plan(context.Background(), r, order, opts)
 		if len(opts.SkippedFamilies) > 0 {
 			skipped := 0
 			for i, u := range r.Uses {

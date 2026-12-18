@@ -11,7 +11,35 @@ import (
 	"time"
 )
 
-var errTPMPreflight = errors.New("judge limit: request token reservation exceeds the configured TPM window")
+// The reasons of a request that never reached HTTP because the scan's own
+// controls refused it. Each one begins with one of these prefixes, and
+// notSent is the only test for them.
+const (
+	// limiterRefusalPrefix begins a pacing refusal: a TPM reservation that
+	// can never fit, or pacing ended by a canceled context.
+	limiterRefusalPrefix = "judge limit: "
+	// StoppedReasonPrefix begins the reason of a record the scan did not send
+	// because it had stopped: an account failure or an unresponsive model.
+	// The stop's own cause follows it.
+	StoppedReasonPrefix = "not sent: the scan stopped after "
+)
+
+var errTPMPreflight = errors.New(limiterRefusalPrefix + "request token reservation exceeds the configured TPM window")
+
+// stoppedReason names the stop that kept a record from being sent.
+func stoppedReason(cause string) string { return StoppedReasonPrefix + cause }
+
+// notSent reports a reason that the scan's own controls gave a request that
+// never reached HTTP: a stopped scan, a pacing refusal or canceled pacing.
+func notSent(reason string) bool {
+	return strings.HasPrefix(reason, StoppedReasonPrefix) || strings.HasPrefix(reason, limiterRefusalPrefix)
+}
+
+// pacingCanceled is the reason of a request whose retry wait ended with its
+// context; acquire wraps the same words around the context's error.
+func pacingCanceled(err error) string {
+	return limiterRefusalPrefix + "pacing canceled: " + err.Error()
+}
 
 // Limits configures shared per-scan request and token pacing. Zero disables a limit.
 type Limits struct {
@@ -109,10 +137,10 @@ func (l *requestLimiter) acquire(ctx context.Context, size int) (uint64, error) 
 	reserve := reservationTokens(size)
 	for {
 		if err := ctx.Err(); err != nil {
-			return 0, fmt.Errorf("judge limit: pacing canceled: %w", err)
+			return 0, fmt.Errorf(limiterRefusalPrefix+"pacing canceled: %w", err)
 		}
 		if l.halted != "" {
-			return 0, fmt.Errorf("judge limit: stopped after %s", l.halted)
+			return 0, errors.New(stoppedReason(l.halted))
 		}
 		if l.oversized(size) {
 			return 0, errTPMPreflight
@@ -145,7 +173,7 @@ func (l *requestLimiter) acquire(ctx context.Context, size int) (uint64, error) 
 		err := l.wait(ctx, delay)
 		l.mu.Lock()
 		if err != nil {
-			return 0, fmt.Errorf("judge limit: pacing canceled: %w", err)
+			return 0, fmt.Errorf(limiterRefusalPrefix+"pacing canceled: %w", err)
 		}
 	}
 }

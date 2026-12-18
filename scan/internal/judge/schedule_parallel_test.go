@@ -550,7 +550,7 @@ func TestScheduleHaltStopsAcquisition(t *testing.T) {
 				case u.Assessment.Status == "completed":
 				case u.Assessment.Reason == "judge HTTP 401":
 					failures++
-				case u.Assessment.Reason != "judge limit: stopped after decision model account or credentials rejected (judge HTTP 401)":
+				case u.Assessment.Reason != stoppedReason("decision model account or credentials rejected (judge HTTP 401)"):
 					t.Fatalf("%s: %+v", u.ID, u.Assessment)
 				}
 			}

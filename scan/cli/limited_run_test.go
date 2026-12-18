@@ -220,7 +220,7 @@ func TestHaltedRunIsNotALimitedRun(t *testing.T) {
 		if u.Assessment.Reason == analysis.JudgeRequestLimitReason {
 			t.Fatalf("%s names a request limit in a run without one", u.ID)
 		}
-		if u.Assessment.Status == "not_run" && u.Assessment.Reason == "judge limit: stopped after decision model account or credentials rejected (judge HTTP 401)" {
+		if u.Assessment.Status == "not_run" && u.Assessment.Reason == judge.StoppedReasonPrefix+"decision model account or credentials rejected (judge HTTP 401)" {
 			unsent++
 		}
 	}

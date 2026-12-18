@@ -81,10 +81,12 @@ A file over 512 MiB is refused. A problem is reported with the field and the rea
 Every report that `ReadSaved` returns has passed steps 1 to 4. Both exports and `--validate-run` add step 5. HTML and SARIF of a saved
 report read the saved findings and the saved cards as they are, without `Enrich`. Every view goes through one prepared report
 (`report/prepared.go`): `PrepareFresh` after a scan runs `Enrich` once in place, and `PrepareSaved` reads a saved report. A scan's bundle, console line, JSON, SARIF and text share one prepared report, so `Enrich` and `BuildHomes` run once.
-`report.HTML` and `report.SARIF`, which tests call with reports built in memory, decide by the presentation alone: a report
-without `presentation_version` is a report of this run and is prepared fresh, in place; any other is read as saved. No view
-rebuilds a saved report. A use ID and a finding ID occur once in a report, so the views join a finding to its use by ID and
-give each record one anchor.
+Both exports take one saved path: `--export-html` calls `HTMLSaved` and `--export-sarif` calls `SARIFPrepared` of
+`PrepareSaved`, each with the report that `ReadSaved` returned. `report.HTML` and `report.SARIF` are helpers for reports built
+in memory, which only tests call; they decide by the presentation alone: a report without `presentation_version` is a report
+of this run and is prepared fresh, in place; any other is read as saved. No view rebuilds a saved report. A use ID and a
+finding ID occur once in a report, so the views join a finding to its use by ID and give each record one anchor; a report
+with a repeated use ID gets no homes.
 
 ## The two readers
 

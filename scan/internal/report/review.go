@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 	"sort"
+	"strings"
 	"unicode/utf8"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
@@ -20,6 +21,11 @@ type Review struct {
 	Settings *htmlSettings
 	// SettingUses are the uses whose records the settings part shows.
 	SettingUses map[string]bool
+	// Cards are the rows of the shared code part, in repair order.
+	Cards []*htmlCard
+	// Homes is the home index the page is built from.
+	Homes *analysis.Homes
+	words *homeWords
 }
 
 type reviewCounts struct {
@@ -48,24 +54,28 @@ type reviewCaller struct {
 }
 
 // BuildReview projects the saved presentation without rewriting findings or
-// using array positions as implicit joins.
+// using array positions as implicit joins. Every record is shown once, at its
+// home (analysis.BuildHomes): a setting group, a card of the shared code
+// part, or an entry. A saved fold groups records only within one home.
 func BuildReview(r *analysis.AnalysisReport, run *analysis.RunManifest) (Review, error) {
-	v := Review{Run: run, Counts: reviewCounts{ContextualRecords: len(r.Uses), PracticeObservations: len(r.Practice), ReportGaps: len(r.Gaps)}}
+	homes, err := analysis.BuildHomes(r)
+	if err != nil {
+		return Review{}, err
+	}
+	v := Review{Run: run, Homes: homes, words: newHomeWords(r, homes),
+		Counts: reviewCounts{ContextualRecords: len(r.Uses), PracticeObservations: len(r.Practice), ReportGaps: len(r.Gaps)}}
 	labels := reviewLabels{refs: map[string]reviewLabel{}}
 	callables := indexReviewCallables(r, &labels)
 	rows := buildReviewEntries(r, &labels, callables)
-	settings := newReviewSettings(r, rows, &labels)
-	uses := make(map[string][]*analysis.CandidateUse, len(r.Uses))
 	for i := range r.Uses {
-		u := &r.Uses[i]
-		uses[u.ID] = append(uses[u.ID], u)
-		if len(u.Gaps) > 0 {
+		if len(r.Uses[i].Gaps) > 0 {
 			v.Counts.UsesWithGaps++
 		}
 	}
 	findings := make(map[string]*reviewCaller, len(r.Findings))
 	byUse := make(map[string]*reviewCaller, len(r.Findings))
-	callers := make([]*reviewCaller, 0, len(r.Findings))
+	first := make(map[string]int, len(r.Findings))
+	callers := make([]*reviewCaller, len(r.Findings))
 	ctx := make(map[string]analysis.InvocationContext, len(r.InvocationContexts))
 	for _, c := range r.InvocationContexts {
 		ctx[c.ID] = c
@@ -95,12 +105,7 @@ func BuildReview(r *analysis.AnalysisReport, run *analysis.RunManifest) (Review,
 	occurrences := make(map[string]int)
 	for i := range r.Findings {
 		f := &r.Findings[i]
-		queue := uses[f.UseID]
-		if len(queue) == 0 {
-			return Review{}, fmt.Errorf("finding lacks its contextual use")
-		}
-		u := queue[0]
-		uses[f.UseID] = queue[1:]
+		u := &r.Uses[homes.Use[i]]
 		row := ensureReviewEntry(rows, u.EntryID, &labels)
 		call := &reviewCaller{Finding: f, Use: u, Anchor: reviewAnchor("finding", f.ID),
 			EntryAnchor: row.Anchor, EntryLabel: row.EntryLabel.Text, Registration: row.DisplayLocation,
@@ -127,72 +132,64 @@ func BuildReview(r *analysis.AnalysisReport, run *analysis.RunManifest) (Review,
 			call.Registration = labels.location(loc, "")
 		}
 		if findings[f.ID] == nil {
-			findings[f.ID] = call
+			findings[f.ID], first[f.ID] = call, i
 		}
 		if byUse[u.ID] == nil {
 			byUse[u.ID] = call
 		}
-		callers = append(callers, call)
+		callers[i] = call
 	}
-	groups := make(map[*reviewCaller][]*reviewCaller)
-	split := map[*reviewCaller]bool{}
-	for _, call := range callers {
+	b := &reviewBuilder{r: r, homes: homes, callers: callers, words: v.words, labels: &labels, rows: rows, counts: &v.Counts}
+	// A saved fold stays a group only within one home. A member whose home is
+	// not its representative's is shown in its own home, with a link to the
+	// representative's record.
+	members := map[int][]int{}
+	split := make([]bool, len(callers))
+	for i, call := range callers {
 		f := call.Finding
 		call.Links = reviewClaimLinks(call, findings, byUse)
 		if f.Status == "confirmed_vulnerability" {
 			v.Counts.ConfirmedRecords++
 		}
-		if f.GroupedInto != "" {
-			owner := findings[f.GroupedInto]
-			if owner == nil || owner.Finding.GroupedInto != "" {
-				return Review{}, fmt.Errorf("group member lacks its representative")
-			}
-			if settings.homed(call) != settings.homed(owner) {
-				// A group that mixes a setting shown in the settings part with
-				// records shown at their entries is split: the member is shown
-				// in its own home, with a link to the representative's record.
-				call.Links = append(call.Links, reviewLink{Anchor: owner.Anchor, Label: boundedReviewText(owner.Finding.ID)})
-				split[call] = true
-				v.Counts.DisplayedGroups++
-				continue
-			}
-			groups[owner] = append(groups[owner], call)
-			row := rows[call.Use.EntryID]
-			row.CallerLinks = append(row.CallerLinks, reviewCallerLink(call, owner))
+		if f.GroupedInto == "" {
 			continue
 		}
-		v.Counts.DisplayedGroups++
-		if f.Status == "confirmed_vulnerability" {
-			v.Counts.ConfirmedGroups++
+		owner := findings[f.GroupedInto]
+		if owner == nil || owner.Finding.GroupedInto != "" {
+			return Review{}, fmt.Errorf("group member lacks its representative")
 		}
+		o := first[f.GroupedInto]
+		if homes.Of[i] != homes.Of[o] {
+			call.Links = append(call.Links, reviewLink{Anchor: owner.Anchor, Label: boundedReviewText(owner.Finding.ID)})
+			split[i] = true
+			continue
+		}
+		members[o] = append(members[o], i)
 	}
-	for _, call := range callers {
-		if call.Finding.GroupedInto != "" && !split[call] {
+	for i, call := range callers {
+		home := homes.Of[i]
+		if home.Kind != analysis.HomeEntry && home.Kind != analysis.HomePage {
 			continue
 		}
-		row := rows[call.Use.EntryID]
-		item := htmlItem{Finding: *call.Finding, Use: *call.Use, Caller: call, Anchor: call.Anchor}
-		if members := groups[call]; len(members) > 0 {
-			sort.SliceStable(members, func(i, j int) bool { return members[i].Anchor < members[j].Anchor })
-			item.Callers = append([]*reviewCaller{call}, members...)
-			item.Anchor = reviewAnchor("group", call.Anchor)
-		}
-		if settings.homed(call) {
-			settings.add(item)
+		if call.Finding.GroupedInto != "" && !split[i] {
 			continue
 		}
-		row.Items = append(row.Items, item)
+		list := append([]int{i}, members[i]...)
+		slices.SortStableFunc(list[1:], func(a, b int) int { return strings.Compare(callers[a].Anchor, callers[b].Anchor) })
+		row := ensureReviewEntry(rows, home.ID, &labels)
+		row.Items = append(row.Items, b.item(list))
 	}
-	v.Settings = settings.view(sharedEntryScoped(r))
+	v.Settings = b.settings(sharedEntryScoped(r))
 	v.SettingUses = map[string]bool{}
-	for id, h := range settings.homes {
-		if h.Kind != analysis.SettingEntry {
-			v.SettingUses[id] = true
+	for i, home := range homes.Of {
+		if home.Kind == analysis.HomeSetting {
+			v.SettingUses[r.Uses[homes.Use[i]].ID] = true
 		}
 	}
+	v.Cards = b.cards()
+	b.entryLinks()
 	v.Rows = make([]*htmlRow, 0, len(rows))
 	for _, row := range rows {
-		sort.SliceStable(row.CallerLinks, func(i, j int) bool { return row.CallerLinks[i].Anchor < row.CallerLinks[j].Anchor })
 		sort.SliceStable(row.SettingLinks, func(i, j int) bool {
 			return row.SettingLinks[i].Label+row.SettingLinks[i].Anchor < row.SettingLinks[j].Label+row.SettingLinks[j].Anchor
 		})
@@ -213,10 +210,6 @@ func BuildReview(r *analysis.AnalysisReport, run *analysis.RunManifest) (Review,
 
 func reviewAnchor(kind, id string) string {
 	return fmt.Sprintf("review-%s-%x", kind, sha256.Sum256([]byte(id)))
-}
-
-func reviewCallerLink(caller, owner *reviewCaller) reviewLink {
-	return reviewLink{Anchor: caller.Anchor, Label: boundedReviewText(caller.Finding.ID), RepresentativeAnchor: reviewAnchor("group", owner.Anchor)}
 }
 
 func reviewClaimLinks(caller *reviewCaller, findings, uses map[string]*reviewCaller) []reviewLink {

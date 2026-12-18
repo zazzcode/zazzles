@@ -411,7 +411,7 @@ func TestSettingScopeUnsaveable(t *testing.T) {
 	if err := reportpkg.HTMLStandaloneSaved(&page, saved); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(page.String(), "Scope not recorded · ") {
+	if !strings.Contains(page.String(), "Scope not recorded: the reach is missing, contradictory or unresolved.") || !strings.Contains(page.String(), " · Scope not recorded ") || strings.Contains(page.String(), " · Scope not recorded 0.") {
 		t.Fatal("unknown settings are not shown under Scope not recorded")
 	}
 	pin := filepath.Join(settingScopeRoot, "capture-php-unknown.json")

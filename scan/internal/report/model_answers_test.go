@@ -225,7 +225,7 @@ func TestHTMLModelAnswersOlderReport(t *testing.T) {
 
 // TestHTMLModelAnswersPerCaller: in a group of callers each caller shows its own line.
 func TestHTMLModelAnswersPerCaller(t *testing.T) {
-	sink := analysis.Evidence{Kind: "sql_query_candidate", Text: "shared operation", Span: analysis.Span{File: "helper.js", StartLine: 8, EndLine: 8, StartByte: 30, EndByte: 46}}
+	sink := analysis.Evidence{Kind: "sql_query_candidate", Text: "shared operation", SHA256: strings.Repeat("a", 64), Span: analysis.Span{File: "helper.js", StartLine: 8, EndLine: 8, StartByte: 30, EndByte: 46}}
 	high := analysis.Assessment{Status: "completed", FindingStatus: "needs_evidence", Answers: map[string]string{"request_control": "operator"},
 		AnswerDetails: map[string]analysis.AnswerDetail{"request_control": scores(new(0.91))}}
 	low := high

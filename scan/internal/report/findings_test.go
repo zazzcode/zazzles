@@ -102,8 +102,14 @@ func TestSinkGroups(t *testing.T) {
 			var text bytes.Buffer
 			Text(&text, r)
 			results := SARIF(r)["runs"].([]any)[0].(map[string]any)["results"].([]any)
-			if len(results) != tt.shown || sarifRecords(results) != len(r.Uses) || strings.Count(text.String(), "entry=") != tt.shown {
-				t.Fatalf("renderers: SARIF %d/%d text %d", len(results), sarifRecords(results), strings.Count(text.String(), "entry="))
+			if len(results) != tt.shown || sarifRecords(results) != len(r.Uses) {
+				t.Fatalf("renderers: SARIF %d/%d", len(results), sarifRecords(results))
+			}
+			// The text writes each record at its home: a record reached by
+			// two entries stands under its problem on a card with its own
+			// line, the others at their entry by the saved fold.
+			if n := strings.Count(text.String(), "entry="); n < tt.shown || n > len(r.Uses) {
+				t.Fatalf("text records %d, want %d to %d", n, tt.shown, len(r.Uses))
 			}
 			first := results[0].(map[string]any)
 			_, fp := first["partialFingerprints"]

@@ -33,7 +33,9 @@ func TestHTMLPinsOnlyBundledSortingScript(t *testing.T) {
 			t.Fatalf("missing sort structure or escaped attribute: %s", want)
 		}
 	}
-	if strings.Count(html, "data-sort=") != 2 || strings.Contains(html, "background:#f0f2f2") {
+	// Each table header sorts by its label, the three counts together and
+	// "Shown elsewhere"; no rule writes a color value outside :root.
+	if strings.Count(html, "data-sort=") != 3*strings.Count(html, "data-sort-for=") || strings.Contains(html, "background:#f0f2f2") {
 		t.Fatal("unexpected independent sort controls or shaded empty category")
 	}
 }
@@ -61,7 +63,7 @@ func TestHTMLHidesOnlyNotApplicableResultsByDefault(t *testing.T) {
 	html := out.String()
 	for _, want := range []string{
 		`id="show-not-applicable" disabled`,
-		`<strong>2</strong><span>Not Applicable to the claim</span>`,
+		`Also 0 protected and 2 not applicable problems, not counted above.`,
 		`data-gaps="0" data-path="/only" data-method="POST" data-findings="0" data-review="0" data-protected="0" data-not-applicable="1">`,
 		`data-gaps="0" data-path="/mixed" data-method="POST" data-findings="0" data-review="1" data-protected="0" data-not-applicable="1">`,
 	} {

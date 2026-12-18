@@ -21,7 +21,8 @@ validate references and prepare the outputs. The analysis rules that identify fi
 the decision model inputs and the interpretation of answers are unchanged.
 
 A card is a way to read related records. Each record retains its finding, use, entry, invocation, status, decision, request bytes, evidence, links, strategy and
-verification history. No card confers protection or closes work. No additional model request is needed.
+verification history. No card confers protection or closes work. Steps 01 to 07 need no additional model request.
+The optional [step 08](08-registration-question.md) adds one closed question about registered functions and changes no finding.
 
 | Reader starts at | First answer | Next action |
 | --- | --- | --- |
@@ -75,7 +76,7 @@ report needs a rule based on the code that the scan actually recorded.
 | Operation | Which exact part of the source do these records describe? | File, revision digest and byte range. Sharing is decided here. |
 | Enclosing callable | Which function or method contains the operation? | The innermost supported named definition. Its identity groups shared sites on a card. |
 | Owner | Where is that callable declared? | A class, object binding, service, module, receiver or type can qualify the display name when the adapter can prove it. |
-| Registration | How is a callback associated with an entry? | A recorded registration edge. A handler or middleware registration by itself never transfers ownership of another operation. |
+| Registration | Where is a function handed to other code, and which entries share that line or object? | A recorded line and its tie. A registration by itself never transfers ownership of an operation and never shows that the function ran. |
 
 The technical term **callable** includes a function, method or bound closure. For readers
 prefer “function or method” or the actual qualified name. The saved `functions` table
@@ -108,10 +109,34 @@ These counts describe recorded uses, never every invocation of the service.
 
 ## 2. Data contract
 
+**One owner per meaning** (owner, 2026-12-18: one language between Code Scan results and the remediation Agent). Code Scan defines
+each meaning that the Agent reads once, in Go; the Agent calls it, prints the words it returns and never restates it. The Agent cannot
+import `scan/internal`, because Go allows an `internal` package only below its parent, so the owner is a package at the module root,
+`internal/scanmeaning`, shared as `internal/sensitivefields` is today; `scan/internal/analysis` keeps its function names and calls it.
+**The owner takes saved values, never values a caller prepared** (review pass 9): each function below reads the fields as they
+are saved, so the Agent passes saved rows and computes no input of its own. Step 05 puts these meanings there, on plain values:
+`ProtectionAnswer`, the answer of one check (`protects`, `does_not_protect` or `not_judged`, [05](05-agent-packet.md#4-decisions));
+`AnswerWords`, the words of that answer and whether the record's status and reason must be printed with them ([section 4](#4-the-report-for-people));
+`OutcomeOf` with the five outcome words; `PrimaryType`; `ProblemKey` with `SettingTarget`; `SettingHomeOf`, the home of a setting
+from its saved `setting_scope` and its configuration scope, which is only the qualifier when `setting_scope` has none (every setting of a report of this build records
+`setting_scope`; nothing is inferred from scope text);
+`SettingRecordName`, the name of a setting without reliable coordinates ([2.5](#25-identity-validation-and-compatibility)); and
+`SettingGroupKey` ([2.5](#25-identity-validation-and-compatibility)). The packet carries each saved finding
+status as Code Scan saves it, for example `confirmed_vulnerability`, which people read as Confirmed vulnerability. Saved values in
+`findings.json` do not change in this stack. The Agent's existing restatements are outside this change and are named so that none
+is taken for a second owner: `answeredPathGroup` in `agent/internal/codescan/packet_answers.go`, the outcome of a status in
+`shared_code.go` and `intake.go`, the status tests of `strategy.go` and the status list of `wire_report.go` of the same package.
+The two readers of saved data keep their own checks by design ([saved results](../../architecture/saved-results.md#the-two-readers)),
+such as the Protected rule of `wire_protection.go` and `wire_assessment.go`, and so do the computations that this plan has both
+readers do over saved rows, each held equal by a shared corpus or a pin: the eligible count of 2.5, the registration context of 07,
+and what `C/packet_homes.go` computes itself, which is the home of a record over the saved relations, the members of a setting
+group (those of its application or its listed group) and the order of the groups and items. The pins of
+[04.7](04-saved-cards-and-sarif.md#6-acceptance-criteria) hold these three equal to the page.
+
 The examples are fragments. Short strings such as `u1` and `e1` stand for existing IDs. Digests and digest-based IDs are abbreviated. All file coordinates are
-relative to the scan root. Keep schema 4, presentation 7 and the closed run manifest. Introduce these optional extensions in their own steps. Within a present
-extension require the fields shown except where a field is explicitly optional or nullable. Empty collections are arrays. An absent extension means the writer
-supplied no such information.
+relative to the scan root. Keep schema 4, presentation 7 and the closed run manifest. Introduce these extensions in their own steps. Within a present
+extension require the fields shown except where a field is explicitly optional or nullable. Empty collections are arrays. An absent extension means that this
+build's writer had no such fact to save, never an older writer: older reports are not read ([2.5](#25-identity-validation-and-compatibility)).
 
 ### 2.1 Settings and applications
 
@@ -147,7 +172,8 @@ forbid it otherwise. Use the raw scope as qualifier unless an adapter knows a mo
 For that case only, allow an optional `setting_scope.qualifier` distinct from raw scope, for
 example `{"kind":"application","qualifier":"when@prod"}` on a project cookie. Require a
 valid label under section 2.5 on known kinds only. Both readers enforce these constraints.
-Use the effective qualifier in grouping, presentation, packet and setting target. An
+Use the effective qualifier in presentation, in the packet's `setting_scope`, in the setting target and in the key of a `group`
+([setting group](#25-identity-validation-and-compatibility)); the settings of one application under several qualifiers are one setting group. An
 unrepresentable qualifier makes scope unknown. An environment limiting the whole deployment qualifies `application`. A
 web directory such as `public` qualifies `group` unless proved to cover the application. Both appear in part one. A path string alone cannot distinguish a single
 mount from a prefix. Preserve conflicts as unknown.
@@ -161,6 +187,9 @@ entry, path prefix alone or scan root alone. Omit the optional `application_id` 
 root. Members may be empty. Require disjoint member sets and that explicit scope members belong to the cited application. Do not require an incidental carrier to be
 a member for a broad setting. Separate known applications in part one. Otherwise display “Application not identified” once and link to “Settings in this scan”
 without attributing them to every route. A blanket assignment would cross project boundaries.
+An `applications` row is a settings fact only. The groups of entries that
+[step 08](08-registration-question.md#4-decisions) offers the model are built from saved objects and folders and are not
+`applications` rows.
 
 ### 2.2 The function containing an operation
 
@@ -178,7 +207,7 @@ Save definitions once in optional `functions`. A use can reference one with `fun
 
 Use the smallest named definition enclosing the entire sink in the same file and revision. For a method, qualify with its proven declaring owner where available. A uniquely bound local
 arrow, lambda or closure can take its declaration's name. A bare anonymous callback is no reason to move a handler's work to the wrapper that receives it. Stop at
-an unnamed callable boundary if the outer name would credit an unrelated body. No unique holder, top-level code or unavailable syntax means no reference. A present
+an unnamed callable boundary, always. A rule that continued past it for callbacks that run at once would need a list of library methods, and that list grows with every review ([02](02-functions.md#4-decisions)). No unique holder, top-level code or unavailable syntax means no reference. A present
 table with no reference means “Function unknown or outside a named function”. An absent table means “Function not recorded”.
 
 The language adapters already own syntax and bindings. Capture spans while those trees are alive, using a lexical stack or a single ordered walk over sink positions
@@ -211,83 +240,80 @@ each use joins to exactly one finding.
 Each place must resolve to a single definition across all known references. When some uses lack a reference, use the one consistent recorded definition for the
 place. A card without `function_id` contains exactly one operation place. An included page row is
 `{"place_id":"place:v1:d…","owner_entry_id":"e1","direct_entry_id":"e2"}`. It replaces a card for that place. Configuration members take the scope path first and
-never enter a card, even on a mixed span. For rule 2 include shared operation places with only quiet statuses too. Rule 1 omitted these. Existing place IDs and the
-other roles stay stable. For an otherwise mixed place apply the two-entry threshold to non-setting members alone.
+never enter a card, even on a mixed span. Rule 2 states two predicates apart. A place row is rule 1's row without its active filter, so shared operation
+places with only quiet statuses have rows too; rule 1 omitted these. A place is eligible for a card when two entries have a non-setting use there; a place of
+settings only stays a row and is in no card. Existing place IDs and the other roles stay stable.
 
 The function table can include functions without cards. A single-entry operation elsewhere in a card's function has an independent route home. Link to it as “Other
 work in this function”. Build the reverse index by function once. Including every line on the card would move single-route work away from the route.
 
-### 2.4 Middleware registrations
+### 2.4 Registered functions
 
-Step 6 owns rule **3**. It keeps rule 2 cards and adds a required middleware directory `shared_code.middleware` plus optional `entries[].middleware`. This replaces
-the unbuilt [06c section 7](../scan/remediation-strategies/06-shared-code.md#7-semantics-middleware-definitions-06c), including its proposed version number, role
-storage and sibling lists. Sections describing the implemented 06a and 06b remain historical contracts. The step 6 specification owns the adapter cases and
-successor tests for AC-M1 through AC-M4.
+**Why we need this.** A function that the application hands to other code can run for many
+entries that never call it. The saved report has to say where it is handed over and which
+entries stand beside it, for any framework, without a reader that knows the framework.
+
+Step 6 owns rule **3**. It keeps rule 2 cards and adds two required arrays, `shared_code.registrations` and `shared_code.objects`. This replaces the unbuilt
+[06c section 7](../scan/remediation-strategies/06-shared-code.md#7-semantics-middleware-definitions-06c), including its proposed version number, role storage and
+sibling lists. Sections describing the implemented 06a and 06b remain historical contracts. [Step 06](06-middleware.md#4-decisions) owns the rules of collection, including the two that keep rows meaningful: no row from inside an entry's handler or from a class whose methods are entries, apart from the marks on them, which are the entry's own lines, nor for a definition that holds the handler of an entry with a registration of its own; and two function entries are never tied to each other.
+
+```python
+bus = Pipeline()                    # app.py line 1
+bus.before(check_token)             # line 2
+bus.route("/orders", list_orders)   # line 3, entry e1
+bus.route("/pay", pay)              # line 4, entry e2
+```
 
 ```json
 {
-  "shared_code":{"version":3,"middleware":[
-    {"id":"mw:v1:123…","name":"prepare","arguments_sha256":null,
-     "definition":{"kind":"middleware_definition","sha256":"abcd…",
-       "span":{"file":"src/hooks.js","start_line":4,"end_line":9,"start_byte":80,"end_byte":225}}}
-  ]},
-  "entries":[{"id":"e1","middleware":[
-    {"applied_by":{"kind":"route_argument","sha256":"fedc…",
-       "span":{"file":"src/routes.js","start_line":22,"end_line":22,"start_byte":310,"end_byte":317}},
-     "phase":"handler_chain","resolution":"resolved","middleware_id":"mw:v1:123…","order":0,
-     "import_name":null,"gap":null}
-  ]}]
+  "shared_code":{"version":3,
+    "objects":[
+      {"id":"obj:v1:9a…","label":"bus","sha256":"abcd…",
+       "span":{"file":"app.py","start_line":1,"end_line":1,"start_byte":0,"end_byte":3},
+       "entry_ids":["e1","e2"],"entries_left_out":0,"entries_outside_selection":0,"handed_to":[],
+       "package_values":{"total":0,"lines":[]}}
+    ],
+    "registrations":[
+      {"id":"reg:v1:17…",
+       "site":{"kind":"value","sha256":"abcd…",
+         "span":{"file":"app.py","start_line":2,"end_line":2,"start_byte":18,"end_byte":41}},
+       "definition":{"name":"check_token","result_handed":false,"sha256":"ef01…",
+         "span":{"file":"auth.py","start_line":4,"end_line":9,"start_byte":80,"end_byte":225}},
+       "object_id":"obj:v1:9a…","entry_ids":[],"placement":null,"limits":[]}
+    ]}
 }
 ```
 
-`applied_by.kind` is `route_argument`, `router_registration`, `application_registration` or `project_registration`. All keys in an occurrence are required.
-The planned rule 3 and packet v2 include `phase` from their first release. A registration
-describes a configured relationship. An earlier callback may end processing. It does
-not prove invocation on any individual request.
-
-| Phase | Allowed registration kinds | Reader label |
-| --- | --- | --- |
-| `handler_chain` | Route argument, router or application | Handler chain |
-| `request` | Application, router or project | Request phase |
-| `controller` | Project | Controller phase |
-
-06 uses handler chain for Express and request for Next.js. The
-[07 contracts](07-other-frameworks.md) distinguish request hooks from controller listeners.
-Both readers reject missing or unknown phases and invalid combinations in known rules.
-Show phase on the occurrence in HTML, text and v2. Preserve repeats across phases even
-when a definition is interned once. Apply the following resolution rules.
-
-| Resolution | Meaning and permitted fields |
+| Field | Meaning |
 | --- | --- |
-| `resolved` | A required directory reference names the registered callable. Import and gap are null. A nullable name permits an inline definition. |
-| `external` | A required import label identifies a library. No local definition reference or gap. |
-| `conditional` | Execution depends on a condition, loop, spread or other unproved registration. No reference, import, order or gap. |
-| `unresolved` | No reference, import or order. Require a gap code from `binding_unknown`, `mount_unknown` or `matcher_unknown`. |
+| `site.kind` | `value` (the name stands as a value, or a mark or base clause on the definition), `inline` (a function written in the call), `text` (a full name in a string or in a file that is no program) or `reader` (supplied by an existing reader, with no line that hands the function over). |
+| `definition` | The function, method, class or inline function of the project: display name or null, span and file digest. `result_handed` is true when the line calls it and hands over the result of the call, as in `app.use(limit(10))`. Null with the limit `definition_unresolved`. |
+| `object_id` | The object the call is made on, or null. An object row is saved once and holds the entries whose own lines name it. |
+| `entry_ids` | Only the entries tied by their **own lines**: the registration of the entry or a mark on its handler. Entries tied through the object are read from the object row. |
+| `placement` | Null, or `{"source":"reader","runs":"before_the_handler","reach":"these_entries","group":null,"order":0}`. `source` is `reader` or `model`. `runs` is `before_the_handler`, `after_the_handler`, `is_the_handler` (the function is itself the handler of an entry), `not_for_requests` or `cannot_tell`. `reach` is `these_entries`, `group` or `cannot_tell`. `group` is null unless `reach` is `group`, which only the source `model` writes: then `{"by","object_id","path","kind"}` names one group of entries of one kind that [step 08](08-registration-question.md#4-decisions) listed, with `by` `object` (the row's object and objects handed to it), `named_object` (another object, by `object_id`) or `folder` (by `path`). Both readers count its members again from the saved rows. `order` is a number only from a reader that knows a whole chain. |
+| `limits` | A subset of `conditional`, `object_unresolved`, `definition_unresolved`, `lines_left_out` and `entries_left_out`. |
+| `entries_outside_selection` | On an object: the number of its entries that `SelectEntries` removed. Zero in a scan of all entries. The page then says that they are not shown, never that no entry shares the object. |
+| `handed_to` | On an object: `[{"object_id":"obj:v1:…","span":{…},"sha256":"…"}]` for each line that hands this object to another one. |
 
-Omitted entry array means unrecorded. An empty one means no registration recorded within the supported analysis. Neither asserts absence. Preserve repeats. Assign
-contiguous zero-based order only to a fully determined unconditional chain, in configured order across phases. Otherwise every order is null and use deterministic source order for
-display labelled “Order unknown”. A factory distinguishes argument lists by the digest of the exact parenthesized source bytes. Use null for a plain function. This
-avoids copying arguments into every entry. Distinct dynamic bindings that cannot be separated stay unresolved. Inline registrations may be shown on their entries
-but never pooled as shared definitions. Record an optional `inline:true` on such a directory row and include its registration coordinate in its identity.
+All keys of a row are required. Go fills everything except a `placement` with the source `model`, which only [step 08](08-registration-question.md) writes.
+A `placement` with the source `reader` comes from the existing Express and Next.js readers and from no new one. There is no list of framework phases: the
+five values of `runs` describe an entry of any kind, a route, a resolver, a service method or a queue handler.
 
-The directory holds each referenced resolved definition and argument variant once, even for one entry. Invert references to get the middleware role and its distinct
-entries. Show a shared registration summary at two entries. List known occurrences on the route even for entries without uses. Join to an existing problem card only
-by the actual enclosing definition, never by the name or the list of routes. A registration with no problem gets a folded factual list. Do not materialize all
-handler use IDs under every registration as proposed in 06c. That product grows with both chain length and handler size and implies ownership.
+A registration describes a line. It does not prove that the function is invoked for any request. It is no finding, gives no status and never makes a result
+Protected. It stays out of ID inputs, dispatch, `EntryAccess`, controls, gaps and request serialization. A function that checks the login protects, at most, its
+own claim, and what it checks is not read here.
 
-Use proven application roots even in the absence of settings, following [06](06-middleware.md#4-decisions).
-Neighbors require the same recorded framework and use the same directory of `entry.location.span.file` within a compatible known application boundary. Compare only entries with recorded chains covering the same supported registration family.
-Limit comparisons to definite, fully ordered or explicitly empty chains. Never
-compare a partial phase against a complete chain. Exclude uncertain chains from negative
-lists. Distinguish “No middleware recorded” from “Other middleware recorded”. Use “Registered · prepare” with the phase for every
-resolved registration, including “Handler chain”. An earlier callback can end the request.
-Say “prepare is not recorded for these routes”
-for the comparison. Include “What it checks is not established”. Give no status. When the application is unknown, show
-the folder roster without a comparison. Index directory rosters once and refer to them from summaries. Show at most ten examples per comparison with an exact
-remainder and a link to the complete folder roster, where each entry lists its own chain. No per-entry `sibling_of` fan-out. Use a stable
-`review-folder-` fragment followed by lowercase SHA-256 of compact Go JSON
-[application ID or null, slash-separated folder]. Unknown application rosters make no
-comparisons.
+Save one roster for each object and never one for each row. A function handed to an object with 2,000 entries costs one reference. A function in the registration
+of twelve routes is twelve rows with one entry each. The reader groups rows by definition. Join a registered definition to problems by position only: a use belongs
+to it when the sink lies inside the definition's span in the same file and digest. Never join by name or by a list of routes. A tie adds an entry behind
+the place: it is listed with the card's callers, marked by its source, has no result of its own, and [section 3](#3-assigning-homes-and-counting-problems) counts it.
+
+Budgets are 64 saved lines for one definition and 512 untied rows for one scan. The scan-wide cut is `shared_code.untied_left_out`. Count the two arrays and
+every reference against the existing reader budgets. `SelectEntries` keeps only present entry IDs on objects and rows.
+
+For presentation, compare only inside one object: the entries on an object that do not have a function in their own lines. Show ten with an exact remainder and a
+link to the roster of the object at the fragment `review-object-` followed by the hexadecimal part of the object ID. No comparison across objects, folders or
+applications, and none when a roster is cut. Say “Registered” and “Handed to”, never “runs”, unless a placement says so. Then name its source.
 
 ### 2.5 Identity, validation and compatibility
 
@@ -299,34 +325,74 @@ digest, start byte and exclusive end byte, in that order. Lines are one-based. K
 | `app:v1:` | `["application",root]` |
 | `fn:v1:` | `["function",file,digest,start,end]` |
 | `card:v1:` | `["card",function_id]` or `["operation",place_id]` |
-| `mw:v1:` | `["middleware",file,digest,start,end,arguments_sha256]` with the application-site coordinate appended for inline definitions |
+| `obj:v1:` | `["object",file,digest,start,end]` of the place that binds the object |
+| `reg:v1:` | `["registration",site kind,site file,site digest,site start,site end,definition file or null,definition start or null,definition end or null]` |
+| `prot:v1:` | `["protection",file,digest,start,end]` of a protection line: the saved span of an access source or, for a registration, the row's site. Written in the packet by step 05 with these coordinates in the row, so that both packet readers recompute it |
+| `setting:` | `["application",application ID]`, `["group",qualifier or null,sorted exact entry IDs or null]` or `["unknown",problem]`: the key of a setting group, defined below. Computed by the one function of [section 2](#2-data-contract), which the page and the packet call, so step 01 saves nothing new |
+| `gap:v1:` | `["gap",entry_id,function_id]` of a route gap: the route's entry ID and the `fn:v1:` ID of the function its similar routes have. Written in the packet by step 07, checked by both packet readers |
+
+**Setting group, one definition for the page, the packet and the index.** A setting group is one group of the settings part, and the
+same set of records is one `setting` item of `repair_order`, one `setting` line of the index and one `setting_groups` row of the packet.
+Step 03 built it as `analysis.SettingGroupKey`, which step 05 moves to `internal/scanmeaning` ([section 2](#2-data-contract)); the page,
+the pin of 04 and the packet use its key, `setting:` and the hash above, as the group's ID, and no reader has a second recipe. An
+`application` setting is in the group of its application, whatever its qualifier: one application with settings under `project`,
+`deployment` and `when@prod` is one group, and the application ID is empty when the application is not identified. A `group` setting
+is in the group of its qualifier and its exact members. A setting whose scope is not recorded (`unknown`) is a group of its own
+problem: `problem` is its `zazzlesProblem/v1` key, so the records of one problem are one group; a setting without reliable coordinates
+has no key and is named by `scanmeaning.SettingRecordName` from its saved fields: the text `record`, its finding ID and its occurrence
+among the records of that ID, ordered by use ID, entry ID, invocation context ID, sink file, start line and sink text, ties in saved
+order. A report of this build has unique finding IDs, so the occurrence is 0 there; the order matters only on the plain values of the
+function's table test. A single mount (`entry`) is in no group: it stays at its entry. Each record keeps its own kind, qualifier and members in its
+setting target and its `setting_scope`. The members of a group are the members of its application or the listed members of a
+`group`; any other group, an application not identified included, has no recorded members: its reach is not recorded, its counts
+are null and it stands after the known counts. The prefix has no version part because the key is used as 03 built it; a later
+change of the hash input takes `setting:v2:`.
 
 Names are display labels. Accept valid, nonempty single-line labels up to 120 Unicode characters without control or line separator characters. A writer unable to
 supply a valid function label omits the reference. Use the existing safe path, digest, and span checks. Cross-check file digests wherever available. A function
 reference must contain the sink. Require unique IDs, no unused definitions, no dangling references, sorted unique ID lists and tables by ID, included pages by place
-ID, and the existing order for `places`. Chain order is the exception. Count all new tables and references against existing reader budgets.
+ID, and the existing order for `places`. Count all new tables and references against existing reader budgets. For rule 3 both readers also check that every
+object and entry reference resolves, that a row with entries of its own lines or an object is not counted as untied, that each kind and limit is a known value
+and that a `placement` has a known source and values.
+
+**Eligible operation, one definition for rules 2, 3 and 4.** An operation is eligible for a card when two or more entries stand behind it.
+The entries are counted as `entries_by_source` over the sources that the saved rule counts for a home: the roster under rules 2 and 3;
+from rule 4 on ([step 07](07-middleware-report.md#2-invariants-and-cross-branch-contract)) also the ties of the innermost registered
+definition that holds it and the members of a group chosen by a saved placement. A rule 3 file holds ties as facts only. One function
+computes the count; the scanner and the Agent each implement it once over the saved rows, from the same definition (a reader's check that [section 2](#2-data-contract) names), and the shared corpus compares the two. The
+scanner counts from the full set before any budget cut. A saved row that was cut says so with its `entries_left_out` or
+`lines_left_out`; a reader accepts a saved count that is at least the count it recomputes from the saved rows and at most that count plus
+the entries left out, and recomputes it exactly when nothing was left out. Both readers require, for each eligible operation, exactly one
+card or included-page relation with its `places` row, and reject any other; `count_sources` and `entries_by_source` must equal the counts
+so checked. Rule 4 saves a card for every eligible operation that rules 2 and 3 did not already save, and adds no other case: a roster card
+that gains a place or entries by ties keeps its card and its ID and gains the place and the sources; `publicScope` gets its card when the
+group of [step 08](08-registration-question.md) makes it eligible. The scanner's `A/homes.go` writes the cards; the Agent only follows the
+saved cards and the saved index.
 
 | Boundary | Responsibility |
 | --- | --- |
 | Writer | `analysis.AnalysisReport` and the relevant use and entry types. Emit facts only on new scans. Keep `configuration`, existing access, gaps, invocation controls and input stages outside this change. Compare exact serialized model requests, including `wireInvocation`. |
-| Scanner | `analysis/saved_wire.go`, `ReadSaved` and `validateSavedWire` check presence, types, keys and limits. `ValidateSaved` and `validateSavedSharedCode` check relations and recompute known rules. Retain the v1 comparisons when advancing the writer. `report.ValidateSavedGroups` still validates the old folds. |
+| Scanner | `analysis/saved_wire.go`, `ReadSaved` and `validateSavedWire` check presence, types, keys and limits. `ValidateSaved` and `validateSavedSharedCode` check relations and recompute the rule of this build. `report.ValidateSavedGroups` still validates the saved folds. |
 | Agent | `agent/internal/codescan/wire_scan.go`, `decodeReport`, `wire_report.go`, `index`, and `shared_code.go`, `validateSharedCode` check the same new fields, references and coverage constraints on independent wire types. Read primary type IDs where needed. Use a shared corpus of valid and mutated JSON through both CLIs. |
 | Published contract | Change `docs/scan/schema/zazzles.scan.findings.v4.schema.json`, `docs/scan/findings-schema.md` and both readers in the field's first PR. Exercise schema, scanner `saved_schema_test.go` and Agent `wire_shape_test.go`. Keep `scan-run.json` closed. |
 
-For rules 2 and 3 both readers check each eligible operation against the saved uses at that span, including omitted places, and require exactly one matching card or
+For rules 2 to 4 both readers check each eligible operation (above) against the saved uses at that span, including omitted places, and require exactly one matching card or
 included-page relation. Reject missing, doubled, split, misplaced or forged members, even with corrected counts. Check page evidence and function equality. No
 consumer may recompute a different home as a fallback for an invalid known rule. The Agent verifies relations, then follows the saved index. The scanner alone
 builds it. No reader can establish from JSON alone that a source label is truthful. Preserve the distinction between consistent records and a trusted capture.
 
-An absent whole optional extension can be an old writer. A missing required array under a known version is invalid. Removing the whole object cannot be
-distinguished from a legacy file without independently pinned bytes. For newer rules validate the common shape and references, show “Recorded by a newer rule”,
-ignore unknown roles and withhold unsupported membership. Keep all records accessible. Avoid changing acceptance of existing v1 payloads.
-
-Native v4/p7 HTML uses saved findings. For v1 or no index, derive a local view of the homes from saved facts only, marked “Grouped for this view”. Missing functions
-fall back to exact operations. An explicit notice distinguishes unavailable shared metadata from zero matches. A known legacy project or deployment scope can be displayed as recorded. Show a session
-label without asserting universal reach. Preserve more specific saved scope evidence when unambiguous. Accept a legacy route mount only with matching mount evidence and entry. Otherwise show the qualifier with scope unknown. The Agent
-reads native reports only. With no supported index it returns unknown shared membership and preserves existing place facts. Scanner-only compatibility conversion
-stays labelled regenerated. Never write back to a saved report.
+**Older reports are not read** (owner, 2026-12-18; the rule is in [scan design](../../standards/scan-design.md#saved-records-are-contracts)). Each reader accepts the schema, the
+presentation and the `shared_code` rule that its own build writes. Given a report of another version, older or newer, a rule 1 file
+under a rule 2 build included, it says so once, names the version it found and asks for a rescan with this build; it never converts,
+regenerates, derives a local view or falls back. A step's new saved facts may be required under the rule they come with, and both
+readers change in the same change. The pinned captures and published samples are regenerated by the change that changes them.
+Request bytes, Finding IDs, Use IDs and work IDs stay unchanged unless the change is about them. Inside a report of this build an
+open saved string is still never rejected: a word that no table knows, such as a new protection word, is kept and read as not
+judged ([05](05-agent-packet.md#4-decisions)). Issue 352 removes the compatibility code that existed before this plan (the compatibility decoder, the rule 1 checks and
+notices, the older readings of a setting's scope, the occurrence queues of converted reports) before step 05; no step of this
+plan adds a notice, a conversion or a test for an older report. A missing required array under this build's rule is invalid. Keep all records of a report of this build accessible.
+Native v4/p7 HTML uses saved findings.
+Show a session label without asserting universal reach. The Agent reads native reports only. Never write back to a saved report.
 
 ## 3. Assigning homes and counting problems
 
@@ -335,15 +401,17 @@ homes, card memberships, per-entry links and totals. Keep presentation strings o
 services with identical labels.
 
 1. Index entries, invocations, dispatch, places, uses and findings by ID. Pair a use with its
-   finding via `use_id`. Preserve the occurrence queues used by `report.BuildReview` for converted
-   reports that repeat IDs. Keep ambiguous historical occurrences local with an explanatory note.
+   finding via `use_id`. A report of this build repeats no ID; issue 352 removes the occurrence
+   queues of `report.BuildReview` (2.5).
 2. Partition settings first by the scope rules in section 2.1. One proven entry scope goes to
-   that route. All other settings go to part one. Fold repeated records for the same setting,
+   that route. All other settings go to part one, in the setting groups of [2.5](#25-identity-validation-and-compatibility). Fold repeated records for the same setting,
    respecting distinct applications and scope qualifiers. Keep every check and its evidence.
 3. For other records collect the set of distinct entries per source-backed operation, across
    kinds and statuses. Use file, digest and byte range. The displayed line is the start line.
    Two calls on the same line have distinct ranges. Missing reliable coordinates disable sharing.
    Two uses from one route count as one entry. Include quiet callers before computing reach.
+   An entry of any kind counts: a route, a route known only by its form, a function entry, an event or a resolver (owner decision 12).
+   Never read the kind to decide a home.
 4. For exactly two entries, check for one direct page. Require a `server_file_mapping` dispatch
    with registration and callable covering the same file root as its entry and containing
    the operation. Match the digest and span. The second entry must be a page registered in a different file.
@@ -351,7 +419,13 @@ services with identical labels.
    the full record set. Say “Also recorded through direct access” and link both ways. Without
    explicit include evidence avoid asserting how control reached the file. Two including pages,
    multiple possible owners or insufficient proof leave the shared operation on a card.
-5. Otherwise two or more entries put the operation on a card. Group by referenced function ID,
+5. Otherwise two or more entries **behind** the operation put it on a card: the entries that reached it and, from rule 4 on, the entries
+   behind the innermost registered definition that holds it ([step 07](07-middleware-report.md#4-decisions)). Ties and a model group count
+   for the home from rule 4 on; a report of rule 3, written by the build of 06, has the homes of rule 2 and shows its tie counts as facts on the
+   record, and a build of 07 asks for a rescan of it ([2.5](#25-identity-validation-and-compatibility)). A registration is never an
+   owner. The same home is the item of `repair_order` (decision 19). From step 07 the scanner saves a card for every eligible
+   operation ([2.5](#25-identity-validation-and-compatibility)) under rule 4, with its `places` row, so that every reader and SARIF follow
+   the saved card. Group by referenced function ID,
    falling back to one card per precise operation. Leave one-entry operations with their route.
    A wrapper or transfer by itself cannot own a problem. An operation inside one follows the
    same rule as any other. A wrapper used by 64 routes must never acquire their 118 handler rows.
@@ -359,7 +433,7 @@ services with identical labels.
    for evidence navigation only. Partition a group spanning homes or types into local
    subsets without copying the representative's verdict, evidence or counts across them.
    For every entry retain links to its shared and included records, even when it owns no items.
-   A missing entry in a converted file gets an unresolved route row. No finding disappears.
+   A record whose entry is not in the report gets an unresolved route row. No finding disappears.
 
 Write headlines, counts and origin descriptions from the current membership. `groupSinks`
 already appends aggregate prose to a representative's saved `Summary`. Show that unchanged
@@ -368,7 +442,8 @@ parse prose to recover fields.
 
 A problem is a distinct operation and primary finding type within its home. Use the first `type_ids` member emitted by `findingTypeIDs`, falling back to the
 underlying check kind or use kind when absent. Keep additional labels searchable. For settings use the setting site, primary type and effective scope with its
-target. Show different checks at the same site as distinct details. Never merge operations by matching prose, names or filenames alone.
+target. Show different checks at the same site as distinct details of one row, counted once by its worst outcome. Never merge operations by matching prose, names or filenames alone.
+Step 03 defines this key once, as `analysis.ProblemKey` (the `zazzlesProblem/v1` key of [SARIF](#sarif-210)); SARIF writes it from step 04.
 
 Count a problem once if it contains Confirmed, Poor practice or Review. Its priority is the worst of those. The Review family includes `needs_review`,
 `needs_evidence` and `supported_potential`. Keep raw statuses in details. Fold Protected and Not applicable separately. A quiet-only problem contributes zero to the
@@ -379,10 +454,10 @@ evidence when available. Normalize duplicates within a use. Preserve multiple so
 configured logging variant, remedy or blocker remains individually readable. Never transfer a representative's explanation to other members. Deduplicate entry IDs
 within each displayed group. A route can belong to several groups. Document overlap beside the counts.
 
-For the DVWA design example the headline is 2 settings, 6 shared problems at 3 operations, 82 local problems and 174 entries. At line 388 the 71 Confirmed output
-records include 67 reflected and 4 stored. Present both under a cross-site scripting heading, retaining the two type labels. The 24 distinct Confirmed callers
+For the DVWA design example, on the judged capture of 2026-12-15, the headline is 2 settings, 6 shared problems at 3 operations, 82 local problems and 174 entries. At line 388 the 71 Confirmed output
+records include 67 reflected and 4 stored: two problems, two primary types and two keys, shown as two problem blocks under one line. The 24 distinct Confirmed callers
 overlap with other groups. One information exposure record, nine Poor practice records and two Review records complete the 83 records. The exact figures describe
-this example only.
+this example only; the free scan of `8be1fb68` gives 3 settings, 8 shared problems at 5 places, 122 local problems and 179 entries.
 
 ### Construction and lifetime
 
@@ -399,16 +474,19 @@ A fresh CLI bundle currently prepares records three times. `runAnalysisConfigure
 `Enrich`, `writeBundle` repeats it and `SARIF` repeats it again. Text or SARIF on stdout
 can also trigger fresh work. In 04 prepare once, after final outcomes and before coverage.
 Pass an explicit prepared presentation through bundle and stdout renderers. Retain raw
-standalone entry points and regenerate older exports on a copy. Do not overwrite a validated saved index, recompute statuses on native HTML, or change run publication and
-read-back verification. A regenerated view must rebuild its derived membership from its own final records and explain the regeneration.
+standalone entry points. A report of another version is not regenerated: the export says so and asks for a rescan (2.5). Do not overwrite a validated saved index,
+recompute statuses on native HTML, or change run publication and read-back verification.
 
 ## 4. The report for people
 
 ### First screen and order
 
 Keep the report title, run identity, limitations and limited-run warning prominent. Explain
-the three homes in one sentence. Lead with the active sum, then part links and a separate
-route count. Example · “90 problems to check · 2 settings · 6 shared · 82 local · 174 routes”.
+the three homes in one sentence. The page has three parts, as on the owner's mock-ups: settings, shared code, then routes
+([decision 14](README.md#owner-decisions), decided by the owner on 2026-12-17). Middleware is no part of its own and no home. Lead with the active sum, then part links and a separate
+route count. Example · “199 problems to check · 0 in settings · 16 in shared code and middleware, at 11 places · 183 at single entries ·
+193 entries (179 server / API · 14 browser)”, with “these stand for 347 records” in small text. In each part the Findings and Review
+columns sum to the part's figure, and the three figures sum to the first.
 “Start here” links to the worst active problem with location and recorded reach. Within
 one priority rank known counts first, descending, then unknown reach. Break remaining ties
 by file, byte offset, primary type and unique ID. For settings count distinct proven members
@@ -422,48 +500,121 @@ state that alongside limitations and unjudged work. Disclose record and group to
 and definitions separately.
 
 1. **Settings** has separate counts for “App-wide settings”, “For this scope” and “Scope
-   not recorded”. List known applications separately. Give each setting its location, scope, status, reason and
+   not recorded”, on one summary line. Its setting groups follow the setting order of `repair_rank`; rows inside a group follow worst
+   outcome, file and offset. List known applications separately. Give each setting its location, scope, status, reason and
    evidence. Link to an exact member roster where known. List application membership once.
-2. **Shared code** shows one summary per function or fallback operation, highest priority
-   first. Use reach as the next sort key. A summary shows name, file and lines, unique routes
-   and status words with their distinct route counts. Opening it reveals operations in line
-   order, then problems, worst status first within each, origins and routes. Put an explicit
-   “First problem” link to the worst line in a multi-line card.
-3. **Routes** retains server/API and browser subdivisions, other entry kinds, registration
-   locations, sorting, gaps and entries with no local problem. Sort by worst reachable active
-   result, then local count, shared count, label and ID. Keep routes with shared links visible.
-   Fold entries with neither local nor shared active work behind a count. Each still has an
-   addressable summary, its own gaps and access to settings.
+2. **Shared code and middleware** shows one row per function or fallback code line, in the card order of
+   `repair_rank` ([impact](#impact-what-to-repair-first)). A row shows kind, name, file and lines, problem counts
+   (Findings, Review, Protected), entries behind it and categories, under the same column header
+   as the entries part. Opening it reveals operations in line order, each excerpt once, then one
+   block for each problem, worst first, then one list of callers for the place.
+   With [step 07](07-middleware-report.md#4-decisions) a problem inside a registered function is on a card here when two or more entries
+   stand behind its operation, roster and ties joined, with “Also used by” and “Similar routes without it”. A flaw inside a middleware or protection stands on that card. Before rule 3 exists the
+   part says once that registered functions were not recorded.
+3. **Routes** (the entries part) retains its two tables, “Server / API entries” and “Browser / client-side”, other entry kinds, registration
+   locations, sorting, gaps and entries with no local problem. A row counts only its own problems, a route gap included, and the
+   column “Shown elsewhere”, the seventh of the eight in place of “Entries behind it”, counts the problems it reaches whose home is elsewhere,
+   each once by its `zazzlesProblem/v1` key: on a card, at an including page or in a setting group whose members include the entry.
+   The first three columns keep today's names. Sort by own Findings, Review and Protected counts, then
+   problems shown elsewhere, label and ID. Keep routes with shared links visible.
+   Entries with neither local nor shared active work stay listed last, as today; step 03 does not fold them behind a count. Each has an
+   addressable summary, its own gaps and access to settings. With step 07 each route record also shows the registered functions of its own
+   lines and its object, whether they run (“not established” or “conditional” unless a placement says so), and a function that similar routes
+   on its object have and it does not: a route gap, a problem at the route with status Review, “found by comparison, not judged by the
+   model”. A problem with fewer than two entries behind its operation stays here, and so do the facts of a registered function without
+   a problem inside; “not established” then describes the tie count on the record.
+
+**The look of the page** (owner, 2026-12-17: the page looks like the owner's mock-up, colors included). The reference is the owner's
+mock-up, kept in the lead's record outside the repository. This description and its named variables are binding; the mock-up gives the
+values of the colors. The three parts each open with a
+heading and one muted line under it. Cards and routes are white panels (`--paper`) with a thin border (`--line`) and rounded corners on the
+light page background (`--bg`). A row of any part uses the entries grid of eight columns with its column header: the name in monospace with a green disclosure marker
+(`--green`), the counts, then the categories. Opening it shows the operations and problems, separated by thin rules. Status chips are
+rounded pills with a light tint, a darker border and dark text of the same hue: red for Confirmed, amber for Poor practice, blue for
+Review, green for Protected and grey for Not applicable. Route links are green monospace. “Show more” is a small rounded button. A row
+gets a faint tint on hover, and a link target gets a teal outline. Narrow screens stack the columns. There is one palette: the report's
+existing base variables in `:root` stay, and each new color, such as the tint, border and text of each chip, the hover tint and the
+target outline, becomes a variable there. Step 01 styles the settings part this way, step 03 brings the cards and the rest of the page
+to it, and step 07 adds facts only, with no new styling.
+
+A protection fact on the page names the record and its claim, never the line as the cause: “Runs here; this record's check answer for SQL
+injection: protects”, or “not judged”. A line that runs for a route is a fact about running. Which line protects a record is not saved
+today ([issue 340](https://github.com/zazzcode/zazzles/issues/340)). Never “protects” without the claim. The words of an answer,
+and whether the record's status and reason are printed with them, come from Code Scan's one function `scanmeaning.AnswerWords`
+([section 2](#2-data-contract), [05](05-agent-packet.md#4-decisions)), which the page, the packet's words and the installed guide
+all use; none of them states the condition. This ends the family of the answer words found in review passes 4, 7, 8 and 9 (missing
+values, `vulnerable`, the function entry in the packet, the function entry on the page): each was a copy of the condition, and no
+copy is left.
 
 Keep framework observations, scope and limitations and glossary after the three parts. Reuse current label colors and words. Red means Confirmed, orange Poor
 practice, blue Review, green Protected for the named claim only. Use neutral labels for Not applicable and for facts. “None found in this scan”, “Not recorded” and
 “Only selected entries were scanned” have different meanings. Always say “Recorded routes only. Other callers may exist.” Use `sharedEntryScoped`, `only_families`,
 `skipped_families` and available run coverage to qualify the counts. A single selected route can have a local home without establishing exclusive use.
 
+### Impact: what to repair first
+
+**Why we need this.** A repair in a shared function, a registered function or a broad setting is made in one place and reaches many entries. A repair in a
+handler reaches one. A person or the repair Agent who orders the work needs that number on every place, counted in one way.
+
+| Place | Entries behind it | Outcomes shown |
+| --- | --- | --- |
+| Shared card | The distinct recorded entries of its roster | Problem counts by worst outcome on the row; distinct entries for each outcome on each problem line |
+| Application setting | The distinct members of its application, or “reach not recorded” | The setting's own status |
+| Setting for a group | Its exact members, or its qualifier when members are not listed | The setting's own status |
+| Card of a registered function with a problem inside | The card of the function. Its count is the union of its roster and the entries tied by the two ties of [06](06-middleware.md#4-decisions): entries tied by their own lines, entries on its object and on objects handed to it, each source named. After [08](08-registration-question.md), the model can pick one listed group of entries, and its members join the union, marked as such. A problem with fewer than two entries behind its operation stays with its entry, which says “Entries behind it: not established” when the ties are unknown | The outcomes of the problems inside |
+
+- Name the kinds when they are mixed: “44 entries · 42 routes · 2 function entries”.
+- Order the settings part and the shared code part as `repair_rank` orders their kinds ([step 03](03-shared-cards.md#4-decisions) builds both orders): by entries with an active outcome, descending,
+  then by all entries, descending, with unknown counts after known ones, then by worst outcome, then by ID. The entry tables keep their own sort.
+  For a setting group the entries with an active outcome are all its members when the group has an active problem, else 0.
+  For a registered function with an active problem inside, every entry behind it counts as an entry with an active outcome: the
+  repair inside the function reaches each of them. Its two numbers are therefore equal. Example · a card with 50 entries, 3 of them
+  with an active outcome, stands below a registered function with 10 tied entries of the same worst outcome.
+- Unknown reach is a limit, not zero. A problem with fewer than two entries behind its operation stays with its entry, and the record
+  says when the tie count is not established.
+- The shared code part starts in this order and says “Repair once, check each caller” in its muted line. There is no separate list.
+  [Step 07](07-middleware-report.md#4-decisions) adds registered functions as rows, each its own row.
+  Broad settings keep their own part above and their own counts. The packet carries the same order as `repair_order`.
+- With several applications in one scan, such as a gateway and three services, give each known application its own subtotal in the summary
+  line at the top of the page, so that the work of one service can be planned alone.
+- The count orders work. It never says that one repair is enough, and a tie through an object never says that the function runs for those entries.
+
+Example · a hook that removes security headers has two problems inside and is handed to the server object. No route's own line names that
+object, so steps 06 and 07 tie no entry to it: it gets no card, its entry says “Entries behind it: not established”, and it stands after a
+helper of the same outcome with two callers. A function in the registration of nine routes with a problem of the same outcome is a card and
+stands above both. When step 08 is built and the model answers that the hook runs before the handler and picks the listed group of the 140
+routes in the gateway's folder, at or above the floor, the row counts those routes, labelled “count from the model”, the hook gets a card
+and stands first in the shared code part. Each entry is still checked after every repair.
+
 ### Reading and returning
 
 ```text
-Shared code    UserPref::getFromCookie()    src/Services/UserPref.php:36
-12 recorded routes    Confirmed 11    Review 1
-  Unsafe deserialization
-    Confirmed    11 routes    [first ten links]  [Show 1 more]
-    Review        1 route     [ANY /reset]  [Why this needs review]
-  Check each caller. Different callers can need different repairs.
+▾ Function  notify()   lib/webhook.ts:18, 40     0 findings  2 review  0 protected   42 routes   Outbound Request Safety · Review  Sensitive Data Logging · Review
+  2 problems at this place. Each needs its own repair and its own check.
 
-ANY /reset
-  Problems of this route                         [local evidence]
-  Shared code    getFromCookie() · Review here    [Go to line 36]
-  Settings in this scan                           [Go to settings]
+  Line 18   [code excerpt, once]
+    [Review] Outbound Request Safety · affects 42 routes
+      Review · 42 routes                                  ▸ Why, and what to change
+  Line 40   [code excerpt, once]
+    [Review] Sensitive Data Logging · affects 42 routes
+      Review · 42 routes                                  ▸ Why, and what to change
+
+  All 42 routes behind this place        each caller once, with its own result for each problem here
+    POST /api/Feedbacks       line 18 Outbound Request Safety: Review   line 40 Sensitive Data Logging: Review
+    … 9 more shown …                                                    [show 32 more]
+  Repair here once, then check each caller: one repair does not have to be enough for all.
+
+POST /api/Feedbacks     0 findings  0 review  0 protected   2 shown elsewhere
+  Shown elsewhere, reached by this entry:  notify() →  Outbound Request Safety: Review here · Sensitive Data Logging: Review here
 ```
 
-Give each card one “All N recorded routes” roster, deduplicated by entry ID across lines,
+Give each card one list, “All N routes behind this place” (or “N entries”, with the kinds when mixed), deduplicated by entry ID across lines,
 origins and statuses, including quiet outcomes. Opening the card reveals up to ten route
 names. Use a labelled checkbox and a remainder count for the rest. Keep origin and subset
 lists collapsed initially, with their counts. Link identical sets to the same roster.
 
-Under each roster name provide separately addressable contexts for each problem and outcome,
-with line, status, link to proof and direct return to the entry. The target identifies the
-problem **and** the caller and outcome, even for two lines sharing a roster. Refer to these
+Each line of the list is one addressable target for its card and entry. It names each problem the entry reaches with that entry's
+outcome, links to the proof and back to the entry. Refer to these
 contexts from subsets. Keep route-specific outcomes in the route summary and links even
 for mixed statuses. An included file links to its owning page with the direct caller's own
 status. One click from the route reveals the relevant problem and its membership. One click
@@ -500,13 +651,12 @@ Avoid building a second page from embedded JSON.
 
 `report.Text` uses the same homes. Print the totals, settings, cards and routes, then retain check matches, practice observations, gaps and limits. Include
 identifiers for following a reference in plain text. Print full recorded memberships once, with folded outcomes in labelled subsections. Preserve assessment,
-operation, model and blocker details under their home. `SharedCodeConsoleLine` is the separate short bundle notice on stderr. Update its counts and coverage wording
-without contaminating JSON stdout.
+operation, model and blocker details under their home. Nothing about shared code is written to stderr, and JSON stdout carries only JSON.
 
 ```text
 To check   Settings 1   Shared problems 2 in 1 function   Local problems 0   Routes 42
 Settings   S1  Deployment · Review
-Shared     C1  notify() · lib/webhook.ts · 42 recorded routes
+Shared     C1  notify() · lib/webhook.ts · 42 entries
   18  Outbound request · Review       all C1 routes
   40  Sensitive data logging · Review all C1 routes
   C1 routes  E1 GET /one, E2 GET /two, … [abbreviated here]
@@ -520,7 +670,11 @@ where already equivalent. Use the worst member's `resultKind`, `ruleIdentity`, p
 member's rule, status, entry, finding and use IDs in properties. Keep different outbound proofs separate inside that result. Do not present the first proof as
 common. Keep rule definitions, entry locations, supported flows with their originating use, manifest limits and invocation notifications. Index route metadata once
 per run. Use explicit pre-06 entry fields for `scan.entry` and invocation `scan.entries`.
-Neither may embed middleware occurrences or dangling directory references. Avoid a scan of all entries or all uses for each result.
+Neither may embed registration rows or dangling references to them. Avoid a scan of all entries or all uses for each result.
+SARIF of a native report reads the saved findings and the saved cards, as the page does, and runs no `Enrich`; a report of another version gets
+the message of [2.5](#25-identity-validation-and-compatibility) and no result. A problem with one record gives today's result plus the added keys. A problem whose members have two rules is one result with
+the worst member's rule; the other rule stays in `scan.members`. `scan.groupedUseIds` is no longer written on a result; `scan.finding.grouped_use_ids`
+stays as saved. A file of another rule is a report of another version ([2.5](#25-identity-validation-and-compatibility)).
 
 ```json
 {
@@ -536,19 +690,28 @@ Neither may embed middleware occurrences or dangling directory references. Avoid
 }
 ```
 
+SARIF reads the saved cards, so a problem on a card that rule 4 adds (step 07) is a card result with `scan.home` `shared`, its
+`scan.cardId` and the card form of the key, like any other card problem. Its message counts the union, as the page does: “10 entries:
+Review on 1 recorded route, 9 in the registration”. `scan.members` keeps only the roster members with a result. For a card problem whose
+roster has one entry, the local key that the same problem had without rule 4 (the owner entry ID appended) is written once to the array
+property `scan.previousProblemKeys`; no other result gets it. The migration note is in the SARIF section of the
+[running scans guide](../../../docs/scan/running-scans.md#sarif): it names the property and says when a key changes, when a registration
+is added or a group of step 08 is chosen.
+
 For `zazzlesProblem/v1` hash compact Go JSON [file, start byte, exclusive end byte, primary type].
 Append the setting target [kind, application ID or null, effective qualifier or null, sorted
 exact entry IDs or null] for settings. For local results append the owner entry ID.
-Without reliable coordinates omit the new key. A singleton can have no fingerprint. Exclude status, incidental callers, representative and card ID. Keep a legacy key alongside it only for a unique one-to-one predecessor with the same meaning. `sinkGroupFingerprint` omits status, while
-`outboundObservationKey` includes it. Two old alerts cannot both be guaranteed to survive a merge. Preserve prior keys as provenance in properties for ambiguous
-cases. Publish a migration note. Compare exports for caller changes, status changes, file moves and mixed proofs. No claim about a host's alert continuity without a
-host test. Do not emit fixes or middleware-only results.
+Every result whose record has reliable coordinates carries the key, a single record included; without reliable coordinates omit it. Exclude status, incidental callers, representative and card ID. From step 04 SARIF keeps only `zazzlesProblem/v1`: no
+earlier key (`zazzlesSinkGroup/v1`, `zazzlesOutboundGroup/v1`) is carried and there is no `scan.previousFingerprints` (owner direction, no compatibility for
+saved reports). `scan.previousProblemKeys` holds `zazzlesProblem/v1` values only and is written from step 07 only, as above. Publish a migration note. Compare exports for caller changes, status changes, file moves and mixed proofs. No claim
+about a host's alert continuity without a host test. GitHub code scanning uses only `primaryLocationLineHash`, which zazzles never wrote, so neither old key was
+its alert identity; merged results or a result that keeps the worst member's rule can still move an alert. Do not emit fixes or middleware-only results.
 
 ### Agent packet
 
 Keep the closed [v1 schema](../../../docs/agent/schema/zazzles.agent.scan-packet.v1.schema.json) and v1 requests working. A v2 request selects the compact response.
-Never send v2 to an unsuspecting v1 client. The installed guide uses v2 with the matching binary. An older binary needs v1. An older supported report still works
-under v2, with explicit unknowns.
+Never send v2 to an unsuspecting v1 client. The installed guide uses v2 with the matching binary. An older binary needs v1. A report of another version
+gets the message of [2.5](#25-identity-validation-and-compatibility) under both packet versions; facts that this build does not record are explicit unknowns.
 
 ```json
 {
@@ -560,13 +723,17 @@ under v2, with explicit unknowns.
   "entries":[
     {"id":"e1","label":"GET /one","access":{"authentication":"unresolved",
       "sources":[{"kind":"access_middleware","label":"prepare","path":"src/routes.js","start_line":22}],
-      "gaps":["access_guard_unmodeled"]},"middleware":null},
-    {"id":"e2","label":"GET /two","access":null,"middleware":null}
+      "gaps":["access_guard_unmodeled"]},"registration_ids":null},
+    {"id":"e2","label":"GET /two","access":null,"registration_ids":null}
   ],
   "functions":[{"id":"fn1","name":"send","path":"src/events.ts","start_line":12,"end_line":45,
                 "card_id":"c1","other_members":[],"other_total":0,"other_omitted":0}],
   "cards":[{"id":"c1","function_id":"fn1",
-            "entry_ids":["e1","e2"],"place_ids":["p1","p2"],"entries_omitted":0}],
+            "entry_ids":["e1","e2"],"place_ids":["p1","p2"],"entries_omitted":0,
+            "entries_total":2,"entry_sources":{},"outcomes":{"review":2}}],
+  "repair_order":[{"kind":"card","id":"c1","repair_rank":1,"place_kind":"shared_function","worst":"review","entries_active":2,
+                   "entries_total":2,"count_sources":["roster"],"entries_by_source":{"roster":2},"entry_id":null,"function_id":"fn1","work_ids":["w1","w3","w4","w5"]}],
+  "registrations":null,"objects":null,"registration_context":null,
   "members":[
     {"use_id":"u1","finding_id":"f1","work_id":"w1","entry_id":"e1","status":"needs_review","selected":true},
     {"use_id":"u3","finding_id":"f3","work_id":"w3","entry_id":"e2","status":"protected_for_claim","selected":false},
@@ -594,23 +761,73 @@ the normalized kind, application or exact member references if known and its rec
 `{"id":"app:v1:abc…","root":"shop","entry_ids":["e1"],"entries_total":1,"entries_omitted":0}`.
 Reference exact group rosters once by target. Apply the 128 additional-entry limit per
 application or group and the global context limits below, with the same counts. Include
-selected members even beyond the cap. No extra work IDs are selected. Project access authentication, roles, source kind, safe bounded label, location, gap codes and `rejects_all` where recorded, once per entry.
-Use null for unavailable access or middleware. Keep access separate from ordered middleware references, whose definitions use the response directory. Include
+selected members even beyond the cap. No extra work IDs are selected. Project access authentication, roles, source kind, safe bounded label, location, gap codes and `rejects_all` (true or null), once per entry.
+Use null for unavailable access or registrations. Keep access separate from registration references, whose rows use the response directory. Include
 requested entries with no work items. Keep the empty-selection and hold semantics.
 
-Reserve nullable `middleware_context` in v2 separately from the definition table. Use
-null before rule 3. For supported data include one row per resolved non-inline registration
-ID on requested entries, sorted by that ID. Example fragment ·
-`{"middleware_id":"m1","entry_ids":["e1","e2"],"entries_total":2,"entries_omitted":0,"roster_targets":["review-folder-abc…"],"rosters_total":1,"rosters_omitted":0}`.
-Count distinct recorded callers across folders. Include selected callers plus up to 128
-others per registration within the global limits. Use the distinct report fragments
-from section 2.4 for retained callers' folders, with counts against all relevant folders.
-Count these references against the same global context budget. A fragment names a section
-of the matching HTML report when available. It never authorizes opening an external URL.
-Avoid recursive expansion of registrations reached only through context.
+Step 05 reserves four nullable fields and fixes no inner shape: `registrations`, `objects` and `registration_context` on the response and
+`registration_ids` on each entry. They are null before rule 3 and before [step 07](07-middleware-report.md#4-decisions), which defines their shape in the
+change that first writes them. Step 05 also names the optional keys and values that step 07 adds: `registered_in` on a selected item, the
+`repair_order` values `registered` for `place_kind` and `route_gap` for `kind`, `ties` and `model` in `count_sources`, and protection lines
+with the source `registration`.
+[Step 07](07-middleware-report.md#the-packet-shape) gives every key, type and nullability, with a worked
+example. In short, `registrations` and `objects` hold the rows and objects that the requested entries and the selected items' enclosing
+definitions refer to, once each. `registration_context` has one row for each registered definition, keyed by the `fn:v1:` ID of its span, with
+the three counts of entries kept apart, its limits and its placement. The Agent computes these rows from the saved rule independently of the
+scanner. Include selected entries plus up to 128 others for each object within the global limits, with the same counts. A fragment names a section of the matching
+HTML report when available. It never authorizes opening an external URL. Avoid recursive expansion of registrations reached only through context.
+
+Each `cards`, `applications` and `setting_groups` row carries `entries_total` and `outcomes` over the full recorded roster, as
+[impact](#impact-what-to-repair-first) defines them, and `kinds` when the roster is mixed. On a `cards` row `entries_total` is the union of
+roster and ties, as on its item; `entries_by_source` holds the counts by source, `entry_ids` every entry behind it with tied ones marked in
+`entry_sources`, and `outcomes` the roster entries only. `entry_sources` is an object from entry ID to a sorted list of `model`, `roster`
+and `ties`, holding only the entries that are not roster-only; it is `{}` in step 05 and on a report without rule 4. For example
+`"entry_sources":{"e7":["ties"],"e9":["roster","ties"]}`. Each `cards` row also has `problems`, one row for
+each problem with its `zazzlesProblem/v1` key, place, primary type, line, worst outcome, distinct entries for each outcome and work IDs:
+`{"key","place_id","type","start_line","worst","outcomes","work_ids"}`. The page, SARIF and the packet use this one key, and a problem inside
+a card is still queried by its `work_ids` like any other record. These counts do not shrink when context is omitted.
+
+**A list of what to fix, and a query interface kept and expanded** (owner, 2026-12-17).
+Today's interface stays: the private `scan-inspect` intake, lookup by Finding ID, Use ID and entry, and packets by `work_ids` or `entry_ids`.
+Step 05 adds the selector `card_ids` and the `scan-index` command, which lists cards in pages of 256 with a cursor. Step 07 adds
+`registration_ids`, `protection_ids`, `gap_ids` and index lines for registrations, protection lines and route gaps. A selection of more
+than 256 items through these selectors comes in pages with the same cursor. Nothing the Agent does today is removed or narrowed
+([issue 338](https://github.com/zazzcode/zazzles/issues/338)).
+
+`repair_order` is the Agent's list: the referenced items in the order of `repair_rank` (kind, then entries with an active outcome, all
+entries, worst outcome and ID). Every referenced work ID is in exactly one item: the item of a record is its home of
+[section 3](#3-assigning-homes-and-counting-problems) (setting group, the page of an included file, the card of its place, or its entry),
+and nothing else groups work ([step 05](05-agent-packet.md#0-capability), decision 19). A registration is a fact about the entries behind
+a place, never an item. Selectors and index lines are queries and may overlap. There are four kinds, also after step 07:
+
+| Kind | What it is | `id` |
+| --- | --- | --- |
+| `setting` | One [setting group](#25-identity-validation-and-compatibility): the records whose home it is. Ranked first, because one change covers the whole application or group. A setting problem whose scope is not recorded is a group of its own, “scope not recorded” | The group's key, `setting:` |
+| `card` | A shared place: one repair, then a check of each caller. `place_kind` is `shared_function` (a shared function, or the shared operation when no function is recorded) or, from step 07, `registered` for a card with `registered_in`. Counted by the union of roster and ties, with `count_sources` and `entries_by_source` | The `card:v1:` ID |
+| `route` | The problems whose home is an entry of any kind, including an included file's records on its owning page and records with an unknown home | The entry ID |
+| `route_gap` | A route that lacks a function its similar routes have, from step 07: a problem at the route with status Review, found by comparison and not judged by the model | The `gap:v1:` ID |
+
+A route item with no record left is not written. A registration row without a flaw is a fact, not an item. A `route_gap` stands right after
+its route's item, or after the last card when the route has none.
+
+**A protection is never a blanket.** It holds for some attacks and not others. A saved assessment holds one `protection` answer for its
+record and a reason, and names no protecting line. So each record shows its own answer for its own claim, from Code Scan's one function `ProtectionAnswer` ([section 2](#2-data-contract),
+[05](05-agent-packet.md#4-decisions)): it reads the assessment status first, then the saved word, and gives `protects`, `does_not_protect`
+or `not_judged`, with the source `without_model_request` for a record settled as Protected without a model request. A word it does not
+know is kept as saved and read as `not_judged`; the packet never rejects a record for this open saved string. The answer is about the
+operation; `AnswerWords` gives its words and says when the record's status and reason must be printed with them, which is where the
+two differ in meaning, as in “the check answer is protects for this claim; the record's status is Review: what runs around this function was
+not read”. That is per attack, because a record has one primary type. `protections`
+lists each protection line once with the coordinates its `prot:v1:` ID is hashed from, and `runs` for each entry it concerns: `runs_here`,
+`conditional` or `not_established`. A line never claims to be the cause. Example · `checkToken` runs for 40 routes. The SQL injection record
+at `orders.js:12` says “runs here; this record's check answer for SQL injection: does not protect”, and the missing authorization record at the
+same place says “runs here; this record's check answer for missing authorization: protects”. Which line protects a record, per attack, is
+deferred to [issue 340](https://github.com/zazzcode/zazzles/issues/340). [Step 05](05-agent-packet.md#4-decisions) owns the shape and the
+mapping from saved facts, and [step 07](07-middleware-report.md#4-decisions) adds lines with the source `registration`. In step 05 the lines
+are the entry's recorded access sources only. Controls recorded on an invocation are control-flow facts, not protections, and are not carried.
 
 Selecting one member pulls in the card's other problems, their recorded callers and their statuses, without selecting them for work. Link other local problems in
-the same function. For `notify` the card lists 42 entries once, with 112 member references split by operation. For a large selection retain all selected items and
+the same function. On the judged capture of 2026-12-15 the `notify` card lists 42 entries once, with 112 member references split by operation; a fresh scan has 44 entries and 116 records. For a large selection retain all selected items and
 their direct facts. Limit additional context per function, card or place to 128 unselected entries and 512 unselected use memberships, in ID order, and the whole response to
 4,096 additional memberships. Charge a shared reference once per relation. Bound additional entry-only context to 1,024 distinct entries overall. Include each
 omitted count by list, full distinct totals, and `context_complete:false` if anything is omitted. Keep operation summaries even for omitted callers. Never emit a
@@ -637,7 +854,8 @@ These historical values establish scale. Compare each change with its own parent
 set. Use one warm-up and five alternating measured pairs, sequentially and offline. Report raw values, median time, peak resident memory and byte counts for
 findings, HTML, SARIF, text and packet. Stop any scan at one minute or 4 GB. A stopped run supplies no passing result. Measure the page from local open to usable
 first summary, link activation and expanding a large roster, with and without script. Record browser, viewport, node count and heap where supported. Exercise 2,000
-entries and a single high-fan-out function, then double records and edges separately. Include a held-out application before calling the design general.
+entries and a single high-fan-out function, then double records and edges separately. No application is held out today. The
+[held-out check](00-performance.md#held-out-check) says where one is required and what to write when none is pinned.
 
 Use [the performance specification](00-performance.md) before, during and after implementation. Growth of 5% or more prompts investigation.
 The percentage alone never blocks acceptance. Report cumulative change from the original base too. For new outputs and zero baselines give absolute values.
@@ -645,15 +863,15 @@ Describe variability, identify the cause where possible and explain any trade-of
 
 Budget additional memory and output proportional to records, entries, definitions and actual membership edges. Index once by ID and coordinate. Traverse
 dependencies once per use. Use existing deterministic order or fixed-width ID ordering for indexes. Account separately for display sorts, which can take `n log n`
-comparisons. No nested scan over all routes per problem, all uses per group, all definitions per sink or all possible absent neighbors. For directory comparisons
-compute counts by subtraction from the eligible roster. Walk past recorded members only until ten examples are found. Each skipped member charges to a real edge.
+comparisons. No nested scan over all routes per problem, all uses per group, all definitions per sink or all possible absent neighbors. For comparisons inside
+an object compute counts by subtraction from its roster. Walk past recorded members only until ten examples are found. Each skipped member charges to a real edge.
 Measure reader validation and manifest publication too.
 
 Legacy wrapper arrays are a separate cost. `sharedSiblings` records unwrapped entries in
 each affected folder per wrapper. Even with indexed lookup, a thousand wrappers and two
 thousand unwrapped neighbors in one folder require two million sibling references. This
 already exceeds the one-million reference budget before new facts. Report this as a
-legacy limit. Preserve readable compatibility within budget and test bounded rejection.
+legacy limit. Keep such a report of this build readable within budget and test bounded rejection.
 In 04 build sorted eligible lists once by directory and charge output to actual legacy
 references. In 03 use one linked folder roster for other wrappers. Never multiply these
 lists again for each card. Changing the saved wrapper representation needs its own

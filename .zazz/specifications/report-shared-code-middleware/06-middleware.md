@@ -1,43 +1,71 @@
-# 06 · Recorded middleware for Express and Next.js
+# 06 · Registered functions, collected without framework names
 
-Shared code in Code Scan results · A and B · 2026-12-16. The project owner is the deliverable
-owner. One tracked contract, one future draft from `report-middleware` to `report-packet`, human merge
-only. Lead with bounded contributors, local series log, no tracker.
+Shared code in Code Scan results · A · 2026-12-17. The project owner is the deliverable
+owner. One tracked contract, one future draft from `report-registrations` to `report-packet`,
+human merge only. Lead with bounded contributors, local series log, no tracker.
 
 ## 0. Capability
 
 ### Why we need this
 
-A route may name a handler without showing what is registered before it. Two order
-routes can share a login function while a checkout route has a different chain.
-Readers need to see the recorded difference without inferring what any function checks.
+A function can run for many entries without any of them calling it. The application hands
+it to other code, and that code runs it before or after each handler. A problem inside such
+a function reaches every one of those entries. Today the report cannot show that.
+
+The earlier plan read these registrations with one adapter for each framework. Each adapter
+knew the names of its framework. A framework without an adapter showed nothing.
+
+```python
+bus = Pipeline()                    # a framework that no reader knows
+bus.before(check_token)             # line 2
+bus.route("/orders", list_orders)   # line 3
+bus.route("/pay", pay)              # line 4
+```
+
+With adapters this needs a new adapter for `Pipeline`. With this step the scanner records,
+from the syntax alone: “`check_token` is handed to `bus` at line 2. Two recorded entries are
+registered on `bus`: `/orders` and `/pay`. Whether and when it runs is not established.”
 
 ### What changes
 
-Show which middleware was recorded for a route and where it was registered and defined.
-For example, “Registered · requireLogin · Handler chain · 2 recorded routes · What it checks is not established.”
-List other entries in the folder with precise uncertainty. Keep actual problems inside a
-middleware function on ordinary cards. Carry the saved facts to the repair Agent.
+One collector for JavaScript, TypeScript, Python and PHP records **registrations**. A
+registration is a line that hands a function of the project to other code. The collector
+names no framework, queue or library. It records three things.
+
+| Fact | Question it answers | Example |
+| --- | --- | --- |
+| The line | Where is the function handed over, and which function is it? | `bus.before(check_token)` at line 2 |
+| The object | On which object is the call made? | `bus` |
+| The tie | Which recorded entries does the line share something with? | `/orders` and `/pay` are registered on `bus` |
+
+It does **not** decide whether the function runs, when it runs or what it checks. A
+registration is no finding and gives no status. Nothing is shown on a page yet.
+[07](07-middleware-report.md) shows the facts. [08](08-registration-question.md) can ask
+the decision model the one question that syntax cannot answer.
 
 ### Review model
 
-One upper layer. Target the immediate parent while open and `stage` after it lands. A single rule upgrade keeps the two readers and the human and Agent explanations aligned.
+One upper layer. Target the immediate parent while open and `stage` after it lands. It
+starts after the [checkpoint after 05](README.md#delivery-order). The
+collector, the saved rule and both readers land together so that no saved field is unread.
 Use the assigned sibling worktree for the whole lane. See [branch ownership](README.md#pull-requests)
-for the sequence diagram, bases, estimates and propagation rules. Use `gh-stack` in this lane. Rebase only unpublished layers. Merge the updated base into published feature branches.
+for the sequence diagram, bases, estimates and propagation rules. Use `gh-stack` in this lane.
+Rebase only unpublished layers. Merge the updated base into published feature branches.
 
 ## 1. Required reading
 
 Read this file through section 13. Use [delivery order](README.md#delivery-order),
 [implementation gates](README.md#implementation-gates) for the linked orientation, standards
 and repository checks, [performance](00-performance.md#7-test-strategy), [saved results](../../architecture/saved-results.md#the-two-readers)
-and [research](research-scan-data.md#1-where-does-each-fact-go).
+and [research](research-scan-data.md#7-what-does-the-scanner-collect-without-framework-names).
 Check [the index](../../standards/index.yaml) again against section 3 before editing.
-Prior contracts · [05-agent-packet](05-agent-packet.md#2-invariants-and-cross-branch-contract)
-Read [adapter tenets](../../standards/analyzers.md#tenets). Read [guidance structure](../../standards/agent-skills.md#progressive-disclosure).
-Use [middleware JSON](design.md#24-middleware-registrations), [validation](design.md#25-identity-validation-and-compatibility),
-[packet](design.md#agent-packet) and the [original 06c](../scan/remediation-strategies/06-shared-code.md#7-semantics-middleware-definitions-06c)
-for historical context only. Read [existing access trace](research-scan-data.md#1-where-does-each-fact-go).
-Use section 3 for the source entry points and section 7 for existing examples.
+Prior contracts · [05-agent-packet](05-agent-packet.md#2-invariants-and-cross-branch-contract).
+Read [the general rule first](../../standards/general-detection.md#frameworks-and-libraries-the-general-rule-first),
+[tracing](../../standards/tracing.md) and [analyzer tenets](../../standards/analyzers.md#tenets).
+Use [registered functions](design.md#24-registered-functions) for the saved shape and
+[validation](design.md#25-identity-validation-and-compatibility). The
+[original 06c](../scan/remediation-strategies/06-shared-code.md#7-semantics-middleware-definitions-06c)
+is historical context only.
 
 ## 2. Invariants and cross-branch contract
 
@@ -46,102 +74,223 @@ strategy and exact model request. Preserve verification per item. No paid calls,
 manifest keys or changes to comparison identity. Work IDs are stable on identical input bytes.
 This specification **supersedes section 7 of the original shared-code specification**,
 including its deferred 06c references and AC-M1 through AC-M4. Keep implemented 06a and
-06b. Rule 2 already carries cards. Rule 3 adds the normalized registration directory and
-entry references instead of duplicating definition, argument text, uses and sibling lists.
-No new problem, status, model evidence, access decision, stage or SARIF result.
+06b. Rule 2 already carries cards. Rule 3 adds `shared_code.registrations` and
+`shared_code.objects`. No new entry, use, problem, status, model evidence, access decision,
+stage or SARIF result. A registration never feeds `EntryAccess`, controls, gaps or a request.
+
+**How far to trace (owner's rule, binding).**
+
+1. Start at the dangerous call. When the call itself makes the value safe, stop there.
+2. Otherwise trace back only to collect the code between the input and the call. Tracing
+   finds the pair and the source for the model. It does not prove in Go that something is safe.
+3. The model decides whether that code allows an exploit, with a closed question about the operation.
+4. Code that was not read is shown as a limit, and the result is then never Protected.
+
+A protection holds for its own claim only. A function that checks the login does not protect
+against SQL injection. For this step the rule means: Go collects lines and ties. It never
+concludes that a registered function protects an entry. No status changes because of a row.
+
+**Warning sign.** When a change needs a list of all the ways in which code can register a
+function, and a review finds one more way, stop. Section 4 says what to do then.
+
+**What this step needs from [issue 328](https://github.com/zazzcode/zazzles/issues/328).**
+The first case of section 4 reuses the collection of lines that function entries use today,
+as issue 328 extends it. 06 needs this capability from it, in each language.
+
+- **JavaScript and TypeScript.** For any function, method, class or inline function of the
+  project, not only one that holds a dangerous call: every line where its name stands as a
+  value, including a method reached through its class or an instance, with the receiver of
+  the call, and the number of lines cut by its budget.
+- **Python.** The same for functions, methods and classes, including a method reached through
+  `self` or an instance and a class named in a decorator or base list, with the count of cut lines.
+- **PHP.** The same for functions, methods and classes, including a method handed as a callable
+  array or a first-class callable and a class named in an attribute or `implements` clause, with
+  the count of cut lines.
+
+Step 0 of section 8 checks this capability on the blind fixtures before any other work. When a
+language lacks it, stop and report to the owner. Do not write a second collector.
 
 ## 3. Scope
 
 **Approved shape** · Only this step's row of the [slice table](README.md#pull-requests).
 No other branch's implementation belongs here. Paths below are relative to the repository
 root. `A` means `scan/internal/analysis`, `R` means `scan/internal/report`, `C` means
-`agent/internal/codescan`. Braces enumerate files. Change only listed paths and their
-explicitly scoped fixtures. M means modify and N means new.
+`agent/internal/codescan`. Braces enumerate files. Change the listed paths, their explicitly scoped fixtures and the
+unlisted files that the [file-list rule](README.md#implementation-gates) admits, each with
+one line of why. M means modify and N means new.
 
 | Change | Files | Purpose |
 | --- | --- | --- |
-| M | `scan/internal/langjs/{analysis,middleware_context,express_access,router_mounts,path_chain,route_analysis,next_config,next_handlers,next_stages,next_project}.go` | Capture existing registration observations while syntax and bindings are live. |
-| N | `scan/internal/langjs/{middleware_records,middleware_records_test}.go`, `scan/cli/testdata/shared-code/middleware/` | Framework cases and neutral applications. |
-| M | `A/{analysis,entries,report_entries,shared_code,shared_code_check,shared_code_test}.go`, `scan/internal/parse/assemble.go` | Transport, intern, serialize and check rule 3. |
-| N | `A/{middleware,middleware_test}.go`, `C/{wire_middleware,wire_middleware_test}.go` | Relational constraints and roster indexing. |
-| M | `R/{review,homes,shared_code,text,shared_code_test}.go`, `R/report.html`, `R/report-sort.js` | Route rows, links and folded summaries. |
-| M | `C/{shared_code,shared_code_test,packet_shared,packet_v2,packet_context,packet_v2_test,wire_shape}.go`, `agent/cli/{scan_packet_v2,scan_packet_shared}_test.go` | Native reader, nullable packet fields and limits. |
-| M | `docs/agent/code-scan-evidence.md`, `agent/assets/remediate/references/shared-code.md`, `agent/install/shared_code_guide_test.go`, `docs/scan/{README,glossary,interpreting-results,running-scans,nextjs-support}.md` | Explain support, registration uncertainty and version behavior. |
-| M | `A/{saved.go,saved_wire.go,saved_schema_test.go}`, `C/{wire_scan.go,wire_report.go,wire_shape_test.go}` | Native presence, reference accounting, schema and independent Agent validation. |
-| M | `docs/scan/schema/zazzles.scan.findings.v4.schema.json`, `docs/scan/findings-schema.md` | Optional fields, version conditions and legacy examples. |
+| N | `scan/internal/parse/{registrations,registrations_test}.go` | The neutral part: ties, objects, budgets and interning. |
+| N | `scan/internal/{langjs,langpy,langphp}/{registrations,registrations_test}.go` | What each language's syntax supplies: the value lines, the receiver, the marks and inline functions. |
+| M | `scan/internal/{langjs,langpy,langphp}/function_uses.go` | Give the lines that are already collected for a function, without the start at a dangerous call. |
+| M | `A/function_mentions.go` | Find a full name in text for the definitions of this step. |
+| N | `A/{registrations,registrations_test}.go`, `C/{wire_registrations,wire_registrations_test}.go` | Rule 3 types, relations and both validators. |
+| M | `A/{analysis,report_entries,shared_code,shared_code_check,shared_code_test}.go`, `scan/internal/parse/assemble.go` | Transport, merge, selection and the rule 3 check. |
+| M | `A/{saved.go,saved_wire.go,saved_schema_test.go}`, `C/{wire_scan.go,wire_report.go,shared_code.go,wire_shape_test.go}` | Native presence, reference accounting, schema and independent Agent validation. |
+| N | `scan/internal/langjs/registrations_readers.go` | Last phase: pass on what the existing Express and Next.js readers already know. |
+| M | `scan/internal/langjs/{middleware_context,express_access,router_mounts,next_config}.go` | Expose those existing facts. No new reading rule. |
+| M | `docs/scan/schema/zazzles.scan.findings.v4.schema.json`, `docs/scan/findings-schema.md`, `.zazz/architecture/saved-results.md` | The rule 3 fields, required under rule 3, and the version condition; a report of another rule gets the rescan message ([design 2.5](design.md#25-identity-validation-and-compatibility)). |
+| N | `scan/cli/registrations_test.go`, `scan/cli/testdata/registrations/` | The blind fixtures, the journeys and the capture. |
 | M | `scan/cli/{shared_code_test.go,architecture_baseline_test.go,shared_helper_test.go,strategy_test.go}`, `scan/internal/judge/outbound_components_test.go` | Isolate additive bytes and keep old controls. Only affected captures in `scan/cli/testdata/{shared-code-capture/,strategy-capture/,architecture-baseline.json}` may change. |
 
-**Excluded** · Do not edit the closed packet schema from 05. No other frameworks or framework logic in common packages. No new middleware inspection of what a function checks. No unrelated cleanup or refresh of published samples.
+**Excluded** · No page, text or packet change. No model request. No new reader for a
+framework and no framework name in the new files. No removal of an existing reader. No
+inspection of what a function checks. No unrelated cleanup or refresh of published samples.
 
 ## 4. Decisions
 
-- Replace old 7.1 with design 2.4. Rule 3 requires `shared_code.middleware`, including an
-  empty array. Omit `entries[].middleware` for unsupported and unrecorded chains. Use an
-  empty array only for a supported chain with no recorded registration. Preserve occurrences
-  on entries with no findings. Keep metadata out of ID inputs, dispatch, `EntryAccess`,
-  controls, gaps and request serialization.
-- Include the [phase matrix](design.md#24-middleware-registrations) in the first rule 3
-  schema and both validators. Save `handler_chain` for Express and `request` for Next.js.
-  Accept the 07 pairs in fixtures now. Reject missing, invalid and incompatible phases.
-  Show phase and registration site in HTML, text and v2 even when order is unknown.
-  Keep phase out of identity and group registration summaries by definition variant.
-  In `TestSharedCodeMiddleware` exercise a two-phase record on the same definition and
-  the shared negative corpus in both readers. Keep UI labels independent of adapters.
-- Translate registration facts at the adapter boundary only. Route arguments map to
-  `route_argument`, router and app use sites to `router_registration` and
-  `application_registration` and project middleware to `project_registration`.
-  Map the existing applicability, mount and matcher uncertainties respectively to
-  `binding_unknown`, `mount_unknown` and `matcher_unknown`. Preserve original gap records.
-  These neutral field values replace the framework names in historical 7.1.
-- Express · collect recorded sites alongside `middlewareContext`, `chainItems`, `scanMounts`
-  and `analyzeHTTPHandler`. Retain route arguments, literal arrays in order, applicable
-  earlier app and router registrations, parent mounts before children and repeats. Exclude
-  later registrations. Require the same receiver or a proven ancestor on the exact mount
-  path. A usable receiver elsewhere in the module is insufficient. For intermediate
-  path-chain handlers stop before that handler's argument index. Never list the handler
-  itself or later stages. Use recorded binding for local imports. A library is external with
-  import name. A dynamic mount yields `mount_unknown`. Preserve a known
-  registration site when the applied definition is unresolved. Never invent a span.
-- Conditional branches, loops, nested non-top-level registrations, conditional expressions,
-  spreads and nonliteral arrays are uncertain. Use `conditional` for conditional execution,
-  `unresolved` for missing binding or applicability with the design's gap code. If a site
-  cannot be represented truthfully, leave the chain unrecorded. Any uncertainty makes all
-  orders null. A definite chain uses contiguous order, retaining repeated registrations.
-- Next.js · use `nextMiddlewareFor` and `nextMiddlewareStages` at `analyzeNextHandler`.
-  Retain a supported literal match and the exported definition. Use the recorded matcher
-  site, or middleware export for the implicit case. Require full route coverage for a
-  resolved match. A hit or miss on `nextPatternSample` alone cannot establish inclusion or
-  exclusion. Preserve partial overlaps as uncertain and exclude them from comparisons. Computed, grouped regex and `has` cases
-  lacking proof stay conditional or carry `matcher_unknown`. No new matcher semantics.
-- Use exact definition span and digest, with argument digest for a known factory variant.
-  Inline functions retain their registration site and never form a shared summary. Avoid
-  storing argument text. No local definition for external, conditional or unresolved facts.
-- Populate 01's application directory even on projects without settings. For Next.js use
-  the unique `nextProject.dir` associated with the handler. For Express accept a single
-  statically bound application constructor in its module directory and direct registrations
-  or unambiguously mounted descendants traced to that receiver. A router alone is insufficient.
-  Detect competing roots before selection. Reject root attribution for collisions, shared
-  mounts or ambiguous receivers. Keep unrelated applications in separate rows.
-- Replace 7.2 and 7.3 with the inverse resolved directory and folder roster in design 2.4.
-  One summary at two distinct entries. Show the registration even without a problem.
-  Link a real card by definition coordinate only. Distinguish variant reach from operation
-  reach. Only compare within proven applications and folders among fully recorded eligible
-  chains. Separate uncertain and unrecorded rows. Display ten examples, exact remainder
-  and a complete roster link. No negative comparison across unknown boundaries.
-- For v2 populate `entries[].middleware` with recorded occurrences and the response
-  `middleware` directory with referenced definitions once, preserving order and uncertainty.
-  Use 05's additional-context budget for other callers. Link to the report roster for
-  comparisons. Populate `middleware_context` per the frozen 05 design with one row per
-  selected non-inline definition variant. Include distinct caller IDs and folder targets,
-  totals and omissions. No `sibling_of` product. Preserve null on old data. Leave v1 shape unchanged.
-  In `sharedNotes` preserve existing v1 sentences on rules 1 and 2. For rule 3 omit
-  `sharedMiddlewareNote` from v1 because the report now records middleware. Keep general
-  and selection notes. Do not add a string to v1's closed enum. Test the v1 and v2 notes
-  on the same bytes in `TestScanPacketSharedPlaces` and `TestPacketV2Middleware`.
-  Use the same v2 sentence from 05 onward when rule 3 is present. “Only recorded
-  registrations are shown. What they check is not established. Others may exist.”
-  List supported frameworks and registration forms in the guide for the installed release. Label conditional and
-  unresolved chains separately. Use a recording-unavailable note on earlier rules.
+- **Collect lines, by the grammar of the language.** A line is collected for a function,
+  method or class of the project, or for an inline function, in three cases.
+
+  | Case | What the line looks like | Example |
+  | --- | --- | --- |
+  | Name as a value, or a mark on the definition | Defined by what it leaves out, below. | `app.use(requireLogin)`, `[AuthGuard]`, `app.use(limit(10))`, `@bus.before` on `check_token` |
+  | Inline function | A function written as an argument of a call. | `app.use((req, res, next) => { … })` |
+  | Full name in text | A quoted string, or a line of a file that is no program, spells the full module path or namespaced name of the definition. | `'accounts.middleware.Trace'` in a list |
+
+  **The first case is closed by its exclusions, not by a list of positions.** It has two
+  directions, both read from the grammar.
+
+  1. **Name as a value.** Every place where the name of a project definition stands as an
+     expression of the language's grammar, with three exclusions: its own definition, an
+     import or export of it, and a call of it. A name includes its qualified forms
+     (`Auth.check`, `self.handle`, `$this->handle`, `Cls::check`). A call is collected after
+     all when the whole call expression stands where a name would be collected, as in
+     `app.use(limit(10))` or `providers: [new Guard()]`. The row then says that the result
+     of the call is handed over (`result_handed`). A type, a parameter and a declaration are
+     no expression, so they need no exclusion. The name of a project definition in a
+     decorator or attribute on another definition, with or without arguments, counts as
+     standing as a value, also where the grammar does not call it an expression, as in a PHP
+     attribute: `#[UseGuard(AuthGuard::class)]` on a controller method is a line for `AuthGuard`.
+  2. **Mark on the definition.** Every decorator or attribute written on the definition or
+     on its class, and every base class or interface in the class's own header. The line of
+     the mark is the row's line. `@bus.before` on `check_token` is such a line, with the object `bus`.
+
+  Each language reader maps its grammar nodes to these three exclusions and two directions,
+  and to nothing else. A position that a review finds is either inside this definition and
+  collected, or one of the three exclusions. No position is added by name. The first case is
+  the collection that function entries already use, as
+  [issue 328](https://github.com/zazzcode/zazzles/issues/328) extends it (section 2). Reuse it.
+  Do not write a second collector. Where today's collection reads fewer positions than this
+  definition, extending it to the definition is part of this step and is tested in 06.2.
+
+  **Exclusions of the language, kept and frozen.** The reused collection already leaves out
+  callbacks of the language itself and its standard library: the array and timer callbacks
+  of JavaScript (`map`, `forEach`, `setTimeout` and their kin), `property`, `staticmethod`,
+  `classmethod` and a few standard modules in Python. They name the language, not a framework.
+  The registration collector applies the same exclusions. This step does not extend them and
+  adds no other. The free measurement of section 7 reports the untied rows with and without
+  them, so that a failed “quiet enough” point is not met by a longer list.
+
+  The third case looks up dotted and namespaced strings in the table of definitions. A string that
+  resolves to no definition of the project is dropped. A plain word search is not used
+  here: it gave unrelated lines for 12% of the handlers in one measured application.
+- **Tie a line to entries in two ways, and no third.**
+
+  | Tie | Rule | Example |
+  | --- | --- | --- |
+  | Own lines | The line is the entry's registration, or a mark on its handler or on the handler's class. For a function entry the own lines are its handed-over lines. | `router.get("/orders", requireLogin, list)` ties `requireLogin` to `GET /orders` |
+  | Same object | The line is a call on an object, or a mark through it. An entry whose own lines name the same object is tied. | `bus.before(check_token)` and `bus.route("/pay", pay)` share `bus` |
+
+  The object is the receiver of the call when it is a variable, parameter or field of the
+  project. When the call is made on an imported name, the object is the name that the result
+  is bound to: `server = make_server(interceptors=[audit])` gives `server`. Two names are the
+  same object only when the language reader already resolves them to one binding. Otherwise
+  they stay two objects and the row carries the limit `object_unresolved`.
+- **One exclusion by span, and how deep the collector reads.** The collector reads
+  top-level statements, the bodies of functions that are not handlers of an entry with a
+  registration of its own, the body of a function entry, and the marks on handlers and on
+  their classes. Nothing more.
+  - **No row from inside an entry.** No line inside the span of the recorded handler of an
+    entry with a registration of its own is saved as a registration row, and no line inside a
+    class or object whose methods are such entries. **The marks are outside this exclusion:**
+    the marks on a handler and on its class are that entry's own lines (below), and in such a
+    class the collector reads the marks only. This covers a marked controller or resolver
+    class and every inline callback inside a handler. Code inside a handler is the handler's
+    own code. The trace reads it from the dangerous call; the collector does not.
+  - **No row for the entry itself.** A definition whose span contains the recorded handler of
+    an entry with a registration of its own (a route, including one known by its form, a
+    resolver, a service method) gives no row, tied or untied: the handler, its class, and an
+    object literal whose methods are entries. An object on which entries are registered,
+    such as `bus`, is no such definition. A function entry is the exception below.
+    At an entry's registration line its handler gives no row: `bus.route("/pay", pay)` gives
+    none for `pay`.
+  - **An entry's own lines** are the direct arguments of its registration call and the marks
+    on its handler and on the handler's class, never a line inside the body of a function
+    written there. The marks on a controller class are its routes' own lines, so a guard
+    class named in such a mark gives a row tied to those routes, while the class itself gives none.
+  - **A function entry** has no registration line of that kind. The lines that hand it over
+    give rows for it, and its own function entry is left out of its ties. **Two function
+    entries are never tied to each other.** Syntax cannot tell a hook from a handler when
+    both are handed to one object (`gql.use(audit)` beside `gql.resolve("Query.orders", listOrders)`),
+    so a tie between them would count every resolver as behind every other one. A function
+    entry is tied only to entries with a registration of their own. **Its body is read like
+    the body of a setup function.** An application factory that the project never calls and
+    that holds one dangerous call is a function entry, and each line inside it that hands a
+    function or a router over gives its row, without a tie to that function entry.
+  - **Inside the bodies that are read,** a value or inline function handed over can give a
+    row, tied or untied, like one at top level. The free measurement reports rows at top
+    level and rows inside bodies apart.
+  - **When a review finds yet another form** of an entry's own code being saved as a row,
+    the answer is a closed question in [08](08-registration-question.md), not a new case or
+    a new exclusion here.
+
+  Two edge cases, both in 06.2:
+  - One handler in two registrations, `bus.route("/a", pay)` and `bus.route("/b", pay)`: no
+    row at either line. `pay` is the handler of both entries.
+  - A handler that is also handed to the object without a route, `bus.before(pay)` beside
+    `bus.route("/pay", pay)`: no row either. `pay` is the handler of `/pay`, and a handler
+    gives no row. Whether it also runs before the other handlers on `bus` is a limit of
+    this rule, written in the guide, and the trace still reads `pay` from its dangerous calls.
+- **Record one link between objects.** A line that hands an object with entries to another
+  object is saved as `handed_to` on the first one: `app.use("/orders", ordersRouter)`. The
+  report can then say “12 entries on `app` and 30 on objects handed to it”. Go does not
+  decide that a function on `app` runs for the entries of `ordersRouter`.
+- **Save a line only when it can matter.** Save every tied line. Save an untied line only
+  when the project never calls the definition and the line passes the span rule above. Example · `{ provide: GUARD, useClass: SessionGuard }`
+  names a class that no project code constructs. No entry shares its line or object. It is
+  saved as untied. A service class that holds a route handler is not saved: it is the entry.
+  An untied line of a function entry is saved when it names an object: such a function is
+  reached from outside only through lines like this one, and the object is the one fact the
+  function entry does not already carry. `publicScope` in the NestJS development application is such a row. A
+  function entry's line with no object gives no untied row.
+- **Keep budgets and show every cut.** At most 64 saved lines for one definition and 512
+  untied rows for one scan, in source order. Each cut is a count on the row or the scan
+  (`lines_left_out`, `untied_left_out`). The two numbers are starting values. The free
+  measurement of section 7 sets them.
+- **Say what was not read.** The closed list of limits is `conditional` (the line stands in
+  a branch or loop), `object_unresolved`, `definition_unresolved` (the value is computed or
+  comes from a spread), `lines_left_out` and `entries_left_out`. A row with a limit is still
+  saved with what is known. Never invent a span.
+- **A value from a package is counted, not listed.** `app.use(cors())` hands over no code of
+  the project. Each object carries `package_values`, the number of such lines on it, and
+  their first eight lines. They get no row of their own and no question.
+- **Existing readers add precision through the same fields, last.** The Express and Next.js
+  readers already know the order of a chain, which mount covers which route, and the project
+  middleware file with its matcher. `registrations_readers.go` passes that on: a `placement`
+  with `source: "reader"`, further tied entries, and a row with the site kind `reader` for
+  the Next.js project file, which no line hands over. Both readers validate a `placement`
+  against [design 2.4](design.md#24-registered-functions) from this step, including its
+  closed `group`: null unless `reach` is `group`, rejected with the source `reader`, and
+  rejected when `by`, `kind`, `object_id` or `path` is not a valid value or reference. Only
+  08 writes a `group`. The general collector runs first and
+  alone finds every row that a line can show. A test turns the readers off and still finds
+  the Express rows, then with `runs` unknown. This phase adds no reading rule. It is the
+  green boundary: when the size warning is reached, it becomes its own pull request.
+- **When a review finds one more way to register a function, do not add a fourth case.**
+  First check whether the line is one of the three cases and a bug hides it. If it is truly
+  another way, write it down as a miss with its example in the run log and in the guide.
+  The known ones have no line and no mark at all: a file convention (code found by the name
+  or place of its file) and a name built at run time. A class found by its base class or
+  attribute is no miss: the mark is a line of the first case. A function entry
+  already covers such a function when it holds a dangerous call, and [08](08-registration-question.md)
+  asks about it. Anything beyond that is a Feature issue with a measured example.
+- **Selection.** `SelectEntries` keeps only present entry IDs on objects and rows, and counts
+  on each object the entries it removed, `entries_outside_selection`. A row that loses every
+  tie stays, as untied in this selection, when it would have been saved untied. Otherwise it
+  goes. Never move a row to another entry. The page then says that entries outside the
+  selection are not shown, never that no entry shares the object.
 
 ## 5. Agent implementation rules
 
@@ -153,122 +302,201 @@ Never merge into integration or force-push. Only the owner accepts contract or r
 | Assignment | Ownership and return |
 | --- | --- |
 | Lead | Contract, shared files, ordered integration, local log and final commands |
-| Contributor, if used | Adapter fixture matrix only, returning expected occurrence tuples. Return paths, results and risks before integration. |
+| Fixture author, before the collector exists | The three blind fixtures of section 7 and their expected rows, from section 0 alone |
+| Contributor, if used | One language's `registrations.go` and its test. Return paths, results and risks before integration. |
 | Independent verifier | Read-only check of section 6 against the integrated tip and its parent |
 
 Use explicit model labels and report the agent table. Serialize overlapping work in this checkout.
 Adapt helper names and test mechanics within scope. Stop for an unresolved decision, missing
 reference input, unmatched standard, out-of-scope need or diff, three consecutive failures of
-the same test, two failed formatting fixes, changed invariant, lost or duplicate home or
-contract drift. Record the issue. Obtain owner direction and update the affected section and
-change log before a material change. A cost signal alone calls for investigation.
+the same test, two failed formatting fixes, changed invariant, a failed pass rule of section 7,
+a fourth collection case or contract drift. Record the issue. Obtain owner direction and update
+the affected section and change log before a material change. A cost signal alone calls for investigation.
 
 ## 6. Acceptance criteria
 
 | ID | Observable result | Verifier |
 | --- | --- | --- |
-| 06.1 · M1 | Exact sites, resolutions, order, two factory variants, external import and inline isolation for the fixture matrix. | `TestMiddlewareDefinitions` |
-| 06.2 · M2 | Identical original IDs, status, request bytes, access, gaps, stages, evidence and rule 2 card links on the same inputs. | `TestMiddlewareChangesNoID` |
-| 06.3 · M3 | At least two known entries share a registration. Only eligible neighbors compared. An unsupported Flask registration form and plain PHP supply no chains. Repeats, no-work entries, unknown application and distinct roots handled. | `TestSharedCodeMiddleware` |
-| 06.4 · M4 | Earlier and future rules have correct notices. Compatible reader skips unsupported membership. Current readers reject corrupt rule 3. HTML, text and installed guidance distinguish every state. A resolved callback after one that can return early is labelled “Registered” with its phase. Neither view claims it ran. | `TestHTMLSharedCodeMiddleware`, `TestMiddlewareText`, existing `TestReadSharedCode` and `TestInstallSharedCodeGuidance` |
-| 06.5 | Example 5 · `requireApiToken` lines 26 and 27 stay one ordinary card for three routes. Separately `GET /orders` and `GET /orders/:id` name `requireLogin` and its definition. Where proven comparable, both checkout entries show “requireLogin is not recorded for these routes”. No inferred protection. | `TestMiddlewareTwoViews` and Folder audit |
-| 06.6 | Selected item and no-work route retain registration, variant, definition and correct uncertainty in v2. Valid under the frozen 05 schema. No raw arguments, invented finding or change to SARIF entry properties or counts. | `TestPacketV2Middleware` and `TestMiddlewareOutputs` |
-| 06.7 | Integrated costs and held-out application recorded. No rule tied to example names. | Folder audit and [00 growth check](00-performance.md#7-test-strategy) |
-| 06.D | A reader can tell a registration from a finding and explain why an unrecorded chain is inconclusive. | [User guide walkthrough](README.md#user-guide-walkthrough) 06 |
+| 06.1 | The three blind fixtures, with invented interface names, give exactly their expected rows, objects and ties in all three languages. | `TestRegistrationsBlindFixtures` |
+| 06.2 | Each collection case and each tie has a positive and a negative example in each language: a called factory, an inline function, a mark through an object, a mark on a handler's class, a base class or interface, a full name in a list of strings and in a file that is no program. Each of the three exclusions of the first case gives no row: the definition, an import or export, a call whose result is not handed over. An equal word that is no full name gives no row. An entry's own handler gives no row at its registration line, also when one handler serves two registrations or is also handed to the object. A marked controller class with two routes gives no row, and a guard class named in a mark on it gives one, tied to both routes. An inline callback inside an inline handler gives no row. A value handed over inside the body of a setup function gives a row, and so does one inside the body of a function entry that is a setup function, with no tie to that entry. A guard named in a mark on a resolver method inside a marked resolver class gives a row tied to that resolver. The PHP attribute form `#[UseGuard(AuthGuard::class)]` gives a row for `AuthGuard`. Two function entries handed to one object are tied neither to each other nor to themselves, and a definition on that object that is no entry is tied to both. | `TestRegistrationLines`, `TestRegistrationTies` |
+| 06.3 | Identical original IDs, statuses, request bytes, access, gaps, stages, evidence and rule 2 card links on the same inputs. | `TestRegistrationsChangeNothingElse` |
+| 06.4 | Untied rows appear only for a definition that the project never calls and only for lines that pass the span rule: none inside a handler or inside a class or object whose methods are entries, none for a definition that holds the handler of an entry with a registration of its own. A function entry handed to an object with no other entries gives an untied row. A function entry's line with no object gives none. Budgets cut in source order and every cut is counted. Each limit of the closed list is produced by one fixture. | `TestRegistrationBudgets`, `TestRegistrationLimits` |
+| 06.5 | Both readers accept an empty and a valid rule 3 and reject each mutation of ID, digest, reference, order, duplicate, unknown kind, unknown limit and stray field, and each invalid `placement`: a `group` with `reach` not `group`, a `group` from the source `reader`, and an unknown `by`, `kind`, `object_id` or `path`. A report of another rule gets the rescan message of [design 2.5](design.md#25-identity-validation-and-compatibility); this step adds no notice for one. | `TestSharedCodeRegistrations`, existing `TestReadSharedCode` |
+| 06.6 | With the readers of the last phase turned off, the Express fixture keeps every row and tie and loses only `placement`. With them on, order and mount reach equal what the access evidence already records. The Next.js project file gives one row of kind `reader`. No existing stage or access result changes. | `TestRegistrationReaders` |
+| 06.7 | The free measurement of section 7 passed before the saved shape was built, and its table is in the pull request. The held-out result passed under the rule of the [held-out check](00-performance.md#held-out-check), or the pull request says “held out: failed” or “not held out”. Neither of the two is a pass: acceptance then needs the owner's recorded word, and no guide calls the design general. | Measurement record and [held-out check](00-performance.md#held-out-check) |
+| 06.8 | The collector in `scan/internal/parse/registrations.go` and the three language files `scan/internal/{langjs,langpy,langphp}/registrations.go` name no framework, queue or library. `registrations_readers.go` is the one bridge to the existing readers. It adds no reading rule, is outside the test and is checked by review. | `TestRegistrationCollectorNamesNothing` and review |
+| 06.9 | A rule 3 report gives the same HTML, text, SARIF, v1 packet and v2 packet as the rule 2 report of the same scan, byte for byte, apart from the rule number where an output prints it. The readers of 03 to 05 accept rule 3 as known and withhold no card membership. A version check that must change is changed in `A/shared_code_check.go` or `C/shared_code.go`, already listed in section 3. A check found elsewhere is added to section 3 before it changes. | `TestRegistrationsOutputsUnchanged` |
+| 06.D | A reader of the JSON reference can find the registrations of one function and tell a tie from a call. | [User guide walkthrough](README.md#user-guide-walkthrough) 06 |
 | 06.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 06.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
 
 ## 7. Test strategy
 
-**User guide walkthrough 06.** From the scan index follow Middleware to a route and its
-registered callback. Compare 06.4 and 06.5 with an older report. Show how a callback can be
-registered without an associated finding or proof of execution. Explain order, unknown scope
-and the distinction between an empty and unavailable chain. Replace the obsolete blanket
-statement and CLI sample. Check the glossary, Next.js support and Agent guides against the
-same wording.
-Record the [public guide check](README.md#user-guide-walkthrough) before sign-off.
+### Measure first, at no cost
 
-**Replacement for 7.4.** Use neutral fixtures for Express route arguments, mounted router,
-app before and after, dynamic mount, two argument variants, repeated registrations, imported
-local and external functions, conditional app use, nested and loop sites, literal array,
-spread and inline. Include Next.js literal, grouped regular expression and conditional matcher,
-Flask factory with ambiguous ownership and plain PHP controls. Keep these controls
-unchanged after 07a. A supported Flask entry with no registered hooks is a separate
-empty-array case in 07a. In `TestMiddlewareDefinitions` require two routers in one module,
-an intermediate handler and a dynamic `/items/:id` against literal `/items/x`. Check that
-the latter remains uncertain without changing any existing stage or access result. Mutate ID, digest, stray field, gap, nullability, reference, duplicate
-definition, order and unsupported role separately. Pin v1 and v2 predecessors. Run a prior
-reader on rule 3 and describe what it actually preserves. Compare v1 and v2 packets.
+**The pass rule, written before any count.** Build the collector only as far as it can list
+rows on standard error. No saved field, no reader. Then:
 
-In `TestPacketV2Middleware` span multiple folders with 129 unselected callers and a
-selected caller past the cutoff. Validate every retained reference and fragment against
-the matching report, assert both omitted counts and check the frozen 05 schema.
-In `TestMiddlewareOutputs` vary chain length with many results on a single entry.
-Assert both SARIF entry projections exclude registration fields and unresolved directory
-references and stay byte-stable as the chain grows. Use the explicit projection from 04.
+1. **Found.** Every row of the table below that is neither an expected miss nor a control
+   has a collected line. Over the whole hand inventory of the pinned applications and the
+   three blind fixtures, at least nine of ten registrations have one. Expected misses and
+   controls stay out of that count. Each expected miss is reported by name, and a control
+   passes when every row found there is read and explained.
+2. **True.** Every tie is true as stated: the entry's own line really names that object or
+   really holds that function. One false tie fails the rule.
+3. **Quiet enough.** At most one saved row in four is a line that a person reading it calls
+   “clearly not for requests”, such as a callback of a start call. Count tied and untied rows
+   apart, and report the point for each case and direction, for class rows apart from function
+   rows, and for rows at top level, rows inside bodies and rows inside bodies of function
+   entries apart. A failed point is answered by
+   narrowing a case by grammar or by dropping it, never by names.
+4. **Affordable.** No timed application reaches a stop of [00](00-performance.md). The scan
+   time and peak memory of each are reported against the base. The saved rows add at most
+   1% to `findings.json`.
+5. **Tied where the source ties.** The hand inventory states for each registration whether
+   its own lines or its object tie it to recorded entries, before the collector runs. Of the
+   registrations it marks as tied, at least nine of ten get at least one tied entry. Report
+   beside it, for each application, the share of all inventory registrations whose row has at
+   least one tied entry, and the number of entries behind each untied row that the source
+   shows by hand. Report also, for each application, the route gaps of
+   [07](07-middleware-report.md#4-decisions) with and without the lead's first-version
+   bound, and how many the bound drops. This number informs, it passes or fails nothing.
 
-**Folder audit.** Use paired real reports and one never-used application reserved in 00.
-Count comparable, uncertain and unassigned entries, roster lengths, maximum, median and
-share over ten. Check each example and full-list return by keyboard, print and script off.
-Record usefulness, unknown ownership and display cost. Repeat on a synthetic large directory.
-Require positive cases without settings for both frameworks. For Express include two entries
-with one registration, a definite third neighbor in the same folder and an excluded entry
-owned by another application. Assert exact comparison IDs in `TestSharedCodeMiddleware`.
-Use neutral reconstructed cases when historical split evidence is unavailable and label them.
+A failed point stops the step. Report the table to the owner before changing the plan.
+Point 5 also informs the owner's choice of [08](08-registration-question.md). An untied row
+shows “Entries behind it: not established” in [07](07-middleware-report.md#4-decisions). When
+fewer than half of the inventory registrations of an application are tied, the report to the
+owner says so for that application and names 08 as the step that can count them. 08 stays
+optional. The owner decides.
 
-Start with a small synthetic application and the local stub pattern in `scan/cli/shared_code_test.go`. Pin a new capture alongside the legacy control. Feed identical bytes to `analysis.ReadSaved` and the Agent via `scan-inspect` and `scan-packet`, following `agent/cli/scan_packet_shared_test.go`. Mutate one relation at a time in an unpaired copy so a manifest digest failure cannot mask a reader bug. Also validate an intact pair. Reuse `TestSavedReportSchema`, `TestManifestClosedShapeAndAppliedScope` and the parity gates. Verify redacted diagnostics and no partial success.
+**Write the inventory from the source first.** For each pinned application list every line
+that registers a function for several entries, by hand, before the collector runs. These
+rows are the minimum. They name sample code for the measurement only and enter no rule.
 
-**Use and cost** · Count actual registration edges, definitions and emitted comparisons.
-Use subtraction and bounded examples against one folder roster. Measure chain length and
-handler size independently. Compare cumulative RSS, elapsed time and bytes with the original. Run [00](00-performance.md#7-test-strategy) before and after.
-Record elapsed time, peak RSS and affected output sizes, compare an unchanged control and
-investigate improvements. Use `go test ./scan/internal/langjs ./scan/internal/analysis ./scan/internal/report ./scan/cli ./agent/internal/codescan ./agent/cli ./agent/install -count=1` for the focused run.
-Names in section 6 are proposed tests unless identified as existing or manual.
+| Application | Must be found | Case and tie |
+| --- | --- | --- |
+| vulnerable-node | `requireLogin` and `requireApiToken` in the route registrations of `routes/`. The two inline functions on `app` in `server.js`. | Name as a value, own lines. Inline, same object. |
+| nodejs-goof | `routes.current_user` on `app` in `app.js` | Name as a value, same object |
+| juice-shop | `security.isAuthorized()` on `app` and in route registrations in `server.ts`. Its inline functions on `app`. | Called, same object and own lines. Inline. |
+| vulnerable-typescript-app | The two inline functions on `app` in `src/server.ts` | Inline, same object |
+| vuln-django-play-plus | The five project names in the `MIDDLEWARE` list of `vuln_django/settings.py` | Full name in text, untied |
+| vulnerable-python-app | The function under `@app.errorhandler` in `app.py` | Mark through an object |
+| VCX-nestjs-key | `publicScope` and the two inline hooks on `fastify` in `apps/gateway/src/edge/edge.ts`. `SessionGuard`, `AuthGuard` and `RolesGuard` in their provider lists. `LegacyTokenGuard` named in a decorator on a resolver method. `JsonBodyMiddleware` in `consumer.apply(…)`. | Name as a value, untied. Inline, untied. Name as a value, untied. Name as a value, own lines. Name as a value, untied. |
+| oss-oopssec-store | `middleware.ts` | **Expected miss** of the general rule. Found by the existing reader in the last phase. |
+| vuln-nextjs | The exported `middleware` in `pages/secure/csp-enabled.js` | **Control.** No tie to any entry. |
+| dvwa, vuln-symfony, ThreatByte | No registration found by hand | **Control.** Every row is read and explained. |
+
+The NestJS development application shows why the count matters and where the ties stop. Its hook `publicScope`
+removes the security headers and answers any origin. It is handed to the server object once
+and, read by hand, runs for every route of the gateway, 140 recorded routes in a free scan
+of today. No route calls it, and no route's own line names the server object. The collector
+therefore saves an untied row, and 07 says “Entries behind it: not established”. Only the
+model's answer of 08 can count them. Point 5 records this case.
+
+**Blind fixtures.** Three small applications, one for each language, with invented names
+such as `bus.before`, `hub.attach` and `Pipeline::guard`. Each has a registration on an
+object, one in an entry's own line, a full name in text, a start callback as a control,
+two unrelated objects in one file, a marked handler class with a mark that names a guard
+class, an inline handler with a callback inside, and a value handed over inside a setup function. Their author follows [the held-out check](00-performance.md#held-out-check).
+
+**Other kinds of entry.** A registration can stand before a resolver, a service method or a
+queue consumer as well as before a route. `TestRegistrationTies` therefore repeats the two
+ties with entries that are not routes. Use the GraphQL and gRPC test applications under
+`scan/internal/langjs/testdata/`, which the existing readers already turn into entries, and
+add a function to each server object. Add two small GraphQL servers whose library no reader
+names. Their resolvers are function entries. Their expected rows follow from the two ties as
+written, and the fixture author writes them before the collector runs.
+
+| Fixture | Source, in short | Expected rows |
+| --- | --- | --- |
+| G1 · resolvers registered on the server | `gql = Server()`, `gql.resolve("Query.orders", listOrders)`, `gql.resolve("Mutation.pay", pay)`, `gql.use(audit)` | `listOrders` and `pay` hold a dangerous call, so they are function entries on `gql`. One row for each, object `gql`, untied: two function entries are not tied to each other. One row for `audit`, which holds no dangerous call and is no entry: object `gql`, tied through it to the two resolver entries. A variant in which `audit` holds a dangerous call makes it a function entry too, and its row is untied. |
+| G2 · a schema built from a resolver map | `const resolvers = { Query: { orders: listOrders }, Mutation: { pay } }`, `const schema = build({ typeDefs, resolvers })`, `const handler = serve({ schema, plugins: [audit] })` | The function entries `listOrders` and `pay` have their own lines inside the object literal, which is no call, so they name no object. They give no row: an untied line of a function entry is saved only when it names an object. One row for `audit`: object `handler` (the name the result of `serve` is bound to), with no entries on it. It is shown as untied: “Entries behind it: not established”. [08](08-registration-question.md) can answer it. |
+
+G2 is the honest limit of the two ties: a binding is no object, and `handed_to` starts at
+an object with entries. Widening the object rule once, by grammar, would tie `audit` to both
+resolvers: a binding whose value holds an entry's own line counts as an object, and
+`handed_to` is followed through bindings for a stated number of steps. The free measurement
+counts, on the inventory and the fixtures, how many rows that widening would tie and whether
+each such tie is true. It is adopted only by an owner decision recorded in this contract and
+its change log, never during implementation. Without it, G2's expected rows stand as above.
+
+**User guide walkthrough 06.** From the JSON reference, find the registrations of one
+function in the capture of 06.1, follow its object to the entries, and explain why a tie is
+not a call. Record the [public guide check](README.md#user-guide-walkthrough) before sign-off.
+
+Start with a small synthetic application and the local stub pattern in `scan/cli/shared_code_test.go`.
+Pin a new capture, and regenerate the captures that this step changes. Feed identical bytes to `analysis.ReadSaved`
+and the Agent via `scan-inspect`, following `agent/cli/scan_packet_shared_test.go`. Mutate one
+relation at a time in an unpaired copy so a manifest digest failure cannot mask a reader bug.
+Reuse `TestSavedReportSchema`, `TestManifestClosedShapeAndAppliedScope` and the parity gates.
+In `TestRegistrationCollectorNamesNothing` scan the new source files for the names of the
+frameworks, queues and libraries that the repository's existing readers and test fixtures
+mention. The list lives in the test alone.
+
+**Use and cost** · The JavaScript reader resolves the uses of one function on demand. This
+step asks for many functions. Measure the scan time on the application with the most entries
+and on a synthetic file with 2,000 registrations on one object. Count lines visited, rows,
+objects and saved bytes. Store one roster for each object, never one for each row. Run
+[00](00-performance.md#7-test-strategy) before and after. Use
+`go test ./scan/internal/parse ./scan/internal/langjs ./scan/internal/langpy ./scan/internal/langphp ./scan/internal/analysis ./scan/cli ./agent/internal/codescan ./agent/cli -count=1`
+for the focused run. Names in section 6 are proposed tests unless identified as existing or manual.
 
 ## 8. TDD entry point and prescriptive execution sequence
 
-1. Fail tuple and no-drift tests on the neutral matrix. Pin prior binary and reports.
-2. Collect registrations alongside existing visits. Intern reachable definitions after selection.
-3. Add rule 3, schema and two independent readers together. Replay mutation and old cases.
-4. Project entry facts, summaries, roster and packet. Update guidance and check installation.
-5. Run the folder audit, parity and 06 performance checkpoint. The last 07 sibling repeats the cumulative check.
+**Step 0.** Check the capability that section 2 needs from issue 328, in each language, on
+the blind fixtures. Stop and report to the owner when a language lacks it.
 
-**Starting shapes** · An adapter returns occurrence facts. Shared analysis indexes immutable
-references by definition and folder. The packet joins selected entries to that directory. Internal names are adaptable. Section 2 is binding.
+1. Commit the blind fixtures and their expected rows. Write the hand inventory. Pin the prior binary and reports.
+2. Build the three cases and the two ties as far as a listing. Run the free measurement, with the five points and the count of the widened object rule. Stop on a failed point.
+3. Add rule 3, the schema and the two independent readers together. Replay mutation and old cases.
+4. Add selection, budgets and limits. Run parity on the pinned requests.
+5. Last phase: pass on the facts of the existing readers. Check the green boundary and the size.
+6. Run the performance checkpoint and the held-out check.
+
+**Starting shapes** · An adapter returns lines with their definition, receiver and marks.
+`parse/registrations.go` builds objects and ties and interns rows. Internal names are
+adaptable. Section 2 is binding.
 
 ## 9. Definition of done
 
-- [ ] Public guidance ships with this change. The walkthrough in 06.D matches actual output.
+- [ ] The JSON reference ships with this change. The walkthrough in 06.D matches actual output.
 - [ ] Required reading and freshly matched standards recorded. No open scope question.
-- [ ] Every section 6 row has passing evidence, including the focused command and manual checks.
+- [ ] The free measurement passed and its table is recorded. Every section 6 row has passing evidence.
 - [ ] Lower-layer tests and combined contract pass. Diff, size report and all series gates reviewed.
 - [ ] Comparative measurements and deviations logged. A fresh verifier reports no unresolved defect.
 - [ ] Draft review text links this contract and names evidence by criterion. Human acceptance stays with the owner.
 
 ## 10. Open questions
 
-None for this bounded step. Report any contradiction with an owner decision before proceeding.
+- The two budgets are starting values until the free measurement.
+- The held-out application is not pinned. See the [held-out check](00-performance.md#held-out-check).
+- Whether the object rule is widened through bindings (section 7, fixture G2) is an owner
+  decision after the free measurement.
 
 ## 11. Run log protocol
 
 Read the entire ignored [series log convention](README.md#implementation-gates) and latest
 commits before resuming. Append under 06 after each phase. Include standards verification,
 dated decisions, phase commits and commands, deviations, evidence locations, QA and rework,
-issues and recoveries, contributor results and the verifier report. No tracking service.
+issues and recoveries, contributor results, each recorded miss and the verifier report. No tracking service.
 
 ## 12. Agent implementation prompt
 
 ```text
-Lead only 06 in the assigned sibling checkout at its root on report-middleware.
+Lead only 06 in the assigned sibling checkout at its root on report-registrations.
 Read AGENTS.md, .zazz/specifications/report-shared-code-middleware/06-middleware.md,
 the linked prerequisites in section 1 and the full local report-shared-code-middleware
 series log. Confirm path, branch, parent, standards, scope and answers before editing.
 Use section 5 for halts and assignments. Give explicitly labelled helpers disjoint files
-in this same checkout. Serialize overlaps, integrate their evidence and record each phase.
-Run 00 before and after. Start with section 8's failing case. Verify every criterion on
-the combined tip. Dispatch a fresh, explicitly modelled verifier with this prompt.
+in this same checkout. Copy "How far to trace" from section 2 into every brief of an agent
+that changes or reviews the collector. Serialize overlaps and record each phase.
+Run 00 before and after. Start with section 8: fixtures, inventory, then the free
+measurement with its pass rule. Stop and report when a point of the rule fails.
+Verify every criterion on the combined tip. Dispatch a fresh, explicitly modelled verifier
+with this prompt.
 “Read this step, its prerequisites and private evidence. Inspect the parent-to-tip diff,
 repeat the focused checks and assess each acceptance row, compatibility, costs and scope.
+Look for a framework, queue or library name in the new files and for a list that grew.
 Return PASS or FAIL with evidence, effects and corrections per row. Change nothing.”
 Resolve findings. Return scoped work, test evidence, log updates and draft PR text.
 No paid calls, push, PR creation, merge or following step without owner instruction.
@@ -278,6 +506,44 @@ No paid calls, push, PR creation, merge or following step without owner instruct
 
 2026-12-16 · Owner guidance · Require a public guide walkthrough in 06.D.
 
-2026-12-16 · Bundle review · Test the difference between registration and execution in 06.4.
+2026-12-16 · Bundle review · Test the difference between registration and execution.
 
-2026-12-16 · Independent design review · Sections 2–7 specify neutral registration facts, whole-pattern and receiver checks, positive application membership and old packet notices.
+2026-12-17 · Owner direction on general detection · Rewritten. One collector for all three
+languages replaces the Express and Next.js specific collection and the three adapters of the
+former step 07. The page and the packet moved to [07](07-middleware-report.md). The comparison
+of neighbors in a folder became the roster of an object.
+
+2026-12-17 · Review pass 1 · The first case is defined by three exclusions and two
+directions, and base classes and marks are collected. An entry's own handler gives no row
+tied to it, and two function entries are not tied to each other. The capability needed from
+issue 328 is stated and checked first. The pass rule counts ties (point 5), excludes
+expected misses and controls from point 1, and the GraphQL fixtures have expected rows.
+The name test covers the four collector files. 06.9 keeps all outputs unchanged under rule 3.
+
+2026-12-17 · Review pass 2 · One exclusion by span and one depth rule replace the rules on
+an entry's own handler: no row from inside a handler or a class whose methods are entries,
+no row for a definition that holds such a handler, own lines are the direct arguments and
+marks, and the collector reads top-level statements and bodies of functions that are not
+handlers. A further form is answered by a closed question in 08. A name in a decorator or
+attribute on another definition stands as a value. Point 3 reports by case, direction, class
+and depth. Selection counts the entries it removed.
+
+2026-12-17 · Review pass 3 · The span exclusion applies to handlers of entries with a
+registration of their own and keeps their marks, which the collector reads in such a class.
+The body of a function entry is read like a setup function, and its rows are reported apart.
+A placement may carry the `group` that 08 writes ([design 2.4](design.md#24-registered-functions)),
+and both readers validate it from 06.
+
+2026-12-17 · Lead decision on the route gap bound · Point 5 reports how many route gaps the
+first-version bound of 07 drops on each application.
+
+2026-12-17 · Review pass 4 · The validation of `placement` and its `group` is in section 4
+and in 06.5, not only in the change log.
+
+2026-12-17 · Review pass 7 · Section 0 names the checkpoint after 05 as a condition, as
+the slice table does. Section 3 admits unlisted files by the file-list rule of the
+implementation gates.
+
+2026-12-18 · Owner direction · Older reports are not read (design 2.5): the rule 3 fields
+are required under rule 3, a report of another rule gets the rescan message, and 06.5 adds no
+notice for one.

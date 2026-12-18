@@ -46,7 +46,8 @@ of the target and need the same access control as that source.
 A new field of `findings.json` is optional, so the schema version stays. Reports of schema 1 to 3 stay readable for the scanner's
 views. `AnalysisReport.UnmarshalJSON` (`analysis/json.go`) converts them once, keeps the old answers, statuses, spans and
 candidate IDs, and records the original version in `source_schema_version`. Facts that the old report never had become gaps; they
-are not guessed.
+are not guessed. This is not extended: a new saved fact may be required, a new reader asks for a rescan of an older
+report instead of converting it, and this conversion is removed under its own issue ([saved records are contracts](../standards/scan-design.md#saved-records-are-contracts)).
 
 IDs belong to one snapshot of the source. They contain hashes and positions, so an edit can change them. There is no ID that
 survives edits, and no baseline built on one.

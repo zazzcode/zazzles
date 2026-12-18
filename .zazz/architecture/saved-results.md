@@ -161,11 +161,19 @@ text and the console line read its index and save nothing. The order of the rule
 setting group; an operation that exactly two entries reach, one a page and the other opening the operation's file through a
 `server_file_mapping` dispatch whose callable holds it, belongs to the page; an operation with two or more distinct entries
 behind it (`CardEligible`, quiet records included, any entry kind) belongs to a card, one for each `function_id` with a
-function row, else one for each operation; everything else stays at its entry. An operation read with two digests, a record
-without a range and a record of an unknown entry stay at their entry with a note. A problem is one operation and one primary
+function row, else one for each operation; everything else stays at its entry. An operation read with two digests at a place
+that two or more entries reach, a record whose place has a file and no range, and a record of an unknown entry stay at their
+entry with a note (`Homes.Notes`, `NoteOf`); HTML and text print one line on that record. A setting without a range and
+without a recorded scope is a group of its own, keyed by its finding ID and occurrence (`rangelessSettingNames`), never by its
+index. A problem is one operation and one primary
 type at one home, keyed by `ProblemKey` (`zazzlesProblem/v1`: SHA-256 of `[file,start,end,type]` and the target of a setting or
 the owner entry), and counted once by its worst `Outcome`. Inside a problem, records form evidence groups by raw status, check
-and value origin. Cards (`CardID`, `card:v1:`) and setting groups follow the repair order of `repair_rank`. The places of rule 1
+and value origin. Cards (`CardID`, `card:v1:`) and setting groups follow the repair order of `repair_rank`.
+`Homes.Start` is the worst active problem of the page across the three parts, ties in repair order (settings, cards, entries);
+HTML's "Start here" and text's `start here:` line name it. On a card or settings row the report package (`report/homes.go`)
+prints each reason and repair once per distinct text within a problem, each evidence group as one line with its origin, every
+record with its ID and anchor, and each source excerpt once per row (`excerptIndex`, keyed by file, byte range and text
+digest); later uses link to it. The places of rule 1
 that are no line of a card stay a list of facts, with their old `review-place-` anchors.
 
 The members and the rule are in [shared code](../../docs/scan/findings-schema.md#shared-code), the decision in

@@ -412,8 +412,20 @@ A row has the columns of the entry rows. Findings, Review and Protected count th
 place, each once, by the worst result among its callers. **Entries behind it** counts the distinct
 entries that reach it, by kind when the kinds differ: "44 entries · 43 routes · 1 function entry".
 Open the row to see each line of the place with its problems. Each problem names how many entries it
-affects and how many have each result, such as "Confirmed · 1 route" and "Protected · 1 route", and
-shows its records in groups by result and value origin, each with its reason and repair.
+affects and how many have each result, such as "Confirmed · 1 route" and "Protected · 1 route". Its
+records form groups by result, check and value origin:
+
+- Each reason and repair is shown once, with the groups that give it under it.
+- Each group is one line: its result, its origin, such as "Value from request query at
+  routes/a.js:3", or "Origin not recorded", and the number of records. Open the line to see them.
+- Every record keeps its ID, its link to its entry and its result. A source excerpt is shown in full
+  once on the row; a later use says "shown above" and links to it. A record after the first of its
+  group says how many of its excerpts are those of the first record and links to it. Inputs with the
+  same source and transfers are listed once.
+- A record whose summary was written for a group the scanner formed before is labelled **Saved text
+  of this record**: its counts are not current, so read the records listed. Text output labels it
+  alike.
+- **Settings** rows show their problems the same way.
 
 Below an open row, **All entries behind this place** lists each caller once, with its own result for
 each problem there and links to its record and back to its entry. The first ten are shown; the rest
@@ -456,7 +468,10 @@ evidence does not hold the name. SARIF names the places as related locations. JS
   The figures at the top count the problems to check, Findings and Review, each once: in settings, in
   shared code and middleware with the number of places, and at single entries. The line below says
   how many records they stand for and counts the Protected and Not Applicable problems apart.
-  **Start here** leads to the first shared place with an open result.
+  **Start here** leads to the worst active problem on the page, across the three parts: the worst
+  result first, then the [repair order](#where-each-problem-is-shown) (settings, then shared places,
+  then entries). It names the problem, its location and its reach: "1 function entry behind it" for
+  shared code, the reach of a setting, or the one entry. Text output starts with the same line.
 - In the entries part each row is one entry. Server entries and browser entries have separate
   tables. A browser row names a component or source file instead of a route.
 - Entry rows with the most findings come first, then Review, then Protected, then the most problems
@@ -467,7 +482,11 @@ evidence does not hold the name. SARIF names the places as related locations. JS
 - **Hide protected results** leaves findings and Review. It also hides rows that have only protected
   results, no coverage gap and nothing shown elsewhere. **Show Not Applicable results** adds those.
   Neither changes the totals or the saved files.
+- A filter that hides every record of a group line, a reason or a problem hides that line or block
+  too; a group line then says "1 of 2 records shown". A link to a hidden record turns its filter off.
 - A link to an old anchor of a grouped row or a setting still leads to the record it stood for.
+- A record that stays at its entry although its place is shared says why in one line: its place has
+  no byte range or file digest, its file was read in two versions, or its entry is not in the report.
 - The page needs no server and no network. Without JavaScript you see every row, findings first, and
   can open rows and follow links, but cannot sort or filter. A printed page shows every caller.
 

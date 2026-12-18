@@ -18,7 +18,7 @@ func (p *packetContext) reach(it *repairItem, listed []string) packetReach {
 	out := packetReach{EntryIDs: listed, Kinds: entryKinds(p.c.index, it.entries), Outcomes: it.outcomes}
 	if it.known {
 		total := len(it.entries)
-		out.EntriesTotal, out.EntriesOmitted = &total, total-len(listed)
+		out.EntriesTotal, out.EntriesOmitted = &total, p.omit(total-len(listed))
 	}
 	return out
 }

@@ -37,12 +37,15 @@ type packetContext struct {
 	entries    map[string]bool
 	records    map[int]bool
 	byUse      map[string]int
-	relations  int
-	extra      int
-	complete   bool
-	row        map[int]int
-	located    map[location]int
-	tables     contextTables
+	// named counts the references that no limit charges: the entries a place
+	// names and the records of the sites.
+	named     int
+	relations int
+	extra     int
+	complete  bool
+	row       map[int]int
+	located   map[location]int
+	tables    contextTables
 }
 
 // roster is the context taken so far for one function, card, place or other
@@ -84,6 +87,15 @@ func (p *packetContext) entriesOf(record int) []string {
 	return out
 }
 
+// omit returns how many rows a list leaves out, and notes that the context
+// is not complete when it leaves out any.
+func (p *packetContext) omit(n int) int {
+	if n > 0 {
+		p.complete = false
+	}
+	return n
+}
+
 // take adds one record to a roster. It is false when the record was left
 // out because a limit was reached.
 func (p *packetContext) take(r *roster, record int) bool {
@@ -98,7 +110,6 @@ func (p *packetContext) take(r *roster, record int) bool {
 	}
 	entry := p.c.items[record].EntryID
 	if r.members == maxRosterMembers || p.relations == maxContextRelations || p.extra+len(fresh) > maxContextEntries || !r.admit(p, entry) {
-		p.complete = false
 		return false
 	}
 	r.members++
@@ -116,7 +127,6 @@ func (p *packetContext) takeEntry(r *roster, entry string) bool {
 		fresh = 1
 	}
 	if p.extra+fresh > maxContextEntries || !r.admit(p, entry) {
-		p.complete = false
 		return false
 	}
 	p.extra += fresh
@@ -159,21 +169,20 @@ func (p *packetContext) fill(result *packetResponseV2, b *budget) error {
 	items := make([]packetItemV2, len(p.selected))
 	for n, record := range p.selected {
 		items[n] = p.item(record, result.Packets[n])
-		if items[n].EvidenceOmitted > 0 {
-			p.complete = false
-		}
+		p.omit(items[n].EvidenceOmitted)
 	}
 	cards := p.selectedCards()
 	p.fillCards(cards)
 	p.fillPlaces(items)
 	p.fillGroups(items)
-	p.fillSites(items)
+	sites := p.takeSites()
 	p.fillFunctions(cards)
 	for n, record := range p.selected {
 		linked := p.linked(record)
 		items[n].Linked = p.takeAll(&roster{}, linked)
-		items[n].LinkedOmitted = len(linked) - len(items[n].Linked)
+		items[n].LinkedOmitted = p.omit(len(linked) - len(items[n].Linked))
 	}
+	p.fillSites(items, sites)
 	p.fillSettings()
 	p.fillMembers()
 	for n := range items {
@@ -184,7 +193,7 @@ func (p *packetContext) fill(result *packetResponseV2, b *budget) error {
 	p.fillEntries()
 	t.ContextComplete = p.complete
 	result.Items, result.contextTables = items, *t
-	return b.add(len(t.Members) + p.relations + len(t.Entries) + len(t.Locations) + len(t.Protections))
+	return b.add(len(t.Members) + p.relations + p.named + len(t.Entries) + len(t.Locations) + len(t.Protections))
 }
 
 // at returns the index of a location in the response's one table.
@@ -311,23 +320,21 @@ func (p *packetContext) place(r *roster, s *savedSharedPlace) []int {
 	}
 	row.MembersTotal = len(records)
 	row.Members = p.takeAll(r, records)
-	row.MembersOmitted = row.MembersTotal - len(row.Members)
+	row.MembersOmitted = p.omit(row.MembersTotal - len(row.Members))
 	listed := map[string]bool{}
 	for _, n := range row.Members {
 		listed[p.c.items[n].EntryID] = true
 	}
+	// An entry without a record here is named by its ID alone, as packet v1
+	// names it: no other request returns it, so no limit may cut it.
 	for _, e := range s.Entries {
-		if listed[e.EntryID] || len(e.UseIDs) == 0 && p.takeEntry(r, e.EntryID) {
+		if listed[e.EntryID] || len(e.UseIDs) == 0 {
 			row.Entries = append(row.Entries, packetPlaceEntry{e.EntryID, e.InputSourceHere})
 		}
 	}
-	row.EntriesOmitted = row.EntriesTotal - len(row.Entries)
-	for _, id := range s.SiblingsWithout {
-		if p.takeEntry(r, id) {
-			row.SiblingsWithout = append(row.SiblingsWithout, id)
-		}
-	}
-	row.SiblingsOmitted = len(s.SiblingsWithout) - len(row.SiblingsWithout)
+	row.EntriesOmitted = p.omit(row.EntriesTotal - len(row.Entries))
+	row.SiblingsWithout = append(row.SiblingsWithout, s.SiblingsWithout...)
+	p.named += len(row.Entries) + len(row.SiblingsWithout)
 	p.tables.Places = append(p.tables.Places, row)
 	return row.Members
 }
@@ -395,49 +402,66 @@ func (p *packetContext) fillGroups(items []packetItemV2) {
 			row := packetRosterV2{MembersTotal: len(representative.GroupedUseIDs)}
 			if first := p.byUse[representative.UseID]; p.take(r, first) {
 				row.Representative = &first
+			} else {
+				p.omit(1)
 			}
 			members := make([]int, 0, len(representative.GroupedUseIDs))
 			for _, use := range representative.GroupedUseIDs {
 				members = append(members, p.byUse[use])
 			}
 			row.Members = p.takeAll(r, members)
-			row.MembersOmitted = row.MembersTotal - len(row.Members)
+			row.MembersOmitted = p.omit(row.MembersTotal - len(row.Members))
 			p.tables.Groups = append(p.tables.Groups, row)
 		}
 		items[n].Group.Roster = &g
 	}
 }
 
-// fillSites lists the records at the exact operation of each selected item
-// once: as many as one item shows beside itself, and every selected one.
-func (p *packetContext) fillSites(items []packetItemV2) {
-	p.tables.Sites = []packetSiteV2{}
-	seen := map[sinkKey]int{}
-	for n, record := range p.selected {
-		u := p.c.index.uses[p.c.items[record].UseID]
-		key, ok := operationSite(u)
-		if !ok || len(p.bySite[key]) < 2 {
+// takeSites takes the first records at the exact operation of each selected
+// item, one more than an item of packet v1 shows beside itself, and returns
+// the operations in the order of the selection.
+func (p *packetContext) takeSites() []sinkKey {
+	var sites []sinkKey
+	seen := map[sinkKey]bool{}
+	for _, record := range p.selected {
+		key, ok := operationSite(p.c.index.uses[p.c.items[record].UseID])
+		if !ok || seen[key] || len(p.bySite[key]) < 2 {
 			continue
 		}
-		s, ok := seen[key]
-		if !ok {
-			s = len(p.tables.Sites)
-			seen[key] = s
-			var members []int
-			for k, peer := range p.bySite[key] {
-				if at := p.byUse[peer.UseID]; k <= maxSameOperation || p.isOwn[at] {
-					members = append(members, at)
-				}
-			}
-			row := packetSiteV2{Location: p.at(evidenceLocation(u.Sink)), Members: p.takeAll(&roster{}, members), MembersTotal: len(p.bySite[key])}
-			row.MembersOmitted = row.MembersTotal - len(row.Members)
-			p.tables.Sites = append(p.tables.Sites, row)
+		seen[key] = true
+		sites = append(sites, key)
+		r := &roster{}
+		for _, peer := range p.bySite[key][:min(len(p.bySite[key]), maxSameOperation+1)] {
+			p.take(r, p.byUse[peer.UseID])
 		}
-		// The other members are this item's peers; it shows the first ones.
-		row := p.tables.Sites[s]
-		items[n].Site, items[n].SameOmitted = &s, row.MembersTotal-1-min(len(row.Members)-1, maxSameOperation)
-		if items[n].SameOmitted > 0 {
-			p.complete = false
+	}
+	return sites
+}
+
+// fillSites lists each operation once, with every record there that the
+// response holds for any reason. It runs after every list has taken its
+// records, so a site leaves out only records that stand nowhere. A record has
+// one operation, so all sites together are no longer than members.
+func (p *packetContext) fillSites(items []packetItemV2, sites []sinkKey) {
+	p.tables.Sites = make([]packetSiteV2, len(sites))
+	at := make(map[sinkKey]int, len(sites))
+	for s, key := range sites {
+		at[key] = s
+		peers := p.bySite[key]
+		row := packetSiteV2{Location: p.at(evidenceLocation(p.c.index.uses[peers[0].UseID].Sink)), Members: []int{}, MembersTotal: len(peers)}
+		for _, peer := range peers {
+			if n := p.byUse[peer.UseID]; p.records[n] {
+				row.Members = append(row.Members, n)
+			}
+		}
+		row.MembersOmitted = p.omit(row.MembersTotal - len(row.Members))
+		p.named += len(row.Members)
+		p.tables.Sites[s] = row
+	}
+	for n, record := range p.selected {
+		key, _ := operationSite(p.c.index.uses[p.c.items[record].UseID])
+		if s, ok := at[key]; ok {
+			items[n].Site, items[n].SameOmitted = &s, p.tables.Sites[s].MembersOmitted
 		}
 	}
 }
@@ -475,7 +499,7 @@ func (p *packetContext) fillFunctions(cards []*savedCard) {
 		}
 		row := packetFunctionV2{ID: f.ID, Name: f.Name, Location: p.at(spanLocation(f.Span, f.SHA256)), CardID: nonempty(cardOf[f.ID]),
 			OtherMembers: p.takeAll(&roster{}, others[f.ID]), OtherTotal: len(others[f.ID])}
-		row.OtherOmitted = row.OtherTotal - len(row.OtherMembers)
+		row.OtherOmitted = p.omit(row.OtherTotal - len(row.OtherMembers))
 		p.tables.Functions = append(p.tables.Functions, row)
 	}
 }

@@ -87,6 +87,7 @@ func checkPacketV2(t *testing.T, doc map[string]any) {
 	}
 	c.checkRosters()
 	c.checkCounts()
+	c.checkComplete()
 	c.checkProtections()
 }
 
@@ -128,9 +129,6 @@ func (c packetV2Check) roster(what string, row map[string]any, list, total, omit
 	}
 	if int(row[total].(float64)) != len(at)+int(row[omitted].(float64)) {
 		c.t.Errorf("%s: %v listed and %v omitted are not %v in total", what, len(at), row[omitted], row[total])
-	}
-	if row[omitted].(float64) > 0 && c.doc["context_complete"] == true {
-		c.t.Errorf("%s: omitted rows beside a complete context", what)
 	}
 }
 
@@ -225,9 +223,6 @@ func (c packetV2Check) checkRosters() {
 	c.t.Helper()
 	for id, p := range c.places {
 		c.roster("place "+id, p, "members", "members_total", "members_omitted")
-		for _, v := range p["entries"].([]any) {
-			c.known("a place's entry", v.(map[string]any)["entry_id"], c.entries)
-		}
 		if len(p["entries"].([]any))+int(p["entries_omitted"].(float64)) != int(p["entries_total"].(float64)) {
 			c.t.Errorf("place %s: entries do not add up", id)
 		}
@@ -267,6 +262,29 @@ func (c packetV2Check) checkCounts() {
 		for _, id := range stringList(row["place_ids"]) {
 			c.known("a card's place", id, c.places)
 		}
+	}
+}
+
+// checkComplete holds context_complete to the omitted counts of every list.
+func (c packetV2Check) checkComplete() {
+	c.t.Helper()
+	cut := 0.0
+	for _, table := range []string{"packets", "places", "sites", "groups", "functions", "cards", "applications", "setting_groups"} {
+		for _, row := range tableRows(c.doc, table) {
+			for key, v := range row {
+				if n, ok := v.(float64); ok && strings.HasSuffix(key, "omitted") {
+					cut += n
+				}
+			}
+		}
+	}
+	for _, row := range tableRows(c.doc, "groups") {
+		if row["representative"] == nil {
+			cut++
+		}
+	}
+	if (cut == 0) != (c.doc["context_complete"] == true) {
+		c.t.Errorf("context_complete is %v beside %v omitted rows", c.doc["context_complete"], cut)
 	}
 }
 
@@ -380,6 +398,8 @@ func expandV2(doc map[string]any, p map[string]any) map[string]any {
 			row["same_group"], row["linked"] = inGroup[at], slices.Contains(linked, at)
 			peers = append(peers, row)
 		}
+		// Packet v1 counts from the peers it shows, at most 64 of them.
+		out["same_operation_omitted"] = tableRows(doc, "sites")[int(n)]["members_total"].(float64) - 1 - float64(len(peers))
 	}
 	out["same_operation"] = peers
 	return out

@@ -45,7 +45,7 @@ func TestPacketContextLimits(t *testing.T) {
 	} {
 		p, r := packetContextOf(t, findings, 0), &roster{}
 		fill(p, r)
-		if p.take(r, n) || p.complete || p.records[n] {
+		if p.take(r, n) || p.records[n] {
 			t.Errorf("%s: a record past the limit is kept", name)
 		}
 		if !p.take(r, 0) {
@@ -54,8 +54,14 @@ func TestPacketContextLimits(t *testing.T) {
 	}
 	if p := packetContextOf(t, findings, 0); true {
 		p.extra = maxContextEntries
-		if p.takeEntry(&roster{}, p.c.items[n].EntryID) || p.complete {
+		if p.takeEntry(&roster{}, p.c.items[n].EntryID) {
 			t.Error("an entry past the limit is kept")
+		}
+		if p.omit(0); !p.complete {
+			t.Error("a list that leaves out nothing makes the context incomplete")
+		}
+		if p.omit(1) != 1 || p.complete {
+			t.Error("a cut list leaves the context complete")
 		}
 	}
 }

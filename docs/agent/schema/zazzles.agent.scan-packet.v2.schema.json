@@ -237,7 +237,7 @@
           "properties": {"represented_by": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/opaque512"}]}, "roster": {"$ref": "#/$defs/index"}}
         },
         "site": {"$ref": "#/$defs/index", "description": "The position in sites of the records at this item's exact operation. Null when there is no other."},
-        "same_operation_omitted": {"$ref": "#/$defs/count", "description": "Other records at the operation beyond the first 64 that members of the site show."},
+        "same_operation_omitted": {"$ref": "#/$defs/count", "description": "Other records at the operation that the response does not hold: members_omitted of the site."},
         "linked": {"$ref": "#/$defs/memberIndexes", "description": "The items this one names as linked."},
         "linked_omitted": {"$ref": "#/$defs/count"}
       }
@@ -320,6 +320,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["entry_id", "input_source_here"],
+      "description": "An entry that reaches the place. One without a record here is named by its ID alone, and can have no row in entries.",
       "properties": {"entry_id": {"$ref": "#/$defs/opaque512"}, "input_source_here": {"$ref": "zazzles.agent.scan-packet.v1.schema.json#/$defs/inputSourceHere"}}
     },
     "place": {
@@ -343,16 +344,16 @@
         "members_omitted": {"$ref": "#/$defs/count"},
         "siblings_without": {
           "$ref": "#/$defs/entryIDs",
-          "description": "For a wrapper: entries in the same folders that record no listed wrapper. Not a list of unprotected entries."
+          "description": "For a wrapper: entries in the same folders that record no listed wrapper, by ID, all of them. An ID can have no row in entries; find its route by that ID in entries of findings.json. Not a list of unprotected entries."
         },
-        "siblings_omitted": {"$ref": "#/$defs/count"}
+        "siblings_omitted": {"$ref": "#/$defs/count", "description": "Always 0: no limit cuts siblings_without."}
       }
     },
     "site": {
       "type": "object",
       "additionalProperties": false,
       "required": ["location", "members", "members_total", "members_omitted"],
-      "description": "The records at one exact operation, the reading item included.",
+      "description": "The records at one exact operation, the reading item included: every one that this response holds for any reason.",
       "properties": {
         "location": {"$ref": "#/$defs/index"},
         "members": {"$ref": "#/$defs/memberIndexes"},
@@ -571,7 +572,7 @@
         "judgment_ledger": {"enum": ["present", "absent"]},
         "unassessed": {"$ref": "zazzles.agent.scan-packet.v1.schema.json#/$defs/unassessed"},
         "entries_without_items": {"type": "array", "items": {"$ref": "#/$defs/opaque512"}, "maxItems": 256, "uniqueItems": true},
-        "context_complete": {"type": "boolean", "description": "False when any list was cut to its limit. Each cut list says how many it left out."},
+        "context_complete": {"type": "boolean", "description": "False when this response leaves out a row of any list. Each cut list says how many it left out."},
         "next_cursor": {"$ref": "#/$defs/cursor", "description": "Null on the last page."},
         "packets": {"type": "array", "items": {"$ref": "#/$defs/packet"}, "maxItems": 256},
         "members": {"type": "array", "items": {"$ref": "#/$defs/member"}},

@@ -1,6 +1,8 @@
 package cli_test
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -51,15 +53,78 @@ func TestPacketV2Expand(t *testing.T) {
 		compare(t, intakeRequest(dir), []string{work[0], work[69]})
 		doc := askPacketV2(t, dir, "work_ids", work[0], work[69])
 		site := tableRows(doc, "sites")[0]
-		if len(tableRows(doc, "sites")) != 1 || len(indexList(site["members"])) != 66 || site["members_total"] != 70.0 {
-			t.Errorf("the site row is %v", site)
+		if len(tableRows(doc, "sites")) != 1 || len(indexList(site["members"])) != 70 || site["members_total"] != 70.0 || doc["context_complete"] != true {
+			t.Errorf("the site row is %v, complete %v", site, doc["context_complete"])
 		}
 		for _, p := range tableRows(doc, "packets") {
-			if p["same_operation_omitted"] != 5.0 {
-				t.Errorf("same_operation_omitted is %v, not 5", p["same_operation_omitted"])
+			if p["same_operation_omitted"] != 0.0 {
+				t.Errorf("same_operation_omitted is %v, not 0", p["same_operation_omitted"])
 			}
 		}
 	})
+}
+
+// TestPacketV2SiteWithoutPlace is the limit of a site whose records no place
+// lists: one page reaches the operation 70 times.
+func TestPacketV2SiteWithoutPlace(t *testing.T) {
+	dir := writeScanPair(t, scanJSON(t, buildReport(t, nil, [][]builtRecord{slices.Repeat([]builtRecord{{line: 12, like: likeReview}}, 70)})), nil)
+	work := sortedValues(intakeWorkIDs(t, dir))
+	doc := askPacketV2(t, dir, "work_ids", work[0], work[69])
+	site := tableRows(doc, "sites")[0]
+	if len(tableRows(doc, "places")) != 0 || len(indexList(site["members"])) != 66 || site["members_omitted"] != 4.0 || doc["context_complete"] != false {
+		t.Errorf("the site row is %v, complete %v", site, doc["context_complete"])
+	}
+	for n, v1 := range tableRows(runScanPacket(t, packetRequest(intakeRequest(dir), "work_ids", work[0], work[69]), 0), "packets") {
+		p := tableRows(doc, "packets")[n]
+		if want, got := scanJSON(t, v1), scanJSON(t, expandV2(doc, p)); p["same_operation_omitted"] != 4.0 || string(want) != string(got) {
+			t.Errorf("item %d leaves out %v; packet v1 %s, v2 %s", n, p["same_operation_omitted"], want, got)
+		}
+	}
+}
+
+// TestPacketV2Siblings holds v2 to every entry that packet v1 names at a
+// wrapper: those that record it without a finding and those that do not
+// record it. They are IDs without a row and cost no context.
+func TestPacketV2Siblings(t *testing.T) {
+	entries := repeatRecords(2, builtRecord{line: 12, like: likeReview})
+	for n := range 1100 {
+		entries = append(entries, []builtRecord{{line: 1000 + n, like: likeReview}})
+	}
+	report := buildReport(t, nil, entries)
+	place := decodeSaved(t, scanJSON(t, report["shared_code"].(map[string]any)["places"].([]any)[0]))
+	span := builtSpan(5)
+	sum := sha256.Sum256([]byte(strings.Join([]string{"wrapper", builtFile, "5100", "5160", builtSHA}, "\x00")))
+	place["id"], place["role"], place["evidence_kind"], place["location"] = "place:v1:"+hex.EncodeToString(sum[:]), "wrapper", "wrapper_definition", span
+	reached, siblings := place["entries"].([]any), []any{}
+	for n := 2; n < 1102; n++ {
+		if n < 302 {
+			reached = append(reached, map[string]any{"entry_id": builtEntryID(n), "use_ids": []any{}, "statuses": []any{}, "input_source_here": nil})
+		} else {
+			siblings = append(siblings, builtEntryID(n))
+		}
+	}
+	place["entries"], place["siblings_without"] = reached, siblings
+	place["counts"].(map[string]any)["entries"] = len(reached)
+	shared := report["shared_code"].(map[string]any)
+	shared["places"] = append([]any{place}, shared["places"].([]any)...)
+	dir := writeScanPair(t, scanJSON(t, report), nil)
+	work := workAt(t, dir, report, 12)[0]
+	v1 := rowsBy(runScanPacket(t, packetRequest(intakeRequest(dir), "work_ids", work), 0), "shared_places", "id")[place["id"].(string)]
+	doc := askPacketV2(t, dir, "work_ids", work)
+	v2 := rowsBy(doc, "places", "id")[place["id"].(string)]
+	ids := func(row map[string]any) []string {
+		out := []string{}
+		for _, e := range tableRows(row, "entries") {
+			out = append(out, e["entry_id"].(string))
+		}
+		return append(out, stringList(row["siblings_without"])...)
+	}
+	if v1 == nil || len(ids(v1)) != 1102 || !slices.Equal(ids(v1), ids(v2)) || v2["siblings_omitted"] != 0.0 || v2["entries_omitted"] != 0.0 {
+		t.Errorf("packet v1 names %d entries at the wrapper and v2 %d", len(ids(v1)), len(ids(v2)))
+	}
+	if len(tableRows(doc, "entries")) != 2 || doc["context_complete"] != true {
+		t.Errorf("%d entry rows, complete %v", len(tableRows(doc, "entries")), doc["context_complete"])
+	}
 }
 
 // notifyReport has the shape of a shared sender: a function with two

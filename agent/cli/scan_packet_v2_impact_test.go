@@ -197,12 +197,16 @@ func TestPacketV2Limits(t *testing.T) {
 		// The last records are selected, past any cutoff.
 		doc := askPacketV2(t, dir, "work_ids", work[len(work)-tc.selected:]...)
 		place := tableRows(doc, "places")[0]
-		site := doc["packets"].([]any)[0].(map[string]any)["same_operation_omitted"].(float64)
+		peers := doc["packets"].([]any)[0].(map[string]any)["same_operation_omitted"]
 		if float64(len(indexList(place["members"]))) != tc.listed || place["members_omitted"] != tc.omitted || len(tableRows(doc, "entries")) != tc.entries {
 			t.Errorf("%d pages, %d selected: %d members, %v omitted, %d entries", tc.pages, tc.selected, len(indexList(place["members"])), place["members_omitted"], len(tableRows(doc, "entries")))
 		}
-		if want := float64(tc.pages - 1 - 64); site != want || doc["context_complete"] != false {
-			t.Errorf("%d pages: the site leaves out %v peers, not %v; complete %v", tc.pages, site, want, doc["context_complete"])
+		// The site lists every record that the place brought, so it leaves out no other.
+		if site := tableRows(doc, "sites")[0]; float64(len(indexList(site["members"]))) != tc.listed || site["members_omitted"] != tc.omitted || peers != tc.omitted {
+			t.Errorf("%d pages: the site lists %d records and leaves out %v, the item %v", tc.pages, len(indexList(site["members"])), site["members_omitted"], peers)
+		}
+		if doc["context_complete"] != tc.complete {
+			t.Errorf("%d pages: context_complete is %v, not %v", tc.pages, doc["context_complete"], tc.complete)
 		}
 	}
 

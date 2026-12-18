@@ -179,7 +179,7 @@ type Home struct{ Kind, ID string }
 type Operation struct {
 	File, SHA256                  string
 	StartByte, EndByte, StartLine int
-	// PlaceID is the rule-1 ID of the operation (SharedPlaceID).
+	// PlaceID is the place ID of the operation (SharedPlaceID).
 	PlaceID string
 	// Use is the index of the first use at the operation, for its text.
 	Use     int

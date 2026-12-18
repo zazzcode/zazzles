@@ -35,8 +35,10 @@ Keep `./before` unchanged. Apply and test the intended dependency change separat
 
 ### Capture the changed state
 
-Run again with the same context file, detector versions, project selection and scope.
-Keep the original `baseline_revision` in the declaration.
+Keep the same `lineage`, `baseline_revision`, detector versions, project selection
+and scope. The public registry example reuses `./context.json`. For a frozen
+fixture, supply [receipts for the changed state](#capture-context) and point
+`--comparison-context` at that declaration.
 
 ```bash
 ./bin/audit run --target "$TARGET" --no-input --out ./after --comparison-context ./context.json
@@ -113,10 +115,16 @@ Set `evidence_origin.class` to `public_registry`, `private_registry`,
 `frozen_fixture` or `saved_outputs`. Leave counts, matches, aliases and coverage
 to Audit.
 
-For a frozen fixture, include the fixture digest, file and request/response
-receipts. Audit resolves `feed_fixture_file` as an absolute path or relative
-to the declaration, hashes it and rejects a `feed_fixture_sha256` mismatch
-with exit 2. The capture keeps the observed digest and omits the path.
+For `frozen_fixture`, use the same fixture and `feed_fixture_sha256` for both runs.
+Audit resolves `feed_fixture_file` as an absolute path or relative to the declaration,
+hashes it and rejects a digest mismatch with exit 2. The capture keeps the observed
+digest and omits the path.
+
+Supply the fixture service's `receipts` for each run. For [frozen-source evidence](#how-to-interpret-a-clear),
+each successful detector pass needs a receipt with its `request_sha256`, the
+`response_sha256` of that pass's saved output and the shared `fixture_sha256`.
+If a request or response changes, use a separate declaration with the matching
+receipts for the changed run. Keep the baseline declaration intact.
 
 The run saves the declaration with its observations (tool versions, pass results, scope,
 threshold, release-age settings, discovery) and a path/role/size/SHA-256 inventory of the

@@ -287,5 +287,11 @@ characters and terminal sequences from every cell.
 <a id="comparison-evidence"></a>
 <a id="limits-and-errors"></a>
 
-Use [`audit compare`](reference/compare.md) to [capture context](reference/compare.md#capture-context),
-[set an objective](reference/compare.md#objective) and [interpret the evidence](reference/compare.md#comparison-evidence).
+Use `audit run --comparison-context` to [capture context](reference/compare.md#capture-context)
+during both runs. Capture the baseline before changing dependencies.
+[`audit compare`](reference/compare.md#compare-the-results) reads the saved folders offline.
+It cannot add missing context after the fact.
+
+[Set an objective](reference/compare.md#objective) · [Read the output](reference/compare.md#output) ·
+[Check the result](reference/compare.md#consumer-checks) · [Interpret the evidence](reference/compare.md#comparison-evidence) ·
+[Limits and errors](reference/compare.md#limits-and-errors)

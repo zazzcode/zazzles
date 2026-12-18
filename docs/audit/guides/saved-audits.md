@@ -96,7 +96,9 @@ Raw replay reconstructs the same coverage without running either tool.
 ### Composer
 
 Keep the matching `composer.json` and `composer.lock` under `--target`.
-For the default scope, supply `--composer-all [dir=]file` and `--composer-prod [dir=]file`.
+For the default scope or `--scope dev`, supply both `--composer-all [dir=]file`
+and `--composer-prod [dir=]file`. Audit compares the all-packages report with
+the production report to [check development coverage](../how-it-works.md#php-audits).
 For a production-only import, use just the production pass with `--scope prod`.
 
 ```bash

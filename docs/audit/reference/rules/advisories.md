@@ -96,9 +96,14 @@ is required for an actionable upgrade target.
 
 Audit reuses responses from the [shared cache](../../advisory-sources.md#shared-cache) outside the output directory:
 24 hours for OSV, EPSS, KEV and registry documents and 168 hours for NVD, or an explicit
-`--max-age` for every source. `--offline` makes no advisory request; lookups the cache answers
-get the status `cached`, the rest `skipped`, and `advisory_details` is `cached` or `partial`.
-`--offline --no-cache` skips shared responses. `audit report` redraws findings, and `audit ingest --raw`
+`--max-age` for every source. With `--offline`, Audit makes no advisory requests.
+Individual lookups are `cached` when the cache answers and `skipped` otherwise.
+
+Check [`advisory_details`](../../findings-schema.md#enrichment-and-ordering) for
+the run as a whole. Audit records `cached` when the cache answers all lookups,
+`partial` when it answers some and `offline` when it answers none. `--offline --no-cache` skips shared responses.
+
+`audit report` redraws findings, and `audit ingest --raw`
 replays tool evidence without a network or the cache. A fresh package-manager audit has its
 usual registry behavior.
 

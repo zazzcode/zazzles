@@ -106,7 +106,10 @@ COPY_ID='c-58d3116a0a'
 A final `{"more":n}` means the query omitted lines. Narrow the filters or raise
 `--limit` where supported. A nested `more` or `*_more` field means the **record**
 contains a bounded preview. Raising the query limit cannot restore that detail.
-For example, if `action.commands_more` is positive, consult the full set in
+[Usage samples](../reference/records.md#reading-shortened-records) can be shortened
+without a counter. Use the surface totals when reporting matches.
+
+If `action.commands_more` is positive, consult the full set in
 `digest.md` and its package records before describing the commands.
 
 ## 4. Report what is known

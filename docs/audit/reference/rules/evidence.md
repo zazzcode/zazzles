@@ -29,12 +29,19 @@ contact their registries.
 ## Run folders
 
 Audit stores findings, HTML, Markdown, and a [manifest and raw evidence](../manifest.md#run-manifest-schema).
-A run or ingest requires an explicit output directory. Replacement validates the destination.
-Managed outputs include `raw/`, `remediation.json`, `findings.json`, `evidence.json`, `report.html` and
-`summary.md`.
-It also removes the `advisories/`, `candidate-metadata.json` and `package-metadata.json`
-caches an older bundle may hold; responses now live in the
-[shared cache](../../advisory-sources.md#shared-cache) outside the output directory. A lockfile must retain the
+Both `run` and `ingest` require `--out`. Choose a fresh directory. If you need the previous
+results, preserve the whole folder before using `--replace`.
+
+`--replace` validates the destination and replaces managed outputs. These include
+`raw/`, `findings.json`, `remediation.json`, `evidence.json`, `report.html`,
+`summary.md`, `digest.md` and `dependencies.jsonl`. Even if both files existed before,
+the new run can [omit the digest and dependency records](../manifest.md#digest-availability).
+
+Replacement also removes older bundles' `advisories/`, `candidate-metadata.json`
+and `package-metadata.json` caches. Responses now live in the
+[shared cache](../../advisory-sources.md#shared-cache) outside the output directory.
+
+A lockfile must retain the
 same bytes for both audit passes. A change during the run fails that project.
 
 Replay validates evidence roles, paths and digests before publishing, retaining the producer,

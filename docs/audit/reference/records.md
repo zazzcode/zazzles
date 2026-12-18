@@ -19,37 +19,65 @@ records by ID, then `residual-group` records by ID.
 | Kind | ID | Kind-specific object |
 | --- | --- | --- |
 | `dependency` | `dep:<manifest path>:<name>` | the fields sit at the top level: `name`, `declared`, `declared_in`, `installed`, `installed_deprecated`, `own_copy_affected`, `opaque`, `usage`, `target`, `code_change`, `alternatives`, `residual`, `joint_clears`, `fallback` |
-| `runtime` | `rt:<dir>:<runtime>` | `runtime`: `name`, `current`, `current_status`, `recommended`, `recommended_eol`, `impact`, `impact_more` |
+| `runtime` | `rt:<dir>:<runtime>` | `runtime`: `name`, `current`, `current_status`, `recommended`, `recommended_eol`, `recommended_reason`, `fallback`, `fallback_eol`, `impact`, `impact_more` |
 | `set` | `set:<dir>:refresh`, `:parent`, `:override` | `set`: `members`, `members_more`, `packages`, `locations` |
 | `package` | `pkg:<dir>:<set>:<name>` | `package`: `name`, `from`, `to` (the one target, when every location has it) or `moves` (`from`, `to`, `locations`, at most 20, `moves_more`), `locations`, `predicted_status`, `controllers`, `controllers_more`, `set_id` |
-| `residual-group` | `res:<dir>:shared:<package>`, `res:<dir>:vendored:<owner>`, `res:<dir>:unattributed`, `res:<dir>:selection:<package>` | `group`: `by`, `controllers`, `owner`, `packages`, `packages_more`, `by_reason`, `worst_band`, `route`, `refs`, `more` |
+| `residual-group` | `res:<dir>:shared:<package>`, `res:<dir>:vendored:<owner>`, `res:<dir>:unattributed`, `res:<dir>:selection:<package>` | `group`: `by`, `controllers`, `controllers_more`, `owner`, `packages`, `packages_more`, `by_reason`, `worst_band`, `route`, `refs`, `more`, `members` |
 
-No ID holds a version. The common fields are `schema`, `kind`, `id`, `order`, `project`
-(`dir`, `ecosystem`, `tool`, `manifest`), `scope`, `affected` (`copies`, `by_band`, `prod`,
-`dev`, `unknown`, `shared`), `advisories` (`ids`, `more`, `kev`, `epss_max`), `action`
-(`class`, `target`, `change`, `manifest_edit`, `commands`, `commands_more`, `command_reason`, `cwd`,
-`requires`, `with`, `recommendation`), `standalone_clears`, `clears` (`copies`, `by_band`,
-`via`, `refs`, `more`), `leaves` (`copies`, `by_band`, `by_reason`, `groups`, `groups_more`,
-`refs`, `more`), `open_after`, `basis` (`plan`, `step`, `usage`), `notes` and
-`ecosystem_detail`; a `package` record has no `order`, `standalone_clears`, `leaves` or
-`open_after`, and a `residual-group` record no `action`, `clears`, `leaves` or `basis`. Each
-bounded preview list carries a sibling count of what was cut. Workspace member lists remain complete. A set record's `action.commands`
-is cut only when the record would otherwise exceed its byte budget: a refresh or parent set's
-update command is first split into commands of at most 20 names in member order, then
-commands are dropped from the end, an override set keeping its closing lockfile command last,
-and `action.commands_more` counts what was dropped. Every member `package` record carries its
-own commands, and `digest.md` always prints the set's whole command. As the last step, a record still over its byte budget
-is cut one item at a time from the end of a list into its sibling count: a dependency
-record cuts `ecosystem_detail.vendored_owners`, then `residual[].packages` (the entry listing the most first), then `residual[].refs`
-(the same way), `leaves.refs`, `joint_clears.refs` and `clears.refs`, then folds its last `residual[]` entry into
-`other` as the eight-entry cap does; a package record cuts `clears.refs`,
-`ecosystem_detail.locations`, `package.controllers`, then `package.moves`; a set record cuts
-`clears.refs`, then `set.members`; a runtime record cuts `runtime.impact`; a residual group
-cuts `group.packages`, then `group.controllers`; a dependency record whose residual list is
-already folded then cuts `usage.mentions`, then the last `usage.surfaces[*].where` location of
-the last surface in the `Used` order. Every copy stays counted. If a record still
-does not fit, Audit [omits both files](manifest.md#digest-availability) and records
-`digest_record_over_cap` in `limits`. A residual `route` is `class`,
+No ID holds a version. Check `kind` before reading action or ordering fields.
+Every record requires `schema`, `kind`, `id`, `project`, `scope` and `affected`.
+Any kind can also carry `advisories`, `notes` and `ecosystem_detail`.
+
+| Kind | Additional fields |
+|---|---|
+| `dependency`, `runtime`, `set` | `order`, `action`, `standalone_clears`, `clears`, `leaves`, `open_after` and `basis`, plus the kind-specific fields above |
+| `package` | `action`, `clears`, `basis` and `package` |
+| `residual-group` | Only `group`. These records describe copies left open and have no action or position in the plan. |
+
+Action records can also include `other_members` when a workspace selection applies.
+
+| Field | Contents |
+|---|---|
+| `project` | `dir`, `ecosystem`, `tool`, `manifest` |
+| `affected` | `copies`, `by_band`, `prod`, `dev`, `unknown`, `shared` |
+| `advisories` | `ids`, `more`, `kev`, `epss_max` |
+| `action` | `class`, `target`, `change`, `manifest_edit`, `commands`, `commands_more`, `command_reason`, `cwd`, `requires`, `with`, `recommendation` |
+| `clears` | `copies`, `by_band`, `via`, `refs`, `more`, `members` |
+| `leaves` | `copies`, `by_band`, `by_reason`, `groups`, `groups_more`, `refs`, `more`, `members` |
+| `basis` | `plan`, `step` or `usage` |
+
+### Reading shortened records
+
+Check `more` or `*_more` for omitted list entries. Workspace member lists remain complete.
+Audit can shorten `usage.mentions` and `usage.surfaces[*].where` **without an omission
+count**. Treat these locations as samples. Use each surface's `count` and `files` for
+totals and consult the [saved usage evidence](#usage-evidence) for the captured samples.
+
+For refresh and parent sets, Audit splits the update command into commands of at
+most 20 names each in member order. If the set record exceeds its byte budget,
+Audit drops commands from the end of `action.commands`. For override sets, it keeps
+the closing lockfile command last. `action.commands_more` counts the omitted
+commands. Each member `package` record carries its own commands, and `digest.md`
+prints the full set command.
+
+If a record still exceeds its byte budget, Audit removes one item at a time from
+the end of a list. The order depends on the record kind.
+
+| Kind | Order of cuts |
+|---|---|
+| `dependency` | `ecosystem_detail.vendored_owners`, `residual[].packages`, `residual[].refs`, `leaves.refs`, `joint_clears.refs`, then `clears.refs`. For residual packages and references, start with the longest list. Fold the last residual entry into `other` as for the eight-entry cap. Once folded, trim `usage.mentions`, then the last `usage.surfaces[*].where` location on the last surface in `Used` order. |
+| `package` | `clears.refs`, `ecosystem_detail.locations`, `package.controllers`, then `package.moves` |
+| `set` | `clears.refs`, then `set.members` |
+| `runtime` | `runtime.impact` |
+| `residual-group` | `group.packages`, then `group.controllers` |
+
+Every copy stays counted. If a record still does not fit, Audit
+[omits both files](manifest.md#digest-availability) and records
+`digest_record_over_cap` in `limits`.
+
+### Residuals and joint recommendations
+
+A residual `route` is `class`,
 `package`, `target` and `change`, and each `residual[]` entry records `scope` from its own left
 copies by the rule rows use; reason codes match `^[a-z0-9_]+$` and never hold package
 text. The members of a picked joint recommendation keep their rows; `action.with` names the
@@ -218,8 +246,8 @@ directory; `count` and `files` stay project-wide. Guard codes: `scan_incomplete`
 supplied tool files and `--usage-scan=off` write none, and every record then says
 `not-assessed`.
 
-A dependency record's `usage` copies the status, adds `confidence: hint`, and keeps three
-`where` locations for the first surface in the `Used` order and one for each further surface;
+A dependency record's `usage` copies the status, adds `confidence: hint`, and keeps up to three
+`where` locations for the first surface in the `Used` order and up to one for each further surface;
 `count` and `files` keep the totals. A `not-found` dependency is a `remove-unused` row with
 `basis: usage`, no target, the remove command when its template is confirmed, `code_change`
 `unlikely` with reason `removal`, and `fallback`, the action (`class`, `target`, `change`,

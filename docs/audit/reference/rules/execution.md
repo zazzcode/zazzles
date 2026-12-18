@@ -22,8 +22,13 @@ The gate accepts `critical`, `high`, `moderate`, `low` or `info` and includes eq
 severity. An unknown severity meets every threshold. Excluded projects do not participate, and
 at least one included project must be audited.
 
-**What we recommend.** Use `--fail-on high` in CI and add `--scope prod` for a production-only gate. Investigate exit 3
-first. Check the summary and stderr to see which advisories met the threshold.
+**What we recommend.** Use `--fail-on high` in CI and add `--scope prod` for a
+production-only gate. Investigate exit 3 first using stderr and the project's
+coverage limits. Check [`summary.md`](../../guides/ci.md#reading-the-job-summary)
+for the gate outcome. To identify individual advisories, check `findings.json` or
+[`audit query advisories`](../../query.md#advisories) against the configured
+threshold and scope. If you selected workspace members, check the whole project's
+findings because the gate covers all members.
 
 **Why.** Incomplete coverage takes priority over a threshold hit, and unrated advisories still receive
 review when a gate is configured.

@@ -92,7 +92,7 @@ Each project has an ordered table of direct dependencies that reach affected
 copies, a `runtime-prerequisite` row when the runtime must move, and sets of
 refreshes, parent changes or overrides.
 A row has one [action class](../reference/rules/planning.md#action-classes), at most
-one target and a command when a verified template exists.
+one target and, when available, a [verified command](#read-action-commands).
 
 | Column | How to read the forecast |
 |---|---|
@@ -152,7 +152,17 @@ Audit prints commands only for templates confirmed by a manual integration check
 | npm 12 | `npm install`, `npm update`, `npm uninstall` and version-scoped `npm pkg set 'overrides[<name>@<from>]=<to>'` |
 | pnpm 12 | `pnpm add` and `pnpm remove` |
 
-Other rows name `template_unverified` and leave the command to your package-manager guide.
+If an action has no command, check `action.command_reason` in the
+[dependency record](../reference/records.md#digest-and-dependency-records)
+before writing one yourself.
+
+| Reason | What to do |
+|---|---|
+| `command_conflicts_earlier_row` | [Review the earlier action](../reference/rules/planning.md#override-commands). Resolve the conflicting targets before applying either change. |
+| `opaque_declaration` | Inspect the original dependency declaration to understand what it resolves to. |
+| `no_command_for_class` | Review the action class to determine whether a package-manager command applies. |
+| `template_not_implemented` or `template_unverified` | Consult the documentation for your package manager and version before choosing a command. |
+
 [Route preference](../reference/rules/planning.md#route-preference-for-a-left-copy) · [Action classes](../reference/rules/planning.md#action-classes) ·
 [Record fields](../reference/records.md#digest-and-dependency-records)
 
@@ -172,8 +182,9 @@ evidence that `evidence.json` holds, and `audit query runtime` the runtime lifec
 ## Verify the change
 
 If you followed the first audit without `--comparison-context`, save that run and
-capture a new baseline while the original inputs are still available. Use the
-[same context declaration](../reference/compare.md#capture-context) for both runs.
+capture a new baseline while the original inputs are still available. Keep the
+[project lineage and baseline revision](../reference/compare.md#capture-context)
+the same for both runs. For a frozen fixture, supply receipts matching each run's responses.
 If the original state is unavailable, disclose the missing context.
 
 [Follow the comparison example](../reference/compare.md#compare-two-saved-audits)

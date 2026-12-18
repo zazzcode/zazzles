@@ -241,6 +241,17 @@ func TestDocLaneTestsMatchTheirFiles(t *testing.T) {
 			t.Errorf("a change to %s runs %q with -run %q, want %q", page, tests, run, want)
 		}
 	}
+	// Every page under docs/audit, at any depth, is read by the Audit documentation tests.
+	for _, page := range []string{"docs/audit/rules.md", "docs/audit/reference/rules/findings.md", "docs/audit/guides/recommendations.md"} {
+		if tests, run := docLaneSelection(root, []string{page}); tests != "./audit/cli" || run != "^Test(Schema|Rules|Flags)Documented$" {
+			t.Errorf("a change to %s runs %q with -run %q", page, tests, run)
+		}
+	}
+	// Two files of one package each name the package once.
+	if tests, run := docLaneSelection(root, []string{"docs/automation.md", "docs/audit/rules.md"}); tests != "./scan/cli ./audit/cli" ||
+		run != "^TestAutomation|^Test(Schema|Rules|Flags)Documented$" {
+		t.Errorf("a change to docs/automation.md and docs/audit/rules.md runs %q with -run %q", tests, run)
+	}
 	if tests, _ := docLaneSelection(root, []string{"docs/scan/getting-started.md"}); tests != "" {
 		t.Errorf("a change to a page no documentation test reads runs %q", tests)
 	}

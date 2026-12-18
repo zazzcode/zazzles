@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -23,6 +24,7 @@ type docLaneTest struct {
 var docLaneTests = []docLaneTest{
 	{"scan/cli/automation_docs_test.go", "^TestAutomation"},
 	{"audit/cli/automation_docs_test.go", "^TestAutomation"},
+	{"audit/cli/docs_test.go", "^Test(Schema|Rules|Flags)Documented$"},
 	{"scan/internal/report/docs_lists_test.go", "^TestGeneratedLists"},
 	{"scan/cli/flags_docs_test.go", "^TestGeneratedFlags"},
 	{"scan/cli/how_it_works_doc_test.go", "^TestHowItWorks"},
@@ -52,7 +54,9 @@ func docLaneSelection(root string, changed []string) (packages, run string) {
 		if !selected {
 			continue
 		}
-		pkgs = append(pkgs, "./"+dir)
+		if !slices.Contains(pkgs, "./"+dir) {
+			pkgs = append(pkgs, "./"+dir)
+		}
 		if !strings.Contains("|"+strings.Join(runs, "|")+"|", "|"+test.run+"|") {
 			runs = append(runs, test.run)
 		}

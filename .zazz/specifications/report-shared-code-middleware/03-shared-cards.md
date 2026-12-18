@@ -67,7 +67,9 @@ one line of why. M means modify and N means new.
 | M | `A/{shared_code,setting_scope}.go` | Share the operation collector and setting partition. |
 | N | `A/{homes,homes_test}.go`, `R/{homes,homes_test}.go` | Typed projection, display and parity checks. |
 | M | `R/{review,html,html_types,shared_code,text,findings}.go`, `R/report.html`, `R/report-sort.js` | Replace representative attachment, shared block, navigation and console counts. |
-| M | `R/{settings,settings_test}.go` | Order the settings rows by the setting order of `repair_rank`. |
+| M | `R/{settings,settings_test}.go` | Key each settings row by its setting problem, re-key `settingUnits` without the saved fold, and order the groups by `repair_rank`. |
+| M | `.zazz/architecture/saved-results.md` | The HTML page, the shared code list and the one partition of `settingUnits` as this step builds them. |
+| M | `scan/cli/{setting_scope_test,operation_function_test}.go` | Step 01's check of the text's first lines and of the settings markup, and step 02's parity pins: in those pins only the HTML and text digests may change; IDs, statuses, requests and the SARIF digest stay. |
 | M | `R/{review,html,shared_code}_test.go`, `R/testdata/shared-code-section.html`, `scan/cli/shared_code_test.go` | Golden section, filters, text and entry paths. |
 | M | `docs/scan/{README,glossary,interpreting-results,running-scans}.md` | Explain totals, direct links, filters, status and partial coverage. |
 
@@ -90,22 +92,43 @@ one line of why. M means modify and N means new.
   one place**: a function, or one code line when no function is saved, never a whole file.
   The row of a place counts its problems in Findings, Review and Protected, each problem once
   by its worst outcome among its callers. A problem is one `zazzlesProblem/v1` key: one
-  operation (file, start and end byte) and one primary type. Findings are Confirmed or Poor
+  operation (file, start and end byte) and one primary type, with the setting target or the
+  owner entry appended as [design 5](design.md#sarif-210) says. The key does not exist in code
+  today: this step defines it once, as `analysis.ProblemKey`, and uses it for counting and
+  for each problem's `data-problem` attribute. SARIF keeps `zazzlesSinkGroup/v1` and
+  `zazzlesOutboundGroup/v1` until 04 writes the new key (03.10). Findings are Confirmed or Poor
   practice, Review the Review family, Protected a problem quiet for every caller. The row then
   shows “Entries behind it”: distinct entries, their kinds when mixed, and “N with an open
   result” when that is fewer. Distinct entries for each outcome stand on each problem line.
   Records are never a column; the top of the page says once how many records the problems
   stand for. Order rows by the card order of `repair_rank` ([05](05-agent-packet.md#4-decisions)):
   entries with an active outcome, then all entries, then worst outcome, then ID. The rows
-  start in that order. The settings rows follow the setting order of `repair_rank` in the
-  same way: 01 built them in file order, and this step sorts them in `R/settings.go`. The part's muted line says “Repair once,
-  check each caller”. There is no separate list. The count orders work. It never says that
-  one repair is enough.
+  start in that order; the part's sort button also offers worst outcome first. The part's
+  muted line says “Repair once, check each caller”. There is no separate list. The count
+  orders work. It never says that one repair is enough.
+- **The settings part in the same order.** It lists its setting groups, one application, one
+  scope or one record without a recorded scope, in the setting order of `repair_rank`. Rows
+  inside a group follow worst outcome, then file, then byte offset. The three sub-headings of
+  01 (App-wide, For this scope, Scope not recorded) become one summary line with the three
+  counts; the Reach column names the kind of each row. For a setting group, the entries
+  with an active outcome are all its members when the group has an active problem, else 0;
+  a group whose reach is not recorded has null counts and stands after the known counts.
+  This step builds the order in `R/settings.go`, and 05.10 asserts it.
+- **A settings row is a setting problem**: one key of place, primary type and setting
+  target. A row that holds several checks at one site names each check as its own detail
+  and counts once, by its worst outcome; the status chips keep counting records. Today a row
+  is keyed by place, check and reach and joins records only through the saved fold
+  (`settingUnits`, `settingKeyOf`), so two cookie checks at one call with different statuses
+  would be two rows of one key. This step re-keys `settingUnits` by the problem key and no
+  longer reads the fold for it.
 - **Kind** is `Function` for a card with a function reference and `Code line` for a card
   without one. No other value in this step. An included file is no kind: it stays with its
   page. [07](07-middleware-report.md#4-decisions) adds `Registered function`, for a card
   with `registered_in`. Which row and item hold a problem follows the one rule of
-  [05 section 0](05-agent-packet.md#0-capability).
+  [05 section 0](05-agent-packet.md#0-capability). A report written before 02, without
+  `functions`, shows one `Code line` row for each shared operation, so `notify()` is two rows,
+  and the part says once that functions were not recorded. There is no second way to find a
+  function.
 - **An entry row counts only the problems whose home it is.** The column “Shown
   elsewhere”, the seventh of the eight in place of “Entries behind it”, counts the distinct problems it reaches whose home is
   elsewhere, each once by its `zazzlesProblem/v1` key: on a card, at an including page or
@@ -114,7 +137,10 @@ one line of why. M means modify and N means new.
   “Shown elsewhere, reached by this entry”: one line for each place or setting group, such
   as “`notify()` → Outbound Request Safety: Review here · Sensitive Data Logging: Review
   here”, linked to this entry's line in the place's list of callers, which links back, or to
-  the setting's row. Entry rows keep today's order, then “Shown elsewhere”. Browser entries follow
+  the setting's row. It counts every outcome, a problem that is Protected for this entry
+  included, and each body line gives this entry's own result. Entry rows keep today's order,
+  then “Shown elsewhere”. Entries without work are not folded behind a count in this step:
+  they stay listed last, and today's two filters keep their defaults. Browser entries follow
   the same rules in their own table and count as callers on cards. A card with mixed callers
   says “5 entries · 3 routes · 2 browser”, and each line of its caller list names the kind.
   When labels repeat, the caller list adds the declaration line.
@@ -142,6 +168,8 @@ one line of why. M means modify and N means new.
   Only a direct file mapping plus a unique second page permits the exception.
 - Reuse `BuildReview`'s occurrence queues, `reviewAnchor` and `reviewClaimLinks`. Preserve each
   proof and incoming place target. Remove `buildSharedCodeView` and the old template section.
+  The SARIF helpers of `R/shared_code.go` (`sharedPlacesByUse`, `sharedPlaceMessage`,
+  `sharedCodeRunProperty`, `sharedCodeSARIFLimit`) stay untouched (03.10).
   Keep shared transfers as notes and wrappers as folded registration facts. Remove the old
   all-wrapper scan in `sharedOtherWrapperEntries`. Index folders and wrapper citations
   once, keeping one addressable roster per folder with each entry's wrappers. Show totals
@@ -149,12 +177,19 @@ one line of why. M means modify and N means new.
   Remove the first-route placement even if its group spans homes. Render aggregate prose only from
   current members. Label a saved representative summary as original detail. In `TestHomePartition`
   split an old fold across homes and reject stale counts or origins in HTML and text.
+- **One reason and repair for each origin group**, as [design 3](design.md#3-assigning-homes-and-counting-problems)
+  asks: within a problem, each group of raw status and recorded origins shows its own reason
+  and repair, and every record keeps its own evidence line. This adds blocks; the estimate
+  before the build is about +8% for vulnpy's page and +13% for dvwa's. The sizes are measured
+  and recorded (03.20).
 - Follow design section 4 for sort keys, quiet groups, coverage, language and navigation.
   One list of callers for each card: each entry once, with its outcome for each problem of
   the card it reaches. Use a labelled CSS checkbox after ten links. One target for each card
   and entry; its line names each problem with that entry's outcome and links back. On a
   problem line, name the entries of an outcome group of three or fewer; give larger groups
-  as a count. Keep membership targets in document flow outside closed disclosures.
+  as a count. The caller list is a sibling of the row's `details`, not inside it: CSS shows it
+  when the row is open or when the list holds the target (`:has(:target)`), so a link to a
+  caller lands on a visible line without script.
   Use native disclosure for evidence. Ensure each target exposes its problem, caller-specific
   outcome and return link. Keep the first ten usable without any initialization.
 - Keep one escaped offline document. Preserve the script hash and content policy. Adapt sorting
@@ -189,9 +224,9 @@ change log before a material change. A cost signal alone calls for investigation
 | ID | Observable result | Verifier |
 | --- | --- | --- |
 | 03.1 | Multiset of home finding IDs equals input, including quiet, mixed, repeated historical IDs, entries without work, missed coordinates and one-entry repetitions. Folds do not transfer outcomes. | `TestHomePartition` |
-| 03.2 | Example 1 · one `UserPref::getFromCookie()` card at line 36, eleven Confirmed, one Review with its own `needs_evidence`. Two statuses still count as one problem. | `TestHomeMixedStatuses` and Caller audit |
-| 03.3 | Example 2 · `notify()` has 70 outbound and 42 logging records, two lines (18 and 40), one list of 42 entries. Separate ranges on one line and different functions in one file stay distinct. | `TestHomeFunctionRoster` and Caller audit |
-| 03.4 | Example 3 · `dvwaHtmlEcho` line 388 retains 83 records on 25 routes. 67 reflected and 4 stored Confirmed records overlap across 24 routes. Keep nine Poor practice, two Review and one exposure record distinct. | `TestHomeOrigins` and Caller audit |
+| 03.2 | Example 1, on the judged capture of 2026-12-15 · one `UserPref::getFromCookie()` card at line 36, eleven Confirmed, one Review with its own `needs_evidence`. Two statuses still count as one problem. | `TestHomeMixedStatuses` and Caller audit |
+| 03.3 | Example 2, on the judged capture of 2026-12-15 · `notify()` has 70 outbound and 42 logging records, two lines (18 and 40), one list of 42 entries. The free scan of `8be1fb68` gives 44 entries (43 routes, 1 function entry) and 3 problems; the test fixes its own figures. Separate ranges on one line and different functions in one file stay distinct. | `TestHomeFunctionRoster` and Caller audit |
+| 03.4 | Example 3, on the judged capture of 2026-12-15 · `dvwaHtmlEcho` line 388 retains 83 records on 25 routes. 67 reflected and 4 stored Confirmed records overlap across 24 routes. Keep nine Poor practice, two Review and one exposure record distinct. Reflected and stored are two problems, two blocks under one line. | `TestHomeOrigins` and Caller audit |
 | 03.5 | One including page owns both sets of records with direct access linked. Two including pages, ambiguous or missing dispatch keep a shared card. | `TestHomeDirectPage` |
 | 03.6 | Example 6 · 64 `asyncHandler` entries never move their 118 handler rows by wrapper alone. A transfer gives a note. A real shared operation in a wrapper qualifies independently. | `TestHomeRegistrationOnly` and Caller audit |
 | 03.7 | Worst link and all totals reconcile with text. Entry and family filters show limits. Zero, old, ambiguous and selected-only cases retain all records with the correct notices. | `TestHomesOutputs`, existing `TestScanConsoleSharedCode` |
@@ -201,11 +236,13 @@ change log before a material change. A cost signal alone calls for investigation
 | 03.11 | Two operations in different methods of one service have 20 and 10 distinct callers. Two aliases of one definition share a card. A single-caller line remains local. Unrelated same-named methods remain distinct. | `TestHomeServiceMethods` |
 | 03.12 | Distinct caller sets inside one function survive grouping. Disjoint one-entry lines stay local. Duplicate uses from one entry never establish sharing. Identical text at another location stays separate. | `TestHomeFunctionRoster` and Caller audit |
 | 03.13 | One route and one function entry at the same operation give a card with “2 entries · 1 route · 1 function entry”. Two routes say “2 routes”. A closed function entry stays on the roster as quiet. No rule reads the entry kind to decide the home. | `TestHomeEntryKinds` and Caller audit |
-| 03.14 | Each row states its problem counts by worst outcome and its distinct entries; each problem line states distinct entries for each outcome. Rows follow the stated order on shuffled input, in the shared code part and in the settings part, whose rows follow the setting order of `repair_rank` and no longer file order. HTML and text agree. No sentence says that one repair is enough. | `TestHomeImpact` |
+| 03.14 | Each row states its problem counts by worst outcome and its distinct entries; each problem line states distinct entries for each outcome. Rows follow the stated order on shuffled input, in the shared code part and in the settings part, whose groups follow the setting order of `repair_rank` and whose rows inside a group follow worst outcome, file and offset. The settings part has one summary line in place of 01's three sub-headings. A settings row with two checks of different statuses at one site is one row with two details, counted once by its worst. HTML and text agree. No sentence says that one repair is enough. | `TestHomeImpact` |
 | 03.15 | The page matches the look of the owner's mock-up, kept in the lead's record: a page regenerated for the application of that mock-up, viewed next to it, has the same three parts, column header and row layout, status chips and tints, and every new color is a variable in `:root`. Screenshots go in the local record, not in the pull request. | Side-by-side view and `report.html` review |
 | 03.16 | In each part the Findings and Review columns sum to the part's figure at the top, and the three figures sum to the total. An entry row counts only its own problems, and “Shown elsewhere” counts each problem whose home is elsewhere once by its `zazzlesProblem/v1` key: on a card, at an including page or in a setting group whose members include the entry; an entry of an application with four application settings shows 4 for them. The settings part, the shared code part and both entry tables have eight columns each, the settings part with the names of 01.7, the seventh “Entries behind it” in the first two and “Shown elsewhere” in the two entry tables. | `TestHomeTotalsAddUp` |
 | 03.17 | Fixture with mixed callers: a card with one route and one browser entry says “2 entries · 1 route · 1 browser”, and a card with two browser entries says “2 browser entries”. Each browser row links to its line on the card and back. Two browser entries with the same label are told apart by their declaration line. | `TestHomeEntryKinds` |
 | 03.18 | Fixture with a Protected caller on a shared place: one problem with one Confirmed and one Protected caller counts once in Findings and not in Protected, and its problem line shows “Confirmed · 1 route” and “Protected · 1 route”. The caller list gives each caller its own result. A place whose every caller is Protected counts in Protected only and is hidden by “Hide protected”. | `TestHomeProtectedCaller` |
+| 03.19 | A problem on a card can have one caller. At `notify()` line 18, Server-Side Request Forgery reached by one function entry stands beside Outbound Request Safety of 43 routes; both problems are on the card, because the home follows the operation, with 44 entries behind it, and not the problem. | `TestHomeFunctionRoster` |
+| 03.20 | The pages of the audited applications are measured before and after and recorded, with no cap on rows. Growth over 5% is explained by its cause: origin groups, caller lines, “Shown elsewhere” lines. | Size check, [00 P2](00-performance.md#6-acceptance-criteria) |
 | 03.D | From the scan index a reader can explain one shared problem, find the exceptional caller and return without losing its outcome. | [User guide walkthrough](README.md#user-guide-walkthrough) 03 |
 | 03.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 03.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
@@ -250,15 +287,20 @@ file and check that the membership of the original remains identical.
 
 Replay matching reviewed captures where available. Otherwise build the stated
 distributions with neutral fixtures and a local stub. Label reconstructed evidence. For the
-example page reconcile 2 settings, 6 shared problems at 3 sites, 82 local problems and 174
-entries against the exact input, listing any difference in historical counting. Never infer
+example page, on the judged capture of 2026-12-15, reconcile 2 settings, 6 shared problems at
+3 sites, 82 local problems and 174 entries against the exact input (the free scan of
+`8be1fb68` gives 3 settings, 8 shared problems at 5 places, 122 local problems and 179
+entries, 133 in all), listing any difference in historical counting. Never infer
 a judged split from an offline open scan or make product logic depend on these numbers.
 
-**Navigation audit.** Start from the file with no previous state. Find the worst problem and
+**Navigation audit.** Serve the private report folder from a local static server on
+`localhost`, outside the checkout, since the browser tool does not open a local file outside
+the project; the side-by-side view of 03.15 is served the same way. Start from the page with
+no previous state. Find the worst problem and
 its first line, then `/about.php`, every local and linked effect, and all routes of a function. In the example `/about.php`
 has no local work, a Confirmed reflected output at line 388 and a link to two settings.
 Never treat the two session-cookie records on that carrier as evidence of its reach.
-Verify the total of 90 on the example, unknown setting reach despite two carrier records
+Verify the total of 90 on the judged example, unknown setting reach despite two carrier records
 and exact partial counts. Check all 25 distinct callers across overlapping groups, including
 quiet outcomes. Test a card with 120 different origin groups for a compact initial view.
 Visit caller 11 at both lines of a shared roster and return directly from each status.
@@ -362,3 +404,18 @@ entry” without “recorded”, which the part's line says once.
 when 02 lands. Section 4: this step orders the settings part by `repair_rank`
 (`R/settings.go` is listed, 03.14), the settings part keeps the columns of 01.7, and “Shown
 elsewhere” counts setting groups too, each problem once by its key (03.16).
+
+2026-12-17 · Step 03 design check against step 01 and the design of 02 · Section 3 lists
+the architecture page, step 01's setting test and step 02's parity pins (only their HTML and
+text digests may change). Section 4: this step defines `zazzlesProblem/v1` as
+`analysis.ProblemKey`, SARIF keeps its two old keys until 04; a settings row is a setting
+problem and `settingUnits` is re-keyed; the settings part lists its groups by `repair_rank`
+with rows by worst, file and offset under one summary line, and the active entries of a
+setting group are defined; the SARIF helpers of `R/shared_code.go` stay; the caller list is a
+sibling of the row's `details`; one reason and repair for each origin group, with sizes
+recorded (03.20); today's filters, no fold of empty entries; “Shown elsewhere” counts every
+outcome; a report without `functions` shows code-line rows with one notice; the sort button
+offers worst first. Decision 12 stands, and the caller audit reports cards that exist only
+because of a function entry. 03.19: a problem on a card can have one caller. Example figures
+are labelled as from the judged capture of 2026-12-15. The navigation audit serves the
+report folder on `localhost`.

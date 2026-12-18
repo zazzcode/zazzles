@@ -395,7 +395,8 @@ parse prose to recover fields.
 
 A problem is a distinct operation and primary finding type within its home. Use the first `type_ids` member emitted by `findingTypeIDs`, falling back to the
 underlying check kind or use kind when absent. Keep additional labels searchable. For settings use the setting site, primary type and effective scope with its
-target. Show different checks at the same site as distinct details. Never merge operations by matching prose, names or filenames alone.
+target. Show different checks at the same site as distinct details of one row, counted once by its worst outcome. Never merge operations by matching prose, names or filenames alone.
+Step 03 defines this key once, as `analysis.ProblemKey` (the `zazzlesProblem/v1` key of [SARIF](#sarif-210)); SARIF writes it from step 04.
 
 Count a problem once if it contains Confirmed, Poor practice or Review. Its priority is the worst of those. The Review family includes `needs_review`,
 `needs_evidence` and `supported_potential`. Keep raw statuses in details. Fold Protected and Not applicable separately. A quiet-only problem contributes zero to the
@@ -406,10 +407,10 @@ evidence when available. Normalize duplicates within a use. Preserve multiple so
 configured logging variant, remedy or blocker remains individually readable. Never transfer a representative's explanation to other members. Deduplicate entry IDs
 within each displayed group. A route can belong to several groups. Document overlap beside the counts.
 
-For the DVWA design example the headline is 2 settings, 6 shared problems at 3 operations, 82 local problems and 174 entries. At line 388 the 71 Confirmed output
-records include 67 reflected and 4 stored. Present both under a cross-site scripting heading, retaining the two type labels. The 24 distinct Confirmed callers
+For the DVWA design example, on the judged capture of 2026-12-15, the headline is 2 settings, 6 shared problems at 3 operations, 82 local problems and 174 entries. At line 388 the 71 Confirmed output
+records include 67 reflected and 4 stored: two problems, two primary types and two keys, shown as two problem blocks under one line. The 24 distinct Confirmed callers
 overlap with other groups. One information exposure record, nine Poor practice records and two Review records complete the 83 records. The exact figures describe
-this example only.
+this example only; the free scan of `8be1fb68` gives 3 settings, 8 shared problems at 5 places, 122 local problems and 179 entries.
 
 ### Construction and lifetime
 
@@ -452,7 +453,8 @@ state that alongside limitations and unjudged work. Disclose record and group to
 and definitions separately.
 
 1. **Settings** has separate counts for “App-wide settings”, “For this scope” and “Scope
-   not recorded”. List known applications separately. Give each setting its location, scope, status, reason and
+   not recorded”, on one summary line. Its setting groups follow the setting order of `repair_rank`; rows inside a group follow worst
+   outcome, file and offset. List known applications separately. Give each setting its location, scope, status, reason and
    evidence. Link to an exact member roster where known. List application membership once.
 2. **Shared code and middleware** shows one row per function or fallback code line, in the card order of
    `repair_rank` ([impact](#impact-what-to-repair-first)). A row shows kind, name, file and lines, problem counts
@@ -468,7 +470,7 @@ and definitions separately.
    each once by its `zazzlesProblem/v1` key: on a card, at an including page or in a setting group whose members include the entry.
    The first three columns keep today's names. Sort by own Findings, Review and Protected counts, then
    problems shown elsewhere, label and ID. Keep routes with shared links visible.
-   Fold entries with neither local nor shared active work behind a count. Each still has an
+   Entries with neither local nor shared active work stay listed last, as today; step 03 does not fold them behind a count. Each has an
    addressable summary, its own gaps and access to settings. With step 07 each route record also shows the registered functions of its own
    lines and its object, whether they run (“not established” or “conditional” unless a placement says so), and a function that similar routes
    on its object have and it does not: a route gap, a problem at the route with status Review, “found by comparison, not judged by the
@@ -512,6 +514,7 @@ handler reaches one. A person or the repair Agent who orders the work needs that
 - Name the kinds when they are mixed: “44 entries · 42 routes · 2 function entries”.
 - Order the settings part and the shared code part as `repair_rank` orders their kinds ([step 03](03-shared-cards.md#4-decisions) builds both orders): by entries with an active outcome, descending,
   then by all entries, descending, with unknown counts after known ones, then by worst outcome, then by ID. The entry tables keep their own sort.
+  For a setting group the entries with an active outcome are all its members when the group has an active problem, else 0.
   For a registered function with an active problem inside, every entry behind it counts as an entry with an active outcome: the
   repair inside the function reaches each of them. Its two numbers are therefore equal. Example · a card with 50 entries, 3 of them
   with an active outcome, stands below a registered function with 10 tied entries of the same worst outcome.

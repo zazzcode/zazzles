@@ -105,7 +105,7 @@ one line of why. M means modify and N means new.
   so a future field on `EntryPoint` cannot leak into either. Check the property key sets.
   Keep distinct proof, rule, entry location and flow association by member,
   including original folded members. Keep run notifications and registration limits.
-- Use `zazzlesProblem/v1` from design section 5 for aggregate results. The result's
+- Use `zazzlesProblem/v1` from design section 5, the key that 03 defines as `analysis.ProblemKey`, for aggregate results; it replaces `zazzlesSinkGroup/v1` and `zazzlesOutboundGroup/v1` as the problem identity. The result's
   `zazzlesProblem/v1` key is the identity of a problem on the page and in the packet. Use compact Go JSON
   with file, start byte, end byte, type and optional setting target. Append the local owner ID
   on all local results, as defined in the design. Without reliable coordinates omit the new key. Keep a predecessor key only
@@ -242,3 +242,6 @@ of a problem on the page and in the packet. No saved field changes.
 2026-12-17 · Review pass 7 · Section 3 lists `C/wire_native.go` and admits unlisted files
 by the file-list rule of the implementation gates. 04.7 pins the page's card rows and the
 SARIF keys beside the new capture, for 05.16.
+
+2026-12-17 · Step 03 design check · Section 4: the key is the one 03 defines as
+`analysis.ProblemKey`; this step writes it to SARIF in place of the two old keys.

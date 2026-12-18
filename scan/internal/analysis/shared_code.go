@@ -135,7 +135,7 @@ func SharedCode(r *AnalysisReport) *SharedCodeReport {
 		}
 		usesByEntry[u.EntryID] = append(usesByEntry[u.EntryID], u.ID)
 		useEntry[u.ID] = u.EntryID
-		if !sharedSourceBacked(u.Sink) {
+		if _, ok := OperationOf(u); !ok {
 			continue
 		}
 		helpers := sharedHelpers(u)
@@ -370,6 +370,25 @@ func sharedPathSafe(path string) bool {
 		}
 	}
 	return true
+}
+
+// OperationKey is one operation: the file and byte range of a use's sink.
+// Rule 1 of the shared code list and the homes of the report (BuildHomes)
+// both collect uses by it.
+type OperationKey struct {
+	File               string
+	StartByte, EndByte int
+}
+
+// OperationOf returns the operation of a use. ok is false when the sink is
+// not a source span with a file digest that both readers accept: such a use
+// is no operation that entries can share.
+func OperationOf(u *CandidateUse) (OperationKey, bool) {
+	if !sharedSourceBacked(u.Sink) {
+		return OperationKey{}, false
+	}
+	s := u.Sink.Span
+	return OperationKey{File: s.File, StartByte: s.StartByte, EndByte: s.EndByte}, true
 }
 
 func sharedSpanValid(s Span) bool { return s.File != "" && s.EndByte > s.StartByte && s.StartByte >= 0 }

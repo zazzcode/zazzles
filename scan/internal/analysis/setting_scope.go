@@ -369,3 +369,42 @@ func PartitionSettings(r *AnalysisReport) map[string]SettingHome {
 	}
 	return out
 }
+
+// SettingTarget is what a setting holds for, as one value of the problem key
+// (ProblemKey): its kind, the application, the qualifier and the exact
+// members, each null when it has none. Two records of one check at one place
+// with the same target are one setting problem.
+func SettingTarget(h SettingHome) []any {
+	target := []any{h.Kind, nil, nil, nil}
+	if h.ApplicationID != "" {
+		target[1] = h.ApplicationID
+	}
+	if h.Qualifier != "" {
+		target[2] = h.Qualifier
+	}
+	if len(h.EntryIDs) > 0 {
+		ids := slices.Clone(h.EntryIDs)
+		slices.Sort(ids)
+		target[3] = ids
+	}
+	return target
+}
+
+// SettingGroupKey names the group of the settings part that a setting home
+// belongs to: one application, one scope (its qualifier and its members), or,
+// for a reach that is not recorded, the setting problem alone. problem is the
+// setting's problem key.
+func SettingGroupKey(h SettingHome, problem string) string {
+	var raw []byte
+	switch h.Kind {
+	case SettingApplication:
+		raw, _ = json.Marshal([]any{SettingApplication, h.ApplicationID})
+	case SettingGroup:
+		target := SettingTarget(h)
+		raw, _ = json.Marshal([]any{SettingGroup, target[2], target[3]})
+	default:
+		raw, _ = json.Marshal([]any{SettingUnknown, problem})
+	}
+	sum := sha256.Sum256(raw)
+	return "setting:" + hex.EncodeToString(sum[:])
+}

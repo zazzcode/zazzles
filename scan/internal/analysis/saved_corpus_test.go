@@ -140,7 +140,7 @@ func requireStrictSavedCorpus(t *testing.T, raw []byte, want savedCorpusCounts) 
 
 func countSavedCorpus(t *testing.T, r *analysis.AnalysisReport) savedCorpusCounts {
 	t.Helper()
-	if r.SchemaVersion != 4 || r.PresentationVersion != 7 || r.SourceSchemaVersion != 0 {
+	if r.SchemaVersion != 4 || r.PresentationVersion != 7 {
 		t.Fatal("corpus report must use native v4/p7")
 	}
 	type edge struct{ representative, memberUse string }

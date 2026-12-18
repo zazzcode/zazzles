@@ -15,13 +15,17 @@ import (
 func TestExportHTMLFromSavedReport(t *testing.T) {
 	dir := t.TempDir()
 	file := filepath.Join(dir, "report.json")
-	saved := json.RawMessage(`{"schema_version":1,"root":"target-no-longer-present","entries":[{"route":{"id":"r","method":"POST","path_pattern":"/login"}}],"uses":[{"id":"u","route_id":"r","kind":"sql_query_candidate","sink":{"text":"db.query(sql)"},"assessment":{"status":"not_run"}}]}`)
-	data, _ := json.Marshal(saved)
+	// The report's root is not on this machine: the export reads only the
+	// saved report.
+	data, err := os.ReadFile("../../docs/samples/python-insecure-app/findings.json")
+	if err != nil {
+		t.Fatal(err)
+	}
 	if err := os.WriteFile(file, data, 0600); err != nil {
 		t.Fatal(err)
 	}
 	var out, errout bytes.Buffer
-	if code := run([]string{"--export-html", file}, &out, &errout); code != 0 || !strings.Contains(out.String(), "POST /login") || !strings.Contains(out.String(), "Not assessed") {
+	if code := run([]string{"--export-html", file}, &out, &errout); code != 0 || !strings.Contains(out.String(), "GET /") {
 		t.Fatalf("code=%d stderr=%s", code, errout.String())
 	}
 	after, _ := os.ReadFile(file)

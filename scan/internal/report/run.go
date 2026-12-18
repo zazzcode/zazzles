@@ -99,6 +99,11 @@ func validateRunBytes(manifestBytes, findings []byte) (RunSummary, error) {
 
 func checkedRunBytes(manifestBytes, findings []byte) (validatedRun, error) {
 	var pair validatedRun
+	// The version comes first: a report of another version gets the one
+	// message, not a failure on a detail that hides the reason.
+	if other := (*analysis.OtherVersionError)(nil); errors.As(analysis.CheckSavedVersion(findings), &other) {
+		return pair, other
+	}
 	mCode, mErr := analysis.CheckRunJSON(manifestBytes, false)
 	if mErr != nil && mCode != "invalid_schema" {
 		return pair, runProblem(mCode, mErr)
@@ -204,8 +209,10 @@ func validateRunManifest(m analysis.RunManifest) error {
 		return runFormat("invalid_schema", "unsupported run schema")
 	}
 	a := m.Artifact
-	if a.Path != analysis.RunFindingsName || a.Bytes < 0 || !runDigestValid(a.SHA256) ||
-		a.SchemaVersion != analysis.ReportSchemaVersion || a.PresentationVersion != 7 {
+	if err := analysis.CheckReportVersion(analysis.ReportHeader{SchemaVersion: a.SchemaVersion, PresentationVersion: a.PresentationVersion}); err != nil {
+		return err
+	}
+	if a.Path != analysis.RunFindingsName || a.Bytes < 0 || !runDigestValid(a.SHA256) {
 		return runFormat("invalid_schema", "artifact metadata is invalid")
 	}
 	if a.Bytes > analysis.RunFindingsMaxBytes {

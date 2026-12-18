@@ -71,11 +71,11 @@ func exportSaved(path string, asHTML bool, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "scan: %v\n", err)
 		return exitError
 	}
-	if saved.SchemaVersion == analysis.ReportSchemaVersion && saved.PresentationVersion == 7 && saved.SourceSchemaVersion == 0 {
-		if err := report.ValidateSavedGroups(saved); err != nil {
-			fmt.Fprintf(stderr, "scan: %v\n", err)
-			return exitError
-		}
+	// ReadSaved returns only a report of this build, so every report read
+	// gets the group check too.
+	if err := report.ValidateSavedGroups(saved); err != nil {
+		fmt.Fprintf(stderr, "scan: %v\n", err)
+		return exitError
 	}
 	if asHTML {
 		if err := report.HTMLStandaloneSaved(stdout, saved); err != nil {
@@ -86,7 +86,7 @@ func exportSaved(path string, asHTML bool, stdout, stderr io.Writer) int {
 	}
 	enc := json.NewEncoder(stdout)
 	enc.SetIndent("", "  ")
-	// A native report is read as written, without Enrich.
+	// A saved report is read as written, without Enrich.
 	if err := enc.Encode(report.SARIF(saved)); err != nil {
 		fmt.Fprintf(stderr, "scan: %v\n", err)
 		return exitError

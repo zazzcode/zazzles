@@ -41,31 +41,6 @@ func TestAnalysisModeCompatibility(t *testing.T) {
 	}
 }
 
-func TestSavedAnalysisSchemaExports(t *testing.T) {
-	for _, input := range []string{
-		`{"schema_version":1,"practice":[{"id":"python","version":"2"}],"entries":[],"uses":[],"files":[],"gaps":[]}`,
-		`{"schema_version":2,"analysis_guidelines":[{"id":"python","version":"3"}],"entries":[],"uses":[],"files":[],"gaps":[]}`,
-	} {
-		file := filepath.Join(t.TempDir(), "saved.json")
-		if err := os.WriteFile(file, []byte(input), 0600); err != nil {
-			t.Fatal(err)
-		}
-		for _, mode := range []string{"--export-html", "--export-sarif"} {
-			var out, stderr bytes.Buffer
-			if code := run([]string{mode, file}, &out, &stderr); code != exitOK || out.Len() == 0 {
-				t.Fatalf("%s: code=%d stderr=%s", mode, code, stderr.String())
-			}
-			if mode == "--export-sarif" && !json.Valid(out.Bytes()) {
-				t.Fatal("invalid SARIF JSON")
-			}
-		}
-		after, err := os.ReadFile(file)
-		if err != nil || string(after) != input {
-			t.Fatal("export mutated saved evidence")
-		}
-	}
-}
-
 func TestBrowserEventPipeline(t *testing.T) {
 	t.Setenv("SCAN_FINDINGS_DIR", "")
 	root := "../internal/langjs/testdata/javascript/browser-events"

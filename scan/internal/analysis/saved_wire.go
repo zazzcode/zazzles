@@ -19,51 +19,48 @@ const (
 	savedMaxReferences       = 1_000_000
 )
 
-// ReadSaved classifies original wire versions before invoking the historical
-// decoder. Only an original v4/p7 report without legacy provenance is native.
+// ReadSaved reads a saved report of this build. The version marks are
+// checked first: a report of another version gets one OtherVersionError and
+// is not read at all. A report of this version is checked on its original
+// bytes, decoded and validated.
 func ReadSaved(data []byte) (*AnalysisReport, error) {
 	header, err := readSavedHeader(data)
 	if err != nil {
 		return nil, err
 	}
-	if header.Schema < 1 || header.Schema > ReportSchemaVersion {
-		return nil, errors.New("schema_version: expected saved analysis schema 1, 2, 3 or 4")
+	if err := CheckReportVersion(header); err != nil {
+		return nil, err
 	}
-	if header.Origin != "" && header.Schema < 3 {
-		return nil, errors.New("source_schema_version: expected recorded legacy origin 1 or 2")
+	if err := validateSavedWire(data); err != nil {
+		return nil, err
 	}
-	native := header.Schema == ReportSchemaVersion && header.Presentation == savedPresentationVersion && header.Origin == ""
 	var r AnalysisReport
-	if native {
-		if err := validateSavedWire(data); err != nil {
-			return nil, err
-		}
-		// Decode into the wire alias so validation can report a redacted field
-		// path before the compatibility decoder can bind caller metadata.
-		if err := json.Unmarshal(data, (*reportWire)(&r)); err != nil {
-			return nil, errors.New("$: invalid native analysis record field type")
-		}
-		if err := ValidateSaved(&r); err != nil {
-			return nil, err
-		}
-		// Validation binds typed callers without changing persisted edges.
-		return &r, nil
-	}
 	if err := json.Unmarshal(data, &r); err != nil {
-		return nil, errors.New("uses: expected a non-null uses array and valid analysis records")
+		return nil, errors.New("$: invalid native analysis record field type")
 	}
+	if err := ValidateSaved(&r); err != nil {
+		return nil, err
+	}
+	// Validation binds typed callers without changing persisted edges.
 	return &r, nil
 }
 
-type savedHeader struct {
-	Schema, Presentation int
-	Origin               string
+// CheckSavedVersion reads only the version marks of saved bytes. It returns
+// an OtherVersionError for a report of another version, another error for
+// bytes without a readable header, and nil otherwise.
+func CheckSavedVersion(data []byte) error {
+	header, err := readSavedHeader(data)
+	if err != nil {
+		return err
+	}
+	return CheckReportVersion(header)
 }
 
-// Classify only exact discriminator names. This scan skips nested values
-// without imposing the native limits on historical documents.
-func readSavedHeader(data []byte) (savedHeader, error) {
-	var header savedHeader
+// readSavedHeader reads the version marks by their exact names. This scan
+// skips nested values without imposing the limits of the wire check, which
+// runs only on a report of this version.
+func readSavedHeader(data []byte) (ReportHeader, error) {
+	var header ReportHeader
 	if !json.Valid(data) {
 		return header, errors.New("$: malformed saved analysis JSON")
 	}
@@ -83,7 +80,7 @@ func readSavedHeader(data []byte) (savedHeader, error) {
 		}
 		i = skipSavedSpace(data, skipSavedSpace(data, end)+1)
 		end = endSavedValue(data, i)
-		if err := header.record(seen, key, data[i:end]); err != nil {
+		if err := recordSavedMark(&header, seen, key, data[i:end]); err != nil {
 			return header, err
 		}
 		i = skipSavedSpace(data, end)
@@ -94,33 +91,29 @@ func readSavedHeader(data []byte) (savedHeader, error) {
 	return header, nil
 }
 
-func (h *savedHeader) record(seen map[string]bool, key string, raw []byte) error {
-	var target *int
-	switch savedFoldKey(key) {
-	case "schema_version":
-		target = &h.Schema
-	case "presentation_version":
-		target = &h.Presentation
-	case "source_schema_version":
+func recordSavedMark(h *ReportHeader, seen map[string]bool, key string, raw []byte) error {
+	canonical := savedFoldKey(key)
+	switch canonical {
+	case "schema_version", "presentation_version", "source_schema_version":
 	default:
 		return nil
 	}
-	if canonical := savedFoldKey(key); canonical != key || seen[canonical] {
+	if canonical != key || seen[canonical] {
 		return fmt.Errorf("%s: duplicate discriminator or case alias", canonical)
 	}
 	seen[key] = true
-	if target == nil {
-		if len(raw) != 1 || raw[0] != '1' && raw[0] != '2' {
-			return errors.New("source_schema_version: expected recorded legacy origin 1 or 2")
-		}
-		h.Origin = string(raw)
-		return nil
-	}
 	n, err := strconv.Atoi(string(raw))
 	if err != nil {
 		return fmt.Errorf("%s: expected integer version", key)
 	}
-	*target = n
+	switch key {
+	case "schema_version":
+		h.SchemaVersion = n
+	case "presentation_version":
+		h.PresentationVersion = n
+	default:
+		h.SourceSchemaVersion = &n
+	}
 	return nil
 }
 
@@ -319,7 +312,7 @@ func (r *savedWireReader) object(path string, ty reflect.Type, depth int) error 
 		if ty != nil && ty.Kind() == reflect.Map {
 			field.kind = ty.Elem()
 		}
-		if !r.wireOnly && (ty == savedReportType && (key == "practice" || key == "client_entries" || key == "source_schema_version") ||
+		if !r.wireOnly && (ty == savedReportType && (key == "practice" || key == "client_entries") ||
 			ty == reflect.TypeFor[CandidateUse]() && (key == "route_id" || key == "client_id")) {
 			return fmt.Errorf("%s: native report includes a legacy field", path)
 		}

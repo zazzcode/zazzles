@@ -128,11 +128,11 @@ type htmlView struct {
 // HTML renders an in-memory report. Bare pre-v3 callers still receive their
 // presentation alongside the HTML, as they did before the review renderer.
 func HTML(w io.Writer, r *analysis.AnalysisReport) error {
-	if r.SchemaVersion < 3 && r.SourceSchemaVersion == 0 {
+	if r.SchemaVersion < 3 {
 		Enrich(r)
 		return HTMLPrepared(w, newPrepared(r, PreparedRegenerated, 0), nil)
 	}
-	if r.SchemaVersion == analysis.ReportSchemaVersion && r.SourceSchemaVersion == 0 && r.PresentationVersion == 0 {
+	if r.SchemaVersion == analysis.ReportSchemaVersion && r.PresentationVersion == 0 {
 		copy := *r
 		return HTMLPrepared(w, PrepareFresh(&copy), nil)
 	}

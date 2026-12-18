@@ -93,17 +93,17 @@ func TestReviewExport(t *testing.T) {
 			!bytes.Equal(sarif, readReviewArtifact(t, filepath.Join(control, "findings.sarif"))) {
 			t.Fatal("paired publication changed SARIF bytes")
 		}
-		historic := filepath.Join(t.TempDir(), "historical.json")
-		writeReviewArtifact(t, historic, []byte(`{"schema_version":3,"root":"/unavailable","entries":[],"uses":[]}`))
-		if got := run([]string{"--export-html", historic}, exitOK, ""); !bytes.Contains(got, []byte(`data-review-presentation="regenerated"`)) {
-			t.Fatal("historical presentation must be labeled as regenerated")
-		}
+		other := filepath.Join(t.TempDir(), "other-version.json")
+		writeReviewArtifact(t, other, []byte(`{"schema_version":3,"root":"/unavailable","entries":[],"uses":[]}`))
+		run([]string{"--export-html", other}, exitError, "scan: this report has schema_version 3; this build reads schema_version 4: rescan the application with this build")
 	})
 	t.Run("standalone v4 presentation provenance", func(t *testing.T) {
 		native := run([]string{"--export-html", findings}, exitOK, "")
 		if !bytes.Contains(native, []byte(`data-review-presentation="saved"`)) {
-			t.Fatal("native v4/p7 must retain saved presentation")
+			t.Fatal("a report of this build must retain saved presentation")
 		}
+		// A file without presentation 7 is of another version: the export
+		// asks for a rescan and changes nothing.
 		for _, mode := range []string{"missing", "zero"} {
 			t.Run(mode, func(t *testing.T) {
 				var current map[string]json.RawMessage
@@ -119,14 +119,11 @@ func TestReviewExport(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				path := filepath.Join(t.TempDir(), "historical-v4.json")
+				path := filepath.Join(t.TempDir(), "other-presentation.json")
 				writeReviewArtifact(t, path, payload)
-				html := run([]string{"--export-html", path}, exitOK, "")
-				if !bytes.Contains(html, []byte(`data-review-presentation="regenerated"`)) || bytes.Contains(html, []byte(`data-review-presentation="saved"`)) {
-					t.Fatalf("%s presentation version mislabeled regenerated v4", mode)
-				}
+				run([]string{"--export-html", path}, exitError, "scan: this report has no presentation_version; this build reads presentation_version 7: rescan the application with this build")
 				if !bytes.Equal(payload, readReviewArtifact(t, path)) {
-					t.Fatal("export mutated historical input")
+					t.Fatal("export mutated the input")
 				}
 			})
 		}

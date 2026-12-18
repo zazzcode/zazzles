@@ -202,15 +202,15 @@ func (r *AnalysisReport) EntryGaps(id string) []Gap {
 	return canonicalEntryGaps(out)
 }
 
-// ValidateUses checks current candidate identity uniqueness and resolves canonical
-// associations. Historical duplicate IDs remain readable under their provenance.
+// ValidateUses checks candidate identity uniqueness and resolves canonical
+// associations. A duplicate ID is always refused.
 func (r *AnalysisReport) ValidateUses() error {
 	seen := map[string]bool{}
 	for _, u := range r.Uses {
 		if u.ID == "" {
 			return fmt.Errorf("candidate ID is required")
 		}
-		if seen[u.ID] && r.SourceSchemaVersion == 0 {
+		if seen[u.ID] {
 			return fmt.Errorf("duplicate candidate ID %q", u.ID)
 		}
 		seen[u.ID] = true

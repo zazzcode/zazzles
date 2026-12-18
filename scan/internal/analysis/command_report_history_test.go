@@ -10,14 +10,15 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/report"
 )
 
-// TestCommandReportHistory verifies that saved schema1-4 reports keep their raw
-// answers and gain no invented command facts, records or finding labels on export,
-// and that a fresh report's command facts survive a JSON round trip.
+// TestCommandReportHistory verifies that a report without command facts keeps
+// its raw answers and gains no invented command facts, records or finding
+// labels on export, and that a fresh report's command facts survive a JSON
+// round trip.
 func TestCommandReportHistory(t *testing.T) {
 	c := modelCatalog()
 	historical := analysis.CandidateUse{ID: "old-sql", EntryID: c.Entries[0].ID, InvocationContextID: c.InvocationContexts[0].ID, Kind: "sql_query_candidate", Sink: origin("handler.ts", 20),
 		Assessment: analysis.Assessment{Status: "completed", QuestionVersion: "candidate-injection-v1", Answers: map[string]string{"injection_protection": "vulnerable", "protection": "insufficient"}, FindingStatus: "needs_evidence"}}
-	for schema := 3; schema <= analysis.ReportSchemaVersion; schema++ { // schemas 1-2 need legacy route identity; report_compatibility_test covers them
+	for _, schema := range []int{analysis.ReportSchemaVersion} {
 		old := analysis.AnalysisReport{SchemaVersion: schema, Root: "missing-source", Entries: c.Entries, Registrations: c.Registrations, DispatchBindings: c.DispatchBindings, Callables: c.Callables, InvocationContexts: c.InvocationContexts, Uses: []analysis.CandidateUse{historical}}
 		data, _ := json.Marshal(old)
 		original := append([]byte{}, data...)
@@ -44,7 +45,7 @@ func TestCommandReportHistory(t *testing.T) {
 			}
 		}
 		if strings.Contains(string(data), `"command"`) {
-			t.Fatalf("schema %d: command facts appeared in a historical report", schema)
+			t.Fatalf("schema %d: command facts appeared in a report without them", schema)
 		}
 	}
 	// A fresh report carries command facts additively and round-trips them.

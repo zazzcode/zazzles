@@ -170,19 +170,16 @@ func runTokenFailure(err error) string {
 	}
 }
 
-// DecodeRunFindings loads native evidence after CheckRunJSON has checked the
-// original wire. Reference validation is deliberately left to ValidateSaved so
-// callers can verify the artifact binding first.
+// DecodeRunFindings loads the evidence of a report of this build after
+// CheckRunJSON has checked the original wire. Reference validation is
+// deliberately left to ValidateSaved so callers can verify the artifact
+// binding first.
 func DecodeRunFindings(data []byte) (*AnalysisReport, error) {
-	header, err := readSavedHeader(data)
-	if err != nil {
+	if err := CheckSavedVersion(data); err != nil {
 		return nil, err
 	}
-	if header.Schema != ReportSchemaVersion || header.Presentation != savedPresentationVersion || header.Origin != "" {
-		return nil, errors.New("findings require native schema 4 and presentation 7")
-	}
 	var r AnalysisReport
-	if err := json.Unmarshal(data, (*reportWire)(&r)); err != nil {
+	if err := json.Unmarshal(data, &r); err != nil {
 		return nil, errors.New("invalid native analysis record field type")
 	}
 	return &r, nil

@@ -73,8 +73,11 @@ So a Protected in an old report was not checked again.
 
 A file over 512 MiB is refused. A problem is reported with the field and the reason, never with source text.
 
-**A view of an old report can differ from the old view.** HTML of a native report shows the saved findings as they are. SARIF runs
-`Enrich` again, so its text and advice follow the current rules. HTML of an older report is regenerated too, and says so.
+**A view of an old report can differ from the old view.** HTML and SARIF of a native report read the saved findings and the
+saved cards as they are, without `Enrich`. An older or converted report is regenerated with `Enrich`: HTML says so, and SARIF
+sets `scan.presentationMode` to `regenerated`. Every view goes through one prepared report (`report/prepared.go`):
+`PrepareFresh` after a scan runs `Enrich` once in place, `PrepareSaved` reads a native report, and `PrepareRegenerated` works on a
+copy. A scan's bundle, console line, JSON, SARIF and text share one prepared report, so `Enrich` and `BuildHomes` run once.
 
 ## The two readers
 
@@ -84,7 +87,7 @@ A file over 512 MiB is refused. A problem is reported with the field and the rea
 | Used by | `--export-html`, `--export-sarif`, `--validate-run` | `remediate` commands that take a scan bundle |
 | Accepts | Native reports, and older ones through the compatibility decoder | Native reports only |
 | Run manifest | Needed for `--validate-run` and `--run-manifest-file` | Optional; without it, or without coverage, the import records a hold |
-| Shared code | Recomputes a list of its own rule version and compares | Checks the shape |
+| Shared code | Recomputes a list of rule 2 or rule 1 by that rule and compares; a newer rule on its shape | Checks the shape; for rule 2, each card and included page against the records (`card_index.go`) |
 | Setting scope | `ValidateSettingScopes` in `analysis/setting_scope.go` | `validateSettingScopes` in `wire_setting_scope.go`; same rules, same corpus |
 | Function around an operation | `ValidateFunctions` in `analysis/functions.go` | `validateFunctions` in `wire_functions.go`; same rules, same corpus |
 
@@ -153,7 +156,13 @@ can compute it again.
 - It changes no status, count, ID or request.
 - It is not a list of all callers. Only entries with a recorded use are in it, and a scan of selected entries sees only those.
 - Every change to the rule raises `SharedCodeRuleVersion`, because the scanner's reader rejects a list of its own version that it
-  computes differently.
+  computes differently. Rule 2 (`SharedCodeRuleVersion = 2`) also saves `cards` and `included_pages`, the homes of the eligible
+  operations, and lists operation places whose records are all quiet; `ListedPlaces` keeps the rule 1 filter for the views'
+  facts. The scanner's reader compares a rule 1 list with `sharedCodeRule1`.
+- `BuildHomes` reads the saved cards and pages of a rule 2 report (`Homes.Source` `saved`), computes them for a report of rule 1
+  or without the field (`view`, and the views say "Grouped for this view"), and withholds them for a newer rule (`withheld`:
+  every record at its entry, SARIF one result per record). Saved and computed homes are equal for every rule 2 capture
+  (`TestCardSavedEqualsComputed`).
 - A report without the field was written before it existed. HTML says so in place of the list of facts.
 
 **Homes.** `analysis.BuildHomes` (`analysis/homes.go`) gives every record one home and is the one place that decides it; HTML,
@@ -264,8 +273,9 @@ description, an interpretation, a repair approach and its coverage.
 - Types of the newer families are listed in a report only when a record has one. This keeps the bytes of other reports.
 - A published ID keeps its meaning. A label says what is looked at, so it is "Input Validation", not "Poor Input Validation".
 
-**Groups.** Records of one kind at one operation with one status are shown as one row. `groupSinks` marks the members with
-`grouped_into`; JSON keeps every record with its own evidence and assessment. HTML uses a saved group only within one
+**Groups.** Records of one kind at one operation with one status are saved as one fold. `groupSinks` marks the members with
+`grouped_into`; JSON keeps every record with its own evidence and assessment. SARIF does not follow the fold: it has one
+result for each problem. HTML uses a saved group only within one
 home, and text writes each of its records on its own lines: a member whose home differs from its representative's is shown at its own home and links to it, and the old anchors of a
 group stay on the item that now holds its representative. Records with different statuses are never grouped,
 so a finding cannot hide behind a Review row. Outbound observations also need the same proof of their destination
@@ -305,15 +315,20 @@ The entry labels of all views come from `report/entries.go` ([presentation of en
 | Protected | `pass`, level `none`. It holds for the named claim only |
 | Not Applicable | `notApplicable`, level `none` |
 | Kind or check | A rule with ID, CWE and help (`ruleIdentity`) |
-| Operation | The primary location; registration, handler, schema and up to five shared places are related locations |
-| Traced values | `codeFlows`, only from recorded dependencies |
+| Problem | One result, represented by its worst record (`OutcomeOf`, then finding ID); every record in `scan.members` with its entry, use, finding, status and rule; `scan.home`, and `scan.cardId` or `scan.ownerEntryId` and `scan.directEntryId` |
+| Operation | The primary location; registration, handler, schema, the other members' entries and up to five shared places are related locations |
+| Traced values | `codeFlows`, only from recorded dependencies, one for each evidence group, marked with its `scan.useId` |
 | Evidence, assessment, gaps, strategy, entry | Properties that start with `scan.` |
 | Gaps, unverified route proposals | Notifications of the invocation, not results |
 | Unjudged record | A result with kind `review`, and a notification |
 
 `executionSuccessful` is false when an assessment failed, when the report has gaps of its own, when a route proposal is unverified
-or when findings were left unjudged by a test run. Grouped results carry a partial fingerprint from kind and operation. It is
-stable while the entries change, not when the file is edited.
+or when findings were left unjudged by a test run. A result carries `zazzlesProblem/v1`, its `ProblemKey`. It is stable while
+callers, statuses and the representative change, not when the file is edited or the problem moves to another home. An earlier
+key (`zazzlesSinkGroup/v1`, `zazzlesOutboundGroup/v1`) stays in `partialFingerprints` only when the result's members are exactly
+those of one earlier result and no other result keeps the same value (`keptOldKeys`); otherwise the members' earlier keys go to
+`scan.previousFingerprints`. The earlier membership is read from the saved folds. `scan.entry` and `scan.entries` are written
+through `SARIFEntry`, so a new field of an entry is not added to SARIF unannounced.
 
 SARIF `fixes` is never used, because no recommendation is a tested patch. Import into a particular product has not been tested.
 

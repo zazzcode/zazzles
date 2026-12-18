@@ -326,6 +326,8 @@ it links there. The rule asks four questions in this order:
 Two entries make a shared place, never one entry reaching the same line twice. A wrapper that only
 registers several handlers does not move their records: each handler's records stay at its entry. A
 record whose place the scan cannot pin down, such as a line read in two versions, stays at its entry.
+The report saves these homes as [`shared_code.cards` and `included_pages`](findings-schema.md#shared-code),
+and [SARIF](#why-sarif-has-fewer-results) has one result for each problem.
 
 The figures at the top and the Findings, Review and Protected columns count each problem once, in its
 home, by its worst result. An entry row counts only the problems whose home it is. Its **Shown
@@ -477,7 +479,8 @@ lines**. These are facts about which entries a place serves, and no record is co
 - **Operation**: a shared line whose records are shown elsewhere, such as at an including page.
 
 A function assigned to a name shows its own first line, such as `(value) => {`, because the saved
-evidence does not hold the name. SARIF names the places as related locations. JSON has them in
+evidence does not hold the name. In SARIF each problem of a row is one result with the row's
+`scan.cardId`, and names the places as related locations. JSON has the places and the rows in
 [`shared_code`](findings-schema.md#shared-code).
 
 <a id="xss-and-remediation-view"></a>
@@ -523,15 +526,45 @@ The report contains excerpts of your source. Protect it like the source.
   caller is Protected counts in Protected only. The Findings and Review columns of a part sum to its
   figure at the top, and the three figures to the total.
 - **Records keep their own lines.** Inside a problem the records form groups by raw status, check and
-  value origin. HTML and SARIF still group records of one kind at the same operation with the
-  same status in one row of an entry; such a saved group is shown only where its records have their
-  home. Text output writes each record of such a group on its own lines. Records with different statuses are never grouped, so a finding is not hidden behind a Review
-  row.
+  value origin. HTML still groups records of one kind at the same operation with the same status in
+  one row of an entry; such a saved group is shown only where its records have their home. Text
+  output writes each record of such a group on its own lines. Records with different statuses are
+  never grouped, so a finding is not hidden behind a Review row.
 - **JSON keeps every record.** The first one of a saved group lists the others in `grouped_use_ids`;
-  they carry `grouped_into`. In SARIF a group has the fingerprint `zazzlesSinkGroup/v1`, the other
-  entries as related locations and `properties.scan.groupedUseIds`.
+  they carry `grouped_into`. SARIF no longer follows the saved group.
+- **SARIF has one result for each problem**, with every record in `scan.members`
+  ([below](#why-sarif-has-fewer-results)).
 - **Independent claims on one operation**, such as an open redirect and a DOM XSS on the same
   navigation, are separate records and name each other in `linked_use_ids`.
+
+<a id="why-sarif-has-fewer-results"></a>
+
+### Why SARIF has fewer results than JSON has records
+
+JSON keeps one record for each entry and each way a value reaches an operation. SARIF gives one
+result for each problem, the unit the page counts, so it has fewer results than JSON has records.
+No record is lost: each result lists all of its records in `properties.scan.members`.
+
+**Example: one query, three callers.** In a small PHP application, `lookup()` in `lib/store.php`
+runs a query at line 8 for three pages:
+
+| Where | What it shows |
+| --- | --- |
+| HTML | One row of shared code, `lookup()`. Its problem at line 8 says "Confirmed · 1 route", "Poor practice · 1 route" and "Review · 1 route"; the callers' list gives each page its own result. |
+| Text | Each of the three records on its own lines, under the problem. |
+| JSON | Three records with their own `status`: `confirmed_vulnerability` for `/a.php`, `poor_practice` for `/b.php`, `needs_review` for `/c.php`. |
+| SARIF | One result, `kind` `fail`, level `warning`, at `lib/store.php` line 8, with the message "SQL Injection at lib/store.php:8: 3 records from 3 entries: Confirmed on /a.php; Poor practice on /b.php; Review on /c.php." `scan.members` holds the three records. |
+
+The result takes the rule, level and evidence of its worst record, here the Confirmed one. The
+others keep their own status and rule in `scan.members` and their entries as related locations.
+A result never claims a protection that a member lacks: a problem with one Protected and one
+Confirmed caller is a failing result.
+
+An export from an earlier build of the same report has three results at line 8, one for each
+status. At line 9 it has two: the Review record of `/a.php`, and a saved fold of the
+`/b.php` and `/c.php` records with `zazzlesSinkGroup/v1`. Now line 9 is one result with three
+members, so that key no longer names one result: it moves to `scan.previousFingerprints`, and the
+result is keyed by `zazzlesProblem/v1`. [What changed in SARIF](running-scans.md#sarif-migration)
 
 <a id="outbound-observations"></a>
 
@@ -604,7 +637,10 @@ execution failure, or a judge that stopped
 hold useful findings. Exit 2 is a wrong argument. There is no severity and no gate on findings.
 
 Older reports stay readable. HTML and SARIF made from them use the current presentation, and the
-saved evidence and answers do not change. Reports from before 2026-12-15 can hold the reasons
+saved evidence and answers do not change. A report saved before the rows of shared code were
+recorded shows them as computed for this view, and says "Grouped for this view". A report of a newer
+shared code rule than the build knows shows no rows of shared code: every record stays at its entry,
+and SARIF gives one result for each record. Reports from before 2026-12-15 can hold the reasons
 `follow_up_cap_reached` and `path_group_cap`, which the scanner no longer uses.
 [Which versions are accepted](findings-schema.md)
 

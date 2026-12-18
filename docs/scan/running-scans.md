@@ -289,7 +289,51 @@ looks for the manifest itself. The saved files stay as they are.
 
 SARIF holds the route, the status, the source evidence, the gaps and example repairs. The examples
 are suggestions that nobody tested, so the SARIF field `fixes` is never used. [How a result looks in
-SARIF](interpreting-results.md#counts-and-categories)
+SARIF](interpreting-results.md#why-sarif-has-fewer-results)
+
+SARIF has one result for each problem, as the page shows it: one operation, one type, one home.
+Its worst record represents it and gives its rule, level and location. `properties.scan.members`
+lists every record of the problem with its own entry, use, finding, status and rule, so each caller
+and its own result stay visible. `scan.home` names the home (`settings`, `shared` or `route`);
+a result in shared code has `scan.cardId`, and one at a page that includes the file has
+`scan.ownerEntryId` and `scan.directEntryId`. The run's `zazzles_shared_code` property says
+where the cards come from: `saved`, `view` for a report saved before cards, or `withheld` for a
+newer rule.
+
+The key `partialFingerprints["zazzlesProblem/v1"]` is the problem key: a SHA-256 of the file,
+the start and end byte and the type, with the entry for a problem at one entry or page, or the
+target for a setting. A problem in shared code has no entry in its key. The key stays when a
+caller joins or leaves, when a status changes or when another record becomes the worst. It
+changes when the operation moves, its type changes, or the problem gets another home, such as a
+problem that becomes shared. A record without a byte range has no key.
+[The fields](findings-schema.md#shared-code)
+
+`--export-sarif` of a report in the current format reads the saved findings and the saved cards,
+as the page does. A report in an older format is regenerated on a copy, and its run says
+`scan.presentationMode: regenerated`. A report of a newer shared code rule gives one result for
+each record, without a problem key, and a notification says so.
+
+<a id="sarif-migration"></a>
+
+#### SARIF from an earlier build
+
+Builds before 2026-12-18 wrote one result for each record or saved fold. A fold of records with
+one status at one operation had `zazzlesSinkGroup/v1` and listed the others in
+`scan.groupedUseIds`; an outbound observation had `zazzlesOutboundGroup/v1`. Now:
+
+- A result keeps an earlier key in `partialFingerprints` only when its members are exactly the
+  members of one earlier result and no other result would keep the same value.
+- Otherwise the members' earlier keys are listed in `properties.scan.previousFingerprints`, by
+  name. No continuity is promised for them.
+- `scan.groupedUseIds` is gone: read `scan.members`. `grouped_use_ids` and `grouped_into` stay in
+  the saved JSON.
+- A host that keys alerts by rule, file and line can close and reopen an alert once, such as
+  where a Confirmed and a Review record at one line were two results and are now one. A problem
+  whose records have two rules shows the worst record's rule. No code scanning host was tested.
+- Published samples made before this change still show the earlier form.
+
+A later rule may list the keys of earlier problems apart, as `scan.previousProblemKeys`; this
+build does not write it.
 
 <a id="analysis-naming-and-saved-report-compatibility"></a>
 

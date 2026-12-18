@@ -173,14 +173,17 @@ and value origin. Cards (`CardID`, `card:v1:`) and setting groups follow the rep
 HTML's "Start here" and text's `start here:` line name it, with the reach of its home (`startWords`). On a card or settings
 row the report package (`report/homes.go`, `problemBody`) prints by one rule, no record stands for another and what is
 printed once is linked: each record's own reason and repair (`recordReason`, built from its own fields; a saved fold's summary
-is never a reason and stays labelled on its record only while its counts hold for the records of its group), each distinct one
+is never a reason: it stays on its record, labelled, with the note that its counts are not current when they do not hold for
+the records of its group, as on entry rows; its reason's summary comes from a record of its group or of its fold), each distinct one
 once within a problem, with the group lines of the records that give it; a part an earlier reason gives in the same words is
 linked. Every record keeps its ID and anchor. Of each list block a line of two or more records prints once the items all its
 records have (`lineCommon`), and each record its other items; a later record leaves out a block that is one value and equal
 to the group's first record's, IDs aside (`recordEvidence`), with one "same as" line. A group counts once in the displayed and
 confirmed groups (`data-group-unit` for the filter). Each source excerpt is printed once per row (`excerptIndex`, keyed by
-file, byte range and text); every later use links to it. `homes_rebuild_test.go` rebuilds every record from the page and
-compares it with the saved record. The places of rule 1
+file, byte range and text); every later use links to it. `homes_rebuild_test.go` rebuilds every record from the page, its
+blocks that are one value included, and compares it with the saved record. Text (`text.go`, `groups`) writes every record on
+its own lines and compares none with another; only the summary of a reason is written once in a problem and named by number.
+The same file rebuilds every record from the text. The places of rule 1
 that are no line of a card stay a list of facts, with their old `review-place-` anchors.
 
 The members and the rule are in [shared code](../../docs/scan/findings-schema.md#shared-code), the decision in
@@ -262,8 +265,8 @@ description, an interpretation, a repair approach and its coverage.
 - A published ID keeps its meaning. A label says what is looked at, so it is "Input Validation", not "Poor Input Validation".
 
 **Groups.** Records of one kind at one operation with one status are shown as one row. `groupSinks` marks the members with
-`grouped_into`; JSON keeps every record with its own evidence and assessment. HTML and text use a saved group only within one
-home: a member whose home differs from its representative's is shown at its own home and links to it, and the old anchors of a
+`grouped_into`; JSON keeps every record with its own evidence and assessment. HTML uses a saved group only within one
+home, and text writes each of its records on its own lines: a member whose home differs from its representative's is shown at its own home and links to it, and the old anchors of a
 group stay on the item that now holds its representative. Records with different statuses are never grouped,
 so a finding cannot hide behind a Review row. Outbound observations also need the same proof of their destination
 (`outbound_grouping.go`).

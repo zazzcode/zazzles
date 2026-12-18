@@ -437,10 +437,15 @@ records form groups by result, check and value origin:
   same one, names its place, says "shown above" and links to the text. **Additional source
   context** lists only places that the record does not show otherwise.
 - The summary the scanner wrote for a whole saved fold is never a reason. Its first record shows it,
-  labelled **Saved text of this record**, while its counts are those of the records of its group.
-  When the fold holds other records than its group, its counts are no longer true and it is not
-  shown, in HTML or in text output.
+  labelled **Saved text of this record**. When the fold holds other records than its group, the
+  label adds that its counts are not current, as on entry rows. That record's reason shows the
+  summary of another record of its group or its fold that gives the same reason, when the saved text
+  begins with it, and otherwise no summary.
 - **Settings** rows show their problems the same way.
+- **Text output** writes every record on its own lines: title, result, ID, entry, context, inputs,
+  gaps, judgment, assessment, blocking and linked counts, and its check. No line stands for another
+  record. Only a summary is written once in a problem, as `summary 1: …`, and each record names it
+  with `summary=1`. A saved fold's text stands on its record, labelled as in HTML.
 
 Below an open row, **All entries behind this place** lists each caller once, with its own result for
 each problem there and links to its record and back to its entry. The first ten are shown; the rest
@@ -518,9 +523,9 @@ The report contains excerpts of your source. Protect it like the source.
   caller is Protected counts in Protected only. The Findings and Review columns of a part sum to its
   figure at the top, and the three figures to the total.
 - **Records keep their own lines.** Inside a problem the records form groups by raw status, check and
-  value origin. HTML, text and SARIF still group records of one kind at the same operation with the
+  value origin. HTML and SARIF still group records of one kind at the same operation with the
   same status in one row of an entry; such a saved group is shown only where its records have their
-  home. Records with different statuses are never grouped, so a finding is not hidden behind a Review
+  home. Text output writes each record of such a group on its own lines. Records with different statuses are never grouped, so a finding is not hidden behind a Review
   row.
 - **JSON keeps every record.** The first one of a saved group lists the others in `grouped_use_ids`;
   they carry `grouped_into`. In SARIF a group has the fingerprint `zazzlesSinkGroup/v1`, the other

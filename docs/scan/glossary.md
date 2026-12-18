@@ -41,14 +41,24 @@ the same definitions.
   answer never fills a gap in the evidence.
 - **Family:** a group of checks that you can select together, such as `sql`.
   [Families](running-scans.md#analyzer-families)
-- **Home:** the one place in the report where a record is shown with its full detail: the Settings
-  part for a setting that holds beyond one entry, otherwise its entry. Other places link to it.
+- **Home:** the one place in the report where a problem is shown with all its records: the Settings
+  part for a setting that holds beyond one entry, a page for a file it includes that one other entry
+  opens directly, a row of shared code and middleware for an operation that two or more entries
+  reach, otherwise its entry. Other places link to it.
   [Where each problem is shown](interpreting-results.md#where-each-problem-is-shown)
+- **Caller:** an entry that reaches a shared place: a route, a browser entry or a function entry. A
+  shared place lists each caller once, with its own result. [Shared code and
+  middleware](interpreting-results.md#shared-code)
 - **Model-resolved:** the status rests on a point that the scanner could not settle and the model
   answered with evidence that was checked. [Model-resolved
   records](interpreting-results.md#model-resolved-records)
+- **Problem:** one operation and one type, such as SQL Injection, in one place. It can stand for
+  many records and is counted once, by its worst result. [Where each problem is
+  shown](interpreting-results.md#where-each-problem-is-shown)
 - **Poor practice:** an established weak construction that is worth a repair without a demonstrated
   exploit.
+- **Shown elsewhere:** the column of an entry row that counts, each once, the problems the entry
+  reaches whose home is elsewhere: a shared place, an including page or a settings group.
 - **Source, transfer, sink:** where a value comes from, how it is carried, and the operation that uses
   it. They are relations in the source, not a trace of a running program.
 - **True positive:** the named finding is right about its own claim. A poor practice that is right does

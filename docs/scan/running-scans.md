@@ -242,10 +242,13 @@ and discovery).
 uses. These totals cover the whole run. The result of one use is in `judgment.uses`. An operation
 that the scanner did not find is in none of these counts.
 
-Every scan that writes files also prints one line about [shared code](interpreting-results.md#shared-code):
+Every scan that writes files also prints one line about
+[shared code and middleware](interpreting-results.md#shared-code): the places on its rows, the
+problems to check there and in the whole report, each counted once, and the facts listed after the
+rows:
 
 ```text
-scan: shared code: 2 operations and 1 function the input passes through, reached by 2+ entries, hold 2 findings; 0 wrappers; middleware not listed; see Shared code in findings.html
+scan: shared code and middleware: 2 places on 2 cards, reached by 2+ entries, hold 2 problems to check (0 findings, 2 review); problems to check in all 4 (settings 0, single entries 2); 1 function the input passes through and 0 wrappers listed as facts; middleware not listed; see Shared code and middleware in findings.html
 ```
 
 [Fields and diagnostic codes](findings-schema.md#run-manifest) ·

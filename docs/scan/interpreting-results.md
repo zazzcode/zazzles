@@ -307,18 +307,45 @@ JSON, SARIF (`scan.strategy`) and the Agent packet carry the same choice
 
 ### Where each problem is shown
 
-Each record of the report is shown once, with its full detail, in one place: its home. Other places
-that concern it link to it instead of repeating it.
+A **problem** is one operation, such as one query call, and one type, such as SQL Injection, in one
+place. It can stand for many records: one for each entry and each way the value reaches it. The report
+shows each problem once, with all its records, in one place: its home. Every other place that concerns
+it links there. The rule asks four questions in this order:
 
-- **A setting that holds beyond one entry** has its home in the [Settings](#settings) part. The entry
-  the scan recorded it on, its carrier, links to it and is not its cause.
-- **Every other record** has its home at its entry, in the entry rows. This includes a setting written
-  for one entry, such as a directory listing at one mount.
-- **Shared code** is a map, not a home: it lists the places that two or more entries reach and links to
-  the records at their entries ([Shared code](#shared-code)).
+1. **Is it a setting that holds beyond one entry?** Then its home is the [Settings](#settings) part.
+   A setting written for one entry, such as a directory listing at one mount, stays at that entry.
+2. **Is it in a file that one page includes and one other entry opens directly?** Then its home is
+   that page, at its entry row. The row says that the other entry also opens the file, with that
+   entry's own result.
+3. **Do two or more entries reach the operation?** Then its home is a row of
+   [Shared code and middleware](#shared-code): the function that holds the operation, or the code line
+   when the report records no function around it. Every entry counts as a caller, a route, a browser
+   entry or a function entry alike, and a caller whose result is Protected or Not Applicable counts too.
+4. **Otherwise** its home is its entry.
 
-The totals count each record once, at its home. Records that the scan grouped are counted as one
-group where the group is shown.
+Two entries make a shared place, never one entry reaching the same line twice. A wrapper that only
+registers several handlers does not move their records: each handler's records stay at its entry. A
+record whose place the scan cannot pin down, such as a line read in two versions, stays at its entry.
+
+The figures at the top and the Findings, Review and Protected columns count each problem once, in its
+home, by its worst result. An entry row counts only the problems whose home it is. Its **Shown
+elsewhere** column counts, each once, the problems it reaches whose home is a row of shared code, an
+including page or a settings group that holds it: an entry of an application with four application
+settings shows 4 for them. Open the row to follow the links, with the entry's own result for each.
+
+**Example: `notify()` in juice-shop.** The function in `lib/webhook.ts` sends a request at line 18
+and writes a log line at line 40. A free scan finds 43 routes and one function entry that reach it,
+so it is one row of shared code with 44 entries behind it and three problems: at line 18 Outbound
+Request Safety, reached by the 43 routes, and Server-Side Request Forgery, reached by the function
+entry; at line 40 Sensitive Data Logging, reached by the 43 routes. Each problem is shown once, on
+that row. Each route shows 2 under Shown elsewhere and the function entry 1; each links to the row
+and has its own line, with its own result, in the list of callers below it.
+
+**Example: `dvwaHtmlEcho()` in dvwa.** The function at line 388 of
+`dvwa/includes/dvwaPage.inc.php` writes a page for 25 routes and one function entry. Reflected and
+stored XSS at that line are two problems, two blocks of one row: you repair each in its own way.
+Records of one problem that reach it with different results or from different value origins form
+their own groups, each with its reason and repair.
 
 <a id="settings"></a>
 
@@ -340,11 +367,18 @@ the setting holds beyond one entry:
 A setting written for one entry, such as a directory listing at one mount, stays with that entry
 ([where each problem is shown](#where-each-problem-is-shown)).
 
-Each setting is one row, with the same columns as the entry rows and one more: **Entries behind it**
-counts the entries the setting covers, such as "6 entries of the application". A setting for a
-directory or prefix whose entries are not listed shows its scope ("under public"), and a setting whose
-reach is not recorded says "not recorded". Unknown reach is a limit, not zero. The status chips count
-records, including checks folded into the row; the Findings, Review and Protected columns count rows.
+The part opens with one line that counts its rows by reach: App-wide, For a scope and Scope not
+recorded. Its groups, one for each application or scope, come in repair order: the most entries with
+an open result first, then the most entries, then the worst result; a group whose reach is not
+recorded comes last. Inside a group the worst result comes first, then the file and the place in it.
+
+Each row is one setting problem: one place and what it holds for. Several checks read at one place,
+such as two cookie options on one call, are one row whose checks are its details, each with its own
+record; the row counts once, by its worst result. Its columns are those of the entry rows, with
+**Entries behind it** in seventh place: the entries the setting covers, such as "6 entries of the
+application". A setting for a directory or prefix whose entries are not listed shows its scope
+("under public"), and a setting whose reach is not recorded says "not recorded". Unknown reach is a
+limit, not zero. The status chips count records; the Findings, Review and Protected columns count rows.
 
 Every record needs an entry, so Code Scan records each setting on one: the carrier route. That entry is
 not the cause of the setting, and changing it does not change the setting. Its row links to the
@@ -366,52 +400,76 @@ JSON has the reach in [`setting_scope`](findings-schema.md#settings) of the use.
 
 <a id="shared-code"></a>
 
-### Shared code
+### Shared code and middleware
 
-The "Shared code" section, after the settings, lists the places in the code that two or more entries reach.
-Each record stays at its home and the list links to it ([where each problem is shown](#where-each-problem-is-shown)):
+The "Shared code and middleware" part comes after the settings. Each row is one place that two or
+more entries reach: a function, or one code line when the report records no function around it
+([where each problem is shown](#where-each-problem-is-shown)). The rows start in repair order: the
+most entries with an open result first, then the most entries, then the worst result. Select the
+Findings, Review and Protected header to put the worst result first.
 
-- **Operation**: the same operation, such as one query in a helper that several routes call.
-- **Function the input passes through**: a function on the path of a request value, such as a helper that
-  reads a cookie and returns it. "Input recorded here" says that the analyzer recorded the input
+A row has the columns of the entry rows. Findings, Review and Protected count the problems at the
+place, each once, by the worst result among its callers. **Entries behind it** counts the distinct
+entries that reach it, by kind when the kinds differ: "44 entries · 43 routes · 1 function entry".
+Open the row to see each line of the place with its problems. Each problem names how many entries it
+affects and how many have each result, such as "Confirmed · 1 route" and "Protected · 1 route", and
+shows its records in groups by result and value origin, each with its reason and repair.
+
+Below an open row, **All entries behind this place** lists each caller once, with its own result for
+each problem there and links to its record and back to its entry. The first ten are shown; the rest
+open with one control. A link from an entry row shows that caller's line even when the row is
+closed.
+
+Read it as a guide to repair, not as proof:
+
+- Repair once, check each caller. One repair does not have to be enough for all: callers can need
+  different repairs, and a repair covers only the values that pass through it.
+- A caller without a finding is listed so that you check it, not because it is safe.
+- Recorded callers only: others may exist. Search the code before you change a shared place.
+- A run of selected entries sees only those, and says so; a place shared with other entries can then
+  stay at its entry.
+- Registered functions and middleware are not recorded in this report, so a missing middleware proves
+  nothing.
+- A report without function rows, written before they were recorded, shows one row for each shared
+  code line and says so.
+
+The part ends with a folded list, **Functions an input passes through, wrappers and other shared
+lines**. These are facts about which entries a place serves, and no record is counted there:
+
+- **Function the input passes through**: a function on the path of a request value, such as a helper
+  that reads a cookie and returns it. "Input recorded here" says that the analyzer recorded the input
   inside that function, which is not necessarily where the code reads it.
-- **Wrapper**: a function that the framework analysis recorded around several handlers. The row also
-  names the entries in the same folders that have no listed wrapper or another one.
+- **Wrapper**: a function that the framework analysis recorded around several handlers. The entry
+  names the entries in the same folders that have no listed wrapper or another one. A wrapper lists
+  the entries that record it, so it is not a complete list of callers.
+- **Operation**: a shared line whose records are shown elsewhere, such as at an including page.
 
-Each row names the place and how many entries, findings and Review items reach it. Expand it to see
-the entries, those with a finding first. A function assigned to a name shows its own first line, such as
-`(value) => {`, because the saved evidence does not hold the name.
-
-Read it as a map, not as advice:
-
-- One repair may not be enough. Callers can need different repairs, and a repair covers only the
-  values that pass through it.
-- An entry without a finding is listed so that you check it, not because it is safe.
-- It is not a complete list of callers. Only entries with a recorded use are in it. Search the code for
-  others before you change a shared place.
-- A run of selected entries sees only those. "No shared place" then speaks only of the selection.
-- Middleware is not listed, so a missing middleware proves nothing. Functions that only hold a
-  connection or session object are not listed either.
-- A report written before this list existed says so in its Scope section.
-
-SARIF names the places as related locations. JSON has them in
+A function assigned to a name shows its own first line, such as `(value) => {`, because the saved
+evidence does not hold the name. SARIF names the places as related locations. JSON has them in
 [`shared_code`](findings-schema.md#shared-code).
 
 <a id="xss-and-remediation-view"></a>
 
 ## Use the HTML report
 
-- Each row is one entry. Server entries and browser entries have separate sections. A browser row names
-  a component or source file instead of a route.
-- Rows with the most findings come first, then Review, then Protected. Select **Entry** or the
-  Findings, Review and Protected header to sort by it, and again to reverse.
+- The page has three parts, in this order: Settings, Shared code and middleware, and the entries.
+  The figures at the top count the problems to check, Findings and Review, each once: in settings, in
+  shared code and middleware with the number of places, and at single entries. The line below says
+  how many records they stand for and counts the Protected and Not Applicable problems apart.
+  **Start here** leads to the first shared place with an open result.
+- In the entries part each row is one entry. Server entries and browser entries have separate
+  tables. A browser row names a component or source file instead of a route.
+- Entry rows with the most findings come first, then Review, then Protected, then the most problems
+  shown elsewhere. Select **Entry**, the Findings, Review and Protected header or **Shown elsewhere**
+  to sort by it, and again to reverse. Each table sorts its own rows.
 - Select a category to open its definition, coverage and repair approach. All definitions are also
   in the glossary below the rows.
-- **Hide protected results** leaves findings and Review. It also hides entries that have only
-  protected results and no coverage gap. **Show Not Applicable results** adds those. Neither changes
-  the totals or the saved files.
+- **Hide protected results** leaves findings and Review. It also hides rows that have only protected
+  results, no coverage gap and nothing shown elsewhere. **Show Not Applicable results** adds those.
+  Neither changes the totals or the saved files.
+- A link to an old anchor of a grouped row or a setting still leads to the record it stood for.
 - The page needs no server and no network. Without JavaScript you see every row, findings first, and
-  cannot sort or filter.
+  can open rows and follow links, but cannot sort or filter. A printed page shows every caller.
 
 The report contains excerpts of your source. Protect it like the source.
 
@@ -419,16 +477,18 @@ The report contains excerpts of your source. Protect it like the source.
 
 - **Categories overlap.** One record about a query can carry SQL Injection and Input Validation and is
   still one record. Do not add the counts of categories. A category is not a verdict.
-- **HTML, text and SARIF group** records of one kind at the same operation with the same status in one
-  row. The row says how many records and entries it stands for. Records with different statuses are never
-  grouped, so a finding is not hidden behind a Review row.
-- **JSON keeps every record.** The first one of a group lists the others in `grouped_use_ids`; they
-  carry `grouped_into`. In SARIF a group has the fingerprint `zazzlesSinkGroup/v1`, the other entries as
-  related locations and `properties.scan.groupedUseIds`.
-- **Findings, Review, Protected and Not Applicable** are counted after grouping. The Not Applicable
-  count includes the rows that are hidden at first.
-- **Counts are records, not unique vulnerabilities.** Code that several routes share can appear under
-  each of them.
+- **The columns count problems**, each once, in its home, by its worst result: a problem with a
+  Confirmed and a Protected caller counts once in Findings and not in Protected. A problem whose every
+  caller is Protected counts in Protected only. The Findings and Review columns of a part sum to its
+  figure at the top, and the three figures to the total.
+- **Records keep their own lines.** Inside a problem the records form groups by raw status, check and
+  value origin. HTML, text and SARIF still group records of one kind at the same operation with the
+  same status in one row of an entry; such a saved group is shown only where its records have their
+  home. Records with different statuses are never grouped, so a finding is not hidden behind a Review
+  row.
+- **JSON keeps every record.** The first one of a saved group lists the others in `grouped_use_ids`;
+  they carry `grouped_into`. In SARIF a group has the fingerprint `zazzlesSinkGroup/v1`, the other
+  entries as related locations and `properties.scan.groupedUseIds`.
 - **Independent claims on one operation**, such as an open redirect and a DOM XSS on the same
   navigation, are separate records and name each other in `linked_use_ids`.
 

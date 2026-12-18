@@ -142,6 +142,9 @@ func TestModelAnswersAgreeWithHTML(t *testing.T) {
 			a[1]["status"], f[1]["assessment_state"] = "not_run", "not_run"
 			for _, finding := range f {
 				finding["status"], finding["record_type"] = "needs_evidence", "analysis"
+				// Without answers the strategy is the kind's, not established.
+				finding["strategy"] = map[string]any{"primary": "bind-values", "also": []any{}, "established": false,
+					"basis": "kind", "matched": map[string]any{}, "reason": nil}
 			}
 		}, func(l modelAnswerLine) bool { return len(l.rows) == 0 && l.statusFromAssessment == "false" }},
 		{"scanner rule", func(a, f []map[string]any) {
@@ -166,6 +169,7 @@ func TestModelAnswersAgreeWithHTML(t *testing.T) {
 				findings = append(findings, v.(map[string]any))
 			}
 			tc.edit(assessments(report), findings)
+			restateSharedPlaces(report)
 			raw := scanJSON(t, report)
 			dir := writeScanPair(t, raw, nil)
 			var page, stderr bytes.Buffer
@@ -197,4 +201,70 @@ func TestModelAnswersAgreeWithHTML(t *testing.T) {
 			}
 		})
 	}
+}
+
+// restateSharedPlaces gives each saved shared place the final statuses and
+// counts of its listed uses after a test changed them, in the scanner's
+// order of places: most findings, then most Review, then most entries, then
+// ID.
+func restateSharedPlaces(report map[string]any) {
+	shared, _ := report["shared_code"].(map[string]any)
+	if shared == nil {
+		return
+	}
+	status := map[string]string{}
+	for _, v := range report["findings"].([]any) {
+		f := v.(map[string]any)
+		status[f["use_id"].(string)] = f["status"].(string)
+	}
+	group := func(s string) string {
+		switch s {
+		case "confirmed_vulnerability", "poor_practice":
+			return "findings"
+		case "needs_review", "needs_evidence", "supported_potential":
+			return "review"
+		case "protected_for_claim":
+			return "protected"
+		}
+		return "not_applicable"
+	}
+	places := shared["places"].([]any)
+	for _, v := range places {
+		p := v.(map[string]any)
+		counts := map[string]float64{"entries": float64(len(p["entries"].([]any)))}
+		for _, e := range p["entries"].([]any) {
+			e := e.(map[string]any)
+			var listed []string
+			finding := false
+			for _, id := range stringList(e["use_ids"]) {
+				if !slices.Contains(listed, status[id]) {
+					listed = append(listed, status[id])
+				}
+				counts[group(status[id])]++
+				finding = finding || group(status[id]) == "findings"
+			}
+			if finding {
+				counts["entries_with_finding"]++
+			}
+			slices.Sort(listed)
+			e["statuses"] = listed
+		}
+		out := map[string]any{}
+		for _, key := range []string{"entries", "entries_with_finding", "findings", "review", "protected", "not_applicable"} {
+			out[key] = counts[key]
+		}
+		p["counts"] = out
+	}
+	count := func(p any, key string) float64 { return p.(map[string]any)["counts"].(map[string]any)[key].(float64) }
+	slices.SortStableFunc(places, func(a, b any) int {
+		for _, key := range []string{"findings", "review", "entries"} {
+			if x, y := count(a, key), count(b, key); x != y {
+				if x > y {
+					return -1
+				}
+				return 1
+			}
+		}
+		return strings.Compare(a.(map[string]any)["id"].(string), b.(map[string]any)["id"].(string))
+	})
 }

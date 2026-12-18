@@ -1,6 +1,7 @@
 package codescan
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 )
@@ -14,6 +15,12 @@ type observedRequest struct {
 	required bool
 }
 
+// judgedFollowUpPercent is the follow-up share a judged run records: no share
+// limits follow-ups, so they never outnumber the assessment requests. A judged
+// run that records another share is refused like any other cap that
+// contradicts the run, as the scanner's reader does.
+const judgedFollowUpPercent = 100
+
 func validateJudgment(j scanJudgment, i reportIndex, r report) error {
 	if j.Uses == nil || j.Attempts == nil || j.FollowUpBase == nil || len(j.Uses) != len(i.uses) ||
 		j.Guidelines == nil || j.QuestionVersions == nil || j.Reasons == nil || j.ReusePolicy != "equivalent_completed_requests" {
@@ -26,13 +33,16 @@ func validateJudgment(j scanJudgment, i reportIndex, r report) error {
 	if len(j.Caps) != len(keys) {
 		return referenceError("invalid judgment cap keys")
 	}
+	if share, ok := j.Caps["follow_up_percent"]; ok && oneOf(j.Stop.State, "finished", "stopped") && share != judgedFollowUpPercent {
+		return referenceError(fmt.Sprintf("judgment.caps: a judged run records follow_up_percent %d", judgedFollowUpPercent))
+	}
 	for _, k := range keys {
 		if n, ok := j.Caps[k]; !ok || n < 0 {
 			return referenceError("invalid judgment cap")
 		}
 	}
-	base, share := *j.FollowUpBase, j.Caps["follow_up_percent"]
-	if base < 0 || base > j.Caps["use_limit"] || share > 100 || j.Discovery.Limit < 0 || !j.Discovery.Enabled && j.Discovery.Limit != 0 {
+	base := *j.FollowUpBase
+	if base < 0 || base > j.Caps["use_limit"] || j.Discovery.Limit < 0 || !j.Discovery.Enabled && j.Discovery.Limit != 0 {
 		return referenceError("invalid effective judgment limit")
 	}
 	switch j.Stop.State {
@@ -124,7 +134,7 @@ func validateJudgment(j scanJudgment, i reportIndex, r report) error {
 		counts[row.Outcome]++
 		uses[row.UseID] = row
 	}
-	if base > slots || followCount > base/100*share+base%100*share/100 {
+	if base > slots || followCount > base {
 		return referenceError("judgment jobs exceed configured limits")
 	}
 	for _, row := range j.Uses {
@@ -406,12 +416,8 @@ func sameSavedGroups(gs []judgmentPathGroup, a assessment) bool {
 }
 
 func indexJudgmentGroups(dst map[judgmentKey]observedRequest, use, phase string, groups []judgmentPathGroup, aggregate string, completed, transport bool) (int, error) {
-	// Before 2026-12-15 a record was judged in at most five groups: later
-	// groups are not_run with a null digest and only the first five are
-	// digested. Current reports judge and digest every group.
-	const legacyJudgedGroups = 5
 	digests := make([]string, len(groups))
-	legacy, slots := true, 0
+	slots := 0
 	sawComplete := false
 	for i, g := range groups {
 		sha := str(g.Digest)
@@ -419,7 +425,6 @@ func indexJudgmentGroups(dst map[judgmentKey]observedRequest, use, phase string,
 			g.Status == "completed" && sha == "" {
 			return 0, referenceError("invalid judgment group proof")
 		}
-		legacy = legacy && (i < legacyJudgedGroups || g.Status == "not_run" && sha == "")
 		sawComplete = sawComplete || g.Status == "completed"
 		digests[i] = sha
 		if sha != "" {
@@ -429,10 +434,8 @@ func indexJudgmentGroups(dst map[judgmentKey]observedRequest, use, phase string,
 			}
 		}
 	}
+	// The aggregate digest covers every group.
 	want := digest([]byte("path-groups:" + strings.Join(digests, ",")))
-	if legacy && len(digests) > legacyJudgedGroups && aggregate != want {
-		want = digest([]byte("path-groups:" + strings.Join(digests[:legacyJudgedGroups], ",")))
-	}
 	if completed != sawComplete || aggregate != want {
 		return 0, referenceError("judgment group aggregate disagrees")
 	}

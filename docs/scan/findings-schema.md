@@ -21,7 +21,8 @@ scan: this report has schema_version 3; this build reads schema_version 4: resca
 | Saved report | Offline HTML and SARIF | Remediation reader |
 | --- | --- | --- |
 | `schema_version` 4 and `presentation_version` 7 | Validate the saved records before rendering | Validate the same persisted evidence. Qualification also needs run provenance, input and coverage evidence, and independent pins |
-| Another version, or a `source_schema_version` | Exit 1 with the message above | Reject |
+| Another version, a `source_schema_version`, or shared code of another rule | Exit 1 with the message above | Exit 1 with `invalid_schema` and the same message; no inspection or packet |
+| A key this build does not write | Read; the key is ignored, except inside a finding's `strategy`, which is closed and refuses it | The same |
 | Malformed input, missing or null `uses` | Exit 1, report the reason on stderr, and leave stdout empty | Reject |
 
 ## Structural projection
@@ -150,7 +151,7 @@ evidence omission describes what was withheld from a bounded request. A
 | `assessment.answers` | Raw versioned model choices when present. Keep question version and request digest with the answers. |
 | `assessment.finding_status`, `assessment.path_groups[].finding_status` | Recorded assessment outcome when present. It uses the status vocabulary below and can differ from supported presentation. |
 | `findings[].blocking_evidence[]` | For a Review record, what stopped a verdict: `kind`, `detail` and `source`. `policy` is a rule that decides after the judgment. `scanner` is a gap of the record or required evidence that is missing. |
-| `assessment.follow_up.status` | What happened to the one follow-up question of a record: `sent`, `answered_by_contract` (the request already described the item), `unresolved` (the scanned source does not define the item exactly once), `not_sent` (the record is no assessed Review record of its own) or `failed`. Reports from before 2026-12-15 can have `follow_up_cap_reached`. |
+| `assessment.follow_up.status` | What happened to the one follow-up question of a record: `sent`, `answered_by_contract` (the request already described the item), `unresolved` (the scanned source does not define the item exactly once), `not_sent` (the record is no assessed Review record of its own) or `failed`. |
 | `findings[].model_resolved` | Present when the status rests on a point that the model settled: provider, model, question versions, the cited evidence and the blockers it resolved. |
 | `findings[].status` | One of the [saved statuses](interpreting-results.md#current-presentation-statuses). |
 | `findings[].record_type` | `finding` for vulnerability and practice outcomes, `protection` for scoped protection, and `analysis` for review and advisory outcomes. |
@@ -605,20 +606,19 @@ Split requests use their saved group index. Discovery groups keep proposal order
 
 `follow_up_base_requests` counts logical assessments before follow-up. The
 reader checks the base against actual primary requests, eligible non-reused
-slots with saved digests, and the configured use limit. Follow-ups never exceed the floor of the base multiplied by
-`follow_up_percent / 100`. Runs since 2026-12-15 record 100: every record that qualifies gets its one
-follow-up. An older report's 25 is historical. Each dispatched job uses one slot, including a
+slots with saved digests, and the configured use limit. Follow-ups never exceed the base. A
+judged run records `follow_up_percent` 100: every record that qualifies gets its one follow-up. Both
+readers refuse a judged run that records another share with `invalid_reference`, as any other cap
+that contradicts the run. Each dispatched job uses one slot, including a
 failed job. Its status, digest when available and path groups stay in
 `uses[].follow_up`, even when the primary judgment remains the final result.
 A null value means no job was dispatched. A follow-up requires prior transport
 for a completed primary assessment or completed primary split group. A zero
-base or share permits zero jobs. Primary and follow-up split
-requests dispatch every group, and the aggregate digest covers every group. Reports written before
-2026-12-15 dispatched groups 0–4 only: later groups keep `not_run`, a null digest and the reason
-`path_group_cap`, and the aggregate covers the first five.
+base permits zero jobs. Primary and follow-up split requests dispatch every group, and the
+aggregate digest covers every group; a digest over fewer groups is refused.
 
 A skipped use records the matching typed `gate`. A `request_cap` gate, written
-since 2026-12-15 only by a limited test run, records available and required use slots. Preflight records bytes or tokens per minute. Other
+only by a limited test run, records available and required use slots. Preflight records bytes or tokens per minute. Other
 gates have null quantities, and other outcomes have a null gate. See the saved
 assessment for the model answer and the finding for the presented status.
 

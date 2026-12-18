@@ -91,7 +91,7 @@ func TestManifestClosedShapeAndAppliedScope(t *testing.T) {
 // the profile validator checks when each section must be present as an object
 // or null. Object field types and constraints outside shape remain public API.
 func TestManifestShapeSchemaPin(t *testing.T) {
-	const recorded = "9153f0b22618c671f9b2c51ad476a25485e699f529a24d22d021343948d0897a"
+	const recorded = "f897f45c4ba875ce9df4bb654d1039cd4101ff1c1e633ddba27e5c4858f1885e"
 	raw, err := os.ReadFile("../../../docs/scan/schema/zazzles.scan.run.v1.schema.json")
 	if err != nil {
 		t.Fatal(err)

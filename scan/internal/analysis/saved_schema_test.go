@@ -52,7 +52,7 @@ func TestSavedReportSchema(t *testing.T) {
 		{name: "explicit zero origin", data: strings.Replace(empty, `"uses":[]`, `"uses":[],"source_schema_version":0`, 1), rejectAt: "$.source_schema_version"},
 		{name: "other presentation", data: strings.Replace(empty, `"presentation_version":7`, `"presentation_version":6`, 1), rejectAt: "$.presentation_version"},
 		{name: "null presentation", data: strings.Replace(empty, `"presentation_version":7`, `"presentation_version":null`, 1), rejectAt: "$.presentation_version"},
-		{name: "legacy association", data: strings.Replace(row, `"id":"u"`, `"id":"u","route_id":"r"`, 1), rejectAt: "$.uses[0].route_id"},
+		{name: "key no build writes is an unknown key", data: strings.Replace(row, `"id":"u"`, `"id":"u","route_id":"r"`, 1)},
 		{name: "empty use ID", data: strings.Replace(row, `"id":"u"`, `"id":""`, 1), rejectAt: "$.uses[0].id"},
 		{name: "unknown assessment state", data: strings.Replace(row, `"status":"not_run"`, `"status":"protected_for_claim"`, 1), rejectAt: "$.uses[0].assessment.status"},
 		{name: "unknown raw status", data: strings.Replace(row, `"finding_status":"needs_evidence"`, `"finding_status":"vulnerable"`, 1), rejectAt: "$.uses[0].assessment.finding_status"},

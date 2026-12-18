@@ -20,8 +20,6 @@ const (
 	sharedMiddlewareNote = "Middleware is not listed in this report. That no middleware is listed proves nothing about an entry."
 	sharedListedNote     = "Only entries with a recorded use are listed, and a wrapper lists the entries that record it, " +
 		"so this is not a complete list of callers. Search the code for other callers before changing a shared place."
-	sharedNewerNote = "These places were recorded by a newer rule version than this build knows. " +
-		"Places of a role this build does not know are not shown."
 	sharedAbsentNote     = "Shared code is not recorded by the build that wrote this report."
 	sharedEntryScopeNote = "This run analyzed only selected entries. Places are counted only within those entries; " +
 		"shared use by entries outside the selection is not shown."
@@ -32,11 +30,12 @@ const (
 )
 
 // sharedCodeCaptureBytes reads a judged report of the scanner, pinned by the
-// scanner's TestSharedCodeCapture.
+// scanner's TestSharedCodeCapture; name is a folder under shared-code-capture,
+// such as rule2/js.
 func sharedCodeCaptureBytes(t *testing.T, name string) []byte {
 	t.Helper()
 	file := filepath.Join("..", "..", "scan", "cli", "testdata", "shared-code-capture", name, "findings.json")
-	if name == "hostile" {
+	if filepath.Base(name) == "hostile" {
 		file += ".gz"
 	}
 	raw, err := os.ReadFile(file)
@@ -197,13 +196,12 @@ func checkSharedResponse(t *testing.T, report, result map[string]any, ids map[st
 // TestScanPacketSharedPlaces is AC-11: the packet carries every place a
 // selected item belongs to once per response, refers to it from each item,
 // lists callers outside the selection with their work IDs, says when the
-// report records no list and carries the fixed sentences of the rule
-// version.
+// report records no list and carries the fixed sentences of the rule.
 func TestScanPacketSharedPlaces(t *testing.T) {
 	known := []string{"operation", "value_step", "wrapper"}
 	for _, name := range []string{"js", "py", "php", "next", "hostile"} {
 		t.Run(name, func(t *testing.T) {
-			raw := sharedCodeCaptureBytes(t, name)
+			raw := sharedCodeCaptureBytes(t, "rule2/"+name)
 			report := decodeSaved(t, raw)
 			result, ids := sharedPacket(t, raw, nil)
 			if !slices.Equal(notesOf(result), []string{sharedIntroNote, sharedMiddlewareNote, sharedListedNote, sharedOnlyFamiliesNote}) {
@@ -252,7 +250,7 @@ func TestScanPacketSharedPlaces(t *testing.T) {
 	}
 
 	t.Run("hostile text", func(t *testing.T) {
-		raw := sharedCodeCaptureBytes(t, "hostile")
+		raw := sharedCodeCaptureBytes(t, "rule2/hostile")
 		report := decodeSaved(t, raw)
 		result, _ := sharedPacket(t, raw, nil)
 		titles := map[string]string{}
@@ -293,7 +291,7 @@ func TestScanPacketSharedPlaces(t *testing.T) {
 	})
 
 	t.Run("callers outside the selection", func(t *testing.T) {
-		raw := sharedCodeCaptureBytes(t, "js")
+		raw := sharedCodeCaptureBytes(t, "rule2/js")
 		report := decodeSaved(t, raw)
 		// One item at the value step: its place lists the other entry's
 		// use, outside the selection, with that item's work ID.
@@ -325,7 +323,7 @@ func TestScanPacketSharedPlaces(t *testing.T) {
 	})
 
 	t.Run("older report", func(t *testing.T) {
-		report := decodeSaved(t, sharedCodeCaptureBytes(t, "js"))
+		report := decodeSaved(t, sharedCodeCaptureBytes(t, "rule2/js"))
 		delete(report, "shared_code")
 		result, _ := sharedPacket(t, scanJSON(t, report), nil)
 		if result["shared_code_recorded"] != false || result["shared_places"] != nil {
@@ -344,7 +342,7 @@ func TestScanPacketSharedPlaces(t *testing.T) {
 	t.Run("scoped scans", func(t *testing.T) {
 		scoped := []string{sharedIntroNote, sharedMiddlewareNote, sharedListedNote, sharedEntryScopeNote, sharedOnlyFamiliesNote}
 		// A run of all HTTP entries is scoped and still lists places.
-		raw := sharedCodeCaptureBytes(t, "js-kind")
+		raw := sharedCodeCaptureBytes(t, "rule2/js-kind")
 		result, ids := sharedPacket(t, raw, nil)
 		if !slices.Equal(notesOf(result), scoped) {
 			t.Errorf("entry kind notes = %q", notesOf(result))
@@ -355,7 +353,7 @@ func TestScanPacketSharedPlaces(t *testing.T) {
 		}
 		// A run of one route lists no place: callers outside the scan are
 		// not shown, and the notes say so, so [] is not "no other caller".
-		raw = sharedCodeCaptureBytes(t, "js-route")
+		raw = sharedCodeCaptureBytes(t, "rule2/js-route")
 		result, ids = sharedPacket(t, raw, nil)
 		if !slices.Equal(notesOf(result), scoped) {
 			t.Errorf("route notes = %q", notesOf(result))
@@ -365,7 +363,7 @@ func TestScanPacketSharedPlaces(t *testing.T) {
 			t.Errorf("one route: %d places, %d packets", len(result["shared_places"].([]any)), len(result["packets"].([]any)))
 		}
 		// Skipped families have their own sentence.
-		report := decodeSaved(t, sharedCodeCaptureBytes(t, "js"))
+		report := decodeSaved(t, sharedCodeCaptureBytes(t, "rule2/js"))
 		delete(report, "only_families")
 		report["skipped_families"] = []any{"command"}
 		result, _ = sharedPacket(t, scanJSON(t, report), nil)
@@ -382,8 +380,8 @@ func TestScanPacketSharedPlaces(t *testing.T) {
 	t.Run("schema ties packet places to the response", func(t *testing.T) {
 		schemas := &schemaSet{t: t, dir: filepath.Join("..", "..", "docs", "agent", "schema"), files: map[string]any{}}
 		const name = "zazzles.agent.scan-packet.v1.schema.json"
-		recorded, _ := sharedPacket(t, sharedCodeCaptureBytes(t, "js"), nil)
-		report := decodeSaved(t, sharedCodeCaptureBytes(t, "js"))
+		recorded, _ := sharedPacket(t, sharedCodeCaptureBytes(t, "rule2/js"), nil)
+		report := decodeSaved(t, sharedCodeCaptureBytes(t, "rule2/js"))
 		delete(report, "shared_code")
 		older, _ := sharedPacket(t, scanJSON(t, report), nil)
 		for label, tc := range map[string]struct {
@@ -401,35 +399,6 @@ func TestScanPacketSharedPlaces(t *testing.T) {
 			if schemas.valid(name, schemas.file(name), doc) {
 				t.Errorf("schema accepts %s", label)
 			}
-		}
-	})
-
-	t.Run("newer rule version", func(t *testing.T) {
-		report := decodeSaved(t, sharedCodeCaptureBytes(t, "js"))
-		shared := report["shared_code"].(map[string]any)
-		shared["version"] = 99
-		result, ids := sharedPacket(t, scanJSON(t, report), nil)
-		if !slices.Equal(notesOf(result), []string{sharedIntroNote, sharedNewerNote, sharedListedNote, sharedOnlyFamiliesNote}) {
-			t.Errorf("newer version notes = %q", notesOf(result))
-		}
-		checkSharedResponse(t, report, result, ids, known)
-		// A place of a role this build does not know is skipped, not
-		// rejected, and the response says so.
-		places := shared["places"].([]any)
-		middleware := map[string]any{}
-		for k, v := range places[0].(map[string]any) {
-			middleware[k] = v
-		}
-		middleware["id"] = "place:v1:" + strings.Repeat("0", 64)
-		middleware["role"], middleware["evidence_kind"] = "middleware", "middleware_definition"
-		shared["places"] = append([]any{middleware}, places...)
-		result, ids = sharedPacket(t, scanJSON(t, report), nil)
-		if !slices.Equal(notesOf(result), []string{sharedIntroNote, sharedNewerNote, sharedListedNote, sharedOnlyFamiliesNote}) {
-			t.Errorf("newer version with an unknown role notes = %q", notesOf(result))
-		}
-		checkSharedResponse(t, report, result, ids, known)
-		if strings.Contains(string(scanJSON(t, result)), "middleware_definition") {
-			t.Error("the packet shows a place of an unknown role")
 		}
 	})
 }

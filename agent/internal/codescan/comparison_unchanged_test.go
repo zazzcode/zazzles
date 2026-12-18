@@ -397,7 +397,13 @@ func TestComparisonUnchangedIdentityRequiresUniqueIDs(t *testing.T) {
 
 func TestComparisonUnchangedIdentityChangedOperationStaysMissing(t *testing.T) {
 	left, right := unchangedCaptures(t, "confirmed_vulnerability", "repair")
-	changed := left.items[1]
+	// The changed operation is the representative of the fold; items are in
+	// work ID order, which follows the report's digest.
+	at := slices.IndexFunc(left.items, func(i Item) bool {
+		return i.FindingID == "finding:candidate:v1:f074c6edfaff1ca72d07804ef9248186796414ae09a005f21aa3a8f8e55976b2"
+	})
+	kept := 1 - at
+	changed := left.items[at]
 	// The changed operation alone cites other.py, which the edit rewrote.
 	citeOther := func(side *boundCapture, useID, sha string) {
 		u := side.index.uses[changed.UseID]
@@ -422,11 +428,11 @@ func TestComparisonUnchangedIdentityChangedOperationStaysMissing(t *testing.T) {
 			right.manifest.Judgment.Uses[n].UseID = "use:changed"
 		}
 	}
-	right.items[1].FindingID, right.items[1].UseID, right.items[1].WorkID = "finding:changed", "use:changed", "work-changed"
+	right.items[at].FindingID, right.items[at].UseID, right.items[at].WorkID = "finding:changed", "use:changed", "work-changed"
 	a, z, g, b := relateCaptures(t, left, right, framedDigest)
 	want := map[string]string{
-		left.items[0].WorkID: "matched snapshot:" + left.items[0].FindingID,
-		changed.WorkID:       "missing",
+		left.items[kept].WorkID: "matched snapshot:" + left.items[kept].FindingID,
+		changed.WorkID:          "missing",
 	}
 	if got := relationsByWork(a, z, g); !reflect.DeepEqual(got, want) {
 		t.Fatalf("changed operation related as %v, want %v", got, want)

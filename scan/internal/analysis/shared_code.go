@@ -10,13 +10,16 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/zazzcode/zazzles/internal/reportversion"
 )
 
 // SharedCodeRuleVersion identifies the rule that lists shared places. Any
 // change to the rule raises it, so a reader recomputes only a report written
 // by the same rule. Rule 2 lists every shared operation place, active or
-// quiet, and saves the cards and included pages.
-const SharedCodeRuleVersion = 2
+// quiet, and saves the cards and included pages. internal/reportversion owns
+// the number, so both readers read the rule this build writes.
+const SharedCodeRuleVersion = reportversion.SharedCodeRule
 
 // Roles of a shared place.
 const (

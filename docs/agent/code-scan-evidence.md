@@ -32,7 +32,13 @@ remediate scan-inspect private/request.json > private/intake.json
 Use macOS or Linux for the secure paired-file reader. The reader checks
 the saved native v4 JSON and presentation 7. A missing
 manifest permits an unbound inspection and records `manifest_missing`.
-A report of another version must be scanned again with this build.
+The reader reads reports of this build only. A report of another schema,
+presentation or shared code rule, or one that carries
+`source_schema_version`, fails with `invalid_schema` and one message that
+names the version found and asks for a rescan with this build, the message
+the scanner gives. No inspection or packet is built. A key of
+`findings.json` that this build does not write is ignored, except inside a
+finding's `strategy`, which is closed: an unknown key there is refused.
 A malformed pair fails before stdout. The command
 reads fixed files through bounded opens. It does not open report-supplied
 paths or execute report content.
@@ -429,8 +435,7 @@ listed at, with the role and, for a function the input passes through,
 location, title, counts, `siblings_without` and every entry that reaches it.
 Each entry lists its uses at the place with `work_id`, `finding_id`, status
 and `selected`, which is false for a caller outside the selection; request
-a packet for that work ID to read it. Places of a role this build does not
-know, from a newer rule version, are left out.
+a packet for that work ID to read it.
 
 ```json
 "shared_code_recorded": true,
@@ -453,8 +458,7 @@ know, from a newer rule version, are left out.
 
 `shared_code_notes` holds fixed sentences on what the list leaves out: only
 entries with a recorded use, or that record a listed wrapper, are listed;
-no middleware is listed in rule version 1; a newer rule version's places of
-a role this build does not know are not shown. For a run of selected
+middleware is not listed in this report. For a run of selected
 entries the notes say that places are counted only within them, and for a
 run of selected analyzer families that unjudged records are counted with
 their unjudged status, as the HTML report and the console say. An empty
@@ -509,10 +513,9 @@ empty otherwise, even when a `failed` assessment holds answers.
 - `meaning` says what the model claimed by choosing the answer, and
   `runner_up.meaning` what the next choice would have claimed. The text
   comes from a catalog built into `remediate` from the scanner's question
-  definitions; it is not in the saved report, so older reports get it too.
+  definitions; it is not in the saved report.
   It is null when this build has no text for the item's `question_version`,
-  that question or that answer, as for a report of an older or newer
-  scanner. It never borrows the text of a similar entry.
+  that question or that answer. It never borrows the text of a similar entry.
 - `question_version` is the saved question version of a `completed`
   assessment, otherwise null.
 - `model_answers_note` is the same fixed line on every item: "The answers and their meanings are the model's claims, not proof; they never close an item." It keeps

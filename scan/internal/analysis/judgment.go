@@ -30,6 +30,12 @@ const (
 	JudgmentWireVersion = "evidence-v8"
 )
 
+// JudgedFollowUpPercent is the follow-up share a judged run records: no share
+// limits follow-ups, so every record that qualifies gets its one follow-up. A
+// judged run that records another share is refused like any other cap that
+// contradicts the run. The Agent's reader has the same check.
+const JudgedFollowUpPercent = 100
+
 type JudgmentCaps struct {
 	UseLimit        int   `json:"use_limit"`
 	FollowUpPercent int   `json:"follow_up_percent"`
@@ -214,10 +220,8 @@ func ValidateJudgment(j *Judgment, report *AnalysisReport, familyForKind func(st
 			followUps++
 		}
 	}
-	// Divide before multiplying to keep the calculation within the base.
-	share := j.Caps.FollowUpPercent
-	if followUps > j.FollowUpBaseRequests/100*share+j.FollowUpBaseRequests%100*share/100 {
-		return fmt.Errorf("judgment.uses: follow-up jobs exceed the configured share")
+	if followUps > j.FollowUpBaseRequests {
+		return fmt.Errorf("judgment.uses: follow-up jobs outnumber the assessment requests")
 	}
 	attempted, err := validateJudgmentAttempts(j, byUse, report.Discovery)
 	if err != nil {
@@ -248,10 +252,13 @@ func ValidateJudgment(j *Judgment, report *AnalysisReport, familyForKind func(st
 
 func validateJudgmentConfiguration(j *Judgment, report *AnalysisReport) error {
 	caps := j.Caps
+	if (j.Stop.State == "finished" || j.Stop.State == "stopped") && caps.FollowUpPercent != JudgedFollowUpPercent {
+		return fmt.Errorf("judgment.caps: a judged run records follow_up_percent %d", JudgedFollowUpPercent)
+	}
 	if !j.Discovery.Enabled && j.Discovery.Limit != 0 {
 		return fmt.Errorf("judgment.discovery: disabled discovery has an effective cap")
 	}
-	if j.FollowUpBaseRequests < 0 || j.FollowUpBaseRequests > caps.UseLimit || caps.UseLimit < 0 || caps.FollowUpPercent < 0 || caps.FollowUpPercent > 100 || caps.Concurrency < 0 ||
+	if j.FollowUpBaseRequests < 0 || j.FollowUpBaseRequests > caps.UseLimit || caps.UseLimit < 0 || caps.Concurrency < 0 ||
 		caps.MaxRetries < 0 || caps.RequestBytes < 0 || caps.RPM < 0 || caps.TPM < 0 || j.Discovery.Limit < 0 {
 		return fmt.Errorf("judgment.caps: invalid configured limit")
 	}

@@ -20,13 +20,16 @@ The excluded caller remains a hold for comparison and verification.
 | B | `31a1a766ec31ef4d6df5096a66b5ccb76a3988b2` | `65c681ee6656e5d35127925f62aee387efd7792d` |
 
 The repository ID is `urn:zazzles:fixtures:shared-helper`. The native
-report schema is 4, presentation version is 7, and the run manifest is
-`zazzles.scan.run/v1` with profile `coverage`. The checked-in pairs were
+report schema is 4, presentation version is 7, the shared code rule is
+2, and the run manifest is `zazzles.scan.run/v1` with profile `coverage`.
+The checked-in pairs are reports of this build: each finding carries a
+repair strategy, and each report lists its shared code. They were
 generated offline from scanner source parent
-`254cf4d60d99141963306cf04db46253c92b22f1` plus the fixture test. The fixture
-runner used Go 1.27.3 on Darwin arm64 with `-trimpath -buildvcs=false`.
-Both receipts record the actual executable SHA-256
-`17730c1e8c7f1c8f0e846665d41be5bb47e71b9a4b6e494c579a99ec2130ea02`.
+`7f2e9e9a386aae971fb9c04ceb34f67130e3041a` with the changes of issue 352
+PR 2, plus the fixture test. The fixture runner used Go 1.27.3 on Darwin
+arm64 with `-trimpath -buildvcs=false`. Both receipts record the actual
+executable SHA-256
+`e15ad70f65424b491c77470722b1a13eeddb1f94d4ee6189d0070df8d758944b`.
 The Go test executable supplied neither a scanner version nor a VCS
 revision, so both manifest values are null. The separately pinned source
 parent describes the recipe.
@@ -51,26 +54,18 @@ GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off go test -trimpath -buildvcs=false \
 The test generates each capture twice under separate temporary parent
 directories using the relative root label `target`. On the same test
 executable both files in each pair must match exactly across roots.
-The checked-in pairs come from a build before findings carried a
-repair strategy and before reports listed shared code. They stay as they
-are, so the intake and packet tests read an older report and their
-outputs and work IDs do not move. A regenerated report carries a strategy
-on each finding and a `shared_code` list. The test checks each strategy,
-checks that capture A lists the shared operation of its two callers,
-removes both, writes the report as the bundle writer does, and compares
-those bytes with the checked-in findings. It compares the
-receipt evidence apart from the artifact byte count and digest, which
-follow the regenerated file. The producer identity and its associated
-limit codes can differ when the executable is rebuilt.
+The test checks each strategy and checks that capture A lists the
+shared operation of its two callers. It compares the regenerated
+findings bytes with the checked-in findings directly, and the receipts
+apart from the producer identity and its associated limit codes, which
+can differ when the executable is rebuilt.
 [SHA256SUMS](SHA256SUMS) pins the checked-in files.
 
-The recipe above writes the current pairs, with strategies, to the
-scratch directory. Copying them over the checked-in pairs makes them a
-newer report: the agent's `scan-inspect` goldens and work IDs then change
-and must be regenerated and reviewed in the same change. The comparison
-in `TestSharedHelperBundle` must change with them, since the reference
-would then hold strategies and shared code: compare the regenerated
-bytes directly instead of after removing them.
+A change that moves the scanner's output fails the comparison. Copy the
+pairs the recipe writes over the checked-in pairs, update
+[SHA256SUMS](SHA256SUMS) and this page, and regenerate and review the
+agent's `scan-inspect` goldens in the same change: their pins, and the
+work IDs derived from the findings digest, follow the new files.
 
 The optional target recipe creates an independent clean repository for
 each revision. B carries A as its parent. Run it from the scanner

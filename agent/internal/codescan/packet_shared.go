@@ -63,19 +63,12 @@ type packetSharedUse struct {
 }
 
 // sharedNotes returns the fixed sentences for a saved list, or for its
-// absence: the limits of the rule version and the scope of the run.
+// absence: the limits of the rule and the scope of the run.
 func sharedNotes(r report) []string {
-	s := r.SharedCode
-	if s == nil {
+	if r.SharedCode == nil {
 		return []string{sharedAbsentNote}
 	}
-	notes := []string{sharedIntroNote}
-	if s.Version > sharedCodeReaderVersion {
-		notes = append(notes, sharedNewerVersionNote)
-	} else {
-		notes = append(notes, sharedMiddlewareNote)
-	}
-	notes = append(notes, sharedListedNote)
+	notes := []string{sharedIntroNote, sharedMiddlewareNote, sharedListedNote}
 	if q := r.SelectedScope; r.SelectedRoute != "" || q != nil && (q.File != "" || q.Route != "" || q.Kind != "" || q.ID != "") {
 		notes = append(notes, sharedEntryScopeNote)
 	}
@@ -89,11 +82,10 @@ func sharedNotes(r report) []string {
 }
 
 // addSharedPlaces sets the response's places and each packet's references.
-// The places are the saved places of a known role that a selected item's use
-// is listed at, in saved order. Without a saved list both stay null.
+// The places are the saved places that a selected item's use is listed at,
+// in saved order. Without a saved list both stay null.
 func addSharedPlaces(result *packetResponse, c capture, b *budget) error {
 	saved := c.report.SharedCode
-	places, _ := knownSharedPlaces(saved)
 	result.SharedCodeNotes = sharedNotes(c.report)
 	result.SharedCodeRecorded = saved != nil
 	if saved == nil {
@@ -110,7 +102,7 @@ func addSharedPlaces(result *packetResponse, c capture, b *budget) error {
 		byFinding[item.FindingID] = item
 	}
 	result.SharedPlaces = []packetSharedPlace{}
-	for _, p := range places {
+	for _, p := range saved.Places {
 		member, uses := false, 0
 		view := packetSharedPlace{ID: p.ID, Role: p.Role, EvidenceKind: p.EvidenceKind, Location: spanLocation(p.Location, p.SHA256),
 			Title: p.Title, Counts: p.Counts, Entries: make([]packetSharedEntry, 0, len(p.Entries)), SiblingsWithout: p.SiblingsWithout}

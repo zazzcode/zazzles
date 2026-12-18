@@ -56,11 +56,6 @@ func nativeListElement(t reflect.Type, name string) reflect.Type {
 	return field.Type.Elem()
 }
 
-func nativeLegacyField(t reflect.Type, key string) bool {
-	return t == reflect.TypeFor[report]() && oneOf(key, "source_schema_version", "practice", "client_entries") ||
-		t == reflect.TypeFor[scanUse]() && oneOf(key, "route_id", "client_id")
-}
-
 func nativeNonNullIfPresent(t reflect.Type, key string) bool {
 	switch t {
 	case reflect.TypeFor[checkMatch]():

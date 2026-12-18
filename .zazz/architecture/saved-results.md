@@ -45,7 +45,14 @@ of the target and need the same access control as that source.
 
 A new field of `findings.json` is optional, so the schema version stays. A reader reads the version that its own build writes.
 A report of another `schema_version` or `presentation_version`, or with `source_schema_version`, a mark that no build writes any
-more, gets one `OtherVersionError` (`analysis/other_version.go`). It is never converted. The message has three forms:
+more, gets one `OtherVersionError`. It is never converted. `internal/reportversion` owns the version numbers this build writes
+and reads (`SchemaVersion` 4, `PresentationVersion` 7, `SharedCodeRule` 2), the header rule and the text of both rescan
+messages, `OtherVersionError` and `OtherRuleError`. Both readers use it and it imports neither tool, so the scanner and the
+Agent cannot drift on a version mark: the scanner's `ReportSchemaVersion`, `PresentationVersion` and `SharedCodeRuleVersion`
+name its numbers, and the scanner writes the presentation version from it. The rescan message is only for these marks; a
+judged run that does not record `follow_up_percent` 100 is a contradicting cap (`invalid_reference`) in both readers. A key
+that no build writes, among them names an earlier version used, is an unknown key, which both readers accept except inside a
+finding's `strategy`, which is closed in both. The message has three forms:
 
 - A mark of another value: "this report has `<field>` `<found>`; this build reads `<field>` `<want>`: rescan the application
   with this build".
@@ -94,14 +101,16 @@ with a repeated use ID gets no homes.
 | --- | --- | --- |
 | Code | `analysis/saved*.go`, `report/saved.go`, `report/run*.go` | `agent/internal/codescan/wire*.go`, `pair.go` |
 | Used by | `--export-html`, `--export-sarif`, `--validate-run` | `remediate` commands that take a scan bundle |
-| Accepts | Reports of this build's version; another version gets the rescan message first | Reports of this build's version |
+| Accepts | Reports of this build's version; another version gets the rescan message first | The same; another version or shared code rule gets the same message under `invalid_schema`, and no inspection or packet |
 | Run manifest | Needed for `--validate-run` and `--run-manifest-file` | Optional; without it, or without coverage, the import records a hold |
-| Shared code | Recomputes a list of rule 2 and compares; another rule version refused first, with the one message (`ValidateSaved`) | Checks the shape; for rule 2, each card and included page against the records (`card_index.go`) |
+| Shared code | Recomputes a list of rule 2 and compares; another rule version refused first, with the one message (`ValidateSaved`) | Another rule refused with the one message; checks the shape, and each card and included page against the records (`card_index.go`) |
 | Setting scope | `ValidateSettingScopes` in `analysis/setting_scope.go` | `validateSettingScopes` in `wire_setting_scope.go`; same rules, same corpus |
 | Function around an operation | `ValidateFunctions` in `analysis/functions.go` | `validateFunctions` in `wire_functions.go`; same rules, same corpus |
 
-The Agent reader shares no Go type with the scanner, because the installed tools must read a bundle without the scanner. So each
-rule exists twice, and nothing in the compiler keeps the copies equal:
+The Agent reader shares no Go type of the report with the scanner, because the installed tools must read a bundle without the
+scanner. Only module-root packages that import neither tool are shared: `internal/reportversion` for the version marks and the
+rescan messages, and `internal/sensitivefields`. So each other rule exists twice, and nothing in the compiler keeps the copies
+equal:
 
 - A new saved field is validated in both readers in the same change. Until then it passes unseen: both ignore most unknown fields
   of `findings.json`. It touches the type in `analysis/analysis.go`, `savedFieldRequired` in `saved_wire.go` when it is required, the

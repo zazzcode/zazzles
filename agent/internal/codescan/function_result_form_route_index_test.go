@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -29,15 +30,49 @@ func formRouteReport(t *testing.T, edit func(use, finding map[string]any)) []byt
 	for _, u := range r["uses"].([]any) {
 		uses[u.(map[string]any)["id"].(string)] = u.(map[string]any)
 	}
+	statuses := map[string]string{}
 	for _, f := range r["findings"].([]any) {
 		f := f.(map[string]any)
 		edit(uses[f["use_id"].(string)], f)
+		statuses[f["use_id"].(string)] = f["status"].(string)
 	}
+	restateSharedPlaces(r, statuses)
 	out, err := json.Marshal(r)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return out
+}
+
+// restateSharedPlaces gives each shared place the statuses and counts of its
+// listed uses after an edit, as the scanner lists them.
+func restateSharedPlaces(r map[string]any, status map[string]string) {
+	for _, p := range sharedPlacesOf(r) {
+		p := p.(map[string]any)
+		counts := map[string]any{"entries": float64(len(p["entries"].([]any))), "entries_with_finding": 0.0,
+			"findings": 0.0, "review": 0.0, "protected": 0.0, "not_applicable": 0.0}
+		for _, e := range p["entries"].([]any) {
+			e := e.(map[string]any)
+			listed := []string{}
+			finding := false
+			for _, id := range e["use_ids"].([]any) {
+				s := status[id.(string)]
+				if !slices.Contains(listed, s) {
+					listed = append(listed, s)
+				}
+				group := sharedStatusGroup(s)
+				counts[group] = counts[group].(float64) + 1
+				finding = finding || group == "findings"
+			}
+			if finding {
+				counts["entries_with_finding"] = counts["entries_with_finding"].(float64) + 1
+			}
+			slices.Sort(listed)
+			e["statuses"] = listed
+		}
+		p["counts"] = counts
+	}
+	resortSharedPlaces(r)
 }
 
 func formRouteAnswer(use map[string]any, answer, version string) {
@@ -48,8 +83,12 @@ func formRouteAnswer(use map[string]any, answer, version string) {
 		"citation": []any{}, "cited_spans": []any{}, "verified": false, "discharged": false})
 }
 
+// closeFormRoute closes a record as the scanner does, with the strategy it
+// saves for a status that needs no repair.
 func closeFormRoute(use, finding map[string]any) {
 	finding["status"], finding["record_type"] = "not_applicable", "analysis"
+	finding["strategy"] = map[string]any{"primary": nil, "also": []any{}, "established": false, "basis": nil,
+		"matched": map[string]any{}, "reason": "no_repair_for_status"}
 	a := use["assessment"].(map[string]any)
 	a["finding_status"], a["reason"] = "not_applicable", "Not reachable from outside: only code of the project sets the values of this function."
 }

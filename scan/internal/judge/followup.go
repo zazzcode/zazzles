@@ -20,10 +20,10 @@ const NeededEvidenceQuestionVersion = "needed-evidence-v1"
 // missing item (D-6).
 const neededQuestion = resolvePrefix + "needed"
 
-// FollowUpPercent is recorded in judgment.caps.follow_up_percent. Since
-// 2026-12-15 no share limits follow-ups: every record that qualifies gets its
-// one follow-up, and 100 records that they never outnumber the assessment
-// requests. Older reports that recorded 25 stay readable.
+// FollowUpPercent is recorded in judgment.caps.follow_up_percent. No share
+// limits follow-ups: every record that qualifies gets its one follow-up, and
+// 100 records that they never outnumber the assessment requests. Both readers
+// read a judged run of 100 only.
 const FollowUpPercent = 100
 
 // followUpKind is the context evidence kind of the item a follow-up carries;

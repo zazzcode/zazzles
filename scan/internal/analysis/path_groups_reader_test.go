@@ -7,10 +7,11 @@ import (
 	"testing"
 )
 
-// TestPathGroupLedgerAnyCount: a current report digests every path group, so
-// a record judged in seven groups validates; an older report digests only the
-// first five and records later groups as not_run with a null digest, and it
-// stays readable. A sixth group sent under the older digest is rejected.
+// TestPathGroupLedgerAnyCount: the digest of a record's path groups covers
+// every group, whatever their count. A record judged in seven groups
+// validates, and so does one whose last two groups were not sent, digested
+// over all seven. A digest over only the first five of seven groups is
+// refused (352.10).
 func TestPathGroupLedgerAnyCount(t *testing.T) {
 	sha := func(i int) *string { s := fmt.Sprintf("%064x", i+1); return &s }
 	aggregate := func(groups []JudgmentPathGroup, n int) string {
@@ -21,26 +22,24 @@ func TestPathGroupLedgerAnyCount(t *testing.T) {
 		return fmt.Sprintf("%x", sha256.Sum256([]byte("path-groups:"+strings.Join(parts, ","))))
 	}
 	current := make([]JudgmentPathGroup, 7)
-	legacy := make([]JudgmentPathGroup, 7)
+	unsent := make([]JudgmentPathGroup, 7)
 	for i := range current {
 		current[i] = JudgmentPathGroup{Group: i, RequestSHA256: sha(i), Status: "completed"}
-		legacy[i] = JudgmentPathGroup{Group: i, Status: "not_run"}
+		unsent[i] = JudgmentPathGroup{Group: i, Status: "not_run"}
 		if i < 5 {
-			legacy[i] = current[i]
+			unsent[i] = current[i]
 		}
 	}
-	forged := append([]JudgmentPathGroup{}, legacy...)
-	forged[5] = current[5]
 	for _, tt := range []struct {
 		name   string
 		groups []JudgmentPathGroup
 		digest string
 		ok     bool
 	}{
-		{"current, seven groups", current, aggregate(current, 7), true},
-		{"older, five judged of seven", legacy, aggregate(legacy, 5), true},
-		{"current digest over the older five", current, aggregate(current, 5), false},
-		{"sixth sent under the older digest", forged, aggregate(forged, 5), false},
+		{"seven groups", current, aggregate(current, 7), true},
+		{"five sent of seven, digest over seven", unsent, aggregate(unsent, 7), true},
+		{"seven sent, digest over the first five", current, aggregate(current, 5), false},
+		{"five sent of seven, digest over the first five", unsent, aggregate(unsent, 5), false},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			err := indexJudgmentPathGroups(map[judgmentRequestKey]judgmentRequest{}, judgmentRequestKey{use: "u", phase: "split"}, tt.groups, tt.digest, true, true)

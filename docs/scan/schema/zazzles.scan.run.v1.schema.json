@@ -1401,8 +1401,8 @@
             "tpm"
           ],
           "properties": {
-            "use_limit": {"type": "integer", "minimum": 0, "description": "Primary request slots. 2147483647 means no limit: every finding that needs it is judged. A smaller value is historical or records a limited test run; its skipped uses carry a request_cap gate."},
-            "follow_up_percent": {"type": "integer", "minimum": 0, "maximum": 100, "description": "Follow-ups never exceed this percentage of follow_up_base_requests. Runs since 2026-12-15 record 100: no share limits follow-ups, and each record gets at most one. A smaller value is historical."},
+            "use_limit": {"type": "integer", "minimum": 0, "description": "Primary request slots. 2147483647 means no limit: every finding that needs it is judged. A smaller value records a limited test run (--judge-limit); its skipped uses carry a request_cap gate."},
+            "follow_up_percent": {"type": "integer", "minimum": 0, "maximum": 100, "description": "Follow-ups never exceed this percentage of follow_up_base_requests. A judged run records 100: no share limits follow-ups, and each record gets at most one. A run without the decision model records 0. Both readers refuse a judged run with another value."},
             "concurrency": {"type": "integer", "minimum": 0},
             "max_retries": {"type": "integer", "minimum": 0},
             "request_bytes": {"type": "integer", "minimum": 0},

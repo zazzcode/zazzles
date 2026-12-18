@@ -8,8 +8,6 @@
     "schema_version": {"const": 4},
     "presentation_version": {"const": 7},
     "source_schema_version": false,
-    "practice": false,
-    "client_entries": false,
     "uses": {"type": "array", "items": {"$ref": "#/$defs/use"}},
     "findings": {"type": "array", "items": {"$ref": "#/$defs/finding"}},
     "entries": {
@@ -578,9 +576,7 @@
         },
         "authorization": {
           "anyOf": [{"type": "object", "properties": {"server_side_requests": {"anyOf": [{"type": "array", "items": {"type": "string", "minLength": 1}}, {"type": "null"}]}}}, {"type": "null"}]
-        },
-        "route_id": false,
-        "client_id": false
+        }
       }
     },
     "finding": {

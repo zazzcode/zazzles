@@ -223,12 +223,11 @@ func TestHTMLSharedCodeGolden(t *testing.T) {
 // bytes are pinned by the architecture baseline, which hashes reports and
 // SARIF without the list.
 func TestSharedCodeChangesNothingElse(t *testing.T) {
-	raw, err := os.ReadFile("../../cli/testdata/shared-code-capture/js/findings.json")
+	raw, err := os.ReadFile("../../cli/testdata/shared-code-capture/rule2/js/findings.json")
 	if err != nil {
 		t.Fatal(err)
 	}
-	// The capture is of rule 1, which the saved reader refuses: its records
-	// are decoded without it and enriched again.
+	// The records are decoded without the saved list and enriched again.
 	with, err := analysis.DecodeRunFindings(raw)
 	if err != nil {
 		t.Fatal(err)
@@ -287,8 +286,8 @@ func TestHTMLSharedCodeWrapperSiblings(t *testing.T) {
 }
 
 // TestCardOtherRule: a rule 2 report with an empty index is read as written.
-// A report of another shared code rule, the frozen rule 1 capture and the
-// cards capture under rule 1 or 99, is refused by the saved report's reader
+// A report of another shared code rule, the cards capture under rule 1 or
+// 99, is refused by the saved report's reader
 // with the one message that names the rule and asks for a rescan. Decoded
 // without that reader, the page, the text and SARIF derive nothing from it:
 // each gives the same message, and no card, notice or problem key.
@@ -308,7 +307,7 @@ func TestCardOtherRule(t *testing.T) {
 			raw, _ = json.Marshal(doc)
 		}
 		r, err := analysis.ReadSaved(raw)
-		if version == 0 && name != "js" {
+		if version == 0 {
 			if err != nil {
 				t.Fatalf("%s: %v", name, err)
 			}
@@ -335,7 +334,6 @@ func TestCardOtherRule(t *testing.T) {
 		name, capture string
 		version, want int
 	}{
-		{"frozen rule 1 capture", "js", 0, 1},
 		{"cards capture under rule 1", "rule2/cards", 1, 1},
 		{"cards capture under rule 99", "rule2/cards", 99, 99},
 	} {

@@ -11,15 +11,6 @@ import (
 	"unicode/utf8"
 )
 
-// sharedCodeReaderVersion is the newest shared code rule version this reader
-// knows. The scanner's analysis.SharedCodeRuleVersion writes it.
-const sharedCodeReaderVersion = 2
-
-// sharedNewerVersionNote is shown for a list of a newer rule version. Places
-// of the roles this reader knows are shown; places of other roles are not.
-const sharedNewerVersionNote = "These places were recorded by a newer rule version than this build knows. " +
-	"Places of a role this build does not know are not shown."
-
 var sharedPlaceIDPattern = regexp.MustCompile(`^place:v[1-9][0-9]*:[0-9a-f]{64}$`)
 
 // savedSharedCode is the scanner's list of places in the code that several
@@ -28,7 +19,7 @@ var sharedPlaceIDPattern = regexp.MustCompile(`^place:v[1-9][0-9]*:[0-9a-f]{64}$
 type savedSharedCode struct {
 	Version int                `json:"version"`
 	Places  []savedSharedPlace `json:"places"`
-	// Cards and IncludedPages are saved from rule 2 (card_index.go).
+	// Cards and IncludedPages are the card index (card_index.go).
 	Cards         []savedCard         `json:"cards"`
 	IncludedPages []savedIncludedPage `json:"included_pages"`
 }
@@ -79,24 +70,6 @@ func sharedRoleKnown(role string) bool {
 	return oneOf(role, "operation", "value_step", "wrapper")
 }
 
-// knownSharedPlaces returns the places of roles this reader knows and
-// whether places of a newer rule version were left out.
-func knownSharedPlaces(s *savedSharedCode) ([]savedSharedPlace, bool) {
-	if s == nil {
-		return nil, false
-	}
-	out := make([]savedSharedPlace, 0, len(s.Places))
-	skipped := false
-	for _, p := range s.Places {
-		if sharedRoleKnown(p.Role) {
-			out = append(out, p)
-		} else {
-			skipped = true
-		}
-	}
-	return out, skipped
-}
-
 func sharedStatusGroup(status string) string {
 	switch status {
 	case "confirmed_vulnerability", "poor_practice":
@@ -126,15 +99,15 @@ func compareSharedPlaces(a, b savedSharedPlace) int {
 
 // validateSharedCode applies the scanner's shape checks to a saved list: well
 // formed unique IDs, known entries and uses, each use under its own entry,
-// counts that match the uses' final statuses, known input_source_here values
-// and sorted lists. A role this reader does not know is accepted only from a
-// newer rule version, which later readers skip.
+// counts that match the uses' final statuses, known roles and
+// input_source_here values, and sorted lists. The rule version was checked
+// when the report was decoded.
 func validateSharedCode(s *savedSharedCode, i reportIndex) error {
 	if s == nil {
 		return nil
 	}
-	if s.Version < 1 || s.Places == nil {
-		return errors.New("invalid_schema: shared code needs a rule version and a places array")
+	if s.Places == nil {
+		return errors.New("invalid_schema: shared code needs a places array")
 	}
 	if err := validateCardIndexShape(s); err != nil {
 		return err
@@ -148,18 +121,17 @@ func validateSharedCode(s *savedSharedCode, i reportIndex) error {
 		if n > 0 && compareSharedPlaces(s.Places[n-1], p) >= 0 {
 			return errors.New("invalid_schema: shared places are not in saved order")
 		}
-		known := sharedRoleKnown(p.Role)
-		if !known && s.Version <= sharedCodeReaderVersion {
+		if !sharedRoleKnown(p.Role) {
 			return errors.New("invalid_schema: unknown shared place role for this rule version")
 		}
-		if err := validateSharedPlace(p, known, i); err != nil {
+		if err := validateSharedPlace(p, i); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func validateSharedPlace(p savedSharedPlace, known bool, i reportIndex) error {
+func validateSharedPlace(p savedSharedPlace, i reportIndex) error {
 	if !sharedLabel(p.Role) || !sharedLabel(p.EvidenceKind) {
 		return errors.New("invalid_schema: shared place role and evidence kind must be labels")
 	}
@@ -216,7 +188,7 @@ func validateSharedPlace(p savedSharedPlace, known bool, i reportIndex) error {
 			return errors.New("invalid_schema: shared place statuses differ from the listed uses")
 		}
 		if v := e.InputSourceHere; v != nil && !oneOf(*v, "inside", "outside", "mixed") ||
-			known && (p.Role == "value_step") != (v != nil) {
+			(p.Role == "value_step") != (v != nil) {
 			return errors.New("invalid_schema: input_source_here is set for value steps only, to inside, outside or mixed")
 		}
 	}
@@ -228,7 +200,7 @@ func validateSharedPlace(p savedSharedPlace, known bool, i reportIndex) error {
 			return referenceError("unknown, listed or unsorted sibling entry")
 		}
 	}
-	if known && p.Role != "wrapper" && len(p.SiblingsWithout) > 0 {
+	if p.Role != "wrapper" && len(p.SiblingsWithout) > 0 {
 		return errors.New("invalid_schema: only a wrapper lists siblings")
 	}
 	return nil

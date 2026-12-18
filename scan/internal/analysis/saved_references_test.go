@@ -126,6 +126,7 @@ func TestSavedWireBounds(t *testing.T) {
 		name, input, path string
 	}{
 		{"nonempty opaque metadata", prefix + `,"opaque":{"USES":[{"private-canary":{"span":null}}],"practice":0,"source_schema_version":99}}`, ""},
+		{"keys no build writes are unknown keys", prefix + `,"practice":[],"client_entries":null}`, ""},
 		{"duplicate escaped key", prefix + `,"ext":{"private-canary":0,"private-\u0063anary":1}}`, "duplicate"},
 		{"invalid UTF-8", prefix + `,"ext":"` + string([]byte{0xff}) + `"}`, "Unicode"},
 		{"unpaired surrogate", prefix + `,"ext":"\ud800"}`, "Unicode"},

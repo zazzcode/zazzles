@@ -58,8 +58,8 @@ var cardInvalid = []cardEdit{
 	{"cards missing under rule 2", "rule2/cards", func(t *testing.T, s map[string]any) { delete(s, "cards") }},
 	{"included pages missing under rule 2", "rule2/cards", func(t *testing.T, s map[string]any) { delete(s, "included_pages") }},
 	{"null cards", "rule2/cards", func(t *testing.T, s map[string]any) { s["cards"] = nil }},
-	{"rule 2 on a rule 1 body", "js", func(t *testing.T, s map[string]any) {
-		s["version"], s["cards"], s["included_pages"] = 2.0, []any{}, []any{}
+	{"empty card index on a body with shared operations", "rule2/js", func(t *testing.T, s map[string]any) {
+		s["cards"], s["included_pages"] = []any{}, []any{}
 	}},
 	{"card of the quiet line removed", "rule2/cards", func(t *testing.T, s map[string]any) {
 		cardRemove(t, s, cardOf(t, s, "lib/count.php"))
@@ -180,7 +180,7 @@ var cardInvalid = []cardEdit{
 // cardCorpus builds the corpus from the captures.
 func buildCardCorpus(t *testing.T) cardCorpus {
 	t.Helper()
-	corpus := cardCorpus{Note: "Changes of the rule 2 captures (rule2/<name>) and of the frozen rule 1 captures (<name>) under " +
+	corpus := cardCorpus{Note: "Changes of the rule 2 captures (rule2/<name>) under " +
 		"testdata/shared-code-capture that both saved-report readers accept (valid) or refuse (invalid). Each case names its " +
 		"capture and the members of shared_code it sets or deletes; strip deletes shared_code and budget repeats the first place " +
 		"ID of the first card 1,000,001 times. Written by TestCardCorpusPinned with -update-shared-code-capture."}

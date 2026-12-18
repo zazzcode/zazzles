@@ -1,7 +1,6 @@
 package codescan
 
 import (
-	"encoding/json"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -288,39 +287,6 @@ func TestComparisonCheckedZeroInstanceNamespaces(t *testing.T) {
 			result := compareCoverageTest(t, before, after)
 			if result.measured != tc.want || !tc.want && !hasComparisonCoverageHold(result.holds, "coverage_missing") {
 				t.Fatalf("measured=%t, want %t, holds=%v", result.measured, tc.want, result.holds)
-			}
-		})
-	}
-}
-
-// TestComparisonFollowUpShare: an older baseline recorded follow_up_percent 25;
-// current runs record 100. The difference explains itself as workload and
-// holds nothing unless the older share cut a follow-up on either side.
-func TestComparisonFollowUpShare(t *testing.T) {
-	for _, tc := range []struct {
-		name string
-		cut  bool
-	}{{"no follow-up cut", false}, {"a follow-up cut by the share", true}} {
-		t.Run(tc.name, func(t *testing.T) {
-			before, after := comparisonZeroCoverageCapture(), comparisonZeroCoverageCapture()
-			before.manifest.Judgment.Caps["follow_up_percent"] = 25
-			after.manifest.Judgment.Caps["follow_up_percent"] = 100
-			if tc.cut {
-				var u scanUse
-				if err := json.Unmarshal([]byte(`{"assessment":{"follow_up":{"kind":"helper_body","symbol":"h","status":"follow_up_cap_reached"}}}`), &u); err != nil {
-					t.Fatal(err)
-				}
-				before.index.uses = map[string]scanUse{"use": u}
-			}
-			c := compareCoverageTest(t, before, after)
-			if c.evaluatorChanged != tc.cut || hasComparisonCoverageHold(c.holds, "judgment_caps_changed") != tc.cut {
-				t.Fatalf("evaluator changed %t, holds %v", c.evaluatorChanged, c.holds)
-			}
-			workload := slices.ContainsFunc(c.changes, func(ch CoverageChange) bool {
-				return ch.Subject == "judgment_workload:follow_up_percent" && ch.Before == "25" && ch.After == "100" && ch.Reason == "judgment_workload_changed"
-			})
-			if workload == tc.cut {
-				t.Fatalf("workload change recorded %t, changes %v", workload, c.changes)
 			}
 		})
 	}

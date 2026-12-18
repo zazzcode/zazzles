@@ -3,6 +3,7 @@ package analysis_test
 import (
 	"encoding/json"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -30,15 +31,55 @@ func formRouteSaved(t *testing.T, edit func(use, finding map[string]any)) []byte
 	for _, u := range r["uses"].([]any) {
 		uses[u.(map[string]any)["id"].(string)] = u.(map[string]any)
 	}
+	status := map[string]string{}
 	for _, f := range r["findings"].([]any) {
 		f := f.(map[string]any)
 		edit(uses[f["use_id"].(string)], f)
+		status[f["use_id"].(string)] = f["status"].(string)
 	}
+	restateSharedPlaces(t, r, status)
 	out, err := json.Marshal(r)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return out
+}
+
+// restateSharedPlaces gives each saved shared place the final statuses and
+// counts of its listed uses after an edit, in the scanner's order of places.
+func restateSharedPlaces(t *testing.T, r map[string]any, status map[string]string) {
+	t.Helper()
+	raw, err := json.Marshal(r["shared_code"])
+	if err != nil {
+		t.Fatal(err)
+	}
+	var shared analysis.SharedCodeReport
+	if err := json.Unmarshal(raw, &shared); err != nil {
+		t.Fatal(err)
+	}
+	for i := range shared.Places {
+		p := &shared.Places[i]
+		for j := range p.Entries {
+			e := &p.Entries[j]
+			e.Statuses = []string{}
+			for _, id := range e.UseIDs {
+				if !slices.Contains(e.Statuses, status[id]) {
+					e.Statuses = append(e.Statuses, status[id])
+				}
+			}
+			slices.Sort(e.Statuses)
+		}
+		p.Counts = analysis.SharedCountsOf(p.Entries, status)
+	}
+	analysis.SortSharedPlaces(shared.Places)
+	if raw, err = json.Marshal(&shared); err != nil {
+		t.Fatal(err)
+	}
+	var restated any
+	if err := json.Unmarshal(raw, &restated); err != nil {
+		t.Fatal(err)
+	}
+	r["shared_code"] = restated
 }
 
 // originAnswer adds an answer about who can set the values, as the scanner saves it.
@@ -58,6 +99,8 @@ func originAnswer(use map[string]any, answer, version string) {
 func closeRecord(use, finding map[string]any) {
 	const reason = analysis.NotFromOutside + ": only code of the project sets the values of this function."
 	finding["status"], finding["record_type"] = "not_applicable", "analysis"
+	finding["strategy"] = map[string]any{"primary": nil, "also": []any{}, "established": false, "basis": nil,
+		"matched": map[string]any{}, "reason": analysis.StrategyNoRepairForStatus}
 	a := use["assessment"].(map[string]any)
 	a["finding_status"], a["reason"] = "not_applicable", reason
 }

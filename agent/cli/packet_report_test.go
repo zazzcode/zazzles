@@ -24,6 +24,7 @@ const (
 	likePoor       = "323cee" // judged sufficient, Poor practice by a scanner rule
 	likeReview     = "7266e2" // not judged, Review
 	likeProtected  = "dc2128" // judged sufficient, Protected
+	likeOutput     = "2e68ac" // reflected output, Poor practice by a scanner rule
 	builtFile      = "lib/store.php"
 	builtSHA       = "c7cf7bee3b732008ed0955e65547dbbc6f48bb75ff1bfb5d8aa4343fba8c1c2d"
 	builtPageSHA   = "a821761088c7de2168f282f336c5bea80fceb131f424c62cff02cc2debe89210"

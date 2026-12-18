@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"maps"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/zazzcode/zazzles/internal/scanmeaning"
@@ -149,6 +150,18 @@ func TestPacketV2RepairList(t *testing.T) {
 			rangeless[p["home"].(map[string]any)["setting_id"]] = true
 		}
 	}
+	// The same mount in the file of two entries is each entry's own item.
+	report := decodeSaved(t, settingCapture(t, "php"))
+	mounts := mountForTwoEntries(t, report)
+	dir = writeScanPair(t, scanJSON(t, report), nil)
+	doc = askPacketV2(t, dir, "work_ids", sortedValues(intakeWorkIDs(t, dir))...)
+	homes := rowsBy(doc, "packets", "use_id")
+	for use, entry := range mounts {
+		home := homes[use]["home"].(map[string]any)
+		if home["kind"] != "route" || home["entry_id"] != entry || home["card_id"] != nil {
+			t.Errorf("a single mount of %s has the home %v", entry, home)
+		}
+	}
 	if unknown != 3 || len(rangeless) != 2 {
 		t.Errorf("%d settings without a recorded reach, not 3; %d items for the 2 without a range", unknown, len(rangeless))
 	}
@@ -226,12 +239,15 @@ func TestPacketV2ProtectionPerClaim(t *testing.T) {
 			use["assessment"] = map[string]any{"status": "failed", "protection": "uncertain", "finding_status": "needs_evidence", "reason": "The request failed."}
 			finding["assessment_state"] = "failed"
 		}}, want{"not_judged", "", false, "uncertain"}},
+		{"other claim at the first record's line", builtRecord{like: likeOutput, change: word("insufficient")}, want{"does_not_protect", "model", false, "insufficient"}},
+		{"Protected without a request", builtRecord{like: likeOutput, change: encodedOutput}, want{"protects", "without_model_request", false, nil}},
 	}
 	records := make([]builtRecord, len(cases))
 	for n, tc := range cases {
 		records[n] = tc.record
 		records[n].line = 100 + n
 	}
+	records[len(cases)-2].line = 100
 	report := buildReport(t, nil, [][]builtRecord{records})
 	// One access source runs for the page of all of these records.
 	span := map[string]any{"file": "p0000.php", "start_line": 2, "end_line": 2, "start_byte": 30, "end_byte": 50}
@@ -252,6 +268,35 @@ func TestPacketV2ProtectionPerClaim(t *testing.T) {
 	}
 	if _, ok := lines[0]["protection_answer"]; ok {
 		t.Error("a line has an answer")
+	}
+
+	// A function entry whose own check is enough, or not enough: the status
+	// differs in meaning, so it goes with the answer.
+	for _, tc := range []struct{ status, saved, answer string }{
+		{"needs_evidence", "sufficient", "protects"}, {"not_applicable", "insufficient", "does_not_protect"},
+	} {
+		report := decodeSaved(t, functionCapture(t, "py", false))
+		id := ""
+		for _, v := range report["uses"].([]any) {
+			use := v.(map[string]any)
+			a := use["assessment"].(map[string]any)
+			if gaps, _ := a["blocking_gaps"].([]any); a["status"] == "completed" && len(gaps) == 1 && gaps[0].(map[string]any)["kind"] == "function_origin_unread" {
+				id, a["protection"], a["finding_status"] = use["id"].(string), tc.saved, tc.status
+			}
+		}
+		for _, v := range report["findings"].([]any) {
+			if f := v.(map[string]any); f["use_id"] == id {
+				f["status"] = tc.status
+				if tc.status == "not_applicable" {
+					f["strategy"] = noRepair()
+				}
+			}
+		}
+		dir := writeScanPair(t, scanJSON(t, report), nil)
+		p := rowsBy(askPacketV2(t, dir, "work_ids", sortedValues(intakeWorkIDs(t, dir))...), "packets", "use_id")[id]
+		if p["protection_answer"] != tc.answer || p["answer_with_status"] != true || p["status_from_assessment"] != true || p["status"] != tc.status {
+			t.Errorf("a function entry held as %s gives %v, with its status %v", tc.status, p["protection_answer"], p["answer_with_status"])
+		}
 	}
 
 	// The saved captures hold what a judge and the scanner write: every row
@@ -279,4 +324,54 @@ func TestPacketV2ProtectionPerClaim(t *testing.T) {
 			}
 		}
 	}
+}
+
+// noRepair is the saved strategy of a status that needs no repair.
+func noRepair() map[string]any {
+	return map[string]any{"primary": nil, "also": []any{}, "established": false, "basis": nil, "matched": map[string]any{}, "reason": "no_repair_for_status"}
+}
+
+// encodedOutput makes an output record one that the scanner settled as
+// Protected without a request: every path is encoded for a known context.
+func encodedOutput(use, finding map[string]any) {
+	use["assessment"] = map[string]any{"status": "not_run"}
+	xss := use["xss"].(map[string]any)
+	xss["protection"], xss["origin_resolved"] = "encoded", true
+	for _, v := range xss["paths"].([]any) {
+		v.(map[string]any)["protection"] = "encoded"
+	}
+	finding["status"], finding["record_type"], finding["assessment_state"], finding["strategy"] = "protected_for_claim", "protection", "not_run", noRepair()
+}
+
+// mountForTwoEntries narrows one setting to its own entry and repeats it for
+// another entry, and returns the entry of each of the two uses.
+func mountForTwoEntries(t *testing.T, report map[string]any) map[string]string {
+	t.Helper()
+	uses, findings := report["uses"].([]any), report["findings"].([]any)
+	var use, other, finding map[string]any
+	for _, v := range uses {
+		if u := v.(map[string]any); use == nil && u["configuration"] != nil {
+			use = u
+		}
+	}
+	for _, v := range uses {
+		if u := v.(map[string]any); other == nil && u["entry_id"] != use["entry_id"] {
+			other = u
+		}
+	}
+	for _, v := range findings {
+		if f := v.(map[string]any); f["use_id"] == use["id"] {
+			finding = f
+		}
+	}
+	if use == nil || other == nil || finding == nil {
+		t.Fatal("the capture has no setting beside another entry")
+	}
+	use["setting_scope"] = map[string]any{"kind": "entry", "entry_ids": []any{use["entry_id"]}}
+	second := builtUseID(9, 9)
+	replace := strings.NewReplacer(use["id"].(string), second, use["entry_id"].(string), other["entry_id"].(string),
+		use["invocation_context_id"].(string), other["invocation_context_id"].(string))
+	report["uses"] = append(uses, decodeSaved(t, []byte(replace.Replace(string(scanJSON(t, use))))))
+	report["findings"] = append(findings, decodeSaved(t, []byte(replace.Replace(string(scanJSON(t, finding))))))
+	return map[string]string{use["id"].(string): use["entry_id"].(string), second: other["entry_id"].(string)}
 }

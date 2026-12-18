@@ -309,7 +309,8 @@ Decision 5, the recorded searches (commands and output in the local run log `352
   source builds a version from parts (`git grep -n -E 'use-v[0-9]|-v"[[:space:]]*\+'` finds only the lines above and the
   constant `candidate-use-v11`). `Enrich` runs only on a report of this run (`PrepareFresh` after a scan, `prepareInPlace` for
   a report without presentation); `ReadSaved` returns presentation 7 only, so no saved answer reaches it. An answer of such a
-  version, built in memory, is kept and read as not judged.
+  version, built in memory, is kept unchanged and confirms nothing; the status then comes from the scanner's own rules (see
+  review pass 1 below).
 - `observed_pattern`: label removed. The same search finds it only in `displayLabel`; no writer sets it as a status, a path
   group status or an answer, and no published sample holds it.
 - The limited-run notice without a limitation: **stays**, the proof fails. `judge/schedule.go:292` gives
@@ -323,3 +324,17 @@ Free parity (352.6, 352.9) of `74ad3053` against `85763550`, 90 guarded runs, al
 every column (`findings.json` and text byte for byte; `scan-run.json`, HTML and SARIF outside producer fields; both exports,
 the pair export and `--validate-run` of each parent `findings.json`). No output holds "Regenerated presentation" or
 `presentationMode`.
+
+2026-12-18 · PR 1b review pass 1 (Fable, 0/0/2/2) fixed (Opus) · Pebble 1: the guide, the two tests, this log and the PR body
+said that an answer of a question version this build does not ask is "read as not judged". It is not: the answer is kept
+unchanged and confirms nothing, and the record's status comes from the scanner's own rules (the `xss-use-v1` input is
+`poor_practice` by the practice rule, the `validation-use-v2` input `needs_review`), while the label still says "Judged" and
+the strategy still matches on the answer. The words now say what the code does; `TestXSSEarlierQuestionVersion` and
+`TestComponentsOfEarlierQuestionVersions` assert those statuses. The reader, `describe` and the strategy are not changed here
+(statuses are excluded from 352); one predicate for such an answer is issue
+[356](https://github.com/zazzcode/zazzles/issues/356). Pebble 2: both exports take one saved path, `--export-sarif` calls
+`SARIFPrepared(PrepareSaved(saved))` next to `HTMLSaved`, so `report.HTML` and `report.SARIF` are helpers for reports built
+in memory only; `saved-results.md` names who calls what. SARIF exports of the 15 parent reports stay byte-equal. Sand 3:
+`joinFindings` refuses a repeated use ID (no homes); no report of this build has one. Sand 4: the finished contracts 03, 04 and
+`06-shared-code.md` stay as history. The scheduler that names a halt as a request limit is issue
+[355](https://github.com/zazzcode/zazzles/issues/355).

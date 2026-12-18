@@ -450,27 +450,41 @@ func TestOperationFunctionJourney(t *testing.T) {
 	})
 }
 
-// TestOperationFunctionEditChangesID edits a file in a way that moves no
-// function: the ID of a function in the file changes with the file's digest,
-// and a function in another file keeps its ID.
+// TestOperationFunctionEditChangesID edits lib/relay.ts twice. A line added
+// above relay moves it: same name, new range and ID. A line added at the end
+// moves nothing, yet the ID changes with the file's digest. A function in
+// another file keeps its ID both times.
 func TestOperationFunctionEditChangesID(t *testing.T) {
 	_, before := functionRows(t, scanFunctionFixture(t, "ts"))
-	dir := filepath.Join(t.TempDir(), "ts")
-	copyTree(t, filepath.Join(functionRoot, "ts"), dir)
-	file := filepath.Join(dir, "lib", "relay.ts")
-	src, err := os.ReadFile(file)
-	if err != nil {
-		t.Fatal(err)
+	edited := func(edit func(src []byte) []byte) map[string]analysis.EnclosingFunction {
+		dir := filepath.Join(t.TempDir(), "ts")
+		copyTree(t, filepath.Join(functionRoot, "ts"), dir)
+		file := filepath.Join(dir, "lib", "relay.ts")
+		src, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, edit(src), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		_, rows := functionRows(t, scanFunctionFixture(t, dir))
+		return rows
 	}
-	if err := os.WriteFile(file, append(src, []byte("// reviewed\n")...), 0o644); err != nil {
-		t.Fatal(err)
+	const note = "// reviewed\n"
+	a := before["relay @ lib/relay.ts"]
+	above := edited(func(src []byte) []byte { return append([]byte(note), src...) })
+	b := above["relay @ lib/relay.ts"]
+	if a.ID == "" || b.ID == a.ID || b.Span.StartByte != a.Span.StartByte+len(note) || b.Span.StartLine != a.Span.StartLine+1 {
+		t.Fatalf("relay before %+v, after an edit above %+v", a, b)
 	}
-	_, after := functionRows(t, scanFunctionFixture(t, dir))
-	a, b := before["relay @ lib/relay.ts"], after["relay @ lib/relay.ts"]
-	if a.ID == "" || a.ID == b.ID || a.Span != b.Span || a.SHA256 == b.SHA256 {
-		t.Fatalf("relay before %+v after %+v", a, b)
+	below := edited(func(src []byte) []byte { return append(src, note...) })
+	c := below["relay @ lib/relay.ts"]
+	if c.ID == a.ID || c.Span != a.Span || c.SHA256 == a.SHA256 {
+		t.Fatalf("relay before %+v, after an edit below %+v", a, c)
 	}
-	if c, d := before["sendDigest @ server.ts"], after["sendDigest @ server.ts"]; c.ID == "" || c != d {
-		t.Fatalf("sendDigest before %+v after %+v", c, d)
+	for _, rows := range []map[string]analysis.EnclosingFunction{above, below} {
+		if d := before["sendDigest @ server.ts"]; d.ID == "" || rows["sendDigest @ server.ts"] != d {
+			t.Fatalf("sendDigest before %+v after %+v", d, rows["sendDigest @ server.ts"])
+		}
 	}
 }

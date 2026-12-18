@@ -29,6 +29,7 @@
   {"name": "path outside the project", "capture": "ts", "at": "fn:relay", "set": {"span.file": "../lib/relay.ts", "rehash": true}},
   {"name": "empty range", "capture": "ts", "at": "fn:relay", "set": {"span.end_byte": "$START", "rehash": true}},
   {"name": "line zero", "capture": "ts", "at": "fn:relay", "set": {"span.start_line": 0}},
+  {"name": "digest of another revision", "capture": "ts", "at": "fn:relay", "set": {"sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "rehash": true}},
   {"name": "function in another file", "capture": "ts", "at": "use:relay", "set": {"function_id": "$ID:sendDigest"}},
   {"name": "function that does not hold the operation", "capture": "py", "at": "use:nested_route", "set": {"function_id": "$ID:run"}},
   {"name": "a smaller row holds the operation", "capture": "py", "at": "use:run", "set": {"function_id": "$ID:nested_route"}},

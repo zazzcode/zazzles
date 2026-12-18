@@ -1,5 +1,15 @@
 {
- "note": "Caller audit inventory, written from the source of the fixtures before the scanner recorded functions. For each run of TestOperationFunctionParity: every expected pair of entry (label @ registration file:line) and operation (sink file:line and kind), and the named function around the operation with its first and last line, or none and why: argument (an unnamed callable written in a call's arguments, a route handler or a callback), returned (an unnamed callable returned by a function), top-level (code outside any callable).",
+ "note": "Caller audit inventory, written from the source of the fixtures before the scanner recorded functions. For each run of TestOperationFunctionParity: every expected pair of entry (label @ registration file:line) and operation (sink file:line and kind), and the named function around the operation with its first and last line, or none and why: argument (an unnamed callable written in a call's arguments, a route handler or a callback), returned (an unnamed callable returned by a function), top-level (code outside any callable). missing lists, for each run, the pairs of entry and operation that the source has and the scan does not record, read from the source by hand, with the limit that explains each: none of them is counted as a pass, and the test requires that each stays absent, so the day the scan records one the inventory must change.",
+ "missing": {
+  "ts": [
+   {"entry": "GET /guarded @ server.ts:30", "operation": "lib/tasks.ts:10", "kind": "command_execution_candidate", "limit": "returned: the route's handler is the function that guard('audit') returns; the scan records the operation under the unnamed returned function as its own entry"}
+  ],
+  "py": [
+   {"entry": "GET /vault @ app.py:24", "operation": "tools.py:10", "kind": "command_execution_candidate", "limit": "method of an instance: vault.store(...) calls Vault.store through the module-level instance vault; the scan records the operation under the function entry Vault.store"},
+   {"entry": "GET /mapped @ app.py:38", "operation": "app.py:41", "kind": "command_execution_candidate", "limit": "callback: the lambda passed to map runs the command; the scan records the operation under the unnamed lambda as its own entry"},
+   {"entry": "GET /panel @ app.py:45", "operation": "templates/panel.html:6", "kind": "xss_candidate", "limit": "template: render_template('panel.html') serves the inline script; the scan records the operation under the template's own entry"}
+  ]
+ },
  "runs": {
   "ts": [
    {"entry": "POST /alerts @ server.ts:8", "operation": "lib/relay.ts:4", "kind": "ssrf_candidate", "function": "relay", "lines": "3-6"},

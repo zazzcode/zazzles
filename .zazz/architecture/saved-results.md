@@ -188,12 +188,18 @@ entry of `function_entries.go`; no rule ties the two.
 - `parse.AttachFunctions` asks each parsed tree once per operation: from the smallest node around it, climb to the first callable.
   The adapter's classifier names it from its own syntax (`operation_function.go` of `langjs`, `langpy` and `langphp`). A callable
   without a name ends the climb with none, and so does code outside any callable. There is no list of library methods or of
-  call forms: a callback in a call's arguments or a returned function has no name, whatever the call is.
+  call forms: a callable without a name of its own in a call's arguments or returned by a function has none, whatever the call
+  is; a function expression with its own name keeps it there.
+- A callable bound by a plain assignment or declaration is named by one rule, `parse.NameTarget`: the left side's leaves, comments
+  aside, must all be name tokens of the grammar, and the label joins them without white space. Each adapter gives only its
+  token kinds (`jsNameToken`, `pyNameToken`, `phpNameToken`), not a list of target forms.
 - Each adapter attaches functions last, while its trees are open. The inline scripts of templates attach their own after the
   browser adapter, from the first use it added.
 - It changes no status, count, ID or request, and is not sent to the model. `scan/cli/operation_function_test.go` pins records,
   request bodies and views from before the field, and the expected function of each use of its fixtures.
-- Both readers check the rules with one corpus, `scan/cli/testdata/operation-function/mutations.json`.
+- Both readers check the rules with one corpus, `scan/cli/testdata/operation-function/mutations.json`. Each invalid case names
+  the rule that must refuse it, and each reader test maps the rule to the error of its own check, so a case cannot pass by
+  another rule.
 
 Members are in [function around an operation](../../docs/scan/findings-schema.md#function-around-an-operation).
 

@@ -329,6 +329,9 @@ func (r *savedWireReader) object(path string, ty reflect.Type, depth int) error 
 		if !r.wireOnly && ty == reflect.TypeFor[CandidateUse]() && key == "function_id" {
 			// A writer leaves the reference out when there is none.
 			token, err := r.decoder.Token()
+			if err == nil && token == nil {
+				return fmt.Errorf("%s: non-null field is required", child)
+			}
 			if text, ok := token.(string); err != nil || !ok || text == "" {
 				return fmt.Errorf("%s: non-empty string is required", child)
 			}

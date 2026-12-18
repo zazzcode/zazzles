@@ -236,9 +236,19 @@ type functionAuditPair struct {
 	None      string `json:"none,omitempty"`
 }
 
+// functionAuditMissing is a pair of entry and operation that the fixture's
+// source has and the scan does not record, with the limit that explains it.
+type functionAuditMissing struct {
+	Entry     string `json:"entry"`
+	Operation string `json:"operation"`
+	Kind      string `json:"kind"`
+	Limit     string `json:"limit"`
+}
+
 type functionAudit struct {
-	Note string                         `json:"note"`
-	Runs map[string][]functionAuditPair `json:"runs"`
+	Note    string                            `json:"note"`
+	Missing map[string][]functionAuditMissing `json:"missing"`
+	Runs    map[string][]functionAuditPair    `json:"runs"`
 }
 
 func readFunctionAudit(t *testing.T) functionAudit {
@@ -291,11 +301,18 @@ func compareFunctionPairs(a, b functionAuditPair) int {
 // TestOperationFunctionAudit is the caller audit: for each run, the pairs of
 // entry and operation that the source inventory in audit.json expects are
 // exactly the pairs of the saved report, no pair new and none lost, and each
-// use names the function the inventory gives, with its lines, or none.
+// use names the function the inventory gives, with its lines, or none. Each
+// pair that the source has and the scan does not record is listed with its
+// limit: its entry and its operation are in the report, the pair is not.
 func TestOperationFunctionAudit(t *testing.T) {
 	audit := readFunctionAudit(t)
 	if len(audit.Runs) != len(functionRuns) {
 		t.Fatalf("audit runs %d, want %d", len(audit.Runs), len(functionRuns))
+	}
+	for run := range audit.Missing {
+		if _, ok := audit.Runs[run]; !ok {
+			t.Fatalf("unrecorded pairs of an unknown run %s", run)
+		}
 	}
 	for _, c := range functionRuns {
 		t.Run(c.name, func(t *testing.T) {
@@ -322,8 +339,39 @@ func TestOperationFunctionAudit(t *testing.T) {
 					t.Errorf("missing pair %+v", p)
 				}
 			}
+			for _, m := range audit.Missing[c.name] {
+				if m.Limit == "" {
+					t.Errorf("unrecorded pair %+v states no limit", m)
+				}
+				entry, operation := false, false
+				for _, p := range got {
+					entry = entry || p.Entry == m.Entry
+					operation = operation || p.Operation == m.Operation && p.Kind == m.Kind
+					if p.Entry == m.Entry && p.Operation == m.Operation && p.Kind == m.Kind {
+						t.Errorf("unrecorded pair %+v is recorded now: move it to the runs", m)
+					}
+				}
+				if !operation {
+					t.Errorf("unrecorded pair %+v: the report has no such operation", m)
+				}
+				if !entry && !functionEntryRecorded(saved, m.Entry) {
+					t.Errorf("unrecorded pair %+v: the report has no such entry", m)
+				}
+			}
 		})
 	}
+}
+
+// functionEntryRecorded reports an entry of the saved report by its audit
+// label, also one without a use.
+func functionEntryRecorded(saved *analysis.AnalysisReport, label string) bool {
+	for _, e := range saved.Entries {
+		at := e.Location.Span
+		if reportpkg.EntryLabel(e)+" @ "+at.File+":"+strconv.Itoa(at.StartLine) == label {
+			return true
+		}
+	}
+	return false
 }
 
 // functionRows returns the saved report of a scan and its function rows by

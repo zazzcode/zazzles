@@ -58,6 +58,10 @@ func TestFunctionID(t *testing.T) {
 	if FunctionID("a.ts", functionTestDigest, 1, 2) == FunctionID("b.ts", functionTestDigest, 1, 2) {
 		t.Fatal("the same range in two files has one ID")
 	}
+	// The worked example of docs/scan/findings-schema.md and the schema.
+	if got := FunctionID("R&D/lib/relay.ts", "8bd43def1d0a976cc4063aa6083ce66d8343a6c9ed8368e87d4b9a575393b122", 60, 167); got != "fn:v1:15a5a97f09cb2b2d3b6c446b0d20aec3f0b3cb0d1a1df11500292362a9ee09d6" {
+		t.Fatalf("worked example: %s", got)
+	}
 }
 
 // TestValidateFunctions changes one relation at a time of a valid report.

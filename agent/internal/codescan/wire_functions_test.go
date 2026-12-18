@@ -19,6 +19,14 @@ func functionTestUse(start, end, line int, id string) scanUse {
 	return scanUse{Sink: evidence{Span: span{File: "lib/webhook.ts", StartByte: start, EndByte: end, StartLine: line, EndLine: line}, SHA256: functionTestDigest}, FunctionID: &id}
 }
 
+// TestEnclosingFunctionID pins the worked example of the ID input in
+// docs/scan/findings-schema.md, which the scanner's TestFunctionID pins too.
+func TestEnclosingFunctionID(t *testing.T) {
+	if got := enclosingFunctionID("R&D/lib/relay.ts", "8bd43def1d0a976cc4063aa6083ce66d8343a6c9ed8368e87d4b9a575393b122", 60, 167); got != "fn:v1:15a5a97f09cb2b2d3b6c446b0d20aec3f0b3cb0d1a1df11500292362a9ee09d6" {
+		t.Fatalf("worked example: %s", got)
+	}
+}
+
 // TestValidateFunctionsGrowth checks that the Agent's check of functions
 // grows with the records: 100,000 references to one row, and 2,000 against
 // 20,000 rows with one use each. The times are logged, not asserted.

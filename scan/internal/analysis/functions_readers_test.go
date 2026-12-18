@@ -19,6 +19,9 @@ type functionMutation struct {
 	At      string         `json:"at"`
 	Set     map[string]any `json:"set"`
 	Delete  []string       `json:"delete"`
+	// Rule is the rule that refuses an invalid case; each reader test maps
+	// it to the error of its own check.
+	Rule string `json:"rule"`
 	// Schema is "reject" when the published schema refuses the change too.
 	Schema string `json:"schema"`
 }
@@ -26,9 +29,37 @@ type functionMutation struct {
 // functionRoot holds the scanner's function captures and corpus.
 var functionRoot = filepath.Join("..", "..", "cli", "testdata", "operation-function")
 
+// functionRuleErrors maps each rule of the corpus to the error of the
+// scanner's check that enforces it. The span rules are the general rules of
+// every saved span, which run before the table's own.
+var functionRuleErrors = map[string]string{
+	"null_member":     "non-null field is required",
+	"missing_member":  "required field is missing",
+	"empty_reference": "non-empty string is required",
+	"span_path":       "expected a normalized repository-relative file path",
+	"span_lines":      "invalid span order or missing line coordinates",
+	"row_span":        "a source range of a safe relative path is required",
+	"row_digest":      "64 lowercase hexadecimal digits are required",
+	"row_name":        "one line of 1 to 120 characters is required",
+	"row_id":          "the ID must derive from the file, its digest and the range",
+	"sorted":          "rows must be unique and sorted by ID",
+	"files_digest":    "the row's digest differs from the file's in files",
+	"overlap":         "two rows of one file overlap without one holding the other",
+	"one_operation":   "two uses at one operation name different functions",
+	"byte_range":      "only an operation with a byte range has a function",
+	"table_required":  "a reference needs the report's functions table",
+	"unknown_row":     "names no row of functions",
+	"same_revision":   "the function is in another file or revision than the operation",
+	"holds":           "the function's range does not hold the operation",
+	"innermost":       "a smaller function of the table holds the operation",
+	"named_by_a_use":  "no use names this row",
+}
+
 // TestFunctionReaders gives the scanner's saved-report reader each change of
-// the shared corpus: the valid ones are read, the others refused. The
-// published v4 schema accepts every valid case and refuses the shape cases.
+// the shared corpus: the valid ones are read, the others refused by the
+// check of the rule the case names, so that no case passes by another rule.
+// The published v4 schema accepts every valid case and refuses the shape
+// cases.
 func TestFunctionReaders(t *testing.T) {
 	schema := readSchemaJSON(t, "../../../docs/scan/schema/zazzles.scan.findings.v4.schema.json").(map[string]any)
 	defs := schema["$defs"].(map[string]any)
@@ -37,6 +68,7 @@ func TestFunctionReaders(t *testing.T) {
 	if err != nil || json.Unmarshal(raw, &corpus) != nil || len(corpus.Invalid) == 0 {
 		t.Fatalf("corpus: %v", err)
 	}
+	checkFunctionRules(t, corpus.Invalid, functionRuleErrors)
 	for _, valid := range []bool{true, false} {
 		list := corpus.Invalid
 		if valid {
@@ -53,6 +85,9 @@ func TestFunctionReaders(t *testing.T) {
 				if valid != (err == nil) {
 					t.Fatalf("valid %v: %v", valid, err)
 				}
+				if !valid && !strings.Contains(err.Error(), functionRuleErrors[m.Rule]) {
+					t.Fatalf("refused by another rule than %s: %v", m.Rule, err)
+				}
 				var value any
 				if err := json.Unmarshal(changed, &value); err != nil {
 					t.Fatal(err)
@@ -65,6 +100,24 @@ func TestFunctionReaders(t *testing.T) {
 					t.Log(err)
 				}
 			})
+		}
+	}
+}
+
+// checkFunctionRules requires that every invalid case names a rule of the
+// reader's map and every rule of the map has a case.
+func checkFunctionRules(t *testing.T, invalid []functionMutation, rules map[string]string) {
+	t.Helper()
+	used := map[string]bool{}
+	for _, m := range invalid {
+		if _, ok := rules[m.Rule]; !ok {
+			t.Fatalf("%s: unknown rule %q", m.Name, m.Rule)
+		}
+		used[m.Rule] = true
+	}
+	for rule := range rules {
+		if !used[rule] {
+			t.Errorf("rule %s has no case", rule)
 		}
 	}
 }
@@ -134,6 +187,7 @@ func mutateFunctionCapture(t *testing.T, capture []byte, m functionMutation) []b
 			}
 		}
 	}
+	oldID := target["id"]
 	for k, v := range m.Set {
 		switch {
 		case k == "rehash":
@@ -147,8 +201,18 @@ func mutateFunctionCapture(t *testing.T, capture []byte, m functionMutation) []b
 			slices.Reverse(rows)
 		case k == "repeat_function":
 			doc["functions"] = append(rows, rows[0])
-		case strings.HasPrefix(k, "span."):
-			target["span"].(map[string]any)[strings.TrimPrefix(k, "span.")] = token(v)
+		case k == "unlist_file":
+			file := target["span"].(map[string]any)["file"]
+			doc["files"] = slices.DeleteFunc(slices.Clone(doc["files"].([]any)), func(e any) bool {
+				return e.(map[string]any)["span"].(map[string]any)["file"] == file
+			})
+		case strings.Contains(k, "."):
+			path := strings.Split(k, ".")
+			at := target
+			for _, p := range path[:len(path)-1] {
+				at = at[p].(map[string]any)
+			}
+			at[path[len(path)-1]] = token(v)
 		default:
 			target[k] = token(v)
 		}
@@ -156,6 +220,11 @@ func mutateFunctionCapture(t *testing.T, capture []byte, m functionMutation) []b
 	if m.Set["rehash"] != nil {
 		s := target["span"].(map[string]any)
 		target["id"] = analysis.FunctionID(s["file"].(string), target["sha256"].(string), int(s["start_byte"].(float64)), int(s["end_byte"].(float64)))
+		for _, u := range uses {
+			if u := u.(map[string]any); u["function_id"] == oldID {
+				u["function_id"] = target["id"]
+			}
+		}
 		slices.SortFunc(rows, func(a, b any) int {
 			return strings.Compare(a.(map[string]any)["id"].(string), b.(map[string]any)["id"].(string))
 		})

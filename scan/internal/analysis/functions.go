@@ -21,12 +21,21 @@ import (
 // the operation of one or more uses, which name it by CandidateUse.FunctionID.
 // A report from a build before the table has none (nil); a new report always
 // has one, empty when no operation is inside a named callable. A use has no
-// reference when its operation is outside any callable, in an unnamed one, or
-// in a file the scanner did not parse. Neither is sent to the decision model.
-// Name is display text as the source writes it; the ID is the identity.
+// reference when its operation is outside any callable; when the smallest
+// callable around it has no name, as a callable without a name of its own in
+// a call's arguments or returned by a function; when that callable has a
+// syntax error anywhere inside, as an unknown function is better than a wrong
+// range; when its label cannot be saved; when the operation has no byte
+// range, or its file was not parsed or not at the operation's digest; and
+// when the climb passes its step bound (parse.EnclosingCallable). Neither is
+// sent to the decision model. Name is display text as the source writes it;
+// the ID is the identity.
 type EnclosingFunction struct {
-	// ID is "fn:v1:" and the SHA-256 of the compact JSON array
-	// ["function", file, file digest, start byte, end byte].
+	// ID is "fn:v1:" and the lowercase hexadecimal SHA-256 of the UTF-8
+	// bytes of the compact JSON array ["function",file,file digest,start
+	// byte,end byte] as encoding/json writes it: no white space, decimal
+	// integers, and <, >, &, U+2028 and U+2029 escaped as \u003c, \u003e,
+	// \u0026, \u2028 and \u2029 (FunctionID).
 	ID string `json:"id"`
 	// Name is the declared name, Class.method or Class::method, or the name
 	// or fixed member the callable is bound to, as written.
@@ -122,6 +131,12 @@ type functionSink struct {
 // file are nested or apart. A reader cannot know that a name is true; it
 // checks that the records agree.
 func ValidateFunctions(r *AnalysisReport) error {
+	files := map[string]string{}
+	for _, e := range r.Files {
+		if _, seen := files[e.Span.File]; !seen {
+			files[e.Span.File] = e.SHA256
+		}
+	}
 	rows := make(map[string]int, len(r.Functions))
 	for i, f := range r.Functions {
 		at := fmt.Sprintf("functions[%d]", i)
@@ -131,13 +146,10 @@ func ValidateFunctions(r *AnalysisReport) error {
 		if i > 0 && r.Functions[i-1].ID >= f.ID {
 			return fmt.Errorf("%s.id: rows must be unique and sorted by ID", at)
 		}
-		rows[f.ID] = i
-	}
-	files := map[string]string{}
-	for _, e := range r.Files {
-		if _, seen := files[e.Span.File]; !seen {
-			files[e.Span.File] = e.SHA256
+		if digest, listed := files[f.Span.File]; listed && digest != f.SHA256 {
+			return fmt.Errorf("%s.sha256: the row's digest differs from the file's in files", at)
 		}
+		rows[f.ID] = i
 	}
 	nesting, err := nestFunctions(r.Functions)
 	if err != nil {
@@ -170,9 +182,6 @@ func ValidateFunctions(r *AnalysisReport) error {
 		f := r.Functions[n]
 		if f.Span.File != s.File || f.SHA256 != u.Sink.SHA256 {
 			return fmt.Errorf("%s: the function is in another file or revision than the operation", at)
-		}
-		if digest, listed := files[f.Span.File]; listed && digest != f.SHA256 {
-			return fmt.Errorf("%s: the function's digest differs from the file's", at)
 		}
 		if !spanHolds(f.Span, s) {
 			return fmt.Errorf("%s: the function's range does not hold the operation", at)

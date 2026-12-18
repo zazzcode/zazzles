@@ -1,8 +1,6 @@
 package langjs
 
 import (
-	"strings"
-
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
@@ -30,13 +28,16 @@ func (s *moduleSet) attachFunctions(out *analysis.AnalysisReport, from int) erro
 //   - a method as Class.method, or by its key in an object literal or an
 //     unnamed class;
 //   - a function or arrow function by what it is bound to, looking through
-//     parentheses and type wrappers: a declared identifier, an assigned
-//     identifier or member with fixed names (exports.send, this.x), a fixed
-//     key of an object literal, a class field as Class.field, or default for
-//     an unnamed default export; else by its own name if it has one.
+//     parentheses and type wrappers: the left side of a plain assignment or
+//     a declarator by parse.NameTarget (send, exports.send, this.#cache), a
+//     fixed key of an object literal, a class field as Class.field, or
+//     default for an unnamed default export; else by its own name if it has
+//     one, wherever it is written.
 //
-// A callable written in a call's arguments, returned, in an array, behind a
-// computed key or in any other place has no label.
+// A callable without a name of its own that is written in a call's
+// arguments, returned, in an array, behind a computed or empty key, after a
+// logical or other compound assignment (x ||= ...), after export = or in any
+// other place has no label.
 func jsCallableLabel(n *sitter.Node, src []byte) (bool, string) {
 	switch n.Kind() {
 	case "function_declaration", "generator_function_declaration":
@@ -84,16 +85,12 @@ func jsBinding(n *sitter.Node, src []byte) string {
 	}
 	switch p.Kind() {
 	case "variable_declarator":
-		if id := p.ChildByFieldName("name"); id != nil && id.Kind() == "identifier" && jsSame(p.ChildByFieldName("value"), value) {
-			return jsText(id, src)
+		if jsSame(p.ChildByFieldName("value"), value) {
+			return jsTarget(p.ChildByFieldName("name"), src)
 		}
 	case "assignment_expression":
-		left := p.ChildByFieldName("left")
-		if left == nil || !jsSame(p.ChildByFieldName("right"), value) {
-			return ""
-		}
-		if left.Kind() == "identifier" || left.Kind() == "member_expression" && jsFixedMember(left) {
-			return strings.Join(strings.Fields(jsText(left, src)), "")
+		if jsSame(p.ChildByFieldName("right"), value) {
+			return jsTarget(p.ChildByFieldName("left"), src)
 		}
 	case "pair":
 		if jsSame(p.ChildByFieldName("value"), value) {
@@ -133,21 +130,24 @@ func jsDefaultExport(n *sitter.Node) string {
 	return ""
 }
 
-// jsFixedMember reports a member target made of fixed names only, such as
-// exports.send or this.cache.load: no index, no computed part, no call.
-func jsFixedMember(n *sitter.Node) bool {
-	for n != nil && n.Kind() == "member_expression" {
-		p := n.ChildByFieldName("property")
-		if p == nil || p.Kind() != "property_identifier" && p.Kind() != "private_property_identifier" {
-			return false
-		}
-		n = n.ChildByFieldName("object")
+// jsTarget is the label of a name target (parse.NameTarget), or "".
+func jsTarget(left *sitter.Node, src []byte) string {
+	label, _ := parse.NameTarget(left, src, jsNameToken)
+	return label
+}
+
+// jsNameToken reports a token of a JavaScript name target: an identifier, a
+// property or private property name, this, or the dot between two of them.
+func jsNameToken(kind, _ string) bool {
+	switch kind {
+	case "identifier", "property_identifier", "private_property_identifier", "this", ".":
+		return true
 	}
-	return n != nil && (n.Kind() == "identifier" || n.Kind() == "this")
+	return false
 }
 
 // jsFixedKey returns a key that the source writes as a fixed name, string or
-// number. A computed key has none.
+// number. A computed key and an empty string have none.
 func jsFixedKey(k *sitter.Node, src []byte) (string, bool) {
 	if k == nil {
 		return "", false
@@ -157,7 +157,7 @@ func jsFixedKey(k *sitter.Node, src []byte) (string, bool) {
 		return jsText(k, src), true
 	case "string":
 		text := jsText(k, src)
-		if len(text) >= 2 {
+		if len(text) > 2 {
 			return text[1 : len(text)-1], true
 		}
 	}

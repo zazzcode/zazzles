@@ -24,8 +24,10 @@ func (s *pythonSet) attachFunctions(out *analysis.AnalysisReport, from int) erro
 // pyCallableLabel says whether a Python node is a callable and gives the
 // label its own syntax gives it, or "" for an unnamed one: a def by its name,
 // as Class.name when the nearest class or function around it is a class; a
-// lambda by the one identifier it is assigned to, in the same way, or by an
-// assigned attribute with fixed names (obj.cb). Any other lambda has no label.
+// lambda by the left side of the plain assignment whose value it is, by
+// parse.NameTarget: one identifier in the same way as a def, or an attribute
+// of names (obj.cb, self.handler) as written. Any other lambda, such as one
+// in a call's arguments, a returned one or one after :=, has no label.
 func pyCallableLabel(n *sitter.Node, src []byte) (bool, string) {
 	switch n.Kind() {
 	case "function_definition":
@@ -46,13 +48,11 @@ func pyCallableLabel(n *sitter.Node, src []byte) (bool, string) {
 		if right == nil || left == nil || right.StartByte() != value.StartByte() || right.EndByte() != value.EndByte() {
 			return true, ""
 		}
-		switch {
-		case left.Kind() == "identifier":
-			return true, pyOwner(n, src) + pyNodeText(left, src)
-		case left.Kind() == "attribute" && pyFixedAttribute(left):
-			return true, pyNodeText(left, src)
+		label, ok := parse.NameTarget(left, src, pyNameToken)
+		if ok && left.Kind() == "identifier" {
+			label = pyOwner(n, src) + label
 		}
-		return true, ""
+		return true, label
 	}
 	return false, ""
 }
@@ -76,14 +76,6 @@ func pyOwner(n *sitter.Node, src []byte) string {
 	return ""
 }
 
-// pyFixedAttribute reports an attribute target made of names only, such as
-// self.handler or obj.cb.
-func pyFixedAttribute(n *sitter.Node) bool {
-	for n != nil && n.Kind() == "attribute" {
-		if a := n.ChildByFieldName("attribute"); a == nil || a.Kind() != "identifier" {
-			return false
-		}
-		n = n.ChildByFieldName("object")
-	}
-	return n != nil && n.Kind() == "identifier"
-}
+// pyNameToken reports a token of a Python name target: an identifier or the
+// dot of an attribute.
+func pyNameToken(kind, _ string) bool { return kind == "identifier" || kind == "." }

@@ -44,29 +44,39 @@ func spanHoldsSpan(outer, inner span) bool {
 // an empty one, is valid when no use names a function; a reference is not
 // empty and needs the table; every row has a safe range, a lowercase digest,
 // a one-line name of at most 120 characters and the ID of its coordinates,
-// and rows are unique, sorted by ID and each named by a use; a reference names
-// a row of the operation's file and digest, which agree with files[] where the
-// file is listed, whose bytes and lines hold the operation, and no smaller row
+// rows are unique, sorted by ID and each named by a use, and a row carries
+// the digest of its file in files[] where the file is listed; a reference
+// names a row of the operation's file and digest whose bytes and lines hold
+// the operation, and no smaller row
 // holds it too; only an operation with a byte range has one; uses at one
 // operation name one row or none; two rows of a file are nested or apart.
 func validateFunctions(r report) error {
-	rows := make(map[string]int, len(r.Functions))
-	for n, f := range r.Functions {
-		s := f.Span
-		if !safePath(s.File) || !utf8.ValidString(s.File) || s.StartByte < 0 || s.EndByte <= s.StartByte || s.StartLine < 1 || s.EndLine < s.StartLine ||
-			!isHex(f.SHA256, 64) || !settingLabel(f.Name) || f.ID != enclosingFunctionID(s.File, f.SHA256, s.StartByte, s.EndByte) {
-			return errors.New("invalid_schema: function row is invalid")
-		}
-		if n > 0 && r.Functions[n-1].ID >= f.ID {
-			return errors.New("invalid_schema: functions must be unique and sorted by ID")
-		}
-		rows[f.ID] = n
-	}
 	files := map[string]string{}
 	for _, e := range r.Files {
 		if _, seen := files[e.Span.File]; !seen {
 			files[e.Span.File] = e.SHA256
 		}
+	}
+	rows := make(map[string]int, len(r.Functions))
+	for n, f := range r.Functions {
+		s := f.Span
+		switch {
+		case !safePath(s.File) || !utf8.ValidString(s.File) || s.StartByte < 0 || s.EndByte <= s.StartByte || s.StartLine < 1 || s.EndLine < s.StartLine:
+			return errors.New("invalid_schema: a function row needs a source range of a safe relative path")
+		case !isHex(f.SHA256, 64):
+			return errors.New("invalid_schema: a function row needs 64 lowercase hexadecimal digits of digest")
+		case !settingLabel(f.Name):
+			return errors.New("invalid_schema: a function row needs a name of one line of 1 to 120 characters")
+		case f.ID != enclosingFunctionID(s.File, f.SHA256, s.StartByte, s.EndByte):
+			return errors.New("invalid_schema: a function row's ID must derive from the file, its digest and the range")
+		}
+		if n > 0 && r.Functions[n-1].ID >= f.ID {
+			return errors.New("invalid_schema: functions must be unique and sorted by ID")
+		}
+		if digest, listed := files[s.File]; listed && digest != f.SHA256 {
+			return referenceError("a function row's digest differs from the file's in files")
+		}
+		rows[f.ID] = n
 	}
 	nesting, err := nestEnclosingFunctions(r.Functions)
 	if err != nil {
@@ -106,9 +116,6 @@ func validateFunctions(r report) error {
 		f := r.Functions[n]
 		if f.Span.File != s.File || f.SHA256 != u.Sink.SHA256 {
 			return referenceError("the function is in another file or revision than the operation")
-		}
-		if digest, listed := files[f.Span.File]; listed && digest != f.SHA256 {
-			return referenceError("the function's digest differs from the file's")
 		}
 		if !spanHoldsSpan(f.Span, s) {
 			return referenceError("the function's range does not hold the operation")

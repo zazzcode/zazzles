@@ -25,9 +25,11 @@ func (s *phpSet) attachFunctions(out *analysis.AnalysisReport, from int) error {
 // its own syntax gives it, or "" for an unnamed one: a function by its name; a
 // method as Class::method, with the class, trait, enum or interface as its
 // node declares it and no namespace, or by its name alone in an anonymous
-// class; a closure or arrow function by the one variable it is assigned to,
-// or by an assigned member with fixed names ($this->cb). Any other closure has
-// no label.
+// class; a closure or arrow function by the left side of the plain
+// assignment whose value it is, by parse.NameTarget: a variable, a member or
+// a static member of names as written ($h, $this->cb, self::$cb). Any other
+// closure, such as one in a call's arguments, a returned one or one after
+// ??=, has no label.
 func phpCallableLabel(n *sitter.Node, src []byte) (bool, string) {
 	switch n.Kind() {
 	case "function_definition":
@@ -64,24 +66,25 @@ func phpCallableLabel(n *sitter.Node, src []byte) (bool, string) {
 		if right == nil || left == nil || right.StartByte() != value.StartByte() || right.EndByte() != value.EndByte() {
 			return true, ""
 		}
-		if left.Kind() == "variable_name" || left.Kind() == "member_access_expression" && phpFixedMember(left) {
-			return true, phpNodeText(left, src)
-		}
-		return true, ""
+		label, _ := parse.NameTarget(left, src, phpNameToken)
+		return true, label
 	}
 	return false, ""
 }
 
 func phpNodeText(n *sitter.Node, src []byte) string { return string(src[n.StartByte():n.EndByte()]) }
 
-// phpFixedMember reports a member target made of fixed names only, such as
-// $this->cb or $app->handlers->load.
-func phpFixedMember(n *sitter.Node) bool {
-	for n != nil && n.Kind() == "member_access_expression" {
-		if name := n.ChildByFieldName("name"); name == nil || name.Kind() != "name" {
-			return false
-		}
-		n = n.ChildByFieldName("object")
+// phpNameToken reports a token of a PHP name target: a name, the operators
+// -> and ::, the namespace separator, a scope keyword (self, static,
+// parent), and the $ of a variable where it begins the target or follows ::.
+// A $ after -> or after another $ makes a dynamic name ($o->$p, $$v), which
+// is none.
+func phpNameToken(kind, prev string) bool {
+	switch kind {
+	case "name", "->", "::", "\\", "self", "static", "parent":
+		return true
+	case "$":
+		return prev == "" || prev == "::"
 	}
-	return n != nil && n.Kind() == "variable_name"
+	return false
 }

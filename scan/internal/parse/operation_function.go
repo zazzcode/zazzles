@@ -1,6 +1,8 @@
 package parse
 
 import (
+	"strings"
+
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
@@ -15,6 +17,50 @@ type CallableLabel func(n *sitter.Node) (callable bool, label string)
 
 // enclosingStepLimit bounds the climb from an operation to its callable.
 const enclosingStepLimit = 4096
+
+// nameTargetBytes bounds a label built by NameTarget: 120 characters of at
+// most 4 bytes.
+const nameTargetBytes = 480
+
+// NameTarget is the one rule by which a callable bound by a plain assignment
+// or declaration gets a name. It returns the label of the left side when
+// that side consists of name tokens only: every leaf of its subtree, comments
+// and other extras aside, is a token for which name reports true, given the
+// kind of the token before it ("" for the first). The label is those tokens
+// joined as written, without the white space or comments between them. A
+// side with a syntax error or any other token, such as a bracket, a call, a
+// string or a computed part, gives none, and so does a label that cannot be
+// saved. Each adapter supplies the name tokens of its grammar.
+func NameTarget(left *sitter.Node, src []byte, name func(kind, prev string) bool) (string, bool) {
+	if left == nil || left.HasError() {
+		return "", false
+	}
+	var label strings.Builder
+	prev, ok := "", true
+	var walk func(n *sitter.Node)
+	walk = func(n *sitter.Node) {
+		switch {
+		case n.IsExtra():
+		case n.ChildCount() == 0:
+			kind := n.Kind()
+			if !name(kind, prev) || label.Len()+int(n.EndByte()-n.StartByte()) > nameTargetBytes {
+				ok = false
+				return
+			}
+			label.Write(src[n.StartByte():n.EndByte()])
+			prev = kind
+		default:
+			for i := uint(0); i < n.ChildCount() && ok; i++ {
+				walk(n.Child(i))
+			}
+		}
+	}
+	walk(left)
+	if !ok || !analysis.ValidFunctionLabel(label.String()) {
+		return "", false
+	}
+	return label.String(), true
+}
 
 // EnclosingCallable climbs from the smallest named node that covers the bytes
 // [start, end) to the first callable and returns it with its label. The node

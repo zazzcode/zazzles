@@ -35,7 +35,8 @@
     },
     "shared_code": {"$ref": "#/$defs/sharedCode"},
     "sensitive_fields": {"$ref": "#/$defs/sensitiveFields"},
-    "applications": {"type": "array", "items": {"$ref": "#/$defs/application"}}
+    "applications": {"type": "array", "items": {"$ref": "#/$defs/application"}},
+    "functions": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/function"}}
   },
   "if": {
     "required": ["uses"],
@@ -539,6 +540,7 @@
         "assessment": {"$ref": "#/$defs/assessment"},
         "sensitive_field_entries": {"$ref": "#/$defs/sensitiveFieldEntries"},
         "setting_scope": {"$ref": "#/$defs/settingScope"},
+        "function_id": {"type": "string", "pattern": "^fn:v1:[0-9a-f]{64}$"},
         "dependencies": {
           "anyOf": [{"type": "array", "items": {"$ref": "#/$defs/dependency"}}, {"type": "null"}]
         },
@@ -678,6 +680,17 @@
         "id": {"type": "string", "pattern": "^app:v1:[0-9a-f]{64}$"},
         "root": {"type": "string", "minLength": 1},
         "entry_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
+      }
+    },
+    "function": {
+      "description": "The smallest named function, method or bound callable whose syntax holds the operation of the uses that name it by function_id. The ID is fn:v1: and the SHA-256 of the JSON array [\"function\", file, sha256, start_byte, end_byte], so an edit of the file changes it. The name is display text as the source writes it. Rows are sorted by ID, each is named by a use, and two rows of one file are nested or apart. Absent in a report from a build before the table.",
+      "type": "object",
+      "required": ["id", "name", "span", "sha256"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^fn:v1:[0-9a-f]{64}$"},
+        "name": {"type": "string", "minLength": 1, "maxLength": 120},
+        "span": {"$ref": "#/$defs/span"},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
       }
     },
     "sharedCode": {

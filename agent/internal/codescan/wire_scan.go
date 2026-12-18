@@ -210,6 +210,10 @@ type scanUse struct {
 	MassAssignment *savedMassAssignment `json:"mass_assignment"`
 
 	SensitiveFieldEntries []string `json:"sensitive_field_entries"`
+
+	// FunctionID names the row of functions around the operation. It is
+	// absent when there is none and in a report from a build before the table.
+	FunctionID *string `json:"function_id"`
 }
 
 type assessment struct {
@@ -275,6 +279,8 @@ type report struct {
 	// Applications is absent in a report from a build before setting scopes
 	// and in a report with no setting of a proven project root.
 	Applications []savedApplication `json:"applications"`
+	// Functions is absent in a report from a build before the table.
+	Functions []savedEnclosingFunction `json:"functions"`
 	// SensitiveFields is absent in a report from a build before the project list.
 	SensitiveFields *sensitivefields.Summary `json:"sensitive_fields"`
 	Discovery       []struct {

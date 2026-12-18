@@ -61,5 +61,6 @@ func acceptedFacts(kind string) []string {
 }
 
 // notFacts are pointer fields of a record that any kind may carry. A setting
-// scope is checked by validateSettingScopes, and the claim does not depend on it.
-var notFacts = map[string]bool{"input_facts": true, "analysis_components": true, "stored_origin": true, "api_model": true, "check": true, "completeness": true, "setting_scope": true}
+// scope is checked by validateSettingScopes and a function reference by
+// validateFunctions; the claim depends on neither.
+var notFacts = map[string]bool{"input_facts": true, "analysis_components": true, "stored_origin": true, "api_model": true, "check": true, "completeness": true, "setting_scope": true, "function_id": true}

@@ -49,6 +49,7 @@ raw-input rules below as well as the schema assertions.
 | Evidence omission | `kind`, `span`, `bytes` |
 | Path-group result | `group`, `key`, `dependencies`, `status` |
 | Resolution | `question`, `question_version`, `answer`, `verified` |
+| Function around an operation | `id`, `name`, `span`, `sha256` |
 
 `uses` may be an empty array. `findings` must be an array when present and may
 be omitted only when `uses` is empty. The optional finding fields
@@ -195,6 +196,37 @@ null, and an `application_id` or `qualifier` is never empty. A reach that cannot
 
 A run of selected entries keeps only selected entries in these lists. A group left with fewer
 than two loses its list and keeps its kind. Both readers check these rules.
+
+<a id="function-around-an-operation"></a>
+
+### Function around an operation
+
+A use can name the function that holds its operation. In `lib/webhook.ts`, `notify` sends a
+request at line 18 and runs a command at line 40. Both uses carry the same `function_id`, and the
+top-level `functions` table has one row for `notify`, lines 14 to 44. A reader can then group the
+two operations and point to one place in the code without reading the source.
+
+| Member | Values and interpretation |
+| --- | --- |
+| `uses[].function_id` | The `id` of a row of `functions`. Absent when the operation is outside any function, in a function without a name, or in a file the scanner did not parse. Never empty or null. |
+| `functions[].id` | `fn:v1:` and a SHA-256 of the JSON array `["function", file, sha256, start_byte, end_byte]`. An edit anywhere in the file gives a new ID. |
+| `functions[].name` | The name as the source writes it, on one line of at most 120 characters: a declared name, `Class.method` (PHP `Class::method`, without the namespace), or the one name the function is assigned to, such as `handler`, `exports.index`, `this.load` or `$this->cb`. An unnamed default export is `default`. The name is a label, not an identity: two methods `execute` of one file are two rows. |
+| `functions[].span`, `sha256` | The whole function with its signature, and the digest of its file. It is the code around the operation, which can differ from the route handler; `callables[]` records the handler. |
+
+The function is the smallest one around the operation. When that one has no name, the use names
+none: a callback written in a call's arguments, such as a route handler or `items.forEach(...)`,
+and a function returned by another. The scanner does not look further out, because the outer
+function does not run that code itself. A function entry (see
+[A function that the project does not call](#a-function-that-the-project-does-not-call)) is a
+different record; nothing ties the two.
+
+The `functions` table is absent in a report from a build before it; a new report always has it,
+empty when no operation lies in a named function. Rows are sorted by ID, and each is named by at
+least one use. A run of selected entries keeps only the rows that its uses name. Neither field is
+sent to the decision model, and neither changes an ID, status, assessment or request. Both readers
+check that each reference names a row of the operation's file and digest whose bytes and lines
+hold the operation, that no smaller row holds it, that uses at one operation agree, and that two
+rows of one file are nested or apart. No page, SARIF result or Agent packet shows the function yet.
 
 ### Shared code
 
@@ -575,7 +607,8 @@ condition and branch polarity when verifying a control on a later run.
 An entry of kind `function` is a function whose registration was not read, for example a job, a message handler or a route of an unknown framework. `function.name` is its name,
 `function.handed_over` the lines that mark it or hand it over, and `function.project_calls` the calls in the project's own code that the scanner found, at most 8 of each. There can be calls that it did not recognize, and `function.calls_left_out`
 counts found calls that are not listed. `function.mentions` are at most 8 other lines of the project that name the function, its class or its file, found by a text search with comments masked; such a line can be unrelated.
-The entry claims no path and no method.
+The entry claims no path and no method. `entries[].function` describes the entry; the
+[function around an operation](#function-around-an-operation) of a use is another record.
 
 - The entry and its records carry the gap `function_origin_unread`, so none of them is Protected.
 - A judged record has one more item in `assessment.resolutions`, with the question `resolve_function_origin`: who can set the values that the

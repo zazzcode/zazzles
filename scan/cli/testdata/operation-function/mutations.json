@@ -1,0 +1,37 @@
+{
+ "note": "Changes to a pinned capture that both saved-report readers must refuse. at selects the object to change: strip removes the functions table and every function_id and then selects the report; report is the report; fn:<name> is the first row of functions with that name; use:<name> is the first use whose function_id names that row. set merges keys, and a key span.<k> sets a member of the row's span; delete removes keys. In values, $ID:<name> is the ID of the first row with that name, $PAST:<name> is one byte past the end of that row, $START is the selected row's start byte and $LONG is 121 letters. Keys with special effects: rehash gives the selected row the ID of its new coordinates and sorts the rows again; unname removes the function_id of every use that names the selected row; drop does that and removes the row; reverse_functions and repeat_function change the rows. schema reject marks a change that the published v4 schema refuses as well; every valid case passes it.",
+ "valid": [
+  {"name": "old report without the table", "capture": "ts", "at": "strip"},
+  {"name": "empty table without references", "capture": "ts", "at": "strip", "set": {"functions": []}},
+  {"name": "a row dropped with its references", "capture": "ts", "at": "fn:relay", "set": {"drop": true}},
+  {"name": "nested rows as written", "capture": "py", "at": "report"}
+ ],
+ "invalid": [
+  {"name": "null table", "schema": "reject", "capture": "ts", "at": "report", "set": {"functions": null}},
+  {"name": "references without the table", "capture": "ts", "at": "report", "delete": ["functions"]},
+  {"name": "references with an empty table", "capture": "ts", "at": "report", "set": {"functions": []}},
+  {"name": "unknown row", "capture": "ts", "at": "use:relay", "set": {"function_id": "fn:v1:0000000000000000000000000000000000000000000000000000000000000000"}},
+  {"name": "malformed reference", "schema": "reject", "capture": "ts", "at": "use:relay", "set": {"function_id": "relay"}},
+  {"name": "empty reference", "schema": "reject", "capture": "ts", "at": "use:relay", "set": {"function_id": ""}},
+  {"name": "null reference", "schema": "reject", "capture": "ts", "at": "use:relay", "set": {"function_id": null}},
+  {"name": "row named by no use", "capture": "ts", "at": "fn:relay", "set": {"unname": true}},
+  {"name": "one operation with and without a function", "capture": "ts", "at": "use:relay", "delete": ["function_id"]},
+  {"name": "rows out of order", "capture": "ts", "at": "report", "set": {"reverse_functions": true}},
+  {"name": "repeated row", "schema": "reject", "capture": "ts", "at": "report", "set": {"repeat_function": true}},
+  {"name": "ID of other coordinates", "capture": "ts", "at": "fn:relay", "set": {"span.start_byte": 0}},
+  {"name": "ID of another version", "schema": "reject", "capture": "ts", "at": "fn:relay", "set": {"id": "fn:v2:0000000000000000000000000000000000000000000000000000000000000000"}},
+  {"name": "missing name", "schema": "reject", "capture": "ts", "at": "fn:relay", "delete": ["name"]},
+  {"name": "empty name", "schema": "reject", "capture": "ts", "at": "fn:relay", "set": {"name": ""}},
+  {"name": "name of two lines", "capture": "ts", "at": "fn:relay", "set": {"name": "relay\nsend"}},
+  {"name": "name too long", "schema": "reject", "capture": "ts", "at": "fn:relay", "set": {"name": "$LONG"}},
+  {"name": "missing span", "schema": "reject", "capture": "ts", "at": "fn:relay", "delete": ["span"]},
+  {"name": "digest not hexadecimal", "schema": "reject", "capture": "ts", "at": "fn:relay", "set": {"sha256": "relay", "rehash": true}},
+  {"name": "path outside the project", "capture": "ts", "at": "fn:relay", "set": {"span.file": "../lib/relay.ts", "rehash": true}},
+  {"name": "empty range", "capture": "ts", "at": "fn:relay", "set": {"span.end_byte": "$START", "rehash": true}},
+  {"name": "line zero", "capture": "ts", "at": "fn:relay", "set": {"span.start_line": 0}},
+  {"name": "function in another file", "capture": "ts", "at": "use:relay", "set": {"function_id": "$ID:sendDigest"}},
+  {"name": "function that does not hold the operation", "capture": "py", "at": "use:nested_route", "set": {"function_id": "$ID:run"}},
+  {"name": "a smaller row holds the operation", "capture": "py", "at": "use:run", "set": {"function_id": "$ID:nested_route"}},
+  {"name": "rows that overlap", "capture": "py", "at": "fn:run", "set": {"span.end_byte": "$PAST:nested_route", "rehash": true}}
+ ]
+}

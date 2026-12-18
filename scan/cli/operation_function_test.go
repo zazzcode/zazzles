@@ -195,9 +195,10 @@ func checkFunctionPin(t *testing.T, name string, body []byte) {
 // use, invocation and finding IDs with their statuses, assessments, folds and
 // strategies, the digest of every request body the stub judge received, and
 // the digests of the HTML and text views of the saved report, without the
-// build that renders the page, and of the bundle's SARIF. The pins were written before
-// a use could name the function around its operation: recording that
-// function keeps every byte of them.
+// build that renders the page, and of the bundle's SARIF. The pins were
+// written before a use could name the function around its operation:
+// recording that function keeps every byte of them. The ts and py runs also
+// pin their whole report, the base of the readers' mutation corpus.
 func TestOperationFunctionParity(t *testing.T) {
 	for _, c := range functionRuns {
 		t.Run(c.name, func(t *testing.T) {
@@ -211,6 +212,9 @@ func TestOperationFunctionParity(t *testing.T) {
 				t.Fatal(err)
 			}
 			checkFunctionPin(t, "parity-"+c.name+".json", append(got, '\n'))
+			if c.name == "ts" || c.name == "py" {
+				checkFunctionPin(t, "capture-"+c.name+".json", scan.raw)
+			}
 			again := scanFunctionFixture(t, c.fixture, c.args...)
 			if !bytes.Equal(scan.raw, again.raw) {
 				t.Fatal("two scans of the same source give different reports")

@@ -50,8 +50,9 @@ more, gets one `OtherVersionError` (`analysis/other_version.go`). It is never co
 - A mark of another value: "this report has `<field>` `<found>`; this build reads `<field>` `<want>`: rescan the application
   with this build".
 - An absent mark: "this report has no `<field>`; this build reads `<field>` `<want>`: rescan the application with this build".
-- `source_schema_version`: "this report has source_schema_version `<found>`; this build reads reports without
-  source_schema_version: rescan the application with this build".
+- `source_schema_version`, by its presence, whatever its value: "this report has source_schema_version `<found>`; this
+  build reads reports without source_schema_version: rescan the application with this build". `<found>` is the value's
+  JSON text, cut after 20 characters.
 
 IDs belong to one snapshot of the source. They contain hashes and positions, so an edit can change them. There is no ID that
 survives edits, and no baseline built on one.

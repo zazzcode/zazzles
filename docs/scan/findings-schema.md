@@ -445,8 +445,9 @@ describe the bytes the reader validated.
 | `invalid_reference` | Saved joins, folds, protection evidence, or other findings references fail validation. |
 
 A report of another version, in the marks of `findings.json` or the artifact marks of `scan-run.json`, and a report of
-another shared code rule print the rescan message without a code. The version of `findings.json` is checked before all
-the checks above.
+another shared code rule print the rescan message without a code. The version of `findings.json` is checked after the
+file checks (`incomplete_pair`, `unsafe_file` and the byte ceilings of `size_limit`) and before every other check above.
+`source_schema_version` is another version whatever its value, `null` or a string included.
 
 Validation checks file safety and limits, wire encoding, schema, artifact
 binding and saved relationships. It succeeds only after all applicable checks.

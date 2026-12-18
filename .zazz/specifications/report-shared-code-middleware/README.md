@@ -701,3 +701,16 @@ their parents; the checkpoint's three scans and its record are defined; 03 order
 settings part and names its columns; 05 states nothing of 07 as built and reads the page
 pin of 04; “Shown elsewhere” counts setting groups; an eligible operation is counted over
 the selected entries.
+
+Review pass 8 (Claude Fable 5.2) found 1 rock and 4 pebbles; as the fifth pass with a rock
+after the fourth, it was a checkpoint, and the owner chose to simplify. All were fixed: a
+setting group has one definition, the one 03 built (design 2.5), and the packet's `setting`
+item, its index line and the page pin of 04 use its key, `setting:` and its hash, in place
+of the second recipe with `setting:v1:`; a setting whose scope is not recorded is the group
+of its one problem; the protection answer is never printed without the record's status
+when they differ in meaning; `types` names the three steps of the primary type; 04 states
+which Agent tests change; the `worst` of a route gap is `review`. With the fix the owner set
+one owner per meaning (design 2): Code Scan defines the check answer, the outcome, the
+primary type, the problem key and the setting group key once, in `internal/scanmeaning`,
+and the Agent calls them; step 05 documents the finding status and the check answer in the
+Code Scan guides.

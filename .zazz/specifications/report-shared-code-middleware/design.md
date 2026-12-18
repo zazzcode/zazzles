@@ -109,6 +109,21 @@ These counts describe recorded uses, never every invocation of the service.
 
 ## 2. Data contract
 
+**One owner per meaning** (owner, 2026-12-18: one language between Code Scan results and the remediation Agent). Code Scan defines
+each meaning that the Agent reads once, in Go; the Agent calls it, prints the words it returns and never restates it. The Agent cannot
+import `scan/internal`, because Go allows an `internal` package only below its parent, so the owner is a package at the module root,
+`internal/scanmeaning`, shared as `internal/sensitivefields` is today; `scan/internal/analysis` keeps its function names and calls it.
+Step 05 puts five meanings there, on plain values: `ProtectionAnswer`, the answer of one check (`protects`, `does_not_protect` or
+`not_judged`, [05](05-agent-packet.md#4-decisions)); `OutcomeOf` with the five outcome words; `PrimaryType`; `ProblemKey` with
+`SettingTarget`; and `SettingGroupKey` ([2.5](#25-identity-validation-and-compatibility)). The packet carries each saved finding
+status as Code Scan saves it, for example `confirmed_vulnerability`, which people read as Confirmed vulnerability. Saved values in
+`findings.json` do not change in this stack. The Agent's existing restatements are outside this change and are named so that none
+is taken for a second owner: `answeredPathGroup` in `agent/internal/codescan/packet_answers.go`, the outcome of a status in
+`shared_code.go` and `intake.go`, the status tests of `strategy.go` and the status list of `wire_report.go` of the same package.
+The two readers of saved data keep their own checks by design ([saved results](../../architecture/saved-results.md#the-two-readers)),
+such as the Protected rule of `wire_protection.go` and `wire_assessment.go`, and so do the counts that this plan has both readers
+compute over saved rows, the eligible count of 2.5 and the registration context of 07, each held equal by a shared corpus.
+
 The examples are fragments. Short strings such as `u1` and `e1` stand for existing IDs. Digests and digest-based IDs are abbreviated. All file coordinates are
 relative to the scan root. Keep schema 4, presentation 7 and the closed run manifest. Introduce these optional extensions in their own steps. Within a present
 extension require the fields shown except where a field is explicitly optional or nullable. Empty collections are arrays. An absent extension means the writer
@@ -148,7 +163,8 @@ forbid it otherwise. Use the raw scope as qualifier unless an adapter knows a mo
 For that case only, allow an optional `setting_scope.qualifier` distinct from raw scope, for
 example `{"kind":"application","qualifier":"when@prod"}` on a project cookie. Require a
 valid label under section 2.5 on known kinds only. Both readers enforce these constraints.
-Use the effective qualifier in grouping, presentation, packet and setting target. An
+Use the effective qualifier in presentation, in the packet's `setting_scope`, in the setting target and in the key of a `group`
+([setting group](#25-identity-validation-and-compatibility)); the settings of one application under several qualifiers are one setting group. An
 unrepresentable qualifier makes scope unknown. An environment limiting the whole deployment qualifies `application`. A
 web directory such as `public` qualifies `group` unless proved to cover the application. Both appear in part one. A path string alone cannot distinguish a single
 mount from a prefix. Preserve conflicts as unknown.
@@ -303,8 +319,23 @@ digest, start byte and exclusive end byte, in that order. Lines are one-based. K
 | `obj:v1:` | `["object",file,digest,start,end]` of the place that binds the object |
 | `reg:v1:` | `["registration",site kind,site file,site digest,site start,site end,definition file or null,definition start or null,definition end or null]` |
 | `prot:v1:` | `["protection",file,digest,start,end]` of a protection line: the saved span of an access source or, for a registration, the row's site. Written in the packet by step 05 with these coordinates in the row, so that both packet readers recompute it |
-| `setting:v1:` | `["setting",kind,application ID or null,effective qualifier or null,sorted exact entry IDs or null]`, the setting target of [SARIF](#sarif-210), or `["setting","not_recorded",work_id]` for a setting record without a recorded scope. Computed in the packet by step 05, so step 01 saves nothing new |
+| `setting:` | `["application",application ID]`, `["group",qualifier or null,sorted exact entry IDs or null]` or `["unknown",problem]`: the key of a setting group, defined below. Computed by the one function of [section 2](#2-data-contract), which the page and the packet call, so step 01 saves nothing new |
 | `gap:v1:` | `["gap",entry_id,function_id]` of a route gap: the route's entry ID and the `fn:v1:` ID of the function its similar routes have. Written in the packet by step 07, checked by both packet readers |
+
+**Setting group, one definition for the page, the packet and the index.** A setting group is one group of the settings part, and the
+same set of records is one `setting` item of `repair_order`, one `setting` line of the index and one `setting_groups` row of the packet.
+Step 03 built it as `analysis.SettingGroupKey`, which step 05 moves to `internal/scanmeaning` ([section 2](#2-data-contract)); the page,
+the pin of 04 and the packet use its key, `setting:` and the hash above, as the group's ID, and no reader has a second recipe. An
+`application` setting is in the group of its application, whatever its qualifier: one application with settings under `project`,
+`deployment` and `when@prod` is one group, and the application ID is empty when the application is not identified. A `group` setting
+is in the group of its qualifier and its exact members. A setting whose scope is not recorded (`unknown`) is a group of its own
+problem: `problem` is its `zazzlesProblem/v1` key, so the records of one problem are one group; a setting without reliable coordinates
+has no key and is named by the text `record`, its finding ID and its occurrence among the records of that ID, ordered by their own
+fields. A single mount (`entry`) is in no group: it stays at its entry. Each record keeps its own kind, qualifier and members in its
+setting target and its `setting_scope`. The members of a group are the members of its application or the listed members of a
+`group`; any other group, an application not identified included, has no recorded members: its reach is not recorded, its counts
+are null and it stands after the known counts. The prefix has no version part because the key is used as 03 built it; a later
+change of the hash input takes `setting:v2:`.
 
 Names are display labels. Accept valid, nonempty single-line labels up to 120 Unicode characters without control or line separator characters. A writer unable to
 supply a valid function label omits the reference. Use the existing safe path, digest, and span checks. Cross-check file digests wherever available. A function
@@ -317,7 +348,7 @@ and that a `placement` has a known source and values.
 The entries are counted as `entries_by_source` over the sources that the saved rule counts for a home: the roster under rules 2 and 3;
 from rule 4 on ([step 07](07-middleware-report.md#2-invariants-and-cross-branch-contract)) also the ties of the innermost registered
 definition that holds it and the members of a group chosen by a saved placement. A rule 3 file holds ties as facts only. One function
-computes the count; the scanner and the Agent each implement it once, from the same definition, and the shared corpus compares the two. The
+computes the count; the scanner and the Agent each implement it once over the saved rows, from the same definition (a reader's check that [section 2](#2-data-contract) names), and the shared corpus compares the two. The
 scanner counts from the full set before any budget cut. A saved row that was cut says so with its `entries_left_out` or
 `lines_left_out`; a reader accepts a saved count that is at least the count it recomputes from the saved rows and at most that count plus
 the entries left out, and recomputes it exactly when nothing was left out. Both readers require, for each eligible operation, exactly one
@@ -359,7 +390,7 @@ services with identical labels.
    finding via `use_id`. Preserve the occurrence queues used by `report.BuildReview` for converted
    reports that repeat IDs. Keep ambiguous historical occurrences local with an explanatory note.
 2. Partition settings first by the scope rules in section 2.1. One proven entry scope goes to
-   that route. All other settings go to part one. Fold repeated records for the same setting,
+   that route. All other settings go to part one, in the setting groups of [2.5](#25-identity-validation-and-compatibility). Fold repeated records for the same setting,
    respecting distinct applications and scope qualifiers. Keep every check and its evidence.
 3. For other records collect the set of distinct entries per source-backed operation, across
    kinds and statuses. Use file, digest and byte range. The displayed line is the start line.
@@ -491,9 +522,10 @@ existing base variables in `:root` stay, and each new color, such as the tint, b
 target outline, becomes a variable there. Step 01 styles the settings part this way, step 03 brings the cards and the rest of the page
 to it, and step 07 adds facts only, with no new styling.
 
-A protection fact on the page names the record and its claim, never the line as the cause: “Runs here; this record's judgment for SQL
-injection: protected”, or “not judged”. A line that runs for a route is a fact about running. Which line protects a record is not saved
-today ([issue 340](https://github.com/zazzcode/zazzles/issues/340)). Never “protected” without the claim.
+A protection fact on the page names the record and its claim, never the line as the cause: “Runs here; this record's check answer for SQL
+injection: protects”, or “not judged”. A line that runs for a route is a fact about running. Which line protects a record is not saved
+today ([issue 340](https://github.com/zazzcode/zazzles/issues/340)). Never “protects” without the claim, and never an answer
+without the record's status when the two differ in meaning ([05](05-agent-packet.md#4-decisions)).
 
 Keep framework observations, scope and limitations and glossary after the three parts. Reuse current label colors and words. Red means Confirmed, orange Poor
 practice, blue Review, green Protected for the named claim only. Use neutral labels for Not applicable and for facts. “None found in this scan”, “Not recorded” and
@@ -753,7 +785,7 @@ a place, never an item. Selectors and index lines are queries and may overlap. T
 
 | Kind | What it is | `id` |
 | --- | --- | --- |
-| `setting` | One setting group: the setting records with one effective target. Ranked first, because one change covers the whole application or group. A setting without a recorded scope is its own item, “scope not recorded” | `setting:v1:` |
+| `setting` | One [setting group](#25-identity-validation-and-compatibility): the records whose home it is. Ranked first, because one change covers the whole application or group. A setting problem whose scope is not recorded is a group of its own, “scope not recorded” | The group's key, `setting:` |
 | `card` | A shared place: one repair, then a check of each caller. `place_kind` is `shared_function` (a shared function, or the shared operation when no function is recorded) or, from step 07, `registered` for a card with `registered_in`. Counted by the union of roster and ties, with `count_sources` and `entries_by_source` | The `card:v1:` ID |
 | `route` | The problems whose home is an entry of any kind, including an included file's records on its owning page and records with an unknown home | The entry ID |
 | `route_gap` | A route that lacks a function its similar routes have, from step 07: a problem at the route with status Review, found by comparison and not judged by the model | The `gap:v1:` ID |
@@ -762,15 +794,17 @@ A route item with no record left is not written. A registration row without a fl
 its route's item, or after the last card when the route has none.
 
 **A protection is never a blanket.** It holds for some attacks and not others. A saved assessment holds one `protection` answer for its
-record and a reason, and names no protecting line. So each record shows its own answer for its own claim, by one rule that reads the
-assessment status first ([05](05-agent-packet.md#4-decisions)): a record whose request was not run is “not judged”, unless it was
-settled as Protected without a model request, “protected, established without a model request”; for a completed request
-`sufficient` or `protected` is “protected”, `insufficient` or `vulnerable` “not protected”, `not_applicable` “not applicable”, and
-`uncertain` or any other string “not judged”, the string carried verbatim. The packet never rejects a record for this open saved string. That is per attack, because a record has one primary type. `protections`
+record and a reason, and names no protecting line. So each record shows its own answer for its own claim, from Code Scan's one function `ProtectionAnswer` ([section 2](#2-data-contract),
+[05](05-agent-packet.md#4-decisions)): it reads the assessment status first, then the saved word, and gives `protects`, `does_not_protect`
+or `not_judged`, with the source `without_model_request` for a record settled as Protected without a model request. A word it does not
+know is kept as saved and read as `not_judged`; the packet never rejects a record for this open saved string. The answer is about the
+operation and is never printed alone where it and the record's status differ in meaning: the words then give both, with the record's
+reason or limit, as in “the check answer is protects for this claim; the record's status is Review: what runs around this function was
+not read”. That is per attack, because a record has one primary type. `protections`
 lists each protection line once with the coordinates its `prot:v1:` ID is hashed from, and `runs` for each entry it concerns: `runs_here`,
 `conditional` or `not_established`. A line never claims to be the cause. Example · `checkToken` runs for 40 routes. The SQL injection record
-at `orders.js:12` says “runs here; this record's judgment for SQL injection: not protected”, and the missing authorization record at the
-same place says “runs here; this record's judgment for missing authorization: protected”. Which line protects a record, per attack, is
+at `orders.js:12` says “runs here; this record's check answer for SQL injection: does not protect”, and the missing authorization record at the
+same place says “runs here; this record's check answer for missing authorization: protects”. Which line protects a record, per attack, is
 deferred to [issue 340](https://github.com/zazzcode/zazzles/issues/340). [Step 05](05-agent-packet.md#4-decisions) owns the shape and the
 mapping from saved facts, and [step 07](07-middleware-report.md#4-decisions) adds lines with the source `registration`. In step 05 the lines
 are the entry's recorded access sources only. Controls recorded on an invocation are control-flow facts, not protections, and are not carried.

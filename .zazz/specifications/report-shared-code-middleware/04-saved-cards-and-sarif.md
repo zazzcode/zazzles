@@ -61,7 +61,7 @@ one line of why. M means modify and N means new.
 | M | Each test that counts or matches SARIF results: about 40 test files call `report.SARIF`, and at least `command_pipeline`, `path_pipeline`, `graphql`, `grpc` and `mongoose_path_id` in `scan/internal/judge` count results against records | Reconcile through `scan.members`, as a renderer expectation only, with one line of why for each file. No status, raw JSON, fold, assessment or request assertion changes. A problem with one record keeps today's result, so most need no edit. |
 | M | `A/{analysis,shared_code,shared_code_check,homes,shared_code_test,homes_test}.go` | Emit compact links and verify known variants against the pure projection. |
 | M | `C/{shared_code,shared_code_test,packet_shared,wire_shape}.go` | Validate coverage and handle versions independently. |
-| M | `agent/cli/scan_packet_shared_test.go` | The hardcoded future version 2 becomes 99. It is the only edit to an existing Agent test. |
+| M | `agent/cli/scan_packet_shared_test.go` | The hardcoded future version 2 becomes 99 wherever an Agent test sets it, here and in `C/shared_code_test.go`; no other assertion of an existing Agent test changes. |
 | M | `R/{findings,shared_code,homes,saved,bundle,run_publication,sarif,text,flows,grouping,outbound_grouping}.go`, `scan/cli/{analysis,main_test}.go` | Preserve native membership, prepare a bundle once and index result provenance. |
 | M | `R/{bundle,sarif,shared_code,homes}_test.go`, `docs/scan/{interpreting-results,running-scans}.md` | Identity migration, output and coverage. |
 | M | `scan/cli/export.go` | The export path takes the prepared presentation. |
@@ -70,7 +70,7 @@ one line of why. M means modify and N means new.
 | M | `.zazz/architecture/saved-results.md` | The SARIF section and the two readers of rule 2. |
 | N | `C/card_index.go`, `C/card_index_test.go`, `R/sarif_homes_test.go` | Membership constraints and migration corpus. |
 | M | `C/wire_native.go` | Native presence of the saved cards and included pages. |
-| N, fixture | `scan/cli/testdata/shared-code-capture/rule2/cards/page-pin.json` beside its `findings.json`, written by `TestCardPagePin` in `scan/cli/shared_code_test.go` | The page's setting groups and card rows and the SARIF problem keys of each card, pinned for the Agent's 05.10 and 05.16. |
+| N, fixture | `scan/cli/testdata/shared-code-capture/rule2/cards/page-pin.json` beside its `findings.json`, and `scan/cli/testdata/setting-scope/page-pin-php.json` beside 01's `capture-php.json`, written by `TestCardPagePin` in `scan/cli/shared_code_test.go` | The page's setting groups and card rows and the SARIF problem keys of each card, pinned for the Agent's 05.10 and 05.16. |
 | M | `A/{saved.go,saved_wire.go,saved_schema_test.go}`, `C/{wire_scan.go,wire_report.go,wire_shape_test.go}` | Native presence, reference accounting, schema and independent Agent validation. |
 | M | `docs/scan/schema/zazzles.scan.findings.v4.schema.json`, `docs/scan/findings-schema.md` | Optional fields, version conditions and legacy examples. |
 | M | `scan/cli/{shared_code_test.go,architecture_baseline_test.go,shared_helper_test.go,strategy_test.go,setting_scope_test.go,operation_function_test.go}`, `scan/internal/judge/outbound_components_test.go` | Isolate additive bytes and keep old controls. |
@@ -98,8 +98,10 @@ one line of why. M means modify and N means new.
   finds an omitted eligible place. Rule 1 files keep today's checks unchanged.
   Account for new references before expansion. Test the same bytes in both readers.
 - The seven existing captures stay frozen as rule 1 controls; rule 2 captures are new files
-  under `shared-code-capture/rule2/<name>/` (section 3), so no Agent test reads a changed
-  file. Apply the design's legacy and future notices. A file of a newer rule than this build
+  under `shared-code-capture/rule2/<name>/` (section 3). The captures of steps 01 to 03 gain
+  rule 2 bytes; the Agent tests that read them (`agent/cli/scan_setting_scope_test.go`,
+  `agent/cli/scan_function_test.go` and the two reader tests of `C` on those folders) pass
+  without an edit. Apply the design's legacy and future notices. A file of a newer rule than this build
   knows has its membership withheld: its records stay at their entries, SARIF writes no
   problem key, and one notice says so. No replacement is computed.
   Keep v1 packet response keys and prior role semantics. Recognize rule 2 with middleware
@@ -176,7 +178,7 @@ change log before a material change. A cost signal alone calls for investigation
 | 04.4 | Prepared bundle and standalone export agree for identical final inputs. Native HTML and SARIF never revise a saved outcome; SARIF of a native report runs no `Enrich`. Regeneration leaves original data intact and makes no request. | `TestCardBundlePreparedOnce`, existing `TestSavedSARIFExportMakesNoJudgeRequest` |
 | 04.5 | Mixed statuses yield one problem result with correct priority, members, proofs, flows and rule definitions. Settings and included pages agree with HTML. No registration-only result. | `TestSARIFHomeCoverage` and existing `TestSARIFStatusAndRouteEvidence` |
 | 04.6 | Changing caller or status keeps the new shared problem key. A moved file, other site, type or setting target differs. Ambiguous old keys go to `scan.previousFingerprints` and carry no promise of continuity. No result has `scan.previousProblemKeys`. Every result with reliable coordinates, a single record included, has the new key. | `TestSARIFProblemMigration` |
-| 04.7 | In `shared-code-capture/rule2/cards/`, `page-pin.json` lists the setting groups in page order with their target, and for each card its row position in the shared code part, its Findings, Review and Protected counts, its entry counts and the `zazzlesProblem/v1` keys of its SARIF results. The test fails when the rendered HTML, `BuildHomes` or the SARIF export of the same capture disagrees with the pin; the existing `-update-shared-code-capture` flag rewrites the capture and the pin together. | `TestCardPagePin` |
+| 04.7 | In `shared-code-capture/rule2/cards/`, `page-pin.json` lists the setting groups in page order, each by its key (`analysis.SettingGroupKey`, the one definition of a setting group in [design 2.5](design.md#25-identity-validation-and-compatibility)) with its kind, the setting targets of its records as data, its use IDs and its problem keys, and for each card its row position in the shared code part, its Findings, Review and Protected counts, its entry counts and the `zazzlesProblem/v1` keys of its SARIF results. The test fails when the rendered HTML, `BuildHomes` or the SARIF export of the same capture disagrees with the pin; the existing `-update-shared-code-capture` flag rewrites the capture and the pin together. The same test writes `setting-scope/page-pin-php.json`, the setting groups of 01's `capture-php.json` in the same form: one application with settings under `project`, `deployment` and `when@prod` is one group, and the groups `public` and `docs`, whose reach is not recorded, have equal counts. | `TestCardPagePin` |
 | 04.D | A reader can reconcile a mixed-outcome example across HTML, text, saved JSON and SARIF and interpret a prior export. | [User guide walkthrough](README.md#user-guide-walkthrough) 04 |
 | 04.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 04.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
@@ -197,8 +199,9 @@ Build the section 2 card fragment from complete neutral records. Assert all IDs 
 relationships after decoding, then mutate single facts and recompute dependent hashes to
 get past syntactic guards. Compare scanner and Agent verdicts. Include converted-only inputs
 on the scanner lane. Keep immutable rule 1 samples separate from writer goldens.
-In `TestScanPacketSharedPlaces` the hardcoded future version 2 becomes 99, the only edit to
-an existing Agent test. Keep positive coverage of versions 1 and 2.
+The hardcoded future version 2 becomes 99 wherever an Agent test sets it, in
+`TestScanPacketSharedPlaces` and in `C/shared_code_test.go`; no other assertion of an
+existing Agent test changes. Keep positive coverage of versions 1 and 2.
 Check `TestSARIFPreservesIncompleteAssessments`, `TestSARIFDoesNotInventRegistrationValueFlow`
 and `TestSARIFSharedCode`. Decode results by property membership and compare against 03's
 partition. Exercise equal-status ties, a different outbound proof per caller, changed
@@ -296,3 +299,9 @@ problem with two rules is one result; `scan.groupedUseIds` leaves the result; a 
 newer rule withholds membership; the alert identity on GitHub is documented without a
 promise. 04.7 pins the setting groups too. The future version in the Agent test is 99. The
 estimate is 54 to 60 files, with a split point.
+
+2026-12-18 · Review pass 8 · 04.7 pins each setting group by its key, the one definition of
+design 2.5, with its targets as data, and pins the setting groups of 01's `capture-php.json`
+beside it (three qualifiers of one application, a tie). Sections 3, 4 and 7: the future
+version becomes 99 in both Agent tests that set it, and the Agent tests of 01 and 02 read
+the regenerated captures without an edit.

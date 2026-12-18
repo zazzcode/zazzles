@@ -107,7 +107,9 @@ one line of why. M means modify and N means new.
   muted line says “Repair once, check each caller”. There is no separate list. The count
   orders work. It never says that one repair is enough.
 - **The settings part in the same order.** It lists its setting groups, one application, one
-  scope or one record without a recorded scope, in the setting order of `repair_rank`. Rows
+  scope or one setting problem whose scope is not recorded, in the setting order of `repair_rank`.
+  This is the one definition of a setting group, `analysis.SettingGroupKey`
+  ([design 2.5](design.md#25-identity-validation-and-compatibility)), which the pin of 04 and the packet of 05 read. Rows
   inside a group follow worst outcome, then file, then byte offset. The three sub-headings of
   01 (App-wide, For this scope, Scope not recorded) become one summary line with the three
   counts; the Reach column names the kind of each row. For a setting group, the entries
@@ -431,3 +433,7 @@ record's explanation or evidence (third-pass change of approach): reasons from t
 own fields, a line's common items printed once, each record its own other items, equality
 only for one-value blocks, no comparison in text, and two rebuild tests. Measured sizes
 replace the estimate in section 4.
+
+2026-12-18 · Review pass 8 · Section 4 names the setting group as built, one application,
+one scope or one setting problem whose scope is not recorded, and points to its one
+definition in design 2.5.

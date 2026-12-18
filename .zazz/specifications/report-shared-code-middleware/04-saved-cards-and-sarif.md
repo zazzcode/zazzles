@@ -74,7 +74,7 @@ one line of why. M means modify and N means new.
 | M | `A/{saved.go,saved_wire.go,saved_schema_test.go}`, `C/{wire_scan.go,wire_report.go,wire_shape_test.go}` | Native presence, reference accounting, schema and independent Agent validation. |
 | M | `docs/scan/schema/zazzles.scan.findings.v4.schema.json`, `docs/scan/findings-schema.md` | The rule 2 fields, required under rule 2, and the version condition. |
 | M | `scan/cli/{shared_code_test.go,architecture_baseline_test.go,shared_helper_test.go,strategy_test.go,setting_scope_test.go,operation_function_test.go}`, `scan/internal/judge/outbound_components_test.go` | Isolate additive bytes and keep old controls. |
-| N, fixtures | `scan/cli/testdata/shared-code-capture/rule2/<name>/` | The writer's rule 2 captures. `TestSharedCodeCapture` and its update flag work here only. The seven existing captures of `shared-code-capture/` stay as the tests of today's rule 1 code, and no test rewrites them. |
+| N, fixtures | `scan/cli/testdata/shared-code-capture/rule2/<name>/` | The writer's rule 2 captures. `TestSharedCodeCapture` and its update flag work here only. The seven rule 1 captures of `shared-code-capture/` are deleted by issue 352 (PR 2). |
 | M, fixtures | The captures and parity pins of steps 01 to 03: `scan/cli/testdata/setting-scope/{capture-*,parity-*}.json`, the captures and pins of `scan/cli/testdata/operation-function/` and those of 03, and `scan/cli/testdata/{strategy-capture/,architecture-baseline.json}` | Only `sarif_sha256`, the `shared_code` bytes and a pinned `findings.json` digest may change. Every ID, status, assessment, fold, strategy and request digest stays, and so do the HTML and text digests. |
 
 **Excluded** · No duplicate caller arrays, new detection, host integration, packet fields or middleware facts. No unrelated cleanup or refresh of published samples.
@@ -95,10 +95,10 @@ one line of why. M means modify and N means new.
   relations. Reject regrouping with internally valid hashes. It does not render a replacement.
   Under rule 2 only, the Agent gains the place ID recipe (`place:v1:`, design 2.5) and, for an
   operation place, the check that the place lists the exact set of uses at its span, which
-  finds an omitted eligible place. Rule 1 files keep today's checks, which are compatibility
-  code removed under its own issue; this step adds nothing for them ([design 2.5](design.md#25-identity-validation-and-compatibility)).
+  finds an omitted eligible place. Rule 1 files get the rescan message; issue 352 removes
+  their checks; this step adds nothing for them ([design 2.5](design.md#25-identity-validation-and-compatibility)).
   Account for new references before expansion. Test the same bytes in both readers.
-- The seven existing captures stay as they are, the tests of today's rule 1 code until its issue removes it; rule 2 captures are new files
+- The seven rule 1 captures are deleted by issue 352 (PR 2); rule 2 captures are new files
   under `shared-code-capture/rule2/<name>/` (section 3). The captures of steps 01 to 03 gain
   rule 2 bytes; the Agent tests that read them (`agent/cli/scan_setting_scope_test.go`,
   `agent/cli/scan_function_test.go` and the two reader tests of `C` on those folders) pass

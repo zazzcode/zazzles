@@ -158,8 +158,6 @@ on each model, so results from two judges do not add up
   unless the change is about them.
 - Inside a report of this build, a value of an open saved string that no table knows, such as a new protection word, is
   kept and read as not judged, never rejected.
-- The compatibility code that exists today (the compatibility decoder, rule 1 checks, older readings of a setting's
-  scope) keeps its behavior until its own issue removes it. A change MUST NOT extend it.
 
 Earlier contracts that kept older reports readable are history
 ([shared contracts](../specifications/scan/remediation-evidence/README.md#shared-contracts);

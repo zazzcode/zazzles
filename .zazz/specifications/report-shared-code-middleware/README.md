@@ -449,7 +449,7 @@ Decision of 2026-12-18.
 
 | Decision | Consequence |
 | --- | --- |
-| 20 | Older reports are not read (owner, 2026-12-18: no backward compatibility for saved reports at this time). A reader given a report of another schema, presentation or `shared_code` rule says so and asks for a rescan; it never converts. New saved facts may be required. Unknown words inside a report of this build are still never rejected. The rule is in [scan design](../../standards/scan-design.md#saved-records-are-contracts) and [design 2.5](design.md#25-identity-validation-and-compatibility); the existing compatibility code is removed under its own issue. |
+| 20 | Older reports are not read (owner, 2026-12-18: no backward compatibility for saved reports at this time). A reader given a report of another schema, presentation or `shared_code` rule says so and asks for a rescan; it never converts. New saved facts may be required. Unknown words inside a report of this build are still never rejected. The rule is in [scan design](../../standards/scan-design.md#saved-records-are-contracts) and [design 2.5](design.md#25-identity-validation-and-compatibility); issue 352 removes the existing compatibility code (its PRs 1a, 1b and 2 before step 05, PR 3 after the sample run). |
 
 The owner confirmed decision 12 and decided decisions 14, 17 and 18 on 2026-12-17 and delegated decision 19 to the architect the same day. The held-out
 procedure of decision 16 is the architect's recommendation, recorded here for the owner's

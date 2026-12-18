@@ -163,9 +163,11 @@ func parseScheduleSQLReport(t testing.TB, groups, members int) *analysis.Analysi
 	}
 	r.Root = "<fixture>"
 	r.SensitiveFields = nil // the goldens pin the schedule, not the list of names
+	r.Functions = nil       // nor the function around each operation
 	var uses []analysis.CandidateUse
 	for _, u := range r.Uses {
 		if u.Kind == "sql_query_candidate" {
+			u.FunctionID = ""
 			uses = append(uses, u)
 		}
 	}

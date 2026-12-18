@@ -569,6 +569,20 @@
       }
     }
   ],
+  "functions": [
+    {
+      "id": "fn:v1:fcbb2155e938aea10cd9cf20cf5cba10f1281f8422bb697f3254b886b147b799",
+      "name": "PostController::create",
+      "span": {
+        "file": "blog/src/Controller/PostController.php",
+        "start_line": 7,
+        "end_line": 8,
+        "start_byte": 198,
+        "end_byte": 355
+      },
+      "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+    }
+  ],
   "invocation_contexts": [
     {
       "id": "invocation:v1:f25505224c02e7ccb826efba8a4a7b0f3ce620ef774f65cbab045aa0809f1462",
@@ -968,6 +982,7 @@
       "id": "candidate:v1:96549596907fdd8df8f56ce43ca9d632a3950a44c127dc31c993aec68b124b8a",
       "entry_id": "entry:v1:9c1871d7f530264df256b425a70970cd3c8d45a86830fd3979ee05f66192f630",
       "invocation_context_id": "invocation:v1:f25505224c02e7ccb826efba8a4a7b0f3ce620ef774f65cbab045aa0809f1462",
+      "function_id": "fn:v1:fcbb2155e938aea10cd9cf20cf5cba10f1281f8422bb697f3254b886b147b799",
       "kind": "xss_candidate",
       "sink": {
         "kind": "html_output",

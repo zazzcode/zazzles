@@ -501,6 +501,20 @@
       }
     }
   ],
+  "functions": [
+    {
+      "id": "fn:v1:ad9dba3f87a9ad06b15c552d8ab70ea53dc9bfa572e7a41534a541c5967b2b24",
+      "name": "find_by_name",
+      "span": {
+        "file": "store.php",
+        "start_line": 6,
+        "end_line": 10,
+        "start_byte": 72,
+        "end_byte": 239
+      },
+      "sha256": "991439c27a8cc8b0d20b9c8b4051853d1ee0540eeca8f5bbfcd364114eaef617"
+    }
+  ],
   "invocation_contexts": [
     {
       "id": "invocation:v1:2216ab956a44639e145a6f2c6023e97c83217ac6959ef1efc472150e6a3e5eb7",
@@ -1164,6 +1178,7 @@
       "id": "candidate:v1:080701367641695e90cdedda73a62be442b9f785876de1237f724c8be33a4a5f",
       "entry_id": "entry:v1:280233c951e773a51956f6f02905bfbf8752f0cc441ba73fbccfcf569c3a4b63",
       "invocation_context_id": "invocation:v1:b5287be9daa421a43050b00ead65fb2233b7828a770f57f0839e5c4c8669bc8c",
+      "function_id": "fn:v1:ad9dba3f87a9ad06b15c552d8ab70ea53dc9bfa572e7a41534a541c5967b2b24",
       "kind": "sql_query_candidate",
       "sink": {
         "kind": "sql_query_candidate",
@@ -2571,6 +2586,7 @@
       "id": "candidate:v1:8d3623833b9968385afae448038cc73877fdfeb516f883cb167f8c6e9f9a1291",
       "entry_id": "entry:v1:9cfd7de77ae366e7e2dfc87c9b55f2f3c60c3d8aae1a196377ef26fd506642d2",
       "invocation_context_id": "invocation:v1:29ef74ea5bd6f607210d18692ec8929bfc3743d90bdc4f478a201db4f9bdbe13",
+      "function_id": "fn:v1:ad9dba3f87a9ad06b15c552d8ab70ea53dc9bfa572e7a41534a541c5967b2b24",
       "kind": "sql_query_candidate",
       "sink": {
         "kind": "sql_query_candidate",
@@ -3308,6 +3324,7 @@
       "id": "candidate:v1:98e15c5c634cd88cbd58923e28bf3e3073ab38137cb934e864f78adae2e07c99",
       "entry_id": "entry:v1:e018372823388262db8f265d38660bf550c3c6d261261453f009878d8e480799",
       "invocation_context_id": "invocation:v1:9cf8e552937c33c0fa7e96adc3a9e7d24a34f7e56d55c61da6476f7f1e3238b6",
+      "function_id": "fn:v1:ad9dba3f87a9ad06b15c552d8ab70ea53dc9bfa572e7a41534a541c5967b2b24",
       "kind": "sql_query_candidate",
       "sink": {
         "kind": "sql_query_candidate",

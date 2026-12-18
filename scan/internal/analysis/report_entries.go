@@ -127,6 +127,7 @@ func (r *AnalysisReport) SelectEntries(keep map[string]bool) {
 	}
 	r.Uses = uses
 	r.selectApplications(keep)
+	r.selectFunctions()
 }
 
 func (r *AnalysisReport) validateReferences() error {

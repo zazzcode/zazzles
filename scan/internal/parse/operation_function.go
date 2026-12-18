@@ -1,0 +1,209 @@
+package parse
+
+import (
+	"strings"
+
+	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
+)
+
+// Callable is a callable syntax node (a function, a method, an arrow
+// function, a lambda, a closure or a property hook) as its adapter reads it:
+// the label that the language's own syntax gives it, as written, or "" for a
+// callable without a name, and its parameters and body. The parameters and
+// the body hold the callable's own code; its name, its decorators or
+// attributes and a computed key are written outside them and run with the
+// definition, not with the callable.
+type Callable struct {
+	Label            string
+	Parameters, Body *sitter.Node
+}
+
+// CallableLabel returns the callable that a syntax node is, or false. Each
+// adapter supplies one from its grammar; it names no framework or library.
+type CallableLabel func(n *sitter.Node) (Callable, bool)
+
+// Decorator reports a decorator or attribute node of a grammar: syntax
+// attached to a definition or to a parameter that runs with the definition.
+type Decorator func(n *sitter.Node) bool
+
+// enclosingStepLimit bounds the climb from an operation to its callable.
+const enclosingStepLimit = 4096
+
+// nameTargetBytes bounds a label built by NameTarget: 120 characters of at
+// most 4 bytes.
+const nameTargetBytes = 480
+
+// NameTarget is the one rule by which a callable bound by a plain assignment
+// or declaration, or written under a key, gets a name; a key is read as a
+// left side. It returns the label of the left side when that side consists
+// of name tokens only: every leaf of its subtree, comments and other extras
+// aside, is a token for which name reports true, given the kind of the token
+// before it ("" for the first). The label is those tokens joined as written,
+// without the white space or comments between them. A side with a syntax
+// error or any other token, such as a bracket, a call, a string, a number or
+// a computed part, gives none, and so does a label that cannot be saved. The
+// walk stops once the label passes 480 bytes. Each adapter supplies the name
+// tokens of its grammar.
+func NameTarget(left *sitter.Node, src []byte, name func(kind, prev string) bool) (string, bool) {
+	if left == nil || left.HasError() {
+		return "", false
+	}
+	var label strings.Builder
+	prev, ok := "", true
+	var walk func(n *sitter.Node)
+	walk = func(n *sitter.Node) {
+		switch {
+		case n.IsExtra():
+		case n.ChildCount() == 0:
+			kind := n.Kind()
+			if !name(kind, prev) || label.Len()+int(n.EndByte()-n.StartByte()) > nameTargetBytes {
+				ok = false
+				return
+			}
+			label.Write(src[n.StartByte():n.EndByte()])
+			prev = kind
+		default:
+			for i := uint(0); i < n.ChildCount() && ok; i++ {
+				walk(n.Child(i))
+			}
+		}
+	}
+	walk(left)
+	if !ok || !analysis.ValidFunctionLabel(label.String()) {
+		return "", false
+	}
+	return label.String(), true
+}
+
+// EnclosingCallable climbs from the smallest named node that covers the bytes
+// [start, end) to the first callable that holds the operation as its own code
+// and returns it with its label. An operation is a callable's own code when
+// it is the callable itself, lies in its body, or lies in its parameters and
+// not in a decorator attached to one of them. An operation in the callable's
+// name, its decorators or attributes, or a computed key is not, so the climb
+// goes on past that callable to the one around the definition. ok is false
+// when the callable found has no label, a label that cannot be saved or a
+// syntax error: the search never goes further up, because the work of an
+// unnamed callable is not its wrapper's. It is false too for code outside any
+// callable and past the step bound. steps counts the nodes visited.
+func EnclosingCallable(root *sitter.Node, start, end uint, label CallableLabel, decorator Decorator) (fn *sitter.Node, name string, ok bool, steps int) {
+	n := root.NamedDescendantForByteRange(start, end)
+	var decorators []*sitter.Node
+	for ; n != nil && steps < enclosingStepLimit; n = n.Parent() {
+		steps++
+		if decorator != nil && decorator(n) {
+			decorators = append(decorators, n)
+		}
+		c, callable := label(n)
+		if !callable || !ownCode(n, c, start, end, decorators) {
+			continue
+		}
+		if c.Label == "" || !analysis.ValidFunctionLabel(c.Label) || n.HasError() || n.StartByte() > start || end > n.EndByte() {
+			return nil, "", false, steps
+		}
+		return n, c.Label, true, steps
+	}
+	return nil, "", false, steps
+}
+
+// ownCode reports whether the bytes [start, end) are the callable n's own
+// code: n itself, or within its body, or within its parameters and outside
+// a decorator attached to one of them. decorators are the decorator nodes
+// climbed through so far.
+func ownCode(n *sitter.Node, c Callable, start, end uint, decorators []*sitter.Node) bool {
+	within := func(part *sitter.Node) bool {
+		return part != nil && part.StartByte() <= start && end <= part.EndByte()
+	}
+	switch {
+	case start <= n.StartByte() && n.EndByte() <= end, within(c.Body):
+		return true
+	case !within(c.Parameters):
+		return false
+	}
+	for _, d := range decorators {
+		if parameter := d.Parent(); parameter != nil {
+			if list := parameter.Parent(); list != nil && list.Id() == c.Parameters.Id() {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// FunctionSource is a parsed file of an adapter: the root of its live tree,
+// whose byte offsets are the file's, the SHA-256 of the file's bytes, and the
+// adapter's callables and decorators for it.
+type FunctionSource struct {
+	Root      *sitter.Node
+	SHA256    string
+	Label     CallableLabel
+	Decorator Decorator
+}
+
+// FunctionCounts are the costs of AttachFunctions, for tests: syntax nodes
+// visited, distinct operations looked up, uses that reused a look-up, and
+// rows added.
+type FunctionCounts struct {
+	Nodes, Lookups, Reused, Rows int
+}
+
+// AttachFunctions gives each use of out.Uses[from:] that names no function
+// yet the named callable around its operation, and adds that callable's row
+// to out.Functions, which it always leaves non-nil. source returns the
+// adapter's parsed file, or false for a file the adapter did not parse. A use
+// gets no reference when its operation has no byte range, lies in another
+// file or revision than the parsed one, or EnclosingCallable finds none. The
+// same rule holds for every kind of use. Each distinct operation asks the
+// tree once.
+func AttachFunctions(out *analysis.AnalysisReport, from int, source func(file string) (FunctionSource, bool)) (FunctionCounts, error) {
+	type sink struct {
+		file, sha  string
+		start, end int
+	}
+	var counts FunctionCounts
+	files := map[string]*FunctionSource{}
+	answers := map[sink]string{}
+	added := map[string]bool{}
+	var rows []analysis.EnclosingFunction
+	for i := from; i < len(out.Uses); i++ {
+		u := &out.Uses[i]
+		s := u.Sink.Span
+		if u.FunctionID != "" || s.StartByte < 0 || s.EndByte <= s.StartByte {
+			continue
+		}
+		key := sink{s.File, u.Sink.SHA256, s.StartByte, s.EndByte}
+		id, seen := answers[key]
+		if seen {
+			counts.Reused++
+		} else {
+			f, known := files[s.File]
+			if !known {
+				if src, ok := source(s.File); ok && src.Root != nil {
+					f = &src
+				}
+				files[s.File] = f
+			}
+			if f != nil && f.SHA256 == u.Sink.SHA256 && s.EndByte <= int(f.Root.EndByte()) {
+				counts.Lookups++
+				n, name, ok, steps := EnclosingCallable(f.Root, uint(s.StartByte), uint(s.EndByte), f.Label, f.Decorator)
+				counts.Nodes += steps
+				if ok {
+					at := Span(s.File, n)
+					id = analysis.FunctionID(s.File, f.SHA256, at.StartByte, at.EndByte)
+					if !added[id] {
+						added[id] = true
+						rows = append(rows, analysis.EnclosingFunction{ID: id, Name: name, Span: at, SHA256: f.SHA256})
+					}
+				}
+			}
+			answers[key] = id
+		}
+		u.FunctionID = id
+	}
+	counts.Rows = len(rows)
+	if out.Functions == nil {
+		out.Functions = []analysis.EnclosingFunction{}
+	}
+	return counts, out.MergeFunctions(rows)
+}

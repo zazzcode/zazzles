@@ -35,7 +35,8 @@
     },
     "shared_code": {"$ref": "#/$defs/sharedCode"},
     "sensitive_fields": {"$ref": "#/$defs/sensitiveFields"},
-    "applications": {"type": "array", "items": {"$ref": "#/$defs/application"}}
+    "applications": {"type": "array", "items": {"$ref": "#/$defs/application"}},
+    "functions": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/function"}}
   },
   "if": {
     "required": ["uses"],
@@ -539,6 +540,7 @@
         "assessment": {"$ref": "#/$defs/assessment"},
         "sensitive_field_entries": {"$ref": "#/$defs/sensitiveFieldEntries"},
         "setting_scope": {"$ref": "#/$defs/settingScope"},
+        "function_id": {"type": "string", "pattern": "^fn:v1:[0-9a-f]{64}$"},
         "dependencies": {
           "anyOf": [{"type": "array", "items": {"$ref": "#/$defs/dependency"}}, {"type": "null"}]
         },
@@ -678,6 +680,17 @@
         "id": {"type": "string", "pattern": "^app:v1:[0-9a-f]{64}$"},
         "root": {"type": "string", "minLength": 1},
         "entry_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
+      }
+    },
+    "function": {
+      "description": "The smallest named function, method or bound callable whose parameters or body hold the operation of the uses that name it by function_id; a decorator or attribute attached to a callable or to one of its parameters, its name and a computed key are outside it. A use names none when its operation is outside any function or in a callable without a name (one written in a call's arguments or returned by another function, and a PHP property hook, included), in a function with a syntax error or a name that cannot be saved, without a byte range, in a file that was not parsed or past the climb bound. The ID is fn:v1: and the lowercase hexadecimal SHA-256 of the UTF-8 bytes of the compact JSON array [\"function\",file,sha256,start_byte,end_byte], in that order, without white space, with decimal integers and the strings escaped as Go's encoding/json does (\\\", \\u003c, \\u003e, \\u0026, \\u2028, \\u2029; every other character of a saved path as itself): R&D/lib/relay.ts with digest 8bd43def1d0a976cc4063aa6083ce66d8343a6c9ed8368e87d4b9a575393b122 at bytes 60 to 167 hashes [\"function\",\"R\\u0026D/lib/relay.ts\",\"8bd43def1d0a976cc4063aa6083ce66d8343a6c9ed8368e87d4b9a575393b122\",60,167] to fn:v1:15a5a97f09cb2b2d3b6c446b0d20aec3f0b3cb0d1a1df11500292362a9ee09d6. An edit of the file changes the ID. The name is display text as the source writes it: a declared name, Class.method or Class::method, a function's own name, or the name tokens of the left side of a plain assignment, or of an object-literal, method or field key, joined without white space or comments; a string, number or computed key gives none. Rows are sorted by ID, each is named by a use and carries its file's digest in files where the file is listed, and two rows of one file are nested or apart. Absent in a report from a build before the table.",
+      "type": "object",
+      "required": ["id", "name", "span", "sha256"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^fn:v1:[0-9a-f]{64}$"},
+        "name": {"type": "string", "minLength": 1, "maxLength": 120},
+        "span": {"$ref": "#/$defs/span"},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
       }
     },
     "sharedCode": {

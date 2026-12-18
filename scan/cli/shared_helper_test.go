@@ -282,8 +282,8 @@ func checkSharedHelperReference(t *testing.T, source, phase string, m analysis.R
 	if code := Run([]string{"--validate-run", dir}, &out, &stderr); code != 0 {
 		t.Fatalf("reference capture exit %d: %s", code, &stderr)
 	}
-	// The pinned pair is a capture of a build before strategies, shared code
-	// and the list of sensitive fields: it stays the older report that intake
+	// The pinned pair is a capture of a build before strategies, shared code,
+	// the list of sensitive fields and functions: it stays the older report that intake
 	// and packet tests read. The regenerated report equals it byte for byte
 	// once these are removed.
 	if !bytes.Equal(refFindings, sharedHelperWithoutStrategies(t, findings, phase == "before")) || m.Artifact.SHA256 != fmt.Sprintf("%x", sha256.Sum256(findings)) ||
@@ -307,7 +307,8 @@ func checkSharedHelperReference(t *testing.T, source, phase string, m analysis.R
 }
 
 // sharedHelperWithoutStrategies removes every finding's strategy, the shared
-// code list and the summary of the list of sensitive fields, and writes the report as the bundle writer does, after
+// code list, the summary of the list of sensitive fields and the functions
+// table with its references, and writes the report as the bundle writer does, after
 // checking that each finding has a strategy that fits its status and answers
 // and, when both callers were scanned, that the shared helper's query is
 // listed as a shared operation.
@@ -339,7 +340,10 @@ func sharedHelperWithoutStrategies(t *testing.T, findings []byte, bothCallers bo
 	}) {
 		t.Fatalf("regenerated shared code: %+v", saved.SharedCode)
 	}
-	saved.SharedCode, saved.SensitiveFields = nil, nil
+	saved.SharedCode, saved.SensitiveFields, saved.Functions = nil, nil, nil
+	for i := range saved.Uses {
+		saved.Uses[i].FunctionID = ""
+	}
 	// The same encoder settings as the bundle writer.
 	var out bytes.Buffer
 	enc := json.NewEncoder(&out)

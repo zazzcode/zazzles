@@ -1252,6 +1252,80 @@
       }
     }
   ],
+  "functions": [
+    {
+      "id": "fn:v1:12d794346926e80616c244883c502b2c17d3b5ace1f4d5c7277472f8d2c1c82a",
+      "name": "NoteController::rename",
+      "span": {
+        "file": "src/Controller/NoteController.php",
+        "start_line": 20,
+        "end_line": 25,
+        "start_byte": 563,
+        "end_byte": 784
+      },
+      "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+    },
+    {
+      "id": "fn:v1:5563cb6ded5f7ef9b3f200306d5fc93df78e6b8ec7cbee4770cd0c75228ac58a",
+      "name": "NoteController::grants",
+      "span": {
+        "file": "src/Controller/NoteController.php",
+        "start_line": 42,
+        "end_line": 50,
+        "start_byte": 1298,
+        "end_byte": 1649
+      },
+      "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+    },
+    {
+      "id": "fn:v1:66d43461d46a139e53ef6cde3a493a9fd16b1480a2b70255c7770a237e9b8b07",
+      "name": "NoteController::media",
+      "span": {
+        "file": "src/Controller/NoteController.php",
+        "start_line": 34,
+        "end_line": 40,
+        "start_byte": 1011,
+        "end_byte": 1292
+      },
+      "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+    },
+    {
+      "id": "fn:v1:b626910b339fd5586daa7ad8f6481537caee22b14168bd279f14d35c2c97599f",
+      "name": "NoteController::write",
+      "span": {
+        "file": "src/Controller/NoteController.php",
+        "start_line": 13,
+        "end_line": 18,
+        "start_byte": 339,
+        "end_byte": 557
+      },
+      "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+    },
+    {
+      "id": "fn:v1:d26767c7afa12f5d4dbdad5a494aa5a195b0e46afc159a3ae6160d386bda310d",
+      "name": "NoteController::open",
+      "span": {
+        "file": "src/Controller/NoteController.php",
+        "start_line": 27,
+        "end_line": 32,
+        "start_byte": 790,
+        "end_byte": 1005
+      },
+      "sha256": "cd58e1f6545ad77873c583818a822e4ebe2eac5bc4dcddceab0c3c3f1716606d"
+    },
+    {
+      "id": "fn:v1:fcbb2155e938aea10cd9cf20cf5cba10f1281f8422bb697f3254b886b147b799",
+      "name": "PostController::create",
+      "span": {
+        "file": "blog/src/Controller/PostController.php",
+        "start_line": 7,
+        "end_line": 8,
+        "start_byte": 198,
+        "end_byte": 355
+      },
+      "sha256": "4828fccca65db250c8b3d7f8d51532d387c3b96ae05f2688e1ab8919e87eb8bf"
+    }
+  ],
   "invocation_contexts": [
     {
       "id": "invocation:v1:0869e0d20d78bba8dd4625b1482d52c4cfdddf2551725c0739b19795c361c16e",
@@ -2264,6 +2338,7 @@
       "id": "candidate:v1:96549596907fdd8df8f56ce43ca9d632a3950a44c127dc31c993aec68b124b8a",
       "entry_id": "entry:v1:9c1871d7f530264df256b425a70970cd3c8d45a86830fd3979ee05f66192f630",
       "invocation_context_id": "invocation:v1:f25505224c02e7ccb826efba8a4a7b0f3ce620ef774f65cbab045aa0809f1462",
+      "function_id": "fn:v1:fcbb2155e938aea10cd9cf20cf5cba10f1281f8422bb697f3254b886b147b799",
       "kind": "xss_candidate",
       "sink": {
         "kind": "html_output",
@@ -2829,6 +2904,7 @@
       "id": "candidate:v1:29d5b5ae4ebf7ae0e81aff5feec884dfe3d6bf91b6b47ba05dfcee99f0a6b43b",
       "entry_id": "entry:v1:42d356121c757db77583c79954228cf6d67ba362dbb3b1d73e849801b6fb6e59",
       "invocation_context_id": "invocation:v1:c67228ab3939c0774763170c7c4fd8ded10e28ba4b6fae0ce53a76a6d59f1ef7",
+      "function_id": "fn:v1:b626910b339fd5586daa7ad8f6481537caee22b14168bd279f14d35c2c97599f",
       "kind": "authorization_candidate",
       "sink": {
         "kind": "authorization_candidate",
@@ -3446,6 +3522,7 @@
       "id": "candidate:v1:9e2188ffac7d5d4c5febc008f1b80ef8e917caf1b492a3842d517211ab03f57b",
       "entry_id": "entry:v1:0d54892aae59a558b4a5d0ef1e66df4ee67c99b4b4d465c442bb20c5a382d954",
       "invocation_context_id": "invocation:v1:34ef20e7e5337b6d5483e4d7e2c768afb6a89f4b6fbaffd89549ede878d861a9",
+      "function_id": "fn:v1:12d794346926e80616c244883c502b2c17d3b5ace1f4d5c7277472f8d2c1c82a",
       "kind": "authorization_candidate",
       "sink": {
         "kind": "authorization_candidate",
@@ -4066,6 +4143,7 @@
       "id": "candidate:v1:d5a180595a135588346631f0011f186325211eb934463ff52cd521649152b70f",
       "entry_id": "entry:v1:7e98ad5d069068a593ba4fd6135c773084047580e20446a849844a6f9ef2de4d",
       "invocation_context_id": "invocation:v1:47458b3948c7808fd5c2a35aa4f66d8f12396ee2efd82a591ab9d662a7e0ba98",
+      "function_id": "fn:v1:d26767c7afa12f5d4dbdad5a494aa5a195b0e46afc159a3ae6160d386bda310d",
       "kind": "authorization_candidate",
       "sink": {
         "kind": "authorization_candidate",
@@ -4605,6 +4683,7 @@
       "id": "candidate:v1:2892dcd2f8f1d3188f398ac5dafb0c19aa95a3dae4b7b7807cd64f6ab51b568b",
       "entry_id": "entry:v1:60145a012a298f60e1daf8e6ab1c237c664f1385d0a27bfa1ad618f05b6481c1",
       "invocation_context_id": "invocation:v1:a4484b077312994624b076e842a27d807a7a3d1e8013e2ce376f6cbca408543b",
+      "function_id": "fn:v1:66d43461d46a139e53ef6cde3a493a9fd16b1480a2b70255c7770a237e9b8b07",
       "kind": "path_traversal_candidate",
       "sink": {
         "kind": "path_traversal_candidate",
@@ -5177,6 +5256,7 @@
       "id": "candidate:v1:72b54f936a2335c18b9a80943f46557d050f019a58af9cb4bc831ba5ab06c9b1",
       "entry_id": "entry:v1:60145a012a298f60e1daf8e6ab1c237c664f1385d0a27bfa1ad618f05b6481c1",
       "invocation_context_id": "invocation:v1:a4484b077312994624b076e842a27d807a7a3d1e8013e2ce376f6cbca408543b",
+      "function_id": "fn:v1:66d43461d46a139e53ef6cde3a493a9fd16b1480a2b70255c7770a237e9b8b07",
       "kind": "file_upload_candidate",
       "sink": {
         "kind": "file_upload_candidate",
@@ -5848,6 +5928,7 @@
       "id": "candidate:v1:e5fa54bd198d96f91715b36541047ec94a6a1dcd9151ac7d6169bccd6f0c2f0a",
       "entry_id": "entry:v1:9304e165c438db0ca3a9fd47a4e23910ef71437aa57623e9867dcdb00117a9cd",
       "invocation_context_id": "invocation:v1:0869e0d20d78bba8dd4625b1482d52c4cfdddf2551725c0739b19795c361c16e",
+      "function_id": "fn:v1:5563cb6ded5f7ef9b3f200306d5fc93df78e6b8ec7cbee4770cd0c75228ac58a",
       "kind": "authorization_candidate",
       "sink": {
         "kind": "authorization_candidate",

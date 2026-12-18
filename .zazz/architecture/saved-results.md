@@ -87,6 +87,7 @@ A file over 512 MiB is refused. A problem is reported with the field and the rea
 | Run manifest | Needed for `--validate-run` and `--run-manifest-file` | Optional; without it, or without coverage, the import records a hold |
 | Shared code | Recomputes a list of its own rule version and compares | Checks the shape |
 | Setting scope | `ValidateSettingScopes` in `analysis/setting_scope.go` | `validateSettingScopes` in `wire_setting_scope.go`; same rules, same corpus |
+| Function around an operation | `ValidateFunctions` in `analysis/functions.go` | `validateFunctions` in `wire_functions.go`; same rules, same corpus |
 
 The Agent reader shares no Go type with the scanner, because the installed tools must read a bundle without the scanner. So each
 rule exists twice, and nothing in the compiler keeps the copies equal:
@@ -177,6 +178,36 @@ application rows (`AddApplication`, `AssignApplications` after the merge of lang
 - HTML and text show settings first. A setting that is not of kind `entry` leaves its carrier's row, which links to it.
 
 Members are in [settings](../../docs/scan/findings-schema.md#settings).
+
+## Function around an operation
+
+A use carries `function_id`, a row of the report's `functions` table: the smallest named function, method or bound callable
+around its operation. `analysis/functions.go` holds the row type `EnclosingFunction`, its ID, the merge of tables
+(`MergeFunctions`, called by `parse.Assemble`), `selectFunctions` for a selection and `ValidateFunctions`. It is not the function
+entry of `function_entries.go`; no rule ties the two.
+
+- `parse.AttachFunctions` asks each parsed tree once per operation: from the smallest node around it, climb to the first callable.
+  The adapter's classifier names it from its own syntax (`operation_function.go` of `langjs`, `langpy` and `langphp`). A callable
+  without a name ends the climb with none, and so does code outside any callable. There is no list of library methods or of
+  call forms: a callable without a name of its own in a call's arguments or returned by a function has none, whatever the call
+  is; a function expression with its own name keeps it there.
+- A callable bound by a plain assignment or declaration is named by one rule, `parse.NameTarget`: the left side's leaves, comments
+  aside, must all be name tokens of the grammar, and the label joins them without white space. Each adapter gives only its
+  token kinds (`jsNameToken`, `pyNameToken`, `phpNameToken`), not a list of target forms. The key of an object-literal
+  property, a method or a class field is read by the same rule, so a string, number or computed key gives none.
+- A callable holds an operation only as its own code: the operation is the callable, or lies in its body, or in its parameters
+  and not in a decorator attached to one of them (`parse.EnclosingCallable`). The adapter gives each callable's parameters and
+  body (`parse.Callable`) and which node kind is a decorator or attribute; the climb goes on past a callable whose name,
+  decorator or computed key holds the operation.
+- Each adapter attaches functions last, while its trees are open. The inline scripts of templates attach their own after the
+  browser adapter, from the first use it added.
+- It changes no status, count, ID or request, and is not sent to the model. `scan/cli/operation_function_test.go` pins records,
+  request bodies and views from before the field, and the expected function of each use of its fixtures.
+- Both readers check the rules with one corpus, `scan/cli/testdata/operation-function/mutations.json`. Each invalid case names
+  the rule that must refuse it, and each reader test maps the rule to the error of its own check, so a case cannot pass by
+  another rule.
+
+Members are in [function around an operation](../../docs/scan/findings-schema.md#function-around-an-operation).
 
 ## List of sensitive field names
 

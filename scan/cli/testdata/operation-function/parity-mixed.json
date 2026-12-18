@@ -1,0 +1,75 @@
+{
+ "entries": [
+  "entry:v1:526115818db5d611b4fbc40e7d3937c6a99af50441937e12d7f0bee133de081d",
+  "entry:v1:530a4bc3f5081cb59ae5f8da3e878e00d77ed8c3a25e93613e5bec54e172a836",
+  "entry:v1:e49d7604b37b0c859d63318f7005ba2b77640580d11a8f96c2ebfa5fc6c5ba71"
+ ],
+ "records": [
+  {
+   "use": "candidate:v1:0334c198e479f3979ba50e014ec7c06f59e22c33ad15a494faa8d164b7050259",
+   "entry": "entry:v1:e49d7604b37b0c859d63318f7005ba2b77640580d11a8f96c2ebfa5fc6c5ba71",
+   "invocation": "invocation:v1:de515bdaf1624f6a41638cffe041c03904cd6e9691d1274f63cfe858bf74b3bd",
+   "finding": "finding:candidate:v1:0334c198e479f3979ba50e014ec7c06f59e22c33ad15a494faa8d164b7050259",
+   "kind": "command_execution_candidate",
+   "record_type": "analysis",
+   "status": "needs_evidence",
+   "assessment": "completed",
+   "request_digest": "ed7109b1930052b950a80fcd97e72cad9608909a948dd073c0abb3a437fad6fc",
+   "strategy": "{\"primary\":\"constrain-the-process-call\",\"also\":[],\"established\":false,\"basis\":\"kind\",\"matched\":{},\"reason\":null}"
+  },
+  {
+   "use": "candidate:v1:4e86298432a5f6366fbe3571d1493a8d9dd8cb6373592e9546bea27f0f685d04",
+   "entry": "entry:v1:530a4bc3f5081cb59ae5f8da3e878e00d77ed8c3a25e93613e5bec54e172a836",
+   "invocation": "invocation:v1:6333a291ae7367a156b0ccad088dbd5b70fc3cb0fe4f99e54515f821860251e2",
+   "finding": "finding:candidate:v1:4e86298432a5f6366fbe3571d1493a8d9dd8cb6373592e9546bea27f0f685d04",
+   "kind": "input_validation_candidate",
+   "record_type": "analysis",
+   "status": "needs_review",
+   "assessment": "not_run",
+   "strategy": "{\"primary\":\"enforce-the-field-policy\",\"also\":[],\"established\":false,\"basis\":\"kind\",\"matched\":{},\"reason\":null}"
+  },
+  {
+   "use": "candidate:v1:833257d433518ceb93289d2f738e7c8fdc1c10f2f9a2c47da40db5e3c2dae505",
+   "entry": "entry:v1:530a4bc3f5081cb59ae5f8da3e878e00d77ed8c3a25e93613e5bec54e172a836",
+   "invocation": "invocation:v1:6333a291ae7367a156b0ccad088dbd5b70fc3cb0fe4f99e54515f821860251e2",
+   "finding": "finding:candidate:v1:833257d433518ceb93289d2f738e7c8fdc1c10f2f9a2c47da40db5e3c2dae505",
+   "kind": "command_execution_candidate",
+   "record_type": "analysis",
+   "status": "needs_evidence",
+   "assessment": "completed",
+   "request_digest": "ee52286c58c924c19bcf0bf27851b610a1c90ac79f1f87222cc6a756b5e269e5",
+   "strategy": "{\"primary\":\"constrain-the-process-call\",\"also\":[],\"established\":false,\"basis\":\"kind\",\"matched\":{},\"reason\":null}"
+  },
+  {
+   "use": "candidate:v1:8e4ef9b8f70499c77b5dc84cc45eb7ddd5962155990c8d677859dcc017c291b5",
+   "entry": "entry:v1:526115818db5d611b4fbc40e7d3937c6a99af50441937e12d7f0bee133de081d",
+   "invocation": "invocation:v1:3f5b96deb3a4cf4b3ed96ccacfaeb61edc9e6011a5bffcf971e91250b0657f8c",
+   "finding": "finding:candidate:v1:8e4ef9b8f70499c77b5dc84cc45eb7ddd5962155990c8d677859dcc017c291b5",
+   "kind": "command_execution_candidate",
+   "record_type": "analysis",
+   "status": "needs_evidence",
+   "assessment": "completed",
+   "request_digest": "6c82d7e97c44c8d17a744230775c158f1a2a9e799c3dd3d4a3ead4a211e31f79",
+   "strategy": "{\"primary\":\"constrain-the-process-call\",\"also\":[],\"established\":false,\"basis\":\"kind\",\"matched\":{},\"reason\":null}"
+  },
+  {
+   "use": "candidate:v1:9af04e886764b5254f597027e986c8cedbba789d7b4460f80f8588bd6d49a607",
+   "entry": "entry:v1:526115818db5d611b4fbc40e7d3937c6a99af50441937e12d7f0bee133de081d",
+   "invocation": "invocation:v1:3f5b96deb3a4cf4b3ed96ccacfaeb61edc9e6011a5bffcf971e91250b0657f8c",
+   "finding": "finding:candidate:v1:9af04e886764b5254f597027e986c8cedbba789d7b4460f80f8588bd6d49a607",
+   "kind": "input_validation_candidate",
+   "record_type": "analysis",
+   "status": "needs_review",
+   "assessment": "not_run",
+   "strategy": "{\"primary\":\"enforce-the-field-policy\",\"also\":[],\"established\":false,\"basis\":\"kind\",\"matched\":{},\"reason\":null}"
+  }
+ ],
+ "requests": [
+  "6c82d7e97c44c8d17a744230775c158f1a2a9e799c3dd3d4a3ead4a211e31f79",
+  "ed7109b1930052b950a80fcd97e72cad9608909a948dd073c0abb3a437fad6fc",
+  "ee52286c58c924c19bcf0bf27851b610a1c90ac79f1f87222cc6a756b5e269e5"
+ ],
+ "html_sha256": "77848b58a62e081c1cf544b8bf4175f4883474f95921d89421137f68bfc0a7c2",
+ "text_sha256": "c35325d5ac865b5ddf4a140f3649d09d4f665d0d14ceb94db4b2d9ce659a169d",
+ "sarif_sha256": "81011edc1c2ce12819b4a91ffcd1b18f59ad70c8dd7de4799e455595e7bb1e9e"
+}

@@ -49,6 +49,7 @@ raw-input rules below as well as the schema assertions.
 | Evidence omission | `kind`, `span`, `bytes` |
 | Path-group result | `group`, `key`, `dependencies`, `status` |
 | Resolution | `question`, `question_version`, `answer`, `verified` |
+| Function around an operation | `id`, `name`, `span`, `sha256` |
 
 `uses` may be an empty array. `findings` must be an array when present and may
 be omitted only when `uses` is empty. The optional finding fields
@@ -195,6 +196,80 @@ null, and an `application_id` or `qualifier` is never empty. A reach that cannot
 
 A run of selected entries keeps only selected entries in these lists. A group left with fewer
 than two loses its list and keeps its kind. Both readers check these rules.
+
+<a id="function-around-an-operation"></a>
+
+### Function around an operation
+
+A use can name the function that holds its operation. In `lib/webhook.ts`, `notify` sends a
+request at line 18 and runs a command at line 40. Both uses carry the same `function_id`, and the
+top-level `functions` table has one row for `notify`, lines 14 to 44. A reader can then group the
+two operations and point to one place in the code without reading the source.
+
+| Member | Values and interpretation |
+| --- | --- |
+| `uses[].function_id` | The `id` of a row of `functions`. Absent in the cases listed below. Never empty or null. |
+| `functions[].id` | `fn:v1:` and the SHA-256 of the ID input below, in lowercase hexadecimal. An edit anywhere in the file gives a new ID. |
+| `functions[].name` | The name as the source writes it, on one line of at most 120 characters: a declared name, `Class.method` (PHP `Class::method`, without the namespace), a function's own name, or the name it is assigned to, such as `handler`, `exports.index`, `this.load`, `$this->cb` or `self::$cb`. An unnamed default export is `default`. The name is a label, not an identity: two methods `execute` of one file are two rows. |
+| `functions[].span`, `sha256` | The whole function with its signature, and the digest of its file. It is the code around the operation, which can differ from the route handler; `callables[]` records the handler. |
+
+The function is the smallest one whose own code holds the operation: the operation lies in its
+parameters or its body. Decorators and attributes attached to a function, a method, a class or a
+parameter, a computed key and the name are outside the function they are attached to, because they
+run when the definition runs. So `@Use(check())` on a method, `@Body(check())` on one of its
+parameters, `#[Route(check())]` on a PHP method and `@app.route(check())` on a Python function
+belong to the function around the definition, or to none at file level.
+
+A function assigned by a plain assignment or declaration (`=`, not `+=` or `||=`) is named by the
+left side when that side consists only of names: identifiers, property or member names, `this`,
+`self` or `$this`, and the operators between them, such as `.`, `->` and `::`. The name joins them
+as written, without spaces, line breaks or comments, so `$this` on one line and `->cb` on the next is
+`$this->cb`. A computed part, an index, a call or a string on the left side gives none. The key of
+an object-literal property, a method or a class field is read by the same rule:
+`{ ping: (req, res) => ... }` is `ping`, and a string, number or computed key, such as
+`{ 'run-cmd': function () {} }`, gives none. A function with a name of its own, such as `function namedHandler() {}`, has that name
+wherever it is written.
+
+A use has no `function_id` in exactly these cases:
+
+- the operation is outside any function's own code: file-level or module code, a class body, and
+  the decorators and attributes of the definitions there;
+- the smallest function around it has no name. A callable without a name written in a call's
+  arguments, such as a route handler or `items.forEach(...)`, or returned by another function, is
+  this case, and so is a PHP property hook (`get`, `set`). The scanner does not look further out,
+  because the outer function does not run that code itself;
+- that function contains a syntax error anywhere inside it. An unknown function is better than a
+  wrong range;
+- its name cannot be saved: more than 120 characters, or more than one line;
+- the operation has no byte range, or its file was not parsed by the scan's adapters, or its digest
+  is not that of the parsed file;
+- the climb from the operation passes 4,096 syntax nodes without reaching a function.
+
+The ID input is the compact JSON array `["function",file,sha256,start_byte,end_byte]`, in that
+order and encoded in UTF-8: no white space, the two byte offsets as decimal integers, and the
+strings escaped as Go's `encoding/json` writes them. In a saved path that means `"` as `\"`, the
+characters `<`, `>` and `&` as `\u003c`, `\u003e` and `\u0026`, U+2028 and U+2029 as `\u2028` and
+`\u2029`, and every other character as itself. A function at bytes 60 to 167 of `R&D/lib/relay.ts`
+with the digest `8bd43def1d0a976cc4063aa6083ce66d8343a6c9ed8368e87d4b9a575393b122` hashes
+
+```text
+["function","R\u0026D/lib/relay.ts","8bd43def1d0a976cc4063aa6083ce66d8343a6c9ed8368e87d4b9a575393b122",60,167]
+```
+
+to the ID `fn:v1:15a5a97f09cb2b2d3b6c446b0d20aec3f0b3cb0d1a1df11500292362a9ee09d6`.
+
+A function entry (see
+[A function that the project does not call](#a-function-that-the-project-does-not-call)) is a
+different record; nothing ties the two.
+
+The `functions` table is absent in a report from a build before it; a new report always has it,
+empty when no operation lies in a named function. Rows are sorted by ID, and each is named by at
+least one use. A run of selected entries keeps only the rows that its uses name. Neither field is
+sent to the decision model, and neither changes an ID, status, assessment or request. Both readers
+check that a row carries the digest of its file in `files` where the file is listed, that each
+reference names a row of the operation's file and digest whose bytes and lines hold the operation,
+that no smaller row holds it, that uses at one operation agree, and that two rows of one file are
+nested or apart. No page, SARIF result or Agent packet shows the function yet.
 
 ### Shared code
 
@@ -575,7 +650,8 @@ condition and branch polarity when verifying a control on a later run.
 An entry of kind `function` is a function whose registration was not read, for example a job, a message handler or a route of an unknown framework. `function.name` is its name,
 `function.handed_over` the lines that mark it or hand it over, and `function.project_calls` the calls in the project's own code that the scanner found, at most 8 of each. There can be calls that it did not recognize, and `function.calls_left_out`
 counts found calls that are not listed. `function.mentions` are at most 8 other lines of the project that name the function, its class or its file, found by a text search with comments masked; such a line can be unrelated.
-The entry claims no path and no method.
+The entry claims no path and no method. `entries[].function` describes the entry; the
+[function around an operation](#function-around-an-operation) of a use is another record.
 
 - The entry and its records carry the gap `function_origin_unread`, so none of them is Protected.
 - A judged record has one more item in `assessment.resolutions`, with the question `resolve_function_origin`: who can set the values that the

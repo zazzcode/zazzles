@@ -659,6 +659,20 @@
       }
     }
   ],
+  "functions": [
+    {
+      "id": "fn:v1:89a5a151eef78ca12a6a6393961c0bad1eecc2d8f3f18b008051561d251ac426",
+      "name": "POST",
+      "span": {
+        "file": "app/api/items/route.js",
+        "start_line": 15,
+        "end_line": 19,
+        "start_byte": 391,
+        "end_byte": 520
+      },
+      "sha256": "242d814326892ffe531655c11b3cbc87a0d02b405a5907e7f9b3a780817f8d47"
+    }
+  ],
   "invocation_contexts": [
     {
       "id": "invocation:v1:1c2d0f2346126de81dbefedb896473cf14d6fc27dfa63a53ead2396ca705679d",
@@ -2256,6 +2270,7 @@
       "id": "candidate:v1:aaf3ecf9932400d3b05145eddd26d3cb5498086064bbbf23865487001c428f5c",
       "entry_id": "entry:v1:95f19b3d511570623c5d7327a6a138be9a7daad8d6c448749f7c97a1e4c43b91",
       "invocation_context_id": "invocation:v1:fcab7b61e93a3e5ea7e5847f6172408ab5b0b3fea5846e1635eb17588dffd1c6",
+      "function_id": "fn:v1:89a5a151eef78ca12a6a6393961c0bad1eecc2d8f3f18b008051561d251ac426",
       "kind": "command_execution_candidate",
       "sink": {
         "kind": "command_execution_candidate",
@@ -2600,6 +2615,7 @@
       "id": "candidate:v1:7318cbe94b728f4ea69e57e3fd2131b7aea70120dfc72aee3859cabf5c067bb8",
       "entry_id": "entry:v1:95f19b3d511570623c5d7327a6a138be9a7daad8d6c448749f7c97a1e4c43b91",
       "invocation_context_id": "invocation:v1:fcab7b61e93a3e5ea7e5847f6172408ab5b0b3fea5846e1635eb17588dffd1c6",
+      "function_id": "fn:v1:89a5a151eef78ca12a6a6393961c0bad1eecc2d8f3f18b008051561d251ac426",
       "kind": "input_validation_candidate",
       "sink": {
         "kind": "input_source",

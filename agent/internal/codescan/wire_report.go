@@ -75,6 +75,9 @@ func index(r report) (i reportIndex, err error) {
 	if err := validateSettingScopes(r, i); err != nil {
 		return i, err
 	}
+	if err := validateFunctions(r); err != nil {
+		return i, err
+	}
 	matches := map[[2]string]int{}
 	for _, m := range r.CheckMatches {
 		k := [2]string{m.InvocationID, m.CheckID}

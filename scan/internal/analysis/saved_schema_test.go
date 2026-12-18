@@ -427,6 +427,9 @@ func schemaTypeMatches(kind string, value any) bool {
 	case "integer":
 		n, ok := value.(float64)
 		return ok && math.Trunc(n) == n
+	case "number":
+		_, ok := value.(float64)
+		return ok
 	default:
 		return false
 	}

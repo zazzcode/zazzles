@@ -215,8 +215,9 @@ each use joins to exactly one finding.
 Each place must resolve to a single definition across all known references. When some uses lack a reference, use the one consistent recorded definition for the
 place. A card without `function_id` contains exactly one operation place. An included page row is
 `{"place_id":"place:v1:d…","owner_entry_id":"e1","direct_entry_id":"e2"}`. It replaces a card for that place. Configuration members take the scope path first and
-never enter a card, even on a mixed span. For rule 2 include shared operation places with only quiet statuses too. Rule 1 omitted these. Existing place IDs and the
-other roles stay stable. For an otherwise mixed place apply the two-entry threshold to non-setting members alone.
+never enter a card, even on a mixed span. Rule 2 states two predicates apart. A place row is rule 1's row without its active filter, so shared operation
+places with only quiet statuses have rows too; rule 1 omitted these. A place is eligible for a card when two entries have a non-setting use there; a place of
+settings only stays a row and is in no card. Existing place IDs and the other roles stay stable.
 
 The function table can include functions without cards. A single-entry operation elsewhere in a card's function has an independent route home. Link to it as “Other
 work in this function”. Build the reverse index by function once. Including every line on the card would move single-route work away from the route.
@@ -620,6 +621,10 @@ member's rule, status, entry, finding and use IDs in properties. Keep different 
 common. Keep rule definitions, entry locations, supported flows with their originating use, manifest limits and invocation notifications. Index route metadata once
 per run. Use explicit pre-06 entry fields for `scan.entry` and invocation `scan.entries`.
 Neither may embed registration rows or dangling references to them. Avoid a scan of all entries or all uses for each result.
+SARIF of a native report reads the saved findings and the saved cards, as the page does, and runs no `Enrich`; only an older or converted report is
+regenerated, on a copy. A problem with one record gives today's result plus the added keys. A problem whose members have two rules is one result with
+the worst member's rule; the other rule stays in `scan.members`. `scan.groupedUseIds` is no longer written on a result; `scan.finding.grouped_use_ids`
+stays as saved. A file of a newer rule than the build knows has its membership withheld, no problem key and one notice.
 
 ```json
 {
@@ -646,10 +651,12 @@ is added or a group of step 08 is chosen.
 For `zazzlesProblem/v1` hash compact Go JSON [file, start byte, exclusive end byte, primary type].
 Append the setting target [kind, application ID or null, effective qualifier or null, sorted
 exact entry IDs or null] for settings. For local results append the owner entry ID.
-Without reliable coordinates omit the new key. A singleton can have no fingerprint. Exclude status, incidental callers, representative and card ID. Keep a legacy key alongside it only for a unique one-to-one predecessor with the same meaning. `sinkGroupFingerprint` omits status, while
-`outboundObservationKey` includes it. Two old alerts cannot both be guaranteed to survive a merge. Preserve prior keys as provenance in properties for ambiguous
-cases. Publish a migration note. Compare exports for caller changes, status changes, file moves and mixed proofs. No claim about a host's alert continuity without a
-host test. Do not emit fixes or middleware-only results.
+Every result whose record has reliable coordinates carries the key, a single record included; without reliable coordinates omit it. Exclude status, incidental callers, representative and card ID. Keep a legacy key alongside it only for a unique one-to-one predecessor with the same meaning. `sinkGroupFingerprint` omits status, while
+`outboundObservationKey` includes it. Two old alerts cannot both be guaranteed to survive a merge. From step 04 the old keys of ambiguous cases go to
+`scan.previousFingerprints`, an object from the old key name to a sorted list of old values. `scan.previousProblemKeys` holds `zazzlesProblem/v1` values only
+and is written from step 07 only, as above. Publish a migration note. Compare exports for caller changes, status changes, file moves and mixed proofs. No claim
+about a host's alert continuity without a host test. GitHub code scanning uses only `primaryLocationLineHash`, which zazzles never wrote, so neither old key was
+its alert identity; merged results or a result that keeps the worst member's rule can still move an alert. Do not emit fixes or middleware-only results.
 
 ### Agent packet
 

@@ -353,7 +353,7 @@ The rows after the two document rows describe future implementation only. Perfor
 | 01 | `report-settings` | `stage` | 46 | Revision and baseline | Scope round trip and request parity | Settings separated, rule 1 and packet v1 |
 | 02 | `report-functions` | `report-settings`, then `stage` | 36 | 01 | Four language forms, both readers | Definition references available |
 | 03 | `report-cards` | `report-functions`, then `stage` | 27 | 02 | ID partition, impact order and accessible links | New HTML and text, old JSON membership and SARIF |
-| 04 | `report-card-index` | `report-cards` | 49 | 03 | Corruptions, SARIF membership and export parity | Rule 2 checked, old packet still usable |
+| 04 | `report-card-index` | `report-cards` | 54 to 60 | 03 | Corruptions, SARIF membership and export parity | Rule 2 checked, old packet still usable |
 | 05 | `report-packet` | `report-card-index` | 38 | 04 | Old and compact packets, impact counts, installed guidance | v2 available, registration fields null |
 | 06 | `report-registrations` | `report-packet` | 42 | 05, the checkpoint after 05, the collection of [issue 328](https://github.com/zazzcode/zazzles/issues/328) merged, the free measurement passed | Rule 3, old reports, blind fixtures, no framework name | Registrations saved and validated. No page change |
 | 07 | `report-middleware` | `report-registrations` | 48 | 06 | Wording of every state, homes by the rule of 05 section 0, saved cards by ties (rule 4), packet limits | Both audiences get registered functions on cards and routes, and the repair order |
@@ -374,6 +374,12 @@ The general plan needs neither.
 validators, the schema, the field guide, the architecture page and SARIF. That is below the
 size warning of 50. If it reaches the warning, its section 8 step 2, rule 4 with both
 readers, becomes its own pull request before the page, as the saved step of 04 and 06 does.
+
+04 rose from 49 to 54 to 60 counted files with its design check: the export path, the
+prepared presentation, its notices and the architecture page. That is at or over the size
+warning. One pull request is the default; when `prsize` warns, its section 8 names the split
+after the third commit: rule 2, both readers and the prepared path first, then SARIF, the
+page pin and their guides.
 
 Estimates include the listed non-fixture paths even where some parity checks may stay
 untouched. The estimates of 01 and 02 rose with the design review against `fef2aa39`:

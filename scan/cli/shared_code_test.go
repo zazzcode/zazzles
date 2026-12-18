@@ -836,9 +836,8 @@ type pagePin struct {
 }
 
 // pagePinSetting is one setting group in page order. Target is the hash
-// input of a setting item's ID after "setting": kind, application ID,
-// qualifier and sorted entry IDs, each null when not recorded, or
-// "not_recorded" and the first use ID for a setting without a recorded
+// input of a setting item's ID after "setting": the group's SettingTarget,
+// or "not_recorded" and the first use ID for a setting without a recorded
 // scope.
 type pagePinSetting struct {
 	Row      int      `json:"row"`
@@ -889,17 +888,7 @@ func pagePinFromHomes(t *testing.T, r *analysis.AnalysisReport, raw []byte) page
 		}
 		slices.Sort(s.UseIDs)
 		if g.Home.Recorded {
-			orNull := func(v string) any {
-				if v == "" {
-					return nil
-				}
-				return v
-			}
-			var entries any
-			if len(g.Home.EntryIDs) > 0 {
-				entries = slices.Sorted(slices.Values(g.Home.EntryIDs))
-			}
-			s.Target = []any{g.Home.Kind, orNull(g.Home.ApplicationID), orNull(g.Home.Qualifier), entries}
+			s.Target = analysis.SettingTarget(g.Home)
 		} else {
 			s.Target = []any{"not_recorded", s.UseIDs[0]}
 		}

@@ -351,7 +351,7 @@ func legacyMount(u *CandidateUse, entry *EntryPoint) bool {
 }
 
 // PartitionSettings returns the home of every setting use of a report, by
-// use ID. The first use with an ID decides for historical duplicates.
+// use ID. A use ID is unique in a report (ValidateUses).
 func PartitionSettings(r *AnalysisReport) map[string]SettingHome {
 	entries := make(map[string]*EntryPoint, len(r.Entries))
 	for i := range r.Entries {
@@ -360,9 +360,6 @@ func PartitionSettings(r *AnalysisReport) map[string]SettingHome {
 	out := map[string]SettingHome{}
 	for i := range r.Uses {
 		u := &r.Uses[i]
-		if _, seen := out[u.ID]; seen {
-			continue
-		}
 		if h, ok := SettingHomeOf(u, entries[u.EntryID]); ok {
 			out[u.ID] = h
 		}

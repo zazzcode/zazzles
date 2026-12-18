@@ -916,20 +916,21 @@ func (ev pageEvidence) owner(op Operation) (owner, direct string, ok bool) {
 	return owner, direct, found == 1
 }
 
-// joinFindings joins each finding to its use by use ID in report order; a
-// report that repeats a use ID joins its findings to the occurrences in turn.
+// joinFindings joins each finding to its use by use ID. A use ID is unique
+// in a report: ValidateUses refuses a repeated one in a fresh report and the
+// saved report's reader in a saved one.
 func joinFindings(r *AnalysisReport, h *Homes) error {
 	h.Use = make([]int, len(r.Findings))
-	queues := make(map[string][]int, len(r.Uses))
+	uses := make(map[string]int, len(r.Uses))
 	for i := range r.Uses {
-		queues[r.Uses[i].ID] = append(queues[r.Uses[i].ID], i)
+		uses[r.Uses[i].ID] = i
 	}
 	for i := range r.Findings {
-		q := queues[r.Findings[i].UseID]
-		if len(q) == 0 {
+		u, ok := uses[r.Findings[i].UseID]
+		if !ok {
 			return errors.New("finding lacks its contextual use")
 		}
-		h.Use[i], queues[r.Findings[i].UseID] = q[0], q[1:]
+		h.Use[i] = u
 	}
 	return nil
 }

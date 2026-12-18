@@ -527,8 +527,10 @@ func reasonKey(f *analysis.Finding, summary string) string {
 
 // savedText reports a saved fold representative whose summary was written
 // for other records than the others of the group it is shown with: its
-// counts are not current. HTML and text label such a summary alike
-// (savedTextHead, savedTextNote).
+// counts are not current. The summary is still shown, on its own record:
+// HTML and text label it alike, with the note that its counts are not
+// current (savedTextHead, savedTextNote), on entry rows, cards and
+// settings rows.
 func savedText(r *analysis.AnalysisReport, h *analysis.Homes, i int, group []int) bool {
 	f := r.Findings[i]
 	if len(f.GroupedUseIDs) == 0 || f.GroupedInto != "" {
@@ -607,7 +609,7 @@ func (b *reviewBuilder) problemBody(p *analysis.Problem, n int, x *excerptIndex,
 		var first *htmlHomeRecord
 		for _, i := range g.Records {
 			c := b.callers[i]
-			k, summary, own := b.recordReason(i, g.Records)
+			k, summary, own := recordReason(b.r, i, g.Records, p.Records)
 			rs := reasons[k]
 			if rs == nil {
 				// The reason prints the record's own fields; for a saved
@@ -625,10 +627,10 @@ func (b *reviewBuilder) problemBody(p *analysis.Problem, n int, x *excerptIndex,
 				order = append(order, line)
 				rs.Groups = append(rs.Groups, line)
 			}
-			// A saved fold's summary stands on its own record, labelled, while
-			// its counts hold for the records of its group; otherwise not at
-			// all.
-			rec := &htmlHomeRecord{reviewCaller: c, SavedText: own && !savedText(b.r, b.homes, i, g.Records), Reason: rs.Anchor}
+			// A saved fold's summary stands on its own record, labelled, and
+			// says that its counts are not current when they do not hold for
+			// the records of its group: the rule of entry rows.
+			rec := &htmlHomeRecord{reviewCaller: c, SavedText: own, Stale: own && savedText(b.r, b.homes, i, g.Records), Reason: rs.Anchor}
 			if first == nil {
 				first, line.Anchor = rec, anchor
 				b.counts.DisplayedGroups++
@@ -712,17 +714,27 @@ func foldRepresentative(f *analysis.Finding) bool {
 // its own title, summary, facets, what remains, strategy and
 // recommendations. A saved fold's text is never a reason (design 3:
 // labelled original detail only): the fold's first record gives the summary
-// of another record of its group whose other parts are equal and whose
-// summary its own begins with, or none.
-func (b *reviewBuilder) recordReason(i int, group []int) (key, summary string, own bool) {
-	f := b.r.Findings[i]
+// of another record whose other parts are equal and whose summary its own
+// begins with, or none. That record is one of its origin group, or else a
+// member of its fold in the problem (a fold whose counts no longer hold has
+// its members in other origin groups).
+func recordReason(r *analysis.AnalysisReport, i int, group, problem []int) (key, summary string, own bool) {
+	f := r.Findings[i]
 	if !foldRepresentative(&f) {
 		return reasonKey(&f, f.Summary), f.Summary, false
 	}
+	base := func(j int) bool {
+		o := &r.Findings[j]
+		return j != i && !foldRepresentative(o) && o.Summary != "" && strings.HasPrefix(f.Summary, o.Summary) && reasonKey(&f, o.Summary) == reasonKey(o, o.Summary)
+	}
 	for _, j := range group {
-		o := &b.r.Findings[j]
-		if j != i && !foldRepresentative(o) && o.Summary != "" && strings.HasPrefix(f.Summary, o.Summary) && reasonKey(&f, o.Summary) == reasonKey(o, o.Summary) {
-			return reasonKey(o, o.Summary), o.Summary, true
+		if base(j) {
+			return reasonKey(&r.Findings[j], r.Findings[j].Summary), r.Findings[j].Summary, true
+		}
+	}
+	for _, j := range problem {
+		if slices.Contains(f.GroupedUseIDs, r.Findings[j].UseID) && base(j) {
+			return reasonKey(&r.Findings[j], r.Findings[j].Summary), r.Findings[j].Summary, true
 		}
 	}
 	return reasonKey(&f, ""), "", true
@@ -1513,11 +1525,13 @@ type htmlCommon struct {
 
 // htmlHomeRecord is one record on a card or a settings row with its own
 // evidence. Reason is the anchor of the reason it gives. SavedText marks a
-// saved fold's first record whose saved summary still counts the records
-// of its group: it shows that summary, labelled.
+// saved fold's first record: it shows its saved summary, labelled, and
+// Stale adds the note that its counts are not current when they do not
+// hold for the records of its group.
 type htmlHomeRecord struct {
 	*reviewCaller
 	SavedText bool
+	Stale     bool
 	Reason    string
 	// first is the first record of the group, nil for that record. Same
 	// names the blocks that are one value and equal to that record's, which

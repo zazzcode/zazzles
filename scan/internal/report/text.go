@@ -16,6 +16,11 @@ import (
 // the problems it reaches that are shown elsewhere.
 func Text(w io.Writer, r *analysis.AnalysisReport) {
 	Enrich(r)
+	writeText(w, r)
+}
+
+// writeText writes the text report of a report whose records are final.
+func writeText(w io.Writer, r *analysis.AnalysisReport) {
 	fmt.Fprintf(w, "entries: %d result records: %d\n", len(r.Entries), len(r.Uses))
 	for _, line := range sensitiveFieldLines(r.SensitiveFields) {
 		fmt.Fprintf(w, "sensitive fields: %s\n", line)
@@ -56,8 +61,9 @@ func Text(w io.Writer, r *analysis.AnalysisReport) {
 			fmt.Fprintf(w, "  gap %s: %s\n", g.Kind, g.Detail)
 		}
 	}
-	// Records at one entry or page. A saved fold groups records only within
-	// one home: a member whose representative is shown elsewhere is written.
+	// Records at one entry or page, each with its own lines: a saved fold's
+	// members too. Its first record's saved summary is labelled when it was
+	// written for other records than its members at the same home.
 	first := make(map[string]int, len(r.Findings))
 	for i, f := range r.Findings {
 		if _, ok := first[f.ID]; !ok {
@@ -70,7 +76,7 @@ func Text(w io.Writer, r *analysis.AnalysisReport) {
 			members[o] = append(members[o], i)
 		}
 	}
-	for i, f := range r.Findings {
+	for i := range r.Findings {
 		u := r.Uses[h.Use[i]]
 		if !seen[u.EntryID] {
 			fmt.Fprintf(w, "entry %s: unresolved entry association\n", u.EntryID)
@@ -78,9 +84,6 @@ func Text(w io.Writer, r *analysis.AnalysisReport) {
 			seen[u.EntryID] = true
 		}
 		if home := h.Of[i]; home.Kind != analysis.HomeEntry && home.Kind != analysis.HomePage {
-			continue
-		}
-		if o, ok := first[f.GroupedInto]; f.GroupedInto != "" && ok && h.Of[o] == h.Of[i] {
 			continue
 		}
 		tw.record(i, savedText(r, h, i, append([]int{i}, members[i]...)))
@@ -111,40 +114,68 @@ type textWriter struct {
 func (t *textWriter) printf(format string, args ...any) { fmt.Fprintf(t.w, format, args...) }
 
 // groups writes the evidence groups of a problem: for each its line with
-// result, check, value origin and records, the full lines of its first
-// record and one line for each other record. Each record keeps its own
-// summary: a later record writes it when the problem has not shown that
-// text yet. A saved fold's summary, as in HTML, is written while its
-// counts hold for the records of its group, and not at all otherwise.
+// result, check, value origin and records, then every record of the group
+// with its own lines (textRecord). No record stands for another, and no
+// record is compared with another. Only the summary of a reason is written
+// once in the problem: the first record that gives it writes "summary <n>:
+// <text>", and each record names it on its title line. It is the summary of
+// the record's own reason (recordReason), so a saved fold's sentence is
+// never one: a saved fold's first record writes its saved text on its own
+// record, labelled as in HTML, with the note that its counts are not
+// current when they do not hold for the records of its group.
 func (t *textWriter) groups(p *analysis.Problem) {
-	shown := map[string]bool{}
+	summaries := map[string]int{}
 	for _, g := range p.Groups {
-		rep := g.Records[0]
-		u := t.r.Uses[t.h.Use[rep]]
+		u := t.r.Uses[t.h.Use[g.Records[0]]]
 		t.printf("group [%s] check=%s origin=%q records=%d\n", g.Status, g.Check, originWords(&u), len(g.Records))
-		f := t.r.Findings[rep]
-		if savedText(t.r, t.h, rep, g.Records) {
-			f.Summary = ""
-		}
-		textRecord(t.w, u, f, false)
-		t.note(rep)
-		shown[f.Summary] = true
-		for _, i := range g.Records[1:] {
-			f, u := t.r.Findings[i], t.r.Uses[t.h.Use[i]]
-			t.printf("grouped %s [%s] check=%s entry=%s finding=%s with=%s\n", f.Title, f.Status, g.Check, u.EntryID, f.ID, t.r.Findings[rep].ID)
-			if f.Summary != "" && !shown[f.Summary] && !savedText(t.r, t.h, i, g.Records) {
-				t.printf("summary: %s\n", f.Summary)
+		for _, i := range g.Records {
+			f := t.r.Findings[i]
+			_, summary, own := recordReason(t.r, i, g.Records, p.Records)
+			n, given := summaries[summary]
+			if !given {
+				n = len(summaries) + 1
+				summaries[summary] = n
 			}
-			shown[f.Summary] = true
+			var text strings.Builder
+			if !given {
+				fmt.Fprintf(&text, "summary %d:%s\n", n, prefixed(" ", summary))
+			}
+			if own {
+				text.WriteString(savedLines(f.Summary, savedText(t.r, t.h, i, g.Records), true))
+			}
+			textRecord(t.w, t.r.Uses[t.h.Use[i]], f, fmt.Sprintf(" summary=%d", n), text.String())
 			t.note(i)
 		}
 	}
 }
 
-// record writes the lines of one record, its saved summary labelled as the
-// HTML labels it when it was written for another group, and its note.
+// prefixed is s with p before it, or "" for an empty s.
+func prefixed(p, s string) string {
+	if s == "" {
+		return ""
+	}
+	return p + s
+}
+
+// savedLines are the lines of a record's summary. A saved fold's summary
+// written for other records (stale) is labelled with the note that its
+// counts are not current, as HTML labels it; head labels it as saved text
+// without that note.
+func savedLines(summary string, stale, head bool) string {
+	switch {
+	case stale:
+		return savedTextHead + ": " + savedTextNote + "\n" + summary + "\n"
+	case head:
+		return savedTextHead + "\n" + summary + "\n"
+	}
+	return summary + "\n"
+}
+
+// record writes the lines of one record at an entry or page, its saved
+// summary labelled as the HTML labels it when it was written for other
+// records, and its note.
 func (t *textWriter) record(i int, saved bool) {
-	textRecord(t.w, t.r.Uses[t.h.Use[i]], t.r.Findings[i], saved)
+	textRecord(t.w, t.r.Uses[t.h.Use[i]], t.r.Findings[i], "", savedLines(t.r.Findings[i].Summary, saved, false))
 	t.note(i)
 }
 
@@ -293,14 +324,11 @@ func (t *textWriter) entryHomes(id string) {
 	}
 }
 
-// textRecord writes the lines of one displayed record; saved labels a
-// summary written for another group, before it.
-func textRecord(w io.Writer, u analysis.CandidateUse, f analysis.Finding, saved bool) {
-	label := ""
-	if saved {
-		label = savedTextHead + ": " + savedTextNote + "\n"
-	}
-	fmt.Fprintf(w, "%s: %s [%s]\n%s%s\nentry=%s context=%s %s %s:%d sources=%d gaps=%d judge=%s\n", f.RecordType, f.Title, f.Status, label, f.Summary, u.EntryID, u.InvocationContextID, u.Kind, u.Sink.Span.File, u.Sink.Span.StartLine, len(u.Dependencies), len(u.Gaps), u.Assessment.Status)
+// textRecord writes the lines of one record, all its own: its title line
+// with its finding ID and suffix, the lines of text (its summary, or its
+// numbered summary and saved text), then its values.
+func textRecord(w io.Writer, u analysis.CandidateUse, f analysis.Finding, suffix, text string) {
+	fmt.Fprintf(w, "%s: %s [%s] id=%s%s\n%sentry=%s context=%s %s %s:%d sources=%d gaps=%d judge=%s\n", f.RecordType, f.Title, f.Status, f.ID, suffix, text, u.EntryID, u.InvocationContextID, u.Kind, u.Sink.Span.File, u.Sink.Span.StartLine, len(u.Dependencies), len(u.Gaps), u.Assessment.Status)
 	fmt.Fprintf(w, "assessment=%s (%s) blocking=%d linked=%d\n", f.AssessmentState, assessmentLabel(f.AssessmentState), len(f.BlockingEvidence), len(f.LinkedUseIDs))
 	if len(u.SensitiveFieldEntries) > 0 {
 		fmt.Fprintf(w, "sensitive-field-entries=%s\n", strings.Join(u.SensitiveFieldEntries, ","))

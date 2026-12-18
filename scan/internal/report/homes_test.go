@@ -604,10 +604,19 @@ func TestHomeGroupLines(t *testing.T) {
 		}
 	}
 	// The saved summary of the fold of the eleven records counts records
-	// that are no longer its group: it is shown nowhere, in HTML or text,
-	// and is no reason.
-	if strings.Contains(page, "Eleven routes") || strings.Contains(card, `<h4 data-saved-text>`) || strings.Contains(text.String(), "Eleven routes") {
-		t.Error("a saved summary whose counts do not hold is shown")
+	// that are no longer its group: it stays on its own record, labelled
+	// with the note that its counts are not current, as entry rows label it,
+	// in HTML and text, and is no reason.
+	saved := `<h4 data-saved-text>` + savedTextHead + `</h4><p class="where">` + template.HTMLEscapeString(savedTextNote) + `</p><p>Eleven routes build this query from request input.</p>`
+	// Text writes the saved report's records as saved (Text itself
+	// prepares a fresh scan).
+	var savedText bytes.Buffer
+	sr := originReport()
+	sh, _ := analysis.BuildHomes(sr)
+	(&textWriter{w: &savedText, r: sr, h: sh, words: newHomeWords(sr, sh)}).shared()
+	if strings.Count(page, "Eleven routes") != 1 || strings.Count(card, saved) != 1 || strings.Count(savedText.String(), "Eleven routes") != 1 ||
+		!strings.Contains(savedText.String(), "\n"+savedTextHead+": "+savedTextNote+"\nEleven routes build this query from request input.\nentry=r00 ") {
+		t.Error("a saved summary whose counts do not hold is not on its record, labelled as not current")
 	}
 	// A record kept at its entry says why.
 	words := homeNoteWords(analysis.NoteNoRange)

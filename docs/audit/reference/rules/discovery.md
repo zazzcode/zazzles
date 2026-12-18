@@ -1,0 +1,114 @@
+# Discovery, projects and scope
+
+[Dependency Audit](../../README.md) · [Rules index](../../rules.md)
+
+[Where findings come from](#where-findings-come-from) · [Repository layout](#repository-layout) · [Projects and workspaces](#projects-and-workspaces) · [Projects and lockfiles](#projects-and-lockfiles) · [Production and development](#production-and-development)
+
+## Where findings come from
+
+Audit uses installed tools for npm, pnpm, Python, and Composer-based PHP coverage. Yarn and Bun
+are planned.
+
+| Ecosystem | Detection tool | Advisory source | Role of OSV-Scanner | OSV API role |
+|---|---|---|---|---|
+| npm | `npm audit` | GitHub Advisory Database through the npm registry | None | Enrich advisories and unresolved fixes |
+| pnpm | `pnpm audit` | GitHub Advisory Database through the npm registry | None | Enrich advisories and unresolved fixes |
+| Python requirements | `pip-audit` | PyPA advisory data through the PyPI JSON API | None | Enrich advisories and supply severity |
+| Python lockfiles | OSV-Scanner | OSV | Detect vulnerabilities and report fix minimums | Enrich advisories |
+| PHP | `composer audit` | Packagist advisories from GitHub and FriendsOfPHP | None | Enrich advisories and supply fix targets |
+| Yarn and Bun (planned) | OSV-Scanner | OSV | Detect vulnerabilities | Enrich advisories |
+
+Each advisory has a [source and identifiers](../../findings-schema.md#advisories-and-fixes).
+For npm and pnpm, enrichment can add aliases, affected and fixed versions, CVSS and fixing
+commits when OSV provides applicable evidence. OSV-Scanner reads supported Python lockfiles
+for vulnerability detection.
+
+**What we recommend.** Check which system supplied the advisories before comparing results with another scanner.
+
+**Why.** Tools can use different advisory sources and have different rules for grouping packages and fixes.
+
+## Repository layout
+
+Discovery lists projects by directory and ecosystem, including unsupported and excluded projects.
+It classifies the [layout and ecosystems](../../findings-schema.md#findings-schema) as empty, single,
+workspace or monorepo. The overview links each project to its details.
+
+**What we recommend.** Point audit at the repository root and start with the overview. Set `--ecosystems` for deliberate
+scope exclusions.
+
+**Why.** The overview makes mixed-language coverage visible. Discovery errors keep the result incomplete.
+
+## Projects and workspaces
+
+Each lockfile owns one project and its workspace members. Workspace claims come from npm's
+`workspaces` or pnpm's lockfile importers. Nested independently locked projects can be separate.
+Competing Node lockfiles in one directory or ambiguous membership fail the project. A claimed
+member that keeps a lockfile of its own is audited through its owner's lockfile, the one the
+package manager resolves it from; the member's own lockfile is not audited and the run
+conditions name it, for example `. (npm): workspace member api keeps its own lockfile
+api/package-lock.json; it is not audited`, so the run is incomplete. The run records the lock's
+size and digest and the member's declarations it lacks, and the [run evidence](evidence.md#run-evidence)
+shows it beside the totals it does not change. If the workspace root has
+no lockfile, the member's lockfile is the only resolution and the root fails. Discovery skips
+symlinked directories, marks relevant symlinked inputs unsupported, and ignores package markers
+without dependency fields and generated directories such as `.next` and `node_modules`. It also
+skips `.zazzles`, where Zazzles keeps its run records and previews.
+[Project fields](../../findings-schema.md#projects)
+
+A repeatable `--member <dir>` on `audit run` limits the decision view for each selected
+workspace. Audit uses target-relative directories and reports a usage error before the
+audit if a directory has no unique workspace owner or member attribution is unavailable.
+The selection includes copies reached by a requested member, including shared copies.
+Rows keep their whole-project order and numbers. Audit retains actions that clear selected
+copies, their prerequisites and their joint-group peers. If clearing a copy requires multiple
+removals, the credited row lists the earlier removals as prerequisites. Kept rows show
+any members outside the closure those actions affect. Other projects retain their whole views. The native audit,
+findings, companion and threshold result keep whole-lockfile coverage.
+
+**What we recommend.** Commit one lockfile per service or workspace root and keep tracked workspace boundaries explicit.
+
+**Why.** A shared lockfile lets the package manager audit the workspace together and preserves the member
+associated with each path.
+
+Audit reads the project document of a two-document pnpm lockfile and hashes the entire file.
+The run conditions identify the package-manager document and count any advisories exclusive to
+its own packages. Non-empty `configDependencies` or ambiguous document structure fail project
+discovery. For a workspace member with no lockfile of its own, use the workspace root as
+`--target`. Audit reports the owning root before invoking the package manager.
+
+For supported npm and pnpm workspace graphs, the reports count affected copies by member,
+severity and scope. A member reaches dependencies through its own production, optional and
+development declarations, then follows production and optional dependencies through linked
+workspace libraries. A production or optional root edge makes the copy production for that
+member. A copy is exclusive if only the member and its linked libraries reach it, ignoring
+the workspace root when the root is outside that closure. The root remains listed on each
+copy it reaches. If the lockfile omits workspace links or the graph cannot identify a
+member's root edges, the run conditions explain why member attribution is unavailable.
+
+## Projects and lockfiles
+
+A supported project missing an auditable input appears as `no_lockfile`. In an interactive terminal,
+audit can offer Node lockfile generation with verified settings. It shows the command and expected writes and
+requires `y` or `yes` for each project. CI, `--no-input` and nonterminals skip prompts. Failed
+generation advises checking the checkout. [Project status and lockfile](../../findings-schema.md#projects)
+
+**What we recommend.** Use the [lockfile commands](../../install-tools.md#create-a-lockfile) in a trusted checkout, or approve
+the displayed operation, then review and commit the changes.
+
+**Why.** Generation resolves versions available today. A committed lockfile preserves the versions that
+the next audit will examine.
+
+## Production and development
+
+The default `all` and the `dev` scope compare an all-dependencies pass with a production pass
+against the same lockfile. Audit matches the package name, known version and advisory IDs.
+A version installed at both production and development locations is labeled production.
+A production result missing from all, a scope flag contradiction, or a match prevented by
+missing evidence fails coverage. `prod` uses only the production pass. Effective settings that
+could change scope are rejected when audit cannot neutralize them. Counts and the gate follow
+the selected [scope](../../findings-schema.md#libraries-and-paths).
+
+**What we recommend.** Fix production exposures first. Track development-only flaws alongside build and developer tooling.
+
+**Why.** Build tools still execute on developer machines and in CI. A missing production pass could
+otherwise mislabel a production issue as development-only.

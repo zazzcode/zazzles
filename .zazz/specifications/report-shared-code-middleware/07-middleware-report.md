@@ -107,8 +107,9 @@ ways only: the message of a card result counts the union as the page does, and f
 problem whose roster has one entry the earlier local key is written to
 `scan.previousProblemKeys` ([design](design.md#sarif-210)). The page total and the SARIF
 result count stay as 03 and 04 made them, except that each route gap adds one Review at its
-route (section 4). Ties and a model group count for the home from rule 4 on; a report with
-rule 3 has the homes of rule 2 and shows its tie counts as facts on the record. The v1 packet keeps its
+route (section 4). Ties and a model group count for the home from rule 4 on; a report of
+rule 3, written by the build of 06, has the homes of rule 2 and shows its tie counts as facts on the
+record, and a build of this step asks for a rescan of it ([design 2.5](design.md#25-identity-validation-and-compatibility)). The v1 packet keeps its
 closed shape. A registration gives no status and is never an owner. A route gap is computed by both
 readers from rule 3, is not saved and gives no SARIF result. A tie is never shown as a call:
 a tied entry in a card's list says “in the registration”, never that it calls.
@@ -230,9 +231,7 @@ for a registration, no status, no new styling: the cards and route lines use the
   | A `placement` from the model, after 08 | The words of the [answer table of 08](08-registration-question.md#4-decisions), for example “Runs before the handler (model answer)” |
   | A group chosen by the model, after 08 | “N recorded routes in `apps/gateway` (count from the model)” |
   | `runs` is `is_the_handler`, after 08 | “The handler of its own entry (model answer). No entries behind it.” |
-  | A protection line that runs for a judged record | “Runs here; this record's check answer for SQL injection: protects” (or “does not protect”) |
-  | The same with `conditional` | “Runs here only on some paths; this record's check answer for SQL injection: protects” |
-  | A record without a judgment of its protection | “This record's check answer for SQL injection: not judged” |
+  | A record's check answer, beside a protection line or alone | “Runs here; ” with `runs_here`, “Runs here only on some paths; ” with `conditional`, nothing without a line; then “this record's check answer for SQL injection: ” and the words of `scanmeaning.AnswerWords` ([05](05-agent-packet.md#4-decisions)), “protects”, “does not protect” or “not judged”, followed by “; the record's status is ”, the outcome words of `OutcomeOf` and the record's reason or limit wherever that function says the status is printed with them |
   | Limit `conditional` | “Handed over inside a branch or loop: it may not be registered on every run” |
   | Limit `object_unresolved` | “The object could not be followed to one binding: entries on other names of it are not counted” |
   | Limit `definition_unresolved` | “The value handed over could not be followed to a function of the project” |
@@ -337,13 +336,14 @@ for a registration, no status, no new styling: the cards and route lines use the
 - **Nothing is removed or narrowed** ([rule 8](README.md#rules-for-every-implementation),
   [issue 338](https://github.com/zazzcode/zazzles/issues/338)). Registrations and protections
   are added. Every function listed in [05 section 2](05-agent-packet.md#2-invariants-and-cross-branch-contract)
-  keeps working on old and new reports. Planning by registration is an addition to
+  keeps working on the reports this build reads. Planning by registration is an addition to
   item-by-item planning, not a replacement.
-- **Old reports.** Without rule 3 the shared code part says once “Registered functions were
-  not recorded by this scan” and the packet keeps `null`. A newer rule shows its notice. A
-  rule 3 report has the homes of rule 2. A problem whose function has ties stays at its
-  entry and says “Inside `requireApiToken()`, in the registration of 9 recorded entries.
-  This report is older than the count of registered entries, so the problem stays here.”
+- **Reports of another version.** A build of this step reads rule 4 only. A report of rule 1,
+  2 or 3, or of a newer rule, gets the one message of
+  [design 2.5](design.md#25-identity-validation-and-compatibility), which names the rule and
+  asks for a rescan; no view, notice or packet is derived from it (owner, 2026-12-18). In a
+  rule 4 report a scan without registrations says once “Registered functions were not recorded
+  by this scan” and the packet keeps `null`.
 
 ### The packet shape
 
@@ -430,10 +430,10 @@ change log before a material change. A cost signal alone calls for investigation
 | 07.5 | A selected item and an entry without work carry their rows, objects and context in v2, valid under the extended schema and the shape of section 4, with totals and omissions at each limit, the limits of each row and the count of entries outside a selection. On shuffled input the Agent's `entries_own_lines`, `entries_on_object`, `entries_handed_on`, `entries_total`, outcomes and `repair_order` equal the page's numbers and order, also for a function entry handed to `bus` beside two routes and another function entry (3 on the object, 2 counted) and for two untied function entries on one object, which are two items in both. `entry_sources` holds exactly the entries that are not roster-only, for a tied and for a roster-and-tied entry, and is `{}` without rule 4. Old data gives `null`. v1 bytes are unchanged. | `TestPacketV2Registrations` |
 | 07.6 | In the rows of the part, the text and `repair_order`: a card with 140 entries by ties stands above a card with two callers of the same outcome. A registered function with 10 tied entries stands above a card with 50 entries of which 3 have an active outcome, where ordering by all entries would reverse them. A problem with fewer than two entries behind its operation is a `route` item. Its record says “Entries behind it: not established” when the function is untied, and the words of the own-lines row when the tie is known, as for a function in the registration of one route and reached only from it. Two function entries on one object, each reached only by itself, are two `route` items. | `TestRepairOrder` |
 | 07.7 | Links work with keyboard, script off, print and filters. A roster of 2,000 entries opens within the page budget of 00. Hostile names render literally. | Navigation audit and `TestHTMLRegistrations` |
-| 07.8 | `repair_order` has only the kinds `setting`, `card`, `route` and `route_gap`, `setting` items first, and every referenced work ID is in exactly one item. Each record's item is its home (05 section 0). A registered function with a flaw that three routes reach and that the same three name gives one `card` item with the same ID as without rule 3, `registered_in` set and a union count of 3 from `["roster","ties"]`. The untied `publicScope` is the `route` item of its function entry. After 08 picks the group of 140 routes, it is the `card` of its function, 141 entries from `["model","roster"]`, and the entry row shows it under “Shown elsewhere”. A registered class with two shared methods and one more flawed method gives three `card` items, one per method, each with `registered_in` the class. A registered function with no tie that two routes reach by trace is a card by its roster, the saved card of 04, with `registered_in`. A function in the registration of one route and reached only from that route has one entry behind it and stays a `route` item. No item has an `fn:v1:` ID or null counts; every `card` item is selectable by `card_ids` and has a `cards` row. A route gap has its `gap:v1:` ID, its keys with their nulls and empty `work_ids`, and stands directly after its route's item, or after the last card when the route has none; the v2 schema of this step admits the kind `route_gap`. A registration whose function holds no flaw is no item: it is a protection line with the source `registration`, whose `runs` follows the placement table on fixtures for each of its rows. Two records at one place show their own answers, `protects` and `does_not_protect`, beside one line with `runs_here`; the page says “Runs here; this record's check answer for SQL injection: protects”, never that the line protects. | `TestPacketV2RegistrationItems`, `TestHTMLRegistrations` |
+| 07.8 | `repair_order` has only the kinds `setting`, `card`, `route` and `route_gap`, `setting` items first, and every referenced work ID is in exactly one item. Each record's item is its home (05 section 0). A registered function with a flaw that three routes reach and that the same three name gives one `card` item with the same ID as without rule 3, `registered_in` set and a union count of 3 from `["roster","ties"]`. The untied `publicScope` is the `route` item of its function entry. After 08 picks the group of 140 routes, it is the `card` of its function, 141 entries from `["model","roster"]`, and the entry row shows it under “Shown elsewhere”. A registered class with two shared methods and one more flawed method gives three `card` items, one per method, each with `registered_in` the class. A registered function with no tie that two routes reach by trace is a card by its roster, the saved card of 04, with `registered_in`. A function in the registration of one route and reached only from that route has one entry behind it and stays a `route` item. No item has an `fn:v1:` ID or null counts; every `card` item is selectable by `card_ids` and has a `cards` row. A route gap has its `gap:v1:` ID, its keys with their nulls and empty `work_ids`, and stands directly after its route's item, or after the last card when the route has none; the v2 schema of this step admits the kind `route_gap`. A registration whose function holds no flaw is no item: it is a protection line with the source `registration`, whose `runs` follows the placement table on fixtures for each of its rows. Two records at one place show their own answers, `protects` and `does_not_protect`, beside one line with `runs_here`; the page says “Runs here; this record's check answer for SQL injection: protects”, never that the line protects. A function entry handed to `bus`, saved `completed`, `sufficient`, `needs_evidence` with its blocking limit, has `protects` with `answer_with_status` true and reads, on the page and in the packet's words, “this record's check answer for SQL injection: protects; the record's status is Review:” and its limit, never “protects” alone; the page and the packet take both from `scanmeaning.AnswerWords`, and neither states the condition. | `TestPacketV2RegistrationItems`, `TestHTMLRegistrations` |
 | 07.9 | `registration_ids` selects the items inside two rows' definitions with their rows, objects and tied entries; a row without items returns context only. `protection_ids` on one access line returns the SQL injection record with `protects` and the reflected output record at the same place with `does_not_protect`, each its own saved answer, with the line's `runs_here`; an entry with `not_established` is counted, not selected. `gap_ids` returns a gap with its route, function and similar rows and selects no work. A protection line of 600 records comes in pages of 256, 256 and 88. Each selector fails each validation step with its own text, in the order of 05. | `TestPacketV2SelectRegistrations`, `TestPacketV2SelectProtections`, `TestPacketV2SelectGaps` |
 | 07.10 | `scan-index` gives `registration`, `protection` and `gap` lines in pages of 256: card items and gaps by their rank over the whole report, `registration` lines with no rank and with the `card_ids` inside the definition, then lines without a rank by ID (a line that is no item has a null rank and follows the ranked lines by ID, moved here from 05.14), with a resumable cursor, nulls for not-established counts and no item bodies. | `TestScanIndexRegistrations` |
-| 07.11 | The existing Agent tests pass unchanged. Every v1 request, and every v2 request without the new selectors on a report without rule 3, gives a byte-identical response before and after on the saved reports used for parity. On a rule 3 report only the reserved fields and the keys named in 05 differ. Intake, lookup, binding, comparison, rescan verification and history checkpoints are unchanged. | Existing `agent/...` suites and `TestPacketNoLoss` |
+| 07.11 | The existing Agent tests pass unchanged, on captures that this step regenerates with rule 4 where it changes them. Every v1 request, and every v2 request without the new selectors on a scan without registrations, gives a byte-identical response before and after on the captures used for parity. On a scan with registrations only the reserved fields and the keys named in 05 differ. A report of rule 3 gets the rescan message of design 2.5. Intake, lookup, binding, comparison, rescan verification and history checkpoints are unchanged. | Existing `agent/...` suites and `TestPacketNoLoss` |
 | 07.12 | Rule 4 saves a card for every eligible operation of design 2.5 and no other. Three cases each have the same home, `card:v1:` ID and `zazzlesProblem/v1` key in HTML, text, the packet's `problems` row and SARIF, and both readers accept them: (1) a mixed card, `requireRole()` registered for 9 routes with line 10 reached by two entries and line 20 by one, keeps its card ID and gains place 20 in `place_ids` with its `places` row and `ties` in its sources; (2) a card by a model group, `publicScope` after 08, with `count_sources` `["model","roster"]`; (3) a definition with `lines_left_out` or a roster with `entries_left_out`, where the saved count decides the card and lies within the bound of design 2.5. Both readers reject a missing or forged place, a card for an operation that is not eligible and a count outside the bound. The SARIF message counts the union; a card problem with one roster entry carries its earlier local key in `scan.previousProblemKeys`, and no other result does. The migration note in the running scans guide names the property. On a rule 3 report the homes are those of rule 2 and the record says why. | `TestRule4Cards` (`A/homes_test.go`), `TestRule4Corpus` (`C/wire_shape_test.go`), `TestSARIFRule4Cards` (`R/sarif_test.go`) |
 | 07.D | A reader can tell a registration from a problem, explain the entry count of one function and say what is not established. | [User guide walkthrough](README.md#user-guide-walkthrough) 07 |
 | 07.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
@@ -446,7 +446,7 @@ of one registered function with a problem inside, to its entries and back. In
 “Where each problem is shown” in the [results guide](../../../docs/scan/interpreting-results.md)
 check that a registration is a fact, never an owner, with an example, and that route gaps
 are explained. Then start at
-a route and reach the same function. Compare with an older report. Replace the sentence
+a route and reach the same function. Replace the sentence
 that says middleware is not listed, and the CLI sample. Check the glossary, the Next.js
 page and the Agent guide against the wording table.
 Record the [public guide check](README.md#user-guide-walkthrough) before sign-off.
@@ -474,8 +474,8 @@ for the focused run. Names in section 6 are proposed tests unless identified as 
 
 1. Build the view in `A` and the Agent's own in `C`: group, join by span, count. Compare both on shuffled input.
 2. Rule 4 in the writer, both validators, the schema and the field guide, with the eligible
-   operation of design 2.5 in each reader. Replay the mutation corpus and old reports.
-3. Fill the packet fields and extend the v2 schema. Replay old and new packets.
+   operation of design 2.5 in each reader. Replay the mutation corpus; a rule 3 report gets the rescan message.
+3. Fill the packet fields and extend the v2 schema. Replay v1 and v2 packets on rule 4 captures.
 4. Fail one card and one route line of the wording table on the capture of 06. Render HTML and
    text together: cards, route lines, rosters, neighbors and the repair list.
 5. Update the guides, the SARIF migration note and the installed guidance. Run both audits,
@@ -612,3 +612,9 @@ moved from 05.14. Examples name an access line, not a control line; index lines 
 2026-12-18 · Review pass 8 · The `worst` of a `route_gap` item is `review`, one of the five
 outcome words. The words of a protection line print the check answer of 05: protects, does
 not protect or not judged.
+
+2026-12-18 · Review pass 9 · The word table has one row for a record's check answer, whose
+words come from `scanmeaning.AnswerWords` with the status where it says so; 07.8 adds a
+function entry handed to `bus`, saved `sufficient` with `needs_evidence`, which never reads
+“protects” alone. Owner, 2026-12-18: older reports are not read (design 2.5); a build of this
+step asks for a rescan of a rule 3 report (section 4, 07.11).

@@ -190,7 +190,7 @@ implementation. The counts describe the reference examples, never matching rules
 [reader checks](04-saved-cards-and-sarif.md#6-acceptance-criteria). Reconcile the same
 112 IDs across HTML, text and SARIF. Expand the packet references for those two lines.
 Only the requested item is selected. A different result for one caller must survive the
-round trip. Repeat the reader checks with missing legacy data and a damaged current index.
+round trip. Repeat the reader checks with a report of another rule, which gets the rescan message, and a damaged current index.
 Use [00](00-performance.md#6-acceptance-criteria) to compare elapsed time, peak memory
 and output sizes without dropping a single record.
 
@@ -293,7 +293,7 @@ repair Agent's packet is then ready for the remediation framework to plan by the
 - What the remediation framework needs from this plan: packet v2 of 05 with `cards`, callers,
   `entries_total`, `outcomes`, `repair_order` as the list of what to fix, each record's own
   protection answer and `protections` with `runs` for each entry, then `registrations`, `objects` and
-  `registration_context` of 07. v1 stays for old reports. Omissions and “not established”
+  `registration_context` of 07. v1 stays for the clients that ask for it. Omissions and “not established”
   are stated, never filled in.
 
 ## User documentation with each change
@@ -334,15 +334,16 @@ what to do next and what remains unknown**. For 01, 03, 05 and 07 also check tha
 “Where each problem is shown” in the [results guide](../../../docs/scan/interpreting-results.md),
 linked from the Code Scan guide, the settings and shared code sections and the glossary,
 states the one-home rule as far as that step has built it. Check old output where the wording changes.
-Remove superseded instructions in the same change. Keep historical qualifications where
-older reports differ. Run the [documentation gates](#implementation-gates), including
+Remove superseded instructions in the same change. Older reports are not read before 1.0.0
+([design 2.5](design.md#25-identity-validation-and-compatibility)): the guides say that a report of
+another version asks for a rescan, and keep no qualification for older reports. Run the [documentation gates](#implementation-gates), including
 `go test ./tools/docguard -count=1`. Missing or misleading guidance fails the slice.
 Step 00 measures the work and 09 remains an outline. Neither ships new user behavior.
 
 ## Pull requests
 
 A reviewer needs to see the result of each change on its own, especially when a change
-adds data that older reports lack. Keep each writer and both readers together. Separate
+adds saved data. Keep each writer and both readers together. Separate
 adapters can ship independently once the shared format has landed.
 
 The first two rows are the planning deliverables. [PR slices](../../standards/pr-slices.md#plan-the-slices-before-implementation)
@@ -357,8 +358,8 @@ The rows after the two document rows describe future implementation only. Perfor
 | 02 | `report-functions` | `report-settings`, then `stage` | 36 | 01 | Four language forms, both readers | Definition references available |
 | 03 | `report-cards` | `report-functions`, then `stage` | 27 | 02 | ID partition, impact order and accessible links | New HTML and text, old JSON membership and SARIF |
 | 04 | `report-card-index` | `report-cards` | 54 to 60 | 03 | Corruptions, SARIF membership and export parity | Rule 2 checked, old packet still usable |
-| 05 | `report-packet` | `report-card-index` | 30 to 34 | 04 | Old and compact packets, impact counts, installed guidance | v2 available, registration fields null |
-| 06 | `report-registrations` | `report-packet` | 42 | 05, the checkpoint after 05, the collection of [issue 328](https://github.com/zazzcode/zazzles/issues/328) merged, the free measurement passed | Rule 3, old reports, blind fixtures, no framework name | Registrations saved and validated. No page change |
+| 05 | `report-packet` | `report-card-index` | 34 to 38 | 04 | Old and compact packets, impact counts, installed guidance | v2 available, registration fields null |
+| 06 | `report-registrations` | `report-packet` | 42 | 05, the checkpoint after 05, the collection of [issue 328](https://github.com/zazzcode/zazzles/issues/328) merged, the free measurement passed | Rule 3, the rescan message for another rule, blind fixtures, no framework name | Registrations saved and validated. No page change |
 | 07 | `report-middleware` | `report-registrations` | 48 | 06 | Wording of every state, homes by the rule of 05 section 0, saved cards by ties (rule 4), packet limits | Both audiences get registered functions on cards and routes, and the repair order |
 | 08, optional | `report-registration-question` | `stage` | 19 | 07 merged, the owner's request, the paid check passed | Request parity, no status from an answer | Open rows carry a model answer in judged scans |
 
@@ -443,6 +444,13 @@ Decisions of 2026-12-17.
 | 18 | The three parts use the column header and expandable rows of the entries part, on one grid of eight columns. A shared row is one place and counts its problems once each, by the `zazzlesProblem/v1` key that SARIF and the packet use; callers are listed once for each place. Entry rows count only their own problems and show “Shown elsewhere” as their seventh column, in place of “Entries behind it”. Heading “Shared code and middleware”, then the entries part with its server / API and browser tables. Mixed callers read “5 entries · 3 routes · 2 browser”. The owner accepted the layout recommendation for the first implementation (2026-12-17); it can be tweaked later. |
 | 19 | Item = home of the record (Fable, owner-delegated, 2026-12-17). `repair_order`, the page rows, the index, the packet's `home` and the totals read one function of the record's own operation: a setting record goes to its setting group or its single mount's entry, never a card; any other record to the page of its included file, else the card of its place when two or more entries stand behind the operation, else its own entry. A registration is never an owner: its tied entries count behind the place. Step 07 saves a card for every eligible operation (rule 4, one definition in design 2.5), so SARIF and every reader follow the same saved card. Selectors and index lines are queries and may overlap. |
 
+
+Decision of 2026-12-18.
+
+| Decision | Consequence |
+| --- | --- |
+| 20 | Older reports are not read before 1.0.0 (owner: “We have not released 1.0.0, so all can be how we want; don't worry about the past”). A reader given a report of another schema, presentation or `shared_code` rule says so and asks for a rescan; it never converts. New saved facts may be required. Unknown words inside a report of this build are still never rejected. The rule is in [scan design](../../standards/scan-design.md#saved-records-are-contracts) and [design 2.5](design.md#25-identity-validation-and-compatibility); the existing compatibility code is removed under its own issue. |
+
 The owner confirmed decision 12 and decided decisions 14, 17 and 18 on 2026-12-17 and delegated decision 19 to the architect the same day. The held-out
 procedure of decision 16 is the architect's recommendation, recorded here for the owner's
 review with the revision. The others are the owner's. The missing header proposal stays an outline. Every slice begins with the
@@ -508,7 +516,9 @@ design differs from a straightforward move of today's rows.
    The optional step 08 is the one exception: it adds one request and still changes no
    finding, status or existing request.
 2. Keep the scanner's projection authoritative. Both readers validate new fields in the same
-   PR. Run a common mutation corpus and check native, legacy, absent, empty and future cases.
+   PR. Run a common mutation corpus and check native, empty and malformed cases. Older reports
+   are not read (owner, 2026-12-18, [design 2.5](design.md#25-identity-validation-and-compatibility)):
+   a report of another version or rule gets one message that asks for a rescan, never a conversion.
    The Agent cannot import `scan/internal`. A malformed known rule never silently downgrades.
 3. Test with synthetic source and local stubs. Sample names and counts belong only to
    independent acceptance measurements. No application is held out today. Follow the
@@ -537,7 +547,7 @@ design differs from a straightforward move of today's rows.
    ([issue 256](https://github.com/zazzcode/zazzles/issues/256)). These have separate risks and owners.
 8. **No remediation function is lost** (owner, [issue 338](https://github.com/zazzcode/zazzles/issues/338)).
    Groups, cards, registrations and protections are added to the Agent. Nothing it does today
-   is removed or narrowed. On old and new reports these keep working: the `scan-inspect`
+   is removed or narrowed. On the reports this build reads these keep working: the `scan-inspect`
    intake; lookup by Finding ID, Use ID and entry; packets selected by `work_ids` or
    `entry_ids`; packet v1 and its `capture`, nested without `carry_forward` (a packet request with
    `carry_forward`, even an empty one, is refused today, in v1 and in v2); `scan-inspect` with `carry_forward`; “Hand one item to an implementer”
@@ -714,3 +724,12 @@ one owner per meaning (design 2): Code Scan defines the check answer, the outcom
 primary type, the problem key and the setting group key once, in `internal/scanmeaning`,
 and the Agent calls them; step 05 documents the finding status and the check answer in the
 Code Scan guides.
+
+Review pass 9 (Claude Fable 5.2) found 4 pebbles. All were fixed: the owner package takes
+saved values, so the setting home and the name of a setting without reliable coordinates move
+to `internal/scanmeaning`, and what the Agent still computes over saved rows is held equal by
+the pins of 04.7, which gain a capture with two such settings; `scanmeaning.AnswerWords` gives
+the words of an answer and whether the status is printed with them, which ends the family of
+passes 4, 7, 8 and 9; `TestProtectionWordsHaveMeaning` lives in `scan/internal/judge`, resolves
+types and takes the choices of a copied answer; the three package lists name the new package.
+With the fix the owner set decision 20: older reports are not read before 1.0.0.

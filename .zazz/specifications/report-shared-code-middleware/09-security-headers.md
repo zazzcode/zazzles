@@ -76,6 +76,6 @@ separately. Prefer leaving an observation unknown whenever evidence is incomplet
 Measure repeated records per scope, output bytes and reader cost with [00](00-performance.md).
 
 A later specification must name its evidence owner, analysis guide, applicability decisions,
-two readers, compatibility and tests. Under [the general rule](../../standards/general-detection.md#frameworks-and-libraries-the-general-rule-first)
+two readers, version check and tests. Under [the general rule](../../standards/general-detection.md#frameworks-and-libraries-the-general-rule-first)
 it collects lines and asks a closed question. It holds no list of header libraries or option
 names. Keep new judgment and detection outside steps 01 through 08.

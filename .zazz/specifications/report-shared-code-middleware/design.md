@@ -113,21 +113,30 @@ These counts describe recorded uses, never every invocation of the service.
 each meaning that the Agent reads once, in Go; the Agent calls it, prints the words it returns and never restates it. The Agent cannot
 import `scan/internal`, because Go allows an `internal` package only below its parent, so the owner is a package at the module root,
 `internal/scanmeaning`, shared as `internal/sensitivefields` is today; `scan/internal/analysis` keeps its function names and calls it.
-Step 05 puts five meanings there, on plain values: `ProtectionAnswer`, the answer of one check (`protects`, `does_not_protect` or
-`not_judged`, [05](05-agent-packet.md#4-decisions)); `OutcomeOf` with the five outcome words; `PrimaryType`; `ProblemKey` with
-`SettingTarget`; and `SettingGroupKey` ([2.5](#25-identity-validation-and-compatibility)). The packet carries each saved finding
+**The owner takes saved values, never values a caller prepared** (review pass 9): each function below reads the fields as they
+are saved, so the Agent passes saved rows and computes no input of its own. Step 05 puts these meanings there, on plain values:
+`ProtectionAnswer`, the answer of one check (`protects`, `does_not_protect` or `not_judged`, [05](05-agent-packet.md#4-decisions));
+`AnswerWords`, the words of that answer and whether the record's status and reason must be printed with them ([section 4](#4-the-report-for-people));
+`OutcomeOf` with the five outcome words; `PrimaryType`; `ProblemKey` with `SettingTarget`; `SettingHomeOf`, the home of a setting
+from its saved `setting_scope` and its configuration scope, which is only the qualifier when `setting_scope` has none (a setting
+without `setting_scope` is `unknown` with that scope as qualifier; nothing is inferred from scope text, as older reports needed);
+`SettingRecordName`, the name of a setting without reliable coordinates ([2.5](#25-identity-validation-and-compatibility)); and
+`SettingGroupKey` ([2.5](#25-identity-validation-and-compatibility)). The packet carries each saved finding
 status as Code Scan saves it, for example `confirmed_vulnerability`, which people read as Confirmed vulnerability. Saved values in
 `findings.json` do not change in this stack. The Agent's existing restatements are outside this change and are named so that none
 is taken for a second owner: `answeredPathGroup` in `agent/internal/codescan/packet_answers.go`, the outcome of a status in
 `shared_code.go` and `intake.go`, the status tests of `strategy.go` and the status list of `wire_report.go` of the same package.
 The two readers of saved data keep their own checks by design ([saved results](../../architecture/saved-results.md#the-two-readers)),
-such as the Protected rule of `wire_protection.go` and `wire_assessment.go`, and so do the counts that this plan has both readers
-compute over saved rows, the eligible count of 2.5 and the registration context of 07, each held equal by a shared corpus.
+such as the Protected rule of `wire_protection.go` and `wire_assessment.go`, and so do the computations that this plan has both
+readers do over saved rows, each held equal by a shared corpus or a pin: the eligible count of 2.5, the registration context of 07,
+and what `C/packet_homes.go` computes itself, which is the home of a record over the saved relations, the members of a setting
+group (those of its application or its listed group) and the order of the groups and items. The pins of
+[04.7](04-saved-cards-and-sarif.md#6-acceptance-criteria) hold these three equal to the page.
 
 The examples are fragments. Short strings such as `u1` and `e1` stand for existing IDs. Digests and digest-based IDs are abbreviated. All file coordinates are
-relative to the scan root. Keep schema 4, presentation 7 and the closed run manifest. Introduce these optional extensions in their own steps. Within a present
-extension require the fields shown except where a field is explicitly optional or nullable. Empty collections are arrays. An absent extension means the writer
-supplied no such information.
+relative to the scan root. Keep schema 4, presentation 7 and the closed run manifest. Introduce these extensions in their own steps. Within a present
+extension require the fields shown except where a field is explicitly optional or nullable. Empty collections are arrays. An absent extension means that this
+build's writer had no such fact to save, never an older writer: older reports are not read ([2.5](#25-identity-validation-and-compatibility)).
 
 ### 2.1 Settings and applications
 
@@ -330,8 +339,10 @@ the pin of 04 and the packet use its key, `setting:` and the hash above, as the 
 `deployment` and `when@prod` is one group, and the application ID is empty when the application is not identified. A `group` setting
 is in the group of its qualifier and its exact members. A setting whose scope is not recorded (`unknown`) is a group of its own
 problem: `problem` is its `zazzlesProblem/v1` key, so the records of one problem are one group; a setting without reliable coordinates
-has no key and is named by the text `record`, its finding ID and its occurrence among the records of that ID, ordered by their own
-fields. A single mount (`entry`) is in no group: it stays at its entry. Each record keeps its own kind, qualifier and members in its
+has no key and is named by `scanmeaning.SettingRecordName` from its saved fields: the text `record`, its finding ID and its occurrence
+among the records of that ID, ordered by use ID, entry ID, invocation context ID, sink file, start line and sink text, ties in saved
+order. A report of this build has unique finding IDs, so the occurrence is 0 there; the order matters only on the plain values of the
+function's table test. A single mount (`entry`) is in no group: it stays at its entry. Each record keeps its own kind, qualifier and members in its
 setting target and its `setting_scope`. The members of a group are the members of its application or the listed members of a
 `group`; any other group, an application not identified included, has no recorded members: its reach is not recorded, its counts
 are null and it stands after the known counts. The prefix has no version part because the key is used as 03 built it; a later
@@ -361,7 +372,7 @@ saved cards and the saved index.
 | Boundary | Responsibility |
 | --- | --- |
 | Writer | `analysis.AnalysisReport` and the relevant use and entry types. Emit facts only on new scans. Keep `configuration`, existing access, gaps, invocation controls and input stages outside this change. Compare exact serialized model requests, including `wireInvocation`. |
-| Scanner | `analysis/saved_wire.go`, `ReadSaved` and `validateSavedWire` check presence, types, keys and limits. `ValidateSaved` and `validateSavedSharedCode` check relations and recompute known rules. Retain the v1 comparisons when advancing the writer. `report.ValidateSavedGroups` still validates the old folds. |
+| Scanner | `analysis/saved_wire.go`, `ReadSaved` and `validateSavedWire` check presence, types, keys and limits. `ValidateSaved` and `validateSavedSharedCode` check relations and recompute the rule of this build. `report.ValidateSavedGroups` still validates the saved folds. |
 | Agent | `agent/internal/codescan/wire_scan.go`, `decodeReport`, `wire_report.go`, `index`, and `shared_code.go`, `validateSharedCode` check the same new fields, references and coverage constraints on independent wire types. Read primary type IDs where needed. Use a shared corpus of valid and mutated JSON through both CLIs. |
 | Published contract | Change `docs/scan/schema/zazzles.scan.findings.v4.schema.json`, `docs/scan/findings-schema.md` and both readers in the field's first PR. Exercise schema, scanner `saved_schema_test.go` and Agent `wire_shape_test.go`. Keep `scan-run.json` closed. |
 
@@ -370,15 +381,20 @@ included-page relation. Reject missing, doubled, split, misplaced or forged memb
 consumer may recompute a different home as a fallback for an invalid known rule. The Agent verifies relations, then follows the saved index. The scanner alone
 builds it. No reader can establish from JSON alone that a source label is truthful. Preserve the distinction between consistent records and a trusted capture.
 
-An absent whole optional extension can be an old writer. A missing required array under a known version is invalid. Removing the whole object cannot be
-distinguished from a legacy file without independently pinned bytes. For newer rules validate the common shape and references, show “Recorded by a newer rule”,
-ignore unknown roles and withhold unsupported membership. Keep all records accessible. Avoid changing acceptance of existing v1 payloads.
-
-Native v4/p7 HTML uses saved findings. For v1 or no index, derive a local view of the homes from saved facts only, marked “Grouped for this view”. Missing functions
-fall back to exact operations. An explicit notice distinguishes unavailable shared metadata from zero matches. A known legacy project or deployment scope can be displayed as recorded. Show a session
-label without asserting universal reach. Preserve more specific saved scope evidence when unambiguous. Accept a legacy route mount only with matching mount evidence and entry. Otherwise show the qualifier with scope unknown. The Agent
-reads native reports only. With no supported index it returns unknown shared membership and preserves existing place facts. Scanner-only compatibility conversion
-stays labelled regenerated. Never write back to a saved report.
+**Older reports are not read** (owner, 2026-12-18: “We have not released 1.0.0, so all can be how we want; don't worry about the
+past”; the rule is in [scan design](../../standards/scan-design.md#saved-records-are-contracts)). Each reader accepts the schema, the
+presentation and the `shared_code` rule that its own build writes. Given a report of another version, older or newer, a rule 1 file
+under a rule 2 build included, it says so once, names the version it found and asks for a rescan with this build; it never converts,
+regenerates, derives a local view or falls back. A step's new saved facts may be required under the rule they come with, and both
+readers change in the same change. The pinned captures and published samples are regenerated by the change that changes them.
+Request bytes, Finding IDs, Use IDs and work IDs stay unchanged unless the change is about them. Inside a report of this build an
+open saved string is still never rejected: a word that no table knows, such as a new protection word, is kept and read as not
+judged ([05](05-agent-packet.md#4-decisions)). The compatibility code that exists today (the compatibility decoder, the rule 1
+checks and notices, the older readings of a setting's scope, the occurrence queues of converted reports) keeps its behavior until
+its own issue removes it; no step of this plan extends it, adds a notice, a conversion or a test for an older report, or plans
+around it. A missing required array under this build's rule is invalid. Keep all records of a report of this build accessible.
+Native v4/p7 HTML uses saved findings. An explicit notice distinguishes unavailable shared metadata of this build from zero matches.
+Show a session label without asserting universal reach. The Agent reads native reports only. Never write back to a saved report.
 
 ## 3. Assigning homes and counting problems
 
@@ -387,8 +403,8 @@ homes, card memberships, per-entry links and totals. Keep presentation strings o
 services with identical labels.
 
 1. Index entries, invocations, dispatch, places, uses and findings by ID. Pair a use with its
-   finding via `use_id`. Preserve the occurrence queues used by `report.BuildReview` for converted
-   reports that repeat IDs. Keep ambiguous historical occurrences local with an explanatory note.
+   finding via `use_id`. A report of this build repeats no ID; the occurrence queues of
+   `report.BuildReview` are compatibility code that stays until its own issue (2.5).
 2. Partition settings first by the scope rules in section 2.1. One proven entry scope goes to
    that route. All other settings go to part one, in the setting groups of [2.5](#25-identity-validation-and-compatibility). Fold repeated records for the same setting,
    respecting distinct applications and scope qualifiers. Keep every check and its evidence.
@@ -407,7 +423,8 @@ services with identical labels.
    multiple possible owners or insufficient proof leave the shared operation on a card.
 5. Otherwise two or more entries **behind** the operation put it on a card: the entries that reached it and, from rule 4 on, the entries
    behind the innermost registered definition that holds it ([step 07](07-middleware-report.md#4-decisions)). Ties and a model group count
-   for the home from rule 4 on; a report with rule 3 has the homes of rule 2 and shows its tie counts as facts on the record. A registration is never an
+   for the home from rule 4 on; a report of rule 3, written by the build of 06, has the homes of rule 2 and shows its tie counts as facts on the
+   record, and a build of 07 asks for a rescan of it ([2.5](#25-identity-validation-and-compatibility)). A registration is never an
    owner. The same home is the item of `repair_order` (decision 19). From step 07 the scanner saves a card for every eligible
    operation ([2.5](#25-identity-validation-and-compatibility)) under rule 4, with its `places` row, so that every reader and SARIF follow
    the saved card. Group by referenced function ID,
@@ -418,7 +435,7 @@ services with identical labels.
    for evidence navigation only. Partition a group spanning homes or types into local
    subsets without copying the representative's verdict, evidence or counts across them.
    For every entry retain links to its shared and included records, even when it owns no items.
-   A missing entry in a converted file gets an unresolved route row. No finding disappears.
+   A record whose entry is not in the report gets an unresolved route row. No finding disappears.
 
 Write headlines, counts and origin descriptions from the current membership. `groupSinks`
 already appends aggregate prose to a representative's saved `Summary`. Show that unchanged
@@ -459,8 +476,8 @@ A fresh CLI bundle currently prepares records three times. `runAnalysisConfigure
 `Enrich`, `writeBundle` repeats it and `SARIF` repeats it again. Text or SARIF on stdout
 can also trigger fresh work. In 04 prepare once, after final outcomes and before coverage.
 Pass an explicit prepared presentation through bundle and stdout renderers. Retain raw
-standalone entry points and regenerate older exports on a copy. Do not overwrite a validated saved index, recompute statuses on native HTML, or change run publication and
-read-back verification. A regenerated view must rebuild its derived membership from its own final records and explain the regeneration.
+standalone entry points. A report of another version is not regenerated: the export says so and asks for a rescan (2.5). Do not overwrite a validated saved index,
+recompute statuses on native HTML, or change run publication and read-back verification.
 
 ## 4. The report for people
 
@@ -524,8 +541,12 @@ to it, and step 07 adds facts only, with no new styling.
 
 A protection fact on the page names the record and its claim, never the line as the cause: “Runs here; this record's check answer for SQL
 injection: protects”, or “not judged”. A line that runs for a route is a fact about running. Which line protects a record is not saved
-today ([issue 340](https://github.com/zazzcode/zazzles/issues/340)). Never “protects” without the claim, and never an answer
-without the record's status when the two differ in meaning ([05](05-agent-packet.md#4-decisions)).
+today ([issue 340](https://github.com/zazzcode/zazzles/issues/340)). Never “protects” without the claim. The words of an answer,
+and whether the record's status and reason are printed with them, come from Code Scan's one function `scanmeaning.AnswerWords`
+([section 2](#2-data-contract), [05](05-agent-packet.md#4-decisions)), which the page, the packet's words and the installed guide
+all use; none of them states the condition. This ends the family of the answer words found in review passes 4, 7, 8 and 9 (missing
+values, `vulnerable`, the function entry in the packet, the function entry on the page): each was a copy of the condition, and no
+copy is left.
 
 Keep framework observations, scope and limitations and glossary after the three parts. Reuse current label colors and words. Red means Confirmed, orange Poor
 practice, blue Review, green Protected for the named claim only. Use neutral labels for Not applicable and for facts. “None found in this scan”, “Not recorded” and
@@ -653,10 +674,10 @@ member's rule, status, entry, finding and use IDs in properties. Keep different 
 common. Keep rule definitions, entry locations, supported flows with their originating use, manifest limits and invocation notifications. Index route metadata once
 per run. Use explicit pre-06 entry fields for `scan.entry` and invocation `scan.entries`.
 Neither may embed registration rows or dangling references to them. Avoid a scan of all entries or all uses for each result.
-SARIF of a native report reads the saved findings and the saved cards, as the page does, and runs no `Enrich`; only an older or converted report is
-regenerated, on a copy. A problem with one record gives today's result plus the added keys. A problem whose members have two rules is one result with
+SARIF of a native report reads the saved findings and the saved cards, as the page does, and runs no `Enrich`; a report of another version gets
+the message of [2.5](#25-identity-validation-and-compatibility) and no result. A problem with one record gives today's result plus the added keys. A problem whose members have two rules is one result with
 the worst member's rule; the other rule stays in `scan.members`. `scan.groupedUseIds` is no longer written on a result; `scan.finding.grouped_use_ids`
-stays as saved. A file of a newer rule than the build knows has its membership withheld, no problem key and one notice.
+stays as saved. A file of another rule is a report of another version ([2.5](#25-identity-validation-and-compatibility)).
 
 ```json
 {
@@ -693,8 +714,8 @@ its alert identity; merged results or a result that keeps the worst member's rul
 ### Agent packet
 
 Keep the closed [v1 schema](../../../docs/agent/schema/zazzles.agent.scan-packet.v1.schema.json) and v1 requests working. A v2 request selects the compact response.
-Never send v2 to an unsuspecting v1 client. The installed guide uses v2 with the matching binary. An older binary needs v1. An older supported report still works
-under v2, with explicit unknowns.
+Never send v2 to an unsuspecting v1 client. The installed guide uses v2 with the matching binary. An older binary needs v1. A report of another version
+gets the message of [2.5](#25-identity-validation-and-compatibility) under both packet versions; facts that this build does not record are explicit unknowns.
 
 ```json
 {
@@ -798,8 +819,8 @@ record and a reason, and names no protecting line. So each record shows its own 
 [05](05-agent-packet.md#4-decisions)): it reads the assessment status first, then the saved word, and gives `protects`, `does_not_protect`
 or `not_judged`, with the source `without_model_request` for a record settled as Protected without a model request. A word it does not
 know is kept as saved and read as `not_judged`; the packet never rejects a record for this open saved string. The answer is about the
-operation and is never printed alone where it and the record's status differ in meaning: the words then give both, with the record's
-reason or limit, as in “the check answer is protects for this claim; the record's status is Review: what runs around this function was
+operation; `AnswerWords` gives its words and says when the record's status and reason must be printed with them, which is where the
+two differ in meaning, as in “the check answer is protects for this claim; the record's status is Review: what runs around this function was
 not read”. That is per attack, because a record has one primary type. `protections`
 lists each protection line once with the coordinates its `prot:v1:` ID is hashed from, and `runs` for each entry it concerns: `runs_here`,
 `conditional` or `not_established`. A line never claims to be the cause. Example · `checkToken` runs for 40 routes. The SQL injection record
@@ -854,7 +875,7 @@ Legacy wrapper arrays are a separate cost. `sharedSiblings` records unwrapped en
 each affected folder per wrapper. Even with indexed lookup, a thousand wrappers and two
 thousand unwrapped neighbors in one folder require two million sibling references. This
 already exceeds the one-million reference budget before new facts. Report this as a
-legacy limit. Preserve readable compatibility within budget and test bounded rejection.
+legacy limit. Keep such a report of this build readable within budget and test bounded rejection.
 In 04 build sorted eligible lists once by directory and charge output to actual legacy
 references. In 03 use one linked folder roster for other wrappers. Never multiply these
 lists again for each card. Changing the saved wrapper representation needs its own

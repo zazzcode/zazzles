@@ -59,10 +59,11 @@ func TestExportOtherVersion(t *testing.T) {
 		{"presentation 6", withMarks(map[string]any{"presentation_version": 6}), presentation("6")},
 		{"no presentation", withMarks(map[string]any{"presentation_version": nil}), presentation("")},
 		{"source schema", withMarks(map[string]any{"source_schema_version": 2}), analysis.OtherVersionError{Field: "source_schema_version", Found: "2"}},
-		{"source schema null", append([]byte(`{"source_schema_version":null,`), current[1:]...), source("null")},
-		{"source schema string", append([]byte(`{"source_schema_version":"1",`), current[1:]...), source(`"1"`)},
-		{"source schema float", append([]byte(`{"source_schema_version":1.0,`), current[1:]...), source("1.0")},
+		{"source schema null", append([]byte(`{"source_schema_version":null,`), current[1:]...), source("")},
+		{"source schema string", append([]byte(`{"source_schema_version":"1",`), current[1:]...), source("")},
+		{"source schema float", append([]byte(`{"source_schema_version":1.0,`), current[1:]...), source("")},
 		{"source schema 3", append([]byte(`{"source_schema_version":3,`), current[1:]...), source("3")},
+		{"source schema control characters", append([]byte("{\"source_schema_version\":\"\u009b31m\u202eevil\","), current[1:]...), source("")},
 		{"schema 1 with practice", []byte(`{"schema_version":1,"practice":[{"id":"python","version":"2"}],"entries":[],"uses":[],"files":[],"gaps":[]}`), schema("1")},
 		{"schema 2 with guidelines", []byte(`{"schema_version":2,"analysis_guidelines":[{"id":"python","version":"3"}],"entries":[],"uses":[],"files":[],"gaps":[]}`), schema("2")},
 		{"schema 1 route inventory", []byte(`{"schema_version":1,"routes":[]}`), schema("1")},
@@ -75,7 +76,7 @@ func TestExportOtherVersion(t *testing.T) {
 			want := "scan: " + tc.want.Error() + "\n"
 			for _, mode := range []string{"--export-html", "--export-sarif"} {
 				var out, stderr bytes.Buffer
-				if code := Run([]string{mode, path}, &out, &stderr); code != exitError || out.Len() != 0 || stderr.String() != want {
+				if code := Run([]string{mode, path}, &out, &stderr); code != exitError || out.Len() != 0 || stderr.String() != want || strings.ContainsAny(stderr.String(), "\u009b\u202e") {
 					t.Fatalf("%s: exit %d, stdout bytes %d, stderr %q; want %q", mode, code, out.Len(), stderr.String(), want)
 				}
 			}
@@ -91,9 +92,10 @@ func TestExportOtherVersion(t *testing.T) {
 		want              analysis.OtherVersionError
 	}{
 		{"run schema 3", `"schema_version": 3`, schema("3")},
-		{"run source schema null", `"schema_version": 4, "source_schema_version": null`, source("null")},
-		{"run source schema string", `"schema_version": 4, "source_schema_version": "1"`, source(`"1"`)},
-		{"run source schema float", `"schema_version": 4, "source_schema_version": 1.0`, source("1.0")},
+		{"run source schema null", `"schema_version": 4, "source_schema_version": null`, source("")},
+		{"run source schema string", `"schema_version": 4, "source_schema_version": "1"`, source("")},
+		{"run source schema float", `"schema_version": 4, "source_schema_version": 1.0`, source("")},
+		{"run source schema control characters", "\"schema_version\": 4, \"source_schema_version\": \"\u009b31m\u202eevil\"", source("")},
 		{"run source schema 3", `"schema_version": 4, "source_schema_version": 3`, source("3")},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -123,7 +125,7 @@ func TestExportOtherVersion(t *testing.T) {
 				{"--export-sarif", findings},
 			} {
 				var out, stderr bytes.Buffer
-				if code := Run(args, &out, &stderr); code != exitError || out.Len() != 0 || stderr.String() != want {
+				if code := Run(args, &out, &stderr); code != exitError || out.Len() != 0 || stderr.String() != want || strings.ContainsAny(stderr.String(), "\u009b\u202e") {
 					t.Fatalf("%s: exit %d, stdout bytes %d, stderr %q; want %q", strings.Join(args, " "), code, out.Len(), stderr.String(), want)
 				}
 			}

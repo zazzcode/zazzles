@@ -82,10 +82,11 @@ func otherVersionCases(t *testing.T) []struct {
 		{"source schema 2", withMarks(t, map[string]any{"source_schema_version": 2}), source("2")},
 		{"source schema 0", withMarks(t, map[string]any{"source_schema_version": 0}), source("0")},
 		{"source schema 3", withSourceMark(t, "3"), source("3")},
-		{"source schema null", withSourceMark(t, "null"), source("null")},
-		{"source schema string", withSourceMark(t, `"1"`), source(`"1"`)},
-		{"source schema float", withSourceMark(t, "1.0"), source("1.0")},
-		{"source schema object, cut", withSourceMark(t, `{"from":"an older build"}`), source(`{"from":"an older bu…`)},
+		{"source schema null", withSourceMark(t, "null"), source("")},
+		{"source schema string", withSourceMark(t, `"1"`), source("")},
+		{"source schema float", withSourceMark(t, "1.0"), source("")},
+		{"source schema object", withSourceMark(t, `{"from":"an older build"}`), source("")},
+		{"source schema string with control characters", withSourceMark(t, "\"\u009b31m\u202eevil\""), source("")},
 		{"schema 1 route inventory", []byte(`{"schema_version":1,"routes":[]}`), schema("1")},
 		{"schema 2 entries", []byte(`{"schema_version":2,"entries":[{"route":{"id":"e","method":"GET","path_pattern":"/saved"}}],"uses":[{"id":"u","route_id":"e","kind":"outbound_http_candidate","assessment":{"status":"completed"}}]}`), schema("2")},
 		{"schema 3 without presentation", []byte(`{"schema_version":3,"uses":[]}`), schema("3")},
@@ -104,6 +105,9 @@ func TestReadSavedOtherVersion(t *testing.T) {
 			if err := analysis.CheckSavedVersion(tc.data); err == nil || err.Error() != tc.want.Error() {
 				t.Fatalf("CheckSavedVersion = %v, want %q", err, tc.want.Error())
 			}
+			if strings.ContainsAny(err.Error(), "\u009b\u202e") {
+				t.Fatalf("the message carries text of the file: %q", err.Error())
+			}
 		})
 	}
 	t.Run("message", func(t *testing.T) {
@@ -117,6 +121,8 @@ func TestReadSavedOtherVersion(t *testing.T) {
 				"this report has no presentation_version; this build reads presentation_version 7: rescan the application with this build"},
 			{analysis.OtherVersionError{Field: "source_schema_version", Found: "2"},
 				"this report has source_schema_version 2; this build reads reports without source_schema_version: rescan the application with this build"},
+			{analysis.OtherVersionError{Field: "source_schema_version"},
+				"this report has source_schema_version; this build reads reports without source_schema_version: rescan the application with this build"},
 		} {
 			if got := tc.err.Error(); got != tc.want {
 				t.Fatalf("message %q, want %q", got, tc.want)

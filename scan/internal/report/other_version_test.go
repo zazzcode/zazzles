@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"errors"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
@@ -30,11 +31,13 @@ func TestRunOtherVersion(t *testing.T) {
 		{"findings with source schema", analysis.RunFindingsName, `"schema_version": 4`, `"schema_version": 4, "source_schema_version": 2`,
 			analysis.OtherVersionError{Field: "source_schema_version", Found: "2"}},
 		{"findings with source schema null", analysis.RunFindingsName, `"schema_version": 4`, `"schema_version": 4, "source_schema_version": null`,
-			analysis.OtherVersionError{Field: "source_schema_version", Found: "null"}},
+			analysis.OtherVersionError{Field: "source_schema_version"}},
 		{"findings with source schema string", analysis.RunFindingsName, `"schema_version": 4`, `"schema_version": 4, "source_schema_version": "1"`,
-			analysis.OtherVersionError{Field: "source_schema_version", Found: `"1"`}},
+			analysis.OtherVersionError{Field: "source_schema_version"}},
 		{"findings with source schema float", analysis.RunFindingsName, `"schema_version": 4`, `"schema_version": 4, "source_schema_version": 1.0`,
-			analysis.OtherVersionError{Field: "source_schema_version", Found: "1.0"}},
+			analysis.OtherVersionError{Field: "source_schema_version"}},
+		{"findings with source schema control characters", analysis.RunFindingsName, `"schema_version": 4`, "\"schema_version\": 4, \"source_schema_version\": \"\u009b31m\u202eevil\"",
+			analysis.OtherVersionError{Field: "source_schema_version"}},
 		{"findings with source schema 3", analysis.RunFindingsName, `"schema_version": 4`, `"schema_version": 4, "source_schema_version": 3`,
 			analysis.OtherVersionError{Field: "source_schema_version", Found: "3"}},
 		{"manifest of another schema", analysis.RunManifestName, `"schema_version":4`, `"schema_version":3`,
@@ -48,7 +51,7 @@ func TestRunOtherVersion(t *testing.T) {
 			changeRunFile(t, dir, tc.file, tc.old, tc.replacement)
 			_, err = ValidateRun(dir)
 			var other *analysis.OtherVersionError
-			if !errors.As(err, &other) || err.Error() != tc.want.Error() {
+			if !errors.As(err, &other) || err.Error() != tc.want.Error() || strings.ContainsAny(err.Error(), "\u009b\u202e") {
 				t.Fatalf("ValidateRun = %v, want %q", err, tc.want.Error())
 			}
 			var page bytes.Buffer

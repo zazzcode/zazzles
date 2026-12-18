@@ -102,12 +102,16 @@ func recordSavedMark(h *ReportHeader, seen map[string]bool, key string, raw []by
 		return fmt.Errorf("%s: duplicate discriminator or case alias", canonical)
 	}
 	seen[key] = true
+	n, err := strconv.Atoi(string(raw))
 	if key == "source_schema_version" {
-		// The key is the mark, whatever its value.
-		h.SourceSchemaVersion = markValueText(raw)
+		// The key is the mark, whatever its value. Only an integer value
+		// is named in the message.
+		h.HasSourceSchemaVersion = true
+		if err == nil {
+			h.SourceSchemaVersion = &n
+		}
 		return nil
 	}
-	n, err := strconv.Atoi(string(raw))
 	if err != nil {
 		return fmt.Errorf("%s: expected integer version", key)
 	}
@@ -117,16 +121,6 @@ func recordSavedMark(h *ReportHeader, seen map[string]bool, key string, raw []by
 		h.PresentationVersion = &n
 	}
 	return nil
-}
-
-// markValueText is the JSON text of a mark's value for the message, cut
-// after 20 characters.
-func markValueText(raw []byte) string {
-	text := []rune(string(raw))
-	if len(text) > 20 {
-		return string(text[:20]) + "…"
-	}
-	return string(text)
 }
 
 func savedFoldKey(key string) string {

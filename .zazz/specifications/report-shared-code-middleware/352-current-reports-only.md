@@ -267,3 +267,9 @@ and the pair export. One rule, two parts: no header error is dropped (`checkedRu
 returns any other header error as `invalid_schema` where the decode stood, codes and order as at `9c6ffb0b`), and
 `source_schema_version` is a version mark by its presence, whatever its value (decision 6), with the value's JSON text in
 the message. Sand: the guide says the findings version comes after the file checks and before every other coded check.
+
+2026-12-18 · PR 1a review pass 3 (Fable, 0/0/1/0) fixed (Opus) · Pebble: the message printed the raw JSON text of a
+`source_schema_version` value, so control and bidirectional characters of the file reached stderr. One rule: the message
+names a mark's value only when it is an integer. `markValueText` and its cut are removed; `ReportHeader` holds the presence
+of `source_schema_version` and its value when that is an integer; any other value reads "this report has
+source_schema_version; this build reads reports without source_schema_version: rescan the application with this build".

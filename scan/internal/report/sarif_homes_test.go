@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -98,6 +99,9 @@ func checkSARIFCoverage(t *testing.T, r *analysis.AnalysisReport, results []sari
 		if n := len(res.Properties.Members); n > 1 && !strings.Contains(res.Message.Text, fmt.Sprintf(" %d records from ", n)) {
 			t.Fatalf("message does not count its %d members: %s", n, res.Message.Text)
 		}
+		if len(res.Properties.Members) > 1 {
+			checkMessageEntries(t, r, res)
+		}
 		for _, flow := range res.CodeFlows {
 			if !uses[flow.Properties["scan.useId"]] {
 				t.Fatalf("a flow of result %s names %q, no member", res.Properties.UseID, flow.Properties["scan.useId"])
@@ -108,6 +112,40 @@ func checkSARIFCoverage(t *testing.T, r *analysis.AnalysisReport, results []sari
 	slices.Sort(want)
 	if !slices.Equal(got, want) {
 		t.Fatalf("members %d, records %d", len(got), len(want))
+	}
+}
+
+// checkMessageEntries: for each outcome, the entries a message names and the
+// "N more" after them are the distinct entries of the members with that
+// outcome, also when two entries have one label.
+func checkMessageEntries(t *testing.T, r *analysis.AnalysisReport, res sarifTestResult) {
+	t.Helper()
+	index := map[string]int{}
+	for i, f := range r.Findings {
+		index[f.ID] = i
+	}
+	want := map[string]map[string]bool{}
+	for _, m := range res.Properties.Members {
+		words := analysis.OutcomeOf(r.Findings[index[m.FindingID]]).Words()
+		if want[words] == nil {
+			want[words] = map[string]bool{}
+		}
+		want[words][m.EntryID] = true
+	}
+	text := strings.TrimSuffix(res.Message.Text[strings.Index(res.Message.Text, " entries: ")+len(" entries: "):], ".")
+	for _, part := range strings.Split(text, "; ") {
+		words, names, _ := strings.Cut(part, " on ")
+		n := len(strings.Split(names, ", "))
+		if head, more, ok := strings.Cut(names, " and "); ok && strings.HasSuffix(more, " more") {
+			extra, err := strconv.Atoi(strings.TrimSuffix(more, " more"))
+			if err != nil {
+				t.Fatalf("message %q", res.Message.Text)
+			}
+			n = len(strings.Split(head, ", ")) + extra
+		}
+		if n != len(want[words]) {
+			t.Fatalf("%s names %d entries, members have %d: %s", words, n, len(want[words]), res.Message.Text)
+		}
 	}
 }
 

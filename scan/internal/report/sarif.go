@@ -409,27 +409,34 @@ func (w *sarifWriter) membersMessage(records []int, use analysis.CandidateUse) s
 	if label := w.ix.types[typ]; label != "" {
 		typ = label
 	}
+	// Each outcome names its entries, each once, by label and then ID; two
+	// entries with one label are two entries, so "and N more" counts entries.
 	byOutcome := map[analysis.Outcome][]string{}
 	entries := map[string]bool{}
 	for _, m := range records {
 		u := w.r.Uses[w.useOf[m]]
 		o := analysis.OutcomeOf(w.r.Findings[m])
 		entries[u.EntryID] = true
-		label := w.entryLabel(u.EntryID)
-		if !slices.Contains(byOutcome[o], label) {
-			byOutcome[o] = append(byOutcome[o], label)
+		if !slices.Contains(byOutcome[o], u.EntryID) {
+			byOutcome[o] = append(byOutcome[o], u.EntryID)
 		}
 	}
 	var parts []string
 	for o := analysis.OutcomeConfirmed; o <= analysis.OutcomeNotApplicable; o++ {
-		labels := byOutcome[o]
-		if len(labels) == 0 {
+		ids := byOutcome[o]
+		if len(ids) == 0 {
 			continue
 		}
-		slices.Sort(labels)
-		shown := strings.Join(labels[:min(len(labels), sarifMessageMembers)], ", ")
-		if len(labels) > sarifMessageMembers {
-			shown += fmt.Sprintf(" and %d more", len(labels)-sarifMessageMembers)
+		slices.SortFunc(ids, func(a, b string) int {
+			return cmp.Or(strings.Compare(w.entryLabel(a), w.entryLabel(b)), strings.Compare(a, b))
+		})
+		labels := make([]string, 0, sarifMessageMembers)
+		for _, id := range ids[:min(len(ids), sarifMessageMembers)] {
+			labels = append(labels, w.entryLabel(id))
+		}
+		shown := strings.Join(labels, ", ")
+		if len(ids) > sarifMessageMembers {
+			shown += fmt.Sprintf(" and %d more", len(ids)-sarifMessageMembers)
 		}
 		parts = append(parts, o.Words()+" on "+shown)
 	}

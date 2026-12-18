@@ -1,5 +1,5 @@
 ---
-last_updated_at: 2026-12-16
+last_updated_at: 2026-12-17
 ---
 
 # General detection: frameworks, libraries and patterns
@@ -19,6 +19,30 @@ an end (owner, 2026-12-16). So before code names a framework or library, the spe
 
 This holds for connectors too, where data enters or leaves. Those that exist keep their support
 ([boundary](../learnings/detection-generalization/README.md#boundary-owner-2026-11-25), owner, 2026-11-25); a new one needs the two answers.
+
+**Code for a kind of entry is allowed; code for a provider is not needed** (owner, 2026-12-17). The kinds today are those that
+[`--entry-kind`](../architecture/common-entry-dispatch.md#kinds-of-entries-and-what-is-read) selects: HTTP routes, browser code, GraphQL
+resolvers, gRPC methods and functions called from outside. The list stays open: a message handler, a job or a command-line entry MAY become a
+kind of its own. Go MAY know a kind, because each kind brings its input in its own way: a route a path, a query and a body; a resolver its
+arguments; a gRPC method its request message; a message handler its message body. Go MUST NOT need to know which library provides it: a
+resolver of Apollo, GraphQL Yoga, Mercurius, NestJS, type-graphql or a server it has never seen MUST be found by the same rule. As with the
+two questions above, code for one provider MAY add precision, never the finding.
+
+```js
+const resolvers = { Query: { order: (_, { id }) => db.query('... WHERE id = ' + id) } };
+createYoga({ schema: createSchema({ typeDefs, resolvers }) });   // one rule for a resolver must find both
+new ApolloServer({ typeDefs, resolvers });
+```
+
+A test of a kind of entry covers at least three providers that share it, one of them a library the scanner has no code for (for example a
+made-up package).
+
+**Provider code that exists.** The JavaScript GraphQL entries read only `ApolloServer`
+([Apollo GraphQL](../../docs/scan/analysis/node-inputs.md#bounded-apollo-graphql-analysis)) and the gRPC entries only `@grpc/grpc-js`
+([unary gRPC](../../docs/scan/analysis/node-inputs.md#bounded-nodejs-unary-grpc-analysis)). Other providers reach the scan as
+[functions without a route](../../docs/scan/analysis/node-inputs.md#functions-without-a-route). The provider code stays until one rule for
+the kind finds the same entries for every provider; then it is reviewed for removal, with its test fixtures kept as regression
+([issue 339](https://github.com/zazzcode/zazzles/issues/339)). New provider code needs the two answers above.
 
 ## The goal: general patterns and the decision model
 

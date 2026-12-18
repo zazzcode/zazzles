@@ -188,11 +188,12 @@ The framework of the entry is `unknown`, and the entry has the gap `framework_un
 - **The decision model is asked who can set the values** of each record, as for a function that the project does not call: the same form can hand a
   function to something that is no web server. It sees the handler's whole function and the name by which the code knows it (`show`, `ctrl.show`,
   `Ctl.run`, `exports.ping`; none for a function written in the call), the registration as the line that hands it over, and
-  that the scanner took it for a route only by that form. With `operator` or `project_code_only` the record is Not Applicable, with `cannot_tell` it is Review.
+  that the scanner took it for a route only by that form. With `outside` the record keeps its status, with `cannot_tell` it is Review. `operator` and
+  `project_code_only` do not close the record, because it shows the registration only (the limit below): an injection stays in Review.
   A handler that a route of a known framework, such as Express, shares is sent with its body only, without its name line.
 - **Known limit: the record shows the registration only,** not the other lines that hand the handler over: a queue, a pool or a second registration. With
-  `store.get('/data/in.csv', processJob)` beside `ch.consume('jobs', processJob)`, the model sees the fixed path and not the message
-  ([issue 328](https://github.com/zazzcode/zazzles/issues/328)).
+  `store.get('/data/in.csv', processJob)` beside `ch.consume('jobs', processJob)`, the model sees the fixed path and not the message. So an answer
+  that nobody outside sets the values does not close such a record; it stays in Review ([issue 328](https://github.com/zazzcode/zazzles/issues/328)).
 - **The path has the prefix** of each [mount that is read](#values-of-a-route).
 - **Some checks are missing** for such an entry ([issue 269](https://github.com/zazzcode/zazzles/issues/269)): login, authorization, field validation, a whole
   body that is stored, redirects with `ctx.redirect`, and a page that is written with `ctx.body` or `c.html()`. A password in a log is found: the field

@@ -60,18 +60,25 @@ setting partition. Rule 1, native v4/p7 and packet v1 remain in effect.
 **Approved shape** · Only this step's row of the [slice table](README.md#pull-requests).
 No other branch's implementation belongs here. Paths below are relative to the repository
 root. `A` means `scan/internal/analysis`, `R` means `scan/internal/report`, `C` means
-`agent/internal/codescan`. Braces enumerate files. Change only listed paths and their
-explicitly scoped fixtures. M means modify and N means new.
+`agent/internal/codescan`. Braces enumerate files. Change the listed paths, their explicitly scoped fixtures and the
+unlisted files that the [file-list rule](README.md#implementation-gates) admits, each with
+one line of why. M means modify and N means new.
 
 | Change | Files | Purpose |
 | --- | --- | --- |
 | M | `scan/internal/langjs/configuration.go` and `scan/internal/langphp/{configuration,configuration_deploy,configuration_symfony,configuration_cookies,configuration_schedule}.go` | Attach provenance while registration, mapping and root are known. |
+| M | `scan/internal/langjs/configuration_express_test.go`, `scan/internal/langphp/{configuration,symfony_config}_test.go` | The producers get one more argument. Their tests assert the scope they pass. |
+| M | `.zazz/architecture/saved-results.md` | List the two saved fields and both readers. |
 | M | `A/{analysis,report_entries}.go`, `scan/internal/parse/assemble.go` | Add fields, merge and filter membership with the catalog. |
-| N | `A/{setting_scope,setting_scope_test}.go`, `C/{wire_setting_scope,wire_setting_scope_test}.go` | Validate scope and partition settings. |
-| M | `C/wire_descriptor.go` | Read existing raw scope without changing claim descriptors. |
+| N | `A/{setting_scope,setting_scope_test}.go`, `C/{wire_setting_scope,setting_scope_test}.go` | Validate scope and partition settings. |
+| M | `C/{wire_descriptor,wire_native}.go` | Read existing raw scope without changing claim descriptors; native presence of the new field. |
+| M | `A/configuration.go` | The configuration facts carry the scope their producer passes. |
+| N | `A/setting_scope_readers_test.go` | Both readers agree on every saved scope. |
+| M | `A/saved_registered_kinds_test.go`, `C/registered_kinds_test.go` | The new saved kinds enter the registered tables. |
 | M | `R/{review.go,html.go,report.html,report-sort.js,text.go,shared_code.go}` | First section, correct links, filters and retained entry details. |
 | N | `R/{settings,settings_test}.go`, `scan/cli/setting_scope_test.go`, `agent/cli/scan_setting_scope_test.go` | Projection and consumer checks. |
-| M | `docs/scan/interpreting-results.md` | Explain carriers, qualifiers and uncertainty. |
+| M | `docs/scan/interpreting-results.md` | Explain carriers, qualifiers and uncertainty, and “Where each problem is shown” as true after 01. |
+| M | `docs/scan/{README,glossary}.md` | Link “Where each problem is shown” from “Read and use the result”, the Settings section and the glossary. |
 | M | `A/{saved.go,saved_wire.go,saved_schema_test.go}`, `C/{wire_scan.go,wire_report.go,wire_shape_test.go}` | Native presence, reference accounting, schema and independent Agent validation. |
 | M | `docs/scan/schema/zazzles.scan.findings.v4.schema.json`, `docs/scan/findings-schema.md` | Optional fields, version conditions and legacy examples. |
 | M | `scan/cli/{shared_code_test.go,architecture_baseline_test.go,shared_helper_test.go,strategy_test.go}`, `scan/internal/judge/outbound_components_test.go` | Isolate additive bytes and keep old controls. Only affected captures in `scan/cli/testdata/{shared-code-capture/,strategy-capture/,architecture-baseline.json}` may change. |
@@ -80,6 +87,12 @@ explicitly scoped fixtures. M means modify and N means new.
 
 ## 4. Decisions
 
+- **The producer that read a setting sets its kind.** It knows what it read. Common code never
+  maps a scope text to a kind: a directory named `prod` would become an environment. Example ·
+  the reader of a project options file passes `application`. The reader of a directory listing
+  at one mount passes `entry`. These producers exist today and this step adds no reader and no
+  framework name. A setting of a framework that no reader knows is not recorded by this step
+  ([09](09-security-headers.md#settings-of-frameworks-no-reader-knows)).
 - Scope is a separate sibling of configuration. For example `{"kind":"application","application_id":"app:v1:…" }`
   qualifies the deployment item, while `{"kind":"entry","entry_ids":["e2"]}` names one registration.
   Changing the judged object would invalidate replay.
@@ -95,6 +108,12 @@ explicitly scoped fixtures. M means modify and N means new.
   Omit a group roster reduced below two and retain the group qualifier. Never narrow its kind.
   If selection drops the record's carrier, respect `SelectEntries`. Never recreate the use
   on a remaining entry. Qualify an empty settings section in a filtered scan.
+- **The settings part takes the look of the owner's mock-up, kept in the lead's record** ([design](design.md#first-screen-and-order)):
+  heading and muted line, white panels with a thin border, status chips as tinted pills. Use
+  the report's base variables. A new color becomes a variable in `:root`. There is one palette.
+  It uses the entries column header on the shared grid of eight columns: Reach, Setting,
+  Where, Findings, Review, Protected, Entries behind it, Status. Only “Entries behind it” is
+  new: “34 entries of the application”, the group's member count, or “not recorded”.
 - Unknown settings remain in a labelled subsection so an incidental entry does not inherit
   the finding. Deduplicate by setting coordinates, primary type and effective target. Retain
   every check, status and per-use claim behind the one setting, including folded members.
@@ -128,6 +147,8 @@ change log before a material change. A cost signal alone calls for investigation
 | 01.3 | Missing and empty legacy scope, unresolved mapping and contradictory evidence show unknown. Empty report distinguishes no settings. A partial selection cannot narrow a group. Removing its carrier drops the original use without reassignment. | `TestSettingsCompatibility` |
 | 01.4 | Both readers reject invalid kinds, duplicate or cross-project members, a scope on a non-setting, wrong single owner, bad app digest and null arrays. Old and new reports produce valid v1 packets. | `TestSettingScopeReaders`, `TestScanSettingScope` |
 | 01.5 | Identical IDs, requests, statuses and existing fold membership. No setting repeated in a legacy shared-place row as a second full finding. | `TestSettingScopeParity` and `TestSettingsHomes` |
+| 01.6 | Every color that the settings part uses is a variable declared in `:root` of `report.html`. No rule of the settings part writes a color value itself. The part opens with a heading and one muted line, and its status chips are tinted pills. | `TestSettingsPalette` in `R/settings_test.go` |
+| 01.7 | The settings part has eight columns in this order under the entries column header: Reach, Setting, Where, Findings, Review, Protected, Entries behind it, Status. “Entries behind it” shows the member count of an application, the member count of a group, and “not recorded” for a missing or empty roster. HTML and text agree. | `TestSettingsColumns` in `R/settings_test.go` |
 | 01.D | A reader can explain the difference between an application setting, a qualified group and one mount, including the filtered case. | [User guide walkthrough](README.md#user-guide-walkthrough) 01 |
 | 01.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 01.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
@@ -137,7 +158,11 @@ change log before a material change. A cost signal alone calls for investigation
 **User guide walkthrough 01.** In the results guide, explain why Code Scan reports a setting
 from the application and why its carrier route can be incidental. Follow the deployment and
 mount examples from 01.1 and the filtered selection in 01.3. Distinguish application files
-from the scanner's own options.
+from the scanner's own options. Add “Where each problem is shown” to the results guide with
+what is true after 01: a setting for an application or a group is shown in the settings
+part, a setting of one mount stays at that route, and every other record stays at its entry.
+Link it from the Code Scan guide's “Read and use the result”, its Settings section and the
+glossary.
 Record the [public guide check](README.md#user-guide-walkthrough) before sign-off.
 
 Reuse `TestSymfonyConfiguration` and `TestDeployConfiguration` in `scan/internal/langphp`.
@@ -145,7 +170,8 @@ Create two unrelated synthetic projects, a deployment job, directory, session op
 registration, an entry mount and a conflicting mapping. Round-trip two differently qualified cookies, one under `when@prod`,
 and a prefix-limited session in `TestSettingScopeJourney`. Assert separate headings, unchanged
 judged configuration and rejection of empty, duplicate-raw or invalid qualifiers by both readers. Exercise `emitConfig` when no
-carrier exists. Preserve the old gap, never invent a use. Include a broad setting with a
+carrier exists. Repeat the journey with a function entry and with a route known only by its form as
+the first available carrier. The scope must not depend on the kind of the carrier. Preserve the old gap, never invent a use. Include a broad setting with a
 carrier outside the known application. Assert app links by membership, keeping a generic
 link for unknown ownership. Test text and HTML, including script off and hostile scope labels.
 
@@ -229,3 +255,33 @@ No paid calls, push, PR creation, merge or following step without owner instruct
 2026-12-16 · Bundle review · Count qualified settings separately in the legacy replay.
 
 2026-12-16 · Independent design review · Preserve an environment or mount on qualified settings, including session cookies. Sections 4 and 7 add the evidence and tests.
+
+2026-12-17 · Design review against `fef2aa39` and owner direction on general detection · Section 3
+lists the producer tests and the architecture page. Section 4 says that the producer sets the kind.
+Section 7 adds a carrier that is a function entry or a route known by its form.
+
+2026-12-17 · Owner direction on the look of the page · Section 4: the settings part takes the
+mock-up's look with one palette in `:root`.
+
+2026-12-17 · Review pass 3 · 01.6 checks the look: every color of the settings part is a
+variable in `:root`. The mock-up is named as the owner's mock-up, kept in the lead's record.
+
+2026-12-17 · Layout recommendation · The settings part uses the eight-column grid of the
+entries part and adds “Entries behind it”.
+
+2026-12-17 · Review pass 4 · 01.7 checks the eight columns and the three states of “Entries
+behind it”.
+
+2026-12-17 · Review pass 5 and owner request · 01: “Where each problem is shown” starts in the results guide.
+
+2026-12-17 · Review pass 6 · The guide states what is true after 01, a setting of one
+mount stays at that route, and the Code Scan guide and the glossary are in the file list.
+
+2026-12-17 · File list against the step 01 build (`dc7297e0`) · Section 3 names
+`C/setting_scope_test.go` in place of `C/wire_setting_scope_test.go` and adds
+`C/wire_native.go`.
+
+2026-12-17 · Review pass 7 · Section 3 adds the four other files that the build changed,
+`A/configuration.go`, `A/setting_scope_readers_test.go`, `A/saved_registered_kinds_test.go`
+and `C/registered_kinds_test.go`, and admits unlisted files by the file-list rule of the
+implementation gates.

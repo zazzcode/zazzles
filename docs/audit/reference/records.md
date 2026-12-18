@@ -1,0 +1,261 @@
+# Dependency records and evidence
+
+[Dependency Audit](../README.md) · [Data formats](../findings-schema.md)
+
+[Digest and dependency records](#digest-and-dependency-records) · [Run evidence](#run-evidence) · [Comparison evidence](#comparison-evidence) · [Usage evidence](#usage-evidence)
+
+## Digest and dependency records
+
+`digest.md` (format `zazzles.audit.digest/v1`) and `dependencies.jsonl` are built from
+`findings.json`, `remediation.json`, the saved lockfile and the saved candidate inputs, so
+`ingest --raw` reproduces both byte for byte. `dependencies.jsonl` holds one compact object
+per line, each valid against
+[`zazzles.audit.dependency.v1.schema.json`](../schema/zazzles.audit.dependency.v1.schema.json).
+A record has a 4,096-byte budget for fields other than the workspace member lists.
+`other_members`, `clears.members`, `leaves.members` and `group.members` can extend the
+whole line to 64 KiB. The file uses this order: per project in directory order, the table rows by `order`, then `package`
+records by ID, then `residual-group` records by ID.
+
+| Kind | ID | Kind-specific object |
+| --- | --- | --- |
+| `dependency` | `dep:<manifest path>:<name>` | the fields sit at the top level: `name`, `declared`, `declared_in`, `installed`, `installed_deprecated`, `own_copy_affected`, `opaque`, `usage`, `target`, `code_change`, `alternatives`, `residual`, `joint_clears`, `fallback` |
+| `runtime` | `rt:<dir>:<runtime>` | `runtime`: `name`, `current`, `current_status`, `recommended`, `recommended_eol`, `recommended_reason`, `fallback`, `fallback_eol`, `impact`, `impact_more` |
+| `set` | `set:<dir>:refresh`, `:parent`, `:override` | `set`: `members`, `members_more`, `packages`, `locations` |
+| `package` | `pkg:<dir>:<set>:<name>` | `package`: `name`, `from`, `to` (the one target, when every location has it) or `moves` (`from`, `to`, `locations`, at most 20, `moves_more`), `locations`, `predicted_status`, `controllers`, `controllers_more`, `set_id` |
+| `residual-group` | `res:<dir>:shared:<package>`, `res:<dir>:vendored:<owner>`, `res:<dir>:unattributed`, `res:<dir>:selection:<package>` | `group`: `by`, `controllers`, `controllers_more`, `owner`, `packages`, `packages_more`, `by_reason`, `worst_band`, `route`, `refs`, `more`, `members` |
+
+No ID holds a version. Check `kind` before reading action or ordering fields.
+Every record requires `schema`, `kind`, `id`, `project`, `scope` and `affected`.
+Any kind can also carry `advisories`, `notes` and `ecosystem_detail`.
+
+| Kind | Additional fields |
+|---|---|
+| `dependency`, `runtime`, `set` | `order`, `action`, `standalone_clears`, `clears`, `leaves`, `open_after` and `basis`, plus the kind-specific fields above |
+| `package` | `action`, `clears`, `basis` and `package` |
+| `residual-group` | Only `group`. These records describe copies left open and have no action or position in the plan. |
+
+Action records can also include `other_members` when a workspace selection applies.
+
+| Field | Contents |
+|---|---|
+| `project` | `dir`, `ecosystem`, `tool`, `manifest` |
+| `affected` | `copies`, `by_band`, `prod`, `dev`, `unknown`, `shared` |
+| `advisories` | `ids`, `more`, `kev`, `epss_max` |
+| `action` | `class`, `target`, `change`, `manifest_edit`, `commands`, `commands_more`, `command_reason`, `cwd`, `requires`, `with`, `recommendation` |
+| `clears` | `copies`, `by_band`, `via`, `refs`, `more`, `members` |
+| `leaves` | `copies`, `by_band`, `by_reason`, `groups`, `groups_more`, `refs`, `more`, `members` |
+| `basis` | `plan`, `step` or `usage` |
+
+### Reading shortened records
+
+Check `more` or `*_more` for omitted list entries. Workspace member lists remain complete.
+Audit can shorten `usage.mentions` and `usage.surfaces[*].where` **without an omission
+count**. Treat these locations as samples. Use each surface's `count` and `files` for
+totals and consult the [saved usage evidence](#usage-evidence) for the captured samples.
+
+For refresh and parent sets, Audit splits the update command into commands of at
+most 20 names each in member order. If the set record exceeds its byte budget,
+Audit drops commands from the end of `action.commands`. For override sets, it keeps
+the closing lockfile command last. `action.commands_more` counts the omitted
+commands. Each member `package` record carries its own commands, and `digest.md`
+prints the full set command.
+
+If a record still exceeds its byte budget, Audit removes one item at a time from
+the end of a list. The order depends on the record kind.
+
+| Kind | Order of cuts |
+|---|---|
+| `dependency` | `ecosystem_detail.vendored_owners`, `residual[].packages`, `residual[].refs`, `leaves.refs`, `joint_clears.refs`, then `clears.refs`. For residual packages and references, start with the longest list. Fold the last residual entry into `other` as for the eight-entry cap. Once folded, trim `usage.mentions`, then the last `usage.surfaces[*].where` location on the last surface in `Used` order. |
+| `package` | `clears.refs`, `ecosystem_detail.locations`, `package.controllers`, then `package.moves` |
+| `set` | `clears.refs`, then `set.members` |
+| `runtime` | `runtime.impact` |
+| `residual-group` | `group.packages`, then `group.controllers` |
+
+Every copy stays counted. If a record still does not fit, Audit
+[omits both files](manifest.md#digest-availability) and records
+`digest_record_over_cap` in `limits`.
+
+### Residuals and joint recommendations
+
+A residual `route` is `class`,
+`package`, `target` and `change`, and each `residual[]` entry records `scope` from its own left
+copies by the rule rows use; reason codes match `^[a-z0-9_]+$` and never hold package
+text. The members of a picked joint recommendation keep their rows; `action.with` names the
+other members, and `joint_clears` (`copies`, `by_band`, `refs` at most 20 in copy ID order,
+`more`) appears only on the member last in canonical order, counting the copies only the
+combination clears, which are part of its `clears`. That record carries the note
+`joint_clears_counted_here` and the earlier members `joint_clears_counted_at_last`. A vendored
+group left open is a `residual-group` with `group.by: vendored-owner`, ID
+`res:<dir>:vendored:<owner name>` and `group.owner`; its `route` is `override` of the owner, a
+`major` or `parent-led` move of the controller, `replace` of the controller or `none`. The
+record of the controller a group's route names carries `vendored_owner_no_later_release` or
+`vendored_owner_kept`, and every dependency reaching an open group lists
+`ecosystem_detail.vendored_owners` (`owner`, `version`, `copies`, at most 20, with
+`vendored_owners_more`), which the byte fit cuts first. See the [vendored copy rules](rules/planning.md#vendored-copies)
+and [dependency record schema](../schema/zazzles.audit.dependency.v1.schema.json).
+
+`clears.members`, `leaves.members` and `group.members` list the workspace members that
+reach the copies counted by those objects. The lists cover all counted copies, including
+copies omitted from the bounded reference lists. A selected action record can also carry
+`other_members`, the project-relative directories outside the selected closure that the
+action reaches.
+
+## Run evidence
+
+For automation, use [`audit query evidence`](../query.md#evidence) to rebuild the
+object. Check its own `complete` flag even if [`query summary`](../query.md#summary)
+reports complete copy counts. Source failures or excluded locks can still matter.
+
+`evidence.json` (schema `zazzles.audit.evidence/v1`, `kind` `run`, `algorithm`
+`audit-evidence-1`) states, in one compact file, what is exposed in which unit and scope, which
+sources support it and in what state, and where sources disagree. `run`, `ingest`, `enrich` and
+`report` build it from the folder's own files and nothing else, so a moved folder rebuilds to
+the same bytes; `report.html` and `summary.md` render the same values. `raw/run.json` does not
+bind it; [`audit query validate`](../query.md#validate) rebuilds it to check it.
+
+| Key | Meaning |
+| --- | --- |
+| `bundle` | `target_revision`, `generated_at`, `mode`, `audit_version`, `findings_sha256` and `remediation_sha256` (null without a companion) |
+| `complete` | False when an actionable condition remains: a null count, native total or overlap fact other than `record_scope_not_tracked` or `scope_not_audited`, a source state that is not final, an excluded member lock, a cut, or a limit other than the informational `single_detector`, `response_not_captured:<source>` and `scope_not_audited:<scope>` |
+| `limits` | Closed codes: `copies_not_computed:<dir>`, `locations_record_precision:<dir>`, `locations_cap`, `section_cut:<name>`, `single_detector`, `osv_ranges_absent`, `response_not_captured:<source>`, `excluded_lock:<owner>:<member>`, `scope_not_audited:<scope>`, `legacy_bundle:<missing input>` |
+| `exposure` | `units` with their definitions, `association_precision` per project, `scopes`, `native`, `overlap`, `not_covered` and `excluded_locks` |
+| `locations` | `rows`: each affected or unknown-status copy with `roots` and `parents` (five each, with totals), `advisories` and `origin` (`lockfile` or `native_report`); `locations_omitted` beyond 2,000 rows and `cut` |
+| `sources` | One row per project, pass scope and source (the detector, `osv`, `nvd`, `kev`, `epss`): `role`, `state`, `reason`, `tool_version`, `acquired`, `feed`, `response_sha256`, `response_granularity`, `gaps` and `next_step` |
+| `disagreements` | Open rows per installed tuple where saved sources do not support one claim, with `claims`, `alias_basis`, `reason` and `next_step`; `disagreements_cut` |
+| `graph` | `inconsistent_edges`, `unchecked_edges` and `gaps` counts by reason, and `cut` |
+| `evidence_needs` | What Audit does not observe: `installation`, `graph_validation`, `tests`, `hosted_checks`, `installed_inventory`, and `deployment_context` when a member lock was excluded; `status` `not_observed_by_audit`, `owner` `framework` |
+
+**Units.** `affected_copies` (affected installed locations, npm and pnpm),
+`advisory_associations` (advisory and affected copy pairs, or record pairs at record precision),
+`affected_records` (package name and version with an advisory), `distinct_advisories` (primary
+IDs) and `native_records` (the native tool's own total). `scopes.all`, `prod`, `dev` and
+`unknown` hold one count per unit except `native_records`: `{value, reason,
+projects_covered, projects_total}`. No figure adds two units. A count a covered project cannot
+supply is null with `copies_not_computed`, `detector_not_complete`, `record_scope_not_tracked`
+(records in the unknown scope) or `scope_not_audited` (every other scope of a `--scope prod`
+run). `native[]` gives each project's tool, version, pass scope, unit and value: npm's
+`vulnerable_packages` with `reconciliation` (`advisory_entries`, `derived_entries`, and
+`native_total_mismatch` when their sum differs from the total), pnpm's `advisories` with
+`native_unit_unreconciled`, and null with `native_total_absent` for other tools. `overlap` holds
+four facts that relate units without adding them.
+
+**Source states.** `matches`, `no_matches`, `missing_input` (`provide_input`, `install_tool` or
+`enable_source`), `failed` (`rerun_source`), `stale` (`recapture`) and `partial`
+(`rerun_source`). Failure text maps to a reason by a fixed table of prefixes; unmatched text is
+`unclassified_failure`. `acquired` is `{from, to, basis}`, with `to` the folder's
+`generated_at` as an upper bound and basis `upper_bound_bundle_written` or `cache_window`; it is
+null for supplied output. `feed` names the feed's `identity` and its `snapshot` (the KEV catalog
+version, the newest NVD modification, or a frozen fixture's digest), or `live_source`.
+Enrichment rows have `response_sha256` null with `response_not_captured`.
+
+**Disagreement reasons.** `range_excludes_reported_version`, `range_invalid_interval`,
+`range_unsupported_syntax`, `advisory_absent_from_source`, `alias_unlinked` and
+`fix_version_disagrees`. Each claim has `source`, `advisory`, `aliases`, `range`, `range_state`
+(`valid`, `invalid_interval`, `unsupported_syntax`, `absent`) and `claim` (`affected`,
+`not_affected`, `unknown`). Inconsistent edges have reason `range_unsatisfied` or
+`declared_not_locked`; unchecked edges count `override`, `alias_spec`, `local_spec`,
+`vcs_or_tarball_spec`, `bundled`, `excluded` and `unparseable_range`.
+
+**Excluded member locks.** `exposure.excluded_locks[]` names each workspace member lock Audit
+did not audit, beside the totals it never changes: `owner`, `member`, target-relative `path`,
+`size` and `sha256` (null for an older folder), `declared_not_locked` (null for an older
+folder), `reason` `member_lock_not_audited`, `deployment_gap` `open` and `next_step`
+`audit_member_separately`.
+
+Rows sort by project, then section key, then ID. The file is capped at 2 MiB: `locations`,
+then `disagreements`, then `graph` rows are cut from the end, each cut counted and named by a
+`section_cut` limit; the header and `exposure` are never cut. When the sections that are never
+cut exceed the cap alone, no `evidence.json` is written, `report.html` and `summary.md` state
+"Evidence not written: `evidence_limit`", and `audit query evidence` exits 3 with
+`evidence_limit`. Exported text is sanitized, and local absolute paths are replaced.
+
+## Comparison evidence
+
+`audit compare --format evidence` prints one compact object (schema
+`zazzles.audit.comparison-evidence/v1`, `algorithm` `audit-comparison-evidence-1`) built from
+the comparator's own rows and tallies, both saved lock inventories and each folder's run
+evidence. `--format html` renders the same object. One schema file holds three documents,
+discriminated by `kind`:
+
+| `kind` | Document |
+| --- | --- |
+| `pair` | `comparisons[]` holds one comparison, role `pair` |
+| `chain` | `comparisons[]` holds `parent_step`, `immediate` and `full_stack`, each computed on its own; no field adds counts across them |
+| `tracking` | A lookup: `query`, `alias_coverage` (`complete` or `incomplete`) and, per comparison, `role`, `comparison_id`, `status`, `binding`, `clearance_claim`, the matching `advisories` (each with `matched_by`: `id`, `alias` or `library`), `libraries`, `units` and the `rows` of matched `new` advisories |
+
+`complete` is true when both sides' run evidence is complete and no actionable `limits` code
+applies. The sides' informational codes (`single_detector`, `response_not_captured:<source>`,
+`scope_not_audited:<scope>`) are listed but leave it complete; `side_evidence_unavailable:<side>`,
+`units_cap`, `section_cut:<name>` and every other code make it false.
+
+| Comparison key | Meaning |
+| --- | --- |
+| `role`, `comparison_id`, `status`, `status_reasons`, `binding` | Copied from the comparator |
+| `sides` | `before` and `after`: `side_id`, `target_revision`, `baseline_revision`, `lineage_present`, `generated_at`, `feed_fixture`, `locks[]`, `receipts[]` (one per project and pass scope, never merged), `scopes` and `excluded_locks` from the run evidence, `sources_by_state`, `open_qualifications` (run-evidence disagreement IDs whose reason is `range_*`) and `evidence_reason` |
+| `graph_delta[]` | Per project, `advisory_units` (`basis` `lineage`, `precision` `copy` or `record`: `added`, `replaced`, `removed`, `unchanged`, `moved`, `changed`, `ambiguous`) and `whole_lock` (`basis` `placement`: `added`, `removed`, `replaced`, `unchanged`, `moved`, `parent_changed`); each category a `count` with up to eight `examples`, or a null table with its reason |
+| `movement_counts`, `movement_counts_unit` | The comparator's movement tallies, per `package_name` |
+| `associations` | Transitions `cleared`, `remaining`, `new` and `inconclusive`, `whole` and `selected` (null with `selected_reason` when descriptive) |
+| `basis_counts` | Clears by `+frozen_source`, `+common_predicate`, `+before_predicate`, `route_removed` and `record_removed` |
+| `units[]` | Per baseline-affected unit: `before_unit`, `after_units`, `match_basis`, `unit_result`, `advisories[]` (`id`, `key`, `aliases`, `outcome`, `basis`, `row_id`, `successor_only`) and `runtime_floor` (`candidate_engines`, `declared_runtime`, `observed_runtime`, `compatibility` `not_inferred`) or `runtime_floor_reason`; `units_omitted` past 5,000 and `units_cut` |
+| `inconclusive[]`, `inconclusive_rows_total` | Rows by mapped reason: `count`, `non_additive`, `row_ids` (up to 50), `evidence_needed` and `next_step` |
+| `source_disagreement` | For identical locks: `rows[]` with `same_lock_claims_differ`, `sources_differ`, `recovery` (`replay_on_frozen_snapshot` naming the frozen side, or `preserve_both_observations`) and `linked_disagreements` |
+| `clearance_claim` | `value` (`complete_for_scope`, `partial`, `none` or `no_baseline_association`), `scope`, `reasons` and `statement` |
+| `evidence_needs` | The after side's run-evidence needs |
+| `tracking` | `advisories[]`, `libraries[]`, `advisories_cut`, `libraries_cut` and `aliases_enriched` per side |
+
+Each `tracking.advisories[]` entry has `project`, `key` (the comparator's advisory key, never
+parsed), `ecosystem`, `package`, `ids` (both sides' tool IDs), `aliases` (display and lookup
+only), `band_before`, `band_after`, `scope_before`, `scope_after`, `units_before`,
+`units_after`, `units_unknown_before` and `units_unknown_after` (`units_basis` `row_units`),
+`outcomes` (row counts by outcome, `outcomes_basis` `comparator_rows`), `rows_total`,
+`basis_counts`, `status` (`new`, `partially_remediated`, `open`, `unverified` or `remediated`),
+`strength` (`frozen_source`, `two_sided_predicate`, `removal` or `live_feed_range`; null without
+a clear), `reasons`, `row_ids` (up to 50) and `row_ids_omitted`. Each `tracking.libraries[]`
+entry has `project`, `ecosystem`, `package`, `versions_before`, `versions_after`, the four unit
+counts, `advisories[]` (`key`, `status`, `strength`), `status` and `strength`.
+
+The object and a lookup are capped at 4 MiB each. Example keys and row-ID lists are cut first,
+then `source_disagreement.rows`, `units` and tracking entries, each counted; tallies, deltas and
+claims are never cut, and a lookup reads the uncut tracking.
+
+## Usage evidence
+
+`run` scans the files of each npm and pnpm project with affected copies (`--usage-scan=auto`,
+the default) and captures the result as `raw/projects/<n>/usage.json`, referenced by the
+project's `usage_evidence` entry in `raw/run.json` and described by
+[`zazzles.audit.usage.v1.schema.json`](../schema/zazzles.audit.usage.v1.schema.json). It holds
+`schema`, `confidence` (always `hint`), `complete`, `limit` (`file_limit`, `byte_limit`,
+`file_size`, `unreadable` or `symlink`, only when incomplete), `files` (text files read), `skipped`,
+`categories` (the reference categories evaluated: `import`, `loader`, `bin`, `argument`,
+`path`, `config-key`, `mention`) and `dependencies`, keyed by the name of each declared direct
+dependency that starts an affected copy's path. Each entry has a `status` (`referenced`,
+`not-found` or `inconclusive`), `surfaces` for a referenced one (keyed by `code`, `scripts`,
+`ci`, `config`, `markup`, `other`, each with `count` matched lines, `files` distinct files, up
+to three `where` locations as `path:line` in path order, and the matched `categories`),
+`guards` for an inconclusive one, and `mentions` (up to three `path:line` locations) with the
+guard `mention_only`, and, for a dependency declared in a manifest below the project root,
+`members`: for each declaring manifest directory (repository-relative, `.` for the repository
+root) the `where` samples of each surface in that manifest's order, written only where that
+order differs from `where`. A dependency record shows the samples of its own manifest's
+directory; `count` and `files` stay project-wide. Guard codes: `scan_incomplete`, `mention_only`, `bin_unknown`,
+`dynamic_load`, `peer_provider`, `convention_loaded`, `types_package`, `has_install_script`,
+`workspace_sibling`, `opaque_declaration`, `category_unscanned`. No file content is stored.
+`ingest --raw` restores the file, so the digest replays without the target; a stored
+`not-found` from an incomplete scan, with fewer than seven categories or with guards is read as
+`inconclusive` with `scan_incomplete` or `category_unscanned`; `ingest` of
+supplied tool files and `--usage-scan=off` write none, and every record then says
+`not-assessed`.
+
+A dependency record's `usage` copies the status, adds `confidence: hint`, and keeps up to three
+`where` locations for the first surface in the `Used` order and up to one for each further surface;
+`count` and `files` keep the totals. A `not-found` dependency is a `remove-unused` row with
+`basis: usage`, no target, the remove command when its template is confirmed, `code_change`
+`unlikely` with reason `removal`, and `fallback`, the action (`class`, `target`, `change`,
+`commands`, `command_reason`) the class ladder gives without the removal rule; `fallback`
+changes no count. An `inconclusive` dependency keeps its other class, with the note
+`usage_inconclusive`, its `guards` and the flag `usage?`; a `referenced` one matched only on
+`ci` or `scripts` carries the note `referenced_by_tooling_only`. A removal clears an affected
+copy when every one of its `paths` starts at a removed declaration, and no copy of a project
+whose paths were cut by `route_limit`. A copy that a removed dependency's own upgrade would
+have cleared, but that a kept declaration still reaches, stays open with the reason
+`own_action_removed`.

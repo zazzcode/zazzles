@@ -109,4 +109,15 @@ func TestFunctionResult(t *testing.T) {
 			t.Errorf("%s: %v", tc.name, err)
 		}
 	}
+	// A record that carries no uses of its function, as one of a route known only by its
+	// form, cannot be closed; its other results stay valid (issue 328).
+	u := CandidateUse{Assessment: Assessment{Status: "completed", Reason: closed, Resolutions: []Resolution{{Question: FunctionOriginQuestion, Answer: "operator"}}},
+		Dependencies: []Dependency{{Source: Evidence{Text: "job"}}}}
+	if validateFunctionResult(u, Finding{Status: "not_applicable"}, nil) == nil {
+		t.Error("closed without the uses of the function")
+	}
+	u.Assessment.Reason = ""
+	if err := validateFunctionResult(u, Finding{Status: "confirmed_vulnerability"}, nil); err != nil {
+		t.Errorf("a closing answer that keeps a weakness, without the uses: %v", err)
+	}
 }

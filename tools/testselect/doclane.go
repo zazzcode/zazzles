@@ -25,6 +25,7 @@ var docLaneTests = []docLaneTest{
 	{"audit/cli/automation_docs_test.go", "^TestAutomation"},
 	{"scan/internal/report/docs_lists_test.go", "^TestGeneratedLists"},
 	{"scan/cli/flags_docs_test.go", "^TestGeneratedFlags"},
+	{"scan/cli/how_it_works_doc_test.go", "^TestHowItWorks"},
 }
 
 // docLaneSelection returns the packages and the -run pattern of the

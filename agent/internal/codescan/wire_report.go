@@ -115,7 +115,7 @@ func index(r report) (i reportIndex, err error) {
 		}
 
 		if !validSavedResult(u, f, i.entries[u.EntryID].Access) || i.entries[u.EntryID].Kind == "function" && !validFunctionResult(u, f, i.entries[u.EntryID].Function) ||
-			formRoute(i.entries[u.EntryID]) && originChecked(u) && !validFunctionResult(u, f, &savedFunction{}) {
+			formRoute(i.entries[u.EntryID]) && originChecked(u) && !validFunctionResult(u, f, nil) {
 			return i, referenceError("presented finding status lacks saved support; if an earlier version wrote this report, scan the project again")
 		}
 		if !validSavedStrategy(f.Strategy, f.Status, u.Assessment) {

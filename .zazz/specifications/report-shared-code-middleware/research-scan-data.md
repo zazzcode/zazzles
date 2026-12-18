@@ -101,7 +101,7 @@ of 42 callers, the saved uses have no durable link to their common definition.
 | What gets fingerprinted? | Within a report, `SharedCode` indexes a candidate by role, file, start byte and end byte. `SharedPlaceID` hashes those fields plus the file digest, in that order, with NUL separators and a `place:v1:` prefix on the result. The candidate key itself omits the digest. Names, line numbers, caller count and verdict do not enter the hash. |
 | When is it listed? | `SharedCode` requires two distinct entry IDs. `sharedPlace` retains an operation or value step only if at least one use counts as a finding or Review. Quiet callers of a listed operation remain. Wrappers can qualify by registrations alone. `sharedSmallestHolder` helps choose a title, but the holder is not a saved relationship. |
 
-I compared the six uncompressed [test captures](../../../scan/cli/testdata/shared-code-capture)
+I compared six uncompressed [test captures](../../../scan/cli/testdata/shared-code-capture)
 from [TestSharedCodeCapture](../../../scan/cli/shared_code_test.go). For each exact sink
 (file, file digest and both byte offsets) with two or more distinct entries, I compared
 every entry ID and use ID to the operation rows in `shared_code.places`. All such groups
@@ -119,7 +119,8 @@ in this set met the current status condition. The pairs matched exactly.
 As a separate cross-check, the [fixture sources](../../../scan/cli/testdata/shared-code)
 for JavaScript, Python and PHP each have three entries calling the lookup helper and
 two calling the theme helper. `TestSharedCodePlaces` checks the corresponding three-entry
-operation and two-entry value step. The six captures reuse inputs, include no dedicated
+operation and two-entry value step. A seventh capture, `hostile`, was added later and is not in
+this comparison. The six captures reuse inputs, include no dedicated
 TypeScript case and do not measure completeness on applications in general. These are
 checks of existing artifacts, not fresh test runs. [Step 02](02-functions.md#7-test-strategy)
 compares a source inventory with saved uses before judging function grouping.
@@ -128,7 +129,7 @@ compares a source inventory with saved uses before judging function grouping.
 
 | Adapter | Function and name | Middleware definition and order | Setting scope |
 | --- | --- | --- | --- |
-| JavaScript | `enterHelper` above saves a definition on some paths. A declaration can include a name. | Express records some arguments and bodies. `router_mounts.go`, `scanMounts`, handles mount paths. No entry chain. | `langjs/configuration.go`, `directoryListing`, records a literal path or `/`. `cookieSettings` records `session cookie`. `recordConfiguration` picks the first matching entry or uses `mountEntry`. |
+| JavaScript | `enterHelper` above saves a definition on some paths. A declaration can include a name. | Express records some arguments and bodies. `router_mounts.go`, `findMounts`, handles mount paths. No entry chain. | `langjs/configuration.go`, `directoryListing`, records a literal path or `/`. `cookieSettings` records `session cookie`. `recordConfiguration` picks the first matching entry or uses `mountEntry`. |
 | TypeScript | Same adapter. `langjs/next_handlers.go`, `unwrapTS` and `nextHandler`, also handle wrapped targets. Assigned arrows can lose the binding. | `analyzeNextHandler` uses `langjs/next_config.go`, `nextMiddlewareStages`. A matching stage already has order 5, project scope and body evidence. That order describes a lifecycle stage. It cannot order arbitrary registrations. | Same paths as JavaScript. The five published mount paths include `USE /ftp`. |
 | Python | `langpy/calls.go`, `helperFrame`, records definition and call binding. | No comparable per-entry middleware definition list found. | No writer of `ConfigurationFacts` found in this adapter. |
 | PHP | `langphp/calls.go`, `boundHelper`, records helper evidence. `langphp/symfony_routes.go`, `callableName`, qualifies actions. | `langphp/symfony_entry.go`, `analyzeSymfonyEntry`, attaches access from `symfony_access.go`, `accessFor`. Rules and firewall evidence give no general listener order. | Besides project and deployment, `effectiveSettings` in `configuration_symfony.go` preserves environment keys. `configuration_deploy.go`, `listingScope` and `emitListings`, can use a directory. |
@@ -209,3 +210,42 @@ response at 64 MiB. Those ceilings do not make a large packet useful.
 `report/finding_types.go`, `findingTypeIDs`, can distinguish stored and reflected output and
 can append a second classification. `packet_locations.go`, `useEvidence`, supplies coordinates.
 None establishes a complete caller list, the intended contract or that one edit suffices.
+
+## 7. What does the scanner collect without framework names?
+
+Added 2026-12-17 against `fef2aa39`. Since the function entries, each language reader records
+the lines that hand a function of the project to code outside the project. That code names no
+framework: `function_uses.go` in `langjs`, `langpy` and `langphp`, `langphp/function_handed.go`
+and `analysis/function_mentions.go`.
+
+| Evidence kind today | What the line is | Example |
+| --- | --- | --- |
+| `function_reference` | The function is an argument or a return value | `app.use(requireLogin)` |
+| `function_mark` | A decorator or attribute on the function or its class | `@app.before_request` |
+| `base_class` | The class extends a class of a package | `class Sub implements EventSubscriberInterface` |
+| `package_import`, `function_import` | Where the package or the class comes from | `from django.dispatch import receiver` |
+| `function_mention` | Another file names the function, its class or its file, found by a text search | a class name in a configuration file |
+
+In a free scan of the Django sample a middleware function is already a function entry. It was
+found through the line that returns it. No Go code knows what a Django middleware is.
+
+Three limits matter for [06](06-middleware.md).
+
+- The collection starts at a dangerous call. A registered function without one is not listed.
+- At most eight lines are kept for one function. A further line is cut without a count today.
+  [Issue 328](https://github.com/zazzcode/zazzles/issues/328) plans the count and the
+  collection for methods handed through their class or instance.
+- Python and PHP build the uses of all functions once for a scan. JavaScript resolves the uses
+  of one function on demand. Asking for many functions has a cost that 06 measures.
+
+Readers that name a framework exist and stay. They are not extended or removed by this bundle.
+
+| Existing reader | What it knows by name |
+| --- | --- |
+| `langjs/{express_access,middleware_context,router_mounts}.go` | The order of an Express chain and which mount covers which route |
+| `langjs/{next_config,next_stages}.go` | The Next.js project middleware file and its matcher |
+| `langjs/{graphql_entries,grpc_entries}.go` | Resolvers and service methods of the libraries they read |
+
+A free scan of the NestJS development application of 2026-12-17 gives 166 entries: 140 routes known
+only by their form and 26 function entries. No reader names NestJS. None of the seven
+settings in the sample's own catalog is recorded.

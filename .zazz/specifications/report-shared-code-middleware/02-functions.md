@@ -82,11 +82,11 @@ one line of why. M means modify and N means new.
 ## 4. Decisions
 
 - Follow the [language-independent terms](design.md#shared-code-across-languages).
-  **A callable is named** when it is a declaration, or when it is bound to a single
-  identifier or to a member with a fixed name: a target made of fixed names only, with no
-  index and no computed part, such as `exports.index = function …`, `this.x = () => …`,
-  `$this->cb = function …` or `obj.cb = lambda …`. The label is the name or the target as
-  written. The identity stays the range of the expression, so a label never groups two
+  **A callable is named** when it is a declaration, a function expression with its own name
+  (`function each() {…}`, wherever it stands), or the right side of a plain assignment or
+  declaration whose left side is made of name tokens only, with no index and no computed part, such as `exports.index = function …`, `this.x = () => …`,
+  `$this->cb = function …` or `obj.cb = lambda …`. The label is the name, or the target's name tokens joined as
+  written, without whitespace or comments; a label that cannot be saved gives no reference. The identity stays the range of the expression, so a label never groups two
   definitions. An unnamed `export default` callable gets the label `default`, the name the
   language gives the export. A PHP method's label is `Class::method`, with the class as
   declared in its node and no namespace; the ID carries the file, so nothing collides. Include a method's
@@ -95,7 +95,7 @@ one line of why. M means modify and N means new.
 - Use the function node span, including its signature. For a bound expression take the name
   from the enclosing binding and the span from the expression. Ignore call-site aliases and
   computed properties. Stop at an unbound anonymous callable. Do not attribute its work to
-  a named wrapper outside it. **A callable returned by another function gets no
+  a named wrapper outside it. **A callable without a name returned by another function gets no
   reference**: naming it after its factory would attribute its work to a wrapper. The caller
   audit reports, for each application, how many uses end at a returned function, at an
   argument and at another unnamed place, for the owner at the checkpoint after 05.
@@ -282,7 +282,9 @@ needs its row. Section 3: only `architecture_baseline_test.go` and `shared_helpe
 change; all seven shared code captures and step 01's five setting captures gain the new
 fields, while step 01's parity and scope pins stay byte equal; the new fixture folder
 `operation-function/`. Section 4 (lead decisions): a callable bound to a member with a fixed
-name is named, labelled as written; an unnamed default export is `default`; a PHP method is
+name is named, labelled as written; after review pass 1 of the 02 build, one rule by name
+tokens replaces the node-kind lists, and a function expression with its own name is named
+wherever it stands; an unnamed default export is `default`; a PHP method is
 `Class::method` without namespace; a returned function gets no reference and the audit
 counts it; one rule for every use. 02.4 leaves out work IDs and digest pins when comparing
 with a stripped copy. Section 8 takes the look-up by byte offsets.

@@ -138,13 +138,10 @@ one line of why. M means modify and N means new.
   with file, start byte, end byte, type and optional setting target. Append the local owner ID
   on all local results, as defined in the design. Every result whose record has reliable
   coordinates carries `zazzlesProblem/v1`, a single record included; only a record without
-  coordinates has none, and only the old key may be missing. A single record has an old key
-  only when it is an outbound observation with a proof. Test `sinkGroupFingerprint` and
-  `outboundObservationKey` separately. Keep an old key on an equivalent one-to-one result.
-  Every other old key of the members goes to `scan.previousFingerprints`, an object from the
-  old key name to a sorted list of old values. `scan.previousProblemKeys` holds
-  `zazzlesProblem/v1` values only and stays unwritten until 07; this step tests that no
-  result has it. Document possible alert churn without a promise: GitHub code scanning uses
+  coordinates has none. SARIF keeps only `zazzlesProblem/v1`: no result carries an earlier
+  key, and there is no `scan.previousFingerprints` (owner direction, no compatibility for
+  saved reports). `scan.previousProblemKeys` holds `zazzlesProblem/v1` values only and stays
+  unwritten until 07; this step tests that no result has it. Document possible alert churn without a promise: GitHub code scanning uses
   only `primaryLocationLineHash`, which zazzles never wrote, so neither old key was its alert
   identity, but merged results or a result that keeps the worst member's rule can still
   move an alert. No host was tested.
@@ -178,7 +175,7 @@ change log before a material change. A cost signal alone calls for investigation
 | 04.3 | A rule 2 report with an empty index is valid. A report of another rule, a newer one included, gets in both readers and in the page and SARIF paths of this step the one message of [design 2.5](design.md#25-identity-validation-and-compatibility), which names the rule and asks for a rescan, and no view; the existing tests of today's rule 1 code pass unchanged. v1 packet clients still read rule 2 captures. | `TestCardOtherRule`, existing `TestScanPacketSharedPlaces` |
 | 04.4 | Prepared bundle and standalone export agree for identical final inputs. Native HTML and SARIF never revise a saved outcome; SARIF of a native report runs no `Enrich`. Regeneration leaves original data intact and makes no request. | `TestCardBundlePreparedOnce`, existing `TestSavedSARIFExportMakesNoJudgeRequest` |
 | 04.5 | Mixed statuses yield one problem result with correct priority, members, proofs, flows and rule definitions. Settings and included pages agree with HTML. No registration-only result. | `TestSARIFHomeCoverage` and existing `TestSARIFStatusAndRouteEvidence` |
-| 04.6 | Changing caller or status keeps the new shared problem key. A moved file, other site, type or setting target differs. Ambiguous old keys go to `scan.previousFingerprints` and carry no promise of continuity. No result has `scan.previousProblemKeys`. Every result with reliable coordinates, a single record included, has the new key. | `TestSARIFProblemMigration` |
+| 04.6 | Changing caller or status keeps the new shared problem key. A moved file, other site, type or setting target differs. No result has a key other than `zazzlesProblem/v1`, `scan.previousFingerprints` or `scan.previousProblemKeys`. Every result with reliable coordinates, a single record included, has the new key. | `TestSARIFProblemMigration` |
 | 04.7 | In `shared-code-capture/rule2/cards/`, `page-pin.json` lists the setting groups in page order, each by its key (`analysis.SettingGroupKey`, the one definition of a setting group in [design 2.5](design.md#25-identity-validation-and-compatibility)) with its kind, the setting targets of its records as data, its use IDs and its problem keys, and for each card its row position in the shared code part, its Findings, Review and Protected counts, its entry counts and the `zazzlesProblem/v1` keys of its SARIF results. The test fails when the rendered HTML, `BuildHomes` or the SARIF export of the same capture disagrees with the pin; the existing `-update-shared-code-capture` flag rewrites the capture and the pin together. The same test writes `setting-scope/page-pin-php.json`, the setting groups of 01's `capture-php.json` in the same form: one application with settings under `project`, `deployment` and `when@prod` is one group, and the groups `public` and `docs`, whose reach is not recorded, have equal counts. It also writes `setting-scope/capture-php-rangeless.json` (section 3) and its pin `setting-scope/page-pin-php-rangeless.json`: the two settings without reliable coordinates are two groups of their own, each keyed by `SettingGroupKey` of its `record <finding ID> 0` name. | `TestCardPagePin` |
 | 04.D | A reader can reconcile a mixed-outcome example across HTML, text, saved JSON and SARIF and interpret a prior export. | [User guide walkthrough](README.md#user-guide-walkthrough) 04 |
 | 04.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
@@ -313,3 +310,7 @@ settings without reliable coordinates, and its pin `page-pin-php-rangeless.json`
 step adds give a report of another version or rule one rescan message and derive no view,
 notice or problem key; 04.3 tests it as `TestCardOtherRule`; the rule 1 captures and checks
 stay as today's code until their own issue.
+
+2026-12-18 · PR 351 review pass 1 · Section 4 and 04.6: SARIF keeps only
+`zazzlesProblem/v1`; no earlier key is kept on a one-to-one result and there is no
+`scan.previousFingerprints` (owner direction, no compatibility for saved reports).

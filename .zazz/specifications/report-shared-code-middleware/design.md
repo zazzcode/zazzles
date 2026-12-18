@@ -703,10 +703,9 @@ is added or a group of step 08 is chosen.
 For `zazzlesProblem/v1` hash compact Go JSON [file, start byte, exclusive end byte, primary type].
 Append the setting target [kind, application ID or null, effective qualifier or null, sorted
 exact entry IDs or null] for settings. For local results append the owner entry ID.
-Every result whose record has reliable coordinates carries the key, a single record included; without reliable coordinates omit it. Exclude status, incidental callers, representative and card ID. Keep a legacy key alongside it only for a unique one-to-one predecessor with the same meaning. `sinkGroupFingerprint` omits status, while
-`outboundObservationKey` includes it. Two old alerts cannot both be guaranteed to survive a merge. From step 04 the old keys of ambiguous cases go to
-`scan.previousFingerprints`, an object from the old key name to a sorted list of old values. `scan.previousProblemKeys` holds `zazzlesProblem/v1` values only
-and is written from step 07 only, as above. Publish a migration note. Compare exports for caller changes, status changes, file moves and mixed proofs. No claim
+Every result whose record has reliable coordinates carries the key, a single record included; without reliable coordinates omit it. Exclude status, incidental callers, representative and card ID. From step 04 SARIF keeps only `zazzlesProblem/v1`: no
+earlier key (`zazzlesSinkGroup/v1`, `zazzlesOutboundGroup/v1`) is carried and there is no `scan.previousFingerprints` (owner direction, no compatibility for
+saved reports). `scan.previousProblemKeys` holds `zazzlesProblem/v1` values only and is written from step 07 only, as above. Publish a migration note. Compare exports for caller changes, status changes, file moves and mixed proofs. No claim
 about a host's alert continuity without a host test. GitHub code scanning uses only `primaryLocationLineHash`, which zazzles never wrote, so neither old key was
 its alert identity; merged results or a result that keeps the worst member's rule can still move an alert. Do not emit fixes or middleware-only results.
 

@@ -334,7 +334,7 @@ what to do next and what remains unknown**. For 01, 03, 05 and 07 also check tha
 “Where each problem is shown” in the [results guide](../../../docs/scan/interpreting-results.md),
 linked from the Code Scan guide, the settings and shared code sections and the glossary,
 states the one-home rule as far as that step has built it. Check old output where the wording changes.
-Remove superseded instructions in the same change. Older reports are not read before 1.0.0
+Remove superseded instructions in the same change. Older reports are not read
 ([design 2.5](design.md#25-identity-validation-and-compatibility)): the guides say that a report of
 another version asks for a rescan, and keep no qualification for older reports. Run the [documentation gates](#implementation-gates), including
 `go test ./tools/docguard -count=1`. Missing or misleading guidance fails the slice.
@@ -449,7 +449,7 @@ Decision of 2026-12-18.
 
 | Decision | Consequence |
 | --- | --- |
-| 20 | Older reports are not read before 1.0.0 (owner: “We have not released 1.0.0, so all can be how we want; don't worry about the past”). A reader given a report of another schema, presentation or `shared_code` rule says so and asks for a rescan; it never converts. New saved facts may be required. Unknown words inside a report of this build are still never rejected. The rule is in [scan design](../../standards/scan-design.md#saved-records-are-contracts) and [design 2.5](design.md#25-identity-validation-and-compatibility); the existing compatibility code is removed under its own issue. |
+| 20 | Older reports are not read (owner, 2026-12-18: no backward compatibility for saved reports at this time). A reader given a report of another schema, presentation or `shared_code` rule says so and asks for a rescan; it never converts. New saved facts may be required. Unknown words inside a report of this build are still never rejected. The rule is in [scan design](../../standards/scan-design.md#saved-records-are-contracts) and [design 2.5](design.md#25-identity-validation-and-compatibility); the existing compatibility code is removed under its own issue. |
 
 The owner confirmed decision 12 and decided decisions 14, 17 and 18 on 2026-12-17 and delegated decision 19 to the architect the same day. The held-out
 procedure of decision 16 is the architect's recommendation, recorded here for the owner's
@@ -732,4 +732,4 @@ the pins of 04.7, which gain a capture with two such settings; `scanmeaning.Answ
 the words of an answer and whether the status is printed with them, which ends the family of
 passes 4, 7, 8 and 9; `TestProtectionWordsHaveMeaning` lives in `scan/internal/judge`, resolves
 types and takes the choices of a copied answer; the three package lists name the new package.
-With the fix the owner set decision 20: older reports are not read before 1.0.0.
+With the fix the owner set decision 20: older reports are not read.

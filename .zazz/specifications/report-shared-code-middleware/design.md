@@ -381,8 +381,7 @@ included-page relation. Reject missing, doubled, split, misplaced or forged memb
 consumer may recompute a different home as a fallback for an invalid known rule. The Agent verifies relations, then follows the saved index. The scanner alone
 builds it. No reader can establish from JSON alone that a source label is truthful. Preserve the distinction between consistent records and a trusted capture.
 
-**Older reports are not read** (owner, 2026-12-18: “We have not released 1.0.0, so all can be how we want; don't worry about the
-past”; the rule is in [scan design](../../standards/scan-design.md#saved-records-are-contracts)). Each reader accepts the schema, the
+**Older reports are not read** (owner, 2026-12-18; the rule is in [scan design](../../standards/scan-design.md#saved-records-are-contracts)). Each reader accepts the schema, the
 presentation and the `shared_code` rule that its own build writes. Given a report of another version, older or newer, a rule 1 file
 under a rule 2 build included, it says so once, names the version it found and asks for a rescan with this build; it never converts,
 regenerates, derives a local view or falls back. A step's new saved facts may be required under the rule they come with, and both

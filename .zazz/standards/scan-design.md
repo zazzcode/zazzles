@@ -148,8 +148,7 @@ on each model, so results from two judges do not add up
 ## Saved records are contracts
 
 `findings.json` has two readers: the scanner's saved-report validation and the Agent reader in
-`agent/internal/codescan`. **Until 1.0.0 there is no compatibility with older saved reports** (owner, 2026-12-18:
-“We have not released 1.0.0, so all can be how we want; don't worry about the past”):
+`agent/internal/codescan`. **Saved reports are not kept compatible across versions.** A reader supports the version its own build writes:
 
 - Both readers change in the same change. A saved fact MAY be required or renamed.
 - A reader given a report of another schema, presentation or rule version says so once, names the version and asks for a

@@ -99,7 +99,7 @@ means `scan/internal/report`, `C` means `agent/internal/codescan`. M means modif
 | N | `scan/internal/guidelines/` entry for the question, with its version | The fixed question text. |
 | M | `A/{registrations,registrations_test}.go` | Build the groups of a row and write a placement from an answer. Validation exists since 06. |
 | M | `R/{registrations,registrations_test}.go` | The words “model answer”, the count of a chosen group, the “not asked” state. |
-| M | `C/{registration_context,registration_context_test}.go`, `agent/cli/scan_packet_v2_test.go` | The Agent's own groups, count, `count_source` and `repair_order` from a placement with the source `model`, equal to the report's. |
+| M | `C/{registration_context,registration_context_test}.go`, `agent/cli/scan_packet_v2_test.go` | The Agent's own groups, count, `count_sources` and `repair_order` from a placement with the source `model`, equal to the report's. |
 | N | `scan/cli/registration_question_test.go` | Stub journeys and request parity. |
 | M | `docs/scan/{interpreting-results,decision-models,findings-schema}.md`, `docs/agent/code-scan-evidence.md`, `agent/assets/remediate/references/shared-code.md` | What a model answer on a row means and what it costs. |
 
@@ -178,8 +178,9 @@ the existing transport rules. No unrelated cleanup or refresh of published sampl
   “recorded”, and the kind of the group. The neighbors of 07 stay as they are. In the packet
   the same answer sets `entries_total` and `count_source` of the context row of
   [07](07-middleware-report.md#the-packet-shape): `model` for a group count, `ties` for the
-  count of the ties, null when not established. It moves the `card` item of the row in
-  `repair_order`. The Agent derives all of this from the saved placement, its group and the
+  count of the ties, null when not established. A chosen group can raise the entries behind
+  an operation inside the definition to two or more; its home, and so its `repair_order`
+  item, then moves from the entry to the card of its function, as for `publicScope`. The Agent derives all of this from the saved placement, its group and the
   saved rows itself, as the report does.
 - **Limits are kept.** A row with `lines_left_out`, `conditional` or `object_unresolved`
   is asked with that limit stated, and its answer is shown with the limit beside it.
@@ -217,7 +218,7 @@ same test or contract drift. Record the issue and obtain owner direction.
 | 08.4 | An offline scan and a scan with a judge that is not asked give the rows of 07 unchanged. | `TestRegistrationQuestionOff` |
 | 08.5 | The paid check of section 7 passed, with its count of requests and its table in the pull request. | Paid check record |
 | 08.6 | The held-out result passed under the rule of the held-out check, or the pull request says “held out: failed” or “not held out”. Neither of the two is a pass: acceptance then needs the owner's recorded word. | [Held-out check](00-performance.md#held-out-check) |
-| 08.7 | For each answer pair of the table, for a tied row, an untied row, an untied function-entry row and a report with no `applications` row, the packet's `entries_total`, `count_source`, wording source and `repair_order` equal the report's on the same input. Both readers build the same groups in the same order and count the same members of a saved group. | `TestPacketV2RegistrationAnswers` |
+| 08.7 | For each answer pair of the table, for a tied row, an untied row, an untied function-entry row and a report with no `applications` row, the packet's `entries_total`, `count_source`, wording source and `repair_order` equal the report's on the same input. Both readers build the same groups in the same order and count the same members of a saved group. When a chosen group raises the entries behind an operation to two or more, the home and the `repair_order` item of its records move from the entry to the card of its function in both. | `TestPacketV2RegistrationAnswers` |
 | 08.D | A reader can tell a model answer from a fact and knows that it protects nothing. | [User guide walkthrough](README.md#user-guide-walkthrough) 08 |
 | 08.P | Requests, added time and added bytes for each timed application recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 08.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
@@ -366,3 +367,6 @@ writes no application row for this step.
 
 2026-12-17 · Review pass 4 · A folder group is labelled, and saved, by the deepest folder
 that holds all its entries.
+
+2026-12-17 · Membership decision (decision 19) · A chosen group can raise the entries
+behind an operation to two or more; the home then moves to the card of its function.

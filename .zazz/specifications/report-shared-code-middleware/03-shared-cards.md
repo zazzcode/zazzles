@@ -100,8 +100,9 @@ explicitly scoped fixtures. M means modify and N means new.
   one repair is enough.
 - **Kind** is `Function` for a card with a function reference and `Code line` for a card
   without one. No other value in this step. An included file is no kind: it stays with its
-  page. [07](07-middleware-report.md#4-decisions) adds `Registered function`. Which row and
-  item hold a problem follows the one rule of [05 section 0](05-agent-packet.md#0-capability).
+  page. [07](07-middleware-report.md#4-decisions) adds `Registered function`, for a card
+  with `registered_in`. Which row and item hold a problem follows the one rule of
+  [05 section 0](05-agent-packet.md#0-capability).
 - **An entry row counts only the problems whose home it is.** The column “Shown
   elsewhere”, the seventh of the eight in place of “Entries behind it”, counts the distinct problems it reaches with a home on a card or at an
   including page. Its body lists “Shown elsewhere, reached by this entry”: one line for each
@@ -124,8 +125,8 @@ explicitly scoped fixtures. M means modify and N means new.
   Status chips are tinted pills, route links green monospace, and “Show more” a rounded button. Use the report's base
   variables. Each new color becomes a variable in `:root`. There is one palette. Settings
   already have the look from 01.
-- Give every finding occurrence exactly one home before using `grouped_into`. Use the design's
-  ordered partition and problem key. Count active problems once across outcomes. Show distinct
+- Give every finding occurrence exactly one home before using `grouped_into`. The same home
+  is the item of `repair_order`. Use the design's ordered partition and problem key. Count active problems once across outcomes. Show distinct
   entries per outcome and let overlaps be visible. Keep primary type separate from extra labels.
 - Index exact spans by file, digest and byte interval. Count distinct entry IDs, even when a
   single operation has several values. Use the quiet-inclusive collector in memory. Retain
@@ -340,3 +341,6 @@ rows, “Shown elsewhere”. No separate list of ten. Kinds `Function` and `Code
 problem follows the one rule of 05. “Shown elsewhere” is the seventh column of the entry
 tables, not a ninth. The cell and the caller list say “2 entries · 1 route · 1 function
 entry” without “recorded”, which the part's line says once.
+
+2026-12-17 · Membership decision (decision 19) · The home of a record is its item in
+`repair_order`. Kind “Registered function” is for a card with `registered_in`.

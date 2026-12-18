@@ -279,8 +279,8 @@ own claim, and what it checks is not read here.
 
 Save one roster for each object and never one for each row. A function handed to an object with 2,000 entries costs one reference. A function in the registration
 of twelve routes is twelve rows with one entry each. The reader groups rows by definition. Join a registered definition to problems by position only: a use belongs
-to it when the sink lies inside the definition's span in the same file and digest. Never join by name or by a list of routes. The problem keeps its home under
-[section 3](#3-assigning-homes-and-counting-problems). A tie adds no caller to a card.
+to it when the sink lies inside the definition's span in the same file and digest. Never join by name or by a list of routes. A tie adds no caller to a
+card. It adds an entry behind the place, and [section 3](#3-assigning-homes-and-counting-problems) counts it.
 
 Budgets are 64 saved lines for one definition and 512 untied rows for one scan. The scan-wide cut is `shared_code.untied_left_out`. Count the two arrays and
 every reference against the existing reader budgets. `SelectEntries` keeps only present entry IDs on objects and rows.
@@ -359,7 +359,9 @@ services with identical labels.
    the full record set. Say “Also recorded through direct access” and link both ways. Without
    explicit include evidence avoid asserting how control reached the file. Two including pages,
    multiple possible owners or insufficient proof leave the shared operation on a card.
-5. Otherwise two or more entries put the operation on a card. Group by referenced function ID,
+5. Otherwise two or more entries **behind** the operation put it on a card: the entries that reached it and, from rule 3, the entries
+   behind the innermost registered definition that holds it ([step 07](07-middleware-report.md#4-decisions)). A registration is never an
+   owner. The same home is the item of `repair_order` (decision 19). Group by referenced function ID,
    falling back to one card per precise operation. Leave one-entry operations with their route.
    A wrapper or transfer by itself cannot own a problem. An operation inside one follows the
    same rule as any other. A wrapper used by 64 routes must never acquire their 118 handler rows.
@@ -487,7 +489,7 @@ handler reaches one. A person or the repair Agent who orders the work needs that
 | Shared card | The distinct recorded entries of its roster | Problem counts by worst outcome on the row; distinct entries for each outcome on each problem line |
 | Application setting | The distinct members of its application, or “reach not recorded” | The setting's own status |
 | Setting for a group | Its exact members, or its qualifier when members are not listed | The setting's own status |
-| Registered function with a problem inside | Only entries tied by the two ties of [06](06-middleware.md#4-decisions): entries tied by their own lines, entries on its object and on objects handed to it, each named as such. An untied function says “Entries behind it: not established”. After [08](08-registration-question.md), the model can pick one listed group of entries, and its members are the count, marked as such | The outcomes of the problems inside |
+| Card of a registered function with a problem inside | The card of the function. Its count is the union of its roster and the entries tied by the two ties of [06](06-middleware.md#4-decisions): entries tied by their own lines, entries on its object and on objects handed to it, each source named. After [08](08-registration-question.md), the model can pick one listed group of entries, and its members join the union, marked as such. An untied function stays with its entry and says “Entries behind it: not established” | The outcomes of the problems inside |
 
 - Name the kinds when they are mixed: “44 entries · 42 routes · 2 function entries”.
 - Order the settings part and the shared code part as `repair_rank` orders their kinds: by entries with an active outcome, descending,
@@ -495,8 +497,7 @@ handler reaches one. A person or the repair Agent who orders the work needs that
   For a registered function with an active problem inside, every entry behind it counts as an entry with an active outcome: the
   repair inside the function reaches each of them. Its two numbers are therefore equal. Example · a card with 50 entries, 3 of them
   with an active outcome, stands below a registered function with 10 tied entries of the same worst outcome.
-- Unknown reach is a limit, not zero. A registered function whose entries are not established stands after every place with a known
-  count, in the rows below and in `repair_order`, and its entry's record says why.
+- Unknown reach is a limit, not zero. A registered function whose entries are not established stays with its entry and says so.
 - The shared code part starts in this order and says “Repair once, check each caller” in its muted line. There is no separate list.
   [Step 07](07-middleware-report.md#4-decisions) adds registered functions as rows, each its own row.
   Broad settings keep their own part above and their own counts. The packet carries the same order as `repair_order`.
@@ -645,7 +646,7 @@ under v2, with explicit unknowns.
             "entry_ids":["e1","e2"],"place_ids":["p1","p2"],"entries_omitted":0,
             "entries_total":2,"outcomes":{"needs_review":2}}],
   "repair_order":[{"kind":"card","id":"c1","place_kind":"shared_function","worst":"needs_review","entries_active":2,
-                   "entries_total":2,"count_source":"roster","entry_id":null,"function_id":"fn1","work_ids":["w1","w3","w4","w5"]}],
+                   "entries_total":2,"count_sources":["roster"],"entries_by_source":{"roster":2},"entry_id":null,"function_id":"fn1","work_ids":["w1","w3","w4","w5"]}],
   "registrations":null,"objects":null,"registration_context":null,
   "members":[
     {"use_id":"u1","finding_id":"f1","work_id":"w1","entry_id":"e1","status":"needs_review","selected":true},
@@ -681,8 +682,8 @@ requested entries with no work items. Keep the empty-selection and hold semantic
 Step 05 reserves four nullable fields and fixes no inner shape: `registrations`, `objects` and `registration_context` on the response and
 `registration_ids` on each entry. They are null before rule 3 and before [step 07](07-middleware-report.md#4-decisions), which defines their shape in the
 change that first writes them. Step 05 also names the optional keys and values that step 07 adds: `registered_in` on a selected item, the
-`repair_order` values `registered` for `place_kind` and `route_gap` for `kind`, null counts on a `registered` card whose entries are not
-established, and protection lines with the source `registration`.
+`repair_order` values `registered` for `place_kind` and `route_gap` for `kind`, `ties` and `model` in `count_sources`, and protection lines
+with the source `registration`.
 [Step 07](07-middleware-report.md#the-packet-shape) gives every key, type and nullability, with a worked
 example. In short, `registrations` and `objects` hold the rows and objects that the requested entries and the selected items' enclosing
 definitions refer to, once each. `registration_context` has one row for each registered definition, keyed by the `fn:v1:` ID of its span, with
@@ -704,15 +705,16 @@ than 256 items through these selectors comes in pages with the same cursor. Noth
 ([issue 338](https://github.com/zazzcode/zazzles/issues/338)).
 
 `repair_order` is the Agent's list: the referenced items in the order of `repair_rank` (kind, then entries with an active outcome, all
-entries, worst outcome and ID). Every referenced work ID is in exactly one item, by one rule: its setting group, else its saved card, else
-the innermost registered definition that holds its sink, else its route ([step 05](05-agent-packet.md#0-capability)). There are four
-kinds, also after step 07:
+entries, worst outcome and ID). Every referenced work ID is in exactly one item: the item of a record is its home of
+[section 3](#3-assigning-homes-and-counting-problems) (setting group, the page of an included file, the card of its place, or its entry),
+and nothing else groups work ([step 05](05-agent-packet.md#0-capability), decision 19). A registration is a fact about the entries behind
+a place, never an item. Selectors and index lines are queries and may overlap. There are four kinds, also after step 07:
 
 | Kind | What it is | `id` |
 | --- | --- | --- |
 | `setting` | One setting group: the setting records with one effective target. Ranked first, because one change covers the whole application or group. A setting without a recorded scope is its own item, “scope not recorded” | `setting:v1:` |
-| `card` | A shared place: one repair, then a check of each caller. `place_kind` is `shared_function` (a shared function, or the shared operation when no function is recorded), `registered` (from step 07: a saved card inside a registered definition, counted by its roster, or a registered definition that holds a flaw) or `included_file` | The saved card ID, otherwise the `fn:v1:` ID of the innermost registered definition |
-| `route` | A route's own problems | The entry ID |
+| `card` | A shared place: one repair, then a check of each caller. `place_kind` is `shared_function` (a shared function, or the shared operation when no function is recorded) or, from step 07, `registered` for a card with `registered_in`. Counted by the union of roster and ties, with `count_sources` and `entries_by_source` | The `card:v1:` ID |
+| `route` | The problems whose home is an entry of any kind, including an included file's records on its owning page and records with an unknown home | The entry ID |
 | `route_gap` | A route that lacks a function its similar routes have, from step 07: a problem at the route with status Review, found by comparison and not judged by the model | The `gap:v1:` ID |
 
 A route item with no record left is not written. A registration row without a flaw is a fact, not an item. A `route_gap` stands right after

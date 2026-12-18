@@ -11,22 +11,17 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 )
 
-// Kinds of a setting's reach. The producer that read the setting chooses
-// one; no code maps a scope text to a kind.
+// Kinds of a setting's reach (internal/scanmeaning). The producer that read
+// the setting chooses one; no code maps a scope text to a kind.
 const (
-	// SettingApplication is a project or deployment setting: it holds for
-	// the whole application, wherever the scanner recorded it.
-	SettingApplication = "application"
-	// SettingGroup is a setting for a bounded part of an application: a
-	// directory, a path prefix or another common registration.
-	SettingGroup = "group"
-	// SettingEntry is a setting written for one registration.
-	SettingEntry = "entry"
-	// SettingUnknown is a setting whose reach is missing, contradictory or
-	// unresolved.
-	SettingUnknown = "unknown"
+	SettingApplication = scanmeaning.SettingApplication
+	SettingGroup       = scanmeaning.SettingGroup
+	SettingEntry       = scanmeaning.SettingEntry
+	SettingUnknown     = scanmeaning.SettingUnknown
 )
 
 // SettingScope says how far a setting of the scanned application reaches.
@@ -302,17 +297,8 @@ func validSettingMembers(ids []string, entries map[string]bool) error {
 	return nil
 }
 
-// SettingHome is where a setting is shown: its kind, the application that
-// a proven root names, the qualifier that applies, the exact members of a
-// group or entry, and whether the scope was recorded by the producer or read
-// from an older report's configuration.
-type SettingHome struct {
-	Kind          string
-	ApplicationID string
-	Qualifier     string
-	EntryIDs      []string
-	Recorded      bool
-}
+// SettingHome is where a setting is shown (internal/scanmeaning).
+type SettingHome = scanmeaning.SettingHome
 
 // SettingHomeOf returns the home of a setting use; ok is false for any other
 // use. A use without a recorded scope comes from an older build: a project
@@ -326,11 +312,7 @@ func SettingHomeOf(u *CandidateUse, entry *EntryPoint) (SettingHome, bool) {
 	}
 	raw := u.Configuration.Scope
 	if s := u.SettingScope; s != nil {
-		h := SettingHome{Kind: s.Kind, ApplicationID: s.ApplicationID, Qualifier: s.Qualifier, EntryIDs: s.EntryIDs, Recorded: true}
-		if h.Qualifier == "" {
-			h.Qualifier = raw
-		}
-		return h, true
+		return scanmeaning.SettingHomeOf(&scanmeaning.SettingScope{Kind: s.Kind, ApplicationID: s.ApplicationID, Qualifier: s.Qualifier, EntryIDs: s.EntryIDs}, raw), true
 	}
 	switch {
 	case (raw == "project" || raw == "deployment") && !ScopeNamesPlace(u.Configuration.Check):
@@ -338,7 +320,7 @@ func SettingHomeOf(u *CandidateUse, entry *EntryPoint) (SettingHome, bool) {
 	case legacyMount(u, entry):
 		return SettingHome{Kind: SettingEntry, Qualifier: raw, EntryIDs: []string{u.EntryID}}, true
 	}
-	return SettingHome{Kind: SettingUnknown, Qualifier: raw}, true
+	return scanmeaning.SettingHomeOf(nil, raw), true
 }
 
 func legacyMount(u *CandidateUse, entry *EntryPoint) bool {
@@ -368,40 +350,11 @@ func PartitionSettings(r *AnalysisReport) map[string]SettingHome {
 }
 
 // SettingTarget is what a setting holds for, as one value of the problem key
-// (ProblemKey): its kind, the application, the qualifier and the exact
-// members, each null when it has none. Two records of one check at one place
-// with the same target are one setting problem.
-func SettingTarget(h SettingHome) []any {
-	target := []any{h.Kind, nil, nil, nil}
-	if h.ApplicationID != "" {
-		target[1] = h.ApplicationID
-	}
-	if h.Qualifier != "" {
-		target[2] = h.Qualifier
-	}
-	if len(h.EntryIDs) > 0 {
-		ids := slices.Clone(h.EntryIDs)
-		slices.Sort(ids)
-		target[3] = ids
-	}
-	return target
-}
+// (ProblemKey).
+func SettingTarget(h SettingHome) []any { return scanmeaning.SettingTarget(h) }
 
 // SettingGroupKey names the group of the settings part that a setting home
-// belongs to: one application, one scope (its qualifier and its members), or,
-// for a reach that is not recorded, the setting problem alone. problem is the
-// setting's problem key.
+// belongs to. problem is the setting's problem key.
 func SettingGroupKey(h SettingHome, problem string) string {
-	var raw []byte
-	switch h.Kind {
-	case SettingApplication:
-		raw, _ = json.Marshal([]any{SettingApplication, h.ApplicationID})
-	case SettingGroup:
-		target := SettingTarget(h)
-		raw, _ = json.Marshal([]any{SettingGroup, target[2], target[3]})
-	default:
-		raw, _ = json.Marshal([]any{SettingUnknown, problem})
-	}
-	sum := sha256.Sum256(raw)
-	return "setting:" + hex.EncodeToString(sum[:])
+	return scanmeaning.SettingGroupKey(h, problem)
 }

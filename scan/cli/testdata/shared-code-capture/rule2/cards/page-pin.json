@@ -4,11 +4,15 @@
   "settings": [
     {
       "row": 1,
-      "target": [
-        "application",
-        null,
-        "deployment",
-        null
+      "key": "setting:cfe27d5bedb51c534be6758b5b0e2702ed91cddca906e325350d94c0eeb01e35",
+      "kind": "application",
+      "targets": [
+        [
+          "application",
+          null,
+          "deployment",
+          null
+        ]
       ],
       "use_ids": [
         "candidate:v1:5a8f93fb6ef73ee92c3d3984b3dcc547b6c20f8f44773c3ade8878a8a542f62b",

@@ -835,13 +835,16 @@ type pagePin struct {
 	Cards          []pagePinCard    `json:"cards"`
 }
 
-// pagePinSetting is one setting group in page order. Target is the hash
-// input of a setting item's ID after "setting": the group's SettingTarget,
-// or "not_recorded" and the first use ID for a setting without a recorded
-// scope.
+// pagePinSetting is one setting group in page order, keyed by its
+// analysis.SettingGroupKey: one application holds one group, whatever the
+// targets of its settings. Targets lists, as data, the distinct targets of
+// its problems in problem order: each a SettingTarget, or "not_recorded"
+// and the use ID for a setting without a recorded scope.
 type pagePinSetting struct {
 	Row      int      `json:"row"`
-	Target   []any    `json:"target"`
+	Key      string   `json:"key"`
+	Kind     string   `json:"kind"`
+	Targets  [][]any  `json:"targets"`
 	UseIDs   []string `json:"use_ids"`
 	Problems []string `json:"problems"`
 }
@@ -879,19 +882,31 @@ func pagePinFromHomes(t *testing.T, r *analysis.AnalysisReport, raw []byte) page
 		}
 		return out
 	}
+	entryOf := map[string]*analysis.EntryPoint{}
+	for i := range r.Entries {
+		if _, seen := entryOf[r.Entries[i].ID]; !seen {
+			entryOf[r.Entries[i].ID] = &r.Entries[i]
+		}
+	}
 	for n, g := range h.Settings {
-		s := pagePinSetting{Row: n + 1, Problems: keys(g.Problems), UseIDs: []string{}}
+		s := pagePinSetting{Row: n + 1, Key: g.Key, Kind: g.Home.Kind, Problems: keys(g.Problems), UseIDs: []string{}, Targets: [][]any{}}
+		seen := map[string]bool{}
 		for _, p := range g.Problems {
 			for _, i := range h.Problems[p].Records {
 				s.UseIDs = append(s.UseIDs, r.Uses[h.Use[i]].ID)
 			}
+			u := &r.Uses[h.Use[h.Problems[p].Records[0]]]
+			home, _ := analysis.SettingHomeOf(u, entryOf[u.EntryID])
+			target := analysis.SettingTarget(home)
+			if !home.Recorded {
+				target = []any{"not_recorded", u.ID}
+			}
+			if raw := string(must(json.Marshal(target))); !seen[raw] {
+				seen[raw] = true
+				s.Targets = append(s.Targets, target)
+			}
 		}
 		slices.Sort(s.UseIDs)
-		if g.Home.Recorded {
-			s.Target = analysis.SettingTarget(g.Home)
-		} else {
-			s.Target = []any{"not_recorded", s.UseIDs[0]}
-		}
 		pin.Settings = append(pin.Settings, s)
 	}
 	kindOf := map[string]string{}
@@ -980,8 +995,8 @@ func TestCardPagePin(t *testing.T) {
 		for _, k := range pinProblem.FindAllStringSubmatch(html[m[1]:end], -1) {
 			got = append(got, k[1])
 		}
-		if s := pin.Settings[n]; html[m[2]:m[3]] != s.Target[0] || !slices.Equal(got, s.Problems) {
-			t.Errorf("setting group %d: page %s %v, pin %v %v", n+1, html[m[2]:m[3]], got, s.Target[0], s.Problems)
+		if s := pin.Settings[n]; html[m[2]:m[3]] != s.Kind || !slices.Equal(got, s.Problems) {
+			t.Errorf("setting group %d: page %s %v, pin %s %v", n+1, html[m[2]:m[3]], got, s.Kind, s.Problems)
 		}
 	}
 	cards := pinCardRow.FindAllStringSubmatchIndex(html, -1)
@@ -1054,6 +1069,46 @@ func TestCardPagePin(t *testing.T) {
 	slices.Sort(wantSettings)
 	if len(byCard) != len(pin.Cards) || !slices.Equal(settingKeys, wantSettings) {
 		t.Errorf("SARIF: %d cards, settings %v; pin %d cards, settings %v", len(byCard), settingKeys, len(pin.Cards), wantSettings)
+	}
+}
+
+// TestPagePinSettingGroupTargets: one application with settings under
+// several targets is one setting group, pinned by its group key, with each
+// target listed under it.
+func TestPagePinSettingGroupTargets(t *testing.T) {
+	raw, err := os.ReadFile("testdata/setting-scope/capture-php.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := analysis.ReadSaved(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pin := pagePinFromHomes(t, r, raw)
+	groupOf := map[any]string{}
+	most := 0
+	for _, g := range pin.Settings {
+		if g.Key == "" || len(g.Targets) == 0 {
+			t.Fatalf("group %+v", g)
+		}
+		most = max(most, len(g.Targets))
+		for _, target := range g.Targets {
+			if g.Kind != analysis.SettingApplication {
+				continue
+			}
+			// Every target of an application group names its application,
+			// and an application has one group.
+			if target[0] != analysis.SettingApplication || target[1] == nil {
+				t.Fatalf("target %v in application group %s", target, g.Key)
+			}
+			if key, seen := groupOf[target[1]]; seen && key != g.Key {
+				t.Fatalf("application %v in groups %s and %s", target[1], key, g.Key)
+			}
+			groupOf[target[1]] = g.Key
+		}
+	}
+	if most < 2 {
+		t.Fatalf("no group holds two targets: %+v", pin.Settings)
 	}
 }
 

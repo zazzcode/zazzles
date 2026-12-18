@@ -153,7 +153,9 @@ change log before a material change. A cost signal alone calls for investigation
 **User guide walkthrough 01.** In the results guide, explain why Code Scan reports a setting
 from the application and why its carrier route can be incidental. Follow the deployment and
 mount examples from 01.1 and the filtered selection in 01.3. Distinguish application files
-from the scanner's own options.
+from the scanner's own options. Add “Where each problem is shown” to the results guide with
+what is true after 01: a setting record is shown in the settings part, and every other record
+stays at its entry.
 Record the [public guide check](README.md#user-guide-walkthrough) before sign-off.
 
 Reuse `TestSymfonyConfiguration` and `TestDeployConfiguration` in `scan/internal/langphp`.
@@ -262,3 +264,5 @@ entries part and adds “Entries behind it”.
 
 2026-12-17 · Review pass 4 · 01.7 checks the eight columns and the three states of “Entries
 behind it”.
+
+2026-12-17 · Review pass 5 and owner request · 01: “Where each problem is shown” starts in the results guide.

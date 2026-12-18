@@ -180,7 +180,8 @@ the existing transport rules. No unrelated cleanup or refresh of published sampl
   [07](07-middleware-report.md#the-packet-shape): `model` for a group count, `ties` for the
   count of the ties, null when not established. A chosen group can raise the entries behind
   an operation inside the definition to two or more; its home, and so its `repair_order`
-  item, then moves from the entry to the card of its function, as for `publicScope`. The Agent derives all of this from the saved placement, its group and the
+  item, then moves from the entry to the card of its function, as for `publicScope`, and the
+  scanner saves that card under rule 4 of [07](07-middleware-report.md#2-invariants-and-cross-branch-contract). The Agent derives all of this from the saved placement, its group and the
   saved rows itself, as the report does.
 - **Limits are kept.** A row with `lines_left_out`, `conditional` or `object_unresolved`
   is asked with that limit stated, and its answer is shown with the limit beside it.
@@ -370,3 +371,5 @@ that holds all its entries.
 
 2026-12-17 · Membership decision (decision 19) · A chosen group can raise the entries
 behind an operation to two or more; the home then moves to the card of its function.
+
+2026-12-17 · Review pass 5 and owner request · a chosen group that moves a home makes the scanner save the card under rule 4 of 07.

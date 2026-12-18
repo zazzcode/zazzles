@@ -37,9 +37,10 @@ a route that lacks a function its similar routes have.
 1. `repair_order`, the page rows, `scan-index`, the packet's `home` and the totals all read
    one function, `home(record)`, of [design section 3](design.md#3-assigning-homes-and-counting-problems).
    No second rule exists beside it.
-2. The home is decided by the record's own operation, in this order: its setting group; else
-   the page that owns its included file; else the card of its place, when two or more
-   entries stand behind the operation; else its own entry.
+2. The home is decided by the record's own operation, in this order. A setting record: its
+   setting group, or the entry of its single mount, never a card. Every other record: the
+   page that owns its included file; else the card of its place, when two or more entries
+   stand behind the operation; else its own entry.
 3. A registration is a fact about entries, never an owner. The entries behind an operation
    are the distinct entries that reached it (the roster), together with the entries that
    [07](07-middleware-report.md#4-decisions) counts behind the innermost registered
@@ -184,7 +185,12 @@ explicitly scoped fixtures. M means modify and N means new.
 - **Carry the impact** ([design](design.md#impact-what-to-repair-first)). Each `cards`,
   `applications` and `setting_groups` row has `entries_total` and an `outcomes` object with
   distinct entries for each outcome over the full recorded roster, each entry counted once by
-  its worst outcome there. A mixed roster adds `kinds` with distinct entries for each entry
+  its worst outcome there. **One meaning per key:** `entries_total` of a `cards` row is the
+  same union as on its `repair_order` item; the roster and tie counts live only in
+  `entries_by_source`. The card's `entry_ids` list every entry behind it, and
+  `entry_sources` marks each tied or model entry by its source; `outcomes` cover the roster
+  entries only, because a tied entry has no result of its own, so their sum can be below
+  `entries_total`. A mixed roster adds `kinds` with distinct entries for each entry
   kind. Each `cards` row also has `problems` ([design](design.md#agent-packet)): one row for
   each problem, keyed by `zazzlesProblem/v1`, with its counts and work IDs. The counts come
   from the saved report and do not shrink when context is omitted.
@@ -210,8 +216,9 @@ explicitly scoped fixtures. M means modify and N means new.
   joined as a set with the entries behind the innermost registered definition of each
   operation from 07. `entries_active` is the distinct roster entries with an active outcome,
   joined with all of those tied entries when the problem they stand behind is active. With
-  no registration it is today's roster count. A setting, a route and a route gap have
-  `["roster"]`. Only a setting whose reach is not recorded has null counts and an empty list.
+  no registration it is today's roster count. A route and a route gap have `["roster"]`. A
+  setting has `["members"]`, the members of its application or group. Only a setting whose
+  reach is not recorded has null counts and an empty list.
   **Each referenced work ID is in exactly one item, by the rule of [section 0](#0-capability).**
   A `route` item with no record left is not written. A registration without a flaw is a
   fact, not an item.
@@ -253,7 +260,8 @@ explicitly scoped fixtures. M means modify and N means new.
 - **The `scan-index` command.** `scan-index` takes
   `{"schema":"zazzles.agent.scan-index/v1","capture":{…},"kinds":["setting","card"],"cursor":null}` and
   lists cards without item bodies. The kind `setting` lists setting groups the same way. Each line has `id`, `kind`, `path`, `start_line`, `worst`,
-  `entries_active` and `entries_total` (null for “not established”), `repair_rank`,
+  `entries_active` and `entries_total` (null only for a setting whose reach is not
+  recorded), `repair_rank`,
   `families`, the families of its records, `findings`, `review` and `protected`, the problem
   counts of the report's row, and `kinds` when the callers are mixed. `repair_rank` is the line's place, from 1, in the
   `repair_order` of the whole report, as if every item were selected. It is null for a line
@@ -360,9 +368,9 @@ change log before a material change. A cost signal alone calls for investigation
 | 05.9 | A selected local line returns its enclosing function and bounded other work with and without a shared card. Caller and home stay unchanged. Legacy, unknown and truncated cases are distinct. | `TestPacketV2LocalFunction` |
 | 05.10 | A card with 44 entries, 129 unselected members and a selected member past the cutoff reports `entries_total` 44 and the same outcome counts as the report. `repair_order` follows `repair_rank` on shuffled input, and its setting and card items equal the order of the settings part and of the shared code part. The registration keys are `null` and the schema rejects any other value for them. | `TestPacketV2Impact` |
 | 05.11 | Two records at one line, SQL injection judged `sufficient` and reflected output judged `insufficient`, have `protection_answer` `protects` and `does_not_protect`; a record judged `uncertain` and one whose request was not run have `not_judged`; a `not_applicable` record has `not_applicable`; a configuration record saved as `protected` has `protects`; an output record that the scanner settled as Protected without a request has `protects` with `answer_source` `without_model_request`. An unknown value is rejected. A control line on their entry is one `protections` row with `runs_here`, both work IDs and no answer of its own. Its `prot:v1:` ID is recomputed from the row by both readers, and a changed byte offset is rejected. No text calls a line the protection or a route protected without the claim. | `TestPacketV2ProtectionPerClaim` |
-| 05.12 | `repair_order` has the four kinds and their keys with their nulls. Each referenced work ID is in exactly one item by the rule of section 0: a setting record in its `setting` item, one item per setting group with a `setting:v1:` ID that is equal on identical report bytes, a setting record without a recorded scope in its own item “scope not recorded”, a single-mount setting in its route item, a record on a card in the card item, an included file's records in the `route` item of its owning page, a record with an unknown home in its own entry's item, and none of them in another item; no item has the place kind `included_file`, an `fn:v1:` ID or null counts except a setting with unrecorded reach; a route left without records has no item. Items follow `repair_rank`: settings, cards, routes, each by active entries, all entries, worst and ID, null counts after known ones, and a gap right after its route or after the last card. | `TestPacketV2RepairList` |
+| 05.12 | `repair_order` has the four kinds and their keys with their nulls. Each referenced work ID is in exactly one item by the rule of section 0: a setting record in its `setting` item, one item per setting group with a `setting:v1:` ID that is equal on identical report bytes, a setting record without a recorded scope in its own item “scope not recorded”, a single-mount setting in the item of its mount's entry and never on a card, also on a place that two entries reach, a record on a card in the card item, an included file's records in the `route` item of its owning page, a record with an unknown home in its own entry's item, and none of them in another item; no item has the place kind `included_file`, an `fn:v1:` ID or null counts except a setting with unrecorded reach; a route left without records has no item. Items follow `repair_rank`: settings, cards, routes, each by active entries, all entries, worst and ID, null counts after known ones, and a gap right after its route or after the last card. | `TestPacketV2RepairList` |
 | 05.13 | `card_ids` selects every item of two cards with their callers. Each validation step fails with its own text in the stated order: two selectors, 0 and 257 IDs, unsorted, duplicate, unknown card, a cursor of another report. A card of 600 items comes in pages of 256, 256 and 88 items that together select each item once. `work_ids` and `entry_ids` keep their results; an `entry_ids` selection of 257 items fails with its limit text after steps 1 to 4, and a `cursor` with either fails with its text. | `TestPacketV2SelectCards` |
-| 05.14 | `scan-index` on 600 cards gives three pages of 256, 256 and 88 lines by `repair_rank` over the whole report, with no item bodies. A line that is no item has a null rank and follows the ranked lines by ID. A `setting` line comes before every card line and lists its `work_ids`, and selecting those work IDs returns the group's records. The cursor resumes exactly and is rejected for another report. Lines of not-established counts show null. | `TestScanIndexPages` |
+| 05.14 | `scan-index` on 600 cards gives three pages of 256, 256 and 88 lines by `repair_rank` over the whole report, with no item bodies. A line that is no item has a null rank and follows the ranked lines by ID. A `setting` line comes before every card line and lists its `work_ids`, and selecting those work IDs returns the group's records. The cursor resumes exactly and is rejected for another report. A setting line whose reach is not recorded shows null counts; no card line has them. | `TestScanIndexPages` |
 | 05.15 | The existing Agent tests pass unchanged. Every v1 request gives a byte-identical response before and after on the saved reports used for parity, and intake, lookup, binding, comparison, rescan verification and history checkpoints are unchanged. | Existing `agent/...` suites and `TestPacketNoLoss` |
 | 05.16 | For each card, the `scan-index` line and the HTML row of the same report give the same problem counts, entry counts and rank. Each `cards` row lists its `problems` by `zazzlesProblem/v1` key, equal to the SARIF keys of the same report. | `TestScanIndexMatchesPage` |
 | 05.D | A reader can separate packet context from assigned work and find omitted callers in the full result. | [User guide walkthrough](README.md#user-guide-walkthrough) 05 |
@@ -373,7 +381,9 @@ change log before a material change. A cost signal alone calls for investigation
 
 **User guide walkthrough 05.** Follow the public Agent guide from a single selected item to a
 second caller and back. Compare both packet versions, an omission notice and the per-item
-verification instructions. Link back to the scan guide's Shared code section. Keep the
+verification instructions. Link back to the scan guide's Shared code section. Check the
+Agent guide's paragraph: each work ID is in exactly one repair item, its home, and selectors
+and index lines are queries that may overlap. Keep the
 installed guidance consistent.
 Record the [public guide check](README.md#user-guide-walkthrough) before sign-off.
 
@@ -506,3 +516,9 @@ is its home, and nothing else groups work. A registration is a fact about the en
 a place, never an owner: the innermost registered definition is no longer a step of the
 rule, and no item has an `fn:v1:` ID, null counts or the place kind `included_file`. A card
 counts the union of its roster and its ties, with `count_sources` and `entries_by_source`.
+
+2026-12-17 · Review pass 5 · The rule names the single-mount setting: its mount's entry,
+never a card. A `cards` row carries the same union in `entries_total` as its item; roster
+and tie counts are in `entries_by_source`, and tied entries are in `entry_ids`, marked in
+`entry_sources`. A setting counts `["members"]`. Only a setting with unrecorded reach has
+null counts, also in the index.

@@ -279,8 +279,8 @@ own claim, and what it checks is not read here.
 
 Save one roster for each object and never one for each row. A function handed to an object with 2,000 entries costs one reference. A function in the registration
 of twelve routes is twelve rows with one entry each. The reader groups rows by definition. Join a registered definition to problems by position only: a use belongs
-to it when the sink lies inside the definition's span in the same file and digest. Never join by name or by a list of routes. A tie adds no caller to a
-card. It adds an entry behind the place, and [section 3](#3-assigning-homes-and-counting-problems) counts it.
+to it when the sink lies inside the definition's span in the same file and digest. Never join by name or by a list of routes. A tie adds an entry behind
+the place: it is listed with the card's callers, marked by its source, has no result of its own, and [section 3](#3-assigning-homes-and-counting-problems) counts it.
 
 Budgets are 64 saved lines for one definition and 512 untied rows for one scan. The scan-wide cut is `shared_code.untied_left_out`. Count the two arrays and
 every reference against the existing reader budgets. `SelectEntries` keeps only present entry IDs on objects and rows.
@@ -310,7 +310,10 @@ supply a valid function label omits the reference. Use the existing safe path, d
 reference must contain the sink. Require unique IDs, no unused definitions, no dangling references, sorted unique ID lists and tables by ID, included pages by place
 ID, and the existing order for `places`. Count all new tables and references against existing reader budgets. For rule 3 both readers also check that every
 object and entry reference resolves, that a row with entries of its own lines or an object is not counted as untied, that each kind and limit is a known value
-and that a `placement` has a known source and values.
+and that a `placement` has a known source and values. For rule 4 ([step 07](07-middleware-report.md#2-invariants-and-cross-branch-contract))
+both readers recompute the ties from rule 3 and accept a saved card that exists only by ties exactly when two or more entries stand behind
+its operation, with `count_sources` and `entries_by_source` equal to the recomputed counts. The scanner's `A/homes.go` writes these cards;
+the Agent only follows the saved cards and the saved index.
 
 | Boundary | Responsibility |
 | --- | --- |
@@ -361,7 +364,8 @@ services with identical labels.
    multiple possible owners or insufficient proof leave the shared operation on a card.
 5. Otherwise two or more entries **behind** the operation put it on a card: the entries that reached it and, from rule 3, the entries
    behind the innermost registered definition that holds it ([step 07](07-middleware-report.md#4-decisions)). A registration is never an
-   owner. The same home is the item of `repair_order` (decision 19). Group by referenced function ID,
+   owner. The same home is the item of `repair_order` (decision 19). From step 07 the scanner saves a card that exists only by ties in
+   `shared_code.cards` under rule 4, with its operation's `places` row, so that every reader and SARIF follow the saved card. Group by referenced function ID,
    falling back to one card per precise operation. Leave one-entry operations with their route.
    A wrapper or transfer by itself cannot own a problem. An operation inside one follows the
    same rule as any other. A wrapper used by 64 routes must never acquire their 118 handler rows.
@@ -442,8 +446,8 @@ and definitions separately.
    (Findings, Review, Protected), entries behind it and categories, under the same column header
    as the entries part. Opening it reveals operations in line order, each excerpt once, then one
    block for each problem, worst first, then one list of callers for the place.
-   With [step 07](07-middleware-report.md#4-decisions) a registered function with a problem inside and tied entries is a card here too, with
-   “Also used by” and “Similar routes without it”. A flaw inside a middleware or protection stands on that card. Before rule 3 exists the
+   With [step 07](07-middleware-report.md#4-decisions) a problem inside a registered function is on a card here when two or more entries
+   stand behind its operation, roster and ties joined, with “Also used by” and “Similar routes without it”. A flaw inside a middleware or protection stands on that card. Before rule 3 exists the
    part says once that registered functions were not recorded.
 3. **Routes** (the entries part) retains its two tables, “Server / API entries” and “Browser / client-side”, other entry kinds, registration
    locations, sorting, gaps and entries with no local problem. A row counts only its own problems, a route gap included, and the
@@ -454,8 +458,8 @@ and definitions separately.
    addressable summary, its own gaps and access to settings. With step 07 each route record also shows the registered functions of its own
    lines and its object, whether they run (“not established” or “conditional” unless a placement says so), and a function that similar routes
    on its object have and it does not: a route gap, a problem at the route with status Review, “found by comparison, not judged by the
-   model”. A registered function whose entries are not established and a registered function without a problem inside have no card:
-   their facts stand here.
+   model”. A problem with fewer than two entries behind its operation stays here, and so do the facts of a registered function without
+   a problem inside; “not established” then describes the tie count on the record.
 
 **The look of the page** (owner, 2026-12-17: the page looks like the owner's mock-up, colors included). The reference is the owner's
 mock-up, kept in the lead's record outside the repository. This description and its named variables are binding; the mock-up gives the
@@ -489,7 +493,7 @@ handler reaches one. A person or the repair Agent who orders the work needs that
 | Shared card | The distinct recorded entries of its roster | Problem counts by worst outcome on the row; distinct entries for each outcome on each problem line |
 | Application setting | The distinct members of its application, or “reach not recorded” | The setting's own status |
 | Setting for a group | Its exact members, or its qualifier when members are not listed | The setting's own status |
-| Card of a registered function with a problem inside | The card of the function. Its count is the union of its roster and the entries tied by the two ties of [06](06-middleware.md#4-decisions): entries tied by their own lines, entries on its object and on objects handed to it, each source named. After [08](08-registration-question.md), the model can pick one listed group of entries, and its members join the union, marked as such. An untied function stays with its entry and says “Entries behind it: not established” | The outcomes of the problems inside |
+| Card of a registered function with a problem inside | The card of the function. Its count is the union of its roster and the entries tied by the two ties of [06](06-middleware.md#4-decisions): entries tied by their own lines, entries on its object and on objects handed to it, each source named. After [08](08-registration-question.md), the model can pick one listed group of entries, and its members join the union, marked as such. A problem with fewer than two entries behind its operation stays with its entry, which says “Entries behind it: not established” when the ties are unknown | The outcomes of the problems inside |
 
 - Name the kinds when they are mixed: “44 entries · 42 routes · 2 function entries”.
 - Order the settings part and the shared code part as `repair_rank` orders their kinds: by entries with an active outcome, descending,
@@ -497,7 +501,8 @@ handler reaches one. A person or the repair Agent who orders the work needs that
   For a registered function with an active problem inside, every entry behind it counts as an entry with an active outcome: the
   repair inside the function reaches each of them. Its two numbers are therefore equal. Example · a card with 50 entries, 3 of them
   with an active outcome, stands below a registered function with 10 tied entries of the same worst outcome.
-- Unknown reach is a limit, not zero. A registered function whose entries are not established stays with its entry and says so.
+- Unknown reach is a limit, not zero. A problem with fewer than two entries behind its operation stays with its entry, and the record
+  says when the tie count is not established.
 - The shared code part starts in this order and says “Repair once, check each caller” in its muted line. There is no separate list.
   [Step 07](07-middleware-report.md#4-decisions) adds registered functions as rows, each its own row.
   Broad settings keep their own part above and their own counts. The packet carries the same order as `repair_order`.
@@ -583,7 +588,7 @@ without contaminating JSON stdout.
 ```text
 To check   Settings 1   Shared problems 2 in 1 function   Local problems 0   Routes 42
 Settings   S1  Deployment · Review
-Shared     C1  notify() · lib/webhook.ts · 42 recorded routes
+Shared     C1  notify() · lib/webhook.ts · 42 entries
   18  Outbound request · Review       all C1 routes
   40  Sensitive data logging · Review all C1 routes
   C1 routes  E1 GET /one, E2 GET /two, … [abbreviated here]
@@ -612,6 +617,11 @@ Neither may embed registration rows or dangling references to them. Avoid a scan
     ]}
 }
 ```
+
+SARIF reads the saved cards, so a problem on a card that exists only by ties (rule 4 of step 07) is a card result with `scan.home`
+`shared`, its `scan.cardId` and the card form of the key, like any other card problem. Its key differs from the key of the same problem
+in a report without rule 4, or before an answer of step 08, which was the local form with the owner entry ID. That earlier key is kept as
+provenance by the rule for a one-to-one predecessor below, and the migration note says so.
 
 For `zazzlesProblem/v1` hash compact Go JSON [file, start byte, exclusive end byte, primary type].
 Append the setting target [kind, application ID or null, effective qualifier or null, sorted
@@ -692,7 +702,9 @@ scanner. Include selected entries plus up to 128 others for each object within t
 HTML report when available. It never authorizes opening an external URL. Avoid recursive expansion of registrations reached only through context.
 
 Each `cards`, `applications` and `setting_groups` row carries `entries_total` and `outcomes` over the full recorded roster, as
-[impact](#impact-what-to-repair-first) defines them, and `kinds` when the roster is mixed. Each `cards` row also has `problems`, one row for
+[impact](#impact-what-to-repair-first) defines them, and `kinds` when the roster is mixed. On a `cards` row `entries_total` is the union of
+roster and ties, as on its item; `entries_by_source` holds the counts by source, `entry_ids` every entry behind it with tied ones marked in
+`entry_sources`, and `outcomes` the roster entries only. Each `cards` row also has `problems`, one row for
 each problem with its `zazzlesProblem/v1` key, place, primary type, line, worst outcome, distinct entries for each outcome and work IDs:
 `{"key","place_id","type","start_line","worst","outcomes","work_ids"}`. The page, SARIF and the packet use this one key, and a problem inside
 a card is still queried by its `work_ids` like any other record. These counts do not shrink when context is omitted.

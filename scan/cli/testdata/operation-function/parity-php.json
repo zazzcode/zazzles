@@ -1,0 +1,67 @@
+{
+ "entries": [
+  "entry:v1:4bee537953ee64e7bcee207cc3637396978adfba1887fd77865eb184418d2e3f",
+  "entry:v1:9beaeceb533efe99cf5a866fba580363d799f822257522d41c788f6896214d9e",
+  "entry:v1:ced1bcf6f1bb5d337a58c761196a517f78d84d394348e01cfbeb093575241621",
+  "entry:v1:f2dbc83cd803ad6dc091c3ce18aa5a644c3c8df9858ccc179d4d44ece7b1013c"
+ ],
+ "records": [
+  {
+   "use": "candidate:v1:5a7f509d35c1fb3229b0df070ec369983ab8420057d2b9bc6333831c6588155f",
+   "entry": "entry:v1:f2dbc83cd803ad6dc091c3ce18aa5a644c3c8df9858ccc179d4d44ece7b1013c",
+   "invocation": "invocation:v1:286a86d461cee822b385a932b2c21e8dc213c660eca68e3e9660f0383becbdd8",
+   "finding": "finding:candidate:v1:5a7f509d35c1fb3229b0df070ec369983ab8420057d2b9bc6333831c6588155f",
+   "kind": "sql_query_candidate",
+   "record_type": "finding",
+   "status": "poor_practice",
+   "assessment": "completed",
+   "request_digest": "0ec65eef8c79e7caf283bcadeee14fbe7122904d565246cfe0b17244520e9246",
+   "strategy": "{\"primary\":\"bind-values\",\"also\":[],\"established\":true,\"basis\":\"practice_rule\",\"matched\":{},\"reason\":null}"
+  },
+  {
+   "use": "candidate:v1:933f2f03d96c27798227f97ae1d42f9f5377b1cf89f2d51c02172d72c45241f0",
+   "entry": "entry:v1:4bee537953ee64e7bcee207cc3637396978adfba1887fd77865eb184418d2e3f",
+   "invocation": "invocation:v1:8cd9424ddb39b83af604b368038d404fbf4407b6942efb00260494f7d48b1838",
+   "finding": "finding:candidate:v1:933f2f03d96c27798227f97ae1d42f9f5377b1cf89f2d51c02172d72c45241f0",
+   "kind": "sql_query_candidate",
+   "record_type": "finding",
+   "status": "poor_practice",
+   "assessment": "completed",
+   "request_digest": "f45acba217597ebeaf83a1e3ecd773971f2987765e4a17a0122d78b0a3e9f6bc",
+   "strategy": "{\"primary\":\"bind-values\",\"also\":[],\"established\":true,\"basis\":\"practice_rule\",\"matched\":{},\"reason\":null}"
+  },
+  {
+   "use": "candidate:v1:ec883d3a17d984da497601c6fc2cef68b6f2cf5fa7378ed06aca77e0f791b34a",
+   "entry": "entry:v1:4bee537953ee64e7bcee207cc3637396978adfba1887fd77865eb184418d2e3f",
+   "invocation": "invocation:v1:8cd9424ddb39b83af604b368038d404fbf4407b6942efb00260494f7d48b1838",
+   "finding": "finding:candidate:v1:ec883d3a17d984da497601c6fc2cef68b6f2cf5fa7378ed06aca77e0f791b34a",
+   "kind": "sql_query_candidate",
+   "record_type": "finding",
+   "status": "poor_practice",
+   "assessment": "completed",
+   "request_digest": "cfab318dbe551f47bc9dd2093772ab2aabb705b3c94ab17fa18421ca4d9b8175",
+   "strategy": "{\"primary\":\"bind-values\",\"also\":[],\"established\":true,\"basis\":\"practice_rule\",\"matched\":{},\"reason\":null}"
+  },
+  {
+   "use": "candidate:v1:fb98afc4c413c0012401b07750ddd578f7d48f867bc4af86cce68b1cf45d4408",
+   "entry": "entry:v1:ced1bcf6f1bb5d337a58c761196a517f78d84d394348e01cfbeb093575241621",
+   "invocation": "invocation:v1:9d58d9f8f1ca7be6ab36f8e22ae4b71fd16838a579dfca4884cf84e3b67cf3b7",
+   "finding": "finding:candidate:v1:fb98afc4c413c0012401b07750ddd578f7d48f867bc4af86cce68b1cf45d4408",
+   "kind": "sql_query_candidate",
+   "record_type": "finding",
+   "status": "poor_practice",
+   "assessment": "completed",
+   "request_digest": "cbf2c0838351d8187511059fde2c454827cca8ed3ed7af2ba68d197bb91f26a4",
+   "strategy": "{\"primary\":\"bind-values\",\"also\":[],\"established\":true,\"basis\":\"practice_rule\",\"matched\":{},\"reason\":null}"
+  }
+ ],
+ "requests": [
+  "0ec65eef8c79e7caf283bcadeee14fbe7122904d565246cfe0b17244520e9246",
+  "cbf2c0838351d8187511059fde2c454827cca8ed3ed7af2ba68d197bb91f26a4",
+  "cfab318dbe551f47bc9dd2093772ab2aabb705b3c94ab17fa18421ca4d9b8175",
+  "f45acba217597ebeaf83a1e3ecd773971f2987765e4a17a0122d78b0a3e9f6bc"
+ ],
+ "html_sha256": "2a440e4578e671324cf23b9c1e4dd1c1193214cbe37b590cd3b2fcebc4061d98",
+ "text_sha256": "7b4a1cc2b892ffd99a9cee2c8d11622b1ac166ef860e2422500877d47c7ce44c",
+ "sarif_sha256": "540d8d09c8c70790622d3a7dfb0e56213bf9897cc3a82033d19eb7e8cc3c1392"
+}

@@ -1,0 +1,49 @@
+{
+ "entries": [
+  "entry:v1:c13b99d8428ffadcd4a6b1e4ea76cd1cf8c34f303c2c97f3a567166570942bd5"
+ ],
+ "records": [
+  {
+   "use": "candidate:v1:39c6ba964fcbbf4e35ada9651c8ab35838dfc673f54636639d770340fc4a4284",
+   "entry": "entry:v1:c13b99d8428ffadcd4a6b1e4ea76cd1cf8c34f303c2c97f3a567166570942bd5",
+   "invocation": "invocation:v1:3b5a1b55ad3457c15971eb596ee19eb42b22f28e788fbc43e4d05271835a6754",
+   "finding": "finding:candidate:v1:39c6ba964fcbbf4e35ada9651c8ab35838dfc673f54636639d770340fc4a4284",
+   "kind": "ssrf_candidate",
+   "record_type": "analysis",
+   "status": "needs_evidence",
+   "assessment": "completed",
+   "request_digest": "33a9ed67a25504afbf478306475b4429d793786e76b152c871ea4e6f552f9672",
+   "strategy": "{\"primary\":\"restrict-destination\",\"also\":[],\"established\":false,\"basis\":\"kind\",\"matched\":{},\"reason\":null}"
+  },
+  {
+   "use": "candidate:v1:5066bb44ced3c420813a06926c865bd44a017e67fba0a48c49cc5b5d97487931",
+   "entry": "entry:v1:c13b99d8428ffadcd4a6b1e4ea76cd1cf8c34f303c2c97f3a567166570942bd5",
+   "invocation": "invocation:v1:3b5a1b55ad3457c15971eb596ee19eb42b22f28e788fbc43e4d05271835a6754",
+   "finding": "finding:candidate:v1:5066bb44ced3c420813a06926c865bd44a017e67fba0a48c49cc5b5d97487931",
+   "kind": "command_execution_candidate",
+   "record_type": "analysis",
+   "status": "needs_evidence",
+   "assessment": "completed",
+   "request_digest": "c099ceea512c5ed9c5c04bffa239a9b92c2c52ca612f526cb1e80a4b2a54f332",
+   "strategy": "{\"primary\":\"constrain-the-process-call\",\"also\":[],\"established\":false,\"basis\":\"kind\",\"matched\":{},\"reason\":null}"
+  },
+  {
+   "use": "candidate:v1:c84c0fc34b26a6b15fcd53f62352f14b2a0f21354ebdb20eee4cbdc6c10a4992",
+   "entry": "entry:v1:c13b99d8428ffadcd4a6b1e4ea76cd1cf8c34f303c2c97f3a567166570942bd5",
+   "invocation": "invocation:v1:3b5a1b55ad3457c15971eb596ee19eb42b22f28e788fbc43e4d05271835a6754",
+   "finding": "finding:candidate:v1:c84c0fc34b26a6b15fcd53f62352f14b2a0f21354ebdb20eee4cbdc6c10a4992",
+   "kind": "input_validation_candidate",
+   "record_type": "analysis",
+   "status": "needs_review",
+   "assessment": "not_run",
+   "strategy": "{\"primary\":\"enforce-the-field-policy\",\"also\":[],\"established\":false,\"basis\":\"kind\",\"matched\":{},\"reason\":null}"
+  }
+ ],
+ "requests": [
+  "33a9ed67a25504afbf478306475b4429d793786e76b152c871ea4e6f552f9672",
+  "c099ceea512c5ed9c5c04bffa239a9b92c2c52ca612f526cb1e80a4b2a54f332"
+ ],
+ "html_sha256": "898e406dfa2c837e39dd7f54c1683155f6df4e30543e9d33246fc2a84baf19b2",
+ "text_sha256": "8fac26b8247b02863b3b2dbf126b6dab3c1e00decf5e66bd4c45896a531ad97e",
+ "sarif_sha256": "e06a425e0ba2aa2b151011bc67be7618a1c4e95638023fa0ef1332cd5dd4a662"
+}

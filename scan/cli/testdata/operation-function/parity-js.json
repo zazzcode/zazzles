@@ -1,0 +1,106 @@
+{
+ "entries": [
+  "entry:v1:4417be87a0f7dcd3d8ce07ad763ad0a0f10c9f73b5839333fd451a347b37835e",
+  "entry:v1:49886a536f991af03fb7eca07aa941ed0738d74c6151f4da5bd160015f51951d",
+  "entry:v1:52c60a18fae62df4bea2b7a90a2b178adfdba080afc1fb5b9ec72136e082741f",
+  "entry:v1:5f4c54393ae016e9dc035d6ca6083c64129ff93029cd1b5e821538a537e83f56",
+  "entry:v1:dd0bec799c666cd5e92014d87a3a8505224a40be37ebf0cb9ed0cc0964af0f54"
+ ],
+ "records": [
+  {
+   "use": "candidate:v1:01069ae72fc2c3f42b14887669a26aa322dbbb772847f5788d3f464373baa51e",
+   "entry": "entry:v1:4417be87a0f7dcd3d8ce07ad763ad0a0f10c9f73b5839333fd451a347b37835e",
+   "invocation": "invocation:v1:48f08f0c6ebebb600d60750f50162a497be1054658d2a23579d58d8502bb9474",
+   "finding": "finding:candidate:v1:01069ae72fc2c3f42b14887669a26aa322dbbb772847f5788d3f464373baa51e",
+   "kind": "input_validation_candidate",
+   "record_type": "analysis",
+   "status": "needs_review",
+   "assessment": "not_run",
+   "strategy": "{\"primary\":\"enforce-the-field-policy\",\"also\":[],\"established\":false,\"basis\":\"kind\",\"matched\":{},\"reason\":null}"
+  },
+  {
+   "use": "candidate:v1:2ad738d08494e8bffef7b2a87d76f13c85f5de7c7b2e3bae8a0e575d5f6f805d",
+   "entry": "entry:v1:52c60a18fae62df4bea2b7a90a2b178adfdba080afc1fb5b9ec72136e082741f",
+   "invocation": "invocation:v1:e830618918949d1044f921ddbad9157aa3d94393c21026a0b9dc4217397cad28",
+   "finding": "finding:candidate:v1:2ad738d08494e8bffef7b2a87d76f13c85f5de7c7b2e3bae8a0e575d5f6f805d",
+   "kind": "command_execution_candidate",
+   "record_type": "analysis",
+   "status": "needs_review",
+   "assessment": "not_run",
+   "strategy": "{\"primary\":\"constrain-the-process-call\",\"also\":[],\"established\":false,\"basis\":\"kind\",\"matched\":{},\"reason\":null}"
+  },
+  {
+   "use": "candidate:v1:41e92fc1905cd84c33b9482dc0c7395fb9b41a3bd47112f2e50606426154836d",
+   "entry": "entry:v1:5f4c54393ae016e9dc035d6ca6083c64129ff93029cd1b5e821538a537e83f56",
+   "invocation": "invocation:v1:9329df3eed0bb1659cdd9abbb7c69ff56c9eb75ed06942453c80d685788f14d7",
+   "finding": "finding:candidate:v1:41e92fc1905cd84c33b9482dc0c7395fb9b41a3bd47112f2e50606426154836d",
+   "kind": "command_execution_candidate",
+   "record_type": "analysis",
+   "status": "needs_review",
+   "assessment": "not_run",
+   "strategy": "{\"primary\":\"constrain-the-process-call\",\"also\":[],\"established\":false,\"basis\":\"kind\",\"matched\":{},\"reason\":null}"
+  },
+  {
+   "use": "candidate:v1:70a30e0f082d01a8052228fc626876ac19f0abce4d2ff23211c9d11142af6e98",
+   "entry": "entry:v1:49886a536f991af03fb7eca07aa941ed0738d74c6151f4da5bd160015f51951d",
+   "invocation": "invocation:v1:22e067636e380889714976660c30ab1d12a59c85b2c56d1404b5c1c45d815435",
+   "finding": "finding:candidate:v1:70a30e0f082d01a8052228fc626876ac19f0abce4d2ff23211c9d11142af6e98",
+   "kind": "command_execution_candidate",
+   "record_type": "analysis",
+   "status": "needs_review",
+   "assessment": "not_run",
+   "strategy": "{\"primary\":\"constrain-the-process-call\",\"also\":[],\"established\":false,\"basis\":\"kind\",\"matched\":{},\"reason\":null}"
+  },
+  {
+   "use": "candidate:v1:758e2414b4e8b8db436d23a214ed8622becf7d59939e8e4a22208950a12d3853",
+   "entry": "entry:v1:49886a536f991af03fb7eca07aa941ed0738d74c6151f4da5bd160015f51951d",
+   "invocation": "invocation:v1:22e067636e380889714976660c30ab1d12a59c85b2c56d1404b5c1c45d815435",
+   "finding": "finding:candidate:v1:758e2414b4e8b8db436d23a214ed8622becf7d59939e8e4a22208950a12d3853",
+   "kind": "input_validation_candidate",
+   "record_type": "analysis",
+   "status": "needs_review",
+   "assessment": "not_run",
+   "strategy": "{\"primary\":\"enforce-the-field-policy\",\"also\":[],\"established\":false,\"basis\":\"kind\",\"matched\":{},\"reason\":null}"
+  },
+  {
+   "use": "candidate:v1:8585b85fcce7ee866be624fcea291789ac45d59c14eb2ea2b9ea6dfeb04666ab",
+   "entry": "entry:v1:52c60a18fae62df4bea2b7a90a2b178adfdba080afc1fb5b9ec72136e082741f",
+   "invocation": "invocation:v1:e830618918949d1044f921ddbad9157aa3d94393c21026a0b9dc4217397cad28",
+   "finding": "finding:candidate:v1:8585b85fcce7ee866be624fcea291789ac45d59c14eb2ea2b9ea6dfeb04666ab",
+   "kind": "input_validation_candidate",
+   "record_type": "analysis",
+   "status": "needs_review",
+   "assessment": "not_run",
+   "strategy": "{\"primary\":\"enforce-the-field-policy\",\"also\":[],\"established\":false,\"basis\":\"kind\",\"matched\":{},\"reason\":null}"
+  },
+  {
+   "use": "candidate:v1:afd325bb88e9a79a5e0a2f81743437290d33442b48eacb825145cfa81ca06e67",
+   "entry": "entry:v1:4417be87a0f7dcd3d8ce07ad763ad0a0f10c9f73b5839333fd451a347b37835e",
+   "invocation": "invocation:v1:48f08f0c6ebebb600d60750f50162a497be1054658d2a23579d58d8502bb9474",
+   "finding": "finding:candidate:v1:afd325bb88e9a79a5e0a2f81743437290d33442b48eacb825145cfa81ca06e67",
+   "kind": "command_execution_candidate",
+   "record_type": "analysis",
+   "status": "needs_evidence",
+   "assessment": "completed",
+   "request_digest": "b101690a374bb9e56ec4f47abcab0a223ae2b2caac19d329d372af9347133925",
+   "strategy": "{\"primary\":\"constrain-the-process-call\",\"also\":[],\"established\":false,\"basis\":\"kind\",\"matched\":{},\"reason\":null}"
+  },
+  {
+   "use": "candidate:v1:ccb12723f25b3abba949df0173e7c470e99e8fba116a570f78f903d8c7f28f2a",
+   "entry": "entry:v1:5f4c54393ae016e9dc035d6ca6083c64129ff93029cd1b5e821538a537e83f56",
+   "invocation": "invocation:v1:9329df3eed0bb1659cdd9abbb7c69ff56c9eb75ed06942453c80d685788f14d7",
+   "finding": "finding:candidate:v1:ccb12723f25b3abba949df0173e7c470e99e8fba116a570f78f903d8c7f28f2a",
+   "kind": "input_validation_candidate",
+   "record_type": "analysis",
+   "status": "needs_review",
+   "assessment": "not_run",
+   "strategy": "{\"primary\":\"enforce-the-field-policy\",\"also\":[],\"established\":false,\"basis\":\"kind\",\"matched\":{},\"reason\":null}"
+  }
+ ],
+ "requests": [
+  "b101690a374bb9e56ec4f47abcab0a223ae2b2caac19d329d372af9347133925"
+ ],
+ "html_sha256": "5b3c2ec040b68168e59c734d83cacf10e80549bbd7ceacecd8d933c3432c14be",
+ "text_sha256": "cd31e5f13c9a711d412c265c98601b5bc6a3fab565e1908999b0b62e60a165ed",
+ "sarif_sha256": "bbae3285f4eb1a76bbe5789bad37dc1de14ff68bd96b3d351d438af2f01ccf14"
+}

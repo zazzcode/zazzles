@@ -1,0 +1,64 @@
+{
+ "note": "Caller audit inventory, written from the source of the fixtures before the scanner recorded functions. For each run of TestOperationFunctionParity: every expected pair of entry (label @ registration file:line) and operation (sink file:line and kind), and the named function around the operation with its first and last line, or none and why: argument (an unnamed callable written in a call's arguments, a route handler or a callback), returned (an unnamed callable returned by a function), top-level (code outside any callable).",
+ "runs": {
+  "ts": [
+   {"entry": "POST /alerts @ server.ts:8", "operation": "lib/relay.ts:4", "kind": "ssrf_candidate", "function": "relay", "lines": "3-6"},
+   {"entry": "POST /alerts @ server.ts:8", "operation": "lib/relay.ts:5", "kind": "command_execution_candidate", "function": "relay", "lines": "3-6"},
+   {"entry": "POST /alerts @ server.ts:8", "operation": "server.ts:9", "kind": "input_validation_candidate", "none": "argument"},
+   {"entry": "POST /beacons @ server.ts:13", "operation": "lib/relay.ts:4", "kind": "ssrf_candidate", "function": "relay", "lines": "3-6"},
+   {"entry": "POST /beacons @ server.ts:13", "operation": "lib/relay.ts:5", "kind": "command_execution_candidate", "function": "relay", "lines": "3-6"},
+   {"entry": "POST /beacons @ server.ts:13", "operation": "server.ts:14", "kind": "input_validation_candidate", "none": "argument"},
+   {"entry": "GET /ping @ server.ts:18", "operation": "server.ts:19", "kind": "command_execution_candidate", "none": "argument"},
+   {"entry": "GET /ping @ server.ts:18", "operation": "server.ts:19", "kind": "input_validation_candidate", "none": "argument"},
+   {"entry": "GET /digest @ server.ts:23", "operation": "server.ts:33", "kind": "command_execution_candidate", "function": "sendDigest", "lines": "32-37"},
+   {"entry": "GET /digest @ server.ts:23", "operation": "server.ts:34", "kind": "input_validation_candidate", "function": "sendDigest", "lines": "32-37"},
+   {"entry": "POST /batch @ server.ts:25", "operation": "server.ts:26", "kind": "input_validation_candidate", "none": "argument"},
+   {"entry": "POST /batch @ server.ts:25", "operation": "lib/tasks.ts:5", "kind": "command_execution_candidate", "none": "argument"},
+   {"entry": "(no name) (lib/tasks.ts) @ lib/tasks.ts:9", "operation": "lib/tasks.ts:10", "kind": "command_execution_candidate", "none": "returned"}
+  ],
+  "js": [
+   {"entry": "GET /archive/open @ server.js:8", "operation": "lib/services.js:5", "kind": "command_execution_candidate", "function": "Archive.open", "lines": "4-6"},
+   {"entry": "GET /archive/open @ server.js:8", "operation": "server.js:9", "kind": "input_validation_candidate", "none": "argument"},
+   {"entry": "GET /archive/seal @ server.js:13", "operation": "lib/services.js:9", "kind": "command_execution_candidate", "function": "Archive.seal", "lines": "8-10"},
+   {"entry": "GET /archive/seal @ server.js:13", "operation": "server.js:14", "kind": "input_validation_candidate", "none": "argument"},
+   {"entry": "GET /mirror/open @ server.js:18", "operation": "lib/services.js:15", "kind": "command_execution_candidate", "function": "Mirror.open", "lines": "14-16"},
+   {"entry": "GET /mirror/open @ server.js:18", "operation": "server.js:19", "kind": "input_validation_candidate", "none": "argument"},
+   {"entry": "GET /shelf @ server.js:23", "operation": "lib/shelf.js:4", "kind": "command_execution_candidate", "function": "exports.index", "lines": "3-6"},
+   {"entry": "GET /shelf @ server.js:23", "operation": "lib/shelf.js:4", "kind": "input_validation_candidate", "function": "exports.index", "lines": "3-6"}
+  ],
+  "py": [
+   {"entry": "GET /tools @ app.py:12", "operation": "tools.py:5", "kind": "command_execution_candidate", "function": "purge", "lines": "4-5"},
+   {"entry": "GET /tools @ app.py:12", "operation": "app.py:14", "kind": "input_validation_candidate", "function": "tools_route", "lines": "13-15"},
+   {"entry": "GET /other @ app.py:18", "operation": "other.py:5", "kind": "command_execution_candidate", "function": "purge", "lines": "4-5"},
+   {"entry": "GET /other @ app.py:18", "operation": "app.py:20", "kind": "input_validation_candidate", "function": "other_route", "lines": "19-21"},
+   {"entry": "GET /vault @ app.py:24", "operation": "app.py:26", "kind": "input_validation_candidate", "function": "vault_route", "lines": "25-27"},
+   {"entry": "GET /nested @ app.py:30", "operation": "app.py:33", "kind": "command_execution_candidate", "function": "run", "lines": "32-33"},
+   {"entry": "GET /nested @ app.py:30", "operation": "app.py:34", "kind": "input_validation_candidate", "function": "nested_route", "lines": "31-35"},
+   {"entry": "(no name) (app.py) @ app.py:41", "operation": "app.py:41", "kind": "command_execution_candidate", "none": "argument"},
+   {"entry": "Vault.store (tools.py) @ tools.py:9", "operation": "tools.py:10", "kind": "command_execution_candidate", "function": "Vault.store", "lines": "9-10"},
+   {"entry": "templates/panel.html @ templates/panel.html:5", "operation": "templates/panel.html:6", "kind": "xss_candidate", "function": "paint", "lines": "5-7"}
+  ],
+  "php": [
+   {"entry": "/find.php @ find.php:1", "operation": "lib/ledger.php:4", "kind": "sql_query_candidate", "function": "ledger_find", "lines": "2-5"},
+   {"entry": "/total.php @ total.php:1", "operation": "lib/ledger.php:10", "kind": "sql_query_candidate", "function": "Ledger::total", "lines": "8-11"},
+   {"entry": "/page.php @ page.php:1", "operation": "page.php:3", "kind": "sql_query_candidate", "none": "top-level"},
+   {"entry": "/page.php @ page.php:1", "operation": "page.php:5", "kind": "sql_query_candidate", "none": "argument"}
+  ],
+  "mixed": [
+   {"entry": "POST /jobs @ node/server.js:5", "operation": "node/lib/jobs.js:4", "kind": "command_execution_candidate", "function": "queueJob", "lines": "3-5"},
+   {"entry": "POST /jobs @ node/server.js:5", "operation": "node/server.js:6", "kind": "input_validation_candidate", "none": "argument"},
+   {"entry": "POST /jobs @ api/app.py:12", "operation": "api/app.py:9", "kind": "command_execution_candidate", "function": "queue_job", "lines": "8-9"},
+   {"entry": "POST /jobs @ api/app.py:12", "operation": "api/app.py:14", "kind": "input_validation_candidate", "function": "jobs", "lines": "13-15"},
+   {"entry": "/site/jobs.php @ site/jobs.php:1", "operation": "site/jobs.php:3", "kind": "command_execution_candidate", "function": "queue_job", "lines": "2-4"}
+  ],
+  "ts-route": [
+   {"entry": "POST /alerts @ server.ts:8", "operation": "lib/relay.ts:4", "kind": "ssrf_candidate", "function": "relay", "lines": "3-6"},
+   {"entry": "POST /alerts @ server.ts:8", "operation": "lib/relay.ts:5", "kind": "command_execution_candidate", "function": "relay", "lines": "3-6"},
+   {"entry": "POST /alerts @ server.ts:8", "operation": "server.ts:9", "kind": "input_validation_candidate", "none": "argument"}
+  ],
+  "py-kind": [
+   {"entry": "(no name) (app.py) @ app.py:41", "operation": "app.py:41", "kind": "command_execution_candidate", "none": "argument"},
+   {"entry": "Vault.store (tools.py) @ tools.py:9", "operation": "tools.py:10", "kind": "command_execution_candidate", "function": "Vault.store", "lines": "9-10"}
+  ]
+ }
+}

@@ -22,8 +22,10 @@ func TestPythonInputPredecessorBaseline(t *testing.T) {
 			t.Fatal(err)
 		}
 		r.Root = "python/" + fixture
+		r.Functions = nil // the function around an operation has its own tests
 		for i := range r.Uses {
 			r.Uses[i].InputFacts = nil
+			r.Uses[i].FunctionID = ""
 			analysispacks.Attach(&r.Uses[i])
 		}
 		b, err := json.Marshal(r)

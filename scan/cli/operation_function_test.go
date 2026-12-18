@@ -254,29 +254,40 @@ func readFunctionAudit(t *testing.T) functionAudit {
 
 // functionPairsOf returns the pairs of entry and operation of a saved report,
 // sorted, with each entry by its label and the place of its registration, as
-// two entries can have one label, and each operation by file and line.
+// two entries can have one label, each operation by file and line, and the
+// label and lines of the function the use names. The saved report does not
+// say why a use names none, so None stays empty.
 func functionPairsOf(saved *analysis.AnalysisReport) []functionAuditPair {
 	labels := map[string]string{}
 	for _, e := range saved.Entries {
 		at := e.Location.Span
 		labels[e.ID] = reportpkg.EntryLabel(e) + " @ " + at.File + ":" + strconv.Itoa(at.StartLine)
 	}
+	rows := map[string]analysis.EnclosingFunction{}
+	for _, f := range saved.Functions {
+		rows[f.ID] = f
+	}
 	var pairs []functionAuditPair
 	for _, u := range saved.Uses {
 		s := u.Sink.Span
-		pairs = append(pairs, functionAuditPair{Entry: labels[u.EntryID], Operation: s.File + ":" + strconv.Itoa(s.StartLine), Kind: u.Kind})
+		pair := functionAuditPair{Entry: labels[u.EntryID], Operation: s.File + ":" + strconv.Itoa(s.StartLine), Kind: u.Kind}
+		if f, ok := rows[u.FunctionID]; ok {
+			pair.Function, pair.Lines = f.Name, strconv.Itoa(f.Span.StartLine)+"-"+strconv.Itoa(f.Span.EndLine)
+		}
+		pairs = append(pairs, pair)
 	}
 	slices.SortFunc(pairs, compareFunctionPairs)
 	return pairs
 }
 
 func compareFunctionPairs(a, b functionAuditPair) int {
-	return strings.Compare(a.Entry+"\x00"+a.Operation+"\x00"+a.Kind, b.Entry+"\x00"+b.Operation+"\x00"+b.Kind)
+	return strings.Compare(a.Entry+"\x00"+a.Operation+"\x00"+a.Kind+"\x00"+a.Function, b.Entry+"\x00"+b.Operation+"\x00"+b.Kind+"\x00"+b.Function)
 }
 
 // TestOperationFunctionAudit is the caller audit: for each run, the pairs of
 // entry and operation that the source inventory in audit.json expects are
-// exactly the pairs of the saved report. No pair is new and none is lost.
+// exactly the pairs of the saved report, no pair new and none lost, and each
+// use names the function the inventory gives, with its lines, or none.
 func TestOperationFunctionAudit(t *testing.T) {
 	audit := readFunctionAudit(t)
 	if len(audit.Runs) != len(functionRuns) {
@@ -286,7 +297,7 @@ func TestOperationFunctionAudit(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			want := slices.Clone(audit.Runs[c.name])
 			for i := range want {
-				want[i].Function, want[i].Lines, want[i].None = "", "", ""
+				want[i].None = ""
 			}
 			slices.SortFunc(want, compareFunctionPairs)
 			saved, err := analysis.ReadSaved(scanFunctionFixture(t, c.fixture, c.args...).raw)
@@ -308,5 +319,154 @@ func TestOperationFunctionAudit(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// functionRows returns the saved report of a scan and its function rows by
+// label and file.
+func functionRows(t *testing.T, scan functionScan) (*analysis.AnalysisReport, map[string]analysis.EnclosingFunction) {
+	t.Helper()
+	saved, err := analysis.ReadSaved(scan.raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if saved.Functions == nil {
+		t.Fatal("a new report has no function table")
+	}
+	rows := map[string]analysis.EnclosingFunction{}
+	for _, f := range saved.Functions {
+		rows[f.Name+" @ "+f.Span.File] = f
+	}
+	return saved, rows
+}
+
+// usesAt returns the function IDs of the uses at file:line.
+func usesAt(saved *analysis.AnalysisReport, file string, line int) []string {
+	var ids []string
+	for _, u := range saved.Uses {
+		if u.Sink.Span.File == file && u.Sink.Span.StartLine == line {
+			ids = append(ids, u.FunctionID)
+		}
+	}
+	return ids
+}
+
+// TestOperationFunctionJourney follows the function around an operation
+// through judged scans: two operations of one function name one row that
+// starts at the function's own bytes; equal names in other files or classes
+// are other rows; one table holds the rows of every language; a narrowed scan
+// keeps only the rows its uses name; and the use of a function entry names
+// the function the entry is.
+func TestOperationFunctionJourney(t *testing.T) {
+	t.Run("two operations of one function", func(t *testing.T) {
+		saved, rows := functionRows(t, scanFunctionFixture(t, "ts"))
+		relay, ok := rows["relay @ lib/relay.ts"]
+		if !ok {
+			t.Fatalf("no row for relay: %v", saved.Functions)
+		}
+		src, err := os.ReadFile(filepath.Join(functionRoot, "ts", "lib", "relay.ts"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		start := bytes.Index(src, []byte("async (target"))
+		if relay.Span.StartByte != start || relay.Span.EndByte != bytes.LastIndex(src, []byte("}"))+1 {
+			t.Fatalf("relay span %+v, want the arrow function from byte %d", relay.Span, start)
+		}
+		if relay.SHA256 != functionDigest(src) || relay.ID != analysis.FunctionID("lib/relay.ts", relay.SHA256, relay.Span.StartByte, relay.Span.EndByte) {
+			t.Fatalf("relay row %+v", relay)
+		}
+		for _, line := range []int{4, 5} {
+			ids := usesAt(saved, "lib/relay.ts", line)
+			if len(ids) == 0 {
+				t.Fatalf("no use at lib/relay.ts:%d", line)
+			}
+			for _, id := range ids {
+				if id != relay.ID {
+					t.Fatalf("use at lib/relay.ts:%d names %q, want relay", line, id)
+				}
+			}
+		}
+		if n := len(saved.Functions); n != 2 {
+			t.Fatalf("rows %d, want relay and sendDigest", n)
+		}
+		// The judged records keep the reference of their use.
+		judged := 0
+		for _, f := range saved.Findings {
+			for _, u := range saved.Uses {
+				if u.ID == f.UseID && u.Sink.Span.File == "lib/relay.ts" {
+					judged++
+					if u.FunctionID != relay.ID {
+						t.Fatalf("judged use %s lost its function", u.ID)
+					}
+				}
+			}
+		}
+		if judged == 0 {
+			t.Fatal("no judged record of relay")
+		}
+	})
+	t.Run("equal names are other rows", func(t *testing.T) {
+		_, rows := functionRows(t, scanFunctionFixture(t, "py"))
+		a, b := rows["purge @ tools.py"], rows["purge @ other.py"]
+		if a.ID == "" || b.ID == "" || a.ID == b.ID {
+			t.Fatalf("purge rows %+v %+v", a, b)
+		}
+		_, rows = functionRows(t, scanFunctionFixture(t, "js"))
+		a, b = rows["Archive.open @ lib/services.js"], rows["Mirror.open @ lib/services.js"]
+		if a.ID == "" || b.ID == "" || a.ID == b.ID {
+			t.Fatalf("open rows %+v %+v", a, b)
+		}
+	})
+	t.Run("one table for every language", func(t *testing.T) {
+		_, rows := functionRows(t, scanFunctionFixture(t, "mixed"))
+		for _, key := range []string{"queueJob @ node/lib/jobs.js", "queue_job @ api/app.py", "jobs @ api/app.py", "queue_job @ site/jobs.php"} {
+			if _, ok := rows[key]; !ok {
+				t.Fatalf("no row %s: %v", key, rows)
+			}
+		}
+	})
+	t.Run("a narrowed scan keeps the rows its uses name", func(t *testing.T) {
+		_, rows := functionRows(t, scanFunctionFixture(t, "ts", "--route", "/alerts"))
+		if _, ok := rows["relay @ lib/relay.ts"]; !ok || len(rows) != 1 {
+			t.Fatalf("route rows %v, want relay only", rows)
+		}
+		saved, rows := functionRows(t, scanFunctionFixture(t, "py", "--entry-kind", "function"))
+		store, ok := rows["Vault.store @ tools.py"]
+		if !ok || len(rows) != 1 {
+			t.Fatalf("function-kind rows %v, want Vault.store only", rows)
+		}
+		// The entry is the function itself: its use names the row of the
+		// method that the entry's location opens.
+		for _, e := range saved.Entries {
+			if e.Location.Span.File == "tools.py" && e.Location.Span.StartLine == store.Span.StartLine {
+				return
+			}
+		}
+		t.Fatalf("no entry at the start of Vault.store: %v", saved.Entries)
+	})
+}
+
+// TestOperationFunctionEditChangesID edits a file in a way that moves no
+// function: the ID of a function in the file changes with the file's digest,
+// and a function in another file keeps its ID.
+func TestOperationFunctionEditChangesID(t *testing.T) {
+	_, before := functionRows(t, scanFunctionFixture(t, "ts"))
+	dir := filepath.Join(t.TempDir(), "ts")
+	copyTree(t, filepath.Join(functionRoot, "ts"), dir)
+	file := filepath.Join(dir, "lib", "relay.ts")
+	src, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(file, append(src, []byte("// reviewed\n")...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, after := functionRows(t, scanFunctionFixture(t, dir))
+	a, b := before["relay @ lib/relay.ts"], after["relay @ lib/relay.ts"]
+	if a.ID == "" || a.ID == b.ID || a.Span != b.Span || a.SHA256 == b.SHA256 {
+		t.Fatalf("relay before %+v after %+v", a, b)
+	}
+	if c, d := before["sendDigest @ server.ts"], after["sendDigest @ server.ts"]; c.ID == "" || c != d {
+		t.Fatalf("sendDigest before %+v after %+v", c, d)
 	}
 }

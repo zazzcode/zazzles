@@ -37,6 +37,10 @@ func TestOutboundComponentEvidenceParity(t *testing.T) {
 				r.Findings[i].Strategy = nil
 			}
 			r.SharedCode, r.SensitiveFields = nil, nil
+			r.Functions = nil // the function around an operation has its own tests
+			for i := range r.Uses {
+				r.Uses[i].FunctionID = ""
+			}
 			b, _ := json.Marshal(r)
 			// The v7 catalog changes component provenance and family fact prose.
 			// Discovery identities and observation-only outcomes remain unchanged.

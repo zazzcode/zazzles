@@ -27,9 +27,11 @@ func TestSQLDiscoveryBaseline(t *testing.T) {
 				}
 			}
 			r.Uses = predecessors
+			r.Functions = nil // the function around an operation has its own tests
 			for i := range r.Uses {
 				r.Uses[i].InputFacts = nil
 				r.Uses[i].Components = nil
+				r.Uses[i].FunctionID = ""
 			}
 			b, err := json.Marshal(r)
 			if err != nil {

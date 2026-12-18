@@ -38,5 +38,10 @@ func AnalyzeInlineScripts(texts *parse.TextSources, scripts []InlineScript, out 
 		set.modules[script.File] = &sourceModule{file: script.File, src: []byte(snapshot.Text), hash: snapshot.SHA256, tree: tree, funcs: map[string]*sitter.Node{}, exports: map[string]*sitter.Node{}, imports: map[string]importBinding{}, express: map[string]bool{}, receivers: map[string]bool{}, browserGlobals: script.Globals}
 		set.allowed[script.File] = true
 	}
-	return set.browser(out)
+	// Only the uses of these scripts, which the browser adapter appends.
+	before := len(out.Uses)
+	if err := set.browser(out); err != nil {
+		return err
+	}
+	return set.attachFunctions(out, before)
 }

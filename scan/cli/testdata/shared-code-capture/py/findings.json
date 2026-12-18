@@ -551,6 +551,56 @@
       }
     }
   ],
+  "functions": [
+    {
+      "id": "fn:v1:4c16c05dda3d78b89975e5d91dfaa050fb871f3eaef309a108a8f279604d7ff3",
+      "name": "find_by_name",
+      "span": {
+        "file": "store.py",
+        "start_line": 10,
+        "end_line": 11,
+        "start_byte": 103,
+        "end_byte": 205
+      },
+      "sha256": "215702b525bd9755f5de9f8b9f42a8a25cba86c8c704eb3b6a20767e6c13dc3a"
+    },
+    {
+      "id": "fn:v1:5834a8eace27e9c63b5d75a28599954c59e53faa48e7d11db158c9c1822d7960",
+      "name": "theme_name",
+      "span": {
+        "file": "store.py",
+        "start_line": 14,
+        "end_line": 16,
+        "start_byte": 208,
+        "end_byte": 283
+      },
+      "sha256": "215702b525bd9755f5de9f8b9f42a8a25cba86c8c704eb3b6a20767e6c13dc3a"
+    },
+    {
+      "id": "fn:v1:7f9e572d666d7751b7c96901d22da31d214704bfb5a2c158922a9475bfe4a9e6",
+      "name": "two",
+      "span": {
+        "file": "app.py",
+        "start_line": 15,
+        "end_line": 17,
+        "start_byte": 233,
+        "end_byte": 332
+      },
+      "sha256": "6f3192583fd3ae25e7460f29d09b46ace0d6da1bb1dce099186169bfbbcbe8ae"
+    },
+    {
+      "id": "fn:v1:8c9db6a4e3bd00ab88afd2b185fc909842bd7cc35a42fee26a7bac70de7de49e",
+      "name": "one",
+      "span": {
+        "file": "app.py",
+        "start_line": 9,
+        "end_line": 11,
+        "start_byte": 119,
+        "end_byte": 213
+      },
+      "sha256": "6f3192583fd3ae25e7460f29d09b46ace0d6da1bb1dce099186169bfbbcbe8ae"
+    }
+  ],
   "invocation_contexts": [
     {
       "id": "invocation:v1:77d244fe8a013e4c5c4de90e8674f0ec0ccd225cc86f62e37246a8c6708b3ad8",
@@ -1388,6 +1438,7 @@
       "id": "candidate:v1:ef77545cb1fece85ec20be3ef95e6e35f75e96e27ba0e60f7cb1f0d12ce0aa5c",
       "entry_id": "entry:v1:5d579659cfe6e0fc79de30aaeefee0e69154d4a01110fff7e5e9b6a373f56bd7",
       "invocation_context_id": "invocation:v1:77d244fe8a013e4c5c4de90e8674f0ec0ccd225cc86f62e37246a8c6708b3ad8",
+      "function_id": "fn:v1:4c16c05dda3d78b89975e5d91dfaa050fb871f3eaef309a108a8f279604d7ff3",
       "kind": "sql_query_candidate",
       "sink": {
         "kind": "sql_query_candidate",
@@ -2110,6 +2161,7 @@
       "id": "candidate:v1:c8e84e0ee415dcf92a3152b4e7ae5298c4f526d7273a7a50d530083cedbf86b5",
       "entry_id": "entry:v1:5d579659cfe6e0fc79de30aaeefee0e69154d4a01110fff7e5e9b6a373f56bd7",
       "invocation_context_id": "invocation:v1:77d244fe8a013e4c5c4de90e8674f0ec0ccd225cc86f62e37246a8c6708b3ad8",
+      "function_id": "fn:v1:8c9db6a4e3bd00ab88afd2b185fc909842bd7cc35a42fee26a7bac70de7de49e",
       "kind": "xss_candidate",
       "sink": {
         "kind": "html_return",
@@ -2675,6 +2727,7 @@
       "id": "candidate:v1:43f8380d7df9d65040b0270991d4d46dd748ad00d8ede03db07ac9cc57c260d4",
       "entry_id": "entry:v1:5d579659cfe6e0fc79de30aaeefee0e69154d4a01110fff7e5e9b6a373f56bd7",
       "invocation_context_id": "invocation:v1:77d244fe8a013e4c5c4de90e8674f0ec0ccd225cc86f62e37246a8c6708b3ad8",
+      "function_id": "fn:v1:5834a8eace27e9c63b5d75a28599954c59e53faa48e7d11db158c9c1822d7960",
       "kind": "input_validation_candidate",
       "sink": {
         "kind": "input_source",
@@ -3441,6 +3494,7 @@
       "id": "candidate:v1:2114c1b8c027cbcd149d813f298bc3a964714b61c439605781a73003a647ab80",
       "entry_id": "entry:v1:dcb2c8177f6062ce80be2538d1a9983a32f611ec9c695dc96cfccb60bc25746e",
       "invocation_context_id": "invocation:v1:b503e6eca7c64e3cbfd2c0da9b7e71418f2041de63824718eade6a36f83eca1c",
+      "function_id": "fn:v1:4c16c05dda3d78b89975e5d91dfaa050fb871f3eaef309a108a8f279604d7ff3",
       "kind": "sql_query_candidate",
       "sink": {
         "kind": "sql_query_candidate",
@@ -4163,6 +4217,7 @@
       "id": "candidate:v1:d720d7c83c8faebb0032235ad6d7921ba4ee3a00b6c5fe442300f096ac96ccc1",
       "entry_id": "entry:v1:dcb2c8177f6062ce80be2538d1a9983a32f611ec9c695dc96cfccb60bc25746e",
       "invocation_context_id": "invocation:v1:b503e6eca7c64e3cbfd2c0da9b7e71418f2041de63824718eade6a36f83eca1c",
+      "function_id": "fn:v1:7f9e572d666d7751b7c96901d22da31d214704bfb5a2c158922a9475bfe4a9e6",
       "kind": "xss_candidate",
       "sink": {
         "kind": "html_return",
@@ -4728,6 +4783,7 @@
       "id": "candidate:v1:01900114b97b92e06d749e5083302f12854277ac54ee3999f62426fef9e890fe",
       "entry_id": "entry:v1:dcb2c8177f6062ce80be2538d1a9983a32f611ec9c695dc96cfccb60bc25746e",
       "invocation_context_id": "invocation:v1:b503e6eca7c64e3cbfd2c0da9b7e71418f2041de63824718eade6a36f83eca1c",
+      "function_id": "fn:v1:5834a8eace27e9c63b5d75a28599954c59e53faa48e7d11db158c9c1822d7960",
       "kind": "input_validation_candidate",
       "sink": {
         "kind": "input_source",
@@ -5494,6 +5550,7 @@
       "id": "candidate:v1:68f9929c535aee94754220ebd0ea51a206417f815d8d2c56a0bbd2d8b0e03845",
       "entry_id": "entry:v1:6a15cea74635d9f9463b0e7de0bb3fcff88efad73e66243b4c3ec5f97efa5473",
       "invocation_context_id": "invocation:v1:a5f7ed039328af0f211685ead3317623e1312548c0c5b6c701ec07252f608c2a",
+      "function_id": "fn:v1:4c16c05dda3d78b89975e5d91dfaa050fb871f3eaef309a108a8f279604d7ff3",
       "kind": "sql_query_candidate",
       "sink": {
         "kind": "sql_query_candidate",

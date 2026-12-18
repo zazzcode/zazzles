@@ -489,6 +489,10 @@ func (s *phpSet) report(entry string, checks []analysis.Check) (*analysis.Analys
 		return nil, err
 	}
 	s.linkServerSideRequests(out)
+	// Last, while the trees are open.
+	if err := s.attachFunctions(out, 0); err != nil {
+		return nil, err
+	}
 	return out, nil
 }
 

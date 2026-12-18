@@ -1,0 +1,63 @@
+package langphp
+
+import (
+	"strings"
+	"testing"
+
+	sitter "github.com/tree-sitter/go-tree-sitter"
+	php "github.com/tree-sitter/tree-sitter-php/bindings/go"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
+)
+
+// TestOperationFunctionPHP names the callable around the first sink() of
+// each source by PHP's syntax: the label and the exact bytes of the callable,
+// or no function.
+func TestOperationFunctionPHP(t *testing.T) {
+	parser, err := parse.OpenParser(php.LanguagePHP())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer parser.Close()
+	cases := []struct {
+		name, src, label, fn string
+	}{
+		{"function", "<?php\nfunction top() { sink(); }\n", "top", "function top() { sink(); }"},
+		{"nested function", "<?php\nfunction a() { function b() { sink(); } }\n", "b", "function b() { sink(); }"},
+		{"method", "<?php\nclass Svc { public function m() { sink(); } }\n", "Svc::m", "public function m() { sink(); }"},
+		{"same method name on two classes", "<?php\nclass A { function m() {} }\nclass B { function m() { sink(); } }\n", "B::m", "function m() { sink(); }"},
+		{"method with an attribute", "<?php\nclass Svc {\n    #[Route('/a')]\n    public static function m() { sink(); }\n}\n", "Svc::m", "#[Route('/a')]\n    public static function m() { sink(); }"},
+		{"namespaced class", "<?php\nnamespace App\\Service;\nclass UserPref { function get() { sink(); } }\n", "UserPref::get", "function get() { sink(); }"},
+		{"trait method", "<?php\ntrait T { function m() { sink(); } }\n", "T::m", "function m() { sink(); }"},
+		{"enum method", "<?php\nenum E { case A; public function m() { sink(); } }\n", "E::m", "public function m() { sink(); }"},
+		{"anonymous class method", "<?php\n$o = new class { public function m() { sink(); } };\n", "m", "public function m() { sink(); }"},
+		{"assigned closure", "<?php\n$h = function () { sink(); };\n", "$h", "function () { sink(); }"},
+		{"assigned arrow function", "<?php\n$k = fn() => sink();\n", "$k", "fn() => sink()"},
+		{"assigned static closure", "<?php\n$s = static function () { sink(); };\n", "$s", "static function () { sink(); }"},
+		{"member target", "<?php\nclass C { function __construct() { $this->cb = function () { sink(); }; } }\n", "$this->cb", "function () { sink(); }"},
+		{"closure argument", "<?php\narray_map(function ($x) { sink(); }, $a);\n", "", ""},
+		{"closure in a named function's call", "<?php\nfunction run($a) { return array_map(fn($x) => sink(), $a); }\n", "", ""},
+		{"array element", "<?php\n$a = [function () { sink(); }];\n", "", ""},
+		{"subscript target", "<?php\n$a['k'] = function () { sink(); };\n", "", ""},
+		{"bare static arrow function", "<?php\nstatic fn() => sink();\n", "", ""},
+		{"returned closure", "<?php\nfunction make() { return function () { sink(); }; }\n", "", ""},
+		{"file-level code", "<?php\nsink();\n", "", ""},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			src := []byte(c.src)
+			tree := parser.Parse(src, nil)
+			defer tree.Close()
+			start := strings.Index(c.src, "sink()")
+			fn, label, ok, _ := parse.EnclosingCallable(tree.RootNode(), uint(start), uint(start+len("sink()")), func(n *sitter.Node) (bool, string) {
+				return phpCallableLabel(n, src)
+			})
+			got := ""
+			if ok {
+				got = c.src[fn.StartByte():fn.EndByte()]
+			}
+			if label != c.label || got != c.fn {
+				t.Fatalf("label %q bytes %q, want %q %q", label, got, c.label, c.fn)
+			}
+		})
+	}
+}

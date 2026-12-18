@@ -85,7 +85,7 @@ type htmlShared struct {
 	Places                    int
 	Findings, Review, Protect int
 	Functions, EntryScoped    bool
-	OtherVersion, NotRecorded bool
+	NotRecorded               bool
 	Skipped, Only             []string
 	Facts                     []htmlPlace
 }
@@ -192,7 +192,6 @@ func renderReviewHTML(w io.Writer, p *Prepared, run *analysis.RunManifest, mode 
 		Skipped: r.SkippedFamilies, Only: r.OnlyFamilies, NotRecorded: r.SharedCode == nil && mode == "saved",
 		Findings: h.Totals.Shared.Findings, Review: h.Totals.Shared.Review, Protect: h.Totals.Shared.Protected}
 	if r.SharedCode != nil {
-		v.Shared.OtherVersion = r.SharedCode.Version > analysis.SharedCodeRuleVersion
 		v.Shared.Facts = buildSharedFacts(r, h)
 	}
 	v.SensitiveFields = sensitiveFieldLines(r.SensitiveFields)

@@ -310,7 +310,7 @@ func TestCardOtherRule(t *testing.T) {
 		return r
 	}
 	empty, err := PrepareSaved(read("rule2/js-route", 0))
-	if err != nil || empty.Homes.Source != analysis.HomesSaved || len(empty.Homes.Cards) > 0 || len(empty.Homes.Pages) > 0 {
+	if err != nil || len(empty.Homes.Cards) > 0 || len(empty.Homes.Pages) > 0 {
 		t.Fatalf("empty index: %v", err)
 	}
 	var page bytes.Buffer

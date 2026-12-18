@@ -221,7 +221,7 @@ func TestSARIFHomeCoverage(t *testing.T) {
 	if pages != len(h.Pages[0].Problems) {
 		t.Fatalf("page results %d", pages)
 	}
-	if got := strings.Join(strings.Fields(string(property["zazzles_shared_code"])), ""); !strings.Contains(got, `"cards":"saved","counts":{"cards":3,"included_pages":1}`) {
+	if got := strings.Join(strings.Fields(string(property["zazzles_shared_code"])), ""); !strings.Contains(got, `"counts":{"cards":3,"included_pages":1}`) {
 		t.Fatalf("run property %s", got)
 	}
 }

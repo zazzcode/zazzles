@@ -104,9 +104,6 @@ func SARIFPrepared(p *Prepared) map[string]any {
 	if report.SharedCode != nil || p.Homes != nil {
 		props["zazzles_shared_code"] = sharedCodeRunProperty(report.SharedCode, p.Homes)
 	}
-	if p.Mode == PreparedRegenerated {
-		props["scan.presentationMode"] = PreparedRegenerated
-	}
 	return map[string]any{"$schema": SchemaURI, "version": "2.1.0", "runs": []any{run}}
 }
 

@@ -439,8 +439,8 @@ func TestCardRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	h, err := analysis.BuildHomes(r)
-	if err != nil || h.Source != analysis.HomesSaved {
-		t.Fatalf("homes: %v %v", err, h)
+	if err != nil {
+		t.Fatalf("homes: %v", err)
 	}
 	files := map[string][]string{}
 	for _, c := range h.Cards {
@@ -513,10 +513,9 @@ func TestCardSavedEqualsComputed(t *testing.T) {
 		}
 		saved.SharedCode = nil
 		b, err := analysis.BuildHomes(saved)
-		if err != nil || a.Source != analysis.HomesSaved || b.Source != analysis.HomesView {
-			t.Fatalf("%s: %v %s %s", name, err, a.Source, b.Source)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
 		}
-		b.Source = a.Source
 		if !reflect.DeepEqual(a, b) {
 			t.Errorf("%s: homes from the saved index differ from the computed ones", name)
 		}

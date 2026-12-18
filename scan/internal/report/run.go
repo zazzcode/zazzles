@@ -125,6 +125,11 @@ func checkedRunBytes(manifestBytes, findings []byte) (validatedRun, error) {
 	if m.Artifact.Bytes != int64(len(findings)) || m.Artifact.SHA256 != digest {
 		return pair, runFormat("digest_mismatch", "recorded findings size or digest differs")
 	}
+	// A report of another shared code rule is not valid for this build: the
+	// one message of the exports names the rule and asks for a rescan.
+	if err := analysis.CheckSharedCodeRule(saved); err != nil {
+		return pair, err
+	}
 	if err := analysis.ValidateSaved(saved); err != nil {
 		return pair, runProblem("invalid_reference", err)
 	}

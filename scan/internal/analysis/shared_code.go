@@ -18,10 +18,6 @@ import (
 // filter on active outcomes and saves the cards and included pages.
 const SharedCodeRuleVersion = 2
 
-// sharedCodeRuleOne is the rule that listed places only: no cards, and an
-// operation place only when one of its records is active.
-const sharedCodeRuleOne = 1
-
 // Roles of a shared place under rule versions 1 and 2.
 const (
 	SharedRoleOperation = "operation"
@@ -69,16 +65,14 @@ type SharedIncludedPage struct {
 	DirectEntryID string `json:"direct_entry_id"`
 }
 
-// ListedPlaces are the places the views show as facts and as links: under
-// rule 2 and later, the operation places with an active record, as rule 1
-// listed them, and every other place. A quiet operation place stays in the
-// saved file for the cards and is no fact of its own.
+// ListedPlaces are the places the views show as facts and as links: the
+// operation places with an active record, as rule 1 listed them, and every
+// other place. A quiet operation place stays in the saved file for the cards
+// and is no fact of its own. Views read only a report of this rule
+// (CheckSharedCodeRule).
 func (s *SharedCodeReport) ListedPlaces() []SharedPlace {
 	if s == nil {
 		return nil
-	}
-	if s.Version <= sharedCodeRuleOne {
-		return s.Places
 	}
 	out := make([]SharedPlace, 0, len(s.Places))
 	for _, p := range s.Places {

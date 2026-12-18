@@ -54,8 +54,7 @@ func sharedPlaceMessage(p *analysis.SharedPlace) string {
 }
 
 // sharedCodeRunProperty is the rule version and the place count by role of
-// a recorded list, where its cards come from (analysis.Homes.Source) and the
-// number of cards and included pages.
+// a recorded list, and the number of cards and included pages.
 func sharedCodeRunProperty(s *analysis.SharedCodeReport, h *analysis.Homes) map[string]any {
 	out := map[string]any{}
 	if s != nil {
@@ -66,7 +65,6 @@ func sharedCodeRunProperty(s *analysis.SharedCodeReport, h *analysis.Homes) map[
 		out["version"], out["places"] = s.Version, counts
 	}
 	if h != nil {
-		out["cards"] = h.Source
 		out["counts"] = map[string]int{"cards": len(h.Cards), "included_pages": len(h.Pages)}
 	}
 	return out

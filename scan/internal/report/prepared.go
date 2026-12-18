@@ -11,8 +11,8 @@ const (
 	// PreparedFresh is a report of this run: Enrich ran once, in place.
 	PreparedFresh = "fresh"
 	// PreparedSaved is a native saved report, read as it was written; its
-	// cards come from its saved index, or are computed for the view from a
-	// report saved before the index.
+	// cards come from its saved index, or from its records when it records
+	// no shared code.
 	PreparedSaved = "saved"
 	// PreparedRegenerated is an older or converted report, enriched on a
 	// copy.

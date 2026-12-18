@@ -19,12 +19,13 @@ func SharedRoleKnown(role string) bool {
 	return role == SharedRoleOperation || role == SharedRoleValueStep || role == SharedRoleWrapper
 }
 
-// validateSavedSharedCode checks a saved shared_code object. For a rule
-// this build knows it recomputes the object and requires equality: rule 2
-// with its cards and included pages, rule 1 with its places only. That one
-// comparison refuses every missing, doubled, split, moved, extra, forged and
-// reordered relation. For a newer rule it applies the shape checks and
-// accepts unknown roles.
+// validateSavedSharedCode checks a saved shared_code object. For the rule
+// this build writes it recomputes the object, with its cards and included
+// pages, and requires equality. That one comparison refuses every missing,
+// doubled, split, moved, extra, forged and reordered relation. For another
+// rule it applies the shape checks and accepts unknown roles; the views and
+// the run validation refuse such a report with one message
+// (CheckSharedCodeRule).
 func validateSavedSharedCode(r *AnalysisReport) error {
 	s := r.SharedCode
 	if s == nil {
@@ -33,14 +34,10 @@ func validateSavedSharedCode(r *AnalysisReport) error {
 	if err := ValidateSharedCodeShape(r, s); err != nil {
 		return err
 	}
-	var recomputed *SharedCodeReport
-	switch s.Version {
-	case SharedCodeRuleVersion:
-		recomputed = SharedCode(r)
-	default:
+	if s.Version != SharedCodeRuleVersion {
 		return nil
 	}
-	want, err := json.Marshal(recomputed)
+	want, err := json.Marshal(SharedCode(r))
 	if err != nil {
 		return errors.New("shared_code: cannot recompute")
 	}

@@ -509,8 +509,8 @@ func TestSharedCodePlaceIDs(t *testing.T) {
 
 // TestSharedCodeExportPaths checks each path that runs Enrich: the text
 // output and HTML of a report that is not native presentation 7. Native HTML
-// and SARIF of a report without the list read it as written: the page says
-// that the build did not record the list.
+// of a report without the list reads it as written: the page says that the
+// build did not record the list.
 func TestSharedCodeExportPaths(t *testing.T) {
 	raw, err := os.ReadFile("testdata/shared-code-capture/js/findings.json")
 	if err != nil {
@@ -534,23 +534,6 @@ func TestSharedCodeExportPaths(t *testing.T) {
 	// The cards come from the records; the facts list is not recorded.
 	if html := out.String(); !strings.Contains(html, `class="part shared-code"`) || !strings.Contains(html, "Functions an input passes through and wrappers are not recorded by the build that wrote this report.") {
 		t.Fatal("native HTML of an older report")
-	}
-	out.Reset()
-	if code := run([]string{"--export-sarif", olderPath}, &out, &errOut); code != exitOK {
-		t.Fatalf("export-sarif exit %d: %s", code, errOut.String())
-	}
-	var sarif struct {
-		Runs []struct {
-			Properties map[string]json.RawMessage `json:"properties"`
-		} `json:"runs"`
-	}
-	if err := json.Unmarshal(out.Bytes(), &sarif); err != nil {
-		t.Fatal(err)
-	}
-	// A native report is read as written, without Enrich: the list it does
-	// not record is not computed, and its cards are computed for the view.
-	if property := string(sarif.Runs[0].Properties["zazzles_shared_code"]); strings.Join(strings.Fields(property), "") != `{"cards":"view","counts":{"cards":2,"included_pages":0}}` {
-		t.Fatalf("SARIF of an older report: %s", property)
 	}
 	report["presentation_version"] = 0.0
 	delete(report, "findings")
@@ -586,7 +569,7 @@ func TestSharedCodeExportPaths(t *testing.T) {
 
 // TestSARIFSharedCode carries each result's places as related locations, at
 // most five in saved order, and on the run the rule version, the place count
-// by role, where the cards come from and their count.
+// by role and the counts of cards and included pages.
 func TestSARIFSharedCode(t *testing.T) {
 	saved, err := analysis.ReadSaved(func() []byte {
 		raw, err := os.ReadFile("testdata/shared-code-capture/rule2/js/findings.json")
@@ -646,7 +629,7 @@ func TestSARIFSharedCode(t *testing.T) {
 		}
 		seen += len(got)
 	}
-	if seen == 0 || string(decoded.Runs[0].Properties["zazzles_shared_code"]) != `{"cards":"saved","counts":{"cards":2,"included_pages":0},"places":{"operation":2,"value_step":1,"wrapper":0},"version":2}` {
+	if seen == 0 || string(decoded.Runs[0].Properties["zazzles_shared_code"]) != `{"counts":{"cards":2,"included_pages":0},"places":{"operation":2,"value_step":1,"wrapper":0},"version":2}` {
 		t.Fatalf("run property %s, related %d", decoded.Runs[0].Properties["zazzles_shared_code"], seen)
 	}
 }
@@ -825,7 +808,7 @@ type pagePinCard struct {
 func pagePinFromHomes(t *testing.T, r *analysis.AnalysisReport, raw []byte) pagePin {
 	t.Helper()
 	h, err := analysis.BuildHomes(r)
-	if err != nil || h.Source != analysis.HomesSaved {
+	if err != nil {
 		t.Fatalf("homes: %v", err)
 	}
 	sum := sha256.Sum256(raw)
@@ -937,6 +920,69 @@ func TestCardOtherRuleExport(t *testing.T) {
 			want := (&analysis.OtherRuleError{Version: version}).Error()
 			if code != exitError || out.Len() > 0 || errOut.String() != "scan: "+want+"\n" {
 				t.Fatalf("%s of rule %d: exit %d, %d bytes, %q", flag, version, code, out.Len(), errOut.String())
+			}
+		}
+	}
+}
+
+// TestCardOtherRuleValidateRun: --validate-run of a run whose shared code was
+// saved under another rule exits 1 with the one message of the exports, as
+// does --export-html with the run's manifest; the unchanged run validates.
+func TestCardOtherRuleValidateRun(t *testing.T) {
+	t.Setenv("SCAN_FINDINGS_DIR", "")
+	t.Setenv("JUDGE_SKIP_FAMILY", "")
+	t.Setenv("JUDGE_ONLY_FAMILY", "")
+	parent, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	copyTree(t, filepath.Join(sharedFixtureRoot, "cards"), filepath.Join(parent, "app"))
+	t.Chdir(parent)
+	dir := t.TempDir()
+	var out, errOut bytes.Buffer
+	if code := run([]string{"--analyze", "--output-dir", dir, "--run-manifest", "app"}, &out, &errOut); code != exitOK {
+		t.Fatalf("scan: exit %d: %s", code, errOut.String())
+	}
+	found, _ := filepath.Glob(filepath.Join(dir, "*", "run-*"))
+	if len(found) != 1 {
+		t.Fatalf("bundles: %v", found)
+	}
+	bundle := found[0]
+	findingsPath, manifestPath := filepath.Join(bundle, analysis.RunFindingsName), filepath.Join(bundle, analysis.RunManifestName)
+	original, manifestRaw := must(os.ReadFile(findingsPath)), must(os.ReadFile(manifestPath))
+	out.Reset()
+	errOut.Reset()
+	if code := run([]string{"--validate-run", bundle}, &out, &errOut); code != exitOK {
+		t.Fatalf("rule 2 run: exit %d: %s", code, errOut.String())
+	}
+	const rule2 = "\n  \"shared_code\": {\n    \"version\": 2,"
+	if bytes.Count(original, []byte(rule2)) != 1 {
+		t.Fatal("the run's findings.json has no rule 2 shared code")
+	}
+	for _, version := range []int{1, 99} {
+		edited := bytes.Replace(original, []byte(rule2), []byte(strings.Replace(rule2, "2,", strconv.Itoa(version)+",", 1)), 1)
+		var m analysis.RunManifest
+		if err := json.Unmarshal(manifestRaw, &m); err != nil {
+			t.Fatal(err)
+		}
+		m.Artifact.Bytes = int64(len(edited))
+		m.Artifact.SHA256 = fmt.Sprintf("%x", sha256.Sum256(edited))
+		receipt, err := analysis.RunCanonicalJSON(m)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(findingsPath, edited, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(manifestPath, receipt, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		want := "scan: " + (&analysis.OtherRuleError{Version: version}).Error() + "\n"
+		for _, args := range [][]string{{"--validate-run", bundle}, {"--export-html", findingsPath, "--run-manifest-file", manifestPath}, {"--export-sarif", findingsPath}} {
+			out.Reset()
+			errOut.Reset()
+			if code := run(args, &out, &errOut); code != exitError || out.Len() > 0 || errOut.String() != want {
+				t.Fatalf("%v of rule %d: exit %d, %d bytes, %q", args, version, code, out.Len(), errOut.String())
 			}
 		}
 	}

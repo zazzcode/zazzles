@@ -18,12 +18,6 @@ import (
 	"strings"
 )
 
-// Sources of the cards and included pages of a home index (Homes.Source).
-const (
-	HomesSaved = "saved"
-	HomesView  = "view"
-)
-
 // OtherRuleError is the one message for a report whose shared code was saved
 // under another rule than the one this build writes. Older reports are not
 // read: no cards, view, notice or problem key is derived from it.
@@ -328,10 +322,6 @@ type Homes struct {
 	// Functions is false for a report written before the functions table:
 	// every card is then one line.
 	Functions bool
-	// Source says where the cards and included pages come from: the saved
-	// index (HomesSaved), or the rule computed from the records of a report
-	// that records no shared code (HomesView).
-	Source string
 
 	cardIndex, settingIndex map[string]int
 }
@@ -452,10 +442,9 @@ func BuildHomes(r *AnalysisReport) (*Homes, error) {
 		functions[f.ID] = f
 	}
 	var relations map[string]operationRelation
-	switch h.Source = homesSource(r.SharedCode); h.Source {
-	case HomesSaved:
+	if r.SharedCode != nil {
 		relations = savedRelations(r.SharedCode)
-	case HomesView:
+	} else {
 		relations = set.relations(r, h.Use, functions)
 	}
 	cards := map[string]*Card{}
@@ -943,16 +932,6 @@ func joinFindings(r *AnalysisReport, h *Homes) error {
 		h.Use[i], queues[r.Findings[i].UseID] = q[0], q[1:]
 	}
 	return nil
-}
-
-// homesSource is where a report's cards come from: its saved index, or the
-// rule computed from its records when it records no shared code. A report of
-// another rule never gets here (CheckSharedCodeRule).
-func homesSource(s *SharedCodeReport) string {
-	if s == nil {
-		return HomesView
-	}
-	return HomesSaved
 }
 
 // operationRecords are the records of one operation that are no setting and

@@ -181,12 +181,12 @@ func TestLimitedRunNoticeForOlderReport(t *testing.T) {
 		t.Fatalf("notice %q", got)
 	}
 	var html bytes.Buffer
-	if err := reportpkg.HTMLStandaloneSaved(&html, &report); err != nil {
+	if err := reportpkg.HTML(&html, &report); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(html.String(), `data-limited-run="true"`) || !strings.Contains(html.String(), want) ||
 		!strings.Contains(html.String(), "Limited run · this report is not complete.") || strings.Contains(html.String(), "Limited test run") {
-		t.Fatal("older report HTML lacks the notice")
+		t.Fatal("the page lacks the notice")
 	}
 	sarif, err := json.Marshal(reportpkg.SARIF(&report))
 	if err != nil {

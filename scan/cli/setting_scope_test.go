@@ -298,7 +298,7 @@ func TestSettingScopeJourney(t *testing.T) {
 				}
 			}
 			var page, text bytes.Buffer
-			if err := reportpkg.HTMLStandaloneSaved(&page, saved); err != nil {
+			if err := reportpkg.HTML(&page, saved); err != nil {
 				t.Fatal(err)
 			}
 			reportpkg.Text(&text, saved)
@@ -415,7 +415,7 @@ func TestSettingScopeUnsaveable(t *testing.T) {
 		t.Fatalf("setting_scope_unrecorded gaps: %d, want 2", gaps)
 	}
 	var page bytes.Buffer
-	if err := reportpkg.HTMLStandaloneSaved(&page, saved); err != nil {
+	if err := reportpkg.HTML(&page, saved); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(page.String(), "Scope not recorded: the reach is missing, contradictory or unresolved.") || !strings.Contains(page.String(), " · Scope not recorded ") || strings.Contains(page.String(), " · Scope not recorded 0.") {

@@ -91,31 +91,30 @@ type htmlShared struct {
 }
 
 type htmlView struct {
-	Counts                                         reviewCounts
-	Run                                            *analysis.RunManifest
-	PresentationVersion, SourcePresentationVersion int
-	PresentationMode                               string
-	RendererProducer                               analysis.RunProducer
-	FullLabels                                     []reviewFullLabel
-	Discovery                                      []analysis.DiscoveryProposal
-	SortScript                                     template.JS
-	ScriptHash                                     string
-	Glossary                                       []analysis.FindingType
-	CheckMatches                                   []analysis.CheckMatch
-	Root                                           string
-	Rows                                           []*htmlRow
-	ClientRows                                     []*htmlRow
-	Gaps                                           []analysis.Gap
-	Limitations                                    []string
-	LimitedRun, LimitedRunTitle                    string
-	Practice                                       []analysis.PracticeObservation
-	Skipped                                        []string
-	Only                                           []string
-	Settings                                       *htmlSettings
-	Shared                                         *htmlShared
-	SensitiveFields                                []string
-	EntryCount                                     int
-	Figures                                        htmlFigures
+	Counts                      reviewCounts
+	Run                         *analysis.RunManifest
+	PresentationVersion         int
+	RendererProducer            analysis.RunProducer
+	FullLabels                  []reviewFullLabel
+	Discovery                   []analysis.DiscoveryProposal
+	SortScript                  template.JS
+	ScriptHash                  string
+	Glossary                    []analysis.FindingType
+	CheckMatches                []analysis.CheckMatch
+	Root                        string
+	Rows                        []*htmlRow
+	ClientRows                  []*htmlRow
+	Gaps                        []analysis.Gap
+	Limitations                 []string
+	LimitedRun, LimitedRunTitle string
+	Practice                    []analysis.PracticeObservation
+	Skipped                     []string
+	Only                        []string
+	Settings                    *htmlSettings
+	Shared                      *htmlShared
+	SensitiveFields             []string
+	EntryCount                  int
+	Figures                     htmlFigures
 	// Start leads to the worst active problem of the page
 	// (analysis.Homes.Start), with its location and reach.
 	Start                                      *reviewLink
@@ -125,27 +124,11 @@ type htmlView struct {
 	HasNotApplicable bool
 }
 
-// HTML renders an in-memory report. Bare pre-v3 callers still receive their
-// presentation alongside the HTML, as they did before the review renderer.
+// HTML renders a report without a run manifest, by its presentation, as
+// SARIF does: a report without one is a report of this run and is prepared
+// fresh, in place; any other is read as saved.
 func HTML(w io.Writer, r *analysis.AnalysisReport) error {
-	if r.SchemaVersion < 3 {
-		Enrich(r)
-		return HTMLPrepared(w, newPrepared(r, PreparedRegenerated, 0), nil)
-	}
-	if r.SchemaVersion == analysis.ReportSchemaVersion && r.PresentationVersion == 0 {
-		copy := *r
-		return HTMLPrepared(w, PrepareFresh(&copy), nil)
-	}
-	return HTMLStandaloneSaved(w, r)
-}
-
-// HTMLStandaloneSaved renders a decoded saved file without a run manifest.
-// Use its native presentation when available, otherwise regenerate on a copy.
-func HTMLStandaloneSaved(w io.Writer, r *analysis.AnalysisReport) error {
-	if nativeSaved(r) {
-		return HTMLSaved(w, r, nil)
-	}
-	return HTMLPrepared(w, PrepareRegenerated(r), nil)
+	return HTMLPrepared(w, prepareInPlace(r), nil)
 }
 
 // HTMLSaved renders the supplied presentation and optional already validated
@@ -158,20 +141,12 @@ func HTMLSaved(w io.Writer, r *analysis.AnalysisReport, run *analysis.RunManifes
 // HTMLPrepared renders a prepared report and optional already validated run
 // context. A report of this run is shown as its saved presentation.
 func HTMLPrepared(w io.Writer, p *Prepared, run *analysis.RunManifest) error {
-	mode := PreparedSaved
-	if p.Mode == PreparedRegenerated {
-		mode = PreparedRegenerated
-	}
-	return renderReviewHTML(w, p, run, mode)
-}
-
-func renderReviewHTML(w io.Writer, p *Prepared, run *analysis.RunManifest, mode string) error {
-	r, sourcePresentation := p.Report, p.SourcePresentation
+	r := p.Report
 	review, err := buildReview(r, run, p.Homes, p.HomesErr)
 	if err != nil {
 		return err
 	}
-	v := htmlView{Counts: review.Counts, Run: review.Run, Rows: review.Rows, PresentationVersion: r.PresentationVersion, PresentationMode: mode, SourcePresentationVersion: sourcePresentation,
+	v := htmlView{Counts: review.Counts, Run: review.Run, Rows: review.Rows, PresentationVersion: r.PresentationVersion,
 		RendererProducer: currentRunProducer(), FullLabels: review.FullLabels,
 		Discovery: r.Discovery, CheckMatches: r.CheckMatches, Glossary: r.FindingTypes, Root: r.Root,
 		Gaps: r.Gaps, Limitations: r.Limitations, LimitedRun: analysis.LimitedRunNotice(r), LimitedRunTitle: limitedRunTitle(r), Practice: r.Practice, Skipped: r.SkippedFamilies, Only: r.OnlyFamilies}
@@ -189,7 +164,7 @@ func renderReviewHTML(w io.Writer, p *Prepared, run *analysis.RunManifest, mode 
 	// counts the problems whose home it is, each once.
 	v.Settings = review.Settings
 	v.Shared = &htmlShared{Cards: review.Cards, Places: h.Totals.Places, Functions: h.Functions, EntryScoped: sharedEntryScoped(r),
-		Skipped: r.SkippedFamilies, Only: r.OnlyFamilies, NotRecorded: r.SharedCode == nil && mode == "saved",
+		Skipped: r.SkippedFamilies, Only: r.OnlyFamilies, NotRecorded: r.SharedCode == nil,
 		Findings: h.Totals.Shared.Findings, Review: h.Totals.Shared.Review, Protect: h.Totals.Shared.Protected}
 	if r.SharedCode != nil {
 		v.Shared.Facts = buildSharedFacts(r, h)

@@ -17,7 +17,8 @@ const SchemaURI = "https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/sc
 
 // SARIF returns an interoperable view of the canonical evidence report. Advisory
 // findings, protected claims and incomplete analysis remain distinct.
-// A native saved report is read as written, without Enrich.
+// A report without presentation is a report of this run and is prepared in
+// place; any other is read as written, without Enrich.
 func SARIF(report *analysis.AnalysisReport) map[string]any {
 	return SARIFPrepared(prepareInPlace(report))
 }

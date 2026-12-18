@@ -78,7 +78,7 @@ func exportSaved(path string, asHTML bool, stdout, stderr io.Writer) int {
 		return exitError
 	}
 	if asHTML {
-		if err := report.HTMLStandaloneSaved(stdout, saved); err != nil {
+		if err := report.HTMLSaved(stdout, saved, nil); err != nil {
 			fmt.Fprintf(stderr, "scan: %v\n", err)
 			return exitError
 		}

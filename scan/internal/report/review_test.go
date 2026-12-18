@@ -238,17 +238,6 @@ func TestReviewBoundsRepeatedLookupLabels(t *testing.T) {
 	}
 }
 
-func TestReviewHistoricalPresentationMarked(t *testing.T) {
-	r := &analysis.AnalysisReport{SchemaVersion: 3, PresentationVersion: 5}
-	var html bytes.Buffer
-	if err := HTML(&html, r); err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(html.String(), `data-review-presentation="regenerated"`) || r.PresentationVersion != 5 {
-		t.Fatal("historical presentation lacks a visible regeneration marker or was mutated")
-	}
-}
-
 func TestReviewBoundsSharedCallableMetadata(t *testing.T) {
 	name, kind := strings.Repeat("shared-callable-name-", 1400), strings.Repeat("shared-callable-kind-", 1400)
 	call := analysis.Callable{ID: "callable:shared", Name: name, Definition: analysis.Evidence{Kind: kind, Span: analysis.Span{File: "shared.py", StartLine: 17}}}

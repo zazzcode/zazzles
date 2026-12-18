@@ -203,23 +203,17 @@ func TestHTMLModelAnswers(t *testing.T) {
 	})
 }
 
-// TestHTMLModelAnswersOlderReport: a report saved before answer details or
-// presentation existed still shows its answers, with missing scores as missing.
-func TestHTMLModelAnswersOlderReport(t *testing.T) {
-	for _, version := range []int{2, 3} {
-		r := &analysis.AnalysisReport{SchemaVersion: version, Entries: []analysis.EntryPoint{testHTTPEntry(analysis.Route{ID: "entry-old", Method: "GET", PathPattern: "/old"})},
-			Uses: []analysis.CandidateUse{answerUse("old", analysis.Assessment{Status: "completed", FindingStatus: "needs_evidence", Answers: map[string]string{"validation": "uncertain"}})}}
-		var out bytes.Buffer
-		if err := HTMLStandaloneSaved(&out, r); err != nil {
-			t.Fatal(err)
-		}
-		if len(r.Findings) != 0 {
-			t.Fatal("rendering changed the saved report")
-		}
-		page := out.String()
-		if !strings.Contains(page, "Model's answer: <code>validation</code> = uncertain · confidence not reported") {
-			t.Errorf("schema %d report lost its answers", version)
-		}
+// TestHTMLModelAnswersWithoutScores: answers whose provider reported no
+// scores are shown, with the missing scores as missing.
+func TestHTMLModelAnswersWithoutScores(t *testing.T) {
+	r := &analysis.AnalysisReport{SchemaVersion: analysis.ReportSchemaVersion, Entries: []analysis.EntryPoint{testHTTPEntry(analysis.Route{ID: "entry-plain", Method: "GET", PathPattern: "/plain"})},
+		Uses: []analysis.CandidateUse{answerUse("plain", analysis.Assessment{Status: "completed", FindingStatus: "needs_evidence", Answers: map[string]string{"validation": "uncertain"}})}}
+	var out bytes.Buffer
+	if err := HTML(&out, r); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "Model's answer: <code>validation</code> = uncertain · confidence not reported") {
+		t.Error("answers without scores are not shown")
 	}
 }
 

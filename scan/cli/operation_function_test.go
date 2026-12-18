@@ -116,7 +116,7 @@ func functionParityOf(t *testing.T, scan functionScan) functionParity {
 	// The page names the build that renders it; the digest leaves that part
 	// out, since every change of the scanner changes it.
 	var page, text bytes.Buffer
-	if err := reportpkg.HTMLStandaloneSaved(&page, saved); err != nil {
+	if err := reportpkg.HTML(&page, saved); err != nil {
 		t.Fatal(err)
 	}
 	html := page.String()

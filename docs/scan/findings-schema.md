@@ -362,7 +362,7 @@ A judged Protected result requires a completed `protected_for_claim`
 outcome with effective `protection` of `sufficient` (or `protected` for
 configuration), source-backed evidence for the required roles, and no
 unresolved relevant blocker or judge-only coverage limit. The reader checks
-recorded controls and claim-specific answers before display can regenerate a
+recorded controls and claim-specific answers before display can show a
 Protected result. For injection, `injection_protection` determines the
 effective result. Preserve the separate raw `protection` answer even when
 it differs. Recorded XSS paths require compatible encoding or sanitization in

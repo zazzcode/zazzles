@@ -198,7 +198,7 @@ func shuffled(r *AnalysisReport, seed uint64) *AnalysisReport {
 }
 
 // TestHomePartition: every record of a messy report has one home, quiet,
-// mixed, repeated historical IDs, entries without work, a record without a
+// mixed, entries without work, a record without a
 // range, a record of an unknown entry, two digests at one place and one
 // entry repeating one operation. A saved fold across homes moves no outcome.
 // Shuffled input gives the same homes.
@@ -217,9 +217,9 @@ func TestHomePartition(t *testing.T) {
 	two := op{"lib/c.js", 7, 70, 80, ""}
 	x.add("e1", two, "sql-injection", "needs_review")
 	x.add("e2", two, "sql-injection", "needs_review", func(u *CandidateUse, _ *Finding) { u.Sink.SHA256 = strings.Repeat("b", 64) })
-	// Two records of one historical ID at the shared operation.
+	// Two more entries at the shared operation.
 	for _, e := range []string{"e3", "e4"} {
-		x.add(e, shared, "sql-injection", "poor_practice", func(u *CandidateUse, f *Finding) { u.ID, f.UseID, f.ID = "use-old", "use-old", "finding-old" })
+		x.add(e, shared, "sql-injection", "poor_practice")
 	}
 	x.add("e1", op{"config/app.yml", 1, 0, 9, ""}, "insecure-configuration", "needs_review", setting("app1", "debug_enabled"))
 	x.r.Applications = []Application{{ID: "app1", Root: ".", EntryIDs: []string{"e1", "e2", "e3", "e4", "idle"}}}
@@ -741,5 +741,19 @@ func TestHomeProtectedCaller(t *testing.T) {
 	b, _ := p.CallerOf("r01")
 	if a.Worst != OutcomeConfirmed || b.Worst != OutcomeProtected {
 		t.Fatalf("callers: %+v %+v", a, b)
+	}
+}
+
+// TestHomesRefuseRepeatedUseID: a report built in memory with a repeated use
+// ID gets no homes. A report of this build never repeats one (ValidateUses and
+// the saved report's reader refuse it first).
+func TestHomesRefuseRepeatedUseID(t *testing.T) {
+	x := newHomeFixture()
+	x.entries("http", "e1", "e2")
+	at := op{"lib/a.js", 3, 10, 20, ""}
+	x.add("e1", at, "sql-injection", "needs_review")
+	x.add("e2", at, "sql-injection", "needs_review", func(u *CandidateUse, _ *Finding) { u.ID = "use-000" })
+	if _, err := BuildHomes(x.r); err == nil || !strings.Contains(err.Error(), "a use ID is repeated") {
+		t.Fatalf("BuildHomes error = %v, want a use ID is repeated", err)
 	}
 }

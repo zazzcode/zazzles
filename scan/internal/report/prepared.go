@@ -10,13 +10,10 @@ import (
 const (
 	// PreparedFresh is a report of this run: Enrich ran once, in place.
 	PreparedFresh = "fresh"
-	// PreparedSaved is a native saved report, read as it was written; its
-	// cards come from its saved index, or from its records when it records
-	// no shared code.
+	// PreparedSaved is a saved report of this build, read as it was written;
+	// its cards come from its saved index, or from its records when it
+	// records no shared code.
 	PreparedSaved = "saved"
-	// PreparedRegenerated is an older or converted report, enriched on a
-	// copy.
-	PreparedRegenerated = "regenerated"
 )
 
 // Prepared is a report ready for every output: its records are final and
@@ -28,9 +25,6 @@ type Prepared struct {
 	Homes    *analysis.Homes
 	HomesErr error
 	Mode     string
-	// SourcePresentation is the presentation version the report was read
-	// with, 0 for a report of this run.
-	SourcePresentation int
 }
 
 // prepareCounts counts the work of preparing reports, for tests that prove
@@ -54,54 +48,34 @@ func ResetPrepareCounts() {
 // homes.
 func PrepareFresh(r *analysis.AnalysisReport) *Prepared {
 	Enrich(r)
-	return newPrepared(r, PreparedFresh, r.PresentationVersion)
+	return newPrepared(r, PreparedFresh)
 }
 
-// PrepareSaved reads a native saved report without Enrich and builds its
-// homes from its saved cards.
+// PrepareSaved reads a saved report of this build without Enrich and builds
+// its homes from its saved cards.
 func PrepareSaved(r *analysis.AnalysisReport) (*Prepared, error) {
-	p := newPrepared(r, PreparedSaved, r.PresentationVersion)
+	p := newPrepared(r, PreparedSaved)
 	return p, p.HomesErr
 }
 
-// PrepareRegenerated enriches a copy of an older or converted report and
-// builds the copy's homes. The report itself is not changed.
-func PrepareRegenerated(r *analysis.AnalysisReport) *Prepared {
-	c := *r
-	Enrich(&c)
-	return newPrepared(&c, PreparedRegenerated, r.PresentationVersion)
-}
-
-func newPrepared(r *analysis.AnalysisReport, mode string, source int) *Prepared {
+func newPrepared(r *analysis.AnalysisReport, mode string) *Prepared {
 	if mode == PreparedSaved {
 		prepareCounts.saved.Add(1)
 	} else {
 		prepareCounts.fresh.Add(1)
 	}
 	h, err := analysis.BuildHomes(r)
-	return &Prepared{Report: r, Homes: h, HomesErr: err, Mode: mode, SourcePresentation: source}
+	return &Prepared{Report: r, Homes: h, HomesErr: err, Mode: mode}
 }
 
-// nativeSaved reports a saved report in this build's presentation: it is
-// read as written.
-func nativeSaved(r *analysis.AnalysisReport) bool {
-	return r.SchemaVersion == analysis.ReportSchemaVersion &&
-		r.PresentationVersion == 7 && len(r.Uses) == len(r.Findings)
-}
-
-// prepareInPlace prepares a report for an output that, as before, enriches
-// in place a report that is not native: a native saved report is read as
-// written, a report of this schema without presentation is prepared fresh,
-// and any other is regenerated in place.
+// prepareInPlace prepares a report by its presentation: a report without
+// one is a report of this run and is prepared fresh, in place; any other is
+// read as saved. The schema version decides nothing here: a saved report of
+// another version never reaches a view (analysis.ReadSaved).
 func prepareInPlace(r *analysis.AnalysisReport) *Prepared {
-	switch {
-	case nativeSaved(r):
-		p, _ := PrepareSaved(r)
-		return p
-	case r.SchemaVersion == analysis.ReportSchemaVersion && r.PresentationVersion == 0:
+	if r.PresentationVersion == 0 {
 		return PrepareFresh(r)
 	}
-	source := r.PresentationVersion
-	Enrich(r)
-	return newPrepared(r, PreparedRegenerated, source)
+	p, _ := PrepareSaved(r)
+	return p
 }

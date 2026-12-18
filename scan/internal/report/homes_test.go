@@ -283,7 +283,7 @@ func TestHomeFragments(t *testing.T) {
 	}
 }
 
-// TestHomeOutputParity (03.10): the regenerated page, the saved page and the
+// TestHomeOutputParity (03.10): the standalone page, the saved page and the
 // text agree on which records stand on each card.
 func TestHomeOutputParity(t *testing.T) {
 	cardsOf := func(page string) map[string][]string {
@@ -308,7 +308,7 @@ func TestHomeOutputParity(t *testing.T) {
 	r := homePageReport()
 	saved := cardsOf(renderSharedHTML(t, r))
 	var standalone bytes.Buffer
-	if err := HTMLStandaloneSaved(&standalone, homePageReport()); err != nil {
+	if err := HTML(&standalone, homePageReport()); err != nil {
 		t.Fatal(err)
 	}
 	if got := cardsOf(standalone.String()); fmt.Sprint(got) != fmt.Sprint(saved) || len(saved) != 5 {

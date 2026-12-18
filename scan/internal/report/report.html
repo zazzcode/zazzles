@@ -52,7 +52,7 @@ a[data-review-link]{color:var(--green)}a[data-review-link]:focus-visible{outline
 @media print{body{background:var(--paper)}main{padding:0}pre{max-height:none;background:var(--print-code-bg);color:var(--print-ink)}.entry,.finding{break-inside:avoid}.callers{display:block}.callers li{display:grid!important}.callers .more,.callers .more+label{display:none}.glossary-panel,.type-pill{display:none}}
 </style></head><body><main>
 <div class="brand">scan<span class="brand-sub"> / report</span></div>
-<p class="eyebrow" data-review-presentation="{{.PresentationMode}}">{{if eq .PresentationMode "regenerated"}}Regenerated presentation v{{.PresentationVersion}}{{if .SourcePresentationVersion}} · from saved presentation v{{.SourcePresentationVersion}}{{else}} · source presentation unavailable{{end}}{{else}}Saved presentation v{{.PresentationVersion}}{{end}}</p><h1>Review source findings</h1>
+<p class="eyebrow" data-review-presentation="saved">Saved presentation v{{.PresentationVersion}}</p><h1>Review source findings</h1>
 <p class="sub">Expand a source entry to review observations, analysis gaps, and recommended changes. Input validation and protection at a sensitive operation are reported separately.</p>
 <p class="root">{{.Root}}</p>
 {{if .LimitedRun}}<div class="note" role="alert" data-limited-run="true"><strong>{{.LimitedRunTitle}} · this report is not complete.</strong> {{.LimitedRun}}</div>{{end}}

@@ -68,7 +68,8 @@ func TestEntrySARIFLocations(t *testing.T) {
 			t.Fatalf("related schema/registration/handler missing: %+v", result)
 		}
 	}
-	r.Uses = nil
+	// The same entries without uses, as a new report of this run.
+	r.Uses, r.PresentationVersion = nil, 0
 	run = SARIF(r)["runs"].([]any)[0].(map[string]any)
 	if len(run["results"].([]any)) != 0 {
 		t.Fatal("zero-use gap manufactured finding")

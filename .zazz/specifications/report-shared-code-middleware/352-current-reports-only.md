@@ -273,3 +273,68 @@ the message. Sand: the guide says the findings version comes after the file chec
 names a mark's value only when it is an integer. `markValueText` and its cut are removed; `ReportHeader` holds the presence
 of `source_schema_version` and its value when that is an integer; any other value reads "this report has
 source_schema_version; this build reads reports without source_schema_version: rescan the application with this build".
+
+2026-12-18 · PR 1b (Opus implementer) · Branch `report-current-views` from `report-current-reader` at `70adbf6b`. Removed, by
+file: `report/prepared.go`: `PreparedRegenerated`, `PrepareRegenerated`, `Prepared.SourcePresentation`, `nativeSaved` and the
+regenerating branch of `prepareInPlace`, which now decides by `PresentationVersion == 0` alone (fresh, in place; any other read
+as saved); `report/html.go`: the schema branches of `HTML` (it calls `prepareInPlace`, as `SARIF` does), `HTMLStandaloneSaved`
+(the export calls `HTMLSaved`; tests call `HTML`), `renderReviewHTML`'s mode, `htmlView.PresentationMode` and
+`SourcePresentationVersion`, the `mode == "saved"` conjunct of `NotRecorded` (every remaining mode showed "saved"), and the
+label of `observed_pattern`; `report/report.html`: the "Regenerated presentation" line (the page keeps
+`data-review-presentation="saved"` and "Saved presentation v7", the text every fresh scan already had); `analysis/homes.go`:
+the use-ID queues of `joinFindings` (a map); `report/review.go`: the `-2` anchor suffix for a repeated finding ID;
+`analysis/setting_scope.go`: the duplicate case of `PartitionSettings`; `report/findings.go`: the `xss-use-v1` and
+`validation-use-v2` conditions. Renamed: `legacySettingAnchor` → `settingAnchor` (same anchors). Comments reworded:
+`OperationKey` and `Operation.PlaceID` name no rule 1; `Enrich`, `SARIF`, `LimitedRunNotice`, `limitedRunTitle` name today's
+case. Already absent at the parent: `scan.presentationMode` (no key of that name in `scan/` at `70adbf6b`), `sharedCodeRuleOne`
+and the `OtherVersion` notice (step 04). Tests: `TestReviewHistoricalPresentationMarked` removed;
+`TestHTMLModelAnswersOlderReport` is `TestHTMLModelAnswersWithoutScores` on a schema 4 report (its live check stays);
+`TestLimitedRunNoticeForOlderReport` is `TestLimitedRunNoticeWithoutLimitation`; `TestEntrySARIFLocations` and
+`TestSettingsColumns` set `PresentationVersion` 0 when they change a prepared report, so it is prepared again as a report of
+this run; `TestHomePartition` gives its two records at the shared operation their own IDs; the literals `SchemaVersion: 1` and
+`= 3` became `analysis.ReportSchemaVersion`; `TestSQLDiscoveryBaseline` holds nine new digests, each the earlier one with
+`"schema_version":4` in place of 3 (checked for all nine; no other byte differs). `judge/validation_test.go` ("old protocol")
+and `judge/xss_components_test.go` ("old protocol replayed") stay unchanged: they test the judge's policy and replay of today,
+which stay. The "legacy-orphan" row of `TestEntryReportStatusParity` stays: a record of an unknown entry is handled by
+`collectOperations`, which 1b does not change.
+
+Decision 5, the recorded searches (commands and output in the local run log `352/RUN-LOG-1b.md`):
+
+- `xss-use-v1`, `validation-use-v2`: removed. `git grep -n -E "xss-use-v1|validation-use-v2|observed_pattern" 70adbf6b -- scan
+  agent ':!*_test.go' ':!*/testdata/*'` finds them only in the two conditions of `report/findings.go`, the guideline text
+  `guidelines/javascript.md:58` and its request projection `guidelines/families.go:195` (request text, not a saved value; C6
+  keeps it). Every `Assessment.QuestionVersion` the judge writes is `protocolVersion(use)` (`judge/client.go:87`, `:574`,
+  `trace.go:51`, `:101`, `:134`), which returns only the `analysispacks` and `judge` constants listed by `git grep -n -E
+  "(Protocol|ProtocolV2|questionVersion|logQuestionVersion)[[:space:]]*=[[:space:]]*"`; none is either word, and no Go
+  source builds a version from parts (`git grep -n -E 'use-v[0-9]|-v"[[:space:]]*\+'` finds only the lines above and the
+  constant `candidate-use-v11`). `Enrich` runs only on a report of this run (`PrepareFresh` after a scan, `prepareInPlace` for
+  a report without presentation); `ReadSaved` returns presentation 7 only, so no saved answer reaches it. An answer of such a
+  version, built in memory, is kept unchanged and confirms nothing; the status then comes from the scanner's own rules (see
+  review pass 1 below).
+- `observed_pattern`: label removed. The same search finds it only in `displayLabel`; no writer sets it as a status, a path
+  group status or an answer, and no published sample holds it.
+- The limited-run notice without a limitation: **stays**, the proof fails. `judge/schedule.go:292` gives
+  `JudgeRequestLimitReason` to a spending record without a result when the run has not yet passed the halting record in
+  priority order, also in a run without `--judge-limit` (limit `math.MaxInt32`), and `scan/cli/analysis.go:110` adds the
+  limitation only with `--judge-limit`. A stub scheduler run (3 groups of 2, no limit, request 1 malformed, request 2 HTTP 401)
+  left one record "judge request limit reached" and no "Limited test run:" limitation. So the notice serves fresh scans; its
+  comments and test now say so. That the scheduler names a halt as a request limit is a judge matter outside this PR (C6).
+
+Free parity (352.6, 352.9) of `74ad3053` against `85763550`, 90 guarded runs, all exit 0: the 15 applications are equal in
+every column (`findings.json` and text byte for byte; `scan-run.json`, HTML and SARIF outside producer fields; both exports,
+the pair export and `--validate-run` of each parent `findings.json`). No output holds "Regenerated presentation" or
+`presentationMode`.
+
+2026-12-18 · PR 1b review pass 1 (Fable, 0/0/2/2) fixed (Opus) · Pebble 1: the guide, the two tests, this log and the PR body
+said that an answer of a question version this build does not ask is "read as not judged". It is not: the answer is kept
+unchanged and confirms nothing, and the record's status comes from the scanner's own rules (the `xss-use-v1` input is
+`poor_practice` by the practice rule, the `validation-use-v2` input `needs_review`), while the label still says "Judged" and
+the strategy still matches on the answer. The words now say what the code does; `TestXSSEarlierQuestionVersion` and
+`TestComponentsOfEarlierQuestionVersions` assert those statuses. The reader, `describe` and the strategy are not changed here
+(statuses are excluded from 352); one predicate for such an answer is issue
+[356](https://github.com/zazzcode/zazzles/issues/356). Pebble 2: both exports take one saved path, `--export-sarif` calls
+`SARIFPrepared(PrepareSaved(saved))` next to `HTMLSaved`, so `report.HTML` and `report.SARIF` are helpers for reports built
+in memory only; `saved-results.md` names who calls what. SARIF exports of the 15 parent reports stay byte-equal. Sand 3:
+`joinFindings` refuses a repeated use ID (no homes); no report of this build has one. Sand 4: the finished contracts 03, 04 and
+`06-shared-code.md` stay as history. The scheduler that names a halt as a request limit is issue
+[355](https://github.com/zazzcode/zazzles/issues/355).

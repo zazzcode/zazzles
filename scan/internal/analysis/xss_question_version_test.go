@@ -6,12 +6,15 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/report"
 	"reflect"
+	"strings"
 	"testing"
 )
 
 func TestXSSEarlierQuestionVersion(t *testing.T) {
 	// A report of this build that holds an answer of an earlier question
-	// version keeps it: the word is kept and read, never rewritten.
+	// version keeps it unchanged, and the answer confirms nothing: the
+	// record's status comes from the scanner's own rules (here the practice
+	// rule for raw output). Issue #356 makes such an answer not judged.
 	a := analysis.Assessment{Status: "completed", QuestionVersion: "xss-use-v1", Answers: map[string]string{"output_context": "html_text", "xss_exposure": "vulnerable"}, FindingStatus: "confirmed_vulnerability"}
 	c := modelCatalog()
 	u := analysis.CandidateUse{ID: "old-xss", EntryID: c.Entries[0].ID, InvocationContextID: c.InvocationContexts[0].ID, Kind: "xss_candidate", Sink: origin("old.html", 20), Assessment: a, XSS: &analysis.XSSFacts{Type: "reflected", OutputContext: "html_text", Protection: "raw", OriginResolved: true}}
@@ -23,6 +26,9 @@ func TestXSSEarlierQuestionVersion(t *testing.T) {
 	var html bytes.Buffer
 	if err := report.HTML(&html, &saved); err != nil {
 		t.Fatal(err)
+	}
+	if len(saved.Findings) != 1 || saved.Findings[0].Status != "poor_practice" || strings.Contains(html.String(), "Cross-site scripting supported by source analysis") {
+		t.Fatalf("an earlier question version confirmed the record: %+v", saved.Findings)
 	}
 	report.SARIF(&saved)
 	if !reflect.DeepEqual(a, saved.Uses[0].Assessment) || saved.Uses[0].Components != nil || saved.Uses[0].Assessment.RequestDigest != "" {

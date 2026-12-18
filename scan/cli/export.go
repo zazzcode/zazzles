@@ -78,7 +78,7 @@ func exportSaved(path string, asHTML bool, stdout, stderr io.Writer) int {
 		return exitError
 	}
 	if asHTML {
-		if err := report.HTMLStandaloneSaved(stdout, saved); err != nil {
+		if err := report.HTMLSaved(stdout, saved, nil); err != nil {
 			fmt.Fprintf(stderr, "scan: %v\n", err)
 			return exitError
 		}
@@ -86,8 +86,11 @@ func exportSaved(path string, asHTML bool, stdout, stderr io.Writer) int {
 	}
 	enc := json.NewEncoder(stdout)
 	enc.SetIndent("", "  ")
-	// A saved report is read as written, without Enrich.
-	if err := enc.Encode(report.SARIF(saved)); err != nil {
+	// A saved report is read as written, without Enrich, as for the page.
+	// A report without homes is not dropped: SARIFPrepared gives its reason
+	// as the log's error notification, as SARIF did.
+	prepared, _ := report.PrepareSaved(saved)
+	if err := enc.Encode(report.SARIFPrepared(prepared)); err != nil {
 		fmt.Fprintf(stderr, "scan: %v\n", err)
 		return exitError
 	}

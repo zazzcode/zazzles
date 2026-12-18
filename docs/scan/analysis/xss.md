@@ -186,8 +186,11 @@ can control engine options/layout; escaped field syntax alone cannot make that f
 Supported rendering claims select registered XSS questions, validated language guidance and one
 primary rendering contract, with context/protection and applicable stored/browser/response roles.
 Selected material does not certify a sanitizer or fill a missing source path. JSON-only observations
-remain unassessed. Historical `xss-use-v1` answers retain their original protocol when exported;
-changed material, context, origin or request method rejects replay.
+remain unassessed. An answer of a question version that this build does not ask, such as `xss-use-v1`,
+is kept unchanged and confirms nothing: the record's status then comes from the scanner's own rules.
+Such an answer is not yet treated as not judged in every place
+([issue 356](https://github.com/zazzcode/zazzles/issues/356)). Changed material, context, origin or
+request method rejects replay.
 
 Browser fetch without options, with unshadowed `undefined`, or with a direct method-free literal
 options object uses GET. A direct

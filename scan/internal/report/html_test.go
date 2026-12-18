@@ -154,7 +154,7 @@ func TestHumanFindingAssessmentStatus(t *testing.T) {
 
 func TestStandaloneHTMLGroupsAndEscapesSavedEvidence(t *testing.T) {
 	hostile := `<script>alert('source')</script><img src="https://example.invalid/beacon">`
-	r := &analysis.AnalysisReport{SchemaVersion: 1, Root: hostile, Entries: []analysis.EntryPoint{
+	r := &analysis.AnalysisReport{SchemaVersion: analysis.ReportSchemaVersion, Root: hostile, Entries: []analysis.EntryPoint{
 		testHTTPEntry(analysis.Route{ID: "one", Method: "GET", PathPattern: "/same", Registration: analysis.Span{File: hostile, StartLine: 1}}),
 		testHTTPEntry(analysis.Route{ID: "two", Method: "POST", PathPattern: "/same"}),
 		testHTTPEntry(analysis.Route{ID: "empty", Method: "GET", PathPattern: "/empty"}),

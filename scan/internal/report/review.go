@@ -114,7 +114,6 @@ func buildReview(r *analysis.AnalysisReport, run *analysis.RunManifest, homes *a
 			}
 		}
 	}
-	occurrences := make(map[string]int)
 	for i := range r.Findings {
 		f := &r.Findings[i]
 		u := &r.Uses[homes.Use[i]]
@@ -122,12 +121,6 @@ func buildReview(r *analysis.AnalysisReport, run *analysis.RunManifest, homes *a
 		call := &reviewCaller{Finding: f, Use: u, Anchor: reviewAnchor("finding", f.ID),
 			EntryAnchor: row.Anchor, EntryLabel: row.EntryLabel.Text, Registration: row.DisplayLocation,
 			Operation: labels.location(u.Sink.Span, "")}
-		if n := occurrences[f.ID]; n > 0 {
-			// Historical reports may have duplicate IDs. Retain each rendered
-			// item, and leave ambiguous links on the first known occurrence.
-			call.Anchor += fmt.Sprintf("-%d", n+1)
-		}
-		occurrences[f.ID]++
 		claim := claims[f.ID]
 		if run != nil && run.Claims != nil && (claim == nil || claim.UseID != u.ID) {
 			return Review{}, fmt.Errorf("finding lacks its matching saved claim")

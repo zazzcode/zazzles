@@ -179,7 +179,7 @@ type Home struct{ Kind, ID string }
 type Operation struct {
 	File, SHA256                  string
 	StartByte, EndByte, StartLine int
-	// PlaceID is the rule-1 ID of the operation (SharedPlaceID).
+	// PlaceID is the place ID of the operation (SharedPlaceID).
 	PlaceID string
 	// Use is the index of the first use at the operation, for its text.
 	Use     int
@@ -916,20 +916,25 @@ func (ev pageEvidence) owner(op Operation) (owner, direct string, ok bool) {
 	return owner, direct, found == 1
 }
 
-// joinFindings joins each finding to its use by use ID in report order; a
-// report that repeats a use ID joins its findings to the occurrences in turn.
+// joinFindings joins each finding to its use by use ID. A use ID is unique
+// in a report: ValidateUses refuses a repeated one in a fresh report and the
+// saved report's reader in a saved one; a report built otherwise gets no
+// homes.
 func joinFindings(r *AnalysisReport, h *Homes) error {
 	h.Use = make([]int, len(r.Findings))
-	queues := make(map[string][]int, len(r.Uses))
+	uses := make(map[string]int, len(r.Uses))
 	for i := range r.Uses {
-		queues[r.Uses[i].ID] = append(queues[r.Uses[i].ID], i)
+		if _, repeated := uses[r.Uses[i].ID]; repeated {
+			return errors.New("a use ID is repeated")
+		}
+		uses[r.Uses[i].ID] = i
 	}
 	for i := range r.Findings {
-		q := queues[r.Findings[i].UseID]
-		if len(q) == 0 {
+		u, ok := uses[r.Findings[i].UseID]
+		if !ok {
 			return errors.New("finding lacks its contextual use")
 		}
-		h.Use[i], queues[r.Findings[i].UseID] = q[0], q[1:]
+		h.Use[i] = u
 	}
 	return nil
 }

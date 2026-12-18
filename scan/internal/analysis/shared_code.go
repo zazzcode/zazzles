@@ -429,7 +429,7 @@ func sharedPathSafe(path string) bool {
 }
 
 // OperationKey is one operation: the file and byte range of a use's sink.
-// Rule 1 of the shared code list and the homes of the report (BuildHomes)
+// The shared code list (SharedCode) and the homes of the report (BuildHomes)
 // both collect uses by it.
 type OperationKey struct {
 	File               string

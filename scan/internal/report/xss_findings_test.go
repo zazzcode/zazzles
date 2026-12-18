@@ -21,7 +21,7 @@ func TestXSSClassificationAndExportAgreement(t *testing.T) {
 				Sink:       analysis.Evidence{Text: `<%- value %>`, Span: analysis.Span{File: "views/page.ejs", StartLine: 7}},
 				XSS:        &analysis.XSSFacts{Type: "reflected", EntryKind: "server", OutputContext: "html_attribute", Protection: tt.protection},
 				Assessment: analysis.Assessment{Status: "not_run"}}
-			r := &analysis.AnalysisReport{SchemaVersion: 1, Entries: []analysis.EntryPoint{testHTTPEntry(analysis.Route{ID: "r", Method: "GET", PathPattern: "/page", Registration: analysis.Span{File: "app.js", StartLine: 3}})}, Uses: []analysis.CandidateUse{u}}
+			r := &analysis.AnalysisReport{SchemaVersion: analysis.ReportSchemaVersion, Entries: []analysis.EntryPoint{testHTTPEntry(analysis.Route{ID: "r", Method: "GET", PathPattern: "/page", Registration: analysis.Span{File: "app.js", StartLine: 3}})}, Uses: []analysis.CandidateUse{u}}
 			Enrich(r)
 			f := r.Findings[0]
 			if f.RecordType != tt.record || f.Status != tt.status || len(f.TypeIDs) != 1 || f.TypeIDs[0] != "reflected-xss" {
@@ -47,7 +47,7 @@ func TestXSSPathSummaryKeepsUnsafeSibling(t *testing.T) {
 		XSS: &analysis.XSSFacts{Type: "stored", EntryKind: "server", OutputContext: "html_text", Protection: "raw", OriginResolved: true,
 			Paths: []analysis.XSSPath{{Dependency: 0, Entry: "route:app.js:10:POST:/create", Protection: "unknown"}, {Dependency: 1, Entry: "route:app.js:90:POST:/update/:id", Protection: "raw"}}},
 		Assessment: analysis.Assessment{Status: "not_run"}}
-	r := &analysis.AnalysisReport{SchemaVersion: 1, Entries: []analysis.EntryPoint{testHTTPEntry(analysis.Route{ID: "r", Method: "GET", PathPattern: "/", Registration: analysis.Span{File: "app.js", StartLine: 3}})}, Uses: []analysis.CandidateUse{u}}
+	r := &analysis.AnalysisReport{SchemaVersion: analysis.ReportSchemaVersion, Entries: []analysis.EntryPoint{testHTTPEntry(analysis.Route{ID: "r", Method: "GET", PathPattern: "/", Registration: analysis.Span{File: "app.js", StartLine: 3}})}, Uses: []analysis.CandidateUse{u}}
 	Enrich(r)
 	f := r.Findings[0]
 	if f.Status != "poor_practice" || !strings.Contains(f.Protection, "path 1 unknown (written by POST /create); path 2 raw (written by POST /update/:id)") {

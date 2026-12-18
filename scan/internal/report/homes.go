@@ -391,10 +391,10 @@ func settingGroupAnchor(g *analysis.SettingsGroup) string {
 	return reviewAnchor("settings-group", g.Key)
 }
 
-// legacySettingAnchor is the anchor a settings row had when a row was one
-// place, check and reach. The row of a setting problem keeps the anchors of
-// all its checks.
-func legacySettingAnchor(u *analysis.CandidateUse, h analysis.SettingHome) string {
+// settingAnchor is the anchor of one check of a settings row: its place,
+// check and reach. The row of a setting problem keeps the anchors of all its
+// checks, the first as its anchor and the others as aliases.
+func settingAnchor(u *analysis.CandidateUse, h analysis.SettingHome) string {
 	return reviewAnchor("setting", fmt.Sprintf("%q %d %d %q %q %q %q %q", u.Sink.Span.File, u.Sink.Span.StartByte, u.Sink.Span.EndByte, u.Sink.SHA256,
 		u.Configuration.Check, h.Kind, h.ApplicationID, h.Qualifier))
 }
@@ -1159,7 +1159,7 @@ func (b *reviewBuilder) settings(entryScoped bool) *htmlSettings {
 			}
 			for _, i := range pr.Records {
 				u := &b.r.Uses[h.Use[i]]
-				anchor := legacySettingAnchor(u, homes[u.ID])
+				anchor := settingAnchor(u, homes[u.ID])
 				if set.Anchor == "" {
 					set.Anchor = anchor
 				} else if anchor != set.Anchor && !slices.Contains(set.Aliases, anchor) {

@@ -8,8 +8,8 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
-// Enrich adds deterministic display records while preserving raw evidence and assessments.
-// Rebuilding from uses also lets older saved reports use the current presentation guidelines.
+// Enrich adds deterministic display records to a report of this run while
+// preserving raw evidence and assessments. A saved report is read as written.
 func Enrich(r *analysis.AnalysisReport) {
 	prepareCounts.enrich.Add(1)
 	enrichFindings(r)
@@ -194,7 +194,7 @@ func describe(u analysis.CandidateUse) analysis.Finding {
 			if u.Kind == analysis.PollutionKind && u.Pollution != nil && a.QuestionVersion == analysispacks.PollutionProtocol && len(a.BlockingGaps) == 0 {
 				f.RecordType, f.Status = "finding", "confirmed_vulnerability"
 			}
-			if u.Kind == "xss_candidate" && (a.QuestionVersion == "xss-use-v1" || a.QuestionVersion == analysispacks.XSSProtocol) && len(a.BlockingGaps) == 0 && a.Answers["xss_exposure"] == "vulnerable" && u.XSS != nil && u.XSS.Protection != "unknown" {
+			if u.Kind == "xss_candidate" && a.QuestionVersion == analysispacks.XSSProtocol && len(a.BlockingGaps) == 0 && a.Answers["xss_exposure"] == "vulnerable" && u.XSS != nil && u.XSS.Protection != "unknown" {
 				f.RecordType, f.Status = "finding", "confirmed_vulnerability"
 				f.Title = "Cross-site scripting supported by source analysis"
 				f.Summary = "A complete rendering claim and consistent XSS-specific assessment establish an unsafe source-to-sink path. This is a static judgment; independent runtime confirmation remains separate."
@@ -233,9 +233,7 @@ func describe(u analysis.CandidateUse) analysis.Finding {
 			if u.Kind == "ssrf_candidate" && u.Outbound != nil && a.QuestionVersion == analysispacks.SSRFProtocol && len(a.BlockingGaps) == 0 {
 				confirmWeakSSRF(u, &f)
 			}
-			// Historical field-policy assessments keep their own protocol
-			// version; current ones carry the selected component protocol.
-			if u.Kind == "input_validation_candidate" && (a.QuestionVersion == analysispacks.ValidationProtocol || a.QuestionVersion == "validation-use-v2") && len(a.BlockingGaps) == 0 && a.Answers["field_requirement"] == "established" && a.Answers["enforcement_coverage"] == "complete" && a.Answers["validation"] == "insufficient" {
+			if u.Kind == "input_validation_candidate" && a.QuestionVersion == analysispacks.ValidationProtocol && len(a.BlockingGaps) == 0 && a.Answers["field_requirement"] == "established" && a.Answers["enforcement_coverage"] == "complete" && a.Answers["validation"] == "insufficient" {
 				f.RecordType, f.Status = "finding", "poor_practice"
 				f.Title = "Declared field validation is not enforced"
 				f.Summary = "A source-backed requirement for the named field is not enforced on a supported server path. This is a validation-practice defect; exploitability at a downstream operation is assessed separately."

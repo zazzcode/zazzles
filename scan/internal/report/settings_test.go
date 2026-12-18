@@ -177,7 +177,7 @@ func TestSettingsHostileLabels(t *testing.T) {
 		}
 	})
 	var page bytes.Buffer
-	if err := HTMLStandaloneSaved(&page, r); err != nil {
+	if err := HTML(&page, r); err != nil {
 		t.Fatal(err)
 	}
 	html := page.String()
@@ -232,7 +232,7 @@ func TestSettingsPalette(t *testing.T) {
 	}
 	r := readSettingCapture(t, "php", nil)
 	var out bytes.Buffer
-	if err := HTMLStandaloneSaved(&out, r); err != nil {
+	if err := HTML(&out, r); err != nil {
 		t.Fatal(err)
 	}
 	html := out.String()
@@ -256,7 +256,7 @@ func TestSettingsPalette(t *testing.T) {
 func settingsPage(t *testing.T, r *analysis.AnalysisReport) (string, string) {
 	t.Helper()
 	var page, text bytes.Buffer
-	if err := HTMLStandaloneSaved(&page, r); err != nil {
+	if err := HTML(&page, r); err != nil {
 		t.Fatal(err)
 	}
 	Text(&text, r)
@@ -319,8 +319,10 @@ func TestSettingsColumns(t *testing.T) {
 			keep[u.EntryID] = true
 		}
 	}
+	// A scan of one route selects its entries before the records are
+	// prepared: the selection is prepared as a report of this run.
 	selected.SelectEntries(keep)
-	selected.SelectedRoute = "/posts"
+	selected.SelectedRoute, selected.PresentationVersion = "/posts", 0
 	selectedPart, selectedText := settingsPage(t, selected)
 	for _, c := range []struct {
 		part, text string

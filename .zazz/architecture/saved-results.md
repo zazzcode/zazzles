@@ -170,10 +170,13 @@ type at one home, keyed by `ProblemKey` (`zazzlesProblem/v1`: SHA-256 of `[file,
 the owner entry), and counted once by its worst `Outcome`. Inside a problem, records form evidence groups by raw status, check
 and value origin. Cards (`CardID`, `card:v1:`) and setting groups follow the repair order of `repair_rank`.
 `Homes.Start` is the worst active problem of the page across the three parts, ties in repair order (settings, cards, entries);
-HTML's "Start here" and text's `start here:` line name it. On a card or settings row the report package (`report/homes.go`)
-prints each reason and repair once per distinct text within a problem, each evidence group as one line with its origin, every
-record with its ID and anchor, and each source excerpt once per row (`excerptIndex`, keyed by file, byte range and text
-digest); later uses link to it. The places of rule 1
+HTML's "Start here" and text's `start here:` line name it, with the reach of its home (`startWords`). On a card or settings
+row the report package (`report/homes.go`, `problemBody`) prints by one rule, print once and link the rest: each record's own
+reason and repair (`recordReason`; a saved fold's summary stays labelled on its record), each distinct one once within a
+problem, with the group lines of the records that give it; a part an earlier reason gives in the same words is linked. Every
+record keeps its ID and anchor; a later record of a group prints only the blocks, and of a list the items, that differ from
+the group's first record, IDs aside (`recordEvidence`), with one "same as" line. Each source excerpt is printed once per row
+(`excerptIndex`, keyed by file, byte range and text); every later use links to it. The places of rule 1
 that are no line of a card stay a list of facts, with their old `review-place-` anchors.
 
 The members and the rule are in [shared code](../../docs/scan/findings-schema.md#shared-code), the decision in

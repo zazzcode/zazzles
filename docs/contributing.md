@@ -95,7 +95,9 @@ See the [Markdown lint guide](markdown-linting.md) for the local command and the
    build. It checks affected packages even when they have no tests.
 3. `test (audit)`, `test (scan)`, `test (scan-judge)`, `test (agent)` and, when selected,
    `test (tools)` run side by side, one job per area, each with `go test -race` on its selected
-   packages. `scan/internal/judge` has a job of its own because it is the slowest package.
+   packages. `scan/internal/judge` has a job of its own because it is the slowest package. The
+   test jobs set up Node.js 22 for the test of the HTML report's filter script. Locally `node` is
+   optional: without it that test skips, and with `CI` set it fails.
 4. `result` checks that every expected job passed and verifies any intentional skips.
 
 On pull requests, the `size` job counts the change by file class with

@@ -415,16 +415,25 @@ Open the row to see each line of the place with its problems. Each problem names
 affects and how many have each result, such as "Confirmed · 1 route" and "Protected · 1 route". Its
 records form groups by result, check and value origin:
 
-- Each reason and repair is shown once, with the groups that give it under it.
+- Every record gives its own reason and repair. Each distinct reason and repair is shown once, with
+  the records that give it under it, group by group; a group whose records give two reasons has a
+  line under each. **Its reason and repair** on a record links to it.
+- A reason leaves out a part, such as the repair, that an earlier reason of the problem gives in the
+  same words, and links to it: "Given above, the same text: repair".
 - Each group is one line: its result, its origin, such as "Value from request query at
   routes/a.js:3", or "Origin not recorded", and the number of records. Open the line to see them.
-- Every record keeps its ID, its link to its entry and its result. A source excerpt is shown in full
-  once on the row; a later use says "shown above" and links to it. A record after the first of its
-  group says how many of its excerpts are those of the first record and links to it. Inputs with the
-  same source and transfers are listed once.
-- A record whose summary was written for a group the scanner formed before is labelled **Saved text
-  of this record**: its counts are not current, so read the records listed. Text output labels it
-  alike.
+- Every record keeps its ID, its link to its entry and its result. The first record of a group
+  shows all its evidence. A later record shows what differs from that record, IDs aside: a block that
+  is the same, such as the model answer or the source and transfer evidence, is left out, and of a
+  list only the other items are shown. One line names what is left out and links to the first
+  record: "Same as the first record of its group: model answer, observed operation".
+- A source excerpt is shown in full once on the row. Every later use, in another record or in the
+  same one, names its place, says "shown above" and links to the text. **Additional source
+  context** lists only places that the record does not show otherwise.
+- The first record of a saved fold shows the summary the scanner wrote for the whole fold on its own
+  record, labelled **Saved text of this record**. When the fold holds other records than the ones
+  shown, the label adds that its counts are not current, so read the records listed. Text output
+  labels that case alike.
 - **Settings** rows show their problems the same way.
 
 Below an open row, **All entries behind this place** lists each caller once, with its own result for
@@ -471,7 +480,8 @@ evidence does not hold the name. SARIF names the places as related locations. JS
   **Start here** leads to the worst active problem on the page, across the three parts: the worst
   result first, then the [repair order](#where-each-problem-is-shown) (settings, then shared places,
   then entries). It names the problem, its location and its reach: "1 function entry behind it" for
-  shared code, the reach of a setting, or the one entry. Text output starts with the same line.
+  shared code, the reach of a setting, the page that includes the file with the entries that open
+  it directly, or the one entry. Text output starts with the same line.
 - In the entries part each row is one entry. Server entries and browser entries have separate
   tables. A browser row names a component or source file instead of a route.
 - Entry rows with the most findings come first, then Review, then Protected, then the most problems

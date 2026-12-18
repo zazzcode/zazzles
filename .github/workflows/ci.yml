@@ -140,6 +140,12 @@ jobs:
           go-version-file: go.mod
           cache: true
 
+      # The test of the HTML report's filter script runs it with node, and
+      # fails under CI when node is missing.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
       - name: Test with the race detector
         env:
           PACKAGES: ${{ matrix.packages }}

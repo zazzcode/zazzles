@@ -21,9 +21,9 @@ that merely passed a value along.
 
 ### Review model
 
-A sibling against `stage`. It can land before the other sibling. It owns syntax and provenance. UI decisions and the unrelated setting producers can be reviewed separately.
+Stacked on `report-settings` (01) while 01 is open: the pull request targets `report-settings`, is retargeted to `stage` when 01 lands, and its parity compares with that stacked parent. Only the owner merges. It owns syntax and provenance. UI decisions and the unrelated setting producers can be reviewed separately.
 Use the assigned sibling worktree for the whole lane. See [branch ownership](README.md#pull-requests)
-for the sequence diagram, bases, estimates and propagation rules. Reconcile common schema and fixture paths before the second sibling lands.
+for the sequence diagram, bases, estimates and propagation rules. Build on 01's schema, reader and fixture changes; there is nothing to reconcile.
 
 ## 1. Required reading
 
@@ -47,7 +47,9 @@ strategy and exact model request. Preserve verification per item. No paid calls,
 manifest keys or changes to comparison identity. Work IDs are stable on identical input bytes.
 `functions[]` holds `id`, `name`, `span` and `sha256` once. `uses[].function_id`
 is optional. `fn:v1:` identifies the coordinate in design 2.5. Missing table and present
-empty table are distinct. No change to rule 1, handler metadata, exported route inventory,
+empty table are distinct. `functions` and `function_id` are never null when present, and
+`function_id` is never empty. A use may carry `function_id` only when the table is present,
+and each reference needs its row in the table. No change to rule 1, handler metadata, exported route inventory,
 `helper_definition`, `context` or `caller`. 03 consumes these exact references.
 
 ## 3. Scope
@@ -55,8 +57,9 @@ empty table are distinct. No change to rule 1, handler metadata, exported route 
 **Approved shape** · Only this step's row of the [slice table](README.md#pull-requests).
 No other branch's implementation belongs here. Paths below are relative to the repository
 root. `A` means `scan/internal/analysis`, `R` means `scan/internal/report`, `C` means
-`agent/internal/codescan`. Braces enumerate files. Change only listed paths and their
-explicitly scoped fixtures. M means modify and N means new.
+`agent/internal/codescan`. Braces enumerate files. Change the listed paths, their explicitly scoped fixtures and the
+unlisted files that the [file-list rule](README.md#implementation-gates) admits, each with
+one line of why. M means modify and N means new.
 
 | Change | Files | Purpose |
 | --- | --- | --- |
@@ -67,24 +70,54 @@ explicitly scoped fixtures. M means modify and N means new.
 | N | `A/{functions,functions_test}.go`, `C/{wire_functions,wire_functions_test}.go` | Identity, containment, validation. |
 | N | `scan/cli/operation_function_test.go`, `agent/cli/scan_function_test.go` | Parity and both CLI journeys. |
 | M | `A/{saved.go,saved_wire.go,saved_schema_test.go}`, `C/{wire_scan.go,wire_report.go,wire_shape_test.go}` | Native presence, reference accounting, schema and independent Agent validation. |
+| M | `C/wire_native.go` | The Agent's required members and non-null lists: `functions` and a use's `function_id` are never null when present. |
 | M | `docs/scan/schema/zazzles.scan.findings.v4.schema.json`, `docs/scan/findings-schema.md` | Optional fields, version conditions and legacy examples. |
-| M | `scan/cli/{shared_code_test.go,architecture_baseline_test.go,shared_helper_test.go,strategy_test.go}`, `scan/internal/judge/outbound_components_test.go` | Isolate additive bytes and keep old controls. Only affected captures in `scan/cli/testdata/{shared-code-capture/,strategy-capture/,architecture-baseline.json}` may change. |
+| M | `.zazz/architecture/saved-results.md` | List the table, the reference and both readers. |
+| M | `scan/cli/{architecture_baseline_test.go,shared_helper_test.go}` | Remove `functions` and `function_id` before their digests and keep old controls. `scan/cli/{shared_code_test.go,strategy_test.go}` and `scan/internal/judge/outbound_components_test.go` compare whole bytes through their update flags, or compare fields, and stay unchanged. |
+| M, fixtures | All seven captures in `scan/cli/testdata/shared-code-capture/`, the captures in `scan/cli/testdata/strategy-capture/`, `scan/cli/testdata/architecture-baseline.json` and step 01's five `scan/cli/testdata/setting-scope/capture-*.json` | Regenerated with their update flags, step 01's with `-update-setting-scope`. They gain the new fields only. Step 01's `parity-*.json` and `scope-*.json` do not change by one byte. |
+| N, fixtures | `scan/cli/testdata/operation-function/` | The step's applications, pins and captures, the shared `mutations.json` that both readers read, and the caller audit inventory. |
 
 **Excluded** · Expanding call coverage, reading files again, changing titles or producing cards. No unrelated cleanup or refresh of published samples.
 
 ## 4. Decisions
 
 - Follow the [language-independent terms](design.md#shared-code-across-languages).
-  Record the declaration name or a single directly assigned identifier. Include a method's
+  **A callable is named** when it is a declaration, a function expression with its own name
+  (`function each() {…}`, wherever it stands), or the right side of a plain assignment or
+  declaration whose left side is made of name tokens only, with no index and no computed part, such as `exports.index = function …`, `this.x = () => …`,
+  `$this->cb = function …` or `obj.cb = lambda …`. The label is the name, or the target's name tokens joined as
+  written, without whitespace or comments; a label that cannot be saved gives no reference. The same rule names a
+  key: an object property, method or class field is named by its key when the key is a name
+  token; a string, number or computed key gives none. An operation belongs to a callable only
+  when it lies in the callable's parameters or body; decorators and attributes attached to it,
+  its name and a computed key are outside. A PHP property hook is a callable without a name. The identity stays the range of the expression, so a label never groups two
+  definitions. An unnamed `export default` callable gets the label `default`, the name the
+  language gives the export. A PHP method's label is `Class::method`, with the class as
+  declared in its node and no namespace; the ID carries the file, so nothing collides. Include a method's
   proven declaring owner with the language's familiar separator when available. Retain a qualified name as display
   text. Names alone collide across files and nested scopes.
 - Use the function node span, including its signature. For a bound expression take the name
   from the enclosing binding and the span from the expression. Ignore call-site aliases and
   computed properties. Stop at an unbound anonymous callable. Do not attribute its work to
-  a named wrapper outside it.
+  a named wrapper outside it. **A callable without a name returned by another function gets no
+  reference**: naming it after its factory would attribute its work to a wrapper. The caller
+  audit reports, for each application, how many uses end at a returned function, at an
+  argument and at another unnamed place, for the owner at the checkpoint after 05.
+- **One rule for every use, settings included.** No branch on the kind of use. Step 03
+  places settings before it looks at functions.
 - Resolve only source-backed sinks. For generated, inline or translated coordinates require
   a matching original digest and exact remapping. Otherwise leave the use without a reference.
   Unknown is preferable to a misleading declaration. Inconsistent saved facts fail validation.
+- **A callback without a name stops the search, always.** Example · inside `notify()` the line
+  `items.forEach(i => fetch(i.url))` gets no function. It is tempting to add "but `forEach`,
+  `map` and `then` run their callback at once". That is a list of library methods, and it grows
+  with every review. Do not start it. Count in the caller audit how many uses end at such a
+  callback, for each application, and report the number. A large number is a design question
+  for the owner.
+- **Two different things are called function.** `entries[].function` exists since the function
+  entries and describes **an entry**: a function that the project never calls. `functions[]`
+  describes **the function around a line**. For a use of a function entry they are often the
+  same function. No rule ties them. Say so in the JSON reference.
 - For example `{"id":"u1","function_id":"fn:v1:abc…"}` references a definition shared
   with `u2`. No extra copy of the function body or handler is allowed.
 
@@ -115,7 +148,7 @@ change log before a material change. A cost signal alone calls for investigation
 | 02.1 | JS and TS declarations, typed bound arrows, methods, nested and anonymous callbacks select exactly the intended name and bytes, or no name. | `TestOperationFunctionJS` |
 | 02.2 | Python functions, qualified methods, assigned and unbound lambdas, PHP functions, methods, arrows and closures follow the same rule. Top-level operations have no reference. | `TestOperationFunctionPython` and `TestOperationFunctionPHP` |
 | 02.3 | Two lines share one definition. Same names in different files or distinct declarations remain distinct. Mixed-language assembly, single-language and filtered paths leave no orphan references. | `TestOperationFunctionJourney` |
-| 02.4 | Both readers accept absence or an empty table and valid references. They reject unknown IDs, unused rows, conflicting holders, bad labels, wrong digest and a sink crossing the boundary. v1 packet caller stays the dispatched callable. | `TestFunctionReaders` and `TestScanFunctionCapture` |
+| 02.4 | Both readers accept absence or an empty table and valid references. They reject unknown IDs, unused rows, conflicting holders, bad labels, wrong digest and a sink crossing the boundary. v1 packet caller stays the dispatched callable. The Agent's comparison of the new bytes against a copy stripped of the new fields leaves out `work_id` and the digest pins, because work IDs contain the findings digest. | `TestFunctionReaders` and `TestScanFunctionCapture` |
 | 02.5 | Repeated input is deterministic. Editing above the declaration changes its snapshot ID. Existing records and exact request bodies match the same-source parent. | `TestOperationFunctionParity` |
 | 02.6 | A source inventory, the original scan and the candidate account for each expected, extra, missing and unresolved caller separately by language. No new or lost caller pair. Each supported named operation has the correct enclosing definition. | Caller coverage audit and `TestOperationFunctionJourney` |
 | 02.D | A reader can locate the definition behind two operations and explain a missing function reference. | [User guide walkthrough](README.md#user-guide-walkthrough) 02 |
@@ -135,7 +168,9 @@ JavaScript, TypeScript, Python and PHP. Use the existing [baseline](research-sca
 and the fixtures below. Include a direct helper, a bound alias, two methods of one
 service, a repeated use by one entry and an unresolved callback. For each supported
 case write the expected entry, operation range and enclosing definition from source
-before reading the result. Include an entry that does not use the operation. Match
+before reading the result. The inventory lists function entries and routes known only by
+their form too, since both are entries with uses. Add a use of a function entry that points
+to the same function as the entry's own definition. Include an entry that does not use the operation. Match
 entries by their registrations, accounting for selection and duplicate display names.
 Restrict the comparison to operations the existing scan is intended to record.
 
@@ -162,7 +197,7 @@ Keep an independently pinned capture with no table. In the TS journey assert one
 two spans and the same ID at both without opening the target during export. Reuse existing
 `TestSharedCodePlaceIDs` for place behavior and add the definition-specific edit check.
 
-Start with a small synthetic application and the local stub pattern in `scan/cli/shared_code_test.go`. Pin a new capture alongside the legacy control. Feed identical bytes to `analysis.ReadSaved` and the Agent via `scan-inspect` and `scan-packet`, following `agent/cli/scan_packet_shared_test.go`. Mutate one relation at a time in an unpaired copy so a manifest digest failure cannot mask a reader bug. Also validate an intact pair. Reuse `TestSavedReportSchema`, `TestManifestClosedShapeAndAppliedScope` and the parity gates. Verify redacted diagnostics and no partial success.
+Start with a small synthetic application and the local stub pattern in `scan/cli/shared_code_test.go`. Pin the new captures in `scan/cli/testdata/operation-function/` alongside the legacy control. Feed identical bytes to `analysis.ReadSaved` and the Agent via `scan-inspect` and `scan-packet`, following `agent/cli/scan_packet_shared_test.go`. Mutate one relation at a time in an unpaired copy so a manifest digest failure cannot mask a reader bug. Also validate an intact pair. Reuse `TestSavedReportSchema`, `TestManifestClosedShapeAndAppliedScope` and the parity gates. Verify redacted diagnostics and no partial success.
 
 **Use and cost** · Measure nodes visited, distinct definitions, reference bytes and peak memory. Confirm no extra file acquisitions or grammar passes. Do not retain syntax trees past close. Inspect a many-use helper and a file with no uses. Run [00](00-performance.md#7-test-strategy) before and after.
 Record elapsed time, peak RSS and affected output sizes, compare an unchanged control and
@@ -173,7 +208,10 @@ Names in section 6 are proposed tests unless identified as existing or manual.
 
 1. Record the source inventory and parent results for the caller coverage audit. Fail `TestOperationFunctionJourney` on two operations in one assigned arrow without the binding in its saved helper evidence.
 2. Introduce the optional use reference and definition table. Index pending sinks by file and
-   position. Walk existing trees in source order, retaining a bounded callable stack.
+   position. For each distinct sink range ask the live tree once, by its byte offsets, for
+   the smallest named node that covers it, and climb its parents to the innermost named
+   callable. Every tree an adapter holds has the length of its file, since masked and
+   reparsed bytes stay in place, so the offsets are exact. No second walk of the tree.
 3. Bind the adapters at `javascriptReport`, `pythonSet.report` and `phpSet.report` before
    tree disposal. Preserve partial and inline paths. Intern by coordinate and prune after selection.
 4. Validate in both readers and schema. Reject conflicting names for the same coordinate.
@@ -232,3 +270,26 @@ correct grouping as evidence of caller coverage.
 
 2026-12-16 · Owner guidance · Sections 4 and 7 distinguish enclosing methods from
 entry handlers and cover service members across the current language adapters.
+
+2026-12-17 · Design review against `fef2aa39` and owner direction on general detection · Section 3
+adds the architecture page. Section 4 forbids a list of library methods and separates the two
+meanings of function. Section 7 puts function entries into the inventory. Section 8 allows one
+look-up for each sink.
+
+2026-12-17 · Review pass 7 · Section 0: 02 is stacked on 01 and retargeted to `stage`
+when 01 lands. Section 3 lists `C/wire_native.go` and admits unlisted files by the file-list
+rule of the implementation gates.
+
+2026-12-17 · Step 02 design check against `8be1fb68` (step 01 built) · Section 2: the table
+and the reference are never null when present, the reference never empty, and a reference
+needs its row. Section 3: only `architecture_baseline_test.go` and `shared_helper_test.go`
+change; all seven shared code captures and step 01's five setting captures gain the new
+fields, while step 01's parity and scope pins stay byte equal; the new fixture folder
+`operation-function/`. Section 4 (lead decisions): a callable bound to a member with a fixed
+name is named, labelled as written; after review pass 1 of the 02 build, one rule by name
+tokens replaces the node-kind lists, and a function expression with its own name is named
+wherever it stands; after pass 2, keys follow the same rule, only parameters and body are the
+callable's own code, and a PHP property hook is a callable without a name; an unnamed default export is `default`; a PHP method is
+`Class::method` without namespace; a returned function gets no reference and the audit
+counts it; one rule for every use. 02.4 leaves out work IDs and digest pins when comparing
+with a stripped copy. Section 8 takes the look-up by byte offsets.

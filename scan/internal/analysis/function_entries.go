@@ -115,12 +115,31 @@ func ClosingOriginAnswer(answer string) bool {
 	return answer == "operator" || answer == "project_code_only"
 }
 
+// OriginUses returns the uses of the function of a record that gets the question, as the
+// record carries them: the metadata of a function entry. A route known only by its form
+// carries none yet: its record shows the registration, and the other uses of its handler
+// were not read (issue 328).
+func OriginUses(e *EntryPoint) *FunctionEntryMetadata {
+	if e != nil && e.Kind == FunctionEntryKind {
+		return e.Function
+	}
+	return nil
+}
+
+// UsesShown says whether a record shows every use of its function that the scanner found:
+// the uses were collected and no call was left out. Only then can an answer that nobody
+// outside sets the values close the record, since a use that the model did not see can
+// pass a request value. The reader of the Agent has the same rule (codescan.usesShown).
+func UsesShown(m *FunctionEntryMetadata) bool {
+	return m != nil && m.CallsLeftOut == 0
+}
+
 // validateFunctionResult checks a saved result below a function entry. It is never
 // Protected. A confirmed one has one answer about the origin of its values, and it is not
 // cannot_tell: a closing answer leaves the status of a weakness whose harm does not depend
 // on who sets a value. A record that the origin closed has the closing answer, at or above
-// the floor, with "outside" at or below its ceiling, every call of the function shown, and
-// at least one value.
+// the floor, with "outside" at or below its ceiling, every use of the function shown
+// (UsesShown: m is nil when the record carries no uses), and at least one value.
 func validateFunctionResult(u CandidateUse, f Finding, m *FunctionEntryMetadata) error {
 	var answers []Resolution
 	for _, r := range u.Assessment.Resolutions {
@@ -139,7 +158,7 @@ func validateFunctionResult(u CandidateUse, f Finding, m *FunctionEntryMetadata)
 	case f.Status == "confirmed_vulnerability":
 		valid = len(answers) == 1 && answers[0].Answer != "cannot_tell" && answers[0].Answer != ""
 	case closed:
-		valid = len(answers) == 1 && ClosingOriginAnswer(answers[0].Answer) && m != nil && m.CallsLeftOut == 0 &&
+		valid = len(answers) == 1 && ClosingOriginAnswer(answers[0].Answer) && UsesShown(m) &&
 			(answers[0].Probability == nil || *answers[0].Probability >= OriginFloor) &&
 			(answers[0].OutsideProbability == nil || *answers[0].OutsideProbability <= OriginOutsideCeiling) &&
 			slices.ContainsFunc(u.Dependencies, func(d Dependency) bool { return d.Source.Text != "" })

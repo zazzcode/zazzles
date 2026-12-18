@@ -1,25 +1,27 @@
 # How audit works
 
-[Dependency Audit documentation](README.md) · [Architecture](../../.zazz/architecture/sca-design.md)
+[Dependency Audit](README.md)
+
+[Discovery](#repository-discovery) · [Detection](#tools-and-advisory-data) · [Network](#what-leaves-the-machine) · [Outputs](#files-in-a-run) · [Recommendations](#rule-layers) · [Runtime](#runtime-lifecycle) · [Images](#container-os-packages)
 
 ## Capability
 
 Audit checks exact dependency versions from supported lockfiles or pinned requirements. It labels
 scope, reports coverage and records possible fix targets. Optional npm and pnpm maintenance uses
-direct declarations and resolved versions to report publication dates and upgrade evidence. [Audit limits](rules.md#limits)
+direct declarations and resolved versions to report publication dates and upgrade evidence. [Audit limits](reference/rules/evidence.md#limits)
 
 ## Pipeline
 
 The command discovers projects, checks their package managers, captures the requested audit
 passes and lockfiles, normalizes the advisory evidence, and renders a report and CI summary.
 Once a run has been saved, normalization and rendering can be repeated independently.
-[Run folder rules](rules.md#run-folders)
+[Run folder rules](reference/rules/evidence.md#run-folders)
 
 ## Repository discovery
 
 A single application, a workspace and a monorepo use the same inventory. A workspace shares
 one lockfile, and its members appear in paths and in the project section. A monorepo can
-contain both audited and unsupported projects. [Repository layout](rules.md#repository-layout)
+contain both audited and unsupported projects. [Repository layout](reference/rules/discovery.md#repository-layout)
 
 Audit follows the lockfile graph separately from each workspace importer's root edges.
 This gives each copy a scope for each member and gives each member a closure of linked
@@ -32,14 +34,8 @@ use the selection recorded in `raw/run.json`.
 
 Audit supports npm, pnpm, Python, and Composer-based PHP projects. Yarn and Bun are planned.
 
-| Ecosystem | Detection tool | Advisory sources and OSV role |
-|---|---|---|
-| npm | npm audit | GitHub advisories through the npm registry |
-| pnpm | pnpm audit | GitHub advisories through the npm registry |
-| Python requirements | pip-audit | PyPA advisory data through the PyPI JSON API |
-| Python lockfiles | OSV-Scanner | OSV detection and fix minimums |
-| PHP | Composer audit | Packagist advisories from GitHub and FriendsOfPHP |
-| Yarn and Bun | OSV-Scanner | OSV detection |
+See [detection tools by input](reference/rules/discovery.md#where-findings-come-from) for the tool,
+advisory source and role of OSV in each ecosystem.
 
 Advisory enrichment uses OSV and NVD for descriptions, scoring and fix evidence where available.
 KEV adds known-exploited status and EPSS adds exploitation probability. The report shows affected
@@ -64,7 +60,7 @@ Audit discovers Python project directories and selects the tool from the files p
 Both tools read validated inputs with dependency resolution disabled. An unpinned or unsafe
 input leaves coverage incomplete. A project with only Python metadata appears as
 `no_lockfile`. Audit keeps findings from completed inputs when another input fails.
-[Python setup](install-tools.md#python) · [Python rules](rules.md#python)
+[Python setup](install-tools.md#python) · [Python rules](reference/rules/ecosystems.md#python)
 
 ## PHP audits
 
@@ -86,42 +82,44 @@ are outside verified public Packagist coverage.
 The report lists Composer's abandoned packages separately, with the named replacement when
 available. Advisory enrichment queries the OSV API using public advisory IDs. A matching
 Packagist range with an explicit fixed event can supply a fix for the affected release.
-[PHP setup](install-tools.md#php-and-composer) · [PHP rules](rules.md#php)
+[PHP setup](install-tools.md#php-and-composer) · [PHP rules](reference/rules/ecosystems.md#php)
 
 ## What leaves the machine
 
 During a live audit, npm and pnpm can send dependency information to their configured registry.
 pip-audit queries PyPI and OSV-Scanner queries OSV using package names and versions. Advisory enrichment sends validated identifiers to public advisory sources.
 Composer sends package names to public Packagist’s advisory endpoint and matches returned ranges
-against locked versions locally. When
-package freshness is enabled, Audit looks up eligible public package names at the npm registry.
+against locked versions locally. When package freshness is enabled, Audit looks up eligible public package names at the npm registry.
 A manually approved Node lockfile operation can also resolve dependencies using the configured
-registries. Saved evidence can contain private registry names, paths or other sensitive data. Review it before sharing. [Tool boundaries](rules.md#what-audit-never-does)
+registries. Saved evidence can contain private registry names, paths or other sensitive data. Review it before sharing. [Tool boundaries](reference/rules/evidence.md#what-audit-never-does)
+
+See [network activity by operation](advisory-sources.md#network-activity) for
+recommendations, optional downloads, cache use and network-free commands.
 
 ## Files in a run
 
-`findings.json` holds project status, normalized advisories, scope, fixes, repository totals and
-the run's effective options and tool provenance. `remediation.json`, when copies were assessed,
-holds the installed copies, each with a version-free `id`, and the remediation candidates.
-`report.html` is a standalone report that opens on the decision and works with scripts off, and
-`summary.md` is its first screen in Markdown for CI and pull-request comments, under 60,000
-bytes. Both render the same records as `digest.md`; the per-copy lines of the report come
-from the copy placement rebuilt in memory, and give way to the records' own lists and
-`audit query dep <id>` if the two disagree. `evidence.json` states each count by unit and scope
-with the projects it covers, every source's state, open disagreements between sources, lock
-consistency and the member locks Audit did not audit; it is built from the run folder alone,
-and the report and summary show its values ([run evidence](rules.md#run-evidence)). The `raw/`
-directory holds tool stdout, captured input bytes, the gzip-compressed candidate inputs and the
-replay manifest, which records the path and digest of every file, `findings.json` and
-`remediation.json` included. Each file is kept once, and each JSON file has a published
-[schema](findings-schema.md#schemas-and-encoding). [Run folder rules](rules.md#run-folders)
+Keep the full folder for replay. Start with the file that answers your question.
 
-Advisory and registry responses are not kept in the run folder. They go to a shared cache
+| File | What it tells you |
+|---|---|
+| [`report.html`](guides/results.md) | Standalone decision and drill-down views. Works with scripts off. |
+| [`summary.md`](guides/ci.md#reading-the-job-summary) | Bounded Markdown view for CI. Rows may be omitted. |
+| [`digest.md` and `dependencies.jsonl`](reference/records.md#digest-and-dependency-records) | Ordered actions and records. Check [publication limits](reference/manifest.md#digest-availability) if absent. |
+| [`findings.json`](findings-schema.md) | Project status, scope, advisories, fixes, totals, options and tool provenance. |
+| [`remediation.json`](findings-schema.md#installed-copy-evidence) | Companion with version-independent copy IDs when copies were assessed, plus optional candidates. |
+| [`evidence.json`](reference/records.md#run-evidence) | Counts by unit, scope and project, source states, disagreements, lock consistency and excluded member locks. Rebuilt from the folder. [Size limits](reference/records.md#run-evidence) can prevent publication. |
+| [`raw/run.json` and `raw/`](reference/manifest.md#run-manifest-schema) | Replay manifest, file paths and digests, tool output, captured inputs and optional compressed candidate inputs. |
+
+The report and summary use the same decision records as the digest. When rebuilt
+copy placement disagrees with the records, use the records’ own lists and
+`audit query dep <id> --bundle <dir>`. The report and summary also show run evidence.
+
+Audit keeps reusable advisory and registry responses in a shared cache
 outside it, so audits in fresh output directories reuse each other's responses within each
 source's age limit. Freshness and candidate capture share one registry client, so a run
 requests each registry document at most once. OSV lookups and registry fetches run up to 4 at a
 time; NVD keeps its own pacing. A run folder never needs the cache: `ingest --raw` and `report`
-work from the folder alone. [Shared cache](README.md#shared-cache)
+work from the folder alone. [Shared cache](advisory-sources.md#shared-cache)
 
 ## Rule layers
 
@@ -130,7 +128,7 @@ package-manager behavior, such as root-only npm and pnpm overrides or Composer c
 framework, plugin and runtime conventions, such as Symfony Flex's `extra.symfony.require`, applied
 only when the lockfile or manifest shows the tool. The third layer, how to carry out and verify a
 named change, lives in the Remediation Framework skill. Audit names every version, so a planner
-never researches one. [From audit to fixed dependencies](../dependency-remediation-flow.md#the-three-rule-layers)
+never researches one.
 
 ## How a route is chosen
 
@@ -147,7 +145,7 @@ accepts the refresh only if none of it is affected. A refresh that passes is the
 shown as a `child-refresh` in the refresh set with the release the package manager is expected
 to select, and the breaking upgrade stays listed as the full-coverage alternative. A live run
 saves the documents it read, so a replay gives the same answer; a saved run without them keeps
-the breaking upgrade and records the refresh as held for want of that check. [Route preference](rules.md#how-targets-are-chosen-on-real-graphs)
+the breaking upgrade and records the refresh as held for want of that check. [Route preference](reference/rules/candidates.md#evidenced-routes-first)
 
 ## Overrides and kept versions
 
@@ -160,7 +158,7 @@ child clears nothing on its own; Audit does not name such a move as a step, and 
 needs the child to move lists the refresh of the child. A pnpm key that names a parent
 (`parent>child`) or a version range (`name@range`) is not modelled: Audit holds the package it
 pins as an unverified override, names no route for its copies and assesses the rest of the
-project. Any other shape, or a file it cannot read, holds the whole project. [Overrides](rules.md#how-targets-are-chosen-on-real-graphs)
+project. Any other shape, or a file it cannot read, holds the whole project. [Overrides](reference/rules/candidates.md#overrides)
 
 ## Which row gets the credit
 
@@ -169,7 +167,7 @@ only after a parent moves is counted on the parent's row, not in the refresh set
 the table, because the refresh could not run before the parent's change. A copy that turns into
 another copy already in the lockfile once its parent moves is counted on the row that clears
 that other copy. A refresh the current ranges already admit stays in the refresh set. Each
-row's `Clears` and `Open` hold in the order the table prints. [Digest rows](rules.md#how-targets-are-chosen-on-real-graphs)
+row's `Clears` and `Open` hold in the order the table prints. [Digest rows](reference/rules/planning.md#digest-rows)
 
 ## The runtime line
 
@@ -179,14 +177,15 @@ a nested project from the nearest parent directory that declares one. It reads n
 configuration for this. When the project declares container images for the same runtime, they
 are shown beside the baseline, for example a declared floor of 20 next to an image on 22, so a
 reader sees both. The baseline is only compared with the support schedule; the images do not
-change it. [Runtime floor and baseline](rules.md#how-targets-are-chosen-on-real-graphs)
+change it. [Runtime floor and baseline](reference/rules/runtime.md#runtime-floor)
 
 ## Advisory sources on a clean result
 
-Detection comes from the package manager's audit. The advisory sources enrich the advisories it
-found, and only their identifiers are sent. A project with no advisory sends nothing, so each
+Detection comes from the ecosystem tool. Advisory enrichment sends the identifiers it found.
+A project with no advisory sends no identifier for enrichment, so each
 source reads `none to look up: no advisories found`, which does not limit trust. A source that
-failed or was skipped is reported as such. [Advisory sources](rules.md#four-public-advisory-sources)
+failed or was skipped is reported as such. Native detection and optional registry requests have
+their own [network behavior](advisory-sources.md#network-activity). [Advisory sources](reference/rules/advisories.md#four-public-advisory-sources)
 
 ## How usage is attributed
 
@@ -199,7 +198,7 @@ nested manifest also declares lists the locations outside the nested directories
 declarations of one package no longer show the same samples. The scan skips install directories, version control, caches, and the agent tool folders at the
 repository root (`.agents`, `.claude`, `.codex`, `.cursor`) and Audit's own `.zazzles` folder, which hold
 installed skills and rules rather than application code. The scan is lexical. It says
-whether something refers to the package, not whether that code runs. [Usage evidence](rules.md#usage-evidence)
+whether something refers to the package, not whether that code runs. [Usage evidence](reference/rules/maintenance.md#usage-evidence)
 
 ## Database and container declarations
 
@@ -231,7 +230,7 @@ Each row suggests a target and fallback from the saved schedule and its governin
 With recommendations, the companion adds the project's target and reason after checking locked
 Node.js or PHP constraints or running the bounded Python projection. The target starts at the
 newest maintained Node.js LTS, Python stable line or PHP supported branch. Audit records why it
-steps down and the impact on a fallback with at least twelve months of security support. A
+steps down and the impact on a fallback with at least twelve months of security support.
 The report, summary and runtime query surface blockers or uncertainty from a
 recorded Python fallback projection separately from the evaluated target's blockers.
 
@@ -242,7 +241,7 @@ measured in an environment, such as `{"schema": "zazzles.audit.runtime-observati
 A `--php-runtime-evidence` record's `php` version yields the same row; the flag is an alias that
 also accepts the `ext_mongodb` fields above. A measured-release record is bound to the run by
 its `record_sha256`. The flag accepts release lines with up to four digits per component.
-[Runtime lifecycle rules](rules.md#runtime-lifecycle) and
+[Runtime lifecycle rules](reference/rules/lifecycle.md#runtime-lifecycle) and
 [fields](findings-schema.md#runtime-lifecycle)
 
 ### Sources, environments and statuses
@@ -263,8 +262,8 @@ nothing bound is `unbound`. Node.js binds an `.nvmrc` or `.node-version` pin, th
 `require.php` floor. A disabled Composer platform check remains visible without a PHP manifest
 requirement or pin. Python binds an exact or line `.python-version`, then an exact or line lock record,
 then its `Requires-Python` floor as written, so only Python yields `line`.
-[Statuses and sources](rules.md#runtime-lifecycle) and
-[baseline fields](findings-schema.md#candidate-evidence)
+[Statuses and sources](reference/rules/lifecycle.md#runtime-lifecycle) and
+[baseline fields](reference/candidate-data.md#candidate-evidence)
 
 ### Where it is shown
 
@@ -322,15 +321,8 @@ bound file would be dropped from a copied bundle.
 
 ### Evaluator migration
 
-After an evaluator change, a saved bundle from the older evaluator is refused until it is
-migrated offline into a new folder:
-
-```bash
-./bin/audit ingest --raw ./audit-results/raw --reevaluate --out ./audit-results-migrated
-```
-
-The new folder holds the reevaluated companion and records `reevaluated_from`; the original
-folder is not changed. Reevaluation reads only the saved inputs and needs no network.
+See [which commands need migration](guides/saved-audits.md#compatibility) and
+[how to reevaluate an older bundle](guides/saved-audits.md#evaluator-migration).
 
 ### What the Agent consumes
 
@@ -338,7 +330,7 @@ The remediation Agent reads `findings.runtimes` and the companion's runtime base
 (`basis`, `prerequisite`, `observed[]` and `current_basis`), and copies only the bound files it
 recognizes. The inline lifecycle and schedule fields contain no `{path, sha256}` pairs.
 A project's `lockfile` and the manifest's `excluded_locks` carry target-relative paths, even
-when those paths start with `raw/`. [How the Agent works](../agent/how-it-works.md)
+when those paths start with `raw/`. [Agent workflow](agents/README.md)
 
 ## Container OS packages
 
@@ -353,26 +345,11 @@ from an incomplete scan. The saved run contains normalized image evidence for of
 
 ## Commands
 
-- `audit tools` checks the default local package managers.
-- `audit run` discovers a target and runs the package managers.
-- `audit ingest` uses a saved run or supplied audit JSON and lockfiles.
-- `audit enrich` refreshes advisory evidence for a saved run.
-- `audit report` regenerates HTML and Markdown from saved findings.
-- `audit query` reads a saved run folder, and `audit query runtime` its runtime lifecycle.
-- `audit compare` compares two saved run folders. `--format evidence|html` prints the
-  comparison evidence. With `--format evidence` or `html`, `--parent DIR` adds the
-  intermediate folder of a chain, and `--advisory ID` or `--library NAME[@ECOSYSTEM]` prints
-  one advisory's or library's tracking.
-  Runtime lifecycle is not a finding, so a change in it alone clears and transitions nothing.
-  [Compare two saved audits](query.md#compare-two-saved-audits)
-
-[Usage and flags](README.md#first-steps)
+Use the [command reference](reference/commands.md) to choose a command and options.
 
 <a id="local-use-ci-and-zazzles-agent"></a>
 
 ## Local use, CI and Remediation Skills
 
-Locally, open the HTML report and start with coverage and scope. In CI, record the Markdown
-summary and configure a gate on the selected scope. Exit 0 indicates an eligible completed audit
-without a threshold hit. Exit 1 means a threshold was met, exit 2 indicates invalid arguments,
-and exit 3 means incomplete coverage or an operational failure. A coding agent with Remediation Skills can read the versioned findings to fix them. [Exit-code rules](rules.md#failures-and-exit-codes)
+Start with [coverage and scope](guides/results.md) locally. For automated use,
+see [CI gates and output handling](guides/ci.md) or [reading saved results as an agent](agents/README.md).

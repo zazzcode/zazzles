@@ -1,0 +1,136 @@
+# Saved run manifest
+
+[Dependency Audit](../README.md) · [Data formats](../findings-schema.md)
+
+[Run manifest schema](#run-manifest-schema) · [Layout and saved inputs](#layout-and-saved-inputs) · [Replay inputs](#replay-inputs) · [Runtime capture](#runtime-capture) · [Digest availability](#digest-availability) · [Comparison context](#comparison-context)
+
+## Run manifest schema
+
+[Excluded locks](#excluded-locks-and-manifest-drift) · [Timings](#timings-and-cache) · [Project passes](#project-passes-and-raw-evidence)
+
+When a run selects workspace members, `raw/run.json` adds `selection.projects[]`.
+Each entry identifies a project by `dir` and `ecosystem`, records the selected
+project-relative `members` and linked-workspace `closure`, and gives `counts.prod`,
+`counts.dev`, `counts.exclusive` and `affected_outside`. The counts describe affected
+copies and use each copy's strongest scope across the selected members. Whole-project
+totals are retained in `findings.json` and displayed alongside the selection in the
+digest.
+
+## Layout and saved inputs
+
+`raw/run.json` uses `zazzles.audit.run/v1`, described by
+[`zazzles.audit.run.v1.schema.json`](../schema/zazzles.audit.run.v1.schema.json). It shares the
+findings metadata fields and records `mode` (`run` or `external`) and `ecosystem_filter`. Its
+`limits` records pre-normalization limits. Their parser-derived counterparts are reconstructed
+from evidence during replay.
+
+A bundle holds each file once: `findings.json` and `remediation.json` at the top level, and
+under `raw/` the manifest, tool evidence, `remediation-inputs.json.gz` and, with
+`--evaluation-trace`, `evaluation-trace.jsonl.gz`. When a runtime baseline was evaluated or a
+project was recognized, the manifest holds the schedule snapshot inline as `runtime_schedules`:
+the `snapshot` object and the `sha256` of its canonical bytes. The snapshot
+([`zazzles.audit.runtime-schedules.v1.schema.json`](../schema/zazzles.audit.runtime-schedules.v1.schema.json))
+lists each runtime's `boundary` rule, the `interpretation` of its source's end dates, its
+`sources` (`url`, `revision`, `sha256`, `retrieved`) and its `lines`: each `line` with its
+`release`, `prerelease_start`, `lts_start` when recorded for a Node.js line, `active_end` and
+`security_end` (the first unsupported day or
+month) and `provisional`. Bundles written before this layout also kept
+`raw/enrichment.json`, `raw/remediation.json` and an uncompressed `raw/remediation-inputs.json`;
+they are still read, and a bundle that shows both layouts is rejected. For such a bundle,
+replay verifies the saved companion against its digest and compares it with the re-derived one
+as decoded values, without the `id`, `copy`, `covered_copies`, `anchor` and `anchor_fallback`
+fields the newer build adds and the `ledger` it no longer writes.
+
+## Replay inputs
+
+`audit ingest --raw` accepts the bundle directory or its `raw/` child; it reads `run.json` from
+`raw/` and `findings.json` and `remediation.json` from the bundle directory. A `raw/` folder
+copied alone replays only when its manifest names neither file; otherwise ingest fails naming
+the missing file. `reevaluated_from` and `evaluation_trace` appear only on bundles that
+`--reevaluate` and `--evaluation-trace` wrote.
+
+## Runtime capture
+
+For every recognized project the manifest holds `runtime_lifecycle` inline
+([`zazzles.audit.runtime-lifecycle.v1.schema.json`](../schema/zazzles.audit.runtime-lifecycle.v1.schema.json)):
+its `schema`, `algorithm`, `assessed_at`, `captured_by` (`run` or `external`), the `schedule`
+`id` and `sha256` it is read against, the recognized `projects`, the `declarations` and the
+discovery `limits` (`runtime_declaration_cap`, `runtime_declaration_unreadable:<file>`,
+`runtime_discovery_limit`, `runtime_project_excluded:<dir>`). `lifecycle_replayed_by` is
+`ingest_raw` or `enrich` when that command derived the rows again from a saved object; fresh
+runs and external ingests omit it. A `reevaluated_from` written for an older lifecycle algorithm
+records it as `lifecycle_algorithm`, and omits `candidate_evaluation_version` when the bundle
+has no saved candidate assessment. A `--runtime-evidence` record follows
+[`zazzles.audit.runtime-observation.v1.schema.json`](../schema/zazzles.audit.runtime-observation.v1.schema.json);
+the bundle keeps its digest, not the file.
+
+## Digest availability
+
+`digest` records `digest.md` as `path` and `sha256`, with `over_cap` when the file still
+exceeds 32 KB after the overflow rules and was written whole, and `dependencies` records
+`dependencies.jsonl`. Both are absent when a covered location or remaining entry could not be
+placed in any row, or when a record still exceeds its byte budget after every cut: then neither
+file is written, `limits` gains `digest_unbalanced` or `digest_record_over_cap`, the console
+prints one line saying so, and the exit code is unchanged. Both codes describe the publish,
+not the evidence, and are dropped when a bundle is read again.
+
+## Comparison context
+
+`comparison_context` is present only on a run given `--comparison-context`. It records the path
+`raw/comparison-context.json` and its SHA-256. That file (`kind` `capture`) keeps the caller's
+`declared` context apart from what the audit `observed`: audit version and evaluator, assessment
+time, scope, threshold, ecosystem filter, release-age floor, discovery, each project's tool,
+version and pass results, and the inventory of regular inputs (`path`, `role`, `state`
+`present`, `absent` or `unsupported`, `size`, `sha256`) hashed before and after the audit, with
+`inputs_stable`. Validation, ingest and replay check the file against its digest; `audit
+compare` uses it to bind two run folders. See
+[Compare two saved audits](compare.md#compare-two-saved-audits).
+
+## Excluded locks and manifest drift
+
+`excluded_locks` is present only when discovery excluded a workspace member's own lock. Each
+entry has the `owner` project directory, the `member` directory, the target-relative `path`, and
+the lock's `size` and `sha256` as read at run time, with `declared_not_locked`: the names the
+member's `package.json` declares that the lock's root entry lacks. A project's
+`manifest_drift`, present only when not empty, lists the declarations of the project's manifests
+(`manifest`, `name`, and `range` for a plain range) that the saved lock's root or importer entry
+lacks. Neither records file content.
+
+## Timings and cache
+
+`timings` and `cache` describe the run that wrote the manifest. They are not evidence: a raw
+replay writes its own `timings` and omits `cache`, because it consults no source.
+
+| Field | Meaning |
+| --- | --- |
+| `timings.total_ms` | Milliseconds from the start of the command until the manifest was written |
+| `timings.phases[]` | `name` and `ms` for each phase that ran, in this order: `discover`, `native_audit`, `copy_graph`, `advisories`, `freshness`, `candidate_capture`, `candidate_evaluation`, `usage_scan`, `digest`, `projection`, `render`, `publish`. `candidate_capture` is time inside registry and package advisory fetches, prefetch included; `candidate_evaluation` is the rest of evaluation |
+| `cache.dir` | How the shared cache directory was chosen: `user-cache`, `env` (`ZAZZLES_AUDIT_CACHE`) or `flag` (`--cache-dir`). The path is never recorded |
+| `cache.enabled`, `cache.disabled_reason` | Whether the cache was used; when not, `flag` (`--no-cache`) or `unwritable` |
+| `cache.sources[]` | One entry for each source the run consulted, from `osv`, `nvd`, `epss`, `kev`, `registry` and `schedules`, with network `requests`, cache `hits`, `oldest_hit_age_s` when there were hits, the age limit `limit_s` applied in this run, and for `nvd` whether requests were `keyed` |
+
+## Project passes and raw evidence
+
+Each `projects` entry holds the discovered `project` and any coverage decision made before parsing,
+the computed `outcome` with optional `outcome_reason`, and the attempted `passes`. A pass has
+`scope`, tool `exit` (`-1` for an abnormal invocation or `-2` for an externally supplied file),
+an optional process `reason`, and an `input` describing stdout. A missing pass has no entry.
+`lock_evidence` identifies the captured lockfile and uses `scope` equal to `lockfile`.
+`lockfile_consent` and `lockfile_action` record the response and any approved action.
+
+Evidence lives under `raw/projects/<key>/`, with a numeric key assigned in project order.
+A digest covers the exact file bytes. Replay checks the manifest and every declared digest.
+Revision metadata from external ingest describes the checkout that was read. It cannot
+establish the origin of evidence supplied by the caller.
+
+Composer projects retain the exact `composer.json` as `composer_manifest` with scope
+`manifest`, alongside `lock_evidence` for the exact `composer.lock`. Live Composer passes
+include a separate `stderr` reference and digest, even when stderr is empty. The stdout
+and exit are recorded separately. Replay validates those inputs and results without
+Composer or the checkout.
+
+Python projects in the manifest carry a `python` array. Each entry stores the project-relative
+`source`, `scope`, prepared `snapshot`, original files in `sources` with their `raw` evidence
+references, the tool `pass` with its exit status and stdout digest, and optional `diagnostics`
+with the stderr digest. Raw replay checks these digests, then reads the saved JSON and snapshot
+without invoking either tool. Raw evidence can contain paths and other private input details.

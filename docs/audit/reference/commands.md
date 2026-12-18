@@ -1,0 +1,40 @@
+# Commands and options
+
+[Dependency Audit](../README.md)
+
+Examples use `audit` on `PATH`. From a source checkout, substitute `./bin/audit`.
+Replace `DIR` with the trusted project path and `NEW` with a fresh output
+directory. `BUNDLE`, `BASE` and `CHANGED` are existing run folders. The
+[agent workflow](../agents/README.md) explains which commands to use when
+the original evidence must stay unchanged.
+
+| Task | Command pattern | Effect |
+|---|---|---|
+| [Check tools](../install-tools.md) | `audit tools` | Checks available executables, versions and flags. Project pins can change the effective version. |
+| [Audit a project](../guides/running.md) | `audit run --target DIR --out NEW` | Discovers projects, runs detection and writes a bundle. |
+| [Import tool files](../guides/saved-audits.md#import-tool-output) | `audit ingest --target DIR --out NEW` plus input flags | Associates supplied detector JSON with matching inputs. |
+| [Replay](../guides/saved-audits.md) | `audit ingest --raw BUNDLE --out NEW` | Rebuilds a folder from saved evidence offline. |
+| [Refresh evidence](../advisory-sources.md#advisory-lookups) | `audit enrich --out BUNDLE` | Refreshes an existing bundle using eligible cache entries or lookups. |
+| [Render](../guides/saved-audits.md#replay-or-render-without-a-network) | `audit report --out BUNDLE` | Regenerates HTML and Markdown from a saved audit offline. |
+| [Query](../query.md#command-line) | `audit query summary --bundle BUNDLE` | Reads a saved run. `query schema <kind>` needs no bundle. |
+| [Compare](compare.md) | `audit compare --before BASE --after CHANGED` | Prints a comparison without changing the folders. |
+
+## Select inputs and outputs
+
+- `run` — [`--ecosystems`, `--scope` and repeatable `--member`](../guides/running.md), [`--timeout`](rules/execution.md#timeouts-and-cancellation), [`--no-input` and `--fail-on`](../guides/ci.md). Use [`--comparison-context`](compare.md#capture-context) on **both** runs when verifying changes.
+- External `ingest` — [Tool files and `--tool-version`](../guides/saved-audits.md#import-tool-output). For a saved bundle use `--raw` instead. See [`--reevaluate`](../guides/saved-audits.md#evaluator-migration) for evaluator changes.
+- `run` and `ingest` — [`--out` and `--replace`](rules/evidence.md#run-folders). With `run`, `ingest` and `enrich`, [`--pretty`](../findings-schema.md#schemas-and-encoding) indents findings and remediation JSON. Replay preserves the recorded encoding.
+- `report` — [`--source-url`](../guides/saved-audits.md#replay-or-render-without-a-network) credits an upstream project.
+
+## Choose evidence
+
+| Need | Options and limits |
+|---|---|
+| Advisory lookups | [`--sources`, `--offline`, `--max-age`, `--cache-dir`, `--no-cache`](../advisory-sources.md). Native tools can still contact registries during a live run. |
+| Candidates | [`--remediation-facts`, `--min-release-age` and `--evaluation-trace`](../guides/recommendations.md). [`--inspect-artifacts`](rules/planning.md#archive-inspection) requires remediation facts. |
+| Usage | [`--usage-scan=off`](../guides/recommendations.md#usage-scan) skips the npm and pnpm reference scan. |
+| Maintenance | [`--package-freshness` and `--package-freshness-include`](../guides/maintenance.md) for npm and pnpm in a live run or external ingest. |
+| Observed runtimes | [`--runtime-evidence` and `--php-runtime-evidence`](../how-it-works.md#runtime-lifecycle) for measured releases. |
+| Container OS packages | [`run --image-report`](../image-os-evidence.md) for each binding. |
+
+Check [exit codes](../guides/ci.md#exit-codes) before using the output in an automated decision.

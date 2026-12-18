@@ -107,10 +107,16 @@ func TestFormRouteRecordsInTheReport(t *testing.T) {
 		{"confirmed with outside", func(u, _ map[string]any) { formRouteAnswer(u, "outside", "function-origin-v4") }, true},
 		{"confirmed with outside, saved with the fourth wording", func(u, _ map[string]any) { formRouteAnswer(u, "outside", "function-origin-v3") }, true},
 		{"confirmed with cannot_tell", func(u, _ map[string]any) { formRouteAnswer(u, "cannot_tell", "function-origin-v4") }, false},
-		{"closed by a closing answer", func(u, f map[string]any) {
+		// The record shows the registration only, not the other uses of its handler, so a
+		// closing answer cannot close it (issue 328).
+		{"closed by project_code_only without the uses of the handler", func(u, f map[string]any) {
 			closeFormRoute(u, f)
 			formRouteAnswer(u, "project_code_only", "function-origin-v4")
-		}, true},
+		}, false},
+		{"closed by operator without the uses of the handler", func(u, f map[string]any) {
+			closeFormRoute(u, f)
+			formRouteAnswer(u, "operator", "function-origin-v4")
+		}, false},
 		{"closed without an answer", closeFormRoute, false},
 		{"closed with outside", func(u, f map[string]any) { closeFormRoute(u, f); formRouteAnswer(u, "outside", "function-origin-v4") }, false},
 	} {

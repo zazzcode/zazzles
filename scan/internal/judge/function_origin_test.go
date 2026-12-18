@@ -230,6 +230,7 @@ func TestFunctionOriginNeedsAProbableAnswer(t *testing.T) {
 // operator sets the values: a call that it did not see can pass a request value.
 func TestFunctionOriginWithCallsThatWereLeftOut(t *testing.T) {
 	use := functionUse()
+	use.Kind = "command_execution_candidate"
 	calls := make([]analysis.Evidence, 9)
 	for i := range calls {
 		calls[i] = analysis.Evidence{Text: "resize('a')", Span: analysis.Span{File: "app.js", StartLine: i + 1}}

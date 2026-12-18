@@ -59,7 +59,9 @@ func ValidateSaved(r *AnalysisReport) error {
 		u := r.Uses[index.uses[f.UseID]]
 		m, checked := function[f.EntryID]
 		if formRoutes[f.EntryID] && OriginChecked(u.Assessment) {
-			m, checked = &FunctionEntryMetadata{}, true
+			// Such a record carries no uses of its handler (OriginUses), so one that an
+			// answer closed is refused.
+			m, checked = nil, true
 		}
 		if checked {
 			if err := validateFunctionResult(u, f, m); err != nil {

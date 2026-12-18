@@ -1,36 +1,34 @@
 # Install the audit tools
 
-[Dependency Audit documentation](README.md)
+[Dependency Audit](README.md)
+
+[Node.js](#nodejs-npm-and-pnpm) · [Python](#python) · [PHP](#php-and-composer) · [CI setup](guides/ci.md#github-actions)
 
 ## Every user
 
-Releases from `main` will include a prebuilt Audit binary. Contributors can build from their
-feature checkout. [Contributor setup](../contributing.md#development-setup)
+Choose the setup that matches how you obtained Audit.
+
+- **Prebuilt binary** — If you have a release binary on your `PATH`, use `audit tools`.
+  Prebuilt binaries are planned for releases from `main`.
+- **Source checkout** — Use Go 1.27.2 or newer for this checkout. Audit builds
+  without a C compiler. From the Zazzles repository root, check the Go version,
+  build Audit and check the tools it can find.
 
 ```bash
+go version
 CGO_ENABLED=0 go build -o bin/audit ./audit/cmd/audit
+./bin/audit tools
 ```
 
-Run `audit tools` with the release binary on your PATH, or `./bin/audit tools` from a contributor
-checkout after building. The tool check shows the executable path, default version, tested status, and required
-audit flags. A captured audit invocation can confirm an omitted help flag for a tested
-version. Use trusted absolute PATH directories for the package managers. Project checks can
-report different versions when a project pins its package
-manager. [Advisory sources and OSV](rules.md#where-findings-come-from)
+The tool check lists executable paths, default versions, tested status and support
+for required flags. Install only the tools for the [inputs you want to audit](guides/running.md#choose-an-input).
+A missing tool for another ecosystem is expected. Use trusted absolute directories
+on `PATH`. A project pin can change the effective version, and a captured invocation
+can confirm a flag omitted from a tested tool's help.
 
-### OSV-Scanner
-
-OSV-Scanner reads Python lockfiles and queries the OSV advisory database. Audit uses one
-lockfile per invocation with resolution off. The tested version is **2.7.1**.
-
-- **macOS**. Run `brew install osv-scanner`.
-- **Linux**. Download the binary for your architecture from the release. Compare its output from
-  `sha256sum` with the SHA-256 digest published for that exact release asset.
-  [OSV-Scanner v2.7.1 release](https://github.com/google/osv-scanner/releases/tag/v2.7.1)
-- **Go and GitHub Actions**. After setting up Go, run
-  `go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.7.1`.
-  Put the installed executable directory on a trusted absolute `PATH` and check
-  `osv-scanner --version`.
+Run Audit commands from the Zazzles checkout. Run commands that prepare the
+application's lockfile or package manager in the trusted application checkout.
+Once the required tools are available, [run your first audit](README.md#first-steps).
 
 ## By ecosystem
 
@@ -42,8 +40,8 @@ it also supplies npm. Use a Node.js version supported by the selected package ma
 
 For pnpm, run `npm install --global corepack` if your Node.js distribution does not include
 Corepack, then run `corepack enable pnpm`. You can also install a standalone pnpm with `npm install -g pnpm`.
-Run `npm --version` and `pnpm --version` to confirm the installed versions, then run
-`./bin/audit tools` again.
+Check the version of the manager you use with `npm --version` or `pnpm --version`,
+then run `./bin/audit tools` again.
 
 Tested versions are npm **12.2.0** and pnpm **11.25.0** and **12.23.0**. Other versions must
 advertise the required flags and run under supported configuration. Reports from untested
@@ -76,41 +74,14 @@ approve that project. For other configurations, generate the lockfile manually. 
 
 ### Run and open a local report
 
-Set `TARGET` to the trusted project and run from the Zazzles checkout.
-
-```bash
-./bin/audit run --target "$TARGET" --out ./audit-results
-./bin/audit run --target "$TARGET" --out ./audit-noninteractive --no-input
-```
-
-Open `audit-results/report.html` and start with the repository overview and project status.
-Exit 0 means the eligible projects were audited and no configured threshold was met. Exit 1
-identifies a threshold hit, exit 2 an argument problem, and exit 3 incomplete coverage or
-an operational failure. [Exit codes](README.md#ci-and-exit-codes)
+Return to the [first audit](README.md#first-steps) for the command and report path.
+To allow the [lockfile prompt](#create-a-lockfile) in an interactive terminal,
+omit `--no-input`. If you already ran the example, use a fresh output directory.
 
 ### GitHub Actions
 
-Set up the Go version declared in the repository and the project's Node.js version before
-building audit. Set up the tested package manager or provision the Corepack pin before
-running audit. Keep generated lockfiles in version control so jobs can reproduce the audit.
-For a pnpm job using Corepack, enable its shim and fetch the pin after checkout.
-
-```bash
-corepack enable pnpm
-(cd "$TARGET" && corepack install)
-```
-
-Run the build and audit after tool setup. The standalone `audit tools` check reports both npm and
-pnpm. A repository run requires only the tools for the projects it includes.
-
-```bash
-CGO_ENABLED=0 go build -o bin/audit ./audit/cmd/audit
-./bin/audit tools
-./bin/audit run --target "$TARGET" --out "$RUNNER_TEMP/audit" --no-input --fail-on high
-```
-
-Use the [CI exit-code table](README.md#ci-and-exit-codes) when wiring the audit step. Upload
-the run directory even when the threshold is met or coverage is incomplete.
+Follow the [CI setup and sharing guidance](guides/ci.md#github-actions) for the build,
+Corepack pin, exit status and handling of artifacts.
 
 ### Python
 
@@ -118,15 +89,16 @@ the run directory even when the threshold is met or coverage is incomplete.
 
 | Project input | Tool |
 | --- | --- |
-| `uv.lock`, `poetry.lock`, `Pipfile.lock`, `pdm.lock`, or `pylock.toml` | OSV-Scanner |
-| Pinned requirements and no supported lockfile | pip-audit |
+| `uv.lock`, `poetry.lock`, `Pipfile.lock`, `pdm.lock`, or `pylock.toml` | [Install OSV-Scanner](#install-osv-scanner) |
+| Pinned requirements and no supported lockfile | [Install pip-audit](#install-pip-audit) or use [Miniconda](#python-and-isolated-tool-setup) |
 | Project metadata only, such as `pyproject.toml` | Create and review a lockfile first |
 
 When both are present, Audit uses the lockfile and records the requirements files it skipped.
 
 #### Python and isolated tool setup
 
-Install the tool with pipx or use a dedicated Miniconda environment. From the Zazzles checkout:
+For pinned requirements, this Miniconda setup is an alternative to installing
+pip-audit with pipx or Homebrew. Skip it if you use only Python lockfiles.
 
 ```bash
 conda create -n zazzles-audit --override-channels -c conda-forge 'python=3.12' 'pip-audit=2.10.1' filelock
@@ -147,10 +119,21 @@ On macOS use `brew install pip-audit` or `pipx install pip-audit==2.10.1`. On Li
 `python -m pip install 'pip-audit==2.10.1' filelock`. The tested version is **2.10.1** with
 Python 3.12 on Apple Silicon. `filelock` supplies the tool's HTTP cache dependency.
 
+<a id="osv-scanner"></a>
+
 #### Install OSV-Scanner
 
-Use the [OSV-Scanner setup above](#osv-scanner). With Audit it reads uv, Poetry, Pipenv, PDM,
-and `pylock.toml` lockfiles.
+OSV-Scanner reads Python lockfiles and queries the OSV advisory database. Audit uses one
+lockfile per invocation with resolution off. The tested version is **2.7.1**.
+
+- **macOS**. Run `brew install osv-scanner`.
+- **Linux**. Download the binary for your architecture from the release. Compare its output from
+  `sha256sum` with the SHA-256 digest published for that exact release asset.
+  [OSV-Scanner v2.7.1 release ↗](https://github.com/google/osv-scanner/releases/tag/v2.7.1)
+- **Go and GitHub Actions**. After setting up Go, run
+  `go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.7.1`.
+  Put the installed executable directory on a trusted absolute `PATH` and check
+  `osv-scanner --version`.
 
 #### Get an auditable input
 
@@ -176,8 +159,9 @@ osv-scanner  found    /opt/tools/bin/osv-scanner  2.8.0     untested    audit fl
 osv-scanner  missing                                       —          audit flags: unverified
 ```
 
-Run a Python-only audit with the external tools already installed. The example omits advisory
-enrichment and still queries the tool's advisory service.
+For an optional Python-only check, [set `TARGET`](README.md#first-steps) first.
+Here `--offline` skips new enrichment requests. Cached responses may still apply,
+and the Python detector still queries its advisory service.
 
 ```bash
 ./bin/audit run --target "$TARGET" --ecosystems python --no-input --offline --out ./audit-python
@@ -204,34 +188,33 @@ identities to OSV. Audit records adjacent `osv-scanner.toml` because that file c
 
 #### Review vulnerability scope and upgrades
 
-Lockfiles cover transitive packages. Pinned requirements cover listed packages, including transitive
-pins when present. Use maintained declarations and dependency groups to decide which direct
-dependencies to update. A transitive fix may require updating a direct parent or refreshing the
-lockfile within existing constraints. Package publication checks apply to npm and pnpm.
+See [Python coverage](how-it-works.md#python-audits) and [how to identify direct upgrades](guides/recommendations.md#vulnerability-coverage-and-upgrade-guidance).
+[Package freshness](guides/maintenance.md#check-package-freshness) applies to npm and pnpm.
 
 ### PHP and Composer
 
 Install PHP CLI with the extensions required by Composer, including JSON, OpenSSL for HTTPS,
 and cURL for the tested transport. Audit supports **Composer 2.11.4** and **2.11.3** with PHP 8.6.0.
-Bound capture was qualified with 2.11.4 on macOS arm64. Audit reports incomplete coverage for live runs with an unverified
-Composer version.
+For remediation work, use **Composer 2.11.4**. Bound capture was qualified with
+that version on macOS arm64. Audit reports incomplete coverage for live runs
+with an unverified Composer version.
 
 - **macOS**. Run `brew install composer`. Homebrew supplies PHP as a dependency.
 - **Linux**. Install PHP CLI, the required extensions and your distribution's Composer package,
   for example `sudo apt install php-cli php-curl composer`. Check the Composer version. If
   your distribution carries a different release, use the official installation instructions
-  and signature check. [Composer downloads](https://getcomposer.org/download/)
+  and signature check. [Composer downloads ↗](https://getcomposer.org/download/)
 - **GitHub Actions**. Add PHP and Composer setup before the Audit step. For example, use
   `shivammathur/setup-php` with `php-version: '8.5'`, `extensions: curl`, and
   `tools: composer:2.11.4`. Use the action revision pinned by your repository.
-  [PHP setup action](https://github.com/shivammathur/setup-php)
+  [PHP setup action ↗](https://github.com/shivammathur/setup-php)
 
 Check the CLI and Audit preflight from the shell that will run Audit.
 
 ```bash
 php --version
 composer --version
-audit tools
+./bin/audit tools
 ```
 
 If Homebrew's shared `bin` directory is group-writable, put the formula directories on PATH
@@ -239,9 +222,9 @@ for the audit so the tool check can use the installed executables.
 
 ```bash
 export PATH="$(brew --prefix composer)/bin:$(brew --prefix php)/bin:$PATH"
-audit tools
+./bin/audit tools
 ```
 
 Look for `composer` with version `2.11.4`, `tested`, and `audit flags: supported`.
 A PHP-only run needs PHP and Composer. The tools listing also checks other ecosystems.
-[How PHP audits work](how-it-works.md#php-audits) · [PHP audit rules](rules.md#php)
+[How PHP audits work](how-it-works.md#php-audits) · [PHP audit rules](reference/rules/ecosystems.md#php)

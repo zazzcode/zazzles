@@ -1,6 +1,21 @@
 # Advisory sources
 
-[Dependency Audit](README.md) · [Audit rules](rules.md#advisory-enrichment)
+[Dependency Audit](README.md) · [Enrichment rules](reference/rules/advisories.md#advisory-enrichment)
+
+[Network activity](#network-activity) · [Advisory lookups](#advisory-lookups) · [Shared cache](#shared-cache) · [NVD key](#setup-nvd-api-key) · [npm metadata](#optional-npm-package-metadata)
+
+## Network activity
+
+| Operation | What can leave the machine |
+|---|---|
+| Live detection | [Native tools](how-it-works.md#what-leaves-the-machine) can send package information to their registries or advisory services, including during `run --offline`. |
+| Enrichment on `run`, external-file `ingest` or `enrich` | Public advisory identifiers as listed below. `--offline` suppresses advisory requests but can use eligible cache entries. |
+| `--package-freshness` | Eligible public names go to the npm registry. |
+| `--remediation-facts` | Lookups of eligible public packages on npm, PyPI and Packagist. With OSV selected, [package advisory queries](reference/rules/candidates.md#every-published-advisory) can supplement installed findings. |
+| `--inspect-artifacts` | With recommendations enabled, [archive inspection](reference/rules/planning.md#archive-inspection) can download published archives. |
+| `report`, `ingest --raw`, `query` or `compare` | These use saved evidence without contacting the network. |
+
+## Advisory lookups
 
 Audit looks up the advisory identifiers reported by the package manager. OSV supplies aliases
 that can connect a GitHub advisory to one or more CVEs. Each source keeps its own evidence in
@@ -8,10 +23,10 @@ that can connect a GitHub advisory to one or more CVEs. Each source keeps its ow
 
 | Source | Lookup | Report evidence |
 | --- | --- | --- |
-| [OSV](https://osv.dev/) | One public advisory ID, preferring GHSA for npm and pnpm | Aliases, source description, affected package ranges and named functions, CVSS vectors, CWE IDs, and typed references |
-| [NIST NVD](https://nvd.nist.gov/) | One CVE in the CVE API 2.0 query | CVSS versions, scores and vectors with scoring provenance, analysis status, dates, CWE IDs, English description, affected routines, and tagged references |
-| [CISA KEV](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) | One catalog download matched locally | Known exploitation, date added, remediation due date, ransomware use, and required action |
-| [FIRST EPSS](https://www.first.org/epss/) | Up to 100 CVEs per request | Estimated probability of exploitation in the next 30 days, percentile, and score date |
+| [OSV ↗](https://osv.dev/) | One public advisory ID, preferring GHSA for npm and pnpm | Aliases, source description, affected package ranges and named functions, CVSS vectors, CWE IDs, and typed references |
+| [NIST NVD ↗](https://nvd.nist.gov/) | One CVE in the CVE API 2.0 query | CVSS versions, scores and vectors with scoring provenance, analysis status, dates, CWE IDs, English description, affected routines, and tagged references |
+| [CISA KEV ↗](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) | One catalog download matched locally | Known exploitation, date added, remediation due date, ransomware use, and required action |
+| [FIRST EPSS ↗](https://www.first.org/epss/) | Up to 100 CVEs per request | Estimated probability of exploitation in the next 30 days, percentile, and score date |
 
 Audit's advisory HTTPS requests go to `api.osv.dev`, `services.nvd.nist.gov`, `www.cisa.gov`, and
 `api.first.org`. Only the identifiers in the table are sent. The KEV request carries no identifier.
@@ -19,20 +34,57 @@ Reference links and NVD detail links are for readers to open. Package-manager co
 usual registry behavior.
 
 OSV and EPSS use up to four concurrent requests per source. NVD uses at most five requests every
-rolling 30 seconds without a key and 50 with one. The [NVD API key setup](README.md#setup-nvd-api-key)
+rolling 30 seconds without a key and 50 with one. The [NVD API key setup](#setup-nvd-api-key)
 covers local and CI use. The advisory client times out each request after 30 seconds and retries
 transient transport failures and HTTP 408, 429, 500, 502, 503 and 504 up to three times. It honors
 `Retry-After`. An unsuccessful lookup appears in the source status and, on failure, the limits.
 
-Responses are kept in the [shared cache](README.md#shared-cache) outside the output folder, so
-an audit in a fresh output directory reuses answers an earlier audit fetched. Use
-`audit enrich --out <dir>` to refresh the reports from the shared cache or fetch answers that
-expired. The default age limit is 24 hours for OSV, EPSS and KEV and 168 hours for NVD. An
-explicit `--max-age` applies to every source; set `--max-age 0` to fetch fresh answers
-immediately. `--no-cache` neither reads nor writes the cache.
-Use `--sources osv,nvd` to select sources or `--offline` to skip advisory requests. For a report
-without any network or package-manager calls, redraw saved findings with `audit report` or
-replay saved run evidence with `audit ingest --raw`.
+Normal runs and external-file ingest enrich advisories by default. The scope tables
+sort by [severity](reference/rules/advisories.md#cvss-ordering-and-the-ci-gate), critical and high first.
+Use `--sources osv,nvd` to select sources. To refresh a saved bundle, use the first
+command to reuse eligible responses or the second to request new ones.
+
+```bash
+./bin/audit enrich --out ./audit-results
+./bin/audit enrich --out ./audit-results --max-age 0
+```
+
+## Shared cache
+
+`run`, `ingest` and `enrich` keep advisory and registry responses in a shared cache outside the
+run folder, so a second audit in a fresh output directory reuses what an earlier audit fetched.
+The cache lives in `ZAZZLES_AUDIT_CACHE` when it is set, otherwise in `zazzles/audit` under the
+user cache directory (`~/Library/Caches` on macOS, `$XDG_CACHE_HOME` or `~/.cache` on Linux).
+Pass `--cache-dir DIR` to choose another directory. It must be outside `--target` and `--out`.
+Pass `--no-cache` to neither read nor write it.
+
+| Source | Default age limit |
+| --- | --- |
+| OSV, EPSS, KEV, registry documents | 24 hours |
+| NVD | 168 hours |
+
+An explicit `--max-age` applies to every source, and `--max-age 0` fetches everything again.
+For these lookups, `--offline` makes no request but still uses cache entries inside their limits. Lookups the cache
+answers get the status `cached` and the rest `skipped`. `--offline --no-cache` skips the shared cache.
+The cache never holds the NVD key, a credential, or a response from a registry that needs one.
+Concurrent audits can share it. Nothing expires it, so delete the directory at any time to
+reclaim space. `raw/run.json` records requests and cache hits for each source, without the path.
+
+## Setup: NVD API key
+
+1. [Request a free NVD API key ↗](https://nvd.nist.gov/developers/request-an-api-key).
+2. Set `NVD_API_KEY` in the Git-ignored `.env` at the Zazzles checkout.
+3. Load the environment into your shell or run the command from the checkout with
+   `direnv exec . ./bin/audit run --target "$TARGET" --out ./audit-results`.
+4. In CI, set `NVD_API_KEY` from the workflow's secret store.
+
+Audit sends the key in the NVD request header. An empty value enables the keyless rate limit.
+Without a key NVD allows 5 requests per 30 seconds, so 60 CVEs take about 6 minutes. When a run
+needs more than 10 NVD lookups that the shared cache cannot answer and no key is set, Audit
+prints one line with the estimate, `ceil(lookups / 5) * 30` seconds, before it starts. Set the key,
+or pass `--sources osv,kev,epss` to skip NVD. NVD entries stay in the shared cache for 168 hours, so
+a later audit that week repeats only the lookups for new CVEs. `cache.sources` in
+`raw/run.json` records `keyed` for NVD.
 
 ## Optional npm package metadata
 
@@ -43,11 +95,8 @@ metadata. It has no credentials and follows no redirects. Local packages and nam
 private or unverified registry provenance are skipped. In a pnpm lockfile, an integrity
 hash without a public tarball URL leaves its registry unverified. A pnpm entry with a recorded
 publication date can supply the installed release date locally. To retain registry evidence when
-generating pnpm lockfiles, enable [`lockfileIncludeTarballUrl`](https://pnpm.io/settings#lockfileincludetarballurl).
+generating pnpm lockfiles, enable [`lockfileIncludeTarballUrl` ↗](https://pnpm.io/settings#lockfileincludetarballurl).
 
-Registry responses are kept in the [shared cache](README.md#shared-cache) for 24 hours, or for an
-explicit `--max-age`, and package freshness and candidate capture share one registry client, so
-a run requests each package document at most once. A response from a registry that needs a
-credential is never cached. `--offline` makes no metadata request and uses cached responses
-inside their age limit.
-See [Dependency maintenance rules](rules.md#dependency-maintenance) for the status rules.
+Freshness and candidate capture share one registry client, so a run requests each
+registry document at most once. Offline metadata lookups can use eligible cached
+responses. See [dependency maintenance rules](reference/rules/maintenance.md#dependency-maintenance).

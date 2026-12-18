@@ -108,7 +108,8 @@ const (
 // validFunctionResult checks a result below a function that the project does not call. It
 // is never Protected. A confirmed one has one answer about the origin of its values, and it
 // is not cannot_tell. A record that the origin closed has the closing answer at or above the
-// floor, outside at or below its ceiling, every call of the function shown, and a value.
+// floor, outside at or below its ceiling, every use of the function shown (usesShown: m is
+// nil when the record carries no uses), and a value.
 func validFunctionResult(u scanUse, f scanFinding, m *savedFunction) bool {
 	var answers []savedResolution
 	for _, r := range u.Assessment.Resolutions {
@@ -130,10 +131,18 @@ func validFunctionResult(u scanUse, f scanFinding, m *savedFunction) bool {
 		for _, d := range u.Dependencies {
 			hasValue = hasValue || d.Source.Text != ""
 		}
-		return len(a) == 1 && oneOf(a[0].Answer, "operator", "project_code_only") && m != nil && m.CallsLeftOut == 0 && hasValue &&
+		return len(a) == 1 && oneOf(a[0].Answer, "operator", "project_code_only") && usesShown(m) && hasValue &&
 			(a[0].Probability == nil || *a[0].Probability >= originFloor) && (a[0].OutsideProbability == nil || *a[0].OutsideProbability <= originOutsideCeiling)
 	}
 	return true
+}
+
+// usesShown says whether a record shows every use of its function that the scanner found:
+// the uses were collected and no call was left out. A route known only by its form carries
+// none yet (issue 328), so its record cannot be closed. The scanner's reader has the same
+// rule (analysis.UsesShown).
+func usesShown(m *savedFunction) bool {
+	return m != nil && m.CallsLeftOut == 0
 }
 
 func probability(p *float64) bool {

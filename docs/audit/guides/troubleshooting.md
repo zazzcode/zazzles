@@ -1,0 +1,32 @@
+# Troubleshoot an audit
+
+[Dependency Audit](../README.md)
+
+First identify the command and its [exit status](ci.md#exit-codes).
+Use the current run’s stderr and output folder. A previous report may describe different inputs.
+
+## Live runs
+
+| Symptom | What to check next |
+|---|---|
+| `./bin/audit` cannot be found | Run from the Zazzles checkout after [building Audit](../install-tools.md#every-user), or use `audit` if installed on your `PATH`. |
+| The output folder already contains a run | Choose a new `--out` path. Only use [`--replace`](../reference/rules/evidence.md#run-folders) when you intend to replace managed files. |
+| Missing or untested tool | Run `audit tools` in the same shell. Check [trusted paths and pins](../install-tools.md#package-manager-pins), [Python setup](../install-tools.md#troubleshoot-a-run) or [Composer versions](../install-tools.md#php-and-composer). |
+| `no_lockfile` or skipped inputs | Check [supported inputs](running.md#choose-an-input). Create and review the appropriate lockfile in a trusted checkout. Python locks take precedence over requirements. |
+| Workspace selection fails | Run at the shared lockfile root. Check target-relative member paths, ownership and [excluded member locks](../reference/rules/discovery.md#projects-and-workspaces). |
+| Exit 0 with findings | Check whether you configured [`--fail-on`](ci.md#exit-codes) and which scope it covered. The first audit has no gate. |
+| Exit 3 with findings | Check failed projects and incomplete inputs. Coverage failure takes precedence over a gate hit. Preserve supported findings and name the missing evidence. |
+| Exit 3 without a report | Inspect stderr for an operation failure, [timeout](../reference/rules/execution.md#timeouts-and-cancellation), invalid tool configuration or unusable output folder. Use a fresh directory for a retry. |
+| Empty results or differing counts | Check project status, exclusions, scope, [counting units](../reference/terms.md) and [source status](../query.md#evidence). |
+| Slow advisory enrichment | Check [NVD rate limits and key setup](../advisory-sources.md#setup-nvd-api-key) and the shared cache. |
+| No recommended upgrade | Check whether [candidate evaluation](recommendations.md) was requested, the release-age policy, evidence gaps and runtime constraints. |
+
+## Saved runs
+
+| Symptom | What to check next |
+|---|---|
+| Missing or stale `evidence.json` | Use [`audit query evidence`](../query.md#evidence) to rebuild the answer offline. Exit 3 with `evidence_limit` means required sections could not fit. |
+| Missing digest or dependency records | Check [publication limits](../reference/manifest.md#digest-availability). Older folders may support [in-memory reconstruction](../query.md#older-run-folders). |
+| Replay or validation fails | Keep the original unchanged. Confirm you retained the full folder, review [validation errors](../query.md#validate) and check for [evaluator mismatch](saved-audits.md#compatibility). |
+| Query returns no rows | Check combined filters and the saved member selection. Exit 2 can indicate an ambiguous or unknown ID. [Query errors](../query.md#reading-limits-and-errors) |
+| Comparison exits 0 but cannot establish a fix | Check [binding, coverage and precision](../reference/compare.md#consumer-checks). If context is missing and both states are available, [recapture them](../reference/compare.md#capture-context) with the original lineage and baseline revision. For frozen fixtures, use each run’s own receipts. |

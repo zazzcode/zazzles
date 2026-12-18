@@ -1,0 +1,196 @@
+# Understand an audit report
+
+[Dependency Audit](../README.md)
+
+Start with `report.html` in the output folder you supplied to `--out`.
+The [first audit](../README.md#first-steps) uses `./audit-results`.
+For saved results, you can read this file without the original project.
+If you want to explore first, [choose a sample report](../README.md#explore-sample-reports).
+
+## Check coverage before counting
+
+Compare the project list and scope with what you meant to audit. Check **Run conditions**
+and the coverage and limits section for missing inputs. Use the [project status](../findings-schema.md#projects)
+to decide what the result supports.
+
+| Status | What to do |
+|---|---|
+| `audited` | Review scope, limits and any incomplete inputs before interpreting the findings. |
+| `excluded` | Confirm the project was intentionally outside the ecosystem filter. |
+| `unsupported` | Record the gap. Audit cannot establish a result for that project. |
+| `no_lockfile` | [Prepare a supported input](running.md#choose-an-input) and run again. |
+| `failed` | Read the reason and [troubleshoot](troubleshooting.md). Keep any findings from completed inputs. |
+
+If the audit found nothing, report which projects and scopes were checked. A failed
+or missing source cannot establish a zero count. If the report shows findings but
+no proposed upgrades, [request candidate evaluation](recommendations.md#read-candidate-recommendations).
+
+### Choose the right count
+
+For supported npm and pnpm lockfiles, the verdict counts affected **copies**.
+For Python and Composer, check the affected **package versions** in each project.
+In a mixed repository, zero affected copies can coexist with vulnerable Python
+or PHP packages.
+
+Open the project's library list and check the installed version, scope and
+advisories. A Composer package can appear solely because its publisher marked
+it abandoned. [Check its advisory list](../findings-schema.md#libraries-and-paths)
+before counting it as vulnerable.
+
+With a saved run folder, check [exposure by unit](../reference/records.md#run-evidence).
+
+```bash
+./bin/audit query evidence --bundle ./audit-results --section exposure
+```
+
+For the scope you audited, compare `projects_covered` with `projects_total` for each
+unit. Report `affected_records` and `affected_copies` separately. A `null` count
+means the figure is unavailable. Read its `reason` before drawing a conclusion.
+
+## Read the first screen
+
+The first screen and `digest.md` use the same decision records when available.
+
+| First-screen section | What it shows |
+|---|---|
+| Verdict | Counts affected copies by scope and severity band. Shows how many the plan could clear, how many would remain, likely code changes and the decision set. |
+| Run conditions | Flags limits such as skipped sources, missing usage scans or uninspected bundled contents. Shows the release-age policy and up to eight lines of run evidence covering projects, counts, excluded member locks, source status, disagreements and inconsistent lock edges. |
+| Actions | Lists proposed changes in order for each project. Open **Detail** for the command, usage, release notes, alternatives and affected copies. Follow the subject for dependency details. |
+| Left open | Lists each remaining copy once, grouped by dependency, shared package, vendored owner or unattributed copy. |
+
+Filter the action table by scope, action or text; with scripts off the filter is hidden and the
+whole table shows. A list longer than 30 rows shows 30 and a collapsed remainder.
+
+### Follow one finding
+
+1. Start with the highest-severity findings in each scope. Follow a library row to
+   its advisories. Each advisory appears once with its title, description, weakness
+   and patch version. IDs can include registry IDs and CVEs.
+2. Read **Lowest fix** for the installed version. For example, `4 unresolved` means
+   four advisories have no verified fixed version. Patch, minor and major describe
+   the size of the proposed change.
+3. Compare the fix with the plan target, such as `Plan: 16.4.5`. The report warns
+   when the version proposed for an affected copy is still in an affected range.
+   Review the [proposed change](recommendations.md#read-the-proposed-change) before acting.
+
+Use the section index for maintenance, runtime lifecycle, services, images, coverage,
+other [counting units](../reference/terms.md), [run evidence](../reference/rules/evidence.md#run-evidence)
+and provenance. For an advisory summary, use [`audit query advisories`](../query.md#advisories)
+with `--bundle ./audit-results --id <ID>`. Full references and source evidence are in `findings.json`.
+
+## Read the digest
+
+By default `run`, `ingest` and `enrich` write `digest.md` and `dependencies.jsonl` beside
+`report.html`; `report` re-renders `digest.md` from the stored records. The console prints a
+[verdict line](#worked-example) after the report path.
+
+An **affected copy** is one installed instance of a package version affected by
+one or more advisories. Copies of unknown status appear in run conditions and
+are excluded from affected-copy totals.
+
+Each project has an ordered table of direct dependencies that reach affected
+copies, a `runtime-prerequisite` row when the runtime must move, and sets of
+refreshes, parent changes or overrides.
+A row has one [action class](../reference/rules/planning.md#action-classes), at most
+one target and, when available, a [verified command](#read-action-commands).
+
+| Column | How to read the forecast |
+|---|---|
+| `Alone` | Copies this row could clear on its own. Two rows can reach the same copy, so avoid summing this column. |
+| `Clears` | Copies credited to this row after the earlier rows run. |
+| `Open` | Copies still affected immediately after this row in the printed order. |
+| `Leaves` | Copies attributed to this row that remain after the entire plan. See **Left open** for the full list. |
+
+The verdict's [decision set](../query.md#deps) identifies rows and left-open groups
+that need extra review in `dependencies.jsonl`. The digest contains the decision
+details for the other rows.
+
+If the rows cannot be reconciled or a record exceeds its budget, Audit can omit
+both files without changing the exit code. Check for [digest limits](../reference/manifest.md#digest-availability)
+and review `findings.json` and the available evidence.
+
+## Worked example
+
+Suppose a team auditing an npm project wants to know whether the proposed
+upgrades will clear every affected production copy. The console shows this illustrative verdict.
+
+```text
+189 affected copies (52 prod): 115 planned in 10 rows, 74 left. See audit-results/digest.md
+```
+
+| Question | What the verdict tells you |
+|---|---|
+| How many copies are affected now? | 189 in total, including 52 in production. |
+| How many could the plan clear? | 115 across ten action rows, if the changes work as proposed. |
+| How many would remain? | 74 across all scopes. The line does not say how many are in production. |
+
+The plan could clear more than 52 copies and still leave production findings open.
+To answer the team's question, check which copies the actions reach.
+
+1. Check **Run conditions** for missing projects or evidence. Inspect the selected scope.
+2. Open **Detail** for a proposed row. Compare **Lowest fix** with the plan target and check prerequisites.
+3. Check **Left open** for production copies. With a full run folder, use the queries below to inspect the totals and group remaining production copies by owner.
+4. [Capture a baseline](../reference/compare.md#capture-context) before changing the lockfile.
+   After the change, verify the result. The 115 are a forecast.
+
+```bash
+./bin/audit query summary --bundle ./audit-results --units
+./bin/audit query residual --bundle ./audit-results --scope prod --by owner
+```
+
+For a real example, open OWASP Juice Shop in the [shared gallery](../README.md#explore-sample-reports).
+Its root and Angular frontend have separate lockfiles. Check both projects before
+drawing a conclusion about the whole application. Use the saved HTML for this
+exercise. The commands above expect a run folder from your own audit.
+
+## Read action commands
+
+Audit prints commands only for templates confirmed by a manual integration check.
+
+| Tool | Verified templates |
+|---|---|
+| npm 12 | `npm install`, `npm update`, `npm uninstall` and version-scoped `npm pkg set 'overrides[<name>@<from>]=<to>'` |
+| pnpm 12 | `pnpm add` and `pnpm remove` |
+
+If an action has no command, check `action.command_reason` in the
+[dependency record](../reference/records.md#digest-and-dependency-records)
+before writing one yourself.
+
+| Reason | What to do |
+|---|---|
+| `command_conflicts_earlier_row` | [Review the earlier action](../reference/rules/planning.md#override-commands). Resolve the conflicting targets before applying either change. |
+| `opaque_declaration` | Inspect the original dependency declaration to understand what it resolves to. |
+| `no_command_for_class` | Review the action class to determine whether a package-manager command applies. |
+| `template_not_implemented` or `template_unverified` | Consult the documentation for your package manager and version before choosing a command. |
+
+[Route preference](../reference/rules/planning.md#route-preference-for-a-left-copy) · [Action classes](../reference/rules/planning.md#action-classes) ·
+[Record fields](../reference/records.md#digest-and-dependency-records)
+
+## Investigate a row
+
+To ask a saved run folder one question without loading its JSON files, use `audit query`, which
+reads only that folder and never the network. Substitute a package and version from your run for `request@2.88.0`.
+
+```bash
+./bin/audit query deps --bundle ./audit-results --decision
+./bin/audit query why request@2.88.0 --bundle ./audit-results
+```
+
+[Query a saved audit](../query.md) lists every subcommand. `audit query evidence` prints the run
+evidence that `evidence.json` holds, and `audit query runtime` the runtime lifecycle rows.
+
+## Verify the change
+
+If you followed the first audit without `--comparison-context`, save that run and
+capture a new baseline while the original inputs are still available. Keep the
+[project lineage and baseline revision](../reference/compare.md#capture-context)
+the same for both runs. For a frozen fixture, supply receipts matching each run's responses.
+If the original state is unavailable, disclose the missing context.
+
+[Follow the comparison example](../reference/compare.md#compare-two-saved-audits)
+to audit the changed state and compare the two folders offline. A disappeared advisory
+alone does not prove that the dependency was fixed.
+
+Inspect [comparison status and evidence](../reference/compare.md#consumer-checks).
+A lifecycle schedule change alone clears no findings. For available formats,
+filters and chains see [comparison options](../reference/compare.md#compare-two-saved-audits).

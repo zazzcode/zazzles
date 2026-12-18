@@ -86,6 +86,7 @@ type CandidateUse struct {
 	ID                  string             `json:"id"`
 	EntryID             string             `json:"entry_id"`
 	InvocationContextID string             `json:"invocation_context_id"`
+	FunctionID          string             `json:"function_id,omitempty"` // see EnclosingFunction
 	EntryKind           string             `json:"-"`
 	EntryFacts          *EntryPoint        `json:"-"`
 	InvocationFacts     *InvocationContext `json:"-"`
@@ -190,6 +191,7 @@ type AnalysisReport struct {
 	Registrations          []EntryRegistration           `json:"registrations"`
 	DispatchBindings       []DispatchBinding             `json:"dispatch_bindings"`
 	Callables              []Callable                    `json:"callables"`
+	Functions              []EnclosingFunction           `json:"functions,omitzero"` // see EnclosingFunction
 	InvocationContexts     []InvocationContext           `json:"invocation_contexts"`
 	Entries                []EntryPoint                  `json:"entries"`
 	Uses                   []CandidateUse                `json:"uses"`

@@ -74,6 +74,9 @@ func ValidateSaved(r *AnalysisReport) error {
 	if err := ValidateSettingScopes(r); err != nil {
 		return err
 	}
+	if err := ValidateFunctions(r); err != nil {
+		return err
+	}
 	return validateSavedSharedCode(r)
 }
 

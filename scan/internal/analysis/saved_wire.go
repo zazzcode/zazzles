@@ -211,6 +211,7 @@ var savedRequired = map[reflect.Type][]string{
 	reflect.TypeFor[sensitivefields.Summary](): {"source", "entries", "sha256"},
 	reflect.TypeFor[SettingScope]():            {"kind"},
 	reflect.TypeFor[Application]():             {"id", "root", "entry_ids"},
+	reflect.TypeFor[EnclosingFunction]():       {"id", "name", "span", "sha256"},
 }
 
 type savedWireField struct {
@@ -325,6 +326,14 @@ func (r *savedWireReader) object(path string, ty reflect.Type, depth int) error 
 		if r.runManifest && runCoverageWirePath(path) {
 			required = required || known && field.kind.Kind() != reflect.Pointer || ty == reflect.TypeFor[map[string]int]()
 		}
+		if !r.wireOnly && ty == reflect.TypeFor[CandidateUse]() && key == "function_id" {
+			// A writer leaves the reference out when there is none.
+			token, err := r.decoder.Token()
+			if text, ok := token.(string); err != nil || !ok || text == "" {
+				return fmt.Errorf("%s: non-empty string is required", child)
+			}
+			continue
+		}
 		if err := r.value(child, field.kind, depth+1, required); err != nil {
 			return err
 		}
@@ -354,9 +363,9 @@ func savedFieldRequired(ty reflect.Type, key string) bool {
 	}
 	switch ty {
 	case savedReportType:
-		return key == "findings" || key == "shared_code" || key == "sensitive_fields" || key == "applications"
+		return key == "findings" || key == "shared_code" || key == "sensitive_fields" || key == "applications" || key == "functions"
 	case reflect.TypeFor[CandidateUse]():
-		return key == "sensitive_field_entries" || key == "setting_scope"
+		return key == "sensitive_field_entries" || key == "setting_scope" || key == "function_id"
 	case reflect.TypeFor[SettingScope]():
 		return key == "entry_ids" || key == "application_id" || key == "qualifier"
 	case reflect.TypeFor[Finding]():

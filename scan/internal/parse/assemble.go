@@ -31,6 +31,9 @@ func Assemble(entry string, js, py, php *analysis.AnalysisReport, recorders ...*
 		}
 		out.MergeEntries(more)
 		out.MergeApplications(more)
+		if err := out.MergeFunctions(more.Functions); err != nil {
+			return nil, err
+		}
 		out.Uses = append(out.Uses, more.Uses...)
 		out.Gaps = append(out.Gaps, more.Gaps...)
 		out.Files = append(out.Files, more.Files...)

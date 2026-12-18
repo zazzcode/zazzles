@@ -57,7 +57,10 @@ type baselineFixture struct {
 	StrategySHA256 string `json:"strategy_sha256"`
 	// SharedCodeSHA256 pins the shared code list in the same way: the report
 	// and SARIF digests are taken without it and its related locations.
+	// FunctionsSHA256 pins the functions table and each use's reference to
+	// it: the report digest is taken without both.
 	SharedCodeSHA256 string `json:"shared_code_sha256"`
+	FunctionsSHA256  string `json:"functions_sha256"`
 	Entries          int    `json:"entries"`
 	Registrations    int    `json:"registrations"`
 	Dispatch         int    `json:"dispatch_bindings"`
@@ -231,8 +234,15 @@ func architectureSnapshot(t *testing.T, root, logicalRel string) baselineFixture
 	}
 	shared := report.SharedCode
 	report.SharedCode, report.SensitiveFields = nil, nil
+	functions := struct {
+		Rows       []analysis.EnclosingFunction `json:"rows"`
+		References []string                     `json:"references"`
+	}{Rows: report.Functions}
+	report.Functions = nil
 	for i := range report.Uses {
 		report.Uses[i].SensitiveFieldEntries = nil
+		functions.References = append(functions.References, report.Uses[i].FunctionID)
+		report.Uses[i].FunctionID = ""
 	}
 	for _, run := range sarif["runs"].([]any) {
 		delete(run.(map[string]any)["properties"].(map[string]any), "zazzles_shared_code")
@@ -259,6 +269,7 @@ func architectureSnapshot(t *testing.T, root, logicalRel string) baselineFixture
 	out.SARIFSHA256 = sha256Hex(mustJSON(t, sarif))
 	out.StrategySHA256 = sha256Hex(mustJSON(t, strategies))
 	out.SharedCodeSHA256 = sha256Hex(mustJSON(t, shared))
+	out.FunctionsSHA256 = sha256Hex(mustJSON(t, functions))
 	return out
 }
 

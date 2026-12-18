@@ -743,3 +743,17 @@ func TestHomeProtectedCaller(t *testing.T) {
 		t.Fatalf("callers: %+v %+v", a, b)
 	}
 }
+
+// TestHomesRefuseRepeatedUseID: a report built in memory with a repeated use
+// ID gets no homes. A report of this build never repeats one (ValidateUses and
+// the saved report's reader refuse it first).
+func TestHomesRefuseRepeatedUseID(t *testing.T) {
+	x := newHomeFixture()
+	x.entries("http", "e1", "e2")
+	at := op{"lib/a.js", 3, 10, 20, ""}
+	x.add("e1", at, "sql-injection", "needs_review")
+	x.add("e2", at, "sql-injection", "needs_review", func(u *CandidateUse, _ *Finding) { u.ID = "use-000" })
+	if _, err := BuildHomes(x.r); err == nil || !strings.Contains(err.Error(), "a use ID is repeated") {
+		t.Fatalf("BuildHomes error = %v, want a use ID is repeated", err)
+	}
+}

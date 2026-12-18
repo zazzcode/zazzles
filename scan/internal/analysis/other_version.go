@@ -6,13 +6,23 @@ import (
 )
 
 // ReportHeader holds the version marks of a saved report: the marks that say
-// which build's form the report has. A zero version is an absent one, and a
-// nil SourceSchemaVersion is an absent key.
+// which build's form the report has. A nil mark is an absent key.
 type ReportHeader struct {
-	SchemaVersion, PresentationVersion int
+	SchemaVersion, PresentationVersion *int
 	// SourceSchemaVersion is a mark that no build writes any more. Any value
 	// is another version.
 	SourceSchemaVersion *int
+}
+
+// Header returns the version marks of a report in memory as its writer
+// saves them: schema_version always, presentation_version only when it is
+// not zero.
+func (r *AnalysisReport) Header() ReportHeader {
+	h := ReportHeader{SchemaVersion: &r.SchemaVersion}
+	if r.PresentationVersion != 0 {
+		h.PresentationVersion = &r.PresentationVersion
+	}
+	return h
 }
 
 // OtherVersionError is the one message for a saved report of another version
@@ -40,25 +50,25 @@ func (e *OtherVersionError) Error() string {
 func CheckReportVersion(h ReportHeader) error {
 	for _, mark := range []struct {
 		field string
-		found int
+		found *int
 		want  int
 	}{
 		{"schema_version", h.SchemaVersion, ReportSchemaVersion},
 		{"presentation_version", h.PresentationVersion, savedPresentationVersion},
 	} {
-		if mark.found != mark.want {
-			return &OtherVersionError{Field: mark.field, Found: versionText(mark.found), Want: versionText(mark.want)}
+		if mark.found == nil || *mark.found != mark.want {
+			return &OtherVersionError{Field: mark.field, Found: markText(mark.found), Want: strconv.Itoa(mark.want)}
 		}
 	}
 	if h.SourceSchemaVersion != nil {
-		return &OtherVersionError{Field: "source_schema_version", Found: strconv.Itoa(*h.SourceSchemaVersion)}
+		return &OtherVersionError{Field: "source_schema_version", Found: markText(h.SourceSchemaVersion)}
 	}
 	return nil
 }
 
-func versionText(n int) string {
-	if n == 0 {
+func markText(n *int) string {
+	if n == nil {
 		return ""
 	}
-	return strconv.Itoa(n)
+	return strconv.Itoa(*n)
 }

@@ -64,6 +64,8 @@ func otherVersionCases(t *testing.T) []struct {
 		{"schema 3", withMarks(t, map[string]any{"schema_version": 3}), schema("3")},
 		{"schema 5", withMarks(t, map[string]any{"schema_version": 5}), schema("5")},
 		{"no schema", withMarks(t, map[string]any{"schema_version": nil}), schema("")},
+		{"schema 0", withMarks(t, map[string]any{"schema_version": 0}), schema("0")},
+		{"presentation 0", withMarks(t, map[string]any{"presentation_version": 0}), presentation("0")},
 		{"presentation 6", withMarks(t, map[string]any{"presentation_version": 6}), presentation("6")},
 		{"no presentation", withMarks(t, map[string]any{"presentation_version": nil}), presentation("")},
 		{"source schema 2", withMarks(t, map[string]any{"source_schema_version": 2}), source("2")},
@@ -128,10 +130,15 @@ func TestReadSavedOtherVersion(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		r.PresentationVersion = 6
 		var other *analysis.OtherVersionError
-		if err := analysis.ValidateSaved(r); !errors.As(err, &other) || other.Field != "presentation_version" {
+		r.PresentationVersion = 6
+		if err := analysis.ValidateSaved(r); !errors.As(err, &other) || *other != (analysis.OtherVersionError{Field: "presentation_version", Found: "6", Want: "7"}) {
 			t.Fatalf("ValidateSaved = %v, want the version message", err)
+		}
+		// In memory, presentation 0 is what the writer leaves out.
+		r.PresentationVersion = 0
+		if err := analysis.ValidateSaved(r); !errors.As(err, &other) || *other != (analysis.OtherVersionError{Field: "presentation_version", Want: "7"}) {
+			t.Fatalf("ValidateSaved = %v, want the message for an absent mark", err)
 		}
 	})
 }

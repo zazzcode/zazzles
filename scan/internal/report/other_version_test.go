@@ -50,4 +50,16 @@ func TestRunOtherVersion(t *testing.T) {
 			}
 		})
 	}
+	t.Run("before a malformed manifest", func(t *testing.T) {
+		dir, err := WriteRunBundle(t.TempDir(), newRunTestReport(), fixedRunTestManifest())
+		if err != nil {
+			t.Fatal(err)
+		}
+		changeRunFile(t, dir, analysis.RunFindingsName, `"schema_version": 4`, `"schema_version": 3`)
+		writeRunTestFile(t, dir, analysis.RunManifestName, []byte(`{`))
+		want := analysis.OtherVersionError{Field: "schema_version", Found: "3", Want: "4"}
+		if _, err := ValidateRun(dir); err == nil || err.Error() != want.Error() {
+			t.Fatalf("ValidateRun = %v, want %q", err, want.Error())
+		}
+	})
 }

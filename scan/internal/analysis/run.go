@@ -170,14 +170,12 @@ func runTokenFailure(err error) string {
 	}
 }
 
-// DecodeRunFindings loads the evidence of a report of this build after
-// CheckRunJSON has checked the original wire. Reference validation is
-// deliberately left to ValidateSaved so callers can verify the artifact
-// binding first.
+// DecodeRunFindings loads the evidence of a report of this build after the
+// caller has checked its version (CheckSavedVersion) and CheckRunJSON has
+// checked the original wire. It reads the bytes once. Reference validation,
+// with the decoded version marks, is deliberately left to ValidateSaved so
+// callers can verify the artifact binding first.
 func DecodeRunFindings(data []byte) (*AnalysisReport, error) {
-	if err := CheckSavedVersion(data); err != nil {
-		return nil, err
-	}
 	var r AnalysisReport
 	if err := json.Unmarshal(data, &r); err != nil {
 		return nil, errors.New("invalid analysis record field type")

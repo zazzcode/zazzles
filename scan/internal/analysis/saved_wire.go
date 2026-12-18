@@ -108,9 +108,9 @@ func recordSavedMark(h *ReportHeader, seen map[string]bool, key string, raw []by
 	}
 	switch key {
 	case "schema_version":
-		h.SchemaVersion = n
+		h.SchemaVersion = &n
 	case "presentation_version":
-		h.PresentationVersion = n
+		h.PresentationVersion = &n
 	default:
 		h.SourceSchemaVersion = &n
 	}

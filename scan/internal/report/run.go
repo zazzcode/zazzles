@@ -209,7 +209,7 @@ func validateRunManifest(m analysis.RunManifest) error {
 		return runFormat("invalid_schema", "unsupported run schema")
 	}
 	a := m.Artifact
-	if err := analysis.CheckReportVersion(analysis.ReportHeader{SchemaVersion: a.SchemaVersion, PresentationVersion: a.PresentationVersion}); err != nil {
+	if err := analysis.CheckReportVersion(analysis.ReportHeader{SchemaVersion: &a.SchemaVersion, PresentationVersion: &a.PresentationVersion}); err != nil {
 		return err
 	}
 	if a.Path != analysis.RunFindingsName || a.Bytes < 0 || !runDigestValid(a.SHA256) {

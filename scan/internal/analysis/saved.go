@@ -25,7 +25,7 @@ func ValidateSaved(r *AnalysisReport) error {
 	if r == nil {
 		return errors.New("$: no saved report")
 	}
-	if err := CheckReportVersion(ReportHeader{SchemaVersion: r.SchemaVersion, PresentationVersion: r.PresentationVersion}); err != nil {
+	if err := CheckReportVersion(r.Header()); err != nil {
 		return err
 	}
 	if err := CheckSharedCodeRule(r); err != nil {

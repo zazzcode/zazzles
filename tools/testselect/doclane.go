@@ -57,7 +57,7 @@ func docLaneSelection(root string, changed []string) (packages, run string) {
 		if !slices.Contains(pkgs, "./"+dir) {
 			pkgs = append(pkgs, "./"+dir)
 		}
-		if !strings.Contains("|"+strings.Join(runs, "|")+"|", "|"+test.run+"|") {
+		if !slices.Contains(runs, test.run) {
 			runs = append(runs, test.run)
 		}
 	}

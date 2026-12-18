@@ -2,10 +2,13 @@ package cli
 
 import (
 	"encoding/json"
+	"fmt"
 	"io/fs"
+	"maps"
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -45,43 +48,91 @@ type docSection struct {
 	body  string // the lines after the heading, up to the next heading at the same or a higher level
 }
 
-// sectionsTitled returns the sections of doc headed exactly title, at any level. Fenced code holds
-// no headings.
+// markdownLines calls line for each line of doc with its heading level and title; a line that is
+// not a heading, or that lies in fenced code, has level 0. A fence closes only on a line of its
+// opening character at least as long as the opening run.
+func markdownLines(doc string, line func(text string, level int, title string)) {
+	var fence string
+	for _, text := range strings.SplitAfter(doc, "\n") {
+		trimmed := strings.TrimSpace(text)
+		if fence != "" {
+			if strings.HasPrefix(trimmed, fence) && strings.Trim(trimmed, fence[:1]) == "" {
+				fence = ""
+			}
+			line(text, 0, "")
+			continue
+		}
+		for _, mark := range []string{"`", "~"} {
+			if run := len(trimmed) - len(strings.TrimLeft(trimmed, mark)); run >= 3 {
+				fence = strings.Repeat(mark, run)
+			}
+		}
+		raw := strings.TrimRight(text, "\r\n")
+		level := len(raw) - len(strings.TrimLeft(raw, "#"))
+		if fence != "" || level < 1 || level > 6 || !strings.HasPrefix(raw[level:], " ") {
+			line(text, 0, "")
+			continue
+		}
+		line(text, level, strings.TrimSpace(raw[level:]))
+	}
+}
+
+// sectionsTitled returns the sections of doc headed exactly title, at any level.
 func sectionsTitled(page, doc, title string) []docSection {
 	var out []docSection
-	open, fence := -1, false
-	for _, line := range strings.SplitAfter(doc, "\n") {
-		text := strings.TrimRight(line, "\r\n")
-		if strings.HasPrefix(strings.TrimSpace(text), "```") {
-			fence = !fence
-		}
-		level := len(text) - len(strings.TrimLeft(text, "#"))
-		if !fence && level >= 1 && level <= 6 && strings.HasPrefix(text[level:], " ") {
+	open := -1
+	markdownLines(doc, func(text string, level int, heading string) {
+		if level > 0 {
 			if open >= 0 && level <= out[open].level {
 				open = -1
 			}
-			if strings.TrimSpace(text[level:]) == title {
+			if heading == title {
 				out = append(out, docSection{page: page, level: level})
 				open = len(out) - 1
-				continue
+				return
 			}
 		}
 		if open >= 0 {
-			out[open].body += line
+			out[open].body += text
 		}
-	}
+	})
 	return out
 }
 
-// ruleSection finds the one section headed title on the rule pages.
-func ruleSection(t *testing.T, pages map[string]string, title string) (docSection, bool) {
-	t.Helper()
+// ownText is a section's text before its first subsection.
+func ownText(section docSection) string {
+	var own strings.Builder
+	done := false
+	markdownLines(section.body, func(text string, level int, _ string) {
+		done = done || level > 0
+		if !done {
+			own.WriteString(text)
+		}
+	})
+	return own.String()
+}
+
+// ruleSections returns the sections headed title on the rule pages at the shallowest level that
+// has one: a rule is one section, and a subheading of the same name inside another rule is not a
+// copy of it.
+func ruleSections(pages map[string]string, title string) []docSection {
 	var found []docSection
 	for _, page := range sortedPages(pages) {
 		if strings.HasPrefix(page, auditRulePages) {
 			found = append(found, sectionsTitled(page, pages[page], title)...)
 		}
 	}
+	if len(found) == 0 {
+		return nil
+	}
+	top := slices.MinFunc(found, func(a, b docSection) int { return a.level - b.level }).level
+	return slices.DeleteFunc(found, func(s docSection) bool { return s.level != top })
+}
+
+// ruleSection finds the one rule headed title on the rule pages.
+func ruleSection(t *testing.T, pages map[string]string, title string) (docSection, bool) {
+	t.Helper()
+	found := ruleSections(pages, title)
 	if len(found) > 1 {
 		t.Errorf("rule %s has %d sections on the rule pages; one page owns it", title, len(found))
 	}
@@ -100,24 +151,31 @@ func subsection(parent docSection, title string) (docSection, bool) {
 	return found[0], true
 }
 
-// checkRule holds a rule to its reader-facing shape: what audit does, then what we recommend,
-// then why.
-func checkRule(t *testing.T, title string, rule docSection) {
-	t.Helper()
-	does, rest, found := strings.Cut(rule.body, "**What we recommend.**")
+// ruleProblems holds a rule's own text, before any subsection, to its reader-facing shape: what
+// audit does, then what we recommend, then why.
+func ruleProblems(title string, rule docSection) []string {
+	var problems []string
+	does, rest, found := strings.Cut(ownText(rule), "**What we recommend.**")
 	described := false
 	for _, line := range strings.Split(does, "\n") {
-		line = strings.TrimSpace(line)
-		described = described || line != "" && !strings.HasPrefix(line, "#")
+		described = described || strings.TrimSpace(line) != ""
 	}
 	if !described {
-		t.Errorf("%s lacks What audit does (%s)", title, rule.page)
+		problems = append(problems, fmt.Sprintf("%s lacks What audit does (%s)", title, rule.page))
 	}
 	if !found {
-		t.Errorf("%s lacks What we recommend (%s)", title, rule.page)
+		problems = append(problems, fmt.Sprintf("%s lacks What we recommend (%s)", title, rule.page))
 	}
 	if !strings.Contains(rest, "**Why.**") {
-		t.Errorf("%s lacks Why after What we recommend (%s)", title, rule.page)
+		problems = append(problems, fmt.Sprintf("%s lacks Why after What we recommend (%s)", title, rule.page))
+	}
+	return problems
+}
+
+func checkRule(t *testing.T, title string, rule docSection) {
+	t.Helper()
+	for _, problem := range ruleProblems(title, rule) {
+		t.Error(problem)
 	}
 }
 
@@ -162,11 +220,12 @@ func hasLink(page, body, target string) bool {
 	return false
 }
 
-// fieldReference returns the data-format pages: findings-schema.md and the reference pages it
-// links for fields, which exclude the rule pages.
+// fieldReference returns the data-format pages: findings-schema.md and the reference pages that
+// its format table, the text before its first section, lists. Rule pages are not field references.
 func fieldReference(pages map[string]string) map[string]bool {
 	field := map[string]bool{"findings-schema.md": true}
-	for _, link := range links("findings-schema.md", pages["findings-schema.md"]) {
+	table, _, _ := strings.Cut(pages["findings-schema.md"], "\n## ")
+	for _, link := range links("findings-schema.md", table) {
 		file, _, _ := strings.Cut(link, "#")
 		if strings.HasPrefix(file, "reference/") && !strings.HasPrefix(file, auditRulePages) && pages[file] != "" {
 			field[file] = true
@@ -185,6 +244,16 @@ func sortedPages[V any](pages map[string]V) []string {
 }
 
 func TestSchemaDocumented(t *testing.T) {
+	t.Run("data-format pages come from the format table", func(t *testing.T) {
+		got := fieldReference(map[string]string{
+			"findings-schema.md": "# Formats\n\n| [Manifest](reference/manifest.md#run) | [Rule](reference/rules/a.md) |\n\n" +
+				"## Findings schema\n\nSee the [terms](reference/terms.md).\n",
+			"reference/manifest.md": "# Manifest\n", "reference/terms.md": "# Terms\n", "reference/rules/a.md": "# Rules\n",
+		})
+		if want := map[string]bool{"findings-schema.md": true, "reference/manifest.md": true}; !maps.Equal(got, want) {
+			t.Errorf("data-format pages %v, want %v", got, want)
+		}
+	})
 	pages := auditPages(t)
 	var doc strings.Builder
 	for _, page := range sortedPages(fieldReference(pages)) {
@@ -218,6 +287,29 @@ func TestSchemaDocumented(t *testing.T) {
 }
 
 func TestRulesDocumented(t *testing.T) {
+	t.Run("rule parsing", func(t *testing.T) {
+		rule := "## Severity\n\nAudit keeps the label.\n\n### Note\n\n[Fields](../../findings-schema.md)\n\n" +
+			"**What we recommend.** Read it.\n\n**Why.** Labels differ.\n"
+		severity := sectionsTitled("reference/rules/a.md", rule, "Severity")
+		if len(severity) != 1 || len(ruleProblems("Severity", severity[0])) != 2 ||
+			linksTo(severity[0].page, ownText(severity[0]), map[string]bool{"findings-schema.md": true}) {
+			t.Errorf("a subsection supplied the rule's own parts: %+v", severity)
+		}
+		pages := map[string]string{"reference/rules/a.md": "# A\n\n## PHP\n\nRule.\n",
+			"reference/rules/b.md": "# B\n\n## Runtime\n\n### PHP\n\nLines.\n"}
+		if found := ruleSections(pages, "PHP"); len(found) != 1 || found[0].page != "reference/rules/a.md" {
+			t.Errorf("a subheading inside another rule was taken as the rule: %+v", found)
+		}
+		pages["reference/rules/b.md"] += "\n## PHP\n\nCopy.\n"
+		if found := ruleSections(pages, "PHP"); len(found) != 2 {
+			t.Errorf("a copied rule was not reported: %+v", found)
+		}
+		for _, doc := range []string{"~~~\n## Limits\n~~~\n", "````md\n```\n## Limits\n```\n````\n"} {
+			if found := sectionsTitled("a.md", doc, "Limits"); len(found) != 0 {
+				t.Errorf("a heading in fenced code was read as a section:\n%s", doc)
+			}
+		}
+	})
 	pages := auditPages(t)
 	field := fieldReference(pages)
 	for _, heading := range []string{"Where findings come from", "Repository layout", "Projects and workspaces",
@@ -230,7 +322,7 @@ func TestRulesDocumented(t *testing.T) {
 			continue
 		}
 		checkRule(t, heading, section)
-		if !linksTo(section.page, section.body, field) {
+		if !linksTo(section.page, ownText(section), field) {
 			t.Errorf("%s lacks the field reference", heading)
 		}
 	}

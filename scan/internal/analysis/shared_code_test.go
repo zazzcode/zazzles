@@ -476,12 +476,26 @@ func TestCardRoundTrip(t *testing.T) {
 	if !statuses["confirmed_vulnerability"] || !statuses["poor_practice"] || !statuses["needs_review"] {
 		t.Fatalf("statuses at lookup line 8: %v", statuses)
 	}
+	// The records in lib/ stand on a card or the page, the two settings of
+	// php.ini in one setting group, every other record at its entry.
 	for i, home := range h.Of {
 		u := r.Uses[h.Use[i]]
-		shared := u.Configuration == nil && strings.HasPrefix(u.Sink.Span.File, "lib/")
-		if shared != (home.Kind != analysis.HomeEntry) {
+		want := analysis.HomeEntry
+		switch {
+		case u.Configuration != nil:
+			want = analysis.HomeSetting
+		case strings.HasPrefix(u.Sink.Span.File, "lib/"):
+			want = home.Kind
+			if home.Kind == analysis.HomeEntry || home.Kind == analysis.HomeSetting {
+				want = analysis.HomeCard
+			}
+		}
+		if home.Kind != want {
 			t.Errorf("record %s at %s: home %v", r.Findings[i].ID, u.Sink.Span.File, home)
 		}
+	}
+	if len(h.Settings) != 1 || len(h.Settings[0].Problems) != 2 {
+		t.Fatalf("settings: %+v", h.Settings)
 	}
 }
 

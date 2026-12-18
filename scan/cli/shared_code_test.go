@@ -822,3 +822,255 @@ func TestSharedCodeHostileText(t *testing.T) {
 		}
 	}
 }
+
+// cardPagePinFile pins the page's setting groups and card rows of the cards
+// capture, and the SARIF problem keys of each, for the Agent's tests, which
+// cannot import the scanner.
+const cardPagePinFile = "testdata/shared-code-capture/rule2/cards/page-pin.json"
+
+type pagePin struct {
+	Schema         string           `json:"schema"`
+	FindingsSHA256 string           `json:"findings_sha256"`
+	Settings       []pagePinSetting `json:"settings"`
+	Cards          []pagePinCard    `json:"cards"`
+}
+
+// pagePinSetting is one setting group in page order. Target is the hash
+// input of a setting item's ID after "setting": kind, application ID,
+// qualifier and sorted entry IDs, each null when not recorded, or
+// "not_recorded" and the first use ID for a setting without a recorded
+// scope.
+type pagePinSetting struct {
+	Row      int      `json:"row"`
+	Target   []any    `json:"target"`
+	UseIDs   []string `json:"use_ids"`
+	Problems []string `json:"problems"`
+}
+
+// pagePinCard is one card row in page order with its columns, its entry
+// counts, its entry kinds when they are mixed, and the sorted problem keys
+// of its SARIF results.
+type pagePinCard struct {
+	ID            string         `json:"id"`
+	Row           int            `json:"row"`
+	Findings      int            `json:"findings"`
+	Review        int            `json:"review"`
+	Protected     int            `json:"protected"`
+	NotApplicable int            `json:"not_applicable"`
+	EntriesTotal  int            `json:"entries_total"`
+	EntriesActive int            `json:"entries_active"`
+	Kinds         map[string]int `json:"kinds,omitempty"`
+	Problems      []string       `json:"problems"`
+}
+
+// pagePinFromHomes is the pin as BuildHomes gives it; the problem keys come
+// from the problems of each home.
+func pagePinFromHomes(t *testing.T, r *analysis.AnalysisReport, raw []byte) pagePin {
+	t.Helper()
+	h, err := analysis.BuildHomes(r)
+	if err != nil || h.Source != analysis.HomesSaved {
+		t.Fatalf("homes: %v", err)
+	}
+	sum := sha256.Sum256(raw)
+	pin := pagePin{Schema: "zazzles.test.page-pin/v1", FindingsSHA256: hex.EncodeToString(sum[:]), Settings: []pagePinSetting{}, Cards: []pagePinCard{}}
+	keys := func(problems []int) []string {
+		out := []string{}
+		for _, p := range problems {
+			out = append(out, h.Problems[p].Key)
+		}
+		return out
+	}
+	for n, g := range h.Settings {
+		s := pagePinSetting{Row: n + 1, Problems: keys(g.Problems), UseIDs: []string{}}
+		for _, p := range g.Problems {
+			for _, i := range h.Problems[p].Records {
+				s.UseIDs = append(s.UseIDs, r.Uses[h.Use[i]].ID)
+			}
+		}
+		slices.Sort(s.UseIDs)
+		if g.Home.Recorded {
+			orNull := func(v string) any {
+				if v == "" {
+					return nil
+				}
+				return v
+			}
+			var entries any
+			if len(g.Home.EntryIDs) > 0 {
+				entries = slices.Sorted(slices.Values(g.Home.EntryIDs))
+			}
+			s.Target = []any{g.Home.Kind, orNull(g.Home.ApplicationID), orNull(g.Home.Qualifier), entries}
+		} else {
+			s.Target = []any{"not_recorded", s.UseIDs[0]}
+		}
+		pin.Settings = append(pin.Settings, s)
+	}
+	kindOf := map[string]string{}
+	for _, e := range r.Entries {
+		kindOf[e.ID] = e.Kind
+	}
+	for n, c := range h.Cards {
+		card := pagePinCard{ID: c.ID, Row: n + 1, Findings: c.Counts.Findings, Review: c.Counts.Review, Protected: c.Counts.Protected,
+			NotApplicable: c.Counts.NotApplicable, EntriesTotal: len(c.Entries), EntriesActive: c.EntriesActive, Problems: keys(c.Problems)}
+		kinds := map[string]int{}
+		for _, e := range c.Entries {
+			kinds[kindOf[e]]++
+		}
+		if len(kinds) > 1 {
+			card.Kinds = kinds
+		}
+		slices.Sort(card.Problems)
+		pin.Cards = append(pin.Cards, card)
+	}
+	return pin
+}
+
+var (
+	pinSettingGroup = regexp.MustCompile(`<div class="settings-group" id="[^"]*" data-setting-group="([^"]*)">`)
+	pinCardRow      = regexp.MustCompile(`<div class="place" id="[^"]*" data-filter-row data-card-id="([^"]*)" data-label="[^"]*" data-findings="(\d+)" data-review="(\d+)" data-protected="(\d+)" data-not-applicable="(\d+)" data-behind="(\d+)" data-active="(\d+)"`)
+	pinProblem      = regexp.MustCompile(` data-problem="([^"]*)"`)
+)
+
+// TestCardPagePin (04.7) holds the page pin of the cards capture equal to
+// three readings of the capture: BuildHomes, the rendered page and the
+// SARIF export. -update-shared-code-capture rewrites the pin from the
+// capture that TestSharedCodeCapture wrote.
+func TestCardPagePin(t *testing.T) {
+	raw, err := os.ReadFile("testdata/shared-code-capture/rule2/cards/findings.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := analysis.ReadSaved(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	homes := pagePinFromHomes(t, r, raw)
+	if *updateSharedCodeCapture {
+		data, _ := json.MarshalIndent(homes, "", "  ")
+		if err := os.WriteFile(cardPagePinFile, append(data, '\n'), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	data, err := os.ReadFile(cardPagePinFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var pin pagePin
+	if err := json.Unmarshal(data, &pin); err != nil {
+		t.Fatal(err)
+	}
+	if want, _ := json.Marshal(pin); !bytes.Equal(must(json.Marshal(homes)), want) {
+		t.Fatalf("%s differs from BuildHomes; run go test ./scan/cli -run 'TestSharedCodeCapture|TestCardPagePin' -update-shared-code-capture", cardPagePinFile)
+	}
+	if len(pin.Settings) == 0 || len(pin.Cards) < 2 {
+		t.Fatalf("the pin holds %d setting groups and %d cards", len(pin.Settings), len(pin.Cards))
+	}
+
+	// The page: setting groups and card rows in document order, each with
+	// its problem keys.
+	p, err := reportpkg.PrepareSaved(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var page bytes.Buffer
+	if err := reportpkg.HTMLPrepared(&page, p, nil); err != nil {
+		t.Fatal(err)
+	}
+	html := page.String()
+	settings := pinSettingGroup.FindAllStringSubmatchIndex(html, -1)
+	shared := strings.Index(html, `<section class="part shared-code"`)
+	if len(settings) != len(pin.Settings) || shared < 0 {
+		t.Fatalf("page: %d setting groups, pin %d", len(settings), len(pin.Settings))
+	}
+	for n, m := range settings {
+		end := shared
+		if n+1 < len(settings) {
+			end = settings[n+1][0]
+		}
+		var got []string
+		for _, k := range pinProblem.FindAllStringSubmatch(html[m[1]:end], -1) {
+			got = append(got, k[1])
+		}
+		if s := pin.Settings[n]; html[m[2]:m[3]] != s.Target[0] || !slices.Equal(got, s.Problems) {
+			t.Errorf("setting group %d: page %s %v, pin %v %v", n+1, html[m[2]:m[3]], got, s.Target[0], s.Problems)
+		}
+	}
+	cards := pinCardRow.FindAllStringSubmatchIndex(html, -1)
+	if len(cards) != len(pin.Cards) {
+		t.Fatalf("page: %d card rows, pin %d", len(cards), len(pin.Cards))
+	}
+	for n, m := range cards {
+		c := pin.Cards[n]
+		end := len(html)
+		if n+1 < len(cards) {
+			end = cards[n+1][0]
+		} else if part := strings.Index(html[m[1]:], "</section>"); part >= 0 {
+			end = m[1] + part
+		}
+		var got []string
+		for _, k := range pinProblem.FindAllStringSubmatch(html[m[1]:end], -1) {
+			got = append(got, k[1])
+		}
+		slices.Sort(got)
+		got = slices.Compact(got)
+		attr := func(k int) string { return html[m[2*k]:m[2*k+1]] }
+		want := []string{c.ID, fmt.Sprint(c.Findings), fmt.Sprint(c.Review), fmt.Sprint(c.Protected), fmt.Sprint(c.NotApplicable), fmt.Sprint(c.EntriesTotal), fmt.Sprint(c.EntriesActive)}
+		for k, w := range want {
+			if attr(k+1) != w {
+				t.Errorf("card row %d: attribute %d is %s, pin %s", n+1, k+1, attr(k+1), w)
+			}
+		}
+		if !slices.Equal(got, c.Problems) {
+			t.Errorf("card row %d: page problems %v, pin %v", n+1, got, c.Problems)
+		}
+	}
+
+	// SARIF: the results of each card and of the settings, by problem key.
+	var log struct {
+		Runs []struct {
+			Results []struct {
+				Fingerprints map[string]string `json:"partialFingerprints"`
+				Properties   struct {
+					Home   string `json:"scan.home"`
+					CardID string `json:"scan.cardId"`
+				} `json:"properties"`
+			} `json:"results"`
+		} `json:"runs"`
+	}
+	if err := json.Unmarshal(must(json.Marshal(reportpkg.SARIF(r))), &log); err != nil {
+		t.Fatal(err)
+	}
+	byCard := map[string][]string{}
+	var settingKeys, wantSettings []string
+	for _, res := range log.Runs[0].Results {
+		key := res.Fingerprints["zazzlesProblem/v1"]
+		switch res.Properties.Home {
+		case "shared":
+			byCard[res.Properties.CardID] = append(byCard[res.Properties.CardID], key)
+		case "settings":
+			settingKeys = append(settingKeys, key)
+		}
+	}
+	for _, c := range pin.Cards {
+		got := byCard[c.ID]
+		slices.Sort(got)
+		if !slices.Equal(got, c.Problems) {
+			t.Errorf("card %s: SARIF keys %v, pin %v", c.ID, got, c.Problems)
+		}
+	}
+	for _, s := range pin.Settings {
+		wantSettings = append(wantSettings, s.Problems...)
+	}
+	slices.Sort(settingKeys)
+	slices.Sort(wantSettings)
+	if len(byCard) != len(pin.Cards) || !slices.Equal(settingKeys, wantSettings) {
+		t.Errorf("SARIF: %d cards, settings %v; pin %d cards, settings %v", len(byCard), settingKeys, len(pin.Cards), wantSettings)
+	}
+}
+
+func must(data []byte, err error) []byte {
+	if err != nil {
+		panic(err)
+	}
+	return data
+}

@@ -111,6 +111,14 @@
       "interpretation": "This is an analysis category. Inspect the evidence and missing operation semantics before making a security claim.",
       "remediation": "Resolve the source, operation, API behavior, and required protection before selecting a fix.",
       "coverage": "bounded analysis"
+    },
+    {
+      "id": "insecure-configuration",
+      "label": "Insecure Configuration",
+      "description": "A framework or deployment setting weakens the application in a way the joined facts make concrete (CWE-548, CWE-352, CWE-1004, CWE-614, CWE-489, CWE-98, CWE-732, CWE-269).",
+      "interpretation": "The record holds one setting, its scope and the application facts it joins. The scanner does not decide that the setting is a defect. A hardened value is not recorded.",
+      "remediation": "Change the setting, or keep the joined condition from applying: disable directory listing where uploads are stored, keep CSRF protection on for state-changing entries, mark the session cookie HttpOnly and Secure, and do not run a writable project file from a privileged schedule.",
+      "coverage": "bounded framework and deployment configuration analysis"
     }
   ],
   "presentation_version": 7,
@@ -642,6 +650,72 @@
       },
       "assessment_state": "completed",
       "grouped_into": "finding:candidate:v1:8e5c833c5d63c4ae8f25a2f76b8fe806cf89eb478729c5f17d634c6655b37fdf"
+    },
+    {
+      "type_ids": [
+        "insecure-configuration"
+      ],
+      "id": "finding:candidate:v1:5a8f93fb6ef73ee92c3d3984b3dcc547b6c20f8f44773c3ade8878a8a542f62b",
+      "use_id": "candidate:v1:5a8f93fb6ef73ee92c3d3984b3dcc547b6c20f8f44773c3ade8878a8a542f62b",
+      "entry_id": "entry:v1:44660990a3fbdcf3c1248a13eae6107c5980ecabeee8898695fcf42654b69ef6",
+      "invocation_context_id": "invocation:v1:37dd854601338d24fe3805d250c028454cb1d10c1a772a1fb35c489e10386c9c",
+      "record_type": "analysis",
+      "status": "needs_review",
+      "title": "Configuration setting needs review",
+      "summary": "Setting debug_enabled is recorded with the application facts it joins (CWE-489).",
+      "input_validation": "Not established from the supplied evidence.",
+      "use_protection": "Configuration assessment: effect Not assessed, weakness Not assessed, mitigation Not assessed",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. Semantic assessment was not run. configuration analyzer not used for this run (--only-family sql,xss).",
+      "recommendations": {
+        "title": "Resolve the specific claim blockers",
+        "actions": [
+          "Investigate the operation at php.ini:1: display_errors=On. Its current Review status does not establish a code defect.",
+          "Identify the actual field requirement and the enforced guard before this operation, including rejection/return behavior and any helper body. Assess that requirement separately from the destination's protection."
+        ],
+        "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "secure-the-setting",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
+      },
+      "assessment_state": "not_run"
+    },
+    {
+      "type_ids": [
+        "insecure-configuration"
+      ],
+      "id": "finding:candidate:v1:97bb51ba366f8cecbace21252274e84d1a399efabfb7e2bd83460ebf112fbd4d",
+      "use_id": "candidate:v1:97bb51ba366f8cecbace21252274e84d1a399efabfb7e2bd83460ebf112fbd4d",
+      "entry_id": "entry:v1:44660990a3fbdcf3c1248a13eae6107c5980ecabeee8898695fcf42654b69ef6",
+      "invocation_context_id": "invocation:v1:37dd854601338d24fe3805d250c028454cb1d10c1a772a1fb35c489e10386c9c",
+      "record_type": "analysis",
+      "status": "needs_review",
+      "title": "Configuration setting needs review",
+      "summary": "Setting session_cookie_script_readable is recorded with the application facts it joins (CWE-1004).",
+      "input_validation": "Not established from the supplied evidence.",
+      "use_protection": "Configuration assessment: effect Not assessed, weakness Not assessed, mitigation Not assessed",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. Semantic assessment was not run. configuration analyzer not used for this run (--only-family sql,xss).",
+      "recommendations": {
+        "title": "Resolve the specific claim blockers",
+        "actions": [
+          "Investigate the operation at php.ini:2: session.cookie_httponly=0. Its current Review status does not establish a code defect.",
+          "Identify the actual field requirement and the enforced guard before this operation, including rejection/return behavior and any helper body. Assess that requirement separately from the destination's protection."
+        ],
+        "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "secure-the-setting",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
+      },
+      "assessment_state": "not_run"
     }
   ],
   "selected_scope": {},
@@ -9419,6 +9493,362 @@
         "question_version": "xss-components-v4",
         "protection": "uncertain",
         "reason": "The XSS claim has missing or unresolved source-backed evidence."
+      }
+    },
+    {
+      "analysis_components": {
+        "pack": {
+          "id": "pack.configuration",
+          "version": "1",
+          "digest": "becd9513f649e21e62eafb5767cb1032f99951b276ac9d7203d659f8ec67a2bb"
+        },
+        "components": [
+          {
+            "id": "claim.configuration",
+            "version": "1",
+            "digest": "c99740bf3572be88d7241548d610f5fa543e055fff417600d4b0cc27565b32e5"
+          },
+          {
+            "id": "evidence.configuration",
+            "version": "1",
+            "digest": "31a4327a9d673677450ab68e70486d11ba22104587d81d9891ad8361eab1f4ff"
+          },
+          {
+            "id": "flow.configuration",
+            "version": "1",
+            "digest": "11aa93171212f0e51c32ba9d3f7563c7eab311659ae9ed0ba743476dc3453471"
+          },
+          {
+            "id": "language.configuration.php",
+            "version": "1",
+            "digest": "9847967fa42039d5f75e2d3a54c2591ebc7308ad81cca9dc6d1958d3a60ae769"
+          },
+          {
+            "id": "pack.configuration",
+            "version": "1",
+            "digest": "becd9513f649e21e62eafb5767cb1032f99951b276ac9d7203d659f8ec67a2bb"
+          }
+        ],
+        "digest": "24ac0241ed1756223eb617f3a1139d69eb75fe91192a8cd9c015c466fe702442",
+        "required": [
+          "dispatch_binding",
+          "entry_registration",
+          "scope",
+          "setting"
+        ],
+        "limits": [
+          "source-only PHP adapter; the application is never run and vendor code is not read"
+        ]
+      },
+      "configuration": {
+        "check": "debug_enabled",
+        "setting": {
+          "model_text": "display_errors=On",
+          "kind": "setting",
+          "text": "display_errors=On",
+          "span": {
+            "file": "php.ini",
+            "start_line": 1,
+            "end_line": 1,
+            "start_byte": 0,
+            "end_byte": 19
+          },
+          "sha256": "15d35ffb5c29a4f1580951b3cac2b159debff69a186da79d7c617f2100d9c609"
+        },
+        "value": "On",
+        "scope": "deployment",
+        "joined": [
+          {
+            "model_text": "php.ini",
+            "kind": "deployed_file",
+            "text": "php.ini",
+            "span": {
+              "file": "php.ini",
+              "start_line": 1,
+              "end_line": 1,
+              "start_byte": 0,
+              "end_byte": 19
+            },
+            "sha256": "15d35ffb5c29a4f1580951b3cac2b159debff69a186da79d7c617f2100d9c609"
+          }
+        ]
+      },
+      "setting_scope": {
+        "kind": "application"
+      },
+      "completeness": {
+        "claim_kind": "configuration",
+        "required": [
+          "setting",
+          "scope",
+          "entry_registration",
+          "dispatch_binding"
+        ],
+        "evidence": {
+          "dispatch_binding": [
+            {
+              "kind": "entry_registration",
+              "text": "",
+              "span": {
+                "file": "a.php",
+                "start_line": 1,
+                "end_line": 5,
+                "start_byte": 0,
+                "end_byte": 99
+              },
+              "sha256": "a821761088c7de2168f282f336c5bea80fceb131f424c62cff02cc2debe89210"
+            }
+          ],
+          "entry_registration": [
+            {
+              "kind": "entry_registration",
+              "text": "",
+              "span": {
+                "file": "a.php",
+                "start_line": 1,
+                "end_line": 5,
+                "start_byte": 0,
+                "end_byte": 99
+              },
+              "sha256": "a821761088c7de2168f282f336c5bea80fceb131f424c62cff02cc2debe89210"
+            }
+          ],
+          "scope": [
+            {
+              "model_text": "deployment file php.ini",
+              "kind": "scope",
+              "text": "deployment file php.ini",
+              "span": {
+                "file": "php.ini",
+                "start_line": 1,
+                "end_line": 1,
+                "start_byte": 0,
+                "end_byte": 19
+              },
+              "sha256": "15d35ffb5c29a4f1580951b3cac2b159debff69a186da79d7c617f2100d9c609"
+            }
+          ],
+          "setting": [
+            {
+              "model_text": "display_errors=On",
+              "kind": "setting",
+              "text": "display_errors=On",
+              "span": {
+                "file": "php.ini",
+                "start_line": 1,
+                "end_line": 1,
+                "start_byte": 0,
+                "end_byte": 19
+              },
+              "sha256": "15d35ffb5c29a4f1580951b3cac2b159debff69a186da79d7c617f2100d9c609"
+            }
+          ]
+        },
+        "blockers": [],
+        "coverage": [],
+        "scope": "One allow-listed setting joined to the application facts that give it meaning. The scanner does not decide that the setting is a defect."
+      },
+      "id": "candidate:v1:5a8f93fb6ef73ee92c3d3984b3dcc547b6c20f8f44773c3ade8878a8a542f62b",
+      "entry_id": "entry:v1:44660990a3fbdcf3c1248a13eae6107c5980ecabeee8898695fcf42654b69ef6",
+      "invocation_context_id": "invocation:v1:37dd854601338d24fe3805d250c028454cb1d10c1a772a1fb35c489e10386c9c",
+      "kind": "configuration_candidate",
+      "sink": {
+        "model_text": "display_errors=On",
+        "kind": "setting",
+        "text": "display_errors=On",
+        "span": {
+          "file": "php.ini",
+          "start_line": 1,
+          "end_line": 1,
+          "start_byte": 0,
+          "end_byte": 19
+        },
+        "sha256": "15d35ffb5c29a4f1580951b3cac2b159debff69a186da79d7c617f2100d9c609"
+      },
+      "dependencies": null,
+      "context": null,
+      "gaps": [],
+      "assessment": {
+        "status": "not_run",
+        "reason": "configuration analyzer not used for this run (--only-family sql,xss)"
+      }
+    },
+    {
+      "analysis_components": {
+        "pack": {
+          "id": "pack.configuration",
+          "version": "1",
+          "digest": "becd9513f649e21e62eafb5767cb1032f99951b276ac9d7203d659f8ec67a2bb"
+        },
+        "components": [
+          {
+            "id": "claim.configuration",
+            "version": "1",
+            "digest": "c99740bf3572be88d7241548d610f5fa543e055fff417600d4b0cc27565b32e5"
+          },
+          {
+            "id": "evidence.configuration",
+            "version": "1",
+            "digest": "31a4327a9d673677450ab68e70486d11ba22104587d81d9891ad8361eab1f4ff"
+          },
+          {
+            "id": "flow.configuration",
+            "version": "1",
+            "digest": "11aa93171212f0e51c32ba9d3f7563c7eab311659ae9ed0ba743476dc3453471"
+          },
+          {
+            "id": "language.configuration.php",
+            "version": "1",
+            "digest": "9847967fa42039d5f75e2d3a54c2591ebc7308ad81cca9dc6d1958d3a60ae769"
+          },
+          {
+            "id": "pack.configuration",
+            "version": "1",
+            "digest": "becd9513f649e21e62eafb5767cb1032f99951b276ac9d7203d659f8ec67a2bb"
+          }
+        ],
+        "digest": "24ac0241ed1756223eb617f3a1139d69eb75fe91192a8cd9c015c466fe702442",
+        "required": [
+          "dispatch_binding",
+          "entry_registration",
+          "scope",
+          "setting"
+        ],
+        "limits": [
+          "source-only PHP adapter; the application is never run and vendor code is not read"
+        ]
+      },
+      "configuration": {
+        "check": "session_cookie_script_readable",
+        "setting": {
+          "model_text": "session.cookie_httponly=0",
+          "kind": "setting",
+          "text": "session.cookie_httponly=0",
+          "span": {
+            "file": "php.ini",
+            "start_line": 2,
+            "end_line": 2,
+            "start_byte": 20,
+            "end_byte": 47
+          },
+          "sha256": "15d35ffb5c29a4f1580951b3cac2b159debff69a186da79d7c617f2100d9c609"
+        },
+        "value": "0",
+        "scope": "deployment",
+        "joined": [
+          {
+            "model_text": "session_authenticated: unknown",
+            "kind": "session_authenticated",
+            "text": "session_authenticated: unknown",
+            "span": {
+              "file": "php.ini",
+              "start_line": 2,
+              "end_line": 2,
+              "start_byte": 20,
+              "end_byte": 47
+            },
+            "sha256": "15d35ffb5c29a4f1580951b3cac2b159debff69a186da79d7c617f2100d9c609"
+          }
+        ]
+      },
+      "setting_scope": {
+        "kind": "application"
+      },
+      "completeness": {
+        "claim_kind": "configuration",
+        "required": [
+          "setting",
+          "scope",
+          "entry_registration",
+          "dispatch_binding"
+        ],
+        "evidence": {
+          "dispatch_binding": [
+            {
+              "kind": "entry_registration",
+              "text": "",
+              "span": {
+                "file": "a.php",
+                "start_line": 1,
+                "end_line": 5,
+                "start_byte": 0,
+                "end_byte": 99
+              },
+              "sha256": "a821761088c7de2168f282f336c5bea80fceb131f424c62cff02cc2debe89210"
+            }
+          ],
+          "entry_registration": [
+            {
+              "kind": "entry_registration",
+              "text": "",
+              "span": {
+                "file": "a.php",
+                "start_line": 1,
+                "end_line": 5,
+                "start_byte": 0,
+                "end_byte": 99
+              },
+              "sha256": "a821761088c7de2168f282f336c5bea80fceb131f424c62cff02cc2debe89210"
+            }
+          ],
+          "scope": [
+            {
+              "model_text": "deployment file php.ini",
+              "kind": "scope",
+              "text": "deployment file php.ini",
+              "span": {
+                "file": "php.ini",
+                "start_line": 1,
+                "end_line": 1,
+                "start_byte": 0,
+                "end_byte": 19
+              },
+              "sha256": "15d35ffb5c29a4f1580951b3cac2b159debff69a186da79d7c617f2100d9c609"
+            }
+          ],
+          "setting": [
+            {
+              "model_text": "session.cookie_httponly=0",
+              "kind": "setting",
+              "text": "session.cookie_httponly=0",
+              "span": {
+                "file": "php.ini",
+                "start_line": 2,
+                "end_line": 2,
+                "start_byte": 20,
+                "end_byte": 47
+              },
+              "sha256": "15d35ffb5c29a4f1580951b3cac2b159debff69a186da79d7c617f2100d9c609"
+            }
+          ]
+        },
+        "blockers": [],
+        "coverage": [],
+        "scope": "One allow-listed setting joined to the application facts that give it meaning. The scanner does not decide that the setting is a defect."
+      },
+      "id": "candidate:v1:97bb51ba366f8cecbace21252274e84d1a399efabfb7e2bd83460ebf112fbd4d",
+      "entry_id": "entry:v1:44660990a3fbdcf3c1248a13eae6107c5980ecabeee8898695fcf42654b69ef6",
+      "invocation_context_id": "invocation:v1:37dd854601338d24fe3805d250c028454cb1d10c1a772a1fb35c489e10386c9c",
+      "kind": "configuration_candidate",
+      "sink": {
+        "model_text": "session.cookie_httponly=0",
+        "kind": "setting",
+        "text": "session.cookie_httponly=0",
+        "span": {
+          "file": "php.ini",
+          "start_line": 2,
+          "end_line": 2,
+          "start_byte": 20,
+          "end_byte": 47
+        },
+        "sha256": "15d35ffb5c29a4f1580951b3cac2b159debff69a186da79d7c617f2100d9c609"
+      },
+      "dependencies": null,
+      "context": null,
+      "gaps": [],
+      "assessment": {
+        "status": "not_run",
+        "reason": "configuration analyzer not used for this run (--only-family sql,xss)"
       }
     }
   ],

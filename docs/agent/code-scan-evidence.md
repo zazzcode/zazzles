@@ -379,6 +379,71 @@ caller's behavior.
 [Compare two saved runs](#compare-two-saved-runs) ·
 [Verify a rescan sequence](#verify-a-rescan-sequence)
 
+## Plan by card
+
+A shared function with forty callers is one thing to repair and forty
+things to check. `remediate scan-index REQUEST.json` lists the settings and
+[shared places](../scan/interpreting-results.md#shared-code) of a report,
+one line each, in the order to look at them. It is a query: it selects
+nothing and closes nothing.
+
+```json
+{
+  "schema": "zazzles.agent.scan-index/v1",
+  "capture": { "schema": "zazzles.agent.scan-intake/v1", "mode": "inspect", "bundle_dir": "private/run" },
+  "kinds": ["card", "setting"],
+  "cursor": null
+}
+```
+
+A line of kind `card` is one row of the report's shared code part: a
+function that several entries reach, or the operation when no function is
+recorded. A line of kind `setting` is one group of the settings part. See
+the [index schema](schema/zazzles.agent.scan-index.v1.schema.json).
+
+```json
+{ "kind": "card", "id": "card:v1:…", "repair_rank": 1, "path": "lib/webhook.ts", "start_line": 12,
+  "name": "notify", "worst": "review", "entries_active": 44, "entries_total": 44,
+  "vulnerable": 0, "poor_practice": 0, "review": 3, "protected": 0, "not_applicable": 0, "records": 116,
+  "problems": [ { "key": "9c…", "type": "outbound-request-safety", "start_line": 18, "worst": "review",
+    "entries": 43, "records": 72, "work_id": "sc-…" } ] }
+```
+
+- The five counts are problems, each counted once by its worst result.
+  `entries_total` counts the entries behind the line and `entries_active`
+  those with an open result. Both are null for a setting whose reach the
+  report does not record.
+- `repair_rank` is the place in the order of the whole report: settings
+  first, then cards, then each route's own problems; within a kind, the one
+  with more open entries first. The order helps to plan. Every work ID is
+  still repaired and verified alone.
+- A page holds 256 lines. Repeat the request with `next_cursor` as `cursor`
+  until it is null. A cursor of another report is refused.
+
+**Each work ID is in exactly one repair item, its home**: its setting
+group, its card, or the entry it belongs to
+([where each problem is shown](../scan/interpreting-results.md#where-each-problem-is-shown)).
+Selectors and index lines are queries. They may overlap each other, and
+they never move an item.
+
+A problem on a card is queried like any other finding:
+
+| Question | Query |
+| --- | --- |
+| What is shared, and in what order? | `scan-index` |
+| What is on this card, who calls it and with what result? | `scan-packet` v2 with the `work_id` of one problem. The card, its problems and its callers come as context |
+| The full evidence of one record | `scan-packet` with that work ID, or the intake by work, finding or use ID |
+| Everything one caller has | `scan-packet` with `entry_ids` |
+| Every record of the card | `scan-packet` v2 with `card_ids`, in pages |
+| Every record of a setting group | `scan-packet` with the `work_ids` of its line |
+
+Save the response and read it with `jq`. Do not put the packet of a whole
+card into a model's context.
+
+```sh
+jq -c '.lines[] | {repair_rank, kind, name, path, worst, entries_total}' private/index.json
+```
+
 ## Hand one item to an implementer
 
 Use `remediate scan-packet REQUEST.json` to give an implementer one or more
@@ -395,6 +460,10 @@ than 256 items. See the [packet schema](schema/zazzles.agent.scan-packet.v1.sche
   "work_ids": ["sc-…"]
 }
 ```
+
+The request above asks for packet v1. The same request with the schema
+`zazzles.agent.scan-packet/v2` asks for [packet v2](#read-a-packet-v2),
+which the installed guide uses by default.
 
 The command reads only the request and the saved pair, plus the Git objects a
 bind request checks. It keeps every work ID and leaves `scan-inspect` output
@@ -559,6 +628,69 @@ primary and of each `also`:
   and path.
 - The strategy is the scanner's choice. Read the code: when another strategy
   fits, or none does, use it and record why.
+
+### Read a packet v2
+
+Packet v2 gives the same facts for each selected item and adds where the
+item belongs. What several items share stands once in a table of the
+response. See the [v2 schema](schema/zazzles.agent.scan-packet.v2.schema.json).
+
+```json
+{
+  "schema": "zazzles.agent.scan-packet/v2",
+  "capture": { "schema": "zazzles.agent.scan-intake/v1", "mode": "inspect", "bundle_dir": "private/run" },
+  "card_ids": ["card:v1:…"]
+}
+```
+
+Select with one of `work_ids`, `entry_ids` or `card_ids`. Only `card_ids`
+comes in pages: the response holds 256 items and `next_cursor`.
+
+**Selected work and context.** Only `packets` is selected work. `members`
+has one row for every record the response refers to, with `selected`. A
+member that is not selected is context: request its packet before you
+change the place, and never record a result for it from this response.
+
+**What is left out.** A large place has more callers than a packet lists.
+Each cut list has its total and how many it left out, such as
+`members_total` and `members_omitted`, and `context_complete` is false.
+The counts of `cards`, `applications`, `setting_groups` and `repair_order`
+always cover the whole report. Find omitted callers with `card_ids`, or
+with the [shared code list](../scan/findings-schema.md#shared-code) of the
+original report.
+
+| Key | What it holds |
+| --- | --- |
+| `packets[].home` | Where the item belongs: `settings`, `shared` (a card), `route`, or `unknown` when the report records no cards |
+| `packets[].function_id`, `functions` | The function around the operation, with other work inside it that stands on no card |
+| `packets[].setting_scope` | How far a setting reaches, with its own qualifier |
+| `locations`, `sites`, `groups` | Tables. Evidence, callers, places and items name a location by its position. `site` and `group.roster` name the other records at the operation and in the group |
+| `entries[].access`, `protections` | The access facts recorded for an entry, and each line they come from, once |
+| `cards`, `setting_groups`, `repair_order` | What to repair, with counts, problems and rank |
+| `registrations`, `objects`, `registration_context`, `registration_ids` | Null. This build does not record them |
+
+```sh
+# The callers of the selected items, with their status
+jq -c '.entries as $e | .members[] | . as $m | {work_id, status, selected,
+  route: ($e[] | select(.id == $m.entry_id) | .path)}' private/packet.json
+```
+
+**The check answer.** Each item and each member has the answer of its own
+check, for its own claim: `protects`, `does_not_protect` or `not_judged`
+([a finding's status and a check's answer](../scan/interpreting-results.md#status-and-check-answer)).
+When `answer_with_status` is true, read it only together with the record's
+status and its reason or limit. `saved_protection` is the saved word.
+
+**A line that runs is not a line that protects.** `protections` lists
+lines recorded as an access source, with the entries they run for. Say
+“runs here; this record's check answer for SQL injection: protects”, never
+“this line protects”. Which line protects a record is not saved
+([issue 340](https://github.com/zazzcode/zazzles/issues/340)). Null
+`access` proves nothing about an entry.
+
+Ask for v1 when the installed `remediate` is older and refuses v2, or for
+a tool that reads v1. Both versions keep the same work IDs, and the review
+log reads both.
 
 After an edit changes an entry ID, run [`scan-locate`](#find-an-entry-after-editing-its-registration),
 read `current_entry_id` and request a packet over the current capture with
@@ -1038,11 +1170,11 @@ remediate scan-verify private/change-verify.json > private/change-result.json
 
 ## Exit status and limits
 
-| Exit | `scan-inspect` | `scan-packet` | `scan-locate` | `scan-compare` | `scan-verify` |
+| Exit | `scan-inspect` | `scan-packet`, `scan-index` | `scan-locate` | `scan-compare` | `scan-verify` |
 | --- | --- | --- | --- | --- | --- |
-| 0 | Inspected or bound evidence in stdout | Packets for an inspected or bound capture | All original entries have navigation hints | Computed comparison without comparison holds, even with open work | Evidence ready for the requested review or a measured zero |
+| 0 | Inspected or bound evidence in stdout | Packets or index lines for an inspected or bound capture | All original entries have navigation hints | Computed comparison without comparison holds, even with open work | Evidence ready for the requested review or a measured zero |
 | 1 | Diagnostic on stderr, empty stdout | Invalid request, unknown selection or exceeded limit on stderr, empty stdout | Invalid input or limit, no receipt | Diagnostic on stderr, empty stdout | Invalid request or exceeded limit on stderr, empty stdout |
-| 2 | Structured binding result with holds | Packets for a held binding, with its holds | Held entries or diagnostic | Binding or lineage diagnostic, or computed comparison with holds | Remaining in-mode work or holds in stdout |
+| 2 | Structured binding result with holds | Packets or index lines for a held binding, with its holds | Held entries or diagnostic | Binding or lineage diagnostic, or computed comparison with holds | Remaining in-mode work or holds in stdout |
 
 For binding holds, compare independently retained pins for
 `pin_mismatch`, establish the clean immutable source for `unbound_tree`,
@@ -1067,6 +1199,10 @@ catalog lookups before resolution, including nested references, cache hits
 and misses. Verification includes typed
 catalog records and streamed attachments in the cumulative byte budget,
 and each typed catalog record has a 32 MiB limit.
+A packet holds at most 256 selected items and an index page 256 lines.
+Around the selected items, packet v2 lists at most 128 more entries and 512
+more records for each function, card, place or other list, and 1,024 more
+entries and 4,096 more records in all.
 Individual manifests and findings follow the
 [Scan pair limits](../scan/findings-schema.md#offline-validation). The
 reader rejects an over-limit request atomically with `size_limit`.

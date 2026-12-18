@@ -6,7 +6,28 @@ Use this guide when the weak place of an item has more than one caller: a functi
 middleware that several entries reach. The strategy card says how the pattern is repaired. This guide says where to
 apply it and how to prove every caller. Sharing is a fact; whether one repair is enough is a judgment, and it is yours.
 
+## What a v2 packet tells you
+
+Ask for `zazzles.agent.scan-packet/v2` ([how to select](sources.md#plan-and-select)).
+
+- **`home`** is the one place an item belongs to. `shared` names a card: a function, or one operation, that several
+  entries reach. Plan its repair once, then check every caller. `settings` names a group of settings; `route` is the
+  entry's own problem; `unknown` means the report records no cards.
+- **`cards`** has the function, its places, how many entries stand behind it with which outcomes, and its `problems`,
+  each with the work IDs this response holds. `functions[].other_members` is other work in the same function.
+- **`members`** has one row for every record named in the response. Only `selected: true` is your work. Request the
+  packet of any other caller and read it before you change the place.
+- **`context_complete: false`** means a list was cut. Read its `…_omitted` count and fetch the rest with `card_ids`
+  before you say that you know every caller. `entries_total` and `outcomes` always cover the whole report.
+- **`places[].entries`** can hold an entry without a member, and `siblings_without` names entries in the same folders
+  without the wrapper. They may bypass it: read and prove them like any other caller.
+- **`protections`** lists lines that run for an entry. A line that runs is not shown to protect. Read the record's own
+  `protection_answer`, which holds for its own claim only.
+- `shared_code_notes` limits these lists as described below. None of them is complete: search the code.
+
 ## What the packet tells you
+
+This is packet v1.
 
 - Each packet's `shared_places` names the places in the code that its use is listed at: an operation, a function the
   input passes through (`value_step`) or a wrapper the framework analysis recorded. `[]` means none is listed, unless

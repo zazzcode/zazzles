@@ -64,6 +64,8 @@ or scheduled jobs. Go's `internal` package rule enforces the Code Scan boundary 
 | `scan/internal/walk/`, `scan/internal/lang/` | Target file inventory and file-extension language registry |
 | `scan/internal/lang*/testdata/`, `scan/internal/pipeline/testdata/` | Small source fixtures and regression repositories (multi-language fixtures in `pipeline`) |
 | `internal/sensitivefields/` | List of sensitive field names that Code Scan and the Remediation Framework share, with its foundation list |
+| `internal/reportversion/` | Version marks of a saved report and the rescan messages, read by both tools |
+| `internal/scanmeaning/` | The meanings the Remediation Framework reads from Code Scan's saved values; imports neither tool |
 | `.github/workflows/` | Zazzles development CI and sample publication |
 | `docs/` | Shared user guides, module guides (`docs/audit/`, `docs/agent/`, `docs/scan/`) and curated sample reports (`docs/samples/`) |
 | `.zazz/` | Internal architecture, plans, implementation contracts, and evaluation evidence |
@@ -134,7 +136,7 @@ go test ./scan/internal/judge ./scan/cli -count=1
 Before submitting, format only changed Go files, then run:
 
 ```bash
-gofmt -l audit agent scan cmd tools
+gofmt -l audit agent scan cmd tools internal
 go vet ./...
 go build ./...
 go test -race ./... -count=1

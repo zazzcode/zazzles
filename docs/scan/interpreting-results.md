@@ -74,6 +74,36 @@ Each record also has an `assessment_state`: `not_run` (not judged), `completed` 
 a record that was not judged with "Not judged". In JSON, the raw answers `unknown`, `uncertain` and
 `needs_evidence` stay as they are; people see "Inconclusive".
 
+<a id="status-and-check-answer"></a>
+
+### A finding's status and a check's answer
+
+A report says two different things about protection. The **status** is the result of the whole finding.
+A **check's answer** is about one check in front of one operation.
+
+| | Words | It is about |
+|---|---|---|
+| A finding's status | **Confirmed vulnerability**, **Review** or **Protected**, and the other [statuses](#result-statuses) above | The finding: everything that was read for this claim |
+| One check in front of an operation | **protects**, **does not protect** or **not judged** | That check, for this claim only |
+
+How to read them:
+
+1. Read the status first. It is the result.
+2. Code Scan turns the word saved for the check, such as `sufficient`, into one of the three answers.
+   One function does this for every reader.
+3. A word that the function does not know is kept as it was saved and reads **not judged**. It is never
+   refused and never reads as protection.
+4. A check that protects holds for its own claim only. A check against SQL injection says nothing about
+   script injection at the same line, and it does not make the finding Protected.
+5. Code that was not read is a limit. A finding with such a limit is never Protected.
+
+**Example.** A function builds a query with bound values, so its own check reads *protects*. What
+calls the function was not read, so the finding's status is Review. The answer is then shown together
+with the status and its limit: "protects; the status is Review, because what runs around this function
+was not read". Code Scan shows the status beside the answer whenever the two differ in meaning.
+
+The Remediation Framework reads exactly these words from Code Scan and has no list of its own.
+
 ### Status colors
 
 - **Soft red:** a vulnerability. Only a Confirmed status is red.

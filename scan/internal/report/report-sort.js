@@ -2,19 +2,35 @@
   const protectedFilter = document.getElementById('hide-protected');
   const applicabilityFilter = document.getElementById('show-not-applicable');
   const filterStatus = document.getElementById('filter-status');
-  // One filter pass over every row of the three parts: settings, shared code
-  // cards and entries. A row stays when it has an open result, a gap, a
-  // problem shown elsewhere, a link to settings, or a result the filters show.
+  // One filter pass over every record, then over what holds records: an
+  // origin group line on a card or settings row, a reason and repair, and a
+  // problem block, each hidden when the filters hide all its records, then
+  // every row of the three parts. A row stays when it has an open result, a
+  // gap, a problem shown elsewhere, a link to settings, or a result the
+  // filters show.
+  const recordWords = (n) => (n === 1 ? '1 record' : `${n} records`);
   const applyFilters = () => {
     const hideProtected = protectedFilter.checked;
     const showNotApplicable = applicabilityFilter?.checked ?? false;
-    let shown = 0;
-    let total = 0;
     for (const item of document.querySelectorAll('article.finding')) {
       item.hidden = (hideProtected && item.dataset.recordType === 'protection')
         || (!showNotApplicable && item.dataset.recordStatus === 'not_applicable');
+    }
+    for (const group of document.querySelectorAll('.evgroup')) {
+      const records = group.querySelectorAll('article.finding');
+      const shown = Array.from(records).filter((record) => !record.hidden).length;
+      group.hidden = shown === 0;
+      const count = group.querySelector('[data-group-count]');
+      if (count) count.textContent = shown === records.length ? recordWords(records.length) : `${shown} of ${recordWords(records.length)} shown`;
+    }
+    for (const block of document.querySelectorAll('.reason, section.problem')) {
+      block.hidden = !Array.from(block.querySelectorAll('article.finding')).some((record) => !record.hidden);
+    }
+    let shown = 0;
+    let total = 0;
+    for (const unit of document.querySelectorAll('[data-group-unit]')) {
       total++;
-      if (!item.hidden) shown++;
+      if (!unit.hidden) shown++;
     }
     for (const label of document.querySelectorAll('[data-applicability-only]')) {
       label.hidden = !showNotApplicable;
@@ -53,12 +69,17 @@
       while (next?.classList.contains('alias')) next = next.nextElementSibling;
       if (next) target = next;
     }
-    const item = target.closest('article.finding');
+    // A target inside a hidden group, reason or problem leads to its first
+    // record: the filter that hides that record is turned off.
+    const holder = target.closest('[hidden]');
+    const item = target.closest('article.finding') ?? (holder ? target.querySelector('article.finding') ?? holder.querySelector('article.finding') : null);
     if (item?.hidden && item.dataset.recordType === 'protection') protectedFilter.checked = false;
     if (item?.hidden && item.dataset.recordStatus === 'not_applicable' && applicabilityFilter) applicabilityFilter.checked = true;
     const row = target.closest('[data-filter-row]');
-    if (item?.hidden || row?.hidden) applyFilters();
-    if (row?.hidden) row.hidden = false;
+    if (item?.hidden || holder) applyFilters();
+    for (let node = target; node; node = node.parentElement) {
+      if (node.hidden) node.hidden = false;
+    }
     for (let node = target; node; node = node.parentElement) {
       if (node.tagName === 'DETAILS') node.open = true;
     }

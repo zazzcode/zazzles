@@ -26,6 +26,10 @@ type Review struct {
 	// Homes is the home index the page is built from.
 	Homes *analysis.Homes
 	words *homeWords
+	// links are the shared places of each use.
+	links map[string][]htmlSharedLink
+	// Start is the link "Start here", or nil when no problem is active.
+	Start *reviewLink
 }
 
 type reviewCounts struct {
@@ -51,6 +55,9 @@ type reviewCaller struct {
 	// Carrier marks a record shown in the settings part: its entry carries
 	// the record and is not the setting's cause.
 	Carrier bool
+	// Note says why the record stays at its entry, when the home index
+	// names a reason (analysis.Homes.Notes).
+	Note string
 }
 
 // BuildReview projects the saved presentation without rewriting findings or
@@ -125,6 +132,7 @@ func BuildReview(r *analysis.AnalysisReport, run *analysis.RunManifest) (Review,
 			return Review{}, err
 		}
 		call.GapSections, call.Judgment = gaps, judgments[u.ID]
+		call.Note = homeNoteWords(homes.NoteOf(i))
 		call.Answers = modelAnswers(f, u)
 		dispatch := bindings[ctx[u.InvocationContextID].DispatchBindingID]
 		call.CallableLocation = callables[dispatch.CallableID].Location
@@ -139,7 +147,8 @@ func BuildReview(r *analysis.AnalysisReport, run *analysis.RunManifest) (Review,
 		}
 		callers[i] = call
 	}
-	b := &reviewBuilder{r: r, homes: homes, callers: callers, words: v.words, labels: &labels, rows: rows, counts: &v.Counts}
+	v.links = sharedPlaceLinks(r)
+	b := &reviewBuilder{r: r, homes: homes, callers: callers, words: v.words, labels: &labels, rows: rows, counts: &v.Counts, links: v.links}
 	// A saved fold stays a group only within one home. A member whose home is
 	// not its representative's is shown in its own home, with a link to the
 	// representative's record.
@@ -188,6 +197,7 @@ func BuildReview(r *analysis.AnalysisReport, run *analysis.RunManifest) (Review,
 	}
 	v.Cards = b.cards()
 	b.entryLinks()
+	v.Start = b.start()
 	v.Rows = make([]*htmlRow, 0, len(rows))
 	for _, row := range rows {
 		sort.SliceStable(row.SettingLinks, func(i, j int) bool {

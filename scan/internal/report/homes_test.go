@@ -3,6 +3,10 @@ package report
 import (
 	"bytes"
 	"fmt"
+	"html/template"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
@@ -345,5 +349,252 @@ func TestHomeProtectedCallerPage(t *testing.T) {
 	}
 	if strings.Contains(page, "one repair is enough") || strings.Contains(page, "repair is enough for") {
 		t.Fatal("a sentence says one repair is enough")
+	}
+}
+
+// scriptHarness is a small document for report-sort.js under node: elements
+// with tag, classes, data attributes, hidden and children, and the selectors
+// the script uses (tag.class[attr], lists, ":scope > ").
+const scriptHarness = `
+class El {
+  constructor(tag, attrs = {}, children = []) {
+    this.tagName = tag.toUpperCase(); this.attrs = {}; this.dataset = {}; this.children = []; this.parentElement = null;
+    this.hidden = false; this.textContent = ''; this.listeners = {}; this.checked = false; this.disabled = true; this.open = false;
+    for (const [k, v] of Object.entries(attrs)) this.setAttribute(k, v);
+    for (const c of children) this.append(c);
+    const el = this;
+    this.classList = { contains: (c) => (el.attrs.class ?? '').split(' ').includes(c) };
+  }
+  setAttribute(k, v) {
+    this.attrs[k] = String(v);
+    if (k.startsWith('data-')) this.dataset[k.slice(5).replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = String(v);
+    if (k === 'id') this.id = String(v);
+    if (k === 'hidden') this.hidden = true;
+  }
+  append(c) { c.parentElement = this; this.children.push(c); }
+  get nextElementSibling() { const s = this.parentElement?.children ?? []; return s[s.indexOf(this) + 1] ?? null; }
+  matches(sel) {
+    return sel.split(',').some((one) => {
+      one = one.trim();
+      if (one === '[hidden]') return this.hidden;
+      const m = one.match(/^([a-z]*)((?:\.[\w-]+)*)((?:\[[\w-]+\])*)$/);
+      if (!m) throw new Error('selector ' + one);
+      if (m[1] && this.tagName !== m[1].toUpperCase()) return false;
+      for (const c of m[2].split('.').filter(Boolean)) if (!this.classList.contains(c)) return false;
+      for (const a of (m[3].match(/[\w-]+/g) ?? [])) if (!(a in this.attrs)) return false;
+      return true;
+    });
+  }
+  querySelectorAll(sel) {
+    const out = [];
+    if (sel.startsWith(':scope > ')) { const s = sel.slice(9); return this.children.filter((c) => c.matches(s)); }
+    const walk = (n) => { for (const c of n.children) { if (c.matches(sel)) out.push(c); walk(c); } };
+    walk(this); return out;
+  }
+  querySelector(sel) { return this.querySelectorAll(sel)[0] ?? null; }
+  closest(sel) { for (let n = this; n; n = n.parentElement) if (n.matches && n.matches(sel)) return n; return null; }
+  addEventListener(type, fn) { (this.listeners[type] ??= []).push(fn); }
+  focus() {} scrollIntoView() {}
+}
+const record = (id, type, status) => new El('article', { class: 'finding record', id, 'data-record-type': type, 'data-record-status': status });
+const group = (id, records) => new El('details', { class: 'evgroup', id, 'data-group-unit': '' }, [new El('summary', {}, [new El('span', { 'data-group-count': records.length })]), ...records]);
+const problem = (id, groups) => new El('section', { class: 'problem', id }, [new El('div', { class: 'reason', id: id + '-reason' }, groups)]);
+const confirmed = record('review-r1', 'finding', 'confirmed_vulnerability');
+const protectedRecord = record('review-r2', 'protection', 'protected_for_claim');
+const mixed = problem('review-p1', [group('review-g1', [confirmed]), group('review-g2', [protectedRecord])]);
+const na = problem('review-p2', [group('review-g3', [record('review-r3', 'analysis', 'not_applicable'), record('review-r4', 'analysis', 'not_applicable')])]);
+const partial = problem('review-p3', [group('review-g4', [record('review-r5', 'finding', 'poor_practice'), record('review-r6', 'protection', 'protected_for_claim')])]);
+const card = new El('div', { class: 'place', 'data-filter-row': '', 'data-findings': 1, 'data-review': 0, 'data-protected': 0, 'data-not-applicable': 1, 'data-gaps': 0, 'data-elsewhere': 0 }, [mixed, na, partial]);
+const entryItem = new El('article', { class: 'finding', id: 'review-e1', 'data-group-unit': '', 'data-record-type': 'analysis', 'data-record-status': 'needs_review' });
+const hide = new El('input', { id: 'hide-protected' });
+const show = new El('input', { id: 'show-not-applicable' });
+const status = new El('p', { id: 'filter-status' });
+const body = new El('body', {}, [hide, show, status, card, entryItem]);
+const byId = (n, id) => { if (n.id === id) return n; for (const c of n.children) { const f = byId(c, id); if (f) return f; } return null; };
+const listeners = {};
+globalThis.document = { getElementById: (id) => byId(body, id), querySelectorAll: (s) => body.querySelectorAll(s), addEventListener: (t, f) => ((listeners[t] ??= []).push(f)) };
+globalThis.window = { location: { hash: '' }, addEventListener: (t, f) => ((listeners[t] ??= []).push(f)) };
+globalThis.setTimeout = (f) => f();
+const out = [];
+const state = (label) => out.push(label + ' ' + JSON.stringify({ g1: byId(body, 'review-g1').hidden, g2: byId(body, 'review-g2').hidden, p1: mixed.hidden, p2: na.hidden, g4: byId(body, 'review-g4').hidden,
+  count4: byId(body, 'review-g4').querySelector('[data-group-count]').textContent, status: status.textContent }));
+`
+
+// TestReportScriptFilters runs report-sort.js on a small document with node,
+// and skips without node: a filter that hides every record of an origin
+// group line or of a problem block hides that line or block too, the line's
+// count says how many of its records are shown, a problem whose every record
+// is Not Applicable is hidden by default, and a link to a hidden record
+// turns its filter off and shows it.
+func TestReportScriptFilters(t *testing.T) {
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("node is not installed")
+	}
+	code := scriptHarness + sortSource + `
+state('default');
+hide.checked = true; for (const f of hide.listeners.change) f();
+state('hide-protected');
+window.location.hash = '#review-r2'; for (const f of listeners.hashchange) f();
+state('reveal');
+console.log(out.join('\n'));
+`
+	path := filepath.Join(t.TempDir(), "script.js")
+	if err := os.WriteFile(path, []byte(code), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	got, err := exec.Command(node, path).CombinedOutput()
+	if err != nil {
+		t.Fatalf("node: %v\n%s", err, got)
+	}
+	want := []string{
+		`default {"g1":false,"g2":false,"p1":false,"p2":true,"g4":false,"count4":"2 records","status":"Showing 4 of 5 displayed groups. Not Applicable results are hidden. Whole-report totals include hidden results."}`,
+		`hide-protected {"g1":false,"g2":true,"p1":false,"p2":true,"g4":false,"count4":"1 of 2 records shown","status":"Showing 3 of 5 displayed groups. Showing open Findings and Review items. Protected and Not Applicable results are hidden. Whole-report totals include hidden results."}`,
+		`reveal {"g1":false,"g2":false,"p1":false,"p2":true,"g4":false,"count4":"2 records","status":"Showing 4 of 5 displayed groups. Not Applicable results are hidden. Whole-report totals include hidden results."}`,
+	}
+	if lines := strings.Split(strings.TrimSpace(string(got)), "\n"); !slices.Equal(lines, want) {
+		t.Fatalf("script states:\n%s\nwant:\n%s", strings.Join(lines, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+// originReport is homePageReport with value origins and evidence on
+// notify() line 18: r00 to r04 read the value in routes/a.js, r05 to r10 in
+// routes/b.js; every record passes one transfer twice and has the function
+// body as context; all have one reason and repair, and r00 holds a saved
+// fold of all eleven, whose summary is the only one. r05 has a record whose place has a file and no range.
+func originReport() *analysis.AnalysisReport {
+	r := homePageReport()
+	body := analysis.Evidence{Kind: "function", Text: "function notify(q) {\n  call(q)\n}", SHA256: homeTestDigest, Span: analysis.Span{File: "lib/notify.js", StartLine: 16, EndLine: 19, StartByte: 300, EndByte: 450}}
+	transfer := analysis.Evidence{Kind: "assignment", Text: "const v = q.trim()", SHA256: homeTestDigest, Span: analysis.Span{File: "lib/notify.js", StartLine: 17, EndLine: 17, StartByte: 320, EndByte: 338}}
+	for i := range r.Uses {
+		u := &r.Uses[i]
+		if u.Sink.Span.File != "lib/notify.js" || u.Sink.Span.StartLine != 18 || u.EntryID == "job" {
+			continue
+		}
+		file := "routes/a.js"
+		if u.EntryID >= "r05" {
+			file = "routes/b.js"
+		}
+		source := analysis.Evidence{Kind: "request_query", Text: "req.query.q", SHA256: homeTestDigest, Span: analysis.Span{File: file, StartLine: 3, EndLine: 3, StartByte: 30, EndByte: 41}}
+		u.Dependencies = []analysis.Dependency{{SinkSlot: "arg0", Source: source, Transfers: []analysis.Evidence{transfer, transfer}}, {SinkSlot: "arg1", Source: source, Transfers: []analysis.Evidence{transfer, transfer}}}
+		u.Context = []analysis.Evidence{body}
+		f := &r.Findings[i]
+		f.Title, f.Uncertainty = "SQL query built from request input", "Bind the value as a parameter."
+		if i == 0 {
+			f.Summary = "Eleven routes build this query from request input."
+		} else {
+			f.GroupedInto = r.Findings[0].ID
+			r.Findings[0].GroupedUseIDs = append(r.Findings[0].GroupedUseIDs, u.ID)
+		}
+	}
+	n := len(r.Uses)
+	u := analysis.CandidateUse{ID: fmt.Sprintf("use-%03d", n), EntryID: "r05", InvocationContextID: "ctx-r05", Kind: "sql_query_candidate",
+		Sink: analysis.Evidence{Kind: "operation", Text: "call(x)", SHA256: homeTestDigest, Span: analysis.Span{File: "routes/r05.js", StartLine: 9, EndLine: 9}}}
+	r.Uses = append(r.Uses, u)
+	r.Findings = append(r.Findings, analysis.Finding{ID: "finding-" + u.ID, UseID: u.ID, EntryID: "r05", Status: "needs_review", RecordType: "analysis",
+		TypeIDs: []string{"sql-injection"}, Title: "Record " + u.ID, AssessmentState: "completed"})
+	r.SharedCode = analysis.SharedCode(r)
+	return r
+}
+
+// TestHomeGroupLines (03.4, 03.7): on a card the reason and repair of a
+// problem's groups are shown once for each distinct text; each origin group
+// is a line that names its origin, or "Origin not recorded", in HTML and
+// text; each excerpt is shown once on the card and later uses link to it or
+// name their place; every record keeps its ID once and its anchor; a saved
+// summary written for another group is labelled alike in HTML and text; a
+// record kept at its entry names why in both; "Start here" is one problem
+// with its location and reach, the same in both.
+func TestHomeGroupLines(t *testing.T) {
+	r := originReport()
+	page := renderSharedHTML(t, r)
+	// Text prepares the report as a fresh scan: its own statuses and a
+	// fresh fold of the twelve records of line 18 across three groups.
+	var text bytes.Buffer
+	Text(&text, originReport())
+	h, err := analysis.BuildHomes(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	notify := h.CardOf(analysis.CardID("fn-notify", ""))
+	var line18 *analysis.Problem
+	n18 := -1
+	for _, p := range notify.Problems {
+		if pr := &h.Problems[p]; pr.StartLine == 18 && pr.Type == "sql-injection" {
+			line18, n18 = pr, p
+		}
+	}
+	if line18 == nil || len(line18.Groups) != 2 {
+		t.Fatalf("line 18 does not have two origin groups: %+v", line18)
+	}
+	card := page[strings.Index(page, `data-card-id="`+notify.ID+`"`):]
+	card = card[:strings.Index(card, `<div class="callers"`)]
+	problem := card[strings.Index(card, `id="`+problemAnchor(line18, n18)):]
+	problem = problem[:strings.Index(problem, "</section>")]
+	for _, want := range []string{`<span class="origin">Value from request query at routes/a.js:3</span>`, `<span class="origin">Value from request query at routes/b.js:3</span>`,
+		`<span data-group-count="5">5 records</span> · 5 routes`, `<span data-group-count="6">6 records</span> · 6 routes`} {
+		if !strings.Contains(problem, want) {
+			t.Errorf("the problem block lacks %s", want)
+		}
+	}
+	if strings.Count(problem, `<div class="reason"`) != 1 || strings.Count(problem, `<details class="evgroup"`) != 2 || strings.Count(problem, "<h4>Fix scope")+strings.Count(problem, "<h4>What remains") != 1 {
+		t.Fatalf("the two groups do not share one reason and repair: %d reasons", strings.Count(problem, `<div class="reason"`))
+	}
+	if !strings.Contains(page, `<span class="origin">Origin not recorded</span>`) {
+		t.Error("a group without a recorded origin does not say so")
+	}
+	for _, want := range []string{`group [needs_review] check= origin="Value from request query at routes/a.js:3" records=5`, `origin="Origin not recorded"`} {
+		if !strings.Contains(text.String(), want) {
+			t.Errorf("text lacks %s", want)
+		}
+	}
+	// Each excerpt once on the card: the operation, the body and the
+	// transfer; later uses link to it or, in one record, name their place.
+	for _, text := range []string{"function notify(q) {\n  call(q)\n}", "const v = q.trim()", "req.query.q"} {
+		esc := template.HTMLEscapeString(text)
+		if n := strings.Count(card, `tabindex="-1">`+esc+`</pre>`); n != 1 && !(text == "req.query.q" && n == 2) {
+			t.Errorf("excerpt %q shown %d times on the card", text, n)
+		}
+	}
+	if strings.Count(card, "<pre") != strings.Count(card, `<pre id="review-excerpt-`) || !strings.Contains(card, `· <a data-review-link href="#review-excerpt-`) {
+		t.Error("an excerpt on the card is shown without the card's index")
+	}
+	if !strings.Contains(card, "Input 1 · also the path of input 2") || !strings.Contains(card, "data-same-as") {
+		t.Error("a repeated input or a record of a group's evidence is shown again")
+	}
+	ids := map[string]int{}
+	for _, m := range htmlIDPattern.FindAllStringSubmatch(page, -1) {
+		ids[m[1]]++
+	}
+	for _, m := range htmlHrefPattern.FindAllStringSubmatch(page, -1) {
+		if ids[m[1]] != 1 {
+			t.Errorf("#%s resolves to %d targets", m[1], ids[m[1]])
+		}
+	}
+	for _, f := range r.Findings {
+		if ids[reviewAnchor("finding", f.ID)] != 1 || strings.Count(page, "<code>"+f.ID+"</code>") != 1 {
+			t.Errorf("record %s: anchor %d, ID shown %d times", f.ID, ids[reviewAnchor("finding", f.ID)], strings.Count(page, "<code>"+f.ID+"</code>"))
+		}
+	}
+	// The saved summary of the fold of the eleven records stands on its
+	// record, labelled, and is no reason of either group.
+	if !strings.Contains(card, `<h4 data-saved-text>`+savedTextHead+`</h4><p class="where">`+savedTextNote+`</p>`) || !strings.Contains(text.String(), "\n"+savedTextHead+": "+savedTextNote+"\n") {
+		t.Error("a saved summary written for another group is not labelled in HTML and text")
+	}
+	// A record kept at its entry says why.
+	words := homeNoteWords(analysis.NoteNoRange)
+	if !strings.Contains(page, `<p class="where" data-home-note>`+template.HTMLEscapeString(words)+`</p>`) || !strings.Contains(text.String(), "note: "+words+"\n") {
+		t.Error("the record without a range does not say why it stays at its entry")
+	}
+	// Start here: the worst active problem, the SSRF of the function entry
+	// on notify(), with its place and its reach.
+	start := regexp.MustCompile(`<strong>Start here:</strong> <a data-review-link href="#([^"]+)">([^<]+)</a>`).FindStringSubmatch(page)
+	want := "Confirmed · Server-Side Request Forgery in notify() at lib/notify.js:18 · 1 function entry behind it"
+	if start == nil || ids[start[1]] != 1 || template.HTMLEscapeString(want) != start[2] {
+		t.Errorf("start here: %v", start)
+	}
+	// In text every record needs review, so the first setting leads.
+	if want := "\nstart here: Review · Insecure Configuration (csrf_disabled) at config/app.yml:1 · reach: 3 entries of the application\n"; !strings.Contains(text.String(), want) {
+		t.Errorf("text start here: want %q", want)
 	}
 }

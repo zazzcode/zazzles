@@ -145,14 +145,15 @@ func TestHTMLSharedCode(t *testing.T) {
 		}
 	}
 	member := reviewAnchor("finding", r.Findings[1].ID)
-	if !strings.HasPrefix(ids[member], "<li") || !strings.Contains(first, `id="`+member+`"`) {
-		t.Fatalf("folded member is not a caller line on the card: %q", ids[member])
+	if !strings.HasPrefix(ids[member], `<article class="finding record"`) || !strings.Contains(first, `id="`+member+`"`) {
+		t.Fatalf("folded member is not a record of its group on the card: %q", ids[member])
 	}
 	group := reviewAnchor("group", reviewAnchor("finding", r.Findings[0].ID))
 	links := html[strings.Index(html, `id="`+group+`"`):]
 	links = links[strings.Index(links, `<p class="shared-links">`):]
 	links = links[:strings.Index(links, "</p>")]
-	if strings.Count(links, "<a ") != 5 || !strings.Contains(links, " and 3 more") || !strings.Contains(links, sharedPlaceAnchor(places[0].ID)) {
+	// A record on the card does not link to the card's own line (places[0]).
+	if strings.Count(links, "<a ") != 5 || !strings.Contains(links, " and 2 more") || strings.Contains(links, sharedPlaceAnchor(places[0].ID)) || places[0].Role != analysis.SharedRoleOperation {
 		t.Fatalf("finding back links: %s", links)
 	}
 

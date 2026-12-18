@@ -42,7 +42,7 @@ type htmlSetting struct {
 	// Carriers are the entries the records were attached to; Members are the
 	// exact entries of a group, when the producer could list them.
 	Carriers, Members                          []reviewLink
-	Items                                      []htmlItem
+	Body                                       htmlProblemBody
 	Recorded                                   bool
 	Findings, Review, Protected, NotApplicable int
 	// Pills are the status chips of the setting's records, in status order.
@@ -58,13 +58,13 @@ type settingPill struct{ Status, Label string }
 
 // settingPills counts the records of a setting by status, in the mock-up's
 // order: Confirmed, Poor practice, Review, Protected, Not applicable.
-func settingPills(items []htmlItem) []settingPill {
+func settingPills(r *analysis.AnalysisReport, records []int) []settingPill {
 	order := []struct{ status, label string }{{"confirmed_vulnerability", "Confirmed"}, {"poor_practice", "Poor practice"},
 		{"review", "Review"}, {"protected_for_claim", "Protected"}, {"not_applicable", "Not applicable"}}
 	counts := map[string]int{}
-	for _, item := range items {
-		n := max(1, len(item.Callers))
-		f := item.Finding
+	for _, i := range records {
+		const n = 1
+		f := r.Findings[i]
 		switch {
 		case f.Status == "confirmed_vulnerability" || f.Status == "poor_practice" || f.Status == "not_applicable":
 			counts[f.Status] += n

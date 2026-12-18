@@ -265,7 +265,10 @@ type HomeTotals struct {
 	Places, Cards, Records    int
 }
 
-// Reasons a record stays at its entry although its operation is shared.
+// Reasons a record stays at its entry: its place has a file but no byte
+// range or digest the readers accept; its file was read in two versions at a
+// place that two or more entries reach; or its entry is not in the report.
+// Both readers print one line on such a record.
 const (
 	NoteNoRange      = "no_range"
 	NoteTwoDigests   = "two_digests"
@@ -319,6 +322,56 @@ func (h *Homes) SettingOf(key string) *SettingsGroup {
 	return nil
 }
 
+// NoteOf returns the kind of the note on a record, or "".
+func (h *Homes) NoteOf(record int) string {
+	for _, n := range h.Notes {
+		if _, ok := slices.BinarySearch(n.Records, record); ok {
+			return n.Kind
+		}
+	}
+	return ""
+}
+
+// Start is the problem the report leads with ("Start here"): the worst
+// active problem on the page, across the settings, the shared code and the
+// entries. Ties follow repair_rank: setting groups, then cards, each in the
+// order of its part, then entries by ID; within one home, the home's own
+// order of problems. It is -1 when no problem is active.
+func (h *Homes) Start() int {
+	best := -1
+	var bestRank [4]int
+	consider := func(problems []int, kind, place int) {
+		for within, p := range problems {
+			w := h.Problems[p].Worst
+			if !w.Active() {
+				continue
+			}
+			rank := [4]int{int(w), kind, place, within}
+			if best < 0 || slices.Compare(rank[:], bestRank[:]) < 0 {
+				best, bestRank = p, rank
+			}
+		}
+	}
+	for g := range h.Settings {
+		consider(h.Settings[g].Problems, 0, g)
+	}
+	for c := range h.Cards {
+		consider(h.Cards[c].Problems, 1, c)
+	}
+	for n, id := range sortedKeys(entryKeys(h.Entries)) {
+		consider(h.Entries[id].Problems, 2, n)
+	}
+	return best
+}
+
+func entryKeys(m map[string]*EntryHomes) map[string]bool {
+	out := make(map[string]bool, len(m))
+	for k := range m {
+		out[k] = true
+	}
+	return out
+}
+
 // CallerOf returns an entry's caller row of a problem.
 func (p *Problem) CallerOf(entry string) (ProblemCaller, bool) {
 	i, ok := slices.BinarySearchFunc(p.Callers, entry, func(c ProblemCaller, id string) int { return strings.Compare(c.EntryID, id) })
@@ -353,6 +406,10 @@ func BuildHomes(r *AnalysisReport) (*Homes, error) {
 		h.Entries[e.ID] = &EntryHomes{}
 	}
 	notes := map[string][]int{}
+	// own names a setting problem without a range: its finding ID and its
+	// occurrence among the records of that ID, ordered by their own fields,
+	// never by their index in the report.
+	own := rangelessSettingNames(r, h.Use)
 
 	// 1. Settings beyond one entry.
 	settings := PartitionSettings(r)
@@ -385,6 +442,11 @@ func BuildHomes(r *AnalysisReport) (*Homes, error) {
 		}
 		k, ok := OperationOf(u)
 		if !ok {
+			// A record whose place has a file but no range or digest the
+			// readers accept cannot be shared: it stays at its entry.
+			if u.Sink.Span.File != "" {
+				notes[NoteNoRange] = append(notes[NoteNoRange], i)
+			}
 			continue
 		}
 		o := ops[k]
@@ -416,7 +478,9 @@ func BuildHomes(r *AnalysisReport) (*Homes, error) {
 	for _, k := range opOrder {
 		o := ops[k]
 		if len(o.digests) > 1 {
-			notes[NoteTwoDigests] = append(notes[NoteTwoDigests], o.records...)
+			if CardEligible(len(o.entries)) {
+				notes[NoteTwoDigests] = append(notes[NoteTwoDigests], o.records...)
+			}
 			continue
 		}
 		if !CardEligible(len(o.entries)) {
@@ -467,16 +531,14 @@ func BuildHomes(r *AnalysisReport) (*Homes, error) {
 		key := ""
 		if s.File != "" && s.EndByte > s.StartByte && s.StartByte >= 0 {
 			key = ProblemKey(s.File, s.StartByte, s.EndByte, typ, target)
-		} else {
-			notes[NoteNoRange] = append(notes[NoteNoRange], i)
 		}
 		if settingHome[i] != nil {
-			own := key
-			if own == "" {
+			name := key
+			if name == "" {
 				// A setting without a range is a problem and a group of its own.
-				own = fmt.Sprintf("record %d %s", i, f.ID)
+				name = own[i]
 			}
-			h.Of[i] = Home{HomeSetting, SettingGroupKey(*settingHome[i], own)}
+			h.Of[i] = Home{HomeSetting, SettingGroupKey(*settingHome[i], name)}
 		}
 		pk := problemKey{h.Of[i].Kind, h.Of[i].ID, key}
 		p, seen := byKey[pk]
@@ -658,6 +720,33 @@ func BuildHomes(r *AnalysisReport) (*Homes, error) {
 		}
 	}
 	return h, nil
+}
+
+// rangelessSettingNames names each setting record without a byte range by
+// its finding ID and its occurrence among the records of that ID, in the
+// order of their use ID, entry, invocation context and sink, so that the
+// name does not change when the records are reordered.
+func rangelessSettingNames(r *AnalysisReport, uses []int) map[int]string {
+	byID := map[string][]int{}
+	for i, f := range r.Findings {
+		u := &r.Uses[uses[i]]
+		s := u.Sink.Span
+		if u.Configuration != nil && !(s.File != "" && s.EndByte > s.StartByte && s.StartByte >= 0) {
+			byID[f.ID] = append(byID[f.ID], i)
+		}
+	}
+	names := map[int]string{}
+	for id, list := range byID {
+		slices.SortStableFunc(list, func(a, b int) int {
+			x, y := &r.Uses[uses[a]], &r.Uses[uses[b]]
+			return cmp.Or(strings.Compare(x.ID, y.ID), strings.Compare(x.EntryID, y.EntryID), strings.Compare(x.InvocationContextID, y.InvocationContextID),
+				strings.Compare(x.Sink.Span.File, y.Sink.Span.File), cmp.Compare(x.Sink.Span.StartLine, y.Sink.Span.StartLine), strings.Compare(x.Sink.Text, y.Sink.Text))
+		})
+		for n, i := range list {
+			names[i] = fmt.Sprintf("record %s %d", id, n)
+		}
+	}
+	return names
 }
 
 // finishProblem sets a problem's worst outcome, its callers and its groups.

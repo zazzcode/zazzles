@@ -196,14 +196,12 @@ func splitPlaceList(all []htmlPlaceEntry) htmlPlaceList {
 	return l
 }
 
-// sharedPlaceLinks names, for each use, the shared places of rule 1 that
-// list it, at most five, and counts the rest. Each place has its anchor on
-// the page: an operation on a card at its line, any other place in the list
-// of facts.
-func sharedPlaceLinks(r *analysis.AnalysisReport) (map[string][]htmlSharedLink, map[string]int) {
-	links, more := map[string][]htmlSharedLink{}, map[string]int{}
+// sharedPlaceLinks names, for each use, every shared place of rule 1 that
+// holds it, in the order of the places.
+func sharedPlaceLinks(r *analysis.AnalysisReport) map[string][]htmlSharedLink {
+	links := map[string][]htmlSharedLink{}
 	if r.SharedCode == nil {
-		return links, more
+		return links
 	}
 	for i := range r.SharedCode.Places {
 		p := &r.SharedCode.Places[i]
@@ -213,15 +211,28 @@ func sharedPlaceLinks(r *analysis.AnalysisReport) (map[string][]htmlSharedLink, 
 		}
 		for _, e := range p.Entries {
 			for _, id := range e.UseIDs {
-				if len(links[id]) < sharedHTMLLinks {
-					links[id] = append(links[id], htmlSharedLink{Anchor: sharedPlaceAnchor(p.ID), Label: fmt.Sprintf("%s, %s:%d", words, p.Location.File, p.Location.StartLine)})
-				} else {
-					more[id]++
-				}
+				links[id] = append(links[id], htmlSharedLink{Anchor: sharedPlaceAnchor(p.ID), Label: fmt.Sprintf("%s, %s:%d", words, p.Location.File, p.Location.StartLine)})
 			}
 		}
 	}
-	return links, more
+	return links
+}
+
+// capSharedLinks keeps the first links of a record that are not in skip, at
+// most sharedHTMLLinks, and counts the rest.
+func capSharedLinks(all []htmlSharedLink, skip map[string]bool) ([]htmlSharedLink, int) {
+	var shown []htmlSharedLink
+	more := 0
+	for _, l := range all {
+		switch {
+		case skip[l.Anchor]:
+		case len(shown) < sharedHTMLLinks:
+			shown = append(shown, l)
+		default:
+			more++
+		}
+	}
+	return shown, more
 }
 
 // buildSharedFacts lists the shared places of rule 1 that are no line of a

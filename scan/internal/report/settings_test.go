@@ -51,8 +51,8 @@ func TestSettingsHomes(t *testing.T) {
 			}
 			shown := map[string]int{}
 			for _, set := range v.Settings.all() {
-				for _, item := range set.Items {
-					shown[item.Use.ID]++
+				for _, rec := range set.Body.records() {
+					shown[rec.Use.ID]++
 				}
 				if len(set.Carriers) == 0 {
 					t.Fatalf("setting %s names no entry it was recorded on", set.Check)
@@ -67,7 +67,7 @@ func TestSettingsHomes(t *testing.T) {
 			}
 			for _, u := range r.Uses {
 				f := findingOfUse(r, u.ID)
-				if f.GroupedInto == "" && shown[u.ID] != 1 {
+				if (f.GroupedInto == "" || v.SettingUses[u.ID]) && shown[u.ID] != 1 {
 					t.Fatalf("use %s shown %d times", u.ID, shown[u.ID])
 				}
 				if u.Configuration != nil && u.SettingScope.Kind != analysis.SettingEntry && !v.SettingUses[u.ID] {
@@ -372,7 +372,7 @@ func TestSettingsColumns(t *testing.T) {
 		t.Error("a long scope is not printed as its bounded label in Entries behind it")
 	}
 	if !strings.Contains(selectedPart, "Application at the scan root · none of its entries in this selection</p>") || !strings.Contains(selectedPart, "1 entry recorded in this selection</p>") ||
-		strings.Contains(selectedPart, "not recorded</span>") || strings.Contains(selectedPart, "· not recorded</p>") {
+		strings.Contains(selectedPart, `class="behind">not recorded</span>`) || strings.Contains(selectedPart, "· not recorded</p>") {
 		t.Error("the application lines of a selected run do not say what the selection recorded")
 	}
 }
@@ -420,7 +420,7 @@ func TestSettingsFolding(t *testing.T) {
 			two = set
 		}
 	}
-	if two == nil || len(two.Items) != 2 {
+	if two == nil || two.Body.Groups != 2 || len(two.Body.records()) != 2 {
 		t.Fatal("the two checks at one place are not the details of one row")
 	}
 	var text bytes.Buffer
@@ -443,9 +443,9 @@ func TestSettingsFolding(t *testing.T) {
 	}
 	split := false
 	for _, set := range v.Settings.all() {
-		for _, item := range set.Items {
-			if item.Use.ID == r.Uses[app[2]].ID {
-				split = slices.ContainsFunc(item.Caller.Links, func(l reviewLink) bool { return l.Label == boundedReviewText(r.Findings[xss[0]].ID) })
+		for _, rec := range set.Body.records() {
+			if rec.Use.ID == r.Uses[app[2]].ID {
+				split = slices.ContainsFunc(rec.Links, func(l reviewLink) bool { return l.Label == boundedReviewText(r.Findings[xss[0]].ID) })
 			}
 		}
 	}

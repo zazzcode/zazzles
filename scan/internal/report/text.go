@@ -29,6 +29,9 @@ func Text(w io.Writer, r *analysis.AnalysisReport) {
 	t := h.Totals
 	fmt.Fprintf(w, "problems to check: %d (settings %d, shared code %d at %s, single entries %d) records %d\n",
 		t.Settings.Active()+t.Shared.Active()+t.Entries.Active(), t.Settings.Active(), t.Shared.Active(), plural(t.Places, "place"), t.Entries.Active(), t.Records)
+	if p := h.Start(); p >= 0 {
+		fmt.Fprintf(w, "start here: %s\n", words.startWords(&h.Problems[p]))
+	}
 	tw := &textWriter{w: w, r: r, h: h, words: words}
 	tw.settings()
 	tw.shared()
@@ -61,6 +64,12 @@ func Text(w io.Writer, r *analysis.AnalysisReport) {
 			first[f.ID] = i
 		}
 	}
+	members := map[int][]int{}
+	for i, f := range r.Findings {
+		if o, ok := first[f.GroupedInto]; f.GroupedInto != "" && ok && h.Of[o] == h.Of[i] {
+			members[o] = append(members[o], i)
+		}
+	}
 	for i, f := range r.Findings {
 		u := r.Uses[h.Use[i]]
 		if !seen[u.EntryID] {
@@ -74,7 +83,7 @@ func Text(w io.Writer, r *analysis.AnalysisReport) {
 		if o, ok := first[f.GroupedInto]; f.GroupedInto != "" && ok && h.Of[o] == h.Of[i] {
 			continue
 		}
-		textRecord(w, u, f)
+		tw.record(i, savedText(r, h, i, append([]int{i}, members[i]...)))
 	}
 	for _, m := range r.CheckMatches {
 		fmt.Fprintf(w, "check %s entry=%s context=%s uses=%d\n", m.CheckID, m.EntryID, m.InvocationContextID, m.UseCount)
@@ -101,16 +110,35 @@ type textWriter struct {
 
 func (t *textWriter) printf(format string, args ...any) { fmt.Fprintf(t.w, format, args...) }
 
-// groups writes the evidence groups of a problem: the full lines of each
-// group's first record and one line for each other record.
+// groups writes the evidence groups of a problem: for each its line with
+// result, check, value origin and records, the full lines of its first
+// record and one line for each other record.
 func (t *textWriter) groups(p *analysis.Problem) {
 	for _, g := range p.Groups {
 		rep := g.Records[0]
-		textRecord(t.w, t.r.Uses[t.h.Use[rep]], t.r.Findings[rep])
+		u := t.r.Uses[t.h.Use[rep]]
+		t.printf("group [%s] check=%s origin=%q records=%d\n", g.Status, g.Check, originWords(&u), len(g.Records))
+		t.record(rep, savedText(t.r, t.h, rep, g.Records))
 		for _, i := range g.Records[1:] {
 			f, u := t.r.Findings[i], t.r.Uses[t.h.Use[i]]
 			t.printf("grouped %s [%s] check=%s entry=%s finding=%s with=%s\n", f.Title, f.Status, g.Check, u.EntryID, f.ID, t.r.Findings[rep].ID)
+			t.note(i)
 		}
+	}
+}
+
+// record writes the lines of one record, its saved summary labelled as the
+// HTML labels it when it was written for another group, and its note.
+func (t *textWriter) record(i int, saved bool) {
+	textRecord(t.w, t.r.Uses[t.h.Use[i]], t.r.Findings[i], saved)
+	t.note(i)
+}
+
+// note writes the line of a record that the home index keeps at its entry
+// for a reason.
+func (t *textWriter) note(i int) {
+	if words := homeNoteWords(t.h.NoteOf(i)); words != "" {
+		t.printf("note: %s\n", words)
 	}
 }
 
@@ -251,9 +279,14 @@ func (t *textWriter) entryHomes(id string) {
 	}
 }
 
-// textRecord writes the lines of one displayed record.
-func textRecord(w io.Writer, u analysis.CandidateUse, f analysis.Finding) {
-	fmt.Fprintf(w, "%s: %s [%s]\n%s\nentry=%s context=%s %s %s:%d sources=%d gaps=%d judge=%s\n", f.RecordType, f.Title, f.Status, f.Summary, u.EntryID, u.InvocationContextID, u.Kind, u.Sink.Span.File, u.Sink.Span.StartLine, len(u.Dependencies), len(u.Gaps), u.Assessment.Status)
+// textRecord writes the lines of one displayed record; saved labels a
+// summary written for another group, before it.
+func textRecord(w io.Writer, u analysis.CandidateUse, f analysis.Finding, saved bool) {
+	label := ""
+	if saved {
+		label = savedTextHead + ": " + savedTextNote + "\n"
+	}
+	fmt.Fprintf(w, "%s: %s [%s]\n%s%s\nentry=%s context=%s %s %s:%d sources=%d gaps=%d judge=%s\n", f.RecordType, f.Title, f.Status, label, f.Summary, u.EntryID, u.InvocationContextID, u.Kind, u.Sink.Span.File, u.Sink.Span.StartLine, len(u.Dependencies), len(u.Gaps), u.Assessment.Status)
 	fmt.Fprintf(w, "assessment=%s (%s) blocking=%d linked=%d\n", f.AssessmentState, assessmentLabel(f.AssessmentState), len(f.BlockingEvidence), len(f.LinkedUseIDs))
 	if len(u.SensitiveFieldEntries) > 0 {
 		fmt.Fprintf(w, "sensitive-field-entries=%s\n", strings.Join(u.SensitiveFieldEntries, ","))

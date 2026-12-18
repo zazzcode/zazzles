@@ -3,7 +3,9 @@ package judge
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -295,28 +297,38 @@ func assertComponentReportParity(t *testing.T, r *analysis.AnalysisReport) {
 	}
 	run := report.SARIF(r)["runs"].([]any)[0].(map[string]any)
 	results := run["results"].([]any)
-	// Records grouped into a representative row stay in JSON; the views show
-	// one row per group.
+	// Records grouped into a representative row stay in JSON and SARIF shows
+	// one result per group. HTML gives every record one anchor: an entry
+	// shows one row per group, a card or settings row every record.
+	h, err := analysis.BuildHomes(r)
+	if err != nil {
+		t.Fatal(err)
+	}
 	var shown []int
+	statuses := map[string]int{}
 	for i, f := range r.Findings {
 		if f.GroupedInto == "" {
 			shown = append(shown, i)
 		}
+		if f.GroupedInto == "" || h.Of[i].Kind != analysis.HomeEntry {
+			statuses[f.Status]++
+		}
+		if n := strings.Count(html.String(), fmt.Sprintf(`id="review-finding-%x"`, sha256.Sum256([]byte(f.ID)))); n != 1 {
+			t.Fatalf("HTML shows record %s at %d anchors", f.ID, n)
+		}
 	}
-	if len(results) != len(shown) || strings.Count(html.String(), `<article class="finding"`) != len(shown) {
-		t.Fatal("JSON/HTML/SARIF record counts differ")
+	if len(results) != len(shown) {
+		t.Fatal("JSON/SARIF record counts differ")
 	}
-	statuses := map[string]int{}
 	for k, i := range shown {
 		f := r.Findings[i]
-		statuses[f.Status]++
 		props := results[k].(map[string]any)["properties"].(map[string]any)
 		if !reflect.DeepEqual(props["scan.finding"], f) || !reflect.DeepEqual(props["scan.assessment"], r.Uses[i].Assessment) {
 			t.Fatal("SARIF changed canonical finding or raw assessment")
 		}
 	}
 	for status, count := range statuses {
-		if strings.Count(html.String(), `status-`+status+`"`) != count {
+		if strings.Count(html.String(), `data-record-status="`+status+`"`) != count {
 			t.Fatalf("HTML status %s count differs from JSON: want %d", status, count)
 		}
 	}

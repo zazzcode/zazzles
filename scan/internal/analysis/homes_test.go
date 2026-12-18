@@ -223,6 +223,19 @@ func TestHomePartition(t *testing.T) {
 	}
 	x.add("e1", op{"config/app.yml", 1, 0, 9, ""}, "insecure-configuration", "needs_review", setting("app1", "debug_enabled"))
 	x.r.Applications = []Application{{ID: "app1", Root: ".", EntryIDs: []string{"e1", "e2", "e3", "e4", "idle"}}}
+	// Settings without a byte range whose scope is not recorded: each is a
+	// group of its own, keyed by its finding ID and occurrence, never by
+	// its index, so the shuffles below keep their keys.
+	var rangeless []int
+	for _, e := range []string{"e1", "e2", "e1"} {
+		rangeless = append(rangeless, x.add(e, op{"", 0, 0, 0, ""}, "insecure-configuration", "needs_review", func(u *CandidateUse, _ *Finding) {
+			u.Kind = "configuration_candidate"
+			u.Configuration = &ConfigurationFacts{Check: "debug_enabled", Scope: "somewhere"}
+		}))
+	}
+	// A record whose place has a file but no byte range stays at its entry
+	// with a note; a record without any place, or a setting, gets none.
+	norange := x.add("e4", op{"lib/d.js", 4, 0, 0, ""}, "sql-injection", "needs_review")
 	// A saved fold of the local record into a record on the card.
 	x.r.Findings[local].GroupedInto = x.r.Findings[0].ID
 	r := x.r
@@ -241,8 +254,13 @@ func TestHomePartition(t *testing.T) {
 	for _, n := range h.Notes {
 		kinds[n.Kind] = n.Records
 	}
-	if !slices.Contains(kinds[NoteUnknownEntry], ghost) || len(kinds[NoteTwoDigests]) != 2 {
+	if !slices.Contains(kinds[NoteUnknownEntry], ghost) || len(kinds[NoteTwoDigests]) != 2 || !slices.Equal(kinds[NoteNoRange], []int{norange}) || h.NoteOf(norange) != NoteNoRange || h.NoteOf(local) != "" {
 		t.Fatalf("notes: %v", kinds)
+	}
+	for _, i := range rangeless {
+		if h.Of[i].Kind != HomeSetting || h.SettingOf(h.Of[i].ID) == nil || len(h.SettingOf(h.Of[i].ID).Problems) != 1 {
+			t.Fatalf("a setting without a range is not a group of its own: %v", h.Of[i])
+		}
 	}
 	want := homeShape(r, h)
 	for seed := range uint64(5) {
@@ -250,6 +268,57 @@ func TestHomePartition(t *testing.T) {
 		if got := homeShape(s, buildHomes(t, s)); got != want {
 			t.Fatalf("seed %d changed the homes:\n%s\nwant:\n%s", seed, got, want)
 		}
+	}
+}
+
+// TestHomeStart: "Start here" is the worst active problem of the page across
+// the settings, the shared code and the entries; ties follow repair_rank
+// (settings, cards, entries, each in its part's order); a page without an
+// active problem has none.
+func TestHomeStart(t *testing.T) {
+	x := newHomeFixture()
+	routes := x.routes("r", 4)
+	for _, id := range routes {
+		x.add(id, op{"lib/wide.js", 1, 0, 10, ""}, "sql-injection", "needs_review")
+	}
+	x.r.Applications = []Application{{ID: "app1", Root: ".", EntryIDs: routes}}
+	x.add("r00", op{"config/app.yml", 1, 0, 9, ""}, "insecure-configuration", "poor_practice", setting("app1", "debug_enabled"))
+	local := x.add("r03", op{"routes/r03.js", 7, 70, 80, ""}, "sql-injection", "confirmed_vulnerability")
+	for seed := range uint64(4) {
+		r := x.r
+		if seed > 0 {
+			r = shuffled(x.r, seed)
+		}
+		h := buildHomes(t, r)
+		p := h.Start()
+		if p < 0 || h.Problems[p].Home.Kind != HomeEntry || h.Problems[p].Worst != OutcomeConfirmed || h.Problems[p].File != "routes/r03.js" {
+			t.Fatalf("seed %d: the worst problem, Confirmed at one entry, does not lead: %+v", seed, h.Problems[max(p, 0)])
+		}
+	}
+	// Equal outcomes: the setting comes before the card and the entry.
+	x.r.Findings[local].Status, x.r.Findings[local].RecordType = "poor_practice", "finding"
+	for _, i := range []int{0, 1} {
+		x.r.Findings[i].Status, x.r.Findings[i].RecordType = "poor_practice", "finding"
+	}
+	h := buildHomes(t, x.r)
+	if p := h.Start(); p < 0 || h.Problems[p].Home.Kind != HomeSetting {
+		t.Fatalf("a setting of the same outcome does not lead: %d", p)
+	}
+	// Without the setting the card leads the entry.
+	y := newHomeFixture()
+	y.routes("r", 2)
+	y.add("r00", op{"lib/wide.js", 1, 0, 10, ""}, "sql-injection", "needs_review")
+	y.add("r01", op{"lib/wide.js", 1, 0, 10, ""}, "sql-injection", "needs_review")
+	y.add("r01", op{"routes/r01.js", 7, 70, 80, ""}, "sql-injection", "needs_review")
+	if h := buildHomes(t, y.r); h.Start() < 0 || h.Problems[h.Start()].Home.Kind != HomeCard {
+		t.Fatal("a card of the same outcome does not lead an entry")
+	}
+	// Nothing active: no start.
+	z := newHomeFixture()
+	z.routes("r", 1)
+	z.add("r00", op{"routes/r00.js", 7, 70, 80, ""}, "sql-injection", "protected_for_claim")
+	if h := buildHomes(t, z.r); h.Start() != -1 {
+		t.Fatal("a page without an active problem has a start")
 	}
 }
 

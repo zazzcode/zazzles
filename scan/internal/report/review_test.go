@@ -52,8 +52,7 @@ func TestGroupedCallerNavigation(t *testing.T) {
 			t.Fatalf("group disclosure must contain Finding ID %s exactly once, got %d", f.ID, count)
 		}
 		caller := html[strings.Index(html, marker):]
-		card, _, _ := strings.Cut(caller, `</details>
-</li>`)
+		card, _, _ := strings.Cut(caller, `</article>`)
 		for _, text := range []string{r.Uses[i].ID, r.Uses[i].InvocationContextID, f.BlockingEvidence[0].Kind, r.Entries[i].Location.Span.File,
 			`href="#` + reviewAnchor("entry", f.EntryID) + `"`, `href="#` + reviewAnchor("finding", r.Findings[1-i].ID) + `"`} {
 			if !strings.Contains(card, text) {
@@ -77,8 +76,10 @@ func TestGroupedCallerNavigation(t *testing.T) {
 	if !strings.Contains(html, `id="`+reviewAnchor("group", reviewAnchor("finding", r.Findings[0].ID))+`"`) {
 		t.Error("the old group anchor is gone")
 	}
-	if strings.Count(html, `<article class="finding"`) != 1 || strings.Count(html, `class="caller-group"`) != 1 {
-		t.Fatal("a caller changed the displayed-group total")
+	// On the card the two callers are one origin group: one line with
+	// each record under it, and one reason and repair.
+	if strings.Count(html, `<details class="evgroup"`) != 1 || strings.Count(html, `<article class="finding record"`) != 2 || strings.Count(html, `<div class="reason"`) != 1 {
+		t.Fatalf("a caller changed the displayed-group total: %d groups, %d records, %d reasons", strings.Count(html, `<details class="evgroup"`), strings.Count(html, `<article class="finding record"`), strings.Count(html, `<div class="reason"`))
 	}
 	after, err := json.Marshal(r)
 	if err != nil || !bytes.Equal(before, after) {

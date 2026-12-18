@@ -127,7 +127,7 @@ func (c *Client) assess(ctx context.Context, use analysis.CandidateUse, trace *D
 	data, reason := c.exchange(ctx, payload, trace)
 	if reason != "" {
 		a.Reason = reason
-		if strings.HasPrefix(reason, "judge limit:") {
+		if notSent(reason) {
 			a.Status = "not_run"
 		}
 		return a

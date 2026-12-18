@@ -44,18 +44,16 @@ func CountJudgeRequestLimited(r *AnalysisReport) int {
 }
 
 // LimitedRunNotice returns the notice a reader must see first when a judge
-// request limit applied to the run, or "" for a run without one. A run
-// without --judge-limit can still hold records with the request-limit reason:
-// the scheduler gives it to a record it did not send before a halt. Those
-// records still show the notice.
+// request limit left records unjudged: the limited-test-run limitation, or ""
+// for any other run. Only --judge-limit sets a request limit, and a run with
+// it saves that limitation whenever the limit left a record unjudged. A run
+// that stopped early (an account failure or an unresponsive model) is not a
+// limited run: each record it did not send names the stop.
 func LimitedRunNotice(r *AnalysisReport) string {
 	for _, text := range r.Limitations {
 		if strings.HasPrefix(text, LimitedTestRunPrefix) {
 			return text
 		}
-	}
-	if n := CountJudgeRequestLimited(r); n > 0 {
-		return fmt.Sprintf("Limited run: %s not judged because a judge request limit was reached. This report is not complete.", RecordsWere(n))
 	}
 	return ""
 }

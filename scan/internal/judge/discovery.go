@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
-	"strings"
 )
 
 const DiscoveryProtocol = "node-route-discovery-v1"
@@ -99,7 +98,7 @@ func (c *Client) DiscoverTrace(ctx context.Context, p analysis.DiscoveryProposal
 	data, reason := c.exchange(ctx, payload, &tr)
 	if reason != "" {
 		p.Reason = reason
-		if strings.HasPrefix(reason, "judge limit:") {
+		if notSent(reason) {
 			p.ModelStatus = "not_run"
 		}
 		return p, tr

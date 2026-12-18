@@ -51,11 +51,10 @@ type planned struct {
 	offline    *result // pre-dispatch outcome of a candidate that cannot reach HTTP
 }
 
-// result is one assessment attempt. halts records that this attempt stopped the limiter.
+// result is one assessment attempt.
 type result struct {
 	assessment analysis.Assessment
 	trace      DecisionTrace
-	halts      bool
 }
 
 // AssessScheduled assesses stable priority groups, reusing only completed equivalent
@@ -84,10 +83,9 @@ func (c *Client) AssessScheduled(ctx context.Context, report *analysis.AnalysisR
 	sort.SliceStable(order, func(i, j int) bool {
 		return securitySinkPriority(report.Uses[order[i]]) < securitySinkPriority(report.Uses[order[j]])
 	})
-	startHalted := c.limiter.haltReason() != ""
-	groups, early := c.plan(ctx, report, order, opts)
-	results := c.waves(ctx, groups, opts.Limit, n)
-	failed := c.finalize(ctx, report, order, opts, groups, early, results, startHalted)
+	groups, early, stops := c.plan(ctx, report, order, opts)
+	results := c.waves(ctx, groups, stops, opts.Limit, n)
+	failed := c.finalize(ctx, report, order, opts, groups, early, results, stops)
 	rec.finish(ctx.Err() != nil)
 	return failed
 }
@@ -105,13 +103,36 @@ func familyExclusion(u analysis.CandidateUse, opts ScheduleOptions) (analysis.As
 	return analysis.Assessment{Status: "not_run", Reason: fmt.Sprintf("%s analyzer not used for this run (%s %s)", family, flag, strings.Join(names, ","))}, true
 }
 
+// groupStop is why a group stopped sending while it still had members to send:
+// the scan had stopped (or its context had ended), or the request cap left
+// fewer free use slots (available) than the use slots its next member needed
+// (required). Both numbers come from the one decision, so required > available.
+type groupStop struct {
+	halted              bool
+	available, required int
+}
+
+// stopAt decides why a group stops sending at the moment its next member
+// would be sent: a stopped scan first, then a member that does not fit the
+// free use slots. It returns false when the member can be sent.
+func (c *Client) stopAt(ctx context.Context, free, cost int) (groupStop, bool) {
+	switch {
+	case c.limiter.haltReason() != "" || ctx.Err() != nil:
+		return groupStop{halted: true}, true
+	case free < cost:
+		return groupStop{available: free, required: cost}, true
+	}
+	return groupStop{}, false
+}
+
 // plan is the offline, sequential pass. It settles excluded and non-assessable
 // candidates, groups the rest by signature in priority order, predicts which
 // attempts reach HTTP (Preview plus the size and TPM preflight), and assigns
-// request slots to group leaders in priority order until opts.Limit. It starts
-// no goroutine and sends nothing.
-func (c *Client) plan(ctx context.Context, report *analysis.AnalysisReport, order []int, opts ScheduleOptions) (groups [][]planned, early map[int]analysis.Assessment) {
-	early = map[int]analysis.Assessment{}
+// request slots to group leaders in priority order until opts.Limit; a leader
+// without a slot stops its group (stops). It starts no goroutine and sends
+// nothing.
+func (c *Client) plan(ctx context.Context, report *analysis.AnalysisReport, order []int, opts ScheduleOptions) (groups [][]planned, early map[int]analysis.Assessment, stops map[int]groupStop) {
+	early, stops = map[int]analysis.Assessment{}, map[int]groupStop{}
 	rec := accountingFrom(ctx)
 	bySignature := map[string]int{}
 	for rank, i := range order {
@@ -170,12 +191,13 @@ func (c *Client) plan(ctx context.Context, report *analysis.AnalysisReport, orde
 	for k := 0; k < len(leaders); k++ {
 		cost := groupCost(leaders[k].preview)
 		if used+cost > opts.Limit {
+			stops[leaders[k].group], _ = c.stopAt(ctx, opts.Limit-used, cost)
 			continue
 		}
 		leaders[k].slot = true
 		used += cost
 	}
-	return groups, early
+	return groups, early, stops
 }
 
 // nextSpender returns the first member at or after from that reaches HTTP, or -1.
@@ -189,9 +211,17 @@ func nextSpender(group []planned, from int) int {
 }
 
 // waves dispatches slotted leaders, then promotes the next spending member of
-// each group whose dispatched member did not complete, while unassigned slots
-// remain and the limiter is open. Results are keyed by use index.
-func (c *Client) waves(ctx context.Context, groups [][]planned, limit, n int) map[int]result {
+// each group whose dispatched member did not complete. Results are keyed by
+// use index.
+//
+// A group stops sending at the moment its next member would be sent, and
+// stopAt names the cause in stops: the scan had stopped (an account failure,
+// an unresponsive model or an ended context), or no free use slot was left.
+// The plan decides the same way for a leader it leaves without a slot. Every
+// cause is fixed before finalize: a preflight refusal in the plan, a group's
+// stop in the plan or here, or the dispatched result. finalize only applies
+// them and keeps no state about a stop, so priority order decides none.
+func (c *Client) waves(ctx context.Context, groups [][]planned, stops map[int]groupStop, limit, n int) map[int]result {
 	results := map[int]result{}
 	free := limit
 	type cursor struct{ group, member int }
@@ -215,19 +245,23 @@ func (c *Client) waves(ctx context.Context, groups [][]planned, limit, n int) ma
 		for index, r := range c.dispatch(ctx, leaders, n) {
 			results[index] = r
 		}
-		if c.limiter.haltReason() != "" || ctx.Err() != nil {
-			break
-		}
 		var next []cursor
 		for _, at := range wave {
 			if results[groups[at.group][at.member].index].assessment.Status == "completed" {
 				continue
 			}
-			if m := nextSpender(groups[at.group], at.member+1); m >= 0 && free >= groupCost(groups[at.group][m].preview) {
-				groups[at.group][m].slot = true
-				next = append(next, cursor{at.group, m})
-				free -= groupCost(groups[at.group][m].preview)
+			m := nextSpender(groups[at.group], at.member+1)
+			if m < 0 {
+				continue
 			}
+			cost := groupCost(groups[at.group][m].preview)
+			if stop, ok := c.stopAt(ctx, free, cost); ok {
+				stops[at.group] = stop
+				continue
+			}
+			groups[at.group][m].slot = true
+			next = append(next, cursor{at.group, m})
+			free -= cost
 		}
 		wave = next
 	}
@@ -245,10 +279,9 @@ func (c *Client) dispatch(ctx context.Context, leaders []planned, n int) map[int
 		go func() {
 			defer wg.Done()
 			for p := range jobs {
-				before := c.limiter.haltReason()
 				attemptCtx := withAccountingCall(ctx, accountingCall{group: p.group, useID: p.use.ID, phase: p.phase})
 				a, trace := c.AssessTrace(attemptCtx, p.use)
-				r := result{assessment: a, trace: trace, halts: before == "" && c.limiter.haltReason() != ""}
+				r := result{assessment: a, trace: trace}
 				mu.Lock()
 				out[p.index] = r
 				mu.Unlock()
@@ -264,11 +297,12 @@ func (c *Client) dispatch(ctx context.Context, leaders []planned, n int) map[int
 }
 
 // finalize walks priority order alone. It replays equivalent members, applies
-// the request cap and halt outcomes, saves traces and writes limitations in
-// that order. It never sends a request: a candidate that needs an attempt the
-// plan did not dispatch either cannot reach HTTP (closed limiter, canceled
-// context, preflight refusal) or receives the request-limit outcome.
-func (c *Client) finalize(ctx context.Context, report *analysis.AnalysisReport, order []int, opts ScheduleOptions, groups [][]planned, early map[int]analysis.Assessment, results map[int]result, halted bool) bool {
+// the causes fixed before it, saves traces and writes limitations in that
+// order. It never sends a request: a member that was not dispatched keeps its
+// preflight refusal, or, in a group the stopped scan stopped, is assessed
+// against the closed limiter or ended context, or, in a group the request cap
+// stopped, receives the request-limit outcome.
+func (c *Client) finalize(ctx context.Context, report *analysis.AnalysisReport, order []int, opts ScheduleOptions, groups [][]planned, early map[int]analysis.Assessment, results map[int]result, stops map[int]groupStop) bool {
 	rec := accountingFrom(ctx)
 	byIndex := map[int]*planned{}
 	for g := range groups {
@@ -280,15 +314,19 @@ func (c *Client) finalize(ctx context.Context, report *analysis.AnalysisReport, 
 		if r, ok := results[p.index]; ok {
 			return r
 		}
-		if p.offline != nil && !halted {
+		if p.offline != nil { // the plan's preflight refusal: this member never reaches HTTP
 			return *p.offline
 		}
-		if !p.spends || halted || ctx.Err() != nil {
+		// Invariant: a spending member without a result belongs to a group
+		// that stopped sending before it, so its group has an entry in stops
+		// (plan or waves). The zero groupStop is never a decision.
+		stop := stops[p.group]
+		if stop.halted {
 			attemptCtx := withAccountingCall(ctx, accountingCall{group: p.group, useID: p.use.ID, phase: p.phase})
-			a, trace := c.AssessTrace(attemptCtx, p.use) // returns before transport
+			a, trace := c.AssessTrace(attemptCtx, p.use) // returns before transport: closed limiter or ended context
 			return result{assessment: a, trace: trace}
 		}
-		rec.cut(p.use.ID, "request_cap", "use_slots", 0, int64(groupCost(p.preview)))
+		rec.cut(p.use.ID, "request_cap", "use_slots", int64(stop.available), int64(stop.required))
 		return result{assessment: analysis.Assessment{Status: "not_run", Reason: analysis.JudgeRequestLimitReason}}
 	}
 	type decision struct {
@@ -338,25 +376,21 @@ func (c *Client) finalize(ctx context.Context, report *analysis.AnalysisReport, 
 					derived++
 				}
 			}
-		} else if calls+groupCost(p.preview) > opts.Limit {
-			rec.cut(u.ID, "request_cap", "use_slots", int64(max(opts.Limit-calls, 0)), int64(groupCost(p.preview)))
-			u.Assessment = analysis.Assessment{Status: "not_run", Reason: analysis.JudgeRequestLimitReason}
 		} else {
 			r := attempt(p)
 			u.Assessment, trace = r.assessment, r.trace
 			if len(trace.Groups) > 0 {
 				for _, g := range trace.Groups {
-					if g.HTTPStatus != 0 || g.RequestBytes > 0 && g.RequestBytes <= requestLimit && !strings.HasPrefix(u.Assessment.Reason, "judge limit:") {
+					if g.HTTPStatus != 0 || g.RequestBytes > 0 && g.RequestBytes <= requestLimit && !notSent(u.Assessment.Reason) {
 						calls++
 					}
 				}
-			} else if trace.HTTPStatus != 0 || trace.RequestBytes > 0 && trace.RequestBytes <= requestLimit && !strings.HasPrefix(u.Assessment.Reason, "judge limit:") {
+			} else if trace.HTTPStatus != 0 || trace.RequestBytes > 0 && trace.RequestBytes <= requestLimit && !notSent(u.Assessment.Reason) {
 				calls++
 			}
 			if p.shares && u.Assessment.Status == "completed" {
 				completed[p.signature] = decision{u.ID, trace}
 			}
-			halted = halted || r.halts
 		}
 		if u.Assessment.Status != "completed" {
 			failed = true

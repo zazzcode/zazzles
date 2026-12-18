@@ -17,10 +17,6 @@ import (
 	reportpkg "github.com/zazzcode/zazzles/scan/internal/report"
 )
 
-func runAnalysis(root, entry, checksFile, provider, model string, limit int, asJSON, asSARIF bool, outputDir, traceDir string, skipped []string, stdout, stderr io.Writer, scope analysis.EntrySelection) int {
-	return runAnalysisConfigured(root, entry, checksFile, provider, model, limit, asJSON, asSARIF, outputDir, traceDir, skipped, nil, stdout, stderr, scope, discoveryOptions{}, runInputOptions{})
-}
-
 func runAnalysisConfigured(root, entry, checksFile, provider, model string, limit int, asJSON, asSARIF bool, outputDir, traceDir string, skipped, only []string, stdout, stderr io.Writer, scope analysis.EntrySelection, discovery discoveryOptions, inputOptions runInputOptions, runtime ...judgeRuntime) int {
 	var client *judge.Client
 	if provider != "" {

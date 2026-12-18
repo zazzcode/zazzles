@@ -86,12 +86,11 @@ type htmlShared struct {
 	Findings, Review, Protect int
 	Functions, EntryScoped    bool
 	OtherVersion, NotRecorded bool
-	// View marks cards grouped for this view from a report saved before
-	// cards were recorded; Withheld, a report of a newer rule whose cards
-	// this viewer does not show.
-	View, Withheld bool
-	Skipped, Only  []string
-	Facts          []htmlPlace
+	// Withheld marks a report of a newer rule whose cards this viewer does
+	// not show.
+	Withheld      bool
+	Skipped, Only []string
+	Facts         []htmlPlace
 }
 
 type htmlView struct {
@@ -195,7 +194,7 @@ func renderReviewHTML(w io.Writer, p *Prepared, run *analysis.RunManifest, mode 
 	v.Shared = &htmlShared{Cards: review.Cards, Places: h.Totals.Places, Functions: h.Functions, EntryScoped: sharedEntryScoped(r),
 		Skipped: r.SkippedFamilies, Only: r.OnlyFamilies, NotRecorded: r.SharedCode == nil && mode == "saved",
 		Findings: h.Totals.Shared.Findings, Review: h.Totals.Shared.Review, Protect: h.Totals.Shared.Protected,
-		View: h.Source == analysis.HomesView, Withheld: h.Source == analysis.HomesWithheld}
+		Withheld: h.Source == analysis.HomesWithheld}
 	if r.SharedCode != nil {
 		v.Shared.OtherVersion = r.SharedCode.Version > analysis.SharedCodeRuleVersion
 		v.Shared.Facts = buildSharedFacts(r, h)

@@ -265,10 +265,7 @@ func (t *textWriter) shared() {
 	h, w := t.h, t.words
 	s := h.Totals.Shared
 	t.printf("shared code: %s on %s (findings %d, review %d, protected %d)\n", plural(h.Totals.Places, "place"), plural(h.Totals.Cards, "card"), s.Findings, s.Review, s.Protected)
-	switch h.Source {
-	case analysis.HomesView:
-		t.printf("Grouped for this view: this report was saved before cards were recorded.\n")
-	case analysis.HomesWithheld:
+	if h.Source == analysis.HomesWithheld {
 		t.printf("Recorded by a newer rule than this build knows: its cards are not shown, and every record stays at its entry.\n")
 	}
 	if !h.Functions && len(h.Cards) > 0 {

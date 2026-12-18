@@ -87,7 +87,7 @@ copy. A scan's bundle, console line, JSON, SARIF and text share one prepared rep
 | Used by | `--export-html`, `--export-sarif`, `--validate-run` | `remediate` commands that take a scan bundle |
 | Accepts | Native reports, and older ones through the compatibility decoder | Native reports only |
 | Run manifest | Needed for `--validate-run` and `--run-manifest-file` | Optional; without it, or without coverage, the import records a hold |
-| Shared code | Recomputes a list of rule 2 or rule 1 by that rule and compares; a newer rule on its shape | Checks the shape; for rule 2, each card and included page against the records (`card_index.go`) |
+| Shared code | Recomputes a list of rule 2 and compares; another rule version on its shape | Checks the shape; for rule 2, each card and included page against the records (`card_index.go`) |
 | Setting scope | `ValidateSettingScopes` in `analysis/setting_scope.go` | `validateSettingScopes` in `wire_setting_scope.go`; same rules, same corpus |
 | Function around an operation | `ValidateFunctions` in `analysis/functions.go` | `validateFunctions` in `wire_functions.go`; same rules, same corpus |
 
@@ -158,9 +158,9 @@ can compute it again.
 - Every change to the rule raises `SharedCodeRuleVersion`, because the scanner's reader rejects a list of its own version that it
   computes differently. Rule 2 (`SharedCodeRuleVersion = 2`) also saves `cards` and `included_pages`, the homes of the eligible
   operations, and lists operation places whose records are all quiet; `ListedPlaces` keeps the rule 1 filter for the views'
-  facts. The scanner's reader compares a rule 1 list with `sharedCodeRule1`.
+  facts.
 - `BuildHomes` reads the saved cards and pages of a rule 2 report (`Homes.Source` `saved`), computes them for a report of rule 1
-  or without the field (`view`, and the views say "Grouped for this view"), and withholds them for a newer rule (`withheld`:
+  or without the field (`view`), and withholds them for a newer rule (`withheld`:
   every record at its entry, SARIF one result per record). Saved and computed homes are equal for every rule 2 capture
   (`TestCardSavedEqualsComputed`).
 - A report without the field was written before it existed. HTML says so in place of the list of facts.

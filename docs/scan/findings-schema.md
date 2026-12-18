@@ -322,12 +322,9 @@ Both readers check the shape: well-formed unique IDs, known entries and uses, ea
 under its own entry, counts that match the listed statuses, known `input_source_here`
 values and sorted lists. For cards and pages they check that each ID is well formed and
 derived as above, that each place is an operation of the list on one card or page at most,
-and that a function is known. The scanner's reader recomputes a list of rule 2 or rule 1 by
-that rule and rejects any difference; the Agent checks each card and page of rule 2 against
-the records. A list of a newer rule passes on its shape: a role the reader does not know is
-accepted and not shown, its cards are not shown, and every record stays at its entry. A
-build that knows only rule 1 reads a list of rule 2 on its shape: it shows the places, says that
-another rule version recorded them, and computes the rows of shared code for its view.
+and that a function is known. The scanner's reader recomputes a list of rule 2 and rejects
+any difference; the Agent checks each card and page of rule 2 against the records. A list of a newer rule passes on its shape: a role the reader does not know is
+accepted and not shown, its cards are not shown, and every record stays at its entry.
 
 ### List of sensitive field names
 

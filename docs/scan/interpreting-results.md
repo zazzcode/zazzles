@@ -637,10 +637,9 @@ execution failure, or a judge that stopped
 hold useful findings. Exit 2 is a wrong argument. There is no severity and no gate on findings.
 
 Older reports stay readable. HTML and SARIF made from them use the current presentation, and the
-saved evidence and answers do not change. A report saved before the rows of shared code were
-recorded shows them as computed for this view, and says "Grouped for this view". A report of a newer
-shared code rule than the build knows shows no rows of shared code: every record stays at its entry,
-and SARIF gives one result for each record. Reports from before 2026-12-15 can hold the reasons
+saved evidence and answers do not change. A report of a newer shared code rule than the build knows
+shows no rows of shared code: every record stays at its entry, and SARIF gives one result for each
+record. Reports from before 2026-12-15 can hold the reasons
 `follow_up_cap_reached` and `path_group_cap`, which the scanner no longer uses.
 [Which versions are accepted](findings-schema.md)
 

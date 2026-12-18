@@ -159,15 +159,6 @@ func SharedCode(r *AnalysisReport) *SharedCodeReport {
 	return out
 }
 
-// sharedCodeRule1 is the list rule 1 saves for a report: the places of rule
-// 2 that rule 1 listed, and no cards. Only a rule 1 file is checked by it.
-func sharedCodeRule1(r *AnalysisReport) *SharedCodeReport {
-	s := sharedPlaces(r)
-	s.Places = s.ListedPlaces()
-	s.Version = sharedCodeRuleOne
-	return s
-}
-
 // sharedPlaces lists the place rows of rule 2: every operation, value step
 // and wrapper that two or more entries reach. An operation is listed with
 // quiet records only too; a value step needs an active record, as in rule 1.

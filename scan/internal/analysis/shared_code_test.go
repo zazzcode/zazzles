@@ -200,15 +200,15 @@ var sharedCodeRecomputed = []struct {
 // and a newer rule version with a role it does not know, and rejects every
 // edit of a place of its own rule version.
 func TestSavedSharedCode(t *testing.T) {
-	raw := sharedCodeCapture(t, "js")
+	raw := sharedCodeCapture(t, "rule2/js")
 	saved, err := analysis.ReadSaved(raw)
 	if err != nil || saved.SharedCode == nil || len(saved.SharedCode.Places) == 0 {
 		t.Fatalf("capture: %v", err)
 	}
-	if _, err := analysis.ReadSaved(sharedCodeCapture(t, "next")); err != nil {
+	if _, err := analysis.ReadSaved(sharedCodeCapture(t, "rule2/next")); err != nil {
 		t.Fatalf("wrapper capture: %v", err)
 	}
-	if _, err := analysis.ReadSaved(sharedCodeCapture(t, "hostile")); err != nil {
+	if _, err := analysis.ReadSaved(sharedCodeCapture(t, "rule2/hostile")); err != nil {
 		t.Fatalf("capture of source with hostile text: %v", err)
 	}
 	accepted := map[string][]byte{
@@ -245,7 +245,7 @@ func TestSavedSharedCode(t *testing.T) {
 			t.Errorf("version 99, %s accepted", tc.name)
 		}
 	}
-	wrappers := sharedCodeCapture(t, "next")
+	wrappers := sharedCodeCapture(t, "rule2/next")
 	listedSibling := editSharedCode(t, wrappers, func(r map[string]any) {
 		p := sharedPlaceOfRole(r, "wrapper")
 		p["siblings_without"] = []any{p["entries"].([]any)[0].(map[string]any)["entry_id"]}
@@ -258,7 +258,7 @@ func TestSavedSharedCode(t *testing.T) {
 // TestSharedCodeIsPure recomputes the list of a saved report and leaves the
 // report itself unchanged.
 func TestSharedCodeIsPure(t *testing.T) {
-	saved, err := analysis.ReadSaved(sharedCodeCapture(t, "js"))
+	saved, err := analysis.ReadSaved(sharedCodeCapture(t, "rule2/js"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -314,7 +314,7 @@ func TestSharedCodeSchema(t *testing.T) {
 			t.Errorf("%s: Go fields %v, schema properties %v, required %v", def, names, properties, required)
 		}
 	}
-	for _, input := range [][]byte{sharedCodeCapture(t, "js"), sharedCodeCapture(t, "next"), editSharedCode(t, sharedCodeCapture(t, "js"), newerMiddlewarePlace)} {
+	for _, input := range [][]byte{sharedCodeCapture(t, "rule2/js"), sharedCodeCapture(t, "rule2/next"), editSharedCode(t, sharedCodeCapture(t, "rule2/js"), newerMiddlewarePlace)} {
 		var value any
 		if err := json.Unmarshal(input, &value); err != nil {
 			t.Fatal(err)
@@ -323,7 +323,7 @@ func TestSharedCodeSchema(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	bad := editSharedCode(t, sharedCodeCapture(t, "js"), func(r map[string]any) {
+	bad := editSharedCode(t, sharedCodeCapture(t, "rule2/js"), func(r map[string]any) {
 		sharedPlaceOfRole(r, "value_step")["entries"].([]any)[0].(map[string]any)["input_source_here"] = "here"
 	})
 	var value any
@@ -338,7 +338,7 @@ func TestSharedCodeSchema(t *testing.T) {
 // request can only supply a value to the database call." Both wordings are
 // saved values and this reader accepts a report with either.
 func TestSavedReasonWording(t *testing.T) {
-	raw := sharedCodeCapture(t, "js")
+	raw := sharedCodeCapture(t, "rule2/js")
 	const current, older = "The request can only supply a value to the database call.", "Every request value reaches the database call as data."
 	if !bytes.Contains(raw, []byte(current)) {
 		t.Fatal("the capture does not hold the current reason")

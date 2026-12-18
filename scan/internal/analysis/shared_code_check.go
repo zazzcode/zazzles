@@ -37,8 +37,6 @@ func validateSavedSharedCode(r *AnalysisReport) error {
 	switch s.Version {
 	case SharedCodeRuleVersion:
 		recomputed = SharedCode(r)
-	case sharedCodeRuleOne:
-		recomputed = sharedCodeRule1(r)
 	default:
 		return nil
 	}

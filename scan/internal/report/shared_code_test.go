@@ -202,8 +202,7 @@ func TestHTMLSharedCode(t *testing.T) {
 }
 
 // TestHTMLSharedCodeGolden pins the section of the JavaScript capture, which
-// reads its saved cards. The frozen rule 1 capture of the same fixture gives
-// the same section with the notice that its cards are computed for the view.
+// reads its saved cards.
 func TestHTMLSharedCodeGolden(t *testing.T) {
 	sectionOf := func(path string) string {
 		raw, err := os.ReadFile(path)
@@ -220,11 +219,6 @@ func TestHTMLSharedCodeGolden(t *testing.T) {
 		return html[start:end]
 	}
 	section := sectionOf("../../cli/testdata/shared-code-capture/rule2/js/findings.json")
-	const notice = `<p class="sub" data-shared-code="view">Grouped for this view: this report was saved before cards were recorded, so the rows below are computed from its saved findings.</p>`
-	if old := sectionOf("../../cli/testdata/shared-code-capture/js/findings.json"); strings.Contains(section, notice) ||
-		strings.Count(old, notice) != 1 || strings.Replace(old, notice, "", 1) != section {
-		t.Fatal("the rule 1 capture's section differs by more than the view notice")
-	}
 	const golden = "testdata/shared-code-section.html"
 	if *updateSharedCodeHTML {
 		if err := os.MkdirAll("testdata", 0o755); err != nil {
@@ -324,10 +318,8 @@ func TestCardRuleCompatibility(t *testing.T) {
 		return r
 	}
 	const (
-		viewHTML    = `data-shared-code="view"`
 		newerHTML   = `data-shared-code="newer-rule"`
 		absentHTML  = `data-shared-code="not-recorded"`
-		viewText    = "Grouped for this view: this report was saved before cards were recorded."
 		newerText   = "Recorded by a newer rule than this build knows: its cards are not shown, and every record stays at its entry."
 		noneMessage = "No shared"
 	)
@@ -340,13 +332,8 @@ func TestCardRuleCompatibility(t *testing.T) {
 	}{
 		{"native rule 2", "rule2/cards", nil, analysis.HomesSaved, PreparedSaved, nil, nil, true},
 		{"native rule 2 without places", "rule2/js-route", nil, analysis.HomesSaved, PreparedSaved, []string{noneMessage}, nil, false},
-		{"native rule 1", "js", nil, analysis.HomesView, PreparedSaved, []string{viewHTML}, []string{viewText}, true},
-		{"native without shared code", "rule2/js", func(r *analysis.AnalysisReport) { r.SharedCode = nil }, analysis.HomesView, PreparedSaved,
-			[]string{viewHTML, absentHTML}, []string{viewText}, true},
 		{"native newer rule", "rule2/cards", func(r *analysis.AnalysisReport) { r.SharedCode.Version = 99 }, analysis.HomesWithheld, PreparedSaved,
 			[]string{newerHTML}, []string{newerText}, false},
-		{"converted", "rule2/js", func(r *analysis.AnalysisReport) { r.PresentationVersion = 0; r.SourceSchemaVersion = 3 }, analysis.HomesSaved, PreparedRegenerated,
-			nil, nil, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r := read(tc.capture)
@@ -370,7 +357,7 @@ func TestCardRuleCompatibility(t *testing.T) {
 				t.Fatal(err)
 			}
 			TextPrepared(&text, p)
-			for _, marker := range []string{viewHTML, newerHTML, absentHTML} {
+			for _, marker := range []string{newerHTML, absentHTML} {
 				if strings.Contains(page.String(), marker) != slices.Contains(tc.html, marker) {
 					t.Errorf("page notice %s: %v", marker, !slices.Contains(tc.html, marker))
 				}
@@ -378,7 +365,7 @@ func TestCardRuleCompatibility(t *testing.T) {
 			if slices.Contains(tc.html, noneMessage) && !strings.Contains(page.String(), noneMessage) {
 				t.Error("the page does not say that no shared code was found")
 			}
-			for _, line := range []string{viewText, newerText} {
+			for _, line := range []string{newerText} {
 				if strings.Contains(text.String(), line) != slices.Contains(tc.text, line) {
 					t.Errorf("text notice %q: %v", line, !slices.Contains(tc.text, line))
 				}

@@ -358,7 +358,7 @@ var updateSharedCodeCapture = flag.Bool("update-shared-code-capture", false, "re
 // saved-report readers and the Agent's packet read real scanner output with
 // operation, value step and wrapper places, cards and an included page. They
 // are written by rule 2, under rule2/; the seven captures rule 1 wrote stay
-// frozen beside them (TestSharedCodeRule1Control).
+// beside them for the Agent's tests, and no test rewrites them.
 var sharedCodeCaptures = []struct {
 	file, fixture, families string
 	files                   map[string]string
@@ -381,71 +381,6 @@ var sharedCodeCaptures = []struct {
 // Review at one line, a line whose records are all Protected, a line outside
 // a function on three entries and an included page.
 const sharedCardsCapture = "testdata/shared-code-capture/rule2/cards/findings.json"
-
-// sharedCodeRule1Captures are the seven captures rule 1 wrote, by name, with
-// the SHA-256 of their bytes. They are frozen controls: no test rewrites
-// them, both readers accept them and the Agent's packet tests read them.
-var sharedCodeRule1Captures = map[string]string{
-	"js/findings.json":         "871cb3d648bee5b48bccdfd844e5460e33d020da913d2c0b25bc7dc3bbf1136a",
-	"py/findings.json":         "207172d8b9ad001e549bf8381877971efd8dba155464d5dcd8a71cf3a1a88c63",
-	"php/findings.json":        "a4aff59cb62042870ab80a8aa08a240b63b394fc803180baa17d3c393fcb5f38",
-	"next/findings.json":       "16b41de8b5ef0afae7105864c68b494dd4f574739c0d9383fe741c8d6355ff72",
-	"js-kind/findings.json":    "aa91d1072d789589cc99fa7a01517fdbb1f7e6444a52ea965aa08d2d24d155fa",
-	"js-route/findings.json":   "1bc95101b8329350a55f374851ceb154d4394f3a06a5c535ea47309d679d0e21",
-	"hostile/findings.json.gz": "edf9b3e6a04b9d11ea73fd79a6c8a03edb385542c985c1a303c2f03a28b3088b",
-}
-
-// TestSharedCodeRule1Control holds the seven rule 1 captures to their bytes,
-// reads each with the saved reader, which recomputes rule 1 and requires
-// equal bytes, and compares it with the rule 2 capture of the same fixture:
-// every member but shared_code is equal, and rule 2's places that rule 1
-// lists are rule 1's places.
-func TestSharedCodeRule1Control(t *testing.T) {
-	for name, digest := range sharedCodeRule1Captures {
-		raw, err := os.ReadFile(filepath.Join("testdata/shared-code-capture", name))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if sum := sha256.Sum256(raw); hex.EncodeToString(sum[:]) != digest {
-			t.Fatalf("%s: the frozen rule 1 capture changed", name)
-		}
-		if strings.HasSuffix(name, ".gz") {
-			if raw, err = sharedCaptureDecode(raw); err != nil {
-				t.Fatal(err)
-			}
-		}
-		old, err := analysis.ReadSaved(raw)
-		if err != nil || old.SharedCode == nil || old.SharedCode.Version != 1 || old.SharedCode.Cards != nil {
-			t.Fatalf("%s: rule 1 capture: %v", name, err)
-		}
-		current, err := os.ReadFile(filepath.Join("testdata/shared-code-capture/rule2", name))
-		if err == nil && strings.HasSuffix(name, ".gz") {
-			current, err = sharedCaptureDecode(current)
-		}
-		if err != nil {
-			t.Fatal(err)
-		}
-		rule2, err := analysis.ReadSaved(current)
-		if err != nil || rule2.SharedCode.Version != analysis.SharedCodeRuleVersion {
-			t.Fatalf("%s: rule 2 capture: %v", name, err)
-		}
-		without := func(raw []byte) map[string]any {
-			var doc map[string]any
-			if err := json.Unmarshal(raw, &doc); err != nil {
-				t.Fatal(err)
-			}
-			delete(doc, "shared_code")
-			return doc
-		}
-		a, _ := json.Marshal(without(raw))
-		b, _ := json.Marshal(without(current))
-		listed, _ := json.Marshal(rule2.SharedCode.ListedPlaces())
-		places, _ := json.Marshal(old.SharedCode.Places)
-		if !bytes.Equal(a, b) || !bytes.Equal(listed, places) {
-			t.Fatalf("%s: rule 2 changed more than the shared code list", name)
-		}
-	}
-}
 
 // TestSharedCodeCapture holds the pinned rule 2 captures equal to the
 // scanner's output. Run it with -update-shared-code-capture after a

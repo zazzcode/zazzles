@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -828,6 +829,10 @@ func TestSharedCodeHostileText(t *testing.T) {
 // cannot import the scanner.
 const cardPagePinFile = "testdata/shared-code-capture/rule2/cards/page-pin.json"
 
+// settingPagePinFile pins, in the same form, the setting groups of step 01's
+// PHP setting capture.
+const settingPagePinFile = "testdata/setting-scope/page-pin-php.json"
+
 type pagePin struct {
 	Schema         string           `json:"schema"`
 	FindingsSHA256 string           `json:"findings_sha256"`
@@ -841,12 +846,16 @@ type pagePin struct {
 // its problems in problem order: each a SettingTarget, or "not_recorded"
 // and the use ID for a setting without a recorded scope.
 type pagePinSetting struct {
-	Row      int      `json:"row"`
-	Key      string   `json:"key"`
-	Kind     string   `json:"kind"`
-	Targets  [][]any  `json:"targets"`
-	UseIDs   []string `json:"use_ids"`
-	Problems []string `json:"problems"`
+	Row           int      `json:"row"`
+	Key           string   `json:"key"`
+	Kind          string   `json:"kind"`
+	Targets       [][]any  `json:"targets"`
+	Findings      int      `json:"findings"`
+	Review        int      `json:"review"`
+	Protected     int      `json:"protected"`
+	NotApplicable int      `json:"not_applicable"`
+	UseIDs        []string `json:"use_ids"`
+	Problems      []string `json:"problems"`
 }
 
 // pagePinCard is one card row in page order with its columns, its entry
@@ -889,7 +898,8 @@ func pagePinFromHomes(t *testing.T, r *analysis.AnalysisReport, raw []byte) page
 		}
 	}
 	for n, g := range h.Settings {
-		s := pagePinSetting{Row: n + 1, Key: g.Key, Kind: g.Home.Kind, Problems: keys(g.Problems), UseIDs: []string{}, Targets: [][]any{}}
+		s := pagePinSetting{Row: n + 1, Key: g.Key, Kind: g.Home.Kind, Findings: g.Counts.Findings, Review: g.Counts.Review, Protected: g.Counts.Protected,
+			NotApplicable: g.Counts.NotApplicable, Problems: keys(g.Problems), UseIDs: []string{}, Targets: [][]any{}}
 		seen := map[string]bool{}
 		for _, p := range g.Problems {
 			for _, i := range h.Problems[p].Records {
@@ -933,14 +943,25 @@ var (
 	pinSettingGroup = regexp.MustCompile(`<div class="settings-group" id="[^"]*" data-setting-group="([^"]*)">`)
 	pinCardRow      = regexp.MustCompile(`<div class="place" id="[^"]*" data-filter-row data-card-id="([^"]*)" data-label="[^"]*" data-findings="(\d+)" data-review="(\d+)" data-protected="(\d+)" data-not-applicable="(\d+)" data-behind="(\d+)" data-active="(\d+)"`)
 	pinProblem      = regexp.MustCompile(` data-problem="([^"]*)"`)
+	pinSettingRow   = regexp.MustCompile(`<details class="entry setting"[^>]* data-findings="(\d+)" data-review="(\d+)" data-protected="(\d+)" data-not-applicable="(\d+)"`)
 )
 
-// TestCardPagePin (04.7) holds the page pin of the cards capture equal to
-// three readings of the capture: BuildHomes, the rendered page and the
-// SARIF export. -update-shared-code-capture rewrites the pin from the
-// capture that TestSharedCodeCapture wrote.
+// TestCardPagePin (04.7) holds each page pin equal to three readings of
+// its capture: BuildHomes, the rendered page and the SARIF export: the
+// cards capture's setting groups and card rows, and the setting groups of
+// step 01's PHP setting capture. -update-shared-code-capture rewrites the
+// pins from the captures.
 func TestCardPagePin(t *testing.T) {
-	raw, err := os.ReadFile("testdata/shared-code-capture/rule2/cards/findings.json")
+	for _, c := range []struct{ capture, pin string }{
+		{"testdata/shared-code-capture/rule2/cards/findings.json", cardPagePinFile},
+		{"testdata/setting-scope/capture-php.json", settingPagePinFile},
+	} {
+		t.Run(filepath.Base(c.pin), func(t *testing.T) { checkPagePin(t, c.capture, c.pin) })
+	}
+}
+
+func checkPagePin(t *testing.T, capture, pinFile string) {
+	raw, err := os.ReadFile(capture)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -951,11 +972,11 @@ func TestCardPagePin(t *testing.T) {
 	homes := pagePinFromHomes(t, r, raw)
 	if *updateSharedCodeCapture {
 		data, _ := json.MarshalIndent(homes, "", "  ")
-		if err := os.WriteFile(cardPagePinFile, append(data, '\n'), 0o644); err != nil {
+		if err := os.WriteFile(pinFile, append(data, '\n'), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
-	data, err := os.ReadFile(cardPagePinFile)
+	data, err := os.ReadFile(pinFile)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -964,9 +985,9 @@ func TestCardPagePin(t *testing.T) {
 		t.Fatal(err)
 	}
 	if want, _ := json.Marshal(pin); !bytes.Equal(must(json.Marshal(homes)), want) {
-		t.Fatalf("%s differs from BuildHomes; run go test ./scan/cli -run 'TestSharedCodeCapture|TestCardPagePin' -update-shared-code-capture", cardPagePinFile)
+		t.Fatalf("%s differs from BuildHomes; run go test ./scan/cli -run 'TestSharedCodeCapture|TestCardPagePin' -update-shared-code-capture", pinFile)
 	}
-	if len(pin.Settings) == 0 || len(pin.Cards) < 2 {
+	if len(pin.Settings) == 0 || (pinFile == cardPagePinFile && len(pin.Cards) < 2) {
 		t.Fatalf("the pin holds %d setting groups and %d cards", len(pin.Settings), len(pin.Cards))
 	}
 
@@ -995,8 +1016,17 @@ func TestCardPagePin(t *testing.T) {
 		for _, k := range pinProblem.FindAllStringSubmatch(html[m[1]:end], -1) {
 			got = append(got, k[1])
 		}
-		if s := pin.Settings[n]; html[m[2]:m[3]] != s.Kind || !slices.Equal(got, s.Problems) {
-			t.Errorf("setting group %d: page %s %v, pin %s %v", n+1, html[m[2]:m[3]], got, s.Kind, s.Problems)
+		// The group's columns are the sums of its rows' columns.
+		var counts [4]int
+		for _, row := range pinSettingRow.FindAllStringSubmatch(html[m[1]:end], -1) {
+			for k := range counts {
+				v, _ := strconv.Atoi(row[k+1])
+				counts[k] += v
+			}
+		}
+		s := pin.Settings[n]
+		if html[m[2]:m[3]] != s.Kind || !slices.Equal(got, s.Problems) || counts != [4]int{s.Findings, s.Review, s.Protected, s.NotApplicable} {
+			t.Errorf("setting group %d: page %s %v %v, pin %s %v %+v", n+1, html[m[2]:m[3]], got, counts, s.Kind, s.Problems, s)
 		}
 	}
 	cards := pinCardRow.FindAllStringSubmatchIndex(html, -1)
@@ -1072,43 +1102,50 @@ func TestCardPagePin(t *testing.T) {
 	}
 }
 
-// TestPagePinSettingGroupTargets: one application with settings under
-// several targets is one setting group, pinned by its group key, with each
-// target listed under it.
+// TestPagePinSettingGroupTargets reads the PHP settings pin: one
+// application with settings under project, deployment and when@prod is one
+// group, keyed by its group key with each target under it; no application
+// has two groups; the groups public and docs, whose reach is not recorded,
+// are two groups with equal counts.
 func TestPagePinSettingGroupTargets(t *testing.T) {
-	raw, err := os.ReadFile("testdata/setting-scope/capture-php.json")
-	if err != nil {
+	var pin pagePin
+	if err := json.Unmarshal(must(os.ReadFile(settingPagePinFile)), &pin); err != nil {
 		t.Fatal(err)
 	}
-	r, err := analysis.ReadSaved(raw)
-	if err != nil {
-		t.Fatal(err)
-	}
-	pin := pagePinFromHomes(t, r, raw)
 	groupOf := map[any]string{}
-	most := 0
+	scopes := map[string]pagePinSetting{}
+	threeTargets := false
 	for _, g := range pin.Settings {
-		if g.Key == "" || len(g.Targets) == 0 {
+		if !strings.HasPrefix(g.Key, "setting:") || len(g.Targets) == 0 {
 			t.Fatalf("group %+v", g)
 		}
-		most = max(most, len(g.Targets))
+		var qualifiers []string
 		for _, target := range g.Targets {
-			if g.Kind != analysis.SettingApplication {
-				continue
+			if g.Kind == analysis.SettingApplication {
+				if target[0] != analysis.SettingApplication || target[1] == nil {
+					t.Fatalf("target %v in application group %s", target, g.Key)
+				}
+				if key, seen := groupOf[target[1]]; seen && key != g.Key {
+					t.Fatalf("application %v in groups %s and %s", target[1], key, g.Key)
+				}
+				groupOf[target[1]] = g.Key
 			}
-			// Every target of an application group names its application,
-			// and an application has one group.
-			if target[0] != analysis.SettingApplication || target[1] == nil {
-				t.Fatalf("target %v in application group %s", target, g.Key)
+			if q, ok := target[2].(string); ok {
+				qualifiers = append(qualifiers, q)
 			}
-			if key, seen := groupOf[target[1]]; seen && key != g.Key {
-				t.Fatalf("application %v in groups %s and %s", target[1], key, g.Key)
-			}
-			groupOf[target[1]] = g.Key
+		}
+		slices.Sort(qualifiers)
+		if slices.Equal(qualifiers, []string{"deployment", "project", "when@prod"}) {
+			threeTargets = true
+		}
+		if len(qualifiers) == 1 {
+			scopes[qualifiers[0]] = g
 		}
 	}
-	if most < 2 {
-		t.Fatalf("no group holds two targets: %+v", pin.Settings)
+	public, docs := scopes["public"], scopes["docs"]
+	if !threeTargets || public.Key == "" || docs.Key == "" || public.Key == docs.Key ||
+		[4]int{public.Findings, public.Review, public.Protected, public.NotApplicable} != [4]int{docs.Findings, docs.Review, docs.Protected, docs.NotApplicable} {
+		t.Fatalf("groups: %+v", pin.Settings)
 	}
 }
 

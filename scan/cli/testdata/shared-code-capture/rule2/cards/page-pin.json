@@ -14,6 +14,10 @@
           null
         ]
       ],
+      "findings": 0,
+      "review": 2,
+      "protected": 0,
+      "not_applicable": 0,
       "use_ids": [
         "candidate:v1:5a8f93fb6ef73ee92c3d3984b3dcc547b6c20f8f44773c3ade8878a8a542f62b",
         "candidate:v1:97bb51ba366f8cecbace21252274e84d1a399efabfb7e2bd83460ebf112fbd4d"

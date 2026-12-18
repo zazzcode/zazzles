@@ -1,0 +1,123 @@
+{
+  "schema": "zazzles.test.page-pin/v1",
+  "findings_sha256": "78acab9b539e3a1b44119ad9e98968f69b4c74d27de64dd157d785b40f458e86",
+  "settings": [
+    {
+      "row": 1,
+      "key": "setting:af7b8aa28e5ee52e1f261f484df0d0c8add19aa1906d8aefa9c69bd9c81dcbb9",
+      "kind": "application",
+      "targets": [
+        [
+          "application",
+          "app:v1:5d96a11a35d9c89fbaf4aa7b1ef8a6d9e5bc2c3870de5f7fbddb57f57d913078",
+          "deployment",
+          null
+        ],
+        [
+          "application",
+          "app:v1:5d96a11a35d9c89fbaf4aa7b1ef8a6d9e5bc2c3870de5f7fbddb57f57d913078",
+          "project",
+          null
+        ],
+        [
+          "application",
+          "app:v1:5d96a11a35d9c89fbaf4aa7b1ef8a6d9e5bc2c3870de5f7fbddb57f57d913078",
+          "when@prod",
+          null
+        ]
+      ],
+      "findings": 0,
+      "review": 7,
+      "protected": 0,
+      "not_applicable": 0,
+      "use_ids": [
+        "candidate:v1:0de9f3cc0c562952774eefcf705617fad38b9aaabf9985841fceb391deb01edf",
+        "candidate:v1:22f54c564c60a761f235c513a6adc95c17624baea518c898c89d84e6c04557f7",
+        "candidate:v1:51153d555fcfa298fcd0f268d0b56a2e304e675aaa7f61928e71b515ad49e35a",
+        "candidate:v1:69fa87e8c949a582b56d33bce94648fcd4a5370e87e6aa0a7398ebfa84980a4b",
+        "candidate:v1:8d8f904c914eefebc3213745719cc3a5e63ebf875940f8f5b17460e2020bf10c",
+        "candidate:v1:af01b1962aaa516872f5279cd550e095b7b14738bae953c377eded803275ac34",
+        "candidate:v1:d2fd6a507863d8b2521c83b3e6cb63b8b22c1444570b4feae14d1b069b357754"
+      ],
+      "problems": [
+        "c8a2c4e8271172d6a0b48919950cc5aa6020a9d01df26d6f322ec211af809ad1",
+        "66dd3a44e93e3711d189faccfe97da727d0fd0d36e4535b299e694b281d31be2",
+        "db1b705bc3f33d55f26151653df5186237be04ff52d66b19ec0bb2507659d88c",
+        "824c6d87c237ba95c8c943e5493857fc46cdae4a5fe806d42b9e3c599117687a",
+        "ef37d05bbc4eb6f7f91d7b4c3ca7d52d83678950b7768af28d23f0d266e6ae82",
+        "165831943d95c1c07f1d37004fcc5bd96820ddfa95f09c916ea03deadfa52b46",
+        "19ce25bd4391b43313a745f2b8b0f536467b24b1b5eba70778d44f1006cbb483"
+      ]
+    },
+    {
+      "row": 2,
+      "key": "setting:c807d54e2bd2444d60af82273cdc3582bf68e653f38cf1adda840c1206267043",
+      "kind": "application",
+      "targets": [
+        [
+          "application",
+          "app:v1:008496a52725db00595c0615f72bcbd27a16d9ea5ae3688eee4d40536c1f53be",
+          "project",
+          null
+        ]
+      ],
+      "findings": 0,
+      "review": 1,
+      "protected": 0,
+      "not_applicable": 0,
+      "use_ids": [
+        "candidate:v1:1bf1aa506194a2603e8219750a872fcd989a64ca9868381abf90906c7b494ba2"
+      ],
+      "problems": [
+        "e1fde25d19d0c316032cd06f1043df013e172bd2f670a3045021d816f349be41"
+      ]
+    },
+    {
+      "row": 3,
+      "key": "setting:013505e5877a0f61efac046a3ef152c4ff9ea9323440827020ae79eefd0adca9",
+      "kind": "group",
+      "targets": [
+        [
+          "group",
+          null,
+          "docs",
+          null
+        ]
+      ],
+      "findings": 0,
+      "review": 1,
+      "protected": 0,
+      "not_applicable": 0,
+      "use_ids": [
+        "candidate:v1:6d9b43a46b6c576c31a7738f25726357a6e190694a4fbefb7cd37876911f822d"
+      ],
+      "problems": [
+        "f35892d1911483d567313d6bbc86b86e385d09c702b818164c720773f7eb3cf0"
+      ]
+    },
+    {
+      "row": 4,
+      "key": "setting:7bfa482c1699bc6519a7c29e0ed0df7057657dd45a118021784108ad8aecdfa7",
+      "kind": "group",
+      "targets": [
+        [
+          "group",
+          null,
+          "public",
+          null
+        ]
+      ],
+      "findings": 0,
+      "review": 1,
+      "protected": 0,
+      "not_applicable": 0,
+      "use_ids": [
+        "candidate:v1:f27f3d4df8e24c5dff29036c24247a74e6cfcda6b5653dfe760971599f4abbba"
+      ],
+      "problems": [
+        "6901b53263da173cda88a61492d46fea8ecb74301feae14ec2724eeee9eca588"
+      ]
+    }
+  ],
+  "cards": []
+}

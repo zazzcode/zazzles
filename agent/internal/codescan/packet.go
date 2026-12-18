@@ -163,8 +163,15 @@ type packetSibling struct {
 // RunPacket hands selected work items of one saved pair to an implementer.
 // It reads only the request and the pair, and returns held packets with exit 2.
 func RunPacket(path string, out io.Writer) (int, error) {
+	raw, err := readEvidenceRequest(path)
+	if err != nil {
+		return 1, err
+	}
+	if requestSchema(raw) == packetSchemaV2 {
+		return runPacketV2(raw, out)
+	}
 	b := new(budget)
-	req, capture, err := readPacketRequest(path, b)
+	req, capture, err := readPacketRequest(raw, b)
 	if err != nil {
 		return 1, err
 	}
@@ -180,8 +187,28 @@ func RunPacket(path string, out io.Writer) (int, error) {
 	if err != nil {
 		return 1, err
 	}
+	result, judgments := packetHeader(c, intake)
+	result.EntriesWithoutItem = empty
+	result.Packets, err = buildPackets(c, prose, selected, intake.Holds, judgments, b)
+	if err != nil {
+		return 1, err
+	}
+	result.AnswerMeanings = responseAnswerMeanings(result.Packets)
+	if err := addSharedPlaces(&result, c, b); err != nil {
+		return 1, err
+	}
+	raw, err = encodePacket(result, maxResponse)
+	if err != nil {
+		return 1, err
+	}
+	return writePacket(raw, result.Binding, out)
+}
+
+// packetHeader is what a packet response says about the capture itself, with
+// the judgments its items refer to.
+func packetHeader(c capture, intake Intake) (packetResponse, []intakeJudgment) {
 	result := packetResponse{Binding: intake.Binding, Pins: intake.Pins, PathBase: "scan_root", Holds: []captureHold{},
-		JudgmentLedger: "absent", EntriesWithoutItem: empty}
+		JudgmentLedger: "absent"}
 	if intake.Binding == "bound" {
 		result.PathBase = "repository"
 	}
@@ -200,34 +227,35 @@ func RunPacket(path string, out io.Writer) (int, error) {
 		judgments = intakeJudgments(c.manifest.Judgment, c.index.uses)
 		result.Unassessed = countUnassessed(judgments)
 	}
-	result.Packets, err = buildPackets(c, prose, selected, intake.Holds, judgments, b)
-	if err != nil {
-		return 1, err
-	}
-	result.AnswerMeanings = responseAnswerMeanings(result.Packets)
-	if err := addSharedPlaces(&result, c, b); err != nil {
-		return 1, err
-	}
-	raw, err := encodePacket(result, maxResponse)
-	if err != nil {
-		return 1, err
-	}
+	return result, judgments
+}
+
+// writePacket writes a complete response and gives the exit code of its
+// binding.
+func writePacket(raw []byte, binding string, out io.Writer) (int, error) {
 	if n, err := out.Write(raw); err != nil || n != len(raw) {
 		return 1, errors.New("cannot write packet response")
 	}
-	if result.Binding == "held" {
+	if binding == "held" {
 		return 2, nil
 	}
 	return 0, nil
 }
 
-func readPacketRequest(path string, b *budget) (packetRequest, Request, error) {
+// requestSchema is the schema a request names, or "" when it cannot be read.
+func requestSchema(raw []byte) string {
+	var request struct {
+		Schema string `json:"schema"`
+	}
+	if json.Unmarshal(raw, &request) != nil {
+		return ""
+	}
+	return request.Schema
+}
+
+func readPacketRequest(raw []byte, b *budget) (packetRequest, Request, error) {
 	var req packetRequest
 	var capture Request
-	raw, err := readEvidenceRequest(path)
-	if err != nil {
-		return req, capture, err
-	}
 	if err := strictJSON(raw, &req, b); err != nil {
 		return req, capture, err
 	}
@@ -243,19 +271,27 @@ func readPacketRequest(path string, b *budget) (packetRequest, Request, error) {
 			return req, capture, invalid
 		}
 	}
-	if err := strictJSON(req.Capture, &capture, b); err != nil {
-		return req, capture, err
+	capture, err := readPacketCapture(req.Capture, b)
+	return req, capture, err
+}
+
+// readPacketCapture reads the capture nested in a packet or index request. It
+// carries no work of an earlier run.
+func readPacketCapture(raw json.RawMessage, b *budget) (Request, error) {
+	var capture Request
+	if err := strictJSON(raw, &capture, b); err != nil {
+		return capture, err
 	}
-	if err := checkRequestKeys(req.Capture); err != nil {
-		return req, capture, err
+	if err := checkRequestKeys(raw); err != nil {
+		return capture, err
 	}
 	if err := validateRequest(capture); err != nil {
-		return req, capture, err
+		return capture, err
 	}
 	if capture.CarryForward != nil {
-		return req, capture, invalid
+		return capture, errors.New("invalid_schema: invalid packet request")
 	}
-	return req, capture, nil
+	return capture, nil
 }
 
 // selectPacketItems returns the selected items in work ID order and the
@@ -374,6 +410,26 @@ func (x packetIndex) callerDefinition(item Item) *location {
 }
 
 func (x packetIndex) packet(item Item, prose packetProse) packet {
+	p := x.facts(item, prose)
+	i := x.c.index
+	u, f := i.uses[item.UseID], i.findings[item.FindingID]
+	for _, id := range f.GroupedUseIDs {
+		m := x.byFind[i.byUse[id].ID]
+		p.Group.Members = append(p.Group.Members, packetMember{m.WorkID, m.FindingID, m.EntryID, x.callerDefinition(m), m.Status})
+	}
+	slices.SortFunc(p.Group.Members, func(a, b packetMember) int { return cmp.Compare(a.WorkID, b.WorkID) })
+	for _, id := range item.LinkedFindingIDs {
+		l := x.byFind[id]
+		p.Linked = append(p.Linked, packetLink{l.WorkID, l.FindingID, l.Kind, l.Status})
+	}
+	slices.SortFunc(p.Linked, func(a, b packetLink) int { return cmp.Compare(a.WorkID, b.WorkID) })
+	p.SameOperation, p.SameOmitted = x.sameOperation(item, u)
+	return p
+}
+
+// facts is the packet of one item without its peers: the members of its
+// group, the linked items and the other items at its operation.
+func (x packetIndex) facts(item Item, prose packetProse) packet {
 	i := x.c.index
 	u, f := i.uses[item.UseID], i.findings[item.FindingID]
 	d := i.dispatch[item.DispatchBindingID]
@@ -407,17 +463,6 @@ func (x packetIndex) packet(item Item, prose packetProse) packet {
 	if item.GroupedInto != nil {
 		p.Group.RepresentedBy = nonempty(workID(x.c.findingsDigest, *item.GroupedInto))
 	}
-	for _, id := range f.GroupedUseIDs {
-		m := x.byFind[i.byUse[id].ID]
-		p.Group.Members = append(p.Group.Members, packetMember{m.WorkID, m.FindingID, m.EntryID, x.callerDefinition(m), m.Status})
-	}
-	slices.SortFunc(p.Group.Members, func(a, b packetMember) int { return cmp.Compare(a.WorkID, b.WorkID) })
-	for _, id := range item.LinkedFindingIDs {
-		l := x.byFind[id]
-		p.Linked = append(p.Linked, packetLink{l.WorkID, l.FindingID, l.Kind, l.Status})
-	}
-	slices.SortFunc(p.Linked, func(a, b packetLink) int { return cmp.Compare(a.WorkID, b.WorkID) })
-	p.SameOperation, p.SameOmitted = x.sameOperation(item, u)
 	return p
 }
 

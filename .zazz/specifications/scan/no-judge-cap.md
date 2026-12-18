@@ -148,13 +148,16 @@ on `scan-shared-code`.
   known limits of the text guard, because no document has them: "Cap judged findings at once to 20" passes, and "The provider
   enforces a rate limit on model requests" is a false alarm.
 - 2026-12-18: A scan that stops (an account failure, an unresponsive model or an ended context) no
-  longer gives the request-limit reason to records it did not send (zazzcode/zazzles#355). The scheduler
-  decides per group, at the moment its next member would be sent: a stopped scan first, then no free
-  use slot. Records a stop kept from being sent say `not sent: the scan stopped after <cause>` (before:
-  `judge limit: stopped after <cause>`). The notice for a report whose records carry the request-limit
-  reason without a `Limited test run:` limitation is removed with its "Limited run" title, by this
-  search: `git grep -n JudgeRequestLimitReason -- scan agent ':!*_test.go'` finds two writers, both in
-  `scan/internal/judge/schedule.go` and both needing a binding limit; without `--judge-limit` the limit
-  is `math.MaxInt32`, and with it the CLI always saves the limitation when a record was left unjudged;
-  `runAnalysis`, the one path that passed a limit without that marker, had no caller and is removed.
-  Older saved reports are not read for compatibility.
+  longer gives the request-limit reason to records it did not send (zazzcode/zazzles#355). The
+  scheduler decides per group, at the moment its next member would be sent: a stopped scan first,
+  then no free use slot. Records that an account failure or an unresponsive model kept from being
+  sent say `not sent: the scan stopped after <cause>` (before:
+  `judge limit: stopped after <cause>`); records of an ended context keep
+  `judge limit: pacing canceled: <error>`, and a record refused before HTTP (request size or TPM)
+  keeps its own refusal whatever its rank. The notice for a report whose records carry the
+  request-limit reason without a `Limited test run:` limitation is removed with its "Limited run"
+  title, by this search: `git grep -n JudgeRequestLimitReason -- scan agent ':!*_test.go'` finds two
+  writers, both in `scan/internal/judge/schedule.go` and both needing a binding limit; without
+  `--judge-limit` the limit is `math.MaxInt32`, and with it the CLI always saves the limitation when
+  a record was left unjudged; `runAnalysis`, the one path that passed a limit without that marker,
+  had no caller and is removed. Older saved reports are not read for compatibility.

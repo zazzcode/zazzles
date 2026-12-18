@@ -42,7 +42,8 @@ alone.
 
 Give the implementer the `scan-packet` output for the selected `work_id`
 values, `.zazzles/standards/project-preferences.md`, the applicable project
-rules and ordinary behavior tests. The
+rules and ordinary behavior tests. Hand over the output as a saved file, by
+its path and with the [reading rule](#read-packet-v2), never as pasted text. The
 packet is the scanner hand-off and adds no work. A hold's `to_verify` text
 names evidence for the operator to obtain and is not proof.
 `same_operation` lists only callers the saved report has a use for. Keep
@@ -125,15 +126,40 @@ call, and the provider's separate confidence figure was 0.23.
 
 ## Read packet v2
 
+A v2 response for one record is mostly context and usually larger than v1.
+Save it to a file. Read `packets` first, then only the rows that the item
+names: its entry, its locations, and the callers of its place when you plan
+the repair.
+
+```sh
+jq '. as $r | .packets[] | . as $p | {item: $p,
+  entry: ($r.entries[] | select(.id == $p.entry_id)),
+  locations: ([$p.evidence[].location, $p.blockers[].at, $p.operation.location,
+    $p.caller.definition, $p.caller.registration] | map(values) | unique
+    | map({key: tostring, value: $r.locations[.]}) | from_entries)}' packet.json
+```
+
 - **`packets`** is the selected work. Every other table is context and
   assigns nothing. `members` says which records are `selected`.
 - **Positions.** `location`, `definition`, `registration` and `at` are
   positions in `locations`; `linked`, `members` and `other_members` are
   positions in `members`; `site` and `group.roster` are positions in `sites`
   and `groups`. An item's own row is also in its site: leave it out when
-  you read the others. `entry_id` names a row of `entries`.
-- **`context_complete: false`** means a list was cut to its limit. Its
-  `…_omitted` count says by how much.
+  you read the others. An item's or a member's `entry_id` names a row of
+  `entries`. An entry of a place without a record there, and an ID in
+  `siblings_without`, can have no row: find its route by that `id` in the
+  `entries` records of `findings.json`.
+- **`context_complete: false`** means that the response leaves out a row of
+  some list. The list's `…_omitted` count says how many. Get them by the list:
+  - callers of a card (`cards`, its `places`): all pages of `card_ids`;
+  - any other place, and `linked`: packet v1 for the same work ID;
+  - `groups`: packet v1 for the representative, which lists its members;
+  - `sites` and the item's `same_operation_omitted`: the `uses` of
+    `findings.json` with the same `sink.span`;
+  - `functions[].other_members`: the `uses` with the same `function_id`;
+  - entries of `applications` and `setting_groups`: `applications[].entry_ids`
+    and `uses[].setting_scope.entry_ids` of `findings.json`;
+  - `evidence_omitted`: the item's own `use_id` in `uses`.
 - **`protection_answer`** is the answer of this record's own check, for its
   own claim: `protects`, `does_not_protect` or `not_judged`. When
   `answer_with_status` is true, say it only with the record's status and its

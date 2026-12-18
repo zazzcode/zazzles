@@ -435,7 +435,7 @@ A problem on a card is queried like any other finding:
 | The full evidence of one record | `scan-packet` with that work ID, or the intake by work, finding or use ID |
 | Everything one caller has | `scan-packet` with `entry_ids` |
 | Every record of the card | `scan-packet` v2 with `card_ids`, in pages |
-| Every record of a setting group | `scan-packet` with the `work_ids` of its line |
+| Every record of a setting group | `scan-packet` with the `work_ids` of its line, at most 256 in one request |
 
 Save the response and read it with `jq`. Do not put the packet of a whole
 card into a model's context.
@@ -646,6 +646,20 @@ response. See the [v2 schema](schema/zazzles.agent.scan-packet.v2.schema.json).
 Select with one of `work_ids`, `entry_ids` or `card_ids`. Only `card_ids`
 comes in pages: the response holds 256 items and `next_cursor`.
 
+**Save it, then read the item first.** A v2 response for one record is
+mostly context and usually larger than packet v1. Give an implementer the
+path of the saved file, not its text. Read `packets` first, then the rows
+that the item names.
+
+```sh
+# Each selected item with its entry and the locations it points to
+jq '. as $r | .packets[] | . as $p | {item: $p,
+  entry: ($r.entries[] | select(.id == $p.entry_id)),
+  locations: ([$p.evidence[].location, $p.blockers[].at, $p.operation.location,
+    $p.caller.definition, $p.caller.registration] | map(values) | unique
+    | map({key: tostring, value: $r.locations[.]}) | from_entries)}' private/packet.json
+```
+
 **Selected work and context.** Only `packets` is selected work. `members`
 has one row for every record the response refers to, with `selected`. A
 member that is not selected is context: request its packet before you
@@ -655,9 +669,22 @@ change the place, and never record a result for it from this response.
 Each cut list has its total and how many it left out, such as
 `members_total` and `members_omitted`, and `context_complete` is false.
 The counts of `cards`, `applications`, `setting_groups` and `repair_order`
-always cover the whole report. Find omitted callers with `card_ids`, or
-with the [shared code list](../scan/findings-schema.md#shared-code) of the
-original report.
+always cover the whole report. Where the rest of a cut list is:
+
+| Cut list | The rest |
+| --- | --- |
+| Callers of a card: `cards`, its `places` | Every page of `card_ids` |
+| Any other place, `linked` | Packet v1 for the same work ID, or the [shared code list](../scan/findings-schema.md#shared-code) of the report |
+| `groups` | Packet v1 for the representative |
+| `sites`, `same_operation_omitted` | `uses` of `findings.json` with the same `sink.span` |
+| `functions[].other_members` | `uses` of `findings.json` with the same `function_id` |
+| Entries of `applications`, `setting_groups` | `applications[].entry_ids` and `uses[].setting_scope.entry_ids` of `findings.json` |
+| `evidence_omitted` | The record's `use_id` in `uses` of `findings.json` |
+
+A place names every entry without a record there, in `entries` or in
+`siblings_without`, by its ID alone, so no limit cuts them. Such an ID can
+have no row in the response's `entries`: find its route by `id` in the
+`entries` of `findings.json`.
 
 | Key | What it holds |
 | --- | --- |
@@ -1202,7 +1229,8 @@ and each typed catalog record has a 32 MiB limit.
 A packet holds at most 256 selected items and an index page 256 lines.
 Around the selected items, packet v2 lists at most 128 more entries and 512
 more records for each function, card, place or other list, and 1,024 more
-entries and 4,096 more records in all.
+entries and 4,096 more records in all. Entries that a place names by ID alone
+do not count.
 Individual manifests and findings follow the
 [Scan pair limits](../scan/findings-schema.md#offline-validation). The
 reader rejects an over-limit request atomically with `size_limit`.

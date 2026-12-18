@@ -17,10 +17,12 @@ Ask for `zazzles.agent.scan-packet/v2` ([how to select](sources.md#plan-and-sele
   each with the work IDs this response holds. `functions[].other_members` is other work in the same function.
 - **`members`** has one row for every record named in the response. Only `selected: true` is your work. Request the
   packet of any other caller and read it before you change the place.
-- **`context_complete: false`** means a list was cut. Read its `…_omitted` count and fetch the rest with `card_ids`
-  before you say that you know every caller. `entries_total` and `outcomes` always cover the whole report.
-- **`places[].entries`** can hold an entry without a member, and `siblings_without` names entries in the same folders
-  without the wrapper. They may bypass it: read and prove them like any other caller.
+- **`context_complete: false`** means a list was cut. Get [the rest of that list](sources.md#read-packet-v2) before you
+  say that you know every caller: `card_ids` brings a card's callers only. `entries_total` and `outcomes` always cover
+  the whole report.
+- **`places[].entries`** can hold an entry without a member, and `siblings_without` names every entry in the same folders
+  without a listed wrapper. They may bypass it: read and prove them like any other caller. Both can be IDs without a row
+  in `entries`: find the route by `id` in `findings.json`, as for v1 below.
 - **`protections`** lists lines that run for an entry. A line that runs is not shown to protect. Read the record's own
   `protection_answer`, which holds for its own claim only.
 - `shared_code_notes` limits these lists as described below. None of them is complete: search the code.

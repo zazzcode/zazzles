@@ -7,13 +7,25 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
-// CallableLabel says whether a syntax node is a callable (a function, a
-// method, an arrow function, a lambda or a closure) and, for one, the label
-// that the language's own syntax gives it: the declared name, or the name or
-// fixed member that it is bound to, as written. An empty label is a callable
-// without a name. Each adapter supplies one from its grammar; it names no
-// framework or library.
-type CallableLabel func(n *sitter.Node) (callable bool, label string)
+// Callable is a callable syntax node (a function, a method, an arrow
+// function, a lambda, a closure or a property hook) as its adapter reads it:
+// the label that the language's own syntax gives it, as written, or "" for a
+// callable without a name, and its parameters and body. The parameters and
+// the body hold the callable's own code; its name, its decorators or
+// attributes and a computed key are written outside them and run with the
+// definition, not with the callable.
+type Callable struct {
+	Label            string
+	Parameters, Body *sitter.Node
+}
+
+// CallableLabel returns the callable that a syntax node is, or false. Each
+// adapter supplies one from its grammar; it names no framework or library.
+type CallableLabel func(n *sitter.Node) (Callable, bool)
+
+// Decorator reports a decorator or attribute node of a grammar: syntax
+// attached to a definition or to a parameter that runs with the definition.
+type Decorator func(n *sitter.Node) bool
 
 // enclosingStepLimit bounds the climb from an operation to its callable.
 const enclosingStepLimit = 4096
@@ -23,14 +35,16 @@ const enclosingStepLimit = 4096
 const nameTargetBytes = 480
 
 // NameTarget is the one rule by which a callable bound by a plain assignment
-// or declaration gets a name. It returns the label of the left side when
-// that side consists of name tokens only: every leaf of its subtree, comments
-// and other extras aside, is a token for which name reports true, given the
-// kind of the token before it ("" for the first). The label is those tokens
-// joined as written, without the white space or comments between them. A
-// side with a syntax error or any other token, such as a bracket, a call, a
-// string or a computed part, gives none, and so does a label that cannot be
-// saved. Each adapter supplies the name tokens of its grammar.
+// or declaration, or written under a key, gets a name; a key is read as a
+// left side. It returns the label of the left side when that side consists
+// of name tokens only: every leaf of its subtree, comments and other extras
+// aside, is a token for which name reports true, given the kind of the token
+// before it ("" for the first). The label is those tokens joined as written,
+// without the white space or comments between them. A side with a syntax
+// error or any other token, such as a bracket, a call, a string, a number or
+// a computed part, gives none, and so does a label that cannot be saved. The
+// walk stops once the label passes 480 bytes. Each adapter supplies the name
+// tokens of its grammar.
 func NameTarget(left *sitter.Node, src []byte, name func(kind, prev string) bool) (string, bool) {
 	if left == nil || left.HasError() {
 		return "", false
@@ -63,36 +77,68 @@ func NameTarget(left *sitter.Node, src []byte, name func(kind, prev string) bool
 }
 
 // EnclosingCallable climbs from the smallest named node that covers the bytes
-// [start, end) to the first callable and returns it with its label. The node
-// itself counts, so an operation that is a whole function names that
-// function. ok is false when that callable has no label, a label that cannot
-// be saved or a syntax error: the search never goes further up, because the
-// work of an unnamed callable is not its wrapper's. It is false too for code
-// outside any callable and past the step bound. steps counts the nodes
-// visited.
-func EnclosingCallable(root *sitter.Node, start, end uint, label CallableLabel) (fn *sitter.Node, name string, ok bool, steps int) {
+// [start, end) to the first callable that holds the operation as its own code
+// and returns it with its label. An operation is a callable's own code when
+// it is the callable itself, lies in its body, or lies in its parameters and
+// not in a decorator attached to one of them. An operation in the callable's
+// name, its decorators or attributes, or a computed key is not, so the climb
+// goes on past that callable to the one around the definition. ok is false
+// when the callable found has no label, a label that cannot be saved or a
+// syntax error: the search never goes further up, because the work of an
+// unnamed callable is not its wrapper's. It is false too for code outside any
+// callable and past the step bound. steps counts the nodes visited.
+func EnclosingCallable(root *sitter.Node, start, end uint, label CallableLabel, decorator Decorator) (fn *sitter.Node, name string, ok bool, steps int) {
 	n := root.NamedDescendantForByteRange(start, end)
+	var decorators []*sitter.Node
 	for ; n != nil && steps < enclosingStepLimit; n = n.Parent() {
 		steps++
-		callable, text := label(n)
-		if !callable {
+		if decorator != nil && decorator(n) {
+			decorators = append(decorators, n)
+		}
+		c, callable := label(n)
+		if !callable || !ownCode(n, c, start, end, decorators) {
 			continue
 		}
-		if text == "" || !analysis.ValidFunctionLabel(text) || n.HasError() || n.StartByte() > start || end > n.EndByte() {
+		if c.Label == "" || !analysis.ValidFunctionLabel(c.Label) || n.HasError() || n.StartByte() > start || end > n.EndByte() {
 			return nil, "", false, steps
 		}
-		return n, text, true, steps
+		return n, c.Label, true, steps
 	}
 	return nil, "", false, steps
 }
 
+// ownCode reports whether the bytes [start, end) are the callable n's own
+// code: n itself, or within its body, or within its parameters and outside
+// a decorator attached to one of them. decorators are the decorator nodes
+// climbed through so far.
+func ownCode(n *sitter.Node, c Callable, start, end uint, decorators []*sitter.Node) bool {
+	within := func(part *sitter.Node) bool {
+		return part != nil && part.StartByte() <= start && end <= part.EndByte()
+	}
+	switch {
+	case start <= n.StartByte() && n.EndByte() <= end, within(c.Body):
+		return true
+	case !within(c.Parameters):
+		return false
+	}
+	for _, d := range decorators {
+		if parameter := d.Parent(); parameter != nil {
+			if list := parameter.Parent(); list != nil && list.Id() == c.Parameters.Id() {
+				return false
+			}
+		}
+	}
+	return true
+}
+
 // FunctionSource is a parsed file of an adapter: the root of its live tree,
 // whose byte offsets are the file's, the SHA-256 of the file's bytes, and the
-// adapter's labels for it.
+// adapter's callables and decorators for it.
 type FunctionSource struct {
-	Root   *sitter.Node
-	SHA256 string
-	Label  CallableLabel
+	Root      *sitter.Node
+	SHA256    string
+	Label     CallableLabel
+	Decorator Decorator
 }
 
 // FunctionCounts are the costs of AttachFunctions, for tests: syntax nodes
@@ -140,7 +186,7 @@ func AttachFunctions(out *analysis.AnalysisReport, from int, source func(file st
 			}
 			if f != nil && f.SHA256 == u.Sink.SHA256 && s.EndByte <= int(f.Root.EndByte()) {
 				counts.Lookups++
-				n, name, ok, steps := EnclosingCallable(f.Root, uint(s.StartByte), uint(s.EndByte), f.Label)
+				n, name, ok, steps := EnclosingCallable(f.Root, uint(s.StartByte), uint(s.EndByte), f.Label, f.Decorator)
 				counts.Nodes += steps
 				if ok {
 					at := Span(s.File, n)

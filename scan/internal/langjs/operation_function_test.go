@@ -10,7 +10,10 @@ import (
 
 // TestOperationFunctionJS names the callable around the first sink() of each
 // source, by the syntax of JavaScript, TypeScript and TSX: the label and the
-// exact bytes of the callable, or no function. The forms include those that
+// exact bytes of the callable, or no function. A key names a callable only
+// when it is a name, as an assignment target does, and a decorator, a
+// parameter decorator or a computed key is not the code of the callable it
+// is attached to. The forms include those that
 // give no use today, so naming is tested on the parsed span itself.
 func TestOperationFunctionJS(t *testing.T) {
 	parsers, err := newParsers()
@@ -37,10 +40,16 @@ func TestOperationFunctionJS(t *testing.T) {
 		{"bound function expression", "a.js", "var f = function () { sink(); };", "f", "function () { sink(); }"},
 		{"exported bound arrow", "a.ts", "export const f = () => { sink(); };", "f", "() => { sink(); }"},
 		{"assigned identifier", "a.js", "let f;\nf = () => { sink(); };", "f", "() => { sink(); }"},
-		{"fixed key", "a.js", "const o = { key: () => { sink(); } };", "key", "() => { sink(); }"},
-		{"string key", "a.js", "const o = { 'q-r': function () { sink(); } };", "q-r", "function () { sink(); }"},
+		{"identifier key", "a.js", "const o = { key: () => { sink(); } };", "key", "() => { sink(); }"},
 		{"class field", "a.js", "class A { field = () => { sink(); }; }", "A.field", "() => { sink(); }"},
 		{"typed class field", "a.ts", "class A { private field = (): void => { sink(); }; }", "A.field", "(): void => { sink(); }"},
+		{"parameter default", "a.js", "function f(x = sink()) {}", "f", "function f(x = sink()) {}"},
+		{"declared name of 120 characters", "a.js", "function " + strings.Repeat("a", 120) + "() { sink(); }", strings.Repeat("a", 120), "function " + strings.Repeat("a", 120) + "() { sink(); }"},
+		{"class decorator in a method", "a.ts", "class B { run() { @Mark(sink()) class A {} } }", "B.run", "run() { @Mark(sink()) class A {} }"},
+		{"method decorator in a method", "a.js", "class B { run() { class A { @Use(sink()) m() {} } } }", "B.run", "run() { class A { @Use(sink()) m() {} } }"},
+		{"typescript method decorator in a method", "a.ts", "class B { run() { class A { @Use(sink()) m() {} } } }", "B.run", "run() { class A { @Use(sink()) m() {} } }"},
+		{"parameter decorator in a method", "a.ts", "class B { run() { class A { m(@Body(sink()) b: string) {} } } }", "B.run", "run() { class A { m(@Body(sink()) b: string) {} } }"},
+		{"computed method key in a method", "a.js", "class B { run() { class A { [sink()]() {} } } }", "B.run", "run() { class A { [sink()]() {} } }"},
 		{"default function", "a.js", "export default function () { sink(); }", "default", "function () { sink(); }"},
 		{"default arrow", "a.ts", "export default async (req: Request) => { sink(); };", "default", "async (req: Request) => { sink(); }"},
 		{"as wrapper", "a.ts", "const f = (() => { sink(); }) as Handler;", "f", "() => { sink(); }"},
@@ -63,6 +72,16 @@ func TestOperationFunctionJS(t *testing.T) {
 		{"returned function", "a.ts", "export function login() { return (req, res) => { sink(); }; }", "", ""},
 		{"arrow returned by an arrow", "a.js", "const make = () => () => { sink(); };", "", ""},
 		{"computed key", "a.js", "const o = { [k]: () => { sink(); } };", "", ""},
+		{"string key", "a.js", "const o = { 'q-r': function () { sink(); } };", "", ""},
+		{"number key", "a.js", "const o = { 1: () => { sink(); } };", "", ""},
+		{"string method key", "a.js", "class A { 'q-r'() { sink(); } }", "", ""},
+		{"string field key", "a.ts", "class A { 'q-r' = () => { sink(); }; }", "", ""},
+		{"declared name of 121 characters", "a.js", "function " + strings.Repeat("a", 121) + "() { sink(); }", "", ""},
+		{"name target of 121 characters", "a.js", "exports." + strings.Repeat("a", 113) + " = () => { sink(); };", "", ""},
+		{"method decorator", "a.js", "class A { @Use(sink()) m() {} }", "", ""},
+		{"typescript method decorator", "a.ts", "class A { @Use(sink()) m() {} }", "", ""},
+		{"parameter decorator", "a.ts", "class A { m(@Body(sink()) b: string) {} }", "", ""},
+		{"javascript parameter decorator", "a.js", "class A { m(@Body(sink()) b) {} }", "", ""},
 		{"computed method", "a.js", "class A { [k]() { sink(); } }", "", ""},
 		{"computed member target", "a.js", "obj[k] = () => { sink(); };", "", ""},
 		{"empty method key", "a.js", "class A { ''() { sink(); } }", "", ""},
@@ -87,9 +106,9 @@ func TestOperationFunctionJS(t *testing.T) {
 			tree := parsers.forPath(c.file).Parse(src, nil)
 			defer tree.Close()
 			start := strings.Index(c.src, "sink()")
-			fn, label, ok, _ := parse.EnclosingCallable(tree.RootNode(), uint(start), uint(start+len("sink()")), func(n *sitter.Node) (bool, string) {
-				return jsCallableLabel(n, src)
-			})
+			fn, label, ok, _ := parse.EnclosingCallable(tree.RootNode(), uint(start), uint(start+len("sink()")), func(n *sitter.Node) (parse.Callable, bool) {
+				return jsCallable(n, src)
+			}, jsDecorator)
 			got := ""
 			if ok {
 				got = c.src[fn.StartByte():fn.EndByte()]

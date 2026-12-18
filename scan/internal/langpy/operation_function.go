@@ -14,47 +14,51 @@ func (s *pythonSet) attachFunctions(out *analysis.AnalysisReport, from int) erro
 		if m == nil || m.tree == nil {
 			return parse.FunctionSource{}, false
 		}
-		return parse.FunctionSource{Root: m.tree.RootNode(), SHA256: m.hash, Label: func(n *sitter.Node) (bool, string) {
-			return pyCallableLabel(n, m.src)
+		return parse.FunctionSource{Root: m.tree.RootNode(), SHA256: m.hash, Label: func(n *sitter.Node) (parse.Callable, bool) {
+			return pyCallable(n, m.src)
 		}}, true
 	})
 	return err
 }
 
-// pyCallableLabel says whether a Python node is a callable and gives the
-// label its own syntax gives it, or "" for an unnamed one: a def by its name,
-// as Class.name when the nearest class or function around it is a class; a
-// lambda by the left side of the plain assignment whose value it is, by
-// parse.NameTarget: one identifier in the same way as a def, or an attribute
-// of names (obj.cb, self.handler) as written. Any other lambda, such as one
-// in a call's arguments, a returned one or one after :=, has no label.
-func pyCallableLabel(n *sitter.Node, src []byte) (bool, string) {
+// pyCallable says whether a Python node is a callable and gives the label
+// its own syntax gives it, or "" for an unnamed one, with its parameters and
+// body: a def by its name, as Class.name when the nearest class or function
+// around it is a class; a lambda by the left side of the plain assignment
+// whose value it is, by parse.NameTarget: one identifier in the same way as a
+// def, or an attribute of names (obj.cb, self.handler) as written. Any other
+// lambda, such as one in a call's arguments, a returned one or one after :=,
+// has no label. Python writes a decorator before the def, outside its
+// parameters and body, and has none on a parameter, so the adapter gives
+// parse no decorator test.
+func pyCallable(n *sitter.Node, src []byte) (parse.Callable, bool) {
+	c := parse.Callable{Parameters: n.ChildByFieldName("parameters"), Body: n.ChildByFieldName("body")}
 	switch n.Kind() {
 	case "function_definition":
-		name := n.ChildByFieldName("name")
-		if name == nil {
-			return true, ""
+		if name := n.ChildByFieldName("name"); name != nil {
+			c.Label = pyOwner(n, src) + pyNodeText(name, src)
 		}
-		return true, pyOwner(n, src) + pyNodeText(name, src)
 	case "lambda":
 		value, p := n, n.Parent()
 		for p != nil && p.Kind() == "parenthesized_expression" {
 			value, p = p, p.Parent()
 		}
 		if p == nil || p.Kind() != "assignment" {
-			return true, ""
+			break
 		}
 		right, left := p.ChildByFieldName("right"), p.ChildByFieldName("left")
 		if right == nil || left == nil || right.StartByte() != value.StartByte() || right.EndByte() != value.EndByte() {
-			return true, ""
+			break
 		}
 		label, ok := parse.NameTarget(left, src, pyNameToken)
 		if ok && left.Kind() == "identifier" {
 			label = pyOwner(n, src) + label
 		}
-		return true, label
+		c.Label = label
+	default:
+		return parse.Callable{}, false
 	}
-	return false, ""
+	return c, true
 }
 
 func pyNodeText(n *sitter.Node, src []byte) string { return string(src[n.StartByte():n.EndByte()]) }

@@ -32,6 +32,8 @@ func TestOperationFunctionPython(t *testing.T) {
 		{"function in a method", "class C:\n    def m(self):\n        def inner():\n            sink()\n", "inner", "def inner():\n            sink()"},
 		{"default value", "def f(x=sink()):\n    pass\n", "f", "def f(x=sink()):\n    pass"},
 		{"comprehension", "def f(y):\n    return [sink() for i in y]\n", "f", "def f(y):\n    return [sink() for i in y]"},
+		{"declared name of 120 characters", "def " + strings.Repeat("a", 120) + "():\n    sink()\n", strings.Repeat("a", 120), "def " + strings.Repeat("a", 120) + "():\n    sink()"},
+		{"decorator argument in a function", "def run():\n    @deco(sink())\n    def f():\n        pass\n", "run", "def run():\n    @deco(sink())\n    def f():\n        pass"},
 		{"assigned lambda", "handler = lambda e: sink()\n", "handler", "lambda e: sink()"},
 		{"annotated lambda", "h: T = lambda: sink()\n", "h", "lambda: sink()"},
 		{"parenthesized lambda", "w = (lambda: sink())\n", "w", "lambda: sink()"},
@@ -53,6 +55,7 @@ func TestOperationFunctionPython(t *testing.T) {
 		{"module code", "sink()\n", "", ""},
 		{"class body", "class C:\n    x = sink()\n", "", ""},
 		{"decorator argument", "@deco(sink())\ndef f():\n    pass\n", "", ""},
+		{"declared name of 121 characters", "def " + strings.Repeat("a", 121) + "():\n    sink()\n", "", ""},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -60,9 +63,9 @@ func TestOperationFunctionPython(t *testing.T) {
 			tree := parser.Parse(src, nil)
 			defer tree.Close()
 			start := strings.Index(c.src, "sink()")
-			fn, label, ok, _ := parse.EnclosingCallable(tree.RootNode(), uint(start), uint(start+len("sink()")), func(n *sitter.Node) (bool, string) {
-				return pyCallableLabel(n, src)
-			})
+			fn, label, ok, _ := parse.EnclosingCallable(tree.RootNode(), uint(start), uint(start+len("sink()")), func(n *sitter.Node) (parse.Callable, bool) {
+				return pyCallable(n, src)
+			}, nil)
 			got := ""
 			if ok {
 				got = c.src[fn.StartByte():fn.EndByte()]

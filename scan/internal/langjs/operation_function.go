@@ -14,54 +14,62 @@ func (s *moduleSet) attachFunctions(out *analysis.AnalysisReport, from int) erro
 		if m == nil || m.tree == nil {
 			return parse.FunctionSource{}, false
 		}
-		return parse.FunctionSource{Root: m.tree.RootNode(), SHA256: m.hash, Label: func(n *sitter.Node) (bool, string) {
-			return jsCallableLabel(n, m.src)
-		}}, true
+		return parse.FunctionSource{Root: m.tree.RootNode(), SHA256: m.hash, Label: func(n *sitter.Node) (parse.Callable, bool) {
+			return jsCallable(n, m.src)
+		}, Decorator: jsDecorator}, true
 	})
 	return err
 }
 
-// jsCallableLabel says whether a JavaScript or TypeScript node is a callable
-// and gives the label its own syntax gives it, or "" for an unnamed one:
+// jsCallable says whether a JavaScript or TypeScript node is a callable and
+// gives the label its own syntax gives it, or "" for an unnamed one, with its
+// parameters and body:
 //
 //   - a declared function by its name;
 //   - a method as Class.method, or by its key in an object literal or an
 //     unnamed class;
 //   - a function or arrow function by what it is bound to, looking through
 //     parentheses and type wrappers: the left side of a plain assignment or
-//     a declarator by parse.NameTarget (send, exports.send, this.#cache), a
-//     fixed key of an object literal, a class field as Class.field, or
-//     default for an unnamed default export; else by its own name if it has
-//     one, wherever it is written.
+//     a declarator (send, exports.send, this.#cache), the key of an object
+//     literal property, a class field as Class.field, or default for an
+//     unnamed default export; else by its own name if it has one, wherever
+//     it is written.
 //
-// A callable without a name of its own that is written in a call's
-// arguments, returned, in an array, behind a computed or empty key, after a
-// logical or other compound assignment (x ||= ...), after export = or in any
-// other place has no label.
-func jsCallableLabel(n *sitter.Node, src []byte) (bool, string) {
+// Every key and left side is read by the one rule parse.NameTarget, so a key
+// names a callable only when it is a name: a string, number or computed key
+// gives none. A callable without a name of its own that is written in a
+// call's arguments, returned, in an array, after a logical or other compound
+// assignment (x ||= ...), after export = or in any other place has no label.
+func jsCallable(n *sitter.Node, src []byte) (parse.Callable, bool) {
+	c := parse.Callable{Parameters: n.ChildByFieldName("parameters"), Body: n.ChildByFieldName("body")}
+	if c.Parameters == nil {
+		c.Parameters = n.ChildByFieldName("parameter")
+	}
 	switch n.Kind() {
 	case "function_declaration", "generator_function_declaration":
 		if id := n.ChildByFieldName("name"); id != nil {
-			return true, jsText(id, src)
+			c.Label = jsText(id, src)
+		} else {
+			c.Label = jsDefaultExport(n)
 		}
-		return true, jsDefaultExport(n)
 	case "method_definition":
-		key, ok := jsFixedKey(n.ChildByFieldName("name"), src)
-		if !ok {
-			return true, ""
+		if key := jsTarget(n.ChildByFieldName("name"), src); key != "" {
+			c.Label = jsClassOwner(n.Parent(), src) + key
 		}
-		return true, jsClassOwner(n.Parent(), src) + key
 	case "function_expression", "function", "generator_function", "arrow_function":
-		if name := jsBinding(n, src); name != "" {
-			return true, name
+		c.Label = jsBinding(n, src)
+		if id := n.ChildByFieldName("name"); c.Label == "" && id != nil && n.Kind() != "arrow_function" {
+			c.Label = jsText(id, src)
 		}
-		if id := n.ChildByFieldName("name"); id != nil && n.Kind() != "arrow_function" {
-			return true, jsText(id, src)
-		}
-		return true, ""
+	default:
+		return parse.Callable{}, false
 	}
-	return false, ""
+	return c, true
 }
+
+// jsDecorator reports a decorator, attached to a class, a member or a
+// parameter.
+func jsDecorator(n *sitter.Node) bool { return n.Kind() == "decorator" }
 
 func jsText(n *sitter.Node, src []byte) string { return string(src[n.StartByte():n.EndByte()]) }
 
@@ -94,9 +102,7 @@ func jsBinding(n *sitter.Node, src []byte) string {
 		}
 	case "pair":
 		if jsSame(p.ChildByFieldName("value"), value) {
-			if key, ok := jsFixedKey(p.ChildByFieldName("key"), src); ok {
-				return key
-			}
+			return jsTarget(p.ChildByFieldName("key"), src)
 		}
 	case "field_definition", "public_field_definition":
 		if !jsSame(p.ChildByFieldName("value"), value) {
@@ -106,7 +112,7 @@ func jsBinding(n *sitter.Node, src []byte) string {
 		if k == nil {
 			k = p.ChildByFieldName("name")
 		}
-		if key, ok := jsFixedKey(k, src); ok {
+		if key := jsTarget(k, src); key != "" {
 			return jsClassOwner(p.Parent(), src) + key
 		}
 	case "export_statement":
@@ -130,7 +136,7 @@ func jsDefaultExport(n *sitter.Node) string {
 	return ""
 }
 
-// jsTarget is the label of a name target (parse.NameTarget), or "".
+// jsTarget is the label of a name target or key (parse.NameTarget), or "".
 func jsTarget(left *sitter.Node, src []byte) string {
 	label, _ := parse.NameTarget(left, src, jsNameToken)
 	return label
@@ -144,24 +150,6 @@ func jsNameToken(kind, _ string) bool {
 		return true
 	}
 	return false
-}
-
-// jsFixedKey returns a key that the source writes as a fixed name, string or
-// number. A computed key and an empty string have none.
-func jsFixedKey(k *sitter.Node, src []byte) (string, bool) {
-	if k == nil {
-		return "", false
-	}
-	switch k.Kind() {
-	case "property_identifier", "private_property_identifier", "identifier", "number":
-		return jsText(k, src), true
-	case "string":
-		text := jsText(k, src)
-		if len(text) > 2 {
-			return text[1 : len(text)-1], true
-		}
-	}
-	return "", false
 }
 
 // jsClassOwner returns "Class." for a member of a class body whose class has

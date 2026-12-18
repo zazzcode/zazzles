@@ -213,22 +213,31 @@ two operations and point to one place in the code without reading the source.
 | `functions[].name` | The name as the source writes it, on one line of at most 120 characters: a declared name, `Class.method` (PHP `Class::method`, without the namespace), a function's own name, or the name it is assigned to, such as `handler`, `exports.index`, `this.load`, `$this->cb` or `self::$cb`. An unnamed default export is `default`. The name is a label, not an identity: two methods `execute` of one file are two rows. |
 | `functions[].span`, `sha256` | The whole function with its signature, and the digest of its file. It is the code around the operation, which can differ from the route handler; `callables[]` records the handler. |
 
-The function is the smallest one around the operation. A function assigned by a plain assignment or
-declaration (`=`, not `+=` or `||=`) is named by the left side when that side consists only of
-names: identifiers, property or member names, `this`, `self` or `$this`, and the operators between
-them, such as `.`, `->` and `::`. The name joins them as written, without spaces, line breaks or
-comments, so `$this` on one line and `->cb` on the next is `$this->cb`. A computed part, an index, a call or a string on
-the left side gives none. A function with a name of its own, such as `function namedHandler() {}`,
-has that name wherever it is written.
+The function is the smallest one whose own code holds the operation: the operation lies in its
+parameters or its body. Decorators and attributes attached to a function, a method, a class or a
+parameter, a computed key and the name are outside the function they are attached to, because they
+run when the definition runs. So `@Use(check())` on a method, `@Body(check())` on one of its
+parameters, `#[Route(check())]` on a PHP method and `@app.route(check())` on a Python function
+belong to the function around the definition, or to none at file level.
+
+A function assigned by a plain assignment or declaration (`=`, not `+=` or `||=`) is named by the
+left side when that side consists only of names: identifiers, property or member names, `this`,
+`self` or `$this`, and the operators between them, such as `.`, `->` and `::`. The name joins them
+as written, without spaces, line breaks or comments, so `$this` on one line and `->cb` on the next is
+`$this->cb`. A computed part, an index, a call or a string on the left side gives none. The key of
+an object-literal property, a method or a class field is read by the same rule:
+`{ ping: (req, res) => ... }` is `ping`, and a string, number or computed key, such as
+`{ 'run-cmd': function () {} }`, gives none. A function with a name of its own, such as `function namedHandler() {}`, has that name
+wherever it is written.
 
 A use has no `function_id` in exactly these cases:
 
-- the operation is outside any function: file-level or module code, a class body, a decorator's
-  arguments;
+- the operation is outside any function's own code: file-level or module code, a class body, and
+  the decorators and attributes of the definitions there;
 - the smallest function around it has no name. A callable without a name written in a call's
   arguments, such as a route handler or `items.forEach(...)`, or returned by another function, is
-  this case. The scanner does not look further out, because the outer function does not run that
-  code itself;
+  this case, and so is a PHP property hook (`get`, `set`). The scanner does not look further out,
+  because the outer function does not run that code itself;
 - that function contains a syntax error anywhere inside it. An unknown function is better than a
   wrong range;
 - its name cannot be saved: more than 120 characters, or more than one line;

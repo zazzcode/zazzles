@@ -14,26 +14,31 @@ import (
 // testCallableLabel names a JavaScript function declaration by its name and
 // leaves every other function without one, enough to test the neutral walk.
 func testCallableLabel(src []byte) CallableLabel {
-	return func(n *sitter.Node) (bool, string) {
+	return func(n *sitter.Node) (Callable, bool) {
+		c := Callable{Parameters: n.ChildByFieldName("parameters"), Body: n.ChildByFieldName("body")}
 		switch n.Kind() {
 		case "function_declaration":
 			name := n.ChildByFieldName("name")
-			return true, string(src[name.StartByte():name.EndByte()])
+			c.Label = string(src[name.StartByte():name.EndByte()])
 		case "arrow_function", "function_expression":
-			return true, ""
+		default:
+			return Callable{}, false
 		}
-		return false, ""
+		return c, true
 	}
 }
 
 // TestAttachFunctions gives the uses of one parsed file their function: two
 // operations of one function name one row, a repeated operation reuses its
-// look-up, an operation in an unnamed callback or at the top level names
-// none, and so does one in another revision of the file, in a file without a
+// look-up, an operation that is the whole function names it, an operation
+// in an unnamed callback, at the top level or in a
+// function whose name of 121 characters cannot be saved names none and adds
+// no row, and so does one in another revision of the file, in a file without a
 // tree or without a byte range. A use that names a function already and the
 // uses before from are left as they are.
 func TestAttachFunctions(t *testing.T) {
-	src := "const items = [];\nfunction notify(url) {\n  send(url);\n  items.forEach(i => send(i));\n  log(url);\n}\nsend('top');\n"
+	src := "const items = [];\nfunction notify(url) {\n  send(url);\n  items.forEach(i => send(i));\n  log(url);\n}\nsend('top');\n" +
+		"function " + strings.Repeat("a", 121) + "() { run(x); }\n"
 	parser, err := OpenParser(js.Language())
 	if err != nil {
 		t.Fatal(err)
@@ -57,6 +62,8 @@ func TestAttachFunctions(t *testing.T) {
 		use("template", "send(url)", "views/page.html", digest),
 		use("set", "log(url)", "lib/notify.js", digest),
 		{ID: "empty", Sink: analysis.Evidence{SHA256: digest, Span: analysis.Span{File: "lib/notify.js", StartByte: 40, EndByte: 40}}},
+		use("unsaveable", "run(x)", "lib/notify.js", digest),
+		use("whole", src[strings.Index(src, "function notify"):strings.Index(src, "\nsend('top')")], "lib/notify.js", digest),
 	}}
 	out.Uses[8].FunctionID = "fn:v1:kept"
 	counts, err := AttachFunctions(out, 1, func(file string) (FunctionSource, bool) {
@@ -73,17 +80,59 @@ func TestAttachFunctions(t *testing.T) {
 		t.Fatalf("rows %+v", out.Functions)
 	}
 	id := out.Functions[0].ID
-	want := map[string]string{"before": "", "first": id, "again": id, "second": id, "callback": "", "top": "", "revision": "", "template": "", "set": "fn:v1:kept", "empty": ""}
+	want := map[string]string{"before": "", "first": id, "again": id, "second": id, "callback": "", "top": "", "revision": "", "template": "", "set": "fn:v1:kept", "empty": "", "unsaveable": "", "whole": id}
 	for _, u := range out.Uses {
 		if u.FunctionID != want[u.ID] {
 			t.Errorf("%s: function %q, want %q", u.ID, u.FunctionID, want[u.ID])
 		}
 	}
-	if counts.Lookups != 4 || counts.Reused != 1 || counts.Rows != 1 || counts.Nodes == 0 {
+	if counts.Lookups != 6 || counts.Reused != 1 || counts.Rows != 1 || counts.Nodes == 0 {
 		t.Fatalf("counts %+v", counts)
 	}
 	empty := &analysis.AnalysisReport{}
 	if _, err := AttachFunctions(empty, 0, nil); err != nil || empty.Functions == nil {
 		t.Fatalf("a report without uses has table %v: %v", empty.Functions, err)
+	}
+}
+
+// TestNameTarget pins the two bounds of a name target: a label of 120
+// characters is a name and one of 121 is none, and a target past 480 bytes
+// is given up at that point, so a long target costs no more than a short one.
+func TestNameTarget(t *testing.T) {
+	parser, err := OpenParser(js.Language())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer parser.Close()
+	left := func(src string) (*sitter.Node, *sitter.Tree) {
+		tree := parser.Parse([]byte(src), nil)
+		return tree.RootNode().Child(0).Child(0).ChildByFieldName("left"), tree
+	}
+	name := func(kind, _ string) bool { return kind == "identifier" || kind == "property_identifier" || kind == "." }
+	for _, c := range []struct {
+		target, want string
+	}{
+		{strings.Repeat("a", 120), strings.Repeat("a", 120)},
+		{strings.Repeat("a", 121), ""},
+		{"o." + strings.Repeat("b", 118), "o." + strings.Repeat("b", 118)},
+		{"o." + strings.Repeat("b", 119), ""},
+	} {
+		src := c.target + " = () => {};"
+		n, tree := left(src)
+		got, ok := NameTarget(n, []byte(src), name)
+		tree.Close()
+		if got != c.want || ok != (c.want != "") {
+			t.Errorf("%d characters: %q %v, want %q", len(c.target), got, ok, c.want)
+		}
+	}
+	src := strings.Repeat("o.", 1000) + "x = () => {};"
+	n, tree := left(src)
+	defer tree.Close()
+	tokens := 0
+	if got, ok := NameTarget(n, []byte(src), func(kind, prev string) bool { tokens++; return name(kind, prev) }); ok || got != "" {
+		t.Fatalf("a target of 2001 tokens: %q", got)
+	}
+	if tokens > nameTargetBytes+1 {
+		t.Fatalf("a target of 2001 tokens read %d of them, past the bound of %d bytes", tokens, nameTargetBytes)
 	}
 }

@@ -192,7 +192,12 @@ entry of `function_entries.go`; no rule ties the two.
   is; a function expression with its own name keeps it there.
 - A callable bound by a plain assignment or declaration is named by one rule, `parse.NameTarget`: the left side's leaves, comments
   aside, must all be name tokens of the grammar, and the label joins them without white space. Each adapter gives only its
-  token kinds (`jsNameToken`, `pyNameToken`, `phpNameToken`), not a list of target forms.
+  token kinds (`jsNameToken`, `pyNameToken`, `phpNameToken`), not a list of target forms. The key of an object-literal
+  property, a method or a class field is read by the same rule, so a string, number or computed key gives none.
+- A callable holds an operation only as its own code: the operation is the callable, or lies in its body, or in its parameters
+  and not in a decorator attached to one of them (`parse.EnclosingCallable`). The adapter gives each callable's parameters and
+  body (`parse.Callable`) and which node kind is a decorator or attribute; the climb goes on past a callable whose name,
+  decorator or computed key holds the operation.
 - Each adapter attaches functions last, while its trees are open. The inline scripts of templates attach their own after the
   browser adapter, from the first use it added.
 - It changes no status, count, ID or request, and is not sent to the model. `scan/cli/operation_function_test.go` pins records,

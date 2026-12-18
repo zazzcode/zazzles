@@ -1,0 +1,788 @@
+{
+  "error 257 values": {
+    "exit": 1,
+    "stdout_bytes": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderr": "invalid_schema: invalid packet request\n"
+  },
+  "error both keys": {
+    "exit": 1,
+    "stdout_bytes": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderr": "invalid_schema: invalid packet request\n"
+  },
+  "error duplicate": {
+    "exit": 1,
+    "stdout_bytes": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderr": "invalid_schema: invalid packet request\n"
+  },
+  "error empty carry_forward": {
+    "exit": 1,
+    "stdout_bytes": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderr": "invalid_schema: invalid packet request\n"
+  },
+  "error empty selection": {
+    "exit": 1,
+    "stdout_bytes": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderr": "invalid_schema: invalid packet request\n"
+  },
+  "error missing bundle": {
+    "exit": 1,
+    "stdout_bytes": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderr": "file does not exist\n"
+  },
+  "error neither key": {
+    "exit": 1,
+    "stdout_bytes": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderr": "invalid_schema: invalid packet request\n"
+  },
+  "error nested capture": {
+    "exit": 1,
+    "stdout_bytes": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderr": "invalid_schema: invalid intake request\n"
+  },
+  "error no schema": {
+    "exit": 1,
+    "stdout_bytes": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderr": "invalid_schema: missing request member\n"
+  },
+  "error schema is no string": {
+    "exit": 1,
+    "stdout_bytes": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderr": "invalid_schema: request fields or types are invalid\n"
+  },
+  "error unknown entry ID": {
+    "exit": 1,
+    "stdout_bytes": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderr": "invalid_schema: unknown entry ID\n"
+  },
+  "error unknown key": {
+    "exit": 1,
+    "stdout_bytes": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderr": "invalid_schema: request fields or types are invalid\n"
+  },
+  "error unknown work ID": {
+    "exit": 1,
+    "stdout_bytes": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderr": "invalid_schema: unknown work ID\n"
+  },
+  "error unsorted": {
+    "exit": 1,
+    "stdout_bytes": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderr": "invalid_schema: invalid packet request\n"
+  },
+  "error version 0": {
+    "exit": 1,
+    "stdout_bytes": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderr": "invalid_schema: invalid packet request\n"
+  },
+  "error version 99": {
+    "exit": 1,
+    "stdout_bytes": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderr": "invalid_schema: invalid packet request\n"
+  },
+  "operation-function/capture-py inspect": {
+    "exit": 0,
+    "stdout_bytes": 18477,
+    "stdout_sha256": "9e82a7763f2fe99429cd46134d5f394c7112765d940861d358c11294be535e14",
+    "stderr": ""
+  },
+  "operation-function/capture-py inspect evidence": {
+    "exit": 0,
+    "stdout_bytes": 18477,
+    "stdout_sha256": "9e82a7763f2fe99429cd46134d5f394c7112765d940861d358c11294be535e14",
+    "stderr": ""
+  },
+  "operation-function/capture-py packet all entries": {
+    "exit": 0,
+    "stdout_bytes": 114218,
+    "stdout_sha256": "6853c24f08100eec70cf7b34a9dd6c850a84d23ad5bfe077c4dba807e890ce2e",
+    "stderr": ""
+  },
+  "operation-function/capture-py packet all work": {
+    "exit": 0,
+    "stdout_bytes": 114067,
+    "stdout_sha256": "389859424d261fc73be9ecc2a510e9708d11b2421491a67aa56fde9366ac1f66",
+    "stderr": ""
+  },
+  "operation-function/capture-py packet one entry": {
+    "exit": 0,
+    "stdout_bytes": 1581,
+    "stdout_sha256": "3df17389a2f1504b796b9c9ec5c639da6e6716c615cc2627540d95ab3164b617",
+    "stderr": ""
+  },
+  "operation-function/capture-py packet one work": {
+    "exit": 0,
+    "stdout_bytes": 9835,
+    "stdout_sha256": "da3e4b44a7bf0d79f60f9fc3cb103fb3754d014cb2544e249015e936e7b91f3d",
+    "stderr": ""
+  },
+  "operation-function/capture-ts inspect": {
+    "exit": 0,
+    "stdout_bytes": 24638,
+    "stdout_sha256": "22b6132ca29cd0960174e30fb0eb97d3728d653b3a940975da526840b94f1408",
+    "stderr": ""
+  },
+  "operation-function/capture-ts inspect evidence": {
+    "exit": 0,
+    "stdout_bytes": 24638,
+    "stdout_sha256": "22b6132ca29cd0960174e30fb0eb97d3728d653b3a940975da526840b94f1408",
+    "stderr": ""
+  },
+  "operation-function/capture-ts packet all entries": {
+    "exit": 0,
+    "stdout_bytes": 158154,
+    "stdout_sha256": "b3213dc405014e3f218c6c225a0b2019edceeb002511ebbbd03ccdee8db00c95",
+    "stderr": ""
+  },
+  "operation-function/capture-ts packet all work": {
+    "exit": 0,
+    "stdout_bytes": 158079,
+    "stdout_sha256": "370e782fb61790e330389b2bc78219d66b0de97869c6a1b7786512260b816b04",
+    "stderr": ""
+  },
+  "operation-function/capture-ts packet one entry": {
+    "exit": 0,
+    "stdout_bytes": 23669,
+    "stdout_sha256": "a6c52a6ee99ccfa019bd649a67c95bbe7ed22f7bdb1c4fa1e26e123e99c408d5",
+    "stderr": ""
+  },
+  "operation-function/capture-ts packet one work": {
+    "exit": 0,
+    "stdout_bytes": 15504,
+    "stdout_sha256": "c73993760c5aabb2f49c64ce7a91cbdd244a4e5e684419530483ff070dfbd114",
+    "stderr": ""
+  },
+  "pair compare": {
+    "exit": 2,
+    "stdout_bytes": 7511,
+    "stdout_sha256": "f61dea00d8ae3aa40f3026ba7b7db5f0a6f860a1f9febdc46410ae6e28f618f0",
+    "stderr": ""
+  },
+  "pair inspect bound": {
+    "exit": 0,
+    "stdout_bytes": 4661,
+    "stdout_sha256": "8de7a2e0f8bbe03a0c4ef390061752e2211cc96a6415dd08643a35782ed1ef37",
+    "stderr": ""
+  },
+  "pair locate": {
+    "exit": 0,
+    "stdout_bytes": 2021,
+    "stdout_sha256": "4b6dd9ed1df7a8a9344298d24b36ef3bb59389c0575144471fe3e5a84116788f",
+    "stderr": ""
+  },
+  "pair packet bound": {
+    "exit": 0,
+    "stdout_bytes": 34869,
+    "stdout_sha256": "1cdda4c17f70ee6e395f25135d126f76342b5665ecc388b1fc14cf17a247a1bc",
+    "stderr": ""
+  },
+  "pair packet held": {
+    "exit": 2,
+    "stdout_bytes": 34963,
+    "stdout_sha256": "862084f24edbf1c8c22c4281a361c2b341a7761d9a8c491b81344401f90b680b",
+    "stderr": ""
+  },
+  "pair verify batch": {
+    "exit": 2,
+    "stdout_bytes": 10885,
+    "stdout_sha256": "f8072bd9840a90b203944c034a55ec395a28e5e0b13e568b5ecde7c730626c4d",
+    "stderr": ""
+  },
+  "pair verify change": {
+    "exit": 0,
+    "stdout_bytes": 9698,
+    "stdout_sha256": "b6de32cc0c955657c443d0dd6b84432b792db8e19b224fcdef25814e3bc5755b",
+    "stderr": ""
+  },
+  "reference/after inspect": {
+    "exit": 0,
+    "stdout_bytes": 2993,
+    "stdout_sha256": "75297167f10aa677036cdcd177a5473793983a44415236b8f2909a7e65b755a4",
+    "stderr": ""
+  },
+  "reference/after inspect evidence": {
+    "exit": 0,
+    "stdout_bytes": 3280,
+    "stdout_sha256": "5f474dafd4e79a592b24584439dde687cf8f7850a90a425e185a9441f10885eb",
+    "stderr": ""
+  },
+  "reference/after packet all entries": {
+    "exit": 0,
+    "stdout_bytes": 15843,
+    "stdout_sha256": "a0be2a0a9e9f73c1cd2a5a86b830b735dcc124265111ec4358bb17f4b0311b1a",
+    "stderr": ""
+  },
+  "reference/after packet all work": {
+    "exit": 0,
+    "stdout_bytes": 15843,
+    "stdout_sha256": "a0be2a0a9e9f73c1cd2a5a86b830b735dcc124265111ec4358bb17f4b0311b1a",
+    "stderr": ""
+  },
+  "reference/after packet one entry": {
+    "exit": 0,
+    "stdout_bytes": 15843,
+    "stdout_sha256": "a0be2a0a9e9f73c1cd2a5a86b830b735dcc124265111ec4358bb17f4b0311b1a",
+    "stderr": ""
+  },
+  "reference/after packet one work": {
+    "exit": 0,
+    "stdout_bytes": 15843,
+    "stdout_sha256": "a0be2a0a9e9f73c1cd2a5a86b830b735dcc124265111ec4358bb17f4b0311b1a",
+    "stderr": ""
+  },
+  "reference/before inspect": {
+    "exit": 0,
+    "stdout_bytes": 4590,
+    "stdout_sha256": "6bfeb950de8f7c238b413944ccfbde9a797c1cde13ff502d19b5e346055e053f",
+    "stderr": ""
+  },
+  "reference/before inspect evidence": {
+    "exit": 0,
+    "stdout_bytes": 5150,
+    "stdout_sha256": "1323a387b34ed8936e2bca91c83315a9d72d974588f0025a20f2ce67df1b7ddf",
+    "stderr": ""
+  },
+  "reference/before packet all entries": {
+    "exit": 0,
+    "stdout_bytes": 34797,
+    "stdout_sha256": "947e8c221c5bd3d49534b6dac1f2b2d3d5b96e58fd3a510ef1b915d9313b16e8",
+    "stderr": ""
+  },
+  "reference/before packet all work": {
+    "exit": 0,
+    "stdout_bytes": 34797,
+    "stdout_sha256": "947e8c221c5bd3d49534b6dac1f2b2d3d5b96e58fd3a510ef1b915d9313b16e8",
+    "stderr": ""
+  },
+  "reference/before packet one entry": {
+    "exit": 0,
+    "stdout_bytes": 19605,
+    "stdout_sha256": "91c8ad43467a0f5159fa9d06cd7b433ff9242a5bd85037b3db627db885262fa2",
+    "stderr": ""
+  },
+  "reference/before packet one work": {
+    "exit": 0,
+    "stdout_bytes": 19605,
+    "stdout_sha256": "91c8ad43467a0f5159fa9d06cd7b433ff9242a5bd85037b3db627db885262fa2",
+    "stderr": ""
+  },
+  "rule2/cards inspect": {
+    "exit": 0,
+    "stdout_bytes": 25341,
+    "stdout_sha256": "89b93d014f48ff1769e162d3df8de138bd2b2b9e449d791ec6cc89d068dd9ee5",
+    "stderr": ""
+  },
+  "rule2/cards inspect evidence": {
+    "exit": 0,
+    "stdout_bytes": 25341,
+    "stdout_sha256": "89b93d014f48ff1769e162d3df8de138bd2b2b9e449d791ec6cc89d068dd9ee5",
+    "stderr": ""
+  },
+  "rule2/cards packet all entries": {
+    "exit": 0,
+    "stdout_bytes": 194051,
+    "stdout_sha256": "011b8b824e3c4ee019861eb3a4a026331560bac6a2d6e30051610ff2120465f3",
+    "stderr": ""
+  },
+  "rule2/cards packet all work": {
+    "exit": 0,
+    "stdout_bytes": 193900,
+    "stdout_sha256": "53c36369b4f2c4eb22acc5256e4789ad00ae7396e5907a64e0e4eac8e04fb5f1",
+    "stderr": ""
+  },
+  "rule2/cards packet one entry": {
+    "exit": 0,
+    "stdout_bytes": 49412,
+    "stdout_sha256": "4867d596e2e14cd2615c572bca6dc63d4752a50a5994c44ec603daf0e7094a3c",
+    "stderr": ""
+  },
+  "rule2/cards packet one work": {
+    "exit": 0,
+    "stdout_bytes": 7297,
+    "stdout_sha256": "0eb29ba9c41ab6ab54538c21f9b51a1db64bd2521b4d3e51c41238a759f52177",
+    "stderr": ""
+  },
+  "rule2/hostile inspect": {
+    "exit": 0,
+    "stdout_bytes": 10982,
+    "stdout_sha256": "273fcdd7937353c3e110bff62fc84421c0b408eade2b3af8bac29f2ebe3536bf",
+    "stderr": ""
+  },
+  "rule2/hostile inspect evidence": {
+    "exit": 0,
+    "stdout_bytes": 10982,
+    "stdout_sha256": "273fcdd7937353c3e110bff62fc84421c0b408eade2b3af8bac29f2ebe3536bf",
+    "stderr": ""
+  },
+  "rule2/hostile packet all entries": {
+    "exit": 0,
+    "stdout_bytes": 77754,
+    "stdout_sha256": "d0808a8eea2fddb7e466520f2bf264b9b4081344f99be3a1cf200383f51e885e",
+    "stderr": ""
+  },
+  "rule2/hostile packet all work": {
+    "exit": 0,
+    "stdout_bytes": 77754,
+    "stdout_sha256": "d0808a8eea2fddb7e466520f2bf264b9b4081344f99be3a1cf200383f51e885e",
+    "stderr": ""
+  },
+  "rule2/hostile packet one entry": {
+    "exit": 0,
+    "stdout_bytes": 43039,
+    "stdout_sha256": "5e2d871208d2d0fdc7a30d2df5d4a8cec5a0bdf4c7551d3c4931cac259724c42",
+    "stderr": ""
+  },
+  "rule2/hostile packet one work": {
+    "exit": 0,
+    "stdout_bytes": 14903,
+    "stdout_sha256": "9659cf62934b8449e8c9ba518a68611e9b9b30e83e11db4606cd832d39dc75ad",
+    "stderr": ""
+  },
+  "rule2/js inspect": {
+    "exit": 0,
+    "stdout_bytes": 12627,
+    "stdout_sha256": "5cfa53de86b70db72e4850933785106fb77921df13be0dc14ecbb87f5abead54",
+    "stderr": ""
+  },
+  "rule2/js inspect evidence": {
+    "exit": 0,
+    "stdout_bytes": 12627,
+    "stdout_sha256": "5cfa53de86b70db72e4850933785106fb77921df13be0dc14ecbb87f5abead54",
+    "stderr": ""
+  },
+  "rule2/js packet all entries": {
+    "exit": 0,
+    "stdout_bytes": 94770,
+    "stdout_sha256": "ccb226ccdb24fe826c6354e05c83b3578de2a64ac2aa10560fd0d831773e4c70",
+    "stderr": ""
+  },
+  "rule2/js packet all work": {
+    "exit": 0,
+    "stdout_bytes": 94770,
+    "stdout_sha256": "ccb226ccdb24fe826c6354e05c83b3578de2a64ac2aa10560fd0d831773e4c70",
+    "stderr": ""
+  },
+  "rule2/js packet one entry": {
+    "exit": 0,
+    "stdout_bytes": 19422,
+    "stdout_sha256": "7511e15c4fb3a177e86a210c2196206e1935fcce2622528c9867e74117f90e59",
+    "stderr": ""
+  },
+  "rule2/js packet one work": {
+    "exit": 0,
+    "stdout_bytes": 14947,
+    "stdout_sha256": "1434d48701d089bd143d012c6de0305e93ff19c5a39e2cb39103d1374477daeb",
+    "stderr": ""
+  },
+  "rule2/js-kind inspect": {
+    "exit": 0,
+    "stdout_bytes": 12627,
+    "stdout_sha256": "5eff3d9923e36216877434b45eaddf80e1caa224e814181d6185bcefa3287db0",
+    "stderr": ""
+  },
+  "rule2/js-kind inspect evidence": {
+    "exit": 0,
+    "stdout_bytes": 12627,
+    "stdout_sha256": "5eff3d9923e36216877434b45eaddf80e1caa224e814181d6185bcefa3287db0",
+    "stderr": ""
+  },
+  "rule2/js-kind packet all entries": {
+    "exit": 0,
+    "stdout_bytes": 94917,
+    "stdout_sha256": "53cf97b97489df4198870246635c54aab66837aaedb51d16efe0164f88364bfd",
+    "stderr": ""
+  },
+  "rule2/js-kind packet all work": {
+    "exit": 0,
+    "stdout_bytes": 94917,
+    "stdout_sha256": "53cf97b97489df4198870246635c54aab66837aaedb51d16efe0164f88364bfd",
+    "stderr": ""
+  },
+  "rule2/js-kind packet one entry": {
+    "exit": 0,
+    "stdout_bytes": 19569,
+    "stdout_sha256": "7c0d360350e6f553239a67dabdba8d02e401c86f19f0b0681c06ead266f4d2be",
+    "stderr": ""
+  },
+  "rule2/js-kind packet one work": {
+    "exit": 0,
+    "stdout_bytes": 10934,
+    "stdout_sha256": "cc50da000cc4a1f93c76f76538506a7ba22f59a369b012295b307dd5d21ac4a7",
+    "stderr": ""
+  },
+  "rule2/js-route inspect": {
+    "exit": 0,
+    "stdout_bytes": 5785,
+    "stdout_sha256": "d0ff39404de0f4cb3df31104b879e4d17fd0678b84424a7272395e7744c850b3",
+    "stderr": ""
+  },
+  "rule2/js-route inspect evidence": {
+    "exit": 0,
+    "stdout_bytes": 5785,
+    "stdout_sha256": "d0ff39404de0f4cb3df31104b879e4d17fd0678b84424a7272395e7744c850b3",
+    "stderr": ""
+  },
+  "rule2/js-route packet all entries": {
+    "exit": 0,
+    "stdout_bytes": 35657,
+    "stdout_sha256": "5e01ccaf11bc700b05dc12cd43a50fe552a6092daa1c1168d17c4c2252644e2d",
+    "stderr": ""
+  },
+  "rule2/js-route packet all work": {
+    "exit": 0,
+    "stdout_bytes": 35657,
+    "stdout_sha256": "5e01ccaf11bc700b05dc12cd43a50fe552a6092daa1c1168d17c4c2252644e2d",
+    "stderr": ""
+  },
+  "rule2/js-route packet one entry": {
+    "exit": 0,
+    "stdout_bytes": 35657,
+    "stdout_sha256": "5e01ccaf11bc700b05dc12cd43a50fe552a6092daa1c1168d17c4c2252644e2d",
+    "stderr": ""
+  },
+  "rule2/js-route packet one work": {
+    "exit": 0,
+    "stdout_bytes": 17218,
+    "stdout_sha256": "a6a629e5c7091e976ee7ba1475883b95c5859f2bc76800a96db6fbf5a38808e9",
+    "stderr": ""
+  },
+  "rule2/next inspect": {
+    "exit": 0,
+    "stdout_bytes": 7372,
+    "stdout_sha256": "a047bc35f2273546bc85487d26baff68e9c2cba375a4fccd59fa900831335185",
+    "stderr": ""
+  },
+  "rule2/next inspect evidence": {
+    "exit": 0,
+    "stdout_bytes": 7372,
+    "stdout_sha256": "a047bc35f2273546bc85487d26baff68e9c2cba375a4fccd59fa900831335185",
+    "stderr": ""
+  },
+  "rule2/next packet all entries": {
+    "exit": 0,
+    "stdout_bytes": 45120,
+    "stdout_sha256": "527bc358687431234cd62052d55156f62f9a2d6648f26ff195c46074bedacac3",
+    "stderr": ""
+  },
+  "rule2/next packet all work": {
+    "exit": 0,
+    "stdout_bytes": 44817,
+    "stdout_sha256": "f96314177c8bab0a78d79b75d2f43ac59c57c7472652535556619f8c6b1bfba9",
+    "stderr": ""
+  },
+  "rule2/next packet one entry": {
+    "exit": 0,
+    "stdout_bytes": 22444,
+    "stdout_sha256": "ed6852f94f7093a37da47f3c8284c7665d668e329091e2c1981beb74d91bd855",
+    "stderr": ""
+  },
+  "rule2/next packet one work": {
+    "exit": 0,
+    "stdout_bytes": 9774,
+    "stdout_sha256": "0d2563d6ca7b22529903e1c30fcea2c99199d278f376cf255f4e0531b99a666d",
+    "stderr": ""
+  },
+  "rule2/php inspect": {
+    "exit": 0,
+    "stdout_bytes": 8950,
+    "stdout_sha256": "f98c72b649a6b348cf309cf6263b1aeb1fd574fb20a5fdba2c6a1b6496269646",
+    "stderr": ""
+  },
+  "rule2/php inspect evidence": {
+    "exit": 0,
+    "stdout_bytes": 8950,
+    "stdout_sha256": "f98c72b649a6b348cf309cf6263b1aeb1fd574fb20a5fdba2c6a1b6496269646",
+    "stderr": ""
+  },
+  "rule2/php packet all entries": {
+    "exit": 0,
+    "stdout_bytes": 75224,
+    "stdout_sha256": "cf95b1066c00f51154b655a0283d51f22d2aaa5b458fcc3c1aeb176d00c2183f",
+    "stderr": ""
+  },
+  "rule2/php packet all work": {
+    "exit": 0,
+    "stdout_bytes": 75149,
+    "stdout_sha256": "6fc937b63f439e039031305d6363e797c1a22ee7c4d19ef8980c1e28c11c3d02",
+    "stderr": ""
+  },
+  "rule2/php packet one entry": {
+    "exit": 0,
+    "stdout_bytes": 33572,
+    "stdout_sha256": "5094a618c03b3aedce6d8b3f2e1030f44d7cfd3fa662fed27806ee4c163dfc5a",
+    "stderr": ""
+  },
+  "rule2/php packet one work": {
+    "exit": 0,
+    "stdout_bytes": 19207,
+    "stdout_sha256": "4b84f94ce5aba2462d775187fd07b4b3930fa7d7465aa1b2ec0eac6cb7aa89e7",
+    "stderr": ""
+  },
+  "rule2/py inspect": {
+    "exit": 0,
+    "stdout_bytes": 12507,
+    "stdout_sha256": "11a89cce7d849b8aa5a39eafd22885b6decce44e0e19d5ca9f78566cfbd99e9a",
+    "stderr": ""
+  },
+  "rule2/py inspect evidence": {
+    "exit": 0,
+    "stdout_bytes": 12507,
+    "stdout_sha256": "11a89cce7d849b8aa5a39eafd22885b6decce44e0e19d5ca9f78566cfbd99e9a",
+    "stderr": ""
+  },
+  "rule2/py packet all entries": {
+    "exit": 0,
+    "stdout_bytes": 103532,
+    "stdout_sha256": "f5f5b0d8eb36f28d16e6554e0ad03f0a964f4680d2e51acd057ee2288231a20b",
+    "stderr": ""
+  },
+  "rule2/py packet all work": {
+    "exit": 0,
+    "stdout_bytes": 103532,
+    "stdout_sha256": "f5f5b0d8eb36f28d16e6554e0ad03f0a964f4680d2e51acd057ee2288231a20b",
+    "stderr": ""
+  },
+  "rule2/py packet one entry": {
+    "exit": 0,
+    "stdout_bytes": 47987,
+    "stdout_sha256": "3fe7ade3ff35474462b118f0adf173806c8622b14ca234308575ea7823118db8",
+    "stderr": ""
+  },
+  "rule2/py packet one work": {
+    "exit": 0,
+    "stdout_bytes": 16888,
+    "stdout_sha256": "122bef4947e7c854b03638dd8714e21334313a61baef0d8e204229c2f9143c03",
+    "stderr": ""
+  },
+  "setting-scope/capture-express inspect": {
+    "exit": 0,
+    "stdout_bytes": 6437,
+    "stdout_sha256": "28c46a991f57dde4a90b10f5e88fab0f436904c4bd8ecba529e944f9da50aa0e",
+    "stderr": ""
+  },
+  "setting-scope/capture-express inspect evidence": {
+    "exit": 0,
+    "stdout_bytes": 6437,
+    "stdout_sha256": "28c46a991f57dde4a90b10f5e88fab0f436904c4bd8ecba529e944f9da50aa0e",
+    "stderr": ""
+  },
+  "setting-scope/capture-express packet all entries": {
+    "exit": 0,
+    "stdout_bytes": 27639,
+    "stdout_sha256": "326dbce50eb6501e61ae4aa06b61a468bdaf3f362225d12919baccad7a01096f",
+    "stderr": ""
+  },
+  "setting-scope/capture-express packet all work": {
+    "exit": 0,
+    "stdout_bytes": 27412,
+    "stdout_sha256": "61dd8915a176459fa457f12254989aa83fce4f8db0152c18a1efacc242d4c636",
+    "stderr": ""
+  },
+  "setting-scope/capture-express packet one entry": {
+    "exit": 0,
+    "stdout_bytes": 7810,
+    "stdout_sha256": "df7ec9c861916bb30edabf962ee604c88311b7620d028b9bbcadfe2508b937ad",
+    "stderr": ""
+  },
+  "setting-scope/capture-express packet one work": {
+    "exit": 0,
+    "stdout_bytes": 8820,
+    "stdout_sha256": "b7c1fa3cb8f638488efa77595c0cde83678c4f14c913d6090645c9a634befc07",
+    "stderr": ""
+  },
+  "setting-scope/capture-php inspect": {
+    "exit": 0,
+    "stdout_bytes": 28044,
+    "stdout_sha256": "98ab9fd1d0b48a502e815dde5c0f5bee7e7fde71761b9ad2ef8a65030fee5284",
+    "stderr": ""
+  },
+  "setting-scope/capture-php inspect evidence": {
+    "exit": 0,
+    "stdout_bytes": 28044,
+    "stdout_sha256": "98ab9fd1d0b48a502e815dde5c0f5bee7e7fde71761b9ad2ef8a65030fee5284",
+    "stderr": ""
+  },
+  "setting-scope/capture-php packet all entries": {
+    "exit": 0,
+    "stdout_bytes": 145602,
+    "stdout_sha256": "61a8edc9a0ff10f7cd183bb0c2f188815b679d2184e6d0644b49517465ff4737",
+    "stderr": ""
+  },
+  "setting-scope/capture-php packet all work": {
+    "exit": 0,
+    "stdout_bytes": 145451,
+    "stdout_sha256": "386eeda6d7daba01a65f1ff99477b2a2abd3517c4e8357bf0135fbb691609470",
+    "stderr": ""
+  },
+  "setting-scope/capture-php packet one entry": {
+    "exit": 0,
+    "stdout_bytes": 15119,
+    "stdout_sha256": "8e5f3f2c1f54f317b76b9ede94d3a0582731a3df5fb7ec7947e3084173ef62df",
+    "stderr": ""
+  },
+  "setting-scope/capture-php packet one work": {
+    "exit": 0,
+    "stdout_bytes": 8267,
+    "stdout_sha256": "1e672da873cae324b230332f40d0af96c2bd10d72609ab091b17e3413c4ca9fb",
+    "stderr": ""
+  },
+  "setting-scope/capture-php-carrier-only inspect": {
+    "exit": 0,
+    "stdout_bytes": 18198,
+    "stdout_sha256": "b7ddcb30da51f39b618784f317bb8069c5b77f17275e8c5c946eaaaabece6f97",
+    "stderr": ""
+  },
+  "setting-scope/capture-php-carrier-only inspect evidence": {
+    "exit": 0,
+    "stdout_bytes": 18198,
+    "stdout_sha256": "b7ddcb30da51f39b618784f317bb8069c5b77f17275e8c5c946eaaaabece6f97",
+    "stderr": ""
+  },
+  "setting-scope/capture-php-carrier-only packet all entries": {
+    "exit": 0,
+    "stdout_bytes": 73307,
+    "stdout_sha256": "c2ba5c75adb2d5980650889e3873523a66115254c96873cb997d722fc36fc6e3",
+    "stderr": ""
+  },
+  "setting-scope/capture-php-carrier-only packet all work": {
+    "exit": 0,
+    "stdout_bytes": 73307,
+    "stdout_sha256": "c2ba5c75adb2d5980650889e3873523a66115254c96873cb997d722fc36fc6e3",
+    "stderr": ""
+  },
+  "setting-scope/capture-php-carrier-only packet one entry": {
+    "exit": 0,
+    "stdout_bytes": 73307,
+    "stdout_sha256": "c2ba5c75adb2d5980650889e3873523a66115254c96873cb997d722fc36fc6e3",
+    "stderr": ""
+  },
+  "setting-scope/capture-php-carrier-only packet one work": {
+    "exit": 0,
+    "stdout_bytes": 8517,
+    "stdout_sha256": "45fde7064b709c9bfbfae281e7e64f9565d1d5a7c228d39603e3554b0f8ea113",
+    "stderr": ""
+  },
+  "setting-scope/capture-php-other-only inspect": {
+    "exit": 0,
+    "stdout_bytes": 4131,
+    "stdout_sha256": "9802ba494724fcbe63be5c89a5aa5c92d5e242418201ad0ad5f0d14d54566c6f",
+    "stderr": ""
+  },
+  "setting-scope/capture-php-other-only inspect evidence": {
+    "exit": 0,
+    "stdout_bytes": 4131,
+    "stdout_sha256": "9802ba494724fcbe63be5c89a5aa5c92d5e242418201ad0ad5f0d14d54566c6f",
+    "stderr": ""
+  },
+  "setting-scope/capture-php-other-only packet all entries": {
+    "exit": 0,
+    "stdout_bytes": 25879,
+    "stdout_sha256": "519b9ebf40220729907d057d95cf30ed0117b0e4482b25e9933619cce2c1602a",
+    "stderr": ""
+  },
+  "setting-scope/capture-php-other-only packet all work": {
+    "exit": 0,
+    "stdout_bytes": 25879,
+    "stdout_sha256": "519b9ebf40220729907d057d95cf30ed0117b0e4482b25e9933619cce2c1602a",
+    "stderr": ""
+  },
+  "setting-scope/capture-php-other-only packet one entry": {
+    "exit": 0,
+    "stdout_bytes": 25879,
+    "stdout_sha256": "519b9ebf40220729907d057d95cf30ed0117b0e4482b25e9933619cce2c1602a",
+    "stderr": ""
+  },
+  "setting-scope/capture-php-other-only packet one work": {
+    "exit": 0,
+    "stdout_bytes": 12811,
+    "stdout_sha256": "eb63c22311824713d5037b0d630e1ceb47e84e2cdd35dc6f6bcdf4fd8888b4ce",
+    "stderr": ""
+  },
+  "setting-scope/capture-php-rangeless inspect": {
+    "exit": 0,
+    "stdout_bytes": 29711,
+    "stdout_sha256": "89e47f3b0cbc043ad443c58bfdeacd09860c3f8c28de9a25d7b10e75a16f7818",
+    "stderr": ""
+  },
+  "setting-scope/capture-php-rangeless inspect evidence": {
+    "exit": 0,
+    "stdout_bytes": 29711,
+    "stdout_sha256": "89e47f3b0cbc043ad443c58bfdeacd09860c3f8c28de9a25d7b10e75a16f7818",
+    "stderr": ""
+  },
+  "setting-scope/capture-php-rangeless packet all entries": {
+    "exit": 0,
+    "stdout_bytes": 153616,
+    "stdout_sha256": "a6f60b4463a71a2947aa60e1f230766d38b1b16b731a2181c21ba71eb0bfc344",
+    "stderr": ""
+  },
+  "setting-scope/capture-php-rangeless packet all work": {
+    "exit": 0,
+    "stdout_bytes": 153465,
+    "stdout_sha256": "56a306590933bfe53fd44a083c09dfaf580bd7716f23625314c6e87dcb3b9d1b",
+    "stderr": ""
+  },
+  "setting-scope/capture-php-rangeless packet one entry": {
+    "exit": 0,
+    "stdout_bytes": 15119,
+    "stdout_sha256": "e23d925bf795261692b8f953f7b8fc49fc68b676ca42e1a9290789c02222f4f0",
+    "stderr": ""
+  },
+  "setting-scope/capture-php-rangeless packet one work": {
+    "exit": 0,
+    "stdout_bytes": 9010,
+    "stdout_sha256": "efb530383954f18f000f3f27fb62f0f799a49fa1a9b5b040234d5bf2bd4a3aa8",
+    "stderr": ""
+  },
+  "setting-scope/capture-php-unknown inspect": {
+    "exit": 0,
+    "stdout_bytes": 29719,
+    "stdout_sha256": "cd5902af3c2223e91f4626b4564fb194f58da574e8dd13f8b18cac9660b03541",
+    "stderr": ""
+  },
+  "setting-scope/capture-php-unknown inspect evidence": {
+    "exit": 0,
+    "stdout_bytes": 29719,
+    "stdout_sha256": "cd5902af3c2223e91f4626b4564fb194f58da574e8dd13f8b18cac9660b03541",
+    "stderr": ""
+  },
+  "setting-scope/capture-php-unknown packet all entries": {
+    "exit": 0,
+    "stdout_bytes": 152384,
+    "stdout_sha256": "73404f8d20cf48028116f371c4dda51ef7b1c0f9d46949442bcabac79ca3e9e5",
+    "stderr": ""
+  },
+  "setting-scope/capture-php-unknown packet all work": {
+    "exit": 0,
+    "stdout_bytes": 152233,
+    "stdout_sha256": "e9e403f714b9bce1c51a699676a3d0c109a15ba86184379840e21a05ebede872",
+    "stderr": ""
+  },
+  "setting-scope/capture-php-unknown packet one entry": {
+    "exit": 0,
+    "stdout_bytes": 15119,
+    "stdout_sha256": "c68a491271a3bb5615cbac982c9aeb4fb0823c7de82f810266cba5dccfe02aa1",
+    "stderr": ""
+  },
+  "setting-scope/capture-php-unknown packet one work": {
+    "exit": 0,
+    "stdout_bytes": 8394,
+    "stdout_sha256": "a33da34bd49a6eb49afcf377dda02b19f54cdd8c5b4c492cf85ba04eb537ee5a",
+    "stderr": ""
+  }
+}

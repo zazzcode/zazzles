@@ -352,7 +352,9 @@ rows on standard error. No saved field, no reader. Then:
    registrations it marks as tied, at least nine of ten get at least one tied entry. Report
    beside it, for each application, the share of all inventory registrations whose row has at
    least one tied entry, and the number of entries behind each untied row that the source
-   shows by hand.
+   shows by hand. Report also, for each application, the route gaps of
+   [07](07-middleware-report.md#4-decisions) with and without the lead's first-version
+   bound, and how many the bound drops. This number informs, it passes or fails nothing.
 
 A failed point stops the step. Report the table to the owner before changing the plan.
 Point 5 also informs the owner's choice of [08](08-registration-question.md). An untied row
@@ -525,3 +527,6 @@ registration of their own and keeps their marks, which the collector reads in su
 The body of a function entry is read like a setup function, and its rows are reported apart.
 A placement may carry the `group` that 08 writes ([design 2.4](design.md#24-registered-functions)),
 and both readers validate it from 06.
+
+2026-12-17 · Lead decision on the route gap bound · Point 5 reports how many route gaps the
+first-version bound of 07 drops on each application.

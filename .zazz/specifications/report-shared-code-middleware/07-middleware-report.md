@@ -243,9 +243,9 @@ for a registration, no status, no new styling: the cards and route lines use the
   item and its own row, also when several stand on one object, and the rows of the part
   follow `repair_order`. The guide says: repair the function once, then check each
   entry behind it, and do not assume that it runs for all of them.
-- **The list of what to fix, for the Agent.** `repair_order` keeps the three kinds of
-  [05](05-agent-packet.md#4-decisions), `card`, `route` and `route_gap`, and each record with a
-  shared or route home stays in exactly one item. This step fills two of them:
+- **The list of what to fix, for the Agent.** `repair_order` keeps the four kinds of
+  [05](05-agent-packet.md#4-decisions), `setting`, `card`, `route` and `route_gap`, with
+  `setting` items first, and each work ID stays in exactly one item. This step fills two of them:
   - **A registered function or middleware that holds a flaw is a `card` item** with
     `place_kind` `registered`, its `work_ids` the records whose sinks lie inside its span,
     both counts the entries behind it and `count_source` as on its context row, or both
@@ -264,10 +264,13 @@ for a registration, no status, no new styling: the cards and route lines use the
     item of its entry, or, when the route has none, where a `route` item with worst Review
     and 1 entry would stand; several gaps of one route follow by function ID. A gap exists
     only where “Similar routes without it” is shown: a function tied by its own lines, the
-    same object, no cut roster and no entries outside the selection. It exists only when
-    the function is in the own-lines registration of at least two other routes and of more
-    than half of the routes on that object, so that a route counts at most one gap for each
-    such function. The free measurement of 06 reports their number.
+    same object, no cut roster and no entries outside the selection. **The lead's bound for
+    the first version:** a gap exists only when the function is in the own-lines
+    registration of at least two other routes and of more than half of the routes on that
+    object, so that a route counts at most one gap for each such function. It limits noise.
+    Its cost in recall: a protection used on half or fewer of the routes of an object is not
+    compared, and a route that lacks it gets no gap. The free measurement of 06 reports how
+    many gaps the bound drops.
 
   A registration row without a flaw is a fact, not an item: it appears as a protection line
   with the source `registration` on the entries it is tied to. Its `runs` for an entry
@@ -401,7 +404,7 @@ change log before a material change. A cost signal alone calls for investigation
 | 07.5 | A selected item and an entry without work carry their rows, objects and context in v2, valid under the extended schema and the shape of section 4, with totals and omissions at each limit, the limits of each row and the count of entries outside a selection. On shuffled input the Agent's `entries_own_lines`, `entries_on_object`, `entries_handed_on`, `entries_total`, outcomes and `repair_order` equal the page's numbers and order, also for a function entry handed to `bus` beside two routes and another function entry (3 on the object, 2 counted) and for two untied function entries on one object, which are two items in both. Old data gives `null`. v1 bytes are unchanged. | `TestPacketV2Registrations` |
 | 07.6 | In the rows of the part, the text and `repair_order`: a registered function with an active problem and 140 entries tied through its object stands above a card with two callers of the same outcome. A registered function with 10 tied entries stands above a card with 50 entries of which 3 have an active outcome, where ordering by all entries would reverse them. An untied registered function of the same outcome says “Entries behind it: not established” and stands after both. Two untied function entries on one object are two items. | `TestRepairOrder` |
 | 07.7 | Links work with keyboard, script off, print and filters. A roster of 2,000 entries opens within the page budget of 00. Hostile names render literally. | Navigation audit and `TestHTMLRegistrations` |
-| 07.8 | `repair_order` has only the kinds `card`, `route` and `route_gap`, and every referenced record with a shared or route home is in exactly one item. A registered function whose problems already have a saved card gives one `card` item with that card's ID. A registered function whose problems have route homes gives a `registered` card item that lists them, and those routes' items do not. The untied function entry `publicScope` gives one `card` item with null counts and no `route` item for those records. A route gap has its `gap:v1:` ID, its keys with their nulls and empty `work_ids`, and stands directly after its route's item. A registration whose function holds no flaw is no item: it is a protection line with the source `registration`, whose `runs` follows the placement table on fixtures for each of its rows. Two records at one place show their own answers, `protects` and `does_not_protect`, beside one line with `runs_here`; the page says “Runs here; this record's judgment for SQL injection: protected”, never that the line protects. | `TestPacketV2RegistrationItems`, `TestHTMLRegistrations` |
+| 07.8 | `repair_order` has only the kinds `setting`, `card`, `route` and `route_gap`, `setting` items first, and every referenced work ID is in exactly one item. A registered function whose problems already have a saved card gives one `card` item with that card's ID. A registered function whose problems have route homes gives a `registered` card item that lists them, and those routes' items do not. The untied function entry `publicScope` gives one `card` item with null counts and no `route` item for those records. A route gap has its `gap:v1:` ID, its keys with their nulls and empty `work_ids`, and stands directly after its route's item. A registration whose function holds no flaw is no item: it is a protection line with the source `registration`, whose `runs` follows the placement table on fixtures for each of its rows. Two records at one place show their own answers, `protects` and `does_not_protect`, beside one line with `runs_here`; the page says “Runs here; this record's judgment for SQL injection: protected”, never that the line protects. | `TestPacketV2RegistrationItems`, `TestHTMLRegistrations` |
 | 07.9 | `registration_ids` selects the items inside two rows' definitions with their rows, objects and tied entries; a row without items returns context only. `protection_ids` on one control line returns the SQL injection record with `protects` and the reflected output record at the same place with `does_not_protect`, each its own saved answer, with the line's `runs_here`; an entry with `not_established` is counted, not selected. `gap_ids` returns a gap with its route, function and similar rows and selects no work. A protection line of 600 records comes in pages of 256, 256 and 88. Each selector fails each validation step with its own text, in the order of 05. | `TestPacketV2SelectRegistrations`, `TestPacketV2SelectProtections`, `TestPacketV2SelectGaps` |
 | 07.10 | `scan-index` gives `registration`, `protection` and `gap` lines in pages of 256: card items and gaps by their rank over the whole report, then lines without a rank by ID, with a resumable cursor, nulls for not-established counts and no item bodies. | `TestScanIndexRegistrations` |
 | 07.11 | The existing Agent tests pass unchanged. Every v1 request, and every v2 request without the new selectors on a report without rule 3, gives a byte-identical response before and after on the saved reports used for parity. On a rule 3 report only the reserved fields and the keys named in 05 differ. Intake, lookup, binding, comparison, rescan verification and history checkpoints are unchanged. | Existing `agent/...` suites and `TestPacketNoLoss` |
@@ -538,3 +541,7 @@ replaces the application count.
 `Registered function` on the grid of 03. A view card shows its counts “counted at its
 entry” and outside the part's sum; moving that home is an open item in section 10. The rows
 follow `repair_order`, with no separate list of ten.
+
+2026-12-17 · Lead decisions on the open calls · `repair_order` has four kinds, with `setting`
+first. The route gap bound is the lead's first-version bound, with its reason and its cost
+in recall; 06 measures how many gaps it drops.

@@ -700,18 +700,19 @@ Step 05 adds the selector `card_ids` and the `scan-index` command, which lists c
 than 256 items through these selectors comes in pages with the same cursor. Nothing the Agent does today is removed or narrowed
 ([issue 338](https://github.com/zazzcode/zazzles/issues/338)).
 
-`repair_order` is the Agent's list: the referenced items in the order of the report. Every referenced record with a shared or route home is
-in exactly one item. There are three kinds, also after step 07:
+`repair_order` is the Agent's list: the referenced items in the order of the report. Every referenced work ID is in exactly one item.
+There are four kinds, also after step 07:
 
 | Kind | What it is | `id` |
 | --- | --- | --- |
+| `setting` | One setting group: the setting records with one effective target. Ranked first, because one change covers the whole application or group | The saved application ID or the `setting_groups` ID |
 | `card` | A shared place: one repair, then a check of each caller. `place_kind` is `shared_function` (a shared function, or the shared operation when no function is recorded), `registered` (a registered function or middleware that holds a flaw, from step 07) or `included_file` | The saved card ID, otherwise the `fn:v1:` ID of the registered definition |
 | `route` | A route's own problems | The entry ID |
 | `route_gap` | A route that lacks a function its similar routes have, from step 07: a problem at the route with status Review, found by comparison and not judged by the model | The `gap:v1:` ID |
 
-Precedence is card before route: a record inside a registered definition or on a shared card is in that `card` item, and its route item
-no longer lists it. A route item with no record left is not written. A registration row without a flaw is a fact, not an item. Setting
-records stay in `applications` and `setting_groups`, outside the list, as on the page.
+Precedence is setting, then card, then route: a setting record is in its `setting` item, a record inside a registered definition or on a
+shared card is in that `card` item, and no route item lists either. A route item with no record left is not written. A registration row
+without a flaw is a fact, not an item.
 
 **A protection is never a blanket.** It holds for some attacks and not others. A saved assessment holds one `protection` answer for its
 record and a reason, and names no protecting line. So each record shows its own answer for its own claim: `sufficient` is “protected”,

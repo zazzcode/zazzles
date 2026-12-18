@@ -26,8 +26,9 @@ recorded roster, also when the packet lists only some of them.
 **A list of what to fix, and a query interface kept and expanded** (owner, 2026-12-17:
 “the current remediation framework provides a query interface we want to keep and expand
 this”). `repair_order` is the list of what to fix. Each item groups its records by work ID
-and is one of three kinds: `card`, a shared place (one repair, then a check of each caller),
-`route`, a route's own problems, or `route_gap`, from [07](07-middleware-report.md#4-decisions),
+and is one of four kinds: `setting`, one setting group, ranked first because one change
+covers the whole application or group, `card`, a shared place (one repair, then a check of
+each caller), `route`, a route's own problems, or `route_gap`, from [07](07-middleware-report.md#4-decisions),
 a route that lacks a function its similar routes have. A flaw inside a registered function
 or middleware is a `card` with the place kind `registered`. Today's query interface stays:
 the private `scan-inspect` intake, lookup by Finding ID, Use ID and entry
@@ -170,22 +171,25 @@ explicitly scoped fixtures. M means modify and N means new.
 - **The list of what to fix.** The response has `repair_order`: the referenced items in the
   order of the report, by the key of [impact](design.md#impact-what-to-repair-first). Each row
   has `kind`, `id`, `place_kind`, `worst`, `entries_active`, `entries_total`, `count_source`,
-  `entry_id`, `function_id` and `work_ids`, the referenced records it groups. There are three
+  `entry_id`, `function_id` and `work_ids`, the referenced records it groups. There are four
   kinds, in this step and after 07:
 
   | Kind | What it is | `id` | Keys that are null |
   | --- | --- | --- | --- |
+  | `setting` | One setting group: the setting records with one effective target, an application or a group of entries. Ranked before every other kind, because one change covers the whole target | The saved application ID, or the response's `setting_groups` ID | `place_kind`, `entry_id`, `function_id`. Both counts when reach is not recorded |
   | `card` | A shared place. `place_kind` is `shared_function` (a shared function, or the shared operation when no function is recorded) or `included_file` in this step, and `registered` from 07 | The saved card ID, or from 07 the `fn:v1:` ID of a registered definition without a saved card | `entry_id`. `function_id` when no function is recorded |
   | `route` | A route's own problems, with 1 entry | The entry ID | `place_kind`, `function_id` |
   | `route_gap` | From 07: a route that lacks a function its similar routes have | The `gap:v1:` ID | `place_kind`. `work_ids` is empty |
 
-  `count_source` is `roster` for a card of this step, a route and a route gap; 07 adds `ties`
-  and `model` for a registered card, and null with null counts when its entries are not
-  established. **Each referenced record with a shared or route home is in exactly one item.**
-  Precedence is card before route: a record on a card, or from 07 inside a registered
-  definition, is in that `card` item and no `route` item lists it. A `route` item with no
-  record left is not written. A registration without a flaw is a fact, not an item. Setting
-  records stay in `applications` and `setting_groups`, outside the list, as on the page.
+  `count_source` is `roster` for a setting with known members, a card of this step, a route
+  and a route gap, and null with null counts for a setting whose reach is not recorded; 07
+  adds `ties` and `model` for a registered card, and null with null counts when its entries
+  are not established. **Each referenced work ID is in exactly one item.** Precedence is
+  setting, then card, then route: a setting record is in its `setting` item, a record on a
+  card, or from 07 inside a registered definition, is in that `card` item, and no `route`
+  item lists either. A `route` item with no record left is not written. A registration
+  without a flaw is a fact, not an item. `setting` items stand first, ordered among
+  themselves by the key of impact; the other kinds follow in the order above.
   Example ·
   `{"kind":"card","id":"c1","place_kind":"shared_function","worst":"needs_review","entries_active":42,"entries_total":44,"count_source":"roster","entry_id":null,"function_id":"fn1","work_ids":["w1","w3"]}`.
   The Agent finds what to fix in this list, or through the index below, and selects with
@@ -209,8 +213,8 @@ explicitly scoped fixtures. M means modify and N means new.
   bound to the report digest, the selector and the last work ID, and is null on the last
   page. `work_ids` and `entry_ids` keep today's limit of 256 selected items and its error.
 - **The `scan-index` command.** `scan-index` takes
-  `{"schema":"zazzles.agent.scan-index/v1","capture":{…},"kinds":["card"],"cursor":null}` and
-  lists cards without item bodies. Each line has `id`, `kind`, `path`, `start_line`, `worst`,
+  `{"schema":"zazzles.agent.scan-index/v1","capture":{…},"kinds":["setting","card"],"cursor":null}` and
+  lists cards without item bodies. The kind `setting` lists setting groups the same way. Each line has `id`, `kind`, `path`, `start_line`, `worst`,
   `entries_active` and `entries_total` (null for “not established”), `repair_rank`,
   `families`, the families of its records, `findings`, `review` and `protected`, the problem
   counts of the report's row, and `kinds` when the callers are mixed. `repair_rank` is the line's place, from 1, in the
@@ -307,7 +311,7 @@ change log before a material change. A cost signal alone calls for investigation
 | 05.9 | A selected local line returns its enclosing function and bounded other work with and without a shared card. Caller and home stay unchanged. Legacy, unknown and truncated cases are distinct. | `TestPacketV2LocalFunction` |
 | 05.10 | A card with 44 entries, 129 unselected members and a selected member past the cutoff reports `entries_total` 44 and the same outcome counts as the report. `repair_order` matches the order of the report on shuffled input. The registration keys are `null` and the schema rejects any other value for them. | `TestPacketV2Impact` |
 | 05.11 | Two records at one line, SQL injection judged `sufficient` and reflected output judged `insufficient`, have `protection_answer` `protects` and `does_not_protect`; a record judged `uncertain` and one without a judgment have `not_judged`. A control line on their entry is one `protections` row with `runs_here`, both work IDs and no answer of its own. Its `prot:v1:` ID is recomputed from the row by both readers, and a changed byte offset is rejected. No text calls a line the protection or a route protected without the claim. | `TestPacketV2ProtectionPerClaim` |
-| 05.12 | `repair_order` has the three kinds and their keys with their nulls. Every referenced record with a shared or route home is in exactly one item: a record on a card is in the card item and in no route item, and a route left without records has no item. Setting records are in no item. The order equals the report's on shuffled input. | `TestPacketV2RepairList` |
+| 05.12 | `repair_order` has the four kinds and their keys with their nulls. Every referenced work ID is in exactly one item: a setting record in its `setting` item, one item per setting group, a record on a card in the card item, and neither in a route item; a route left without records has no item. `setting` items come before every other item, a setting with unrecorded reach has null counts, and the order equals the report's on shuffled input. `scan-index` gives `setting` lines ranked first. | `TestPacketV2RepairList` |
 | 05.13 | `card_ids` selects every item of two cards with their callers. Each validation step fails with its own text in the stated order: two selectors, 0 and 257 IDs, unsorted, duplicate, unknown card, a cursor of another report. A card of 600 items comes in pages of 256, 256 and 88 items that together select each item once. `work_ids` and `entry_ids` keep their results and their limit. | `TestPacketV2SelectCards` |
 | 05.14 | `scan-index` on 600 cards gives three pages of 256, 256 and 88 lines by `repair_rank` over the whole report, with no item bodies. A line that is no item has a null rank and follows the ranked lines by ID. The cursor resumes exactly and is rejected for another report. Lines of not-established counts show null. | `TestScanIndexPages` |
 | 05.15 | The existing Agent tests pass unchanged. Every v1 request gives a byte-identical response before and after on the saved reports used for parity, and intake, lookup, binding, comparison, rescan verification and history checkpoints are unchanged. | Existing `agent/...` suites and `TestPacketNoLoss` |
@@ -435,3 +439,7 @@ for lines without a rank.
 2026-12-17 · Layout recommendation · Each `cards` row has `problems` by the
 `zazzlesProblem/v1` key, and index lines carry the row's problem counts and kinds. 05.16
 checks that the index and the page agree.
+
+2026-12-17 · Lead decision on settings · `repair_order` gains a fourth kind, `setting`, one
+item per setting group, ranked first because one change covers the whole application or
+group. Each work ID is in exactly one item. The index lists `setting` lines. 05.12 tests it.

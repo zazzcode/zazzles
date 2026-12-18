@@ -46,8 +46,8 @@ Settings · Shared code · Routes
   ([decision 14](README.md#owner-decisions)).
 
 ```text
-Shared code
-  requireApiToken()   middleware/auth.js:14            2 problems · Review
+Shared code and middleware
+  Registered function  requireApiToken()  middleware/auth.js:14   0 findings  2 review  0 protected   9 routes
     Also used by: in the registration of 9 recorded routes          [All 9]
     Similar routes without it: 3 other routes on `router`           [Show]
     Whether and when it runs is not established.
@@ -162,8 +162,10 @@ for a registration, no status, no new styling: the cards and route lines use the
   model after [08](08-registration-question.md), is a card in the
   shared code part. When its problems already have a saved card of [04](04-saved-cards-and-sarif.md),
   that card gains the lines below. Otherwise the card is a view: it shows the problems and
-  links to their route homes, where the explanation stays, and it adds no total. The card
-  has two sections in the words of the table below.
+  links to their route homes, where the explanation stays, and it adds no total. The card is
+  a row with Kind `Registered function`. When the card is a view, its counts are shown with
+  “counted at its entry” and are not part of the part's sum. “Also used by” and “Similar
+  routes without it” open the row's body, in the words of the table below.
   - “Also used by”: the entries tied to it, by tie, with the counts of the wording table.
   - “Similar routes without it”: for a function tied by its own lines, the other entries
     on the same object, as links to those routes, where the fact stands. Show ten and a link
@@ -238,8 +240,8 @@ for a registration, no status, no new styling: the cards and route lines use the
   [impact](design.md#impact-what-to-repair-first): worst active outcome, then entries with
   an active outcome, then all entries, then file and offset. For a registered function with
   an active problem inside, both numbers are the entries behind it. Each function is its own
-  item, also when several stand on one object, and the list shows the first ten items of
-  `repair_order` in the same order. The guide says: repair the function once, then check each
+  item and its own row, also when several stand on one object, and the rows of the part
+  follow `repair_order`. The guide says: repair the function once, then check each
   entry behind it, and do not assume that it runs for all of them.
 - **The list of what to fix, for the Agent.** `repair_order` keeps the three kinds of
   [05](05-agent-packet.md#4-decisions), `card`, `route` and `route_gap`, and each record with a
@@ -397,7 +399,7 @@ change log before a material change. A cost signal alone calls for investigation
 | 07.3 | A problem inside a function, a method of a registered class and an inline function is linked from its card or route line and links back. Its home, status and saved card are the same as without rule 3. A problem in one method of a marked controller class keeps its one entry, gets no registered card and enters the repair list only as that entry's problem. | `TestRegistrationProblems` |
 | 07.4 | On the card of a function in the registration of two of five entries on one object, “Similar routes without it” lists the other three. Each of those three route records shows a route gap with status Review and “found by comparison, not judged by the model”, counted in its Review count and never as Confirmed. A function in the registration of one of five routes gives no gap. No comparison and no gap for the object tie, the untied row, a cut roster or entries outside a selection. A function without a problem inside appears on its route records and on the cards whose callers it covers, never as a card. | `TestRegistrationNeighbors` |
 | 07.5 | A selected item and an entry without work carry their rows, objects and context in v2, valid under the extended schema and the shape of section 4, with totals and omissions at each limit, the limits of each row and the count of entries outside a selection. On shuffled input the Agent's `entries_own_lines`, `entries_on_object`, `entries_handed_on`, `entries_total`, outcomes and `repair_order` equal the page's numbers and order, also for a function entry handed to `bus` beside two routes and another function entry (3 on the object, 2 counted) and for two untied function entries on one object, which are two items in both. Old data gives `null`. v1 bytes are unchanged. | `TestPacketV2Registrations` |
-| 07.6 | In the list, the text and `repair_order`: a registered function with an active problem and 140 entries tied through its object stands above a card with two callers of the same outcome. A registered function with 10 tied entries stands above a card with 50 entries of which 3 have an active outcome, where ordering by all entries would reverse them. An untied registered function of the same outcome says “Entries behind it: not established” and stands after both. Two untied function entries on one object are two items. | `TestRepairOrder` |
+| 07.6 | In the rows of the part, the text and `repair_order`: a registered function with an active problem and 140 entries tied through its object stands above a card with two callers of the same outcome. A registered function with 10 tied entries stands above a card with 50 entries of which 3 have an active outcome, where ordering by all entries would reverse them. An untied registered function of the same outcome says “Entries behind it: not established” and stands after both. Two untied function entries on one object are two items. | `TestRepairOrder` |
 | 07.7 | Links work with keyboard, script off, print and filters. A roster of 2,000 entries opens within the page budget of 00. Hostile names render literally. | Navigation audit and `TestHTMLRegistrations` |
 | 07.8 | `repair_order` has only the kinds `card`, `route` and `route_gap`, and every referenced record with a shared or route home is in exactly one item. A registered function whose problems already have a saved card gives one `card` item with that card's ID. A registered function whose problems have route homes gives a `registered` card item that lists them, and those routes' items do not. The untied function entry `publicScope` gives one `card` item with null counts and no `route` item for those records. A route gap has its `gap:v1:` ID, its keys with their nulls and empty `work_ids`, and stands directly after its route's item. A registration whose function holds no flaw is no item: it is a protection line with the source `registration`, whose `runs` follows the placement table on fixtures for each of its rows. Two records at one place show their own answers, `protects` and `does_not_protect`, beside one line with `runs_here`; the page says “Runs here; this record's judgment for SQL injection: protected”, never that the line protects. | `TestPacketV2RegistrationItems`, `TestHTMLRegistrations` |
 | 07.9 | `registration_ids` selects the items inside two rows' definitions with their rows, objects and tied entries; a row without items returns context only. `protection_ids` on one control line returns the SQL injection record with `protects` and the reflected output record at the same place with `does_not_protect`, each its own saved answer, with the line's `runs_here`; an entry with `not_established` is counted, not selected. `gap_ids` returns a gap with its route, function and similar rows and selects no work. A protection line of 600 records comes in pages of 256, 256 and 88. Each selector fails each validation step with its own text, in the order of 05. | `TestPacketV2SelectRegistrations`, `TestPacketV2SelectProtections`, `TestPacketV2SelectGaps` |
@@ -459,7 +461,12 @@ two on shuffled input. Internal names are adaptable. Section 2 is binding.
 
 ## 10. Open questions
 
-None for this bounded step. Decision 14 is decided: three parts, as on the owner's mock-ups.
+Decision 14 is decided: three parts, as on the owner's mock-ups.
+
+- **The view card in the sums.** A registered function whose problems have a route home is a
+  row whose counts say “counted at its entry” and stay out of the part's sum. Moving the home
+  of those problems to the card would read more simply, but it changes the homes of 04. Not
+  in the first implementation; the owner decides after seeing it.
 Report any contradiction with an owner decision before proceeding.
 
 ## 11. Run log protocol
@@ -526,3 +533,8 @@ routes without it” and for a function in the registration of most routes on th
 protection line gives `runs` by a placement table, and each record its own saved answer;
 which line protects is issue 340. The wording table is whole again. A group chosen in 08
 replaces the application count.
+
+2026-12-17 · Layout recommendation · A registered function with a flaw is a row of Kind
+`Registered function` on the grid of 03. A view card shows its counts “counted at its
+entry” and outside the part's sum; moving that home is an open item in section 10. The rows
+follow `repair_order`, with no separate list of ten.

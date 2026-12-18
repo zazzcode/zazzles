@@ -416,7 +416,9 @@ read-back verification. A regenerated view must rebuild its derived membership f
 Keep the report title, run identity, limitations and limited-run warning prominent. Explain
 the three homes in one sentence. The page has three parts, as on the owner's mock-ups: settings, shared code, then routes
 ([decision 14](README.md#owner-decisions), decided by the owner on 2026-12-17). Middleware is no part of its own and no home. Lead with the active sum, then part links and a separate
-route count. Example · “90 problems to check · 2 settings · 6 shared · 82 local · 174 routes”.
+route count. Example · “199 problems to check · 0 in settings · 16 in shared code and middleware, at 11 places · 183 at single entries ·
+193 entries (179 server / API · 14 browser)”, with “these stand for 347 records” in small text. In each part the Findings and Review
+columns sum to the part's figure, and the three figures sum to the first.
 “Start here” links to the worst active problem with location and recorded reach. Within
 one priority rank known counts first, descending, then unknown reach. Break remaining ties
 by file, byte offset, primary type and unique ID. For settings count distinct proven members
@@ -432,17 +434,18 @@ and definitions separately.
 1. **Settings** has separate counts for “App-wide settings”, “For this scope” and “Scope
    not recorded”. List known applications separately. Give each setting its location, scope, status, reason and
    evidence. Link to an exact member roster where known. List application membership once.
-2. **Shared code** shows one summary per function or fallback operation, highest priority
-   first. Use reach as the next sort key. A summary shows name, file and lines, unique routes
-   and status words with their distinct route counts. Opening it reveals operations in line
-   order, then problems, worst status first within each, origins and routes. Put an explicit
-   “First problem” link to the worst line in a multi-line card.
+2. **Shared code and middleware** shows one row per function or fallback code line, highest priority
+   first. Use reach as the next sort key. A row shows kind, name, file and lines, problem counts
+   (Findings, Review, Protected), entries behind it and categories, under the same column header
+   as the entries part. Opening it reveals operations in line order, each excerpt once, then one
+   block for each problem, worst first, then one list of callers for the place.
    With [step 07](07-middleware-report.md#4-decisions) a registered function with a problem inside and tied entries is a card here too, with
    “Also used by” and “Similar routes without it”. A flaw inside a middleware or protection stands on that card. Before rule 3 exists the
    part says once that registered functions were not recorded.
-3. **Routes** retains server/API and browser subdivisions, other entry kinds, registration
-   locations, sorting, gaps and entries with no local problem. Sort by worst reachable active
-   result, then local count, shared count, label and ID. Keep routes with shared links visible.
+3. **Routes** (the entries part) retains its two tables, “Server / API entries” and “Browser / client-side”, other entry kinds, registration
+   locations, sorting, gaps and entries with no local problem. A row counts only its own problems, a route gap included, and the
+   column “Shown elsewhere” counts the problems it reaches with a home elsewhere. Sort by own Findings, Review and Protected counts, then
+   problems shown elsewhere, label and ID. Keep routes with shared links visible.
    Fold entries with neither local nor shared active work behind a count. Each still has an
    addressable summary, its own gaps and access to settings. With step 07 each route record also shows the registered functions of its own
    lines and its object, whether they run (“not established” or “conditional” unless a placement says so), and a function that similar routes
@@ -454,8 +457,8 @@ and definitions separately.
 mock-up, kept in the lead's record outside the repository. This description and its named variables are binding; the mock-up gives the
 values of the colors. The three parts each open with a
 heading and one muted line under it. Cards and routes are white panels (`--paper`) with a thin border (`--line`) and rounded corners on the
-light page background (`--bg`). A card's summary is one row of three columns: the name in monospace with a green disclosure marker
-(`--green`), the counts, then the status chips. Opening it shows the operations and problems, separated by thin rules. Status chips are
+light page background (`--bg`). A row of any part uses the entries grid of eight columns with its column header: the name in monospace with a green disclosure marker
+(`--green`), the counts, then the categories. Opening it shows the operations and problems, separated by thin rules. Status chips are
 rounded pills with a light tint, a darker border and dark text of the same hue: red for Confirmed, amber for Poor practice, blue for
 Review, green for Protected and grey for Not applicable. Route links are green monospace. “Show more” is a small rounded button. A row
 gets a faint tint on hover, and a link target gets a teal outline. Narrow screens stack the columns. There is one palette: the report's
@@ -479,7 +482,7 @@ handler reaches one. A person or the repair Agent who orders the work needs that
 
 | Place | Entries behind it | Outcomes shown |
 | --- | --- | --- |
-| Shared card | The distinct recorded entries of its roster | Distinct entries for each outcome, each entry counted once by its worst outcome on the card |
+| Shared card | The distinct recorded entries of its roster | Problem counts by worst outcome on the row; distinct entries for each outcome on each problem line |
 | Application setting | The distinct members of its application, or “reach not recorded” | The setting's own status |
 | Setting for a group | Its exact members, or its qualifier when members are not listed | The setting's own status |
 | Registered function with a problem inside | Only entries tied by the two ties of [06](06-middleware.md#4-decisions): entries tied by their own lines, entries on its object and on objects handed to it, each named as such. An untied function says “Entries behind it: not established”. After [08](08-registration-question.md), the model can pick one listed group of entries, and its members are the count, marked as such | The outcomes of the problems inside |
@@ -490,10 +493,9 @@ handler reaches one. A person or the repair Agent who orders the work needs that
   repair inside the function reaches each of them. Its two numbers are therefore equal. Example · a card with 50 entries, 3 of them
   with an active outcome, stands below a registered function with 10 tied entries of the same worst outcome.
 - Unknown reach is a limit, not zero. A registered function whose entries are not established stands after every place of the same
-  worst outcome with a known count, in the list below and in `repair_order`, and its entry's record says why.
-- Head the shared code part with one list, “Repair once, check each caller”: the first ten places in that order, each with its count and a link.
-  [Step 03](03-shared-cards.md#4-decisions) lists cards. [Step 07](07-middleware-report.md#4-decisions) adds registered functions with a problem
-  inside, each as its own item. There is no separate list for middleware.
+  worst outcome with a known count, in the rows below and in `repair_order`, and its entry's record says why.
+- The shared code part starts in this order and says “Repair once, check each caller” in its muted line. There is no separate list.
+  [Step 07](07-middleware-report.md#4-decisions) adds registered functions as rows, each its own row.
   Broad settings keep their own part above and their own counts. The packet carries the same order as `repair_order`.
 - With several applications in one scan, such as a gateway and three services, give each known application its own subtotal in the list, so that the work of
   one service can be planned alone.
@@ -509,17 +511,23 @@ and stands first. Each entry is still checked after every repair.
 ### Reading and returning
 
 ```text
-Shared code    UserPref::getFromCookie()    src/Services/UserPref.php:36
-12 recorded routes    Confirmed 11    Review 1
-  Unsafe deserialization
-    Confirmed    11 routes    [first ten links]  [Show 1 more]
-    Review        1 route     [ANY /reset]  [Why this needs review]
-  Check each caller. Different callers can need different repairs.
+▾ Function  notify()   lib/webhook.ts:18, 40     0 findings  2 review  0 protected   42 routes   Outbound Request Safety · Review  Sensitive Data Logging · Review
+  2 problems at this place. Each needs its own repair and its own check.
 
-ANY /reset
-  Problems of this route                         [local evidence]
-  Shared code    getFromCookie() · Review here    [Go to line 36]
-  Settings in this scan                           [Go to settings]
+  Line 18   [code excerpt, once]
+    [Review] Outbound Request Safety · affects 42 routes
+      Review · 42 routes                                  ▸ Why, and what to change
+  Line 40   [code excerpt, once]
+    [Review] Sensitive Data Logging · affects 42 routes
+      Review · 42 routes                                  ▸ Why, and what to change
+
+  All 42 routes behind this place        each caller once, with its own result for each problem here
+    POST /api/Feedbacks       line 18 Outbound Request Safety: Review   line 40 Sensitive Data Logging: Review
+    … 9 more shown …                                                    [show 32 more]
+  Repair here once, then check each caller: one repair does not have to be enough for all.
+
+POST /api/Feedbacks     0 findings  0 review  0 protected   2 shown elsewhere
+  Shown elsewhere, reached by this entry:  notify() →  Outbound Request Safety: Review here · Sensitive Data Logging: Review here
 ```
 
 Give each card one “All N recorded routes” roster, deduplicated by entry ID across lines,
@@ -527,9 +535,8 @@ origins and statuses, including quiet outcomes. Opening the card reveals up to t
 names. Use a labelled checkbox and a remainder count for the rest. Keep origin and subset
 lists collapsed initially, with their counts. Link identical sets to the same roster.
 
-Under each roster name provide separately addressable contexts for each problem and outcome,
-with line, status, link to proof and direct return to the entry. The target identifies the
-problem **and** the caller and outcome, even for two lines sharing a roster. Refer to these
+Each line of the list is one addressable target for its card and entry. It names each problem the entry reaches with that entry's
+outcome, links to the proof and back to the entry. Refer to these
 contexts from subsets. Keep route-specific outcomes in the route summary and links even
 for mixed statuses. An included file links to its owning page with the direct caller's own
 status. One click from the route reveals the relevant problem and its membership. One click
@@ -681,7 +688,10 @@ scanner. Include selected entries plus up to 128 others for each object within t
 HTML report when available. It never authorizes opening an external URL. Avoid recursive expansion of registrations reached only through context.
 
 Each `cards`, `applications` and `setting_groups` row carries `entries_total` and `outcomes` over the full recorded roster, as
-[impact](#impact-what-to-repair-first) defines them, and `kinds` when the roster is mixed. These counts do not shrink when context is omitted.
+[impact](#impact-what-to-repair-first) defines them, and `kinds` when the roster is mixed. Each `cards` row also has `problems`, one row for
+each problem with its `zazzlesProblem/v1` key, place, primary type, line, worst outcome, distinct entries for each outcome and work IDs:
+`{"key","place_id","type","start_line","worst","outcomes","work_ids"}`. The page, SARIF and the packet use this one key, and a problem inside
+a card is still queried by its `work_ids` like any other record. These counts do not shrink when context is omitted.
 
 **A list of what to fix, and a query interface kept and expanded** (owner, 2026-12-17).
 Today's interface stays: the private `scan-inspect` intake, lookup by Finding ID, Use ID and entry, and packets by `work_ids` or `entry_ids`.

@@ -106,6 +106,9 @@ explicitly scoped fixtures. M means modify and N means new.
 - **The settings part takes the look of the owner's mock-up, kept in the lead's record** ([design](design.md#first-screen-and-order)):
   heading and muted line, white panels with a thin border, status chips as tinted pills. Use
   the report's base variables. A new color becomes a variable in `:root`. There is one palette.
+  It uses the entries column header on the shared grid of eight columns: Reach, Setting,
+  Where, Findings, Review, Protected, Entries behind it, Status. Only “Entries behind it” is
+  new: “34 entries of the application”, the group's member count, or “not recorded”.
 - Unknown settings remain in a labelled subsection so an incidental entry does not inherit
   the finding. Deduplicate by setting coordinates, primary type and effective target. Retain
   every check, status and per-use claim behind the one setting, including folded members.
@@ -252,3 +255,6 @@ mock-up's look with one palette in `:root`.
 
 2026-12-17 · Review pass 3 · 01.6 checks the look: every color of the settings part is a
 variable in `:root`. The mock-up is named as the owner's mock-up, kept in the lead's record.
+
+2026-12-17 · Layout recommendation · The settings part uses the eight-column grid of the
+entries part and adds “Entries behind it”.

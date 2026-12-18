@@ -162,7 +162,9 @@ explicitly scoped fixtures. M means modify and N means new.
   `applications` and `setting_groups` row has `entries_total` and an `outcomes` object with
   distinct entries for each outcome over the full recorded roster, each entry counted once by
   its worst outcome there. A mixed roster adds `kinds` with distinct entries for each entry
-  kind. The counts come from the saved report and do not shrink when context is omitted.
+  kind. Each `cards` row also has `problems` ([design](design.md#agent-packet)): one row for
+  each problem, keyed by `zazzlesProblem/v1`, with its counts and work IDs. The counts come
+  from the saved report and do not shrink when context is omitted.
   The guide says that the order helps to plan and that every selected item is still
   verified alone.
 - **The list of what to fix.** The response has `repair_order`: the referenced items in the
@@ -209,8 +211,9 @@ explicitly scoped fixtures. M means modify and N means new.
 - **The `scan-index` command.** `scan-index` takes
   `{"schema":"zazzles.agent.scan-index/v1","capture":{…},"kinds":["card"],"cursor":null}` and
   lists cards without item bodies. Each line has `id`, `kind`, `path`, `start_line`, `worst`,
-  `entries_active` and `entries_total` (null for “not established”), `repair_rank` and
-  `families`, the families of its records. `repair_rank` is the line's place, from 1, in the
+  `entries_active` and `entries_total` (null for “not established”), `repair_rank`,
+  `families`, the families of its records, `findings`, `review` and `protected`, the problem
+  counts of the report's row, and `kinds` when the callers are mixed. `repair_rank` is the line's place, from 1, in the
   `repair_order` of the whole report, as if every item were selected. It is null for a line
   that is no item. A page holds at most 256 lines: ranked lines by `repair_rank`, then lines
   without a rank by ID. `next_cursor` is an opaque token bound to the report digest and the
@@ -308,6 +311,7 @@ change log before a material change. A cost signal alone calls for investigation
 | 05.13 | `card_ids` selects every item of two cards with their callers. Each validation step fails with its own text in the stated order: two selectors, 0 and 257 IDs, unsorted, duplicate, unknown card, a cursor of another report. A card of 600 items comes in pages of 256, 256 and 88 items that together select each item once. `work_ids` and `entry_ids` keep their results and their limit. | `TestPacketV2SelectCards` |
 | 05.14 | `scan-index` on 600 cards gives three pages of 256, 256 and 88 lines by `repair_rank` over the whole report, with no item bodies. A line that is no item has a null rank and follows the ranked lines by ID. The cursor resumes exactly and is rejected for another report. Lines of not-established counts show null. | `TestScanIndexPages` |
 | 05.15 | The existing Agent tests pass unchanged. Every v1 request gives a byte-identical response before and after on the saved reports used for parity, and intake, lookup, binding, comparison, rescan verification and history checkpoints are unchanged. | Existing `agent/...` suites and `TestPacketNoLoss` |
+| 05.16 | For each card, the `scan-index` line and the HTML row of the same report give the same problem counts, entry counts and rank. Each `cards` row lists its `problems` by `zazzlesProblem/v1` key, equal to the SARIF keys of the same report. | `TestScanIndexMatchesPage` |
 | 05.D | A reader can separate packet context from assigned work and find omitted callers in the full result. | [User guide walkthrough](README.md#user-guide-walkthrough) 05 |
 | 05.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 05.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
@@ -427,3 +431,7 @@ never the line as the cause. Which line protects is deferred to issue 340. The p
 row carries the coordinates of its `prot:v1:` ID. A selection of more than 256 items comes
 in pages. The index has its command `scan-index`, a rank over the whole report and an order
 for lines without a rank.
+
+2026-12-17 · Layout recommendation · Each `cards` row has `problems` by the
+`zazzlesProblem/v1` key, and index lines carry the row's problem counts and kinds. 05.16
+checks that the index and the page agree.

@@ -102,7 +102,8 @@ explicitly scoped fixtures. M means modify and N means new.
   so a future field on `EntryPoint` cannot leak into either. Check the property key sets.
   Keep distinct proof, rule, entry location and flow association by member,
   including original folded members. Keep run notifications and registration limits.
-- Use `zazzlesProblem/v1` from design section 5 for aggregate results. Use compact Go JSON
+- Use `zazzlesProblem/v1` from design section 5 for aggregate results. The result's
+  `zazzlesProblem/v1` key is the identity of a problem on the page and in the packet. Use compact Go JSON
   with file, start byte, end byte, type and optional setting target. Append the local owner ID
   on all local results, as defined in the design. Without reliable coordinates omit the new key. Keep a predecessor key only
   if present and equivalent. An ordinary singleton may have no fingerprint. Test `sinkGroupFingerprint` and `outboundObservationKey` separately.
@@ -230,3 +231,6 @@ No paid calls, push, PR creation, merge or following step without owner instruct
 2026-12-16 · Owner guidance · Require a public guide walkthrough in 04.D.
 
 2026-12-16 · Independent design review · Sections 3, 4 and 7 pin renderer parity, missing fingerprint behavior and compatibility beyond the supported rules.
+
+2026-12-17 · Layout recommendation · Section 4: the `zazzlesProblem/v1` key is the identity
+of a problem on the page and in the packet. No saved field changes.

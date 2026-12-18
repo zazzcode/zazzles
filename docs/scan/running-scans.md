@@ -294,10 +294,12 @@ SARIF](interpreting-results.md#why-sarif-has-fewer-results)
 SARIF has one result for each problem, as the page shows it: one operation, one type, one home.
 Its worst record represents it and gives its rule, level and location. `properties.scan.members`
 lists every record of the problem with its own entry, use, finding, status and rule, so each caller
-and its own result stay visible. `scan.home` names the home (`settings`, `shared` or `route`);
-a result in shared code has `scan.cardId`, and one at a page that includes the file has
-`scan.ownerEntryId` and `scan.directEntryId`. The run's `zazzles_shared_code` property says
-where the cards come from: `saved`, or `view` for a report that records no shared code.
+and its own result stay visible. An outbound request record also has its own `outboundProof`: the
+digest of the destination claim it was grouped by. Two callers with different proofs keep their
+own values in one result. `scan.home` names the home (`settings`, `shared` or `route`); a result in shared
+code has `scan.cardId`, and one at a page that includes the file has `scan.ownerEntryId` and
+`scan.directEntryId`. A member whose semantic assessment did not complete gets a note that names
+its own entry.
 
 The key `partialFingerprints["zazzlesProblem/v1"]` is the problem key: a SHA-256 of the file,
 the start and end byte and the type, with the entry for a problem at one entry or page, or the
@@ -307,11 +309,10 @@ changes when the operation moves, its type changes, or the problem gets another 
 problem that becomes shared. A record without a byte range has no key.
 [The fields](findings-schema.md#shared-code)
 
-`--export-sarif` of a report in the current format reads the saved findings and the saved cards,
-as the page does. A report in an older format is regenerated on a copy, and its run says
-`scan.presentationMode: regenerated`. A report whose shared code was saved under another rule
-than this build writes is not exported: `--export-html` and `--export-sarif` stop with one
-message that names the rule and asks for a rescan with this build.
+`--export-sarif` reads the saved findings and the saved cards, as the page does. A report whose
+shared code was saved under another rule than this build writes asks for a rescan:
+`--validate-run`, `--export-html` and `--export-sarif` stop with one message that names the rule
+and asks for a rescan with this build.
 
 <a id="sarif-migration"></a>
 
@@ -328,7 +329,6 @@ one status at one operation had `zazzlesSinkGroup/v1` and listed the others in
 - A host that keys alerts by rule, file and line can close and reopen an alert once, such as
   where a Confirmed and a Review record at one line were two results and are now one. A problem
   whose records have two rules shows the worst record's rule. No code scanning host was tested.
-- Published samples made before this change still show the earlier form.
 
 <a id="analysis-naming-and-saved-report-compatibility"></a>
 

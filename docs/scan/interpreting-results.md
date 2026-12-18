@@ -636,10 +636,9 @@ execution failure, or a judge that stopped
 ([reliability](decision-models.md#judged-scan-reliability)); a report that was written can still
 hold useful findings. Exit 2 is a wrong argument. There is no severity and no gate on findings.
 
-Older reports stay readable. HTML and SARIF made from them use the current presentation, and the
-saved evidence and answers do not change. A report whose shared code was saved under another rule
-than this build writes is not shown: the export names the rule and asks for a rescan with this
-build. Reports from before 2026-12-15 can hold the reasons
+A report of another version asks for a rescan: when its shared code was saved under another rule
+than this build writes, `--validate-run` and both exports name the rule and ask for a rescan with
+this build. Reports from before 2026-12-15 can hold the reasons
 `follow_up_cap_reached` and `path_group_cap`, which the scanner no longer uses.
 [Which versions are accepted](findings-schema.md)
 

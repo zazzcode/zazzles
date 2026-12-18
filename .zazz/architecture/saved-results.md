@@ -74,10 +74,9 @@ So a Protected in an old report was not checked again.
 A file over 512 MiB is refused. A problem is reported with the field and the reason, never with source text.
 
 **A view of an old report can differ from the old view.** HTML and SARIF of a native report read the saved findings and the
-saved cards as they are, without `Enrich`. An older or converted report is regenerated with `Enrich`: HTML says so, and SARIF
-sets `scan.presentationMode` to `regenerated`. Every view goes through one prepared report (`report/prepared.go`):
-`PrepareFresh` after a scan runs `Enrich` once in place, `PrepareSaved` reads a native report, and `PrepareRegenerated` works on a
-copy. A scan's bundle, console line, JSON, SARIF and text share one prepared report, so `Enrich` and `BuildHomes` run once.
+saved cards as they are, without `Enrich`. An older or converted report is regenerated with `Enrich`, and HTML says so. Every
+view goes through one prepared report (`report/prepared.go`): `PrepareFresh` after a scan runs `Enrich` once in place,
+`PrepareSaved` reads a native report, and `PrepareRegenerated` works on a copy. A scan's bundle, console line, JSON, SARIF and text share one prepared report, so `Enrich` and `BuildHomes` run once.
 
 ## The two readers
 
@@ -159,10 +158,10 @@ can compute it again.
   computes differently. Rule 2 (`SharedCodeRuleVersion = 2`) also saves `cards` and `included_pages`, the homes of the eligible
   operations, and lists operation places whose records are all quiet; `ListedPlaces` keeps the rule 1 filter for the views'
   facts.
-- `BuildHomes` reads the saved cards and pages of a rule 2 report (`Homes.Source` `saved`) and computes them for a report
-  without the field (`view`). For a report of another rule it returns `OtherRuleError`, the one message that names the rule
-  and asks for a rescan: HTML fails with it, SARIF writes no result and one error notification, and `--export-html` and
-  `--export-sarif` stop with it (`CheckSharedCodeRule`). Saved and computed homes are equal for every rule 2 capture
+- `BuildHomes` reads the saved cards and pages of a rule 2 report and computes them for a report without the field. For a
+  report of another rule it returns `OtherRuleError`, the one message that names the rule and asks for a rescan: HTML fails
+  with it, SARIF writes no result and one error notification, and `--validate-run`, `--export-html` and `--export-sarif` stop
+  with it (`CheckSharedCodeRule`). Saved and computed homes are equal for every rule 2 capture
   (`TestCardSavedEqualsComputed`).
 - A report without the field was written before it existed. HTML says so in place of the list of facts.
 

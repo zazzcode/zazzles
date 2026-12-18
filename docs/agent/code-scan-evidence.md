@@ -33,11 +33,12 @@ Use macOS or Linux for the secure paired-file reader. The reader checks
 the saved native v4 JSON and presentation 7. A missing
 manifest permits an unbound inspection and records `manifest_missing`.
 The reader reads reports of this build only. A report of another schema,
-presentation or shared code rule, one that carries `source_schema_version`,
-and a judged run that records a follow-up share other than 100 fail with
-`invalid_schema` and one message that names the field and asks for a
-rescan with this build, the message the scanner gives. No inspection or
-packet is built. A key this build does not write is ignored.
+presentation or shared code rule, or one that carries
+`source_schema_version`, fails with `invalid_schema` and one message that
+names the version found and asks for a rescan with this build, the message
+the scanner gives. No inspection or packet is built. A key of
+`findings.json` that this build does not write is ignored, except inside a
+finding's `strategy`, which is closed: an unknown key there is refused.
 A malformed pair fails before stdout. The command
 reads fixed files through bounded opens. It does not open report-supplied
 paths or execute report content.

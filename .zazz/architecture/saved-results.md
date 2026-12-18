@@ -45,12 +45,14 @@ of the target and need the same access control as that source.
 
 A new field of `findings.json` is optional, so the schema version stays. A reader reads the version that its own build writes.
 A report of another `schema_version` or `presentation_version`, or with `source_schema_version`, a mark that no build writes any
-more, gets one `OtherVersionError`. It is never converted. The header rule and the text of both rescan messages,
-`OtherVersionError` and `OtherRuleError`, live in `internal/reportversion`, which both readers use and which imports neither
-tool, so the scanner and the Agent cannot drift; the scanner's `analysis/other_version.go` and `homes.go` name its types. A judged
-run that records `follow_up_percent` other than 100, which only an earlier build wrote, gets the same message for the field
-`judgment.caps.follow_up_percent`. A key that no build writes, among them names an earlier version used, is an unknown key,
-which both readers accept. The message has three forms:
+more, gets one `OtherVersionError`. It is never converted. `internal/reportversion` owns the version numbers this build writes
+and reads (`SchemaVersion` 4, `PresentationVersion` 7, `SharedCodeRule` 2), the header rule and the text of both rescan
+messages, `OtherVersionError` and `OtherRuleError`. Both readers use it and it imports neither tool, so the scanner and the
+Agent cannot drift on a version mark: the scanner's `ReportSchemaVersion`, `PresentationVersion` and `SharedCodeRuleVersion`
+name its numbers, and the scanner writes the presentation version from it. The rescan message is only for these marks; a
+judged run that does not record `follow_up_percent` 100 is a contradicting cap (`invalid_reference`) in both readers. A key
+that no build writes, among them names an earlier version used, is an unknown key, which both readers accept except inside a
+finding's `strategy`, which is closed in both. The message has three forms:
 
 - A mark of another value: "this report has `<field>` `<found>`; this build reads `<field>` `<want>`: rescan the application
   with this build".

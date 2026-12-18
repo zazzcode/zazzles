@@ -21,8 +21,8 @@ scan: this report has schema_version 3; this build reads schema_version 4: resca
 | Saved report | Offline HTML and SARIF | Remediation reader |
 | --- | --- | --- |
 | `schema_version` 4 and `presentation_version` 7 | Validate the saved records before rendering | Validate the same persisted evidence. Qualification also needs run provenance, input and coverage evidence, and independent pins |
-| Another version, a `source_schema_version`, shared code of another rule, or a judged run with a follow-up share other than 100 | Exit 1 with the message above | Exit 1 with `invalid_schema` and the same message; no inspection or packet |
-| A key this build does not write | Read; the key is ignored | Read; the key is ignored |
+| Another version, a `source_schema_version`, or shared code of another rule | Exit 1 with the message above | Exit 1 with `invalid_schema` and the same message; no inspection or packet |
+| A key this build does not write | Read; the key is ignored, except inside a finding's `strategy`, which is closed and refuses it | The same |
 | Malformed input, missing or null `uses` | Exit 1, report the reason on stderr, and leave stdout empty | Reject |
 
 ## Structural projection
@@ -607,9 +607,9 @@ Split requests use their saved group index. Discovery groups keep proposal order
 `follow_up_base_requests` counts logical assessments before follow-up. The
 reader checks the base against actual primary requests, eligible non-reused
 slots with saved digests, and the configured use limit. Follow-ups never exceed the base. A
-judged run records `follow_up_percent` 100: every record that qualifies gets its one follow-up. A
-judged run that records another share was written by an earlier build, and both readers ask for a
-rescan with the message of another version. Each dispatched job uses one slot, including a
+judged run records `follow_up_percent` 100: every record that qualifies gets its one follow-up. Both
+readers refuse a judged run that records another share with `invalid_reference`, as any other cap
+that contradicts the run. Each dispatched job uses one slot, including a
 failed job. Its status, digest when available and path groups stay in
 `uses[].follow_up`, even when the primary judgment remains the final result.
 A null value means no job was dispatched. A follow-up requires prior transport
@@ -618,7 +618,7 @@ base permits zero jobs. Primary and follow-up split requests dispatch every grou
 aggregate digest covers every group; a digest over fewer groups is refused.
 
 A skipped use records the matching typed `gate`. A `request_cap` gate, written
-since 2026-12-15 only by a limited test run, records available and required use slots. Preflight records bytes or tokens per minute. Other
+only by a limited test run, records available and required use slots. Preflight records bytes or tokens per minute. Other
 gates have null quantities, and other outcomes have a null gate. See the saved
 assessment for the model answer and the finding for the presented status.
 

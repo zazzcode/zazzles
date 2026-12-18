@@ -92,6 +92,11 @@ func runConfigurationCases(t *testing.T, cases []configurationCase) {
 				if have := gapKinds(records[key].Completeness.Blockers); !slices.Equal(have, want) {
 					t.Errorf("%s blockers %q, want %q", key, have, want)
 				}
+				for _, g := range records[key].Completeness.Blockers {
+					if g.At.File != "" && (g.At.StartLine < 1 || g.At.EndLine < g.At.StartLine) {
+						t.Errorf("%s blocker %s span %d-%d: a saved report would be rejected", key, g.Kind, g.At.StartLine, g.At.EndLine)
+					}
+				}
 			}
 			if tt.reportGaps != nil {
 				var have []string

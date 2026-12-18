@@ -147,7 +147,7 @@ func (v *deployView) listingScope(conf webConf, d deployconf.Directive, p *symfo
 		line = d.Line
 	}
 	unresolved := func(text string) listingScope {
-		gaps := append(v.mappingGaps(), analysis.Gap{Kind: "deploy_mapping_unresolved", Detail: "scope path does not match a project directory", At: analysis.Span{File: conf.file, StartLine: line}})
+		gaps := append(v.mappingGaps(), analysis.Gap{Kind: "deploy_mapping_unresolved", Detail: "scope path does not match a project directory", At: analysis.Span{File: conf.file, StartLine: line, EndLine: line}})
 		return listingScope{dir: text, gaps: gaps, evidence: v.set.lineEvidence(conf.file, "scope", text, line)}
 	}
 	if container == "" {

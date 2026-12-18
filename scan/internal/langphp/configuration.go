@@ -340,7 +340,7 @@ func (v *deployView) mappingGaps() []analysis.Gap {
 	var out []analysis.Gap
 	for _, img := range v.images {
 		for _, g := range img.Gaps {
-			out = append(out, analysis.Gap{Kind: g.Kind, Detail: g.Detail, At: analysis.Span{File: g.File, StartLine: g.Line}})
+			out = append(out, analysis.Gap{Kind: g.Kind, Detail: g.Detail, At: analysis.Span{File: g.File, StartLine: g.Line, EndLine: g.Line}})
 		}
 	}
 	return out

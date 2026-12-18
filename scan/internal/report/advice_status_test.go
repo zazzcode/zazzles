@@ -76,7 +76,7 @@ func TestRecommendationFollowsStatusForEveryKind(t *testing.T) {
 			base := statusUse(kind, analysis.Assessment{})
 			protocols := []string{"", analysispacks.ProtocolFor(kind), analysispacks.ExposureProtocolFor(base), analysispacks.ConfigurationProtocolFor(base),
 				analysispacks.MassAssignmentProtocolV2, analysispacks.ParticipationAuthorizationProtocol, analysispacks.ResponseDisclosureProtocol,
-				analysispacks.DocumentOperationProtocol, analysispacks.SQLTextOperationProtocol, "validation-use-v2", "xss-use-v1"}
+				analysispacks.DocumentOperationProtocol, analysispacks.SQLTextOperationProtocol}
 			cases := []analysis.Assessment{{Status: "not_run"}, {Status: "failed", Reason: "transport"}}
 			for _, status := range statuses {
 				for _, protocol := range protocols {

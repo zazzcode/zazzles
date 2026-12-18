@@ -160,9 +160,10 @@ func TestLimitedTestRunIsUnmistakable(t *testing.T) {
 	}
 }
 
-// An older report has no limited-run limitation, but its records that a request
-// limit left unjudged still put the notice first.
-func TestLimitedRunNoticeForOlderReport(t *testing.T) {
+// A report without the limited-run limitation whose records carry the
+// request-limit reason, as the scheduler gives a record it did not send
+// before a halt, still puts the notice first.
+func TestLimitedRunNoticeWithoutLimitation(t *testing.T) {
 	root, _ := limitedRunFixture(t)
 	dir, _ := limitedRunBundle(t, root, "--judge-limit", "1")
 	var report analysis.AnalysisReport

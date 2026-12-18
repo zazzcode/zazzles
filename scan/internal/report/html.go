@@ -229,8 +229,6 @@ func displayLabel(value string) string {
 		return "Confirmed vulnerability · static analysis"
 	case "poor_practice":
 		return "Poor practice · remediate"
-	case "observed_pattern":
-		return "Legacy observation · review evidence"
 	case "supported_potential":
 		return "Potential vulnerability · review"
 	case "needs_review":
@@ -266,8 +264,8 @@ func itemRank(f analysis.Finding) int {
 }
 
 // limitedRunTitle heads the limited-run notice: a run with --judge-limit is a
-// limited test run; an older report whose records a request limit left
-// unjudged is a limited run.
+// limited test run; a run without it whose records carry the request-limit
+// reason is a limited run.
 func limitedRunTitle(r *analysis.AnalysisReport) string {
 	if strings.HasPrefix(analysis.LimitedRunNotice(r), analysis.LimitedTestRunPrefix) {
 		return "Limited test run"

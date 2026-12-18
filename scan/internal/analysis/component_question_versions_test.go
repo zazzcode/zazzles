@@ -15,6 +15,8 @@ func TestComponentsOfEarlierQuestionVersions(t *testing.T) {
 	// A report of this build that holds answers of earlier question versions:
 	// export must not invent components or rewrite the question version and
 	// raw answers as a new assessment. Absence of provenance remains absence.
+	// A question version this build does not ask is kept and read as not
+	// judged: it never establishes a status.
 	c := modelCatalog()
 	for _, earlier := range []analysis.CandidateUse{
 		{ID: "old-sql", EntryID: c.Entries[0].ID, InvocationContextID: c.InvocationContexts[0].ID, Kind: "sql_query_candidate", Sink: origin("handler.ts", 20), Assessment: analysis.Assessment{Status: "completed", QuestionVersion: "candidate-injection-v1", Answers: map[string]string{"injection_protection": "protected", "protection": "insufficient"}}},
@@ -36,8 +38,8 @@ func TestComponentsOfEarlierQuestionVersions(t *testing.T) {
 			if err := report.HTML(&html, &saved); err != nil {
 				t.Fatal(err)
 			}
-			if earlier.Kind == "input_validation_candidate" && !strings.Contains(html.String(), "Declared field validation is not enforced") {
-				t.Fatal("earlier validation-use-v2 display lost")
+			if earlier.Kind == "input_validation_candidate" && strings.Contains(html.String(), "Declared field validation is not enforced") {
+				t.Fatal("an earlier question version established a status")
 			}
 			report.SARIF(&saved)
 			if !bytes.Equal(data, original) || saved.SchemaVersion != analysis.ReportSchemaVersion || !reflect.DeepEqual(saved.Uses[0].Assessment, earlier.Assessment) {

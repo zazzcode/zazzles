@@ -67,10 +67,12 @@ Read [registered functions](design.md#24-registered-functions) for `placement`.
 
 Preserve each entry, use, invocation and finding ID, raw status, judgment, evidence, fold
 and strategy. **Every existing model request keeps its exact bytes.** The new request has
-its own purpose and is counted apart. No new finding, status or home. No manifest key
+its own purpose and is counted apart. No new finding or status. A home changes only when a
+chosen group raises the entries behind an operation to two or more; the scanner then saves
+that card under rule 4 of [07](07-middleware-report.md#2-invariants-and-cross-branch-contract). No manifest key
 unless the existing request accounting cannot hold a new purpose. In that case stop and ask.
 No change to access facts, to the question about function entries or to any reader's
-acceptance of rule 3: the `placement` field, its `model` source and its `group` exist since 06.
+acceptance of rules 3 and 4: the `placement` field, its `model` source and its `group` exist since 06.
 
 **How far to trace (owner's rule, binding).**
 
@@ -100,7 +102,7 @@ means `scan/internal/report`, `C` means `agent/internal/codescan`. M means modif
 | M | `A/{registrations,registrations_test}.go` | Build the groups of a row and write a placement from an answer. Validation exists since 06. |
 | M | `R/{registrations,registrations_test}.go` | The words “model answer”, the count of a chosen group, the “not asked” state. |
 | M | `C/{registration_context,registration_context_test}.go`, `agent/cli/scan_packet_v2_test.go` | The Agent's own groups, count, `count_sources` and `repair_order` from a placement with the source `model`, equal to the report's. |
-| N | `scan/cli/registration_question_test.go` | Stub journeys and request parity. |
+| N | `scan/cli/registration_question_test.go` | Stub journeys and request parity, and the saved card, both readers and SARIF after an answer that moves a home. |
 | M | `docs/scan/{interpreting-results,decision-models,findings-schema}.md`, `docs/agent/code-scan-evidence.md`, `agent/assets/remediate/references/shared-code.md` | What a model answer on a row means and what it costs. |
 
 **Excluded** · No question about what a function checks. No status from an answer. No row
@@ -214,12 +216,13 @@ same test or contract drift. Record the issue and obtain owner direction.
 | ID | Observable result | Verifier |
 | --- | --- | --- |
 | 08.1 | Candidates are exactly those of section 4 on the fixtures. An own-line row, a package value and a row with a reader's placement send nothing. The 33rd other untied row is “not asked”, and so is a row with no group. A report with no `applications` row asks its untied rows with their groups. The groups of a row are those of section 4: one kind each, no empty or repeated group, no group of function entries for a function entry, at most 12 with the cut stated, at most eight entry lines. | `TestRegistrationCandidates` |
-| 08.2 | With the local stub each of the fifteen answer pairs of the table gives exactly its words, count, card and fold, for a tied and for an untied row. `cannot_tell` with a group counts nothing. A group number that was not listed, an answer below the floor and a malformed answer give `cannot_tell`. No status, home or finding differs from the offline scan. | `TestRegistrationAnswers` |
+| 08.2 | With the local stub each of the fifteen answer pairs of the table gives exactly its words, count, card and fold, for a tied and for an untied row. `cannot_tell` with a group counts nothing. A group number that was not listed, an answer below the floor and a malformed answer give `cannot_tell`. No status or finding differs from the offline scan. A home differs only where a chosen group raises the entries behind an operation to two or more. | `TestRegistrationAnswers` |
 | 08.3 | Every existing request body is byte for byte the pinned one. The new requests are counted under their own purpose. | `TestRegistrationQuestionParity` |
 | 08.4 | An offline scan and a scan with a judge that is not asked give the rows of 07 unchanged. | `TestRegistrationQuestionOff` |
 | 08.5 | The paid check of section 7 passed, with its count of requests and its table in the pull request. | Paid check record |
 | 08.6 | The held-out result passed under the rule of the held-out check, or the pull request says “held out: failed” or “not held out”. Neither of the two is a pass: acceptance then needs the owner's recorded word. | [Held-out check](00-performance.md#held-out-check) |
 | 08.7 | For each answer pair of the table, for a tied row, an untied row, an untied function-entry row and a report with no `applications` row, the packet's `entries_total`, `count_source`, wording source and `repair_order` equal the report's on the same input. Both readers build the same groups in the same order and count the same members of a saved group. When a chosen group raises the entries behind an operation to two or more, the home and the `repair_order` item of its records move from the entry to the card of its function in both. | `TestPacketV2RegistrationAnswers` |
+| 08.8 | After an answer that raises the entries behind an operation to two or more (`publicScope` with the group of 140 routes), the judged scan saves the card under rule 4 with its `places` row, `count_sources` `["model","roster"]` and `entries_by_source`. Both readers accept the report and reject it with the placement removed. SARIF has the card result with the union in its message and the earlier local key in `scan.previousProblemKeys`. | `TestRegistrationAnswerSavesCard` (`scan/cli/registration_question_test.go`) |
 | 08.D | A reader can tell a model answer from a fact and knows that it protects nothing. | [User guide walkthrough](README.md#user-guide-walkthrough) 08 |
 | 08.P | Requests, added time and added bytes for each timed application recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 08.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
@@ -229,7 +232,7 @@ same test or contract drift. Record the issue and obtain owner direction.
 ### Count first, at no cost
 
 Before any code of this step, count the candidates of section 4 on each pinned application
-from the rule 3 reports of 07. **Pass rule:** on every application the candidates are at
+from the rule 4 reports of 07. **Pass rule:** on every application the candidates are at
 most 15% of the requests that a judged scan of it sends today, and at most 60 in absolute
 number. Above that, lower the starting value of 32 or narrow the first candidate row, and
 report it. Count rows of function entries apart, and state that count before any request.
@@ -373,3 +376,7 @@ that holds all its entries.
 behind an operation to two or more; the home then moves to the card of its function.
 
 2026-12-17 · Review pass 5 and owner request · a chosen group that moves a home makes the scanner save the card under rule 4 of 07.
+
+2026-12-17 · Review pass 6 · A home changes only when a chosen group raises the entries
+behind an operation to two or more (section 2, 08.2). 08.8 checks the saved card, both
+readers and SARIF after such an answer. Rule 4 is named where 08 read rule 3.

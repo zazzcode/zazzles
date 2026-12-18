@@ -242,6 +242,16 @@ both readers, and 07 shows them. Collection and presentation are two reviews: is
 right, and is it said honestly. 08 can land at any time after 07, or never. Only 09 remains
 an outline.
 
+**Checkpoint after 05 (owner decision, 2026-12-17).** Build 02 to 05, then stop before 06.
+Four steps form the gate:
+
+1. Refresh the juice-shop, dvwa and vuln-symfony reports with the build of 05.
+2. Review the real pages with the owner.
+3. Run one remediation Agent pass on the juice-shop `notify()` card.
+4. Adjust the plan and the built steps by what the first three show.
+
+06 to 08 are revised with what the checkpoint shows before they are built.
+
 ## End state: published samples and the remediation framework
 
 **Why we need this.** The owner's goal of 2026-12-17: the new report, with its settings,
@@ -287,13 +297,13 @@ Users should be able to answer the following questions without opening a specifi
 
 | Step | Reader question | What the guide must show |
 | --- | --- | --- |
-| 01 | Why did a setting move out of my route? | Show settings discovered in the scanned application, their scope and uncertainty. Contrast a deployment option with one directory mount and explain filtered scans. Add “Where each problem is shown” in the [results guide](../../../docs/scan/interpreting-results.md): what is true after 01: a setting record is shown in the settings part, every other record stays at its entry, and the shared code list is as today. Later steps of the rule are not named as built. Link the section from the Code Scan guide's “Read and use the result”, the Settings and Shared code sections and the glossary. |
+| 01 | Why did a setting move out of my route? | Show settings discovered in the scanned application, their scope and uncertainty. Contrast a deployment option with one directory mount and explain filtered scans. Add “Where each problem is shown” in the [results guide](../../../docs/scan/interpreting-results.md): what is true after 01: a setting for an application or a group is shown in the settings part, a setting of one mount stays at that route, every other record stays at its entry, and the shared code list is as today. Later steps of the rule are not named as built. Link the section from the Code Scan guide's “Read and use the result”, the Settings and Shared code sections and the glossary. |
 | 02 | Why does the saved function differ from my route handler? | Show an enclosing method, its source range and an unknown definition in the JSON reference. Describe the current outputs accurately until 03 lands. |
-| 03 | Why is this shared and what do I check next? | Walk from totals to a card, a caller's different outcome and back. Show the reverse journey from a route. Explain the counts, filters, printed and script-free views, copies, wrappers and partial coverage. Update the index, glossary and CLI example. Replace “Where each problem is shown” in the [results guide](../../../docs/scan/interpreting-results.md) with the full rule: a setting group, else the page that includes the file, else a shared code card when two or more entries reach the line, else the entry, with the `notify()` example. |
+| 03 | Why is this shared and what do I check next? | Walk from totals to a card, a caller's different outcome and back. Show the reverse journey from a route. Explain the counts, filters, printed and script-free views, copies, wrappers and partial coverage. Update the index, glossary and CLI example. Replace “Where each problem is shown” in the [results guide](../../../docs/scan/interpreting-results.md) with the full rule as built by 03: a setting for an application or a group in the settings part, a setting of one mount at that route; any other record on the page that includes its file, else on a shared code card when two or more entries reach the line, else at its entry, with the `notify()` example. |
 | 04 | Why do I see fewer SARIF results than JSON records? | Follow the same two callers through HTML, text, JSON and SARIF. Show where to find the per-caller evidence and what older exports retain. |
-| 05 | Why does the repair packet mention other routes, and how do I query by card? | In the [Agent guide](../../../docs/agent/code-scan-evidence.md), distinguish selected work from context, omitted callers and individual verification. Show how to list cards with the index, select by `card_ids`, read `repair_order` and each record's own protection answer beside the lines that run for it. In the Agent guide add one paragraph: each work ID is in exactly one repair item, its home; selectors and index lines are queries and may overlap; a registration is a fact. Link it to “Where each problem is shown” in the [results guide](../../../docs/scan/interpreting-results.md). |
+| 05 | Why does the repair packet mention other routes, and how do I query by card? | In the [Agent guide](../../../docs/agent/code-scan-evidence.md), distinguish selected work from context, omitted callers and individual verification. Show how to list cards with the index, select by `card_ids`, read `repair_order` and each record's own protection answer beside the lines that run for it. In the Agent guide add one paragraph: each work ID is in exactly one repair item, its home; selectors and index lines are queries and may overlap. The sentence on registrations waits for 07. Link it to “Where each problem is shown” in the [results guide](../../../docs/scan/interpreting-results.md). |
 | 06 | What are `registrations` and `objects` in the saved file? | In the JSON reference show one function, the line that hands it over, its object and the entries on it. Say that a tie is not a call. Existing pages are unchanged by this step. |
-| 07 | What do “Also used by” and “Similar routes without it” mean, and what does a route say about middleware? | Explain why a registered function matters to an entry, what the count behind it means and what is not established. Distinguish a registration from a problem inside it. Show the repair list. Update the scan index, glossary, CLI example, Next.js and Agent guidance. In the [Agent guide](../../../docs/agent/code-scan-evidence.md) show how to query by registration, protection line and route gap, with `scan-index` and the selectors `registration_ids`, `protection_ids` and `gap_ids`. Explain that a route gap is Review, found by comparison. In “Where each problem is shown” in the [results guide](../../../docs/scan/interpreting-results.md) add that a registration is a fact about the entries behind a place, never an owner, with an example, and explain route gaps. |
+| 07 | What do “Also used by” and “Similar routes without it” mean, and what does a route say about middleware? | Explain why a registered function matters to an entry, what the count behind it means and what is not established. Distinguish a registration from a problem inside it. Show the repair list. Update the scan index, glossary, CLI example, Next.js and Agent guidance. In the [Agent guide](../../../docs/agent/code-scan-evidence.md) show how to query by registration, protection line and route gap, with `scan-index` and the selectors `registration_ids`, `protection_ids` and `gap_ids`. Explain that a route gap is Review, found by comparison. In “Where each problem is shown” in the [results guide](../../../docs/scan/interpreting-results.md) replace the card step by “on a shared code card when two or more entries stand behind the line: entries that reach it or have its function in their registration”, with the example of `requireApiToken()`, reached by one entry and in the registration of nine. Add that a registration is a fact about the entries behind a place, never an owner, and explain route gaps. Add the same sentence on registrations to the Agent guide's paragraph. |
 | 08 | Why does a row say “model answer”? | Show one row before and after. Explain that an answer changes the count behind a function and protects nothing, and what the question costs. |
 
 ### User guide walkthrough
@@ -326,13 +336,13 @@ The rows after the two document rows describe future implementation only. Perfor
 | --- | --- | --- | ---: | --- | --- | --- |
 | Documents | `report-shared-code-middleware` | `stage` | 19 | Merged | 15 bundle documents, planning skill and two specification templates, links and lint | Design, contracts and measurement protocol only |
 | Revision | `report-shared-code-general` | `stage` | 17 | Owner review | 12 documents changed or new, 4 withdrawn, 1 renamed, links and lint | The plan follows the general rule. No product change |
-| 01 | `report-settings` | `stage` | 44 | Revision and baseline | Scope round trip and request parity | Settings separated, rule 1 and packet v1 |
+| 01 | `report-settings` | `stage` | 46 | Revision and baseline | Scope round trip and request parity | Settings separated, rule 1 and packet v1 |
 | 02 | `report-functions` | `stage` | 36 | Revision and baseline | Four language forms, both readers | Definition references available independently of 01 |
 | 03 | `report-cards` | `stage` | 27 | 01 and 02 merged | ID partition, impact order and accessible links | New HTML and text, old JSON membership and SARIF |
 | 04 | `report-card-index` | `report-cards` | 49 | 03 | Corruptions, SARIF membership and export parity | Rule 2 checked, old packet still usable |
 | 05 | `report-packet` | `report-card-index` | 38 | 04 | Old and compact packets, impact counts, installed guidance | v2 available, registration fields null |
 | 06 | `report-registrations` | `report-packet` | 42 | 05, the collection of [issue 328](https://github.com/zazzcode/zazzles/issues/328) merged, the free measurement passed | Rule 3, old reports, blind fixtures, no framework name | Registrations saved and validated. No page change |
-| 07 | `report-middleware` | `report-registrations` | 37 | 06 | Wording of every state, homes by the rule of 05 section 0, saved cards by ties (rule 4), packet limits | Both audiences get registered functions on cards and routes, and the repair order |
+| 07 | `report-middleware` | `report-registrations` | 48 | 06 | Wording of every state, homes by the rule of 05 section 0, saved cards by ties (rule 4), packet limits | Both audiences get registered functions on cards and routes, and the repair order |
 | 08, optional | `report-registration-question` | `stage` | 19 | 07 merged, the owner's request, the paid check passed | Request parity, no status from an answer | Open rows carry a model answer in judged scans |
 
 06 is at the size warning. Its last phase, the facts of the existing Express and Next.js
@@ -340,6 +350,11 @@ readers, is the green boundary. When the size warning is reached, that phase bec
 own pull request of about eight files. Apply the base's cap and obtain owner agreement for
 a new slice. The withdrawn adapters needed three new pinned samples and about 34 files.
 The general plan needs neither.
+
+07 rose from 37 to 48 counted files with rule 4 (review pass 6): the writer, both
+validators, the schema, the field guide, the architecture page and SARIF. That is below the
+size warning of 50. If it reaches the warning, its section 8 step 2, rule 4 with both
+readers, becomes its own pull request before the page, as the saved step of 04 and 06 does.
 
 Estimates include the listed non-fixture paths even where some parity checks may stay
 untouched. The estimates of 01 and 02 rose with the design review against `fef2aa39`:
@@ -398,7 +413,7 @@ Decisions of 2026-12-17.
 | 16 | No application is held out. The NestJS development application is the main development example for Node.js with several services and GraphQL. Steps 06 and 08 follow the [held-out check](00-performance.md#held-out-check). |
 | 17 | The repair Agent keeps its query interface and gets more of it: selectors by card, registration, protection line and route gap, the `scan-index` command that lists them in pages, and pages for a selection of more than 256 items. It also gets a list of what to fix: `repair_order`, grouped by item and ordered as the report. There are four kinds: `setting`, one setting group, ranked first because one change covers the whole application, `card`, a shared place (a shared function, also one that is a registered function or middleware with a flaw), `route`, an entry's own problems, and `route_gap`. Each work ID is in exactly one item: the item of a record is its home (a setting record: its setting group or its single mount's entry, never a card; any other record: the page of an included file, the card of its place, or its entry). A registration is a fact about the entries behind a place and never an item. A protection is never a blanket: each record shows its own saved protection answer for its own claim, and a protection line shows only whether it runs for the entry. Which line protects a record is [issue 340](https://github.com/zazzcode/zazzles/issues/340). |
 | 18 | The three parts use the column header and expandable rows of the entries part, on one grid of eight columns. A shared row is one place and counts its problems once each, by the `zazzlesProblem/v1` key that SARIF and the packet use; callers are listed once for each place. Entry rows count only their own problems and show “Shown elsewhere” as their seventh column, in place of “Entries behind it”. Heading “Shared code and middleware”, then the entries part with its server / API and browser tables. Mixed callers read “5 entries · 3 routes · 2 browser”. The owner accepted the layout recommendation for the first implementation (2026-12-17); it can be tweaked later. |
-| 19 | Item = home of the record (Fable, owner-delegated, 2026-12-17). `repair_order`, the page rows, the index, the packet's `home` and the totals read one function of the record's own operation: a setting record goes to its setting group or its single mount's entry, never a card; any other record to the page of its included file, else the card of its place when two or more entries stand behind the operation, else its own entry. A registration is never an owner: its tied entries count behind the place. Step 07 saves the cards that exist only by ties, so SARIF and every reader follow the same saved card. Selectors and index lines are queries and may overlap. |
+| 19 | Item = home of the record (Fable, owner-delegated, 2026-12-17). `repair_order`, the page rows, the index, the packet's `home` and the totals read one function of the record's own operation: a setting record goes to its setting group or its single mount's entry, never a card; any other record to the page of its included file, else the card of its place when two or more entries stand behind the operation, else its own entry. A registration is never an owner: its tied entries count behind the place. Step 07 saves a card for every eligible operation (rule 4, one definition in design 2.5), so SARIF and every reader follow the same saved card. Selectors and index lines are queries and may overlap. |
 
 The owner confirmed decision 12 and decided decisions 14, 17 and 18 on 2026-12-17 and delegated decision 19 to the architect the same day. The held-out
 procedure of decision 16 is the architect's recommendation, recorded here for the owner's
@@ -425,12 +440,12 @@ peak memory even when an earlier implementation would have been acceptable.
 | Partial selection? | Count only the selection. State the selection and skipped families even for an empty result. |
 | Middleware without problems? | No card. Its facts stand on the route records it is tied to, folded where they are only context. Registration alone gives no verdict. |
 | Facts only, or a question to the model? | Facts first, in 06 and 07, with no request. The question is the optional step 08, measured before it is merged. Facts alone already show every registration that a line names. Only the model can say that a function runs in a framework nobody wrote a reader for. |
-| A problem inside a registered function? | It keeps its home: a card when two entries reach the line, otherwise its entry. With tied entries a card of the registered function links to it and adds the entries behind the function, counted only through the two ties. Otherwise the entry's record says “not established”. A tie is not a caller. |
+| A problem inside a registered function? | Its home is the card of its function when two or more entries stand behind its operation, roster and ties joined (decision 19, from rule 4 on), otherwise its entry. A registration is a fact, never an owner. A tied entry is listed on the card once, by its source, and has no result of its own. |
 | Existing readers that name a framework? | The Express and Next.js middleware readers and the GraphQL and gRPC entry readers in JavaScript stay as they are. They may fill the neutral fields with what they already know. This bundle neither extends nor removes them. |
 | Two including pages? | Use the ordinary shared rule because there is no unique owner. |
 | One card, one repair? | A card coordinates work. Work IDs, evidence and verification stay individual. |
 | Packet compatibility? | Explicit v2 alongside v1. New data cannot fit the closed v1 schema without breaking existing clients. |
-| Version conflict? | 04 takes rule 2. 06 takes rule 3 and supersedes the unbuilt 06c contract. |
+| Version conflict? | 04 takes rule 2. 06 takes rule 3 and supersedes the unbuilt 06c contract. 07 takes rule 4: a saved card for every eligible operation ([design 2.5](design.md#25-identity-validation-and-compatibility)). |
 | Neighbor lists and caps? | One roster for each object and bounded examples. Compare only inside one object. Keep full membership in the report and state packet omissions. |
 | Held-out application? | None exists and none is claimed. The cost: nobody can yet say that the collection works on code it was not tuned for. Blind fixtures come first, the owner pins one real application before 06 is accepted, and its scan is judged by a rule written before it. Without it the result says “not held out”, which is no pass. |
 
@@ -625,3 +640,11 @@ follow one saved card; the card condition reads “two or more entries behind th
 everywhere; a card's `entries_total` is the union, with sources apart; the single-mount
 setting is named in the rule. The owner asked for the one-home rule in the user
 documentation: steps 01, 03, 05 and 07 add it to “Where each problem is shown”.
+
+Review pass 6 (Claude Fable 5.2) found 1 rock and 9 pebbles. All were fixed: one definition
+of an eligible operation serves rules 2, 3 and 4 (design 2.5), and rule 4 saves a card for
+every eligible operation and adds no other case; SARIF counts the union and keeps the earlier
+key in `scan.previousProblemKeys`; a rule 3 report has the homes of rule 2; 08 allows a home
+to change only by a chosen group; each entry stands once on a card; `entry_sources` has a
+shape; the guide wording is true at each step; 07 has a rule 4 step and a new estimate. The
+owner set a checkpoint after 05 (Delivery order).

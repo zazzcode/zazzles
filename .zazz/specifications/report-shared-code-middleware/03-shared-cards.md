@@ -205,8 +205,8 @@ change log before a material change. A cost signal alone calls for investigation
 ## 7. Test strategy
 
 **User guide walkthrough 03.** Update the results guide's Shared code, HTML and counts
-sections together. Replace “Where each problem is shown” with the full one-home rule and the
-`notify()` example, and check it against 03.2. From the scan index, use 03.2 to explain why 12 callers share one problem
+sections together. Replace “Where each problem is shown” with the one-home rule as 03 builds it and the
+`notify()` example: a setting of one mount stays at that route. Check it against 03.2. From the scan index, use 03.2 to explain why 12 callers share one problem
 and why the Review caller still needs separate attention. Reverse the journey from the route.
 Reconcile the glossary and CLI example with actual output. Explain transfer and wrapper notes,
 local lines and the limits of a one-route selection. Keep the older SARIF behavior explicit
@@ -347,3 +347,5 @@ entry” without “recorded”, which the part's line says once.
 `repair_order`. Kind “Registered function” is for a card with `registered_in`.
 
 2026-12-17 · Review pass 5 and owner request · 03 replaces “Where each problem is shown” with the full rule.
+
+2026-12-17 · Review pass 6 · The guide's rule names a setting of one mount at its route.

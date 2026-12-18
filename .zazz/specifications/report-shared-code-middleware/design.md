@@ -310,10 +310,21 @@ supply a valid function label omits the reference. Use the existing safe path, d
 reference must contain the sink. Require unique IDs, no unused definitions, no dangling references, sorted unique ID lists and tables by ID, included pages by place
 ID, and the existing order for `places`. Count all new tables and references against existing reader budgets. For rule 3 both readers also check that every
 object and entry reference resolves, that a row with entries of its own lines or an object is not counted as untied, that each kind and limit is a known value
-and that a `placement` has a known source and values. For rule 4 ([step 07](07-middleware-report.md#2-invariants-and-cross-branch-contract))
-both readers recompute the ties from rule 3 and accept a saved card that exists only by ties exactly when two or more entries stand behind
-its operation, with `count_sources` and `entries_by_source` equal to the recomputed counts. The scanner's `A/homes.go` writes these cards;
-the Agent only follows the saved cards and the saved index.
+and that a `placement` has a known source and values.
+
+**Eligible operation, one definition for rules 2, 3 and 4.** An operation is eligible for a card when two or more entries stand behind it.
+The entries are counted as `entries_by_source` over the sources that the saved rule counts for a home: the roster under rules 2 and 3;
+from rule 4 on ([step 07](07-middleware-report.md#2-invariants-and-cross-branch-contract)) also the ties of the innermost registered
+definition that holds it and the members of a group chosen by a saved placement. A rule 3 file holds ties as facts only. One function
+computes the count; the scanner and the Agent each implement it once, from the same definition, and the shared corpus compares the two. The
+scanner counts from the full set before any budget cut or selection. A saved row that was cut says so with its `entries_left_out` or
+`lines_left_out`; a reader accepts a saved count that is at least the count it recomputes from the saved rows and at most that count plus
+the entries left out, and recomputes it exactly when nothing was left out. Both readers require, for each eligible operation, exactly one
+card or included-page relation with its `places` row, and reject any other; `count_sources` and `entries_by_source` must equal the counts
+so checked. Rule 4 saves a card for every eligible operation that rules 2 and 3 did not already save, and adds no other case: a roster card
+that gains a place or entries by ties keeps its card and its ID and gains the place and the sources; `publicScope` gets its card when the
+group of [step 08](08-registration-question.md) makes it eligible. The scanner's `A/homes.go` writes the cards; the Agent only follows the
+saved cards and the saved index.
 
 | Boundary | Responsibility |
 | --- | --- |
@@ -322,7 +333,7 @@ the Agent only follows the saved cards and the saved index.
 | Agent | `agent/internal/codescan/wire_scan.go`, `decodeReport`, `wire_report.go`, `index`, and `shared_code.go`, `validateSharedCode` check the same new fields, references and coverage constraints on independent wire types. Read primary type IDs where needed. Use a shared corpus of valid and mutated JSON through both CLIs. |
 | Published contract | Change `docs/scan/schema/zazzles.scan.findings.v4.schema.json`, `docs/scan/findings-schema.md` and both readers in the field's first PR. Exercise schema, scanner `saved_schema_test.go` and Agent `wire_shape_test.go`. Keep `scan-run.json` closed. |
 
-For rules 2 and 3 both readers check each eligible operation against the saved uses at that span, including omitted places, and require exactly one matching card or
+For rules 2 to 4 both readers check each eligible operation (above) against the saved uses at that span, including omitted places, and require exactly one matching card or
 included-page relation. Reject missing, doubled, split, misplaced or forged members, even with corrected counts. Check page evidence and function equality. No
 consumer may recompute a different home as a fallback for an invalid known rule. The Agent verifies relations, then follows the saved index. The scanner alone
 builds it. No reader can establish from JSON alone that a source label is truthful. Preserve the distinction between consistent records and a trusted capture.
@@ -362,10 +373,12 @@ services with identical labels.
    the full record set. Say “Also recorded through direct access” and link both ways. Without
    explicit include evidence avoid asserting how control reached the file. Two including pages,
    multiple possible owners or insufficient proof leave the shared operation on a card.
-5. Otherwise two or more entries **behind** the operation put it on a card: the entries that reached it and, from rule 3, the entries
-   behind the innermost registered definition that holds it ([step 07](07-middleware-report.md#4-decisions)). A registration is never an
-   owner. The same home is the item of `repair_order` (decision 19). From step 07 the scanner saves a card that exists only by ties in
-   `shared_code.cards` under rule 4, with its operation's `places` row, so that every reader and SARIF follow the saved card. Group by referenced function ID,
+5. Otherwise two or more entries **behind** the operation put it on a card: the entries that reached it and, from rule 4 on, the entries
+   behind the innermost registered definition that holds it ([step 07](07-middleware-report.md#4-decisions)). Ties and a model group count
+   for the home from rule 4 on; a report with rule 3 has the homes of rule 2 and shows its tie counts as facts on the record. A registration is never an
+   owner. The same home is the item of `repair_order` (decision 19). From step 07 the scanner saves a card for every eligible
+   operation ([2.5](#25-identity-validation-and-compatibility)) under rule 4, with its `places` row, so that every reader and SARIF follow
+   the saved card. Group by referenced function ID,
    falling back to one card per precise operation. Leave one-entry operations with their route.
    A wrapper or transfer by itself cannot own a problem. An operation inside one follows the
    same rule as any other. A wrapper used by 64 routes must never acquire their 118 handler rows.
@@ -618,10 +631,13 @@ Neither may embed registration rows or dangling references to them. Avoid a scan
 }
 ```
 
-SARIF reads the saved cards, so a problem on a card that exists only by ties (rule 4 of step 07) is a card result with `scan.home`
-`shared`, its `scan.cardId` and the card form of the key, like any other card problem. Its key differs from the key of the same problem
-in a report without rule 4, or before an answer of step 08, which was the local form with the owner entry ID. That earlier key is kept as
-provenance by the rule for a one-to-one predecessor below, and the migration note says so.
+SARIF reads the saved cards, so a problem on a card that rule 4 adds (step 07) is a card result with `scan.home` `shared`, its
+`scan.cardId` and the card form of the key, like any other card problem. Its message counts the union, as the page does: “10 entries:
+Review on 1 recorded route, 9 in the registration”. `scan.members` keeps only the roster members with a result. For a card problem whose
+roster has one entry, the local key that the same problem had without rule 4 (the owner entry ID appended) is written once to the array
+property `scan.previousProblemKeys`; no other result gets it. The migration note is in the SARIF section of the
+[running scans guide](../../../docs/scan/running-scans.md#sarif): it names the property and says when a key changes, when a registration
+is added or a group of step 08 is chosen.
 
 For `zazzlesProblem/v1` hash compact Go JSON [file, start byte, exclusive end byte, primary type].
 Append the setting target [kind, application ID or null, effective qualifier or null, sorted
@@ -654,7 +670,7 @@ under v2, with explicit unknowns.
                 "card_id":"c1","other_members":[],"other_total":0,"other_omitted":0}],
   "cards":[{"id":"c1","function_id":"fn1",
             "entry_ids":["e1","e2"],"place_ids":["p1","p2"],"entries_omitted":0,
-            "entries_total":2,"outcomes":{"needs_review":2}}],
+            "entries_total":2,"entry_sources":{},"outcomes":{"needs_review":2}}],
   "repair_order":[{"kind":"card","id":"c1","place_kind":"shared_function","worst":"needs_review","entries_active":2,
                    "entries_total":2,"count_sources":["roster"],"entries_by_source":{"roster":2},"entry_id":null,"function_id":"fn1","work_ids":["w1","w3","w4","w5"]}],
   "registrations":null,"objects":null,"registration_context":null,
@@ -704,7 +720,9 @@ HTML report when available. It never authorizes opening an external URL. Avoid r
 Each `cards`, `applications` and `setting_groups` row carries `entries_total` and `outcomes` over the full recorded roster, as
 [impact](#impact-what-to-repair-first) defines them, and `kinds` when the roster is mixed. On a `cards` row `entries_total` is the union of
 roster and ties, as on its item; `entries_by_source` holds the counts by source, `entry_ids` every entry behind it with tied ones marked in
-`entry_sources`, and `outcomes` the roster entries only. Each `cards` row also has `problems`, one row for
+`entry_sources`, and `outcomes` the roster entries only. `entry_sources` is an object from entry ID to a sorted list of `model`, `roster`
+and `ties`, holding only the entries that are not roster-only; it is `{}` in step 05 and on a report without rule 4. For example
+`"entry_sources":{"e7":["ties"],"e9":["roster","ties"]}`. Each `cards` row also has `problems`, one row for
 each problem with its `zazzlesProblem/v1` key, place, primary type, line, worst outcome, distinct entries for each outcome and work IDs:
 `{"key","place_id","type","start_line","worst","outcomes","work_ids"}`. The page, SARIF and the packet use this one key, and a problem inside
 a card is still queried by its `work_ids` like any other record. These counts do not shrink when context is omitted.

@@ -44,7 +44,10 @@ a route that lacks a function its similar routes have.
 3. A registration is a fact about entries, never an owner. The entries behind an operation
    are the distinct entries that reached it (the roster), together with the entries that
    [07](07-middleware-report.md#4-decisions) counts behind the innermost registered
-   definition that holds it (ties, and a group chosen by the model after 08).
+   definition that holds it (ties, and a group chosen by the model after 08). Ties and a
+   model group count for the home from rule 4 on; a report with rule 3 has the homes of
+   rule 2 and shows its tie counts as facts on the record. Which operations are eligible is
+   one definition, in [design 2.5](design.md#25-identity-validation-and-compatibility).
 4. A card is always a place: the operation's own function (`card:v1:` of its `function_id`),
    or the one operation when no function is saved. No item is keyed by a registered
    definition, and no card item has unknown counts.
@@ -188,7 +191,10 @@ explicitly scoped fixtures. M means modify and N means new.
   its worst outcome there. **One meaning per key:** `entries_total` of a `cards` row is the
   same union as on its `repair_order` item; the roster and tie counts live only in
   `entries_by_source`. The card's `entry_ids` list every entry behind it, and
-  `entry_sources` marks each tied or model entry by its source; `outcomes` cover the roster
+  `entry_sources` is an object from entry ID to a sorted list of `model`, `roster` and
+  `ties`, holding only the entries that are not roster-only, for example
+  `{"e7":["ties"],"e9":["roster","ties"]}`; it is `{}` in this step and on any report
+  without rule 4; `outcomes` cover the roster
   entries only, because a tied entry has no result of its own, so their sum can be below
   `entries_total`. A mixed roster adds `kinds` with distinct entries for each entry
   kind. Each `cards` row also has `problems` ([design](design.md#agent-packet)): one row for
@@ -366,7 +372,7 @@ change log before a material change. A cost signal alone calls for investigation
 | 05.7 | Installed guide teaches version choice, limits and individual checks. | Existing `TestInstallSharedCodeGuidance` and `TestInstallFileList` plus `TestInstalledPacketVersions` |
 | 05.8 | Save each packet version. Review check, record and report preserve selected items and entry fields. Reject dangling entries, duplicates and context-only selection. | `TestReviewPacketVersions` and installed review-log journey |
 | 05.9 | A selected local line returns its enclosing function and bounded other work with and without a shared card. Caller and home stay unchanged. Legacy, unknown and truncated cases are distinct. | `TestPacketV2LocalFunction` |
-| 05.10 | A card with 44 entries, 129 unselected members and a selected member past the cutoff reports `entries_total` 44 and the same outcome counts as the report. `repair_order` follows `repair_rank` on shuffled input, and its setting and card items equal the order of the settings part and of the shared code part. The registration keys are `null` and the schema rejects any other value for them. | `TestPacketV2Impact` |
+| 05.10 | A card with 44 entries, 129 unselected members and a selected member past the cutoff reports `entries_total` 44 and the same outcome counts as the report. `repair_order` follows `repair_rank` on shuffled input, and its setting and card items equal the order of the settings part and of the shared code part. `entry_sources` is `{}` on every card. The registration keys are `null` and the schema rejects any other value for them. | `TestPacketV2Impact` |
 | 05.11 | Two records at one line, SQL injection judged `sufficient` and reflected output judged `insufficient`, have `protection_answer` `protects` and `does_not_protect`; a record judged `uncertain` and one whose request was not run have `not_judged`; a `not_applicable` record has `not_applicable`; a configuration record saved as `protected` has `protects`; an output record that the scanner settled as Protected without a request has `protects` with `answer_source` `without_model_request`. An unknown value is rejected. A control line on their entry is one `protections` row with `runs_here`, both work IDs and no answer of its own. Its `prot:v1:` ID is recomputed from the row by both readers, and a changed byte offset is rejected. No text calls a line the protection or a route protected without the claim. | `TestPacketV2ProtectionPerClaim` |
 | 05.12 | `repair_order` has the four kinds and their keys with their nulls. Each referenced work ID is in exactly one item by the rule of section 0: a setting record in its `setting` item, one item per setting group with a `setting:v1:` ID that is equal on identical report bytes, a setting record without a recorded scope in its own item “scope not recorded”, a single-mount setting in the item of its mount's entry and never on a card, also on a place that two entries reach, a record on a card in the card item, an included file's records in the `route` item of its owning page, a record with an unknown home in its own entry's item, and none of them in another item; no item has the place kind `included_file`, an `fn:v1:` ID or null counts except a setting with unrecorded reach; a route left without records has no item. Items follow `repair_rank`: settings, cards, routes, each by active entries, all entries, worst and ID, null counts after known ones, and a gap right after its route or after the last card. | `TestPacketV2RepairList` |
 | 05.13 | `card_ids` selects every item of two cards with their callers. Each validation step fails with its own text in the stated order: two selectors, 0 and 257 IDs, unsorted, duplicate, unknown card, a cursor of another report. A card of 600 items comes in pages of 256, 256 and 88 items that together select each item once. `work_ids` and `entry_ids` keep their results; an `entry_ids` selection of 257 items fails with its limit text after steps 1 to 4, and a `cursor` with either fails with its text. | `TestPacketV2SelectCards` |
@@ -522,3 +528,7 @@ never a card. A `cards` row carries the same union in `entries_total` as its ite
 and tie counts are in `entries_by_source`, and tied entries are in `entry_ids`, marked in
 `entry_sources`. A setting counts `["members"]`. Only a setting with unrecorded reach has
 null counts, also in the index.
+
+2026-12-17 · Review pass 6 · Ties and a model group count for the home from rule 4 on,
+by the one definition of an eligible operation in design 2.5. `entry_sources` has a shape:
+`{}` in this step (05.10).

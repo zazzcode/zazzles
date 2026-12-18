@@ -73,7 +73,8 @@ explicitly scoped fixtures. M means modify and N means new.
 | M | `C/wire_descriptor.go` | Read existing raw scope without changing claim descriptors. |
 | M | `R/{review.go,html.go,report.html,report-sort.js,text.go,shared_code.go}` | First section, correct links, filters and retained entry details. |
 | N | `R/{settings,settings_test}.go`, `scan/cli/setting_scope_test.go`, `agent/cli/scan_setting_scope_test.go` | Projection and consumer checks. |
-| M | `docs/scan/interpreting-results.md` | Explain carriers, qualifiers and uncertainty. |
+| M | `docs/scan/interpreting-results.md` | Explain carriers, qualifiers and uncertainty, and “Where each problem is shown” as true after 01. |
+| M | `docs/scan/{README,glossary}.md` | Link “Where each problem is shown” from “Read and use the result”, the Settings section and the glossary. |
 | M | `A/{saved.go,saved_wire.go,saved_schema_test.go}`, `C/{wire_scan.go,wire_report.go,wire_shape_test.go}` | Native presence, reference accounting, schema and independent Agent validation. |
 | M | `docs/scan/schema/zazzles.scan.findings.v4.schema.json`, `docs/scan/findings-schema.md` | Optional fields, version conditions and legacy examples. |
 | M | `scan/cli/{shared_code_test.go,architecture_baseline_test.go,shared_helper_test.go,strategy_test.go}`, `scan/internal/judge/outbound_components_test.go` | Isolate additive bytes and keep old controls. Only affected captures in `scan/cli/testdata/{shared-code-capture/,strategy-capture/,architecture-baseline.json}` may change. |
@@ -154,8 +155,10 @@ change log before a material change. A cost signal alone calls for investigation
 from the application and why its carrier route can be incidental. Follow the deployment and
 mount examples from 01.1 and the filtered selection in 01.3. Distinguish application files
 from the scanner's own options. Add “Where each problem is shown” to the results guide with
-what is true after 01: a setting record is shown in the settings part, and every other record
-stays at its entry.
+what is true after 01: a setting for an application or a group is shown in the settings
+part, a setting of one mount stays at that route, and every other record stays at its entry.
+Link it from the Code Scan guide's “Read and use the result”, its Settings section and the
+glossary.
 Record the [public guide check](README.md#user-guide-walkthrough) before sign-off.
 
 Reuse `TestSymfonyConfiguration` and `TestDeployConfiguration` in `scan/internal/langphp`.
@@ -266,3 +269,6 @@ entries part and adds “Entries behind it”.
 behind it”.
 
 2026-12-17 · Review pass 5 and owner request · 01: “Where each problem is shown” starts in the results guide.
+
+2026-12-17 · Review pass 6 · The guide states what is true after 01, a setting of one
+mount stays at that route, and the Code Scan guide and the glossary are in the file list.

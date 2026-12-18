@@ -90,21 +90,17 @@ func ValidateSharedCodeShape(r *AnalysisReport, s *SharedCodeReport) error {
 	return validateSharedIndexShape(r, s, ids, entries)
 }
 
-// validateSharedIndexShape checks the cards and included pages: absent under
-// rule 1, non-null arrays under rule 2, and checked where present under a
-// newer rule; IDs well formed, sorted and
-// unique; every place an operation place of the list, on one card or one
-// page at most; a card's ID derived from its function or its one place; a
-// function of the table; an owner and a direct entry that are two listed
-// entries of the place.
+// validateSharedIndexShape checks the cards and included pages of rule 2:
+// non-null arrays; IDs well formed, sorted and unique; every place an
+// operation place of the list, on one card or one page at most; a card's ID
+// derived from its function or its one place; a function of the table; an
+// owner and a direct entry that are two listed entries of the place. The
+// index of another rule is not read (CheckSharedCodeRule).
 func validateSharedIndexShape(r *AnalysisReport, s *SharedCodeReport, places map[string]*SharedPlace, entries map[string]bool) error {
-	if s.Version <= sharedCodeRuleOne {
-		if s.Cards != nil || s.IncludedPages != nil {
-			return errors.New("shared_code.cards: rule 1 saves no cards or included pages")
-		}
+	if s.Version != SharedCodeRuleVersion {
 		return nil
 	}
-	if s.Version == SharedCodeRuleVersion && (s.Cards == nil || s.IncludedPages == nil) {
+	if s.Cards == nil || s.IncludedPages == nil {
 		return errors.New("shared_code.cards: non-null cards and included_pages arrays are required under rule 2")
 	}
 	functions := make(map[string]bool, len(r.Functions))

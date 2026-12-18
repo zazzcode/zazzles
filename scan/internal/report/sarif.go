@@ -4,6 +4,7 @@ package report
 import (
 	"cmp"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/url"
 	"slices"
@@ -24,13 +25,19 @@ func SARIF(report *analysis.AnalysisReport) map[string]any {
 // SARIFPrepared is the SARIF log of a prepared report: one result for each
 // problem of its homes (analysis.BuildHomes), represented by its worst
 // member. Every member stays listed in scan.members, and the result claims
-// nothing that a member lacks. A report of a newer shared code rule, or one
-// whose records cannot be joined, gives one result for each record.
+// nothing that a member lacks. A report whose records cannot be joined gives
+// one result for each record, without a key. A report of another shared code
+// rule gives no result: one error notification names the rule and asks for a
+// rescan.
 func SARIFPrepared(p *Prepared) map[string]any {
 	report := p.Report
+	var other *analysis.OtherRuleError
+	if errors.As(p.HomesErr, &other) {
+		return sarifOtherRule(other)
+	}
 	w := &sarifWriter{r: report, h: p.Homes, ix: newSARIFIndex(report), ruleIndex: map[string]int{}, rules: []any{}, results: []any{}, successful: true,
 		shared: sharedPlacesByUse(report.SharedCode)}
-	grouped := p.Homes != nil && p.Homes.Source != analysis.HomesWithheld
+	grouped := p.Homes != nil
 	if grouped {
 		w.useOf = p.Homes.Use
 	} else {
@@ -38,14 +45,8 @@ func SARIFPrepared(p *Prepared) map[string]any {
 		for i := range w.useOf {
 			w.useOf[i] = i
 		}
-		switch {
-		case p.Homes != nil:
-			w.notifications = append(w.notifications, map[string]any{"level": "note", "message": map[string]string{"text": sarifWithheldNote}})
-		case p.HomesErr != nil:
-			w.notifications = append(w.notifications, map[string]any{"level": "warning", "message": map[string]string{"text": sarifUngroupedNote}})
-		}
+		w.notifications = append(w.notifications, map[string]any{"level": "warning", "message": map[string]string{"text": sarifUngroupedNote}})
 	}
-	w.old = oldSARIFResults(report, w.useOf)
 	var problems []sarifProblem
 	if grouped {
 		for n := range p.Homes.Problems {
@@ -58,9 +59,8 @@ func SARIFPrepared(p *Prepared) map[string]any {
 			problems = append(problems, sarifProblem{records: []int{i}})
 		}
 	}
-	w.keep = w.keptOldKeys(problems)
 	for n := range problems {
-		w.result(&problems[n], n)
+		w.result(&problems[n])
 	}
 	for _, entry := range report.Entries {
 		for _, g := range report.EntryGaps(entry.ID) {
@@ -110,18 +110,24 @@ func SARIFPrepared(p *Prepared) map[string]any {
 	return map[string]any{"$schema": SchemaURI, "version": "2.1.0", "runs": []any{run}}
 }
 
-const (
-	sarifWithheldNote = "Shared code was recorded by a newer rule than this build knows: each record is a result of its own, " +
-		"without a problem key."
-	sarifUngroupedNote = "The records of this report could not be joined to their uses: each record is a result of its own, " +
-		"without a problem key."
-)
+const sarifUngroupedNote = "The records of this report could not be joined to their uses: each record is a result of its own, " +
+	"without a problem key."
 
-// The names of the partial fingerprints of SARIF results.
+// sarifOtherRule is the log of a report of another shared code rule: no
+// result, no key, and one error notification that names the rule and asks
+// for a rescan.
+func sarifOtherRule(e *analysis.OtherRuleError) map[string]any {
+	invocation := map[string]any{"executionSuccessful": false,
+		"toolExecutionNotifications": []any{map[string]any{"level": "error", "message": map[string]string{"text": e.Error()}}}}
+	run := map[string]any{"tool": map[string]any{"driver": map[string]any{"name": "scan", "informationUri": "https://github.com/zazzcode/zazzles", "rules": []any{}}},
+		"results": []any{}, "invocations": []any{invocation}}
+	return map[string]any{"$schema": SchemaURI, "version": "2.1.0", "runs": []any{run}}
+}
+
+// sarifProblemKey is the partial fingerprint of a SARIF result: the problem
+// key (analysis.ProblemKey). No key of an earlier build is carried.
 const (
 	sarifProblemKey     = "zazzlesProblem/v1"
-	sarifSinkGroupKey   = "zazzlesSinkGroup/v1"
-	sarifOutboundKey    = "zazzlesOutboundGroup/v1"
 	sarifMessageMembers = 3
 )
 
@@ -142,9 +148,6 @@ type sarifWriter struct {
 	results       []any
 	notifications []any
 	successful    bool
-	old           oldResults
-	// keep is, for each result, the earlier key it keeps one to one.
-	keep []sarifKey
 }
 
 // sarifIndex holds the run's records by ID, built once for the run.
@@ -231,7 +234,7 @@ type SARIFMember struct {
 	OutboundProof string `json:"outboundProof,omitempty"`
 }
 
-func (w *sarifWriter) result(pr *sarifProblem, n int) {
+func (w *sarifWriter) result(pr *sarifProblem) {
 	report := w.r
 	i := w.representative(pr.records)
 	use := report.Uses[w.useOf[i]]
@@ -376,7 +379,7 @@ func (w *sarifWriter) result(pr *sarifProblem, n int) {
 	if flows := w.flows(pr, i); len(flows) > 0 {
 		result["codeFlows"] = flows
 	}
-	w.fingerprints(result, props, pr, n)
+	w.fingerprints(result, pr)
 	control := []any{}
 	for _, e := range use.ControlEdges {
 		control = append(control, map[string]any{"kind": e.Kind, "from": location(e.From.Span, e.From.Kind), "to": location(e.To.Span, e.To.Kind)})
@@ -510,102 +513,10 @@ func (w *sarifWriter) flows(pr *sarifProblem, rep int) []any {
 	return out
 }
 
-// sarifKey is one earlier partial fingerprint.
-type sarifKey struct{ name, value string }
-
-// oldResults is the results an earlier export gave: one for each record
-// outside a saved fold, standing for its fold's members, with its key.
-type oldResults struct {
-	of      []int // record -> its earlier result, -1 for none
-	members [][]int
-	keys    []sarifKey
-}
-
-func oldSARIFResults(r *analysis.AnalysisReport, useOf []int) oldResults {
-	old := oldResults{of: make([]int, len(useOf))}
-	reps := map[string]int{}
-	for i := range useOf {
-		old.of[i] = -1
-		f := r.Findings[i]
-		if f.GroupedInto != "" {
-			continue
-		}
-		if _, seen := reps[f.ID]; !seen {
-			reps[f.ID] = len(old.members)
-		}
-		old.of[i] = len(old.members)
-		old.members = append(old.members, []int{i})
-		u := r.Uses[useOf[i]]
-		var key sarifKey
-		if v := outboundObservationFingerprint(u, f.Status); v != "" {
-			key = sarifKey{sarifOutboundKey, v}
-		}
-		if len(f.GroupedUseIDs) > 0 && u.Kind != "outbound_http_candidate" {
-			key = sarifKey{sarifSinkGroupKey, sinkGroupFingerprint(u)}
-		}
-		old.keys = append(old.keys, key)
-	}
-	for i := range useOf {
-		if into := r.Findings[i].GroupedInto; into != "" {
-			if o, ok := reps[into]; ok {
-				old.of[i] = o
-				old.members[o] = append(old.members[o], i)
-			}
-		}
-	}
-	for o := range old.members {
-		slices.Sort(old.members[o])
-	}
-	return old
-}
-
-// keptOldKeys returns, for each result, the earlier key it keeps: its
-// members are exactly those of one earlier result, that result had a key,
-// and no other result would keep the same value.
-func (w *sarifWriter) keptOldKeys(problems []sarifProblem) []sarifKey {
-	keep := make([]sarifKey, len(problems))
-	count := map[sarifKey]int{}
-	for n, pr := range problems {
-		o := w.old.of[pr.records[0]]
-		if o < 0 || w.old.keys[o].value == "" || !slices.Equal(w.old.members[o], pr.records) {
-			continue
-		}
-		keep[n] = w.old.keys[o]
-		count[keep[n]]++
-	}
-	for n := range keep {
-		if count[keep[n]] > 1 {
-			keep[n] = sarifKey{}
-		}
-	}
-	return keep
-}
-
-// fingerprints writes the problem key, an earlier key kept one to one, and
-// otherwise the earlier keys of the members under scan.previousFingerprints.
-func (w *sarifWriter) fingerprints(result, props map[string]any, pr *sarifProblem, n int) {
-	keys := map[string]string{}
+// fingerprints writes the problem key of a result.
+func (w *sarifWriter) fingerprints(result map[string]any, pr *sarifProblem) {
 	if pr.problem != nil && pr.problem.Key != "" {
-		keys[sarifProblemKey] = pr.problem.Key
-	}
-	if k := w.keep[n]; k.value != "" {
-		keys[k.name] = k.value
-	} else {
-		previous := map[string][]string{}
-		for _, m := range pr.records {
-			if o := w.old.of[m]; o >= 0 && w.old.keys[o].value != "" && !slices.Contains(previous[w.old.keys[o].name], w.old.keys[o].value) {
-				previous[w.old.keys[o].name] = append(previous[w.old.keys[o].name], w.old.keys[o].value)
-			}
-		}
-		for _, values := range previous {
-			slices.Sort(values)
-		}
-		if len(previous) > 0 {
-			props["scan.previousFingerprints"] = previous
-		}
-	}
-	if len(keys) > 0 {
-		result["partialFingerprints"] = keys
+		result["partialFingerprints"] = map[string]string{sarifProblemKey: pr.problem.Key}
 	}
 }
 

@@ -87,7 +87,7 @@ copy. A scan's bundle, console line, JSON, SARIF and text share one prepared rep
 | Used by | `--export-html`, `--export-sarif`, `--validate-run` | `remediate` commands that take a scan bundle |
 | Accepts | Native reports, and older ones through the compatibility decoder | Native reports only |
 | Run manifest | Needed for `--validate-run` and `--run-manifest-file` | Optional; without it, or without coverage, the import records a hold |
-| Shared code | Recomputes a list of rule 2 and compares; another rule version on its shape | Checks the shape; for rule 2, each card and included page against the records (`card_index.go`) |
+| Shared code | Recomputes a list of rule 2 and compares; another rule version on its shape, its index unread | Checks the shape; for rule 2, each card and included page against the records (`card_index.go`) |
 | Setting scope | `ValidateSettingScopes` in `analysis/setting_scope.go` | `validateSettingScopes` in `wire_setting_scope.go`; same rules, same corpus |
 | Function around an operation | `ValidateFunctions` in `analysis/functions.go` | `validateFunctions` in `wire_functions.go`; same rules, same corpus |
 
@@ -159,9 +159,10 @@ can compute it again.
   computes differently. Rule 2 (`SharedCodeRuleVersion = 2`) also saves `cards` and `included_pages`, the homes of the eligible
   operations, and lists operation places whose records are all quiet; `ListedPlaces` keeps the rule 1 filter for the views'
   facts.
-- `BuildHomes` reads the saved cards and pages of a rule 2 report (`Homes.Source` `saved`), computes them for a report of rule 1
-  or without the field (`view`), and withholds them for a newer rule (`withheld`:
-  every record at its entry, SARIF one result per record). Saved and computed homes are equal for every rule 2 capture
+- `BuildHomes` reads the saved cards and pages of a rule 2 report (`Homes.Source` `saved`) and computes them for a report
+  without the field (`view`). For a report of another rule it returns `OtherRuleError`, the one message that names the rule
+  and asks for a rescan: HTML fails with it, SARIF writes no result and one error notification, and `--export-html` and
+  `--export-sarif` stop with it (`CheckSharedCodeRule`). Saved and computed homes are equal for every rule 2 capture
   (`TestCardSavedEqualsComputed`).
 - A report without the field was written before it existed. HTML says so in place of the list of facts.
 
@@ -324,10 +325,8 @@ The entry labels of all views come from `report/entries.go` ([presentation of en
 
 `executionSuccessful` is false when an assessment failed, when the report has gaps of its own, when a route proposal is unverified
 or when findings were left unjudged by a test run. A result carries `zazzlesProblem/v1`, its `ProblemKey`. It is stable while
-callers, statuses and the representative change, not when the file is edited or the problem moves to another home. An earlier
-key (`zazzlesSinkGroup/v1`, `zazzlesOutboundGroup/v1`) stays in `partialFingerprints` only when the result's members are exactly
-those of one earlier result and no other result keeps the same value (`keptOldKeys`); otherwise the members' earlier keys go to
-`scan.previousFingerprints`. The earlier membership is read from the saved folds. `scan.entry` and `scan.entries` are written
+callers, statuses and the representative change, not when the file is edited or the problem moves to another home. It is the
+only key: no key of an earlier build is carried. `scan.entry` and `scan.entries` are written
 through `SARIFEntry`, so a new field of an entry is not added to SARIF unannounced.
 
 SARIF `fixes` is never used, because no recommendation is a tested patch. Import into a particular product has not been tested.

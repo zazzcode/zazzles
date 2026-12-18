@@ -589,7 +589,7 @@ func TestSharedCodeExportPaths(t *testing.T) {
 // by role, where the cards come from and their count.
 func TestSARIFSharedCode(t *testing.T) {
 	saved, err := analysis.ReadSaved(func() []byte {
-		raw, err := os.ReadFile("testdata/shared-code-capture/js/findings.json")
+		raw, err := os.ReadFile("testdata/shared-code-capture/rule2/js/findings.json")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -646,7 +646,7 @@ func TestSARIFSharedCode(t *testing.T) {
 		}
 		seen += len(got)
 	}
-	if seen == 0 || string(decoded.Runs[0].Properties["zazzles_shared_code"]) != `{"cards":"view","counts":{"cards":2,"included_pages":0},"places":{"operation":2,"value_step":1,"wrapper":0},"version":1}` {
+	if seen == 0 || string(decoded.Runs[0].Properties["zazzles_shared_code"]) != `{"cards":"saved","counts":{"cards":2,"included_pages":0},"places":{"operation":2,"value_step":1,"wrapper":0},"version":2}` {
 		t.Fatalf("run property %s, related %d", decoded.Runs[0].Properties["zazzles_shared_code"], seen)
 	}
 }
@@ -768,6 +768,17 @@ const cardPagePinFile = "testdata/shared-code-capture/rule2/cards/page-pin.json"
 // PHP setting capture.
 const settingPagePinFile = "testdata/setting-scope/page-pin-php.json"
 
+// rangelessCaptureFile is step 01's capture-php-unknown.json whose two
+// settings of unknown scope in config/packages/framework.yaml keep their file
+// and lose their byte range; rangelessPagePinFile pins its setting groups.
+// TestCardPagePin writes both.
+const (
+	rangelessSource      = "testdata/setting-scope/capture-php-unknown.json"
+	rangelessCaptureFile = "testdata/setting-scope/capture-php-rangeless.json"
+	rangelessPagePinFile = "testdata/setting-scope/page-pin-php-rangeless.json"
+	rangelessFile        = "config/packages/framework.yaml"
+)
+
 type pagePin struct {
 	Schema         string           `json:"schema"`
 	FindingsSHA256 string           `json:"findings_sha256"`
@@ -887,11 +898,47 @@ var (
 // step 01's PHP setting capture. -update-shared-code-capture rewrites the
 // pins from the captures.
 func TestCardPagePin(t *testing.T) {
+	rangeless := rangelessCapture(t)
+	if *updateSharedCodeCapture {
+		if err := os.WriteFile(rangelessCaptureFile, rangeless, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !bytes.Equal(must(os.ReadFile(rangelessCaptureFile)), rangeless) {
+		t.Fatalf("%s differs from %s without the byte ranges; run with -update-shared-code-capture", rangelessCaptureFile, rangelessSource)
+	}
 	for _, c := range []struct{ capture, pin string }{
 		{"testdata/shared-code-capture/rule2/cards/findings.json", cardPagePinFile},
 		{"testdata/setting-scope/capture-php.json", settingPagePinFile},
+		{rangelessCaptureFile, rangelessPagePinFile},
 	} {
 		t.Run(filepath.Base(c.pin), func(t *testing.T) { checkPagePin(t, c.capture, c.pin) })
+	}
+}
+
+// TestCardOtherRuleExport: the page and SARIF exports of a report of another
+// shared code rule, the frozen rule 1 capture or the cards capture under rule
+// 99, write nothing and give the one message that names the rule and asks
+// for a rescan.
+func TestCardOtherRuleExport(t *testing.T) {
+	newer := map[string]any{}
+	if err := json.Unmarshal(must(os.ReadFile(sharedCardsCapture)), &newer); err != nil {
+		t.Fatal(err)
+	}
+	newer["shared_code"].(map[string]any)["version"] = 99
+	newerPath := filepath.Join(t.TempDir(), "newer.json")
+	if err := os.WriteFile(newerPath, must(json.Marshal(newer)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for path, version := range map[string]int{"testdata/shared-code-capture/js/findings.json": 1, newerPath: 99} {
+		for _, flag := range []string{"--export-html", "--export-sarif"} {
+			var out, errOut bytes.Buffer
+			code := run([]string{flag, path}, &out, &errOut)
+			want := (&analysis.OtherRuleError{Version: version}).Error()
+			if code != exitError || out.Len() > 0 || errOut.String() != "scan: "+want+"\n" {
+				t.Fatalf("%s of rule %d: exit %d, %d bytes, %q", flag, version, code, out.Len(), errOut.String())
+			}
+		}
 	}
 }
 
@@ -1081,6 +1128,80 @@ func TestPagePinSettingGroupTargets(t *testing.T) {
 	if !threeTargets || public.Key == "" || docs.Key == "" || public.Key == docs.Key ||
 		[4]int{public.Findings, public.Review, public.Protected, public.NotApplicable} != [4]int{docs.Findings, docs.Review, docs.Protected, docs.NotApplicable} {
 		t.Fatalf("groups: %+v", pin.Settings)
+	}
+}
+
+// rangelessCapture is the source capture with the sink and setting spans of
+// its two unknown-scope settings in rangelessFile cut to no byte range.
+func rangelessCapture(t *testing.T) []byte {
+	t.Helper()
+	var doc map[string]any
+	if err := json.Unmarshal(must(os.ReadFile(rangelessSource)), &doc); err != nil {
+		t.Fatal(err)
+	}
+	cut := 0
+	for _, raw := range doc["uses"].([]any) {
+		u := raw.(map[string]any)
+		scope, _ := u["setting_scope"].(map[string]any)
+		sink := u["sink"].(map[string]any)["span"].(map[string]any)
+		if scope == nil || scope["kind"] != "unknown" || sink["file"] != rangelessFile {
+			continue
+		}
+		setting := u["configuration"].(map[string]any)["setting"].(map[string]any)["span"].(map[string]any)
+		for _, span := range []map[string]any{sink, setting} {
+			span["start_byte"], span["end_byte"] = 0, 0
+		}
+		cut++
+	}
+	if cut != 2 {
+		t.Fatalf("%s: %d settings of unknown scope in %s, want 2", rangelessSource, cut, rangelessFile)
+	}
+	data, err := json.MarshalIndent(doc, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return append(data, '\n')
+}
+
+// TestPagePinRangelessSettings reads the rangeless pin: each of the two
+// settings without a byte range is a group of its own, keyed by
+// analysis.SettingGroupKey of its name "record <finding ID> 0", and its one
+// SARIF result has no problem key.
+func TestPagePinRangelessSettings(t *testing.T) {
+	r, err := analysis.ReadSaved(must(os.ReadFile(rangelessCaptureFile)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var pin pagePin
+	if err := json.Unmarshal(must(os.ReadFile(rangelessPagePinFile)), &pin); err != nil {
+		t.Fatal(err)
+	}
+	keys := map[string]pagePinSetting{}
+	for _, g := range pin.Settings {
+		keys[g.Key] = g
+	}
+	findingOf := map[string]string{}
+	for _, f := range r.Findings {
+		findingOf[f.UseID] = f.ID
+	}
+	found := 0
+	for _, u := range r.Uses {
+		s := u.Sink.Span
+		if u.SettingScope == nil || u.SettingScope.Kind != analysis.SettingUnknown || s.File != rangelessFile {
+			continue
+		}
+		if s.EndByte > s.StartByte {
+			t.Fatalf("use %s keeps a byte range", u.ID)
+		}
+		key := analysis.SettingGroupKey(analysis.SettingHome{Kind: analysis.SettingUnknown}, "record "+findingOf[u.ID]+" 0")
+		g, ok := keys[key]
+		if !ok || !slices.Equal(g.UseIDs, []string{u.ID}) || !slices.Equal(g.Problems, []string{""}) {
+			t.Fatalf("use %s: group %s %+v", u.ID, key, g)
+		}
+		found++
+	}
+	if found != 2 {
+		t.Fatalf("%d rangeless settings", found)
 	}
 }
 

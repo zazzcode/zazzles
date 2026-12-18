@@ -20,10 +20,28 @@ import (
 
 // Sources of the cards and included pages of a home index (Homes.Source).
 const (
-	HomesSaved    = "saved"
-	HomesView     = "view"
-	HomesWithheld = "withheld"
+	HomesSaved = "saved"
+	HomesView  = "view"
 )
+
+// OtherRuleError is the one message for a report whose shared code was saved
+// under another rule than the one this build writes. Older reports are not
+// read: no cards, view, notice or problem key is derived from it.
+type OtherRuleError struct{ Version int }
+
+func (e *OtherRuleError) Error() string {
+	return fmt.Sprintf("shared code of this report was saved under rule %d; this build reads rule %d: rescan the application with this build",
+		e.Version, SharedCodeRuleVersion)
+}
+
+// CheckSharedCodeRule returns an OtherRuleError for a report whose shared
+// code was saved under another rule, and nil otherwise.
+func CheckSharedCodeRule(r *AnalysisReport) error {
+	if s := r.SharedCode; s != nil && s.Version != SharedCodeRuleVersion {
+		return &OtherRuleError{Version: s.Version}
+	}
+	return nil
+}
 
 // Kinds of a home.
 const (
@@ -311,9 +329,8 @@ type Homes struct {
 	// every card is then one line.
 	Functions bool
 	// Source says where the cards and included pages come from: the saved
-	// index (HomesSaved), the rule computed for this view from a report
-	// saved before cards were recorded (HomesView), or none, for a report of
-	// a newer rule whose membership this build withholds (HomesWithheld).
+	// index (HomesSaved), or the rule computed from the records of a report
+	// that records no shared code (HomesView).
 	Source string
 
 	cardIndex, settingIndex map[string]int
@@ -398,6 +415,9 @@ func (p *Problem) CallerOf(entry string) (ProblemCaller, bool) {
 // saved fields only and never grouped_into, prose or names: it is a pure
 // function of the report and gives equal output for shuffled records.
 func BuildHomes(r *AnalysisReport) (*Homes, error) {
+	if err := CheckSharedCodeRule(r); err != nil {
+		return nil, err
+	}
 	h := &Homes{Functions: r.Functions != nil, Entries: map[string]*EntryHomes{}, cardIndex: map[string]int{}, settingIndex: map[string]int{}}
 	if err := joinFindings(r, h); err != nil {
 		return nil, err
@@ -425,7 +445,7 @@ func BuildHomes(r *AnalysisReport) (*Homes, error) {
 
 	// 2. Operations: every other record that is no setting, at a source span,
 	// of a known entry, quiet ones included. Its card or page comes from the
-	// saved index, from the rule computed for this view, or from none.
+	// saved index, or from the rule when no shared code is recorded.
 	set := collectOperations(r, h.Use, notes)
 	functions := map[string]EnclosingFunction{}
 	for _, f := range r.Functions {
@@ -925,17 +945,14 @@ func joinFindings(r *AnalysisReport, h *Homes) error {
 	return nil
 }
 
-// homesSource is where a report's cards come from: its saved index under the
-// rule this build writes, the rule computed for the view under rule 1 or
-// without a list, and none under a newer rule.
+// homesSource is where a report's cards come from: its saved index, or the
+// rule computed from its records when it records no shared code. A report of
+// another rule never gets here (CheckSharedCodeRule).
 func homesSource(s *SharedCodeReport) string {
-	switch {
-	case s == nil || s.Version < SharedCodeRuleVersion:
+	if s == nil {
 		return HomesView
-	case s.Version == SharedCodeRuleVersion:
-		return HomesSaved
 	}
-	return HomesWithheld
+	return HomesSaved
 }
 
 // operationRecords are the records of one operation that are no setting and

@@ -323,8 +323,9 @@ under its own entry, counts that match the listed statuses, known `input_source_
 values and sorted lists. For cards and pages they check that each ID is well formed and
 derived as above, that each place is an operation of the list on one card or page at most,
 and that a function is known. The scanner's reader recomputes a list of rule 2 and rejects
-any difference; the Agent checks each card and page of rule 2 against the records. A list of a newer rule passes on its shape: a role the reader does not know is
-accepted and not shown, its cards are not shown, and every record stays at its entry.
+any difference; the Agent checks each card and page of rule 2 against the records. Neither
+reader reads the cards or pages of another rule, and the scanner's HTML and SARIF exports of
+such a report stop with one message that names the rule and asks for a rescan.
 
 ### List of sensitive field names
 

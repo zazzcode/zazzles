@@ -1,8 +1,6 @@
 package report
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"fmt"
 	"sort"
 	"strings"
@@ -112,15 +110,4 @@ func originSummary(origins map[string]int) string {
 		parts = append(parts, fmt.Sprintf("%s in %d", strings.ReplaceAll(k, "_", " "), origins[k]))
 	}
 	return strings.Join(parts, ", ")
-}
-
-// sinkGroupFingerprint identifies a grouped SARIF result by kind and sink span,
-// so the result stays one alert as entries reaching the sink change.
-func sinkGroupFingerprint(u analysis.CandidateUse) string {
-	key := fmt.Sprintf("%s|%s|%d|%d", u.Kind, u.Sink.Span.File, u.Sink.Span.StartByte, u.Sink.Span.EndByte)
-	if analysis.ConfiguredLog(u) {
-		key += "|configured"
-	}
-	sum := sha256.Sum256([]byte(key))
-	return hex.EncodeToString(sum[:16])
 }

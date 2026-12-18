@@ -563,8 +563,8 @@ Confirmed caller is a failing result.
 An export from an earlier build of the same report has three results at line 8, one for each
 status. At line 9 it has two: the Review record of `/a.php`, and a saved fold of the
 `/b.php` and `/c.php` records with `zazzlesSinkGroup/v1`. Now line 9 is one result with three
-members, so that key no longer names one result: it moves to `scan.previousFingerprints`, and the
-result is keyed by `zazzlesProblem/v1`. [What changed in SARIF](running-scans.md#sarif-migration)
+members, keyed by `zazzlesProblem/v1` alone: keys of an earlier build are not carried.
+[What changed in SARIF](running-scans.md#sarif-migration)
 
 <a id="outbound-observations"></a>
 
@@ -637,9 +637,9 @@ execution failure, or a judge that stopped
 hold useful findings. Exit 2 is a wrong argument. There is no severity and no gate on findings.
 
 Older reports stay readable. HTML and SARIF made from them use the current presentation, and the
-saved evidence and answers do not change. A report of a newer shared code rule than the build knows
-shows no rows of shared code: every record stays at its entry, and SARIF gives one result for each
-record. Reports from before 2026-12-15 can hold the reasons
+saved evidence and answers do not change. A report whose shared code was saved under another rule
+than this build writes is not shown: the export names the rule and asks for a rescan with this
+build. Reports from before 2026-12-15 can hold the reasons
 `follow_up_cap_reached` and `path_group_cap`, which the scanner no longer uses.
 [Which versions are accepted](findings-schema.md)
 

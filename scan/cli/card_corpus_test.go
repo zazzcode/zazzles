@@ -51,27 +51,13 @@ var cardValid = []cardEdit{
 	{"rule 2 capture", "rule2/cards", nil},
 	{"no shared place: empty cards and included pages", "rule2/js-route", nil},
 	{"rule 2 capture with value steps", "rule2/js", nil},
-	{"frozen rule 1 capture", "js", nil},
 	{"report without shared code", "rule2/cards", nil},
-	{"newer rule with an unknown role and an unknown member", "rule2/cards", func(t *testing.T, s map[string]any) {
-		s["version"] = 99.0
-		place := map[string]any{}
-		for k, v := range cardPlace(t, s, "lib/banner.php", 0) {
-			place[k] = v
-		}
-		place["id"] = "place:v2:" + strings.Repeat("ab", 32)
-		place["role"], place["evidence_kind"] = "middleware", "middleware_definition"
-		s["places"] = append(s["places"].([]any), place)
-		cardResortPlaces(s)
-		s["registrations"] = []any{}
-	}},
 }
 
 var cardInvalid = []cardEdit{
 	{"cards missing under rule 2", "rule2/cards", func(t *testing.T, s map[string]any) { delete(s, "cards") }},
 	{"included pages missing under rule 2", "rule2/cards", func(t *testing.T, s map[string]any) { delete(s, "included_pages") }},
 	{"null cards", "rule2/cards", func(t *testing.T, s map[string]any) { s["cards"] = nil }},
-	{"cards under rule 1", "js", func(t *testing.T, s map[string]any) { s["cards"], s["included_pages"] = []any{}, []any{} }},
 	{"rule 2 on a rule 1 body", "js", func(t *testing.T, s map[string]any) {
 		s["version"], s["cards"], s["included_pages"] = 2.0, []any{}, []any{}
 	}},

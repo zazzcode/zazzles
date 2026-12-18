@@ -23,16 +23,16 @@ type sarifTestResult struct {
 		Text string `json:"text"`
 	} `json:"message"`
 	Properties struct {
-		UseID     string              `json:"scan.useId"`
-		Home      string              `json:"scan.home"`
-		CardID    string              `json:"scan.cardId"`
-		Owner     string              `json:"scan.ownerEntryId"`
-		Direct    string              `json:"scan.directEntryId"`
-		Members   []SARIFMember       `json:"scan.members"`
-		Previous  map[string][]string `json:"scan.previousFingerprints"`
-		Grouped   json.RawMessage     `json:"scan.groupedUseIds"`
-		OldKeys   json.RawMessage     `json:"scan.previousProblemKeys"`
-		EntryKeys map[string]any      `json:"scan.entry"`
+		UseID     string          `json:"scan.useId"`
+		Home      string          `json:"scan.home"`
+		CardID    string          `json:"scan.cardId"`
+		Owner     string          `json:"scan.ownerEntryId"`
+		Direct    string          `json:"scan.directEntryId"`
+		Members   []SARIFMember   `json:"scan.members"`
+		Previous  json.RawMessage `json:"scan.previousFingerprints"`
+		Grouped   json.RawMessage `json:"scan.groupedUseIds"`
+		OldKeys   json.RawMessage `json:"scan.previousProblemKeys"`
+		EntryKeys map[string]any  `json:"scan.entry"`
 	} `json:"properties"`
 	CodeFlows []struct {
 		Properties map[string]string `json:"properties"`
@@ -74,7 +74,7 @@ func readCardsCapture(t *testing.T) *analysis.AnalysisReport {
 // records, each once; no result is empty; a result whose members are not one
 // record of no saved fold says its own member count; no message is a saved
 // fold summary; every flow names a member; no result keeps the old fold list
-// or problem keys.
+// or any key but its problem key.
 func checkSARIFCoverage(t *testing.T, r *analysis.AnalysisReport, results []sarifTestResult) {
 	t.Helper()
 	var got, want []string
@@ -90,8 +90,13 @@ func checkSARIFCoverage(t *testing.T, r *analysis.AnalysisReport, results []sari
 			got = append(got, m.FindingID)
 			uses[m.UseID] = true
 		}
-		if res.Properties.Grouped != nil || res.Properties.OldKeys != nil {
-			t.Fatalf("result %s keeps scan.groupedUseIds or scan.previousProblemKeys", res.Properties.UseID)
+		if res.Properties.Grouped != nil || res.Properties.OldKeys != nil || res.Properties.Previous != nil {
+			t.Fatalf("result %s keeps scan.groupedUseIds, scan.previousProblemKeys or scan.previousFingerprints", res.Properties.UseID)
+		}
+		for name := range res.Fingerprints {
+			if name != sarifProblemKey {
+				t.Fatalf("result %s has the partial fingerprint %s", res.Properties.UseID, name)
+			}
 		}
 		if strings.Contains(res.Message.Text, "This row stands for") {
 			t.Fatalf("a saved fold summary is a message: %s", res.Message.Text)
@@ -279,9 +284,8 @@ func migrationReport(digest bool, uses ...[3]string) *analysis.AnalysisReport {
 
 // TestSARIFProblemMigration: the problem key holds through a new caller, a
 // changed status and a new representative, and changes with the file, the
-// span, the type or the setting target. An earlier key stays only where a
-// result has exactly the members of one earlier result; otherwise the
-// members' earlier keys are listed apart.
+// span, the type or the setting target. No key of an earlier build is
+// carried.
 func TestSARIFProblemMigration(t *testing.T) {
 	keyOf := func(r *analysis.AnalysisReport, file string) string {
 		results, _ := sarifTestResults(t, r)
@@ -379,51 +383,20 @@ func TestSARIFProblemMigration(t *testing.T) {
 		}
 	}
 
-	// Earlier keys. One to one: a saved fold of two entries at a shared line
-	// is one problem with the same two members.
-	r = migrationReport(true, [3]string{"a", "e1", "input"}, [3]string{"b", "e2", "input"})
-	results, _ = sarifTestResults(t, r)
-	if len(results) != 1 || results[0].Fingerprints[sarifSinkGroupKey] != sinkGroupFingerprint(r.Uses[0]) || results[0].Properties.Previous != nil ||
-		results[0].Fingerprints[sarifProblemKey] == "" {
-		t.Fatalf("one to one: %+v", results)
-	}
-	// One to many: the same fold where the line is no shared place stands
-	// at each entry; both results list the earlier key apart.
-	r = migrationReport(false, [3]string{"a", "e1", "input"}, [3]string{"b", "e2", "input"})
-	results, _ = sarifTestResults(t, r)
-	checkSARIFCoverage(t, r, results)
-	for _, res := range results {
-		if len(results) != 2 || res.Fingerprints[sarifSinkGroupKey] != "" || !slices.Equal(res.Properties.Previous[sarifSinkGroupKey], []string{sinkGroupFingerprint(r.Uses[0])}) {
-			t.Fatalf("one to many: %+v", results)
+	// No key of an earlier build: a saved fold of two entries at a shared
+	// line, the same fold where the line is no shared place, and two folds
+	// of two statuses at one shared line carry the problem key only.
+	for name, r := range map[string]*analysis.AnalysisReport{
+		"fold at a shared line":      migrationReport(true, [3]string{"a", "e1", "input"}, [3]string{"b", "e2", "input"}),
+		"fold at no shared line":     migrationReport(false, [3]string{"a", "e1", "input"}, [3]string{"b", "e2", "input"}),
+		"two folds at a shared line": migrationReport(true, [3]string{"a", "e1", "input"}, [3]string{"b", "e2", "input"}, [3]string{"c", "e3", ""}, [3]string{"d", "e4", ""}),
+	} {
+		results, _ = sarifTestResults(t, r)
+		checkSARIFCoverage(t, r, results)
+		for _, res := range results {
+			if res.Fingerprints[sarifProblemKey] == "" {
+				t.Fatalf("%s: a result without its problem key", name)
+			}
 		}
-	}
-	// Many to one: two folds of two statuses at one shared line, one key
-	// value, are one problem; the value is listed once.
-	r = migrationReport(true, [3]string{"a", "e1", "input"}, [3]string{"b", "e2", "input"}, [3]string{"c", "e3", ""}, [3]string{"d", "e4", ""})
-	results, _ = sarifTestResults(t, r)
-	checkSARIFCoverage(t, r, results)
-	if len(results) != 1 || results[0].Fingerprints[sarifSinkGroupKey] != "" || !slices.Equal(results[0].Properties.Previous[sarifSinkGroupKey], []string{sinkGroupFingerprint(r.Uses[0])}) {
-		t.Fatalf("many to one: %+v", results)
-	}
-	// Equal values: two results that would each keep one earlier result's
-	// key one to one keep neither, since the values are equal.
-	w := &sarifWriter{old: oldResults{of: []int{0, 0, 1, 1}, members: [][]int{{0, 1}, {2, 3}}, keys: []sarifKey{{sarifSinkGroupKey, "k"}, {sarifSinkGroupKey, "k"}}}}
-	if keep := w.keptOldKeys([]sarifProblem{{records: []int{0, 1}}, {records: []int{2, 3}}}); keep[0].value != "" || keep[1].value != "" {
-		t.Fatalf("equal values kept: %+v", keep)
-	}
-	if keep := w.keptOldKeys([]sarifProblem{{records: []int{0, 1}}, {records: []int{2}}, {records: []int{3}}}); keep[0].value != "k" || keep[1].value != "" {
-		t.Fatalf("one to one beside a split: %+v", keep)
-	}
-}
-
-// TestSARIFEarlierKeysApart pins the two earlier keys on fixed records, so
-// that a change to either is seen apart from the results.
-func TestSARIFEarlierKeysApart(t *testing.T) {
-	u := analysis.CandidateUse{Kind: "sql_query_candidate", Sink: analysis.Evidence{Span: analysis.Span{File: "lib/q.php", StartByte: 40, EndByte: 51}}}
-	if got := sinkGroupFingerprint(u); got != "50f61d5e9e72693960b50a13e4e8bab4" {
-		t.Fatalf("sink group key %s", got)
-	}
-	if outboundObservationFingerprint(u, "needs_review") != "" {
-		t.Fatal("a record that is no outbound observation has an outbound key")
 	}
 }

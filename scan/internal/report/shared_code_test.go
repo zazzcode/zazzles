@@ -3,11 +3,11 @@ package report
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"os"
 	"regexp"
-	"slices"
 	"strings"
 	"testing"
 
@@ -181,24 +181,6 @@ func TestHTMLSharedCode(t *testing.T) {
 	if !strings.Contains(older, `<h2>Shared code and middleware · 61</h2>`) || !strings.Contains(older, "Functions an input passes through and wrappers are not recorded by the build that wrote this report.") {
 		t.Fatal("older report: the cards come from the records, the facts are not recorded")
 	}
-
-	// A newer rule: its places are facts and its cards are withheld, so every
-	// record stays at its entry.
-	r = sharedHTMLReport()
-	r.SharedCode.Version = 99
-	var step int
-	for step = range r.SharedCode.Places {
-		if r.SharedCode.Places[step].Role == analysis.SharedRoleValueStep {
-			break
-		}
-	}
-	r.SharedCode.Places[step].Role = "middleware"
-	newer := renderSharedHTML(t, r)
-	if !strings.Contains(newer, "These places were recorded by another rule version.") || !strings.Contains(newer, `data-shared-code="newer-rule"`) ||
-		!strings.Contains(newer, `<h2>Shared code and middleware · 0</h2>`) ||
-		strings.Contains(newer, `id="`+sharedPlaceAnchor(r.SharedCode.Places[step].ID)+`"`) || strings.Count(newer, `<details class="fact"`) != len(r.SharedCode.ListedPlaces())-1 {
-		t.Fatalf("another rule version: %d facts", strings.Count(newer, `<details class="fact"`))
-	}
 }
 
 // TestHTMLSharedCodeGolden pins the section of the JavaScript capture, which
@@ -282,7 +264,7 @@ func TestHTMLSharedCodeWrapperSiblings(t *testing.T) {
 		// named by that function.
 		{"js", []string{`<span class="source">Function</span><span class="signature">findByName()</span><span class="location">lib/store.js:9</span>`}},
 	} {
-		raw, err := os.ReadFile("../../cli/testdata/shared-code-capture/" + tc.capture + "/findings.json")
+		raw, err := os.ReadFile("../../cli/testdata/shared-code-capture/rule2/" + tc.capture + "/findings.json")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -302,91 +284,92 @@ func TestHTMLSharedCodeWrapperSiblings(t *testing.T) {
 	}
 }
 
-// TestCardRuleCompatibility is the table of what each output does with each
-// kind of report, one case a row: where its cards come from and the notice
-// of the page and the text.
-func TestCardRuleCompatibility(t *testing.T) {
-	read := func(name string) *analysis.AnalysisReport {
+// TestCardOtherRule: a rule 2 report with an empty index is read as written.
+// A report of another shared code rule, the frozen rule 1 capture and the
+// cards capture under rule 1 or 99, is read, but the page, the text and
+// SARIF derive nothing from it: each gives the one message that names the
+// rule and asks for a rescan, and no card, notice or problem key.
+func TestCardOtherRule(t *testing.T) {
+	read := func(name string, version int) *analysis.AnalysisReport {
 		raw, err := os.ReadFile("../../cli/testdata/shared-code-capture/" + name + "/findings.json")
 		if err != nil {
 			t.Fatal(err)
 		}
+		if version != 0 {
+			var doc map[string]any
+			if err := json.Unmarshal(raw, &doc); err != nil {
+				t.Fatal(err)
+			}
+			doc["shared_code"].(map[string]any)["version"] = version
+			raw, _ = json.Marshal(doc)
+		}
 		r, err := analysis.ReadSaved(raw)
 		if err != nil {
-			t.Fatal(err)
+			t.Fatalf("%s under rule %d: %v", name, version, err)
 		}
 		return r
 	}
-	const (
-		newerHTML   = `data-shared-code="newer-rule"`
-		absentHTML  = `data-shared-code="not-recorded"`
-		newerText   = "Recorded by a newer rule than this build knows: its cards are not shown, and every record stays at its entry."
-		noneMessage = "No shared"
-	)
+	empty, err := PrepareSaved(read("rule2/js-route", 0))
+	if err != nil || empty.Homes.Source != analysis.HomesSaved || len(empty.Homes.Cards) > 0 || len(empty.Homes.Pages) > 0 {
+		t.Fatalf("empty index: %v", err)
+	}
+	var page bytes.Buffer
+	if err := HTMLPrepared(&page, empty, nil); err != nil || !strings.Contains(page.String(), "No shared") {
+		t.Fatalf("empty index page: %v", err)
+	}
 	for _, tc := range []struct {
 		name, capture string
-		edit          func(r *analysis.AnalysisReport)
-		source, mode  string
-		html, text    []string
-		cards         bool
+		version, want int
 	}{
-		{"native rule 2", "rule2/cards", nil, analysis.HomesSaved, PreparedSaved, nil, nil, true},
-		{"native rule 2 without places", "rule2/js-route", nil, analysis.HomesSaved, PreparedSaved, []string{noneMessage}, nil, false},
-		{"native newer rule", "rule2/cards", func(r *analysis.AnalysisReport) { r.SharedCode.Version = 99 }, analysis.HomesWithheld, PreparedSaved,
-			[]string{newerHTML}, []string{newerText}, false},
+		{"frozen rule 1 capture", "js", 0, 1},
+		{"cards capture under rule 1", "rule2/cards", 1, 1},
+		{"cards capture under rule 99", "rule2/cards", 99, 99},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			r := read(tc.capture)
-			if tc.edit != nil {
-				tc.edit(r)
+			p, err := PrepareSaved(read(tc.capture, tc.version))
+			var other *analysis.OtherRuleError
+			if !errors.As(err, &other) || other.Version != tc.want || p.Homes != nil {
+				t.Fatalf("prepared: %v", err)
 			}
-			var p *Prepared
-			if nativeSaved(r) {
-				p, _ = PrepareSaved(r)
-			} else {
-				p = PrepareRegenerated(r)
-			}
-			if p.HomesErr != nil || p.Homes.Source != tc.source || p.Mode != tc.mode || (len(p.Homes.Cards) > 0) != tc.cards {
-				t.Fatalf("source %s, mode %s, %d cards: %v", p.Homes.Source, p.Mode, len(p.Homes.Cards), p.HomesErr)
-			}
-			if tc.source == analysis.HomesWithheld && len(p.Homes.Pages) > 0 {
-				t.Fatal("a newer rule's pages are shown")
+			message := err.Error()
+			if !strings.Contains(message, fmt.Sprintf("rule %d", tc.want)) || !strings.Contains(message, "rescan") {
+				t.Fatalf("message %q", message)
 			}
 			var page, text bytes.Buffer
-			if err := HTMLPrepared(&page, p, nil); err != nil {
-				t.Fatal(err)
+			if err := HTMLPrepared(&page, p, nil); err == nil || err.Error() != message || page.Len() > 0 {
+				t.Fatalf("page: %v, %d bytes", err, page.Len())
 			}
 			TextPrepared(&text, p)
-			for _, marker := range []string{newerHTML, absentHTML} {
-				if strings.Contains(page.String(), marker) != slices.Contains(tc.html, marker) {
-					t.Errorf("page notice %s: %v", marker, !slices.Contains(tc.html, marker))
-				}
+			if strings.Count(text.String(), message) != 1 || strings.Contains(text.String(), "problems to check") {
+				t.Fatalf("text: %s", text.String())
 			}
-			if slices.Contains(tc.html, noneMessage) && !strings.Contains(page.String(), noneMessage) {
-				t.Error("the page does not say that no shared code was found")
-			}
-			for _, line := range []string{newerText} {
-				if strings.Contains(text.String(), line) != slices.Contains(tc.text, line) {
-					t.Errorf("text notice %q: %v", line, !slices.Contains(tc.text, line))
-				}
-			}
-			// SARIF: the run names where the cards come from; a newer rule
-			// gives one result per record and says so; otherwise one result
-			// per problem; a converted report says it was regenerated.
 			raw, err := json.Marshal(SARIFPrepared(p))
 			if err != nil {
 				t.Fatal(err)
 			}
-			sarif := string(raw)
-			results := SARIFPrepared(p)["runs"].([]any)[0].(map[string]any)["results"].([]any)
-			want := len(p.Homes.Problems)
-			if tc.source == analysis.HomesWithheld {
-				want = len(r.Findings)
+			var log struct {
+				Runs []struct {
+					Results     []any          `json:"results"`
+					Properties  map[string]any `json:"properties"`
+					Invocations []struct {
+						Successful    bool `json:"executionSuccessful"`
+						Notifications []struct {
+							Level   string `json:"level"`
+							Message struct {
+								Text string `json:"text"`
+							} `json:"message"`
+						} `json:"toolExecutionNotifications"`
+					} `json:"invocations"`
+				} `json:"runs"`
 			}
-			if len(results) != want || !strings.Contains(sarif, `"cards":"`+tc.source+`"`) ||
-				strings.Contains(sarif, sarifWithheldNote) != (tc.source == analysis.HomesWithheld) ||
-				strings.Contains(sarif, `"scan.presentationMode":"regenerated"`) != (tc.mode == PreparedRegenerated) {
-				t.Errorf("SARIF: %d results, want %d; source %s, mode %s", len(results), want, tc.source, tc.mode)
+			if err := json.Unmarshal(raw, &log); err != nil {
+				t.Fatal(err)
+			}
+			run := log.Runs[0]
+			if len(run.Results) != 0 || run.Properties != nil || len(run.Invocations) != 1 || run.Invocations[0].Successful ||
+				len(run.Invocations[0].Notifications) != 1 || run.Invocations[0].Notifications[0].Level != "error" ||
+				run.Invocations[0].Notifications[0].Message.Text != message || strings.Contains(string(raw), "partialFingerprints") {
+				t.Fatalf("SARIF: %s", raw)
 			}
 		})
 	}

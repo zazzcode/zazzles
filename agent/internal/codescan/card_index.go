@@ -72,14 +72,10 @@ func savedCardID(function, place string) string {
 	return "card:v1:" + hex.EncodeToString(sum[:])
 }
 
-// validateCardIndexShape checks that the index arrays fit the rule version:
-// absent under rule 1, present and not null under rule 2, and checked where
-// present under a newer rule.
+// validateCardIndexShape checks that a rule 2 report has both index arrays,
+// not null. The index of another rule is not read.
 func validateCardIndexShape(s *savedSharedCode) error {
-	switch {
-	case s.Version < sharedCodeCardsVersion && (s.Cards != nil || s.IncludedPages != nil):
-		return errors.New("invalid_schema: rule 1 of shared code saves no cards")
-	case s.Version == sharedCodeCardsVersion && (s.Cards == nil || s.IncludedPages == nil):
+	if s.Version == sharedCodeCardsVersion && (s.Cards == nil || s.IncludedPages == nil) {
 		return errors.New("invalid_schema: shared code rule 2 needs cards and included_pages arrays")
 	}
 	return nil
@@ -118,10 +114,10 @@ func (o *sharedOperation) eligible() bool {
 //     directly and the other a page registered in another file, as owner and
 //     direct entry; a place that meets this stands on no card.
 //
-// A newer rule's arrays get the checks of step 1 only.
+// The index of another rule is not read: no card is derived from it.
 func validateCardIndex(r report, i reportIndex) (cardIndex, error) {
 	s := r.SharedCode
-	if s == nil || s.Version < sharedCodeCardsVersion {
+	if s == nil || s.Version != sharedCodeCardsVersion {
 		return cardIndex{}, nil
 	}
 	places := make(map[string]*savedSharedPlace, len(s.Places))
@@ -172,9 +168,6 @@ func validateCardIndex(r report, i reportIndex) (cardIndex, error) {
 			return cardIndex{}, referenceError("an included page needs two entries of its place")
 		}
 		index.pageByPlace[p.PlaceID] = p
-	}
-	if s.Version != sharedCodeCardsVersion {
-		return index, nil
 	}
 
 	ops, order := sharedOperations(r, i)

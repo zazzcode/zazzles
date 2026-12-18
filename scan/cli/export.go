@@ -72,6 +72,12 @@ func exportSaved(path string, asHTML bool, stdout, stderr io.Writer) int {
 		return exitError
 	}
 	if saved.SchemaVersion == analysis.ReportSchemaVersion && saved.PresentationVersion == 7 && saved.SourceSchemaVersion == 0 {
+		// A report of another shared code rule is not shown: one message
+		// names the rule and asks for a rescan.
+		if err := analysis.CheckSharedCodeRule(saved); err != nil {
+			fmt.Fprintf(stderr, "scan: %v\n", err)
+			return exitError
+		}
 		if err := report.ValidateSavedGroups(saved); err != nil {
 			fmt.Fprintf(stderr, "scan: %v\n", err)
 			return exitError

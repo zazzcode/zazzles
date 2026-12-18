@@ -177,11 +177,17 @@ one line of why. M means modify and N means new.
   Remove the first-route placement even if its group spans homes. Render aggregate prose only from
   current members. Label a saved representative summary as original detail. In `TestHomePartition`
   split an old fold across homes and reject stale counts or origins in HTML and text.
-- **One reason and repair for each origin group**, as [design 3](design.md#3-assigning-homes-and-counting-problems)
-  asks: within a problem, each group of raw status and recorded origins shows its own reason
-  and repair, and every record keeps its own evidence line. This adds blocks; the estimate
-  before the build is about +8% for vulnpy's page and +13% for dvwa's. The sizes are measured
-  and recorded (03.20).
+- **Each record shows its own; print once, link the rest**, as [design 3](design.md#3-assigning-homes-and-counting-problems)
+  asks ("never transfer a representative's explanation to other members"). Within a problem,
+  each distinct reason and repair text is printed once and every record links to the reason
+  built from its own fields. Origin groups (raw status, check and recorded origin) are lines.
+  A line prints once the list items that every record on it has; each record prints its own
+  other items. A one-value block of a later record is replaced by "same as the first record
+  of its group" only when it is equal. Each excerpt is printed once per card; later uses are
+  linked places. The text output compares nothing: every record writes its own values. Two
+  tests rebuild every record from the page alone and from the text alone and compare it with
+  the saved record. Measured on the free scans: vulnpy +15.7%, dvwa +33.8% (each caller's own
+  input facts, which the earlier page folded away), juice-shop +10.2% (03.20).
 - Follow design section 4 for sort keys, quiet groups, coverage, language and navigation.
   One list of callers for each card: each entry once, with its outcome for each problem of
   the card it reaches. Use a labelled CSS checkbox after ten links. One target for each card
@@ -419,3 +425,9 @@ offers worst first. Decision 12 stands, and the caller audit reports cards that 
 because of a function entry. 03.19: a problem on a card can have one caller. Example figures
 are labelled as from the judged capture of 2026-12-15. The navigation audit serves the
 report folder on `localhost`.
+
+2026-12-18 · After four review passes of the 03 build · A record never shows another
+record's explanation or evidence (third-pass change of approach): reasons from the record's
+own fields, a line's common items printed once, each record its own other items, equality
+only for one-value blocks, no comparison in text, and two rebuild tests. Measured sizes
+replace the estimate in section 4.

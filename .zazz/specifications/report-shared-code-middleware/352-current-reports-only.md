@@ -396,3 +396,5 @@ name them, and the Agent's `readerSchemaVersion`, `readerPresentationVersion` an
 3: the list above. Sand 4: `decodeReport` moved to `inputs_test.go`. Sand 5: the guides name the one closed object, a
 finding's `strategy`. Sand 8: one `scan-compare` of the shared-helper pair added to the Agent parity. Sand 9: the dated
 sentence of `findings-schema.md` states the rule without a date. Sand 6 and 7 stay.
+
+2026-12-18 · Lead · #355 is fixed by its own pull request (#360): records not sent after a halt name the halt; the limited-run notice without a limitation is removed there, with its proof.

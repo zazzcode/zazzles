@@ -358,7 +358,7 @@ The rows after the two document rows describe future implementation only. Perfor
 | 02 | `report-functions` | `report-settings`, then `stage` | 36 | 01 | Four language forms, both readers | Definition references available |
 | 03 | `report-cards` | `report-functions`, then `stage` | 27 | 02 | ID partition, impact order and accessible links | New HTML and text, old JSON membership and SARIF |
 | 04 | `report-card-index` | `report-cards` | 54 to 60 | 03 | Corruptions, SARIF membership and export parity | Rule 2 checked, old packet still usable |
-| 05 | `report-packet` | `report-card-index` | 34 to 38 | 04 | Old and compact packets, impact counts, installed guidance | v2 available, registration fields null |
+| 05 | `report-packet` | `stage` | 41 | 04 | Old and compact packets, impact counts, installed guidance | v2 available, registration fields null |
 | 06 | `report-registrations` | `report-packet` | 42 | 05, the checkpoint after 05, the collection of [issue 328](https://github.com/zazzcode/zazzles/issues/328) merged, the free measurement passed | Rule 3, the rescan message for another rule, blind fixtures, no framework name | Registrations saved and validated. No page change |
 | 07 | `report-middleware` | `report-registrations` | 48 | 06 | Wording of every state, homes by the rule of 05 section 0, saved cards by ties (rule 4), packet limits | Both audiences get registered functions on cards and routes, and the repair order |
 | 08, optional | `report-registration-question` | `stage` | 19 | 07 merged, the owner's request, the paid check passed | Request parity, no status from an answer | Open rows carry a model answer in judged scans |
@@ -601,7 +601,7 @@ unlisted file, of another area or of another step's behavior, is out of scope: t
 the step's section 5 holds, and the lead records it and asks the owner.
 
 **Build and test.** Use [contributor verification](../../../docs/contributing.md#verification),
-including changed-file formatting, `gofmt -l audit agent scan cmd tools`, `go vet ./...`,
+including changed-file formatting, `gofmt -l audit agent scan cmd tools internal`, `go vet ./...`,
 `go build ./...`, `go test -race ./... -count=1` and the listed non-race follow-ups.
 Run `go run ./tools/mdlint -base "$BASE"` on committed changes. Record exact results,
 reviewed golden differences and measured before/after costs. No step hands off a failing gate.

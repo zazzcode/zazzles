@@ -350,7 +350,7 @@ func TestScanPacketSelection(t *testing.T) {
 		{"neither key", map[string]any{"schema": packetSchemaID, "capture": capture}, "invalid_schema: invalid packet request"},
 		{"empty selection", map[string]any{"schema": packetSchemaID, "capture": capture, "work_ids": []string{}}, "invalid_schema: invalid packet request"},
 		{"257 values", packetRequest(capture, "work_ids", many...), "invalid_schema: invalid packet request"},
-		{"wrong version", map[string]any{"schema": "zazzles.agent.scan-packet/v2", "capture": capture, "work_ids": work}, "invalid_schema: invalid packet request"},
+		{"wrong version", map[string]any{"schema": "zazzles.agent.scan-packet/v99", "capture": capture, "work_ids": work}, "invalid_schema: invalid packet request"},
 		{"empty carry_forward", packetRequest(carry, "work_ids", work...), "invalid_schema: invalid packet request"},
 		{"nested capture", packetRequest(badCapture, "work_ids", work...), "invalid_schema: invalid intake request"},
 		{"duplicate key", []byte(`{"schema":"` + packetSchemaID + `","schema":"` + packetSchemaID + `"}`), "invalid_json: duplicate or aliased key"},

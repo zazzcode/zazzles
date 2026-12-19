@@ -117,7 +117,7 @@ import `scan/internal`, because Go allows an `internal` package only below its p
 are saved, so the Agent passes saved rows and computes no input of its own. Step 05 puts these meanings there, on plain values:
 `ProtectionAnswer`, the answer of one check (`protects`, `does_not_protect` or `not_judged`, [05](05-agent-packet.md#4-decisions));
 `AnswerWords`, the words of that answer and whether the record's status and reason must be printed with them ([section 4](#4-the-report-for-people));
-`OutcomeOf` with the five outcome words; `PrimaryType`; `ProblemKey` with `SettingTarget`; `SettingHomeOf`, the home of a setting
+`OutcomeOf` with the five outcome words and the five count keys; `PrimaryType`; `ProblemKey` with `SettingTarget`; `SettingHomeOf`, the home of a setting
 from its saved `setting_scope` and its configuration scope, which is only the qualifier when `setting_scope` has none (every setting of a report of this build records
 `setting_scope`; nothing is inferred from scope text);
 `SettingRecordName`, the name of a setting without reliable coordinates ([2.5](#25-identity-validation-and-compatibility)); and
@@ -389,7 +389,7 @@ readers change in the same change. The pinned captures and published samples are
 Request bytes, Finding IDs, Use IDs and work IDs stay unchanged unless the change is about them. Inside a report of this build an
 open saved string is still never rejected: a word that no table knows, such as a new protection word, is kept and read as not
 judged ([05](05-agent-packet.md#4-decisions)). Issue 352 removes the compatibility code that existed before this plan (the compatibility decoder, the rule 1 checks and
-notices, the older readings of a setting's scope, the occurrence queues of converted reports) before step 05; no step of this
+notices, the occurrence queues of converted reports) before step 05, and the older readings of a setting's scope with its PR 3; no step of this
 plan adds a notice, a conversion or a test for an older report. A missing required array under this build's rule is invalid. Keep all records of a report of this build accessible.
 Native v4/p7 HTML uses saved findings.
 Show a session label without asserting universal reach. The Agent reads native reports only. Never write back to a saved report.

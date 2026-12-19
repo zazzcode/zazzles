@@ -41,14 +41,7 @@ func validSavedResult(u scanUse, f scanFinding, access *entryAccess) bool {
 		a.FindingStatus != "" && !validStatus(a.FindingStatus) || !validStatus(f.Status) {
 		return false
 	}
-	record := "analysis"
-	switch f.Status {
-	case "confirmed_vulnerability", "poor_practice":
-		record = "finding"
-	case "protected_for_claim":
-		record = "protection"
-	}
-	if f.RecordType != record {
+	if f.RecordType != recordTypeOf(f.Status) {
 		return false
 	}
 	const protected = "protected_for_claim"
@@ -73,6 +66,17 @@ func validSavedResult(u scanUse, f scanFinding, access *entryAccess) bool {
 		}
 	}
 	return a.Status != "completed" || a.FindingStatus != "confirmed_vulnerability" || len(a.Blocking) > 0 || f.Status == a.FindingStatus
+}
+
+// recordTypeOf is the record type that belongs to a saved status.
+func recordTypeOf(status string) string {
+	switch status {
+	case "confirmed_vulnerability", "poor_practice":
+		return "finding"
+	case "protected_for_claim":
+		return "protection"
+	}
+	return "analysis"
 }
 
 func explicitProtectionDowngrade(u scanUse) bool {

@@ -224,6 +224,25 @@ A reader sees an answer such as `request_control = operator` together with a sen
 A meaning says what was claimed. It is not proof and closes nothing. The contract is
 [answer meanings](../specifications/scan/remediation-strategies/05-answer-meanings.md).
 
+### One owner for each meaning
+
+Code Scan defines what a saved value means once, in Go, on saved values, in `internal/scanmeaning`. The Agent calls it and never
+restates it. The package imports neither tool.
+
+| Meaning | Function |
+| --- | --- |
+| The answer of a record's check: protects, does not protect, not judged, and where it comes from | `ProtectionAnswer` |
+| The words of that answer, and whether the status must be shown with them | `AnswerWords` |
+| The outcome of a status, its words and its count key | `OutcomeOf`, `Words`, `Key` |
+| The primary type of a record and the key of its problem | `PrimaryType`, `ProblemKey`, `Located` |
+| How far a setting reaches, its group and the name of one without a range | `SettingHomeOf`, `SettingGroupKey`, `SettingRecordName` |
+
+- `ProtectionAnswer` reads the assessment status first, then the saved word. It never refuses a word: one that it does not know
+  reads as not judged.
+- `TestProtectionWordsHaveMeaning` in `scan/internal/judge` collects every word that the code writes to the saved field
+  `Assessment.Protection`, the choices of a copied model answer included. It fails on a new word without a meaning.
+- The answer is about the operation, for the record's claim. It changes no status.
+
 ## Repair strategies
 
 A finding names the pattern that repairs it, in `findings[].strategy`.

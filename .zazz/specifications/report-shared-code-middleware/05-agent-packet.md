@@ -294,8 +294,12 @@ installed guides keep every sentence that the existing install tests pin.
   bound to the report digest, the selector and the last work ID, and is null on the last
   page.
 - **The `scan-index` command.** `scan-index` takes
-  `{"schema":"zazzles.agent.scan-index/v1","capture":{…},"kinds":["setting","card"],"cursor":null}` and
-  lists cards without item bodies. The kind `setting` lists setting groups the same way. Each line has `id`, `kind`, `path`, `start_line`, `worst`,
+  `{"schema":"zazzles.agent.scan-index/v1","capture":{…},"kinds":["card","setting"],"cursor":null}`.
+  Supply at least one kind. List distinct kinds in ascending byte order. The response lists
+  setting groups and cards in repair order, without item bodies. At step 05, settings come
+  first. For each additional page, keep `capture` and `kinds` unchanged and pass
+  `next_cursor` as `cursor`. Stop when `next_cursor` is null.
+  Each line has `id`, `kind`, `path`, `start_line`, `worst`,
   `entries_active` and `entries_total` (null only for a setting whose reach is not
   recorded), `repair_rank`,
   `types`, the sorted distinct primary type IDs of its records (the primary type of 03,
@@ -737,3 +741,6 @@ an item with its member row and does not recompute a context row. Section 3 name
 
 2026-12-18 · Review pass 2 of the pull request · Section 4: `siblings_omitted` is gone, because it
 could only be 0. `TestPacketCutLists` holds `context_complete` to each cut list alone.
+
+2026-12-19 · Review pass 3 of the pull request · Section 4 distinguishes request order from
+repair order. The installed planning guide now explains how to read every index page.

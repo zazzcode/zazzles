@@ -30,7 +30,7 @@ Three pull requests now and one later, each a draft on its parent:
 | 1a | `report-current-reader` | `report-card-index` | The scanner's reader: no decoder, one rescan message |
 | 1b | `report-current-views` | 1a | HTML, text and SARIF of one kind of report; no occurrence queues; no rule 1 remains |
 | 2 | `report-current-readers-pair` | 1b | Checks that both readers tighten together; the Agent's message for another rule; free fixtures regenerated |
-| 3 | `report-current-fields` | after issue 350 and the paid sample run | Fields that every fresh scan writes become required; samples re-produced; archived runs removed |
+| 3 | `report-current-fields` | after the 350 checkpoint and owner approval, before the paid sample run | Fields that every fresh scan writes become required; samples re-produced; archived runs removed |
 
 This contract specifies 1a, 1b and 2 in full. Section 3 lists PR 3 so that nothing is forgotten; its acceptance rows are
 written when the samples exist.
@@ -100,12 +100,11 @@ Check [the index](../../standards/index.yaml) against section 3 before editing.
 
 ### PR 3 · listed, specified later
 
-`shared_code`, `functions`, `sensitive_fields`, a `strategy` on every finding and a `setting_scope` on every setting become
+`shared_code`, `functions`, `sensitive_fields`, [350’s](350-result-columns.md#4-decisions) `protection_answer` on every assessment, a `strategy` on every finding and a `setting_scope` on every setting become
 required in both readers. The code that stood in for them goes: `HomesView`, `Homes.Functions` and its notices, the
 project, deployment and mount readings of `SettingHomeOf` with `legacyMount` and `Recorded`, `sharedAbsentNote`, the nil
 strategy. `applications` stays optional. The published samples are re-produced with one judged scan per application, and
-`docs/samples/*/zazzles/` is removed. Whether `presentation_version` becomes 8 is decided there
-([open question 1](#10-open-questions)).
+`docs/samples/*/zazzles/` is removed. Set `presentation_version` to 8 before the single approved refresh. Include the resulting samples in this PR.
 
 ### Excluded
 
@@ -205,10 +204,9 @@ PR 3, which this contract schedules.
 
 ## 10. Open questions
 
-1. PR 3: does `presentation_version` become 8 when fields become required? Proposed: yes, so that a 4/7 report of an
-   earlier build gets the message and not a missing-field error.
-2. PR 3 follows issue 350 and the paid run. If the owner wants the run earlier, PR 3 moves up and issue 350 needs a second
-   run.
+The owner settled the sample sequence. Build PR 3 with presentation 8 and all required fields first,
+then refresh the samples once with that build after checkpoint approval. Preserve the six outcomes and
+check-answer contract of [issue 350](350-result-columns.md#4-decisions).
 
 ## 11. Run log protocol
 
@@ -398,3 +396,5 @@ finding's `strategy`. Sand 8: one `scan-compare` of the shared-helper pair added
 sentence of `findings-schema.md` states the rule without a date. Sand 6 and 7 stay.
 
 2026-12-18 · Lead · #355 is fixed by its own pull request (#360): records not sent after a halt name the halt; the limited-run notice without a limitation is removed there, with its proof.
+
+2026-12-19 · Sections 0, 3 and 10 align the required assessment answer and sample timing with issue 350.

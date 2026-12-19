@@ -38,8 +38,15 @@ standards:
         - scan/
         - docs/scan/
         - .zazz/specifications/scan/
-        - agent/assets/remediate/references/
+        - .zazz/specifications/report-shared-code-middleware/
+        - .zazz/specifications/agent/result-outcomes/
+        - internal/scanmeaning/
+        - agent/internal/codescan/
+        - agent/internal/review/
+        - agent/assets/remediate/
+        - agent/install/
       activities:
+        - changing Code Scan outcomes, review actions or their installed guidance
         - adding or changing detection, records, connectors or facts in Code Scan
         - writing or changing a judge request, question or answer choices
         - changing saved fields, schemas, the packet or another saved-record contract
@@ -51,6 +58,21 @@ standards:
       recall first with confidence that informs and never decides, experiment method, one judge per scan,
       findings.json as an additive contract for both readers, delivery through the installer, and naming
       the database. The analysis guides own per-family rules.
+
+  - file: html-reports.md
+    applies_to:
+      paths:
+        - scan/internal/report/
+        - audit/internal/report/
+        - internal/reportview/
+        - .zazz/specifications/report-detail-views.md
+        - .zazz/specifications/report-shared-code-middleware/
+      activities:
+        - designing or changing a Code Scan or Dependency Audit HTML report or mockup
+        - changing project report layouts, navigation, styling, print or offline behavior
+    purpose: >-
+      Shared visual and interaction rules for HTML reports, including accessible outcome labels,
+      direct evidence links, responsive detail views and the distinction between Scan and Audit counts.
 
   - file: general-detection.md
     applies_to:

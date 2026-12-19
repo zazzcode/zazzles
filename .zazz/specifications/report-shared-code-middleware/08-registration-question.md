@@ -69,7 +69,7 @@ Preserve each entry, use, invocation and finding ID, raw status, judgment, evide
 and strategy. **Every existing model request keeps its exact bytes.** The new request has
 its own purpose and is counted apart. No new finding or status. A home changes only when a
 chosen group raises the entries behind an operation to two or more; the scanner then saves
-that card under rule 4 of [07](07-middleware-report.md#2-invariants-and-cross-branch-contract). No manifest key
+that card under rule 5 of [07](07-middleware-report.md#2-invariants-and-cross-branch-contract). No manifest key
 unless the existing request accounting cannot hold a new purpose. In that case stop and ask.
 No change to access facts, to the question about function entries or to any reader's
 acceptance of rules 3 and 4: the `placement` field, its `model` source and its `group` exist since 06.
@@ -117,7 +117,7 @@ the existing transport rules. No unrelated cleanup or refresh of published sampl
   | Candidate | Why |
   | --- | --- |
   | A function, class or inline function tied by the same object | The object tie says “registered on the same object”, not “runs for” |
-  | An untied row whose definition has a problem inside | The repair order depends on the answer |
+  | An untied row whose definition has a problem inside | The answer can change the home and the verification scope |
   | Other untied rows, up to 32 for one scan, in source order | The rest are shown as “not asked” |
 
   A row tied by an entry's own lines is not asked: the reader sees the function in that
@@ -183,8 +183,9 @@ the existing transport rules. No unrelated cleanup or refresh of published sampl
   count of the ties, null when not established. A chosen group can raise the entries behind
   an operation inside the definition to two or more; its home, and so its `repair_order`
   item, then moves from the entry to the card of its function, as for `publicScope`, and the
-  scanner saves that card under rule 4 of [07](07-middleware-report.md#2-invariants-and-cross-branch-contract). The Agent derives all of this from the saved placement, its group and the
-  saved rows itself, as the report does.
+  scanner saves that card under rule 5 of [07](07-middleware-report.md#2-invariants-and-cross-branch-contract). The Agent derives all of this from the saved placement, its group and the
+  saved rows itself, as the report does. Group membership expands verification scope only.
+  Follow [350 impact](350-repair-impact.md#sequence-repairs-by-impact) using evidenced entries.
 - **Limits are kept.** A row with `lines_left_out`, `conditional` or `object_unresolved`
   is asked with that limit stated, and its answer is shown with the limit beside it.
 - **No answer protects.** `before_the_handler` on a function named like a login check does
@@ -221,8 +222,8 @@ same test or contract drift. Record the issue and obtain owner direction.
 | 08.4 | An offline scan and a scan with a judge that is not asked give the rows of 07 unchanged. | `TestRegistrationQuestionOff` |
 | 08.5 | The paid check of section 7 passed, with its count of requests and its table in the pull request. | Paid check record |
 | 08.6 | The held-out result passed under the rule of the held-out check, or the pull request says “held out: failed” or “not held out”. Neither of the two is a pass: acceptance then needs the owner's recorded word. | [Held-out check](00-performance.md#held-out-check) |
-| 08.7 | For each answer pair of the table, for a tied row, an untied row, an untied function-entry row and a report with no `applications` row, the packet's `entries_total`, `count_source`, wording source and `repair_order` equal the report's on the same input. Both readers build the same groups in the same order and count the same members of a saved group. When a chosen group raises the entries behind an operation to two or more, the home and the `repair_order` item of its records move from the entry to the card of its function in both. | `TestPacketV2RegistrationAnswers` |
-| 08.8 | After an answer that raises the entries behind an operation to two or more (`publicScope` with the group of 140 routes), the judged scan saves the card under rule 4 with its `places` row, `count_sources` `["model","roster"]` and `entries_by_source`. Both readers accept the report and reject it with the placement removed. SARIF has the card result with the union in its message and the earlier local key in `scan.previousProblemKeys`. | `TestRegistrationAnswerSavesCard` (`scan/cli/registration_question_test.go`) |
+| 08.7 | For each answer pair of the table, for a tied row, an untied row, an untied function-entry row and a report with no `applications` row, the packet's `entries_total`, `count_source`, wording source and `repair_order` equal the report's on the same input. Both readers build the same groups in the same order and count the same members of a saved group. When a chosen group raises the entries behind an operation to two or more, the home and the `repair_order` item of its records move from the entry to the card of its function in both. Verify one problem, no duplicate work, and no increase in `impact_entries` from group membership alone. | `TestPacketV2RegistrationAnswers` |
+| 08.8 | After an answer that raises the entries behind an operation to two or more (`publicScope` with the group of 140 routes), the judged scan saves the card under rule 5 with its `places` row, `count_sources` `["model","roster"]` and `entries_by_source`. Both readers accept the report and reject it with the placement removed. SARIF has the card result with the union in its message and the earlier local key in `scan.previousProblemKeys`. | `TestRegistrationAnswerSavesCard` (`scan/cli/registration_question_test.go`) |
 | 08.D | A reader can tell a model answer from a fact and knows that it protects nothing. | [User guide walkthrough](README.md#user-guide-walkthrough) 08 |
 | 08.P | Requests, added time and added bytes for each timed application recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 08.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
@@ -232,7 +233,7 @@ same test or contract drift. Record the issue and obtain owner direction.
 ### Count first, at no cost
 
 Before any code of this step, count the candidates of section 4 on each pinned application
-from the rule 4 reports of 07. **Pass rule:** on every application the candidates are at
+from the rule 5 reports of 07. **Pass rule:** on every application the candidates are at
 most 15% of the requests that a judged scan of it sends today, and at most 60 in absolute
 number. Above that, lower the starting value of 32 or narrow the first candidate row, and
 report it. Count rows of function entries apart, and state that count before any request.
@@ -293,7 +294,7 @@ for the focused run. Names in section 6 are proposed tests.
 4. Write the labels. State the count. With the owner's word, run the paid check once.
 5. Update the guides. Run parity, performance and the held-out check.
 
-**Starting shapes** · The judge reads rule 3 rows after the existing questions, sends the
+**Starting shapes** · The judge reads rule 4 rows after the existing questions, sends the
 candidates and writes placements before the report is prepared. Internal names are
 adaptable. Section 2 is binding.
 
@@ -380,3 +381,6 @@ behind an operation to two or more; the home then moves to the card of its funct
 2026-12-17 · Review pass 6 · A home changes only when a chosen group raises the entries
 behind an operation to two or more (section 2, 08.2). 08.8 checks the saved card, both
 readers and SARIF after such an answer. Rule 4 is named where 08 read rule 3.
+
+2026-12-19 · [Issue 350](350-result-columns.md#4-decisions) reserves rule 3 for six outcomes.
+Registration checks use rule 4 and cards based on ties use rule 5. Historical review notes retain their original numbering.

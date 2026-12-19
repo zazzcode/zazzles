@@ -130,6 +130,14 @@ Specifications live in [`scan/`](scan/).
 | 80.1 | [Document scope 1: filter-scope facts](scan/document-scope-1-filter-facts.md) | Where a MongoDB filter's keys come from, and a scope action in NoSQL recommendations | 2026-12-14 | Stopped 2026-12-15, not implemented. A new attempt needs a new proposal ([decision](scan/remediation-strategies/README.md#effect-on-earlier-work)) |
 | 80.2 | [Document scope 2: authorization candidates](scan/document-scope-2-authorization.md) | Authorization records for native MongoDB operations | 2026-12-14 | Stopped 2026-12-15, not implemented. A new attempt needs a new proposal ([decision](scan/remediation-strategies/README.md#effect-on-earlier-work)) |
 | 80.3 | [Document scope 3: filter peers](scan/document-scope-3-filter-peers.md) | Sibling filter-key comparison for those records | 2026-12-14 | Stopped 2026-12-15, not implemented. A new attempt needs a new proposal ([decision](scan/remediation-strategies/README.md#effect-on-earlier-work)) |
+| 81 | [Code Scan outcome plan](scan/result-outcomes/README.md) | Carry established claims through reports and installed remediation | 2026-12-19 | Planned |
+| 81.1 | [Result columns A](report-shared-code-middleware/350-result-columns.md#review-model) | Six result columns and shared counts | 2026-12-19 | Planned after step 05 |
+| 81.2 | [Result columns B](report-shared-code-middleware/350-result-columns.md#review-model) | Report labels and SARIF levels | 2026-12-19 | Planned after step 05 |
+| 81.3 | [Result columns E](report-shared-code-middleware/350-result-columns.md#review-model) | Confirmed data exposure on established findings | 2026-12-19 | Planned after step 05 |
+| 81.4 | [Result columns P](report-shared-code-middleware/350-repair-impact.md#sequence-repairs-by-impact) | Sequence all repairs by impact in reports and installed guidance | 2026-12-19 | Planned after step 05 |
+| 81.5 | [Result columns C](report-shared-code-middleware/350-result-columns.md#review-model) | One saved protection answer for every reader | 2026-12-19 | Planned after step 05 |
+| 81.6 | [Result columns D1](report-shared-code-middleware/350-result-columns.md#review-model) | Result terminology in guides | 2026-12-19 | Planned after step 05 |
+| 81.7 | [Result columns D2](report-shared-code-middleware/350-result-columns.md#review-model) | Sample views and final vocabulary checks | 2026-12-19 | Planned after step 05 |
 
 ## 2. Dependency Audit (`audit/`)
 
@@ -138,6 +146,7 @@ Specifications live in [`audit/`](audit/README.md).
 | Order | Specification | Delivers | First committed | State |
 |---:|---|---|---|---|
 | 60 | [Dependency Audit series](audit/README.md) | Package-manager audit with advisory detail, versioned findings JSON and reporting. The [improvement plan](audit/08-remediation-facts.md) covers remediation facts in 08 and service, driver, image and OS evidence in 07. The [service, image and base OS draft](audit/05-services-images-os.md) adds lifecycle upgrade recommendations. | 2026-11-28 | Plan order 2. 01 to 04 and 07 to 19 merged. 05 and 06 not written; the services, images and base OS draft not implemented |
+| 84 | [Audit HTML reports](audit/20-html-report/README.md) | Shared Zazzles styling and three project detail views for Audit, with a [Juice Shop mockup](audit/20-html-report/juice-shop-audit.html) | Not committed | Draft for review after the shared project views |
 
 <a id="3-remediation-skills-agent"></a>
 
@@ -150,6 +159,7 @@ Specifications live in [`audit/`](audit/README.md).
 | 62 | [Dependency remediation](agent/README.md) | Agent-led strategy, Go verification, signed evidence and independent review | 2026-12-12 | Core workflow implemented for qualified locked npm and pnpm projects |
 | 72 | [Target application standards and team preferences](agent/target-preferences.md) | Installed README for project standards and a team preferences starter read before every repair | 2026-12-15 | Merged (PR #233) |
 | 73 | [Source remediation workflow and automation](agent/source-remediation-workflow/README.md), specifications 01 to 05 | One repeatable loop for Code Scan findings, team settings, and a guide to running Audit and Code Scan in CI or on a schedule | 2026-12-15 | Slice 1, the automation guide, merged (PR #232); slices 3 and 4 not implemented |
+| 82 | [Remediation outcome workflow](agent/result-outcomes/01-installed-workflow.md) | Installed skills, review history and verification of Sensitive Data Exposure | 2026-12-19 | Prerequisites in 350, workflow after checkpoint |
 
 <a id="5-repository-and-release"></a>
 
@@ -165,6 +175,7 @@ Layout, tooling and release work that spans modules. These specifications stay i
 | 67 | [CI selective tests](ci-selective-tests.md) | Pull-request CI tests only affected packages, split by area | 2026-12-08 | Merged (PR #95) |
 | 68 | [PR slices and file-count limits](pr-size-limits.md) | A file-class counter, a configurable cap on counted files checked in draft review and CI, and slice rules for Zazzles pull requests | 2026-12-13 | Merged (PR #180) |
 | 79 | [Documentation improvement](docs-improvement.md) | User guides, module landing pages and architecture references reorganized; kept as history | 2026-12-01 | Merged (PR #64) |
+| 83 | [Project HTML detail views](report-detail-views.md) | One project default and an offline view selector for Code Scan and Dependency Audit | 2026-12-19 | Planned after the 350 checkpoint |
 
 ## Maintaining this index
 

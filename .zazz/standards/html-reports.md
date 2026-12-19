@@ -1,0 +1,115 @@
+---
+last_updated_at: 2026-12-19
+---
+
+# HTML report styling and interaction
+
+This standard governs changes to Code Scan and Dependency Audit HTML reports and their visual
+references. Both renderers already embed their templates, styles and sorting scripts. The
+[project detail views](../specifications/report-detail-views.md#delivery-and-scope) define when
+each product adopts the shared controls. The [Scan template](../../scan/internal/report/report.html)
+and [Audit template](../../audit/internal/report/report.html) establish the common palette.
+
+## Page hierarchy and typography
+
+The first screen MUST identify the product, project, run and scope. It MUST keep coverage limits
+visible alongside the summary. The white header MUST use the green Zazzles mark and a matching
+embedded favicon. Section links MUST identify their destination and the unit of any count.
+A **Previous report** link MUST identify a known predecessor for the same project and repository
+under the [report history rules](../specifications/report-shared-code-middleware/350-repair-impact.md#previous-report).
+
+Use the [full report](../specifications/report-shared-code-middleware/mockups/juice-shop-report.html)
+as the visual reference. Shared CSS variables MUST carry the same roles across products.
+
+| Role | Reference treatment |
+| --- | --- |
+| Page and panels | `--bg` #f1f5f4, `--paper` #ffffff, `--line` #d5e0e4, 8–10 px corner radius |
+| Text | `--ink` #182d38 for primary text, `--muted` #536971 for captions and secondary details |
+| Brand and links | `--green` #165f52 on light surfaces, underlined actions and a visible focus outline |
+| Reading order | System sans serif for prose, 14 px body at 1.5 line height, larger section headings and prominent summary values |
+| Technical identity | Monospace for methods, paths, versions, identifiers and code. Wrap long values without losing a suffix or line number. |
+| Evidence | Dark code panel with a distinct heading, numbered gutter and highlighted operation span |
+
+Summary headers and values MUST align on the same grid. At narrow widths, each stacked value
+MUST retain a visible label. Sticky navigation and filter bars MUST leave the focused item visible.
+A zoomed or narrow page MUST keep actions reachable without horizontal scrolling of the whole page.
+
+## Meaning and counts
+
+A badge MUST have a text label and readable contrast. Color alone MUST NOT carry status, selection
+or sort direction. Normal text MUST have at least 4.5 to 1 contrast against its background.
+The [Scan outcome definitions](scan-design.md#one-outcome-for-each-claim) govern the six labels.
+The following text and background pairs come from the approved [detail comparison](../specifications/report-shared-code-middleware/mockups/section-layouts.html).
+
+| Scan outcome | Text | Background |
+| --- | --- | --- |
+| Vulnerable | `#993235` | `#fff0f0` |
+| Exposed | `#922060` | `#fff0f7` |
+| Poor practice | `#805314` | `#fff5e5` |
+| Review | `#315d88` | `#eff6ff` |
+| Protected | `#2d6544` | `#edf7f0` |
+| Not applicable | `#475961` | `#f0f2f2` |
+
+Scan MUST distinguish distinct repair findings, grouped results, evidence records and affected
+entries. **Shared findings** link back to the owning problem. **Entry-specific findings** count
+repairs owned by the entry. Review, Protected and Not applicable stay outside the repair total.
+[One problem has one home](../specifications/report-shared-code-middleware/350-repair-impact.md#one-problem-has-one-home)
+defines the counting rule.
+
+Audit MUST retain its own advisory severity, dependency paths and maintenance terms. Runtime support
+belongs in Audit’s [Runtime lifecycle](../../docs/audit/how-it-works.md#runtime-lifecycle) section.
+A Node.js end-of-life declaration MUST NOT increase a Scan count or an Audit advisory count.
+
+## Detail views and evidence
+
+Generated reports MUST use one [project detail view](../specifications/report-detail-views.md#what-the-owner-configures)
+across sections. Report cards open with the assessment. Expandable rows support independent
+inspection of multiple operations. Split view pairs a list with one selection and stacks them on
+narrow screens. A single result MUST use the full detail width without redundant list navigation.
+Layout selectors belong only in comparison mockups.
+
+A result MUST preserve its identity, status, scope and evidence in every view. A source location
+MUST identify the observed operation separately from an entry declaration. Missing evidence MUST
+remain explicit. **Show surrounding code** MUST use only matching saved, redacted context and
+highlight the entire operation. **Show operation only** MUST restore the compact excerpt and
+keep focus on the control. The [interaction contract](../specifications/report-detail-views.md#shared-presentation)
+defines context limits, controls and behavior when no result remains.
+
+## Navigation, filtering and offline use
+
+Links MUST target real, stable destinations, including when scripts are disabled. Buttons MUST
+expose their action and state to keyboard and assistive technology users. A selected filter MUST
+identify its source, the visible count and the total, with distinct clear and return actions.
+Filtering and sorting MUST preserve the report totals, problem identities and repair order.
+Print output MUST retain the filter scope and each included result's details once.
+
+### Desired ✅
+
+**View 10 routes** leads to a roster of ten anchored entries without scripts. With scripts it
+filters the Server / API table. **Return to middleware** restores focus to the shared item.
+A ranked repair link reaches the same entry after changing the table sort.
+See the [middleware walkthrough](../specifications/report-shared-code-middleware/350-repair-impact.md#middleware-filter-walkthrough).
+
+### Not desired ❌
+
+Selecting a ranked repair by its current table position breaks the link when the visible order changes.
+
+```js
+const first=one('#server .record:not([hidden])');
+// .zazz/specifications/report-shared-code-middleware/mockups/juice-shop-report.html at 3eac1df8
+```
+
+## Rendering and review evidence
+
+Reports MUST open offline without network requests for scripts, fonts, icons or styles.
+Renderers MUST escape report values and allow only the bundled script under the existing content
+security policy. Redaction MUST apply to hidden and expanded content alike. See the
+[Scan renderer](../../scan/internal/report/html.go) and [Audit renderer](../../audit/internal/report/html.go).
+
+A presentation change MUST include evidence from the affected renderer tests and a rendered
+example showing the changed behavior. Review evidence MUST cover applicable keyboard actions,
+narrow widths, zoom, print, offline use and script-free reading. The [Scan tests](../../scan/internal/report/html_test.go)
+and [Audit tests](../../audit/internal/report/report_test.go) cover escaping, resources and count
+integrity. The [view acceptance criteria](../specifications/report-detail-views.md#acceptance)
+cover the shared interactions. A mismatch between the displayed totals and saved evidence MUST
+be resolved before publication. Styling MUST NOT change a saved result or an Agent decision.

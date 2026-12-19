@@ -259,7 +259,7 @@ Follow [one home per problem](350-repair-impact.md#one-problem-has-one-home) and
 
 ### HTML layout and interaction
 
-Use the [Juice Shop mockup](mockups/juice-shop-report.html) and [walkthrough](350-repair-impact.md#html-navigation-for-a-shared-fix) for the four sections. [Project detail views](../report-detail-views.md) change only the detail area. Replace the old eight-track assumption in
+Follow the [HTML standard](../../standards/html-reports.md), [report walkthrough](350-repair-impact.md#html-navigation-for-a-shared-fix) and [four-section comparison](mockups/section-layouts.html). [Project views](../report-detail-views.md) change only details. Replace the old eight-track assumption in
 `report.html`. Within each section align `.grid-head` and `.row-summary` via the same `--grid`.
 Keep the identity cells, then the six outcomes in section 0 order, then reach or “Shared findings” and
 categories. The five `.stats` tiles show Findings (distinct repairs), Review, Protected, Not applicable and

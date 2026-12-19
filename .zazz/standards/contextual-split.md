@@ -1,5 +1,5 @@
 ---
-last_updated_at: 2026-12-15
+last_updated_at: 2026-12-19
 ---
 
 # Standards contextual split
@@ -62,6 +62,8 @@ The [README](README.md#types) gives each file one type. The map below groups the
 
 - `scan-design.md`: rules across weakness families for how Code Scan is designed. Go establishes facts and the decision model
   judges, facts are true of their lines, recall first, how experiments are measured, and saved records as contracts.
+- [HTML reports](html-reports.md) governs the shared look, navigation, detail views, evidence and offline
+  behavior of Code Scan and Dependency Audit reports. Use it when changing either report or its visual references.
 - `general-detection.md`: the general rule first, before code that names a framework or library; the order of decisions when
   something is not detected; patterns instead of sample fixes.
 - `tracing.md`: how far code is followed between an input and a dangerous call, and what is said about code that was not read.

@@ -59,6 +59,21 @@ standards:
       findings.json as an additive contract for both readers, delivery through the installer, and naming
       the database. The analysis guides own per-family rules.
 
+  - file: html-reports.md
+    applies_to:
+      paths:
+        - scan/internal/report/
+        - audit/internal/report/
+        - internal/reportview/
+        - .zazz/specifications/report-detail-views.md
+        - .zazz/specifications/report-shared-code-middleware/
+      activities:
+        - designing or changing a Code Scan or Dependency Audit HTML report or mockup
+        - changing project report layouts, navigation, styling, print or offline behavior
+    purpose: >-
+      Shared visual and interaction rules for HTML reports, including accessible outcome labels,
+      direct evidence links, responsive detail views and the distinction between Scan and Audit counts.
+
   - file: general-detection.md
     applies_to:
       paths:

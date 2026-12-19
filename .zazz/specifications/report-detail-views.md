@@ -25,11 +25,13 @@ reports:
 | `rows` | Expandable rows | Compact summaries. Open any number independently to compare operations. Show the operation before the assessment. |
 | `split` | Split view | Keep a selectable list beside one detail pane. Start at the linked result or the first visible one. Show position, Previous and Next. |
 
-Open the [three-view comparison](report-shared-code-middleware/mockups/route-layouts.html) locally.
-It opens on Report cards. A, B and C demonstrate `rows`, `cards` and `split` on the same six results. The
-[full Juice Shop mockup](report-shared-code-middleware/mockups/juice-shop-report.html) illustrates
-the four sections using rows. Its example layout does not set the product default. Only the
-comparison has a layout switch. Generate one layout per report without a switch, hidden alternative
+Start with the [four-section comparison](report-shared-code-middleware/mockups/section-layouts.html)
+and the [section walkthrough](report-shared-code-middleware/350-repair-impact.md#compare-all-four-sections).
+The [single-route comparison](report-shared-code-middleware/mockups/route-layouts.html) isolates
+the six-result example. Both open on Report cards. The [full report](report-shared-code-middleware/mockups/juice-shop-report.html)
+uses rows to illustrate navigation. Only the two comparisons offer a layout picker.
+
+Generate one layout per report without a switch, hidden alternative
 copies, per-user storage or a separate Scan or Audit override. A single choice prevents conflicts
 between feature flags and keeps the shared report consistent for every reader.
 
@@ -86,6 +88,8 @@ Keep non-HTML exports independent of presentation settings.
 
 ## Shared presentation
 
+Use the [HTML report standard](../standards/html-reports.md) for the shared styling and interaction rules.
+
 - Reuse one set of embedded styles and controls for the header, green Z favicon, typography,
   spacing, badges, focus, responsive widths and print. Keep product-specific labels, counts and
   evidence. Render one result model through the selected layout. Preserve stable IDs, deep links,
@@ -104,6 +108,8 @@ Keep non-HTML exports independent of presentation settings.
   Expanding one excerpt must leave its neighbors, selection, filters and counts unchanged.
 - Rows and cards support keyboard disclosure and expand or collapse all within the open entry.
   Split view keeps one current selection, scrolls it into view and disables navigation at the ends.
+  With one result, use the full width and omit the redundant list and Previous and Next controls.
+  A filter that leaves one result follows the same rule. Restore the list when more results return.
   Stack the list above the detail on narrow screens with a way back to the selected item. When a
   filter hides it, select the first visible result or clear the pane and announce the empty state.
   Keep focus visible and indicate selection with text or semantics independently of color.
@@ -155,6 +161,6 @@ Write failing tests first. Use saved, sanitized fixtures and record the commands
 | V1 | Table-test each valid value, missing cases, malformed input, version, duplicate fields and unsafe paths. Run logging checks with a legacy file and all three layouts. An invalid marker still fails. | `TestProjectDetailView` and `TestLoggingPolicyWithReports` |
 | V2 | Run one Scan binary from an unrelated working directory against two targets choosing different views. Place a conflicting file beside the binary. Verify each target wins, an unconfigured target uses cards and the binary needs no source checkout or framework install. | `TestScanProjectViewIsolation` |
 | V3 | Compare fresh, saved and manifest-based HTML for every choice. Check detached defaults, explicit project, rejection before output and regeneration after editing the key. Verify identical underlying counts, IDs, rankings, packet and non-HTML exports. Confirm each HTML has one view and no layout picker. | `TestReportViewExportParity` |
-| V4 | Repeat the [middleware walkthrough](report-shared-code-middleware/350-repair-impact.md#middleware-filter-walkthrough) in each layout. Verify six results, eight evidence records and three gaps on the reference route, browser parity, multiline detail, context presence and absence, keyboard, narrow screen, zoom, print and offline reading. Test repeated titles, deep links and an empty filter. | `TestScanDetailViews` and the [350.24 browser walkthrough](report-shared-code-middleware/350-result-columns.md#6-acceptance-criteria) for each view |
+| V4 | Exercise [all 12 section and layout combinations](report-shared-code-middleware/350-repair-impact.md#compare-all-four-sections), including single-result and multi-result views. Repeat the [middleware walkthrough](report-shared-code-middleware/350-repair-impact.md#middleware-filter-walkthrough) in each layout. Verify six results, eight evidence records and three gaps on the reference route, browser parity, multiline detail, context presence and absence, keyboard, narrow screen, zoom, print and offline reading. Test repeated titles, deep links and an empty filter. | `TestScanDetailViews` and the [350.24 browser walkthrough](report-shared-code-middleware/350-result-columns.md#6-acceptance-criteria) for each view |
 | V5 | Exercise fresh install, detected target, default, explicit selection, dry run, refresh, conflict, invalid and repeated flags, verify, rollback and removal. Compare existing file bytes including comments. Verify the installed logging check and a standalone report agree on the same file. | `TestReportViewInstallLifecycle` |
 | V6 | Generate Audit reports in the same three configured targets and an unconfigured target. Repeat the layout, accessibility, saved export and print checks. Verify advisory identity, severity, links, evidence integrity and review decisions across layouts. | `TestAuditReportViewParity` and the V4 browser checks on advisory details |

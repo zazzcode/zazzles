@@ -107,6 +107,27 @@ card, **Exposed** is the outcome, **Sensitive Data Exposure** the category and *
 Logging** the finding type. Show the data class, destination, reason, scope and repair guidance.
 Never render a secret value. One shared exposure counts once even when ten callers link to it.
 
+### Compare all four sections
+
+Use the [four-section comparison](mockups/section-layouts.html) with the
+[HTML report standard](../../standards/html-reports.md). Open it locally with scripts enabled.
+It starts on Shared code and middleware in Report cards. Choose a layout and move between sections.
+Repeat for all three layouts. These controls belong to the comparison pages only.
+
+| Section | Reference | What stays visible or accessible across layouts |
+| --- | --- | --- |
+| Application settings | `sessionPolicy` | One application-wide Poor practice result with scope and repair. Split view gives this single result the full width. |
+| Shared code and middleware | `requestLog` | One Exposed finding, one Review and one Protected result. **View 10 routes** opens the full report filtered to those callers. Only the exposure adds a repair. |
+| Server / API | `POST /rest/products/reviews` | Six grouped results, eight evidence records and three gaps. Compare the declaration with the operation location and toggle saved context. |
+| Browser / client-side | `AdministrationComponent` | Three results. Preserve the component identity and wrap the long source path without clipping the line number. |
+
+The setting and middleware excerpts and their locations are illustrative. The two additional
+middleware outcomes exercise selection. They do not alter the full mockup's 43 findings, 212 groups
+or 358 evidence records. The two entry examples reuse the published sample. **Open full mockup**
+returns to the corresponding item in the sibling report, which uses rows. Keep all four HTML
+files together. Runtime support, including Node.js end of life, stays in
+[Dependency Audit](../../../docs/audit/how-it-works.md#runtime-lifecycle).
+
 ### Expand individual results
 
 Use the [six-result route](mockups/juice-shop-report.html#entry:v1:ce04ea4e0cfcd65e3dd9e60ded31499c454ea604ea58de0044c3dc924db08074)

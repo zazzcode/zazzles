@@ -1,5 +1,5 @@
 ---
-last_updated_at: 2026-12-15
+last_updated_at: 2026-12-19
 ---
 
 # Standards
@@ -24,7 +24,7 @@ Each file has one type. Put a new rule into the type that matches the question i
 
 | Type | Holds | Files |
 | --- | --- | --- |
-| Design and project preferences | How the product decides, records and recommends, and how the project prefers work to be done | [`scan-design.md`](scan-design.md), [`general-detection.md`](general-detection.md), [`tracing.md`](tracing.md), [`decision-model-requests.md`](decision-model-requests.md), [`analyzers.md`](analyzers.md), [`project-preferences.md`](project-preferences.md) |
+| Design and project preferences | How the product decides, records and recommends, and how the project prefers work to be done | [`scan-design.md`](scan-design.md), [`html-reports.md`](html-reports.md), [`general-detection.md`](general-detection.md), [`tracing.md`](tracing.md), [`decision-model-requests.md`](decision-model-requests.md), [`analyzers.md`](analyzers.md), [`project-preferences.md`](project-preferences.md) |
 | Code and tests | How code is laid out and tested | [`code-structure.md`](code-structure.md), [`testing.md`](testing.md) |
 | Process | How pull requests are titled, scoped, reviewed and merged | [`pr-process.md`](pr-process.md) |
 | Documents and specifications | How standards, guides and specifications are written, cited and split | [`docs-hygiene.md`](docs-hygiene.md), [`docs-hygiene-reference-structure.md`](docs-hygiene-reference-structure.md), [`spec-hygiene.md`](spec-hygiene.md), [`contextual-split.md`](contextual-split.md) |

@@ -18,7 +18,10 @@ runtime changes. Complete its review before starting implementation.
 Open the [Juice Shop report mockup](../../report-shared-code-middleware/mockups/juice-shop-report.html)
 locally. Use its [filter walkthrough](../../report-shared-code-middleware/350-repair-impact.md#middleware-filter-walkthrough)
 when implementing B and P and checking step 07. Example associations are illustrative.
-Open the [three layouts](../../report-shared-code-middleware/mockups/route-layouts.html) locally.
+Use the [report styling standard](../../../standards/html-reports.md) and
+[four-section comparison](../../report-shared-code-middleware/mockups/section-layouts.html) for all
+[12 combinations](../../report-shared-code-middleware/350-repair-impact.md#compare-all-four-sections).
+Transfer all four HTML files together. Open the [single-route comparison](../../report-shared-code-middleware/mockups/route-layouts.html) locally.
 The comparison starts with Report cards. In all layouts, check the operation at line 25, expand
 to lines 22–28, then collapse it. Keep the comparison controls out of generated reports.
 

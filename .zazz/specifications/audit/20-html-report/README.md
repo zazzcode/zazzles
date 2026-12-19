@@ -96,16 +96,25 @@ Open [the split view example](juice-shop-audit.html?view=split#instance-c-4715cb
 The preview query selects a layout only in the mockup. Keep the project setting authoritative
 in generated reports.
 
-- Keep package identity, scope and highest recorded severity visible in the list. Use one compact
-  heading in the detail pane with the selected identity, severity, position and navigation.
-  Keep the installed location and the link to its proposed change or decision above the advisories.
-- Open **Security advisories** by default for the selected dependency instance, including first
-  load, a deep link, Previous or Next, a new selection and a single filtered result. Allow the reader
-  to collapse it. Keep other disclosures independent. Preserve the existing defaults in cards and rows.
+- Use a compact selection list for **Needs a decision**, **Dependency instances**,
+  **Affected packages** and **Security advisories**. Show identity, version and project
+  scope where applicable. Omit severity badges from the list. Put a single overall badge
+  beside the position and navigation in the selected detail header. Use the highest
+  recorded severity for an instance or package and the advisory's own severity for an
+  advisory. Keep aggregate counts on proposed changes separate from individual severities.
+- Use the same installed location heading, package link, dark path block and plan coverage
+  row for a decision and its matching instance. Keep **Why it remains**, **Next decision**
+  and **Related evidence** visible in the decision pane. Place the raw evidence reference
+  under **Decision evidence**. Link back to the exact instance. Preserve keyboard focus
+  styling and selected state across sections.
+- Open **Security advisories** by default in the selected decision, instance and package,
+  including first load, a deep link, Previous or Next, a new selection and a single filtered
+  result. Allow the reader to collapse it. Keep other disclosures independent. Preserve
+  the existing defaults in cards and rows.
 - Show each linked advisory's own severity, readable title and canonical ID, plus any recorded
   alias. Link to the full advisory record. Keep the title and severity visible there as well.
   Use the saved advisory index. Never substitute the package's highest severity for each advisory.
-  Affected packages already show inline advisory summaries. Keep these visible.
+  Keep severity available in the single-result heading, cards, expandable rows and print.
 - On narrow screens stack the detail below the list and provide **Back to list** with focus
   restored to the selected item. Preserve selection across paging and keep the selected row visible.
   With one match omit redundant list controls. With zero matches remove stale detail.
@@ -456,7 +465,7 @@ and the following sequence in one reporting PR after shared components land.
 | A20.2 | Add `TestAuditReportCountingUnits` for the fixture above, shared owners, repeated IDs, multiple versions, no plan, no findings and runtime-only evidence. Run `TestReportTableMatchesRecords` and `TestLifecycleReplay`. |
 | A20.3 | Keep `TestReportFirstScreenOrderAndBudget`, `TestFirstScreenBudgetRejectsRowDetail`, `TestReportFirstScreenWithoutScript`, `TestReportRendersOnce` and `TestReportSizeBudget` effective. Adapt markup assertions while retaining limits and the negative control. |
 | A20.4 | Run `TestEvidenceParityAndDisclosure` and `TestComparisonEvidenceParityAndDisclosure`. Check escaping, local references, redaction and offline resources. Verify comparison output contains no scripts or external URLs. |
-| A20.5 | Exercise five lists × three views in a browser. Verify both crypto-js advisories open in split view, including after navigation and filtering to one instance. Verify manual collapse, linked records and unchanged row and card defaults. Check links, keyboard, 320 px through desktop, 200% zoom, hover contrast, print, disabled scripts, one and zero matches, filtered paging and return focus. Include screenshots and reproducible steps. |
+| A20.5 | Exercise five lists × three views in a browser. In split view compare hbs in both sections and verify the mixed severities for handlebars. Check that no list badge repeats the detail header. Verify both crypto-js advisories open after navigation and filtering to one instance. Verify manual collapse, linked records and unchanged row and card defaults. Check links, keyboard, 320 px through desktop, 200% zoom, hover contrast, print, disabled scripts, one and zero matches, filtered paging and return focus. Include screenshots and reproducible steps. |
 | A20.6 | Add `TestAuditProposedPlanDetails` for full and partial major-upgrade coverage, grouped overrides, unselected alternatives, missing reasons and agent ownership. Assert 4 + 2 + 1 distinct remaining instances in the fixture, stable back-links and no application writes. |
 | A20.7 | Add `TestAuditPlanPhases`. Reconcile 55 rows, 11 steps with additional coverage, 50 covered instances and eight distinct refactor rows. Check project-specific links, groups, filtering, multiple flagged members in one group, a flagged alternative only, a missing plan and totals with scripts off. |
 | A20.8 | Verify four mixed advisory IDs, exact backlinks for each location, seven distinct decisions and four version deprecations. Test the 365-day boundary, prereleases, missing metadata and a recent upstream release with an old locked version. Keep maintenance outside advisory counts. |

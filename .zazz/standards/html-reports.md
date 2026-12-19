@@ -81,11 +81,16 @@ A Node.js end-of-life declaration MUST NOT increase a Scan count or an Audit adv
 
 ## Detail views and evidence
 
-Generated reports MUST use one [project detail view](../specifications/report-detail-views.md#what-the-owner-configures)
-across sections. Report cards open with the assessment. Expandable rows support independent
-inspection of multiple operations. Split view pairs a list with one selection and stacks them on
-narrow screens. A single result MUST use the full detail width without redundant list navigation.
-Layout selectors belong only in comparison mockups.
+Full Code Scan and Dependency Audit reports MUST offer one [view selector](../specifications/report-detail-views.md#switching-views)
+for the entire page. The target's `reports.default_view` sets the starting view with `cards`
+as the fallback. Readers MUST be able to switch among Report cards, Expandable rows and Split
+view offline. Preserve filters, selection, context and return navigation. A change applies only
+to the open page. Render one set of records. Hide the selector in print and without scripts.
+Static Audit comparison and lookup evidence pages MUST retain their script-free reading order.
+
+Report cards open with the assessment. Expandable rows support independent inspection of
+multiple operations. Split view pairs a list with one selection and stacks them on narrow
+screens. A single result MUST use the full detail width without redundant list navigation.
 
 A result MUST preserve its identity, status, scope and evidence in every view. A source location
 MUST identify the observed operation separately from an entry declaration. Missing evidence MUST

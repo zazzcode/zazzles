@@ -175,7 +175,7 @@ Layout, tooling and release work that spans modules. These specifications stay i
 | 67 | [CI selective tests](ci-selective-tests.md) | Pull-request CI tests only affected packages, split by area | 2026-12-08 | Merged (PR #95) |
 | 68 | [PR slices and file-count limits](pr-size-limits.md) | A file-class counter, a configurable cap on counted files checked in draft review and CI, and slice rules for Zazzles pull requests | 2026-12-13 | Merged (PR #180) |
 | 79 | [Documentation improvement](docs-improvement.md) | User guides, module landing pages and architecture references reorganized; kept as history | 2026-12-01 | Merged (PR #64) |
-| 83 | [Project HTML detail views](report-detail-views.md) | One layout per application for Code Scan and later Audit, seeded by the framework installer | 2026-12-19 | Planned after the 350 checkpoint |
+| 83 | [Project HTML detail views](report-detail-views.md) | One project default and an offline view selector for Code Scan and Dependency Audit | 2026-12-19 | Planned after the 350 checkpoint |
 
 ## Maintaining this index
 

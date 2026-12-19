@@ -1,9 +1,8 @@
-# One HTML detail view per project
+# Project default and HTML report view selector
 
-A project owner chooses how readers inspect findings. Code Scan uses that choice when generating
-HTML. Dependency Audit adopts the same setting and visual components in its next reporting change.
-The project can change the view without rebuilding tools or repeating analysis. Each HTML file
-stands alone and keeps the layout it had when generated.
+The project owner sets the opening view for Code Scan and Dependency Audit. Readers can switch
+views within either standalone report, including a saved HTML export. Changing the project
+default affects newly generated files. Existing files retain their embedded starting view.
 
 ## What the owner configures
 
@@ -16,7 +15,7 @@ version: 1
 logging:
   redaction_marker: "[REDACTED]"
 reports:
-  detail_view: cards
+  default_view: cards
 ```
 
 | Value | Label | What opens inside an entry |
@@ -29,12 +28,35 @@ Start with the [four-section comparison](report-shared-code-middleware/mockups/s
 and the [section walkthrough](report-shared-code-middleware/350-repair-impact.md#compare-all-four-sections).
 The [single-route comparison](report-shared-code-middleware/mockups/route-layouts.html) isolates
 the six-result example. Both open on Report cards. The [full report](report-shared-code-middleware/mockups/juice-shop-report.html)
-uses rows to illustrate navigation. Only the Scan comparisons and the [Audit comparison mockup](audit/20-html-report/juice-shop-audit.html)
-offer a layout picker.
+uses rows to illustrate navigation. The [Audit mockup](audit/20-html-report/juice-shop-audit.html)
+also starts in rows for review. These fixture choices do not change the project fallback.
 
-Generate one layout per report without a switch, hidden alternative
-copies, per-user storage or a separate Scan or Audit override. A single choice prevents conflicts
-between feature flags and keeps the shared report consistent for every reader.
+## Switching views
+
+Place one **View** control near the report title above the summary. Offer **Report cards**,
+**Expandable rows** and **Split view** in both products. The same selection applies to all
+four Scan sections or all five Audit result lists. Keep the summary, evidence, runtime panels
+and section navigation in place. Static Audit comparison and lookup pages remain script-free.
+
+- Embed the resolved `reports.default_view` once. Activate it on open and reload. Changes
+  last for the current page only. Never write settings, modify the file, save a browser
+  preference or request data. A fragment link reveals its result in the active view.
+- Use three labelled buttons in an accessible group. Indicate the active view with
+  `aria-pressed` and a visible selected state. Support Tab, Enter and Space. Keep focus on
+  the activated button. Allow wrapping without hiding controls on narrow screens.
+- Preserve the current section, search, filters, sort, page, active Audit index, selected
+  record, open parent entries, evidence context and return links. Track records by stable ID.
+  Switching alone must not reset the page, move the reader to a different section or rewrite
+  a deep link. If the selection is unavailable, apply the [selection rules](#shared-presentation).
+- Keep separate sets of expanded rows and cards per list. On first visit use the initial
+  states above. On return restore the reader's disclosures and reveal the selected result
+  when coming from split view. Selecting the current layout again leaves state unchanged.
+- Ship one set of records and evidence with shared inline styles and a bundled script under
+  the existing content security policy. Reuse the selected record for split detail. Avoid
+  three copies of the report, duplicate IDs and repeated evidence payloads. Keep size and
+  first-screen budgets intact. Record before and after HTML bytes on the same fixtures.
+- With scripts disabled, hide the selector and provide readable native disclosures and stable
+  links. Print the active filter scope once, including all matching details and no selector.
 
 ## Installer and binary distribution
 
@@ -47,7 +69,7 @@ applies to a packaged installer and independently distributed binaries, wherever
 Proposed fresh installation from a trusted checkout, using the same arguments for a packaged installer.
 
 ```sh
-agent/install/install.sh install --target ./my-application --report-detail-view split
+agent/install/install.sh install --target ./my-application --report-default-view split
 ```
 
 1. Accept the optional flag once on `install`, with either `--target` or `--detected`. Validate
@@ -59,7 +81,7 @@ agent/install/install.sh install --target ./my-application --report-detail-view 
    The framework installer owns seeding. Standalone Scan and Audit never create settings.
 3. Preserve existing project settings byte for byte on install, refresh, verify, rollback and removal.
    Accept a matching flag on refresh. If the flag conflicts with the effective value, stop before
-   mutation and tell the owner to edit `reports.detail_view` in the target. A missing key means
+   mutation and tell the owner to edit `reports.default_view` in the target. A missing key means
    `cards` even on refresh. Owners can change that one field and regenerate HTML at any time.
 4. Upgrade the strict [logging policy reader](../../agent/internal/codescan/logging_policy.go)
    before emitting a new key. Older readers reject unknown fields. Document that an owner reverting
@@ -75,10 +97,10 @@ consumer. The HTML default must never supply a missing logging policy to Remedia
 
 | Input at HTML generation | Result |
 | --- | --- |
-| An application root is known | Read only `.zazzles/settings.yaml` below that root once. Pass the resolved view to the renderer. |
+| An application root is known | Read only `.zazzles/settings.yaml` below that root once. Embed the resolved starting view in the HTML. |
 | No project root for detached HTML export | Use `cards`. Allow an explicit `--report-project DIR` for detached HTML only, including a saved Scan report with a run manifest. Reject an invalid explicit root. |
-| Target has no `.zazzles` directory, no settings file, no `reports` or no `detail_view` | Use `cards` without warning, network access or writes. An empty `reports: {}` also qualifies. |
-| A valid explicit value exists | Use exactly that layout across the report. Re-read on the next generation. |
+| Target has no `.zazzles` directory, no settings file, no `reports` or no `default_view` | Use `cards` without warning, network access or writes. An empty `reports: {}` also qualifies. |
+| A valid explicit value exists | Open in that view with all three options available. Read the setting again on the next generation. |
 | File exists but is unreadable, unsafe, malformed or wrong version, or key is duplicated, null, empty, unknown or the wrong type | Fail before publishing HTML. Identify the settings path and relevant field, list valid choices for a bad view and omit raw contents. Preserve prior outputs. |
 
 Use the application root supplied to the command. Never search the binary's directory, installer
@@ -154,7 +176,7 @@ Limit implementation changes to the following paths and their adjacent focused t
 | Audit | Follow the [Audit 20 file map and checks](audit/20-html-report/README.md#6-implementation-and-verification) for CLI resolution, the five result lists, static comparison pages, renderer tests and user guidance. |
 
 Exclude release packaging, generation of new evidence, rescans, classification changes, storage
-provisioning, changes to the Agent data package and a preference editor inside the report.
+provisioning, changes to the Agent data package and editing project settings from the report.
 Preserve saved data, identifiers and repair ranking. Only HTML and its own derived file metadata
 may vary with the view.
 
@@ -164,9 +186,24 @@ Write failing tests first. Use saved, sanitized fixtures and record the commands
 
 | ID | Evidence required | Planned verification |
 | --- | --- | --- |
-| V1 | Table-test each valid value, missing cases, malformed input, version, duplicate fields and unsafe paths. Run logging checks with a legacy file and all three layouts. An invalid marker still fails. | `TestProjectDetailView` and `TestLoggingPolicyWithReports` |
+| V1 | Table-test each valid value, missing cases, malformed input, version, duplicate fields and unsafe paths. Run logging checks with a legacy file and all three layouts. An invalid marker still fails. | `TestProjectDefaultView` and `TestLoggingPolicyWithReports` |
 | V2 | Run one Scan binary from an unrelated working directory against two targets choosing different views. Place a conflicting file beside the binary. Verify each target wins, an unconfigured target uses cards and the binary needs no source checkout or framework install. | `TestScanProjectViewIsolation` |
-| V3 | Compare fresh, saved and manifest-based HTML for every choice. Check detached defaults, explicit project, rejection before output and regeneration after editing the key. Verify identical underlying counts, IDs, rankings, packet and non-HTML exports. Confirm each HTML has one view and no layout picker. | `TestReportViewExportParity` |
-| V4 | Exercise [all 12 section and layout combinations](report-shared-code-middleware/350-repair-impact.md#compare-all-four-sections), including single-result and multi-result views. Repeat the [middleware walkthrough](report-shared-code-middleware/350-repair-impact.md#middleware-filter-walkthrough) in each layout. Verify six results, eight evidence records and three gaps on the reference route, browser parity, multiline detail, context presence and absence, keyboard, narrow screen, zoom, print and offline reading. Test repeated titles, deep links and an empty filter. | `TestScanDetailViews` and the [350.24 browser walkthrough](report-shared-code-middleware/350-result-columns.md#6-acceptance-criteria) for each view |
+| V3 | Compare fresh, saved and manifest-based HTML for every choice. Check detached defaults, explicit project, rejection before output and regeneration after editing the key. Verify identical underlying counts, IDs, rankings, packet and non-HTML exports. Check the initial view, one selector, one set of records and HTML byte counts for each export. | `TestReportViewExportParity` |
+| V4 | Exercise [all 12 section and layout combinations](report-shared-code-middleware/350-repair-impact.md#compare-all-four-sections), including single-result and multi-result views. Repeat the [middleware walkthrough](report-shared-code-middleware/350-repair-impact.md#middleware-filter-walkthrough) in each layout. Verify six results, eight evidence records and three gaps on the reference route, browser parity, multiline detail, context presence and absence, keyboard, narrow screen, zoom, print and offline reading. Test repeated titles, deep links and an empty filter. Run the [switching checks](#switching-checks). | `TestScanDetailViews` and the [350.24 browser walkthrough](report-shared-code-middleware/350-result-columns.md#6-acceptance-criteria) for each view |
 | V5 | Exercise fresh install, detected target, default, explicit selection, dry run, refresh, conflict, invalid and repeated flags, verify, rollback and removal. Compare existing file bytes including comments. Verify the installed logging check and a standalone report agree on the same file. | `TestReportViewInstallLifecycle` |
-| V6 | Generate Audit reports in the same three configured targets and an unconfigured target. Repeat the layout, accessibility, saved export and print checks. Verify advisory identity, severity, links, evidence integrity and review decisions across layouts. | `TestAuditReportViewParity` and the V4 browser checks on advisory details |
+| V6 | Generate Audit reports in the same three configured targets and an unconfigured target. Repeat the [switching checks](#switching-checks), accessibility, saved export and print checks. Verify advisory identity, severity, links, evidence integrity and review decisions across layouts. | `TestAuditReportViewParity` and the V4 browser checks on advisory details |
+
+### Switching checks
+
+For V4 and V6, test all six directed transitions between layouts in the same open file.
+Start from each configured value and the missing-setting fallback. Check the selected state,
+keyboard focus and repeated activation. Exercise one result, no matches and a later page.
+Return to a previously opened layout and check disclosure state. Reload after switching and
+verify the embedded default returns. Change the project setting and regenerate the same saved
+report into a second file. The first file still opens in its original view. The second starts
+in the new default. Both files offer all three choices.
+
+In Scan, switch while viewing the ten-route middleware filter and while reading surrounding
+code. In Audit, switch with a phase filter and again after following a change into its linked
+instances. Verify the same selection, counts, scope, return target and print output after each
+transition. Repeat offline and check the script-free fallback separately.

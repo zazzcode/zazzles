@@ -62,7 +62,7 @@ Read the target application's `.zazzles/settings.yaml`, with a single value unde
 
 ```yaml
 reports:
-  detail_view: cards
+  default_view: cards
 ```
 
 This is a fragment of the version 1 file. An absent setting selects `cards`. For a detached HTML
@@ -71,10 +71,13 @@ A package subproject, saved evidence path, working directory and installer locat
 the application. Invalid explicit inputs fail before publication with the prior output intact.
 Do not read settings for machine-only exports or write project settings from Audit.
 
-Render one layout for **Proposed remediation plan**, **Needs a decision** and the three
-**All findings** indexes. The design preview opens in expandable rows for comparison with Scan.
-Production keeps the project default of cards.
-Only the review mockup has a selector. Generate one accessible set of records for each section.
+Use the [shared view selector](../../report-detail-views.md#switching-views) across
+**Proposed remediation plan**, **Needs a decision** and the three **All findings** indexes.
+The mockup starts in rows for comparison. Generated reports open in the configured view
+or cards by default. All three views remain available. Share one set of accessible records.
+Switching must retain the project, scope, phase, filtered instance or package links, active
+index, pagination, selected record and return destination. Reopening restores the embedded
+default. Keep the selector out of print and the script-free fallback.
 
 | Value | Initial state | Inspection |
 | --- | --- | --- |
@@ -93,8 +96,8 @@ requiring scripts. Do not introduce an extra layout preference for these pages.
 ### Inspecting advisories in split view
 
 Open [the split view example](juice-shop-audit.html?view=split#instance-c-4715cbcb8f).
-The preview query selects a layout only in the mockup. Keep the project setting authoritative
-in generated reports.
+The preview query is specific to the mockup. In generated reports the project setting supplies
+the initial layout and the reader can switch it in the page.
 
 - Use a compact selection list for **Needs a decision**, **Dependency instances**,
   **Affected packages** and **Security advisories**. Show identity, version and project
@@ -466,11 +469,11 @@ and the following sequence in one reporting PR after shared components land.
 
 | Gate | Verification |
 | --- | --- |
-| A20.1 | Add `TestAuditReportViewParity` for the V6 target matrix, detached output, regeneration, invalid settings and an unrelated working directory. Verify one view per output, no selector and unchanged non-HTML artifacts. |
+| A20.1 | Add `TestAuditReportViewParity` for the V6 target matrix, detached output, regeneration, invalid settings and an unrelated working directory. Verify the embedded default, one working selector, a single copy of the evidence and unchanged non-HTML artifacts. |
 | A20.2 | Add `TestAuditReportCountingUnits` for the fixture above, shared owners, repeated IDs, multiple versions, no plan, no findings and runtime-only evidence. Run `TestReportTableMatchesRecords` and `TestLifecycleReplay`. |
-| A20.3 | Keep `TestReportFirstScreenOrderAndBudget`, `TestFirstScreenBudgetRejectsRowDetail`, `TestReportFirstScreenWithoutScript`, `TestReportRendersOnce` and `TestReportSizeBudget` effective. Adapt markup assertions while retaining limits and the negative control. |
+| A20.3 | Keep `TestReportFirstScreenOrderAndBudget`, `TestFirstScreenBudgetRejectsRowDetail`, `TestReportFirstScreenWithoutScript`, `TestReportRendersOnce` and `TestReportSizeBudget` effective. Measure bytes for each starting view on identical inputs. Retain the first-screen limits, 1,200,000-byte size fixture cap and negative control. |
 | A20.4 | Run `TestEvidenceParityAndDisclosure` and `TestComparisonEvidenceParityAndDisclosure`. Check escaping, local references, redaction and offline resources. Verify comparison output contains no scripts or external URLs. |
-| A20.5 | Exercise five lists × three views in a browser. In split view compare hbs in both sections and verify the mixed severities for handlebars. Print handlebars before and after filtering to one instance. Expect Critical, Critical and Moderate both times. Verify each proposed change’s four counts against its summary. Keep the split list free of severity badges. Verify both crypto-js advisories open after navigation and filtering to one instance. Verify manual collapse, linked records and unchanged row and card defaults. Check links, keyboard, 320 px through desktop, 200% zoom, hover contrast, print, disabled scripts, one and zero matches, filtered paging and return focus. Include screenshots and reproducible steps. |
+| A20.5 | Exercise five lists × three views and the [switching checks](../../report-detail-views.md#switching-checks) in a browser. In split view compare hbs in both sections and verify the mixed severities for handlebars. Print handlebars before and after filtering to one instance. Expect Critical, Critical and Moderate both times. Verify each proposed change’s four counts against its summary. Keep the split list free of severity badges. Verify both crypto-js advisories open after navigation and filtering to one instance. Verify manual collapse, linked records and unchanged row and card defaults. Check links, keyboard, 320 px through desktop, 200% zoom, hover contrast, print, disabled scripts, one and zero matches, filtered paging and return focus. Include screenshots and reproducible steps. |
 | A20.6 | Add `TestAuditProposedPlanDetails` for full and partial major-upgrade coverage, grouped overrides, unselected alternatives, missing reasons and agent ownership. Assert 4 + 2 + 1 distinct remaining instances in the fixture, stable back-links and no application writes. |
 | A20.7 | Add `TestAuditPlanPhases`. Reconcile 55 rows, 11 steps with additional coverage, 50 covered instances and eight distinct refactor rows. Check project-specific links, groups, filtering, multiple flagged members in one group, a flagged alternative only, a missing plan and totals with scripts off. |
 | A20.8 | Verify four mixed advisory IDs, exact backlinks for each location, seven distinct decisions and four version deprecations. Test the 365-day boundary, prereleases, missing metadata and a recent upstream release with an old locked version. Keep maintenance outside advisory counts. |

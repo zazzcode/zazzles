@@ -11,8 +11,8 @@ and [Audit 20](README.md) as the implementation contract. Keep the full checkout
 
 1. Write [A20.1–A20.10](README.md#6-implementation-and-verification) first. Implement V6 in
    the Audit CLI and report renderer with the shared components. Reuse the target's
-   `reports.detail_view`. Default to `cards`. Generate one layout for all five result lists.
-   Keep the selector and preview query in the mockup only.
+   `reports.default_view`. Default to `cards`. Use the [shared selector](../../report-detail-views.md#switching-views)
+   across all five lists in fresh and saved reports. Keep the preview query in the mockup only.
 2. Use saved evidence for the proposed plan, decisions, findings and runtime checks.
    Audit presents recorded facts. The remediation agent chooses replacements, writes
    refactor specs and verifies test coverage before changing application code.
@@ -40,6 +40,9 @@ and [Audit 20](README.md) as the implementation contract. Keep the full checkout
   badge in the detail header and one per advisory. Check the two Critical and one Moderate
   advisories for handlebars 4.7.9 on screen and in print with one and multiple results.
   Verify the same per-advisory labels with scripts disabled.
+- Run the [switching checks](../../report-detail-views.md#switching-checks). Retain the active
+  index, phase, filters, selected record and return path. Check reload restores the embedded
+  default. Record output sizes and verify the existing first-screen and file budgets.
 - Verify **Coverage & limitations** and **Run settings** against Scan. Supply generated examples
   of all three layouts, a static comparison, test results, documentation and any remaining gaps.
   The mockup cannot establish production parity.

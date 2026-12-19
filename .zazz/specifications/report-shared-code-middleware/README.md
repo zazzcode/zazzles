@@ -439,7 +439,7 @@ Decisions of 2026-12-19.
 | Decision | Consequence |
 | --- | --- |
 | 21 | Use [four sections](350-repair-impact.md#html-navigation-for-a-shared-fix) for settings, shared code and middleware, Server / API and browser. Separate Shared findings from Entry-specific findings. Count each repair once and show Review separately. Let readers filter entries from a shared finding and return to its card. |
-| 22 | Use the [target repository setting](../report-detail-views.md) for one layout per report. Default to Report cards, with Expandable rows and Split view available. Keep surrounding code optional in each. Reuse the same setting and visual components when Audit adopts the design. |
+| 22 | Use the [target repository setting](../report-detail-views.md) to set the starting view. Default to Report cards. Let readers switch among Report cards, Expandable rows and Split view. Keep surrounding code optional in each. Reuse the same setting and visual components when Audit adopts the design. |
 
 The owner confirmed decision 12 and decided decisions 14, 17 and 18 on 2026-12-17 and delegated decision 19 to the architect the same day. The held-out
 procedure of decision 16 is the architect's recommendation, recorded here for the owner's

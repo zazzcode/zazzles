@@ -17,8 +17,9 @@ The design PR contains documentation and mockups. Production work follows the pl
    [Agent verification work](../../agent/result-outcomes/README.md) separately.
 3. Follow [V1–V5](../../report-detail-views.md#acceptance) for the project reader, shared
    components, Scan renderer, saved export and installer. Follow the [HTML standard](../../../standards/html-reports.md).
-   Read one `reports.detail_view` per target. Default to `cards`. Generate one view.
-   Keep the layout chooser in the comparison mockups.
+   Read `reports.default_view` from the target. Use `cards` when absent. Seed the default
+   with the proposed `--report-default-view` installer option. Provide one [view selector](../../report-detail-views.md#switching-views)
+   across all four sections, including saved exports. Reuse the same evidence in every layout.
 4. Leave Audit rendering and package freshness to the [Dependency Audit session](../../audit/20-html-report/HANDOFF.md).
    Share the settings contract, component interfaces, tested revision and any unresolved gaps.
 
@@ -29,7 +30,9 @@ Use a full checkout. Preserve the relative paths of all four HTML references in 
 [saved findings report](../../../../docs/samples/juice-shop/findings.html). Test an original
 entry link from Server / API and Browser, then check the distinct Previous report link.
 
-Verify all four sections across the three layouts. Check the ten-route filter, count ownership,
+Run the [switching checks](../../report-detail-views.md#switching-checks) in all four sections.
+Verify that switching preserves filter scope, selected result and surrounding code. Reload to
+restore the project default. Compare HTML sizes on identical fixtures. Check the ten-route filter, count ownership,
 repair order, source location and surrounding code, keyboard access, narrow screens, single and
 zero results, print scope and script-free links. Match **Coverage & limitations** near the
 summary and **Run settings** under Evidence in every layout. Record commands, fixture revisions,

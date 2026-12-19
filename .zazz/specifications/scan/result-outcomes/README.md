@@ -26,7 +26,8 @@ Use the [report styling standard](../../../standards/html-reports.md) and
 Transfer all four HTML files and the separate [saved findings report](../../../../docs/samples/juice-shop/findings.html)
 in their checkout-relative locations. Test one server and one browser original-entry link. Open the [single-route comparison](../../report-shared-code-middleware/mockups/route-layouts.html) locally.
 The comparison starts with Report cards. In all layouts, check the operation at line 25, expand
-to lines 22–28, then collapse it. Keep the comparison controls out of generated reports.
+to lines 22–28, then collapse it. Include the [view selector](../../report-detail-views.md#switching-views)
+in generated reports. Leave fixture navigation and comparison captions in the mockups.
 
 ## Implementation plan
 
@@ -40,7 +41,7 @@ to lines 22–28, then collapse it. Keep the comparison controls out of generate
 | Check answers | C writes the normalized check answer and removes duplicate mappings. Preserve the source of the decision and the specific finding type. | [C](../../report-shared-code-middleware/350-result-columns.md#pr-c--one-owner-of-each-meaning) |
 | Documentation and samples | D1 aligns analysis, coverage and reporting guides. D2 refreshes views only. Every displayed total must match its saved source. | [Comparison](../../report-shared-code-middleware/350-result-columns.md#comparison-with-the-parent) |
 | Remediation | After the checkpoint, verify the workflow, all affected cards, installed copies, review history and proof of repair. | [Agent contract](../../agent/result-outcomes/01-installed-workflow.md) |
-| Project HTML preference | After the checkpoint and documentation, prove one selected layout for live and saved HTML. Report cards is the default. Upgrade settings readers before installer seeding. | [V1–V5](../../report-detail-views.md#acceptance) |
+| Project HTML preference | After the checkpoint and documentation, verify `reports.default_view` and offline switching in live and saved HTML. Default to Report cards. Upgrade settings readers before installer seeding. | [V1–V5](../../report-detail-views.md#acceptance) |
 
 ## Review and transfer
 

@@ -124,7 +124,8 @@ Never render a secret value. One shared exposure counts once even when ten calle
 Use the [four-section comparison](mockups/section-layouts.html) with the
 [HTML report standard](../../standards/html-reports.md). Open it locally with scripts enabled.
 It starts on Shared code and middleware in Report cards. Choose a layout and move between sections.
-Repeat for all three layouts. These controls belong to the comparison pages only.
+Repeat for all three layouts. In production use the [shared selector](../report-detail-views.md#switching-views)
+across the four sections. Only the fixture navigation is specific to the comparison pages.
 
 | Section | Reference | What stays visible or accessible across layouts |
 | --- | --- | --- |
@@ -145,7 +146,7 @@ files together. Runtime support, including Node.js end of life, stays in
 Use the [six-result route](mockups/juice-shop-report.html#entry:v1:ce04ea4e0cfcd65e3dd9e60ded31499c454ea604ea58de0044c3dc924db08074)
 as the rows reference for 350.24 and 350.29. Test the same interaction on a browser entry.
 [Compare rows, cards and split view](mockups/route-layouts.html) for this route. The
-[shared project setting](../report-detail-views.md) selects one detail layout at generation time.
+[shared project setting](../report-detail-views.md) sets the opening layout. Readers can switch views offline.
 **Report cards** is the default when the target file or key is missing. The following disclosure
 behavior describes **Expandable rows**. Apply the same evidence and location rules to all views.
 

@@ -9,10 +9,8 @@ The [Agent plan](../../agent/result-outcomes/README.md) owns the consumer checks
 
 ## Starting point
 
-Use the [Code Scan reporting handoff](HANDOFF.md) for this session.
-
 The reviewed specification branch `report-columns-spec` sits above `report-packet`
-([PR 361](https://github.com/zazzcode/zazzles/pull/361)). Check both PRs and the current handoff before
+([PR 361](https://github.com/zazzcode/zazzles/pull/361)). Check both PRs and their merge bases before
 branching. Use the reviewed specification tip for A while open, or `stage` containing both changes after
 integration. Preserve the parent history and its five-outcome baseline. The specification PR ships no
 runtime changes. Complete its review before starting implementation.

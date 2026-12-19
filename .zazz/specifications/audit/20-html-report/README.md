@@ -454,7 +454,8 @@ Verify the grouped links also reach the correct override sets, root #18 and fron
 
 ## 6. Implementation and verification
 
-Start a separate session using the [Dependency Audit reporting handoff](HANDOFF.md).
+Start V6 in a separate session after [V1–V5](../../report-detail-views.md#acceptance) land.
+Verify the shared reader, installer and components on updated `stage` before branching.
 
 Write failing tests first. Use the [implementation plan](../../../project/implementation-plan.md)
 and the following sequence in one reporting PR after shared components land.

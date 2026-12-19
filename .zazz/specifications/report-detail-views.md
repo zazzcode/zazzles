@@ -29,7 +29,8 @@ Start with the [four-section comparison](report-shared-code-middleware/mockups/s
 and the [section walkthrough](report-shared-code-middleware/350-repair-impact.md#compare-all-four-sections).
 The [single-route comparison](report-shared-code-middleware/mockups/route-layouts.html) isolates
 the six-result example. Both open on Report cards. The [full report](report-shared-code-middleware/mockups/juice-shop-report.html)
-uses rows to illustrate navigation. Only the two comparisons offer a layout picker.
+uses rows to illustrate navigation. Only the Scan comparisons and the [Audit comparison mockup](audit/20-html-report/juice-shop-audit.html)
+offer a layout picker.
 
 Generate one layout per report without a switch, hidden alternative
 copies, per-user storage or a separate Scan or Audit override. A single choice prevents conflicts
@@ -90,6 +91,11 @@ Keep non-HTML exports independent of presentation settings.
 
 Use the [HTML report standard](../standards/html-reports.md) for the shared styling and interaction rules.
 
+- Apply [Coverage & limitations and Run settings](../standards/html-reports.md#coverage-and-run-settings)
+  to both full reports. Keep them outside the result lists, in the same positions for cards, rows
+  and split. For V3, V4 and V6 verify each label occurs once, the limits remain visible when
+  collapsed, and Evidence opens the recorded settings via a keyboard-accessible link. Exercise
+  absent fields, disabled options, redaction, offline links, narrow screens and print.
 - Reuse one set of embedded styles and controls for the header, green Z favicon, typography,
   spacing, badges, focus, responsive widths and print. Keep product-specific labels, counts and
   evidence. Render one result model through the selected layout. Preserve stable IDs, deep links,
@@ -132,7 +138,7 @@ Apply the [slice rules](../standards/pr-slices.md#plan-the-slices-before-impleme
 | `report-project-settings` | `stage` | 6 | After the 350 work above. Own the schema and reader. V1 passes and old starters remain usable. No new key emitted. |
 | `scan-report-views` | `report-project-settings` | 20 | V1. Deliver all three Scan layouts together, including standalone and saved export. V2–V4 pass. |
 | `install-report-view` | `scan-report-views` | 9 | Compatible readers and Scan available. V5 passes. Expose install selection and upgrade instructions. |
-| `audit-report-views` | `stage` | 15 | Later Audit reporting session after the preceding work lands. V6 passes against the same projects. |
+| `audit-report-views` | `stage` | 26–30 | [Audit 20](audit/20-html-report/README.md) follows V1–V5. Verify V6 against the same projects and check static comparison evidence. |
 
 If a parent has merged, base its successor on updated `stage`. Between merges, the new reader
 accepts old settings, then Scan honors manual edits, then install can seed the choice. Audit keeps
@@ -145,7 +151,7 @@ Limit implementation changes to the following paths and their adjacent focused t
 | Reader | Add `internal/projectsettings/{settings.go,settings_test.go}` for version, enum, absence and errors. Update `agent/internal/codescan/logging_policy.go` and `agent/cli/logging_policy_test.go` to consume and verify it. |
 | Scan | Add shared presentation assets and embedding code under `internal/reportview/`. Update `scan/cli/{main,analysis,export}.go` and `scan/internal/report/{bundle,run,html,html_types}.go`, `report.html` and `report-sort.js` for selection, markup and interaction. Update `docs/scan/{running-scans,interpreting-results}.md`. |
 | Installer | Update `agent/install/{main.go,specs.go,settings.yaml}` for arguments and starter planning, `docs/agent/installing.md` and `agent/assets/remediate/references/project-settings.md` for owner instructions. |
-| Audit | Update `audit/cli/{main,manifest,enrich,report,evidence_output}.go`, `audit/internal/report/{html.go,report.html,report-sort.js}` and `docs/audit/README.md` for the same resolver, components and controls. |
+| Audit | Follow the [Audit 20 file map and checks](audit/20-html-report/README.md#6-implementation-and-verification) for CLI resolution, the five result lists, static comparison pages, renderer tests and user guidance. |
 
 Exclude release packaging, generation of new evidence, rescans, classification changes, storage
 provisioning, changes to the Agent data package and a preference editor inside the report.

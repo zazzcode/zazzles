@@ -89,6 +89,18 @@ Keep all four sections in one report with no separate examples mode.
 Use the header’s white Z on a rounded green square as the browser tab icon. Embed the same SVG
 in the standalone HTML as a data URL. Verify the favicon offline with no external requests in 350.24.
 
+Follow the [shared disclosure standard](../../standards/html-reports.md#coverage-and-run-settings).
+Place [Coverage & limitations](mockups/juice-shop-report.html#coverage) between the outcome breakdown
+and **Start here**. Show the entry scope, static analysis boundary and resolution gaps. Keep
+per-entry gaps with their operations. Add **Evidence** to the header and put
+[Run settings](mockups/juice-shop-report.html#run-settings) beneath that heading near the footer.
+Include recorded project and scanner revisions, analysis scope, decision provider and model,
+and fresh or replayed assessment scope. The [sample metadata](../../../docs/samples/juice-shop/metadata.json)
+describes the saved run. Keep illustrative records separate from its provenance. **Application
+settings** remains a findings section. Evidence adds no findings or entry points.
+For 350.24 verify both disclosures in the complete report, including direct links, keyboard
+activation, absent settings and preserved filter state. Leave the historical report unchanged.
+
 The mockup counts **43 findings · 40 Vulnerable · 1 Exposed · 2 Poor practice**. The 41 entry-specific
 findings include the two vulnerabilities shown in the repair sequence. Add one setting and one shared
 exposure. Ten caller links never increase the finding count. The breakdown includes 159 Review,

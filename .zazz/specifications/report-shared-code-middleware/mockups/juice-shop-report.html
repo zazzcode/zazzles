@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-vL4vJaJ5FgtyC8dEWfFtEycHG5GaRzZoePoXXzLKtaA='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-4r7gy/VKRvKPr5vwz1YDYmd9KspgKSGMorNyGpM+86A='; base-uri 'none'; form-action 'none'">
 <link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNiIgaGVpZ2h0PSIyNiIgdmlld0JveD0iMCAwIDI2IDI2IiBhcmlhLWhpZGRlbj0idHJ1ZSI+PHJlY3Qgd2lkdGg9IjI2IiBoZWlnaHQ9IjI2IiByeD0iNiIgZmlsbD0iIzE2NWY1MiIvPjxwYXRoIGQ9Ik02IDdIMTlMNyAxOUgyMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIyLjYiLz48L3N2Zz4=">
 <title>Juice Shop · Code Scan mockup · Zazzles</title><style>
 :root{--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52;--target:#268476;--hover:#f7faf9;--hot:#993235;--pink:#922060;--mint:#ddf1ea;--grid:minmax(190px,2fr) 86px 74px 96px 62px 78px 94px minmax(134px,1fr) minmax(125px,1.15fr)}
@@ -38,7 +38,7 @@ summary.grid{list-style:none;border-radius:8px}summary.grid::-webkit-details-mar
 .name{padding-left:20px;position:relative}.name:before{content:"▸";position:absolute;left:0;top:-2px;color:var(--green);font-size:18px}
 [open]>summary .name:before{content:"▾"}.name small{display:block;color:var(--green);font-size:12px;margin-top:3px}
 .score{color:var(--muted)}.score span{display:none}.score b{min-width:32px;font-size:14px}
-.score:not(.c1,.c0) b{font-weight:400;color:#62777e;border:0}.jump,.category,span.reach{font-size:13px}.jump{justify-content:center;font-weight:600}
+.score:not(.c1,.c0) b{font-weight:400;color:var(--muted);border:0}.jump,.category,span.reach{font-size:13px}.jump{justify-content:center;font-weight:600}
 .detail{padding:16px 22px}.detail-head{margin-bottom:10px}.problem{padding:10px 0}.problem span{margin-right:8px}
 ul{padding:0;display:grid;grid-template-columns:1fr 1fr;gap:0 24px}li{padding:10px;font-size:12px}li code{font-size:13px}
 :target,:focus-visible{outline:2px solid var(--target);outline-offset:2px}li:target{background:var(--mint)}
@@ -90,7 +90,7 @@ button:hover:not(:disabled),.head button.active{color:var(--green);text-decorati
 .tools input{width:100%}.divider a{margin-left:0}.detail .problem{display:block}.detail .problem .pill{margin-bottom:5px}.detail .problem span:last-child{display:block}
 .score span{line-height:1.1;min-height:24px}.reach:before{content:'Scope · '}.stats small{display:none}.detail{overflow-wrap:anywhere}
 }
-@media print{.live .pages,.live .tools,nav{display:none!important}.record[hidden]{display:block!important}header,.listing .head{position:static}}
+@media print{.live .pages,.live .tools,nav{display:none!important}.record[hidden]:not(.excluded){display:block!important}header,.listing .head{position:static}}
 
 
 .route-count{font:600 13px system-ui;text-underline-offset:3px}
@@ -124,7 +124,8 @@ button:hover:not(:disabled),.head button.active{color:var(--green);text-decorati
  .reason{margin-top:5px}.actions button{padding:5px 8px}
 }
 @media(max-height:520px),print{.middleware-panel{position:static}.filtered .head{top:var(--header-h,52px)}}
-@media print{.filtered .record[hidden],.actions{display:none!important}}
+.print-filter{display:none}
+@media print{.listing .record.excluded,.actions{display:none!important}.print-filter{display:block;font-weight:600}.filter-panel{position:static}}
 
 .exposure-label{font-weight:600;color:var(--pink)}
 .exposure-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(225px,100%),1fr));padding:14px 18px;gap:12px 18px;background:var(--hover);border:1px solid var(--line);border-radius:7px}
@@ -186,7 +187,7 @@ body:not(.live) .record .context{display:none}
 body:not(.live) .record:target{outline:2px solid var(--green)}
 .op-meta{justify-content:flex-start;align-items:center;gap:6px 14px}
 .op-meta .context,.op-meta .no-context{margin-left:auto}
-.op-meta .context{color:#e4faf2;background:#30555e;border:1px solid #689198;font-size:12px}
+.op-meta .context,.op-meta button.context:hover:not(:disabled){color:#e4faf2;background:#30555e;border:1px solid #689198;font-size:12px}
 .op-meta .context:focus-visible{outline:2px solid white}
 .no-context{font-size:12px;color:#cadfe3}
 .nearby .op-line{color:#bdcdd2}
@@ -195,9 +196,26 @@ body:not(.live) .record:target{outline:2px solid var(--green)}
 body[data-layout=c] .op-body .op-meta strong{width:100%}
 @media(max-width:700px){.op-meta .context,.op-meta .no-context{margin-left:0}.op-meta code{width:100%}}
 
+
+/* Shared report context */
+.run-info{background:#fff;border:1px solid #cbdcd9;border-radius:8px;margin:12px 0;font-size:13px;overflow-wrap:anywhere;color:var(--ink)}
+.run-info>summary{display:flex;align-items:baseline;gap:9px;padding:11px 15px;font-size:13px;font-weight:650;color:var(--green);list-style:none;line-height:1.5}
+.run-info>summary::-webkit-details-marker{display:none}.run-info>summary:before{content:'▸';font-size:12px}.run-info[open]>summary:before{content:'▾'}
+.run-info>summary:focus-visible{outline:2px solid #268476;outline-offset:3px;border-radius:8px}
+.run-info>summary span{font-weight:450;color:#405c63;flex:1 1 50%;margin-left:5px}.run-info>summary b{font-weight:650}
+#coverage>summary{background:#e6efed;border-radius:7px}.run-info[open]>summary{border-bottom:1px solid var(--line);border-radius:7px 7px 0 0}
+.run-info dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 28px;padding:15px 18px;margin:0}
+.run-info dt{font-weight:650;margin-bottom:3px;color:var(--ink)}.run-info dd{margin:0;color:#405c63}
+.run-info .context-links{display:flex;gap:8px 24px;flex-wrap:wrap;padding:0 18px 14px}.context-links a{font-weight:550}
+#evidence .context-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 8px}#evidence .context-title a{font-size:13px}
+#coverage,#run-settings,#evidence{scroll-margin-top:calc(var(--header-h,var(--top,110px)) + 20px)}
+@media(max-width:900px){.run-info dl{grid-template-columns:repeat(2,minmax(0,1fr))}.run-info>summary{flex-wrap:wrap;gap:4px 8px}.run-info>summary span{flex:0 0 calc(100% - 18px);margin:0 0 0 17px}}
+@media(max-width:560px){.run-info dl{grid-template-columns:1fr;gap:12px}.run-info>summary{padding:10px 12px}}
+@media print{.run-info::details-content{content-visibility:visible}.run-info dl>div{break-inside:avoid}.run-info .context-links{display:none}}
+/* End shared report context */
 </style></head>
 <body><header><div><div class="logo"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#165f52"/><path d="M6 7H19L7 19H20" fill="none" stroke="white" stroke-width="2.6"/></svg>Zazzles <span>Code Scan</span></div>
-<nav aria-label="Report sections"><a href="#settings">Settings · 1</a><a href="#shared">Shared code · 1</a><a href="#server">Server / API · 179</a><a href="#browser">Browser · 14</a></nav></div></header>
+<nav aria-label="Report sections"><a href="#settings">Settings · 1</a><a href="#shared">Shared code · 1</a><a href="#server">Server / API · 179</a><a href="#browser">Browser · 14</a><a href="#evidence">Evidence</a></nav></div></header>
 <main id="top">
 <div class="bar"><div><h1>OWASP Juice Shop</h1><p>Code Scan · 3 December 2026 · <a target="_blank" rel="noopener" href="juice-shop-20261203-9d49263ca79a.html" title="Juice Shop · 3 December 2026 · previous published run · scanner 2b82e039">Previous report ↗</a></p></div><span class="preview">Mockup</span></div>
 <div class="stats">
@@ -211,6 +229,9 @@ body[data-layout=c] .op-body .op-meta strong{width:100%}
 <details><summary>358 evidence records · Breakdown</summary>
 <p>51 Vulnerable · 10 Exposed · 2 Poor practice · 285 Review · 5 Protected · 5 Not applicable</p>
 <p>These records represent 212 grouped results. The ten routes affected by the same exposure contribute one shared finding.</p></details></div>
+<details id="coverage" class="run-info"><summary><b>Coverage &amp; limitations</b><span>193 entry points · Static analysis only · Some handlers and imports could not be resolved</span></summary>
+<dl><div><dt>What Scan checked</dt><dd>179 Server / API entries and 14 browser entries. Each entry lists its own analysis gaps.</dd></div><div><dt>Resolution limits</dt><dd>Dynamic imports, re-exports and some middleware chains could not be followed reliably.</dd></div><div><dt>Runtime behavior</dt><dd>Scan evaluated source code. The application was not run to confirm these results.</dd></div></dl>
+<div class="context-links"><a href="#run-settings">View run settings ↓</a><a href="../../../../docs/samples/juice-shop/findings.json">Saved analysis limits ↗</a></div></details>
 <div class="queue"><div><h2>Start here</h2><p>Fix the shared exposure first. It affects ten routes. Then address the two findings on one route.</p></div>
 <div><a href="#example-log"><strong>1</strong><span>Shared findings</span><span class="pill c1">1 Exposed</span><b>10 affected routes</b><i>↓</i></a>
 <a id="repair-two" href="#entry:v1:006fce1c2aa41296c6dcdde674d00c1f721739ec73d3f38b64f7414299fcdf2d"><strong>2</strong><span>Entry-specific findings</span><span class="pill c0">2 Vulnerable</span><b>1 affected route</b><i>↓</i></a>
@@ -1879,6 +1900,11 @@ body[data-layout=c] .op-body .op-meta strong{width:100%}
 <summary class="grid"><span class="name"><code>progress on image</code><small>frontend/src/assets/private/three.js:11882</small></span><span class="score zero" title="Vulnerable · 0"><span>Vulnerable</span><b aria-label="Vulnerable · 0">0</b></span><span class="score zero" title="Exposed · 0"><span>Exposed</span><b aria-label="Exposed · 0">0</b></span><span class="score zero" title="Poor practice · 0"><span>Poor practice</span><b aria-label="Poor practice · 0">0</b></span><span class="score zero" title="Review · 0"><span>Review</span><b aria-label="Review · 0">0</b></span><span class="score zero" title="Protected · 0"><span>Protected</span><b aria-label="Protected · 0">0</b></span><span class="score zero" title="Not applicable · 0"><span>Not applicable</span><b aria-label="Not applicable · 0">0</b></span><span class="unknown" aria-label="0 shared findings">0</span><span class="category">—</span></summary>
 <div class="detail"><div class="detail-head"><b>0 grouped results · 0 evidence records · 1 analysis gaps</b><a target="_blank" rel="noopener" href="../../../../docs/samples/juice-shop/findings.html#entry:v1:918b0504b6ee7a2991a9ed10640a818794ab062ffd925127fc8ae475fc1b25ec">Open original entry ↗</a></div>
 <div class="entry-meta"><span>Entry declaration <code>frontend/src/assets/private/three.js:11882</code></span><span></span></div><p>No grouped results at this entry. Check the recorded scope and analysis gaps.</p></div></details></div><div class="pages js"><span role="status" aria-live="polite"></span><button class="prev">← Previous</button><button class="next">Next →</button><button class="all">Show all 14</button></div></section>
+<section id="evidence"><div class="context-title"><h2>Evidence</h2><a href="#top">Back to top ↑</a></div>
+<details id="run-settings" class="run-info"><summary><b>Run settings</b><span>Code Scan · All analyzers · 3 December 2026</span></summary>
+<dl><div><dt>Project revision</dt><dd>Juice Shop · f189f521</dd></div><div><dt>Scanner revision</dt><dd>8034c7c1</dd></div><div><dt>Analysis scope</dt><dd>All analyzers · Static source analysis</dd></div><div><dt>Decision model</dt><dd>Gemini · gemini-decision-1</dd></div><div><dt>Fresh assessments</dt><dd>Insecure configuration and information exposure</dd></div><div><dt>Replayed assessments</dt><dd>Exact replay for other provider judgments</dd></div></dl>
+<div class="context-links"><a href="#coverage">Coverage &amp; limitations ↑</a><a href="../../../../docs/samples/juice-shop/metadata.json">Saved run metadata ↗</a></div></details>
+<p>The saved Scan run contributed 347 evidence records. The mockup adds one application setting record and ten records for the shared exposure.</p></section>
 <footer><a href="#top">Back to top ↑</a>Shared findings count once on their owning card. Expand an entry to view its evidence.</footer>
 </main>
 <script>const one=(q,node=document)=>node.querySelector(q),many=(q,node=document)=>[...node.querySelectorAll(q)];
@@ -1895,6 +1921,8 @@ let scopeRoutes;
 for(const section of many('.listing')){
  const find=q=>one(q,section),rows=many('.record',section),list=find('.list'),input=find('input'),filter=find('select'),sort=find('.sort'),size=6;
  let page=0,full=false,reverse=false,visible=[],scoped=false;
+ const printFilter=document.createElement('p');
+ printFilter.className='print-filter';list.before(printFilter);
  const counts=r=>r.dataset.counts.split(',').map(Number);
  function draw(){
   const text=input.value.trim().toLowerCase(),choice=filter.value,key=sort.value;
@@ -1908,8 +1936,10 @@ for(const section of many('.listing')){
    one('.route-total',panel).textContent=visible.length+' of '+rows.length+' routes'+(visible.length===available.length?'':' · '+available.length+' linked');
   }
   const start=full?0:page*size,end=full?visible.length:Math.min(visible.length,start+size);
-  rows.forEach(r=>r.hidden=true);
-  visible.slice(start,end).forEach(r=>{list.append(r);r.hidden=false});
+  const matching=new Set(visible);
+  printFilter.textContent=[visible.length+' of '+rows.length+' entries',scoped?'Shared code · requestLog':'',text?'Search “'+input.value.trim()+'”':'',choice!=='all'?filter.selectedOptions[0].textContent:''].filter(Boolean).join(' · ');
+  rows.forEach(r=>{r.classList.toggle('excluded',!matching.has(r));r.hidden=true});
+  visible.forEach((r,i)=>{list.append(r);r.hidden=i<start||i>=end});
   many('button[data-sort]',section).forEach(b=>{
     const active=b.dataset.sort===key;
     b.classList.toggle('active',active);one('span',b).textContent=active?((key==='-1')!==reverse?'↑':'↓'):'↕';

@@ -37,7 +37,7 @@ summary.grid{list-style:none;border-radius:8px}summary.grid::-webkit-details-mar
 .name{padding-left:20px;position:relative}.name:before{content:"▸";position:absolute;left:0;top:-2px;color:var(--green);font-size:18px}
 [open]>summary .name:before{content:"▾"}.name small{display:block;color:var(--green);font-size:12px;margin-top:3px}
 .score{color:var(--muted)}.score span{display:none}.score b{min-width:32px;font-size:14px}
-.score:not(.c1,.c0) b{font-weight:400;color:#62777e;border:0}.jump,.category,span.reach{font-size:13px}.jump{justify-content:center;font-weight:600}
+.score:not(.c1,.c0) b{font-weight:400;color:var(--muted);border:0}.jump,.category,span.reach{font-size:13px}.jump{justify-content:center;font-weight:600}
 .detail{padding:16px 22px}.detail-head{margin-bottom:10px}.problem{padding:10px 0}.problem span{margin-right:8px}
 ul{padding:0;display:grid;grid-template-columns:1fr 1fr;gap:0 24px}li{padding:10px;font-size:12px}li code{font-size:13px}
 :target,:focus-visible{outline:2px solid var(--target);outline-offset:2px}li:target{background:var(--mint)}
@@ -289,7 +289,7 @@ body[data-layout=b] .op-body{padding:0 12px 12px}
 
 .op-meta{justify-content:flex-start;align-items:center;gap:6px 14px}
 .op-meta .context,.op-meta .no-context{margin-left:auto}
-.op-meta .context{color:#e4faf2;background:#30555e;border:1px solid #689198;font-size:12px}
+.op-meta .context,.op-meta button.context:hover:not(:disabled){color:#e4faf2;background:#30555e;border:1px solid #689198;font-size:12px}
 .op-meta .context:focus-visible{outline:2px solid white}
 .no-context{font-size:12px;color:#cadfe3}
 .nearby .op-line{color:#bdcdd2}
@@ -302,6 +302,10 @@ body[data-layout=b] .op-body{padding-top:12px}
 body[data-layout=b] .operation[open] .op-title{background:#f7faf9}
 body[data-layout=b] .operation.current .op-title{box-shadow:none}
 body[data-layout=c] .op-line{line-height:1.7}
+@media print{
+body[data-layout=c] .workspace,body[data-layout=c] .items{display:block!important;position:static;max-height:none;overflow:visible}
+body[data-layout=c] #inspector{display:none!important}
+}
 </style></head>
 <body data-layout="b"><header><div><div class="logo"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#165f52"/><path d="M6 7H19L7 19H20" fill="none" stroke="white" stroke-width="2.6"/></svg>Zazzles <span>Code Scan</span></div><div class="switch" role="group" aria-label="Detail layout">
 <button data-view="a" aria-pressed="false"><span>A</span> Expandable rows</button>

@@ -34,6 +34,25 @@ Summary headers and values MUST align on the same grid. At narrow widths, each s
 MUST retain a visible label. Sticky navigation and filter bars MUST leave the focused item visible.
 A zoomed or narrow page MUST keep actions reachable without horizontal scrolling of the whole page.
 
+## Coverage and run settings
+
+Full Code Scan and Dependency Audit reports MUST use the same two disclosures in every detail view.
+The [Scan preview](../specifications/report-shared-code-middleware/mockups/juice-shop-report.html#coverage)
+and [Audit preview](../specifications/audit/20-html-report/juice-shop-audit.html#coverage) show placement.
+
+- **Coverage & limitations** (`#coverage`) MUST follow the summary and precede the recommended work.
+  Its closed state MUST identify material limits. Expand to show what was checked, what was skipped
+  or incomplete and how that affects interpretation. Distinguish unavailable evidence from zero.
+- **Evidence** (`#evidence`) MUST be reachable from navigation. Place **Run settings**
+  (`#run-settings`) beneath that heading near the end of the report. Show read-only, recorded
+  values for the run, including scope, versions, time, sources and relevant options where available.
+  Distinguish a disabled option from an unrecorded value. Never infer past settings from current
+  defaults. Use an allowlist of display fields. Omit sensitive values, raw command lines, environment
+  dumps, credentials and private paths.
+- Use matching typography, spacing, disclosure markers and keyboard behavior. Cross-link the
+  disclosures. Keep them readable offline and in print. Neither disclosure changes counts, filters
+  or the selected result. Preserve machine field names and evidence semantics.
+
 ## Meaning and counts
 
 A badge MUST have a text label and readable contrast. Color alone MUST NOT carry status, selection

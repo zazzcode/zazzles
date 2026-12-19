@@ -265,6 +265,10 @@ Keep the identity cells, then the six outcomes in section 0 order, then reach or
 categories. The five `.stats` tiles show Findings (distinct repairs), Review, Protected, Not applicable and
 Entry points. Show the six evidence record totals separately. Count each problem once.
 
+Show **Coverage & limitations** immediately after the summary and **Run settings** under
+**Evidence** in the [full report](350-repair-impact.md#html-navigation-for-a-shared-fix).
+Apply the [shared disclosure rules](../../standards/html-reports.md#coverage-and-run-settings).
+
 Example of the count area on a shared card, with three distinct problems and four recorded callers.
 
 | Place | Vulnerable | Exposed | Poor practice | Review | Protected | Not applicable | Entries behind it |

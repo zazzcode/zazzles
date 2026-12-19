@@ -9,6 +9,8 @@ The [Agent plan](../../agent/result-outcomes/README.md) owns the consumer checks
 
 ## Starting point
 
+Use the [Code Scan reporting handoff](HANDOFF.md) for this session.
+
 The reviewed specification branch `report-columns-spec` sits above `report-packet`
 ([PR 361](https://github.com/zazzcode/zazzles/pull/361)). Check both PRs and the current handoff before
 branching. Use the reviewed specification tip for A while open, or `stage` containing both changes after
@@ -21,7 +23,8 @@ when implementing B and P and checking step 07. Example associations are illustr
 Use the [report styling standard](../../../standards/html-reports.md) and
 [four-section comparison](../../report-shared-code-middleware/mockups/section-layouts.html) for all
 [12 combinations](../../report-shared-code-middleware/350-repair-impact.md#compare-all-four-sections).
-Transfer all four HTML files together. Open the [single-route comparison](../../report-shared-code-middleware/mockups/route-layouts.html) locally.
+Transfer all four HTML files and the separate [saved findings report](../../../../docs/samples/juice-shop/findings.html)
+in their checkout-relative locations. Test one server and one browser original-entry link. Open the [single-route comparison](../../report-shared-code-middleware/mockups/route-layouts.html) locally.
 The comparison starts with Report cards. In all layouts, check the operation at line 25, expand
 to lines 22–28, then collapse it. Keep the comparison controls out of generated reports.
 

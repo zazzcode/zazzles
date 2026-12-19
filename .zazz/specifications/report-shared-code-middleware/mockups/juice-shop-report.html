@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-27O/7Fqelth3ATxGlc5K6wuKQuW7R0JH5Lm99sN/v0A='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-vL4vJaJ5FgtyC8dEWfFtEycHG5GaRzZoePoXXzLKtaA='; base-uri 'none'; form-action 'none'">
 <link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNiIgaGVpZ2h0PSIyNiIgdmlld0JveD0iMCAwIDI2IDI2IiBhcmlhLWhpZGRlbj0idHJ1ZSI+PHJlY3Qgd2lkdGg9IjI2IiBoZWlnaHQ9IjI2IiByeD0iNiIgZmlsbD0iIzE2NWY1MiIvPjxwYXRoIGQ9Ik02IDdIMTlMNyAxOUgyMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIyLjYiLz48L3N2Zz4=">
 <title>Juice Shop · Code Scan mockup · Zazzles</title><style>
 :root{--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52;--target:#268476;--hover:#f7faf9;--hot:#993235;--pink:#922060;--mint:#ddf1ea;--grid:minmax(190px,2fr) 86px 74px 96px 62px 78px 94px minmax(134px,1fr) minmax(125px,1.15fr)}
@@ -177,6 +177,13 @@ button:hover:not(:disabled),.head button.active{color:var(--green);text-decorati
  .op-text{padding-left:1ch}
 }
 @media print{.op-code,.op-meta,.op-meta code,.gutter{background:white;color:black}.op-title,.op-line{break-inside:avoid}}
+
+#server-requestLog{scroll-margin-top:130px}
+#server-requestLog li{overflow-wrap:anywhere}
+#server-requestLog a{font-size:13px}
+body:not(.live) .record{scroll-margin-top:140px}
+body:not(.live) .record .context{display:none}
+body:not(.live) .record:target{outline:2px solid var(--green)}
 .op-meta{justify-content:flex-start;align-items:center;gap:6px 14px}
 .op-meta .context,.op-meta .no-context{margin-left:auto}
 .op-meta .context{color:#e4faf2;background:#30555e;border:1px solid #689198;font-size:12px}
@@ -206,7 +213,7 @@ body[data-layout=c] .op-body .op-meta strong{width:100%}
 <p>These records represent 212 grouped results. The ten routes affected by the same exposure contribute one shared finding.</p></details></div>
 <div class="queue"><div><h2>Start here</h2><p>Fix the shared exposure first. It affects ten routes. Then address the two findings on one route.</p></div>
 <div><a href="#example-log"><strong>1</strong><span>Shared findings</span><span class="pill c1">1 Exposed</span><b>10 affected routes</b><i>↓</i></a>
-<a href="#example-entry"><strong>2</strong><span>Entry-specific findings</span><span class="pill c0">2 Vulnerable</span><b>1 affected route</b><i>↓</i></a>
+<a id="repair-two" href="#entry:v1:006fce1c2aa41296c6dcdde674d00c1f721739ec73d3f38b64f7414299fcdf2d"><strong>2</strong><span>Entry-specific findings</span><span class="pill c0">2 Vulnerable</span><b>1 affected route</b><i>↓</i></a>
 <div class="remaining">40 more findings · 38 Vulnerable and 2 Poor practice</div></div></div>
 <section id="settings"><div class="bar"><h2>Application settings <span class="tag">1</span></h2></div>
 <div class="home"><div class="grid head"><span>Setting</span><span>Vulnerable</span><span>Exposed</span><span>Poor practice</span><span>Review</span><span>Protected</span><span>Not applicable</span><span>Scope</span><span>Category</span></div><details class="item" id="example-setting"><summary class="grid"><span class="name"><code>sessionPolicy</code><small>Application-wide · 1 finding</small></span><span class="score zero" title="Vulnerable · 0"><span>Vulnerable</span><b aria-label="Vulnerable · 0">0</b></span><span class="score zero" title="Exposed · 0"><span>Exposed</span><b aria-label="Exposed · 0">0</b></span><span class="score c2" title="Poor practice · 1"><span>Poor practice</span><b aria-label="Poor practice · 1">1</b></span><span class="score zero" title="Review · 0"><span>Review</span><b aria-label="Review · 0">0</b></span><span class="score zero" title="Protected · 0"><span>Protected</span><b aria-label="Protected · 0">0</b></span><span class="score zero" title="Not applicable · 0"><span>Not applicable</span><b aria-label="Not applicable · 0">0</b></span><span class="reach">Application</span><span class="category">Session policy</span></summary>
@@ -228,7 +235,7 @@ body[data-layout=c] .op-body .op-meta strong{width:100%}
 <div class="divider"><b>Entry-specific findings</b> · 41 across 193 entry points</div>
 <section class="listing" id="server"><div class="bar"><h2>Server / API entries <span class="tag">179</span></h2><a href="#top">Back to top ↑</a></div>
 <p>33 entry-specific findings · 145 for review · 5 protected · 5 not applicable</p>
-<div id="server-requestLog" class="middleware-panel" hidden tabindex="-1">
+<div id="server-requestLog"><noscript><h3>10 routes affected by requestLog</h3><ul><li><a href="#entry:v1:006fce1c2aa41296c6dcdde674d00c1f721739ec73d3f38b64f7414299fcdf2d">POST /api/Feedbacks</a></li><li><a href="#entry:v1:461d2a69295e2de570d7c726201c32dfd453658eb7bdd2499acb892e78d1533a">POST /snippets/verdict</a></li><li><a href="#entry:v1:4536e09136937bbe11b5ac725cb048535677204ed228a014fc3d20e468d060f1">GET /api/Addresss/:id</a></li><li><a href="#entry:v1:d56191fb8ce511c6d56c11d15c5e4172136cd25cc22237a8a889d5e8eb7cab7c">GET /rest/wallet/balance</a></li><li><a href="#entry:v1:e221513d16536d06c9b88b67ea7ff6b3697d56ac30266e429c0aa7a86abcd0a3">POST /rest/user/data-export</a></li><li><a href="#entry:v1:4b04d7c1f110a08258af6aae170038f0eb747b681fa1bc37595d22a340c3f956">USE /api/BasketItems/:id</a></li><li><a href="#entry:v1:1d0b52f85eb6bb87de0af38c5b90036891626141153f88e60e3e6bac651f319c">POST /api/Hints</a></li><li><a href="#entry:v1:a12b634cd2951a00e2862e63321ac1a098c1b6bd3056acea58be6d51e29abe8d">DELETE /api/Recycles/:id</a></li><li><a href="#entry:v1:2ee09519f59335891fb18d166f474d2ad1ef946337d88516833e9d064d20ea72">POST /file-upload</a></li><li><a href="#entry:v1:e7b93bad9f2e9e413c112e096cbfaf69367954bc839a033360a323be589cab84">GET /rest/image-captcha</a></li></ul><a href="#example-log">Return to middleware ↑</a></noscript></div><div id="requestLog-filter" class="middleware-panel" hidden tabindex="-1">
 <div class="filter-line"><div class="scope-title"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 4h18l-7 8v6l-4 2v-8z"/></svg>Filtered by middleware <code>requestLog</code></div>
 <span class="route-total" role="status" aria-live="polite"></span>
 <div class="actions"><button type="button" id="clear-scope">Clear filter</button><a href="#example-log">↑ Return to middleware</a></div></div>
@@ -269,8 +276,8 @@ body[data-layout=c] .op-body .op-meta strong{width:100%}
 <div class="op-body">
 <div class="op-code"><div class="op-meta"><strong>Observed operation</strong><code>routes/likeProductReviews.ts:50–53</code><span class="no-context">No surrounding lines saved</span></div>
 <pre aria-label="Source excerpt"><code><span class="op-line"><span class="gutter" aria-label="Line 50">50</span><span class="op-text">db.reviewsCollection.update(</span></span><span class="op-line"><span class="gutter" aria-label="Line 51">51</span><span class="op-text">          { _id: id },</span></span><span class="op-line"><span class="gutter" aria-label="Line 52">52</span><span class="op-text">          { $set: { likedBy: updatedLikedBy } }</span></span><span class="op-line"><span class="gutter" aria-label="Line 53">53</span><span class="op-text">        )</span></span></code></pre></div>
-<div class="why"><h4>Assessment</h4><p>The supplied source supports that the update records the authenticated participant&#x27;s own interaction with a shared record.</p><div class="op-notes"><div><b>Input validation</b><p>Not established from the supplied evidence.</p></div><div><b>Protection at this use</b><p>The supplied source supports an authenticated participant&#x27;s own interaction with a shared record. This operation does not require record ownership.</p></div></div></div></div></details></div></details><details class="item record" id="entry:v1:006fce1c2aa41296c6dcdde674d00c1f721739ec73d3f38b64f7414299fcdf2d" data-name="POST /api/Feedbacks" data-loc="server.ts:432" data-categories="Input Validation · Weak Password Hash" data-counts="2,0,0,2,0,0" data-position="1">
-<summary class="grid"><span class="name"><code>POST /api/Feedbacks</code><small>server.ts:432</small></span><span class="score c0" title="Vulnerable · 2"><span>Vulnerable</span><b aria-label="Vulnerable · 2">2</b></span><span class="score zero" title="Exposed · 0"><span>Exposed</span><b aria-label="Exposed · 0">0</b></span><span class="score zero" title="Poor practice · 0"><span>Poor practice</span><b aria-label="Poor practice · 0">0</b></span><span class="score c3" title="Review · 2"><span>Review</span><b aria-label="Review · 2">2</b></span><span class="score zero" title="Protected · 0"><span>Protected</span><b aria-label="Protected · 0">0</b></span><span class="score zero" title="Not applicable · 0"><span>Not applicable</span><b aria-label="Not applicable · 0">0</b></span><span class="unknown" aria-label="0 shared findings">0</span><span class="category">Input Validation +1</span></summary>
+<div class="why"><h4>Assessment</h4><p>The supplied source supports that the update records the authenticated participant&#x27;s own interaction with a shared record.</p><div class="op-notes"><div><b>Input validation</b><p>Not established from the supplied evidence.</p></div><div><b>Protection at this use</b><p>The supplied source supports an authenticated participant&#x27;s own interaction with a shared record. This operation does not require record ownership.</p></div></div></div></div></details></div></details><details class="item record" id="entry:v1:006fce1c2aa41296c6dcdde674d00c1f721739ec73d3f38b64f7414299fcdf2d" data-name="POST /api/Feedbacks" data-loc="server.ts:432" data-categories="Input Validation · Weak Password Hash" data-counts="2,0,0,2,0,0" data-shared-owner="requestLog" data-position="1">
+<summary class="grid"><span class="name"><code>POST /api/Feedbacks</code><small>server.ts:432</small></span><span class="score c0" title="Vulnerable · 2"><span>Vulnerable</span><b aria-label="Vulnerable · 2">2</b></span><span class="score zero" title="Exposed · 0"><span>Exposed</span><b aria-label="Exposed · 0">0</b></span><span class="score zero" title="Poor practice · 0"><span>Poor practice</span><b aria-label="Poor practice · 0">0</b></span><span class="score c3" title="Review · 2"><span>Review</span><b aria-label="Review · 2">2</b></span><span class="score zero" title="Protected · 0"><span>Protected</span><b aria-label="Protected · 0">0</b></span><span class="score zero" title="Not applicable · 0"><span>Not applicable</span><b aria-label="Not applicable · 0">0</b></span><a class="shared-ref" href="#example-log" aria-label="Shared finding in requestLog">1 shared ↑</a><span class="unknown" aria-label="0 shared findings">0</span><span class="category">Input Validation +1</span></summary>
 <div class="detail"><div class="detail-head"><b>4 grouped results · 4 evidence records · 2 analysis gaps</b><a target="_blank" rel="noopener" href="../../../../docs/samples/juice-shop/findings.html#entry:v1:006fce1c2aa41296c6dcdde674d00c1f721739ec73d3f38b64f7414299fcdf2d">Open original entry ↗</a></div>
 <div class="entry-meta"><span>Entry declaration <code>server.ts:432</code></span><span>Input Validation · Weak Password Hash</span></div><details id="op-entry:v1:006fce1c2aa41296c6dcdde674d00c1f721739ec73d3f38b64f7414299fcdf2d-1" class="operation" data-start="41" data-end="41">
 <summary class="op-title"><span class="op-caret" aria-hidden="true"></span><span class="pill c0">Vulnerable</span><span class="op-label">Weak password hash supported by source analysis</span><code class="op-address">lib/insecurity.ts:41</code></summary>
@@ -310,8 +317,8 @@ body[data-layout=c] .op-body .op-meta strong{width:100%}
 <div class="op-body">
 <div class="op-code"><div class="op-meta"><strong>Observed operation</strong><code>routes/userProfile.ts:34</code></div>
 <pre aria-label="Source excerpt"><code><span class="op-line"><span class="gutter" aria-label="Line 34">34</span><span class="op-text">req.cookies.token</span></span></code></pre></div>
-<div class="why"><h4>Assessment</h4><p>Scan identified a request field used by the handler. Review it against the route&#x27;s actual business requirements, separately from database protection.</p><div class="op-notes"><div><b>Input validation</b><p>The value reaches a call or middleware whose validation effect has not been established. Inspect the actual check and whether it runs before this use. Evidence: applicable middleware reads req.cookies.token; whether that check keeps the value out of query structure is unresolved</p></div><div><b>Protection at this use</b><p>Not established from the supplied evidence.</p></div></div></div></div></details></div></details><details class="item record" id="entry:v1:ebfb33a6f41771f74c123245958aab930f5e9f5b70c19fe465dc90e60d8134cc" data-name="POST /dataerasure" data-loc="routes/dataErasure.ts:74" data-categories="Path Traversal" data-counts="2,0,0,0,0,0" data-shared-owner="requestLog" data-position="3">
-<summary class="grid"><span class="name"><code>POST /dataerasure</code><small>routes/dataErasure.ts:74</small></span><span class="score c0" title="Vulnerable · 2"><span>Vulnerable</span><b aria-label="Vulnerable · 2">2</b></span><span class="score zero" title="Exposed · 0"><span>Exposed</span><b aria-label="Exposed · 0">0</b></span><span class="score zero" title="Poor practice · 0"><span>Poor practice</span><b aria-label="Poor practice · 0">0</b></span><span class="score zero" title="Review · 0"><span>Review</span><b aria-label="Review · 0">0</b></span><span class="score zero" title="Protected · 0"><span>Protected</span><b aria-label="Protected · 0">0</b></span><span class="score zero" title="Not applicable · 0"><span>Not applicable</span><b aria-label="Not applicable · 0">0</b></span><a class="shared-ref" href="#example-log" aria-label="Shared finding in requestLog">1 shared ↑</a><span class="unknown" aria-label="0 shared findings">0</span><span class="category">Path Traversal</span></summary>
+<div class="why"><h4>Assessment</h4><p>Scan identified a request field used by the handler. Review it against the route&#x27;s actual business requirements, separately from database protection.</p><div class="op-notes"><div><b>Input validation</b><p>The value reaches a call or middleware whose validation effect has not been established. Inspect the actual check and whether it runs before this use. Evidence: applicable middleware reads req.cookies.token; whether that check keeps the value out of query structure is unresolved</p></div><div><b>Protection at this use</b><p>Not established from the supplied evidence.</p></div></div></div></div></details></div></details><details class="item record" id="entry:v1:ebfb33a6f41771f74c123245958aab930f5e9f5b70c19fe465dc90e60d8134cc" data-name="POST /dataerasure" data-loc="routes/dataErasure.ts:74" data-categories="Path Traversal" data-counts="2,0,0,0,0,0" data-position="3">
+<summary class="grid"><span class="name"><code>POST /dataerasure</code><small>routes/dataErasure.ts:74</small></span><span class="score c0" title="Vulnerable · 2"><span>Vulnerable</span><b aria-label="Vulnerable · 2">2</b></span><span class="score zero" title="Exposed · 0"><span>Exposed</span><b aria-label="Exposed · 0">0</b></span><span class="score zero" title="Poor practice · 0"><span>Poor practice</span><b aria-label="Poor practice · 0">0</b></span><span class="score zero" title="Review · 0"><span>Review</span><b aria-label="Review · 0">0</b></span><span class="score zero" title="Protected · 0"><span>Protected</span><b aria-label="Protected · 0">0</b></span><span class="score zero" title="Not applicable · 0"><span>Not applicable</span><b aria-label="Not applicable · 0">0</b></span><span class="unknown" aria-label="0 shared findings">0</span><span class="category">Path Traversal</span></summary>
 <div class="detail"><div class="detail-head"><b>2 grouped results · 5 evidence records · 1 analysis gaps</b><a target="_blank" rel="noopener" href="../../../../docs/samples/juice-shop/findings.html#entry:v1:ebfb33a6f41771f74c123245958aab930f5e9f5b70c19fe465dc90e60d8134cc">Open original entry ↗</a></div>
 <div class="entry-meta"><span>Entry declaration <code>routes/dataErasure.ts:74</code></span><span>Path Traversal</span></div><details id="op-entry:v1:ebfb33a6f41771f74c123245958aab930f5e9f5b70c19fe465dc90e60d8134cc-1" class="operation" data-start="107" data-end="118">
 <summary class="op-title"><span class="op-caret" aria-hidden="true"></span><span class="pill c0">Vulnerable</span><span class="op-label">Path traversal supported by source analysis</span><code class="op-address">routes/dataErasure.ts:107–118</code></summary>
@@ -1875,7 +1882,7 @@ body[data-layout=c] .op-body .op-meta strong{width:100%}
 <footer><a href="#top">Back to top ↑</a>Shared findings count once on their owning card. Expand an entry to view its evidence.</footer>
 </main>
 <script>const one=(q,node=document)=>node.querySelector(q),many=(q,node=document)=>[...node.querySelectorAll(q)];
-const lists=new Map(),server=one('#server'),panel=one('#server-requestLog');
+const lists=new Map(),server=one('#server'),panel=one('#requestLog-filter');
 const header=one('header');
 const measure=()=>{
  document.documentElement.style.setProperty('--header-h',header.offsetHeight+'px');
@@ -1941,14 +1948,10 @@ for(const section of many('.listing')){
 }
 function go(){
  const hash=location.hash.slice(1);
- if(hash==='server-requestLog'||hash==='example-entry'){
+ if(hash==='server-requestLog'){
    scopeRoutes(true);
    server.scrollIntoView({block:'start'});
    panel.focus({preventScroll:true});
-   if(hash==='example-entry'){
-     const first=one('#server .record:not([hidden])');
-     first.open=true;one('summary',first).focus({preventScroll:true});
-   }
    return;
  }
  const t=document.getElementById(hash);if(!t)return;
@@ -1958,6 +1961,7 @@ function go(){
  if(t.matches('details')){t.open=true;one('summary',t).focus({preventScroll:true})}
  t.scrollIntoView({block:'start'});
 }
+one('#repair-two').addEventListener('click',()=>scopeRoutes(true));
 document.body.classList.add('live');
 addEventListener('hashchange',go);document.addEventListener('click',e=>{let a=e.target.closest('a');if(a&&a.getAttribute('href')===location.hash)requestAnimationFrame(go)});go();
 

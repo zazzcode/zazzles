@@ -153,7 +153,7 @@ predecessor. Use the project history’s run order and recorded predecessor ID. 
   from `bec66600`. The published sample’s `metadata.json` identifies that capture as `previous`.
   Both reports are dated December 3. The filename includes a prefix of the previous published JSON
   digest to distinguish these fixtures. Production identity comes from the run history.
-- **Acceptance** · With A, B and C in one project, B always opens A, C opens B and A has no link.
+- **350.29** · Run `TestPreviousReportLink` and `TestReportWithoutHistory`. With A, B and C in one project, B always opens A, C opens B and A has no link.
   Repeat with two runs on the same day, an interleaved second project, a moved local folder and
   an unavailable predecessor. Exercise enterprise resolution separately when that store is available.
   In P render a link only for a trusted predecessor provided by the publisher. Test with a supplied
@@ -172,7 +172,10 @@ a shared function. Step 07 repeats this with registered middleware.
    outcome filters narrow the linked set. Sorting and paging preserve it. Keep the browser table,
    full-report totals, individual findings, ranks and Agent selection unchanged.
 3. Each affected entry links back to its shared finding. The entry with two vulnerabilities keeps
-   both in its own row. The shared exposure adds no entry-specific count. **Return to middleware**
+   both in its own row. **Start here** links repair 2 directly to `POST /api/Feedbacks` by stable entry ID.
+   It wins the global tie among equal-priority local items by ID. Repeat with a different table
+   sort, then disable scripts and follow the ten-route roster and both start links by fragment.
+   The shared exposure adds no entry-specific count. **Return to middleware**
    opens and focuses the originating card while retaining the route filter. **Clear filter** restores
    the full route inventory. Test no matches, repeat visits, keyboard navigation and narrow screens.
 4. For browser callers use the corresponding browser table and count its entries separately.

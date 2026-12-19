@@ -101,7 +101,9 @@ in generated reports.
   scope where applicable. Omit severity badges from the list. Put a single overall badge
   beside the position and navigation in the selected detail header. Use the highest
   recorded severity for an instance or package and the advisory's own severity for an
-  advisory. Keep aggregate counts on proposed changes separate from individual severities.
+  advisory. In the proposed change pane, show **Severity by instance** with four labelled
+  counts, including zeros. Read the selected change's summary counts. Never assign one severity
+  to the whole change or repeat its counts in the split list.
 - Use the same installed location heading, package link, dark path block and plan coverage
   row for a decision and its matching instance. Keep **Why it remains**, **Next decision**
   and **Related evidence** visible in the decision pane. Place the raw evidence reference
@@ -115,6 +117,8 @@ in generated reports.
   alias. Link to the full advisory record. Keep the title and severity visible there as well.
   Use the saved advisory index. Never substitute the package's highest severity for each advisory.
   Keep severity available in the single-result heading, cards, expandable rows and print.
+  Include advisory severities in the underlying decision and instance records so each label
+  remains available without scripts and when print suppresses the split pane.
 - On narrow screens stack the detail below the list and provide **Back to list** with focus
   restored to the selected item. Preserve selection across paging and keep the selected row visible.
   With one match omit redundant list controls. With zero matches remove stale detail.
@@ -432,7 +436,8 @@ run, derive live support claims or use the historical HTML as a renderer input.
 
 In each layout follow **Lockfile refresh → Root step 2 → View 18 instances**. Verify the
 18 of 57 filtered installations across 17 package records, including 2 critical, 13 high,
-3 moderate and 0 low. Follow an advisory and return. Clear the filter to restore all 57.
+3 moderate and 0 low. In split view check the same breakdown in the change pane. Select
+Frontend step 2 and confirm 1 critical, 0 high, 2 moderate and 0 low. Follow an advisory and return. Clear the filter to restore all 57.
 Open **Refactor likely** for eight actions. Check the runtime prerequisite before interpreting
 the projections. The saved Node.js 22.0.0 baseline and 24.x plan assumption describe this run only.
 Use separate saved fixtures for complete lifecycle evidence, no candidates and no advisories.
@@ -465,7 +470,7 @@ and the following sequence in one reporting PR after shared components land.
 | A20.2 | Add `TestAuditReportCountingUnits` for the fixture above, shared owners, repeated IDs, multiple versions, no plan, no findings and runtime-only evidence. Run `TestReportTableMatchesRecords` and `TestLifecycleReplay`. |
 | A20.3 | Keep `TestReportFirstScreenOrderAndBudget`, `TestFirstScreenBudgetRejectsRowDetail`, `TestReportFirstScreenWithoutScript`, `TestReportRendersOnce` and `TestReportSizeBudget` effective. Adapt markup assertions while retaining limits and the negative control. |
 | A20.4 | Run `TestEvidenceParityAndDisclosure` and `TestComparisonEvidenceParityAndDisclosure`. Check escaping, local references, redaction and offline resources. Verify comparison output contains no scripts or external URLs. |
-| A20.5 | Exercise five lists × three views in a browser. In split view compare hbs in both sections and verify the mixed severities for handlebars. Check that no list badge repeats the detail header. Verify both crypto-js advisories open after navigation and filtering to one instance. Verify manual collapse, linked records and unchanged row and card defaults. Check links, keyboard, 320 px through desktop, 200% zoom, hover contrast, print, disabled scripts, one and zero matches, filtered paging and return focus. Include screenshots and reproducible steps. |
+| A20.5 | Exercise five lists × three views in a browser. In split view compare hbs in both sections and verify the mixed severities for handlebars. Print handlebars before and after filtering to one instance. Expect Critical, Critical and Moderate both times. Verify each proposed change’s four counts against its summary. Keep the split list free of severity badges. Verify both crypto-js advisories open after navigation and filtering to one instance. Verify manual collapse, linked records and unchanged row and card defaults. Check links, keyboard, 320 px through desktop, 200% zoom, hover contrast, print, disabled scripts, one and zero matches, filtered paging and return focus. Include screenshots and reproducible steps. |
 | A20.6 | Add `TestAuditProposedPlanDetails` for full and partial major-upgrade coverage, grouped overrides, unselected alternatives, missing reasons and agent ownership. Assert 4 + 2 + 1 distinct remaining instances in the fixture, stable back-links and no application writes. |
 | A20.7 | Add `TestAuditPlanPhases`. Reconcile 55 rows, 11 steps with additional coverage, 50 covered instances and eight distinct refactor rows. Check project-specific links, groups, filtering, multiple flagged members in one group, a flagged alternative only, a missing plan and totals with scripts off. |
 | A20.8 | Verify four mixed advisory IDs, exact backlinks for each location, seven distinct decisions and four version deprecations. Test the 365-day boundary, prereleases, missing metadata and a recent upstream release with an old locked version. Keep maintenance outside advisory counts. |

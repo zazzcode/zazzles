@@ -29,6 +29,8 @@ and [Audit 20](README.md) as the implementation contract. Keep the full checkout
   57 instances and 55 saved rows. Eight proposed changes are flagged **Refactor likely**.
 - Follow each grouped change to its filtered records. Root step 2 covers 18 instances across
   17 package records. Check the four package links yield 17, 15, 3 and 4 records respectively.
+  In the split detail check the four severity counts for Root step 2 (2, 13, 3, 0) and
+  Frontend step 2 (1, 0, 2, 0), in Critical to Low order.
   Confirm cross-project installations are identifiable. Print only the matching changes once.
 - Inspect [crypto-js in split view](juice-shop-audit.html?view=split#instance-c-4715cbcb8f).
   Both advisories start open as a group. Verify individual severity, title and ID, navigation,
@@ -36,7 +38,8 @@ and [Audit 20](README.md) as the implementation contract. Keep the full checkout
 - Compare [hbs under Needs a decision](juice-shop-audit.html?view=split#l-c0dbea43d0) with
   its affected instance and package. Keep the split list free of severity badges. Verify one
   badge in the detail header and one per advisory. Check the two Critical and one Moderate
-  advisories for handlebars 4.7.9, including after filtering.
+  advisories for handlebars 4.7.9 on screen and in print with one and multiple results.
+  Verify the same per-advisory labels with scripts disabled.
 - Verify **Coverage & limitations** and **Run settings** against Scan. Supply generated examples
   of all three layouts, a static comparison, test results, documentation and any remaining gaps.
   The mockup cannot establish production parity.

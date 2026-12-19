@@ -25,8 +25,10 @@ finding exists. It cannot add work to the scan.
 
 1. List the settings and shared places with `scan-index`, schema
    `zazzles.agent.scan-index/v1`, `capture` and `kinds: ["card","setting"]`.
-   The lines are in repair order. The order helps to plan; it decides and
-   closes nothing.
+   Read every page before planning. Each page holds up to 256 lines. Repeat
+   `scan-index` with the same `capture` and `kinds`, passing `next_cursor` as
+   `cursor` until `next_cursor` is null. The lines are in repair order.
+   The order helps to plan; it decides and closes nothing.
 2. Take a work ID: one of a card's `problems`, one of a setting's
    `work_ids`, or an item of the intake for a route's own problem.
 3. Request `scan-packet` with the schema `zazzles.agent.scan-packet/v2`,

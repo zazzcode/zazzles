@@ -3,6 +3,10 @@
 Shared code in Code Scan results · A · 2026-12-16. The project owner is the deliverable
 owner. One tracked contract, one draft from `report-packet` to `stage`, human merge only. Lead with bounded contributors, local series log, no tracker.
 
+The packet built in step 05 has five outcomes. [Issue 350](350-result-columns.md#4-decisions)
+extends it with `exposed` after this step. Its contract governs all subsequent counts, `worst` and repair
+priority. References to future registration and card rules below use the post-350 numbering.
+
 ## 0. Capability
 
 ### Why we need this
@@ -44,8 +48,8 @@ adds a fourth, `route_gap`, a route that lacks a function its similar routes hav
    are the distinct entries that reached it (the roster), together with the entries that
    [07](07-middleware-report.md#4-decisions) counts behind the innermost registered
    definition that holds it (ties, and a group chosen by the model after 08). Ties and a
-   model group count for the home from rule 4 on; a build reads only its own rule, so a
-   report of rule 3 under a rule 4 build is a report of another version (rescan,
+   model group count for the home from rule 5 on; a build reads only its own rule, so a
+   report of rule 4 under a rule 5 build is a report of another version (rescan,
    [design 2.5](design.md#25-identity-validation-and-compatibility)). Which operations are eligible is
    one definition, in [design 2.5](design.md#25-identity-validation-and-compatibility).
 4. A card is always a place: the operation's own function (`card:v1:` of its `function_id`),
@@ -193,7 +197,7 @@ installed guides keep every sentence that the existing install tests pin.
   first writer. Reason · the shape is neutral and has no list of framework phases. Its details
   follow the free measurement of 06. A shape fixed now would be fixed before it is measured.
   The installed guide and the binary ship together, so a client of this step never meets a
-  value that is not null. Admit the rule 3 notice of [07](07-middleware-report.md#4-decisions)
+  value that is not null. Admit the rule 4 notice of [07](07-middleware-report.md#4-decisions)
   from the outset. A report of another version gets the one message of [design 2.5](design.md#25-identity-validation-and-compatibility). Use the same term for unrecorded facts throughout.
 - **Optional keys and values that 07 adds.** The four reserved fields stay as they are. Step
   07 also adds, in the change that first writes them, keys and values that this step does
@@ -206,7 +210,7 @@ installed guides keep every sentence that the existing install tests pin.
 - **Carry the impact** ([design](design.md#impact-what-to-repair-first)). Each `cards`,
   `applications` and `setting_groups` row has `entries_total` and an `outcomes` object with
   distinct entries for each outcome over the full recorded roster, keyed by the five count keys
-  of `scanmeaning` ([issue 350](https://github.com/zazzcode/zazzles/issues/350)): `vulnerable`, `poor_practice`, `review`,
+  of `scanmeaning` at step 05: `vulnerable`, `poor_practice`, `review`,
   `protected` and `not_applicable`; raw statuses stay on packets and member rows, each entry counted once by
   its worst outcome there. **One meaning per key:** `entries_total` of a `cards` row is the
   same union as on its `repair_order` item; the roster and tie counts live only in
@@ -214,7 +218,7 @@ installed guides keep every sentence that the existing install tests pin.
   `entry_sources` is an object from entry ID to a sorted list of `model`, `roster` and
   `ties`, holding only the entries that are not roster-only, for example
   `{"e7":["ties"],"e9":["roster","ties"]}`; it is `{}` in this step and on any report
-  without rule 4; `outcomes` cover the roster
+  without rule 5; `outcomes` cover the roster
   entries only, because a tied entry has no result of its own, so their sum can be below
   `entries_total`. A mixed roster adds `kinds` with distinct entries for each entry
   kind. Each `cards` row also has `problems` ([design](design.md#agent-packet)): one row for
@@ -301,7 +305,7 @@ installed guides keep every sentence that the existing install tests pin.
   `types`, the sorted distinct primary type IDs of its records (the primary type of 03,
   `PrimaryType` of [design 2](design.md#2-data-contract): `type_ids[0]`, else the kind of the declared
   check, else the kind of the use; the type of `zazzlesProblem/v1`), `vulnerable`, `poor_practice`, `review`, `protected` and
-  `not_applicable`, its problems by worst outcome (the page's count Findings is the first two together until issue 350 splits it), and `kinds` when the
+  `not_applicable`, its problems by worst outcome (the page's count Findings is the first two together until issue 350 adds Exposed and splits it), and `kinds` when the
   callers are mixed. Words such as “check answer for SQL injection” take the saved label of the
   type (`finding_types[].label`); no record saves a family, and the Agent holds no table of
   families. `repair_rank` is the line's place, from 1, in the
@@ -395,7 +399,7 @@ installed guides keep every sentence that the existing install tests pin.
   | `source` | Saved fact | Span hashed | `runs` for an entry |
   | --- | --- | --- | --- |
   | `access` | A source of the entry's recorded access | The source's saved span and digest | `runs_here` |
-  | `registration`, from 07 | A rule 3 row tied to the entry | The row's site span and digest | By the placement table of [07](07-middleware-report.md#4-decisions) |
+  | `registration`, from 07 | A rule 4 row tied to the entry | The row's site span and digest | By the placement table of [07](07-middleware-report.md#4-decisions) |
 
   In this step the lines are the entry's recorded access sources only; 07 adds the source
   `registration`. The controls recorded on an invocation (`invoked_callable`,
@@ -737,3 +741,6 @@ an item with its member row and does not recompute a context row. Section 3 name
 
 2026-12-18 · Review pass 2 of the pull request · Section 4: `siblings_omitted` is gone, because it
 could only be 0. `TestPacketCutLists` holds `context_complete` to each cut list alone.
+
+2026-12-19 · [Issue 350](350-result-columns.md#4-decisions) reserves rule 3 for six outcomes.
+Registration checks use rule 4 and cards based on ties use rule 5. Historical review notes retain their original numbering.

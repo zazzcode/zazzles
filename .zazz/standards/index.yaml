@@ -38,8 +38,15 @@ standards:
         - scan/
         - docs/scan/
         - .zazz/specifications/scan/
-        - agent/assets/remediate/references/
+        - .zazz/specifications/report-shared-code-middleware/
+        - .zazz/specifications/agent/result-outcomes/
+        - internal/scanmeaning/
+        - agent/internal/codescan/
+        - agent/internal/review/
+        - agent/assets/remediate/
+        - agent/install/
       activities:
+        - changing Code Scan outcomes, review actions or their installed guidance
         - adding or changing detection, records, connectors or facts in Code Scan
         - writing or changing a judge request, question or answer choices
         - changing saved fields, schemas, the packet or another saved-record contract

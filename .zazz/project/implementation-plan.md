@@ -45,6 +45,18 @@ Each item starts when the owner assigns it.
 
 ### Repairing Code Scan findings
 
+**Planned on 2026-12-19 · Sensitive Data Exposure.** Apply the [outcome standard](../standards/scan-design.md#one-outcome-for-each-claim)
+from existing detection evidence to reports and the installed remediation skill. [Issue 350](https://github.com/zazzcode/zazzles/issues/350)
+adds Exposed alongside Vulnerable at the highest repair priority. Track this work in delivery order.
+
+| Stage | Contract | Exit condition |
+| --- | --- | --- |
+| After the step 05 packet | [Code Scan plan](../specifications/scan/result-outcomes/README.md) and [shared contract](../specifications/report-shared-code-middleware/350-result-columns.md) | The six outcomes agree across records, reports, SARIF, manifests, Agent queries and review. The installed skill can act on a new exposure. |
+| Checkpoint | [Comparison rules](../specifications/report-shared-code-middleware/350-result-columns.md#comparison-with-the-parent) | Every reclassification is accounted for. The owner decides the timing of middleware and the sample refresh. |
+| Remediation session | [Agent plan and verification](../specifications/agent/result-outcomes/README.md) | Both installed skill copies, strategy guidance, review history and independent verification pass the end-to-end cases on install and refresh. |
+
+The reporting checkpoint does not complete the remediation session. The following work retains its own scope.
+
 | Work | Not started |
 |---|---|
 | [Strategy series](../specifications/scan/remediation-strategies/README.md#where-things-stand) | Middleware definitions and the design test |

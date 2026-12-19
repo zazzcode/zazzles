@@ -35,6 +35,9 @@ Nothing else restates the loop. Reasons, and the rejected `.zazzles/workflow/` d
 
 ## The loop in brief
 
+For status selection, proof and owner reports after issue 350, use the
+[result outcomes contract](../result-outcomes/01-installed-workflow.md#4-decisions).
+
 1. Prepare: install or refresh, read the team settings, restore the review log from its named place.
 2. Full judged scan in a self-contained full clone at the exact commit; with Audit evidence, the dependency loop first.
 3. Map: work list, triage, strategies, shared places from the report; the lead writes the run plan.

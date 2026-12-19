@@ -74,7 +74,7 @@ strategy and exact model request. Preserve verification per item. No paid calls,
 manifest keys or changes to comparison identity. Work IDs are stable on identical input bytes.
 This specification **supersedes section 7 of the original shared-code specification**,
 including its deferred 06c references and AC-M1 through AC-M4. Keep implemented 06a and
-06b. Rule 2 already carries cards. Rule 3 adds `shared_code.registrations` and
+06b. Rule 3 already carries cards and the six counts of [issue 350](350-result-columns.md#4-decisions). Rule 4 adds `shared_code.registrations` and
 `shared_code.objects`. No new entry, use, problem, status, model evidence, access decision,
 stage or SARIF result. A registration never feeds `EntryAccess`, controls, gaps or a request.
 
@@ -125,12 +125,12 @@ one line of why. M means modify and N means new.
 | N | `scan/internal/{langjs,langpy,langphp}/{registrations,registrations_test}.go` | What each language's syntax supplies: the value lines, the receiver, the marks and inline functions. |
 | M | `scan/internal/{langjs,langpy,langphp}/function_uses.go` | Give the lines that are already collected for a function, without the start at a dangerous call. |
 | M | `A/function_mentions.go` | Find a full name in text for the definitions of this step. |
-| N | `A/{registrations,registrations_test}.go`, `C/{wire_registrations,wire_registrations_test}.go` | Rule 3 types, relations and both validators. |
-| M | `A/{analysis,report_entries,shared_code,shared_code_check,shared_code_test}.go`, `scan/internal/parse/assemble.go` | Transport, merge, selection and the rule 3 check. |
+| N | `A/{registrations,registrations_test}.go`, `C/{wire_registrations,wire_registrations_test}.go` | Rule 4 types, relations and both validators. |
+| M | `A/{analysis,report_entries,shared_code,shared_code_check,shared_code_test}.go`, `scan/internal/parse/assemble.go` | Transport, merge, selection and the rule 4 check. |
 | M | `A/{saved.go,saved_wire.go,saved_schema_test.go}`, `C/{wire_scan.go,wire_report.go,shared_code.go,wire_shape_test.go}` | Native presence, reference accounting, schema and independent Agent validation. |
 | N | `scan/internal/langjs/registrations_readers.go` | Last phase: pass on what the existing Express and Next.js readers already know. |
 | M | `scan/internal/langjs/{middleware_context,express_access,router_mounts,next_config}.go` | Expose those existing facts. No new reading rule. |
-| M | `docs/scan/schema/zazzles.scan.findings.v4.schema.json`, `docs/scan/findings-schema.md`, `.zazz/architecture/saved-results.md` | The rule 3 fields, required under rule 3, and the version condition; a report of another rule gets the rescan message ([design 2.5](design.md#25-identity-validation-and-compatibility)). |
+| M | `docs/scan/schema/zazzles.scan.findings.v4.schema.json`, `docs/scan/findings-schema.md`, `.zazz/architecture/saved-results.md` | The rule 4 fields, required under rule 4, and the version condition; a report of another rule gets the rescan message ([design 2.5](design.md#25-identity-validation-and-compatibility)). |
 | N | `scan/cli/registrations_test.go`, `scan/cli/testdata/registrations/` | The blind fixtures, the journeys and the capture. |
 | M | `scan/cli/{shared_code_test.go,architecture_baseline_test.go,shared_helper_test.go,strategy_test.go}`, `scan/internal/judge/outbound_components_test.go` | Isolate additive bytes and keep old controls. Only affected captures in `scan/cli/testdata/{shared-code-capture/,strategy-capture/,architecture-baseline.json}` may change. |
 
@@ -319,13 +319,13 @@ the affected section and change log before a material change. A cost signal alon
 | --- | --- | --- |
 | 06.1 | The three blind fixtures, with invented interface names, give exactly their expected rows, objects and ties in all three languages. | `TestRegistrationsBlindFixtures` |
 | 06.2 | Each collection case and each tie has a positive and a negative example in each language: a called factory, an inline function, a mark through an object, a mark on a handler's class, a base class or interface, a full name in a list of strings and in a file that is no program. Each of the three exclusions of the first case gives no row: the definition, an import or export, a call whose result is not handed over. An equal word that is no full name gives no row. An entry's own handler gives no row at its registration line, also when one handler serves two registrations or is also handed to the object. A marked controller class with two routes gives no row, and a guard class named in a mark on it gives one, tied to both routes. An inline callback inside an inline handler gives no row. A value handed over inside the body of a setup function gives a row, and so does one inside the body of a function entry that is a setup function, with no tie to that entry. A guard named in a mark on a resolver method inside a marked resolver class gives a row tied to that resolver. The PHP attribute form `#[UseGuard(AuthGuard::class)]` gives a row for `AuthGuard`. Two function entries handed to one object are tied neither to each other nor to themselves, and a definition on that object that is no entry is tied to both. | `TestRegistrationLines`, `TestRegistrationTies` |
-| 06.3 | Identical original IDs, statuses, request bytes, access, gaps, stages, evidence and rule 2 card links on the same inputs. | `TestRegistrationsChangeNothingElse` |
+| 06.3 | Identical original IDs, statuses, request bytes, access, gaps, stages, evidence and rule 3 card links on the same inputs. | `TestRegistrationsChangeNothingElse` |
 | 06.4 | Untied rows appear only for a definition that the project never calls and only for lines that pass the span rule: none inside a handler or inside a class or object whose methods are entries, none for a definition that holds the handler of an entry with a registration of its own. A function entry handed to an object with no other entries gives an untied row. A function entry's line with no object gives none. Budgets cut in source order and every cut is counted. Each limit of the closed list is produced by one fixture. | `TestRegistrationBudgets`, `TestRegistrationLimits` |
-| 06.5 | Both readers accept an empty and a valid rule 3 and reject each mutation of ID, digest, reference, order, duplicate, unknown kind, unknown limit and stray field, and each invalid `placement`: a `group` with `reach` not `group`, a `group` from the source `reader`, and an unknown `by`, `kind`, `object_id` or `path`. A report of another rule gets the rescan message of [design 2.5](design.md#25-identity-validation-and-compatibility); this step adds no notice for one. | `TestSharedCodeRegistrations`, existing `TestReadSharedCode` |
+| 06.5 | Both readers accept an empty and a valid rule 4 and reject each mutation of ID, digest, reference, order, duplicate, unknown kind, unknown limit and stray field, and each invalid `placement`: a `group` with `reach` not `group`, a `group` from the source `reader`, and an unknown `by`, `kind`, `object_id` or `path`. A report of another rule gets the rescan message of [design 2.5](design.md#25-identity-validation-and-compatibility); this step adds no notice for one. | `TestSharedCodeRegistrations`, existing `TestReadSharedCode` |
 | 06.6 | With the readers of the last phase turned off, the Express fixture keeps every row and tie and loses only `placement`. With them on, order and mount reach equal what the access evidence already records. The Next.js project file gives one row of kind `reader`. No existing stage or access result changes. | `TestRegistrationReaders` |
 | 06.7 | The free measurement of section 7 passed before the saved shape was built, and its table is in the pull request. The held-out result passed under the rule of the [held-out check](00-performance.md#held-out-check), or the pull request says “held out: failed” or “not held out”. Neither of the two is a pass: acceptance then needs the owner's recorded word, and no guide calls the design general. | Measurement record and [held-out check](00-performance.md#held-out-check) |
 | 06.8 | The collector in `scan/internal/parse/registrations.go` and the three language files `scan/internal/{langjs,langpy,langphp}/registrations.go` name no framework, queue or library. `registrations_readers.go` is the one bridge to the existing readers. It adds no reading rule, is outside the test and is checked by review. | `TestRegistrationCollectorNamesNothing` and review |
-| 06.9 | A rule 3 report gives the same HTML, text, SARIF, v1 packet and v2 packet as the rule 2 report of the same scan, byte for byte, apart from the rule number where an output prints it. The readers of 03 to 05 accept rule 3 as known and withhold no card membership. A version check that must change is changed in `A/shared_code_check.go` or `C/shared_code.go`, already listed in section 3. A check found elsewhere is added to section 3 before it changes. | `TestRegistrationsOutputsUnchanged` |
+| 06.9 | A rule 4 report gives the same HTML, text, SARIF, v1 packet and v2 packet as the rule 3 report of the same scan, byte for byte, apart from the rule number where an output prints it. The readers of 03 to 05 accept rule 4 as known and withhold no card membership. A version check that must change is changed in `A/shared_code_check.go` or `C/shared_code.go`, already listed in section 3. A check found elsewhere is added to section 3 before it changes. | `TestRegistrationsOutputsUnchanged` |
 | 06.D | A reader of the JSON reference can find the registrations of one function and tell a tie from a call. | [User guide walkthrough](README.md#user-guide-walkthrough) 06 |
 | 06.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 06.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
@@ -448,7 +448,7 @@ the blind fixtures. Stop and report to the owner when a language lacks it.
 
 1. Commit the blind fixtures and their expected rows. Write the hand inventory. Pin the prior binary and reports.
 2. Build the three cases and the two ties as far as a listing. Run the free measurement, with the five points and the count of the widened object rule. Stop on a failed point.
-3. Add rule 3, the schema and the two independent readers together. Replay mutation and old cases.
+3. Add rule 4, the schema and the two independent readers together. Replay mutation and old cases.
 4. Add selection, budgets and limits. Run parity on the pinned requests.
 5. Last phase: pass on the facts of the existing readers. Check the green boundary and the size.
 6. Run the performance checkpoint and the held-out check.
@@ -547,3 +547,6 @@ implementation gates.
 2026-12-18 · Owner direction · Older reports are not read (design 2.5): the rule 3 fields
 are required under rule 3, a report of another rule gets the rescan message, and 06.5 adds no
 notice for one.
+
+2026-12-19 · [Issue 350](350-result-columns.md#4-decisions) reserves rule 3 for six outcomes.
+Registration checks use rule 4 and cards based on ties use rule 5. Historical review notes retain their original numbering.

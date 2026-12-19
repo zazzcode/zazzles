@@ -6,6 +6,9 @@ explains the division of responsibility between the coding agent and Go tools.
 
 ## Delivery
 
+[Result outcomes](result-outcomes/README.md) connects the six Code Scan outcomes to review history,
+installed skills and independent verification. Start there for Sensitive Data Exposure work.
+
 Use the [acceptance matrix](framework-rebuild/acceptance.md) and
 [release checks](framework-rebuild/12-release.md) to identify
 unverified behavior. [Baseline intake](03-2-pilot-round-fixes.md) and

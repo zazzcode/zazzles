@@ -1,5 +1,9 @@
 # Shared code in Code Scan results and reports
 
+After step 05, [issue 350](350-result-columns.md) governs result labels, counts, repair ordering and
+SARIF. Earlier examples describe their original captures. The checkpoint uses the build of 350 C.
+[Issue 352 PR 3](352-current-reports-only.md#pr-3--listed-specified-later) supplies the later sample build.
+
 ## Why we need this
 
 **Show a shared problem once. From any route, show how that problem affects this caller.**
@@ -228,7 +232,8 @@ and caller membership.
 | [03 · Cards](03-shared-cards.md) | A different outcome can be hard to find under the first route. | Compute homes in memory using the first two steps. Keep the saved shared rule at 1. | HTML and text show the three totals, cards, caller evidence and route links. |
 | [04 · Saved cards](04-saved-cards-and-sarif.md) | Tools need the same membership and counts as the page. | Rule 2 publishes the same memberships. Both readers reject broken references and incomplete cards. | SARIF groups across outcomes and preserves caller detail. HTML uses validated saved membership. |
 | [05 · Packet](05-agent-packet.md) | Repeated peers obscure which callers need separate checks. | A v2 request brings homes, callers, scope and existing access facts into a compact response. Keep v1. | Installed guidance explains the evidence, limits and one-by-one checks. |
-| [06 · Registered functions](06-middleware.md) | A function can run for many entries that never call it. A reader for each framework is a list that never ends. | One collector for three languages saves the line, the object and the tie as rule 3. It names no framework. Existing readers add order where they already know it. | Nothing yet. The JSON reference explains the fields. |
+| [350 · Result columns](350-result-columns.md) | A proven disclosure can disappear into Poor practice. | Rule 3 adds six counts and one final status per claim. | Exposed and Vulnerable share repair priority and SARIF error severity. |
+| [06 · Registered functions](06-middleware.md) | A function can run for many entries that never call it. A reader for each framework is a list that never ends. | One collector for three languages saves the line, the object and the tie as rule 4. It names no framework. Existing readers add order where they already know it. | Nothing yet. The JSON reference explains the fields. |
 | [07 · Registered functions in the report](07-middleware-report.md) | A problem inside a registered function looks local, though many entries may stand behind it. | The v2 packet carries registrations, objects and the entries behind each function. | Still three parts. A registered function with a problem inside and known entries is a card. Route records show the functions registered for them and those that similar routes have. One repair list. |
 | [08 · Question, optional](08-registration-question.md) | Syntax cannot say whether a registered function runs. | One closed question to the decision model for each open row, measured first. No status from an answer. | “Runs before the handler (model answer)” and the entries it holds for. |
 | [09 · Headers and unknown settings](09-security-headers.md) | A proxy can set a header that the application never mentions. A server library that no reader knows can be told to be unsafe. | Outline for a separate decision, after 01. | One qualified settings result where warranted, with unknown deployment behavior visible. |
@@ -359,8 +364,9 @@ The rows after the two document rows describe future implementation only. Perfor
 | 03 | `report-cards` | `report-functions`, then `stage` | 27 | 02 | ID partition, impact order and accessible links | New HTML and text, old JSON membership and SARIF |
 | 04 | `report-card-index` | `report-cards` | 54 to 60 | 03 | Corruptions, SARIF membership and export parity | Rule 2 checked, old packet still usable |
 | 05 | `report-packet` | `stage` | 41 | 04 | Old and compact packets, impact counts, installed guidance | v2 available, registration fields null |
-| 06 | `report-registrations` | `report-packet` | 42 | 05, the checkpoint after 05, the collection of [issue 328](https://github.com/zazzcode/zazzles/issues/328) merged, the free measurement passed | Rule 3, the rescan message for another rule, blind fixtures, no framework name | Registrations saved and validated. No page change |
-| 07 | `report-middleware` | `report-registrations` | 48 | 06 | Wording of every state, homes by the rule of 05 section 0, saved cards by ties (rule 4), packet limits | Both audiences get registered functions on cards and routes, and the repair order |
+| [350](350-result-columns.md#review-model) | `report-columns-spec` then A, B, E, C, D1, D2 | `report-packet` | Per slice | 05 | Six outcomes and one saved protection answer | C supplies the checkpoint build |
+| 06 | `report-registrations` | `stage` after the approved predecessor | 42 | 350 and owner checkpoint approval, the collection of [issue 328](https://github.com/zazzcode/zazzles/issues/328) merged, the free measurement passed | Rule 4, the rescan message for another rule, blind fixtures, no framework name | Registrations saved and validated. No page change |
+| 07 | `report-middleware` | `report-registrations` | 48 | 06 | Wording of every state, homes by the rule of 05 section 0, saved cards by ties (rule 5), packet limits | Both audiences get registered functions on cards and routes, and the repair order |
 | 08, optional | `report-registration-question` | `stage` | 19 | 07 merged, the owner's request, the paid check passed | Request parity, no status from an answer | Open rows carry a model answer in judged scans |
 
 The base of a step is its parent's branch while the parent is open. Each pull request
@@ -374,9 +380,9 @@ own pull request of about eight files. Apply the base's cap and obtain owner agr
 a new slice. The withdrawn adapters needed three new pinned samples and about 34 files.
 The general plan needs neither.
 
-07 rose from 37 to 48 counted files with rule 4 (review pass 6): the writer, both
+07 rose from 37 to 48 counted files with rule 5 (review pass 6): the writer, both
 validators, the schema, the field guide, the architecture page and SARIF. That is below the
-size warning of 50. If it reaches the warning, its section 8 step 2, rule 4 with both
+size warning of 50. If it reaches the warning, its section 8 step 2, rule 5 with both
 readers, becomes its own pull request before the page, as the saved step of 04 and 06 does.
 
 04 rose from 49 to 54 to 60 counted files with its design check: the export path, the
@@ -392,7 +398,7 @@ producer tests, the architecture page and the contract correction.
 01 owns the first optional findings additions. 02 owns separate fields on the same schema
 and, stacked on 01, builds on its schema, fixtures and reader hunks without repeating them.
 Run both suites together. 03 owns the evaluator, 04 its saved encoding,
-05 the v2 packet, 06 rule 3, 07 its presentation, 08 the one question. Review the lower layer before stacking.
+05 the v2 packet, 350 rule 3, 06 rule 4, 07 rule 5 and its presentation, 08 the one question. Review the lower layer before stacking.
 If a parent has landed, base the child on updated `stage`. The single assigned lane is reused.
 Use [stack maintenance](../../docs/using-gh-stack.md#sync-versus-rebase) only for dependent work.
 Rebase unpublished children on the parent, then on `origin/stage` after it lands. For published
@@ -409,7 +415,8 @@ sequenceDiagram
     A->>R: 03 assign each record one home
     R->>V: 04 publish rule 2 membership
     V->>P: 05 compact packet by explicit request
-    A->>V: 06 rule 3, lines, objects and ties
+    R->>V: 350 rule 3, six outcomes
+    A->>V: 06 rule 4, lines, objects and ties
     V->>R: 07 registered functions on cards and routes, repair order
     V->>P: 07 registrations in the packet
     A-->>V: 08 optional, model answer on open rows
@@ -437,19 +444,19 @@ Decisions of 2026-12-17.
 | --- | --- |
 | 12 | An entry of any kind is a caller on a shared card: a route, a route known by its form, a function entry, a resolver. The card says “entries” and names the kinds when they are mixed. Reason · a function entry is a possible way in from outside, and in a framework that no reader knows it is how a queue handler or a resolver appears. |
 | 13 | Go names no framework, queue or library. It collects lines, and the decision model judges with a closed question. The adapters for Flask, Django and Symfony are withdrawn. Code for a kind of entry is allowed. Code for one provider is not. |
-| 14 | The report keeps three parts, as on the owner's mock-ups: settings, shared code, routes. Middleware is no part of its own. A flaw inside a middleware or protection is a shared code card with “Also used by” and “Similar routes without it”. A route without a function that most of its similar routes have is a route gap: a problem at that route with status Review, “found by comparison, not judged by the model”, counted in the route's Review count and never as Confirmed. A problem inside a registered function is on a card when two or more entries stand behind its operation, roster and ties joined; with fewer it stays at its entry. A registered function without a problem has no card: its facts stand on the route records and in the packet. One repair list. Saved rule 3, the packet, the counts and the order do not depend on the layout ([07](07-middleware-report.md#4-decisions)). |
+| 14 | The report keeps three parts, as on the owner's mock-ups: settings, shared code, routes. Middleware is no part of its own. A flaw inside a middleware or protection is a shared code card with “Also used by” and “Similar routes without it”. A route without a function that most of its similar routes have is a route gap: a problem at that route with status Review, “found by comparison, not judged by the model”, counted in the route's Review count and never as Confirmed. A problem inside a registered function is on a card when two or more entries stand behind its operation, roster and ties joined; with fewer it stays at its entry. A registered function without a problem has no card: its facts stand on the route records and in the packet. One repair list. Saved rule 4, the packet, the counts and the order do not depend on the layout ([07](07-middleware-report.md#4-decisions)). |
 | 15 | Every place that is repaired once for many entries shows how many entries stand behind it and their outcomes, in the report and in the packet, or says that the number is not established. The count orders the work, and an unknown count stands after known ones of the same outcome. Each caller is still checked. |
 | 16 | No application is held out. The NestJS development application is the main development example for Node.js with several services and GraphQL. Steps 06 and 08 follow the [held-out check](00-performance.md#held-out-check). |
 | 17 | The repair Agent keeps its query interface and gets more of it: selectors by card, registration, protection line and route gap, the `scan-index` command that lists them in pages, and pages for a selection of more than 256 items. It also gets a list of what to fix: `repair_order`, grouped by item and ordered as the report. There are four kinds: `setting`, one setting group, ranked first because one change covers the whole application, `card`, a shared place (a shared function, also one that is a registered function or middleware with a flaw), `route`, an entry's own problems, and `route_gap`. Each work ID is in exactly one item: the item of a record is its home (a setting record: its setting group or its single mount's entry, never a card; any other record: the page of an included file, the card of its place, or its entry). A registration is a fact about the entries behind a place and never an item. A protection is never a blanket: each record shows its own saved protection answer for its own claim, and a protection line shows only whether it runs for the entry. Which line protects a record is [issue 340](https://github.com/zazzcode/zazzles/issues/340). |
-| 18 | The three parts use the column header and expandable rows of the entries part, on one grid of eight columns. A shared row is one place and counts its problems once each, by the `zazzlesProblem/v1` key that SARIF and the packet use; callers are listed once for each place. Entry rows count only their own problems and show “Shown elsewhere” as their seventh column, in place of “Entries behind it”. Heading “Shared code and middleware”, then the entries part with its server / API and browser tables. Mixed callers read “5 entries · 3 routes · 2 browser”. The owner accepted the layout recommendation for the first implementation (2026-12-17); it can be tweaked later. |
-| 19 | Item = home of the record (Fable, owner-delegated, 2026-12-17). `repair_order`, the page rows, the index, the packet's `home` and the totals read one function of the record's own operation: a setting record goes to its setting group or its single mount's entry, never a card; any other record to the page of its included file, else the card of its place when two or more entries stand behind the operation, else its own entry. A registration is never an owner: its tied entries count behind the place. Step 07 saves a card for every eligible operation (rule 4, one definition in design 2.5), so SARIF and every reader follow the same saved card. Selectors and index lines are queries and may overlap. |
+| 18 | The three parts use the column header and expandable rows of the entries part, on one grid with the six outcome columns of [350](350-result-columns.md#what-the-six-columns-mean). A shared row is one place and counts its problems once each, by the `zazzlesProblem/v1` key that SARIF and the packet use; callers are listed once for each place. Entry rows count only their own problems and show “Shown elsewhere” in place of “Entries behind it”. Heading “Shared code and middleware”, then the entries part with its server / API and browser tables. Mixed callers read “5 entries · 3 routes · 2 browser”. The owner accepted the layout recommendation for the first implementation (2026-12-17); it can be tweaked later. |
+| 19 | Item = home of the record (Fable, owner-delegated, 2026-12-17). `repair_order`, the page rows, the index, the packet's `home` and the totals read one function of the record's own operation: a setting record goes to its setting group or its single mount's entry, never a card; any other record to the page of its included file, else the card of its place when two or more entries stand behind the operation, else its own entry. A registration is never an owner: its tied entries count behind the place. Step 07 saves a card for every eligible operation (rule 5, one definition in design 2.5), so SARIF and every reader follow the same saved card. Selectors and index lines are queries and may overlap. |
 
 
 Decision of 2026-12-18.
 
 | Decision | Consequence |
 | --- | --- |
-| 20 | Older reports are not read (owner, 2026-12-18: no backward compatibility for saved reports at this time). A reader given a report of another schema, presentation or `shared_code` rule says so and asks for a rescan; it never converts. New saved facts may be required. Unknown words inside a report of this build are still never rejected. The rule is in [scan design](../../standards/scan-design.md#saved-records-are-contracts) and [design 2.5](design.md#25-identity-validation-and-compatibility); issue 352 removes the existing compatibility code (its PRs 1a, 1b and 2 before step 05, PR 3 after the sample run). |
+| 20 | Older reports are not read (owner, 2026-12-18: no backward compatibility for saved reports at this time). A reader given a report of another schema, presentation or `shared_code` rule says so and asks for a rescan; it never converts. New saved facts may be required. Unknown words inside a report of this build are still never rejected. The rule is in [scan design](../../standards/scan-design.md#saved-records-are-contracts) and [design 2.5](design.md#25-identity-validation-and-compatibility); issue 352 removes the existing compatibility code (its PRs 1a, 1b and 2 before step 05, PR 3 built before the single approved sample run). |
 
 The owner confirmed decision 12 and decided decisions 14, 17 and 18 on 2026-12-17 and delegated decision 19 to the architect the same day. The held-out
 procedure of decision 16 is the architect's recommendation, recorded here for the owner's
@@ -476,12 +483,12 @@ peak memory even when an earlier implementation would have been acceptable.
 | Partial selection? | Count only the selection. State the selection and skipped families even for an empty result. |
 | Middleware without problems? | No card. Its facts stand on the route records it is tied to, folded where they are only context. Registration alone gives no verdict. |
 | Facts only, or a question to the model? | Facts first, in 06 and 07, with no request. The question is the optional step 08, measured before it is merged. Facts alone already show every registration that a line names. Only the model can say that a function runs in a framework nobody wrote a reader for. |
-| A problem inside a registered function? | Its home is the card of its function when two or more entries stand behind its operation, roster and ties joined (decision 19, from rule 4 on), otherwise its entry. A registration is a fact, never an owner. A tied entry is listed on the card once, by its source, and has no result of its own. |
+| A problem inside a registered function? | Its home is the card of its function when two or more entries stand behind its operation, roster and ties joined (decision 19, from rule 5 on), otherwise its entry. A registration is a fact, never an owner. A tied entry is listed on the card once, by its source, and has no result of its own. |
 | Existing readers that name a framework? | The Express and Next.js middleware readers and the GraphQL and gRPC entry readers in JavaScript stay as they are. They may fill the neutral fields with what they already know. This bundle neither extends nor removes them. |
 | Two including pages? | Use the ordinary shared rule because there is no unique owner. |
 | One card, one repair? | A card coordinates work. Work IDs, evidence and verification stay individual. |
 | Packet compatibility? | Explicit v2 alongside v1. New data cannot fit the closed v1 schema without breaking existing clients. |
-| Version conflict? | 04 takes rule 2. 06 takes rule 3 and supersedes the unbuilt 06c contract. 07 takes rule 4: a saved card for every eligible operation ([design 2.5](design.md#25-identity-validation-and-compatibility)). |
+| Version conflict? | 04 takes rule 2. 350 takes rule 3. 06 takes rule 4 and supersedes the unbuilt 06c contract. 07 takes rule 5: a saved card for every eligible operation ([design 2.5](design.md#25-identity-validation-and-compatibility)). |
 | Neighbor lists and caps? | One roster for each object and bounded examples. Compare only inside one object. Keep full membership in the report and state packet omissions. |
 | Held-out application? | None exists and none is claimed. The cost: nobody can yet say that the collection works on code it was not tuned for. Blind fixtures come first, the owner pins one real application before 06 is accepted, and its scan is judged by a rule written before it. Without it the result says “not held out”, which is no pass. |
 
@@ -509,6 +516,10 @@ design differs from a straightforward move of today's rows.
   relocation and verification roles. A report digest changes work IDs across captures.
 
 ## Rules for every implementation
+
+These rules govern steps 00–09. The interposed [350 contract](350-result-columns.md#2-invariants)
+permits only its enumerated status, wording, count and answer changes. Its [implementation plan](../scan/result-outcomes/README.md)
+defines the transfer to the installed skill.
 
 1. Preserve entry, invocation, use and finding IDs for the same source, statuses, assessments,
    strategies, evidence and exact model requests. Keep folds and links on disk. Compare
@@ -733,3 +744,6 @@ the words of an answer and whether the status is printed with them, which ends t
 passes 4, 7, 8 and 9; `TestProtectionWordsHaveMeaning` lives in `scan/internal/judge`, resolves
 types and takes the choices of a copied answer; the three package lists name the new package.
 With the fix the owner set decision 20: older reports are not read.
+
+2026-12-19 · [Issue 350](350-result-columns.md#4-decisions) reserves rule 3 for six outcomes.
+Registration checks use rule 4 and cards based on ties use rule 5. Historical review notes retain their original numbering.

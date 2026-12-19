@@ -4,9 +4,9 @@ Shared code in Code Scan results · A · 2026-12-16. The project owner is the de
 owner. One tracked contract, one draft from `report-packet` to `stage`, human merge only. Lead with bounded contributors, local series log, no tracker.
 
 The packet built in step 05 has five outcomes. [Issue 350](350-result-columns.md#4-decisions)
-extends it with `exposed` after this step. [350 P](350-result-columns.md#sequence-repairs-by-impact)
+extends it with `exposed` after this step. [350 P](350-repair-impact.md#sequence-repairs-by-impact)
 supersedes the kind-first rank and page-offset assertions of 05.12 and 05.16. Keep them as step 05
-baseline checks. Use full-report impact ranks for later projections. References to future registration and card rules below use the post-350 numbering.
+baseline checks. P also [adds route lines](350-repair-impact.md#discover-every-repair-from-the-package) to the paged index. Use full-report impact ranks for later projections. References to future registration and card rules below use the post-350 numbering.
 
 ## 0. Capability
 

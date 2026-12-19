@@ -48,8 +48,10 @@ or changes to customer-owned standards. No live scan is required for these tests
 - **Select from the packet.** Use the existing action and `repair_order`. The three repair outcomes include
   Exposed. Review remains investigation, Protected a control and Not applicable context. Never batch by
   severity alone. A mixed card is one shared repair plan with each existing work ID and caller checked.
-- **Sequence every fix.** Follow [350 P](../../report-shared-code-middleware/350-result-columns.md#sequence-repairs-by-impact).
-  Read the index and packet before planning. Explain `repair_rank`, `worst`, `impact_entries` and
+- **Sequence every fix.** Follow [350 P](../../report-shared-code-middleware/350-repair-impact.md#sequence-repairs-by-impact).
+  Start with the bound intake and [discover every item](../../report-shared-code-middleware/350-repair-impact.md#discover-every-repair-from-the-package)
+  even on a route-only report. Page the full index, including local items. Reconcile all work IDs with
+  the v2 projections. A selection never defines the backlog. Explain `repair_rank`, `worst`, `impact_entries` and
   `entries_total` to the owner. Use one plan entry per home with every associated work ID. Work in
   rank order within the authorized scope, keeping blocked or omitted work visible. If the first item
   needs an owner decision, record that hold and continue eligible independent work. Preserve original
@@ -84,7 +86,7 @@ Use redacted fixtures. Do not modify a target application or call a paid model i
 | R1 | A | `TestExposureReviewRecheck` covers both lower-to-top transitions, both lateral changes and unchanged Exposed. Established history and unrelated recheck reasons survive. |
 | R2 | A, B | `TestExposureReviewReport` includes exposures in totals, precise labels, stable ordering and the original status in history. Verify one mixed card, all six outcomes and a retained unfamiliar historical word. |
 | R3 | E | `TestInstalledExposureRouting` exercises rule-proven and judged exposure plus Review and Protected controls. Both installed copies use repair for exposure and the same proof standard. |
-| R4 | Later | `TestInstalledOutcomeWorkflow` binds a sanitized fixture, selects through index and packet, plans one shared correction, and accounts for every caller including a protected caller and an independent authorization item. Verify the original binding, current mapping and action through comparison and disposition. Replay 350.26 on both installed copies, confirming the ten-route fix comes first and both local repairs remain open until independently verified. |
+| R4 | Later | `TestInstalledOutcomeWorkflow` binds a sanitized fixture, selects through index and packet, plans one shared correction, and accounts for every caller including a protected caller and an independent authorization item. Verify the original binding, current mapping and action through comparison and disposition. Replay 350.26 and 350.30 without preselected IDs on both installed copies, confirming the ten-route fix comes first and both local repairs remain open until independently verified. |
 | R5 | Later | `TestExposureVerificationGuidance` checks changed-label-only, incomplete evidence, owner escalation, independent proof, unchanged control and redacted owner report. Run the installed walkthrough below to test comprehension. |
 | R6 | Later | `TestStrategyCardsRefresh`, `TestStrategyCardsLifecycle`, `TestInstalledPacketCards` and `TestReviewLogSurvivesInstaller` cover clean install, refresh, both copies, managed files, project preferences and history. Inspect every affected strategy table for obsolete two-outcome rules. |
 

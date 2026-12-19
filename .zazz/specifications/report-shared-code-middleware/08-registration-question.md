@@ -185,7 +185,7 @@ the existing transport rules. No unrelated cleanup or refresh of published sampl
   item, then moves from the entry to the card of its function, as for `publicScope`, and the
   scanner saves that card under rule 5 of [07](07-middleware-report.md#2-invariants-and-cross-branch-contract). The Agent derives all of this from the saved placement, its group and the
   saved rows itself, as the report does. Group membership expands verification scope only.
-  Follow [350 impact](350-result-columns.md#sequence-repairs-by-impact) using evidenced entries.
+  Follow [350 impact](350-repair-impact.md#sequence-repairs-by-impact) using evidenced entries.
 - **Limits are kept.** A row with `lines_left_out`, `conditional` or `object_unresolved`
   is asked with that limit stated, and its answer is shown with the limit beside it.
 - **No answer protects.** `before_the_handler` on a function named like a login check does

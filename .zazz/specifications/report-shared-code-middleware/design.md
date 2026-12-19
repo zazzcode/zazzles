@@ -490,7 +490,7 @@ the three homes in one sentence. The page has three parts, as on the owner's moc
 route count. Example · “199 problems to check · 0 in settings · 16 in shared code and middleware, at 11 places · 183 at single entries ·
 193 entries (179 server / API · 14 browser)”, with “these stand for 347 records” in small text. In each part the Vulnerable, Exposed, Poor practice and Review
 columns sum to the part's figure, and the three figures sum to the first.
-“Start here” follows the [global impact sequence](350-result-columns.md#sequence-repairs-by-impact).
+“Start here” follows the [global impact sequence](350-repair-impact.md#sequence-repairs-by-impact).
 Use the highest-priority problem in that home, breaking ties by file, byte offset, primary type and ID.
 For settings count distinct proven members
 only. Say “Reach not recorded” for missing or empty rosters and “N recorded in this selection”
@@ -569,7 +569,7 @@ handler reaches one. A person or the repair Agent who orders the work needs that
 | Card of a registered function with a problem inside | The card of the function. Its count is the union of its roster and the entries tied by the two ties of [06](06-middleware.md#4-decisions): entries tied by their own lines, entries on its object and on objects handed to it, each source named. After [08](08-registration-question.md), the model can pick one listed group of entries, and its members join the union, marked as such. A problem with fewer than two entries behind its operation stays with its entry, which says “Entries behind it: not established” when the ties are unknown | The outcomes of the problems inside |
 
 - Name the kinds when they are mixed: “44 entries · 42 routes · 2 function entries”.
-- Use [350 P](350-result-columns.md#sequence-repairs-by-impact) for repair order. Keep the default
+- Use [350 P](350-repair-impact.md#sequence-repairs-by-impact) for repair order. Keep the default
   settings and shared rows in relative rank order within each part. Entry tables keep their own sort.
   Display the global rank independently. Count affected entries once at the highest repair priority of
   each item. Keep registration-only connections in the verification scope. They cannot raise the
@@ -792,12 +792,13 @@ a card is still queried by its `work_ids` like any other record. These counts do
 
 **A list of what to fix, and a query interface kept and expanded** (owner, 2026-12-17).
 Today's interface stays: the private `scan-inspect` intake, lookup by Finding ID, Use ID and entry, and packets by `work_ids` or `entry_ids`.
-Step 05 adds the selector `card_ids` and the `scan-index` command, which lists cards in pages of 256 with a cursor. Step 07 adds
+Step 05 adds the selector `card_ids` and the `scan-index` command, which lists settings and cards in pages of 256 with a cursor.
+[350 P](350-repair-impact.md#discover-every-repair-from-the-package) adds route lines to discover every repair before selecting work. Step 07 adds
 `registration_ids`, `protection_ids`, `gap_ids` and index lines for registrations, protection lines and route gaps. A selection of more
 than 256 items through these selectors comes in pages with the same cursor. Nothing the Agent does today is removed or narrowed
 ([issue 338](https://github.com/zazzcode/zazzles/issues/338)).
 
-`repair_order` is the Agent's list: the referenced items in the order of [`repair_rank` by impact](350-result-columns.md#sequence-repairs-by-impact). Every referenced work ID is in exactly one item: the item of a record is its home of
+`repair_order` is the Agent's list: the referenced items in the order of [`repair_rank` by impact](350-repair-impact.md#sequence-repairs-by-impact). Every referenced work ID is in exactly one item: the item of a record is its home of
 [section 3](#3-assigning-homes-and-counting-problems) (setting group, the page of an included file, the card of its place, or its entry),
 and nothing else groups work ([step 05](05-agent-packet.md#0-capability), decision 19). A registration is a fact about the entries behind
 a place, never an item. Selectors and index lines are queries and may overlap. There are four kinds, also after step 07:

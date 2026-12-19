@@ -39,7 +39,7 @@ The project owner controls merge. This contract supersedes earlier five-column p
 | A | `report-columns-a` | `report-columns-spec` | 55 | Reviewed contract and step 05 | Rule 3, six counters, status readers, schemas, zero fresh exposures until E |
 | B | `report-columns-b` | `report-columns-a` | 32 | A | Labels, summary, SARIF and CI agree for all six fixture outcomes |
 | E | `report-columns-exposure` | `report-columns-b` | 27 | B | Only eligible final findings change status, with a per-record comparison |
-| P | `report-columns-impact` | `report-columns-exposure` | 31 | E | One global sequence, deduplicated impact, report and Agent agreement |
+| P | `report-columns-impact` | `report-columns-exposure` | 37 | E | One global sequence, deduplicated impact, report and Agent agreement |
 | C | `report-columns-c` | `report-columns-impact` | 28 | P | One owner for remaining meanings and saved `protection_answer` |
 | D1 | `report-columns-d1` | `report-columns-c` | 46 | C | Guides and living design agree |
 | D2 | `report-columns-d2` | `report-columns-d1` | 30 | D1 | Sample views use saved truth and final vocabulary |
@@ -154,14 +154,14 @@ Update this table and the checks before starting that split. Keep both readers a
 
 Use a shared helper with ten recorded callers in P. Step 07 replays the same case with registered
 middleware and adds registration-only callers. Step 08 adds a model-selected group. None of these
-tests require new scan targets. P leaves the saved report unchanged.
+tests require new scan targets. P leaves saved findings unchanged. Use the [HTML example](350-repair-impact.md#html-navigation-for-a-shared-fix).
 
 | Change | Files | Purpose |
 | --- | --- | --- |
-| M | `M/meaning.go`, `A/homes.go`, `R/{homes,html,review,text}.go`, `R/report.html`, `R/report-sort.js` | One shared priority comparator, “Start here”, rank and affected-entry wording, separate problem and record totals |
-| M | `C/{packet_homes,packet_index,packet_tables,packet_v2,wire_shape}.go`, `docs/agent/schema/zazzles.agent.scan-{packet.v2,index.v1}.schema.json` | Rank across all homes before selection. Carry the basis on each ranked item and validate the new field. |
+| M | `M/meaning.go`, `A/homes.go`, `R/{homes,html,html_types,review,text}.go`, `R/report.html`, `R/report-sort.js` | One shared priority comparator, “Start here”, rank and affected-entry wording, separate problem and record totals |
+| M | `C/{packet_homes,packet_index,packet_impact,packet_saved,packet_tables,packet_v2,wire_shape}.go`, `docs/agent/schema/zazzles.agent.scan-{packet.v2,index.v1}.schema.json` | Add opt-in route lines and rank before selection. Validate [writer and saved response](350-repair-impact.md#validation-boundary) separately. |
 | M | `agent/assets/remediate/references/{sources,shared-code}.md`, `docs/agent/code-scan-evidence.md`, `docs/scan/interpreting-results.md` | Use rank to choose the next repair. Keep every other item and explain verification scope. |
-| M | Matching tests beside the above files, `agent/cli/{scan_index,scan_packet_v2}_test.go`, `agent/install/{source_navigation,shared_code_guide}_test.go`, `scan/cli` page pins | Assert 350.26–29 using a common synthetic case and the installed copies. No new sample inputs. |
+| M | Matching tests beside the above files, `agent/cli/{scan_index,scan_packet_v2}_test.go`, `agent/install/{source_navigation,shared_code_guide}_test.go`, `scan/cli` page pins | Assert 350.26–30 using a common synthetic case and the installed copies. No new sample inputs. |
 
 ### PR C · one owner of each meaning
 
@@ -199,7 +199,7 @@ re-exported. Comments and test names in Go that say short "Confirmed" (about 16 
 - The content of sample JSON, and making `protection_answer` required: 352 PR 3, built before the one approved sample run.
 - Broader remediation skill and repair planning changes beyond R1–R3 and the P sequencing instructions belong to the [later workflow](../agent/result-outcomes/01-installed-workflow.md).
 - `C/wire_protection.go:198-262`, the proof check of a protection: it is paired validation, not a meaning table.
-- Detection, tracing, questions, assessment statuses, folds and repair planning. Steps 06 to 09.
+- Detection, tracing, questions, assessment statuses and folds. Implementation of steps 06 to 09.
 
 ## 4. Decisions
 
@@ -248,86 +248,14 @@ colors for the rest. Use the same priority in the Agent. Never derive urgency fr
    the complete roster in scope. Keep omissions, paging, overlapping selectors and home assignment as in 05.
 3. For default tables replacing the combined Findings sort, compare descending Vulnerable plus Exposed,
    then Poor practice, Review, existing reach and stable ID tie breaks. Never save the combined number.
-   User-selected column sorts use that column alone. After P, use [impact order](#sequence-repairs-by-impact)
+   User-selected column sorts use that column alone. After P, use [impact order](350-repair-impact.md#sequence-repairs-by-impact)
    for repair work. A user's table sort never changes the saved outcomes or global rank.
 4. For example, one shared problem has entry A with Exposed and Poor practice uses and entry B with a
    Vulnerable use. The three records give one of each repair status. The place has two entries to repair.
    Packet impact has one Exposed and one Vulnerable entry. The index counts one Vulnerable problem.
    SARIF has one error containing all three members, including the exposure. Shuffling input changes nothing.
 
-### One problem has one home
-
-Count a distinct operation and primary finding type within its assigned home once, using the existing
-[problem identity](design.md#3-assigning-homes-and-counting-problems). Keep the existing safe treatment
-of records without reliable locations. Never merge by line number, function name, route label or status.
-
-- Count a shared problem **only on its card**. An ingress row lists the linked problem once under
-  “Shown elsewhere” with that entry’s own evidence. It contributes zero to the entry’s local outcome
-  columns. Keep independent local work on that row. The same principle applies to settings and included
-  pages. One card may contain several distinct problems.
-- Eligibility is per operation. A lone operation stays local even if another operation in its function
-  qualifies for a card. When a later registration moves a problem to a card, remove its former local
-  count. Keep the earlier fingerprint as an alias where 07 requires it. Never emit a second SARIF result.
-- A registration, a route reached twice and a second selector add no problem. Count the union of entry
-  IDs once. A registration-only entry has context and a verification obligation, without its own verdict
-  or work ID for the problem. A separate route gap adds one local Review only, without a saved finding.
-- Lead with the distinct problem totals across settings, shared code and local entries. Keep the
-  section 0 finding summary under a separate **Evidence records** heading. Never add it to problems.
-  In a mixed problem show a text indicator for the other top outcome with no additional numeric count.
-  A filter for exposure must still find the mixed problem by its members. Show member results on expansion.
-
-### Sequence repairs by impact
-
-**Every repair stays in scope.** P replaces step 05's kind-first order across the report and Agent.
-The unit of scheduling is the existing home item, not each record, route link or individual weakness.
-Complete every distinct repair within an item and verify every caller. One item may require multiple edits.
-
-1. Assign the highest priority represented in the item. Vulnerable and Exposed tie, followed by Poor
-   practice. Review-only items are investigation work. Protected and Not applicable remain context.
-2. For each repair item compute `impact_entries` as the distinct union of evidenced entry IDs at the
-   item's highest repair priority. Count an entry only once across problems, paths and both top outcomes.
-   Count proven setting members for an applicable broad setting, or the owner entry for a local repair.
-   For cards use the recorded callers with that priority. Never multiply by the number of findings.
-   Exclude lower-priority siblings, registration-only and model-group-only entries, and unrelated callers.
-   Count within the recorded scan scope. Keep incomplete coverage visible. Use null for unknown impact
-   or items without repair work. Never read null as zero.
-3. Sort repairs by priority, then known impact before unknown, then descending `impact_entries`.
-   Break remaining ties by setting, card, route, then stable ID. Follow with investigation and context
-   by outcome priority, kind and ID. From 07 place route gaps in the investigation tier by entry and
-   function ID after ordinary Review items. Links to their routes remain visible. No row is dropped for low rank or unknown reach.
-4. Compute one 1-based `repair_rank` over the full report before paging, selection or display filtering.
-   The Agent's v2 `repair_order` and ranked `scan-index` lines carry that same rank, `worst` and the
-   required nullable integer `impact_entries`. Unranked index lines carry null for both rank and impact.
-   Bind it to the full item, independently of how many records a packet shows. Validate type, bounds
-   and consistency against the full source when available. Do not add a separate scoring formula to the
-   skill. Preserve `entries_active`, `entries_total`, `count_sources`, `entries_by_source` and per-entry
-   sources for verification. These can include ties, Review or overlap and cannot substitute for impact.
-5. “Start here” links to the first repair and explains the priority, distinct impact and verification
-   scope. With no repair, lead with investigation if present. With neither, omit the link. Display rank
-   and impact on the appropriate rows and in text. Keep the three sections and independent user sorting.
-   State “routes” only when the counted entries are known to be routes. Otherwise say “entries”.
-   The installed workflow follows the global rank among selected repairs, keeps other items pending,
-   and reports skipped ranks outside the selection without inferring completion.
-
-**Acceptance example.** In a report with only these two repair items, one shared middleware operation
-has Exposed evidence on ten distinct routes. One of those routes has two separate local vulnerabilities.
-The header reads **3 repair problems · 2 Vulnerable · 1 Exposed**. The card shows **Repair 1 · 1 Exposed ·
-10 affected routes**. The local item shows **Repair 2 · 2 Vulnerable · 1 affected route** and separately
-links to the shared problem. The simplified record summary has 12 records if each claim has one record
-per route. SARIF contains three errors. All twelve work IDs are accounted for exactly once across the
-two items of a full selection. Here is the rank projection, omitting unrelated packet fields.
-
-```json
-[
-  {"kind":"card","repair_rank":1,"worst":"exposed","impact_entries":10,"entries_total":10},
-  {"kind":"route","repair_rank":2,"worst":"vulnerable","impact_entries":1,"entries_total":1}
-]
-```
-
-Repeat with the two top outcomes interchanged. If only one function entry has exposure evidence and ten
-routes are connected by registration alone, show **1 affected entry · 10 additional routes to verify**.
-There are eleven distinct entries behind the card if none overlap. Registration alone cannot supply ten
-confirmed exposures or break an impact tie. No arithmetic sum of card reach is a global route count.
+Follow [one home per problem](350-repair-impact.md#one-problem-has-one-home) and the [complete inventory](350-repair-impact.md#discover-every-repair-from-the-package) in P.
 
 ### HTML layout and interaction
 
@@ -427,6 +355,7 @@ Test names below are required coverage. Extend an existing equivalent test where
 | 350.27 | P | More distinct entries at equal priority win over more records on one entry. A broad Review never outranks a repair. Test unknown reach, a mixed group, shuffled records, overlapping selectors, omitted callers and a filtered packet retaining rank 2. | `TestRepairImpactRank`, `TestImpactPageAndIndex` and `TestInstalledImpactOrder` |
 | 350.28 | P | Validate `impact_entries` on packet and index rows, including null, missing, negative and inflated cases. Every work ID remains bound to one item. The installed skill plans both repairs in sequence. | `TestImpactWire`, `TestInstalledImpactOrder` and [Agent R4](../agent/result-outcomes/01-installed-workflow.md#6-acceptance-criteria) on the later workflow |
 | 350.29 | P | “Start here”, HTML, text and Agent agree on rank 1. A mixed problem retains a visible secondary status without a second count. Test empty work, investigation only and the existing independent table sorts. | `TestStartHereImpact` and the 350.24 browser walkthrough repeated on P |
+| 350.30 | P | [Discover every home](350-repair-impact.md#installed-acceptance-for-35030) from intake and the paged index without preselection. Test route-only, full and filtered scopes, partial responses, saved validation, hold and resume. | `TestIndexRouteHomes`, `TestSavedImpactBounds` and `TestInstalledRepairInventory` |
 
 ## 7. Test strategy
 

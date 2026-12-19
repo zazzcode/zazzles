@@ -490,9 +490,9 @@ the three homes in one sentence. The page has three parts, as on the owner's moc
 route count. Example · “199 problems to check · 0 in settings · 16 in shared code and middleware, at 11 places · 183 at single entries ·
 193 entries (179 server / API · 14 browser)”, with “these stand for 347 records” in small text. In each part the Vulnerable, Exposed, Poor practice and Review
 columns sum to the part's figure, and the three figures sum to the first.
-“Start here” links to the worst active problem with location and recorded reach. Within
-one priority rank known counts first, descending, then unknown reach. Break remaining ties
-by file, byte offset, primary type and unique ID. For settings count distinct proven members
+“Start here” follows the [global impact sequence](350-result-columns.md#sequence-repairs-by-impact).
+Use the highest-priority problem in that home, breaking ties by file, byte offset, primary type and ID.
+For settings count distinct proven members
 only. Say “Reach not recorded” for missing or empty rosters and “N recorded in this selection”
 for a known partial selection. A carrier is never proof of reach. When `SelectEntries` in
 `analysis/report_entries.go` excludes the carrier, its use is no longer present. Preserve
@@ -569,12 +569,11 @@ handler reaches one. A person or the repair Agent who orders the work needs that
 | Card of a registered function with a problem inside | The card of the function. Its count is the union of its roster and the entries tied by the two ties of [06](06-middleware.md#4-decisions): entries tied by their own lines, entries on its object and on objects handed to it, each source named. After [08](08-registration-question.md), the model can pick one listed group of entries, and its members join the union, marked as such. A problem with fewer than two entries behind its operation stays with its entry, which says “Entries behind it: not established” when the ties are unknown | The outcomes of the problems inside |
 
 - Name the kinds when they are mixed: “44 entries · 42 routes · 2 function entries”.
-- Order the settings part and the shared code part as `repair_rank` orders their kinds ([step 03](03-shared-cards.md#4-decisions) builds both orders): by entries with an active outcome, descending,
-  then by all entries, descending, with unknown counts after known ones, then by outcome priority (Vulnerable and Exposed tie), then by ID. The entry tables keep their own sort.
-  For a setting group the entries with an active outcome are all its members when the group has an active problem, else 0.
-  For a registered function with an active problem inside, every entry behind it counts as an entry with an active outcome: the
-  repair inside the function reaches each of them. Its two numbers are therefore equal. Example · a card with 50 entries, 3 of them
-  with an active outcome, stands below a registered function with 10 tied entries of the same worst outcome.
+- Use [350 P](350-result-columns.md#sequence-repairs-by-impact) for repair order. Keep the default
+  settings and shared rows in relative rank order within each part. Entry tables keep their own sort.
+  Display the global rank independently. Count affected entries once at the highest repair priority of
+  each item. Keep registration-only connections in the verification scope. They cannot raise the
+  evidenced count. The same entry behind multiple problems can require several checks.
 - Unknown reach is a limit, not zero. A problem with fewer than two entries behind its operation stays with its entry, and the record
   says when the tie count is not established.
 - The shared code part starts in this order and says “Repair once, check each caller” in its muted line. There is no separate list.
@@ -582,14 +581,13 @@ handler reaches one. A person or the repair Agent who orders the work needs that
   Broad settings keep their own part above and their own counts. The packet carries the same order as `repair_order`.
 - With several applications in one scan, such as a gateway and three services, give each known application its own subtotal in the summary
   line at the top of the page, so that the work of one service can be planned alone.
-- The count orders work. It never says that one repair is enough, and a tie through an object never says that the function runs for those entries.
+- A connection through an object alone cannot establish that the function runs for an entry.
 
-Example · a hook that removes security headers has two problems inside and is handed to the server object. No route's own line names that
-object, so steps 06 and 07 tie no entry to it: it gets no card, its entry says “Entries behind it: not established”, and it stands after a
-helper of the same outcome with two callers. A function in the registration of nine routes with a problem of the same outcome is a card and
-stands above both. When step 08 is built and the model answers that the hook runs before the handler and picks the listed group of the 140
-routes in the gateway's folder, at or above the floor, the row counts those routes, labelled “count from the model”, the hook gets a card
-and stands first in the shared code part. Each entry is still checked after every repair.
+Example · a hook has two problems on a single function entry. A helper of equal priority with two
+evidenced callers takes precedence. A third function with evidence on nine distinct routes comes
+first. In 08 the hook can gain a card through a model-selected group of 140 additional routes.
+Show the source of that count and verify those routes. Its impact remains one evidenced entry,
+so the helper and the nine-route function still come first.
 
 ### Reading and returning
 
@@ -736,7 +734,7 @@ gets the message of [2.5](#25-identity-validation-and-compatibility) under both 
   "cards":[{"id":"c1","function_id":"fn1",
             "entry_ids":["e1","e2"],"place_ids":["p1","p2"],"entries_omitted":0,
             "entries_total":2,"entry_sources":{},"outcomes":{"review":2}}],
-  "repair_order":[{"kind":"card","id":"c1","repair_rank":1,"place_kind":"shared_function","worst":"review","entries_active":2,
+  "repair_order":[{"kind":"card","id":"c1","repair_rank":1,"impact_entries":null,"place_kind":"shared_function","worst":"review","entries_active":2,
                    "entries_total":2,"count_sources":["roster"],"entries_by_source":{"roster":2},"entry_id":null,"function_id":"fn1","work_ids":["w1","w3","w4","w5"]}],
   "registrations":null,"objects":null,"registration_context":null,
   "members":[
@@ -799,21 +797,19 @@ Step 05 adds the selector `card_ids` and the `scan-index` command, which lists c
 than 256 items through these selectors comes in pages with the same cursor. Nothing the Agent does today is removed or narrowed
 ([issue 338](https://github.com/zazzcode/zazzles/issues/338)).
 
-`repair_order` is the Agent's list: the referenced items in the order of `repair_rank` (kind, then entries with an active outcome, all
-entries, worst outcome and ID). Every referenced work ID is in exactly one item: the item of a record is its home of
+`repair_order` is the Agent's list: the referenced items in the order of [`repair_rank` by impact](350-result-columns.md#sequence-repairs-by-impact). Every referenced work ID is in exactly one item: the item of a record is its home of
 [section 3](#3-assigning-homes-and-counting-problems) (setting group, the page of an included file, the card of its place, or its entry),
 and nothing else groups work ([step 05](05-agent-packet.md#0-capability), decision 19). A registration is a fact about the entries behind
 a place, never an item. Selectors and index lines are queries and may overlap. There are four kinds, also after step 07:
 
 | Kind | What it is | `id` |
 | --- | --- | --- |
-| `setting` | One [setting group](#25-identity-validation-and-compatibility): the records whose home it is. Ranked first, because one change covers the whole application or group. A setting problem whose scope is not recorded is a group of its own, “scope not recorded” | The group's key, `setting:` |
+| `setting` | One [setting group](#25-identity-validation-and-compatibility): the records whose home it is. Use proven members for impact. A setting problem whose scope is not recorded is a group of its own, “scope not recorded” | The group's key, `setting:` |
 | `card` | A shared place: one repair, then a check of each caller. `place_kind` is `shared_function` (a shared function, or the shared operation when no function is recorded) or, from step 07, `registered` for a card with `registered_in`. Counted by the union of roster and ties, with `count_sources` and `entries_by_source` | The `card:v1:` ID |
 | `route` | The problems whose home is an entry of any kind, including an included file's records on its owning page and records with an unknown home | The entry ID |
 | `route_gap` | A route that lacks a function its similar routes have, from step 07: a problem at the route with status Review, found by comparison and not judged by the model | The `gap:v1:` ID |
 
-A route item with no record left is not written. A registration row without a flaw is a fact, not an item. A `route_gap` stands right after
-its route's item, or after the last card when the route has none.
+A route item with no record left is not written. A registration row without a flaw is a fact, not an item. A `route_gap` is an investigation item with no repair impact.
 
 **A protection is never a blanket.** It holds for some attacks and not others. A saved assessment holds one `protection` answer for its
 record and a reason, and names no protecting line. So each record shows its own answer for its own claim, from Code Scan's one function `ProtectionAnswer` ([section 2](#2-data-contract),

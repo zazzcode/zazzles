@@ -153,6 +153,9 @@ to an inappropriate destination MUST count as Exposed. Vulnerable and Exposed MU
 priority. The evidence source, a check answer and the final status MUST remain distinct.
 
 Reports, exports, review tools and the installed remediation skill MUST consume the shared meaning.
+Each problem MUST count in one home only. Reports and the Agent MUST
+[sequence all repairs by impact](../specifications/report-shared-code-middleware/350-result-columns.md#sequence-repairs-by-impact).
+Reach from registration alone MUST NOT imply a finding on each route.
 A change MUST include a paired example, both readers, an export check and an installed routing check
 for each affected outcome. Implementers MUST stop on an unexplained reclassification or lost caller.
 The [Scan plan](../specifications/scan/result-outcomes/README.md) and

@@ -35,6 +35,7 @@ belong to 350. Include them in that layer's estimate and verification, without a
 | --- | --- | --- |
 | A and B | `agent/internal/review/{commands,report,report_render}.go`, `report_test.go`, `store_test.go`, `agent/internal/codescan/`, `internal/scanmeaning/` | Consume shared priority and labels for review summaries, rechecks, selection and status transitions. Preserve unknown historical strings in the review log. |
 | E | `agent/assets/remediate/references/sources.md` and `strategies/keep-secrets-out-of-output.md` under those references, `agent/install/{source_navigation,strategy_install,review_log}_test.go` | Remove the two-status repair list. Route exposures with no model answer. Require the proof below from first emission. |
+| P | `agent/internal/codescan/`, packet v2 and index schemas, `references/{sources,shared-code}.md` in the installed skill, installer and CLI tests in [350 P](../../report-shared-code-middleware/350-result-columns.md#pr-p--show-the-order-of-repair) | Teach the installed planner to read the whole-report rank and impact, retain all pending repairs and check the broader caller roster. |
 | Later workflow | `agent/assets/remediate/SKILL.md`, `references/{sources,shared-code,review-log,behavior}.md`, `references/strategies/index.md` and affected strategy cards under that skill | Audit every entry point, prompt, example and common disposition table. Keep one source handoff and link to it. Include the workflow guide if already shipped. |
 | Later workflow | `agent/install/` guidance and lifecycle tests, `agent/cli/` tests, `agent/internal/review/` tests, `docs/agent/{code-scan-evidence,running-a-remediation,scan-remediation-iterative-improvment-guide}.md` | Prove identical behavior for installed copies and for resume, user documentation and comparison. Add `agent/install/result_outcomes_test.go` for the integrated fixture. |
 
@@ -47,6 +48,12 @@ or changes to customer-owned standards. No live scan is required for these tests
 - **Select from the packet.** Use the existing action and `repair_order`. The three repair outcomes include
   Exposed. Review remains investigation, Protected a control and Not applicable context. Never batch by
   severity alone. A mixed card is one shared repair plan with each existing work ID and caller checked.
+- **Sequence every fix.** Follow [350 P](../../report-shared-code-middleware/350-result-columns.md#sequence-repairs-by-impact).
+  Read the index and packet before planning. Explain `repair_rank`, `worst`, `impact_entries` and
+  `entries_total` to the owner. Use one plan entry per home with every associated work ID. Work in
+  rank order within the authorized scope, keeping blocked or omitted work visible. If the first item
+  needs an owner decision, record that hold and continue eligible independent work. Preserve original
+  ranks on resume within a run. Rebind on a new run. Never mark a lower-ranked item resolved by default.
 - **Keep the specific strategy.** Use `finding.strategy.cards`. For an existing disclosure assigned
   `keep-secrets-out-of-output`, follow that card. Retain independent access-control work and intentional
   response fields. A missing or unfamiliar strategy follows the existing fallback and owner path.
@@ -77,7 +84,7 @@ Use redacted fixtures. Do not modify a target application or call a paid model i
 | R1 | A | `TestExposureReviewRecheck` covers both lower-to-top transitions, both lateral changes and unchanged Exposed. Established history and unrelated recheck reasons survive. |
 | R2 | A, B | `TestExposureReviewReport` includes exposures in totals, precise labels, stable ordering and the original status in history. Verify one mixed card, all six outcomes and a retained unfamiliar historical word. |
 | R3 | E | `TestInstalledExposureRouting` exercises rule-proven and judged exposure plus Review and Protected controls. Both installed copies use repair for exposure and the same proof standard. |
-| R4 | Later | `TestInstalledOutcomeWorkflow` binds a sanitized fixture, selects through index and packet, plans one shared correction, and accounts for every caller including a protected caller and an independent authorization item. Verify the original binding, current mapping and action through comparison and disposition. |
+| R4 | Later | `TestInstalledOutcomeWorkflow` binds a sanitized fixture, selects through index and packet, plans one shared correction, and accounts for every caller including a protected caller and an independent authorization item. Verify the original binding, current mapping and action through comparison and disposition. Replay 350.26 on both installed copies, confirming the ten-route fix comes first and both local repairs remain open until independently verified. |
 | R5 | Later | `TestExposureVerificationGuidance` checks changed-label-only, incomplete evidence, owner escalation, independent proof, unchanged control and redacted owner report. Run the installed walkthrough below to test comprehension. |
 | R6 | Later | `TestStrategyCardsRefresh`, `TestStrategyCardsLifecycle`, `TestInstalledPacketCards` and `TestReviewLogSurvivesInstaller` cover clean install, refresh, both copies, managed files, project preferences and history. Inspect every affected strategy table for obsolete two-outcome rules. |
 
@@ -117,7 +124,7 @@ local remediation session log. Link earlier 350 evidence by commit. Keep logs ou
 
 ## 12. Agent implementation prompt
 
-Start with the [Agent plan](README.md). Verify A, B and E evidence first. Implement only the assigned
+Start with the [Agent plan](README.md). Verify A, B, E and P evidence first. Implement only the assigned
 workflow boundary with R4–R6 and verify R1–R3 again. Have a fresh reviewer use only the installed guidance.
 Report differences, unresolved decisions and the draft PR. Leave production actions to the owner.
 
@@ -127,3 +134,5 @@ Report differences, unresolved decisions and the draft PR. Leave production acti
 Sections 3 and 6 assign the prerequisites to 350 and end-to-end acceptance to the later session.
 
 2026-12-19 · Review pass 1 · Sections 2 and 6 distinguish baseline bindings from a regenerated report.
+
+2026-12-19 · Owner direction · Sections 3, 4 and R4 carry global impact rank through the installed workflow and preserve every repair.

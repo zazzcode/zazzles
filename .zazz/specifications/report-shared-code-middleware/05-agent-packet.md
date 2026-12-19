@@ -4,8 +4,9 @@ Shared code in Code Scan results · A · 2026-12-16. The project owner is the de
 owner. One tracked contract, one draft from `report-packet` to `stage`, human merge only. Lead with bounded contributors, local series log, no tracker.
 
 The packet built in step 05 has five outcomes. [Issue 350](350-result-columns.md#4-decisions)
-extends it with `exposed` after this step. Its contract governs all subsequent counts, `worst` and repair
-priority. References to future registration and card rules below use the post-350 numbering.
+extends it with `exposed` after this step. [350 P](350-result-columns.md#sequence-repairs-by-impact)
+supersedes the kind-first rank and page-offset assertions of 05.12 and 05.16. Keep them as step 05
+baseline checks. Use full-report impact ranks for later projections. References to future registration and card rules below use the post-350 numbering.
 
 ## 0. Capability
 
@@ -197,7 +198,7 @@ installed guides keep every sentence that the existing install tests pin.
   first writer. Reason · the shape is neutral and has no list of framework phases. Its details
   follow the free measurement of 06. A shape fixed now would be fixed before it is measured.
   The installed guide and the binary ship together, so a client of this step never meets a
-  value that is not null. Admit the rule 4 notice of [07](07-middleware-report.md#4-decisions)
+  value that is not null. Admit the rule 5 notice of [07](07-middleware-report.md#4-decisions)
   from the outset. A report of another version gets the one message of [design 2.5](design.md#25-identity-validation-and-compatibility). Use the same term for unrecorded facts throughout.
 - **Optional keys and values that 07 adds.** The four reserved fields stay as they are. Step
   07 also adds, in the change that first writes them, keys and values that this step does

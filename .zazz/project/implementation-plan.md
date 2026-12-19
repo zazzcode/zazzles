@@ -51,7 +51,7 @@ adds Exposed alongside Vulnerable at the highest repair priority. Track this wor
 
 | Stage | Contract | Exit condition |
 | --- | --- | --- |
-| After the step 05 packet | [Code Scan plan](../specifications/scan/result-outcomes/README.md) and [shared contract](../specifications/report-shared-code-middleware/350-result-columns.md) | The six outcomes agree across records, reports, SARIF, manifests, Agent queries and review. The installed skill can act on a new exposure. |
+| After the step 05 packet | [Code Scan plan](../specifications/scan/result-outcomes/README.md) and [shared contract](../specifications/report-shared-code-middleware/350-result-columns.md) | The six outcomes agree across records, reports, SARIF, manifests, Agent queries and review. The installed skill can act on a new exposure. [Impact sequencing](../specifications/report-shared-code-middleware/350-result-columns.md#sequence-repairs-by-impact) puts the shared ten-route repair first and retains every local repair. |
 | Checkpoint | [Comparison rules](../specifications/report-shared-code-middleware/350-result-columns.md#comparison-with-the-parent) | Every reclassification is accounted for. The owner decides the timing of middleware and the sample refresh. |
 | Remediation session | [Agent plan and verification](../specifications/agent/result-outcomes/README.md) | Both installed skill copies, strategy guidance, review history and independent verification pass the end-to-end cases on install and refresh. |
 

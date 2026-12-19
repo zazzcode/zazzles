@@ -134,9 +134,10 @@ Specifications live in [`scan/`](scan/).
 | 81.1 | [Result columns A](report-shared-code-middleware/350-result-columns.md#review-model) | Six result columns and shared counts | 2026-12-19 | Planned after step 05 |
 | 81.2 | [Result columns B](report-shared-code-middleware/350-result-columns.md#review-model) | Report labels and SARIF levels | 2026-12-19 | Planned after step 05 |
 | 81.3 | [Result columns E](report-shared-code-middleware/350-result-columns.md#review-model) | Confirmed data exposure on established findings | 2026-12-19 | Planned after step 05 |
-| 81.4 | [Result columns C](report-shared-code-middleware/350-result-columns.md#review-model) | One saved protection answer for every reader | 2026-12-19 | Planned after step 05 |
-| 81.5 | [Result columns D1](report-shared-code-middleware/350-result-columns.md#review-model) | Result terminology in guides | 2026-12-19 | Planned after step 05 |
-| 81.6 | [Result columns D2](report-shared-code-middleware/350-result-columns.md#review-model) | Sample views and final vocabulary checks | 2026-12-19 | Planned after step 05 |
+| 81.4 | [Result columns P](report-shared-code-middleware/350-result-columns.md#sequence-repairs-by-impact) | Sequence all repairs by impact in reports and installed guidance | 2026-12-19 | Planned after step 05 |
+| 81.5 | [Result columns C](report-shared-code-middleware/350-result-columns.md#review-model) | One saved protection answer for every reader | 2026-12-19 | Planned after step 05 |
+| 81.6 | [Result columns D1](report-shared-code-middleware/350-result-columns.md#review-model) | Result terminology in guides | 2026-12-19 | Planned after step 05 |
+| 81.7 | [Result columns D2](report-shared-code-middleware/350-result-columns.md#review-model) | Sample views and final vocabulary checks | 2026-12-19 | Planned after step 05 |
 
 ## 2. Dependency Audit (`audit/`)
 

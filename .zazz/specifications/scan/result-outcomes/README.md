@@ -15,6 +15,13 @@ branching. Use the reviewed specification tip for A while open, or `stage` conta
 integration. Preserve the parent history and its five-outcome baseline. The specification PR ships no
 runtime changes. Complete its review before starting implementation.
 
+Open the [Juice Shop report mockup](../../report-shared-code-middleware/mockups/juice-shop-report.html)
+locally. Use its [filter walkthrough](../../report-shared-code-middleware/350-repair-impact.md#middleware-filter-walkthrough)
+when implementing B and P and checking step 07. Example associations are illustrative.
+Open the [three layouts](../../report-shared-code-middleware/mockups/route-layouts.html) locally.
+The comparison starts with Report cards. In all layouts, check the operation at line 25, expand
+to lines 22–28, then collapse it. Keep the comparison controls out of generated reports.
+
 ## Implementation plan
 
 | Boundary | What the implementer must prove | Contract |
@@ -27,6 +34,7 @@ runtime changes. Complete its review before starting implementation.
 | Check answers | C writes the normalized check answer and removes duplicate mappings. Preserve the source of the decision and the specific finding type. | [C](../../report-shared-code-middleware/350-result-columns.md#pr-c--one-owner-of-each-meaning) |
 | Documentation and samples | D1 aligns analysis, coverage and reporting guides. D2 refreshes views only. Every displayed total must match its saved source. | [Comparison](../../report-shared-code-middleware/350-result-columns.md#comparison-with-the-parent) |
 | Remediation | After the checkpoint, verify the workflow, all affected cards, installed copies, review history and proof of repair. | [Agent contract](../../agent/result-outcomes/01-installed-workflow.md) |
+| Project HTML preference | After the checkpoint and documentation, prove one selected layout for live and saved HTML. Report cards is the default. Upgrade settings readers before installer seeding. | [V1–V5](../../report-detail-views.md#acceptance) |
 
 ## Review and transfer
 
@@ -34,6 +42,8 @@ Use the [numbered checks](../../report-shared-code-middleware/350-result-columns
 and the [Agent acceptance tests](../../agent/result-outcomes/01-installed-workflow.md#6-acceptance-criteria).
 Give the next owner a pinned build, redacted status transition ledger, representative mixed card, matching
 Agent index and packet, an unjudged rule-proven example, an unresolved example and the verification results.
+Include [the project view plan](../../report-detail-views.md#delivery-and-scope) in the transfer.
+The separate configuration work follows the checkpoint and D1/D2. Audit takes V6 later.
 Keep actual run paths and records local. Do not include secret values or private application details.
 
 Stop at the checkpoint on C with D1 and D2 accounted for. Request owner direction on the single paid

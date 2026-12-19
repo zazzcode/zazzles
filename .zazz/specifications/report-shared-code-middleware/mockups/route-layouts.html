@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-sB3AUZW3JpIE8+wlRaSDOEXSnjrQ8eVALu5tdW4j21A='; base-uri 'none'; form-action 'none'">
+<title>Juice Shop · Compare route details</title><link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNiIgaGVpZ2h0PSIyNiIgdmlld0JveD0iMCAwIDI2IDI2IiBhcmlhLWhpZGRlbj0idHJ1ZSI+PHJlY3Qgd2lkdGg9IjI2IiBoZWlnaHQ9IjI2IiByeD0iNiIgZmlsbD0iIzE2NWY1MiIvPjxwYXRoIGQ9Ik02IDdIMTlMNyAxOUgyMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIyLjYiLz48L3N2Zz4="><style>
+:root{--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52;--target:#268476;--hover:#f7faf9;--hot:#993235;--pink:#922060;--mint:#ddf1ea;--grid:minmax(190px,2fr) 86px 74px 96px 62px 78px 94px minmax(134px,1fr) minmax(125px,1.15fr)}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg);font:14px/1.5 system-ui,-apple-system,sans-serif}
+main,header>div{width:min(94%,1390px);margin:auto}main{padding:25px 0 64px}
+header{background:var(--paper);border-bottom:1px solid var(--line)}
+header>div,.bar,.detail-head,nav,.split,.jump,.meters,li{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header>div{padding:13px 0}.logo{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:800;letter-spacing:-.4px;color:var(--green)}
+.logo span{border-left:1px solid var(--line);margin-left:6px;padding-left:14px;color:var(--muted);font-weight:500;font-size:14px}
+nav a{font-weight:550;font-size:13px}nav{gap:24px}
+a{color:var(--green);text-decoration-thickness:1px;text-underline-offset:3px}nav a,.queue a,.stats a{text-decoration:none}
+a:hover{text-decoration:underline}a,summary,button{touch-action:manipulation}summary,button{cursor:pointer}
+small,p,footer,.category,.detail-head span:not(.pill),li span{color:var(--muted)}p{margin:4px 0}h1,h2,h3{line-height:1.2;margin:0;letter-spacing:-.035em}
+h1{font-size:33px}h2{font-size:22px}h3{font-size:16px}code{font:600 14px ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+.preview{font-size:12px;font-weight:650;background:#fff7dd;color:#71571a;border:1px solid #e9d49b;border-radius:6px;padding:5px 10px}
+.stats{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr 1fr;gap:12px;margin:18px 0 10px}
+.stats>*{background:var(--paper);padding:12px 17px;border-radius:5px;border-top:3px solid var(--green);color:var(--ink)}
+.stats b{display:block;font-size:28px;line-height:1.2;letter-spacing:-1px}.stats span{font-weight:600;font-size:13px}
+.stats small{display:block;font-size:12px;margin-top:2px}.stats a:hover,.queue a:hover,summary.grid:hover{background:var(--hover)}
+.meters{justify-content:flex-start;gap:8px 18px;font-size:13px}.meters details{margin-left:auto}.meters summary{font-weight:600;color:var(--green)}
+.evidence{display:flex;flex-wrap:wrap;gap:8px 18px;padding:8px 0}.evidence span{white-space:nowrap}
+.pill,.score b{border:1px solid var(--border);background:var(--wash);color:var(--text);border-radius:99px;padding:3px 10px;display:inline-block;font-size:12px;font-weight:650}
+.c0{--text:var(--hot);--wash:#fff0f0;--border:#eab8b8}.c1{--text:var(--pink);--wash:#fff0f7;--border:#e6afce}
+.queue{display:grid;grid-template-columns:minmax(250px,1fr) 2.35fr;background:var(--paper);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:20px 0}
+.queue>div:first-child{background:var(--green);color:white;padding:20px 24px;display:flex;justify-content:center;flex-direction:column}.queue p{font-size:13px;max-width:42ch;color:#ecfaf5;margin:6px 0 0}
+.queue a{display:grid;grid-template-columns:30px 1.3fr 1fr 1.3fr 20px;gap:12px;align-items:center;padding:16px 20px;color:var(--ink)}
+.queue a+a,.detail,.problem,li{border-top:1px solid var(--line)}
+.queue a strong{display:grid;place-items:center;width:29px;aspect-ratio:1;border-radius:50%;background:var(--mint);color:var(--green)}
+.queue a span{justify-self:start}.queue a i{font-style:normal;color:var(--green);font-size:19px}.queue a b{font-size:13px}
+section{margin-top:23px}#settings{display:flex;align-items:center;gap:16px;border-bottom:1px solid var(--line);padding-bottom:15px;margin-top:16px}#settings h2{font-size:17px}
+.grid{display:grid;grid-template-columns:var(--grid);align-items:center;text-align:center;gap:7px;padding:14px 18px}
+.head{font-size:12px;color:var(--muted);font-weight:600;line-height:1.25;padding-block:8px}
+.grid>:first-child,.grid>:last-child{text-align:left}.item{background:white;border:1px solid var(--line);border-radius:8px;margin-bottom:7px}
+summary.grid{list-style:none;border-radius:8px}summary.grid::-webkit-details-marker{display:none}
+.name{padding-left:20px;position:relative}.name:before{content:"▸";position:absolute;left:0;top:-2px;color:var(--green);font-size:18px}
+[open]>summary .name:before{content:"▾"}.name small{display:block;color:var(--green);font-size:12px;margin-top:3px}
+.score{color:var(--muted)}.score span{display:none}.score b{min-width:32px;font-size:14px}
+.score:not(.c1,.c0) b{font-weight:400;color:#62777e;border:0}.jump,.category,span.reach{font-size:13px}.jump{justify-content:center;font-weight:600}
+.detail{padding:16px 22px}.detail-head{margin-bottom:10px}.problem{padding:10px 0}.problem span{margin-right:8px}
+ul{padding:0;display:grid;grid-template-columns:1fr 1fr;gap:0 24px}li{padding:10px;font-size:12px}li code{font-size:13px}
+:target,:focus-visible{outline:2px solid var(--target);outline-offset:2px}li:target{background:var(--mint)}
+[id]{scroll-margin-top:16px}.split{margin:16px 0 4px}button{border:1px solid var(--line);background:white;border-radius:5px;padding:6px 11px;font:600 12px system-ui;color:var(--green)}
+button[aria-pressed=true]{background:var(--green);color:white;border-color:var(--green)}
+footer{border-top:1px solid var(--line);margin-top:25px;padding-top:14px;font-size:13px}footer a{float:right}
+@media(max-width:1100px){
+.grid{grid-template-columns:repeat(6,1fr);gap:12px 4px}.name{grid-column:1/-1}.head{display:none}.score span{display:block;font-size:12px}.jump,.reach{grid-column:1/4;justify-self:start}.category{grid-column:4/7;justify-self:end}
+.queue{grid-template-columns:1fr}.queue>div:first-child{padding:14px 18px}.queue p{max-width:none}.stats{gap:6px}.stats>*{padding:8px 10px}.stats small{display:none}
+.item{margin-top:12px}.meters details{margin-left:0}}
+@media(max-width:720px){
+main,header>div{width:92%}header nav{display:none}h1{font-size:27px}h2{font-size:20px}main{padding-top:16px}
+.stats{grid-template-columns:repeat(2,1fr)}.stats>:first-child{grid-column:1/-1;display:flex;align-items:center;gap:12px}.stats b{font-size:22px}.stats span{font-size:12px}
+.queue a{grid-template-columns:32px 1fr auto;gap:5px;padding:13px}.queue a b{grid-column:2/4}.queue a i{display:none}.queue code{font-size:12px}
+.grid{grid-template-columns:repeat(3,1fr);padding:14px 10px}.jump,.reach,.category{grid-column:1/-1;justify-self:start}.score span{font-size:11px}
+ul{grid-template-columns:1fr}li{padding:10px 0}.detail{padding:12px}.meters{gap:8px}.split{align-items:flex-start}#settings{align-items:baseline}
+}
+@media print{header nav,button{display:none}body{background:white}.item{break-inside:avoid}.queue>div:first-child,.queue p{color:var(--ink);background:white}details::details-content{content-visibility:visible}details[hidden]{display:block}a{color:inherit}}
+
+[hidden],.js{display:none!important}
+.live .tools,.live .pages{display:flex!important}
+.c2{--text:#805314;--wash:#fff5e5;--border:#e6c797}.c3{--text:#315d88;--wash:#eff6ff;--border:#bfd2e9}
+.c4{--text:#2d6544;--wash:#edf7f0;--border:#b7d7c1}.c5{--text:#475961;--wash:#f0f2f2;--border:#cfd8d9}
+.score:not(.zero) b{color:var(--text);border:1px solid var(--border);font-weight:650}.unknown{color:var(--muted)}
+header{position:sticky;z-index:3;top:0}nav a:hover,.stats small a{text-decoration:underline}
+.stats small a{color:var(--green)}.stats a:hover{background:transparent}
+[id]{scroll-margin-top:74px}
+#settings{display:block;border:0;margin:22px 0 0;padding:0}#settings h2{font-size:22px}
+.bar h2{display:flex;gap:10px;align-items:center}.tag{display:inline-block;font:600 13px system-ui;letter-spacing:0;padding:3px 9px;border-radius:6px;background:var(--mint);color:var(--green)}
+.tools,.pages,.divider{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.queue{margin:18px 0}.queue a{padding:10px 18px;grid-template-columns:30px 1.48fr 1fr 1.15fr 18px;font-weight:600}
+.queue a strong{background:var(--mint)}.queue p{max-width:36ch}.queue>div:first-child{padding:16px 22px}
+.divider{margin-top:22px;color:var(--muted);border-top:1px solid #bfcece;padding-top:18px}.divider a{margin-left:auto;font-weight:600}
+.listing{margin:22px 0 30px}.listing .bar>a,.pages,.divider{font-size:13px}.tools{margin:14px 0 4px}
+.tools input,.tools select,.tools button,.pages button{border:1px solid #b8c9ca;border-radius:6px;min-width:0;padding:8px 12px;font:13px system-ui;color:var(--ink);background:white}
+.tools button,.pages button{color:var(--green);font-weight:600}
+.tools input{width:min(100%,350px)}.tools select{max-width:100%}button:disabled{opacity:.55;cursor:default}
+.pages{justify-content:end;padding-top:8px}.pages span{margin-right:auto}.head button{border:0;background:transparent;padding:0;color:inherit;font:inherit;line-height:inherit;text-align:inherit}
+button:hover:not(:disabled),.head button.active{color:var(--green);text-decoration:underline}
+.head button span{color:var(--green)}.name code,.name small,.category,.problem,.detail-head{overflow-wrap:anywhere}
+.name small{font-size:12px;color:var(--muted);line-height:1.4}.home .name small{color:var(--green)}
+.detail p{margin-bottom:10px}.detail .problem{display:flex;gap:8px;align-items:baseline}.detail .pill{flex-shrink:0}
+.listing .head{position:sticky;top:51px;background:var(--bg);z-index:1;min-height:45px}
+.record[id]{scroll-margin-top:104px}.grid.head{padding-block:11px}.record .grid{padding-block:13px}
+@media(min-width:1101px){:root{--grid:minmax(192px,2fr) 86px 70px 87px 66px 78px 91px minmax(83px,.75fr) minmax(118px,1.08fr)}}
+@media(max-width:1100px){.unknown{grid-column:1/4;text-align:left}.unknown:before{content:'Shared findings  '}.queue p{max-width:none}nav{gap:13px}.bar h2{flex-wrap:wrap}.score span{min-height:20px}}
+@media(max-width:720px){header nav{display:flex;width:100%;gap:6px;justify-content:space-between}nav a{font-size:11px}header>div{gap:7px;padding-block:10px}
+[id],.record[id]{scroll-margin-top:110px}.queue a{grid-template-columns:28px 1fr auto;gap:6px;font-size:13px;padding:10px}.queue a b{grid-column:2/4}
+.tools input{width:100%}.divider a{margin-left:0}.detail .problem{display:block}.detail .problem .pill{margin-bottom:5px}.detail .problem span:last-child{display:block}
+.score span{line-height:1.1;min-height:24px}.reach:before{content:'Scope · '}.stats small{display:none}.detail{overflow-wrap:anywhere}
+}
+@media print{.live .pages,.live .tools,nav{display:none!important}.record[hidden]{display:block!important}header,.listing .head{position:static}}
+
+
+.route-count{font:600 13px system-ui;text-underline-offset:3px}
+
+.shared-ref{display:inline;font-size:13px;font-weight:600}
+.shared-ref+.unknown{display:none}
+.routes-link{display:inline-block;margin-top:9px;font-weight:600}
+#server,#browser,#shared{scroll-margin-top:calc(var(--header-h,52px) + 12px)}
+#example-log{scroll-margin-top:calc(var(--header-h,52px) + 78px)}
+.middleware-panel{position:sticky;top:var(--header-h,52px);z-index:2;margin:13px 0 10px;
+  padding:14px 18px;border:1px solid #96c6b9;border-left:5px solid var(--green);
+  background:#e1f2eb;box-shadow:0 4px 10px #153e3209;border-radius:8px}
+.middleware-panel:target,.middleware-panel:focus{outline:none}
+.filter-line,.scope-title,.actions,.reason{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.filter-line{gap:7px 18px}.scope-title{font-weight:700;color:#104e43;font-size:15px}
+.scope-title code{background:var(--green);color:white;border-radius:5px;padding:3px 9px}
+.route-total{color:#104e43;font-weight:600}.actions{margin-left:auto;gap:16px}
+.actions a,.actions button{font-size:13px;font-weight:600}
+.actions button{border-color:#93bfb2}.reason{font-size:13px;margin-top:7px;color:#375950}
+.reason b{color:var(--ink)}.reason .pill{padding:1px 8px}
+.listing .head{top:var(--header-h,52px)}
+.filtered .head{top:calc(var(--header-h,52px) + var(--panel-h,96px))}
+.filtered .record{scroll-margin-top:calc(var(--header-h,52px) + var(--panel-h,96px) + 55px)}
+.filtered :is(.tools input,.tools button,.tools select,.record summary,.pages button){scroll-margin-top:calc(var(--header-h,52px) + var(--panel-h,96px) + 60px)}
+@media(max-width:1100px){.shared-ref,.route-count{grid-column:1/4;text-align:left}.actions{margin-left:0}}
+@media(max-width:720px){
+ .shared-ref,.route-count{grid-column:1/-1}
+ .middleware-panel{padding:9px 11px}.filter-line,.reason{gap:5px 8px}
+ .scope-title{gap:5px;font-size:13px}.scope-title code,.route-total,.actions a,.actions button,.reason{font-size:12px}
+ .scope-title svg{display:none}.actions{gap:12px}.reason span:last-child{font-size:11px}
+ .reason{margin-top:5px}.actions button{padding:5px 8px}
+}
+@media(max-height:520px),print{.middleware-panel{position:static}.filtered .head{top:var(--header-h,52px)}}
+@media print{.filtered .record[hidden],.actions{display:none!important}}
+
+.exposure-label{font-weight:600;color:var(--pink)}
+.exposure-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(225px,100%),1fr));padding:14px 18px;gap:12px 18px;background:var(--hover);border:1px solid var(--line);border-radius:7px}
+.exposure-facts dt{font-size:12px;font-weight:500;color:var(--muted)}
+.exposure-facts dd{margin:2px 0 0;font-weight:600}
+#example-log .detail-head b{font-size:17px}
+#example-log .detail p{max-width:95ch;margin-top:8px}
+#example-log .routes-link{margin:14px 0 4px}
+@media(max-width:720px){.filtered .tools select{flex:1 1 110px}}
+
+.remaining{padding:9px 18px;border-top:1px solid var(--line);color:var(--muted);font-size:13px;background:var(--hover)}
+.meters details[open]{flex-basis:100%;background:white;border-radius:6px;padding:10px 16px}
+@media(max-width:720px){.shared-ref:before{content:'Shared findings · '}.remaining{font-size:12px;padding:10px 13px}header nav{gap:4px}header nav a{font-size:10.5px}}
+
+.record .detail{padding:17px 21px 14px}
+.entry-meta{display:flex;gap:6px 24px;flex-wrap:wrap;align-items:baseline;justify-content:space-between;color:var(--muted);margin:4px 0 14px;overflow-wrap:anywhere}
+.entry-meta code,.op-address,.op-meta code{font-size:13px;font-weight:500}
+.entry-meta code{color:var(--ink)}
+.operation{border-top:1px solid var(--line);scroll-margin-top:calc(var(--header-h,52px) + var(--panel-h,0px) + 60px);min-width:0}
+.op-title{display:grid;grid-template-columns:14px 122px minmax(0,1fr) minmax(190px,32%);gap:12px;align-items:center;padding:12px 8px;cursor:pointer;list-style:none;overflow-wrap:anywhere}
+.op-title::-webkit-details-marker{display:none}
+.op-caret{color:var(--green);font-size:17px;line-height:1}
+.op-caret:before{content:'▸'}.operation[open] .op-caret:before{content:'▾'}
+.op-title .pill{justify-self:start}.op-label{font-size:14px;line-height:1.4}.op-address{color:var(--muted);text-align:right}
+.op-title:hover,.operation[open] .op-title{background:var(--hover)}
+.operation[open] .op-label{font-weight:600}.operation[open] .op-address{color:var(--green)}
+.op-body{padding:4px 14px 16px 34px;background:var(--hover)}
+.op-code{border-radius:7px;background:#142d35;color:#e6f0ee;overflow:hidden}
+.op-meta{display:flex;align-items:baseline;justify-content:space-between;gap:4px 14px;flex-wrap:wrap;padding:10px 15px;background:#203f48;font-size:13px;overflow-wrap:anywhere}
+.op-meta code{color:#bdede1;min-width:0}.op-code pre{margin:0;padding:12px 0;white-space:pre-wrap;tab-size:2}
+.op-code pre code{font:13px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace}
+.op-line{display:grid;grid-template-columns:5.5ch minmax(0,1fr);padding-right:15px;min-height:1.65em}
+.gutter{border-right:1px solid #415c64;color:#acc3c8;text-align:right;padding-right:1ch;user-select:none}
+.op-text{padding-left:1.6ch;overflow-wrap:anywhere}
+.why{overflow-wrap:anywhere}.why h4{margin:13px 0 3px;font-size:14px}.why p{color:#39535d;max-width:110ch}
+.op-notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.op-notes>div{padding:10px 14px;border:1px solid var(--line);background:white;border-radius:6px}
+.op-notes p{font-size:13px;margin:3px 0 0}
+@media(max-width:900px){
+ .op-title{grid-template-columns:12px 115px minmax(0,1fr);gap:5px 10px}
+ .op-address{grid-column:3;text-align:left;font-size:12px}
+ .op-notes{grid-template-columns:1fr}
+}
+@media(max-width:640px){
+ .record .detail{padding:12px}.detail-head,.entry-meta{font-size:13px}.entry-meta code{font-size:12px}
+ .op-title{padding:11px 3px;grid-template-columns:12px minmax(0,1fr)}
+ .op-label,.op-address{grid-column:2}.op-body{padding:3px 2px 12px}
+ .op-code pre code,.op-meta code{font-size:12px}.op-meta{padding:9px}
+ .op-line{grid-template-columns:4.5ch minmax(0,1fr);padding-right:8px}
+ .op-text{padding-left:1ch}
+}
+@media print{.op-code,.op-meta,.op-meta code,.gutter{background:white;color:black}.op-title,.op-line{break-inside:avoid}}
+
+
+:root{--topbar:68px;--tools:55px}
+header{z-index:5}
+header>div{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;padding:12px 0}
+header .preview{justify-self:end}
+.switch,.move,.counts,.crumb,.controls,.route-bar,.inspect-heading{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.switch{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:4px;gap:3px}
+.switch button{display:flex;gap:8px;align-items:center;font-size:13px;font-weight:600;border:0;padding:7px 13px;background:transparent;color:var(--muted)}
+.switch button[aria-pressed=true]{background:var(--green);color:white;box-shadow:0 2px 5px #102a261a}
+.switch button span{font-size:11px;border:1px solid #75999466;border-radius:4px;line-height:18px;width:19px;background:#ffffff22}
+.switch button[aria-pressed=true] span{border-color:#ffffff45}
+main{padding-top:18px;max-width:1360px}
+main,header>div{width:min(94%,1360px)}
+.crumb{font-size:13px;font-weight:500;color:var(--muted);gap:12px}
+.crumb span:before{content:"/";margin-right:12px;color:#89a19e}
+.crumb a:last-child{margin-left:auto}
+.route-bar{justify-content:space-between;padding:21px 0 16px;border-bottom:1px solid var(--line)}
+.route-bar h1{font:650 24px/1.35 ui-monospace,Menlo,monospace;letter-spacing:-.035em;overflow-wrap:anywhere}
+.route-bar h1 small{color:var(--green);background:var(--mint);display:inline-block;line-height:1.3;border-radius:6px;padding:5px 10px;font:700 17px ui-monospace,monospace;vertical-align:2px}
+.route-bar p{font-size:13px;margin:8px 0 0}.route-bar p code{font-size:13px}
+.route-bar>div{min-width:0}
+.controls{position:sticky;top:var(--topbar);z-index:3;min-height:55px;padding:10px 0;background:var(--bg);font-size:13px}
+.controls button{padding:6px 11px;border-color:#b9cfcb;font-size:13px}
+.controls button:disabled{opacity:.45;cursor:auto}
+#hint{color:var(--muted);margin-left:10px}#expand{margin-left:auto}
+.items,.workspace,#inspector{min-width:0}
+.operation,.workspace,#inspector{scroll-margin-top:calc(var(--topbar) + var(--tools) + 5px)}
+.items{background:white;border:1px solid var(--line);border-radius:9px}
+.operation:first-child{border:0}
+.op-title{padding:13px 18px;min-height:56px}
+.op-title .pill{white-space:nowrap}
+.op-title:focus-visible{outline-offset:-3px}
+.operation[open]>.op-title{background:#e7f3ee}
+.operation.current>.op-title{box-shadow:inset 3px 0 0 var(--green)}
+.op-body{padding:18px 21px 20px;background:white;overflow-wrap:anywhere}
+.why p{max-width:105ch;line-height:1.55}
+.why h4{font-size:14px;margin-bottom:6px}
+.op-notes{margin:15px 0}
+.op-notes>div{padding:12px 15px;background:#f6f9f8}
+.op-notes p{line-height:1.5}
+.supplement{margin-top:8px;border:1px solid var(--line);border-radius:6px}
+.supplement summary{font-size:13px;color:var(--green);font-weight:650;padding:10px 14px}
+.supplement summary:hover{background:var(--hover)}
+.supplement p,.supplement ul{margin:0;padding:2px 18px 15px;max-width:105ch;font-size:14px;display:block}
+.supplement ul{padding-left:35px;list-style:disc}.supplement li{display:list-item;border:0;font-size:14px;padding:3px}
+#inspector{display:none}
+body[data-layout=b] .items{background:transparent;border:0}
+body[data-layout=b] .operation{background:white;border:1px solid var(--line);border-radius:10px;margin:0 0 15px}
+body[data-layout=b] .operation[open]{border-top:3px solid var(--green)}
+body[data-layout=b] .op-title{border-radius:8px 8px 0 0;background:white;box-shadow:none;grid-template-columns:auto 1fr auto;padding:18px 22px 14px;gap:6px 14px}
+body[data-layout=b] .op-label{grid-row:2;grid-column:1/3;font-size:19px;font-weight:660;letter-spacing:-.018em}
+body[data-layout=b] .op-caret{grid-column:3;grid-row:1;justify-self:end}
+body[data-layout=b] .op-address{grid-area:1/2;text-align:left;color:var(--muted)}
+body[data-layout=b] .op-title:hover{background:var(--hover)}
+body[data-layout=b] .op-body{display:flex;flex-direction:column;padding:0 22px 20px;border-radius:0 0 10px 10px}
+body[data-layout=b] .why{order:-1}
+body[data-layout=b] .why h4{display:none}
+body[data-layout=b] .why>p{margin-top:0;max-width:115ch}
+body[data-layout=b] .op-code{margin-bottom:7px}
+body[data-layout=c] .workspace{display:grid;grid-template-columns:minmax(325px,32%) minmax(0,1fr);align-items:start;gap:16px}
+body[data-layout=c] .items{position:sticky;top:calc(var(--topbar) + var(--tools));max-height:calc(100vh - var(--topbar) - var(--tools) - 15px);overflow:auto}
+body[data-layout=c] .op-title{grid-template-columns:22px 1fr;gap:3px 6px;padding:12px 14px}
+body[data-layout=c] .op-label,body[data-layout=c] .op-address{grid-column:2;text-align:left}
+body[data-layout=c] .op-label{font-size:13px;font-weight:580}
+body[data-layout=c] .op-address{font-size:12px}
+body[data-layout=c] .current .op-title{background:#e6f3ee}
+body[data-layout=c] .op-caret{font-size:12px;font-weight:700;text-align:center}
+body[data-layout=c] .op-caret:before{content:none}
+body[data-layout=c] #inspector{display:block;border:1px solid var(--line);background:white;border-radius:10px;overflow:hidden}
+.inspect-heading{padding:19px 21px 0;align-items:baseline;flex-direction:column}
+.inspect-heading .op-label{font-size:19px!important;line-height:1.3;font-weight:650!important}
+body[data-layout=c] .op-notes{grid-template-columns:1fr}
+@media(max-width:980px){
+header>div{grid-template-columns:1fr auto}header .preview{display:none}
+.switch button{padding:7px}.route-bar{gap:14px}.counts{gap:6px}
+#hint{display:none}
+}
+@media(max-width:850px){
+body[data-layout=c] .workspace{grid-template-columns:1fr}
+body[data-layout=c] .items{position:static;max-height:280px}
+header>div{display:flex;flex-wrap:wrap;justify-content:center}
+header .logo{display:none}
+.op-title{padding:12px}.op-body{padding:14px}
+.crumb span:last-of-type{display:none}
+}
+@media(max-width:640px){
+main,header>div{width:94%}.switch{display:grid;grid-template-columns:1.25fr 1.12fr 1fr;width:100%;gap:1px}
+.switch button{font-size:11.5px;flex-direction:column;gap:2px;padding:6px 1px;line-height:1.2}
+header>div{padding:7px 0}.crumb span{display:none}
+.route-bar h1{font-size:16px}.route-bar h1 small{font-size:13px;padding:4px}
+.route-bar{padding:13px 0}.route-bar p,.route-bar p code{font-size:12px}
+.counts .pill{padding:3px 6px;font-size:11px}
+.op-notes{grid-template-columns:1fr}
+body[data-layout=b] .op-title{grid-template-columns:1fr 20px;gap:6px;padding:12px}
+body[data-layout=b] .op-address{grid-row:2;grid-column:1/3}
+body[data-layout=b] .op-label{grid-row:3;font-size:16px}
+body[data-layout=b] .op-caret{grid-column:2}
+body[data-layout=b] .op-body{padding:0 12px 12px}
+.controls button{padding:5px 9px}.move{gap:6px}
+}
+@media print{header,.controls,.crumb{display:none}body[data-layout=c] .items{position:static;max-height:none}}
+
+
+.op-meta{justify-content:flex-start;align-items:center;gap:6px 14px}
+.op-meta .context,.op-meta .no-context{margin-left:auto}
+.op-meta .context{color:#e4faf2;background:#30555e;border:1px solid #689198;font-size:12px}
+.op-meta .context:focus-visible{outline:2px solid white}
+.no-context{font-size:12px;color:#cadfe3}
+.nearby .op-line{color:#bdcdd2}
+.nearby .focus-line{color:white;background:#24564f;box-shadow:inset 3px 0 0 #70dbba}
+.focus-line .gutter{color:#aef1dd;border-color:#689198}
+body[data-layout=c] .op-body .op-meta strong{width:100%}
+@media(max-width:700px){.op-meta .context,.op-meta .no-context{margin-left:0}.op-meta code{width:100%}}
+
+body[data-layout=b] .op-body{padding-top:12px}
+body[data-layout=b] .operation[open] .op-title{background:#f7faf9}
+body[data-layout=b] .operation.current .op-title{box-shadow:none}
+body[data-layout=c] .op-line{line-height:1.7}
+</style></head>
+<body data-layout="b"><header><div><div class="logo"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#165f52"/><path d="M6 7H19L7 19H20" fill="none" stroke="white" stroke-width="2.6"/></svg>Zazzles <span>Code Scan</span></div><div class="switch" role="group" aria-label="Detail layout">
+<button data-view="a" aria-pressed="false"><span>A</span> Expandable rows</button>
+<button data-view="b" aria-pressed="true"><span>B</span> Report cards</button>
+<button data-view="c" aria-pressed="false"><span>C</span> Split view</button></div><span class="preview">Mockup</span></div></header>
+<main>
+<div class="crumb"><a href="juice-shop-report.html#entry:v1:ce04ea4e0cfcd65e3dd9e60ded31499c454ea604ea58de0044c3dc924db08074">← Full mockup</a><span>OWASP Juice Shop</span><span>Server / API</span><a href="../../../../docs/samples/juice-shop/findings.html#entry:v1:ce04ea4e0cfcd65e3dd9e60ded31499c454ea604ea58de0044c3dc924db08074" target="_blank" rel="noopener">Published sample ↗</a></div>
+<div class="route-bar"><div><h1><small>POST</small> /rest/products/reviews</h1><p>Entry declaration <code>server.ts:663</code> · 6 grouped results · 8 evidence records · 3 analysis gaps</p></div>
+<div class="counts"><span class="pill c0">3 Vulnerable</span><span class="pill c3">1 Review</span><span class="pill c5">2 Not applicable</span></div></div>
+<div class="controls"><div class="move"><button id="back" aria-label="Previous result">↑</button><b id="position" aria-live="polite">Result 1 of 6</b><button id="forward" aria-label="Next result">↓</button></div>
+<span id="hint"></span><button id="expand">Expand all</button></div>
+<div class="workspace"><div class="items"><details data-ordinal="1" id="op-entry:v1:ce04ea4e0cfcd65e3dd9e60ded31499c454ea604ea58de0044c3dc924db08074-1" class="operation" data-start="25" data-end="25">
+<summary class="op-title"><span class="op-caret" aria-hidden="true"></span><span class="pill c0">Vulnerable</span><span class="op-label">NoSQL injection supported by source analysis</span><code class="op-address">routes/likeProductReviews.ts:25</code></summary>
+<div class="op-body">
+<div class="op-code"><div class="op-meta"><strong>Observed operation</strong><code>routes/likeProductReviews.ts:25</code><button type="button" class="context" aria-expanded="false">Show surrounding code</button></div>
+<pre aria-label="Source excerpt"><code><span class="op-line"><span class="gutter" aria-label="Line 25">25</span><span class="op-text">db.reviewsCollection.findOne({ _id: id })</span></span></code></pre><pre class="nearby" aria-label="Surrounding code, lines 22 through 28" hidden><code><span class="op-line "><span class="gutter" aria-label="Line 22">22</span><span class="op-text">    }</span></span><span class="op-line "><span class="gutter" aria-label="Line 23">23</span><span class="op-text"></span></span><span class="op-line "><span class="gutter" aria-label="Line 24">24</span><span class="op-text">    try {</span></span><span class="op-line focus-line"><span class="gutter" aria-label="Line 25">25</span><span class="op-text">      const review = await db.reviewsCollection.findOne({ _id: id })</span></span><span class="op-line "><span class="gutter" aria-label="Line 26">26</span><span class="op-text">      if (!review) {</span></span><span class="op-line "><span class="gutter" aria-label="Line 27">27</span><span class="op-text">        return res.status(404).json({ error: &#x27;Not found&#x27; })</span></span><span class="op-line "><span class="gutter" aria-label="Line 28">28</span><span class="op-text">      }</span></span></code></pre></div>
+<div class="why"><h4>Assessment</h4><p>The supplied source and injection-specific assessment establish that request input can affect query syntax or selector structure in the stated analysis scope. Remediate the injection using the verified database API; the underlying construction-practice concern is included in this one finding.</p><div class="op-notes"><div><b>Input validation</b><p>Complete enforcement of an applicable field policy was not established in this operation record. Consult any separate field-policy assessment; query binding is a different claim. Evidence: req.body.id reaches a sensitive use with no validator call in the handler or applicable middleware Model validation answer: insufficient. This operation-level answer is not an independent field-policy finding.</p></div><div><b>Protection at this use</b><p>Assessed injection/use protection: insufficient. Source-backed injection claim has required source, binding and path evidence, no declared blockers, and an independent injection-specific insufficient-protection assessment; this is a static judgment, not runtime confirmation.</p></div></div></div><details class="supplement"><summary>Fix scope &amp; remaining questions</summary><p>Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.</p></details><details class="supplement"><summary>Keep request data out of NoSQL query structure</summary><ul><li>Change the observed operation at routes/likeProductReviews.ts:25: db.reviewsCollection.findOne({ _id: id })</li><li>Remediate established vulnerabilities and poor practice. For Review items, resolve the named evidence before deciding whether or how behavior needs to change.</li><li>Reject objects and operators in fields that should be scalars before they reach a query, update, or insert document.</li><li>Do not concatenate or interpolate request values into $where strings.</li><li>Inspect numeric conversions and character filters on each actual path before judging their effect. Prefer data-only query APIs over executable $where strings.</li></ul></details></div></details><details data-ordinal="2" id="op-entry:v1:ce04ea4e0cfcd65e3dd9e60ded31499c454ea604ea58de0044c3dc924db08074-2" class="operation" data-start="35" data-end="38">
+<summary class="op-title"><span class="op-caret" aria-hidden="true"></span><span class="pill c0">Vulnerable</span><span class="op-label">NoSQL injection supported by source analysis</span><code class="op-address">routes/likeProductReviews.ts:35–38</code></summary>
+<div class="op-body">
+<div class="op-code"><div class="op-meta"><strong>Observed operation</strong><code>routes/likeProductReviews.ts:35–38</code><button type="button" class="context" aria-expanded="false">Show surrounding code</button></div>
+<pre aria-label="Source excerpt"><code><span class="op-line"><span class="gutter" aria-label="Line 35">35</span><span class="op-text">db.reviewsCollection.update(</span></span><span class="op-line"><span class="gutter" aria-label="Line 36">36</span><span class="op-text">        { _id: id },</span></span><span class="op-line"><span class="gutter" aria-label="Line 37">37</span><span class="op-text">        { $inc: { likesCount: 1 } }</span></span><span class="op-line"><span class="gutter" aria-label="Line 38">38</span><span class="op-text">      )</span></span></code></pre><pre class="nearby" aria-label="Surrounding code, lines 32 through 41" hidden><code><span class="op-line "><span class="gutter" aria-label="Line 32">32</span><span class="op-text">        return res.status(403).json({ error: &#x27;Not allowed&#x27; })</span></span><span class="op-line "><span class="gutter" aria-label="Line 33">33</span><span class="op-text">      }</span></span><span class="op-line "><span class="gutter" aria-label="Line 34">34</span><span class="op-text"></span></span><span class="op-line focus-line"><span class="gutter" aria-label="Line 35">35</span><span class="op-text">      await db.reviewsCollection.update(</span></span><span class="op-line focus-line"><span class="gutter" aria-label="Line 36">36</span><span class="op-text">        { _id: id },</span></span><span class="op-line focus-line"><span class="gutter" aria-label="Line 37">37</span><span class="op-text">        { $inc: { likesCount: 1 } }</span></span><span class="op-line focus-line"><span class="gutter" aria-label="Line 38">38</span><span class="op-text">      )</span></span><span class="op-line "><span class="gutter" aria-label="Line 39">39</span><span class="op-text"></span></span><span class="op-line "><span class="gutter" aria-label="Line 40">40</span><span class="op-text">      // Artificial wait for timing attack challenge</span></span><span class="op-line "><span class="gutter" aria-label="Line 41">41</span><span class="op-text">      await sleep(150)</span></span></code></pre></div>
+<div class="why"><h4>Assessment</h4><p>The supplied source and injection-specific assessment establish that request input can affect query syntax or selector structure in the stated analysis scope. Remediate the injection using the verified database API; the underlying construction-practice concern is included in this one finding.</p><div class="op-notes"><div><b>Input validation</b><p>Complete enforcement of an applicable field policy was not established in this operation record. Consult any separate field-policy assessment; query binding is a different claim. Evidence: req.body.id reaches a sensitive use with no validator call in the handler or applicable middleware Model validation answer: insufficient. This operation-level answer is not an independent field-policy finding.</p></div><div><b>Protection at this use</b><p>Assessed injection/use protection: insufficient. Source-backed injection claim has required source, binding and path evidence, no declared blockers, and an independent injection-specific insufficient-protection assessment; this is a static judgment, not runtime confirmation.</p></div></div></div><details class="supplement"><summary>Fix scope &amp; remaining questions</summary><p>Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.</p></details><details class="supplement"><summary>Keep request data out of NoSQL query structure</summary><ul><li>Change the observed operation at routes/likeProductReviews.ts:35: db.reviewsCollection.update( { _id: id }, { $inc: { likesCount: 1 } } )</li><li>Remediate established vulnerabilities and poor practice. For Review items, resolve the named evidence before deciding whether or how behavior needs to change.</li><li>Reject objects and operators in fields that should be scalars before they reach a query, update, or insert document.</li><li>Do not concatenate or interpolate request values into $where strings.</li><li>Inspect numeric conversions and character filters on each actual path before judging their effect. Prefer data-only query APIs over executable $where strings.</li></ul></details></div></details><details data-ordinal="3" id="op-entry:v1:ce04ea4e0cfcd65e3dd9e60ded31499c454ea604ea58de0044c3dc924db08074-3" class="operation" data-start="43" data-end="43">
+<summary class="op-title"><span class="op-caret" aria-hidden="true"></span><span class="pill c0">Vulnerable</span><span class="op-label">NoSQL injection supported by source analysis</span><code class="op-address">routes/likeProductReviews.ts:43</code></summary>
+<div class="op-body">
+<div class="op-code"><div class="op-meta"><strong>Observed operation</strong><code>routes/likeProductReviews.ts:43</code><button type="button" class="context" aria-expanded="false">Show surrounding code</button></div>
+<pre aria-label="Source excerpt"><code><span class="op-line"><span class="gutter" aria-label="Line 43">43</span><span class="op-text">db.reviewsCollection.findOne({ _id: id })</span></span></code></pre><pre class="nearby" aria-label="Surrounding code, lines 40 through 46" hidden><code><span class="op-line "><span class="gutter" aria-label="Line 40">40</span><span class="op-text">      // Artificial wait for timing attack challenge</span></span><span class="op-line "><span class="gutter" aria-label="Line 41">41</span><span class="op-text">      await sleep(150)</span></span><span class="op-line "><span class="gutter" aria-label="Line 42">42</span><span class="op-text">      try {</span></span><span class="op-line focus-line"><span class="gutter" aria-label="Line 43">43</span><span class="op-text">        const updatedReview: Review = await db.reviewsCollection.findOne({ _id: id })</span></span><span class="op-line "><span class="gutter" aria-label="Line 44">44</span><span class="op-text">        const updatedLikedBy = updatedReview.likedBy</span></span><span class="op-line "><span class="gutter" aria-label="Line 45">45</span><span class="op-text">        updatedLikedBy.push(user.data.email)</span></span><span class="op-line "><span class="gutter" aria-label="Line 46">46</span><span class="op-text"></span></span></code></pre></div>
+<div class="why"><h4>Assessment</h4><p>The supplied source and injection-specific assessment establish that request input can affect query syntax or selector structure in the stated analysis scope. Remediate the injection using the verified database API; the underlying construction-practice concern is included in this one finding.</p><div class="op-notes"><div><b>Input validation</b><p>Complete enforcement of an applicable field policy was not established in this operation record. Consult any separate field-policy assessment; query binding is a different claim. Evidence: req.body.id reaches a sensitive use with no validator call in the handler or applicable middleware Model validation answer: insufficient. This operation-level answer is not an independent field-policy finding.</p></div><div><b>Protection at this use</b><p>Assessed injection/use protection: insufficient. Source-backed injection claim has required source, binding and path evidence, no declared blockers, and an independent injection-specific insufficient-protection assessment; this is a static judgment, not runtime confirmation.</p></div></div></div><details class="supplement"><summary>Fix scope &amp; remaining questions</summary><p>Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.</p></details><details class="supplement"><summary>Keep request data out of NoSQL query structure</summary><ul><li>Change the observed operation at routes/likeProductReviews.ts:43: db.reviewsCollection.findOne({ _id: id })</li><li>Remediate established vulnerabilities and poor practice. For Review items, resolve the named evidence before deciding whether or how behavior needs to change.</li><li>Reject objects and operators in fields that should be scalars before they reach a query, update, or insert document.</li><li>Do not concatenate or interpolate request values into $where strings.</li><li>Inspect numeric conversions and character filters on each actual path before judging their effect. Prefer data-only query APIs over executable $where strings.</li></ul></details></div></details><details data-ordinal="4" id="op-entry:v1:ce04ea4e0cfcd65e3dd9e60ded31499c454ea604ea58de0044c3dc924db08074-4" class="operation" data-start="50" data-end="53">
+<summary class="op-title"><span class="op-caret" aria-hidden="true"></span><span class="pill c3">Review</span><span class="op-label">NoSQL document type constraints need review</span><code class="op-address">routes/likeProductReviews.ts:50–53</code></summary>
+<div class="op-body">
+<div class="op-code"><div class="op-meta"><strong>Observed operation</strong><code>routes/likeProductReviews.ts:50–53</code><button type="button" class="context" aria-expanded="false">Show surrounding code</button></div>
+<pre aria-label="Source excerpt"><code><span class="op-line"><span class="gutter" aria-label="Line 50">50</span><span class="op-text">db.reviewsCollection.update(</span></span><span class="op-line"><span class="gutter" aria-label="Line 51">51</span><span class="op-text">          { _id: id },</span></span><span class="op-line"><span class="gutter" aria-label="Line 52">52</span><span class="op-text">          { $set: { likedBy: updatedLikedBy } }</span></span><span class="op-line"><span class="gutter" aria-label="Line 53">53</span><span class="op-text">        )</span></span></code></pre><pre class="nearby" aria-label="Surrounding code, lines 47 through 56" hidden><code><span class="op-line "><span class="gutter" aria-label="Line 47">47</span><span class="op-text">        const count = updatedLikedBy.filter(email =&gt; email === user.data.email).length</span></span><span class="op-line "><span class="gutter" aria-label="Line 48">48</span><span class="op-text">        challengeUtils.solveIf(challenges.timingAttackChallenge, () =&gt; count &gt; 2)</span></span><span class="op-line "><span class="gutter" aria-label="Line 49">49</span><span class="op-text"></span></span><span class="op-line focus-line"><span class="gutter" aria-label="Line 50">50</span><span class="op-text">        const result = await db.reviewsCollection.update(</span></span><span class="op-line focus-line"><span class="gutter" aria-label="Line 51">51</span><span class="op-text">          { _id: id },</span></span><span class="op-line focus-line"><span class="gutter" aria-label="Line 52">52</span><span class="op-text">          { $set: { likedBy: updatedLikedBy } }</span></span><span class="op-line focus-line"><span class="gutter" aria-label="Line 53">53</span><span class="op-text">        )</span></span><span class="op-line "><span class="gutter" aria-label="Line 54">54</span><span class="op-text">        res.json(result)</span></span><span class="op-line "><span class="gutter" aria-label="Line 55">55</span><span class="op-text">      } catch (err) {</span></span><span class="op-line "><span class="gutter" aria-label="Line 56">56</span><span class="op-text">        res.status(500).json(err)</span></span></code></pre></div>
+<div class="why"><h4>Assessment</h4><p>A request value reaches a query, update, or insert document. Scan has not established the scalar type or permitted keys/operators for that slot. A structured document is not automatically unsafe; verify the driver and field constraints.</p><div class="op-notes"><div><b>Input validation</b><p>Complete enforcement of an applicable field policy was not established in this operation record. Consult any separate field-policy assessment; query binding is a different claim. Evidence: req.body.id reaches a sensitive use with no validator call in the handler or applicable middleware</p></div><div><b>Protection at this use</b><p>Not established from the supplied evidence.</p></div></div></div><details class="supplement"><summary>What remains unresolved</summary><p>Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. Semantic assessment was not run.</p></details><details class="supplement"><summary>Resolve the specific claim blockers</summary><ul><li>Investigate the operation at routes/likeProductReviews.ts:50: db.reviewsCollection.update( { _id: id }, { $set: { likedBy: updatedLikedBy } } ). Its current Review status does not establish a code defect.</li><li>Resolve async_response_unresolved at routes/likeProductReviews.ts:43: await response/continuation semantics not modeled</li></ul></details></div></details><details data-ordinal="5" id="op-entry:v1:ce04ea4e0cfcd65e3dd9e60ded31499c454ea604ea58de0044c3dc924db08074-5" class="operation" data-start="35" data-end="38">
+<summary class="op-title"><span class="op-caret" aria-hidden="true"></span><span class="pill c5">Not applicable</span><span class="op-label">Shared participation does not require record ownership</span><code class="op-address">routes/likeProductReviews.ts:35–38</code></summary>
+<div class="op-body">
+<div class="op-code"><div class="op-meta"><strong>Observed operation</strong><code>routes/likeProductReviews.ts:35–38</code><span class="no-context">No surrounding lines saved</span></div>
+<pre aria-label="Source excerpt"><code><span class="op-line"><span class="gutter" aria-label="Line 35">35</span><span class="op-text">db.reviewsCollection.update(</span></span><span class="op-line"><span class="gutter" aria-label="Line 36">36</span><span class="op-text">        { _id: id },</span></span><span class="op-line"><span class="gutter" aria-label="Line 37">37</span><span class="op-text">        { $inc: { likesCount: 1 } }</span></span><span class="op-line"><span class="gutter" aria-label="Line 38">38</span><span class="op-text">      )</span></span></code></pre></div>
+<div class="why"><h4>Assessment</h4><p>The supplied source supports that the update records the authenticated participant&#x27;s own interaction with a shared record.</p><div class="op-notes"><div><b>Input validation</b><p>Not established from the supplied evidence.</p></div><div><b>Protection at this use</b><p>The supplied source supports an authenticated participant&#x27;s own interaction with a shared record. This operation does not require record ownership.</p></div></div></div></div></details><details data-ordinal="6" id="op-entry:v1:ce04ea4e0cfcd65e3dd9e60ded31499c454ea604ea58de0044c3dc924db08074-6" class="operation" data-start="50" data-end="53">
+<summary class="op-title"><span class="op-caret" aria-hidden="true"></span><span class="pill c5">Not applicable</span><span class="op-label">Shared participation does not require record ownership</span><code class="op-address">routes/likeProductReviews.ts:50–53</code></summary>
+<div class="op-body">
+<div class="op-code"><div class="op-meta"><strong>Observed operation</strong><code>routes/likeProductReviews.ts:50–53</code><span class="no-context">No surrounding lines saved</span></div>
+<pre aria-label="Source excerpt"><code><span class="op-line"><span class="gutter" aria-label="Line 50">50</span><span class="op-text">db.reviewsCollection.update(</span></span><span class="op-line"><span class="gutter" aria-label="Line 51">51</span><span class="op-text">          { _id: id },</span></span><span class="op-line"><span class="gutter" aria-label="Line 52">52</span><span class="op-text">          { $set: { likedBy: updatedLikedBy } }</span></span><span class="op-line"><span class="gutter" aria-label="Line 53">53</span><span class="op-text">        )</span></span></code></pre></div>
+<div class="why"><h4>Assessment</h4><p>The supplied source supports that the update records the authenticated participant&#x27;s own interaction with a shared record.</p><div class="op-notes"><div><b>Input validation</b><p>Not established from the supplied evidence.</p></div><div><b>Protection at this use</b><p>The supplied source supports an authenticated participant&#x27;s own interaction with a shared record. This operation does not require record ownership.</p></div></div></div></div></details></div><aside id="inspector" aria-label="Selected result"></aside></div>
+<footer>Source locations refer to the observed operation. Entry declaration identifies where the route is registered.</footer>
+</main>
+<script>const all=(q,n=document)=>Array.from(n.querySelectorAll(q)), el=(q,n=document)=>n.querySelector(q);
+const rows=all('.operation'),tabs=all('[data-view]'), inspector=el('#inspector'),back=el('#back'),forward=el('#forward'),expand=el('#expand');
+const hints={a:'Open several rows to compare operations.',b:'Read the assessment first, then inspect the operation.',c:'Select a result to read its details alongside the list.'};
+let mode='b',selected=0;
+const openings={a:new Set([0]),b:new Set(rows.map((_,i)=>i))};
+function controls(){
+  el('#position').textContent='Result '+(selected+1)+' of '+rows.length;
+  back.disabled=selected===0;forward.disabled=selected===rows.length-1;
+  expand.hidden=mode==='c';
+  expand.textContent=rows.every(r=>r.open)?'Collapse all':'Expand all';
+  rows.forEach((row,i)=>{row.classList.toggle('current',selected===i);el('summary',row).setAttribute('aria-current',selected===i?'true':'false')});
+  const hash='#'+mode+'-'+(selected+1);
+  if(location.hash!==hash)history.replaceState(null,'',hash);
+}
+function panel(){
+ inspector.replaceChildren();
+ if(mode!=='c')return;
+ const row=rows[selected], title=document.createElement('div');
+ title.className='inspect-heading';
+ for(const q of ['.pill','.op-label'])title.append(el(q,row).cloneNode(true));
+ inspector.append(title,el('.op-body',row).cloneNode(true));
+}
+function reveal(){
+ const target=mode==='c'?(matchMedia('(max-width:850px)').matches?inspector:el('.workspace')):rows[selected];
+ const box=target.getBoundingClientRect(),head=el('header').offsetHeight+el('.controls').offsetHeight;
+ if(box.top<head||box.top>innerHeight*0.55||box.bottom>innerHeight&&box.top>head+130)target.scrollIntoView({block:'start'});
+}
+function choose(i,open=true,move=true){
+ selected=i;
+ if(mode!=='c'&&open){rows[i].open=true;openings[mode].add(i)}
+ panel();controls();
+ if(mode==='c'){
+   const list=el('.items'),box=list.getBoundingClientRect(),active=rows[selected].getBoundingClientRect();
+   if(active.top<box.top)list.scrollTop+=active.top-box.top;
+   if(active.bottom>box.bottom)list.scrollTop+=active.bottom-box.bottom;
+ }
+ if(move)requestAnimationFrame(reveal);
+}
+function layout(next,move=true){
+ mode=next;document.body.dataset.layout=mode;
+ tabs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===mode)));
+ el('#hint').textContent=hints[mode];
+ if(mode!=='c')openings[mode].add(selected);
+ rows.forEach((row,i)=>{
+   row.open=mode!=='c'&&openings[mode].has(i);
+   el('.op-caret',row).textContent=mode==='c'?String(i+1):'';
+ });
+ choose(selected,false,false);
+ if(move)requestAnimationFrame(()=>{if(selected===0)window.scrollTo(0,0);else reveal()});
+}
+tabs.forEach(t=>t.onclick=()=>layout(t.dataset.view));
+rows.forEach((row,i)=>{
+ el('summary',row).onclick=e=>{
+  e.preventDefault();
+  if(mode!=='c'){
+   row.open=!row.open;
+   if(row.open)openings[mode].add(i);else openings[mode].delete(i);
+  }
+  choose(i,false,mode==='c'||row.open);
+ };
+});
+expand.onclick=()=>{
+ const on=!rows.every(r=>r.open);
+ rows.forEach((r,i)=>{r.open=on;if(on)openings[mode].add(i);else openings[mode].delete(i)});
+ controls();
+};
+back.onclick=()=>choose(Math.max(selected-1,0));forward.onclick=()=>choose(Math.min(selected+1,rows.length-1));
+function initial(){
+ const p=location.hash.match(/^#([abc])(?:-([1-6]))?$/);
+ selected=p&&p[2]?Number(p[2])-1:0;
+ layout(p?p[1]:'b',selected!==0);
+}
+new ResizeObserver(()=>{document.documentElement.style.setProperty('--topbar',el('header').offsetHeight+'px');document.documentElement.style.setProperty('--tools',el('.controls').offsetHeight+'px')}).observe(document.body);
+window.onhashchange=initial;initial();
+
+document.addEventListener('click',event=>{
+ const button=event.target.closest('button.context');if(!button)return;
+ const card=button.closest('.operation');
+ const row=card||rows[selected];
+ const on=button.getAttribute('aria-expanded')!=='true';
+ for(const node of new Set([row,card||inspector])){
+   const control=el('.context',node);
+   control.setAttribute('aria-expanded',String(on));
+   control.textContent=on?'Show operation only':'Show surrounding code';
+   el('.op-code pre',node).hidden=on;
+   el('.nearby',node).hidden=!on;
+ }
+});
+</script></body></html>

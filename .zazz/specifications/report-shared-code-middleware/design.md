@@ -26,7 +26,7 @@ The optional [step 08](08-registration-question.md) adds one closed question abo
 
 | Reader starts at | First answer | Next action |
 | --- | --- | --- |
-| Totals | How many problems need attention in each of three parts? | Jump to the highest priority problem or a part. |
+| Totals | How many problems need attention at each of the three homes? | Jump to the highest priority problem or a part. |
 | Route | Which problems are local, which are shared, which settings might apply? | Follow a status link to the relevant problem and back. |
 | Function | Which lines and values differ across callers? | Open the evidence for one caller. |
 | Packet item | Where is its home and what else should I check? | Inspect the other callers and verify each item independently. |
@@ -485,11 +485,12 @@ recompute statuses on native HTML, or change run publication and read-back verif
 ### First screen and order
 
 Keep the report title, run identity, limitations and limited-run warning prominent. Explain
-the three homes in one sentence. The page has three parts, as on the owner's mock-ups: settings, shared code, then routes
-([decision 14](README.md#owner-decisions), decided by the owner on 2026-12-17). Middleware is no part of its own and no home. Lead with the active sum, then part links and a separate
-route count. Example · “199 problems to check · 0 in settings · 16 in shared code and middleware, at 11 places · 183 at single entries ·
-193 entries (179 server / API · 14 browser)”, with “these stand for 347 records” in small text. In each part the Vulnerable, Exposed, Poor practice and Review
-columns sum to the part's figure, and the three figures sum to the first.
+the three homes in one sentence. The [Juice Shop mockup](mockups/juice-shop-report.html) splits the entry home into server and browser sections
+([decisions 14 and 21](README.md#owner-decisions)). Put middleware under shared code. Lead with the
+distinct findings that require repair and separate totals for Review, Protected, Not applicable and
+entry points. In the mockup, 43 findings and 159 Review results give 202 active problems. The
+212 grouped results represent 358 evidence records. Section links count items, including 179 server
+entries and 14 browser entries. See the [breakdown](350-repair-impact.md#html-navigation-for-a-shared-fix).
 “Start here” follows the [global impact sequence](350-repair-impact.md#sequence-repairs-by-impact).
 Use the highest-priority problem in that home, breaking ties by file, byte offset, primary type and ID.
 For settings count distinct proven members
@@ -516,10 +517,10 @@ and definitions separately.
    part says once that registered functions were not recorded.
 3. **Routes** (the entries part) retains its two tables, “Server / API entries” and “Browser / client-side”, other entry kinds, registration
    locations, sorting, gaps and entries with no local problem. A row counts only its own problems, a route gap included, and the
-   column “Shown elsewhere”, in place of “Entries behind it”, counts the problems it reaches whose home is elsewhere,
+   column “Shared findings” counts linked repair findings owned elsewhere,
    each once by its `zazzlesProblem/v1` key: on a card, at an including page or in a setting group whose members include the entry.
    Use the [350 default count sort](350-result-columns.md#priority-ordering-and-units), then
-   problems shown elsewhere, label and ID. Keep routes with shared links visible.
+   linked findings, label and ID. Keep links for shared Review and context separately. Follow the [filter walkthrough](350-repair-impact.md#middleware-filter-walkthrough).
    Entries with neither local nor shared active work stay listed last, as today; step 03 does not fold them behind a count. Each has an
    addressable summary, its own gaps and access to settings. With step 07 each route record also shows the registered functions of its own
    lines and its object, whether they run (“not established” or “conditional” unless a placement says so), and a function that similar routes
@@ -529,9 +530,8 @@ and definitions separately.
 
 After step 05, [the six-column layout and checks](350-result-columns.md#html-layout-and-interaction) govern the grid, labels, sorting, filters, contrast, narrow screens and print.
 
-**The look of the page** (owner, 2026-12-17: the page looks like the owner's mock-up, colors included). The reference is the owner's
-mock-up, kept in the lead's record outside the repository. This description and its named variables are binding; the mock-up gives the
-values of the colors. The three parts each open with a
+**The look of the page** follows the [reporting reference](350-repair-impact.md#html-navigation-for-a-shared-fix).
+Preserve the existing palette and named variables. The four sections each open with a
 heading and one muted line under it. Cards and routes are white panels (`--paper`) with a thin border (`--line`) and rounded corners on the
 light page background (`--bg`). A row of any part uses the entries grid with six result columns and a shared header — the name in monospace with a green disclosure marker
 (`--green`), the counts, then the categories. Opening it shows the operations and problems, separated by thin rules. Status chips are
@@ -551,7 +551,7 @@ all use; none of them states the condition. This ends the family of the answer w
 values, `vulnerable`, the function entry in the packet, the function entry on the page): each was a copy of the condition, and no
 copy is left.
 
-Keep framework observations, scope and limitations and glossary after the three parts. Red means Vulnerable, dark magenta Exposed, orange Poor
+Keep framework observations, scope and limitations and glossary after the four sections. Red means Vulnerable, dark magenta Exposed, orange Poor
 practice, blue Review, green Protected for the named claim only. Use neutral labels for Not applicable and for facts. “None found in this scan”, “Not recorded” and
 “Only selected entries were scanned” have different meanings. Always say “Recorded routes only. Other callers may exist.” Use `sharedEntryScoped`, `only_families`,
 `skipped_families` and available run coverage to qualify the counts. A single selected route can have a local home without establishing exclusive use.
@@ -593,7 +593,7 @@ so the helper and the nine-route function still come first.
 
 ```text
 ▾ Function  notify()   lib/webhook.ts:18, 40     0 Vulnerable  0 Exposed  0 Poor practice  2 Review  0 Protected  0 Not applicable   42 routes   Outbound Request Safety · Review  Sensitive Data Logging · Review
-  2 problems at this place. Each needs its own repair and its own check.
+  2 problems at this place need investigation.
 
   Line 18   [code excerpt, once]
     [Review] Outbound Request Safety · affects 42 routes
@@ -605,10 +605,10 @@ so the helper and the nine-route function still come first.
   All 42 routes behind this place        each caller once, with its own result for each problem here
     POST /api/Feedbacks       line 18 Outbound Request Safety: Review   line 40 Sensitive Data Logging: Review
     … 9 more shown …                                                    [show 32 more]
-  Repair here once, then check each caller: one repair does not have to be enough for all.
+  Review each operation here and check each caller.
 
-POST /api/Feedbacks     0 Vulnerable  0 Exposed  0 Poor practice  0 Review  0 Protected  0 Not applicable   2 shown elsewhere
-  Shown elsewhere, reached by this entry:  notify() →  Outbound Request Safety: Review here · Sensitive Data Logging: Review here
+POST /api/Feedbacks     0 Vulnerable  0 Exposed  0 Poor practice  0 Review  0 Protected  0 Not applicable   0 Shared findings   2 shared Review results
+  Shared Review results for this entry ·  notify() →  Outbound Request Safety: Review here · Sensitive Data Logging: Review here
 ```
 
 Give each card one list, “All N routes behind this place” (or “N entries”, with the kinds when mixed), deduplicated by entry ID across lines,

@@ -10,9 +10,9 @@ Count a distinct operation and primary finding type within its assigned home onc
 [problem identity](design.md#3-assigning-homes-and-counting-problems). Keep the existing safe treatment
 of records without reliable locations. Never merge by line number, function name, route label or status.
 
-- Count a shared problem **only on its card**. An ingress row lists the linked problem once under
-  “Shown elsewhere” with that entry’s own evidence. It contributes zero to the entry’s local outcome
-  columns. Keep independent local work on that row. The same principle applies to settings and included
+- Count a shared problem **only on its card**. An entry links to each shared finding once under
+  **Shared findings** with its own evidence. Only **Entry-specific findings** count in its repair
+  columns. Preserve shared Review and other nonrepair links with their own outcome labels outside the finding count. The same principle applies to settings and included
   pages. One card may contain several distinct problems.
 - Eligibility is per operation. A lone operation stays local even if another operation in its function
   qualifies for a card. When a later registration moves a problem to a card, remove its former local
@@ -21,7 +21,7 @@ of records without reliable locations. Never merge by line number, function name
   IDs once. A registration-only entry has context and a verification obligation, without its own verdict
   or work ID for the problem. A separate route gap adds one local Review only, without a saved finding.
 - Lead with the distinct problem totals across settings, shared code and local entries. Keep the
-  [section 0 finding summary](350-result-columns.md#0-capability) under a separate **Evidence records** heading. Never add it to problems.
+  [section 0 record summary](350-result-columns.md#0-capability) under a separate **Evidence records** heading. Never add it to problems.
   In a mixed problem show a text indicator for the other top outcome with no additional numeric count.
   A filter for exposure must still find the mixed problem by its members. Show member results on expansion.
 
@@ -53,7 +53,7 @@ Complete every distinct repair within an item and verify every caller. One item 
    sources for verification. These can include ties, Review or overlap and cannot substitute for impact.
 5. “Start here” links to the first repair and explains the priority, distinct impact and verification
    scope. With no repair, lead with investigation if present. With neither, omit the link. Display rank
-   and impact on the appropriate rows and in text. Keep the three sections and independent user sorting.
+   and impact on the appropriate rows and in text. Keep the four sections and independent user sorting.
    State “routes” only when the counted entries are known to be routes. Otherwise say “entries”.
    The installed workflow follows the global rank among selected repairs, keeps other items pending,
    and reports skipped ranks outside the selection without inferring completion.
@@ -80,22 +80,104 @@ confirmed exposures or break an impact tie. No arithmetic sum of card reach is a
 
 ## HTML navigation for a shared fix
 
-The layout and labels in this example are proposed for owner review. Keep three parts in the existing standalone HTML. Give settings their own part. Show **Shared code
-and middleware** next, then **Routes and other entry points**. Keep the existing **Server / API entries**
-and **Browser / client-side** tables in that last part. A server route appears once with its recorded
-method, path and source kind. Use an API label only when known. Preserve distinct entries that happen
-to have the same path. Show a function, event or page by its recorded identity when there is no route.
+Open the [interactive Juice Shop report](mockups/juice-shop-report.html) from the checkout in a browser.
+Review it alongside the [published sample](../../../docs/samples/juice-shop/findings.html).
+Label the preview **Mockup** once at the top. Keep the sticky white navigation bar, green brand,
+project heading, report date, **Previous report** link, five summary tiles, labeled outcome chips
+and the **Start here** panel. Navigation counts are section items, independent of the finding totals.
+Keep all four sections in one report with no separate examples mode.
+Use the header’s white Z on a rounded green square as the browser tab icon. Embed the same SVG
+in the standalone HTML as a data URL. Verify the favicon offline with no external requests in 350.24.
 
-Use the [six-column grid](350-result-columns.md#html-layout-and-interaction). Put rank and impact
-under the identity in text. Here is the condensed reading order for the ten-route case.
+The mockup counts **43 findings · 40 Vulnerable · 1 Exposed · 2 Poor practice**. The 41 entry-specific
+findings include the two vulnerabilities shown in the repair sequence. Add one setting and one shared
+exposure. Ten caller links never increase the finding count. The breakdown includes 159 Review,
+5 Protected and 5 Not applicable for 212 grouped results. Its 358 evidence records include 347 from
+the published sample, one for the setting and ten for the shared exposure. The added data and links
+are illustrative. Keep the published sample, production logic and refreshed data independent of them.
 
-| Link or row | Problems counted here | What the reader can open |
-| --- | --- | --- |
-| Start here · Repair 1 · `requestLog` · 10 affected routes | Summary link only | First shared problem and the reason it comes first |
-| Shared code and middleware · `requestLog` · Repair 1 | 1 Exposed | One problem, source location, evidence by caller and all 10 affected routes |
-| Server / API · `GET /orders` · Repair 2 | 2 Vulnerable | Two local problems and **Shown elsewhere · 1 shared problem** |
-| Server / API · `GET /invoices` | 0 local problems | **Shown elsewhere · 1 shared problem** |
-| Eight other server routes, each on its own row | 0 local problems each | The same link on each row |
+Use the [six-column grid](350-result-columns.md#html-layout-and-interaction) in four navigable sections
+in this order. **Application settings** and **Shared code and middleware** own their respective
+findings. **Server / API entries** and **Browser / client-side** are two views of the entry home.
+Keep the three ownership totals. Label an HTTP row with method and path, a browser row with its
+component, event or source, and other entries by their recorded identity. Keep distinct IDs separate.
+
+**Findings** covers Vulnerable, Exposed and Poor practice. Review stays separate. On the example
+card, **Exposed** is the outcome, **Sensitive Data Exposure** the category and **Sensitive Data
+Logging** the finding type. Show the data class, destination, reason, scope and repair guidance.
+Never render a secret value. One shared exposure counts once even when ten callers link to it.
+
+### Expand individual results
+
+Use the [six-result route](mockups/juice-shop-report.html#entry:v1:ce04ea4e0cfcd65e3dd9e60ded31499c454ea604ea58de0044c3dc924db08074)
+as the rows reference for 350.24 and 350.29. Test the same interaction on a browser entry.
+[Compare rows, cards and split view](mockups/route-layouts.html) for this route. The
+[shared project setting](../report-detail-views.md) selects one detail layout at generation time.
+**Report cards** is the default when the target file or key is missing. The following disclosure
+behavior describes **Expandable rows**. Apply the same evidence and location rules to all views.
+
+- Keep the entry declaration separate from the observed operation. Every grouped result has its
+  own disclosure arrow, status, title and right-aligned repository-relative file and line or line
+  range. Wrap the path below the title on narrow screens. Leave all result summaries visible.
+- Clicking anywhere in a result summary or pressing Enter or Space toggles only that result.
+  Preserve the parent entry, other open rows, filters, order, counts and keyboard focus.
+- Show **Observed operation** with the saved excerpt and its numbered lines. Use the recorded
+  operation span, including the end line for multiline excerpts. Wrap long code on its own line
+  without inventing line numbers. Escape source text, redact sensitive values and label missing
+  source or location explicitly. Never borrow a route declaration or a different caller's line.
+- In the comparison and the full mockup, four of the six results have **Show surrounding code**.
+  On the first result verify line 25 expands to lines 22–28 with 25 highlighted. Toggle back with
+  **Show operation only**. Check an entire multiline span and two results without matching context.
+- Follow the excerpt with the assessment, input validation and protection at this use. Preserve
+  access to the complete evidence. Repeated titles or shared source lines do not merge claims.
+- Verify the reference route retains six independent rows, eight evidence records and three gaps.
+  Check a multiline span, two simultaneous disclosures, keyboard toggling, narrow width and print.
+
+### Previous report
+
+**Previous report** opens the immediately preceding completed Code Scan report for this same
+project and repository. Keep the current report open. In the mockup, **Open original entry** links to the published
+sample for comparison. Generated reports show the evidence inline. A new run must never change a historical report’s
+predecessor. Use the project history’s run order and recorded predecessor ID. Dates alone can tie.
+
+- **Local** · Keep immutable HTML files with unique names in the same directory for each project
+  and repository. Resolve the predecessor once at publication. Use a relative sibling link that
+  survives moving the directory. A standalone export without history must omit the link.
+- **Enterprise** · Keep the same relationship in project history when reports live in S3. Link to
+  the application's project-scoped report route by stable run ID. Resolve access when the user
+  opens it. Keep object addresses, credentials and expiring download links out of the saved HTML.
+- **Unavailable history** · Omit the link on a first run or when no predecessor is known. If a
+  previous run has subsequently expired or is unavailable, explain that on access. Never substitute
+  the current run, another repository or an arbitrary older run.
+- **Mockup** · The [previous report](mockups/juice-shop-20261203-9d49263ca79a.html) is the unmodified HTML
+  from `bec66600`. The published sample’s `metadata.json` identifies that capture as `previous`.
+  Both reports are dated December 3. The filename includes a prefix of the previous published JSON
+  digest to distinguish these fixtures. Production identity comes from the run history.
+- **Acceptance** · With A, B and C in one project, B always opens A, C opens B and A has no link.
+  Repeat with two runs on the same day, an interleaved second project, a moved local folder and
+  an unavailable predecessor. Exercise enterprise resolution separately when that store is available.
+  In P render a link only for a trusted predecessor provided by the publisher. Test with a supplied
+  local history fixture and without history. Storage, discovery and history services are outside P.
+
+### Middleware filter walkthrough
+
+For 350.29 use the mockup to check the interaction, then repeat against generated fixtures. P uses
+a shared function. Step 07 repeats this with registered middleware.
+
+1. Open `requestLog`. **View 10 routes** takes the reader to the existing Server / API table.
+   Use the stable shared problem and entry IDs. The link on a whole card uses the distinct union
+   of its affected entries. Exclude entries connected only by registration or model placement.
+2. Highlight the filter above the table. Keep the middleware name, finding type, outcome and
+   **10 of 179 routes** visible when scrolling. Use a text label and announce changes. Search and
+   outcome filters narrow the linked set. Sorting and paging preserve it. Keep the browser table,
+   full-report totals, individual findings, ranks and Agent selection unchanged.
+3. Each affected entry links back to its shared finding. The entry with two vulnerabilities keeps
+   both in its own row. The shared exposure adds no entry-specific count. **Return to middleware**
+   opens and focuses the originating card while retaining the route filter. **Clear filter** restores
+   the full route inventory. Test no matches, repeat visits, keyboard navigation and narrow screens.
+4. For browser callers use the corresponding browser table and count its entries separately.
+   Keep evidence links available with scripting disabled. Include the filter context in printed
+   selections. The mockup demonstrates the server case. Verify other cases in implementation tests.
 
 - Link each row to the exact problem and that entry’s evidence. Provide a return link from caller to
   entry. Open the target and its enclosing details, reveal filtered targets, move focus on keyboard

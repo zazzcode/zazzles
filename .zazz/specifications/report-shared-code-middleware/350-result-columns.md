@@ -4,11 +4,11 @@
 
 ## 0. Capability
 
-A finding answers one claim at one operation. Give every finding exactly one column. A developer can see
+Each evidence record answers one claim at one operation. Give each record exactly one column. A developer can see
 where code sends sensitive content even when the operation runs normally. The report and the Agent agree
 on which records need repair and why. A check on that path has a separate answer.
 
-**47 findings: 3 Vulnerable, 2 Exposed, 5 Poor practice, 28 Review, 8 Protected, 1 Not applicable**
+**47 evidence records · 3 Vulnerable, 2 Exposed, 5 Poor practice, 28 Review, 8 Protected, 1 Not applicable**
 
 ### What the six columns mean
 
@@ -133,7 +133,7 @@ Update this table and the checks before starting that split. Keep both readers a
 | Change | Files | What |
 | --- | --- | --- |
 | M | `M/meaning.go`, `M/meaning_test.go`, `A/homes.go` | Outcome words: status word "Confirmed vulnerability", column word "Vulnerable", and the matching exposure pair from section 0. "Not applicable" |
-| M | `R/shared_code.go` (:169, :330), `R/settings.go` (:62), `R/html_types.go`, `R/review.go`, `R/html.go`, `R/homes.go`, `R/report.html`, `R/report-sort.js` | No short "Confirmed". The summary line "N findings: …". The note under the title explains six columns. "Confirmed vulnerability records" and "groups". "Not applicable" |
+| M | `R/shared_code.go` (:169, :330), `R/settings.go` (:62), `R/html_types.go`, `R/review.go`, `R/html.go`, `R/homes.go`, `R/report.html`, `R/report-sort.js` | No short "Confirmed". The summary line "N evidence records · …". The note under the title explains six columns. "Confirmed vulnerability records" and "groups". "Not applicable" |
 | M | `R/sarif.go` | `confirmed_vulnerability` and `confirmed_data_exposure` both `fail`, `error`. `poor_practice`: `fail`, `warning`. Other levels unchanged. Message words from `M` |
 | M | `R/finding_types.go` | Three interpretations: "A Confirmed vulnerability record is…" |
 | M | `scan/internal/judge/xss.go`, comments in `judge/{policy,upload}.go` | "Confirmed vulnerability on path group %s…". "no group is a Confirmed vulnerability" |
@@ -259,11 +259,11 @@ Follow [one home per problem](350-repair-impact.md#one-problem-has-one-home) and
 
 ### HTML layout and interaction
 
-Keep the existing standalone report and its three parts. Replace the old eight-track assumption in
+Use the [Juice Shop mockup](mockups/juice-shop-report.html) and [walkthrough](350-repair-impact.md#html-navigation-for-a-shared-fix) for the four sections. [Project detail views](../report-detail-views.md) change only the detail area. Replace the old eight-track assumption in
 `report.html`. Within each section align `.grid-head` and `.row-summary` via the same `--grid`.
-Keep the identity cells, then the six outcomes in section 0 order, then reach or “Shown elsewhere” and
-categories. The five existing `.stats` tiles describe the report structure. Keep their meaning and show
-the six record totals separately. The active problem headline still counts each problem once.
+Keep the identity cells, then the six outcomes in section 0 order, then reach or “Shared findings” and
+categories. The five `.stats` tiles show Findings (distinct repairs), Review, Protected, Not applicable and
+Entry points. Show the six evidence record totals separately. Count each problem once.
 
 Example of the count area on a shared card, with three distinct problems and four recorded callers.
 
@@ -354,7 +354,7 @@ Test names below are required coverage. Extend an existing equivalent test where
 | 350.26 | P | The ten-route example gives three unique problems, twelve records, three SARIF errors, one shared link per route, correct local counts and two ranked items. Repeat with opposite top outcomes and two problems at different sites in the same function. | `TestSharedImpactOnce` and `TestPacketImpactOrder` |
 | 350.27 | P | More distinct entries at equal priority win over more records on one entry. A broad Review never outranks a repair. Test unknown reach, a mixed group, shuffled records, overlapping selectors, omitted callers and a filtered packet retaining rank 2. | `TestRepairImpactRank`, `TestImpactPageAndIndex` and `TestInstalledImpactOrder` |
 | 350.28 | P | Validate `impact_entries` on packet and index rows, including null, missing, negative and inflated cases. Every work ID remains bound to one item. The installed skill plans both repairs in sequence. | `TestImpactWire`, `TestInstalledImpactOrder` and [Agent R4](../agent/result-outcomes/01-installed-workflow.md#6-acceptance-criteria) on the later workflow |
-| 350.29 | P | “Start here”, HTML, text and Agent agree on rank 1. A mixed problem retains a visible secondary status without a second count. Test empty work, investigation only and the existing independent table sorts. | `TestStartHereImpact` and the 350.24 browser walkthrough repeated on P |
+| 350.29 | P | “Start here”, HTML, text and Agent agree on rank 1. A mixed problem retains a visible secondary status without a second count. Test empty work, investigation only and the independent table sorts and the [middleware filter round trip](350-repair-impact.md#middleware-filter-walkthrough) and [individual result disclosures](350-repair-impact.md#expand-individual-results). | `TestStartHereImpact` and the 350.24 browser walkthrough repeated on P |
 | 350.30 | P | [Discover every home](350-repair-impact.md#installed-acceptance-for-35030) from intake and the paged index without preselection. Test route-only, full and filtered scopes, partial responses, saved validation, hold and resume. | `TestIndexRouteHomes`, `TestSavedImpactBounds` and `TestInstalledRepairInventory` |
 
 ## 7. Test strategy

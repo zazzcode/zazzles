@@ -10,6 +10,10 @@ out remediation. The [implementation plan](../../project/implementation-plan.md#
 roadmap position (next up, order 2) and the [SCA design](../../architecture/sca-design.md) owns the
 architecture direction.
 
+When revisiting Audit HTML, implement [the shared project detail views](../report-detail-views.md)
+and V6. Reuse Code Scan's visual components and the target's `reports.detail_view`. Preserve
+Audit advisory evidence and terminology. This is planned work.
+
 The original MVP contracts run as one branch stack in the existing `audit-mvp` worktree, with a fresh
 implementation session and one draft PR per specification. `audit-01-node` is the bottom
 branch and targets `stage`. While its predecessor is open, each higher branch starts at

@@ -18,7 +18,10 @@ Read the [delivery boundaries](README.md#delivery-boundaries), [outcomes](../../
 ## 2. Invariants
 
 Read the validated final status, action, specific claim and strategy from the bound report and packet.
-Preserve work IDs, caller membership, confidence and assessment state. A check answer never assigns a work
+Preserve the original binding and work IDs within each run, caller membership, confidence and assessment
+state. Across regenerated reports validate each new binding and match the corresponding records using
+[the comparison rules](../../report-shared-code-middleware/350-result-columns.md#comparison-with-the-parent).
+Keep baseline work IDs for the original plan and use the supported comparison mapping on a later revision. A check answer never assigns a work
 action. Never infer live access or copy sensitive content into prompts, review logs, examples or reports.
 Preserve approval, independent verification, attempt limits, target preferences and prior history.
 
@@ -74,7 +77,7 @@ Use redacted fixtures. Do not modify a target application or call a paid model i
 | R1 | A | `TestExposureReviewRecheck` covers both lower-to-top transitions, both lateral changes and unchanged Exposed. Established history and unrelated recheck reasons survive. |
 | R2 | A, B | `TestExposureReviewReport` includes exposures in totals, precise labels, stable ordering and the original status in history. Verify one mixed card, all six outcomes and a retained unfamiliar historical word. |
 | R3 | E | `TestInstalledExposureRouting` exercises rule-proven and judged exposure plus Review and Protected controls. Both installed copies use repair for exposure and the same proof standard. |
-| R4 | Later | `TestInstalledOutcomeWorkflow` binds a sanitized fixture, selects through index and packet, plans one shared correction, and accounts for every caller including a protected caller and an independent authorization item. Verify original IDs and action through comparison and disposition. |
+| R4 | Later | `TestInstalledOutcomeWorkflow` binds a sanitized fixture, selects through index and packet, plans one shared correction, and accounts for every caller including a protected caller and an independent authorization item. Verify the original binding, current mapping and action through comparison and disposition. |
 | R5 | Later | `TestExposureVerificationGuidance` checks changed-label-only, incomplete evidence, owner escalation, independent proof, unchanged control and redacted owner report. Run the installed walkthrough below to test comprehension. |
 | R6 | Later | `TestStrategyCardsRefresh`, `TestStrategyCardsLifecycle`, `TestInstalledPacketCards` and `TestReviewLogSurvivesInstaller` cover clean install, refresh, both copies, managed files, project preferences and history. Inspect every affected strategy table for obsolete two-outcome rules. |
 
@@ -122,3 +125,5 @@ Report differences, unresolved decisions and the draft PR. Leave production acti
 
 2026-12-19 · Owner requested the six-outcome standard through installation, planning and verification.
 Sections 3 and 6 assign the prerequisites to 350 and end-to-end acceptance to the later session.
+
+2026-12-19 · Review pass 1 · Sections 2 and 6 distinguish baseline bindings from a regenerated report.

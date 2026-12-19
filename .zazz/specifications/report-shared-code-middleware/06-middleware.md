@@ -1,7 +1,7 @@
 # 06 · Registered functions, collected without framework names
 
 Shared code in Code Scan results · A · 2026-12-17. The project owner is the deliverable
-owner. One tracked contract, one future draft from `report-registrations` to `report-packet`,
+owner. One tracked contract, one future draft from `report-registrations` to `stage` containing the approved predecessor,
 human merge only. Lead with bounded contributors, local series log, no tracker.
 
 ## 0. Capability
@@ -46,7 +46,7 @@ the decision model the one question that syntax cannot answer.
 ### Review model
 
 One upper layer. Target the immediate parent while open and `stage` after it lands. It
-starts after the [checkpoint after 05](README.md#delivery-order). The
+starts after the [checkpoint on 350 C](README.md#delivery-order). The
 collector, the saved rule and both readers land together so that no saved field is unread.
 Use the assigned sibling worktree for the whole lane. See [branch ownership](README.md#pull-requests)
 for the sequence diagram, bases, estimates and propagation rules. Use `gh-stack` in this lane.
@@ -59,7 +59,7 @@ Read this file through section 13. Use [delivery order](README.md#delivery-order
 and repository checks, [performance](00-performance.md#7-test-strategy), [saved results](../../architecture/saved-results.md#the-two-readers)
 and [research](research-scan-data.md#7-what-does-the-scanner-collect-without-framework-names).
 Check [the index](../../standards/index.yaml) again against section 3 before editing.
-Prior contracts · [05-agent-packet](05-agent-packet.md#2-invariants-and-cross-branch-contract).
+Prior contracts · [350 comparison](350-result-columns.md#comparison-with-the-parent) and [05-agent-packet](05-agent-packet.md#2-invariants-and-cross-branch-contract).
 Read [the general rule first](../../standards/general-detection.md#frameworks-and-libraries-the-general-rule-first),
 [tracing](../../standards/tracing.md) and [analyzer tenets](../../standards/analyzers.md#tenets).
 Use [registered functions](design.md#24-registered-functions) for the saved shape and
@@ -121,6 +121,7 @@ one line of why. M means modify and N means new.
 
 | Change | Files | Purpose |
 | --- | --- | --- |
+| M | `internal/reportversion/{reportversion,reportversion_test}.go` | Raise `SharedCodeRule` to 4, update its pinned message and preserve the scanner alias. |
 | N | `scan/internal/parse/{registrations,registrations_test}.go` | The neutral part: ties, objects, budgets and interning. |
 | N | `scan/internal/{langjs,langpy,langphp}/{registrations,registrations_test}.go` | What each language's syntax supplies: the value lines, the receiver, the marks and inline functions. |
 | M | `scan/internal/{langjs,langpy,langphp}/function_uses.go` | Give the lines that are already collected for a function, without the start at a dangerous call. |
@@ -325,7 +326,7 @@ the affected section and change log before a material change. A cost signal alon
 | 06.6 | With the readers of the last phase turned off, the Express fixture keeps every row and tie and loses only `placement`. With them on, order and mount reach equal what the access evidence already records. The Next.js project file gives one row of kind `reader`. No existing stage or access result changes. | `TestRegistrationReaders` |
 | 06.7 | The free measurement of section 7 passed before the saved shape was built, and its table is in the pull request. The held-out result passed under the rule of the [held-out check](00-performance.md#held-out-check), or the pull request says “held out: failed” or “not held out”. Neither of the two is a pass: acceptance then needs the owner's recorded word, and no guide calls the design general. | Measurement record and [held-out check](00-performance.md#held-out-check) |
 | 06.8 | The collector in `scan/internal/parse/registrations.go` and the three language files `scan/internal/{langjs,langpy,langphp}/registrations.go` name no framework, queue or library. `registrations_readers.go` is the one bridge to the existing readers. It adds no reading rule, is outside the test and is checked by review. | `TestRegistrationCollectorNamesNothing` and review |
-| 06.9 | A rule 4 report gives the same HTML, text, SARIF, v1 packet and v2 packet as the rule 3 report of the same scan, byte for byte, apart from the rule number where an output prints it. The readers of 03 to 05 accept rule 4 as known and withhold no card membership. A version check that must change is changed in `A/shared_code_check.go` or `C/shared_code.go`, already listed in section 3. A check found elsewhere is added to section 3 before it changes. | `TestRegistrationsOutputsUnchanged` |
+| 06.9 | A rule 4 report gives the same HTML, text, SARIF, v1 packet and v2 packet as the rule 3 report of the same scan, apart from the printed rule number and independently verified digest-bound IDs, pins and cursors per [350 section 7](350-result-columns.md#comparison-with-the-parent). The readers of 03 to 05 accept rule 4 as known and withhold no card membership. A version check that must change is changed in `A/shared_code_check.go` or `C/shared_code.go`, already listed in section 3. A check found elsewhere is added to section 3 before it changes. | `TestRegistrationsOutputsUnchanged` |
 | 06.D | A reader of the JSON reference can find the registrations of one function and tell a tie from a call. | [User guide walkthrough](README.md#user-guide-walkthrough) 06 |
 | 06.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 06.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
@@ -550,3 +551,5 @@ notice for one.
 
 2026-12-19 · [Issue 350](350-result-columns.md#4-decisions) reserves rule 3 for six outcomes.
 Registration checks use rule 4 and cards based on ties use rule 5. Historical review notes retain their original numbering.
+
+2026-12-19 · Review pass 1 · Sections 3 and 6 pin the version owner and distinguish stable records from digest-bound Agent responses.

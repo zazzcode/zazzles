@@ -173,7 +173,7 @@ new middleware code.
 Steps 02–05 deliver shared functions, cards, exports and repair context. Step 01 handles
 the settings exception before assigning records to cards. Steps 06–07 add registered
 functions to the cards, the route records and the packet. Step 08 is optional.
-The original finding IDs, statuses, evidence and decision requests stay intact.
+The original finding IDs, evidence and decision requests stay intact. Only [350 E](350-result-columns.md#what-earns-exposed) reclassifies established results.
 
 ## What the six examples should prove
 
@@ -241,58 +241,32 @@ and caller membership.
 Read 01 and 02 as independent inputs. Settings are useful immediately. Definition identity solves
 the ambiguity of assigned functions. 02 is stacked on 01 and 03 on 02, so 03 has one base that holds both. Exercise the
 projection before persisting it. This separates navigation review from compatibility review.
-05 consumes that index and upgrades the installed guidance once. Splitting access into an early
-packet would force a second migration. 06 then adds the registrations as saved facts with
-both readers, and 07 shows them. Collection and presentation are two reviews: is the fact
-right, and is it said honestly. 08 can land at any time after 07, or never. Only 09 remains
-an outline.
+05 consumes that index. [Issue 350](350-result-columns.md#review-model) adds six outcomes and a
+single check answer. 06 adds registrations to the saved facts. 07 presents them. Optional 08 follows 07.
 
-**Checkpoint after 05 (owner decision, 2026-12-17).** Build 02 to 05, then stop before 06.
-Only the owner merges, so while a parent is open its child is stacked on it: 02 is based on
-`report-settings` (01) and 03 on `report-functions` (02). Each pull request targets its
-parent and is retargeted to `stage` when the parent lands ([pull requests](#pull-requests)).
-Four steps form the gate:
+**Checkpoint on 350 C.** Keep 06–08 on hold pending the owner's decision.
 
-1. Three judged scans with the build of 05, of juice-shop, dvwa and vuln-symfony, each with
-   the standard live check: the judge `gemini` with the model `gemini-decision-1`, judging
-   every finding that needs it. The owner's checkpoint decision authorizes these three scans
-   and no others. The pass rule of the checkpoint is written in the checkpoint note before the
-   first scan, and the number of model requests of each scan is reported to the owner after
-   it. The reports stay local and private: they are not published and they are not the
-   sample refresh 10a, which remains its own request.
-2. Review the real pages with the owner.
-3. Run one remediation Agent pass on the juice-shop `notify()` card, in a scratch copy of the
-   application, never in its own checkout. The `notify()` records are Review with an
-   assessment that did not run, and the installed triage covers document operations only,
-   so the expected result, written in the checkpoint note before the pass, is planning by
-   card with no edit.
-4. Adjust the plan and the built steps by what the first three show.
-
-The record of the checkpoint is a local checkpoint note in the series log: the pass rule,
-the commands, the request counts, the owner's review and the Agent pass. It is not tracked
-and holds no published page.
-
-06 to 08 are revised with what the checkpoint shows before they are built.
+1. Apply [350 section 7](350-result-columns.md#comparison-with-the-parent) to the build of C.
+   Write the pass rule before the first paid request. The checkpoint covers one judged scan each of
+   juice-shop, dvwa and vuln-symfony with `gemini-decision-1`, judging every finding that needs it.
+   Report request counts, the transition ledger and any discrepancies. Keep outputs private.
+2. Complete D1 and D2 alongside the checks. Inspect the rendered pages with the owner. Include the
+   [layout checks](350-result-columns.md#html-layout-and-interaction) and both installed copies.
+3. Prepare the [Agent transfer](../scan/result-outcomes/README.md#review-and-transfer). The separate
+   remediation session owns the installed walkthrough and shared-function control. The unresolved
+   `notify()` example illustrates Review and is not a confirmed disclosure.
+4. Record the evidence locally and stop. The owner decides whether middleware precedes the one sample
+   refresh. Revise the unbuilt contracts in light of that decision before starting them.
 
 ## End state: published samples and the remediation framework
 
-**Why we need this.** The owner's goal of 2026-12-17: the new report, with its settings,
-shared code and middleware facts, runs on the sample applications and is published in the repository's [sample documentation](../../../docs/samples/README.md). The
-repair Agent's packet is then ready for the remediation framework to plan by these groups.
-
-| Step | What | When |
-| --- | --- | --- |
-| 10a · First sample refresh | New judged scans of the published samples, regenerated with `docs/samples/refresh.py`. The sample pages describe the cards and the repair list. | After 05, on the owner's request |
-| 10b · Final sample refresh | The same with registered functions on cards and routes | After 07, and after 08 when it is built, on the owner's request |
-| Remediation framework | Plan one work unit for each card or registered function in `repair_order`, repair the shared place once and verify each caller separately ([issue 338](https://github.com/zazzcode/zazzles/issues/338)) | After 05, extended after 07 |
-
-- Each refresh is one paid judged scan for each published sample, larger than the standing
-  live check. It starts only on the owner's request, with the number of scans and of model
-  requests stated before it runs. 10a and 10b are tracked in a Feature issue filed when 05
-  lands.
-- A refresh only regenerates views from saved JSON today. The new parts need new scans,
-  because the facts come from the scanner. Each refresh is its own documentation pull
-  request. Steps 01 to 09 never change a published sample ([rule 7](#rules-for-every-implementation)).
+- [352 PR 3](352-current-reports-only.md#pr-3--listed-specified-later) owns the **single** paid sample
+  refresh. State the app and request counts and obtain owner approval first. Build that PR with presentation 8
+  before the run. Include the regenerated samples, wall time, peak memory and request and finding counts in
+  that PR. Report timings in both READMEs. If middleware comes first, use the resulting current rule.
+- D2 updates views without rewriting saved reports. Steps 01–09 never change a published sample.
+- The [remediation workflow](../agent/result-outcomes/01-installed-workflow.md) follows the checkpoint.
+  Plan once per shared item and verify every caller separately ([issue 338](https://github.com/zazzcode/zazzles/issues/338)).
 - VCX-nestjs-key is a development and measurement application only. It is not one of the
   published sample applications (owner, 2026-12-17).
 - What the remediation framework needs from this plan: packet v2 of 05 with `cards`, callers,
@@ -324,6 +298,7 @@ Users should be able to answer the following questions without opening a specifi
 | 03 | Why is this shared and what do I check next? | Walk from totals to a card, a caller's different outcome and back. Show the reverse journey from a route. Explain the counts, filters, printed and script-free views, copies, wrappers and partial coverage. Update the index, glossary and CLI example. Replace “Where each problem is shown” in the [results guide](../../../docs/scan/interpreting-results.md) with the full rule as built by 03: a setting for an application or a group in the settings part, a setting of one mount at that route; any other record on the page that includes its file, else on a shared code card when two or more entries reach the line, else at its entry, with the `notify()` example. |
 | 04 | Why do I see fewer SARIF results than JSON records? | Follow the same two callers through HTML, text, JSON and SARIF. Show where to find the per-caller evidence and what older exports retain. |
 | 05 | Why does the repair packet mention other routes, and how do I query by card? | In the [Agent guide](../../../docs/agent/code-scan-evidence.md), distinguish selected work from context, omitted callers and individual verification. Show how to list cards with the index, select by `card_ids`, read `repair_order` and each record's own protection answer beside the lines that run for it. In the Agent guide add one paragraph: each work ID is in exactly one repair item, its home; selectors and index lines are queries and may overlap. The sentence on registrations waits for 07. Link it to “Where each problem is shown” in the [results guide](../../../docs/scan/interpreting-results.md). |
+| 350 | What does Exposed mean? | Explain established disclosure, unresolved sensitivity, labels, priority, six totals, a mixed card and the separate check answer. |
 | 06 | What are `registrations` and `objects` in the saved file? | In the JSON reference show one function, the line that hands it over, its object and the entries on it. Say that a tie is not a call. Existing pages are unchanged by this step. |
 | 07 | What do “Also used by” and “Similar routes without it” mean, and what does a route say about middleware? | Explain why a registered function matters to an entry, what the count behind it means and what is not established. Distinguish a registration from a problem inside it. Show the repair list. Update the scan index, glossary, CLI example, Next.js and Agent guidance. In the [Agent guide](../../../docs/agent/code-scan-evidence.md) show how to query by registration, protection line and route gap, with `scan-index` and the selectors `registration_ids`, `protection_ids` and `gap_ids`. Explain that a route gap is Review, found by comparison. In “Where each problem is shown” in the [results guide](../../../docs/scan/interpreting-results.md) replace the card step by “on a shared code card when two or more entries stand behind the line: entries that reach it or have its function in their registration”, with the example of `requireApiToken()`, reached by one entry and in the registration of nine. Add that a registration is a fact about the entries behind a place, never an owner, and explain route gaps. Add the same sentence on registrations to the Agent guide's paragraph. |
 | 08 | Why does a row say “model answer”? | Show one row before and after. Explain that an answer changes the count behind a function and protects nothing, and what the question costs. |
@@ -364,26 +339,26 @@ The rows after the two document rows describe future implementation only. Perfor
 | 03 | `report-cards` | `report-functions`, then `stage` | 27 | 02 | ID partition, impact order and accessible links | New HTML and text, old JSON membership and SARIF |
 | 04 | `report-card-index` | `report-cards` | 54 to 60 | 03 | Corruptions, SARIF membership and export parity | Rule 2 checked, old packet still usable |
 | 05 | `report-packet` | `stage` | 41 | 04 | Old and compact packets, impact counts, installed guidance | v2 available, registration fields null |
-| [350](350-result-columns.md#review-model) | `report-columns-spec` then A, B, E, C, D1, D2 | `report-packet` | Per slice | 05 | Six outcomes and one saved protection answer | C supplies the checkpoint build |
-| 06 | `report-registrations` | `stage` after the approved predecessor | 42 | 350 and owner checkpoint approval, the collection of [issue 328](https://github.com/zazzcode/zazzles/issues/328) merged, the free measurement passed | Rule 4, the rescan message for another rule, blind fixtures, no framework name | Registrations saved and validated. No page change |
-| 07 | `report-middleware` | `report-registrations` | 48 | 06 | Wording of every state, homes by the rule of 05 section 0, saved cards by ties (rule 5), packet limits | Both audiences get registered functions on cards and routes, and the repair order |
+| 350 plan | `report-columns-spec` | `report-packet` | 17 | 05 | Independent review of the standard and both plans | Implementation contract and handoff |
+| [350](350-result-columns.md#review-model) | A, B, E, C, D1, D2 | `report-columns-spec` then immediate parent | Per slice | Reviewed plan | Six outcomes and one saved protection answer | C supplies the checkpoint build |
+| 06 | `report-registrations` | `stage` after the approved predecessor | 44 | 350 and owner checkpoint approval, the collection of [issue 328](https://github.com/zazzcode/zazzles/issues/328) merged, the free measurement passed | Rule 4, the rescan message for another rule, blind fixtures, no framework name | Registrations saved and validated. No page change |
+| 07 | `report-middleware` | `report-registrations` | 50 | 06 | Wording of every state, homes by the rule of 05 section 0, saved cards by ties (rule 5), packet limits | Both audiences get registered functions on cards and routes, and the repair order |
 | 08, optional | `report-registration-question` | `stage` | 19 | 07 merged, the owner's request, the paid check passed | Request parity, no status from an answer | Open rows carry a model answer in judged scans |
 
 The base of a step is its parent's branch while the parent is open. Each pull request
 targets that parent, is retargeted to `stage` when the parent lands, and its parity compares
-with the stacked parent. Only the owner merges. For the checkpoint after 05, 02 is stacked
-on 01 and 03 on 02 ([delivery order](#delivery-order)).
+with the stacked parent. Only the owner merges. The [delivery order](#delivery-order) places the checkpoint on 350 C.
 
-06 is at the size warning. Its last phase, the facts of the existing Express and Next.js
+06 has a planned split point. Its last phase, the facts of the existing Express and Next.js
 readers, is the green boundary. When the size warning is reached, that phase becomes its
 own pull request of about eight files. Apply the base's cap and obtain owner agreement for
 a new slice. The withdrawn adapters needed three new pinned samples and about 34 files.
 The general plan needs neither.
 
-07 rose from 37 to 48 counted files with rule 5 (review pass 6): the writer, both
-validators, the schema, the field guide, the architecture page and SARIF. That is below the
-size warning of 50. If it reaches the warning, its section 8 step 2, rule 5 with both
-readers, becomes its own pull request before the page, as the saved step of 04 and 06 does.
+07 now includes the two version files, bringing its estimate to 50. Rule 5 covers the writer, both
+validators, the schema, the field guide, the architecture page and SARIF. If the refreshed estimate reaches the configured warning,
+plan a split at section 8 step 2. Keep rule 5 and both readers together before the page changes.
+Update the slice table with the owner before starting a new layer.
 
 04 rose from 49 to 54 to 60 counted files with its design check: the export path, the
 prepared presentation, its notices and the architecture page. That is at or over the size
@@ -456,7 +431,7 @@ Decision of 2026-12-18.
 
 | Decision | Consequence |
 | --- | --- |
-| 20 | Older reports are not read (owner, 2026-12-18: no backward compatibility for saved reports at this time). A reader given a report of another schema, presentation or `shared_code` rule says so and asks for a rescan; it never converts. New saved facts may be required. Unknown words inside a report of this build are still never rejected. The rule is in [scan design](../../standards/scan-design.md#saved-records-are-contracts) and [design 2.5](design.md#25-identity-validation-and-compatibility); issue 352 removes the existing compatibility code (its PRs 1a, 1b and 2 before step 05, PR 3 built before the single approved sample run). |
+| 20 | Older reports are not read (owner, 2026-12-18: no backward compatibility for saved reports at this time). A reader given a report of another schema, presentation or `shared_code` rule says so and asks for a rescan; it never converts. New saved facts may be required. Unknown words in open strings are retained. Closed statuses are validated. The rule is in [scan design](../../standards/scan-design.md#saved-records-are-contracts) and [design 2.5](design.md#25-identity-validation-and-compatibility); issue 352 removes the existing compatibility code (its PRs 1a, 1b and 2 before step 05, PR 3 built before the single approved sample run). |
 
 The owner confirmed decision 12 and decided decisions 14, 17 and 18 on 2026-12-17 and delegated decision 19 to the architect the same day. The held-out
 procedure of decision 16 is the architect's recommendation, recorded here for the owner's
@@ -567,7 +542,7 @@ defines the transfer to the installed skill.
    is an addition to item-by-item planning, not a replacement. 05 and 07 each have an
    acceptance row: the existing Agent tests pass unchanged, apart from a refused future
    version number moved out of the way (`/v2` to `/v99` in 05), and today's requests give
-   byte-identical responses on the saved reports used for parity.
+   byte-identical responses on identical accepted inputs. Use [350 section 7](350-result-columns.md#comparison-with-the-parent) for regenerated captures.
 
 ## Implementation gates
 
@@ -747,3 +722,5 @@ With the fix the owner set decision 20: older reports are not read.
 
 2026-12-19 · [Issue 350](350-result-columns.md#4-decisions) reserves rule 3 for six outcomes.
 Registration checks use rule 4 and cards based on ties use rule 5. Historical review notes retain their original numbering.
+
+2026-12-19 · Review pass 1 · Delivery order and completion now specify the checkpoint on 350 C, the later Agent walkthrough and one approved refresh.

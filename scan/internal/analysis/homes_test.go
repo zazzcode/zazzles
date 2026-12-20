@@ -386,8 +386,9 @@ func TestHomeMixedStatuses(t *testing.T) {
 }
 
 // TestHomeExposurePriority is 350.5 for the home index: an exposure and a
-// vulnerability tie on urgency wherever problems, cards or the start are
-// ordered, so the next key decides, and both come before a poor practice.
+// vulnerability tie on urgency in the order of the cards, of the problems of
+// a setting group and at the start, so the next key decides, and both come
+// before a poor practice. TestHomeExposureTie holds the other two orders.
 func TestHomeExposurePriority(t *testing.T) {
 	for _, swap := range []bool{false, true} {
 		first, second := "confirmed_vulnerability", "confirmed_data_exposure"
@@ -416,6 +417,43 @@ func TestHomeExposurePriority(t *testing.T) {
 		}
 		if !slices.Equal(order, []int{2, 3, 1}) || h.Problems[h.Start()].StartLine != 2 {
 			t.Errorf("%s first: the settings stand by line %v and the report starts at line %d", first, order, h.Problems[h.Start()].StartLine)
+		}
+	}
+}
+
+// TestHomeExposureTie is 350.5 at the two orders of the home index that
+// TestHomeExposurePriority does not reach: the problems of one operation of a
+// card, and two setting groups. A vulnerability and an exposure tie there, so
+// the next key decides (the type, the group key) and never the outcome.
+func TestHomeExposureTie(t *testing.T) {
+	for _, exposedFirst := range []bool{false, true} {
+		early, late := "confirmed_vulnerability", "confirmed_data_exposure"
+		if exposedFirst {
+			early, late = late, early
+		}
+		x := newHomeFixture()
+		x.function("fn", "send")
+		at := op{"lib/send.js", 5, 100, 140, "fn"}
+		for _, id := range x.routes("r", 2) {
+			x.add(id, at, "z-type", late)
+			x.add(id, at, "a-type", early)
+			x.add(id, at, "b-type", "poor_practice")
+		}
+		h := buildHomes(t, x.r)
+		var types []string
+		for _, p := range h.Cards[0].Problems {
+			types = append(types, h.Problems[p].Type)
+		}
+		if !slices.Equal(types, []string{"a-type", "z-type", "b-type"}) || h.Cards[0].Worst != OutcomeConfirmed {
+			t.Errorf("%s on the first type: problems %q, card %s", early, types, h.Cards[0].Worst.Words())
+		}
+
+		worst := map[string]Outcome{"confirmed_vulnerability": OutcomeConfirmed, "confirmed_data_exposure": OutcomeExposed}
+		a := SettingsGroup{Key: "setting:a", MembersKnown: true, Worst: worst[early]}
+		b := SettingsGroup{Key: "setting:b", MembersKnown: true, Worst: worst[late]}
+		poor := SettingsGroup{Key: "setting:0", MembersKnown: true, Worst: OutcomePoorPractice}
+		if compareSettingGroups(a, b) >= 0 || compareSettingGroups(b, a) <= 0 || compareSettingGroups(b, poor) >= 0 || compareSettingGroups(poor, a) <= 0 {
+			t.Errorf("%s in the first group: the setting groups do not tie on urgency before a poor practice", early)
 		}
 	}
 }

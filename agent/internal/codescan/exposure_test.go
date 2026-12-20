@@ -211,3 +211,33 @@ func TestExposureManifest(t *testing.T) {
 		}
 	}
 }
+
+// TestExposureProblemOrder is 350.5 for the problems of one item: a
+// vulnerability and an exposure tie, so the place decides for a setting or an
+// entry and the type decides at one place of a card. Both come before a poor
+// practice.
+func TestExposureProblemOrder(t *testing.T) {
+	at := func(line int) evidence {
+		return evidence{Span: span{File: "lib/a.js", StartLine: line, StartByte: 10 * line, EndByte: 10*line + 5}}
+	}
+	for _, exposedFirst := range []bool{false, true} {
+		early, late := scanmeaning.OutcomeConfirmed, scanmeaning.OutcomeExposed
+		if exposedFirst {
+			early, late = late, early
+		}
+		a := &homeProblem{at: at(3), typ: "z-type", worst: early, records: []int{0}}
+		b := &homeProblem{at: at(7), typ: "a-type", worst: late, records: []int{1}}
+		poor := &homeProblem{at: at(1), typ: "a-type", worst: scanmeaning.OutcomePoorPractice, records: []int{2}}
+		for _, kind := range []string{repairSetting, repairRoute} {
+			if compareProblems(kind, a, b) >= 0 || compareProblems(kind, b, a) <= 0 || compareProblems(kind, b, poor) >= 0 || compareProblems(kind, poor, a) <= 0 {
+				t.Errorf("%s at the first line of a %s: the problems do not tie on urgency before a poor practice", early.Words(), kind)
+			}
+		}
+		// On a card the place stands first, then the urgency, then the type.
+		same := &homeProblem{at: at(3), typ: "a-type", worst: late, records: []int{3}}
+		below := &homeProblem{at: at(3), typ: "0-type", worst: scanmeaning.OutcomePoorPractice, records: []int{4}}
+		if compareProblems(repairCard, same, a) >= 0 || compareProblems(repairCard, a, same) <= 0 || compareProblems(repairCard, a, below) >= 0 || compareProblems(repairCard, poor, a) >= 0 {
+			t.Errorf("%s with the later type on a card: the type does not decide the tie", early.Words())
+		}
+	}
+}

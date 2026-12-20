@@ -166,6 +166,43 @@ func TestPacketV2Exposure(t *testing.T) {
 	}
 }
 
+// TestPacketV2ExposureReduction is 350.5 for the two reductions of a packet:
+// an entry behind a card counts once by its worst outcome over the card's
+// problems, and an entry at a place once by its worst outcome over its
+// records there. A vulnerability stands for an entry that also has an
+// exposure, whichever of the two comes first.
+func TestPacketV2ExposureReduction(t *testing.T) {
+	shared := builtFunction{"shared", 10, 20}
+	exposure := func(line int) builtRecord { return builtRecord{line: line, like: likePoor, change: exposed} }
+	confirmed := func(line int) builtRecord { return builtRecord{line: line, like: likeConfirmed} }
+
+	// Two problems of one card, each entry with one of each.
+	report := buildReport(t, []builtFunction{shared}, [][]builtRecord{{exposure(12), confirmed(14)}, {confirmed(12), exposure(14)}})
+	dir := writeScanPair(t, scanJSON(t, report), nil)
+	doc := askPacketV2(t, dir, "card_ids", shared.cardID())
+	card := tableRows(doc, "cards")[0]
+	if want := map[string]int{"vulnerable": 2}; !maps.Equal(outcomesOf(card["outcomes"]), want) || len(card["problems"].([]any)) != 2 {
+		t.Errorf("the card counts its entries as %v over %d problems, not %v", card["outcomes"], len(card["problems"].([]any)), want)
+	}
+	for _, place := range tableRows(doc, "places") {
+		if want := map[string]int{"vulnerable": 1, "exposed": 1}; !maps.Equal(outcomesOf(place["outcomes"]), want) || !maps.Equal(outcomesOf(place["records_by_outcome"]), want) {
+			t.Errorf("a place with one record of each entry counts %v and %v", place["outcomes"], place["records_by_outcome"])
+		}
+	}
+
+	// Two records of each entry at one place, in both orders.
+	report = buildReport(t, []builtFunction{shared}, [][]builtRecord{{confirmed(12), exposure(12)}, {exposure(12), confirmed(12)}})
+	dir = writeScanPair(t, scanJSON(t, report), nil)
+	doc = askPacketV2(t, dir, "card_ids", shared.cardID())
+	place := tableRows(doc, "places")[0]
+	if !maps.Equal(outcomesOf(place["outcomes"]), map[string]int{"vulnerable": 2}) || !maps.Equal(outcomesOf(place["records_by_outcome"]), map[string]int{"vulnerable": 2, "exposed": 2}) {
+		t.Errorf("the place counts its entries as %v and its records as %v", place["outcomes"], place["records_by_outcome"])
+	}
+	if card := tableRows(doc, "cards")[0]; !maps.Equal(outcomesOf(card["outcomes"]), map[string]int{"vulnerable": 2}) {
+		t.Errorf("the card of that place counts its entries as %v", card["outcomes"])
+	}
+}
+
 // TestPacketV2RepairList is 05.12: the three kinds with their nulls, in
 // repair order, each work ID once, for every saved capture.
 func TestPacketV2RepairList(t *testing.T) {

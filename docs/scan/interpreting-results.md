@@ -537,8 +537,9 @@ evidence does not hold the name. In SARIF each problem of a row is one result wi
   parts with the problems, Settings, Shared code and middleware, and the entries. **Evidence** closes
   the page with the settings of the run.
 - **Coverage & limitations** and **Run settings** are closed. The closed line names the entry points,
-  the gaps of the report and the analyzers that were not used; open it for the details. Print shows
-  the content of both.
+  a limited test run, the uses with gaps, the gaps of the report and the analyzers that were selected
+  or not used; open it for the details. Print shows the content of both, the lists inside them
+  included.
 - The record line counts every record by its own result: "54 evidence records · 5 Vulnerable, 7
   Exposed, 3 Poor practice, 32 Review, 5 Protected, 2 Not applicable".
 - The figures at the top count the problems to check, each once (Vulnerable, Exposed, Poor practice and Review): in settings, in
@@ -558,7 +559,10 @@ evidence does not hold the name. In SARIF each problem of a row is one result wi
   sort line of a table to get its first order back; the filters stay as they are. The Settings part
   has no sort. On a narrow screen each number stands above its label.
 - Select a category to open its definition, coverage and repair approach. All definitions are also
-  in the glossary below the rows.
+  in the glossary below the rows. A category has the colour and the word of the worst result among
+  its records, with their number: "SQL Injection · exposed (2)". When other records of the category
+  have another result, it says how many: "SQL Injection · exposed (1) +2 other results". Vulnerable
+  stands before Exposed.
 - **Hide protected results** leaves Vulnerable, Exposed, Poor practice and Review. It also hides rows that have only protected
   results, no coverage gap and nothing shown elsewhere. **Show Not applicable results** adds those.
   Neither changes the totals or the saved files.

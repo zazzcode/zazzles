@@ -235,7 +235,7 @@ func TestAuditRecommendationsWithoutInstallationDigest(t *testing.T) {
 				t.Fatal(err)
 			}
 			if tc.name == "capital" {
-				for _, want := range []string{"Needs investigation", "search was inconclusive", "Project root", "Coverage gap", "individual installations", "python:3.9.10-slim", "Recommended Python 3.12.x", "Verify the deployed version"} {
+				for _, want := range []string{"Dependency instances (unavailable)", "Needs investigation", "search was inconclusive", "Project root", "Coverage gap", "individual installations", "python:3.9.10-slim", "Recommended Python 3.12.x", "Verify the deployed version"} {
 					if !strings.Contains(page.String(), want) {
 						t.Errorf("missing explanation %q", want)
 					}

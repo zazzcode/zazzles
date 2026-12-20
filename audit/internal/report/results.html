@@ -1,9 +1,9 @@
 {{- define "verdict"}}
 {{$p := .Results}}
 <h2>Remediation overview</h2>
-{{if $p.Planned}}<a href="#actions">Proposed remediation plan</a> · {{if $p.Partial}}Some upgrade options could not be verified.  {{end}}Assumes every proposed step succeeds. Changes are unverified.
+{{if $p.Planned}}<a href="#actions">Proposed remediation plan</a> · {{if $p.Partial}}Some upgrade options could not be verified. {{end}}Assumes every proposed step succeeds. Changes are unverified.
 {{else if or .CopyDetailsUnavailable .Screen.Mismatch}}Saved evidence unavailable or inconsistent. Projections withheld.
-{{else if $p.PackagePlan}}<a href="#actions">Proposed remediation plan</a> · {{if $p.Partial}}Some upgrade options could not be verified.  {{end}}Package assessment only. Installation counts are unavailable.
+{{else if $p.PackagePlan}}<a href="#actions">Proposed remediation plan</a> · {{if $p.Partial}}Some upgrade options could not be verified. {{end}}Package assessment only. Installation counts are unavailable.
 {{else if and .Run .Run.Options .Run.Options.RemediationFacts (eq (setting .Run.Options.RemediationFacts) "Enabled")}}Candidate evaluation requested. No supported projection is available.
 {{else}}<strong>Recommendations not evaluated</strong> · Request candidate evaluation with <code>--remediation-facts</code>.{{end}}
 <div class="metrics">
@@ -72,7 +72,7 @@
 {{with .Next}}<h4>Recorded options and blockers</h4><ul>{{range .}}<li>{{.}}</li>{{end}}</ul>{{end}}
 {{template "proposal-evidence" .}}</details>{{end}}</section>{{end}}{{end}}
 <h2 id="findings">All findings</h2>
-<nav class="indexes"><a href="#instances">Dependency instances ({{len .Instances}})</a> <a href="#packages">Affected packages ({{.PackageCount}})</a> <a href="#advisories">Security advisories ({{len $.Advisories}})</a></nav>
+<nav class="indexes"><a href="#instances">Dependency instances ({{if and (not .Instances) (or .PackageCount $.CopyDetailsUnavailable $.Screen.Mismatch)}}unavailable{{else}}{{len .Instances}}{{end}})</a> <a href="#packages">Affected packages ({{.PackageCount}})</a> <a href="#advisories">Security advisories ({{len $.Advisories}})</a></nav>
 <section class="scope dataset" id="instances" data-list="instance"><h2>Dependency instances</h2>{{template "tools" "instance"}}
 {{range .Instances}}<details data-record="instance" id="instance-{{.ID}}">{{template "identity" .}}{{template "installation" .}}</details>{{else}}<p>No installation records available. See <a href="#packages">affected packages</a>.</p>{{end}}</section>
 {{end}}{{end}}

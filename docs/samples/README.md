@@ -2,7 +2,8 @@
 
 [Project introduction](../../README.md) · [Hosted previews](https://zazzcode.github.io/zazzles/) · [Dependency Audit data and revisions](dependency-audit/README.md)
 
-Zazzles runs Dependency Audit and Code Scan on the same seven applications. Start with
+Zazzles runs Dependency Audit and Code Scan on the same seven applications. Code Scan
+reports for capital and Damn-Vulnerable-GraphQL-Application are not published yet. Start with
 juice-shop to follow changes across two projects. Use capital to compare a
 recommendation with an unresolved assessment. Select an app’s name to open its home repository.
 A dash means there is no published report for that product. The inventory column links to

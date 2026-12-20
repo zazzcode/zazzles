@@ -55,7 +55,7 @@ func TestAuditPlanningGallery(t *testing.T) {
 			case "DVWA":
 				f.Target += " · API Composer lockfile only"
 			case "Damn-Vulnerable-GraphQL-Application":
-				f.Target += " · 46 PyPI pins only (Git dependency excluded)"
+				f.Target += " · projection of upstream a961308 · 46 PyPI pins only (Git dependency excluded)"
 			}
 			var page bytes.Buffer
 			if err := report.WriteHTMLEvidence(&page, f, sample.source, &report.Digest{Header: built.Header, Records: built.Records, Copies: built.Copies}, nil); err != nil {

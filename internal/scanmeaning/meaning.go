@@ -16,68 +16,185 @@ import (
 	"strings"
 )
 
-// Outcome is the result of one record as people read it. The order is the
-// order of severity: a lower value is worse.
+// Outcome is the result of one record as people read it. The constants stand
+// in the order of the report's columns, which is no urgency: Priority orders
+// outcomes, Worst reduces them, and no caller compares two outcomes by value.
 type Outcome int
 
 const (
 	OutcomeConfirmed Outcome = iota
+	OutcomeExposed
 	OutcomePoorPractice
 	OutcomeReview
 	OutcomeProtected
 	OutcomeNotApplicable
 )
 
-// OutcomeOf is the outcome of a record by its saved record_type and status:
-// Not applicable by its status; a finding is Confirmed or Poor practice by
-// its status; a protection record is Protected; any other record is Review.
+// Outcomes lists the six outcomes in column order.
+func Outcomes() []Outcome {
+	return []Outcome{OutcomeConfirmed, OutcomeExposed, OutcomePoorPractice, OutcomeReview, OutcomeProtected, OutcomeNotApplicable}
+}
+
+// Saved record types.
+const (
+	recordFinding    = "finding"
+	recordAnalysis   = "analysis"
+	recordProtection = "protection"
+)
+
+// finalStatuses is the closed list of final statuses, in the order a review
+// lists them, each with its outcome and the record type that belongs to it.
+var finalStatuses = []struct {
+	status     string
+	outcome    Outcome
+	recordType string
+}{
+	{"confirmed_vulnerability", OutcomeConfirmed, recordFinding},
+	{"confirmed_data_exposure", OutcomeExposed, recordFinding},
+	{"poor_practice", OutcomePoorPractice, recordFinding},
+	{"needs_review", OutcomeReview, recordAnalysis},
+	{"needs_evidence", OutcomeReview, recordAnalysis},
+	{"supported_potential", OutcomeReview, recordAnalysis},
+	{"protected_for_claim", OutcomeProtected, recordProtection},
+	{"not_applicable", OutcomeNotApplicable, recordAnalysis},
+}
+
+// FinalStatuses lists the eight final statuses in review order.
+func FinalStatuses() []string {
+	out := make([]string, len(finalStatuses))
+	for i, f := range finalStatuses {
+		out[i] = f.status
+	}
+	return out
+}
+
+// FinalStatus is the outcome of a final status and the record type that
+// belongs to it; ok is false for a status outside the list. A final status is
+// no assessment word: each reader checks the raw finding_status of an
+// assessment against its own list.
+func FinalStatus(status string) (o Outcome, recordType string, ok bool) {
+	for _, f := range finalStatuses {
+		if f.status == status {
+			return f.outcome, f.recordType, true
+		}
+	}
+	return OutcomeReview, "", false
+}
+
+// ValidRecord reports a final status beside its own record type.
+func ValidRecord(recordType, status string) bool {
+	_, want, ok := FinalStatus(status)
+	return ok && recordType == want
+}
+
+// RepairStatus reports a final status that asks for a repair.
+func RepairStatus(status string) bool {
+	o, _, ok := FinalStatus(status)
+	return ok && o.Repair()
+}
+
+// OutcomeOf is the outcome of a record by its saved record_type and status.
+// Not applicable holds beside any record type. Any other status outside the
+// list, or beside a record type that is not its own, is Review: it is never a
+// repair and never a protection.
 func OutcomeOf(recordType, status string) Outcome {
-	switch {
-	case status == "not_applicable":
-		return OutcomeNotApplicable
-	case recordType == "finding" && status == "confirmed_vulnerability":
-		return OutcomeConfirmed
-	case recordType == "finding":
-		return OutcomePoorPractice
-	case recordType == "protection":
-		return OutcomeProtected
+	o, want, _ := FinalStatus(status)
+	if o == OutcomeNotApplicable || recordType == want {
+		return o
 	}
 	return OutcomeReview
 }
 
-// Active reports an outcome that still asks for work: Confirmed, Poor
-// practice or Review.
-func (o Outcome) Active() bool { return o <= OutcomeReview }
+// Repair reports an outcome that asks for a repair: Confirmed, Exposed or
+// Poor practice.
+func (o Outcome) Repair() bool {
+	return o == OutcomeConfirmed || o == OutcomeExposed || o == OutcomePoorPractice
+}
 
-// Words names an outcome for people.
+// Active reports an outcome that still asks for work: a repair or Review.
+func (o Outcome) Active() bool { return o.Repair() || o == OutcomeReview }
+
+// Priority is the urgency of an outcome, 0 first: Confirmed and Exposed
+// alike, then Poor practice, Review, Protected and Not applicable. A value
+// outside the six comes last.
+func (o Outcome) Priority() int {
+	switch o {
+	case OutcomeConfirmed, OutcomeExposed:
+		return 0
+	case OutcomePoorPractice:
+		return 1
+	case OutcomeReview:
+		return 2
+	case OutcomeProtected:
+		return 3
+	case OutcomeNotApplicable:
+		return 4
+	}
+	return 5
+}
+
+// Worst is the outcome of the two that comes first by Priority. Confirmed
+// stands for a tie with Exposed, so a reduction does not depend on the order
+// of its members. Not applicable is its neutral start.
+func Worst(a, b Outcome) Outcome {
+	if b.Priority() < a.Priority() || b == OutcomeConfirmed {
+		return b
+	}
+	return a
+}
+
+// CompareOutcomes orders outcomes by Priority, and Confirmed before Exposed
+// where one of the two must stand first.
+func CompareOutcomes(a, b Outcome) int {
+	if a == b {
+		return 0
+	}
+	if by := cmp.Compare(a.Priority(), b.Priority()); by != 0 {
+		return by
+	}
+	if Worst(a, b) == a {
+		return -1
+	}
+	return 1
+}
+
+// Words names an outcome for people. A value outside the six has no name.
 func (o Outcome) Words() string {
 	switch o {
 	case OutcomeConfirmed:
 		return "Confirmed"
+	case OutcomeExposed:
+		return "Exposed"
 	case OutcomePoorPractice:
 		return "Poor practice"
 	case OutcomeReview:
 		return "Review"
 	case OutcomeProtected:
 		return "Protected"
+	case OutcomeNotApplicable:
+		return "Not applicable"
 	}
-	return "Not applicable"
+	return ""
 }
 
 // Key is the count key of an outcome: the name of its column in the results of
-// a query.
+// a query. A value outside the six has no key.
 func (o Outcome) Key() string {
 	switch o {
 	case OutcomeConfirmed:
 		return "vulnerable"
+	case OutcomeExposed:
+		return "exposed"
 	case OutcomePoorPractice:
 		return "poor_practice"
 	case OutcomeReview:
 		return "review"
 	case OutcomeProtected:
 		return "protected"
+	case OutcomeNotApplicable:
+		return "not_applicable"
 	}
-	return "not_applicable"
+	return ""
 }
 
 // The answer of one check in front of an operation, for the record's own

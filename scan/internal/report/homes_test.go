@@ -13,6 +13,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
@@ -46,10 +47,7 @@ func homePageReport() *analysis.AnalysisReport {
 		u := analysis.CandidateUse{ID: fmt.Sprintf("use-%03d", n), EntryID: entry, InvocationContextID: "ctx-" + entry, Kind: "sql_query_candidate", FunctionID: fn,
 			Sink: analysis.Evidence{Kind: "operation", Text: "call(" + file + ")", SHA256: homeTestDigest,
 				Span: analysis.Span{File: file, StartLine: line, EndLine: line, StartByte: start, EndByte: start + 10}}}
-		kind := map[string]string{"confirmed_vulnerability": "finding", "poor_practice": "finding", "protected_for_claim": "protection"}[status]
-		if kind == "" {
-			kind = "analysis"
-		}
+		_, kind, _ := scanmeaning.FinalStatus(status)
 		r.Uses = append(r.Uses, u)
 		r.Findings = append(r.Findings, analysis.Finding{ID: "finding-" + u.ID, UseID: u.ID, EntryID: entry, Status: status, RecordType: kind,
 			TypeIDs: []string{typ}, Title: "Record " + u.ID, AssessmentState: "completed"})
@@ -142,6 +140,74 @@ func TestHomeTotalsAddUpPage(t *testing.T) {
 	if strings.Count(page, `<div class="grid-head"`) != 4 || strings.Count(page, ">Shown elsewhere<") != 2 || strings.Count(page, ">Entries behind it<") != 2 {
 		t.Fatal("the four tables do not share one header pattern")
 	}
+}
+
+// TestExposureOnPage: the page shows a confirmed data exposure as a repair
+// with its own status, orders it with the vulnerabilities, and never counts
+// it as Review.
+func TestExposureOnPage(t *testing.T) {
+	r := homePageReport()
+	for i := range r.Findings {
+		f, u := &r.Findings[i], r.Uses[i]
+		// The query, one caller Protected, and one setting.
+		if u.Sink.Span.File == "lib/q.js" && f.Status == "confirmed_vulnerability" || u.Configuration != nil && u.Configuration.Check == "debug_enabled" {
+			f.Status = "confirmed_data_exposure"
+		}
+	}
+	r.SharedCode = analysis.SharedCode(r)
+	h, err := analysis.BuildHomes(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if was, _ := analysis.BuildHomes(homePageReport()); h.Totals != was.Totals {
+		t.Errorf("the totals %+v differ from %+v", h.Totals, was.Totals)
+	}
+	page := renderSharedHTML(t, r)
+	card := page[strings.Index(page, `id="`+cardAnchor(cardAt(t, h, "lib/q.js").ID)+`"`):]
+	card = card[:strings.Index(card, ">")]
+	for _, want := range []string{`data-findings="1"`, `data-review="0"`, `data-worst="0"`} {
+		if !strings.Contains(card, want) {
+			t.Errorf("the card lacks %s: %s", want, card)
+		}
+	}
+	for _, want := range []string{"Exposed: 1 record", "status-confirmed_data_exposure", "Exposed · 1 route"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("the page lacks %q", want)
+		}
+	}
+	for status, want := range map[string]int{"confirmed_vulnerability": 0, "confirmed_data_exposure": 0, "poor_practice": 1, "needs_review": 2,
+		"needs_evidence": 2, "supported_potential": 2, "not_applicable": 2, "protected_for_claim": 3, "a_new_status": 2} {
+		_, kind, _ := scanmeaning.FinalStatus(status)
+		if got := itemRank(analysis.Finding{Status: status, RecordType: kind}); got != want {
+			t.Errorf("%s has the rank %d, not %d", status, got, want)
+		}
+	}
+	var pills []string
+	records := make([]int, 0, 8)
+	every := &analysis.AnalysisReport{}
+	for i, status := range scanmeaning.FinalStatuses() {
+		_, kind, _ := scanmeaning.FinalStatus(status)
+		every.Findings, records = append(every.Findings, analysis.Finding{Status: status, RecordType: kind}), append(records, i)
+	}
+	for _, p := range settingPills(every, records) {
+		pills = append(pills, p.Status+" "+p.Label)
+	}
+	if want := []string{"confirmed_vulnerability Confirmed: 1 record", "confirmed_data_exposure Exposed: 1 record", "poor_practice Poor practice: 1 record",
+		"review Review: 3 records", "protected_for_claim Protected: 1 record", "not_applicable Not applicable: 1 record"}; !slices.Equal(pills, want) {
+		t.Errorf("the pills of a setting are %q", pills)
+	}
+}
+
+// cardAt is the card of the operation in a file.
+func cardAt(t *testing.T, h *analysis.Homes, file string) *analysis.Card {
+	t.Helper()
+	for i := range h.Cards {
+		if h.Cards[i].Operations[0].File == file {
+			return &h.Cards[i]
+		}
+	}
+	t.Fatalf("no card in %s", file)
+	return nil
 }
 
 // TestHomesOutputs (03.7): the figures of the page and the text are equal,

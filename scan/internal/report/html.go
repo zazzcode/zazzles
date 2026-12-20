@@ -249,16 +249,14 @@ func displayLabel(value string) string {
 	return value
 }
 
-// itemRank orders a route's records: established vulnerabilities, other findings, Review, Protected.
+// itemRank orders a route's records: repairs by urgency, then Review and Not
+// applicable together, then Protected.
 func itemRank(f analysis.Finding) int {
-	switch {
-	case f.RecordType == "finding" && f.Status == "confirmed_vulnerability":
-		return 0
-	case f.RecordType == "finding":
-		return 1
-	case f.RecordType == "protection":
-		return 3
-	default:
-		return 2
+	switch o := analysis.OutcomeOf(f); {
+	case o.Repair():
+		return o.Priority()
+	case o == analysis.OutcomeProtected:
+		return analysis.OutcomeProtected.Priority()
 	}
+	return analysis.OutcomeReview.Priority()
 }

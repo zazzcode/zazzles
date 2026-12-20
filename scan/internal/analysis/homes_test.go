@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 )
 
 // homeFixture builds reports for the home rule: entries, functions, and
@@ -50,10 +52,7 @@ func (x *homeFixture) add(entry string, at op, typ, status string, edit ...func(
 	n := len(x.r.Uses)
 	u := CandidateUse{ID: fmt.Sprintf("use-%03d", n), EntryID: entry, Kind: "sql_query_candidate", FunctionID: at.fn,
 		Sink: Evidence{Kind: "operation", Text: "operation()", SHA256: homeDigest, Span: Span{File: at.file, StartLine: at.line, EndLine: at.line, StartByte: at.start, EndByte: at.end}}}
-	kind := map[string]string{"confirmed_vulnerability": "finding", "poor_practice": "finding", "protected_for_claim": "protection"}[status]
-	if kind == "" {
-		kind = "analysis"
-	}
+	_, kind, _ := scanmeaning.FinalStatus(status)
 	f := Finding{ID: "finding-" + u.ID, UseID: u.ID, EntryID: entry, Status: status, RecordType: kind, TypeIDs: []string{typ}}
 	for _, e := range edit {
 		e(&u, &f)
@@ -355,6 +354,69 @@ func TestHomeMixedStatuses(t *testing.T) {
 	}
 	if caller, _ := p.CallerOf(routes[11]); caller.Worst != OutcomeReview || p.Groups[1].Status != "needs_evidence" || len(p.Groups[1].Records) != 1 {
 		t.Fatalf("the Review caller lost its own result: %+v", caller)
+	}
+
+	// Entry A has an exposure and a poor practice, entry B a vulnerability:
+	// one problem to repair, with each entry's own worst outcome and every
+	// status, whatever the order of the records.
+	y := newHomeFixture()
+	entries := y.routes("m", 2)
+	log := op{"lib/audit.js", 9, 90, 120, ""}
+	for _, rec := range []struct{ entry, status string }{{entries[0], "confirmed_data_exposure"}, {entries[0], "poor_practice"}, {entries[1], "confirmed_vulnerability"}} {
+		y.add(rec.entry, log, "sensitive-data-logging", rec.status)
+	}
+	for seed := range uint64(6) {
+		r := shuffled(y.r, seed)
+		h := buildHomes(t, r)
+		checkPartition(t, r, h)
+		c, p := h.Cards[0], &h.Problems[h.Cards[0].Problems[0]]
+		if len(h.Problems) != 1 || c.Counts != (OutcomeCounts{Findings: 1}) || c.EntriesActive != 2 || c.Worst != OutcomeConfirmed || p.Worst != OutcomeConfirmed || h.Start() != 0 {
+			t.Fatalf("seed %d: %d problems, card %+v, worst %s, start %d", seed, len(h.Problems), c.Counts, p.Worst.Words(), h.Start())
+		}
+		a, _ := p.CallerOf(entries[0])
+		b, _ := p.CallerOf(entries[1])
+		var groups []string
+		for _, g := range p.Groups {
+			groups = append(groups, g.Status)
+		}
+		if a.Worst != OutcomeExposed || len(a.Records) != 2 || b.Worst != OutcomeConfirmed || !slices.Equal(groups, []string{"confirmed_vulnerability", "confirmed_data_exposure", "poor_practice"}) {
+			t.Fatalf("seed %d: callers %s and %s, groups %q", seed, a.Worst.Words(), b.Worst.Words(), groups)
+		}
+	}
+}
+
+// TestHomeExposurePriority is 350.5 for the home index: an exposure and a
+// vulnerability tie on urgency wherever problems, cards or the start are
+// ordered, so the next key decides, and both come before a poor practice.
+func TestHomeExposurePriority(t *testing.T) {
+	for _, swap := range []bool{false, true} {
+		first, second := "confirmed_vulnerability", "confirmed_data_exposure"
+		if swap {
+			first, second = second, first
+		}
+		x := newHomeFixture()
+		routes := x.routes("r", 2)
+		for _, id := range routes {
+			x.add(id, op{"lib/a.js", 1, 10, 20, ""}, "t", "poor_practice")
+			x.add(id, op{"lib/b.js", 1, 10, 20, ""}, "t", first)
+			x.add(id, op{"lib/c.js", 1, 10, 20, ""}, "t", second)
+		}
+		x.r.Applications = []Application{{ID: "app1", Root: ".", EntryIDs: routes}}
+		for n, status := range []string{"poor_practice", first, second} {
+			x.add("r00", op{"config/app.yml", n + 1, 10 * n, 10*n + 9, ""}, "insecure-configuration", status, setting("app1", "check"))
+		}
+		h := buildHomes(t, x.r)
+		tied := []string{h.Cards[0].ID, h.Cards[1].ID}
+		if last := h.Cards[2]; last.Worst != OutcomePoorPractice || !slices.IsSorted(tied) {
+			t.Errorf("%s first: cards %v, then %s", first, tied, last.Worst.Words())
+		}
+		var order []int
+		for _, p := range h.Settings[0].Problems {
+			order = append(order, h.Problems[p].StartLine)
+		}
+		if !slices.Equal(order, []int{2, 3, 1}) || h.Problems[h.Start()].StartLine != 2 {
+			t.Errorf("%s first: the settings stand by line %v and the report starts at line %d", first, order, h.Problems[h.Start()].StartLine)
+		}
 	}
 }
 

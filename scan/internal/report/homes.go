@@ -5,12 +5,14 @@ package report
 // take their counts, orders and caller lists from one homeWords value.
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"slices"
 	"strconv"
 	"strings"
 
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
@@ -142,14 +144,18 @@ func outcomeStatus(o analysis.Outcome) string {
 	switch o {
 	case analysis.OutcomeConfirmed:
 		return "confirmed_vulnerability"
+	case analysis.OutcomeExposed:
+		return "confirmed_data_exposure"
 	case analysis.OutcomePoorPractice:
 		return "poor_practice"
 	case analysis.OutcomeReview:
 		return "review"
 	case analysis.OutcomeProtected:
 		return "protected_for_claim"
+	case analysis.OutcomeNotApplicable:
+		return "not_applicable"
 	}
-	return "not_applicable"
+	return ""
 }
 
 // cardKind is the Kind column of a card.
@@ -199,7 +205,7 @@ type outcomeChip struct {
 // outcome on a problem. An entry with records of two outcomes is in both
 // chips; overlap counts how many entries are.
 func (w *homeWords) problemChips(p *analysis.Problem) (chips []outcomeChip, overlap int) {
-	for o := analysis.OutcomeConfirmed; o <= analysis.OutcomeNotApplicable; o++ {
+	for _, o := range scanmeaning.Outcomes() {
 		var ids []string
 		for _, c := range p.Callers {
 			if slices.ContainsFunc(c.Records, func(i int) bool { return analysis.OutcomeOf(w.r.Findings[i]) == o }) {
@@ -1224,7 +1230,7 @@ func (b *reviewBuilder) cards() []*htmlCard {
 		card := &htmlCard{Anchor: cardAnchor(c.ID), ID: c.ID, Kind: cardKind(c), Place: w.cardPlace(c), File: file, Lines: lines,
 			Findings: c.Counts.Findings, Review: c.Counts.Review, Protected: c.Counts.Protected, NotApplicable: c.Counts.NotApplicable,
 			Behind: w.entriesWords(c.Entries), BehindCount: len(c.Entries), Open: cardOpen(c), ProblemCount: len(c.Problems),
-			Active: c.EntriesActive, Worst: int(c.Worst)}
+			Active: c.EntriesActive, Worst: c.Worst.Priority()}
 		head, rest, _ := strings.Cut(card.Behind, " · ")
 		card.CallerHeading = "All " + head + " behind this place"
 		if rest != "" {
@@ -1250,12 +1256,11 @@ func (b *reviewBuilder) cards() []*htmlCard {
 					continue
 				}
 				hop.Problems = append(hop.Problems, b.problem(pr, p, x, own))
-				if o, seen := worst[pr.Type]; !seen || pr.Worst < o {
-					if !seen {
-						types = append(types, pr.Type)
-					}
-					worst[pr.Type] = pr.Worst
+				o, seen := worst[pr.Type]
+				if !seen {
+					types, o = append(types, pr.Type), analysis.OutcomeNotApplicable
 				}
+				worst[pr.Type] = scanmeaning.Worst(o, pr.Worst)
 			}
 			card.Operations = append(card.Operations, hop)
 		}
@@ -1281,17 +1286,14 @@ func (b *reviewBuilder) cards() []*htmlCard {
 				if !ok {
 					continue
 				}
-				line.worst = min(line.worst, caller.Worst)
+				line.worst = scanmeaning.Worst(line.worst, caller.Worst)
 				line.Results = append(line.Results, htmlCallerResult{Line: pr.StartLine, Type: typeLabel(pr.Type), Words: caller.Worst.Words(),
 					Status: outcomeStatus(caller.Worst), Anchor: b.callers[w.recordAt(pr, id)].Anchor})
 			}
 			card.Callers = append(card.Callers, line)
 		}
 		slices.SortStableFunc(card.Callers, func(a, b *htmlCardCaller) int {
-			if a.worst != b.worst {
-				return int(a.worst) - int(b.worst)
-			}
-			return strings.Compare(a.Label, b.Label)
+			return cmp.Or(cmp.Compare(a.worst.Priority(), b.worst.Priority()), strings.Compare(a.Label, b.Label))
 		})
 		if len(card.Callers) > cardCallerLimit {
 			card.CallersMore = len(card.Callers) - cardCallerLimit

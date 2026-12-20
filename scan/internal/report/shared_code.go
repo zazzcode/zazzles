@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
@@ -164,17 +165,8 @@ func sharedPlaceAnchor(id string) string {
 }
 
 func sharedStatusWords(status string) string {
-	switch status {
-	case "confirmed_vulnerability":
-		return "Confirmed"
-	case "poor_practice":
-		return "Poor practice"
-	case "needs_review", "needs_evidence", "supported_potential":
-		return "Review"
-	case "protected_for_claim":
-		return "Protected"
-	case "not_applicable":
-		return "Not applicable"
+	if o, _, ok := scanmeaning.FinalStatus(status); ok {
+		return o.Words()
 	}
 	return status
 }
@@ -327,9 +319,9 @@ func buildSharedFacts(r *analysis.AnalysisReport, h *analysis.Homes) []htmlPlace
 				present[sharedStatusWords(status[id])] = true
 			}
 			var words []string
-			for _, w := range []string{"Confirmed", "Poor practice", "Review", "Protected", "Not applicable"} {
-				if present[w] {
-					words = append(words, w)
+			for _, o := range scanmeaning.Outcomes() {
+				if present[o.Words()] {
+					words = append(words, o.Words())
 				}
 			}
 			if !finding && len(e.UseIDs) > 0 {

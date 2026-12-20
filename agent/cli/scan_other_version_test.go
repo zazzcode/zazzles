@@ -23,7 +23,7 @@ type otherVersionCase struct {
 
 func otherVersionCases(t *testing.T) []otherVersionCase {
 	t.Helper()
-	capture := sharedCodeCaptureBytes(t, "rule2/js")
+	capture := sharedCodeCaptureBytes(t, "rule3/js")
 	edit := func(change func(report map[string]any)) []byte {
 		report := decodeSaved(t, capture)
 		change(report)
@@ -89,7 +89,7 @@ func TestScanInspectOtherVersion(t *testing.T) {
 // TestScanPacketOtherVersion is 352.11 for scan-packet: the same reports give
 // no packet and the same message.
 func TestScanPacketOtherVersion(t *testing.T) {
-	ids := sortedValues(intakeWorkIDs(t, writeScanPair(t, sharedCodeCaptureBytes(t, "rule2/js"), nil)))
+	ids := sortedValues(intakeWorkIDs(t, writeScanPair(t, sharedCodeCaptureBytes(t, "rule3/js"), nil)))
 	for _, tc := range otherVersionCases(t) {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := writeScanPair(t, tc.findings, tc.manifest)
@@ -105,7 +105,7 @@ func TestScanPacketOtherVersion(t *testing.T) {
 // reads by its version mark only.
 func TestOtherVersionCasesRead(t *testing.T) {
 	var report map[string]any
-	if err := json.Unmarshal(sharedCodeCaptureBytes(t, "rule2/js"), &report); err != nil {
+	if err := json.Unmarshal(sharedCodeCaptureBytes(t, "rule3/js"), &report); err != nil {
 		t.Fatal(err)
 	}
 	runScanInspect(t, intakeRequest(writeScanPair(t, scanJSON(t, report), nil)), 0)

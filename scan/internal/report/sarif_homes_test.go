@@ -59,7 +59,7 @@ func sarifTestResults(t *testing.T, r *analysis.AnalysisReport) ([]sarifTestResu
 
 func readCardsCapture(t *testing.T) *analysis.AnalysisReport {
 	t.Helper()
-	raw, err := os.ReadFile("../../cli/testdata/shared-code-capture/rule2/cards/findings.json")
+	raw, err := os.ReadFile("../../cli/testdata/shared-code-capture/rule3/cards/findings.json")
 	if err != nil {
 		t.Fatal(err)
 	}

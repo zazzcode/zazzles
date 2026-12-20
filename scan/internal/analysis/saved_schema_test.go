@@ -296,7 +296,7 @@ const (
 // is read with each basis of a repair, as a finding only, and never as the
 // word of an assessment. The Agent's TestReadExposure applies the same edits.
 func TestSavedExposure(t *testing.T) {
-	raw := sharedCodeCapture(t, "rule2/cards")
+	raw := sharedCodeCapture(t, "rule3/cards")
 	schema := readSchemaJSON(t, "../../../docs/scan/schema/zazzles.scan.findings.v4.schema.json").(map[string]any)
 	defs := schema["$defs"].(map[string]any)
 	read := func(change func(r map[string]any)) (*analysis.AnalysisReport, error, error) {

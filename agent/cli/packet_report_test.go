@@ -15,7 +15,7 @@ import (
 )
 
 // cardRuleFolder is the folder of the captures with the cards of this build.
-const cardRuleFolder = "rule2"
+const cardRuleFolder = "rule3"
 
 // The records of the cards capture that a built report copies, by the last
 // digits of their use ID: one for each saved outcome.

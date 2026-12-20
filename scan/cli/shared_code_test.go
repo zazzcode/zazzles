@@ -357,33 +357,33 @@ var updateSharedCodeCapture = flag.Bool("update-shared-code-capture", false, "re
 // Python, PHP, Next.js, cards and hostile-text fixtures, pinned so that both
 // saved-report readers and the Agent's packet read real scanner output with
 // operation, value step and wrapper places, cards and an included page. They
-// are written by rule 2, the only rule this build reads, under rule2/.
+// are written by rule 2, the only rule this build reads, under rule3/.
 var sharedCodeCaptures = []struct {
 	file, fixture, families string
 	files                   map[string]string
 	// args select entries; a run of one route lists no place.
 	args []string
 }{
-	{"testdata/shared-code-capture/rule2/js/findings.json", "js", "sql,xss", nil, nil},
-	{"testdata/shared-code-capture/rule2/py/findings.json", "py", "sql,xss", nil, nil},
-	{"testdata/shared-code-capture/rule2/php/findings.json", "php", "sql,xss", nil, nil},
-	{"testdata/shared-code-capture/rule2/next/findings.json", "next", "command", nil, nil},
-	{"testdata/shared-code-capture/rule2/js-kind/findings.json", "js", "sql,xss", nil, []string{"--entry-kind", "http"}},
-	{"testdata/shared-code-capture/rule2/js-route/findings.json", "js", "sql,xss", nil, []string{"--route", "/one"}},
+	{"testdata/shared-code-capture/rule3/js/findings.json", "js", "sql,xss", nil, nil},
+	{"testdata/shared-code-capture/rule3/py/findings.json", "py", "sql,xss", nil, nil},
+	{"testdata/shared-code-capture/rule3/php/findings.json", "php", "sql,xss", nil, nil},
+	{"testdata/shared-code-capture/rule3/next/findings.json", "next", "command", nil, nil},
+	{"testdata/shared-code-capture/rule3/js-kind/findings.json", "js", "sql,xss", nil, []string{"--entry-kind", "http"}},
+	{"testdata/shared-code-capture/rule3/js-route/findings.json", "js", "sql,xss", nil, []string{"--route", "/one"}},
 	{sharedCardsCapture, "cards", "sql,xss", nil, nil},
 	// Last: scanSharedCodeFiles moves the fixture root until the test ends.
-	{"testdata/shared-code-capture/rule2/hostile/findings.json.gz", "", "sql,xss", sharedHostileApp, nil},
+	{"testdata/shared-code-capture/rule3/hostile/findings.json.gz", "", "sql,xss", sharedHostileApp, nil},
 }
 
 // sharedCardsCapture is the judged report of the cards fixture: one
 // function's two lines with three callers, Confirmed, Poor practice and
 // Review at one line, a line whose records are all Protected, a line outside
 // a function on three entries and an included page.
-const sharedCardsCapture = "testdata/shared-code-capture/rule2/cards/findings.json"
+const sharedCardsCapture = "testdata/shared-code-capture/rule3/cards/findings.json"
 
 // TestSharedCodeCapture holds the pinned rule 2 captures equal to the
 // scanner's output. Run it with -update-shared-code-capture after a
-// deliberate change; it rewrites rule2/ only.
+// deliberate change; it rewrites rule3/ only.
 func TestSharedCodeCapture(t *testing.T) {
 	paths := make([]string, len(sharedCodeCaptures))
 	for n, c := range sharedCodeCaptures {
@@ -512,7 +512,7 @@ func TestSharedCodePlaceIDs(t *testing.T) {
 // the build did not record the list. A file without presentation 7 asks for a
 // rescan.
 func TestSharedCodeExportPaths(t *testing.T) {
-	raw, err := os.ReadFile("testdata/shared-code-capture/rule2/js/findings.json")
+	raw, err := os.ReadFile("testdata/shared-code-capture/rule3/js/findings.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -571,7 +571,7 @@ func TestSharedCodeExportPaths(t *testing.T) {
 // by role and the counts of cards and included pages.
 func TestSARIFSharedCode(t *testing.T) {
 	saved, err := analysis.ReadSaved(func() []byte {
-		raw, err := os.ReadFile("testdata/shared-code-capture/rule2/js/findings.json")
+		raw, err := os.ReadFile("testdata/shared-code-capture/rule3/js/findings.json")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -744,7 +744,7 @@ func TestSharedCodeHostileText(t *testing.T) {
 // cardPagePinFile pins the page's setting groups and card rows of the cards
 // capture, and the SARIF problem keys of each, for the Agent's tests, which
 // cannot import the scanner.
-const cardPagePinFile = "testdata/shared-code-capture/rule2/cards/page-pin.json"
+const cardPagePinFile = "testdata/shared-code-capture/rule3/cards/page-pin.json"
 
 // settingPagePinFile pins, in the same form, the setting groups of step 01's
 // PHP setting capture.
@@ -890,7 +890,7 @@ func TestCardPagePin(t *testing.T) {
 		t.Fatalf("%s differs from %s without the byte ranges; run with -update-shared-code-capture", rangelessCaptureFile, rangelessSource)
 	}
 	for _, c := range []struct{ capture, pin string }{
-		{"testdata/shared-code-capture/rule2/cards/findings.json", cardPagePinFile},
+		{"testdata/shared-code-capture/rule3/cards/findings.json", cardPagePinFile},
 		{"testdata/setting-scope/capture-php.json", settingPagePinFile},
 		{rangelessCaptureFile, rangelessPagePinFile},
 	} {

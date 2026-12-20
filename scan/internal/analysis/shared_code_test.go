@@ -202,15 +202,15 @@ var sharedCodeRecomputed = []struct {
 // with the one message that asks for a rescan, and rejects every edit of a
 // place of its own rule version.
 func TestSavedSharedCode(t *testing.T) {
-	raw := sharedCodeCapture(t, "rule2/js")
+	raw := sharedCodeCapture(t, "rule3/js")
 	saved, err := analysis.ReadSaved(raw)
 	if err != nil || saved.SharedCode == nil || len(saved.SharedCode.Places) == 0 {
 		t.Fatalf("capture: %v", err)
 	}
-	if _, err := analysis.ReadSaved(sharedCodeCapture(t, "rule2/next")); err != nil {
+	if _, err := analysis.ReadSaved(sharedCodeCapture(t, "rule3/next")); err != nil {
 		t.Fatalf("wrapper capture: %v", err)
 	}
-	if _, err := analysis.ReadSaved(sharedCodeCapture(t, "rule2/hostile")); err != nil {
+	if _, err := analysis.ReadSaved(sharedCodeCapture(t, "rule3/hostile")); err != nil {
 		t.Fatalf("capture of source with hostile text: %v", err)
 	}
 	if _, err := analysis.ReadSaved(editSharedCode(t, raw, func(r map[string]any) { delete(r, "shared_code") })); err != nil {
@@ -249,7 +249,7 @@ func TestSavedSharedCode(t *testing.T) {
 			t.Errorf("version 99, %s accepted", tc.name)
 		}
 	}
-	wrappers := sharedCodeCapture(t, "rule2/next")
+	wrappers := sharedCodeCapture(t, "rule3/next")
 	listedSibling := editSharedCode(t, wrappers, func(r map[string]any) {
 		p := sharedPlaceOfRole(r, "wrapper")
 		p["siblings_without"] = []any{p["entries"].([]any)[0].(map[string]any)["entry_id"]}
@@ -262,7 +262,7 @@ func TestSavedSharedCode(t *testing.T) {
 // TestSharedCodeIsPure recomputes the list of a saved report and leaves the
 // report itself unchanged.
 func TestSharedCodeIsPure(t *testing.T) {
-	saved, err := analysis.ReadSaved(sharedCodeCapture(t, "rule2/js"))
+	saved, err := analysis.ReadSaved(sharedCodeCapture(t, "rule3/js"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -318,7 +318,7 @@ func TestSharedCodeSchema(t *testing.T) {
 			t.Errorf("%s: Go fields %v, schema properties %v, required %v", def, names, properties, required)
 		}
 	}
-	for _, input := range [][]byte{sharedCodeCapture(t, "rule2/js"), sharedCodeCapture(t, "rule2/next"), editSharedCode(t, sharedCodeCapture(t, "rule2/js"), newerMiddlewarePlace)} {
+	for _, input := range [][]byte{sharedCodeCapture(t, "rule3/js"), sharedCodeCapture(t, "rule3/next"), editSharedCode(t, sharedCodeCapture(t, "rule3/js"), newerMiddlewarePlace)} {
 		var value any
 		if err := json.Unmarshal(input, &value); err != nil {
 			t.Fatal(err)
@@ -327,7 +327,7 @@ func TestSharedCodeSchema(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	bad := editSharedCode(t, sharedCodeCapture(t, "rule2/js"), func(r map[string]any) {
+	bad := editSharedCode(t, sharedCodeCapture(t, "rule3/js"), func(r map[string]any) {
 		sharedPlaceOfRole(r, "value_step")["entries"].([]any)[0].(map[string]any)["input_source_here"] = "here"
 	})
 	var value any
@@ -342,7 +342,7 @@ func TestSharedCodeSchema(t *testing.T) {
 // request can only supply a value to the database call." Both wordings are
 // saved values and this reader accepts a report with either.
 func TestSavedReasonWording(t *testing.T) {
-	raw := sharedCodeCapture(t, "rule2/js")
+	raw := sharedCodeCapture(t, "rule3/js")
 	const current, older = "The request can only supply a value to the database call.", "Every request value reaches the database call as data."
 	if !bytes.Contains(raw, []byte(current)) {
 		t.Fatal("the capture does not hold the current reason")
@@ -365,7 +365,7 @@ type cardCase struct {
 	Budget  bool           `json:"budget"`
 }
 
-const cardCorpusPath = "../../cli/testdata/shared-code-capture/rule2/cards/mutations.json"
+const cardCorpusPath = "../../cli/testdata/shared-code-capture/rule3/cards/mutations.json"
 
 func readCardCorpus(t *testing.T) (valid, invalid []cardCase) {
 	t.Helper()
@@ -438,7 +438,7 @@ func TestCardMutationCorpus(t *testing.T) {
 // on one function card, the quiet line on its own card, the top-level line on
 // a card without a function and the footer on the page that includes it.
 func TestCardRoundTrip(t *testing.T) {
-	r, err := analysis.ReadSaved(sharedCodeCapture(t, "rule2/cards"))
+	r, err := analysis.ReadSaved(sharedCodeCapture(t, "rule3/cards"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -507,7 +507,7 @@ func TestCardRoundTrip(t *testing.T) {
 // the saved index equal the homes computed from the same report without it.
 func TestCardSavedEqualsComputed(t *testing.T) {
 	for _, name := range []string{"js", "py", "php", "next", "js-kind", "js-route", "cards", "hostile"} {
-		saved, err := analysis.ReadSaved(sharedCodeCapture(t, "rule2/"+name))
+		saved, err := analysis.ReadSaved(sharedCodeCapture(t, "rule3/"+name))
 		if err != nil {
 			t.Fatal(err)
 		}

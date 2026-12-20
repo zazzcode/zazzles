@@ -31,7 +31,7 @@ const (
 
 // sharedCodeCaptureBytes reads a judged report of the scanner, pinned by the
 // scanner's TestSharedCodeCapture; name is a folder under shared-code-capture,
-// such as rule2/js.
+// such as rule3/js.
 func sharedCodeCaptureBytes(t *testing.T, name string) []byte {
 	t.Helper()
 	file := filepath.Join("..", "..", "scan", "cli", "testdata", "shared-code-capture", name, "findings.json")
@@ -201,7 +201,7 @@ func TestScanPacketSharedPlaces(t *testing.T) {
 	known := []string{"operation", "value_step", "wrapper"}
 	for _, name := range []string{"js", "py", "php", "next", "hostile"} {
 		t.Run(name, func(t *testing.T) {
-			raw := sharedCodeCaptureBytes(t, "rule2/"+name)
+			raw := sharedCodeCaptureBytes(t, "rule3/"+name)
 			report := decodeSaved(t, raw)
 			result, ids := sharedPacket(t, raw, nil)
 			if !slices.Equal(notesOf(result), []string{sharedIntroNote, sharedMiddlewareNote, sharedListedNote, sharedOnlyFamiliesNote}) {
@@ -250,7 +250,7 @@ func TestScanPacketSharedPlaces(t *testing.T) {
 	}
 
 	t.Run("hostile text", func(t *testing.T) {
-		raw := sharedCodeCaptureBytes(t, "rule2/hostile")
+		raw := sharedCodeCaptureBytes(t, "rule3/hostile")
 		report := decodeSaved(t, raw)
 		result, _ := sharedPacket(t, raw, nil)
 		titles := map[string]string{}
@@ -291,7 +291,7 @@ func TestScanPacketSharedPlaces(t *testing.T) {
 	})
 
 	t.Run("callers outside the selection", func(t *testing.T) {
-		raw := sharedCodeCaptureBytes(t, "rule2/js")
+		raw := sharedCodeCaptureBytes(t, "rule3/js")
 		report := decodeSaved(t, raw)
 		// One item at the value step: its place lists the other entry's
 		// use, outside the selection, with that item's work ID.
@@ -323,7 +323,7 @@ func TestScanPacketSharedPlaces(t *testing.T) {
 	})
 
 	t.Run("older report", func(t *testing.T) {
-		report := decodeSaved(t, sharedCodeCaptureBytes(t, "rule2/js"))
+		report := decodeSaved(t, sharedCodeCaptureBytes(t, "rule3/js"))
 		delete(report, "shared_code")
 		result, _ := sharedPacket(t, scanJSON(t, report), nil)
 		if result["shared_code_recorded"] != false || result["shared_places"] != nil {
@@ -342,7 +342,7 @@ func TestScanPacketSharedPlaces(t *testing.T) {
 	t.Run("scoped scans", func(t *testing.T) {
 		scoped := []string{sharedIntroNote, sharedMiddlewareNote, sharedListedNote, sharedEntryScopeNote, sharedOnlyFamiliesNote}
 		// A run of all HTTP entries is scoped and still lists places.
-		raw := sharedCodeCaptureBytes(t, "rule2/js-kind")
+		raw := sharedCodeCaptureBytes(t, "rule3/js-kind")
 		result, ids := sharedPacket(t, raw, nil)
 		if !slices.Equal(notesOf(result), scoped) {
 			t.Errorf("entry kind notes = %q", notesOf(result))
@@ -353,7 +353,7 @@ func TestScanPacketSharedPlaces(t *testing.T) {
 		}
 		// A run of one route lists no place: callers outside the scan are
 		// not shown, and the notes say so, so [] is not "no other caller".
-		raw = sharedCodeCaptureBytes(t, "rule2/js-route")
+		raw = sharedCodeCaptureBytes(t, "rule3/js-route")
 		result, ids = sharedPacket(t, raw, nil)
 		if !slices.Equal(notesOf(result), scoped) {
 			t.Errorf("route notes = %q", notesOf(result))
@@ -363,7 +363,7 @@ func TestScanPacketSharedPlaces(t *testing.T) {
 			t.Errorf("one route: %d places, %d packets", len(result["shared_places"].([]any)), len(result["packets"].([]any)))
 		}
 		// Skipped families have their own sentence.
-		report := decodeSaved(t, sharedCodeCaptureBytes(t, "rule2/js"))
+		report := decodeSaved(t, sharedCodeCaptureBytes(t, "rule3/js"))
 		delete(report, "only_families")
 		report["skipped_families"] = []any{"command"}
 		result, _ = sharedPacket(t, scanJSON(t, report), nil)
@@ -380,8 +380,8 @@ func TestScanPacketSharedPlaces(t *testing.T) {
 	t.Run("schema ties packet places to the response", func(t *testing.T) {
 		schemas := &schemaSet{t: t, dir: filepath.Join("..", "..", "docs", "agent", "schema"), files: map[string]any{}}
 		const name = "zazzles.agent.scan-packet.v1.schema.json"
-		recorded, _ := sharedPacket(t, sharedCodeCaptureBytes(t, "rule2/js"), nil)
-		report := decodeSaved(t, sharedCodeCaptureBytes(t, "rule2/js"))
+		recorded, _ := sharedPacket(t, sharedCodeCaptureBytes(t, "rule3/js"), nil)
+		report := decodeSaved(t, sharedCodeCaptureBytes(t, "rule3/js"))
 		delete(report, "shared_code")
 		older, _ := sharedPacket(t, scanJSON(t, report), nil)
 		for label, tc := range map[string]struct {

@@ -23,7 +23,7 @@ func sharedCodeCapture(t *testing.T, name string) []byte {
 		// Stored compressed: its strings hold control characters on purpose.
 		file += ".gz"
 	}
-	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "scan", "cli", "testdata", "shared-code-capture", "rule2", name, file))
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "scan", "cli", "testdata", "shared-code-capture", "rule3", name, file))
 	if err != nil {
 		t.Fatal(err)
 	}

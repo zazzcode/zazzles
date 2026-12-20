@@ -1,56 +1,56 @@
 {
- "note": "Changes of the rule 2 captures (rule2/\u003cname\u003e) under testdata/shared-code-capture that both saved-report readers accept (valid) or refuse (invalid). Each case names its capture and the members of shared_code it sets or deletes; strip deletes shared_code and budget repeats the first place ID of the first card 1,000,001 times. Written by TestCardCorpusPinned with -update-shared-code-capture.",
+ "note": "Changes of the rule 2 captures (rule3/\u003cname\u003e) under testdata/shared-code-capture that both saved-report readers accept (valid) or refuse (invalid). Each case names its capture and the members of shared_code it sets or deletes; strip deletes shared_code and budget repeats the first place ID of the first card 1,000,001 times. Written by TestCardCorpusPinned with -update-shared-code-capture.",
  "valid": [
   {
    "name": "rule 2 capture",
-   "capture": "rule2/cards"
+   "capture": "rule3/cards"
   },
   {
    "name": "no shared place: empty cards and included pages",
-   "capture": "rule2/js-route"
+   "capture": "rule3/js-route"
   },
   {
    "name": "rule 2 capture with value steps",
-   "capture": "rule2/js"
+   "capture": "rule3/js"
   },
   {
    "name": "report without shared code",
-   "capture": "rule2/cards",
+   "capture": "rule3/cards",
    "strip": true
   }
  ],
  "invalid": [
   {
    "name": "cards missing under rule 2",
-   "capture": "rule2/cards",
+   "capture": "rule3/cards",
    "delete": [
     "cards"
    ]
   },
   {
    "name": "included pages missing under rule 2",
-   "capture": "rule2/cards",
+   "capture": "rule3/cards",
    "delete": [
     "included_pages"
    ]
   },
   {
    "name": "null cards",
-   "capture": "rule2/cards",
+   "capture": "rule3/cards",
    "set": {
     "cards": null
    }
   },
   {
    "name": "empty card index on a body with shared operations",
-   "capture": "rule2/js",
+   "capture": "rule3/js",
    "set": {
     "cards": []
    }
   },
   {
    "name": "card of the quiet line removed",
-   "capture": "rule2/cards",
+   "capture": "rule3/cards",
    "set": {
     "cards": [
      {
@@ -72,7 +72,7 @@
   },
   {
    "name": "place on two cards",
-   "capture": "rule2/cards",
+   "capture": "rule3/cards",
    "set": {
     "cards": [
      {
@@ -102,7 +102,7 @@
   },
   {
    "name": "function card split in two",
-   "capture": "rule2/cards",
+   "capture": "rule3/cards",
    "set": {
     "cards": [
      {
@@ -136,7 +136,7 @@
   },
   {
    "name": "two functions merged",
-   "capture": "rule2/cards",
+   "capture": "rule3/cards",
    "set": {
     "cards": [
      {
@@ -159,7 +159,7 @@
   },
   {
    "name": "card place moved to an included page",
-   "capture": "rule2/cards",
+   "capture": "rule3/cards",
    "set": {
     "cards": [
      {
@@ -194,7 +194,7 @@
   },
   {
    "name": "included page turned into a card",
-   "capture": "rule2/cards",
+   "capture": "rule3/cards",
    "set": {
     "cards": [
      {
@@ -230,7 +230,7 @@
   },
   {
    "name": "owner and direct entry swapped",
-   "capture": "rule2/cards",
+   "capture": "rule3/cards",
    "set": {
     "included_pages": [
      {
@@ -243,7 +243,7 @@
   },
   {
    "name": "card for a wrapper",
-   "capture": "rule2/next",
+   "capture": "rule3/next",
    "set": {
     "cards": [
      {
@@ -257,7 +257,7 @@
   },
   {
    "name": "forged card ID",
-   "capture": "rule2/cards",
+   "capture": "rule3/cards",
    "set": {
     "cards": [
      {
@@ -286,7 +286,7 @@
   },
   {
    "name": "unknown function",
-   "capture": "rule2/cards",
+   "capture": "rule3/cards",
    "set": {
     "cards": [
      {
@@ -315,7 +315,7 @@
   },
   {
    "name": "function of another card",
-   "capture": "rule2/cards",
+   "capture": "rule3/cards",
    "set": {
     "cards": [
      {
@@ -344,7 +344,7 @@
   },
   {
    "name": "card without its function",
-   "capture": "rule2/cards",
+   "capture": "rule3/cards",
    "set": {
     "cards": [
      {
@@ -372,7 +372,7 @@
   },
   {
    "name": "cards out of order",
-   "capture": "rule2/cards",
+   "capture": "rule3/cards",
    "set": {
     "cards": [
      {
@@ -401,7 +401,7 @@
   },
   {
    "name": "place repeated on its card",
-   "capture": "rule2/cards",
+   "capture": "rule3/cards",
    "set": {
     "cards": [
      {
@@ -431,7 +431,7 @@
   },
   {
    "name": "eligible place and its card removed",
-   "capture": "rule2/cards",
+   "capture": "rule3/cards",
    "set": {
     "cards": [
      {
@@ -656,7 +656,7 @@
   },
   {
    "name": "quiet-only place and its card removed",
-   "capture": "rule2/cards",
+   "capture": "rule3/cards",
    "set": {
     "cards": [
      {
@@ -890,7 +890,7 @@
   },
   {
    "name": "third entry on an included page place",
-   "capture": "rule2/cards",
+   "capture": "rule3/cards",
    "set": {
     "places": [
      {
@@ -1163,7 +1163,7 @@
   },
   {
    "name": "use removed from an eligible place, counts corrected",
-   "capture": "rule2/cards",
+   "capture": "rule3/cards",
    "set": {
     "places": [
      {
@@ -1416,7 +1416,7 @@
   },
   {
    "name": "place IDs past the reference budget",
-   "capture": "rule2/cards",
+   "capture": "rule3/cards",
    "budget": true
   }
  ]

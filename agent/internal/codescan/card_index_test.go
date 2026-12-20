@@ -12,7 +12,7 @@ import (
 )
 
 // cardCase is one case of the scanner's card corpus,
-// scan/cli/testdata/shared-code-capture/rule2/cards/mutations.json, which
+// scan/cli/testdata/shared-code-capture/rule3/cards/mutations.json, which
 // the scanner's reader and the Agent's commands read too.
 type cardCase struct {
 	Name    string         `json:"name"`
@@ -27,7 +27,7 @@ var cardCaptureRoot = filepath.Join("..", "..", "..", "scan", "cli", "testdata",
 
 func readCardCorpus(t *testing.T) (valid, invalid []cardCase) {
 	t.Helper()
-	raw, err := os.ReadFile(filepath.Join(cardCaptureRoot, "rule2", "cards", "mutations.json"))
+	raw, err := os.ReadFile(filepath.Join(cardCaptureRoot, "rule3", "cards", "mutations.json"))
 	var corpus struct{ Valid, Invalid []cardCase }
 	if err != nil || json.Unmarshal(raw, &corpus) != nil || len(corpus.Valid) == 0 || len(corpus.Invalid) == 0 {
 		t.Fatalf("card corpus: %v", err)
@@ -35,7 +35,7 @@ func readCardCorpus(t *testing.T) (valid, invalid []cardCase) {
 	return corpus.Valid, corpus.Invalid
 }
 
-// cardCapture reads a pinned capture by name: rule2/<name> or a frozen rule
+// cardCapture reads a pinned capture by name: rule3/<name> or a frozen rule
 // 1 capture.
 func cardCapture(t *testing.T, name string) []byte {
 	t.Helper()
@@ -124,11 +124,11 @@ func TestCardMutationCorpus(t *testing.T) {
 // the top-level line a card without a function, and the footer an included
 // page.
 func TestCardRoundTrip(t *testing.T) {
-	i, err := readCardReport(cardCapture(t, "rule2/cards"))
+	i, err := readCardReport(cardCapture(t, "rule3/cards"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	r, _ := decodeReport(cardCapture(t, "rule2/cards"), new(budget))
+	r, _ := decodeReport(cardCapture(t, "rule3/cards"), new(budget))
 	file := map[string]string{}
 	for _, p := range r.SharedCode.Places {
 		file[p.ID] = p.Location.File
@@ -153,7 +153,7 @@ func TestCardRoundTrip(t *testing.T) {
 		}
 	}
 	// A report of another rule is not read: no card is derived from it.
-	other := editSharedCode(t, cardCapture(t, "rule2/cards"), func(r map[string]any) { r["shared_code"].(map[string]any)["version"] = 1.0 })
+	other := editSharedCode(t, cardCapture(t, "rule3/cards"), func(r map[string]any) { r["shared_code"].(map[string]any)["version"] = 1.0 })
 	if i, err := readCardReport(other); err == nil || !strings.Contains(err.Error(), "saved under rule 1") || i.cards.cardByPlace != nil {
 		t.Fatalf("rule 1: %v %v", err, i.cards)
 	}

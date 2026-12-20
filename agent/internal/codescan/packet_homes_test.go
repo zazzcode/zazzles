@@ -12,7 +12,7 @@ import (
 )
 
 // cardRule is the folder of the captures with the cards of this build.
-const cardRule = "rule2"
+const cardRule = "rule3"
 
 var settingCaptureRoot = filepath.Join("..", "..", "..", "scan", "cli", "testdata", "setting-scope")
 

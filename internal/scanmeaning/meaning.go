@@ -39,6 +39,17 @@ func Outcomes() []Outcome {
 	return []Outcome{OutcomeConfirmed, OutcomeExposed, OutcomePoorPractice, OutcomeReview, OutcomeProtected, OutcomeNotApplicable}
 }
 
+// OutcomeByKey is the outcome of a key (Outcome.Key); ok is false for a
+// word that is no key. Every reader of a saved key asks here.
+func OutcomeByKey(key string) (o Outcome, ok bool) {
+	for _, o := range Outcomes() {
+		if o.Key() == key {
+			return o, true
+		}
+	}
+	return OutcomeNotApplicable, false
+}
+
 // Saved record types.
 const (
 	recordFinding    = "finding"

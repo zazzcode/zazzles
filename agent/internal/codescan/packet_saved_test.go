@@ -14,7 +14,12 @@ import (
 // work IDs, or every work ID, and returns the response decoded.
 func savedV2Response(t *testing.T, pick func(work []string) []string) map[string]any {
 	t.Helper()
-	findings := readTestFile(t, cardCaptureRoot, cardRule, "cards", "findings.json")
+	return savedV2Of(t, readTestFile(t, cardCaptureRoot, cardRule, "cards", "findings.json"), pick)
+}
+
+// savedV2Of is savedV2Response for the findings of any capture.
+func savedV2Of(t *testing.T, findings []byte, pick func(work []string) []string) map[string]any {
+	t.Helper()
 	c, _ := loadTestCapture(t, findings)
 	var work []string
 	for _, item := range c.items {
@@ -137,8 +142,8 @@ func TestSavedImpactBounds(t *testing.T) {
 			list := doc["repair_order"].([]any)
 			list[0], list[1] = list[1], list[0]
 		}, "invalid_schema: saved repair rows are not in ascending rank order"},
-		{"a zero rank", func(doc map[string]any) { repairRows(doc)[0]["repair_rank"] = 0 }, "invalid_schema: a saved repair row is invalid"},
-		{"an unknown outcome", func(doc map[string]any) { repairRows(doc)[0]["worst"] = "confirmed" }, "invalid_schema: a saved repair row is invalid"},
+		{"a zero rank", func(doc map[string]any) { repairRows(doc)[0]["repair_rank"] = 0 }, "invalid_schema: a saved repair row has a rank below 1"},
+		{"an unknown outcome", func(doc map[string]any) { repairRows(doc)[0]["worst"] = "confirmed" }, "invalid_schema: a saved repair row has an unknown outcome"},
 		{"a work ID in two rows", func(doc map[string]any) {
 			list := repairRows(doc)
 			list[1]["work_ids"] = append(list[1]["work_ids"].([]any), list[0]["work_ids"].([]any)[0])
@@ -146,7 +151,7 @@ func TestSavedImpactBounds(t *testing.T) {
 		{"a member without its row", func(doc map[string]any) {
 			list := repairRows(doc)
 			list[len(list)-1]["work_ids"] = list[len(list)-1]["work_ids"].([]any)[1:]
-		}, "stands in no repair row"},
+		}, "invalid_schema: a saved member stands in no repair row"},
 		{"an item whose home is another row", func(doc map[string]any) {
 			item := doc["packets"].([]any)[0].(map[string]any)
 			for _, r := range repairRows(doc) {
@@ -218,5 +223,156 @@ func TestWriterImpactBounds(t *testing.T) {
 				t.Errorf("repair item %s %s takes a null impact", it.kind, it.id)
 			}
 		}
+	}
+}
+
+// rowOfKind is the first repair row of a kind.
+func rowOfKind(t *testing.T, doc map[string]any, kind string) map[string]any {
+	t.Helper()
+	for _, r := range repairRows(doc) {
+		if r["kind"] == kind {
+			return r
+		}
+	}
+	t.Fatalf("the response has no %s row", kind)
+	return nil
+}
+
+// TestSavedRepairRows is the saved reader's check of repair_order against
+// the one order and the response itself (review pass 1 of 350 P1). Each
+// row carries what the comparator needs, so neighbouring rows must stand in
+// its order; a row's worst outcome is no lower than a record it holds; the
+// entry counts are possible; only a setting has an unrecorded reach. Each
+// refusal has its own words, and both readers give it.
+func TestSavedRepairRows(t *testing.T) {
+	cards := readTestFile(t, cardCaptureRoot, cardRule, "cards", "findings.json")
+	settings := readTestFile(t, settingCaptureRoot, repairCapture)
+	captures := [][]byte{cards, settings, readTestFile(t, exposureCaptureRoot, "findings.json"), readTestFile(t, settingCaptureRoot, "capture-php.json"),
+		readTestFile(t, settingCaptureRoot, "capture-php-rangeless.json"), readTestFile(t, settingCaptureRoot, "capture-express.json")}
+	for _, name := range []string{"js", "js-kind", "js-route", "next", "php", "py"} {
+		captures = append(captures, readTestFile(t, cardCaptureRoot, cardRule, name, "findings.json"))
+	}
+	for _, findings := range captures {
+		doc := savedV2Of(t, findings, nil)
+		if rows, err := ReadSavedRepairOrder(saveDoc(t, doc)); err != nil || len(rows) != len(repairRows(doc)) {
+			t.Fatalf("a fresh response gives %d rows, %v", len(rows), err)
+		}
+	}
+	fresh := repairRows(savedV2Of(t, cards, nil))
+	if len(fresh) != 5 || fresh[0]["kind"] != "card" || fresh[0]["worst"] != "vulnerable" || fresh[1]["worst"] != "poor_practice" ||
+		fresh[2]["kind"] != "route" || fresh[2]["worst"] != "poor_practice" || fresh[3]["kind"] != "setting" || fresh[4]["worst"] != "protected" {
+		t.Fatalf("the cards capture has other rows than this test expects: %v", fresh)
+	}
+	const (
+		order  = "invalid_schema: saved repair rows are not in the order of repair"
+		below  = "invalid_schema: a saved repair row's worst outcome is below one of its records"
+		counts = "invalid_schema: a saved repair row has invalid entry counts"
+	)
+	one := func(work []string) []string { return work[:1] }
+	for _, tc := range []struct {
+		name     string
+		findings []byte
+		pick     func([]string) []string
+		edit     func(doc map[string]any)
+		want     string
+	}{
+		// The four edits of the review. The first two break the order and
+		// the row's own records; the order is checked first.
+		{"rank 1 lowered to Review", cards, nil, func(doc map[string]any) {
+			repairRows(doc)[0]["worst"], repairRows(doc)[0]["impact_entries"] = "review", nil
+		}, order},
+		{"rank 1 lowered to Protected", cards, nil, func(doc map[string]any) {
+			repairRows(doc)[0]["worst"], repairRows(doc)[0]["impact_entries"] = "protected", nil
+		}, order},
+		{"a single row lowered to Review", cards, one, func(doc map[string]any) {
+			repairRows(doc)[0]["worst"], repairRows(doc)[0]["impact_entries"] = "review", nil
+		}, below},
+		{"more active entries than entries", cards, nil, func(doc map[string]any) {
+			r := repairRows(doc)[0]
+			r["entries_active"] = r["entries_total"].(float64) + 1
+		}, counts},
+		{"a card without entry counts and impact", cards, nil, func(doc map[string]any) {
+			r := repairRows(doc)[0]
+			delete(r, "entries_active")
+			delete(r, "entries_total")
+			r["impact_entries"] = nil
+		}, counts},
+		// One check at a time.
+		{"a single row below its record", cards, one, func(doc map[string]any) {
+			r := repairRows(doc)[0]
+			r["worst"], r["impact_entries"] = "poor_practice", 1
+		}, below},
+		{"a row raised over its neighbour", cards, nil, func(doc map[string]any) {
+			r := repairRows(doc)[2]
+			r["worst"], r["impact_entries"] = "vulnerable", 1
+		}, order},
+		{"the wider repair after the narrower", settings, nil, func(doc map[string]any) {
+			list := repairRows(doc)
+			list[0]["impact_entries"], list[0]["entries_active"], list[0]["entries_total"] = 1, 1, 1
+		}, order},
+		{"an unrecorded reach before a recorded one", settings, nil, func(doc map[string]any) {
+			list := repairRows(doc)
+			list[0]["impact_entries"], list[0]["entries_active"], list[0]["entries_total"] = nil, nil, nil
+		}, order},
+		{"one count without the other", settings, nil, func(doc map[string]any) { repairRows(doc)[2]["entries_active"] = 1 }, counts},
+		{"a negative count", cards, nil, func(doc map[string]any) { repairRows(doc)[4]["entries_active"] = -1 }, counts},
+		{"a route without entry counts", cards, nil, func(doc map[string]any) {
+			r := rowOfKind(t, doc, "route")
+			delete(r, "entries_active")
+			delete(r, "entries_total")
+		}, counts},
+		{"a setting of recorded reach without its impact", settings, nil, func(doc map[string]any) { repairRows(doc)[0]["impact_entries"] = nil }, errSavedImpact.Error()},
+		// The checks that had no test.
+		{"a route row of another entry", cards, nil, func(doc map[string]any) { rowOfKind(t, doc, "route")["entry_id"] = "entry:v1:other" },
+			"invalid_schema: a saved route row is not the row of its one entry"},
+		{"a route row without its entry", cards, nil, func(doc map[string]any) { rowOfKind(t, doc, "route")["entry_id"] = nil },
+			"invalid_schema: a saved route row is not the row of its one entry"},
+		{"a route row of two entries", cards, nil, func(doc map[string]any) {
+			r := rowOfKind(t, doc, "route")
+			r["entries_total"], r["entries_active"] = 2, 2
+		}, "invalid_schema: a saved route row is not the row of its one entry"},
+		{"a home in two rows", cards, nil, func(doc map[string]any) {
+			list := repairRows(doc)
+			list[1]["kind"], list[1]["id"] = list[0]["kind"], list[0]["id"]
+		}, "invalid_schema: a home stands in two saved repair rows"},
+		{"a row without an ID", cards, nil, func(doc map[string]any) { repairRows(doc)[0]["id"] = "" }, "invalid_schema: a saved repair row has no ID"},
+		{"an unknown kind", cards, nil, func(doc map[string]any) { repairRows(doc)[0]["kind"] = "widget" }, "invalid_schema: a saved repair row has an unknown kind"},
+		{"two rows of one rank", cards, nil, func(doc map[string]any) { repairRows(doc)[1]["repair_rank"] = repairRows(doc)[0]["repair_rank"] },
+			"invalid_schema: saved repair rows are not in ascending rank order"},
+		{"a row without a work ID", cards, nil, func(doc map[string]any) {
+			list := repairRows(doc)
+			list[0]["work_ids"] = append(list[0]["work_ids"].([]any), list[1]["work_ids"].([]any)...)
+			list[1]["work_ids"] = []any{}
+		}, "invalid_schema: a saved repair row holds no work ID"},
+		{"a work ID that is no member", cards, nil, func(doc map[string]any) {
+			list := repairRows(doc)
+			list[0]["work_ids"] = append(list[0]["work_ids"].([]any), "work:v1:other")
+		}, "invalid_schema: a saved repair row holds a work ID that is no member"},
+	} {
+		doc := savedV2Of(t, tc.findings, tc.pick)
+		tc.edit(doc)
+		path := saveDoc(t, doc)
+		if _, err := ReadSavedRepairOrder(path); err == nil || err.Error() != tc.want {
+			t.Errorf("%s: planning gives %v, want %s", tc.name, err, tc.want)
+		}
+		if _, err := ReadSavedPacket(path, nil); err == nil || err.Error() != tc.want {
+			t.Errorf("%s: the review log gives %v, want %s", tc.name, err, tc.want)
+		}
+	}
+
+	// An older response, whose rows have no impact, keeps its older order:
+	// the review log reads it, and no order is checked without the impact.
+	older := savedV2Of(t, settings, nil)
+	list := repairRows(older)
+	for _, r := range list {
+		delete(r, "impact_entries")
+	}
+	older["repair_order"] = []any{list[1], list[0]}
+	list[1]["repair_rank"], list[0]["repair_rank"] = 1, 2
+	for _, r := range list[2:] {
+		older["repair_order"] = append(older["repair_order"].([]any), r)
+	}
+	if _, err := ReadSavedPacket(saveDoc(t, older), nil); err != nil {
+		t.Errorf("the review log refuses an older response in its older order: %v", err)
 	}
 }

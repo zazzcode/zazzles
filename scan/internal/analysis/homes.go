@@ -70,7 +70,9 @@ type OutcomeCounts struct {
 	Vulnerable, Exposed, PoorPractice, Review, Protected, NotApplicable int
 }
 
-// Add counts one problem in the column of its outcome.
+// Add counts one problem in the column of its outcome. A value outside the
+// six adds to no column, as it has no key and no name (internal/scanmeaning):
+// it is never counted as Not applicable, which the page hides until asked.
 func (c *OutcomeCounts) Add(o Outcome) {
 	switch o {
 	case OutcomeConfirmed:
@@ -83,7 +85,7 @@ func (c *OutcomeCounts) Add(o Outcome) {
 		c.Review++
 	case OutcomeProtected:
 		c.Protected++
-	default:
+	case OutcomeNotApplicable:
 		c.NotApplicable++
 	}
 }

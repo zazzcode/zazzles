@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"unsafe"
 
 	"github.com/zazzcode/zazzles/internal/scanmeaning"
 )
@@ -855,5 +856,36 @@ func TestHomesRefuseRepeatedUseID(t *testing.T) {
 	x.add("e2", at, "sql-injection", "needs_review", func(u *CandidateUse, _ *Finding) { u.ID = "use-000" })
 	if _, err := BuildHomes(x.r); err == nil || !strings.Contains(err.Error(), "a use ID is repeated") {
 		t.Fatalf("BuildHomes error = %v, want a use ID is repeated", err)
+	}
+}
+
+// TestOutcomeCountsAdd: each of the six outcomes adds one to its own column
+// and to no other. A value outside the six adds to no column, as it has no
+// key and no name (internal/scanmeaning): it is never counted as Not
+// applicable, which the page hides until asked.
+func TestOutcomeCountsAdd(t *testing.T) {
+	column := func(c OutcomeCounts) map[string]int {
+		return map[string]int{"vulnerable": c.Vulnerable, "exposed": c.Exposed, "poor_practice": c.PoorPractice,
+			"review": c.Review, "protected": c.Protected, "not_applicable": c.NotApplicable}
+	}
+	for _, o := range scanmeaning.Outcomes() {
+		var c OutcomeCounts
+		c.Add(o)
+		for key, n := range column(c) {
+			if want := map[bool]int{true: 1}[key == o.Key()]; n != want {
+				t.Errorf("%s: column %s holds %d, want %d", o.Words(), key, n, want)
+			}
+		}
+	}
+	// No code outside scanmeaning can write such a value; the test forges one.
+	var outside Outcome
+	*(*uint8)(unsafe.Pointer(&outside)) = 6
+	if outside.Key() != "" {
+		t.Fatal("the forged value is one of the six")
+	}
+	var c OutcomeCounts
+	c.Add(outside)
+	if c != (OutcomeCounts{}) {
+		t.Errorf("a value outside the six was counted: %+v", c)
 	}
 }

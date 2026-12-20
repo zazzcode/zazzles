@@ -5,6 +5,7 @@ import (
 	"compress/gzip"
 	"encoding/json"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -401,4 +402,40 @@ func TestScanPacketSharedPlaces(t *testing.T) {
 			}
 		}
 	})
+}
+
+// TestMixedExposureCounts is 350.7 for packet v1, with the example of section
+// 4 of the contract: entry A holds an exposure and a poor practice and entry B
+// a vulnerability at one place. The packet of one record of A counts all three
+// uses and both entries to repair, and lists B, which the request left out.
+func TestMixedExposureCounts(t *testing.T) {
+	shared := builtFunction{"shared", 10, 20}
+	report := buildReport(t, []builtFunction{shared}, [][]builtRecord{{{line: 12, like: likePoor, change: exposed}, {line: 12, like: likePoor}}, {{line: 12, like: likeConfirmed}}})
+	var one string
+	result, ids := sharedPacket(t, scanJSON(t, report), func(ids map[string]string) []string {
+		for _, v := range report["findings"].([]any) {
+			if f := v.(map[string]any); f["status"] == "confirmed_data_exposure" {
+				one = ids[f["id"].(string)]
+			}
+		}
+		return []string{one}
+	})
+	places := result["shared_places"].([]any)
+	if len(ids) != 3 || one == "" || len(result["packets"].([]any)) != 1 || len(places) != 1 {
+		t.Fatalf("%d records, %d packets, %d places", len(ids), len(result["packets"].([]any)), len(places))
+	}
+	place := places[0].(map[string]any)
+	want := map[string]any{"entries": 2.0, "entries_to_repair": 2.0, "vulnerable": 1.0, "exposed": 1.0, "poor_practice": 1.0,
+		"review": 0.0, "protected": 0.0, "not_applicable": 0.0}
+	if counts := place["counts"].(map[string]any); !maps.Equal(counts, want) {
+		t.Errorf("the place counts %v, want %v", counts, want)
+	}
+	var statuses []string
+	for _, e := range place["entries"].([]any) {
+		statuses = append(statuses, stringList(e.(map[string]any)["statuses"])...)
+	}
+	slices.Sort(statuses)
+	if !slices.Equal(statuses, []string{"confirmed_data_exposure", "confirmed_vulnerability", "poor_practice"}) {
+		t.Errorf("the place lists the statuses %v", statuses)
+	}
 }

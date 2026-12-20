@@ -26,7 +26,7 @@ func TestClientResultsHaveSeparateHeadingsAndIdentity(t *testing.T) {
 			t.Fatalf("missing %s", heading)
 		}
 	}
-	if !strings.Contains(text, `id="hide-protected"`) || !strings.Contains(text, `data-record-type="finding"`) || !strings.Contains(text, "Showing open Findings and Review items") {
+	if !strings.Contains(text, `id="hide-protected"`) || !strings.Contains(text, `data-record-type="finding"`) || !strings.Contains(text, "Showing open Vulnerable, Exposed, Poor practice and Review items") {
 		t.Fatal("remediation filter or record identity missing")
 	}
 	start := strings.Index(text, `<section id="client-source-rows"`)

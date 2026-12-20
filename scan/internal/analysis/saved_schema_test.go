@@ -311,6 +311,10 @@ func TestSavedExposure(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	was, err := analysis.BuildHomes(before)
+	if err != nil {
+		t.Fatal(err)
+	}
 	for name, change := range map[string]func(r map[string]any){
 		"completed confirmation":                   func(r map[string]any) { judgedOnly(exposeRecord(t, r, savedConfirmed)) },
 		"completed confirmation with its strategy": func(r map[string]any) { exposeRecord(t, r, savedConfirmed) },
@@ -335,8 +339,15 @@ func TestSavedExposure(t *testing.T) {
 			continue
 		}
 		h, err := analysis.BuildHomes(report)
-		if was, _ := analysis.BuildHomes(before); err != nil || h.Totals != was.Totals {
-			t.Errorf("%s: totals %+v (%v), want those of the capture", name, h.Totals, err)
+		// The one vulnerability moves its problem to Exposed. The practice
+		// record stands beside that vulnerability in one problem, which the
+		// vulnerability still represents. No other total changes.
+		want := was.Totals
+		if strings.HasPrefix(name, "completed") {
+			want.Shared.Vulnerable, want.Shared.Exposed = want.Shared.Vulnerable-1, want.Shared.Exposed+1
+		}
+		if err != nil || h.Totals != want {
+			t.Errorf("%s: totals %+v (%v), want %+v", name, h.Totals, err, want)
 		}
 	}
 	for _, tc := range []struct {

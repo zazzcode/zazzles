@@ -1187,14 +1187,8 @@ func (b *reviewBuilder) settings(entryScoped bool) *htmlSettings {
 				}
 			}
 			slices.SortFunc(set.Carriers, func(a, b reviewLink) int { return strings.Compare(a.Label+a.Anchor, b.Label+b.Anchor) })
-			var c analysis.OutcomeCounts
-			c.Add(pr.Worst)
-			set.Findings, set.Review, set.Protected, set.NotApplicable = c.Findings, c.Review, c.Protected, c.NotApplicable
+			set.Add(pr.Worst)
 			set.Pills = settingPills(b.r, pr.Records)
-			v.Findings += set.Findings
-			v.Review += set.Review
-			v.Protected += set.Protected
-			v.NotApplicable += set.NotApplicable
 			v.Derived = v.Derived || !set.Recorded
 			switch set.Kind {
 			case analysis.SettingApplication:
@@ -1228,8 +1222,8 @@ func (b *reviewBuilder) cards() []*htmlCard {
 		c := &h.Cards[ci]
 		file, lines := cardLines(c)
 		card := &htmlCard{Anchor: cardAnchor(c.ID), ID: c.ID, Kind: cardKind(c), Place: w.cardPlace(c), File: file, Lines: lines,
-			Findings: c.Counts.Findings, Review: c.Counts.Review, Protected: c.Counts.Protected, NotApplicable: c.Counts.NotApplicable,
-			Behind: w.entriesWords(c.Entries), BehindCount: len(c.Entries), Open: cardOpen(c), ProblemCount: len(c.Problems),
+			OutcomeCounts: c.Counts,
+			Behind:        w.entriesWords(c.Entries), BehindCount: len(c.Entries), Open: cardOpen(c), ProblemCount: len(c.Problems),
 			Active: c.EntriesActive, Worst: c.Worst.Priority()}
 		head, rest, _ := strings.Cut(card.Behind, " · ")
 		card.CallerHeading = "All " + head + " behind this place"
@@ -1343,7 +1337,7 @@ func (b *reviewBuilder) entryLinks() {
 	h, w := b.homes, b.words
 	for id, e := range h.Entries {
 		row := ensureReviewEntry(b.rows, id, b.labels)
-		row.Findings, row.Review, row.Protected, row.NotApplicable = e.Counts.Findings, e.Counts.Review, e.Counts.Protected, e.Counts.NotApplicable
+		row.OutcomeCounts = e.Counts
 		row.Elsewhere = e.ElsewhereCount
 		for _, l := range e.Elsewhere {
 			line := htmlElsewhere{Head: w.elsewhereHead(l)}
@@ -1404,14 +1398,13 @@ func (b *reviewBuilder) entryLinks() {
 // View types of the shared code part and of the entries' links.
 type htmlCard struct {
 	Anchor, ID, Kind, Place, File, Lines string
-	Findings, Review, Protected          int
-	NotApplicable                        int
-	Behind, Open                         string
+	analysis.OutcomeCounts
+	Behind, Open string
 	// BehindUnit is Behind without its leading count: "routes", or
 	// "entries · 43 routes · 1 function entry".
 	BehindUnit                string
 	BehindCount, ProblemCount int
-	// Active and Worst are the card's place in repair order, for the sort.
+	// Active and Worst are the card's place in repair order.
 	Active, Worst int
 	Categories    []settingPill
 	Operations    []*htmlCardOperation

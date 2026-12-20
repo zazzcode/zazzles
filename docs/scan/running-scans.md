@@ -248,7 +248,7 @@ problems to check there and in the whole report, each counted once, and the fact
 rows:
 
 ```text
-scan: shared code and middleware: 2 places on 2 cards, reached by 2+ entries, hold 2 problems to check (0 findings, 2 review); problems to check in all 4 (settings 0, single entries 2); 1 function the input passes through and 0 wrappers listed as facts; middleware not listed; see Shared code and middleware in findings.html
+scan: shared code and middleware: 2 places on 2 cards, reached by 2+ entries, hold 2 problems to check (vulnerable=0 exposed=0 poor-practice=0 review=2); problems to check in all 4 (settings 0, single entries 2); 1 function the input passes through and 0 wrappers listed as facts; middleware not listed; see Shared code and middleware in findings.html
 ```
 
 [Fields and diagnostic codes](findings-schema.md#run-manifest) ·

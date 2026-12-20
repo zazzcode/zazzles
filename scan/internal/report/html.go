@@ -64,10 +64,10 @@ type htmlRow struct {
 	Elsewhere      int
 	// Pages are, on a page's row, the included files that another entry
 	// opens directly.
-	Pages                                      []*htmlPageNote
-	Types                                      []htmlTypePill
-	Gaps                                       []analysis.Gap
-	Findings, Review, Protected, NotApplicable int
+	Pages []*htmlPageNote
+	Types []htmlTypePill
+	Gaps  []analysis.Gap
+	analysis.OutcomeCounts
 }
 
 // htmlFigures are the figures at the top of the page: problems to check, each
@@ -81,13 +81,12 @@ type htmlFigures struct {
 // htmlShared is the shared code part: its cards in repair order and the
 // other listed shared places (ListedPlaces), as facts.
 type htmlShared struct {
-	Cards                     []*htmlCard
-	Places                    int
-	Findings, Review, Protect int
-	Functions, EntryScoped    bool
-	NotRecorded               bool
-	Skipped, Only             []string
-	Facts                     []htmlPlace
+	Cards                  []*htmlCard
+	Places                 int
+	Functions, EntryScoped bool
+	NotRecorded            bool
+	Skipped, Only          []string
+	Facts                  []htmlPlace
 }
 
 type htmlView struct {
@@ -117,8 +116,8 @@ type htmlView struct {
 	Figures             htmlFigures
 	// Start leads to the worst active problem of the page
 	// (analysis.Homes.Start), with its location and reach.
-	Start                                      *reviewLink
-	Findings, Review, Protected, NotApplicable int
+	Start         *reviewLink
+	NotApplicable int
 	// HasNotApplicable is true when any record is Not applicable, so the page
 	// offers the filter that shows them.
 	HasNotApplicable bool
@@ -164,8 +163,7 @@ func HTMLPrepared(w io.Writer, p *Prepared, run *analysis.RunManifest) error {
 	// counts the problems whose home it is, each once.
 	v.Settings = review.Settings
 	v.Shared = &htmlShared{Cards: review.Cards, Places: h.Totals.Places, Functions: h.Functions, EntryScoped: sharedEntryScoped(r),
-		Skipped: r.SkippedFamilies, Only: r.OnlyFamilies, NotRecorded: r.SharedCode == nil,
-		Findings: h.Totals.Shared.Findings, Review: h.Totals.Shared.Review, Protect: h.Totals.Shared.Protected}
+		Skipped: r.SkippedFamilies, Only: r.OnlyFamilies, NotRecorded: r.SharedCode == nil}
 	if r.SharedCode != nil {
 		v.Shared.Facts = buildSharedFacts(r, h)
 	}
@@ -181,11 +179,14 @@ func HTMLPrepared(w io.Writer, p *Prepared, run *analysis.RunManifest) error {
 	}
 	t := h.Totals
 	all := t.Settings.Plus(t.Shared).Plus(t.Entries)
-	v.Findings, v.Review, v.Protected, v.NotApplicable = all.Findings, all.Review, all.Protected, all.NotApplicable
+	v.NotApplicable = all.NotApplicable
 	sort.SliceStable(v.Rows, func(i, j int) bool {
 		a, b := v.Rows[i], v.Rows[j]
-		if a.Findings != b.Findings {
-			return a.Findings > b.Findings
+		if x, y := a.Vulnerable+a.Exposed, b.Vulnerable+b.Exposed; x != y {
+			return x > y
+		}
+		if a.PoorPractice != b.PoorPractice {
+			return a.PoorPractice > b.PoorPractice
 		}
 		if a.Review != b.Review {
 			return a.Review > b.Review

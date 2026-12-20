@@ -47,10 +47,10 @@ func sharedPlacesByUse(s *analysis.SharedCodeReport) map[string][]*analysis.Shar
 	return out
 }
 
-// repairCountWords is the three repair counts as text, console and SARIF
-// print them, zeros included.
-func repairCountWords(vulnerable, exposed, poorPractice int) string {
-	return fmt.Sprintf("vulnerable=%d exposed=%d poor-practice=%d", vulnerable, exposed, poorPractice)
+// repairCounts is the three repair counts as text, console and SARIF print
+// them, zeros included.
+func repairCounts(c analysis.OutcomeCounts) string {
+	return fmt.Sprintf("vulnerable=%d exposed=%d poor-practice=%d", c.Vulnerable, c.Exposed, c.PoorPractice)
 }
 
 // sharedCodeSARIFLimit bounds the shared places named on one SARIF result.
@@ -58,7 +58,7 @@ const sharedCodeSARIFLimit = 5
 
 func sharedPlaceMessage(p *analysis.SharedPlace) string {
 	return fmt.Sprintf("Shared code: %s, reached by %d entries, %s", strings.ToLower(sharedRoleWords(p.Role)), p.Counts.Entries,
-		repairCountWords(p.Counts.Vulnerable, p.Counts.Exposed, p.Counts.PoorPractice))
+		repairCounts(analysis.OutcomeCounts{Vulnerable: p.Counts.Vulnerable, Exposed: p.Counts.Exposed, PoorPractice: p.Counts.PoorPractice}))
 }
 
 // sharedCodeRunProperty is the rule version and the place count by role of
@@ -109,8 +109,8 @@ func SharedCodeConsoleLinePrepared(w io.Writer, p *Prepared) {
 		scope += "; analyzer families selected, unjudged records counted with their unjudged status"
 	}
 	t := h.Totals
-	fmt.Fprintf(w, "scan: shared code and middleware: %s on %s, reached by 2+ entries, hold %s to check (%d findings, %d review); problems to check in all %d (settings %d, single entries %d); %s and %s listed as facts%s; middleware not listed; see Shared code and middleware in findings.html\n",
-		plural(t.Places, "place"), plural(t.Cards, "card"), plural(t.Shared.Active(), "problem"), t.Shared.Findings, t.Shared.Review,
+	fmt.Fprintf(w, "scan: shared code and middleware: %s on %s, reached by 2+ entries, hold %s to check (%s review=%d); problems to check in all %d (settings %d, single entries %d); %s and %s listed as facts%s; middleware not listed; see Shared code and middleware in findings.html\n",
+		plural(t.Places, "place"), plural(t.Cards, "card"), plural(t.Shared.Active(), "problem"), repairCounts(t.Shared), t.Shared.Review,
 		t.Settings.Active()+t.Shared.Active()+t.Entries.Active(), t.Settings.Active(), t.Entries.Active(), functions, plural(wrappers, "wrapper"), scope)
 }
 

@@ -14,7 +14,9 @@
           null
         ]
       ],
-      "findings": 0,
+      "vulnerable": 0,
+      "exposed": 0,
+      "poor_practice": 0,
       "review": 2,
       "protected": 0,
       "not_applicable": 0,
@@ -32,7 +34,9 @@
     {
       "id": "card:v1:562742c6a84a5619d82ce6eecce34fe94985c9265f832299e3642ed3903fa9e7",
       "row": 1,
-      "findings": 2,
+      "vulnerable": 1,
+      "exposed": 0,
+      "poor_practice": 1,
       "review": 0,
       "protected": 0,
       "not_applicable": 0,
@@ -46,7 +50,9 @@
     {
       "id": "card:v1:8d5a3f79d8055c0c5a9a8edb3d02a1dbbb8789b46b85328fffbf6f5d84eb5b81",
       "row": 2,
-      "findings": 1,
+      "vulnerable": 0,
+      "exposed": 0,
+      "poor_practice": 1,
       "review": 0,
       "protected": 0,
       "not_applicable": 0,
@@ -59,7 +65,9 @@
     {
       "id": "card:v1:162821d0bdfe618b6d42a6e1f7f2e8c208f8b8cec9a94937b6a8f546b5eb5d32",
       "row": 3,
-      "findings": 0,
+      "vulnerable": 0,
+      "exposed": 0,
+      "poor_practice": 0,
       "review": 0,
       "protected": 1,
       "not_applicable": 0,

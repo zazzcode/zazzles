@@ -516,7 +516,8 @@ a packet for that work ID to read it.
   { "id": "place:v1:…", "role": "value_step", "evidence_kind": "helper_definition",
     "location": { "path": "lib/theme.js", "file_id": "sf-…", "start_line": 12, "end_line": 15, "sha256": "…" },
     "title": "function themeName(req) {",
-    "counts": { "entries": 2, "entries_with_finding": 2, "findings": 2, "review": 0, "protected": 0, "not_applicable": 0 },
+    "counts": { "entries": 2, "entries_to_repair": 2, "vulnerable": 0, "exposed": 0, "poor_practice": 2,
+      "review": 0, "protected": 0, "not_applicable": 0 },
     "entries": [
       { "entry_id": "entry:v1:…", "statuses": ["poor_practice"], "input_source_here": "inside",
         "uses": [ { "use_id": "candidate:v1:…", "work_id": "sc-…", "finding_id": "finding:…",

@@ -145,6 +145,8 @@ Rule 2 stays. The combined `findings` count and `entries_with_finding` include a
 | M, tests | `A/{homes,shared_code,other_version}_test.go`, `R/{homes,html,model_answers,shared_code,docs_lists,sarif_homes}_test.go`, `scan/cli/{shared_code,shared_code_reports,card_corpus}_test.go`, `C/{shared_code,card_index,packet_homes,function_result_form_route_index}_test.go`, `agent/cli/{packet_no_loss,packet_report,scan_card_corpus,scan_model_answers,scan_other_version,scan_packet_shared,scan_index}_test.go` | New expectations and the `rule3/` path. Pin key names |
 | R, fixtures | `scan/cli/testdata/shared-code-capture/rule2/` to `rule3/`. `setting-scope/*`, `operation-function/*`, `strategy-capture/*`, `R/testdata/shared-code-section.html`, `scan/testdata/remediation/shared-helper/reference/*`, `agent/cli/testdata/scan-inspect/*` | Regenerated (section 7) |
 | M, docs | `docs/scan/findings-schema.md`, `docs/scan/interpreting-results.md` (columns, figures, generated column table), `docs/scan/running-scans.md` (console line, text output), `docs/agent/code-scan-evidence.md`, `.zazz/architecture/saved-results.md` | The columns and the keys |
+| M, tests | `A/{saved_schema,functions_readers}_test.go`, `R/{settings,xss_client}_test.go`, `C/{exposure,functions_readers}_test.go`, `agent/cli/{review_packet_versions,scan_function}_test.go` | Found while building: they hold the old columns, the old counts or the number of the rule, or pick a work ID by its position |
+| R, fixtures | `scan/cli/testdata/architecture-baseline.json` (only `shared_code_sha256`), `agent/cli/testdata/no-loss/pins.json`, the page of the shared-helper reference | Regenerated with their owning commands |
 
 `R/{findings,strategy}.go` and `R/homes_rebuild_test.go` do not change in A or A2. PR E owns both `R` files.
 
@@ -547,3 +549,7 @@ the separate raw assessment words and the remaining tie breaks. No outcome, key 
 2026-12-20 · Review pass 1 of A · Sections 0, 3, 4 and 6 give `R/strategy.go` to E, name the real tests of 350.5 and 350.7,
 add the one owner of "the answers set the status" and the unordered outcome type, and record 57 counted files for A.
 The R2 row of the Agent contract says which part is A's and which is B's.
+
+2026-12-20 · Build of A2 · Section 3 names eight test files and two fixtures that the inventory missed. Each result column
+sorts by itself with ties in report order, so the script no longer reads `data-worst`. The Settings part stays without a sort.
+No outcome, key or criterion changes meaning.

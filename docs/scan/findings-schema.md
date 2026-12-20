@@ -284,13 +284,13 @@ control is missing, or that an entry without a finding is safe.
 
 | Member | Values and interpretation |
 | --- | --- |
-| `version` | Rule version, now 2. Rule 2 lists operations, value steps and wrappers, and no middleware, and saves `cards` and `included_pages`. A report of another version asks for a rescan. |
-| `places` | Every shared place, without a cap, ordered by `counts.findings`, `counts.review` and `counts.entries`, each descending, then by `id`. |
+| `version` | Rule version, now 3. Rule 3 lists operations, value steps and wrappers, and no middleware, saves `cards` and `included_pages`, and counts each repair outcome on its own. A report of another version asks for a rescan. |
+| `places` | Every shared place, without a cap, ordered by `counts.vulnerable` and `counts.exposed` together, then `counts.poor_practice`, `counts.review` and `counts.entries`, each descending, then by `id`. |
 | `places[].id` | `place:v1:` and a SHA-256 of the role, file, start and end byte and the file digest. An edit to the file gives a new ID. |
 | `places[].role` | `operation`: the operation of a use. `value_step`: a function, recorded as `helper_definition`, that the use's value passes through. `wrapper`: a `wrapper_definition` that the framework analysis recorded for an entry. |
 | `places[].evidence_kind`, `location`, `sha256` | The evidence kind, source span and file digest of the place. |
 | `places[].title` | First line of the evidence text, at most 120 characters. For an operation, the first line of the smallest function that holds it, when one is recorded. |
-| `places[].counts` | `entries`, `entries_with_finding`, and the listed uses by final status: `findings` (confirmed or poor practice), `review`, `protected`, `not_applicable`. |
+| `places[].counts` | `entries`, `entries_to_repair` (the entries with at least one vulnerable, exposed or poor practice use), and the listed uses by [outcome](interpreting-results.md#saved-values-and-labels): `vulnerable`, `exposed`, `poor_practice`, `review`, `protected`, `not_applicable`. Every key is there, zeros included. |
 | `places[].entries[]` | `entry_id`, the `use_ids` of that entry at the place and their distinct final `statuses`, each sorted. Sorted by entry ID. |
 | `places[].entries[].input_source_here` | For a value step: `inside` when every recorded source of the values that pass through lies inside the place, `outside` when none does, `mixed` otherwise. It says where the analyzer recorded the input, not where the code reads it. Null for other roles. |
 | `places[].siblings_without` | For a wrapper: entries in the folder of an entry that records it, that record neither it nor another wrapper place. Empty for other roles. |
@@ -324,8 +324,8 @@ Both readers check the shape: well-formed unique IDs, known entries and uses, ea
 under its own entry, counts that match the listed statuses, known `input_source_here`
 values and sorted lists. For cards and pages they check that each ID is well formed and
 derived as above, that each place is an operation of the list on one card or page at most,
-and that a function is known. The scanner's reader recomputes a list of rule 2 and rejects
-any difference; the Agent checks each card and page of rule 2 against the records. Neither
+and that a function is known. The scanner's reader recomputes a list of rule 3 and rejects
+any difference; the Agent checks each card and page of rule 3 against the records. Neither
 reader reads the cards or pages of another rule. The scanner's reader refuses such a report
 before any of these checks, with one message that names the rule and asks for a rescan:
 `--validate-run` and the HTML and SARIF exports stop with it.

@@ -103,7 +103,7 @@ with a repeated use ID gets no homes.
 | Used by | `--export-html`, `--export-sarif`, `--validate-run` | `remediate` commands that take a scan bundle |
 | Accepts | Reports of this build's version; another version gets the rescan message first | The same; another version or shared code rule gets the same message under `invalid_schema`, and no inspection or packet |
 | Run manifest | Needed for `--validate-run` and `--run-manifest-file` | Optional; without it, or without coverage, the import records a hold |
-| Shared code | Recomputes a list of rule 2 and compares; another rule version refused first, with the one message (`ValidateSaved`) | Another rule refused with the one message; checks the shape, and each card and included page against the records (`card_index.go`) |
+| Shared code | Recomputes a list of rule 3 and compares; another rule version refused first, with the one message (`ValidateSaved`) | Another rule refused with the one message; checks the shape, and each card and included page against the records (`card_index.go`) |
 | Setting scope | `ValidateSettingScopes` in `analysis/setting_scope.go` | `validateSettingScopes` in `wire_setting_scope.go`; same rules, same corpus |
 | Function around an operation | `ValidateFunctions` in `analysis/functions.go` | `validateFunctions` in `wire_functions.go`; same rules, same corpus |
 
@@ -175,13 +175,14 @@ can compute it again.
 - It changes no status, count, ID or request.
 - It is not a list of all callers. Only entries with a recorded use are in it, and a scan of selected entries sees only those.
 - Every change to the rule raises `SharedCodeRuleVersion`, because the scanner's reader rejects a list of its own version that it
-  computes differently. Rule 2 (`SharedCodeRuleVersion = 2`) also saves `cards` and `included_pages`, the homes of the eligible
+  computes differently. Rule 3 (`SharedCodeRuleVersion = 3`) saves `cards` and `included_pages`, the homes of the eligible
   operations, and lists operation places whose records are all quiet; `ListedPlaces` keeps the filter on active records for
-  the views' facts.
-- `BuildHomes` reads the saved cards and pages of a rule 2 report and computes them for a report without the field. For a
+  the views' facts. Its place counts name each outcome of `internal/scanmeaning` and `entries_to_repair`; a combined number is
+  never saved. Places stand by Vulnerable and Exposed together, then Poor practice, Review, entries and ID.
+- `BuildHomes` reads the saved cards and pages of a rule 3 report and computes them for a report without the field. For a
   report of another rule it returns `OtherRuleError`, the one message that names the rule and asks for a rescan: HTML fails
   with it, SARIF writes no result and one error notification, and `--validate-run`, `--export-html` and `--export-sarif` stop
-  with it (`CheckSharedCodeRule`, which `ValidateSaved` runs before its other checks). Saved and computed homes are equal for every rule 2 capture
+  with it (`CheckSharedCodeRule`, which `ValidateSaved` runs before its other checks). Saved and computed homes are equal for every rule 3 capture
   (`TestCardSavedEqualsComputed`).
 - A report without the field was written before it existed. HTML says so in place of the list of facts.
 
@@ -315,9 +316,10 @@ Labels for users are in the [glossary](../../docs/scan/glossary.md) and in
 - **Colors.** Red is only for `confirmed_vulnerability`, orange for poor practice, blue for Review, green only for a final
   `protected_for_claim`. The label is always there as well. One green claim never colors another claim of the same record.
 - **Three parts.** Settings (`report/settings.go`), then Shared code and middleware (`report/homes.go`, one row for each card),
-  then the entries. All four tables share one eight-column grid, `--grid` in `:root`: the seventh column is "Entries behind it"
+  then the entries. All four tables share one grid of eleven tracks, `--grid` in `:root`: three identity cells, the six outcomes in
+  column order, a reach cell and the categories. The reach cell is "Entries behind it"
   in the first two and "Shown elsewhere" in the entry tables. Every color is a variable in `:root` (`TestSettingsPalette`).
-- **Figures count problems.** The five figures at the top and every Findings, Review and Protected column count problems, each
+- **Figures count problems.** The five figures at the top and every result column count problems, each
   once, at their home, by worst outcome; they sum per part (`TestHomeTotalsAddUpPage`). An entry row counts its own problems and
   its "Shown elsewhere" problems apart.
 - **Callers.** A card's list of callers is a sibling of its `details`, shown by CSS when the card is open or holds the target, so

@@ -16,24 +16,28 @@ const cardRule = "rule3"
 
 var settingCaptureRoot = filepath.Join("..", "..", "..", "scan", "cli", "testdata", "setting-scope")
 
+// pinCounts are the six columns of a row of the page.
+type pinCounts struct {
+	Vulnerable    int `json:"vulnerable"`
+	Exposed       int `json:"exposed"`
+	PoorPractice  int `json:"poor_practice"`
+	Review        int `json:"review"`
+	Protected     int `json:"protected"`
+	NotApplicable int `json:"not_applicable"`
+}
+
 // pagePin is what the scanner's report page shows for one capture: its
 // settings groups and cards in page order.
 type pagePin struct {
 	Settings []struct {
-		Key           string   `json:"key"`
-		Findings      int      `json:"findings"`
-		Review        int      `json:"review"`
-		Protected     int      `json:"protected"`
-		NotApplicable int      `json:"not_applicable"`
-		UseIDs        []string `json:"use_ids"`
-		Problems      []string `json:"problems"`
+		Key string `json:"key"`
+		pinCounts
+		UseIDs   []string `json:"use_ids"`
+		Problems []string `json:"problems"`
 	} `json:"settings"`
 	Cards []struct {
-		ID            string         `json:"id"`
-		Findings      int            `json:"findings"`
-		Review        int            `json:"review"`
-		Protected     int            `json:"protected"`
-		NotApplicable int            `json:"not_applicable"`
+		ID string `json:"id"`
+		pinCounts
 		EntriesTotal  int            `json:"entries_total"`
 		EntriesActive int            `json:"entries_active"`
 		Kinds         map[string]int `json:"kinds"`
@@ -97,13 +101,15 @@ func TestPacketHomesMatchPage(t *testing.T) {
 			if len(pin.Settings)+len(pin.Cards) == 0 || len(h.repair) < len(pin.Settings)+len(pin.Cards) {
 				t.Fatalf("%d items for %d settings and %d cards", len(h.repair), len(pin.Settings), len(pin.Cards))
 			}
-			check := func(n int, kind, id string, counts [4]int, problems []string) *repairItem {
+			check := func(n int, kind, id string, counts pinCounts, problems []string) *repairItem {
 				it := &h.repair[n]
-				var got [4]int
+				var got pinCounts
+				column := map[scanmeaning.Outcome]*int{scanmeaning.OutcomeConfirmed: &got.Vulnerable, scanmeaning.OutcomeExposed: &got.Exposed,
+					scanmeaning.OutcomePoorPractice: &got.PoorPractice, scanmeaning.OutcomeReview: &got.Review,
+					scanmeaning.OutcomeProtected: &got.Protected, scanmeaning.OutcomeNotApplicable: &got.NotApplicable}
 				var keys []string
 				for _, p := range it.problems {
-					column := map[scanmeaning.Outcome]int{scanmeaning.OutcomeReview: 1, scanmeaning.OutcomeProtected: 2, scanmeaning.OutcomeNotApplicable: 3}
-					got[column[h.problems[p].worst]]++
+					*column[h.problems[p].worst]++
 					keys = append(keys, h.problems[p].key)
 				}
 				if it.kind != kind || it.id != id || it.rank != n+1 || got != counts {
@@ -115,7 +121,7 @@ func TestPacketHomesMatchPage(t *testing.T) {
 				return it
 			}
 			for n, s := range pin.Settings {
-				it := check(n, repairSetting, s.Key, [4]int{s.Findings, s.Review, s.Protected, s.NotApplicable}, s.Problems)
+				it := check(n, repairSetting, s.Key, s.pinCounts, s.Problems)
 				var uses []string
 				for _, r := range it.records {
 					uses = append(uses, c.items[r].UseID)
@@ -126,7 +132,7 @@ func TestPacketHomesMatchPage(t *testing.T) {
 				}
 			}
 			for n, card := range pin.Cards {
-				it := check(len(pin.Settings)+n, repairCard, card.ID, [4]int{card.Findings, card.Review, card.Protected, card.NotApplicable}, card.Problems)
+				it := check(len(pin.Settings)+n, repairCard, card.ID, card.pinCounts, card.Problems)
 				if len(it.entries) != card.EntriesTotal || it.active != card.EntriesActive {
 					t.Errorf("card %d: %d of %d entries active, want %d of %d", n, it.active, len(it.entries), card.EntriesActive, card.EntriesTotal)
 				}

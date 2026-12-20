@@ -20,7 +20,9 @@
           null
         ]
       ],
-      "findings": 0,
+      "vulnerable": 0,
+      "exposed": 0,
+      "poor_practice": 0,
       "review": 5,
       "protected": 0,
       "not_applicable": 0,
@@ -51,7 +53,9 @@
           null
         ]
       ],
-      "findings": 0,
+      "vulnerable": 0,
+      "exposed": 0,
+      "poor_practice": 0,
       "review": 1,
       "protected": 0,
       "not_applicable": 0,
@@ -74,7 +78,9 @@
           null
         ]
       ],
-      "findings": 0,
+      "vulnerable": 0,
+      "exposed": 0,
+      "poor_practice": 0,
       "review": 1,
       "protected": 0,
       "not_applicable": 0,
@@ -97,7 +103,9 @@
           null
         ]
       ],
-      "findings": 0,
+      "vulnerable": 0,
+      "exposed": 0,
+      "poor_practice": 0,
       "review": 1,
       "protected": 0,
       "not_applicable": 0,
@@ -120,7 +128,9 @@
           null
         ]
       ],
-      "findings": 0,
+      "vulnerable": 0,
+      "exposed": 0,
+      "poor_practice": 0,
       "review": 1,
       "protected": 0,
       "not_applicable": 0,
@@ -143,7 +153,9 @@
           null
         ]
       ],
-      "findings": 0,
+      "vulnerable": 0,
+      "exposed": 0,
+      "poor_practice": 0,
       "review": 1,
       "protected": 0,
       "not_applicable": 0,
@@ -166,7 +178,9 @@
           null
         ]
       ],
-      "findings": 0,
+      "vulnerable": 0,
+      "exposed": 0,
+      "poor_practice": 0,
       "review": 1,
       "protected": 0,
       "not_applicable": 0,

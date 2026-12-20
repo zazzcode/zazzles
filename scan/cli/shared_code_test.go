@@ -639,7 +639,7 @@ func TestScanConsoleSharedCode(t *testing.T) {
 	_, stderr := scanSharedCodeFixture(t, "js", "sql,xss", "--run-manifest")
 	// The two operations are two cards with a Review problem each; the two
 	// findings are the entries' own, reached through the listed function.
-	const want = "scan: shared code and middleware: 2 places on 2 cards, reached by 2+ entries, hold 2 problems to check (0 findings, 2 review); " +
+	const want = "scan: shared code and middleware: 2 places on 2 cards, reached by 2+ entries, hold 2 problems to check (vulnerable=0 exposed=0 poor-practice=0 review=2); " +
 		"problems to check in all 4 (settings 0, single entries 2); 1 function the input passes through and 0 wrappers listed as facts; " +
 		"analyzer families selected, unjudged records counted with their unjudged status; middleware not listed; see Shared code and middleware in findings.html\n"
 	judgment := strings.Index(stderr, "scan: judgment ")
@@ -659,7 +659,7 @@ app.get('/ok',(req,res)=>{res.end('ok')});`}, "sql", "--run-manifest")
 	if err != nil || len(saved.SharedCode.Places) != 0 {
 		t.Fatalf("zero-place fixture: %v", err)
 	}
-	if !regexp.MustCompile(`scan: shared code and middleware: 0 places on 0 cards, reached by 2\+ entries, hold 0 problems to check \(0 findings, 0 review\); ` +
+	if !regexp.MustCompile(`scan: shared code and middleware: 0 places on 0 cards, reached by 2\+ entries, hold 0 problems to check \(vulnerable=0 exposed=0 poor-practice=0 review=0\); ` +
 		`problems to check in all \d+ \(settings 0, single entries \d+\); 0 functions the input passes through and 0 wrappers listed as facts; ` +
 		`analyzer families selected, unjudged records counted with their unjudged status; middleware not listed; see Shared code and middleware in findings.html\n`).MatchString(stderr) {
 		t.Fatalf("stderr without places:\n%s", stderr)
@@ -774,28 +774,41 @@ type pagePin struct {
 // its problems in problem order: each a SettingTarget, or "not_recorded"
 // and the use ID for a setting without a recorded scope.
 type pagePinSetting struct {
-	Row           int      `json:"row"`
-	Key           string   `json:"key"`
-	Kind          string   `json:"kind"`
-	Targets       [][]any  `json:"targets"`
-	Findings      int      `json:"findings"`
-	Review        int      `json:"review"`
-	Protected     int      `json:"protected"`
-	NotApplicable int      `json:"not_applicable"`
-	UseIDs        []string `json:"use_ids"`
-	Problems      []string `json:"problems"`
+	Row     int     `json:"row"`
+	Key     string  `json:"key"`
+	Kind    string  `json:"kind"`
+	Targets [][]any `json:"targets"`
+	pagePinCounts
+	UseIDs   []string `json:"use_ids"`
+	Problems []string `json:"problems"`
+}
+
+// pagePinCounts are the six columns of a row.
+type pagePinCounts struct {
+	Vulnerable    int `json:"vulnerable"`
+	Exposed       int `json:"exposed"`
+	PoorPractice  int `json:"poor_practice"`
+	Review        int `json:"review"`
+	Protected     int `json:"protected"`
+	NotApplicable int `json:"not_applicable"`
+}
+
+// pagePinColumns reads the six columns of a row from six numbers in a row.
+func pagePinColumns(values []string) pagePinCounts {
+	var n [6]int
+	for i := range n {
+		n[i], _ = strconv.Atoi(values[i])
+	}
+	return pagePinCounts{n[0], n[1], n[2], n[3], n[4], n[5]}
 }
 
 // pagePinCard is one card row in page order with its columns, its entry
 // counts, its entry kinds when they are mixed, and the sorted problem keys
 // of its SARIF results.
 type pagePinCard struct {
-	ID            string         `json:"id"`
-	Row           int            `json:"row"`
-	Findings      int            `json:"findings"`
-	Review        int            `json:"review"`
-	Protected     int            `json:"protected"`
-	NotApplicable int            `json:"not_applicable"`
+	ID  string `json:"id"`
+	Row int    `json:"row"`
+	pagePinCounts
 	EntriesTotal  int            `json:"entries_total"`
 	EntriesActive int            `json:"entries_active"`
 	Kinds         map[string]int `json:"kinds,omitempty"`
@@ -826,8 +839,8 @@ func pagePinFromHomes(t *testing.T, r *analysis.AnalysisReport, raw []byte) page
 		}
 	}
 	for n, g := range h.Settings {
-		s := pagePinSetting{Row: n + 1, Key: g.Key, Kind: g.Home.Kind, Findings: g.Counts.Findings, Review: g.Counts.Review, Protected: g.Counts.Protected,
-			NotApplicable: g.Counts.NotApplicable, Problems: keys(g.Problems), UseIDs: []string{}, Targets: [][]any{}}
+		s := pagePinSetting{Row: n + 1, Key: g.Key, Kind: g.Home.Kind, pagePinCounts: pagePinCounts(g.Counts),
+			Problems: keys(g.Problems), UseIDs: []string{}, Targets: [][]any{}}
 		seen := map[string]bool{}
 		for _, p := range g.Problems {
 			for _, i := range h.Problems[p].Records {
@@ -852,8 +865,8 @@ func pagePinFromHomes(t *testing.T, r *analysis.AnalysisReport, raw []byte) page
 		kindOf[e.ID] = e.Kind
 	}
 	for n, c := range h.Cards {
-		card := pagePinCard{ID: c.ID, Row: n + 1, Findings: c.Counts.Findings, Review: c.Counts.Review, Protected: c.Counts.Protected,
-			NotApplicable: c.Counts.NotApplicable, EntriesTotal: len(c.Entries), EntriesActive: c.EntriesActive, Problems: keys(c.Problems)}
+		card := pagePinCard{ID: c.ID, Row: n + 1, pagePinCounts: pagePinCounts(c.Counts),
+			EntriesTotal: len(c.Entries), EntriesActive: c.EntriesActive, Problems: keys(c.Problems)}
 		kinds := map[string]int{}
 		for _, e := range c.Entries {
 			kinds[kindOf[e]]++
@@ -869,9 +882,9 @@ func pagePinFromHomes(t *testing.T, r *analysis.AnalysisReport, raw []byte) page
 
 var (
 	pinSettingGroup = regexp.MustCompile(`<div class="settings-group" id="[^"]*" data-setting-group="([^"]*)">`)
-	pinCardRow      = regexp.MustCompile(`<div class="place" id="[^"]*" data-filter-row data-card-id="([^"]*)" data-label="[^"]*" data-findings="(\d+)" data-review="(\d+)" data-protected="(\d+)" data-not-applicable="(\d+)" data-behind="(\d+)" data-active="(\d+)"`)
+	pinCardRow      = regexp.MustCompile(`<div class="place" id="[^"]*" data-filter-row data-card-id="([^"]*)" data-label="[^"]*" data-vulnerable="(\d+)" data-exposed="(\d+)" data-poor-practice="(\d+)" data-review="(\d+)" data-protected="(\d+)" data-not-applicable="(\d+)" data-behind="(\d+)" data-active="(\d+)"`)
 	pinProblem      = regexp.MustCompile(` data-problem="([^"]*)"`)
-	pinSettingRow   = regexp.MustCompile(`<details class="entry setting"[^>]* data-findings="(\d+)" data-review="(\d+)" data-protected="(\d+)" data-not-applicable="(\d+)"`)
+	pinSettingRow   = regexp.MustCompile(`<details class="entry setting"[^>]* data-vulnerable="(\d+)" data-exposed="(\d+)" data-poor-practice="(\d+)" data-review="(\d+)" data-protected="(\d+)" data-not-applicable="(\d+)"`)
 )
 
 // TestCardPagePin (04.7) holds each page pin equal to three readings of
@@ -1043,15 +1056,13 @@ func checkPagePin(t *testing.T, capture, pinFile string) {
 			got = append(got, k[1])
 		}
 		// The group's columns are the sums of its rows' columns.
-		var counts [4]int
+		var sum analysis.OutcomeCounts
 		for _, row := range pinSettingRow.FindAllStringSubmatch(html[m[1]:end], -1) {
-			for k := range counts {
-				v, _ := strconv.Atoi(row[k+1])
-				counts[k] += v
-			}
+			sum = sum.Plus(analysis.OutcomeCounts(pagePinColumns(row[1:])))
 		}
+		counts := pagePinCounts(sum)
 		s := pin.Settings[n]
-		if html[m[2]:m[3]] != s.Kind || !slices.Equal(got, s.Problems) || counts != [4]int{s.Findings, s.Review, s.Protected, s.NotApplicable} {
+		if html[m[2]:m[3]] != s.Kind || !slices.Equal(got, s.Problems) || counts != s.pagePinCounts {
 			t.Errorf("setting group %d: page %s %v %v, pin %s %v %+v", n+1, html[m[2]:m[3]], got, counts, s.Kind, s.Problems, s)
 		}
 	}
@@ -1074,7 +1085,7 @@ func checkPagePin(t *testing.T, capture, pinFile string) {
 		slices.Sort(got)
 		got = slices.Compact(got)
 		attr := func(k int) string { return html[m[2*k]:m[2*k+1]] }
-		want := []string{c.ID, fmt.Sprint(c.Findings), fmt.Sprint(c.Review), fmt.Sprint(c.Protected), fmt.Sprint(c.NotApplicable), fmt.Sprint(c.EntriesTotal), fmt.Sprint(c.EntriesActive)}
+		want := []string{c.ID, fmt.Sprint(c.Vulnerable), fmt.Sprint(c.Exposed), fmt.Sprint(c.PoorPractice), fmt.Sprint(c.Review), fmt.Sprint(c.Protected), fmt.Sprint(c.NotApplicable), fmt.Sprint(c.EntriesTotal), fmt.Sprint(c.EntriesActive)}
 		for k, w := range want {
 			if attr(k+1) != w {
 				t.Errorf("card row %d: attribute %d is %s, pin %s", n+1, k+1, attr(k+1), w)
@@ -1170,7 +1181,7 @@ func TestPagePinSettingGroupTargets(t *testing.T) {
 	}
 	public, docs := scopes["public"], scopes["docs"]
 	if !threeTargets || public.Key == "" || docs.Key == "" || public.Key == docs.Key ||
-		[4]int{public.Findings, public.Review, public.Protected, public.NotApplicable} != [4]int{docs.Findings, docs.Review, docs.Protected, docs.NotApplicable} {
+		public.pagePinCounts != docs.pagePinCounts {
 		t.Fatalf("groups: %+v", pin.Settings)
 	}
 }

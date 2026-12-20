@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
-<title>Vulnerable Next.js · Findings JSON</title>
+<title>vuln-nextjs · Findings JSON</title>
 <style>
 :root{color-scheme:light dark;--bg:#f2f6f5;--paper:#fff;--text:#192d39;--link:#125f51;--line:#cddcda}
 @media(prefers-color-scheme:dark){:root{--bg:#10191e;--paper:#16262d;--text:#ecf4f5;--link:#8bdeca;--line:#384f58}}
@@ -21,13 +21,14 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
 <nav><a href="../../index.html">← Samples</a><a href="report.html">Audit report</a>
 <a href="findings.json.html">Findings</a><a href="remediation.json.html">Recommendations</a>
 <a href="findings.json" download>Download original findings.json</a></nav>
-<h1>Vulnerable Next.js · Findings</h1>
-<small>Original file SHA-256 <code>42e105ce641e084f793fc81fdd098adac48ad953e736bf6d3d643367d2219cdc</code></small>
+<h1>vuln-nextjs · Findings</h1>
+<small>Original file SHA-256 <code>d9e69b551d08c329f88b0359a9bdeda472f80322760fd6c1126755fe2db87389</code></small>
 <pre>{
   "schema": "zazzles.audit/v1",
-  "generated_at": "2026-12-11T11:32:23.205628Z",
+  "generated_at": "2026-12-20T22:46:46.13325Z",
   "audit_version": "dev",
   "target": "vuln-nextjs",
+  "target_revision": "335a717c9ac43b47595a4c78fdb44c80b9ee2fba",
   "scope": "all",
   "layout": "workspace",
   "ecosystems": [
@@ -56,23 +57,23 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
       "inputs": [
         {
           "path": "raw/projects/1/pnpm-all.json",
-          "sha256": "a3438e0b074283d1482f7e58174e6daadaa60c83995f25261bf26a5cb7222850",
+          "sha256": "ece73f94ea18143b7d6112c624abaf9c0fea5eb9bfb974ec6d32f11c5841072b",
           "scope": "all"
         },
         {
           "path": "raw/projects/1/pnpm-prod.json",
-          "sha256": "0c1b50762522f7e81e2dedaacda67439d12138f0e294c666ec2fa5c9376b043f",
+          "sha256": "1a3fdfc7882823c49ca5618729e9bb136e10fb1f5775a3eccfdeadcffe9a1f52",
           "scope": "prod"
         }
       ],
       "counts": {
-        "critical": 7,
-        "high": 30,
-        "moderate": 33,
+        "critical": 8,
+        "high": 31,
+        "moderate": 34,
         "low": 7,
         "info": 0,
         "unknown": 0,
-        "libraries": 11
+        "libraries": 12
       },
       "libraries": [
         {
@@ -690,7 +691,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                     "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-29927",
                     "analysis_status": "Analyzed",
                     "published": "2025-03-21T15:15:42.660",
-                    "last_modified": "2026-06-17T09:05:53.640",
+                    "last_modified": "2026-12-17T15:21:11.467",
                     "mechanism": {
                       "text": "Next.js is a React framework for building full-stack web applications. Starting in version 1.11.4 and prior to versions 12.3.5, 13.5.9, 14.2.25, and 15.2.3, it is possible to bypass authorization checks within a Next.js application, if the authorization check occurs in middleware. If patching to a safe version is infeasible, it is recommend that you prevent external user requests which contain the x-middleware-subrequest header from reaching your Next.js application. This vulnerability is fixed in 12.3.5, 13.5.9, 14.2.25, and 15.2.3.",
                       "source_field": "descriptions[lang=en].value"
@@ -757,6 +758,18 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                         "tags": [
                           "Third Party Advisory"
                         ]
+                      },
+                      {
+                        "url": "https://csirt.regione.toscana.it/impiego-di-agenti-di-ia-in-campagne-di-compromissione-automatizzate-bl01-261123-csirt-ita/",
+                        "tags": [
+                          "Third Party Advisory"
+                        ]
+                      },
+                      {
+                        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2025-29927",
+                        "tags": [
+                          "US Government Resource"
+                        ]
                       }
                     ]
                   }
@@ -764,16 +777,20 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 "kev": [
                   {
                     "cve": "CVE-2025-29927",
-                    "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "listed": true,
+                    "catalog_version": "2026.12.18",
+                    "date_added": "2026-12-16",
+                    "due_date": "2026-12-19",
+                    "ransomware_use": "Unknown",
+                    "required_action": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable."
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2025-29927",
-                    "score": 0.99225,
-                    "percentile": 0.99936,
-                    "date": "2026-12-07"
+                    "score": 0.99705,
+                    "percentile": 0.99951,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -948,15 +965,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-75604",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-75604",
                     "score": 0.30478,
-                    "percentile": 0.98284,
-                    "date": "2026-12-07"
+                    "percentile": 0.98317,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -1143,15 +1160,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-44578",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-44578",
                     "score": 0.35539,
-                    "percentile": 0.98502,
-                    "date": "2026-12-07"
+                    "percentile": 0.98532,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -1329,15 +1346,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2025-57822",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2025-57822",
                     "score": 0.02848,
-                    "percentile": 0.87192,
-                    "date": "2026-12-07"
+                    "percentile": 0.87447,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -1494,15 +1511,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-94482",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-94482",
-                    "score": 0.00394,
-                    "percentile": 0.35737,
-                    "date": "2026-12-07"
+                    "score": 0.00544,
+                    "percentile": 0.47176,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -1698,15 +1715,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-64641",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-64641",
                     "score": 0.01375,
-                    "percentile": 0.73054,
-                    "date": "2026-12-07"
+                    "percentile": 0.73546,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -1873,15 +1890,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2025-49826",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2025-49826",
                     "score": 0.01139,
-                    "percentile": 0.67774,
-                    "date": "2026-12-07"
+                    "percentile": 0.68297,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -1906,40 +1923,40 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               }
             },
             {
-              "id": "GHSA-3x4c-7xq6-9pq8",
+              "id": "GHSA-36qx-fr4f-26g5",
               "ids": [
-                "GHSA-3x4c-7xq6-9pq8",
-                "npm-advisory:1114940"
+                "GHSA-36qx-fr4f-26g5",
+                "npm-advisory:1118962"
               ],
-              "severity": "moderate",
+              "severity": "high",
               "cwe": [
-                "CWE-400"
+                "CWE-863"
               ],
-              "title": "Next.js: Unbounded next/image disk cache growth can exhaust storage",
-              "url": "https://github.com/advisories/GHSA-3x4c-7xq6-9pq8",
-              "affected": "&gt;=10.0.0 &lt;15.5.14",
-              "patched": "&gt;=15.5.14",
+              "title": "Next.js has a Middleware / Proxy bypass in Pages Router applications using i18n",
+              "url": "https://github.com/advisories/GHSA-36qx-fr4f-26g5",
+              "affected": "&gt;=12.2.0 &lt;15.5.16",
+              "patched": "&gt;=15.5.16",
               "source": "pnpm",
               "enrichment": {
                 "aliases": [
-                  "CVE-2026-27980"
+                  "CVE-2026-44573"
                 ],
                 "osv": {
-                  "id": "GHSA-3x4c-7xq6-9pq8",
+                  "id": "GHSA-36qx-fr4f-26g5",
                   "mechanism": {
-                    "text": "## Summary The default Next.js image optimization disk cache (`[local path] did not have a configurable upper bound, allowing unbounded cache growth. ## Impact An attacker could generate many unique image-optimization variants and exhaust disk space, causing denial of service. Note that this does not impact platforms that have their own image optimization capabilities, such as Vercel. ## Patches Fixed by adding an LRU-backed disk cache with `images.maximumDiskCacheSize`, including eviction of least-recently-used entries when the limit is exceeded. Setting `maximumDiskCacheSize: 0` disables disk caching. ## Workarounds If upgrade is not immediately possible: - Periodically clean `.next/cache/images`. - Reduce variant cardinality (e.g., tighten values for `images.localPatterns`, `images.remotePatterns`, and `images.qualities`)",
+                    "text": "### Impact Applications using the Pages Router with `i18n` configured and middleware/proxy-based authorization can allow unauthorized access to protected page data through locale-less `[local path]&lt;buildId&gt;/&lt;page&gt;.json` requests. In affected configurations, middleware does not run for the unprefixed data route, allowing an attacker to retrieve SSR JSON for protected pages without passing the intended authorization checks. ### Fix The matcher logic was updated to perform the same match as it would on a non-i18n data route. ### Workarounds If you cannot upgrade immediately, enforce authorization in the page's server-side data path instead of relying solely on middleware.",
                     "source_field": "details"
                   },
                   "cwe": [
-                    "CWE-400"
+                    "CWE-863"
                   ],
-                  "severity": "MODERATE",
+                  "severity": "HIGH",
                   "cvss": [
                     {
-                      "version": "4.0",
-                      "base_score": 6.9,
-                      "severity": "medium",
-                      "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N",
+                      "version": "3.1",
+                      "base_score": 7.5,
+                      "severity": "high",
+                      "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
                       "source": "osv"
                     }
                   ],
@@ -1952,10 +1969,10 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                           "type": "SEMVER",
                           "events": [
                             {
-                              "introduced": "16.0.0-beta.0"
+                              "introduced": "12.2.0"
                             },
                             {
-                              "fixed": "16.1.7"
+                              "fixed": "15.5.16"
                             }
                           ]
                         }
@@ -1969,10 +1986,10 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                           "type": "SEMVER",
                           "events": [
                             {
-                              "introduced": "10.0.0"
+                              "introduced": "16.0.0"
                             },
                             {
-                              "fixed": "15.5.14"
+                              "fixed": "16.2.5"
                             }
                           ]
                         }
@@ -1981,93 +1998,102 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   ],
                   "references": [
                     {
-                      "url": "https://github.com/vercel/next.js/security/advisories/GHSA-3x4c-7xq6-9pq8",
+                      "url": "https://github.com/vercel/next.js/security/advisories/GHSA-36qx-fr4f-26g5",
                       "type": "WEB"
                     },
                     {
-                      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-27980",
+                      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-44573",
                       "type": "ADVISORY"
-                    },
-                    {
-                      "url": "https://github.com/vercel/next.js/commit/39eb8e0ac498b48855a0430fbf4c22276a73b4bd",
-                      "type": "WEB"
                     },
                     {
                       "url": "https://github.com/vercel/next.js",
                       "type": "PACKAGE"
                     },
                     {
-                      "url": "https://github.com/vercel/next.js/releases/tag/v16.1.7",
+                      "url": "https://github.com/vercel/next.js/releases/tag/v15.5.16",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/vercel/next.js/releases/tag/v16.2.5",
                       "type": "WEB"
                     }
                   ]
                 },
                 "nvd": [
                   {
-                    "cve": "CVE-2026-27980",
-                    "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-27980",
-                    "analysis_status": "Analyzed",
-                    "published": "2026-03-18T01:16:04.957",
-                    "last_modified": "2026-06-17T10:28:00.700",
+                    "cve": "CVE-2026-44573",
+                    "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-44573",
+                    "analysis_status": "Modified",
+                    "published": "2026-05-13T17:16:22.627",
+                    "last_modified": "2026-10-26T17:10:03.270",
                     "mechanism": {
-                      "text": "Next.js is a React framework for building full-stack web applications. Starting in version 10.0.0 and prior to version 16.1.7, the default Next.js image optimization disk cache (`[local path] did not have a configurable upper bound, allowing unbounded cache growth. An attacker could generate many unique image-optimization variants and exhaust disk space, causing denial of service. This is fixed in version 16.1.7 by adding an LRU-backed disk cache with `images.maximumDiskCacheSize`, including eviction of least-recently-used entries when the limit is exceeded. Setting `maximumDiskCacheSize: 0` disables disk caching. If upgrading is not immediately possible, periodically clean `.next/cache/images` and/or reduce variant cardinality (e.g., tighten values for `images.localPatterns`, `images.remotePatterns`, and `images.qualities`).",
+                      "text": "Next.js is a React framework for building full-stack web applications. From 12.2.0 to before 15.5.16 and 16.2.5, Applications using the Pages Router with i18n configured and middleware/proxy-based authorization can allow unauthorized access to protected page data through locale-less [local path]&lt;buildId&gt;/&lt;page&gt;.json requests. In affected configurations, middleware does not run for the unprefixed data route, allowing an attacker to retrieve SSR JSON for protected pages without passing the intended authorization checks. This vulnerability is fixed in 15.5.16 and 16.2.5.",
                       "source_field": "descriptions[lang=en].value"
                     },
                     "cwe": [
-                      "CWE-400"
+                      "CWE-551",
+                      "CWE-863"
                     ],
                     "cvss": [
                       {
                         "version": "3.1",
                         "base_score": 7.5,
                         "severity": "HIGH",
-                        "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
-                        "source": "nvd@nist.gov"
+                        "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+                        "source": "security-advisories@github.com"
                       },
                       {
-                        "version": "4.0",
-                        "base_score": 6.9,
-                        "severity": "MEDIUM",
-                        "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N/E:X/CR:X/IR:X/AR:X/MAV:X/MAC:X/MAT:X/MPR:X/MUI:X/MVC:X/MVI:X/MVA:X/MSC:X/MSI:X/MSA:X/S:X/AU:X/R:X/V:X/RE:X/U:X",
-                        "source": "security-advisories@github.com"
+                        "version": "3.1",
+                        "base_score": 7.5,
+                        "severity": "HIGH",
+                        "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+                        "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
                       }
                     ],
                     "references": [
                       {
-                        "url": "https://github.com/vercel/next.js/commit/39eb8e0ac498b48855a0430fbf4c22276a73b4bd",
+                        "url": "https://github.com/vercel/next.js/security/advisories/GHSA-36qx-fr4f-26g5",
                         "tags": [
-                          "Patch"
-                        ]
-                      },
-                      {
-                        "url": "https://github.com/vercel/next.js/releases/tag/v16.1.7",
-                        "tags": [
-                          "Release Notes"
-                        ]
-                      },
-                      {
-                        "url": "https://github.com/vercel/next.js/security/advisories/GHSA-3x4c-7xq6-9pq8",
-                        "tags": [
-                          "Mitigation",
                           "Vendor Advisory"
                         ]
+                      },
+                      {
+                        "url": "https://access.redhat.com/errata/RHSA-2026:34608"
+                      },
+                      {
+                        "url": "https://access.redhat.com/errata/RHSA-2026:37272"
+                      },
+                      {
+                        "url": "https://access.redhat.com/errata/RHSA-2026:40974"
+                      },
+                      {
+                        "url": "https://access.redhat.com/errata/RHSA-2026:54435"
+                      },
+                      {
+                        "url": "https://access.redhat.com/security/cve/CVE-2026-44573"
+                      },
+                      {
+                        "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2477199"
+                      },
+                      {
+                        "url": "https://security.access.redhat.com/data/csaf/v2/vex/2026/cve-2026-44573.json"
                       }
                     ]
                   }
                 ],
                 "kev": [
                   {
-                    "cve": "CVE-2026-27980",
+                    "cve": "CVE-2026-44573",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
-                    "cve": "CVE-2026-27980",
-                    "score": 0.00867,
-                    "percentile": 0.60087,
-                    "date": "2026-12-07"
+                    "cve": "CVE-2026-44573",
+                    "score": 0.00943,
+                    "percentile": 0.62823,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -2078,7 +2104,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 },
                 "cve_status": [
                   {
-                    "cve": "CVE-2026-27980",
+                    "cve": "CVE-2026-44573",
                     "nvd": "fetched",
                     "kev": "fetched",
                     "epss": "fetched"
@@ -2255,15 +2281,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-44579",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-44579",
-                    "score": 0.00829,
-                    "percentile": 0.58926,
-                    "date": "2026-12-07"
+                    "score": 0.00862,
+                    "percentile": 0.60363,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -2288,40 +2314,40 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               }
             },
             {
-              "id": "GHSA-36qx-fr4f-26g5",
+              "id": "GHSA-3x4c-7xq6-9pq8",
               "ids": [
-                "GHSA-36qx-fr4f-26g5",
-                "npm-advisory:1118962"
+                "GHSA-3x4c-7xq6-9pq8",
+                "npm-advisory:1114940"
               ],
-              "severity": "high",
+              "severity": "moderate",
               "cwe": [
-                "CWE-863"
+                "CWE-400"
               ],
-              "title": "Next.js has a Middleware / Proxy bypass in Pages Router applications using i18n",
-              "url": "https://github.com/advisories/GHSA-36qx-fr4f-26g5",
-              "affected": "&gt;=12.2.0 &lt;15.5.16",
-              "patched": "&gt;=15.5.16",
+              "title": "Next.js: Unbounded next/image disk cache growth can exhaust storage",
+              "url": "https://github.com/advisories/GHSA-3x4c-7xq6-9pq8",
+              "affected": "&gt;=10.0.0 &lt;15.5.14",
+              "patched": "&gt;=15.5.14",
               "source": "pnpm",
               "enrichment": {
                 "aliases": [
-                  "CVE-2026-44573"
+                  "CVE-2026-27980"
                 ],
                 "osv": {
-                  "id": "GHSA-36qx-fr4f-26g5",
+                  "id": "GHSA-3x4c-7xq6-9pq8",
                   "mechanism": {
-                    "text": "### Impact Applications using the Pages Router with `i18n` configured and middleware/proxy-based authorization can allow unauthorized access to protected page data through locale-less `[local path]&lt;buildId&gt;/&lt;page&gt;.json` requests. In affected configurations, middleware does not run for the unprefixed data route, allowing an attacker to retrieve SSR JSON for protected pages without passing the intended authorization checks. ### Fix The matcher logic was updated to perform the same match as it would on a non-i18n data route. ### Workarounds If you cannot upgrade immediately, enforce authorization in the page's server-side data path instead of relying solely on middleware.",
+                    "text": "## Summary The default Next.js image optimization disk cache (`[local path] did not have a configurable upper bound, allowing unbounded cache growth. ## Impact An attacker could generate many unique image-optimization variants and exhaust disk space, causing denial of service. Note that this does not impact platforms that have their own image optimization capabilities, such as Vercel. ## Patches Fixed by adding an LRU-backed disk cache with `images.maximumDiskCacheSize`, including eviction of least-recently-used entries when the limit is exceeded. Setting `maximumDiskCacheSize: 0` disables disk caching. ## Workarounds If upgrade is not immediately possible: - Periodically clean `.next/cache/images`. - Reduce variant cardinality (e.g., tighten values for `images.localPatterns`, `images.remotePatterns`, and `images.qualities`)",
                     "source_field": "details"
                   },
                   "cwe": [
-                    "CWE-863"
+                    "CWE-400"
                   ],
-                  "severity": "HIGH",
+                  "severity": "MODERATE",
                   "cvss": [
                     {
-                      "version": "3.1",
-                      "base_score": 7.5,
-                      "severity": "high",
-                      "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+                      "version": "4.0",
+                      "base_score": 6.9,
+                      "severity": "medium",
+                      "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N",
                       "source": "osv"
                     }
                   ],
@@ -2334,10 +2360,10 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                           "type": "SEMVER",
                           "events": [
                             {
-                              "introduced": "12.2.0"
+                              "introduced": "16.0.0-beta.0"
                             },
                             {
-                              "fixed": "15.5.16"
+                              "fixed": "16.1.7"
                             }
                           ]
                         }
@@ -2351,10 +2377,10 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                           "type": "SEMVER",
                           "events": [
                             {
-                              "introduced": "16.0.0"
+                              "introduced": "10.0.0"
                             },
                             {
-                              "fixed": "16.2.5"
+                              "fixed": "15.5.14"
                             }
                           ]
                         }
@@ -2363,102 +2389,93 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   ],
                   "references": [
                     {
-                      "url": "https://github.com/vercel/next.js/security/advisories/GHSA-36qx-fr4f-26g5",
+                      "url": "https://github.com/vercel/next.js/security/advisories/GHSA-3x4c-7xq6-9pq8",
                       "type": "WEB"
                     },
                     {
-                      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-44573",
+                      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-27980",
                       "type": "ADVISORY"
+                    },
+                    {
+                      "url": "https://github.com/vercel/next.js/commit/39eb8e0ac498b48855a0430fbf4c22276a73b4bd",
+                      "type": "WEB"
                     },
                     {
                       "url": "https://github.com/vercel/next.js",
                       "type": "PACKAGE"
                     },
                     {
-                      "url": "https://github.com/vercel/next.js/releases/tag/v15.5.16",
-                      "type": "WEB"
-                    },
-                    {
-                      "url": "https://github.com/vercel/next.js/releases/tag/v16.2.5",
+                      "url": "https://github.com/vercel/next.js/releases/tag/v16.1.7",
                       "type": "WEB"
                     }
                   ]
                 },
                 "nvd": [
                   {
-                    "cve": "CVE-2026-44573",
-                    "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-44573",
-                    "analysis_status": "Modified",
-                    "published": "2026-05-13T17:16:22.627",
-                    "last_modified": "2026-10-26T17:10:03.270",
+                    "cve": "CVE-2026-27980",
+                    "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-27980",
+                    "analysis_status": "Analyzed",
+                    "published": "2026-03-18T01:16:04.957",
+                    "last_modified": "2026-06-17T10:28:00.700",
                     "mechanism": {
-                      "text": "Next.js is a React framework for building full-stack web applications. From 12.2.0 to before 15.5.16 and 16.2.5, Applications using the Pages Router with i18n configured and middleware/proxy-based authorization can allow unauthorized access to protected page data through locale-less [local path]&lt;buildId&gt;/&lt;page&gt;.json requests. In affected configurations, middleware does not run for the unprefixed data route, allowing an attacker to retrieve SSR JSON for protected pages without passing the intended authorization checks. This vulnerability is fixed in 15.5.16 and 16.2.5.",
+                      "text": "Next.js is a React framework for building full-stack web applications. Starting in version 10.0.0 and prior to version 16.1.7, the default Next.js image optimization disk cache (`[local path] did not have a configurable upper bound, allowing unbounded cache growth. An attacker could generate many unique image-optimization variants and exhaust disk space, causing denial of service. This is fixed in version 16.1.7 by adding an LRU-backed disk cache with `images.maximumDiskCacheSize`, including eviction of least-recently-used entries when the limit is exceeded. Setting `maximumDiskCacheSize: 0` disables disk caching. If upgrading is not immediately possible, periodically clean `.next/cache/images` and/or reduce variant cardinality (e.g., tighten values for `images.localPatterns`, `images.remotePatterns`, and `images.qualities`).",
                       "source_field": "descriptions[lang=en].value"
                     },
                     "cwe": [
-                      "CWE-551",
-                      "CWE-863"
+                      "CWE-400"
                     ],
                     "cvss": [
                       {
                         "version": "3.1",
                         "base_score": 7.5,
                         "severity": "HIGH",
-                        "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
-                        "source": "security-advisories@github.com"
+                        "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+                        "source": "nvd@nist.gov"
                       },
                       {
-                        "version": "3.1",
-                        "base_score": 7.5,
-                        "severity": "HIGH",
-                        "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
-                        "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+                        "version": "4.0",
+                        "base_score": 6.9,
+                        "severity": "MEDIUM",
+                        "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N/E:X/CR:X/IR:X/AR:X/MAV:X/MAC:X/MAT:X/MPR:X/MUI:X/MVC:X/MVI:X/MVA:X/MSC:X/MSI:X/MSA:X/S:X/AU:X/R:X/V:X/RE:X/U:X",
+                        "source": "security-advisories@github.com"
                       }
                     ],
                     "references": [
                       {
-                        "url": "https://github.com/vercel/next.js/security/advisories/GHSA-36qx-fr4f-26g5",
+                        "url": "https://github.com/vercel/next.js/commit/39eb8e0ac498b48855a0430fbf4c22276a73b4bd",
                         "tags": [
-                          "Vendor Advisory"
+                          "Patch"
                         ]
                       },
                       {
-                        "url": "https://access.redhat.com/errata/RHSA-2026:34608"
+                        "url": "https://github.com/vercel/next.js/releases/tag/v16.1.7",
+                        "tags": [
+                          "Release Notes"
+                        ]
                       },
                       {
-                        "url": "https://access.redhat.com/errata/RHSA-2026:37272"
-                      },
-                      {
-                        "url": "https://access.redhat.com/errata/RHSA-2026:40974"
-                      },
-                      {
-                        "url": "https://access.redhat.com/errata/RHSA-2026:54435"
-                      },
-                      {
-                        "url": "https://access.redhat.com/security/cve/CVE-2026-44573"
-                      },
-                      {
-                        "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2477199"
-                      },
-                      {
-                        "url": "https://security.access.redhat.com/data/csaf/v2/vex/2026/cve-2026-44573.json"
+                        "url": "https://github.com/vercel/next.js/security/advisories/GHSA-3x4c-7xq6-9pq8",
+                        "tags": [
+                          "Mitigation",
+                          "Vendor Advisory"
+                        ]
                       }
                     ]
                   }
                 ],
                 "kev": [
                   {
-                    "cve": "CVE-2026-44573",
+                    "cve": "CVE-2026-27980",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
-                    "cve": "CVE-2026-44573",
-                    "score": 0.00796,
-                    "percentile": 0.57904,
-                    "date": "2026-12-07"
+                    "cve": "CVE-2026-27980",
+                    "score": 0.00855,
+                    "percentile": 0.60157,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -2469,7 +2486,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 },
                 "cve_status": [
                   {
-                    "cve": "CVE-2026-44573",
+                    "cve": "CVE-2026-27980",
                     "nvd": "fetched",
                     "kev": "fetched",
                     "epss": "fetched"
@@ -2633,15 +2650,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2025-59471",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2025-59471",
                     "score": 0.00487,
-                    "percentile": 0.43623,
-                    "date": "2026-12-07"
+                    "percentile": 0.435,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -3504,15 +3521,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-119347",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-119347",
                     "score": 0.00444,
-                    "percentile": 0.40405,
-                    "date": "2026-12-07"
+                    "percentile": 0.40202,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -3708,15 +3725,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-64649",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-64649",
                     "score": 0.01065,
-                    "percentile": 0.659,
-                    "date": "2026-12-07"
+                    "percentile": 0.66478,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -3906,15 +3923,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-29057",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-29057",
-                    "score": 0.00496,
-                    "percentile": 0.44198,
-                    "date": "2026-12-07"
+                    "score": 0.00488,
+                    "percentile": 0.43576,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -4096,15 +4113,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-119348",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-119348",
                     "score": 0.00479,
-                    "percentile": 0.43027,
-                    "date": "2026-12-07"
+                    "percentile": 0.42875,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -4284,15 +4301,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2025-57752",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2025-57752",
                     "score": 0.00402,
-                    "percentile": 0.36592,
-                    "date": "2026-12-07"
+                    "percentile": 0.36336,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -4489,15 +4506,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-64645",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-64645",
-                    "score": 0.00925,
-                    "percentile": 0.61754,
-                    "date": "2026-12-07"
+                    "score": 0.00851,
+                    "percentile": 0.60046,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -4656,15 +4673,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-44580",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-44580",
-                    "score": 0.00223,
-                    "percentile": 0.1374,
-                    "date": "2026-12-07"
+                    "score": 0.00232,
+                    "percentile": 0.14608,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -4849,15 +4866,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-119346",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-119346",
                     "score": 0.00409,
-                    "percentile": 0.37227,
-                    "date": "2026-12-07"
+                    "percentile": 0.36959,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -5044,15 +5061,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-44577",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-44577",
-                    "score": 0.00739,
-                    "percentile": 0.56019,
-                    "date": "2026-12-07"
+                    "score": 0.00767,
+                    "percentile": 0.57352,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -5218,15 +5235,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-44572",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-44572",
-                    "score": 0.00298,
-                    "percentile": 0.24123,
-                    "date": "2026-12-07"
+                    "score": 0.0031,
+                    "percentile": 0.25268,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -5422,15 +5439,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-64647",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-64647",
-                    "score": 0.00388,
-                    "percentile": 0.35083,
-                    "date": "2026-12-07"
+                    "score": 0.00357,
+                    "percentile": 0.31141,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -5625,15 +5642,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-64648",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-64648",
-                    "score": 0.00372,
-                    "percentile": 0.33143,
-                    "date": "2026-12-07"
+                    "score": 0.00342,
+                    "percentile": 0.29314,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -5791,15 +5808,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-44576",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-44576",
-                    "score": 0.00295,
-                    "percentile": 0.2368,
-                    "date": "2026-12-07"
+                    "score": 0.00306,
+                    "percentile": 0.24807,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -5966,15 +5983,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2024-56332",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2024-56332",
                     "score": 0.00802,
-                    "percentile": 0.58092,
-                    "date": "2026-12-07"
+                    "percentile": 0.58476,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -6169,15 +6186,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-64643",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-64643",
                     "score": 0.00656,
-                    "percentile": 0.52905,
-                    "date": "2026-12-07"
+                    "percentile": 0.53062,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -6372,15 +6389,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-64646",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-64646",
                     "score": 0.00531,
-                    "percentile": 0.46413,
-                    "date": "2026-12-07"
+                    "percentile": 0.4638,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -6584,15 +6601,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-94543",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-94543",
                     "score": 0.00506,
-                    "percentile": 0.4485,
-                    "date": "2026-12-07"
+                    "percentile": 0.44772,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -7023,15 +7040,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-94484",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-94484",
                     "score": 0.00244,
-                    "percentile": 0.16669,
-                    "date": "2026-12-07"
+                    "percentile": 0.16322,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -7190,15 +7207,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-44581",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-44581",
-                    "score": 0.00226,
-                    "percentile": 0.14133,
-                    "date": "2026-12-07"
+                    "score": 0.0023,
+                    "percentile": 0.14389,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -7372,15 +7389,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2025-55173",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2025-55173",
                     "score": 0.00696,
-                    "percentile": 0.54507,
-                    "date": "2026-12-07"
+                    "percentile": 0.54751,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -7547,15 +7564,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2025-48068",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2025-48068",
                     "score": 0.00256,
-                    "percentile": 0.18345,
-                    "date": "2026-12-07"
+                    "percentile": 0.1799,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -7715,15 +7732,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2025-32421",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2025-32421",
                     "score": 0.00836,
-                    "percentile": 0.59115,
-                    "date": "2026-12-07"
+                    "percentile": 0.59547,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -7882,15 +7899,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-44582",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-44582",
-                    "score": 0.00215,
-                    "percentile": 0.12529,
-                    "date": "2026-12-07"
+                    "score": 0.00223,
+                    "percentile": 0.13382,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -8348,7 +8365,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                     "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-29927",
                     "analysis_status": "Analyzed",
                     "published": "2025-03-21T15:15:42.660",
-                    "last_modified": "2026-06-17T09:05:53.640",
+                    "last_modified": "2026-12-17T15:21:11.467",
                     "mechanism": {
                       "text": "Next.js is a React framework for building full-stack web applications. Starting in version 1.11.4 and prior to versions 12.3.5, 13.5.9, 14.2.25, and 15.2.3, it is possible to bypass authorization checks within a Next.js application, if the authorization check occurs in middleware. If patching to a safe version is infeasible, it is recommend that you prevent external user requests which contain the x-middleware-subrequest header from reaching your Next.js application. This vulnerability is fixed in 12.3.5, 13.5.9, 14.2.25, and 15.2.3.",
                       "source_field": "descriptions[lang=en].value"
@@ -8415,6 +8432,18 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                         "tags": [
                           "Third Party Advisory"
                         ]
+                      },
+                      {
+                        "url": "https://csirt.regione.toscana.it/impiego-di-agenti-di-ia-in-campagne-di-compromissione-automatizzate-bl01-261123-csirt-ita/",
+                        "tags": [
+                          "Third Party Advisory"
+                        ]
+                      },
+                      {
+                        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2025-29927",
+                        "tags": [
+                          "US Government Resource"
+                        ]
                       }
                     ]
                   }
@@ -8422,16 +8451,20 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 "kev": [
                   {
                     "cve": "CVE-2025-29927",
-                    "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "listed": true,
+                    "catalog_version": "2026.12.18",
+                    "date_added": "2026-12-16",
+                    "due_date": "2026-12-19",
+                    "ransomware_use": "Unknown",
+                    "required_action": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable."
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2025-29927",
-                    "score": 0.99225,
-                    "percentile": 0.99936,
-                    "date": "2026-12-07"
+                    "score": 0.99705,
+                    "percentile": 0.99951,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -8606,15 +8639,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-75604",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-75604",
                     "score": 0.30478,
-                    "percentile": 0.98284,
-                    "date": "2026-12-07"
+                    "percentile": 0.98317,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -8801,15 +8834,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-44578",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-44578",
                     "score": 0.35539,
-                    "percentile": 0.98502,
-                    "date": "2026-12-07"
+                    "percentile": 0.98532,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -8987,15 +9020,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2025-57822",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2025-57822",
                     "score": 0.02848,
-                    "percentile": 0.87192,
-                    "date": "2026-12-07"
+                    "percentile": 0.87447,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -9152,15 +9185,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-94482",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-94482",
-                    "score": 0.00394,
-                    "percentile": 0.35737,
-                    "date": "2026-12-07"
+                    "score": 0.00544,
+                    "percentile": 0.47176,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -9340,15 +9373,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2024-34351",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2024-34351",
                     "score": 0.05453,
-                    "percentile": 0.92979,
-                    "date": "2026-12-07"
+                    "percentile": 0.93133,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -9498,15 +9531,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2024-51479",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2024-51479",
                     "score": 0.03995,
-                    "percentile": 0.90857,
-                    "date": "2026-12-07"
+                    "percentile": 0.9105,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -9669,15 +9702,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2023-46298",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2023-46298",
                     "score": 0.01608,
-                    "percentile": 0.76826,
-                    "date": "2026-12-07"
+                    "percentile": 0.77262,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -9873,15 +9906,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-64641",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-64641",
                     "score": 0.01375,
-                    "percentile": 0.73054,
-                    "date": "2026-12-07"
+                    "percentile": 0.73546,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -10028,15 +10061,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2024-34350",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2024-34350",
                     "score": 0.0119,
-                    "percentile": 0.69063,
-                    "date": "2026-12-07"
+                    "percentile": 0.69585,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -10048,192 +10081,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 "cve_status": [
                   {
                     "cve": "CVE-2024-34350",
-                    "nvd": "fetched",
-                    "kev": "fetched",
-                    "epss": "fetched"
-                  }
-                ]
-              },
-              "ordering": {
-                "score": 7.5,
-                "source": "nvd_cvss_3.1",
-                "band": "high"
-              }
-            },
-            {
-              "id": "GHSA-3x4c-7xq6-9pq8",
-              "ids": [
-                "GHSA-3x4c-7xq6-9pq8",
-                "npm-advisory:1114940"
-              ],
-              "severity": "moderate",
-              "cwe": [
-                "CWE-400"
-              ],
-              "title": "Next.js: Unbounded next/image disk cache growth can exhaust storage",
-              "url": "https://github.com/advisories/GHSA-3x4c-7xq6-9pq8",
-              "affected": "&gt;=10.0.0 &lt;15.5.14",
-              "patched": "&gt;=15.5.14",
-              "source": "pnpm",
-              "enrichment": {
-                "aliases": [
-                  "CVE-2026-27980"
-                ],
-                "osv": {
-                  "id": "GHSA-3x4c-7xq6-9pq8",
-                  "mechanism": {
-                    "text": "## Summary The default Next.js image optimization disk cache (`[local path] did not have a configurable upper bound, allowing unbounded cache growth. ## Impact An attacker could generate many unique image-optimization variants and exhaust disk space, causing denial of service. Note that this does not impact platforms that have their own image optimization capabilities, such as Vercel. ## Patches Fixed by adding an LRU-backed disk cache with `images.maximumDiskCacheSize`, including eviction of least-recently-used entries when the limit is exceeded. Setting `maximumDiskCacheSize: 0` disables disk caching. ## Workarounds If upgrade is not immediately possible: - Periodically clean `.next/cache/images`. - Reduce variant cardinality (e.g., tighten values for `images.localPatterns`, `images.remotePatterns`, and `images.qualities`)",
-                    "source_field": "details"
-                  },
-                  "cwe": [
-                    "CWE-400"
-                  ],
-                  "severity": "MODERATE",
-                  "cvss": [
-                    {
-                      "version": "4.0",
-                      "base_score": 6.9,
-                      "severity": "medium",
-                      "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N",
-                      "source": "osv"
-                    }
-                  ],
-                  "affected": [
-                    {
-                      "ecosystem": "npm",
-                      "package": "next",
-                      "ranges": [
-                        {
-                          "type": "SEMVER",
-                          "events": [
-                            {
-                              "introduced": "16.0.0-beta.0"
-                            },
-                            {
-                              "fixed": "16.1.7"
-                            }
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "ecosystem": "npm",
-                      "package": "next",
-                      "ranges": [
-                        {
-                          "type": "SEMVER",
-                          "events": [
-                            {
-                              "introduced": "10.0.0"
-                            },
-                            {
-                              "fixed": "15.5.14"
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ],
-                  "references": [
-                    {
-                      "url": "https://github.com/vercel/next.js/security/advisories/GHSA-3x4c-7xq6-9pq8",
-                      "type": "WEB"
-                    },
-                    {
-                      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-27980",
-                      "type": "ADVISORY"
-                    },
-                    {
-                      "url": "https://github.com/vercel/next.js/commit/39eb8e0ac498b48855a0430fbf4c22276a73b4bd",
-                      "type": "WEB"
-                    },
-                    {
-                      "url": "https://github.com/vercel/next.js",
-                      "type": "PACKAGE"
-                    },
-                    {
-                      "url": "https://github.com/vercel/next.js/releases/tag/v16.1.7",
-                      "type": "WEB"
-                    }
-                  ]
-                },
-                "nvd": [
-                  {
-                    "cve": "CVE-2026-27980",
-                    "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-27980",
-                    "analysis_status": "Analyzed",
-                    "published": "2026-03-18T01:16:04.957",
-                    "last_modified": "2026-06-17T10:28:00.700",
-                    "mechanism": {
-                      "text": "Next.js is a React framework for building full-stack web applications. Starting in version 10.0.0 and prior to version 16.1.7, the default Next.js image optimization disk cache (`[local path] did not have a configurable upper bound, allowing unbounded cache growth. An attacker could generate many unique image-optimization variants and exhaust disk space, causing denial of service. This is fixed in version 16.1.7 by adding an LRU-backed disk cache with `images.maximumDiskCacheSize`, including eviction of least-recently-used entries when the limit is exceeded. Setting `maximumDiskCacheSize: 0` disables disk caching. If upgrading is not immediately possible, periodically clean `.next/cache/images` and/or reduce variant cardinality (e.g., tighten values for `images.localPatterns`, `images.remotePatterns`, and `images.qualities`).",
-                      "source_field": "descriptions[lang=en].value"
-                    },
-                    "cwe": [
-                      "CWE-400"
-                    ],
-                    "cvss": [
-                      {
-                        "version": "3.1",
-                        "base_score": 7.5,
-                        "severity": "HIGH",
-                        "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
-                        "source": "nvd@nist.gov"
-                      },
-                      {
-                        "version": "4.0",
-                        "base_score": 6.9,
-                        "severity": "MEDIUM",
-                        "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N/E:X/CR:X/IR:X/AR:X/MAV:X/MAC:X/MAT:X/MPR:X/MUI:X/MVC:X/MVI:X/MVA:X/MSC:X/MSI:X/MSA:X/S:X/AU:X/R:X/V:X/RE:X/U:X",
-                        "source": "security-advisories@github.com"
-                      }
-                    ],
-                    "references": [
-                      {
-                        "url": "https://github.com/vercel/next.js/commit/39eb8e0ac498b48855a0430fbf4c22276a73b4bd",
-                        "tags": [
-                          "Patch"
-                        ]
-                      },
-                      {
-                        "url": "https://github.com/vercel/next.js/releases/tag/v16.1.7",
-                        "tags": [
-                          "Release Notes"
-                        ]
-                      },
-                      {
-                        "url": "https://github.com/vercel/next.js/security/advisories/GHSA-3x4c-7xq6-9pq8",
-                        "tags": [
-                          "Mitigation",
-                          "Vendor Advisory"
-                        ]
-                      }
-                    ]
-                  }
-                ],
-                "kev": [
-                  {
-                    "cve": "CVE-2026-27980",
-                    "listed": false,
-                    "catalog_version": "2026.12.07"
-                  }
-                ],
-                "epss": [
-                  {
-                    "cve": "CVE-2026-27980",
-                    "score": 0.00867,
-                    "percentile": 0.60087,
-                    "date": "2026-12-07"
-                  }
-                ],
-                "status": {
-                  "osv": "fetched",
-                  "nvd": "fetched",
-                  "kev": "fetched",
-                  "epss": "fetched"
-                },
-                "cve_status": [
-                  {
-                    "cve": "CVE-2026-27980",
                     "nvd": "fetched",
                     "kev": "fetched",
                     "epss": "fetched"
@@ -10409,15 +10256,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-44573",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-44573",
-                    "score": 0.00796,
-                    "percentile": 0.57904,
-                    "date": "2026-12-07"
+                    "score": 0.00943,
+                    "percentile": 0.62823,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -10429,6 +10276,192 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 "cve_status": [
                   {
                     "cve": "CVE-2026-44573",
+                    "nvd": "fetched",
+                    "kev": "fetched",
+                    "epss": "fetched"
+                  }
+                ]
+              },
+              "ordering": {
+                "score": 7.5,
+                "source": "nvd_cvss_3.1",
+                "band": "high"
+              }
+            },
+            {
+              "id": "GHSA-3x4c-7xq6-9pq8",
+              "ids": [
+                "GHSA-3x4c-7xq6-9pq8",
+                "npm-advisory:1114940"
+              ],
+              "severity": "moderate",
+              "cwe": [
+                "CWE-400"
+              ],
+              "title": "Next.js: Unbounded next/image disk cache growth can exhaust storage",
+              "url": "https://github.com/advisories/GHSA-3x4c-7xq6-9pq8",
+              "affected": "&gt;=10.0.0 &lt;15.5.14",
+              "patched": "&gt;=15.5.14",
+              "source": "pnpm",
+              "enrichment": {
+                "aliases": [
+                  "CVE-2026-27980"
+                ],
+                "osv": {
+                  "id": "GHSA-3x4c-7xq6-9pq8",
+                  "mechanism": {
+                    "text": "## Summary The default Next.js image optimization disk cache (`[local path] did not have a configurable upper bound, allowing unbounded cache growth. ## Impact An attacker could generate many unique image-optimization variants and exhaust disk space, causing denial of service. Note that this does not impact platforms that have their own image optimization capabilities, such as Vercel. ## Patches Fixed by adding an LRU-backed disk cache with `images.maximumDiskCacheSize`, including eviction of least-recently-used entries when the limit is exceeded. Setting `maximumDiskCacheSize: 0` disables disk caching. ## Workarounds If upgrade is not immediately possible: - Periodically clean `.next/cache/images`. - Reduce variant cardinality (e.g., tighten values for `images.localPatterns`, `images.remotePatterns`, and `images.qualities`)",
+                    "source_field": "details"
+                  },
+                  "cwe": [
+                    "CWE-400"
+                  ],
+                  "severity": "MODERATE",
+                  "cvss": [
+                    {
+                      "version": "4.0",
+                      "base_score": 6.9,
+                      "severity": "medium",
+                      "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N",
+                      "source": "osv"
+                    }
+                  ],
+                  "affected": [
+                    {
+                      "ecosystem": "npm",
+                      "package": "next",
+                      "ranges": [
+                        {
+                          "type": "SEMVER",
+                          "events": [
+                            {
+                              "introduced": "16.0.0-beta.0"
+                            },
+                            {
+                              "fixed": "16.1.7"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "ecosystem": "npm",
+                      "package": "next",
+                      "ranges": [
+                        {
+                          "type": "SEMVER",
+                          "events": [
+                            {
+                              "introduced": "10.0.0"
+                            },
+                            {
+                              "fixed": "15.5.14"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "references": [
+                    {
+                      "url": "https://github.com/vercel/next.js/security/advisories/GHSA-3x4c-7xq6-9pq8",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-27980",
+                      "type": "ADVISORY"
+                    },
+                    {
+                      "url": "https://github.com/vercel/next.js/commit/39eb8e0ac498b48855a0430fbf4c22276a73b4bd",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/vercel/next.js",
+                      "type": "PACKAGE"
+                    },
+                    {
+                      "url": "https://github.com/vercel/next.js/releases/tag/v16.1.7",
+                      "type": "WEB"
+                    }
+                  ]
+                },
+                "nvd": [
+                  {
+                    "cve": "CVE-2026-27980",
+                    "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-27980",
+                    "analysis_status": "Analyzed",
+                    "published": "2026-03-18T01:16:04.957",
+                    "last_modified": "2026-06-17T10:28:00.700",
+                    "mechanism": {
+                      "text": "Next.js is a React framework for building full-stack web applications. Starting in version 10.0.0 and prior to version 16.1.7, the default Next.js image optimization disk cache (`[local path] did not have a configurable upper bound, allowing unbounded cache growth. An attacker could generate many unique image-optimization variants and exhaust disk space, causing denial of service. This is fixed in version 16.1.7 by adding an LRU-backed disk cache with `images.maximumDiskCacheSize`, including eviction of least-recently-used entries when the limit is exceeded. Setting `maximumDiskCacheSize: 0` disables disk caching. If upgrading is not immediately possible, periodically clean `.next/cache/images` and/or reduce variant cardinality (e.g., tighten values for `images.localPatterns`, `images.remotePatterns`, and `images.qualities`).",
+                      "source_field": "descriptions[lang=en].value"
+                    },
+                    "cwe": [
+                      "CWE-400"
+                    ],
+                    "cvss": [
+                      {
+                        "version": "3.1",
+                        "base_score": 7.5,
+                        "severity": "HIGH",
+                        "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+                        "source": "nvd@nist.gov"
+                      },
+                      {
+                        "version": "4.0",
+                        "base_score": 6.9,
+                        "severity": "MEDIUM",
+                        "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N/E:X/CR:X/IR:X/AR:X/MAV:X/MAC:X/MAT:X/MPR:X/MUI:X/MVC:X/MVI:X/MVA:X/MSC:X/MSI:X/MSA:X/S:X/AU:X/R:X/V:X/RE:X/U:X",
+                        "source": "security-advisories@github.com"
+                      }
+                    ],
+                    "references": [
+                      {
+                        "url": "https://github.com/vercel/next.js/commit/39eb8e0ac498b48855a0430fbf4c22276a73b4bd",
+                        "tags": [
+                          "Patch"
+                        ]
+                      },
+                      {
+                        "url": "https://github.com/vercel/next.js/releases/tag/v16.1.7",
+                        "tags": [
+                          "Release Notes"
+                        ]
+                      },
+                      {
+                        "url": "https://github.com/vercel/next.js/security/advisories/GHSA-3x4c-7xq6-9pq8",
+                        "tags": [
+                          "Mitigation",
+                          "Vendor Advisory"
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "kev": [
+                  {
+                    "cve": "CVE-2026-27980",
+                    "listed": false,
+                    "catalog_version": "2026.12.18"
+                  }
+                ],
+                "epss": [
+                  {
+                    "cve": "CVE-2026-27980",
+                    "score": 0.00855,
+                    "percentile": 0.60157,
+                    "date": "2026-12-20"
+                  }
+                ],
+                "status": {
+                  "osv": "fetched",
+                  "nvd": "fetched",
+                  "kev": "fetched",
+                  "epss": "fetched"
+                },
+                "cve_status": [
+                  {
+                    "cve": "CVE-2026-27980",
                     "nvd": "fetched",
                     "kev": "fetched",
                     "epss": "fetched"
@@ -10574,15 +10607,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2024-47831",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2024-47831",
                     "score": 0.00732,
-                    "percentile": 0.55792,
-                    "date": "2026-12-07"
+                    "percentile": 0.56111,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -10728,15 +10761,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2024-39693",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2024-39693",
                     "score": 0.00494,
-                    "percentile": 0.44087,
-                    "date": "2026-12-07"
+                    "percentile": 0.43974,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -10911,15 +10944,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2025-59471",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2025-59471",
                     "score": 0.00487,
-                    "percentile": 0.43623,
-                    "date": "2026-12-07"
+                    "percentile": 0.435,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -12046,15 +12079,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-29057",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-29057",
-                    "score": 0.00496,
-                    "percentile": 0.44198,
-                    "date": "2026-12-07"
+                    "score": 0.00488,
+                    "percentile": 0.43576,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -12236,15 +12269,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-119348",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-119348",
                     "score": 0.00479,
-                    "percentile": 0.43027,
-                    "date": "2026-12-07"
+                    "percentile": 0.42875,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -12424,15 +12457,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2025-57752",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2025-57752",
                     "score": 0.00402,
-                    "percentile": 0.36592,
-                    "date": "2026-12-07"
+                    "percentile": 0.36336,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -12629,15 +12662,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-64645",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-64645",
-                    "score": 0.00925,
-                    "percentile": 0.61754,
-                    "date": "2026-12-07"
+                    "score": 0.00851,
+                    "percentile": 0.60046,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -12796,15 +12829,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-44580",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-44580",
-                    "score": 0.00223,
-                    "percentile": 0.1374,
-                    "date": "2026-12-07"
+                    "score": 0.00232,
+                    "percentile": 0.14608,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -12991,15 +13024,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-44577",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-44577",
-                    "score": 0.00739,
-                    "percentile": 0.56019,
-                    "date": "2026-12-07"
+                    "score": 0.00767,
+                    "percentile": 0.57352,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -13165,15 +13198,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-44572",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-44572",
-                    "score": 0.00298,
-                    "percentile": 0.24123,
-                    "date": "2026-12-07"
+                    "score": 0.0031,
+                    "percentile": 0.25268,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -13369,15 +13402,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-64647",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-64647",
-                    "score": 0.00388,
-                    "percentile": 0.35083,
-                    "date": "2026-12-07"
+                    "score": 0.00357,
+                    "percentile": 0.31141,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -13572,15 +13605,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-64648",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-64648",
-                    "score": 0.00372,
-                    "percentile": 0.33143,
-                    "date": "2026-12-07"
+                    "score": 0.00342,
+                    "percentile": 0.29314,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -13747,15 +13780,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2024-56332",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2024-56332",
                     "score": 0.00802,
-                    "percentile": 0.58092,
-                    "date": "2026-12-07"
+                    "percentile": 0.58476,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -13950,15 +13983,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-64643",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-64643",
                     "score": 0.00656,
-                    "percentile": 0.52905,
-                    "date": "2026-12-07"
+                    "percentile": 0.53062,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -14153,15 +14186,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-64646",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-64646",
                     "score": 0.00531,
-                    "percentile": 0.46413,
-                    "date": "2026-12-07"
+                    "percentile": 0.4638,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -14320,15 +14353,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-44581",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-44581",
-                    "score": 0.00226,
-                    "percentile": 0.14133,
-                    "date": "2026-12-07"
+                    "score": 0.0023,
+                    "percentile": 0.14389,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -14502,15 +14535,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2025-55173",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2025-55173",
                     "score": 0.00696,
-                    "percentile": 0.54507,
-                    "date": "2026-12-07"
+                    "percentile": 0.54751,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -14677,15 +14710,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2025-48068",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2025-48068",
                     "score": 0.00256,
-                    "percentile": 0.18345,
-                    "date": "2026-12-07"
+                    "percentile": 0.1799,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -14845,15 +14878,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2025-32421",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2025-32421",
                     "score": 0.00836,
-                    "percentile": 0.59115,
-                    "date": "2026-12-07"
+                    "percentile": 0.59547,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -15012,15 +15045,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-44582",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-44582",
-                    "score": 0.00215,
-                    "percentile": 0.12529,
-                    "date": "2026-12-07"
+                    "score": 0.00223,
+                    "percentile": 0.13382,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -15228,9 +15261,9 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-137199",
                     "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-137199",
-                    "analysis_status": "Received",
+                    "analysis_status": "Awaiting Analysis",
                     "published": "2026-11-30T21:17:25.533",
-                    "last_modified": "2026-12-01T20:18:49.763",
+                    "last_modified": "2026-12-18T21:55:18.980",
                     "mechanism": {
                       "text": "cross-spawn is a cross-platform solution for Node.js spawn and spawnSync. Prior to 6.0.7 and 7.1.0, Windows applications that pass untrusted arguments to commands routed through cmd.exe can be vulnerable because cross-spawn did not account for the second cmd.exe parse performed when a batch file outside node_modules/.bin forwards its arguments. A crafted argument could break out of its quotes and execute arbitrary commands through npm.cmd, globally installed package shims, or user batch files. Trailing dots or spaces could bypass batch-file detection. A percent-delimited variable in an argument could be expanded when an environment variable with the same name followed by a caret existed, and an exclamation-delimited variable could be expanded when delayed expansion was enabled in the registry. Other platforms and the intentionally unescaped options.shell mode are not affected. This issue is fixed in versions 6.0.7 and 7.1.0.",
                       "source_field": "descriptions[lang=en].value"
@@ -15279,15 +15312,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-137199",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-137199",
                     "score": 0.01091,
-                    "percentile": 0.66633,
-                    "date": "2026-12-07"
+                    "percentile": 0.6715,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -15443,9 +15476,9 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-137198",
                     "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-137198",
-                    "analysis_status": "Received",
+                    "analysis_status": "Awaiting Analysis",
                     "published": "2026-11-30T21:17:25.383",
-                    "last_modified": "2026-12-01T14:18:13.317",
+                    "last_modified": "2026-12-18T21:55:18.980",
                     "mechanism": {
                       "text": "cross-spawn is a cross-platform solution for Node.js spawn and spawnSync. From 6.0.6 until 6.0.7 and from 7.0.4 until 7.1.0, Windows applications that pass untrusted arguments to commands routed through cmd.exe can be vulnerable because cross-spawn did not correctly double runs of backslashes before a double quote or at the end of an argument. Two or more backslashes could escape the argument's closing quote, allowing attacker-controlled text to become extra arguments or consume following arguments. The caller may not detect the injection when the target accepts the resulting arguments and exits successfully, while a target that rejects an unexpected argument can fail instead. The affected command class includes npm cmd-shims in node_modules/.bin. This can change a target program's operation, although it does not by itself execute a second command and does not affect other platforms. This issue is fixed in versions 6.0.7 and 7.1.0.",
                       "source_field": "descriptions[lang=en].value"
@@ -15491,15 +15524,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-137198",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-137198",
                     "score": 0.00904,
-                    "percentile": 0.61121,
-                    "date": "2026-12-07"
+                    "percentile": 0.6159,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -15640,9 +15673,9 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-137197",
                     "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-137197",
-                    "analysis_status": "Received",
+                    "analysis_status": "Awaiting Analysis",
                     "published": "2026-11-30T21:17:25.223",
-                    "last_modified": "2026-12-01T14:18:13.147",
+                    "last_modified": "2026-12-18T21:55:18.980",
                     "mechanism": {
                       "text": "cross-spawn is a cross-platform solution for Node.js spawn and spawnSync. Prior to 6.0.8 and 7.1.1, applications running on Windows that pass untrusted arguments can be vulnerable when a command sent through cmd.exe is not written as a plain program name or path. Commands containing quotes, command-name delimiters, trailing whitespace, or a child-specific PATHEXT could cause cross-spawn to miss that cmd.exe would resolve a batch file. The arguments were then escaped as though the target were a regular program, allowing command metacharacters in an argument to be interpreted by cmd.exe and execute arbitrary commands. Applications are affected only when they use one of these command forms and pass untrusted input as arguments. This issue is fixed in versions 6.0.8 and 7.1.1.",
                       "source_field": "descriptions[lang=en].value"
@@ -15688,15 +15721,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-137197",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-137197",
                     "score": 0.00824,
-                    "percentile": 0.5877,
-                    "date": "2026-12-07"
+                    "percentile": 0.59193,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -15885,15 +15918,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-45623",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-45623",
                     "score": 0.00609,
-                    "percentile": 0.50689,
-                    "date": "2026-12-07"
+                    "percentile": 0.50752,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -16040,15 +16073,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-73646",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-73646",
                     "score": 0.00474,
-                    "percentile": 0.42639,
-                    "date": "2026-12-07"
+                    "percentile": 0.42482,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -16188,15 +16221,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-41305",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-41305",
-                    "score": 0.00245,
-                    "percentile": 0.16736,
-                    "date": "2026-12-07"
+                    "score": 0.00275,
+                    "percentile": 0.20779,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -16394,15 +16427,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2023-44270",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2023-44270",
                     "score": 0.00973,
-                    "percentile": 0.6331,
-                    "date": "2026-12-07"
+                    "percentile": 0.63822,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -16576,15 +16609,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-69153",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-69153",
                     "score": 0.00451,
-                    "percentile": 0.40952,
-                    "date": "2026-12-07"
+                    "percentile": 0.40757,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -16773,15 +16806,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-45623",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-45623",
                     "score": 0.00609,
-                    "percentile": 0.50689,
-                    "date": "2026-12-07"
+                    "percentile": 0.50752,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -16928,15 +16961,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-73646",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-73646",
                     "score": 0.00474,
-                    "percentile": 0.42639,
-                    "date": "2026-12-07"
+                    "percentile": 0.42482,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -17076,15 +17109,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-41305",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-41305",
-                    "score": 0.00245,
-                    "percentile": 0.16736,
-                    "date": "2026-12-07"
+                    "score": 0.00275,
+                    "percentile": 0.20779,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -17258,15 +17291,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-69153",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-69153",
                     "score": 0.00451,
-                    "percentile": 0.40952,
-                    "date": "2026-12-07"
+                    "percentile": 0.40757,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -17435,15 +17468,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-114112",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-114112",
                     "score": 0.00242,
-                    "percentile": 0.1635,
-                    "date": "2026-12-07"
+                    "percentile": 0.15986,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -17590,15 +17623,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-114111",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-114111",
                     "score": 0.00162,
-                    "percentile": 0.05547,
-                    "date": "2026-12-07"
+                    "percentile": 0.05355,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -17740,15 +17773,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-114113",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-114113",
                     "score": 0.00138,
-                    "percentile": 0.03378,
-                    "date": "2026-12-07"
+                    "percentile": 0.03232,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -17782,6 +17815,573 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "unresolved": []
           },
           "rank": 6,
+          "affected_copies": 1
+        },
+        {
+          "name": "mongodb",
+          "version": "7.5.0",
+          "scope": "prod",
+          "direct": false,
+          "paths": [
+            {
+              "workspace": ".",
+              "chain": [
+                "mongodb-memory-server",
+                "mongodb-memory-server-core",
+                "mongodb"
+              ]
+            }
+          ],
+          "path_count": 1,
+          "advisories": [
+            {
+              "id": "GHSA-77w5-j825-v4qm",
+              "ids": [
+                "GHSA-77w5-j825-v4qm",
+                "npm-advisory:1252399"
+              ],
+              "severity": "high",
+              "cwe": [
+                "CWE-226"
+              ],
+              "title": "MongoDB Node.js driver timeout can expose other users’ database replies",
+              "url": "https://github.com/advisories/GHSA-77w5-j825-v4qm",
+              "affected": "&gt;=7.0.0 &lt;7.8.0",
+              "patched": "&gt;=7.8.0",
+              "source": "pnpm",
+              "enrichment": {
+                "aliases": [
+                  "CVE-2026-119179"
+                ],
+                "osv": {
+                  "id": "GHSA-77w5-j825-v4qm",
+                  "mechanism": {
+                    "text": "### Impact Applications that set `timeoutMS` (the experimental Client-Side Operation Timeout feature) are affected. If a write uses almost all of its `timeoutMS` budget on a slow link to the database, the driver throws `MongoOperationTimeoutError` after the command was already sent, but in versions &gt;= 6.11.0 through &lt; 6.22.0 and &gt;= 7.0.0 through &lt; 7.8.0 it did not close the connection. The connection returned to the pool with the server's reply unread, so later operations on it received the previous operation's reply, with no error. In a multi-user application this can expose one user's data to another. Applications that never set `timeoutMS` are **not** affected. ### Workarounds Do not pass `timeoutMS` anywhere (client options, connection string, `Db`, `Collection`, etc.). The only other mitigation is upgrading to v7.8.0 (for users on 7.x) or v6.22.0 (for users on 6.x), where `timeoutMS` is deprecated and has no effect. ### Proof of Concept 1. Create a client with `timeoutMS` set and ",
+                    "source_field": "details"
+                  },
+                  "cwe": [
+                    "CWE-226"
+                  ],
+                  "severity": "HIGH",
+                  "cvss": [
+                    {
+                      "version": "4.0",
+                      "base_score": 8.3,
+                      "severity": "high",
+                      "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:L/VA:L/SC:N/SI:N/SA:N",
+                      "source": "osv"
+                    }
+                  ],
+                  "affected": [
+                    {
+                      "ecosystem": "npm",
+                      "package": "mongodb",
+                      "ranges": [
+                        {
+                          "type": "SEMVER",
+                          "events": [
+                            {
+                              "introduced": "6.11.0"
+                            },
+                            {
+                              "fixed": "6.22.0"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "ecosystem": "npm",
+                      "package": "mongodb",
+                      "ranges": [
+                        {
+                          "type": "SEMVER",
+                          "events": [
+                            {
+                              "introduced": "7.0.0"
+                            },
+                            {
+                              "fixed": "7.8.0"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "references": [
+                    {
+                      "url": "https://github.com/mongodb/node-mongodb-native/security/advisories/GHSA-77w5-j825-v4qm",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/mongodb/node-mongodb-native/pull/5085",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/mongodb/node-mongodb-native/pull/5091",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/mongodb/node-mongodb-native/commit/389fb72694bf8407b41ee153a3a9f3554d7e0e0b",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/mongodb/node-mongodb-native/commit/8345fe18cc7a22028e662c590ce49b1c48ded9bc",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/mongodb/node-mongodb-native",
+                      "type": "PACKAGE"
+                    },
+                    {
+                      "url": "https://github.com/mongodb/node-mongodb-native/releases/tag/v6.22.0",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/mongodb/node-mongodb-native/releases/tag/v7.8.0",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://jira.mongodb.org/browse/NODE-7929",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://jira.mongodb.org/browse/NODE-7958",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://nvd.nist.gov/vuln/detail/cve-2026-119179",
+                      "type": "ADVISORY"
+                    }
+                  ]
+                },
+                "nvd": [
+                  {
+                    "cve": "CVE-2026-119179",
+                    "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-119179",
+                    "analysis_status": "Analyzed",
+                    "published": "2026-11-03T14:17:33.617",
+                    "last_modified": "2026-12-09T19:31:49.080",
+                    "mechanism": {
+                      "text": "A flaw in the connection management layer of the MongoDB Node.js driver can leave a pooled network connection in the pool for reuse while data from an earlier operation is still outstanding on it. In applications that enable an optional client-side operation timeout, an unauthenticated party that can send ordinary requests to the application may cause database replies to be paired with the wrong requests. This may result in unintended disclosure of other users' records, incorrect operation results being returned, and failures of legitimate requests.",
+                      "source_field": "descriptions[lang=en].value"
+                    },
+                    "cwe": [
+                      "CWE-226"
+                    ],
+                    "cvss": [
+                      {
+                        "version": "3.1",
+                        "base_score": 8.6,
+                        "severity": "HIGH",
+                        "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:L/A:L",
+                        "source": "nvd@nist.gov"
+                      },
+                      {
+                        "version": "3.1",
+                        "base_score": 7,
+                        "severity": "HIGH",
+                        "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:L/A:L",
+                        "source": "cna@mongodb.com"
+                      },
+                      {
+                        "version": "4.0",
+                        "base_score": 8.3,
+                        "severity": "HIGH",
+                        "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:L/VA:L/SC:N/SI:N/SA:N/E:X/CR:X/IR:X/AR:X/MAV:X/MAC:X/MAT:X/MPR:X/MUI:X/MVC:X/MVI:X/MVA:X/MSC:X/MSI:X/MSA:X/S:X/AU:X/R:X/V:X/RE:X/U:X",
+                        "source": "cna@mongodb.com"
+                      }
+                    ],
+                    "references": [
+                      {
+                        "url": "https://jira.mongodb.org/browse/NODE-7958",
+                        "tags": [
+                          "Patch",
+                          "Vendor Advisory"
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "kev": [
+                  {
+                    "cve": "CVE-2026-119179",
+                    "listed": false,
+                    "catalog_version": "2026.12.18"
+                  }
+                ],
+                "epss": [
+                  {
+                    "cve": "CVE-2026-119179",
+                    "score": 0.00352,
+                    "percentile": 0.30518,
+                    "date": "2026-12-20"
+                  }
+                ],
+                "status": {
+                  "osv": "fetched",
+                  "nvd": "fetched",
+                  "kev": "fetched",
+                  "epss": "fetched"
+                },
+                "cve_status": [
+                  {
+                    "cve": "CVE-2026-119179",
+                    "nvd": "fetched",
+                    "kev": "fetched",
+                    "epss": "fetched"
+                  }
+                ]
+              },
+              "ordering": {
+                "score": 8.6,
+                "source": "nvd_cvss_3.1",
+                "band": "high"
+              }
+            },
+            {
+              "id": "GHSA-qmhq-mh7j-xr7c",
+              "ids": [
+                "GHSA-qmhq-mh7j-xr7c",
+                "npm-advisory:1252398"
+              ],
+              "severity": "critical",
+              "cwe": [
+                "CWE-180"
+              ],
+              "title": "MongoDB Node.js driver SRV validation can redirect database traffic outside the expected domain",
+              "url": "https://github.com/advisories/GHSA-qmhq-mh7j-xr7c",
+              "affected": "&gt;=3.3.3 &lt;7.8.0",
+              "patched": "&gt;=7.8.0",
+              "source": "pnpm",
+              "enrichment": {
+                "aliases": [
+                  "CVE-2026-126837"
+                ],
+                "osv": {
+                  "id": "GHSA-qmhq-mh7j-xr7c",
+                  "mechanism": {
+                    "text": "### Impact Users of `mongodb+srv://` are susceptible to a crafted SRV record (specifically its `target`) that would redirect their traffic through an attacker-controlled host. TLS does not mitigate this: the driver verifies the certificate against the host it was redirected to, which the attacker owns. Applications using “mongodb://” connection strings are not impacted. ### Workarounds Use a `mongodb://` connection string with a list of hosts. This avoids SRV lookups. The only other mitigation is upgrading the Node Driver to v7.8.0. ### Proof of Concept Reproducing this issue requires control of the DNS responses the driver receives. This issue cannot be triggered from the connection string or application input. 1. Point an application at a `mongodb+srv://` connection string with a host that is a domain you control, for example `mongodb+srv://cluster.example.com` 2. Serve an SRV response for `_mongodb._tcp[.cluster.example.com](http://.cluster.example.com/)` whose target is `attacker.e",
+                    "source_field": "details"
+                  },
+                  "cwe": [
+                    "CWE-180"
+                  ],
+                  "severity": "CRITICAL",
+                  "cvss": [
+                    {
+                      "version": "4.0",
+                      "base_score": 9.1,
+                      "severity": "critical",
+                      "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N",
+                      "source": "osv"
+                    }
+                  ],
+                  "affected": [
+                    {
+                      "ecosystem": "npm",
+                      "package": "mongodb",
+                      "ranges": [
+                        {
+                          "type": "SEMVER",
+                          "events": [
+                            {
+                              "introduced": "3.3.3"
+                            },
+                            {
+                              "fixed": "7.8.0"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "references": [
+                    {
+                      "url": "https://github.com/mongodb/node-mongodb-native/security/advisories/GHSA-qmhq-mh7j-xr7c",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/mongodb/node-mongodb-native/pull/5065",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/mongodb/node-mongodb-native/commit/19e2d3b83768d78754de6332345303c95b9f67eb",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/mongodb/node-mongodb-native",
+                      "type": "PACKAGE"
+                    },
+                    {
+                      "url": "https://github.com/mongodb/node-mongodb-native/releases/tag/v7.8.0",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://jira.mongodb.org/browse/NODE-7830",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://nvd.nist.gov/vuln/detail/cve-2026-126837",
+                      "type": "ADVISORY"
+                    }
+                  ]
+                },
+                "nvd": [
+                  {
+                    "cve": "CVE-2026-126837",
+                    "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-126837",
+                    "analysis_status": "Analyzed",
+                    "published": "2026-11-12T17:17:33.320",
+                    "last_modified": "2026-12-09T17:42:46.343",
+                    "mechanism": {
+                      "text": "A validation flaw in the DNS SRV host discovery of the MongoDB Node.js driver may cause the driver to connect to a host outside the expected domain. For a mongodb+srv:// connection string, the driver checks each host name in the DNS SRV response against the domain of the connection string. The driver then builds the connection address from the original name, in which certain characters end the host name early. An unauthenticated party who can forge or change the DNS SRV response may redirect the connection to a host of their choice. TLS does not prevent this, because the driver verifies the server certificate against the redirected host name. This may result in unintended disclosure of application data and authentication credentials, and in altered query results. Applications that use mongodb:// connection strings are not affected.",
+                      "source_field": "descriptions[lang=en].value"
+                    },
+                    "cwe": [
+                      "CWE-180"
+                    ],
+                    "cvss": [
+                      {
+                        "version": "3.1",
+                        "base_score": 7.4,
+                        "severity": "HIGH",
+                        "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N",
+                        "source": "cna@mongodb.com"
+                      },
+                      {
+                        "version": "4.0",
+                        "base_score": 9.1,
+                        "severity": "CRITICAL",
+                        "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N/E:X/CR:X/IR:X/AR:X/MAV:X/MAC:X/MAT:X/MPR:X/MUI:X/MVC:X/MVI:X/MVA:X/MSC:X/MSI:X/MSA:X/S:X/AU:X/R:X/V:X/RE:X/U:X",
+                        "source": "cna@mongodb.com"
+                      }
+                    ],
+                    "references": [
+                      {
+                        "url": "https://jira.mongodb.org/browse/NODE-7830",
+                        "tags": [
+                          "Patch",
+                          "Vendor Advisory"
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "kev": [
+                  {
+                    "cve": "CVE-2026-126837",
+                    "listed": false,
+                    "catalog_version": "2026.12.18"
+                  }
+                ],
+                "epss": [
+                  {
+                    "cve": "CVE-2026-126837",
+                    "score": 0.00242,
+                    "percentile": 0.16059,
+                    "date": "2026-12-20"
+                  }
+                ],
+                "status": {
+                  "osv": "fetched",
+                  "nvd": "fetched",
+                  "kev": "fetched",
+                  "epss": "fetched"
+                },
+                "cve_status": [
+                  {
+                    "cve": "CVE-2026-126837",
+                    "nvd": "fetched",
+                    "kev": "fetched",
+                    "epss": "fetched"
+                  }
+                ]
+              },
+              "ordering": {
+                "score": 7.4,
+                "source": "nvd_cvss_3.1",
+                "band": "high"
+              }
+            },
+            {
+              "id": "GHSA-c5cf-gf4q-92vj",
+              "ids": [
+                "GHSA-c5cf-gf4q-92vj",
+                "npm-advisory:1252655"
+              ],
+              "severity": "moderate",
+              "cwe": [
+                "CWE-923"
+              ],
+              "title": "MongoDB Node.js Driver: OIDC ENVIRONMENT confusion bypasses ALLOWED_HOSTS and leaks human-callback bearer tokens",
+              "url": "https://github.com/advisories/GHSA-c5cf-gf4q-92vj",
+              "affected": "&gt;=6.7.0 &lt;7.9.0",
+              "patched": "&gt;=7.9.0",
+              "source": "pnpm",
+              "enrichment": {
+                "aliases": [
+                  "CVE-2026-126835"
+                ],
+                "osv": {
+                  "id": "GHSA-c5cf-gf4q-92vj",
+                  "mechanism": {
+                    "text": "### Impact Node.js applications that accept connection strings from less trusted sources (e.g., the user) may share bearer tokens with the domain specified in the connection string, even if that domain is not allowed to receive these tokens. When constructing a `MongoClient`, a Node.js application may provide both an `OIDC_CALLBACK` (or `OIDC_HUMAN_CALLBACK`) and an `ENVIRONMENT`. In the situation where both a callback and environment are specified, tokens acquired from the callback may be inappropriately shared to the domain of the connection string, even if it is not in the list of `ALLOWED_HOSTS`. ### Workarounds Applications that use `OIDC_CALLBACK` or `OIDC_HUMAN_CALLBACK` in affected versions can avoid this bearer token leak by refusing connection strings whose `authMechanismProperties` include `ENVIRONMENT`. ### Proof of Concept When constructing a `MongoClient`: - `ENVIRONMENT` can be specified in either the connection string or the options object provided to the `MongoClient` ",
+                    "source_field": "details"
+                  },
+                  "cwe": [
+                    "CWE-923"
+                  ],
+                  "severity": "MODERATE",
+                  "cvss": [
+                    {
+                      "version": "3.1",
+                      "base_score": 6.5,
+                      "severity": "medium",
+                      "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:N/A:N",
+                      "source": "osv"
+                    },
+                    {
+                      "version": "4.0",
+                      "base_score": 5.9,
+                      "severity": "medium",
+                      "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:A/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+                      "source": "osv"
+                    }
+                  ],
+                  "affected": [
+                    {
+                      "ecosystem": "npm",
+                      "package": "mongodb",
+                      "ranges": [
+                        {
+                          "type": "SEMVER",
+                          "events": [
+                            {
+                              "introduced": "6.7.0"
+                            },
+                            {
+                              "fixed": "7.9.0"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "references": [
+                    {
+                      "url": "https://github.com/mongodb/node-mongodb-native/security/advisories/GHSA-c5cf-gf4q-92vj",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-126835",
+                      "type": "ADVISORY"
+                    },
+                    {
+                      "url": "https://github.com/mongodb/node-mongodb-native/commit/9b7f1176dba52ea6ed5bbde46b216c7b69d5af80",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/mongodb/node-mongodb-native",
+                      "type": "PACKAGE"
+                    },
+                    {
+                      "url": "https://github.com/mongodb/node-mongodb-native/releases/tag/v7.9.0",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://jira.mongodb.org/browse/NODE-7887",
+                      "type": "WEB"
+                    }
+                  ]
+                },
+                "nvd": [
+                  {
+                    "cve": "CVE-2026-126835",
+                    "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-126835",
+                    "analysis_status": "Analyzed",
+                    "published": "2026-11-12T17:17:33.147",
+                    "last_modified": "2026-12-09T18:07:31.110",
+                    "mechanism": {
+                      "text": "The MongoDB Node.js driver does not consistently enforce its permitted-host restriction during OIDC authentication. A bearer token produced by the embedding application's own login callback may therefore be transmitted to a host outside the configured set of permitted hosts, which may result in unintended disclosure of that credential. No database account is required; the party supplying the connection configuration needs only to influence the settings the application passes to the driver.",
+                      "source_field": "descriptions[lang=en].value"
+                    },
+                    "cwe": [
+                      "CWE-923"
+                    ],
+                    "cvss": [
+                      {
+                        "version": "3.1",
+                        "base_score": 6.5,
+                        "severity": "MEDIUM",
+                        "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:N/A:N",
+                        "source": "cna@mongodb.com"
+                      },
+                      {
+                        "version": "4.0",
+                        "base_score": 5.9,
+                        "severity": "MEDIUM",
+                        "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:A/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N/E:X/CR:X/IR:X/AR:X/MAV:X/MAC:X/MAT:X/MPR:X/MUI:X/MVC:X/MVI:X/MVA:X/MSC:X/MSI:X/MSA:X/S:X/AU:X/R:X/V:X/RE:X/U:X",
+                        "source": "cna@mongodb.com"
+                      }
+                    ],
+                    "references": [
+                      {
+                        "url": "https://github.com/mongodb/node-mongodb-native/releases/tag/v7.9.0",
+                        "tags": [
+                          "Patch",
+                          "Vendor Advisory"
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "kev": [
+                  {
+                    "cve": "CVE-2026-126835",
+                    "listed": false,
+                    "catalog_version": "2026.12.18"
+                  }
+                ],
+                "epss": [
+                  {
+                    "cve": "CVE-2026-126835",
+                    "score": 0.00354,
+                    "percentile": 0.30874,
+                    "date": "2026-12-20"
+                  }
+                ],
+                "status": {
+                  "osv": "fetched",
+                  "nvd": "fetched",
+                  "kev": "fetched",
+                  "epss": "fetched"
+                },
+                "cve_status": [
+                  {
+                    "cve": "CVE-2026-126835",
+                    "nvd": "fetched",
+                    "kev": "fetched",
+                    "epss": "fetched"
+                  }
+                ]
+              },
+              "ordering": {
+                "score": 6.5,
+                "source": "nvd_cvss_3.1",
+                "band": "medium"
+              }
+            }
+          ],
+          "fix": {
+            "available": true,
+            "package": "mongodb",
+            "target": "7.9.0",
+            "change": "minor",
+            "source": "tool",
+            "unresolved": []
+          },
+          "rank": 7,
           "affected_copies": 1
         },
         {
@@ -17890,9 +18490,9 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-144292",
                     "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-144292",
-                    "analysis_status": "Received",
+                    "analysis_status": "Awaiting Analysis",
                     "published": "2026-12-03T18:17:26.073",
-                    "last_modified": "2026-12-03T21:18:09.247",
+                    "last_modified": "2026-12-18T21:55:18.980",
                     "mechanism": {
                       "text": "DOMPurify is a DOM-only cross-site scripting sanitizer for HTML, MathML, and SVG. Prior to 3.5.0, DOMPurify.sanitize() with SAFE_FOR_TEMPLATES can return attacker-controlled markup whose brace fragments remain separated during sanitization but become adjacent when nested form elements are reparsed through innerHTML. A template engine that compiles the reparsed DOM can evaluate the reconstructed expression, allowing arbitrary JavaScript execution in the page origin. Plain unsplit template expressions remain scrubbed, and exploitation requires the sanitized output to be reparsed and compiled by a template engine. This issue is fixed in version 3.5.0.",
                       "source_field": "descriptions[lang=en].value"
@@ -17937,15 +18537,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-144292",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-144292",
                     "score": 0.01174,
-                    "percentile": 0.68675,
-                    "date": "2026-12-07"
+                    "percentile": 0.69196,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -17978,7 +18578,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "source": "tool",
             "unresolved": []
           },
-          "rank": 7,
+          "rank": 8,
           "affected_copies": 1
         },
         {
@@ -18153,15 +18753,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2023-4316",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2023-4316",
                     "score": 0.00925,
-                    "percentile": 0.61757,
-                    "date": "2026-12-07"
+                    "percentile": 0.62242,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -18297,7 +18897,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2023-54404",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "status": {
@@ -18330,7 +18930,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "source": "tool",
             "unresolved": []
           },
-          "rank": 8,
+          "rank": 9,
           "affected_copies": 1
         },
         {
@@ -18628,15 +19228,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-27903",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-27903",
                     "score": 0.00638,
-                    "percentile": 0.52086,
-                    "date": "2026-12-07"
+                    "percentile": 0.52193,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -18906,15 +19506,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-26996",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-26996",
                     "score": 0.00569,
-                    "percentile": 0.48619,
-                    "date": "2026-12-07"
+                    "percentile": 0.48602,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -19171,15 +19771,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-27904",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-27904",
                     "score": 0.00517,
-                    "percentile": 0.45559,
-                    "date": "2026-12-07"
+                    "percentile": 0.45507,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -19341,15 +19941,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-118764",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-118764",
                     "score": 0.00409,
-                    "percentile": 0.37254,
-                    "date": "2026-12-07"
+                    "percentile": 0.36983,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -19453,9 +20053,9 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-140006",
                     "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-140006",
-                    "analysis_status": "Received",
+                    "analysis_status": "Awaiting Analysis",
                     "published": "2026-11-30T22:17:30.267",
-                    "last_modified": "2026-12-01T20:19:00.370",
+                    "last_modified": "2026-12-18T21:55:18.980",
                     "mechanism": {
                       "text": "minimatch is a minimal matching utility for converting glob expressions into JavaScript RegExp objects. From 7.4.0 until 11.0.8, minimatch.escape() can produce patterns that do not exclusively match the supplied literal input: leading ! can become negation, leading # can become a comment, braceExpand() can collapse an escaped backslash and reactivate a following magic character when an expanded brace group is present and the installed brace-expansion release has the affected behavior (2.x or 5.0.4 through 5.0.12), and windowsPathsNoEscape combined with magicalBraces can leave braces active. Applications that escape attacker-controlled text and then use the result as an authorization, filtering, or path-selection pattern may match unintended strings or fail to match the intended literal. This issue is fixed in version 11.0.8.",
                       "source_field": "descriptions[lang=en].value"
@@ -19493,15 +20093,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-140006",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-140006",
                     "score": 0.0043,
-                    "percentile": 0.39119,
-                    "date": "2026-12-07"
+                    "percentile": 0.38894,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -19534,7 +20134,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "source": "tool",
             "unresolved": []
           },
-          "rank": 9,
+          "rank": 10,
           "affected_copies": 1
         },
         {
@@ -19640,9 +20240,9 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-144291",
                     "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-144291",
-                    "analysis_status": "Received",
+                    "analysis_status": "Deferred",
                     "published": "2026-12-03T17:18:11.640",
-                    "last_modified": "2026-12-03T21:18:09.103",
+                    "last_modified": "2026-12-18T21:56:21.933",
                     "mechanism": {
                       "text": "Glob matches files using patterns the shell uses. Prior to 14.0.6, the glob ignore option composes absolute ignore patterns by inserting an escaped root/cwd path into a new glob string in src/ignore.ts, but the escape operation does not preserve braces as literal characters. When an affected application uses an absolute ignore rule and processes a brace-containing root/cwd path, the path is brace-expanded during re-parsing, the ignore matcher no longer matches the real literal path, and files intended to be excluded can be returned to the caller. This issue is fixed in version 14.0.6.",
                       "source_field": "descriptions[lang=en].value"
@@ -19680,15 +20280,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-144291",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-144291",
                     "score": 0.00904,
-                    "percentile": 0.6112,
-                    "date": "2026-12-07"
+                    "percentile": 0.61588,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -19721,7 +20321,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "source": "tool",
             "unresolved": []
           },
-          "rank": 10,
+          "rank": 11,
           "affected_copies": 1
         },
         {
@@ -19876,9 +20476,9 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-144291",
                     "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-144291",
-                    "analysis_status": "Received",
+                    "analysis_status": "Deferred",
                     "published": "2026-12-03T17:18:11.640",
-                    "last_modified": "2026-12-03T21:18:09.103",
+                    "last_modified": "2026-12-18T21:56:21.933",
                     "mechanism": {
                       "text": "Glob matches files using patterns the shell uses. Prior to 14.0.6, the glob ignore option composes absolute ignore patterns by inserting an escaped root/cwd path into a new glob string in src/ignore.ts, but the escape operation does not preserve braces as literal characters. When an affected application uses an absolute ignore rule and processes a brace-containing root/cwd path, the path is brace-expanded during re-parsing, the ignore matcher no longer matches the real literal path, and files intended to be excluded can be returned to the caller. This issue is fixed in version 14.0.6.",
                       "source_field": "descriptions[lang=en].value"
@@ -19916,15 +20516,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-144291",
                     "listed": false,
-                    "catalog_version": "2026.12.07"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-144291",
                     "score": 0.00904,
-                    "percentile": 0.6112,
-                    "date": "2026-12-07"
+                    "percentile": 0.61588,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -19957,10 +20557,273 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "source": "tool",
             "unresolved": []
           },
-          "rank": 11,
+          "rank": 12,
           "affected_copies": 1
         }
       ],
+      "maintenance": {
+        "as_of": "2026-12-20",
+        "packages": [
+          {
+            "name": "@electric-sql/pglite",
+            "version": "0.5.16",
+            "scope": "prod",
+            "direct": true,
+            "metadata": "fetched",
+            "published": "2026-11-09T16:30:42.576Z",
+            "publication_source": "npm_registry",
+            "release_age_days": 41,
+            "last_published": "2026-12-08T18:14:02.125Z",
+            "last_published_version": "0.6.3",
+            "latest": "0.6.3",
+            "update_since": "2026-11-19T11:17:03.254Z",
+            "update_status": "requires_range_change"
+          },
+          {
+            "name": "@playwright/test",
+            "version": "1.65.1",
+            "scope": "prod",
+            "direct": true,
+            "metadata": "fetched",
+            "published": "2026-11-13T21:12:37.61Z",
+            "publication_source": "npm_registry",
+            "release_age_days": 37,
+            "last_published": "2026-12-20T05:15:32.395Z",
+            "last_published_version": "1.67.0-alpha-2026-12-20",
+            "latest": "1.66.1",
+            "update_since": "2026-12-01T17:55:19.157Z",
+            "update_status": "requires_range_change"
+          },
+          {
+            "name": "eslint",
+            "version": "8.48.0",
+            "scope": "dev",
+            "direct": true,
+            "metadata": "fetched",
+            "published": "2023-08-25T20:02:06.946Z",
+            "publication_source": "npm_registry",
+            "release_age_days": 1213,
+            "stale_locked_version": true,
+            "last_published": "2026-12-11T19:40:36.107Z",
+            "last_published_version": "10.17.0",
+            "latest": "10.17.0",
+            "update_since": "2026-02-06T22:30:47.92Z",
+            "update_status": "requires_range_change",
+            "deprecated": "This version is no longer supported. Please see https://eslint.org/version-support for other options."
+          },
+          {
+            "name": "eslint-config-next",
+            "version": "13.4.19",
+            "scope": "dev",
+            "direct": true,
+            "metadata": "fetched",
+            "published": "2023-08-19T00:30:24.43Z",
+            "publication_source": "npm_registry",
+            "release_age_days": 1219,
+            "stale_locked_version": true,
+            "last_published": "2026-12-19T23:39:47.914Z",
+            "last_published_version": "16.6.0-canary.27",
+            "latest": "16.5.3",
+            "update_since": "2023-09-19T15:46:27.416Z",
+            "update_status": "requires_range_change",
+            "overdue": true
+          },
+          {
+            "name": "isomorphic-dompurify",
+            "version": "4.7.0",
+            "scope": "prod",
+            "direct": true,
+            "metadata": "fetched",
+            "published": "2026-11-07T06:19:44.527Z",
+            "publication_source": "npm_registry",
+            "release_age_days": 43,
+            "last_published": "2026-12-04T12:09:37.158Z",
+            "last_published_version": "4.10.0",
+            "latest": "4.10.0",
+            "update_since": "2026-11-18T16:28:38.125Z",
+            "update_status": "requires_range_change"
+          },
+          {
+            "name": "mongodb",
+            "version": "7.9.1",
+            "scope": "prod",
+            "direct": true,
+            "metadata": "fetched",
+            "published": "2026-11-19T16:47:03.354Z",
+            "publication_source": "npm_registry",
+            "release_age_days": 31,
+            "last_published": "2026-12-20T00:19:50.619Z",
+            "last_published_version": "8.0.0-alpha-dev.20261220.sha.628a57f0",
+            "latest": "7.10.1",
+            "update_since": "2026-12-03T22:42:56.254Z",
+            "update_status": "requires_range_change"
+          },
+          {
+            "name": "mongodb-memory-server",
+            "version": "11.4.0",
+            "scope": "prod",
+            "direct": true,
+            "metadata": "fetched",
+            "published": "2026-11-21T21:04:52.791Z",
+            "publication_source": "npm_registry",
+            "release_age_days": 29,
+            "last_published": "2026-12-18T16:44:04.733Z",
+            "last_published_version": "11.6.0",
+            "latest": "12.1.0",
+            "update_since": "2026-12-08T12:49:50.708Z",
+            "update_status": "requires_range_change"
+          },
+          {
+            "name": "next",
+            "version": "13.4.19",
+            "scope": "prod",
+            "direct": true,
+            "metadata": "fetched",
+            "published": "2023-08-19T00:31:05.699Z",
+            "publication_source": "npm_registry",
+            "release_age_days": 1219,
+            "stale_locked_version": true,
+            "last_published": "2026-12-19T23:52:58.952Z",
+            "last_published_version": "16.6.0-canary.27",
+            "latest": "16.5.3",
+            "update_since": "2025-03-27T00:37:41.772Z",
+            "update_status": "requires_range_change",
+            "overdue": true,
+            "deprecated": "This version has a security vulnerability. Please upgrade to a patched version. See https://nextjs.org/blog/security-update-2025-12-11 for more details."
+          },
+          {
+            "name": "next",
+            "version": "15.0.4",
+            "scope": "prod",
+            "direct": true,
+            "metadata": "fetched",
+            "published": "2024-12-05T23:46:32.312Z",
+            "publication_source": "npm_registry",
+            "release_age_days": 744,
+            "stale_locked_version": true,
+            "last_published": "2026-12-19T23:52:58.952Z",
+            "last_published_version": "16.6.0-canary.27",
+            "latest": "16.5.3",
+            "update_since": "2025-12-11T22:56:05.023Z",
+            "update_status": "requires_range_change",
+            "overdue": true,
+            "deprecated": "This version has a security vulnerability. Please upgrade to a patched version. See https://nextjs.org/blog/CVE-2025-66478 for more details."
+          },
+          {
+            "name": "react",
+            "version": "18.2.0",
+            "scope": "prod",
+            "direct": true,
+            "metadata": "fetched",
+            "published": "2022-06-14T19:46:38.369Z",
+            "publication_source": "npm_registry",
+            "release_age_days": 1650,
+            "stale_locked_version": true,
+            "last_published": "2026-12-18T16:21:13.006Z",
+            "last_published_version": "0.0.0-experimental-ad68f00c-20261219",
+            "latest": "19.3.1",
+            "update_since": "2024-04-25T16:45:54.126Z",
+            "update_status": "requires_range_change",
+            "overdue": true
+          },
+          {
+            "name": "react",
+            "version": "19.0.0",
+            "scope": "prod",
+            "direct": true,
+            "metadata": "fetched",
+            "published": "2024-12-05T18:10:21.804Z",
+            "publication_source": "npm_registry",
+            "release_age_days": 745,
+            "stale_locked_version": true,
+            "last_published": "2026-12-18T16:21:13.006Z",
+            "last_published_version": "0.0.0-experimental-ad68f00c-20261219",
+            "latest": "19.3.1",
+            "update_since": "2025-03-28T19:59:42.053Z",
+            "update_status": "requires_range_change",
+            "overdue": true
+          },
+          {
+            "name": "react-dom",
+            "version": "18.2.0",
+            "scope": "prod",
+            "direct": true,
+            "metadata": "fetched",
+            "published": "2022-06-14T19:46:48.37Z",
+            "publication_source": "npm_registry",
+            "release_age_days": 1650,
+            "stale_locked_version": true,
+            "last_published": "2026-12-18T16:21:25.169Z",
+            "last_published_version": "0.0.0-experimental-ad68f00c-20261219",
+            "latest": "19.3.1",
+            "update_since": "2024-04-25T16:46:07.95Z",
+            "update_status": "requires_range_change",
+            "overdue": true
+          },
+          {
+            "name": "react-dom",
+            "version": "19.0.0",
+            "scope": "prod",
+            "direct": true,
+            "metadata": "fetched",
+            "published": "2024-12-05T18:10:30.516Z",
+            "publication_source": "npm_registry",
+            "release_age_days": 745,
+            "stale_locked_version": true,
+            "last_published": "2026-12-18T16:21:25.169Z",
+            "last_published_version": "0.0.0-experimental-ad68f00c-20261219",
+            "latest": "19.3.1",
+            "update_since": "2025-03-28T19:59:53.229Z",
+            "update_status": "requires_range_change",
+            "overdue": true
+          },
+          {
+            "name": "vitest",
+            "version": "5.1.0",
+            "scope": "dev",
+            "direct": true,
+            "metadata": "fetched",
+            "published": "2026-11-02T16:12:37.77Z",
+            "publication_source": "npm_registry",
+            "release_age_days": 48,
+            "last_published": "2026-12-16T10:40:34.866Z",
+            "last_published_version": "5.2.0-beta.3",
+            "latest": "5.1.2",
+            "update_since": "2026-11-18T07:35:25.218Z",
+            "update_status": "requires_range_change"
+          },
+          {
+            "name": "zod",
+            "version": "4.6.7",
+            "scope": "prod",
+            "direct": true,
+            "metadata": "fetched",
+            "published": "2026-10-12T16:29:37.778Z",
+            "publication_source": "npm_registry",
+            "release_age_days": 69,
+            "last_published": "2026-10-12T16:29:37.778Z",
+            "last_published_version": "4.6.7"
+          }
+        ],
+        "runtime": [
+          {
+            "file": "package.json",
+            "declaration": "&gt;=24.0.0",
+            "version": "24.0.0",
+            "status": "supported",
+            "eol": "2028-04-30",
+            "source": "https://github.com/nodejs/Release/blob/c3e8696312969c95643cb52f05f124c161db87b2/schedule.json"
+          },
+          {
+            "file": ".github/workflows/ci.yml",
+            "declaration": "24",
+            "version": "24",
+            "status": "supported",
+            "eol": "2028-04-30",
+            "source": "https://github.com/nodejs/Release/blob/c3e8696312969c95643cb52f05f124c161db87b2/schedule.json"
+          }
+        ]
+      },
       "release_age_policy": {
         "declared": {
           "minutes": 1440,
@@ -19974,15 +20837,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
       }
     }
   ],
-  "limits": [],
+  "limits": [
+    "repository discovery skipped 1 build, cache, metadata or output directories"
+  ],
   "advisory_details": "enabled",
   "run": {
     "command": "run",
     "options": {
       "scope": "all",
-      "ecosystems": [
-        "pnpm"
-      ],
+      "ecosystems": [],
       "fail_on": "",
       "sources": [
         "osv",
@@ -19993,30 +20856,29 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
       "offline": false,
       "max_age": "24h0m0s",
       "remediation_facts": true,
-      "inspect_artifacts": false,
+      "inspect_artifacts": true,
       "min_release_age": "24h0m0s",
-      "package_freshness": false,
+      "package_freshness": true,
       "package_freshness_include": [],
       "timeout": "5m0s",
       "no_input": true
     },
     "args": [
       "--scope=all",
-      "--ecosystems=pnpm",
       "--sources=osv,nvd,kev,epss",
       "--offline=false",
       "--max-age=24h0m0s",
       "--remediation-facts=true",
-      "--inspect-artifacts=false",
+      "--inspect-artifacts=true",
       "--min-release-age=24h0m0s",
-      "--package-freshness=false",
+      "--package-freshness=true",
       "--timeout=5m0s",
       "--no-input=true"
     ],
     "build": {
       "audit_version": "dev",
-      "vcs_revision": "9fa178dcd11327c518aca0b7cab25a0ef91a538d",
-      "vcs_modified": true
+      "vcs_revision": "1ccfef2ef816a46c7e7322e59d72ae18d1c43a8d",
+      "vcs_modified": false
     },
     "tools": [
       {
@@ -20028,42 +20890,42 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
     "prompt_allowed": false
   },
   "totals": {
-    "records": 11,
-    "records_prod": 7,
+    "records": 12,
+    "records_prod": 8,
     "records_dev": 4,
-    "records_with_fix": 11,
+    "records_with_fix": 12,
     "records_without_fix": 0,
-    "copies": 11,
+    "copies": 12,
     "advisories": {
       "critical": 8,
-      "high": 34,
-      "moderate": 32,
+      "high": 36,
+      "moderate": 33,
       "low": 3,
       "info": 0,
       "unknown": 0
     },
-    "advisories_prod": 68,
+    "advisories_prod": 71,
     "advisories_dev": 9,
     "advisories_by_tool_severity": {
-      "critical": 7,
-      "high": 30,
-      "moderate": 33,
+      "critical": 8,
+      "high": 31,
+      "moderate": 34,
       "low": 7,
       "info": 0,
       "unknown": 0
     },
     "occurrences": {
       "critical": 12,
-      "high": 44,
-      "moderate": 46,
+      "high": 46,
+      "moderate": 47,
       "low": 4,
       "info": 0,
       "unknown": 0
     },
     "project_advisory_sum": {
       "critical": 8,
-      "high": 34,
-      "moderate": 32,
+      "high": 36,
+      "moderate": 33,
       "low": 3,
       "info": 0,
       "unknown": 0
@@ -20072,7 +20934,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
   },
   "remediation": {
     "path": "remediation.json",
-    "sha256": "b62b27d9ed8fb10532c74acfea19855f80918a693a6d7c3a1a9f0e02e077c258",
+    "sha256": "62184aa28e947ac80220c203b8383fc077ad449904edfe92c2b1d817e1b9df08",
     "schema": "zazzles.audit.remediation/v1",
     "projects": [
       {
@@ -20084,7 +20946,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
     ]
   },
   "platform": {
-    "as_of": "2026-12-07",
+    "as_of": "2026-12-20",
     "table_sha256": "065f194574da55fadd48dfa978136396ff4a17b2bf7907c54f513ae230015b2e",
     "images": [],
     "drivers": [
@@ -20129,6 +20991,19 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
       {
         "project": ".",
         "package": "mongodb",
+        "driver_version": "7.9.0",
+        "candidate": true,
+        "image_id": "",
+        "environment": "",
+        "association": "unresolved",
+        "status": "unknown",
+        "runtime_status": "unknown",
+        "reason": "server_declaration_unavailable",
+        "checked": "2026-12-05"
+      },
+      {
+        "project": ".",
+        "package": "mongodb",
         "driver_version": "7.9.1",
         "candidate": false,
         "image_id": "",
@@ -20140,6 +21015,167 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
         "checked": "2026-12-05"
       }
     ]
+  },
+  "runtimes": {
+    "algorithm": "audit-lifecycle-1",
+    "assessed_at": "2026-12-20T22:46:46.13325Z",
+    "schedule": {
+      "id": "runtime-schedules-2026-12-12",
+      "sha256": "384816344297bf10800d3cca575a7d2da223dbb5defd30da6a2a3a33ebd985a2",
+      "retrieved": "2026-12-12",
+      "age_days": 8
+    },
+    "summary": [
+      {
+        "project": ".",
+        "ecosystem": "pnpm",
+        "runtime": "node",
+        "environment": "project",
+        "context": "",
+        "status": "supported",
+        "reasons": [],
+        "governing": "floor",
+        "lines": [
+          {
+            "line": "24",
+            "status": "supported",
+            "end": "2028-04-30",
+            "precision": "day",
+            "provisional": false
+          }
+        ],
+        "listed": [],
+        "conflict": false,
+        "suggested": "26",
+        "suggested_end": "2029-04-30",
+        "suggested_reason": "newest_maintained",
+        "fallback": "24",
+        "fallback_end": "2028-04-30",
+        "declarations": [
+          "rd:5a22d1c59a0ac97a4ee8396d5dad02ff842f511f8b6174c6342bcaa79f0f6022"
+        ],
+        "limits": [
+          "deployment_unobserved"
+        ]
+      },
+      {
+        "project": ".",
+        "ecosystem": "pnpm",
+        "runtime": "node",
+        "environment": "ci",
+        "context": ".github/workflows/ci.yml#audit",
+        "status": "supported",
+        "reasons": [],
+        "governing": "exact",
+        "lines": [
+          {
+            "line": "24",
+            "status": "supported",
+            "end": "2028-04-30",
+            "precision": "day",
+            "provisional": false
+          }
+        ],
+        "listed": [],
+        "conflict": false,
+        "suggested": "26",
+        "suggested_end": "2029-04-30",
+        "suggested_reason": "newest_maintained",
+        "fallback": "24",
+        "fallback_end": "2028-04-30",
+        "declarations": [
+          "rd:332a8a12838c8a2ac97ec9fc405a7077e5108af1a2b6f88f9f8207b2824cf7e6"
+        ],
+        "limits": []
+      },
+      {
+        "project": ".",
+        "ecosystem": "pnpm",
+        "runtime": "node",
+        "environment": "ci",
+        "context": ".github/workflows/ci.yml#lab",
+        "status": "supported",
+        "reasons": [],
+        "governing": "exact",
+        "lines": [
+          {
+            "line": "24",
+            "status": "supported",
+            "end": "2028-04-30",
+            "precision": "day",
+            "provisional": false
+          }
+        ],
+        "listed": [],
+        "conflict": false,
+        "suggested": "26",
+        "suggested_end": "2029-04-30",
+        "suggested_reason": "newest_maintained",
+        "fallback": "24",
+        "fallback_end": "2028-04-30",
+        "declarations": [
+          "rd:2968b8b352344c0fcb9e0d8df9d01c92e7a9e269d9fc835bb1ee0d8276b1ae51"
+        ],
+        "limits": []
+      }
+    ],
+    "declarations": [
+      {
+        "id": "rd:5a22d1c59a0ac97a4ee8396d5dad02ff842f511f8b6174c6342bcaa79f0f6022",
+        "project": ".",
+        "runtime": "node",
+        "source": "engines",
+        "file": "package.json",
+        "line": 43,
+        "field": "engines.node",
+        "environment": "project",
+        "context": "",
+        "binding": "direct",
+        "declaration": "&gt;=24.0.0",
+        "kind": "floor",
+        "normalized": [
+          "24"
+        ],
+        "limits": []
+      },
+      {
+        "id": "rd:332a8a12838c8a2ac97ec9fc405a7077e5108af1a2b6f88f9f8207b2824cf7e6",
+        "project": ".",
+        "runtime": "node",
+        "source": "setup_node",
+        "file": ".github/workflows/ci.yml",
+        "line": 94,
+        "field": "with.node-version",
+        "environment": "ci",
+        "context": ".github/workflows/ci.yml#audit",
+        "binding": "indirect",
+        "declaration": "24",
+        "kind": "line",
+        "normalized": [
+          "24"
+        ],
+        "limits": []
+      },
+      {
+        "id": "rd:2968b8b352344c0fcb9e0d8df9d01c92e7a9e269d9fc835bb1ee0d8276b1ae51",
+        "project": ".",
+        "runtime": "node",
+        "source": "setup_node",
+        "file": ".github/workflows/ci.yml",
+        "line": 22,
+        "field": "with.node-version",
+        "environment": "ci",
+        "context": ".github/workflows/ci.yml#lab",
+        "binding": "indirect",
+        "declaration": "24",
+        "kind": "line",
+        "normalized": [
+          "24"
+        ],
+        "limits": []
+      }
+    ],
+    "limits": []
   }
 }</pre>
 </main>

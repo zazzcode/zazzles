@@ -42,7 +42,7 @@ func TestAuditReportCountingUnits(t *testing.T) {
 		}
 	}
 	t.Logf("rows %d changes %d clears %d copies %d %s", rows, changes, clears, len(result.Copies), result.Unbalanced)
-	if len(result.Copies) != 57 || rows != 55 || changes != 11 || clears != 50 {
+	if len(result.Copies) != 70 || rows != 58 || changes != 13 || clears != 63 {
 		t.Error("saved totals differ")
 	}
 	doc := fixtureHTML(t)
@@ -50,7 +50,7 @@ func TestAuditReportCountingUnits(t *testing.T) {
 		key string
 		n   int
 	}{
-		{`data-record="change"`, 11}, {`data-record="decision"`, 7}, {`data-record="instance"`, 57}, {`data-record="package"`, 53}, {`data-record="advisory"`, 145}, {`data-mixed="true"`, 4},
+		{`data-record="change"`, 13}, {`data-record="decision"`, 7}, {`data-record="instance"`, 70}, {`data-record="package"`, 58}, {`data-record="advisory"`, 150}, {`data-mixed="true"`, 4},
 	} {
 		if n := strings.Count(doc, test.key); n != test.n {
 			t.Errorf("%s got %d want %d", test.key, n, test.n)
@@ -74,7 +74,7 @@ func fixtureHTML(t *testing.T) string {
 	out := auditSample(t)
 	f := findings(t, out)
 	companion := reportCompanion(out, f)
-	if digest(companion) != "09c1dcab3ee1137691aac86ec5ea110f04000b7de8eea3aff511ab6098491a45" {
+	if digest(companion) != "34400da8d58f7a85d3f5c673fda6365e1fa4c314d81a0fd5fd7c1d017a316f38" {
 		t.Fatal("unexpected companion")
 	}
 	in := bundle{}.digestInputWithoutTrials(f, companion)
@@ -141,12 +141,12 @@ func TestAuditReportViewParity(t *testing.T) {
 
 func TestAuditProposedPlanDetails(t *testing.T) {
 	doc := fixtureHTML(t)
-	for _, word := range []string{`id="act-0-12"`, "7.7.8", "Why it remains", "Next decision", "Decision evidence", "Refactor likely", "remediation agent", "Remediation agent handoff", "1 additional clear · 11 related advisory IDs · 2 remaining", `id="instance-c-4715cbcb8f"`, `href="#instance-c-f7142a889f"`, `href="#instance-c-5e0a761c3b"`, "Not assessed"} {
+	for _, word := range []string{`id="act-0-13"`, "7.7.8", "Why it remains", "Next decision", "Decision evidence", "Refactor likely", "remediation agent", "Remediation agent handoff", "1 additional clear · 11 related advisory IDs · 2 remaining", `id="instance-c-4715cbcb8f"`, `href="#instance-c-f7142a889f"`, `href="#instance-c-5e0a761c3b"`, "Recorded package checks"} {
 		if !strings.Contains(doc, word) {
 			t.Error("missing", word)
 		}
 	}
-	for key, n := range map[string]int{`data-reason="Replacement needed"`: 4, `data-reason="Further parent upgrade"`: 2, `data-reason="Resolution unverified"`: 1, `data-deprecated`: 4} {
+	for key, n := range map[string]int{`data-reason="Replacement needed"`: 3, `data-reason="Further parent upgrade"`: 2, `data-reason="Resolution unverified"`: 2, `data-deprecated`: 4} {
 		if got := strings.Count(doc, key); got != n {
 			t.Errorf("%s %d want %d", key, got, n)
 		}
@@ -155,7 +155,7 @@ func TestAuditProposedPlanDetails(t *testing.T) {
 
 func TestAuditPlanPhases(t *testing.T) {
 	doc := fixtureHTML(t)
-	for key, n := range map[string]int{`data-refactor="true"`: 8, `data-phase="1"`: 2, `data-phase="2"`: 7, `data-phase="3"`: 2, `Check runtime`: 1, `Support ending`: 1, `Verification required`: 2, `id="act-0-1"`: 1, `id="act-1-1"`: 1, `id="coverage"`: 1, `id="run-settings"`: 1} {
+	for key, n := range map[string]int{`data-refactor="true"`: 8, `data-phase="1"`: 2, `data-phase="2"`: 9, `data-phase="3"`: 2, `Check runtime`: 1, `Support ending`: 15, `Verification required`: 18, `id="act-0-1"`: 1, `id="act-1-1"`: 1, `id="coverage"`: 1, `id="run-settings"`: 1} {
 		if got := strings.Count(doc, key); got != n {
 			t.Errorf("%s %d want %d", key, got, n)
 		}
@@ -211,7 +211,7 @@ func TestAuditRecommendationsWithoutInstallationDigest(t *testing.T) {
 		name, title, example string
 		actions, unresolved  int
 	}{
-		{"vulnerable-symfony", "Proposed remediation plan", "symfony/doctrine-bridge", 22, 3},
+		{"vuln-symfony", "Proposed remediation plan", "symfony/doctrine-bridge", 23, 7},
 		{"threatbyte", "Package recommendations", "flask 2.2.5 → 3.1.3", 1, 3},
 		{"capital", "Package recommendations", "fastapi 0.79.0 → 0.109.1", 2, 1},
 	} {
@@ -338,7 +338,7 @@ func TestMixedReportPreservesSavedVerdict(t *testing.T) {
 	if err := report.WriteHTMLEvidence(&page, f, "", &report.Digest{Header: result.Header, Records: result.Records, Copies: result.Copies}, nil); err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"Saved dependency records · 55 rows", "Package reviews<b>1", "Needs a decision · 8"} {
+	for _, want := range []string{"Saved dependency records · 58 rows", "Package reviews<b>1", "Needs a decision · 8"} {
 		if !strings.Contains(page.String(), want) {
 			t.Errorf("missing %s", want)
 		}

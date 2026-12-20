@@ -29,7 +29,10 @@ func TestCode(t *testing.T) {
 
 // TestExposureReviewReport is R2: the owner's report lists an exposure right
 // after the vulnerabilities, every final status has its own plain words, and a
-// word the report does not know comes last, as it was written.
+// word the report does not know comes last, as it was written. The totals
+// count an exposure as any item, and the history names the status an outcome
+// was recorded under. TestExposureReviewHistory (agent/cli) holds the same on
+// a log, with one mixed card of all six outcomes.
 func TestExposureReviewReport(t *testing.T) {
 	order := []string{"confirmed_vulnerability", "confirmed_data_exposure", "poor_practice", "needs_review", "needs_evidence",
 		"supported_potential", "protected_for_claim", "not_applicable", "a_new_status"}
@@ -55,5 +58,33 @@ func TestExposureReviewReport(t *testing.T) {
 	}
 	if text := w.b.String(); strings.Count(text, "confirmed data exposure") != 1 {
 		t.Errorf("the section names the exposure %d times", strings.Count(text, "confirmed data exposure"))
+	}
+	// The totals count every row once, an exposure as any other status.
+	for n := range rows {
+		rows[n].cat = catNoResult
+	}
+	exposure := slices.IndexFunc(rows, func(x selected) bool { return x.p.Status == "confirmed_data_exposure" })
+	rows[exposure].cat, rows[exposure].it = catRepaired, &itemState{ID: "item-1", Live: true, Outcome: &outcomeView{Status: "confirmed_vulnerability"}, Verified: &line{}}
+	totals := &writer{}
+	(&state{}).renderTotals(totals, rows)
+	for _, want := range []string{"| Repaired | 1 | 1 |", "| No result yet (not started or still in progress) | 8 | - |", "| Total | 9 | - |"} {
+		if !strings.Contains(totals.b.String(), want) {
+			t.Errorf("the totals lack %q:\n%s", want, totals.b.String())
+		}
+	}
+	// The history names the status an outcome was recorded under when the
+	// scanner says another one now, and a word it does not know as written.
+	for _, tc := range []struct{ before, now, want string }{
+		{"confirmed_vulnerability", "confirmed_data_exposure", "Scanner status when its latest outcome was recorded: confirmed vulnerability."},
+		{"confirmed_data_exposure", "confirmed_vulnerability", "Scanner status when its latest outcome was recorded: confirmed data exposure."},
+		{"a_new_status", "confirmed_data_exposure", "Scanner status when its latest outcome was recorded: `a_new_status`."},
+		{"confirmed_data_exposure", "confirmed_data_exposure", ""},
+	} {
+		b := &writer{}
+		(&state{}).block(b, selected{p: codescan.SavedItem{Status: tc.now}, it: &itemState{ID: "item-1", Outcome: &outcomeView{Status: tc.before}}, matched: true})
+		text := b.b.String()
+		if !strings.Contains(text, "Scanner status: "+statusText(tc.now)+".") || tc.want != "" && !strings.Contains(text, tc.want) || tc.want == "" && strings.Contains(text, "was recorded") {
+			t.Errorf("%s, now %s:\n%s", tc.before, tc.now, text)
+		}
 	}
 }

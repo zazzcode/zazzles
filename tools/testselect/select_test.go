@@ -11,7 +11,8 @@ import (
 //	scan/internal/lex       (embeds rules/default.json)
 //	scan/internal/parse     imports lex
 //	scan/cli                imports parse; tests read scan/internal/lex/testdata
-//	audit/cli               tests read docs/audit and audit/testdata
+//	audit/cli               tests read docs/audit, docs/shared, audit/scripts and audit/testdata;
+//	                        TestRules reads docs/audit, TestGolden audit/scripts, every test docs/shared
 //	audit/internal/model    no tests
 //	agent                   one race-skipped test
 func fixtureModule() *module {
@@ -25,7 +26,10 @@ func fixtureModule() *module {
 	return &module{Pkgs: []*pkg{
 		{Path: "example.com/m/agent", Dir: "agent", HasTests: true, Deps: dep("agent"), RaceSkipped: []string{"TestBig"}},
 		{Path: "example.com/m/audit/cli", Dir: "audit/cli", HasTests: true, Deps: dep("audit/cli", "audit/internal/model"),
-			Reads: []string{"audit/testdata", "docs/audit"}},
+			Reads: []string{"audit/scripts", "audit/testdata", "docs/audit", "docs/shared"},
+			Tests: []string{"TestGolden", "TestRules", "TestSize"},
+			ReadTests: map[string][]string{"audit/scripts": {"TestGolden"}, "audit/testdata": nil, "docs/audit": {"TestRules"},
+				"docs/shared": {"TestGolden", "TestRules", "TestSize"}}},
 		{Path: "example.com/m/audit/internal/model", Dir: "audit/internal/model", Deps: dep("audit/internal/model")},
 		{Path: "example.com/m/scan/cli", Dir: "scan/cli", HasTests: true, Deps: dep("scan/cli", "scan/internal/parse", "scan/internal/lex"),
 			Reads: []string{"scan/internal/lex/testdata"}},
@@ -79,6 +83,80 @@ func TestChoose(t *testing.T) {
 				t.Errorf("choose(%q) = %q, want %q", tc.changed, got, tc.want)
 			}
 		})
+	}
+}
+
+// TestChooseNarrowsToReadingTests: a package selected only because its tests read
+// changed non-Go files runs only the tests that read them. Any other reason, a read
+// no particular test owns, or a read every test makes runs the whole package.
+func TestChooseNarrowsToReadingTests(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		changed []string
+		want    map[string][]string
+	}{
+		{"documentation a test reads", []string{"docs/audit/rules.md"}, map[string][]string{"audit/cli": {"TestRules"}}},
+		{"beside code in another area", []string{"docs/audit/rules.md", "agent/agent.go"}, map[string][]string{"audit/cli": {"TestRules"}}},
+		{"two read paths", []string{"docs/audit/rules.md", "audit/scripts/gen.sh"}, map[string][]string{"audit/cli": {"TestGolden", "TestRules"}}},
+		{"beside a package its tests link", []string{"docs/audit/rules.md", "audit/internal/model/model.go"}, nil},
+		{"a read no particular test owns", []string{"audit/testdata/x.json"}, nil},
+		{"one traced read and one untraced", []string{"docs/audit/rules.md", "audit/testdata/x.json"}, nil},
+		{"a read every test makes", []string{"docs/shared/terms.md"}, nil},
+		{"a Go file under a read path", []string{"audit/scripts/gen.go"}, nil},
+		{"a package with no traces", []string{"scan/internal/lex/testdata/in.js"}, nil},
+		{"every package", []string{"go.mod", "docs/audit/rules.md"}, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := choose(fixtureModule(), tc.changed)
+			got := map[string][]string{}
+			for path, tests := range s.narrow {
+				got[strings.TrimPrefix(path, "example.com/m/")] = tests
+			}
+			if len(got) != len(tc.want) {
+				t.Fatalf("choose(%q) narrows %v, want %v", tc.changed, got, tc.want)
+			}
+			for p, tests := range tc.want {
+				if !slices.Equal(got[p], tests) {
+					t.Errorf("choose(%q) runs %s tests %q, want %q", tc.changed, p, got[p], tests)
+				}
+			}
+		})
+	}
+}
+
+func TestMatrixRunsOnlyReadingTests(t *testing.T) {
+	m := fixtureModule()
+	cli := m.Pkgs[1]
+	cli.RaceSkipped = []string{"TestGolden", "TestRules"}
+	s := choose(m, []string{"docs/audit/rules.md", "agent/agent.go"})
+	want := []matrixEntry{
+		{Area: "audit", RunPackages: "example.com/m/audit/cli", Run: "^(TestRules)$", NoRacePackages: "example.com/m/audit/cli", NoRaceRun: "^(TestRules)$"},
+		{Area: "agent", Packages: "example.com/m/agent", NoRacePackages: "example.com/m/agent", NoRaceRun: "^(TestBig)$"},
+	}
+	if got := s.matrix(); !slices.Equal(got, want) {
+		t.Errorf("matrix:\n got %+v\nwant %+v", got, want)
+	}
+	var b strings.Builder
+	s.print(&b)
+	for _, line := range []string{
+		"example.com/m/audit/cli [audit]\n    docs/audit/rules.md is under docs/audit, which its tests read\n    only the tests that read these files: -run ^(TestRules)$\n",
+		"with -race, only the tests that read changed files [audit]: example.com/m/audit/cli -run ^(TestRules)$\n",
+		"without -race [audit]: example.com/m/audit/cli -run ^(TestRules)$\n",
+	} {
+		if !strings.Contains(b.String(), line) {
+			t.Errorf("output lacks %q:\n%s", line, b.String())
+		}
+	}
+
+	// A race-skipped test outside the narrowed set does not run again; an unknown
+	// race-skipped set runs the narrowed tests again without -race.
+	cli.RaceSkipped = []string{"TestGolden"}
+	if got := choose(m, []string{"docs/audit/rules.md"}).matrix(); len(got) != 1 || got[0].NoRacePackages != "" || got[0].NoRaceRun != "" {
+		t.Errorf("matrix %+v", got)
+	}
+	cli.RaceSkipAll = true
+	if got := choose(m, []string{"docs/audit/rules.md"}).matrix(); len(got) != 1 || got[0].NoRaceRun != "^(TestRules)$" {
+		t.Errorf("matrix %+v", got)
 	}
 }
 

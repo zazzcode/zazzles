@@ -112,11 +112,14 @@ func planSelection(dir, base, head string, all, push bool, stderr io.Writer) sel
 	}
 }
 
-// matrixEntry is one test job: the packages of one area, and the race-skipped tests
+// matrixEntry is one test job: the packages of one area, the packages that run only
+// the tests reading changed files with the Run pattern, and the race-skipped tests
 // it must run again without the race detector.
 type matrixEntry struct {
 	Area           string `json:"area"`
 	Packages       string `json:"packages"`
+	RunPackages    string `json:"run_packages"`
+	Run            string `json:"run"`
 	NoRacePackages string `json:"norace_packages"`
 	NoRaceRun      string `json:"norace_run"`
 }

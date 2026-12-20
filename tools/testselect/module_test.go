@@ -257,14 +257,17 @@ func TestRunWritesMatrix(t *testing.T) {
 	if err := json.Unmarshal([]byte(strings.TrimPrefix(lines[0], "matrix=")), &matrix); err != nil {
 		t.Fatal(err)
 	}
+	// Only TestReads reads lex/testdata from cli, so cli runs it alone; the
+	// race-skipped TestBig is not among them. lex owns the files: all of it.
 	want := []matrixEntry{
-		{Area: "cli", Packages: "example.com/m/cli", NoRacePackages: "example.com/m/cli", NoRaceRun: "^(TestBig)$"},
+		{Area: "cli", RunPackages: "example.com/m/cli", Run: "^(TestReads)$"},
 		{Area: "lex", Packages: "example.com/m/lex"},
 	}
 	if !slices.Equal(matrix.Include, want) {
 		t.Errorf("matrix %+v, want %+v", matrix.Include, want)
 	}
-	if !strings.Contains(stdout.String(), "no tests: docs/new.md") {
+	if !strings.Contains(stdout.String(), "no tests: docs/new.md") ||
+		!strings.Contains(stdout.String(), "with -race, only the tests that read changed files [cli]: example.com/m/cli -run ^(TestReads)$") {
 		t.Errorf("stdout:\n%s", stdout.String())
 	}
 
@@ -315,6 +318,18 @@ func TestRepositoryReads(t *testing.T) {
 		selected := choose(m, []string{tc.file}).selected()
 		if !slices.ContainsFunc(selected, func(p *pkg) bool { return p.Dir == tc.reader }) {
 			t.Errorf("%s must select %s", tc.file, tc.reader)
+		}
+	}
+	// A pull request that changes code and the root README runs only the tests of
+	// audit/cli that read it: those the documentation lane runs for that page.
+	s := choose(m, []string{"README.md"})
+	for _, p := range s.selected() {
+		if p.Dir != "audit/cli" {
+			continue
+		}
+		tests := s.narrow[p.Path]
+		if len(tests) == 0 || slices.ContainsFunc(tests, func(t string) bool { return !strings.HasPrefix(t, "TestAutomation") }) {
+			t.Errorf("README.md must run only audit/cli's TestAutomation tests, runs %q", tests)
 		}
 	}
 }

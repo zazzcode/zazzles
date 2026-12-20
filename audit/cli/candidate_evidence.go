@@ -419,6 +419,12 @@ func displayCandidates(f *model.Findings, candidates []facts.ProjectCandidates) 
 		projectCandidateView(overview, entry)
 		byProject[identity{entry.Dir, entry.Ecosystem}] = entry.Reasons
 		for _, a := range entry.Assessments {
+			if a.Status == "unknown" || a.Status == "none-available" {
+				overview.Unresolved = append(overview.Unresolved, model.CandidateAssessmentSummary{
+					Project: entry.Dir, Ecosystem: entry.Ecosystem, Package: a.Record.Name, Version: a.Record.Version,
+					Location: a.Location, Reason: a.Reason, Status: a.Status,
+				})
+			}
 			switch a.Status {
 			case "none-available":
 				overview.NoneAvailable++
@@ -435,7 +441,7 @@ func displayCandidates(f *model.Findings, candidates []facts.ProjectCandidates) 
 		for _, group := range entry.Groups {
 			overview.Groups = append(overview.Groups, model.CandidateGroupSummary{
 				Project: entry.Dir, Ecosystem: entry.Ecosystem, Action: group.Action, Package: group.Package, Current: group.Current,
-				Target: group.Target, ChangeSize: group.ChangeSize, Declared: group.Declared,
+				Target: group.Target, ChangeSize: group.ChangeSize, Declared: group.Declared, Scope: group.Scope, Location: group.Location,
 				Covered: len(group.Covered), Uncovered: len(group.Uncovered),
 			})
 		}

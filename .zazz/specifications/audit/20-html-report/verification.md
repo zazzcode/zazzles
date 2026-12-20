@@ -41,14 +41,14 @@ the excluded candidate view. No Agent schema or saved JSON changes are required.
 
 | Measurement in bytes | Before | After | Limit |
 | --- | ---: | ---: | ---: |
-| Juice Shop, same saved pair without source credit, cards | 604,549 | 790,776 | — |
-| Juice Shop through the saved residual table | 55,111 | 52,101 | 99,200 |
-| Two-controller first screen | 15,805 | 12,760 | 20,800 |
-| Graph first screen | 38,441 | 35,411 | 51,600 |
-| Size fixture with 363 occurrences and 13,794 references | 1,054,456 | 1,172,176 | 1,200,000 |
+| Juice Shop, same saved pair without source credit, cards | 604,549 | 791,639 | — |
+| Juice Shop through the saved residual table | 55,111 | 52,276 | 99,200 |
+| Two-controller first screen | 15,805 | 12,768 | 20,800 |
+| Graph first screen | 38,441 | 35,419 | 51,600 |
+| Size fixture with 363 occurrences and 13,794 references | 1,054,456 | 1,172,609 | 1,200,000 |
 
-Juice Shop opens in cards, rows or split at 790,776, 790,775 and 790,776 bytes.
-The corresponding two-controller files are 95,518, 95,517 and 95,518 bytes.
+Juice Shop opens in cards, rows or split at 791,639, 791,638 and 791,639 bytes.
+The corresponding two-controller files are 95,994, 95,993 and 95,994 bytes.
 
 ## Browser walkthrough
 
@@ -78,6 +78,25 @@ after the gallery update. With a full run folder, reproduce each opening layout 
    pages. Text extraction found Critical, Critical and Moderate in both. With scripting off,
    open the native disclosures and check the same three labels. The comparison from the
    saved npm base and fix-one fixtures is 18,782 bytes and contains no script.
+
+## Package workflow checks
+
+Three red tests exposed missing first-class workflow panels. The revised Symfony report
+includes 22 saved actions (one PHP prerequisite, 18 Composer refreshes and three upgrades)
+and three decisions with recorded blockers. ThreatByte has one independent package recommendation
+and three unresolved assessments. Capital has two recommendations and one decision. All three
+use package units without projecting installation clears.
+
+`TestPinnedRecommendationBundleViews` starts from a controlled Python requirements project.
+The CLI runs with `--remediation-facts`, a fixture tool response and a local registry stub.
+Regenerating the full bundle offline reproduces the HTML exactly and preserves all machine files.
+The public samples do not contain these raw inputs. A normal report command on copies of the
+five public pairs withheld the digest and recommendation details as expected.
+
+Comparison with the previous rendered ledger identified 36 missing installed versions for
+Juice Shop and three for Next.js. Matching project, manifest, package and location to the
+recorded controller action restored those fields. Two Juice Shop target runtime constraints
+are absent from the public data and stay unknown. A complete replay needs the original bundle.
 
 ## Open review and integration
 

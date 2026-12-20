@@ -21,6 +21,7 @@ type RemediationProject struct {
 
 // CandidateOverview is derived from the validated companion for report rendering.
 type CandidateOverview struct {
+	Unresolved         []CandidateAssessmentSummary
 	Groups             []CandidateGroupSummary
 	Projects           []RemediationProject
 	Unknown            int
@@ -48,7 +49,13 @@ func (c *CandidateOverview) RuntimeBaseline(project, runtime string) *CandidateR
 	return nil
 }
 
+// CandidateAssessmentSummary preserves the recorded reason for an unresolved package.
+type CandidateAssessmentSummary struct {
+	Project, Ecosystem, Package, Version, Location, Reason, Status string
+}
+
 type CandidateGroupSummary struct {
+	Scope, Location                                                  string
 	Project, Ecosystem, Action, Package, Current, Target, ChangeSize string
 	Declared                                                         bool
 	Covered, Uncovered                                               int

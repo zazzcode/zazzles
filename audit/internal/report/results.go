@@ -12,6 +12,7 @@ import (
 // Results join recorded identities only. In particular neither a recommendation's
 // remaining list nor a dependency's individual reach is final plan credit.
 type resultsPage struct {
+	PackagePlan                            *packagePlan
 	BySource                               map[string]*change
 	Projects                               []*projectResult
 	Changes                                []*change
@@ -37,6 +38,7 @@ type projectResult struct {
 type deprecation struct{ Project, Controller, Version, Scope, Anchor string }
 
 type phase struct {
+	Proposals        []*proposal
 	Number           int
 	Title            string
 	Covered, Flagged int
@@ -152,6 +154,9 @@ func newResults(f model.Findings, d *Digest, blocks []advisoryBlock) resultsPage
 			p.addInstallation(c, x)
 		}
 		p.finishChanges(x)
+	}
+	if f.CandidateReport != nil && !p.Planned && !f.CopyDetailsUnavailable && (d == nil || !d.Mismatch) {
+		p.packageRecommendations(f, x)
 	}
 	p.runtimeChecks(f, d, x)
 	return p
@@ -338,11 +343,11 @@ func (p *resultsPage) finishChanges(x resultIndex) {
 func decisionText(code string) (string, string, string) {
 	switch code {
 	case "no_clearing_release", "no_clearing_release_deprecated":
-		return "Replacement needed", "No eligible release cleared this instance.", "Evaluate substitutes and the affected callers."
+		return "Replacement needed", "No eligible release cleared this instance.", "Can the dependency be removed, or which replacement preserves the behavior its callers need?"
 	case "higher_step_available":
-		return "Further parent upgrade", "The selected change leaves this installation affected.", "Review the higher parent release and separate override options."
+		return "Further parent upgrade", "The selected change leaves this installation affected.", "Should the parent move to a higher major version, or can a targeted override be justified and tested? Compare the recorded options below."
 	case "requires_resolution":
-		return "Resolution unverified", "The package manager’s resulting resolution is unknown.", "Verify the resulting lockfile before claiming coverage."
+		return "Resolution unverified", "The package manager’s resulting resolution is unknown.", "Does the resolved lockfile select an unaffected version? Verify it before accepting this change."
 	}
 	return "Review needed", "The recorded plan does not establish coverage.", "Review the saved constraint and missing evidence."
 }

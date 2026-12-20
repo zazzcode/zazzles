@@ -3,14 +3,15 @@ package report
 import (
 	"slices"
 
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // StrategyFor chooses the strategy of a finding from its final status. It
 // reads the kind, the saved answers of a completed assessment, the closed
-// codes and whether a scanner rule set a poor-practice status; never source
-// text, a path, a language, a package, a contract ID or a confidence.
+// codes and whether a scanner rule, not the assessment, set a repair status;
+// never source text, a path, a language, a package, a contract ID or a confidence.
 func StrategyFor(u analysis.CandidateUse, status string) analysis.StrategyChoice {
 	a := u.Assessment
 	in := analysispacks.StrategyInput{Kind: u.Kind, Status: status, Answers: map[string]string{}, Codes: strategyCodes(u)}
@@ -19,7 +20,7 @@ func StrategyFor(u analysis.CandidateUse, status string) analysis.StrategyChoice
 			in.Answers[q] = v
 		}
 	}
-	in.PracticeRule = status == "poor_practice" && !(a.Status == "completed" && a.FindingStatus == status)
+	in.PracticeRule = scanmeaning.RepairStatus(status) && !scanmeaning.StatusFromAssessment(status, a.Status, a.FindingStatus, len(a.BlockingGaps) > 0)
 	return analysispacks.SelectStrategy(in)
 }
 

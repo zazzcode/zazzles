@@ -343,6 +343,9 @@ func describe(u analysis.CandidateUse) analysis.Finding {
 		describePollution(&f)
 	}
 	describeFunctionOrigin(u, &f)
+	// The last step that sets the status. The folds, counts and exports read it
+	// later.
+	classifyExposure(u, &f)
 	// The advice is built last, from the final record type and status: a
 	// family step above can still raise a record to a finding.
 	f.Recommendations = scopedGuidance(u, f)

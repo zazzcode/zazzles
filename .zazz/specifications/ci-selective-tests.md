@@ -13,6 +13,10 @@ The [contributor guide](../../docs/contributing.md#verification) describes the r
   outside the documentation lane.
 - For other pull requests, `tools/testselect` uses changed files, the `go list -test` graph,
   embeds and the paths tests read outside their directory. It prints the reason for every package.
+  A package selected only by non-Go files its tests read runs only the tests that reach the
+  literals naming those paths, under the race detector like the rest of its area. A literal in
+  `init`, a blank variable or code `TestMain` reaches, or one no test reaches, runs the whole
+  package, as does a changed Go file, a linked package, an embed or a file in its directory.
   Pushes to `stage` and `main` use the pushed range to identify documentation-only changes.
   Other pushes run the full Go suite. Missing or unverifiable comparisons select full coverage.
 - `.github/workflows/ci.yml` runs the `check` job for selection and Markdown lint on every event.
@@ -31,6 +35,11 @@ The [contributor guide](../../docs/contributing.md#verification) describes the r
 - `TestRepositoryReads` fails when a test path literal resolves to the module root without a
   reviewed override. It confirms the ordinary selector still tracks shipped remediation assets,
   the remediation walkthrough and Audit guide reads.
+- `TestScanTestsTracesReadsToTests`, `TestChooseNarrowsToReadingTests`,
+  `TestMatrixRunsOnlyReadingTests` and `TestTestJobRunsReadingTestsUnderRace` cover tracing
+  through helpers, variables, methods and assignments; untraced reads; mixed reasons; and the
+  race-skipped tests among the narrowed ones. `TestRepositoryReads` confirms a root README change
+  runs only the `audit/cli` tests that read it.
 - `TestRunDocumentationOnly`, `TestRunPushCoverage` and
   `TestRunDocumentationExcludesRuntimeAndConfiguration` verify early exit without a Go graph,
   Markdown additions, deletions and renames, mixed PRs, full push fallback and sensitive paths.
@@ -48,3 +57,7 @@ The [contributor guide](../../docs/contributing.md#verification) describes the r
 2026-12-13. Split the Go checks from Markdown lint and added the documentation-only lane for
 PRs and verified push ranges. Scoped the installer guidance tests' repository-root reads to
 their actual assets and walkthrough.
+
+2026-12-20. A package selected only by non-Go files its tests read runs only the tests that
+read them. A pull request that changed the root README with code ran the whole `audit/cli`
+package for about 10 minutes for one test.

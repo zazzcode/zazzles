@@ -125,8 +125,10 @@ jobs:
       - name: Build Dependency Audit without CGo
         run: CGO_ENABLED=0 go build ./audit/...
 
-  # One job per area with selected packages, side by side. Every package runs under
-  # the race detector; tests that skip under it (skipUnderRace) run again without it.
+  # One job per area with selected packages, side by side. Every selected test runs
+  # under the race detector; tests that skip under it (skipUnderRace) run again
+  # without it. A package selected only by non-Go files its tests read runs only
+  # the tests that read them.
   test:
     name: test (${{ matrix.area }})
     needs: [check, build]
@@ -152,9 +154,17 @@ jobs:
           node-version: 22
 
       - name: Test with the race detector
+        if: matrix.packages != ''
         env:
           PACKAGES: ${{ matrix.packages }}
         run: go test -race $PACKAGES
+
+      - name: Test only the tests that read changed files, with the race detector
+        if: matrix.run_packages != ''
+        env:
+          PACKAGES: ${{ matrix.run_packages }}
+          RUN: ${{ matrix.run }}
+        run: go test -race -run "$RUN" $PACKAGES
 
       - name: Test race-skipped tests without the race detector
         if: matrix.norace_packages != ''

@@ -114,8 +114,11 @@ assets, fixtures, sample artifacts, schema mirrors, workflows, tools or file mod
 usual checks.
 
 Other pull requests test the packages that own a changed file, link affected code, or read a
-changed path. Changes to `go.mod`, `go.sum`, `.github/` or `tools/`, and files the selector cannot
-place, test every package. On pushes to `stage` or `main`, any change outside the documentation
+changed path. A package selected only because its tests read changed files that are not Go
+files runs only the tests that read them, still under the race detector. The selector traces
+each path literal to the tests that use it through helpers and variables. When it cannot,
+for example a path read in `init` or `TestMain`, the whole package runs. Changes to `go.mod`,
+`go.sum`, `.github/` or `tools/`, and files the selector cannot place, test every package. On pushes to `stage` or `main`, any change outside the documentation
 lane or an unverifiable comparison triggers the full suite.
 
 Run `go run ./tools/testselect -base "$(git merge-base origin/stage HEAD)"` to preview selection

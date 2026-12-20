@@ -5,7 +5,8 @@ by area for the CI test jobs.
 It identifies documentation-only diffs before loading the Go package graph.
 For other changes it uses go list (test imports included), embedded files, and
 paths each package's tests read outside their own directory. It prints every
-selected package and its reason. With -all, or when selection is uncertain, it
+selected package and its reason. A package selected only by non-Go files its
+tests read runs only the tests that read them, with the -run pattern printed. With -all, or when selection is uncertain, it
 selects every package. With -push only a verified documentation diff narrows it.
 
 Usage:

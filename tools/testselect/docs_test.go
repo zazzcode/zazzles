@@ -274,3 +274,27 @@ func TestDocumentationLaneRunsToolTests(t *testing.T) {
 		}
 	}
 }
+
+// TestTestJobRunsReadingTestsUnderRace: each area job runs its whole packages
+// and, with the same race detector, only the reading tests of narrowed packages.
+func TestTestJobRunsReadingTestsUnderRace(t *testing.T) {
+	data, err := os.ReadFile("../../.github/workflows/ci.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, job, _ := strings.Cut(string(data), "\n  test:\n")
+	job, _, _ = strings.Cut(job, "\n  size:")
+	for name, lines := range map[string][]string{
+		"Test with the race detector": {"if: matrix.packages != ''", "PACKAGES: ${{ matrix.packages }}", "run: go test -race $PACKAGES"},
+		"Test only the tests that read changed files, with the race detector": {"if: matrix.run_packages != ''",
+			"PACKAGES: ${{ matrix.run_packages }}", "RUN: ${{ matrix.run }}", `run: go test -race -run "$RUN" $PACKAGES`},
+	} {
+		_, step, ok := strings.Cut(job, "- name: "+name+"\n")
+		step, _, _ = strings.Cut(step, "- name:")
+		for _, line := range lines {
+			if !ok || !strings.Contains(step, line) {
+				t.Errorf("the test job's %q step lacks %q:\n%s", name, line, step)
+			}
+		}
+	}
+}

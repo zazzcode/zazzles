@@ -42,13 +42,17 @@ func TestAuditPlanningGallery(t *testing.T) {
 			if built.Unbalanced != "" {
 				t.Fatal(built.Unbalanced)
 			}
+			if f.Run == nil || f.Run.Options == nil || f.Run.Options.RemediationFacts == nil || !*f.Run.Options.RemediationFacts {
+				t.Fatal("sample lacks remediation evaluation")
+			}
+			completeSampleVersions(t, in, built.Records)
 			displayCandidates(&f, in.Candidates)
 			var page bytes.Buffer
 			if err := report.WriteHTMLEvidence(&page, f, sample.source, &report.Digest{Header: built.Header, Records: built.Records, Copies: built.Copies}, nil); err != nil {
 				t.Fatal(err)
 			}
 			file := filepath.Join(dir, "report.html")
-			t.Logf("%s %d to %d bytes, %d copies, %d changes, %d decisions", sample.name, len(get(t, file)), page.Len(), len(built.Copies), bytes.Count(page.Bytes(), []byte(`data-record="change"`)), bytes.Count(page.Bytes(), []byte(`data-record="decision"`)))
+			t.Logf("%s %d to %d bytes, %d copies, %d changes, %d decisions", sample.name, len(get(t, file)), page.Len(), len(built.Copies), bytes.Count(page.Bytes(), []byte(`data-record="change"`))+bytes.Count(page.Bytes(), []byte(`data-record="proposal"`)), bytes.Count(page.Bytes(), []byte(`data-record="decision"`))+bytes.Count(page.Bytes(), []byte(`data-record="review"`)))
 			if *update {
 				if err := os.WriteFile(file, page.Bytes(), 0644); err != nil {
 					t.Fatal(err)

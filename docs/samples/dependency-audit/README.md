@@ -13,8 +13,10 @@ or 17 packages. Switch to **Expandable rows** to compare the matches.
 
 The five application reports use the [three offline layouts](../../audit/guides/results.md#read-the-first-screen).
 The Next.js plan covers all 11 affected instances. For VulnerableSymfony, ThreatByte and
-Capital, start with affected packages and review the saved recommendations. Their public
-inputs lack the installation-level records needed for a per-instance projection.
+Capital, open **Proposed remediation plan**. Symfony records 22 actions including a PHP
+prerequisite, with three package decisions. ThreatByte has one package recommendation
+and three unresolved assessments. Capital has two recommendations and one decision.
+These counts refer to package evidence. Installation projections are unavailable.
 
 The findings JSON lists the
 affected libraries and advisories. The remediation companion includes the project's
@@ -58,7 +60,8 @@ child resolution. The Composer example shows separate production and development
 
 On December 20, 2026, the five application reports were rendered offline from their existing
 `findings.json` and matching `remediation.json`. The capture dates, revisions and JSON are unchanged.
-The public pairs omit the raw run folders and dependency streams. The gallery test validates
+All five runs enabled remediation recommendations. The public pairs omit raw run folders
+and dependency streams. Two Juice Shop runtime constraints are unavailable in this export. The gallery test validates
 each companion and rebuilds the presentation from recorded candidates without replaying trials.
 The synthetic Python lockfile example and separate native snapshots keep their original presentation.
 

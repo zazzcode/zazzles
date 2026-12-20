@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-wJABz6GfXjKKXzgy8tMYtxHM53kbexLJrGN8wUzvIcw='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-80Akx22X3&#43;l6lUVcqDFRXs9sDVN9PxJ8t1NdV&#43;uznTo='; base-uri 'none'; form-action 'none'">
 <title>audit · Dependency report</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='6' fill='%23165f52'/%3E%3Cpath d='M6 7H19L7 19H20' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
 <noscript><style>.more-toggle,.more-label,.action-filter{display:none}.scroll tbody.more{display:table-row-group!important}</style></noscript>
@@ -11,29 +11,29 @@
 <body data-default-view="cards">
 <header><div class="logo"><b aria-hidden="true">Z</b>Zazzles</div><h1>capital <small>Dependency Audit</small></h1>
 <div class="view" role="group" aria-label="View" hidden><button data-view="cards">Report cards</button><button data-view="rows">Expandable rows</button><button data-view="split">Split view</button></div><p class="sub"><time>2026-12-11T11:33:02.069607Z</time> · all scope</p>
-<nav><a href="#findings">All findings</a> <a href="#runtime">Runtime &amp; platform</a> <a href="#evidence">Evidence</a></nav></header><main>
+<nav><a href="#actions">Proposed changes (2)</a> <a href="#decisions">Needs a decision (1)</a> <a href="#findings">All findings</a> <a href="#runtime">Runtime &amp; platform</a> <a href="#evidence">Evidence</a></nav></header><main>
 <section class="scope" id="verdict">
 
 <h2>Remediation overview</h2>
-<a href="#candidate-groups">2 exact-version candidate groups</a> · No installation-level plan recorded. Check scope and candidate limits.
+<a href="#actions">Proposed remediation plan</a> · Partial evaluation · Package assessment only. Installation counts are unavailable.
 
 <div class="metrics">
 <a href="#packages">Affected packages<b>3</b><small>Package versions by project</small></a>
 
 
+<a href="#changes">Package recommendations<b>2</b></a>
+<a class="warn" href="#decisions">Needs a decision<b>1</b></a>
 <a href="#advisories">Security advisories<b>16</b><small>Distinct advisory IDs</small></a></div>
 
 <details><summary>How instances are counted</summary>Each affected installation at a location in a project counts once, at its highest recorded severity. A package version can have multiple installations. Advisory IDs can affect multiple projects.</details>
 <details class="no-print"><summary>Saved verdict</summary><section data-section="verdict">
-<p>0 affected copies in computed projects (0 production, 0 development); <code>.</code> not computed (unsupported: ecosystem).</p><p>Planned: 0 cleared by 0 rows. Left: 0 in 0 lines. Code change likely: 0 rows.</p><p>Decision set: none.</p>
-<div class="scroll"><table><thead><tr><th>Scope</th><th>Critical</th><th>High</th><th>Moderate</th><th>Low</th><th>Total</th></tr></thead><tbody><tr><td>prod</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><td>dev</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr></tbody></table></div>
-</section></details></section>
+<p>Installation coverage is unavailable. See the <a href="#actions">package assessment</a> for the recorded recommendations and limitations.</p></section></details></section>
 <section class="scope" id="run-conditions" data-section="run-conditions"><details class="disclosure" id="coverage"><summary>Coverage &amp; limitations<small>Partial candidate coverage · Usage and test coverage require verification. Deployment unverified.</small></summary>
 <a href="#run-settings">Run settings</a> · <a href="#limits">Project status and limits</a><h3>Run conditions</h3>
 <dl class="conditions"><dt>Scope</dt><dd><code>all</code>.</dd><dt>Project <code>.</code> (python)</dt><dd><span class="flag">limits trust</span> tool <code>pip-audit 2.10.1</code>; copies not computed (unsupported: ecosystem). Runtime: <code>python</code> not bound by the project; images declare <code>python:3.9.10-slim</code>; targets assume <code>3.12.x</code>.</dd><dt>Project <code>frontend</code> (yarn)</dt><dd>tool <code></code>; copies not computed (not_requested).</dd><dt>Advisory sources</dt><dd><code>FIRST EPSS</code> <code>fetched, not_applicable</code>, <code>CISA KEV</code> <code>fetched, not_applicable</code>, <code>OSV</code> <code>fetched</code>.</dd><dt>Usage scan</dt><dd><span class="flag">limits trust</span> not assessed.</dd><dt>Vendored contents</dt><dd><span class="flag">limits trust</span> not inspected (<code>--inspect-artifacts</code> off).</dd><dt>Limits</dt><dd><span class="flag">limits trust</span> <code>. (python): only listed packages were audited; transitive dependencies not listed are outside coverage</code>; <code>. (python): directness is unknown from flattened requirements pins</code>.</dd><dt>Other units, not used below</dt><dd>3 affected package versions; 16 advisories; 16 advisory ID sets; 16 occurrences.</dd></dl>
 
 <div class="runtime-block" data-block="runtime"><h3>Runtime lifecycle</h3><ul><li>Not available: lifecycle not recorded (older bundle); package freshness not requested.</li><li>Full lifecycle: <a href="#runtime">Runtime lifecycle</a>, <code>findings.runtimes</code> and <code>audit query runtime</code>.</li></ul></div></details></section>
-<details class="ledger no-print" id="ledger"><summary>Saved dependency records · 0 rows</summary>
+<details class="ledger no-print" id="ledger"><summary>Installation records unavailable</summary>
 <section class="scope" id="saved-actions" data-section="actions"><h2>Actions</h2>
 <p>Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, major, parent-led, override, replace, none). <code>Clears</code> and <code>Open</code> hold only in this order; <code>Alone</code> holds in any order; <code>Leaves</code> is what stays open after every row.</p>
 
@@ -261,17 +261,46 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 
 <section id="actions" class="scope">
-<h2>Runtime prerequisites</h2>
+<h2>Proposed remediation plan</h2>
 
+<p class="project-effect"><strong>Root</strong> · <code>requirements.txt</code> · 2 package recommendations · 1 decision <a href="#proposal-0-1">First change</a></p>
+<p>Package recommendations are individual candidates. Verify direct dependencies and compatibility together before applying changes.</p>
 <details class="phase-zero"><summary><strong>Phase <b>0</b> — Runtime prerequisites</strong>
-<span>Declared python  <b class="badge unknown">● Verification required</b></span><span>Deployed version <b class="badge unknown">● Verification required</b></span>
+<span>Python version <b class="badge unknown">● Verification required</b></span><span>Deployed version <b class="badge unknown">● Verification required</b></span>
 <strong>Check runtime</strong></summary>
 <p>Verify development, CI and production before dependent changes. Upgrade an unsupported runtime first. If a measured supported version already meets the target, review the declared minimum separately.</p>
-<p id="baseline-04bd866347"><b>Root</b> · python  · unbound · target unrecorded · <a href="#maintenance"><code>Runtime baseline</code></a></p>
+<p id="baseline-04bd866347"><b>Root</b> · Python  · unbound · target unrecorded · <a href="#maintenance"><code>Runtime baseline</code></a></p>
 <a href="#runtime">Runtime lifecycle and sources</a></details>
-</section>
+<h3>Suggested remediation sequence</h3>
+<div class="sequence"><ol><li><a href="#phase-1" data-filter-plan="1"><b>1</b> Requirements refresh<strong>None proposed</strong>No saved action</a></li><li><a href="#phase-2" data-filter-plan="2"><b>2</b> Package upgrades<strong>2 changes</strong>Verify compatibility</a></li><li><a href="#phase-3" data-filter-plan="3"><b>3</b> Constraint changes<strong>None proposed</strong>No saved action</a></li></ol>
+<a class="decision" href="#decisions">Needs a decision<strong>1 review</strong>Review before or during any phase</a></div>
+<p>Counts refer to saved package actions. Runtime upgrades are prerequisites in Phase 0. The remediation agent confirms sequencing, reviews compatibility, plans any refactor and checks test coverage before changing code. Verification is unassessed.</p>
+<details class="no-print"><summary>Change groups and saved steps</summary>
+<p id="phase-1">Requirements refresh · </p><p id="phase-2">Package upgrades · <a href="#proposal-0-1">Root step 1</a> <a href="#proposal-0-2">Root step 2</a> </p><p id="phase-3">Constraint changes · </p>
+</details></section>
 
 
+<section id="changes" class="scope dataset" data-list="change"><h2>Package recommendations · 2</h2>
+<div class="tools" hidden></div><div class="status" role="status"></div>
+<div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div>
+<details data-record="proposal" id="proposal-0-1" data-phase="2">
+<summary><strong>fastapi 0.79.0 → 0.109.1</strong> <span>Root step 1</span> <small>prod</small> <b>minor</b></summary>
+<h4>Proposed change</h4><p>Published fix. The parent and directness are unknown. Check the requirements and test compatibility before changing the pin.</p>
+
+<pre>requirements.txt#fastapi@0.79.0</pre><p><a href="#lib-0-fastapi_400.79.0_40prod">Affected package and advisories</a> · <a href="#candidate-groups">Saved assessment</a></p></details><details data-record="proposal" id="proposal-0-2" data-phase="2">
+<summary><strong>pydantic 1.9.1 → 1.10.13</strong> <span>Root step 2</span> <small>prod</small> <b>minor</b></summary>
+<h4>Proposed change</h4><p>Published fix. The parent and directness are unknown. Check the requirements and test compatibility before changing the pin.</p>
+
+<pre>requirements.txt#pydantic@1.9.1</pre><p><a href="#lib-0-pydantic_401.9.1_40prod">Affected package and advisories</a> · <a href="#candidate-groups">Saved assessment</a></p></details></section>
+<section id="decisions" class="scope dataset" data-list="decision"><h2>Needs a decision · 1</h2>
+<div class="tools" hidden></div><div class="status" role="status"></div>
+<div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div>
+<details data-record="review" id="review-0-1" data-reason="Verification required">
+<summary><strong>pyjwt 2.4.0</strong> <span>Root</span> <small>prod</small> <b>Verification required</b></summary>
+<h4>Why it remains</h4><p>candidate evidence incomplete · No verified upgrade was recorded for this package. Check the requirements, compatibility and resolved versions.</p>
+<h4>Next decision</h4><p>Can this version be upgraded safely, or should the dependency be removed or replaced? Verify how it is used before choosing.</p>
+
+<pre>requirements.txt#pyjwt@2.4.0</pre><p><a href="#lib-0-pyjwt_402.4.0_40prod">Affected package and advisories</a> · <a href="#coverage">Coverage &amp; limitations</a></p></details></section>
 <h2 id="findings">All findings</h2>
 <nav class="indexes"><a href="#instances">Dependency instances (0)</a> <a href="#packages">Affected packages (3)</a> <a href="#advisories">Security advisories (16)</a></nav>
 <section class="scope dataset" id="instances" data-list="instance"><h2>Dependency instances</h2><div class="tools" hidden></div><div class="status" role="status"></div>
@@ -1004,8 +1033,15 @@ function reportViews() {
     const category=type==='change' ? menu('All phases',[['1','Lockfile refresh'],['2','Dependency upgrades'],['3','Grouped overrides'],['refactor','Refactor likely']])
       : type==='decision' ? menu('All reasons',[...new Set(rows.map(r=>r.dataset.reason))].map(s=>[s,s]))
       : menu('All severities',['critical','high','moderate','low','unknown'].map(s=>[s,s]));
+    if (type==='change' && rows.some(r=>r.dataset.phase==='0')) category.add(new Option('Runtime prerequisites','0'),1);
+    if (type==='change') {
+      all('[data-filter-plan]',byID('actions')).forEach(a=>{
+        const option=[...category.options].find(o=>o.value===a.dataset.filterPlan);
+        if(option) option.text=a.querySelector('b').nextSibling.textContent.trim();
+      });
+    }
     const order=[['name','Name A–Z'],['reverse','Name Z–A']];
-    if (type!=='change') order.push(['severity','Severity ↓'],['least','Severity ↑']);
+    if (type!=='change' && rows.some(r=>facets(r).band)) order.push(['severity','Severity ↓'],['least','Severity ↑']);
     const sort=menu('Saved order',order);
     const clear=button('Clear filters',()=>{reset();sort.value='';draw()});
     const back=button('Return',()=>navigate(returnTo));

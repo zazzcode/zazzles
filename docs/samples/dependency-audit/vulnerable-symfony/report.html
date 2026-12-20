@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-wJABz6GfXjKKXzgy8tMYtxHM53kbexLJrGN8wUzvIcw='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-80Akx22X3&#43;l6lUVcqDFRXs9sDVN9PxJ8t1NdV&#43;uznTo='; base-uri 'none'; form-action 'none'">
 <title>audit · Dependency report</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='6' fill='%23165f52'/%3E%3Cpath d='M6 7H19L7 19H20' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
 <noscript><style>.more-toggle,.more-label,.action-filter{display:none}.scroll tbody.more{display:table-row-group!important}</style></noscript>
@@ -11,30 +11,29 @@
 <body data-default-view="cards">
 <header><div class="logo"><b aria-hidden="true">Z</b>Zazzles</div><h1>vulnerable-symfony <small>Dependency Audit</small></h1>
 <div class="view" role="group" aria-label="View" hidden><button data-view="cards">Report cards</button><button data-view="rows">Expandable rows</button><button data-view="split">Split view</button></div><p class="sub"><time>2026-12-11T11:32:16.417837Z</time> · all scope</p>
-<nav><a href="#findings">All findings</a> <a href="#runtime">Runtime &amp; platform</a> <a href="#evidence">Evidence</a></nav></header><main>
+<nav><a href="#actions">Proposed changes (22)</a> <a href="#decisions">Needs a decision (3)</a> <a href="#findings">All findings</a> <a href="#runtime">Runtime &amp; platform</a> <a href="#evidence">Evidence</a></nav></header><main>
 <section class="scope" id="verdict">
 
 <h2>Remediation overview</h2>
-<strong>Proposed remediation plan</strong> · Partial evaluation. Installation counts are unavailable.
-<p><a href="#plan-b5bcb3c844">. (php)</a> · 22 actions serving 13 recommendations · 21 covered · 3 remaining in the saved candidate assessment</p>
+<a href="#actions">Proposed remediation plan</a> · Partial evaluation · Package assessment only. Installation counts are unavailable.
 
 <div class="metrics">
 <a href="#packages">Affected packages<b>24</b><small>Package versions by project</small></a>
 
 
+<a href="#changes">Proposed changes<b>22</b></a>
+<a class="warn" href="#decisions">Needs a decision<b>3</b></a>
 <a href="#advisories">Security advisories<b>75</b><small>Distinct advisory IDs</small></a></div>
 
 <details><summary>How instances are counted</summary>Each affected installation at a location in a project counts once, at its highest recorded severity. A package version can have multiple installations. Advisory IDs can affect multiple projects.</details>
 <details class="no-print"><summary>Saved verdict</summary><section data-section="verdict">
-<p>0 affected copies in computed projects (0 production, 0 development); <code>.</code> not computed (unsupported: ecosystem).</p><p>Planned: 0 cleared by 0 rows. Left: 0 in 0 lines. Code change likely: 0 rows.</p><p>Decision set: none.</p>
-<div class="scroll"><table><thead><tr><th>Scope</th><th>Critical</th><th>High</th><th>Moderate</th><th>Low</th><th>Total</th></tr></thead><tbody><tr><td>prod</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><td>dev</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr></tbody></table></div>
-</section></details></section>
+<p>Installation coverage is unavailable. See the <a href="#actions">package assessment</a> for the recorded recommendations and limitations.</p></section></details></section>
 <section class="scope" id="run-conditions" data-section="run-conditions"><details class="disclosure" id="coverage"><summary>Coverage &amp; limitations<small>Partial candidate coverage · Usage and test coverage require verification. Deployment unverified.</small></summary>
 <a href="#run-settings">Run settings</a> · <a href="#limits">Project status and limits</a><h3>Run conditions</h3>
 <dl class="conditions"><dt>Scope</dt><dd><code>all</code>.</dd><dt>Project <code>.</code> (php)</dt><dd><span class="flag">limits trust</span> tool <code>composer 2.11.3</code>, lockfile <code>composer.lock</code> <code>sha256:dd91aab5</code>; copies not computed (unsupported: ecosystem). Runtime: <code>php</code> <code>8.1.0</code> (eol); targets assume <code>8.3.x</code>.</dd><dt>Advisory sources</dt><dd><code>FIRST EPSS</code> <code>fetched, unavailable (not_found)</code>, <code>CISA KEV</code> <code>fetched</code>, <code>NVD</code> <code>fetched, unavailable (not_found)</code>, <code>OSV</code> <code>fetched, unavailable (not_found)</code>.</dd><dt>Usage scan</dt><dd><span class="flag">limits trust</span> not assessed.</dd><dt>Vendored contents</dt><dd><span class="flag">limits trust</span> not inspected (<code>--inspect-artifacts</code> off).</dd><dt>Limits</dt><dd>none.</dd><dt>Other units, not used below</dt><dd>24 affected package versions; 75 advisories; 75 advisory ID sets; 75 occurrences.</dd></dl>
 
 <div class="runtime-block" data-block="runtime"><h3>Runtime lifecycle</h3><ul><li>Not available: lifecycle not recorded (older bundle); package freshness not requested.</li><li>Full lifecycle: <a href="#runtime">Runtime lifecycle</a>, <code>findings.runtimes</code> and <code>audit query runtime</code>.</li></ul></div></details></section>
-<details class="ledger no-print" id="ledger"><summary>Saved dependency records · 0 rows</summary>
+<details class="ledger no-print" id="ledger"><summary>Installation records unavailable</summary>
 <section class="scope" id="saved-actions" data-section="actions"><h2>Actions</h2>
 <p>Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, major, parent-led, override, replace, none). <code>Clears</code> and <code>Open</code> hold only in this order; <code>Alone</code> holds in any order; <code>Leaves</code> is what stays open after every row.</p>
 
@@ -262,19 +261,138 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 
 <section id="actions" class="scope">
-<h2>Runtime prerequisites</h2>
+<h2>Proposed remediation plan</h2>
+
+<p class="project-effect"><strong>Root</strong> · <code>composer.lock</code> · 22 actions serving 13 recommendations · 21 covered · 3 remaining <a href="#proposal-0-1">First change</a></p>
 
 <details class="phase-zero"><summary><strong>Phase <b>0</b> — Runtime prerequisites</strong>
-<span>Declared php 8.1.0 <b class="badge eol">● End of life</b></span><span>Deployed version <b class="badge unknown">● Verification required</b></span>
-<span>Plan assumes php 8.3.x</span><strong>Check runtime</strong></summary>
+<span>Declared PHP 8.1.0 <b class="badge eol">● End of life</b></span><span>Deployed version <b class="badge unknown">● Verification required</b></span>
+<span>Plan assumes PHP 8.3.x</span><strong>Check runtime</strong></summary>
 <p>Verify development, CI and production before dependent changes. Upgrade an unsupported runtime first. If a measured supported version already meets the target, review the declared minimum separately.</p>
-<p id="baseline-ab3a7d5aa0"><b>Root</b> · php 8.1.0 · require · support ends 2025-12-31 · target 8.3.x · <a href="#maintenance"><code>Runtime baseline</code></a></p>
+<p id="baseline-ab3a7d5aa0"><b>Root</b> · PHP 8.1.0 · composer.json · require.php · support ends 2025-12-31 · target 8.3.x · <a href="#maintenance"><code>Runtime baseline</code></a></p>
 <a href="#runtime">Runtime lifecycle and sources</a></details>
-</section>
+<h3>Suggested remediation sequence</h3>
+<div class="sequence"><ol><li><a href="#phase-1" data-filter-plan="1"><b>1</b> Composer lock refresh<strong>18 changes</strong>Verify compatibility</a></li><li><a href="#phase-2" data-filter-plan="2"><b>2</b> Package upgrades<strong>3 changes</strong>Verify compatibility</a></li><li><a href="#phase-3" data-filter-plan="3"><b>3</b> Constraint changes<strong>None proposed</strong>No saved action</a></li></ol>
+<a class="decision" href="#decisions">Needs a decision<strong>3 reviews</strong>Review before or during any phase</a></div>
+<p>Counts refer to saved package actions. Runtime upgrades are prerequisites in Phase 0. The remediation agent confirms sequencing, reviews compatibility, plans any refactor and checks test coverage before changing code. Verification is unassessed.</p>
+<details class="no-print"><summary>Change groups and saved steps</summary>
+<p id="phase-1">Composer lock refresh · <a href="#proposal-0-2">Root step 2</a> <a href="#proposal-0-3">Root step 3</a> <a href="#proposal-0-4">Root step 4</a> <a href="#proposal-0-5">Root step 5</a> <a href="#proposal-0-6">Root step 6</a> <a href="#proposal-0-7">Root step 7</a> <a href="#proposal-0-8">Root step 8</a> <a href="#proposal-0-9">Root step 9</a> <a href="#proposal-0-10">Root step 10</a> <a href="#proposal-0-11">Root step 11</a> <a href="#proposal-0-14">Root step 14</a> <a href="#proposal-0-15">Root step 15</a> <a href="#proposal-0-16">Root step 16</a> <a href="#proposal-0-17">Root step 17</a> <a href="#proposal-0-18">Root step 18</a> <a href="#proposal-0-20">Root step 20</a> <a href="#proposal-0-21">Root step 21</a> <a href="#proposal-0-22">Root step 22</a> </p><p id="phase-2">Package upgrades · <a href="#proposal-0-12">Root step 12</a> <a href="#proposal-0-13">Root step 13</a> <a href="#proposal-0-19">Root step 19</a> </p><p id="phase-3">Constraint changes · </p>
+</details></section>
 <details class="scope"><summary>Package maintenance · 1 installed-version deprecation notices</summary>
 <p>Publication activity · Not assessed</p>
 <p data-deprecated>. · sensio/framework-extra-bundle · prod · Installed release deprecated</p></details>
 
+<section id="changes" class="scope dataset" data-list="change"><h2>Proposed changes · 22</h2>
+<div class="tools" hidden></div><div class="status" role="status"></div>
+<div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div>
+<details data-record="proposal" id="proposal-0-1" data-phase="0">
+<summary><strong>php 8.1.0 → 8.3.x</strong> <span>Root step 1</span> <small>unknown</small> <b>runtime upgrade</b></summary>
+<h4>Proposed change</h4><p>Upgrade php 8.1.0 → 8.3.x (8.1.0 eol, support ends 2025-12-31; 8.3.x supported until 2027-12-31)</p>
+
+<p><a href="#plan-b5bcb3c844">Saved assessment</a></p></details><details data-record="proposal" id="proposal-0-2" data-phase="1">
+<summary><strong>symfony/cache v6.4.21 → v6.4.40</strong> <span>Root step 2</span> <small>prod</small> <b>child refresh</b></summary>
+<h4>Proposed change</h4><p>child-refresh symfony/cache at symfony/cache · v6.4.21 → v6.4.40 (resolves to v6.4.52, clears) · serves twig/extra-bundle</p>
+
+<pre>symfony/cache</pre><p><a href="#lib-0-symfony_2fcache_40v6.4.21_40prod">Affected package and advisories</a> · <a href="#plan-b5bcb3c844">Saved assessment</a></p></details><details data-record="proposal" id="proposal-0-3" data-phase="1">
+<summary><strong>symfony/config v6.4.22 → v6.4.50</strong> <span>Root step 3</span> <small>prod</small> <b>child refresh</b></summary>
+<h4>Proposed change</h4><p>child-refresh symfony/config at symfony/config · v6.4.22 → v6.4.50 (resolves to v6.4.51, clears) · serves twig/extra-bundle, symfony/security-bundle, symfony/monolog-bundle</p>
+
+<pre>symfony/config</pre><p><a href="#lib-0-symfony_2fconfig_40v6.4.22_40prod">Affected package and advisories</a> · <a href="#plan-b5bcb3c844">Saved assessment</a></p></details><details data-record="proposal" id="proposal-0-4" data-phase="1">
+<summary><strong>symfony/filesystem v6.4.13 → v6.4.50</strong> <span>Root step 4</span> <small>prod</small> <b>child refresh</b></summary>
+<h4>Proposed change</h4><p>child-refresh symfony/filesystem at symfony/filesystem · v6.4.13 → v6.4.50 (resolves to v6.4.50, clears) · serves twig/extra-bundle, symfony/security-bundle, symfony/monolog-bundle</p>
+
+<pre>symfony/filesystem</pre><p><a href="#lib-0-symfony_2ffilesystem_40v6.4.13_40prod">Affected package and advisories</a> · <a href="#plan-b5bcb3c844">Saved assessment</a></p></details><details data-record="proposal" id="proposal-0-5" data-phase="1">
+<summary><strong>symfony/http-foundation v6.4.22 → v6.4.51</strong> <span>Root step 5</span> <small>prod</small> <b>child refresh</b></summary>
+<h4>Proposed change</h4><p>child-refresh symfony/http-foundation at symfony/http-foundation · v6.4.22 → v6.4.51 (resolves to v6.4.51, clears) · serves symfony/monolog-bundle, symfony/security-bundle, twig/extra-bundle</p>
+
+<pre>symfony/http-foundation</pre><p><a href="#lib-0-symfony_2fhttp-foundation_40v6.4.22_40prod">Affected package and advisories</a> · <a href="#plan-b5bcb3c844">Saved assessment</a></p></details><details data-record="proposal" id="proposal-0-6" data-phase="1">
+<summary><strong>symfony/http-kernel v6.4.22 → v6.4.51</strong> <span>Root step 6</span> <small>prod</small> <b>child refresh</b></summary>
+<h4>Proposed change</h4><p>child-refresh symfony/http-kernel at symfony/http-kernel · v6.4.22 → v6.4.51 (resolves to v6.4.52, clears) · serves twig/extra-bundle, symfony/security-bundle, symfony/monolog-bundle</p>
+
+<pre>symfony/http-kernel</pre><p><a href="#lib-0-symfony_2fhttp-kernel_40v6.4.22_40prod">Affected package and advisories</a> · <a href="#plan-b5bcb3c844">Saved assessment</a></p></details><details data-record="proposal" id="proposal-0-7" data-phase="1">
+<summary><strong>symfony/routing v6.4.22 → v6.4.51</strong> <span>Root step 7</span> <small>prod</small> <b>child refresh</b></summary>
+<h4>Proposed change</h4><p>child-refresh symfony/routing at symfony/routing · v6.4.22 → v6.4.51 (resolves to v6.4.51, clears) · serves twig/extra-bundle</p>
+
+<pre>symfony/routing</pre><p><a href="#lib-0-symfony_2frouting_40v6.4.22_40prod">Affected package and advisories</a> · <a href="#plan-b5bcb3c844">Saved assessment</a></p></details><details data-record="proposal" id="proposal-0-8" data-phase="1">
+<summary><strong>twig/twig v3.21.1 → v3.31.1</strong> <span>Root step 8</span> <small>prod</small> <b>child refresh</b></summary>
+<h4>Proposed change</h4><p>child-refresh twig/twig at twig/twig · v3.21.1 → v3.31.1 (resolves to v3.31.1, clears) · serves twig/extra-bundle</p>
+
+<pre>twig/twig</pre><p><a href="#lib-0-twig_2ftwig_40v3.21.1_40prod">Affected package and advisories</a> · <a href="#plan-b5bcb3c844">Saved assessment</a></p></details><details data-record="proposal" id="proposal-0-9" data-phase="1">
+<summary><strong>symfony/security-core v6.4.22 → v6.4.51</strong> <span>Root step 9</span> <small>prod</small> <b>child refresh</b></summary>
+<h4>Proposed change</h4><p>child-refresh symfony/security-core at symfony/security-core · v6.4.22 → v6.4.51 (resolves to v6.4.52, clears) · serves symfony/security-bundle</p>
+
+<pre>symfony/security-core</pre><p><a href="#lib-0-symfony_2fsecurity-core_40v6.4.22_40prod">Affected package and advisories</a> · <a href="#plan-b5bcb3c844">Saved assessment</a></p></details><details data-record="proposal" id="proposal-0-10" data-phase="1">
+<summary><strong>symfony/security-http v6.4.22 → v6.4.51</strong> <span>Root step 10</span> <small>prod</small> <b>child refresh</b></summary>
+<h4>Proposed change</h4><p>child-refresh symfony/security-http at symfony/security-http · v6.4.22 → v6.4.51 (resolves to v6.4.51, clears) · serves symfony/security-bundle</p>
+
+<pre>symfony/security-http</pre><p><a href="#lib-0-symfony_2fsecurity-http_40v6.4.22_40prod">Affected package and advisories</a> · <a href="#plan-b5bcb3c844">Saved assessment</a></p></details><details data-record="proposal" id="proposal-0-11" data-phase="1">
+<summary><strong>symfony/http-client v6.4.19 → v6.4.51</strong> <span>Root step 11</span> <small>prod</small> <b>range refresh</b></summary>
+<h4>Proposed change</h4><p>range-refresh symfony/http-client at symfony/http-client · v6.4.19 → v6.4.51 (resolves to v6.4.51, clears) · serves symfony/http-client</p>
+
+<pre>symfony/http-client</pre><p><a href="#lib-0-symfony_2fhttp-client_40v6.4.19_40prod">Affected package and advisories</a> · <a href="#plan-b5bcb3c844">Saved assessment</a></p></details><details data-record="proposal" id="proposal-0-12" data-phase="2">
+<summary><strong>symfony/expression-language v6.4.13 → v6.4.48</strong> <span>Root step 12</span> <small>prod</small> <b>direct upgrade</b></summary>
+<h4>Proposed change</h4><p>direct-upgrade symfony/expression-language at symfony/expression-language · v6.4.13 → v6.4.48 · serves symfony/expression-language</p>
+
+<pre>symfony/expression-language</pre><p><a href="#lib-0-symfony_2fexpression-language_40v6.4.13_40prod">Affected package and advisories</a> · <a href="#plan-b5bcb3c844">Saved assessment</a></p></details><details data-record="proposal" id="proposal-0-13" data-phase="2">
+<summary><strong>symfony/mime v6.4.21 → v6.4.49</strong> <span>Root step 13</span> <small>prod</small> <b>direct upgrade</b></summary>
+<h4>Proposed change</h4><p>direct-upgrade symfony/mime at symfony/mime · v6.4.21 → v6.4.49 · serves symfony/mime</p>
+
+<pre>symfony/mime</pre><p><a href="#lib-0-symfony_2fmime_40v6.4.21_40prod">Affected package and advisories</a> · <a href="#plan-b5bcb3c844">Saved assessment</a></p></details><details data-record="proposal" id="proposal-0-14" data-phase="1">
+<summary><strong>symfony/process v6.4.20 → v6.4.33</strong> <span>Root step 14</span> <small>prod</small> <b>range refresh</b></summary>
+<h4>Proposed change</h4><p>range-refresh symfony/process at symfony/process · v6.4.20 → v6.4.33 (resolves to v6.4.49, clears) · serves symfony/process</p>
+
+<pre>symfony/process</pre><p><a href="#lib-0-symfony_2fprocess_40v6.4.20_40prod">Affected package and advisories</a> · <a href="#plan-b5bcb3c844">Saved assessment</a></p></details><details data-record="proposal" id="proposal-0-15" data-phase="1">
+<summary><strong>phpunit/phpunit 9.6.23 → 9.6.33</strong> <span>Root step 15</span> <small>dev</small> <b>range refresh</b></summary>
+<h4>Proposed change</h4><p>range-refresh phpunit/phpunit at phpunit/phpunit · 9.6.23 → 9.6.33 (resolves to 9.6.39, clears) · serves phpunit/phpunit</p>
+
+<pre>phpunit/phpunit</pre><p><a href="#lib-0-phpunit_2fphpunit_409.6.23_40dev">Affected package and advisories</a> · <a href="#plan-b5bcb3c844">Saved assessment</a></p></details><details data-record="proposal" id="proposal-0-16" data-phase="1">
+<summary><strong>symfony/yaml v6.4.21 → v6.4.50</strong> <span>Root step 16</span> <small>prod</small> <b>range refresh</b></summary>
+<h4>Proposed change</h4><p>range-refresh symfony/yaml at symfony/yaml · v6.4.21 → v6.4.50 (resolves to v6.4.51, clears) · serves symfony/yaml</p>
+
+<pre>symfony/yaml</pre><p><a href="#lib-0-symfony_2fyaml_40v6.4.21_40prod">Affected package and advisories</a> · <a href="#plan-b5bcb3c844">Saved assessment</a></p></details><details data-record="proposal" id="proposal-0-17" data-phase="1">
+<summary><strong>symfony/validator v6.4.22 → v6.4.50</strong> <span>Root step 17</span> <small>prod</small> <b>range refresh</b></summary>
+<h4>Proposed change</h4><p>range-refresh symfony/validator at symfony/validator · v6.4.22 → v6.4.50 (resolves to v6.4.52, clears) · serves symfony/validator</p>
+
+<pre>symfony/validator</pre><p><a href="#lib-0-symfony_2fvalidator_40v6.4.22_40prod">Affected package and advisories</a> · <a href="#plan-b5bcb3c844">Saved assessment</a></p></details><details data-record="proposal" id="proposal-0-18" data-phase="1">
+<summary><strong>symfony/runtime v6.4.22 → v6.4.40</strong> <span>Root step 18</span> <small>prod</small> <b>range refresh</b></summary>
+<h4>Proposed change</h4><p>range-refresh symfony/runtime at symfony/runtime · v6.4.22 → v6.4.40 (resolves to v6.4.41, clears) · serves symfony/runtime</p>
+
+<pre>symfony/runtime</pre><p><a href="#lib-0-symfony_2fruntime_40v6.4.22_40prod">Affected package and advisories</a> · <a href="#plan-b5bcb3c844">Saved assessment</a></p></details><details data-record="proposal" id="proposal-0-19" data-phase="2">
+<summary><strong>symfony/mailer v6.4.21 → v6.4.40</strong> <span>Root step 19</span> <small>prod</small> <b>direct upgrade</b></summary>
+<h4>Proposed change</h4><p>direct-upgrade symfony/mailer at symfony/mailer · v6.4.21 → v6.4.40 · serves symfony/mailer</p>
+
+<pre>symfony/mailer</pre><p><a href="#lib-0-symfony_2fmailer_40v6.4.21_40prod">Affected package and advisories</a> · <a href="#plan-b5bcb3c844">Saved assessment</a></p></details><details data-record="proposal" id="proposal-0-20" data-phase="1">
+<summary><strong>symfony/dom-crawler v6.4.19 → v6.4.40</strong> <span>Root step 20</span> <small>dev</small> <b>child refresh</b></summary>
+<h4>Proposed change</h4><p>child-refresh symfony/dom-crawler at symfony/dom-crawler · v6.4.19 → v6.4.40 (resolves to v6.4.49, clears) · serves symfony/browser-kit</p>
+
+<pre>symfony/dom-crawler</pre><p><a href="#lib-0-symfony_2fdom-crawler_40v6.4.19_40dev">Affected package and advisories</a> · <a href="#plan-b5bcb3c844">Saved assessment</a></p></details><details data-record="proposal" id="proposal-0-21" data-phase="1">
+<summary><strong>symfony/monolog-bridge v6.4.13 → v6.4.40</strong> <span>Root step 21</span> <small>prod</small> <b>child refresh</b></summary>
+<h4>Proposed change</h4><p>child-refresh symfony/monolog-bridge at symfony/monolog-bridge · v6.4.13 → v6.4.40 (resolves to v6.4.49, clears) · serves symfony/monolog-bundle</p>
+
+<pre>symfony/monolog-bridge</pre><p><a href="#lib-0-symfony_2fmonolog-bridge_40v6.4.13_40prod">Affected package and advisories</a> · <a href="#plan-b5bcb3c844">Saved assessment</a></p></details><details data-record="proposal" id="proposal-0-22" data-phase="1">
+<summary><strong>symfony/polyfill-intl-idn v1.32.0 → v1.38.1</strong> <span>Root step 22</span> <small>prod</small> <b>child refresh</b></summary>
+<h4>Proposed change</h4><p>child-refresh symfony/polyfill-intl-idn at symfony/polyfill-intl-idn · v1.32.0 → v1.38.1 (resolves to v1.43.0, clears) · serves symfony/mime</p>
+
+<pre>symfony/polyfill-intl-idn</pre><p><a href="#lib-0-symfony_2fpolyfill-intl-idn_40v1.32.0_40prod">Affected package and advisories</a> · <a href="#plan-b5bcb3c844">Saved assessment</a></p></details></section>
+<section id="decisions" class="scope dataset" data-list="decision"><h2>Needs a decision · 3</h2>
+<div class="tools" hidden></div><div class="status" role="status"></div>
+<div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div>
+<details data-record="review" id="review-0-1" data-reason="Still affected">
+<summary><strong>symfony/doctrine-bridge v6.4.22</strong> <span>Root</span> <small>prod</small> <b>Still affected</b></summary>
+<h4>Why it remains</h4><p>affected release · The proposed changes leave this package affected. Review the recorded constraints before choosing another release.</p>
+<h4>Next decision</h4><p>Can the recorded constraint be changed safely to allow the proposed release, or should the package be replaced?</p>
+<h4>Recorded options and blockers</h4><ul><li>symfony/doctrine-bridge at symfony/doctrine-bridge → v6.4.51 clears it but is blocked: conflicting dependency:symfony/validator v6.4.22 (&lt;6.4.44|&gt;=7.0,&lt;7.4.17|&gt;=8.0,&lt;8.1.5)</li></ul>
+<pre>symfony/doctrine-bridge</pre><p><a href="#lib-0-symfony_2fdoctrine-bridge_40v6.4.22_40prod">Affected package and advisories</a> · <a href="#plan-b5bcb3c844">Saved assessment</a></p></details><details data-record="review" id="review-0-2" data-reason="Still affected">
+<summary><strong>symfony/framework-bundle v6.4.22</strong> <span>Root</span> <small>prod</small> <b>Still affected</b></summary>
+<h4>Why it remains</h4><p>affected release · The proposed changes leave this package affected. Review the recorded constraints before choosing another release.</p>
+<h4>Next decision</h4><p>Can the recorded constraint be changed safely to allow the proposed release, or should the package be replaced?</p>
+<h4>Recorded options and blockers</h4><ul><li>symfony/framework-bundle at symfony/framework-bundle → v6.4.51 clears it but is blocked: conflicting dependency:symfony/console v6.4.22 (&lt;6.4.43|&gt;=7.0)</li></ul>
+<pre>symfony/framework-bundle</pre><p><a href="#lib-0-symfony_2fframework-bundle_40v6.4.22_40prod">Affected package and advisories</a> · <a href="#plan-b5bcb3c844">Saved assessment</a></p></details><details data-record="review" id="review-0-3" data-reason="Still affected">
+<summary><strong>symfony/serializer v6.4.22</strong> <span>Root</span> <small>prod</small> <b>Still affected</b></summary>
+<h4>Why it remains</h4><p>affected release · The proposed changes leave this package affected. Review the recorded constraints before choosing another release.</p>
+<h4>Next decision</h4><p>Can the recorded constraint be changed safely to allow the proposed release, or should the package be replaced?</p>
+<h4>Recorded options and blockers</h4><ul><li>symfony/serializer at symfony/serializer → v6.4.51 clears it but is blocked: conflicting dependency:symfony/property-info v6.4.18 (&lt;6.4.43)</li></ul>
+<pre>symfony/serializer</pre><p><a href="#lib-0-symfony_2fserializer_40v6.4.22_40prod">Affected package and advisories</a> · <a href="#plan-b5bcb3c844">Saved assessment</a></p></details></section>
 <h2 id="findings">All findings</h2>
 <nav class="indexes"><a href="#instances">Dependency instances (0)</a> <a href="#packages">Affected packages (24)</a> <a href="#advisories">Security advisories (75)</a></nav>
 <section class="scope dataset" id="instances" data-list="instance"><h2>Dependency instances</h2><div class="tools" hidden></div><div class="status" role="status"></div>
@@ -2496,8 +2614,15 @@ function reportViews() {
     const category=type==='change' ? menu('All phases',[['1','Lockfile refresh'],['2','Dependency upgrades'],['3','Grouped overrides'],['refactor','Refactor likely']])
       : type==='decision' ? menu('All reasons',[...new Set(rows.map(r=>r.dataset.reason))].map(s=>[s,s]))
       : menu('All severities',['critical','high','moderate','low','unknown'].map(s=>[s,s]));
+    if (type==='change' && rows.some(r=>r.dataset.phase==='0')) category.add(new Option('Runtime prerequisites','0'),1);
+    if (type==='change') {
+      all('[data-filter-plan]',byID('actions')).forEach(a=>{
+        const option=[...category.options].find(o=>o.value===a.dataset.filterPlan);
+        if(option) option.text=a.querySelector('b').nextSibling.textContent.trim();
+      });
+    }
     const order=[['name','Name A–Z'],['reverse','Name Z–A']];
-    if (type!=='change') order.push(['severity','Severity ↓'],['least','Severity ↑']);
+    if (type!=='change' && rows.some(r=>facets(r).band)) order.push(['severity','Severity ↓'],['least','Severity ↑']);
     const sort=menu('Saved order',order);
     const clear=button('Clear filters',()=>{reset();sort.value='';draw()});
     const back=button('Return',()=>navigate(returnTo));

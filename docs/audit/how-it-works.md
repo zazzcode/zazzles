@@ -102,6 +102,7 @@ Keep the full folder for replay. Start with the file that answers your question.
 
 | File | What it tells you |
 |---|---|
+| [`sbom.cdx.json`](guides/sbom.md) | CycloneDX 1.7 package inventory, input scope and coverage limits. |
 | [`report.html`](guides/results.md) | Standalone decision and drill-down views. Works with scripts off. |
 | [`summary.md`](guides/ci.md#reading-the-job-summary) | Bounded Markdown view for CI. Rows may be omitted. |
 | [`digest.md` and `dependencies.jsonl`](reference/records.md#digest-and-dependency-records) | Ordered actions and records. Check [publication limits](reference/manifest.md#digest-availability) if absent. |

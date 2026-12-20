@@ -31,6 +31,8 @@ var ErrComparisonHTMLLimit = errors.New("comparison_evidence_limit")
 
 var comparisonPage = template.Must(template.New("comparison").Funcs(template.FuncMap{
 	"styles":        reportview.Styles,
+	"quantity":      quantity,
+	"pluralize":     pluralize,
 	"join":          strings.Join,
 	"countText":     countText,
 	"optional":      optional,

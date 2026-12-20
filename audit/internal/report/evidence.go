@@ -101,9 +101,10 @@ func evidenceBlock(e *evidence.Evidence) [][]segment {
 func evidenceCollapsed(e *evidence.Evidence) []segment {
 	exposure := evidenceBlock(e)[0]
 	line := append([]segment{words("Run evidence, collapsed to fit 60,000 bytes: ")}, exposure[:len(exposure)-1]...)
-	return append(line, words(fmt.Sprintf("; %s; %d sources not final; %d open disagreements; %d inconsistent lock edges; complete: %s.",
-		quantity(len(e.Exposure.ExcludedLocks), "excluded member lock"), len(notFinal(e)), len(e.Disagreements),
-		len(e.Graph.InconsistentEdges), completeText(e))))
+	return append(line, words(fmt.Sprintf("; %s; %s not final; %s; %s; complete: %s.",
+		quantity(len(e.Exposure.ExcludedLocks), "excluded member lock"), quantity(len(notFinal(e)), "source"),
+		quantity(len(e.Disagreements), "open disagreement"), quantity(len(e.Graph.InconsistentEdges), "inconsistent lock edge"),
+		completeText(e))))
 }
 
 func completeText(e *evidence.Evidence) string {

@@ -185,11 +185,11 @@ func TestAuditImportAndDetachedReplayViews(t *testing.T) {
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "npm/mixed")
 	settings := filepath.Join(target, ".zazzles/settings.yaml")
-	put(t, settings, []byte("version: 1\nreports: {default_view: rows}\n"))
+	put(t, settings, []byte("version: 1\nreports: {default_view: cards}\n"))
 	out := filepath.Join(dir, "external")
 	expect(t, 0, testEnv(), "ingest", "--target", target, "--out", out,
 		"--npm-all", filepath.Join(target, "all.json"), "--npm-prod", filepath.Join(target, "prod.json"))
-	if !strings.Contains(reportDoc(t, out), `data-default-view="rows"`) {
+	if !strings.Contains(reportDoc(t, out), `data-default-view="cards"`) {
 		t.Fatal("external import ignored the target")
 	}
 	t.Chdir(target)

@@ -41,13 +41,13 @@ the excluded candidate view. No Agent schema or saved JSON changes are required.
 
 | Measurement in bytes | Before | After | Limit |
 | --- | ---: | ---: | ---: |
-| Juice Shop, same saved pair without source credit, cards | 604,549 | 791,639 | — |
-| Juice Shop through the saved residual table | 55,111 | 52,276 | 99,200 |
-| Two-controller first screen | 15,805 | 12,768 | 20,800 |
-| Graph first screen | 38,441 | 35,419 | 51,600 |
-| Size fixture with 363 occurrences and 13,794 references | 1,054,456 | 1,172,609 | 1,200,000 |
+| Juice Shop, same saved pair without source credit, cards | 604,549 | 791,667 | — |
+| Juice Shop through the saved residual table | 55,111 | 52,304 | 99,200 |
+| Two-controller first screen | 15,805 | 12,844 | 20,800 |
+| Graph first screen | 38,441 | 35,495 | 51,600 |
+| Size fixture with 363 occurrences and 13,794 references | 1,054,456 | 1,172,693 | 1,200,000 |
 
-Juice Shop opens in cards, rows or split at 791,639, 791,638 and 791,639 bytes.
+Juice Shop opens in cards, rows or split at 791,667, 791,638 and 791,667 bytes.
 The corresponding two-controller files are 95,994, 95,993 and 95,994 bytes.
 
 ## Browser walkthrough
@@ -97,6 +97,20 @@ Comparison with the previous rendered ledger identified 36 missing installed ver
 Juice Shop and three for Next.js. Matching project, manifest, package and location to the
 recorded controller action restored those fields. Two Juice Shop target runtime constraints
 are absent from the public data and stay unknown. A complete replay needs the original bundle.
+
+## Catalog and investigation follow-up
+
+Capital and ThreatByte show **Needs investigation** for an inconclusive search. The
+Capital decision links to the package and coverage notes. In Chromium without scripts
+the original instance tab showed zero even when counts were unavailable. The corrected
+label says **unavailable** for package-only examples. The fixture test checks the label,
+runtime recommendation, image and reason. Original findings and companions remain unchanged.
+
+The seven-app index has 37 distinct local file links. Offline Chromium resolved every
+one with scripting disabled and no horizontal overflow at widths of 320, 560, 561, 768,
+921 and 1280 pixels. The five report pairs and the seven inventories were verified
+separately. DVWA and Damn Vulnerable GraphQL Application have inventory only for Audit.
+See the [pinned inputs and regeneration instructions](../../../../docs/samples/dependency-audit/README.md#provenance).
 
 ## Open review and integration
 

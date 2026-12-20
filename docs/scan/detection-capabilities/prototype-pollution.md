@@ -114,8 +114,5 @@ One assumption can keep a record that should be dropped:
 - The [vuln-nextjs prototype pollution fixture report](../../samples/vuln-nextjs/README.md#prototype-pollution-fixture-scan)
   judges 19 records against labels confirmed by running each fixture: 14 of 15 exploitable
   sources Confirmed, no false positive and no false Protected.
-- [Node.js Goof](../../samples/nodejs-goof/README.md) and the
-  [Vulnerable TypeScript app](../../samples/vulnerable-typescript-app/README.md) each have their
-  Lodash merge Confirmed.
 - Twenty-five versions of eleven published advisory packages were scanned as source. The
   readings behind `PP-L01`, `PP-L02`, `PP-N08` and `PP-N09` come from that check.

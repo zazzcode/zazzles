@@ -6,6 +6,11 @@ revision. The agent chooses the approach. The target-local `remediate` command
 qualifies evidence, enforces the signed workflow, and records what is ready,
 blocked, or verified.
 
+Compare the [seven sample applications](../samples/README.md). The
+[Capital example](../audit/agents/README.md#when-a-fix-needs-investigation) shows how
+to distinguish a proposed upgrade from a decision that needs investigation. Use a
+complete baseline for remediation. Public samples and SBOMs omit required run evidence.
+
 - [Install Remediation Skills](installing.md) in the application repository.
 - [Check runtime support](running-a-remediation.md#check-runtime-support-before-selecting-packages)
   for Node.js, Python and PHP from Audit's lifecycle evidence before planning

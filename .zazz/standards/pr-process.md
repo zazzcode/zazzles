@@ -178,8 +178,11 @@ distinct from the excluded product capability of scanning target repositories fo
 - Open PRs as drafts. A draft PR is the normal working state, and CI runs on it.
 - CI runs on every pull request against its own base, stacked ones included. A ruleset on `stage` requires the CI `result`
   check to pass before a merge; a repository admin can bypass it on purpose.
-- When a parent merges, GitHub points the pull request above it at `stage` without a new run, and the result of its run
-  against the parent counts. To test it against `stage` itself, merge `stage` into its branch and push.
+- When a parent merges and its branch is deleted, GitHub points the pull request above it at `stage` without a new run, and
+  the result of its run against the parent counts. If the parent's branch is kept, the pull request above still targets it:
+  check that its base reads `stage` before merging it.
+- To test a pull request against `stage` itself, merge `stage` into its branch and push, or close and reopen it.
+  Re-running the jobs keeps the old base.
 - Feature/deliverable PRs target `stage`; human release promotion alone targets `main`.
 - **Agents do not merge PRs.** A human reviewer approves and merges.
 - Do not merge locally into `stage`; the PR is the integration path.

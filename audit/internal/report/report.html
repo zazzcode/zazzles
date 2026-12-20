@@ -11,7 +11,7 @@
 <body data-default-view="{{.View}}">
 <header>{{template "brand"}}<h1>{{.Target}} <small>Dependency Audit</small></h1>
 {{template "selector"}}<p class="sub">{{if .TargetRevision}}Revision <code>{{.TargetRevision}}</code> · {{end}}<time>{{.GeneratedAt}}</time> · {{.Scope}} scope</p>
-<nav>{{if .Results.Planned}}<a href="#actions">Proposed changes ({{len .Results.Changes}})</a> <a href="#decisions">Needs a decision ({{len .Results.Decisions}})</a> {{else if .Results.PackagePlan}}<a href="#actions">Proposed changes ({{len .Results.PackagePlan.Actions}})</a> <a href="#decisions">Needs a decision ({{len .Results.PackagePlan.Reviews}})</a> {{end}}<a href="#findings">All findings</a> <a href="#runtime">Runtime &amp; platform</a> <a href="#evidence">Evidence</a></nav></header><main>
+<nav>{{if or .Results.Planned .Results.PackagePlan}}<a href="#actions">Proposed changes ({{.Results.ChangeCount}})</a> <a href="#decisions">Needs a decision ({{.Results.DecisionCount}})</a> {{end}}<a href="#findings">All findings</a> <a href="#runtime">Runtime &amp; platform</a> <a href="#evidence">Evidence</a></nav></header><main>
 {{with .Screen}}<section class="scope" id="verdict">{{template "verdict" $}}<details class="no-print"><summary>Saved verdict</summary><section data-section="verdict">
 {{if $.Results.PackagePlan}}<p>Installation coverage is unavailable. See the <a href="#actions">package assessment</a> for the recorded recommendations and limitations.</p>{{else if .Present}}{{range .Verdict}}<p>{{.}}</p>{{end}}
 <div class="scroll"><table><thead><tr>{{range .TableHead}}<th>{{.}}</th>{{end}}</tr></thead><tbody>{{range .Table}}<tr>{{range .}}<td>{{.}}</td>{{end}}</tr>{{end}}</tbody></table></div>

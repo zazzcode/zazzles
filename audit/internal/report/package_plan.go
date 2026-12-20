@@ -35,6 +35,9 @@ func (p *resultsPage) packageRecommendations(f model.Findings, x resultIndex) {
 	for i, project := range f.Projects {
 		key := projectKey{project.Dir, project.Ecosystem}
 		pr := x.projects[key]
+		if pr.Planned {
+			continue
+		}
 		var plan *model.CandidatePlanSummary
 		for j := range c.Plans {
 			v := &c.Plans[j]
@@ -82,6 +85,7 @@ func (p *resultsPage) packageRecommendations(f model.Findings, x resultIndex) {
 				phase.Proposals = append(phase.Proposals, &row)
 				if row.Refactor {
 					phase.Flagged++
+					p.Refactors++
 				}
 			}
 		}
@@ -110,9 +114,6 @@ func (p *resultsPage) packageRecommendations(f model.Findings, x resultIndex) {
 				}
 				add(proposal{Package: g.Package, Current: g.Current, Target: g.Target, Kind: g.ChangeSize, Location: g.Location,
 					Scope: g.Scope, Phase: packagePhase(g.Action), Source: "candidate-groups", Detail: detail}, false)
-			}
-			if len(out.Actions) == start {
-				continue
 			}
 			for _, r := range c.Unresolved {
 				if r.Project != key.dir || r.Ecosystem != key.eco {
@@ -143,6 +144,9 @@ func (p *resultsPage) packageRecommendations(f model.Findings, x resultIndex) {
 		return
 	}
 	p.PackagePlan = out
+	if p.Planned {
+		ecosystem = "mixed"
+	}
 	switch ecosystem {
 	case "php":
 		p.Phases[0].Title = "Composer lock refresh"

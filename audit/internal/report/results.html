@@ -11,7 +11,7 @@
 {{else}}<a href="#instances">Affected dependency instances<b>{{if $p.Instances}}{{len $p.Instances}}{{else if .RepositoryTotals.Copies}}{{.RepositoryTotals.Copies}}{{else if not $p.PackageCount}}0{{else}}Unknown{{end}}</b></a>{{end}}
 {{if $p.Planned}}<a href="#actions">Covered by proposed plan<b>{{$p.Covered}}</b></a>
 <a class="warn" href="#decisions">Remaining after proposed changes<b>{{len $p.Decisions}}</b><small>Still affected if all steps succeed</small></a>
-<a href="#refactors" data-filter-plan="refactor">Refactor likely<b>{{$p.Refactors}}</b></a>{{else if $p.PackagePlan}}
+<a href="#refactors" data-filter-plan="refactor">Refactor likely<b>{{$p.Refactors}}</b></a>{{end}}{{if $p.PackagePlan}}
 <a href="#changes">{{if $p.PackagePlan.Coordinated}}Proposed changes{{else}}Package recommendations{{end}}<b>{{len $p.PackagePlan.Actions}}</b></a>
 <a class="warn" href="#decisions">Needs a decision<b>{{len $p.PackagePlan.Reviews}}</b></a>{{end}}
 <a href="#advisories">Security advisories<b>{{len .Advisories}}</b><small>Distinct advisory IDs</small></a></div>
@@ -35,42 +35,35 @@
 {{range .Checks}}<p id="{{.Anchor}}"><b>{{.Project}}</b> · {{.Name}} {{.Current}} · {{.Source}}{{if .End}} · support ends {{.End}}{{end}} · target {{if .Target}}{{.Target}}{{else}}unrecorded{{end}} · <a href="#{{.Evidence}}"><code>{{.Record}}</code></a></p>{{end}}
 {{range .Guidance}}<p>{{.}}</p>{{end}}<a href="#runtime">Runtime lifecycle and sources</a></details>{{end}}
 {{if or .Planned .PackagePlan}}<h3>Suggested remediation sequence</h3>
-<div class="sequence"><ol>{{range .Phases}}<li><a href="#phase-{{.Number}}" data-filter-plan="{{.Number}}"><b>{{.Number}}</b> {{.Title}}{{if $.Results.PackagePlan}}<strong>{{if .Proposals}}{{quantity (len .Proposals) "change"}}{{else}}None proposed{{end}}</strong>{{if .Proposals}}{{if .Flagged}}{{.Flagged}} refactor likely{{else}}Verify compatibility{{end}}{{else}}No saved action{{end}}{{else}}<strong>{{quantity .Covered "instance"}}</strong>{{quantity (len .Changes) "change"}} · {{.Flagged}} refactor likely{{end}}</a></li>{{end}}</ol>
-<a class="decision" href="#decisions">Needs a decision<strong>{{if .PackagePlan}}{{quantity (len .PackagePlan.Reviews) "review"}}{{else}}{{quantity (len .Decisions) "instance"}}{{end}}</strong>Review before or during any phase</a></div>
-<p>{{if .PackagePlan}}Counts refer to saved package actions. Runtime upgrades are prerequisites in Phase 0.{{else}}Each change counts only additional instances in its project’s saved order.{{end}} The remediation agent confirms sequencing, reviews compatibility, plans any refactor and checks test coverage before changing code. Verification is unassessed.</p>
+<div class="sequence"><ol>{{range .Phases}}<li><a href="#phase-{{.Number}}" data-filter-plan="{{.Number}}"><b>{{.Number}}</b> {{.Title}}{{if and $.Results.Planned $.Results.PackagePlan}}<strong>{{quantity .Covered "instance"}}</strong>{{quantity (len .Changes) "plan change"}} · {{quantity (len .Proposals) "package change"}}{{else if $.Results.PackagePlan}}<strong>{{if .Proposals}}{{quantity (len .Proposals) "change"}}{{else}}None proposed{{end}}</strong>{{if .Proposals}}{{if .Flagged}}{{.Flagged}} refactor likely{{else}}Verify compatibility{{end}}{{else}}No saved action{{end}}{{else}}<strong>{{quantity .Covered "instance"}}</strong>{{quantity (len .Changes) "change"}} · {{.Flagged}} refactor likely{{end}}</a></li>{{end}}</ol>
+<a class="decision" href="#decisions">Needs a decision<strong>{{if and .Planned .PackagePlan}}{{quantity (len .Decisions) "instance"}} · {{quantity (len .PackagePlan.Reviews) "package review"}}{{else if .PackagePlan}}{{quantity (len .PackagePlan.Reviews) "review"}}{{else}}{{quantity (len .Decisions) "instance"}}{{end}}</strong>Review before or during any phase</a></div>
+<p>{{if and .Planned .PackagePlan}}Only projects with installation records contribute to instance totals. Package changes are shown separately.{{else if .PackagePlan}}Counts refer to saved package actions. Runtime upgrades are prerequisites in Phase 0.{{else}}Each change counts only additional instances in its project’s saved order.{{end}} The remediation agent confirms sequencing, reviews compatibility, plans any refactor and checks test coverage before changing code. Verification is unassessed.</p>
 <details class="no-print"><summary>Change groups and saved steps</summary>
 {{range .Phases}}<p id="phase-{{.Number}}">{{.Title}} · {{range .Changes}}<a href="#{{.Anchor}}">{{.Label}}</a> {{end}}{{range .Proposals}}<a href="#{{.Anchor}}">{{.Label}}</a> {{end}}</p>{{end}}
-{{if .Planned}}<p id="refactors">Refactor likely · {{range .Changes}}{{if .Refactor}}<a href="#{{.Anchor}}">{{.Label}}</a> {{end}}{{end}}</p>{{end}}</details>{{end}}</section>{{end}}
+{{if .Planned}}<p id="refactors">Refactor likely · {{range .Changes}}{{if .Refactor}}<a href="#{{.Anchor}}">{{.Label}}</a> {{end}}{{end}}{{with .PackagePlan}}{{range .Actions}}{{if .Refactor}}<a href="#{{.Anchor}}">{{.Label}}</a> {{end}}{{end}}{{end}}</p>{{end}}</details>{{end}}</section>{{end}}
 {{if or .Deprecations .Changes}}<details class="scope"><summary>Package maintenance · {{len .Deprecations}} installed-version deprecation notices</summary>
 <p>Publication activity · {{if and $.Run $.Run.Options $.Run.Options.PackageFreshness}}<a href="#maintenance">Recorded package checks</a>{{else}}Not assessed{{end}}</p>
 {{range .Deprecations}}<p data-deprecated>{{.Project}} · {{if .Anchor}}<a href="#{{.Anchor}}">{{.Controller}} {{.Version}}</a>{{else}}{{.Controller}}{{end}} · {{.Scope}} · Installed release deprecated</p>{{end}}</details>{{end}}
-{{if .Planned}}
-<section id="changes" class="scope dataset" data-list="change"><h2>Proposed changes · {{len .Changes}}</h2>
+{{if or .Planned .PackagePlan}}
+<section id="changes" class="scope dataset" data-list="change"><h2>{{if or .Planned .PackagePlan.Coordinated}}Proposed changes{{else}}Package recommendations{{end}} · {{.ChangeCount}}</h2>
 {{template "tools" "change"}}
-{{range .Changes}}{{template "change" .}}{{end}}</section>
-<section class="scope dataset" id="decisions" data-list="decision"><h2>Needs a decision · {{len .Decisions}}</h2>
+{{range .Changes}}{{template "change" .}}{{end}}{{with .PackagePlan}}{{range .Actions}}<details data-record="proposal" id="{{.Anchor}}" data-phase="{{.Phase}}"{{if .Refactor}} data-refactor="true"{{end}}>
+{{template "proposal-summary" .}}
+<h4>Proposed change</h4><p>{{.Detail}}</p>
+{{if .Refactor}}<p>Review callers, migration steps and test coverage with the remediation agent before changing code.</p>{{end}}
+{{template "proposal-evidence" .}}</details>{{end}}{{end}}</section>
+<section class="scope dataset" id="decisions" data-list="decision"><h2>Needs a decision · {{.DecisionCount}}</h2>
 {{template "tools" "decision"}}
 {{range .Decisions}}<details data-record="decision" id="{{.Decision}}" data-reason="{{.ReasonLabel}}">{{template "identity" .}}
 <h4>Why it remains</h4>{{.Why}} <h4>Next decision</h4>{{.Next}}
 {{with .Options}}<h4>Recorded options</h4><ul>{{range .}}<li>{{.}}</li>{{end}}</ul>{{end}}
 <h4>Related evidence</h4><a href="#instance-{{.ID}}">Exact instance</a>
-{{template "installation" .}}<details><summary>Decision evidence</summary><a href="#{{shortLine .}}">{{.Line}}</a> · {{.Reason}}</details></details>{{end}}</section>
-{{else if .PackagePlan}}{{with .PackagePlan}}
-<section id="changes" class="scope dataset" data-list="change"><h2>{{if .Coordinated}}Proposed changes{{else}}Package recommendations{{end}} · {{len .Actions}}</h2>
-{{template "tools" "change"}}
-{{range .Actions}}<details data-record="proposal" id="{{.Anchor}}" data-phase="{{.Phase}}"{{if .Refactor}} data-refactor="true"{{end}}>
-{{template "proposal-summary" .}}
-<h4>Proposed change</h4><p>{{.Detail}}</p>
-{{if .Refactor}}<p>Review callers, migration steps and test coverage with the remediation agent before changing code.</p>{{end}}
-{{template "proposal-evidence" .}}</details>{{end}}</section>
-<section id="decisions" class="scope dataset" data-list="decision"><h2>Needs a decision · {{len .Reviews}}</h2>
-{{template "tools" "decision"}}
-{{range .Reviews}}<details data-record="review" id="{{.Anchor}}" data-reason="{{.Kind}}">
+{{template "installation" .}}<details><summary>Decision evidence</summary><a href="#{{shortLine .}}">{{.Line}}</a> · {{.Reason}}</details></details>{{end}}{{with .PackagePlan}}{{range .Reviews}}<details data-record="review" id="{{.Anchor}}" data-reason="{{.Kind}}">
 {{template "proposal-summary" .}}
 <h4>Why it remains</h4><p>{{.Reason}} · {{.Detail}}</p>
 <h4>Next decision</h4><p>{{if .Next}}Can the recorded constraint be changed safely to allow the proposed release, or should the package be replaced?{{else}}Can this version be upgraded safely, or should the dependency be removed or replaced? Verify how it is used before choosing.{{end}}</p>
 {{with .Next}}<h4>Recorded options and blockers</h4><ul>{{range .}}<li>{{.}}</li>{{end}}</ul>{{end}}
-{{template "proposal-evidence" .}}</details>{{end}}</section>{{end}}{{end}}
+{{template "proposal-evidence" .}}</details>{{end}}{{end}}</section>{{end}}
 <h2 id="findings">All findings</h2>
 <nav class="indexes"><a href="#instances">Dependency instances ({{len .Instances}})</a> <a href="#packages">Affected packages ({{.PackageCount}})</a> <a href="#advisories">Security advisories ({{len $.Advisories}})</a></nav>
 <section class="scope dataset" id="instances" data-list="instance"><h2>Dependency instances</h2>{{template "tools" "instance"}}

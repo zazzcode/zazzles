@@ -2,7 +2,6 @@ package report
 
 import (
 	"fmt"
-	"slices"
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
@@ -121,12 +120,7 @@ func (p *resultsPage) packageRecommendations(f model.Findings, x resultIndex) {
 					continue
 				}
 				kind := "Needs investigation"
-				detail := "Check the requirements, resolved versions and runtime compatibility before selecting a release."
-				if slices.Contains(r.ResultReasons, "inconclusive_search") {
-					detail = "The saved search was inconclusive. A suitable fix may still exist. Check the project's version constraints and test compatible releases."
-				} else if slices.Contains(r.ResultReasons, "release_limit") {
-					detail = "The search reached its release limit. Review the remaining versions against the project requirements."
-				}
+				detail := investigationGuidance(r.ResultReasons)
 				if r.Status == "none-available" {
 					kind = "No eligible candidate"
 				}
@@ -188,4 +182,34 @@ func (row proposal) Name() string {
 		title += " → " + row.Target
 	}
 	return title
+}
+
+// Retain all distinct causes from the saved search, including reasons introduced
+// after this renderer. An unknown assessment does not rule out a suitable release.
+func investigationGuidance(reasons []string) string {
+	if len(reasons) == 0 {
+		return "Check the requirements, resolved versions and runtime compatibility before selecting a release."
+	}
+	notes := make([]string, 0, len(reasons))
+	for _, reason := range reasons {
+		var note string
+		switch reason {
+		case "inconclusive_search":
+			note = "The saved search was inconclusive. A suitable fix may still exist. Check the project's version constraints and test compatible releases."
+		case "release_limit":
+			note = "The search reached its release limit. Review the remaining versions against the project requirements."
+		case "metadata_missing":
+			note = "Release metadata is missing. Confirm the available versions and their requirements before selecting a release."
+		case "locked_release_unknown":
+			note = "The locked release is unknown. Confirm the resolved version from the project inputs."
+		case "advisory_range_unknown":
+			note = "The affected range is unknown. Check the advisory against the resolved version."
+		case "minimum_unknown":
+			note = "The minimum suitable version is unknown. Review lower eligible releases before choosing a target."
+		default:
+			note = "Recorded gap — " + candidateReasonLabel(reason) + ". Review the saved assessment and its constraints before choosing a target."
+		}
+		notes = append(notes, note)
+	}
+	return strings.Join(notes, " ")
 }

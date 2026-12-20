@@ -149,6 +149,9 @@ func TestFinalDataExposure(t *testing.T) {
 		{"header beside another value that was not followed, confirmed by a model", logRecord(repeating(logJudged(open, leaks), "log_transform_unresolved"), header, "log_transform_unresolved"), exposed, weak, headerTitle, rule},
 		{"request line on a route whose mount was not followed, confirmed by a model", logRecord(repeating(logJudged(open, leaks), "route_mount_unresolved"), line, "route_mount_unresolved"), exposed, weak, lineTitle, rule},
 		{"header, confirmed except for the redaction", logRecord(logJudged(open, answers("vulnerable", "credential", "yes", "unknown")), header), exposed, weak, headerTitle, rule},
+		// No redaction applies to the content: that answer says nothing
+		// against the rule, also beside a blocker that repeats the record's gap.
+		{"header, redaction not applicable, confirmed by a model", logRecord(repeating(logJudged(open, answers("vulnerable", "credential", "yes", "not_applicable")), "log_transform_unresolved"), header, "log_transform_unresolved"), exposed, weak, headerTitle, rule},
 		// Each condition of that proof, taken away.
 		{"header, no verified logger", changed(logRecord(notRun, header), func(u *analysis.CandidateUse) { u.Context = nil }), weak, weak, headerTitle, rule},
 		{"header, logger known by its name", changed(logRecord(notRun, header), gapOf(analysis.OperationFromName)), weak, weak, headerTitle, rule},

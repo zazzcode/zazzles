@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-oFLkfkvp5zGs9RGkucndejRNV&#43;bb7why327PtgQApY4='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-1ViiHTpgitVmlyXXLtf6mGpx6QqrmbXe7KHUemsPnGk='; base-uri 'none'; form-action 'none'">
 <title>audit · Dependency report</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='6' fill='%23165f52'/%3E%3Cpath d='M6 7H19L7 19H20' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
 <noscript><style>.more-toggle,.more-label,.action-filter{display:none}.scroll tbody.more{display:table-row-group!important}</style></noscript>
@@ -5666,7 +5666,7 @@ function reportViews() {
     const order=[['name','Name A–Z'],['reverse','Name Z–A']];
     if (type!=='change' && rows.some(r=>facets(r).band)) order.push(['severity','Severity ↓'],['least','Severity ↑']);
     const sort=menu('Saved order',order);
-    const clear=button('Clear filters',()=>{reset();sort.value='';draw()});
+    const clear=button('Clear filters',()=>{reset();sort.value='';redrawFilters()});
     const back=button('Return',()=>navigate(returnTo));
     const expand=button('Expand all',()=>matching.forEach(r=>r.open=true));
     const collapse=button('Collapse all',()=>matching.forEach(r=>r.open=false));
@@ -5678,10 +5678,11 @@ function reportViews() {
     const next=button('Next page',()=>{page++;draw()});
     pager.append(prev,label,next);
     status.after(pager);
-    tools.oninput=()=>{
+    tools.oninput=redrawFilters;
+    function redrawFilters() {
       page=0;
       draw(undefined, document.body.dataset.view==='split' ? rows.find(row=>!row.hidden) : null);
-    };
+    }
     function reset() {
       search.value=project.value=scope.value=category.value='';
       group=null;
@@ -5704,9 +5705,15 @@ function reportViews() {
       matching=rows.filter(matches);
       if (sort.value) {
         const rank=r=>severityOrder.indexOf(facets(r).band);
-        matching.sort((a,b)=>['name','reverse'].includes(sort.value) ?
-          identity(a).localeCompare(identity(b))*(sort.value==='name'?1:-1) :
-          (rank(a)-rank(b))*(sort.value==='least'?-1:1));
+        matching.sort((a,b)=>{
+          if (['name','reverse'].includes(sort.value)) {
+            return identity(a).localeCompare(identity(b))*(sort.value==='name'?1:-1);
+          }
+          const left=rank(a), right=rank(b);
+          // A package review can lack a severity. Keep it after ranked decisions.
+          if (left<0 || right<0) return Number(left<0)-Number(right<0);
+          return (left-right)*(sort.value==='least'?-1:1);
+        });
       }
       const index=matching.indexOf(reveal || keep);
       if (index>=0) page=Math.floor(index/size);

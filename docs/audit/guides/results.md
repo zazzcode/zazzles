@@ -73,7 +73,7 @@ projected coverage unassessed.
 | Needs a decision | Check why each instance would remain affected, its possible next step and the saved evidence. Decisions can be reviewed during any phase. |
 | All findings | Switch between instances, packages and advisories. The severity of an instance is its highest recorded band. Open its advisory list for individual severities. |
 
-Use **Report cards** to read open records, **Expandable rows** to compare selected records
+Use **Expandable rows** (the default) to compare selected records, **Report cards** to read open records
 or **Split view** to step through matches. Switching layouts keeps your filters, place and
 return links across all five lists. **Return** takes you back to the source record.
 **Back to list** focuses the selected item in split view. Clear filters to see the full list.

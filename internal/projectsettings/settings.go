@@ -34,7 +34,7 @@ const file = ".zazzles/settings.yaml"
 // Read accepts an absent file but never treats an invalid one as missing.
 func Read(root *os.Root) (Settings, error) {
 	var s Settings
-	s.Reports.DefaultView = Cards
+	s.Reports.DefaultView = Rows
 	err := sensitivefields.Decode(root, file, &s)
 	if errors.Is(err, fs.ErrNotExist) {
 		return s, nil
@@ -51,7 +51,7 @@ func Read(root *os.Root) (Settings, error) {
 // Resolve reads only the given target. Detached reports need no filesystem access.
 func Resolve(dir string) (View, error) {
 	if dir == "" {
-		return Cards, nil
+		return Rows, nil
 	}
 	root, err := os.OpenRoot(dir)
 	if err != nil {

@@ -19,6 +19,9 @@ func TestOfflineSelector(t *testing.T) {
 			t.Error(token)
 		}
 	}
+	if strings.Index(b.String(), `data-view="rows"`) > strings.Index(b.String(), `data-view="cards"`) {
+		t.Fatal("expandable rows must come first")
+	}
 	if strings.Contains(b.String(), "#ZgotmplZ") || strings.Contains(Script, "localStorage") {
 		t.Fatal("invalid embedded resource or persisted view")
 	}

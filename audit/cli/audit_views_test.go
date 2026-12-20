@@ -110,7 +110,7 @@ func TestAuditReportViewParity(t *testing.T) {
 			put(t, filepath.Join(project, ".zazzles/settings.yaml"), []byte("version: 1\nreports: {default_view: "+v+"}\n"))
 			args = []string{"--report-project", project}
 		} else {
-			v = "cards"
+			v = "rows"
 		}
 		doc := renderSample(t, out, args...)
 		if strings.Count(doc, `data-default-view="`+v+`"`) != 1 || strings.Count(doc, `role="group" aria-label="View"`) != 1 {
@@ -170,7 +170,7 @@ func TestAuditFreshReportViews(t *testing.T) {
 		if v != "" {
 			put(t, filepath.Join(target, ".zazzles/settings.yaml"), []byte("version: 1\nreports: {default_view: "+v+"}\n"))
 		} else {
-			v = "cards"
+			v = "rows"
 		}
 		expect(t, 0, testEnv(), "run", "--target", target, "--out", out)
 		doc := reportDoc(t, out)
@@ -195,7 +195,7 @@ func TestAuditImportAndDetachedReplayViews(t *testing.T) {
 	put(t, settings, []byte("version: 1\nreports: {default_view: invalid}\n"))
 	replay := filepath.Join(dir, "replay")
 	expect(t, 0, testEnv(), "ingest", "--raw", out, "--out", replay)
-	if !strings.Contains(reportDoc(t, replay), `data-default-view="cards"`) {
+	if !strings.Contains(reportDoc(t, replay), `data-default-view="rows"`) {
 		t.Fatal("raw replay inherited the working directory")
 	}
 	before := reportDoc(t, out)

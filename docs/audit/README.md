@@ -52,7 +52,7 @@ export TARGET="/path/to/your/project"
 
 Open `audit-results/report.html` in a browser. [Check project coverage](guides/results.md#check-coverage-before-counting)
 and [choose the right count](guides/results.md#choose-the-right-count) for your ecosystem
-before reading the verdict. Switch between **Report cards**, **Expandable rows** and
+before reading the verdict. New reports default to **Expandable rows**. Switch to **Report cards** or
 **Split view** to [explore the results](guides/results.md#read-the-first-screen).
 This command sets no severity
 threshold, so **exit 0 can include vulnerabilities**. If the report is missing or

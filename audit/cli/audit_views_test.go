@@ -1,0 +1,205 @@
+package cli
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
+	"github.com/zazzcode/zazzles/audit/internal/report"
+)
+
+func auditSample(t *testing.T) string {
+	t.Helper()
+	out := t.TempDir()
+	for _, name := range []string{"findings.json", companionName} {
+		data := get(t, filepath.Join("../../docs/samples/dependency-audit/juice-shop", name))
+		if err := os.WriteFile(filepath.Join(out, name), data, 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return out
+}
+
+func TestAuditReportCountingUnits(t *testing.T) {
+	out := auditSample(t)
+	f := findings(t, out)
+	companion := reportCompanion(out, f)
+	if companion == nil {
+		t.Fatal("unverified fixture")
+	}
+	result := depdigest.Build(bundle{}.digestInputWithoutTrials(f, companion))
+	var rows, changes, clears int
+	for _, r := range result.Records {
+		if r.Order != nil {
+			rows++
+			if r.Clears.Copies > 0 {
+				changes++
+				clears += r.Clears.Copies
+			}
+		}
+	}
+	t.Logf("rows %d changes %d clears %d copies %d %s", rows, changes, clears, len(result.Copies), result.Unbalanced)
+	if len(result.Copies) != 57 || rows != 55 || changes != 11 || clears != 50 {
+		t.Error("saved totals differ")
+	}
+	doc := fixtureHTML(t)
+	for _, test := range []struct {
+		key string
+		n   int
+	}{
+		{`data-record="change"`, 11}, {`data-record="decision"`, 7}, {`data-record="instance"`, 57}, {`data-record="package"`, 53}, {`data-record="advisory"`, 145}, {`data-mixed="true"`, 4},
+	} {
+		if n := strings.Count(doc, test.key); n != test.n {
+			t.Errorf("%s got %d want %d", test.key, n, test.n)
+		}
+	}
+}
+
+func renderSample(t *testing.T, out string, args ...string) string {
+	t.Helper()
+	var stdout, stderr strings.Builder
+	if code := reportCommand(append([]string{"--out", out}, args...), &stdout, &stderr); code != 0 {
+		t.Fatalf("report %d %s", code, stderr.String())
+	}
+	return reportDoc(t, out)
+}
+
+// The published sample omits raw/. Exercise the renderer on the original pinned
+// records without relaxing the CLI's bundle replay checks.
+func fixtureHTML(t *testing.T) string {
+	t.Helper()
+	out := auditSample(t)
+	f := findings(t, out)
+	companion := reportCompanion(out, f)
+	if digest(companion) != "09c1dcab3ee1137691aac86ec5ea110f04000b7de8eea3aff511ab6098491a45" {
+		t.Fatal("unexpected companion")
+	}
+	in := bundle{}.digestInputWithoutTrials(f, companion)
+	result := depdigest.Build(in)
+	displayCandidates(&f, in.Candidates)
+	var page strings.Builder
+	if err := report.WriteHTMLEvidence(&page, f, "", &report.Digest{Header: result.Header, Records: result.Records, Copies: result.Copies}, nil); err != nil {
+		t.Fatal(err)
+	}
+	doc := page.String()
+	s := screenOffsets(t, doc)
+	t.Logf("published fixture %d bytes, first screen %d / %d", len(doc), s.leftEnd, s.budgetFor())
+	if s.leftEnd > s.budgetFor() {
+		t.Error("first screen over budget")
+	}
+	return doc
+}
+
+func TestAuditReportViewParity(t *testing.T) {
+	out := queryTwoControllers(t)
+	project := t.TempDir()
+	cwd := t.TempDir()
+	put(t, filepath.Join(cwd, ".zazzles/settings.yaml"), []byte("version: 1\nreports: {default_view: split}\n"))
+	t.Chdir(cwd)
+	saved := map[string]string{}
+	for _, file := range []string{"findings.json", companionName, "raw/run.json", digestName, dependenciesName, "summary.md", evidenceName} {
+		saved[file] = digest(get(t, filepath.Join(out, file)))
+	}
+	var first string
+	for _, v := range []string{"", "cards", "rows", "split", "cards"} {
+		args := []string{}
+		if v != "" {
+			put(t, filepath.Join(project, ".zazzles/settings.yaml"), []byte("version: 1\nreports: {default_view: "+v+"}\n"))
+			args = []string{"--report-project", project}
+		} else {
+			v = "cards"
+		}
+		doc := renderSample(t, out, args...)
+		if strings.Count(doc, `data-default-view="`+v+`"`) != 1 || strings.Count(doc, `role="group" aria-label="View"`) != 1 {
+			t.Error("missing default or selector", v)
+		}
+		normalized := strings.Replace(doc, `data-default-view="`+v+`"`, `data-default-view="cards"`, 1)
+		if first == "" {
+			first = normalized
+		} else if normalized != first {
+			t.Error("view changed evidence")
+		}
+		for file, want := range saved {
+			if digest(get(t, filepath.Join(out, file))) != want {
+				t.Errorf("%s changed %s", v, file)
+			}
+		}
+		t.Log(v, len(doc))
+	}
+	put(t, filepath.Join(project, ".zazzles/settings.yaml"), []byte("version: 1\nreports: {default_view: sensitive-example}\n"))
+	for _, bad := range []string{project, filepath.Join(project, "missing"), ""} {
+		var diag strings.Builder
+		if reportCommand([]string{"--out", out, "--report-project", bad}, &diag, &diag) == 0 || strings.Contains(diag.String(), "sensitive-example") || reportDoc(t, out) != first {
+			t.Errorf("invalid project published or leaked %s", diag.String())
+		}
+	}
+}
+
+func TestAuditProposedPlanDetails(t *testing.T) {
+	doc := fixtureHTML(t)
+	for _, word := range []string{`id="act-0-12"`, "7.7.8", "Why it remains", "Next decision", "Decision evidence", "Refactor likely", "remediation agent", "Remediation agent handoff", "1 additional clear · 1 related advisory ID · 2 remaining", `id="instance-c-4715cbcb8f"`, `href="#instance-c-f7142a889f"`, `href="#instance-c-5e0a761c3b"`, "Not assessed"} {
+		if !strings.Contains(doc, word) {
+			t.Error("missing", word)
+		}
+	}
+	for key, n := range map[string]int{`data-reason="Replacement needed"`: 4, `data-reason="Further parent upgrade"`: 2, `data-reason="Resolution unverified"`: 1, `data-deprecated`: 4} {
+		if got := strings.Count(doc, key); got != n {
+			t.Errorf("%s %d want %d", key, got, n)
+		}
+	}
+}
+
+func TestAuditPlanPhases(t *testing.T) {
+	doc := fixtureHTML(t)
+	for key, n := range map[string]int{`data-refactor="true"`: 8, `data-phase="1"`: 2, `data-phase="2"`: 7, `data-phase="3"`: 2, `Check runtime`: 1, `Support ending`: 1, `Verification required`: 1, `id="act-0-1"`: 1, `id="act-1-1"`: 1, `id="coverage"`: 1, `id="run-settings"`: 1} {
+		if got := strings.Count(doc, key); got != n {
+			t.Errorf("%s %d want %d", key, got, n)
+		}
+	}
+}
+
+func TestAuditFreshReportViews(t *testing.T) {
+	fakeTools(t, "npm")
+	dir := t.TempDir()
+	target := cloneFixture(t, dir, "npm/mixed")
+	for _, v := range []string{"", "cards", "rows", "split"} {
+		out := filepath.Join(t.TempDir(), "out")
+		if v != "" {
+			put(t, filepath.Join(target, ".zazzles/settings.yaml"), []byte("version: 1\nreports: {default_view: "+v+"}\n"))
+		} else {
+			v = "cards"
+		}
+		expect(t, 0, testEnv(), "run", "--target", target, "--out", out)
+		doc := reportDoc(t, out)
+		if !strings.Contains(doc, `data-default-view="`+v+`"`) || !strings.Contains(doc, "Recommendations not evaluated") || strings.Contains(doc, `href="#actions"`) {
+			t.Errorf("wrong fresh report for %s", v)
+		}
+	}
+}
+
+func TestAuditImportAndDetachedReplayViews(t *testing.T) {
+	dir := t.TempDir()
+	target := cloneFixture(t, dir, "npm/mixed")
+	settings := filepath.Join(target, ".zazzles/settings.yaml")
+	put(t, settings, []byte("version: 1\nreports: {default_view: rows}\n"))
+	out := filepath.Join(dir, "external")
+	expect(t, 0, testEnv(), "ingest", "--target", target, "--out", out,
+		"--npm-all", filepath.Join(target, "all.json"), "--npm-prod", filepath.Join(target, "prod.json"))
+	if !strings.Contains(reportDoc(t, out), `data-default-view="rows"`) {
+		t.Fatal("external import ignored the target")
+	}
+	t.Chdir(target)
+	put(t, settings, []byte("version: 1\nreports: {default_view: invalid}\n"))
+	replay := filepath.Join(dir, "replay")
+	expect(t, 0, testEnv(), "ingest", "--raw", out, "--out", replay)
+	if !strings.Contains(reportDoc(t, replay), `data-default-view="cards"`) {
+		t.Fatal("raw replay inherited the working directory")
+	}
+	before := reportDoc(t, out)
+	expect(t, 3, testEnv(), "run", "--target", target, "--out", out, "--replace")
+	if reportDoc(t, out) != before {
+		t.Fatal("invalid application settings replaced a saved report")
+	}
+}

@@ -100,6 +100,8 @@ type CandidateActionSummary struct {
 }
 
 type CandidateLocationSummary struct {
+	// RefactorTargets records only flagged moves at this exact location.
+	RefactorTargets                            []string
 	Location, Package, Version, Target, Reason string
 	AdvisoryIDs, Selectors                     []string
 	NextSteps                                  []string

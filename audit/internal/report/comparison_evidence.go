@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/evidence"
+	"github.com/zazzcode/zazzles/internal/reportview"
 )
 
 // The comparison evidence page renders the document audit compare --format evidence prints,
@@ -29,6 +30,7 @@ var ComparisonHTMLLimit = 1_200_000
 var ErrComparisonHTMLLimit = errors.New("comparison_evidence_limit")
 
 var comparisonPage = template.Must(template.New("comparison").Funcs(template.FuncMap{
+	"styles":        reportview.Styles,
 	"join":          strings.Join,
 	"countText":     countText,
 	"optional":      optional,
@@ -44,7 +46,7 @@ var comparisonPage = template.Must(template.New("comparison").Funcs(template.Fun
 	"advisoryText":  unitAdvisoryText,
 	"libraryAdvice": libraryAdvisoryText,
 	"feedText":      feedText,
-}).Parse(comparisonSource))
+}).Parse(comparisonSource + reportview.Header))
 
 // bindingNotBound is the tracking reason the status cell shows beside a clear on a pair that is
 // not bound.

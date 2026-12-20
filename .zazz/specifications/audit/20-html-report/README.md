@@ -8,6 +8,7 @@ changes collection for future runs.
 | --- | --- | ---: | --- |
 | `audit-view-foundation` | `stage` | 7 | Shared settings reader and offline presentation controls. Run the component tests. No product changes until adoption. |
 | `audit-report-views` | `audit-view-foundation` | 26–30 | V6 plus A20.1–A20.10. Render recorded evidence, including missing freshness. Collection remains opt-in. |
+| `audit-report-samples` | `audit-report-views` | 7 | Rebuild five application examples from the published JSON pairs after the Juice Shop walkthrough. |
 | `audit-freshness-default` | Updated `stage` after Audit views | 12–18 | F1–F4. Default on for new assessments. Preserve offline and replay boundaries. |
 
 Open the [interactive Juice Shop mockup](juice-shop-audit.html) beside the
@@ -77,7 +78,8 @@ The mockup starts in rows for comparison. Generated reports open in the configur
 or cards by default. All three views remain available. Share one set of accessible records.
 Switching must retain the project, scope, phase, filtered instance or package links, active
 index, pagination, selected record and return destination. Reopening restores the embedded
-default. Keep the selector out of print and the script-free fallback.
+default. Name the group “View” for assistive technology. Show only the three button labels.
+Keep the selector out of print and the script-free fallback.
 
 | Value | Initial state | Inspection |
 | --- | --- | --- |
@@ -486,7 +488,21 @@ Run `go test -count=1 ./audit/cli ./audit/internal/report` and the shared compon
 Record fixture identities, commands, results and any unverified cases. A successful mockup review
 does not satisfy V6. Verify the generated reports against the same evidence before claiming parity.
 
+See the [verification record](verification.md) for the observed results and open integration checks.
+
 ## Implementation And Review Change Log
+
+### 2026-12-20 — Layout labels and sample reports
+
+**Source.** Owner request to simplify the selector and refresh the five application examples.
+
+**Changed sections.** Branch table and shared view selector.
+
+**Rationale and summary.** Keep an accessible name without repeating it on screen.
+Separate the sample refresh so reviewers can compare the original evidence.
+
+**Verification impact.** Check Juice Shop first and compare the other four reports against
+their own saved inputs. Check Agent intake and avoid any change to its machine contract.
 
 ### 2026-12-20 08:00 EST — Independent Audit delivery
 

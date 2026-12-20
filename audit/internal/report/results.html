@@ -1,0 +1,96 @@
+{{- define "verdict"}}
+{{$p := .Results}}
+<h2>Remediation overview</h2>
+{{if $p.Planned}}<a href="#actions">Proposed remediation plan</a> · {{if $p.Partial}}Partial evaluation · {{end}}Assumes every proposed step succeeds. Changes are unverified.
+{{else if or .CopyDetailsUnavailable .Screen.Mismatch}}Saved evidence unavailable or inconsistent. Projections withheld.
+{{else if and .CandidateReport .CandidateReport.Plans}}<strong>Proposed remediation plan</strong> · {{if $p.Partial}}Partial evaluation.{{end}} Installation counts are unavailable.
+{{range .CandidateReport.Plans}}<p><a href="#{{planAnchor .Ecosystem .Project}}">{{.Project}} ({{.Ecosystem}})</a> · {{planSummaryLine .}} in the saved candidate assessment</p>{{end}}
+{{else if and .CandidateReport .CandidateReport.Groups}}<a href="#candidate-groups">{{quantity (len .CandidateReport.Groups) "exact-version candidate group"}}</a> · No installation-level plan recorded. Check scope and candidate limits.
+{{else if and .Run .Run.Options .Run.Options.RemediationFacts (eq (setting .Run.Options.RemediationFacts) "Enabled")}}Candidate evaluation requested. No supported projection is available.
+{{else}}<strong>Recommendations not evaluated</strong> · Request candidate evaluation with <code>--remediation-facts</code>.{{end}}
+<div class="metrics">
+{{if and (not $p.Instances) $p.PackageCount (not .RepositoryTotals.Copies)}}<a href="#packages">Affected packages<b>{{$p.PackageCount}}</b><small>Package versions by project</small></a>
+{{else}}<a href="#instances">Affected dependency instances<b>{{if $p.Instances}}{{len $p.Instances}}{{else if .RepositoryTotals.Copies}}{{.RepositoryTotals.Copies}}{{else if not $p.PackageCount}}0{{else}}Unknown{{end}}</b></a>{{end}}
+{{if $p.Planned}}<a href="#actions">Covered by proposed plan<b>{{$p.Covered}}</b></a>
+<a class="warn" href="#decisions">Remaining after proposed changes<b>{{len $p.Decisions}}</b><small>Still affected if all steps succeed</small></a>
+<a href="#refactors" data-filter-plan="refactor">Refactor likely<b>{{$p.Refactors}}</b></a>{{end}}
+<a href="#advisories">Security advisories<b>{{len .Advisories}}</b><small>Distinct advisory IDs</small></a></div>
+{{if $p.Instances}}<div class="severity"><b>Instance severity</b><b>Critical</b><b>High</b><b>Moderate</b><b>Low</b><b>Unknown</b><b>Total</b>
+<span>Production</span>{{template "severity" $p.Counts.prod}}<span>Development</span>{{template "severity" $p.Counts.dev}}<span>All scopes</span>{{template "severity" $p.Counts.all}}</div>{{end}}
+<details><summary>How instances are counted</summary>Each affected installation at a location in a project counts once, at its highest recorded severity. A package version can have multiple installations. Advisory IDs can affect multiple projects.</details>
+{{end}}
+{{- define "severity"}}<b>{{index . "critical"}}</b><b>{{index . "high"}}</b><b>{{index . "moderate"}}</b><b>{{index . "low"}}</b><b>{{index . "unknown"}}</b><b>{{index . "count"}}</b>{{end}}
+
+{{- define "results"}}
+{{with .Results}}
+{{if or .Badges .Planned}}<section id="actions" class="scope">
+<h2>{{if .Planned}}Proposed remediation plan{{else}}Runtime prerequisites{{end}}</h2>
+{{range .Projects}}{{if .Planned}}<p class="project-effect"><strong>{{.Label}}</strong> · <code>{{.Manifest}}</code> · {{.Affected}} affected · {{.Covered}} projected clears · {{.Left}} remaining {{with .First}}<a href="#{{.}}">First change</a>{{end}} {{with .Prerequisite}}<a href="#{{.}}">Prerequisite</a>{{end}}</p>{{end}}{{end}}
+{{if .Badges}}<details class="phase-zero"><summary><strong>Phase <b>0</b> — Runtime prerequisites</strong>
+{{range .Badges}}<span>{{.Scope}} <b class="badge {{.Status}}">● {{runtimeStatus .Status}}</b></span>{{end}}
+{{if eq (len .Targets) 1}}<span>Plan assumes {{index .Targets 0}}</span>{{else if .Targets}}<span>{{len .Checks}} project checks</span>{{end}}<strong>Check runtime</strong></summary>
+<p>Verify development, CI and production before dependent changes. Upgrade an unsupported runtime first. If a measured supported version already meets the target, review the declared minimum separately.</p>
+{{range .Checks}}<p id="{{.Anchor}}"><b>{{.Project}}</b> · {{.Name}} {{.Current}} · {{.Source}}{{if .End}} · support ends {{.End}}{{end}} · target {{if .Target}}{{.Target}}{{else}}unrecorded{{end}} · <a href="#{{.Evidence}}"><code>{{.Record}}</code></a></p>{{end}}
+{{range .Guidance}}<p>{{.}}</p>{{end}}<a href="#runtime">Runtime lifecycle and sources</a></details>{{end}}
+{{if .Planned}}<h3>Suggested remediation sequence</h3>
+<div class="sequence"><ol>{{range .Phases}}<li><a href="#phase-{{.Number}}" data-filter-plan="{{.Number}}"><b>{{.Number}}</b> {{.Title}}<strong>{{.Covered}} instances</strong>{{quantity (len .Changes) "change"}} · {{.Flagged}} refactor likely</a></li>{{end}}</ol>
+<a class="decision" href="#decisions">Needs a decision<strong>{{len .Decisions}} instances</strong>Review before or during any phase</a></div>
+<p>Each change counts only additional instances in its project’s saved order. The remediation agent confirms sequencing, reviews compatibility, plans any refactor and checks test coverage before changing code. Verification is unassessed.</p>
+<details class="no-print"><summary>Change groups and saved steps</summary>
+{{range .Phases}}<p id="phase-{{.Number}}">{{.Title}} · {{range .Changes}}<a href="#{{.Anchor}}">{{.Label}}</a> {{end}}</p>{{end}}
+<p id="refactors">Refactor likely · {{range .Changes}}{{if .Refactor}}<a href="#{{.Anchor}}">{{.Label}}</a> {{end}}{{end}}</p></details>{{end}}</section>{{end}}
+{{if or .Deprecations .Changes}}<details class="scope"><summary>Package maintenance · {{len .Deprecations}} installed-version deprecation notices</summary>
+<p>Publication activity · {{if and $.Run $.Run.Options $.Run.Options.PackageFreshness}}<a href="#maintenance">Recorded package checks</a>{{else}}Not assessed{{end}}</p>
+{{range .Deprecations}}<p data-deprecated>{{.Project}} · {{if .Anchor}}<a href="#{{.Anchor}}">{{.Controller}} {{.Version}}</a>{{else}}{{.Controller}}{{end}} · {{.Scope}} · Installed release deprecated</p>{{end}}</details>{{end}}
+{{if .Planned}}
+<section id="changes" class="scope dataset" data-list="change"><h2>Proposed changes · {{len .Changes}}</h2>
+{{template "tools" "change"}}
+{{range .Changes}}{{template "change" .}}{{end}}</section>
+<section class="scope dataset" id="decisions" data-list="decision"><h2>Needs a decision · {{len .Decisions}}</h2>
+{{template "tools" "decision"}}
+{{range .Decisions}}<details data-record="decision" id="{{.Decision}}" data-reason="{{.ReasonLabel}}">{{template "identity" .}}
+<h4>Why it remains</h4>{{.Why}} <h4>Next decision</h4>{{.Next}}
+{{with .Options}}<details><summary>Alternatives evaluated</summary>{{range .}}<p>{{.}}</p>{{end}}</details>{{end}}
+<h4>Related evidence</h4><a href="#instance-{{.ID}}">Exact instance</a>
+{{template "installation" .}}<details><summary>Decision evidence</summary><a href="#{{shortLine .}}">{{.Line}}</a> · {{.Reason}}</details></details>{{end}}</section>{{end}}
+<h2 id="findings">All findings</h2>
+<nav class="indexes"><a href="#instances">Dependency instances ({{len .Instances}})</a> <a href="#packages">Affected packages ({{.PackageCount}})</a> <a href="#advisories">Security advisories ({{len $.Advisories}})</a></nav>
+<section class="scope dataset" id="instances" data-list="instance"><h2>Dependency instances</h2>{{template "tools" "instance"}}
+{{range .Instances}}<details data-record="instance" id="instance-{{.ID}}">{{template "identity" .}}{{template "installation" .}}</details>{{else}}<p>No installation records available. See <a href="#packages">affected packages</a>.</p>{{end}}</section>
+{{end}}{{end}}
+{{- define "tools"}}<div class="tools" hidden></div><div class="status" role="status"></div>
+<div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div>{{end}}
+
+{{- define "change"}}
+<details data-record="change" id="{{.Anchor}}" data-phase="{{.Phase}}"{{if .Refactor}} data-refactor="true"{{end}}>
+<summary><strong>{{clean .Title}}{{if .Action.Target}} {{.Installed}} → {{.Action.Target}}{{end}}</strong> <span>{{.Label}}</span> <small>{{.Scopes}}</small>
+<span class="bands"><span>Severity by instance</span>{{with .Clears.ByBand}}<b class="critical">Critical {{index . "critical"}}</b><b class="high">High {{index . "high"}}</b><b class="moderate">Moderate {{index . "moderate"}}</b><b class="low">Low {{index . "low"}}</b>{{end}}</span>
+<b>{{quantity .Clears.Copies "clear"}}</b>{{if .Refactor}}<em>Refactor likely</em>{{else}}<small>Check compatibility</small>{{end}}</summary>
+<h4>Why this step</h4><p>{{if eq .Phase 1}}Refresh within the declared ranges.{{else if eq .Phase 3}}Review the selected overrides together.{{else}}Review the proposed {{.Action.Class}} change.{{end}} · {{.Affected.Copies}} affected · {{with .StandaloneClears}}{{quantity . "standalone clear"}} · {{end}}{{quantity .Clears.Copies "additional clear"}} · {{quantity (len .Related) "related advisory ID"}} · {{.Leaves.Copies}} remaining for this dependency · {{.OpenAfter}} open in project after step</p>
+{{range .Requires}}Prerequisite <a href="#{{.Anchor}}">{{.Label}}</a> {{end}}
+{{with .CodeChange}}<p>{{join .Reasons ", "}}{{if .Crosses}} · boundaries {{join .Crosses ", "}}{{end}}</p>{{else}}<p>Further compatibility rationale unavailable.</p>{{end}}
+{{if .Refactor}}<details><summary>Remediation agent handoff</summary>
+<p>Check {{.Title}} compatibility and affected callers. If a refactor is needed, document the migration and rollback in <code>.zazzles/specs/</code>, review the plan and establish test coverage before editing. Verify behavior and resolved versions afterward. This estimate remains unverified.</p></details>{{end}}
+{{with .Flags}}<details><summary>Flagged members</summary>{{range .}}<p>{{.}}</p>{{end}}</details>{{end}}
+{{with .Attributions}}<details><summary>Grouped attributions · {{len .}}</summary>{{join . ", "}}</details>{{end}}
+{{with .Remaining}}<p>Still affected · {{range .}}<a href="#{{.Decision}}">{{.Name}} {{.Version}}</a> {{end}}</p>{{end}}
+{{with .Alternatives}}<details><summary>Alternatives evaluated</summary>{{range .}}<p>{{.Kind}} · {{.Target}} · {{.Status}} · {{.Clears}} potential clears · {{.Reason}}</p>{{end}}</details>{{end}}
+{{if .Instances}}<p class="links"><a data-group="instance" href="#copies-{{.Anchor}}">View {{quantity (len .Instances) "instance"}}</a> <a data-group="package" href="#packages-{{.Anchor}}">View {{quantity (len .Packages) "package"}}</a></p>
+<details><summary>Installed locations and packages</summary><div id="copies-{{.Anchor}}">{{range .Instances}}<a href="#instance-{{.ID}}">{{.Project}} · {{.Location}}</a><br>{{end}}</div>
+<div id="packages-{{.Anchor}}">{{range .Packages}}<a href="#{{.Anchor}}">{{.Label}}</a> {{end}}</div></details>{{end}}
+<details><summary>Saved assessment</summary><a href="#{{.Source}}">{{.ID}}</a> · declared {{.Declared}} · installed {{.Installed}} · usage {{with .Usage}}{{.Status}}{{else}}unassessed{{end}}
+{{range .Action.Commands}}<pre>{{.}}</pre>{{else}}<p>No command recorded · {{.Action.CommandReason}}</p>{{end}}</details>
+</details>{{end}}
+{{- define "identity"}}<summary><strong>{{clean .Name}} {{.Version}}</strong> <span>{{.Project}} · {{.Ecosystem}}</span> <small>{{.Scope}}</small> <b class="badge {{.Band}}">{{.Band}}</b>{{if .ReasonLabel}} {{.ReasonLabel}}{{end}}</summary>{{end}}
+{{- define "installation"}}
+<h4>Installed location{{if .Package}} · <a href="#{{.Package}}">Package</a>{{end}}</h4><pre>{{.Location}}</pre>
+<p>Plan coverage · {{if .ClearedBy}}Covered{{if .Target}} → {{.Target}}{{else}} · version not predicted{{end}}{{else if .Decision}}<a href="#{{.Decision}}">Needs a decision</a>{{else}}Not assessed{{end}}
+{{range .Links}} · <a href="#{{.Anchor}}">{{.Label}}</a>{{end}}</p>
+<details class="linked"><summary>Security advisories ({{len .Advice}})</summary>{{if .Shared}}<a class="shared" href="#instance-{{.Shared}}">Shared advisory list</a> · {{range .Advice}}{{.ID}} · {{.Band}}<br>{{end}}{{else}}{{range .Advice}}<p><b class="badge {{.Band}}">{{.Band}}</b> <a href="#{{.Anchor}}">{{.Title}} · {{.ID}}</a> {{join .Aliases ", "}}</p>{{end}}{{end}}</details>
+{{end}}
+{{- define "settings"}}<details class="disclosure" id="run-settings"><summary>Run settings</summary>
+<a href="#coverage">Return to coverage</a><p>Scope {{.Scope}} · {{.GeneratedAt}} · Audit {{.AuditVersion}} · {{join .ToolVersions ", "}}</p>
+{{with .Run}}<p>Command {{.Command}}{{with .Build}} · build {{.VCSRevision}}{{end}}</p>
+{{with .Options}}<p>Sources {{join .Sources ", "}} · {{if .Offline}}offline{{else}}online{{end}} · cache age {{.MaxAge}} · timeout {{.Timeout}}</p>
+<p>Candidate evaluation {{setting .RemediationFacts}} · minimum release age {{if .MinReleaseAge}}{{.MinReleaseAge}}{{else}}Unrecorded{{end}} · package freshness {{if .PackageFreshness}}Enabled{{else}}Disabled{{end}} · archive inspection {{setting .InspectArtifacts}}</p>
+{{else}}Options unrecorded{{end}}{{else}}Settings unrecorded{{end}}</details>{{end -}}

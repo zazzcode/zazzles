@@ -217,6 +217,12 @@ The audit retains that declaration separately from native extension evidence.
 
 ## Runtime lifecycle
 
+In **Phase 0**, open **Check runtime** to see each project's saved baseline, source and
+plan target when available. A declared minimum can be near its support deadline while
+production already uses a newer line. Check the measured versions in development, CI and
+production before using the plan. **Verification required** means the evidence cannot
+establish support. Review the declaration separately if the deployed version meets the target.
+
 Every run also reads each recognized project's Node, Python and PHP declarations, without
 executing anything: `engines.node`, `.nvmrc`, `.node-version`, `requires-python`, Python
 lockfile metadata, `.python-version`, `require.php`, `config.platform.php`, `.php-version`,

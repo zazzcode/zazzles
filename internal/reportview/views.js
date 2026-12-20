@@ -22,6 +22,7 @@ function reportViews() {
     const [previous, next, back] = nav.querySelectorAll('button');
     const saved = {cards: new Map(), rows: new Map()};
     let current, matches = [], mode, printing;
+    const disclosures = new Map();
     function focusItem() {
       const item = choices.querySelector('[aria-current]');
       if (item) item.focus();
@@ -43,8 +44,8 @@ function reportViews() {
       item.addEventListener('click', () => { current = item; });
     });
     function update(filtered, page, reveal) {
+      const changed = !page.includes(current) || (matches.length > 1 && filtered.length === 1);
       matches = filtered;
-      const changed = current !== reveal && !!reveal || !page.includes(current);
       current = reveal || (page.includes(current) ? current : page[0]);
       const split = mode === 'split';
       const multi = split && matches.length > 1;
@@ -75,6 +76,7 @@ function reportViews() {
       records.forEach(item => {
         item.hidden = !visible.has(item);
         if (split || item === reveal) item.open = true;
+        item.firstElementChild.tabIndex = split ? -1 : 0;
       });
       if (split && current && (changed || reveal)) {
         const group = current.querySelector('.linked');
@@ -83,6 +85,15 @@ function reportViews() {
     }
     function switchTo(to, from) {
       if (mode && from !== 'split') records.forEach(r => saved[from].set(r,r.open));
+      if (to === 'split') {
+        records.forEach(r => {
+          const group = r.querySelector('.linked');
+          if (group) disclosures.set(group,group.open);
+        });
+      } else if (from === 'split') {
+        disclosures.forEach((open,group) => group.open = open);
+        disclosures.clear();
+      }
       mode = to;
       records.forEach(item => {
         if (to !== 'split') item.open = saved[to].get(item) ?? (to === 'cards');

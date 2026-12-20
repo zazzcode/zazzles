@@ -15,6 +15,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
 	"github.com/zazzcode/zazzles/audit/internal/run"
+	"github.com/zazzcode/zazzles/internal/projectsettings"
 )
 
 func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
@@ -81,6 +82,10 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		return usage(stderr, err.Error())
 	}
 	discoverStart := rc.now()
+	view, err := projectsettings.Resolve(target)
+	if err != nil {
+		return operational(stderr, err)
+	}
 	d := run.Detect(target, out)
 	phpRuntimes, err := readPHPRuntimes(phpSources, d.Projects)
 	if err != nil {
@@ -90,6 +95,7 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	// runtime lifecycle's assessed_at.
 	now := rc.assessmentTime(env)
 	b := newBundle(target, options, d, now, "run")
+	b.reportView = view
 	// Measured releases are checked against the bundle's projects, after --ecosystems marked
 	// the projects it excludes.
 	observed, err := readRuntimeObservations(runtimeSources, b.Manifest.projects(), phpRuntimes)

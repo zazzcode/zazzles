@@ -8,7 +8,7 @@ import (
 
 func TestProjectDefaultView(t *testing.T) {
 	dir := t.TempDir()
-	if v, err := Resolve(dir); err != nil || v != Cards {
+	if v, err := Resolve(dir); err != nil || v != Rows {
 		t.Fatal(v, err)
 	}
 	if err := os.Mkdir(dir+"/.zazzles", 0700); err != nil {
@@ -18,7 +18,7 @@ func TestProjectDefaultView(t *testing.T) {
 		yaml string
 		want View
 	}{
-		{"version: 1", Cards}, {"version: 1\nreports: {}", Cards}, {"version: 1\nreports: {default_view: cards}", Cards}, {"version: 1\nreports: {default_view: rows}", Rows}, {"version: 1\nreports: {default_view: split}", Split},
+		{"version: 1", Rows}, {"version: 1\nreports: {}", Rows}, {"version: 1\nreports: {default_view: cards}", Cards}, {"version: 1\nreports: {default_view: rows}", Rows}, {"version: 1\nreports: {default_view: split}", Split},
 		{"version: 2", ""}, {"reports: {}", ""}, {"version: 1\nreports: null", ""}, {"version: 1\nreports: {default_view: null}", ""}, {"version: 1\nreports: {default_view: ''}", ""}, {"version: 1\nreports: {default_view: SECRET}", ""}, {"version: 1\nreports: {default_view: rows, default_view: split}", ""}, {"version: 1\nreports: {default_view: [rows]}", ""}, {"version: 1\nextra: yes", ""},
 	} {
 		if err := os.WriteFile(dir+"/.zazzles/settings.yaml", []byte(tc.yaml), 0600); err != nil {

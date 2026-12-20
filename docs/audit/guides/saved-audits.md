@@ -14,7 +14,7 @@ To rebuild in a new folder, use the replay example below. Neither operation
 requires the original target. Choose a fresh `--out` directory for `ingest` or
 review [what `--replace` manages](../reference/rules/evidence.md#run-folders) first.
 
-By default, detached exports and raw replays open in **Report cards**. To use an
+Without a project preference, new reports, detached exports and raw replays open in **Expandable rows**. To use an
 application's layout for a saved export, run
 `./bin/audit report --out ./audit-results --report-project /path/to/application`.
 Audit reads only that directory's `.zazzles/settings.yaml` for layout selection.

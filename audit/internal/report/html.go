@@ -306,7 +306,7 @@ func WriteHTML(w io.Writer, f model.Findings) error {
 // beside the report, nil when none was built, or a stand-in naming why evidence.json was not
 // written.
 func WriteHTMLEvidence(w io.Writer, f model.Findings, sourceURL string, d *Digest, e *evidence.Evidence, opening ...projectsettings.View) error {
-	view := projectsettings.Cards
+	view := projectsettings.Rows
 	if len(opening) > 0 && opening[0] != "" {
 		view = opening[0]
 	}

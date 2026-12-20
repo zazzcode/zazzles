@@ -63,11 +63,11 @@ Read the target application's `.zazzles/settings.yaml`, with a single value unde
 
 ```yaml
 reports:
-  default_view: cards
+  default_view: rows
 ```
 
-This is a fragment of the version 1 file. An absent setting selects `cards`. For a detached HTML
-export with no application root, default to cards or accept explicit `--report-project DIR`.
+This is a fragment of the version 1 file. An absent setting selects `rows`. For a detached HTML
+export with no application root, default to rows or accept explicit `--report-project DIR`.
 A package subproject, saved evidence path, working directory and installer location cannot override
 the application. Invalid explicit inputs fail before publication with the prior output intact.
 Do not read settings for machine-only exports or write project settings from Audit.
@@ -75,7 +75,7 @@ Do not read settings for machine-only exports or write project settings from Aud
 Use the [shared view selector](../../report-detail-views.md#switching-views) across
 **Proposed remediation plan**, **Needs a decision** and the three **All findings** indexes.
 The mockup starts in rows for comparison. Generated reports open in the configured view
-or cards by default. All three views remain available. Share one set of accessible records.
+or rows by default. Expandable rows is the first control. All three views remain available. Share one set of accessible records.
 Switching must retain the project, scope, phase, filtered instance or package links, active
 index, pagination, selected record and return destination. Reopening restores the embedded
 default. Name the group “View” for assistive technology. Show only the three button labels.

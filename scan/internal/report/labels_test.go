@@ -586,14 +586,19 @@ func TestCoverageAndRunSettings(t *testing.T) {
 	if want := fmt.Sprintf("Coverage & limitations · %d entry points · Static analysis only · 1 report-level analysis gap · analyzers not used: sql", len(r.Entries)); got != want {
 		t.Errorf("the closed line reads %q, want %q", got, want)
 	}
-	// The closed line names a limited test run and the only analyzers that
-	// ran.
+	// The closed line names every limit of the run: a limited test run, uses
+	// with gaps, and the only analyzers that ran.
 	r = sixOutcomeReport()
 	r.Limitations = []string{analysis.LimitedTestRunPrefix + " 3 of 9 requests were sent."}
 	r.OnlyFamilies = []string{"sql", "xss"}
+	r.Uses[0].Gaps, r.Uses[1].Gaps = []analysis.Gap{{Kind: "branch_exit"}}, []analysis.Gap{{Kind: "branch_exit"}, {Kind: "unsupported_write"}}
 	limited := closedLine(t, renderSharedHTML(t, r))
-	if want := fmt.Sprintf("Coverage & limitations · %d entry points · Static analysis only · limited test run · only these analyzers: sql, xss", len(r.Entries)); limited != want {
+	if want := fmt.Sprintf("Coverage & limitations · %d entry points · Static analysis only · limited test run · 2 uses with gaps · only these analyzers: sql, xss", len(r.Entries)); limited != want {
 		t.Errorf("the closed line of a limited run reads %q, want %q", limited, want)
+	}
+	r.Uses[1].Gaps = nil
+	if limited = closedLine(t, renderSharedHTML(t, r)); !strings.Contains(limited, " · 1 use with gaps · ") {
+		t.Errorf("the closed line of one use with gaps reads %q", limited)
 	}
 	if n := strings.Count(page, "Scope &amp; limitations"); n != 0 {
 		t.Errorf("the former section stands %d times", n)

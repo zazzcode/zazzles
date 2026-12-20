@@ -230,8 +230,8 @@ func within(file, target string) bool {
 //   - documentation selects nothing, and any other unclaimed file selects everything.
 //
 // A package selected only by non-Go files its tests read runs only the tests that
-// read them, when every such read is traced to particular tests and those are not
-// all of the package's tests.
+// read them, when reviewedNarrowing lists every such read, each is traced to
+// particular tests and those are not all of the package's tests.
 func choose(m *module, changed []string) selection {
 	s := selection{m: m, reasons: map[string][]string{}, affected: map[string]bool{}, changed: changed,
 		whole: map[string]bool{}, reads: map[string][]string{}}
@@ -303,6 +303,9 @@ func choose(m *module, changed []string) selection {
 		var tests []string
 		for _, r := range s.reads[p.Path] {
 			traced := p.ReadTests[r]
+			if !narrowingReviewed(p.Path, r) {
+				traced = nil
+			}
 			if traced == nil {
 				tests = nil // missing or untraced: the whole package
 				break
@@ -315,6 +318,40 @@ func choose(m *module, changed []string) selection {
 		}
 	}
 	return s
+}
+
+// narrowing names one package that may run only the tests reading a changed file,
+// and the read paths that holds under.
+type narrowing struct {
+	pkg   string   // import path
+	under []string // module-relative paths: a read at or below one may be narrowed
+	why   string
+}
+
+// reviewedNarrowing lists the only reads choose narrows a package for. A package
+// that is not listed, or a read outside an entry's paths, runs the whole package.
+//
+// The trace in scanTests knows which tests hold a path literal. It cannot know
+// that those are the only tests a file affects: a test can open a file another
+// file names (a link checker), call a reader in another package or a non-test
+// file, build a path at run time, or use what an earlier test stored. Running the
+// whole package hid all of that. So an entry is added only after reading the
+// package's tests, and says why the tests holding the literals are every test
+// those files can affect. Add one only when the whole package is slow enough to
+// matter. The full suite on every push to stage is the backstop.
+var reviewedNarrowing = []narrowing{
+	{"github.com/zazzcode/zazzles/audit/cli", []string{"README.md", "docs"},
+		"its tests open README.md, docs/README.md, docs/automation.md and the files under docs/audit by literal alone, read their text and never open a file a page links to; no non-test file, init or TestMain reads documentation. The whole package takes about 10 minutes under the race detector"},
+}
+
+// narrowingReviewed reports whether pkg may be narrowed for a change under read.
+func narrowingReviewed(pkg, read string) bool {
+	for _, n := range reviewedNarrowing {
+		if n.pkg == pkg && slices.ContainsFunc(n.under, func(u string) bool { return within(read, u) }) {
+			return true
+		}
+	}
+	return false
 }
 
 // runPattern is a go test -run pattern that matches exactly the named top-level tests.

@@ -39,6 +39,18 @@ func fixtureModule() *module {
 	}}
 }
 
+// reviewNarrowing replaces reviewedNarrowing for one test.
+func reviewNarrowing(t *testing.T, entries ...narrowing) {
+	t.Helper()
+	saved := reviewedNarrowing
+	reviewedNarrowing = entries
+	t.Cleanup(func() { reviewedNarrowing = saved })
+}
+
+// fixtureNarrowing is the fixture module's reviewed entry: audit/cli, for its
+// documentation and script reads.
+var fixtureNarrowing = narrowing{"example.com/m/audit/cli", []string{"docs", "audit/scripts"}, "test"}
+
 func selectedNames(s selection) []string {
 	var out []string
 	for _, p := range s.selected() {
@@ -87,9 +99,11 @@ func TestChoose(t *testing.T) {
 }
 
 // TestChooseNarrowsToReadingTests: a package selected only because its tests read
-// changed non-Go files runs only the tests that read them. Any other reason, a read
-// no particular test owns, or a read every test makes runs the whole package.
+// changed non-Go files runs only the tests that read them, when the reviewed list
+// names the package for those reads. Any other reason, a read no particular test
+// owns, or a read every test makes runs the whole package.
 func TestChooseNarrowsToReadingTests(t *testing.T) {
+	reviewNarrowing(t, fixtureNarrowing)
 	for _, tc := range []struct {
 		name    string
 		changed []string
@@ -124,7 +138,40 @@ func TestChooseNarrowsToReadingTests(t *testing.T) {
 	}
 }
 
+// TestChooseNarrowsOnlyReviewedReads: the trace alone never narrows. A test can
+// read a file no literal names, such as a page another page links to, so a package
+// runs whole unless the reviewed list names it for every read that selected it.
+func TestChooseNarrowsOnlyReviewedReads(t *testing.T) {
+	changed := []string{"docs/audit/rules.md", "audit/scripts/gen.sh"}
+	for _, tc := range []struct {
+		name    string
+		entries []narrowing
+		want    bool
+	}{
+		{"no entry", nil, false},
+		{"another package's entry", []narrowing{{"example.com/m/scan/cli", []string{"docs", "audit/scripts"}, "test"}}, false},
+		{"an entry for one of the two reads", []narrowing{{"example.com/m/audit/cli", []string{"docs"}, "test"}}, false},
+		{"an entry for a path below the read", []narrowing{{"example.com/m/audit/cli", []string{"docs/audit/rules.md", "audit/scripts"}, "test"}}, false},
+		{"an entry for both reads", []narrowing{fixtureNarrowing}, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			reviewNarrowing(t, tc.entries...)
+			s := choose(fixtureModule(), changed)
+			if got := selectedNames(s); !slices.Equal(got, []string{"audit/cli"}) {
+				t.Fatalf("selected %q", got)
+			}
+			if got := len(s.narrow) > 0; got != tc.want {
+				t.Errorf("narrowed %v (%v), want %v", got, s.narrow, tc.want)
+			}
+			if m := s.matrix(); !tc.want && (len(m) != 1 || m[0].Packages != "example.com/m/audit/cli" || m[0].RunPackages != "") {
+				t.Errorf("matrix %+v, want the whole package", m)
+			}
+		})
+	}
+}
+
 func TestMatrixRunsOnlyReadingTests(t *testing.T) {
+	reviewNarrowing(t, fixtureNarrowing)
 	m := fixtureModule()
 	cli := m.Pkgs[1]
 	cli.RaceSkipped = []string{"TestGolden", "TestRules"}

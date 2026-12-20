@@ -3,6 +3,7 @@ package facts
 import (
 	"cmp"
 	"maps"
+	"reflect"
 	"slices"
 	"strings"
 
@@ -45,6 +46,15 @@ type candidateSearch struct {
 	policy     *VersionPolicy
 	osv        map[string][]model.OSVAffected
 	exactFixes map[string]map[string][]string
+	// advisoryOSV holds each Python advisory's own captured OSV entries for its package, keyed
+	// like exactFixes, so a pip-audit record without a range is decided by its own interval.
+	advisoryOSV map[string]map[string][]model.OSVAffected
+	// keepTagRanges keeps a published entry's commit ranges unless a version range sits beside
+	// them (Python), so a version list taken from repository tags does not decide a release.
+	keepTagRanges bool
+	// publishedEntries keeps each merged published entry with its advisory ID, so an advisory
+	// settled by the audit tool's exact fix can find its published copy.
+	publishedEntries map[string][]publishedEntry
 	// advisoriesLoaded marks the package names whose published advisories were merged into osv.
 	advisoriesLoaded map[string]bool
 	declarationHold  string
@@ -118,6 +128,8 @@ func evaluateCandidates(graph Graph, project model.Project, copies ProjectCopies
 		}
 		search.osv = candidateOSV(project)
 		search.exactFixes = candidateExactFixes(project)
+		search.advisoryOSV = candidateAdvisoryOSV(project)
+		search.keepTagRanges = project.Ecosystem == "python"
 		*result.EdgeGaps = search.edgeGaps(project)
 		for _, gap := range *result.EdgeGaps {
 			if !gap.Excluded && candidateScope(gap.Scope)&search.scope != 0 {
@@ -458,12 +470,29 @@ func (s *candidateSearch) classifyVersion(copy Copy, version string) (string, st
 		return unknown, "advisory_range_unknown"
 	}
 	missing := false
+	// The audit tool's exact fix settles its own advisory: that advisory's captured OSV entries
+	// are not consulted again for the release.
+	var settled []model.OSVAffected
 	for id, advisory := range pkg.advisory {
 		for selector := range advisory.ranges {
 			if selector == "" {
 				if s.policy != nil && slices.ContainsFunc(s.exactFixes[copy.Name][id], func(exact string) bool {
 					return s.validVersion(exact) && s.policy.Compare(version, exact) == 0
 				}) {
+					settled = append(settled, s.advisoryOSV[copy.Name][id]...)
+					for _, published := range s.publishedEntries[copy.Name] {
+						if published.id == id || advisory.ids[published.id] {
+							settled = append(settled, published.entry)
+						}
+					}
+					continue
+				}
+				if entries := s.advisoryOSV[copy.Name][id]; s.policy != nil && len(entries) > 0 {
+					affected, known := s.classifyEntries(entries, version)
+					if affected {
+						return rejected, "affected_release"
+					}
+					missing = missing || !known
 					continue
 				}
 				missing = true
@@ -478,7 +507,15 @@ func (s *candidateSearch) classifyVersion(copy Copy, version string) (string, st
 		}
 	}
 	if s.policy != nil {
-		affected, known := s.classifyOSV(copy.Name, version)
+		// A settled advisory's own entries still reject a release they name as affected; only
+		// their undecided ranges give way to the exact fix.
+		if affected, _ := s.classifyEntries(settled, version); affected {
+			return rejected, "affected_release"
+		}
+		entries := slices.DeleteFunc(slices.Clone(s.osv[copy.Name]), func(entry model.OSVAffected) bool {
+			return slices.ContainsFunc(settled, func(own model.OSVAffected) bool { return reflect.DeepEqual(own, entry) })
+		})
+		affected, known := s.classifyEntries(entries, version)
 		if affected {
 			return rejected, "affected_release"
 		}

@@ -77,8 +77,9 @@ only the packaged manifests and executes nothing. It is off by default.
 Keep the [whole bundle](saved-audits.md), including `findings.json`, `remediation.json`
 when present and `raw/`. Choose the least disruptive way to answer your question.
 
-- **Why was a release rejected?** Try [`audit query release`](../query.md#release-name-version)
-  on saved candidate inputs. For a full evaluation trace, add `--evaluation-trace`
+- **Why was a release rejected?** For npm and pnpm, try
+  [`audit query release`](../query.md#release-name-version) on saved candidate inputs. For
+  Composer and Python, and for a full evaluation trace, add `--evaluation-trace`
   at capture time and read `raw/evaluation-trace.jsonl.gz` with `gunzip -c`.
 - **Are the release data stale?** Preserve a copy first. Running
   `audit enrich --out ./audit-candidates --remediation-facts` updates the bundle

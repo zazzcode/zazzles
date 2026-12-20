@@ -2,6 +2,7 @@ package intake
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
@@ -139,5 +140,41 @@ func TestPythonRecommendationInventory(t *testing.T) {
 		if got := missingPythonSource(inputs, id, tc.scope, tc.lock); got != tc.missing {
 			t.Errorf("%s in %s: missing=%t, want %t", tc.name, tc.scope, got, tc.missing)
 		}
+	}
+}
+
+// Flat Python requirements have no controller to recommend from, so their exact published fixes
+// reach the agent as the companion's groups. A project with recommendations keeps only those.
+func TestFlatRequirementGroups(t *testing.T) {
+	const id = "python:."
+	group := json.RawMessage(`{"action":"published-fix","package":"requests","current":"2.32.3","target":"2.33.0"}`)
+	s := &capture{evaluator: 11,
+		reports:  map[string]*projectReport{id: {Dir: ".", Ecosystem: "python", Status: "audited"}},
+		projects: map[string]*projectRun{id: {Outcome: "audited"}},
+		assessments: map[string]candidateAssessment{id: {Status: "partial", Reasons: []string{"flat_directness_unknown"},
+			Recommendations: []recommendation{}, Groups: []json.RawMessage{group}}},
+	}
+	r := s.recommendations(id, true)
+	if r.Status != "partial" || len(r.Groups) != 1 || string(r.Groups[0]) != string(group) {
+		t.Fatalf("flat requirement fixes lost: %+v", r)
+	}
+	out, err := json.Marshal(r)
+	if err != nil || !bytes.Contains(out, []byte(`"groups":[{"action":"published-fix"`)) {
+		t.Fatalf("groups not serialized: %s %v", out, err)
+	}
+	c := s.assessments[id]
+	c.Recommendations = []recommendation{{ID: "r1", Status: "candidate-found"}}
+	s.assessments[id] = c
+	if r := s.recommendations(id, true); r.Groups != nil {
+		t.Fatalf("groups duplicated recommendations: %+v", r.Groups)
+	}
+}
+
+// A capture without a comparison context has no assessment time; the result omits it rather
+// than writing the zero time.
+func TestAssessedAtOmittedWhenUnknown(t *testing.T) {
+	out, err := json.Marshal(Result{})
+	if err != nil || bytes.Contains(out, []byte("assessed_at")) {
+		t.Fatalf("zero assessment time serialized: %s %v", out, err)
 	}
 }

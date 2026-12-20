@@ -43,6 +43,7 @@ For a specific decision, choose the question below.
 | <a id="how-targets-are-chosen-on-real-graphs"></a><a id="candidate-recommendations"></a>[Candidate recommendations](reference/rules/candidates.md#candidate-recommendations) | Inputs, release eligibility and constraints by lockfile format. |
 | [Runtime constraints](reference/rules/runtime.md) | Baselines, projected runtimes, support schedules and fallback choices. |
 | [Planning changes](reference/rules/planning.md) | Combined actions, overrides, vendored copies, row order and credit. |
+| <a id="reason-codes"></a>[Reason codes](reference/rules/reasons.md) | What each reason code in the machine outputs means and what to check next. |
 | <a id="usage-evidence"></a>[Usage evidence](reference/rules/maintenance.md#usage-evidence) | A lexical scan reports each declared dependency as referenced, not-found or inconclusive; only not-found becomes `remove-unused`. |
 | <a id="dependency-maintenance"></a>[Dependency maintenance](reference/rules/maintenance.md#dependency-maintenance) | Vulnerability auditing checks resolved direct and transitive versions; `--package-freshness` adds maintenance rows. |
 | <a id="shared-maintenance-terminology"></a>[Shared maintenance terminology](reference/rules/maintenance.md#shared-maintenance-terminology) | How maintenance status differs from vulnerability severity. |

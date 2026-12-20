@@ -52,6 +52,8 @@ func otherVersionCases(t *testing.T) []otherVersionCase {
 	return []otherVersionCase{
 		{"shared code rule 1", edit(rule(1)), nil, "shared code of this report was saved under rule 1; this build reads rule 3" + rescan},
 		{"shared code rule 2 with its own counts", edit(ruleTwo), nil, "shared code of this report was saved under rule 2; this build reads rule 3" + rescan},
+		{"shared code without a rule number", edit(func(r map[string]any) { delete(r["shared_code"].(map[string]any), "version") }), nil,
+			"shared code of this report was saved without a rule number; this build reads rule 3" + rescan},
 		{"shared code rule 99", edit(rule(99)), nil, "shared code of this report was saved under rule 99; this build reads rule 3" + rescan},
 		{"schema 3", edit(func(r map[string]any) { r["schema_version"] = 3 }), nil,
 			"this report has schema_version 3; this build reads schema_version 4" + rescan},

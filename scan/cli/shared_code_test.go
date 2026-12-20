@@ -911,34 +911,128 @@ func TestCardPagePin(t *testing.T) {
 	}
 }
 
-// TestCardOtherRuleExport: the page and SARIF exports of a report of another
-// shared code rule, the cards capture under rule 1, 2 or 99, write nothing
-// and give the one message that names the rule and asks for a rescan.
-func TestCardOtherRuleExport(t *testing.T) {
-	for _, version := range []int{1, 2, 99} {
-		other := map[string]any{}
-		if err := json.Unmarshal(must(os.ReadFile(sharedCardsCapture)), &other); err != nil {
+// ruleTwoForm rewrites a report of this build into the form a build of
+// rule 2 wrote: version 2 and, for each place, the one combined count of
+// findings and of entries with a finding in place of the counts of rule 3.
+// It fails when the report has no shared place, so each use tests a report
+// with rule 2's own count names.
+func ruleTwoForm(t *testing.T, raw []byte) []byte {
+	t.Helper()
+	var doc map[string]any
+	d := json.NewDecoder(bytes.NewReader(raw))
+	d.UseNumber()
+	if err := d.Decode(&doc); err != nil {
+		t.Fatal(err)
+	}
+	shared := doc["shared_code"].(map[string]any)
+	shared["version"] = 2
+	places := shared["places"].([]any)
+	if len(places) == 0 {
+		t.Fatal("the report has no shared place")
+	}
+	for _, p := range places {
+		c := p.(map[string]any)["counts"].(map[string]any)
+		findings := 0
+		for _, key := range []string{"vulnerable", "exposed", "poor_practice"} {
+			n, err := strconv.Atoi(c[key].(json.Number).String())
+			if err != nil {
+				t.Fatal(err)
+			}
+			findings += n
+			delete(c, key)
+		}
+		c["findings"], c["entries_with_finding"] = findings, c["entries_to_repair"]
+		delete(c, "entries_to_repair")
+	}
+	return must(json.Marshal(doc))
+}
+
+// otherRuleReports are reports of another shared code rule made from a rule 3
+// report: the rule number alone changed to 1, 2 and 99, and the form a build
+// of rule 2 really wrote, with its own count names.
+func otherRuleReports(t *testing.T, raw []byte) []struct {
+	name    string
+	version int
+	data    []byte
+} {
+	t.Helper()
+	renumber := func(version int) []byte {
+		var doc map[string]any
+		if err := json.Unmarshal(raw, &doc); err != nil {
 			t.Fatal(err)
 		}
-		other["shared_code"].(map[string]any)["version"] = version
+		doc["shared_code"].(map[string]any)["version"] = version
+		return must(json.Marshal(doc))
+	}
+	return []struct {
+		name    string
+		version int
+		data    []byte
+	}{
+		{"rule 1", 1, renumber(1)},
+		{"rule 2", 2, renumber(2)},
+		{"rule 99", 99, renumber(99)},
+		{"rule 2 with its own counts", 2, ruleTwoForm(t, raw)},
+	}
+}
+
+// TestCardOtherRuleExport: the page and SARIF exports of a report of another
+// shared code rule, the cards capture under rule 1, 2 or 99 and in the form
+// rule 2 wrote, write nothing and give the one message that names the rule
+// and asks for a rescan.
+func TestCardOtherRuleExport(t *testing.T) {
+	for _, tc := range otherRuleReports(t, must(os.ReadFile(sharedCardsCapture))) {
 		path := filepath.Join(t.TempDir(), "other.json")
-		if err := os.WriteFile(path, must(json.Marshal(other)), 0o600); err != nil {
+		if err := os.WriteFile(path, tc.data, 0o600); err != nil {
 			t.Fatal(err)
 		}
 		for _, flag := range []string{"--export-html", "--export-sarif"} {
 			var out, errOut bytes.Buffer
 			code := run([]string{flag, path}, &out, &errOut)
-			want := (&analysis.OtherRuleError{Version: version, Want: analysis.SharedCodeRuleVersion}).Error()
+			want := (&analysis.OtherRuleError{Version: tc.version, Want: analysis.SharedCodeRuleVersion}).Error()
 			if code != exitError || out.Len() > 0 || errOut.String() != "scan: "+want+"\n" {
-				t.Fatalf("%s of rule %d: exit %d, %d bytes, %q", flag, version, code, out.Len(), errOut.String())
+				t.Errorf("%s of %s: exit %d, %d bytes, %q", flag, tc.name, code, out.Len(), errOut.String())
+			}
+		}
+	}
+}
+
+// TestCardNoRuleNumber: shared code without a version is a report of another
+// rule, as a report without schema_version is one of another version, and
+// gets the rescan message; a version that is null is malformed and gets none.
+// The Agent's reader decides both the same way (the card corpus).
+func TestCardNoRuleNumber(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		edit func(shared map[string]any)
+		want string
+	}{
+		{"no version", func(s map[string]any) { delete(s, "version") },
+			(&analysis.OtherRuleError{Want: analysis.SharedCodeRuleVersion, NoRule: true}).Error()},
+		{"null version", func(s map[string]any) { s["version"] = nil }, "shared_code.version: expected integer version"},
+	} {
+		var doc map[string]any
+		if err := json.Unmarshal(must(os.ReadFile(sharedCardsCapture)), &doc); err != nil {
+			t.Fatal(err)
+		}
+		tc.edit(doc["shared_code"].(map[string]any))
+		path := filepath.Join(t.TempDir(), "other.json")
+		if err := os.WriteFile(path, must(json.Marshal(doc)), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		for _, flag := range []string{"--export-html", "--export-sarif"} {
+			var out, errOut bytes.Buffer
+			if code := run([]string{flag, path}, &out, &errOut); code != exitError || out.Len() > 0 || errOut.String() != "scan: "+tc.want+"\n" {
+				t.Errorf("%s of %s: exit %d, %d bytes, %q", flag, tc.name, code, out.Len(), errOut.String())
 			}
 		}
 	}
 }
 
 // TestCardOtherRuleValidateRun: --validate-run of a run whose shared code was
-// saved under another rule exits 1 with the one message of the exports, as
-// does --export-html with the run's manifest; the unchanged run validates.
+// saved under another rule, the form rule 2 wrote included, exits 1 with the
+// one message of the exports, as do --export-html with the run's manifest and
+// --export-sarif; the unchanged run validates.
 func TestCardOtherRuleValidateRun(t *testing.T) {
 	t.Setenv("SCAN_FINDINGS_DIR", "")
 	t.Setenv("JUDGE_SKIP_FAMILY", "")
@@ -966,34 +1060,29 @@ func TestCardOtherRuleValidateRun(t *testing.T) {
 	if code := run([]string{"--validate-run", bundle}, &out, &errOut); code != exitOK {
 		t.Fatalf("rule 3 run: exit %d: %s", code, errOut.String())
 	}
-	const rule3 = "\n  \"shared_code\": {\n    \"version\": 3,"
-	if bytes.Count(original, []byte(rule3)) != 1 {
-		t.Fatal("the run's findings.json has no rule 3 shared code")
-	}
-	for _, version := range []int{1, 2, 99} {
-		edited := bytes.Replace(original, []byte(rule3), []byte(strings.Replace(rule3, "3,", strconv.Itoa(version)+",", 1)), 1)
+	for _, tc := range otherRuleReports(t, original) {
 		var m analysis.RunManifest
 		if err := json.Unmarshal(manifestRaw, &m); err != nil {
 			t.Fatal(err)
 		}
-		m.Artifact.Bytes = int64(len(edited))
-		m.Artifact.SHA256 = fmt.Sprintf("%x", sha256.Sum256(edited))
+		m.Artifact.Bytes = int64(len(tc.data))
+		m.Artifact.SHA256 = fmt.Sprintf("%x", sha256.Sum256(tc.data))
 		receipt, err := analysis.RunCanonicalJSON(m)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(findingsPath, edited, 0o600); err != nil {
+		if err := os.WriteFile(findingsPath, tc.data, 0o600); err != nil {
 			t.Fatal(err)
 		}
 		if err := os.WriteFile(manifestPath, receipt, 0o600); err != nil {
 			t.Fatal(err)
 		}
-		want := "scan: " + (&analysis.OtherRuleError{Version: version, Want: analysis.SharedCodeRuleVersion}).Error() + "\n"
+		want := "scan: " + (&analysis.OtherRuleError{Version: tc.version, Want: analysis.SharedCodeRuleVersion}).Error() + "\n"
 		for _, args := range [][]string{{"--validate-run", bundle}, {"--export-html", findingsPath, "--run-manifest-file", manifestPath}, {"--export-sarif", findingsPath}} {
 			out.Reset()
 			errOut.Reset()
 			if code := run(args, &out, &errOut); code != exitError || out.Len() > 0 || errOut.String() != want {
-				t.Fatalf("%v of rule %d: exit %d, %d bytes, %q", args, version, code, out.Len(), errOut.String())
+				t.Errorf("%v of %s: exit %d, %d bytes, %q", args, tc.name, code, out.Len(), errOut.String())
 			}
 		}
 	}

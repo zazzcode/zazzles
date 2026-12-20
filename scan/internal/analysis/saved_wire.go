@@ -20,8 +20,8 @@ const (
 )
 
 // ReadSaved reads a saved report of this build. The version marks are
-// checked first: a report of another version gets one OtherVersionError and
-// is not read at all. A report of this version is checked on its original
+// checked first: a report of another version gets one OtherVersionError, one
+// of another shared code rule one OtherRuleError, and neither is read at all. A report of this version is checked on its original
 // bytes, decoded and validated.
 func ReadSaved(data []byte) (*AnalysisReport, error) {
 	header, err := reportversion.ReadHeader(data)
@@ -46,8 +46,9 @@ func ReadSaved(data []byte) (*AnalysisReport, error) {
 }
 
 // CheckSavedVersion reads only the version marks of saved bytes. It returns
-// an OtherVersionError for a report of another version, another error for
-// bytes without a readable header, and nil otherwise.
+// an OtherVersionError for a report of another version, an OtherRuleError for
+// one of another shared code rule, another error for bytes without a readable
+// header, and nil otherwise.
 func CheckSavedVersion(data []byte) error {
 	header, err := reportversion.ReadHeader(data)
 	if err != nil {

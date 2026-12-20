@@ -12,8 +12,8 @@
 {{if $p.Planned}}<a href="#actions">Covered by proposed plan<b>{{$p.Covered}}</b></a>
 <a class="warn" href="#decisions">Remaining after proposed changes<b>{{len $p.Decisions}}</b><small>Still affected if all steps succeed</small></a>
 <a href="#refactors" data-filter-plan="refactor">Refactor likely<b>{{$p.Refactors}}</b></a>{{end}}{{if $p.PackagePlan}}
-<a href="#changes">{{if $p.PackagePlan.Coordinated}}Proposed changes{{else}}Package recommendations{{end}}<b>{{len $p.PackagePlan.Actions}}</b></a>
-<a class="warn" href="#decisions">Needs a decision<b>{{len $p.PackagePlan.Reviews}}</b></a>{{end}}
+<a href="#changes">{{if $p.Planned}}Package changes{{else if $p.PackagePlan.Coordinated}}Proposed changes{{else}}Package recommendations{{end}}<b>{{len $p.PackagePlan.Actions}}</b></a>
+<a class="warn" href="#decisions">{{if $p.Planned}}Package reviews{{else}}Needs a decision{{end}}<b>{{len $p.PackagePlan.Reviews}}</b></a>{{end}}
 <a href="#advisories">Security advisories<b>{{len .Advisories}}</b><small>Distinct advisory IDs</small></a></div>
 {{if $p.Instances}}<div class="severity"><b>Instance severity</b><b>Critical</b><b>High</b><b>Moderate</b><b>Low</b><b>Unknown</b><b>Total</b>
 <span>Production</span>{{template "severity" $p.Counts.prod}}<span>Development</span>{{template "severity" $p.Counts.dev}}<span>All scopes</span>{{template "severity" $p.Counts.all}}</div>{{end}}

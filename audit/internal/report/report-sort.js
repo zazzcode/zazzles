@@ -168,7 +168,7 @@
     const order=[['name','Name A–Z'],['reverse','Name Z–A']];
     if (type!=='change' && rows.some(r=>facets(r).band)) order.push(['severity','Severity ↓'],['least','Severity ↑']);
     const sort=menu('Saved order',order);
-    const clear=button('Clear filters',()=>{reset();sort.value='';draw()});
+    const clear=button('Clear filters',()=>{reset();sort.value='';redrawFilters()});
     const back=button('Return',()=>navigate(returnTo));
     const expand=button('Expand all',()=>matching.forEach(r=>r.open=true));
     const collapse=button('Collapse all',()=>matching.forEach(r=>r.open=false));
@@ -180,10 +180,11 @@
     const next=button('Next page',()=>{page++;draw()});
     pager.append(prev,label,next);
     status.after(pager);
-    tools.oninput=()=>{
+    tools.oninput=redrawFilters;
+    function redrawFilters() {
       page=0;
       draw(undefined, document.body.dataset.view==='split' ? rows.find(row=>!row.hidden) : null);
-    };
+    }
     function reset() {
       search.value=project.value=scope.value=category.value='';
       group=null;
@@ -206,9 +207,15 @@
       matching=rows.filter(matches);
       if (sort.value) {
         const rank=r=>severityOrder.indexOf(facets(r).band);
-        matching.sort((a,b)=>['name','reverse'].includes(sort.value) ?
-          identity(a).localeCompare(identity(b))*(sort.value==='name'?1:-1) :
-          (rank(a)-rank(b))*(sort.value==='least'?-1:1));
+        matching.sort((a,b)=>{
+          if (['name','reverse'].includes(sort.value)) {
+            return identity(a).localeCompare(identity(b))*(sort.value==='name'?1:-1);
+          }
+          const left=rank(a), right=rank(b);
+          // A package review can lack a severity. Keep it after ranked decisions.
+          if (left<0 || right<0) return Number(left<0)-Number(right<0);
+          return (left-right)*(sort.value==='least'?-1:1);
+        });
       }
       const index=matching.indexOf(reveal || keep);
       if (index>=0) page=Math.floor(index/size);

@@ -21,10 +21,10 @@ func TestAuditPlanningGallery(t *testing.T) {
 		{"juice-shop", "https://github.com/juice-shop/juice-shop", 58, 161, 193},
 		{"vuln-nextjs", "https://github.com/zazzcode/vuln-nextjs", 12, 80, 109},
 		{"vuln-symfony", "https://github.com/zazzcode/vuln-symfony", 29, 131, 131},
-		{"threatbyte", "https://github.com/anotherik/ThreatByte", 4, 22, 22},
+		{"ThreatByte", "https://github.com/anotherik/ThreatByte", 4, 22, 22},
 		{"capital", "https://github.com/Checkmarx/capital", 3, 16, 16},
 		{"DVWA", "https://github.com/digininja/DVWA", 1, 2, 2},
-		{"dvga", "https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application", 13, 56, 56},
+		{"Damn-Vulnerable-GraphQL-Application", "https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application", 13, 56, 56},
 	} {
 		t.Run(sample.name, func(t *testing.T) {
 			dir := filepath.Join("../../docs/samples/dependency-audit", sample.name)
@@ -54,8 +54,8 @@ func TestAuditPlanningGallery(t *testing.T) {
 			switch sample.name {
 			case "DVWA":
 				f.Target += " · API Composer lockfile only"
-			case "dvga":
-				f.Target = "Damn Vulnerable GraphQL Application · 46 PyPI pins only (Git dependency excluded) · " + f.Target
+			case "Damn-Vulnerable-GraphQL-Application":
+				f.Target += " · 46 PyPI pins only (Git dependency excluded)"
 			}
 			var page bytes.Buffer
 			if err := report.WriteHTMLEvidence(&page, f, sample.source, &report.Digest{Header: built.Header, Records: built.Records, Copies: built.Copies}, nil); err != nil {

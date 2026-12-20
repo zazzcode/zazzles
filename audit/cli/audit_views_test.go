@@ -212,7 +212,7 @@ func TestAuditRecommendationsWithoutInstallationDigest(t *testing.T) {
 		actions, unresolved  int
 	}{
 		{"vuln-symfony", "Proposed remediation plan", "symfony/doctrine-bridge", 23, 7},
-		{"threatbyte", "Package recommendations", "flask 2.2.5 → 3.1.3", 1, 3},
+		{"ThreatByte", "Package recommendations", "flask 2.2.5 → 3.1.3", 3, 1},
 		{"capital", "Package recommendations", "fastapi 0.79.0 → 0.109.1", 2, 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -236,7 +236,7 @@ func TestAuditRecommendationsWithoutInstallationDigest(t *testing.T) {
 				t.Fatal(err)
 			}
 			if tc.name == "capital" {
-				for _, want := range []string{"Dependency instances (unavailable)", "Needs investigation", "search was inconclusive", "Project root", "Coverage gap", "individual installations", "python:3.9.10-slim", "Recommended Python 3.12.x", "Verify the deployed version"} {
+				for _, want := range []string{"Dependency instances (unavailable)", "Needs investigation", "search was inconclusive", "Project root", "Coverage gap", "individual installations", "python:3.9.10-slim", "Recommended Python 3.15.x", "Verify the deployed version"} {
 					if !strings.Contains(page.String(), want) {
 						t.Errorf("missing explanation %q", want)
 					}

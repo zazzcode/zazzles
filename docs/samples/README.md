@@ -2,7 +2,8 @@
 
 [Project introduction](../../README.md) · [Hosted previews](https://zazzcode.github.io/zazzles/) · [Dependency Audit data and revisions](dependency-audit/README.md)
 
-Start with juice-shop to follow changes across two projects. Use Capital to compare a
+Zazzles runs Dependency Audit and Code Scan on the same seven applications. Start with
+juice-shop to follow changes across two projects. Use capital to compare a
 recommendation with an unresolved assessment. Select an app’s name to open its home repository.
 A dash means there is no published report for that product. The inventory column links to
 an HTML view and the separate CycloneDX JSON. Both include packages without reported advisories.
@@ -12,10 +13,10 @@ an HTML view and the separate CycloneDX JSON. Both include packages without repo
 | [juice-shop](https://github.com/juice-shop/juice-shop) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/juice-shop/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/juice-shop/inventory.html) · [JSON](dependency-audit/juice-shop/sbom.cdx.json) | [Report](https://zazzcode.github.io/zazzles/juice-shop/findings.html) · [Notes](juice-shop/README.md) | [JSON](juice-shop/findings.json) · [SARIF](juice-shop/findings.sarif) |
 | [vuln-nextjs](https://github.com/zazzcode/vuln-nextjs) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/vuln-nextjs/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/vuln-nextjs/inventory.html) · [JSON](dependency-audit/vuln-nextjs/sbom.cdx.json) | [Report](https://zazzcode.github.io/zazzles/vuln-nextjs/findings.html) · [Notes](vuln-nextjs/README.md) | [JSON](vuln-nextjs/findings.json) · [SARIF](vuln-nextjs/findings.sarif) |
 | [vuln-symfony](https://github.com/zazzcode/vuln-symfony) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/vuln-symfony/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/vuln-symfony/inventory.html) · [JSON](dependency-audit/vuln-symfony/sbom.cdx.json) | [Report](https://zazzcode.github.io/zazzles/vuln-symfony/findings.html) · [Notes](vuln-symfony/README.md) | [JSON](vuln-symfony/findings.json) · [SARIF](vuln-symfony/findings.sarif) |
-| [ThreatByte](https://github.com/anotherik/ThreatByte) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/threatbyte/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/threatbyte/inventory.html) · [JSON](dependency-audit/threatbyte/sbom.cdx.json) | [Report](https://zazzcode.github.io/zazzles/ThreatByte/findings.html) · [Notes](ThreatByte/README.md) | [JSON](ThreatByte/findings.json) · [SARIF](ThreatByte/findings.sarif) |
-| [Capital](https://github.com/Checkmarx/capital) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/capital/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/capital/inventory.html) · [JSON](dependency-audit/capital/sbom.cdx.json) | — | — |
+| [ThreatByte](https://github.com/anotherik/ThreatByte) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/ThreatByte/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/ThreatByte/inventory.html) · [JSON](dependency-audit/ThreatByte/sbom.cdx.json) | [Report](https://zazzcode.github.io/zazzles/ThreatByte/findings.html) · [Notes](ThreatByte/README.md) | [JSON](ThreatByte/findings.json) · [SARIF](ThreatByte/findings.sarif) |
+| [capital](https://github.com/Checkmarx/capital) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/capital/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/capital/inventory.html) · [JSON](dependency-audit/capital/sbom.cdx.json) | — | — |
 | [DVWA](https://github.com/digininja/DVWA) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/DVWA/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/DVWA/inventory.html) · [JSON](dependency-audit/DVWA/sbom.cdx.json) | [Report](https://zazzcode.github.io/zazzles/dvwa/findings.html) · [Notes](dvwa/README.md) | [JSON](dvwa/findings.json.gz) · [SARIF](dvwa/findings.sarif.gz) |
-| [Damn Vulnerable GraphQL Application](https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/dvga/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/dvga/inventory.html) · [JSON](dependency-audit/dvga/sbom.cdx.json) | — | — |
+| [Damn-Vulnerable-GraphQL-Application](https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/Damn-Vulnerable-GraphQL-Application/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/Damn-Vulnerable-GraphQL-Application/inventory.html) · [JSON](dependency-audit/Damn-Vulnerable-GraphQL-Application/sbom.cdx.json) | — | — |
 
 GitHub shows the HTML source. Use the hosted previews or open a downloaded HTML file
 locally. Pages publishes this directory after changes merge into `stage`. DVWA’s Code
@@ -29,7 +30,7 @@ Choose an entry and compare its location, evidence and assessment with the same 
 for the target revision and scope. Filtering a report leaves the evidence unchanged.
 [Read Code Scan results](../scan/interpreting-results.md) · [Reference policy](reference-policy.md)
 
-For an Audit decision, compare the [Capital findings](dependency-audit/capital/findings.json)
+For an Audit decision, compare the [capital findings](dependency-audit/capital/findings.json)
 with the [recommendations](dependency-audit/capital/remediation.json). Follow the
 [agent guide](../audit/agents/README.md#when-a-fix-needs-investigation) to interpret an
 inconclusive result. A remediation run needs a complete baseline.

@@ -23,10 +23,10 @@ func TestSBOMGallery(t *testing.T) {
 		{"juice-shop", "bbcf269708853b5b0456566e66f812e9104117cc", 1879, []Input{{Project: ".", Ecosystem: "npm", Source: "package-lock.json", Members: []string{"."}, Scope: "prod"}, {Project: "frontend", Ecosystem: "npm", Source: "frontend/package-lock.json", Members: []string{"."}, Scope: "prod"}}},
 		{"vuln-nextjs", "335a717c9ac43b47595a4c78fdb44c80b9ee2fba", 528, []Input{{Project: ".", Ecosystem: "pnpm", Source: "pnpm-lock.yaml", Members: []string{".", "targets/react2shell"}, Scope: "prod"}}},
 		{"vuln-symfony", "086f81f941501bd1170b249e01107ba99beb2962", 131, []Input{{Project: ".", Ecosystem: "php", Source: "composer.lock", Members: []string{"."}, Scope: "prod"}}},
-		{"threatbyte", "ede28f27e7e5061866a67b19b6088df4dd11c569", 5, []Input{{Project: ".", Ecosystem: "python", Source: "requirements.txt", Members: []string{"."}, Scope: "prod"}}},
+		{"ThreatByte", "ede28f27e7e5061866a67b19b6088df4dd11c569", 5, []Input{{Project: ".", Ecosystem: "python", Source: "requirements.txt", Members: []string{"."}, Scope: "prod"}}},
 		{"capital", "70c0bfd93d83b266f8e85fb7b21509718b657ac0", 16, []Input{{Project: ".", Ecosystem: "python", Source: "requirements.txt", Members: []string{"."}, Scope: "prod"}}},
 		{"DVWA", "a1978a2fed195acd093010af6395f86a281537ca", 6, []Input{{Project: "vulnerabilities/api", Ecosystem: "php", Source: "vulnerabilities/api/composer.lock", Members: []string{"."}, Scope: "prod"}}},
-		{"dvga", "a961308c02d1fb462b192681c336b0739e432da7", 46, []Input{{Project: ".", Ecosystem: "python", Source: "requirements.txt", Members: []string{"."}, Scope: "prod"}}},
+		{"Damn-Vulnerable-GraphQL-Application", "a961308c02d1fb462b192681c336b0739e432da7", 46, []Input{{Project: ".", Ecosystem: "python", Source: "requirements.txt", Members: []string{"."}, Scope: "prod"}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := filepath.Join("../../../docs/samples/dependency-audit", tc.name)
@@ -40,10 +40,10 @@ func TestSBOMGallery(t *testing.T) {
 					if err != nil {
 						t.Fatal(err)
 					}
-					if tc.name == "threatbyte" {
+					if tc.name == "ThreatByte" {
 						data = bytes.ReplaceAll(data, []byte("\r\n"), []byte("\n"))
 					}
-					if tc.name != "dvga" {
+					if tc.name != "Damn-Vulnerable-GraphQL-Application" {
 						findings, err := os.ReadFile(filepath.Join(dir, "findings.json"))
 						if err != nil || !bytes.Contains(findings, []byte(fmt.Sprintf("%x", sha256.Sum256(data)))) {
 							t.Fatal("input differs from the published evidence", in.Source)

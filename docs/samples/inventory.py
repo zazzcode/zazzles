@@ -9,10 +9,10 @@ APPS = {
     "juice-shop": ("juice-shop", "juice-shop/juice-shop"),
     "vuln-nextjs": ("vuln-nextjs", "zazzcode/vuln-nextjs"),
     "vuln-symfony": ("vuln-symfony", "zazzcode/vuln-symfony"),
-    "threatbyte": ("ThreatByte", "anotherik/ThreatByte"),
-    "capital": ("Capital", "Checkmarx/capital"),
+    "ThreatByte": ("ThreatByte", "anotherik/ThreatByte"),
+    "capital": ("capital", "Checkmarx/capital"),
     "DVWA": ("DVWA", "digininja/DVWA"),
-    "dvga": ("Damn Vulnerable GraphQL Application", "dolevf/Damn-Vulnerable-GraphQL-Application"),
+    "Damn-Vulnerable-GraphQL-Application": ("Damn-Vulnerable-GraphQL-Application", "dolevf/Damn-Vulnerable-GraphQL-Application"),
 }
 
 

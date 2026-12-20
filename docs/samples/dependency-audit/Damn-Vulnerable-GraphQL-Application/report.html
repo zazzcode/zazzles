@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-1ViiHTpgitVmlyXXLtf6mGpx6QqrmbXe7KHUemsPnGk='; base-uri 'none'; form-action 'none'">
-<title>Damn Vulnerable GraphQL Application · 46 PyPI pins only (Git dependency excluded) · baseline-projection · Dependency Audit</title>
+<title>Damn-Vulnerable-GraphQL-Application · 46 PyPI pins only (Git dependency excluded) · Dependency Audit</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='6' fill='%23165f52'/%3E%3Cpath d='M6 7H19L7 19H20' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
 <noscript><style>.more-toggle,.more-label,.action-filter{display:none}.scroll tbody.more{display:table-row-group!important}</style></noscript>
 </head>
 <body data-default-view="rows">
-<header><div class="logo"><b aria-hidden="true">Z</b>Zazzles</div><h1>Damn Vulnerable GraphQL Application · 46 PyPI pins only (Git dependency excluded) · baseline-projection <small>Dependency Audit</small></h1>
-<div class="view" role="group" aria-label="View" hidden><button data-view="rows">Expandable rows</button><button data-view="cards">Report cards</button><button data-view="split">Split view</button></div><p class="sub">Revision <code>09c3783d7caa83f9c68e055d62ecd83b796f4118</code> · <time>2026-12-12T01:48:52.273131Z</time> · all scope</p>
-<nav><a href="#actions">Proposed changes (3)</a> <a href="#decisions">Needs a decision (10)</a> <a href="#findings">All findings</a> <a href="#runtime">Runtime &amp; platform</a> <a href="#evidence">Evidence</a></nav></header><main>
+<header><div class="logo"><b aria-hidden="true">Z</b>Zazzles</div><h1>Damn-Vulnerable-GraphQL-Application · 46 PyPI pins only (Git dependency excluded) <small>Dependency Audit</small></h1>
+<div class="view" role="group" aria-label="View" hidden><button data-view="rows">Expandable rows</button><button data-view="cards">Report cards</button><button data-view="split">Split view</button></div><p class="sub">Revision <code>e6210a6878613f8030a2c581bd88a9a064367e5e</code> · <time>2026-12-20T22:47:30.919928Z</time> · all scope</p>
+<nav><a href="#actions">Proposed changes (12)</a> <a href="#decisions">Needs a decision (1)</a> <a href="#findings">All findings</a> <a href="#runtime">Runtime &amp; platform</a> <a href="#evidence">Evidence</a></nav></header><main>
 <section class="scope" id="verdict">
 
 <h2>Remediation overview</h2>
@@ -21,18 +21,18 @@
 <a href="#packages">Affected packages<b>13</b><small>Package versions by project</small></a>
 
 
-<a href="#changes">Package recommendations<b>3</b></a>
-<a class="warn" href="#decisions">Needs a decision<b>10</b></a>
+<a href="#changes">Package recommendations<b>12</b></a>
+<a class="warn" href="#decisions">Needs a decision<b>1</b></a>
 <a href="#advisories">Security advisories<b>56</b><small>Distinct advisory IDs</small></a></div>
 
 <details><summary>How instances are counted</summary>Each affected installation at a location in a project counts once, at its highest recorded severity. A package version can have multiple installations. Advisory IDs can affect multiple projects.</details>
 <details class="no-print"><summary>Saved verdict</summary><section data-section="verdict">
 <p>Installation coverage is unavailable. See the <a href="#actions">package assessment</a> for the recorded recommendations and limitations.</p></section></details></section>
-<section class="scope" id="run-conditions" data-section="run-conditions"><details class="disclosure" id="coverage"><summary>Coverage &amp; limitations<small>Some upgrade options could not be verified · Usage and test coverage require verification. Deployment unverified.</small></summary>
+<section class="scope" id="run-conditions" data-section="run-conditions"><details class="disclosure" id="coverage"><summary>Coverage &amp; limitations<small>Some upgrade options could not be verified · Usage and test coverage require verification. </small></summary>
 <a href="#run-settings">Run settings</a> · <a href="#limits">Project status and limits</a><h3>Run conditions</h3>
-<dl class="conditions"><dt>Scope</dt><dd><code>all</code>. Target revision <code>09c3783d</code>.</dd><dt>Project root (python)</dt><dd><span class="flag">Coverage gap</span> tool <code>pip-audit 2.10.1</code>. Audit can report package versions for this ecosystem, but cannot count individual installations or predict how many a change would clear. The project does not specify a Python version. Declared container images include <code>python:3.10</code>. Recommendations assume Python <code>3.12.x</code>. Verify the deployed version before applying changes.</dd><dt>Advisory sources</dt><dd><code>FIRST EPSS</code> <code>fetched, not_applicable</code>, <code>CISA KEV</code> <code>fetched, not_applicable</code>, <code>NVD</code> <code>fetched, not_applicable</code>, <code>OSV</code> <code>fetched</code>.</dd><dt>Usage scan</dt><dd><span class="flag">Coverage gap</span> not assessed.</dd><dt>Vendored contents</dt><dd><span class="flag">Coverage gap</span> not inspected (<code>--inspect-artifacts</code> off).</dd><dt>Limits</dt><dd><span class="flag">Coverage gap</span> <code>repository discovery skipped 1 build, cache, metadata or output directories</code>; <code>. (python): only listed packages were audited; transitive dependencies not listed are outside coverage</code>; <code>. (python): directness is unknown from flattened requirements pins</code>.</dd><dt>Other units, not used below</dt><dd>13 affected package versions; 56 advisories; 56 advisory ID sets; 56 occurrences.</dd></dl>
+<dl class="conditions"><dt>Scope</dt><dd><code>all</code>. Target revision <code>e6210a68</code>.</dd><dt>Project root (python)</dt><dd><span class="flag">Coverage gap</span> tool <code>pip-audit 2.10.1</code>. Audit can report package versions for this ecosystem, but cannot count individual installations or predict how many a change would clear. The project does not specify a Python version. Declared container images include <code>python:3.10</code>; target <code>3.15.x</code> (<code>newest_maintained</code>; fallback <code>3.12.x</code>). Verify the deployed version before applying changes.</dd><dt>Advisory sources</dt><dd><code>FIRST EPSS</code> <code>fetched, not_applicable</code>, <code>CISA KEV</code> <code>fetched, not_applicable</code>, <code>NVD</code> <code>fetched, not_applicable</code>, <code>OSV</code> <code>fetched</code>.</dd><dt>Usage scan</dt><dd><span class="flag">Coverage gap</span> not assessed.</dd><dt>Vendored contents</dt><dd>inspected, 0 archives (<code>--inspect-artifacts</code>).</dd><dt>Limits</dt><dd><span class="flag">Coverage gap</span> <code>repository discovery skipped 1 build, cache, metadata or output directories</code>; <code>. (python): only listed packages were audited; transitive dependencies not listed are outside coverage</code>; <code>. (python): directness is unknown from flattened requirements pins</code>.</dd><dt>Other units, not used below</dt><dd>13 affected package versions; 56 advisories; 56 advisory ID sets; 56 occurrences.</dd></dl>
 
-<div class="runtime-block" data-block="runtime"><h3>Runtime lifecycle</h3><ul><li>Not available: lifecycle not recorded (older bundle); package freshness not requested.</li><li>Full lifecycle: <a href="#runtime">Runtime lifecycle</a>, <code>findings.runtimes</code> and <code>audit query runtime</code>.</li></ul></div></details></section>
+<div class="runtime-block" data-block="runtime"><h3>Runtime lifecycle</h3><ul><li>Runtime status: <code>python</code> <code>eol</code> (2 <code>eol</code>, 2 <code>unknown</code> of 4 rows).</li><li>Lifecycle assessed <code>2026-12-20T22:47:30.919928Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:38481634</code>, 8 days old; recommendations assessed at an unrecorded time on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:38481634</code>.</li><li>Not available: package freshness not requested.</li><li>Full lifecycle: <a href="#runtime">Runtime lifecycle</a>, <code>findings.runtimes</code> and <code>audit query runtime</code>.</li></ul></div></details></section>
 <details class="ledger no-print" id="ledger"><summary>Installation records unavailable</summary>
 <section class="scope" id="saved-actions" data-section="actions"><h2>Actions</h2>
 <p>Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, major, parent-led, override, replace, none). <code>Clears</code> and <code>Open</code> hold only in this order; <code>Alone</code> holds in any order; <code>Leaves</code> is what stays open after every row.</p>
@@ -263,95 +263,86 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section id="actions" class="scope">
 <h2>Proposed remediation plan</h2>
 
-<p class="project-effect"><strong>Root</strong> · <code>requirements.txt</code> · 3 package recommendations · 10 decisions <a href="#proposal-0-1">First change</a></p>
+<p class="project-effect"><strong>Root</strong> · <code>requirements.txt</code> · 12 package recommendations · 1 decision <a href="#proposal-0-1">First change</a></p>
 <p>Package recommendations are individual candidates. Verify direct dependencies and compatibility together before applying changes.</p>
 <details class="phase-zero"><summary><strong>Phase <b>0</b> — Runtime prerequisites</strong>
-<span>Python version <b class="badge unknown">● Verification required</b></span><span>Deployed version <b class="badge unknown">● Verification required</b></span>
-<span>Recommended Python 3.12.x</span><strong>Check runtime</strong></summary>
+<span>Python version <b class="badge unknown">● Verification required</b></span><span>Root · Python · 2 places checked <b class="badge eol">● End of life</b></span><span>Root · Python · 2 places checked <b class="badge unknown">● Verification required</b></span>
+<span>Recommended Python 3.15.x</span><strong>Check runtime</strong></summary>
 <p>Verify development, CI and production before dependent changes. Upgrade an unsupported runtime first. If a measured supported version already meets the target, review the declared minimum separately. <b>Verification required</b> means Audit could not establish support from the evidence: check the version that actually runs.</p>
-<p id="baseline-04bd866347"><b>Root</b> · Python version unconfirmed · Recommended Python 3.12.x · <a href="#maintenance"><code>Runtime baseline</code></a></p>
-
+<p id="baseline-04bd866347"><b>Root</b> · Python version unconfirmed · Recommended Python 3.15.x · <a href="#maintenance"><code>Runtime baseline</code></a></p>
+<ul class="runtime-attention"><li><b>Root</b> · Python project declaration <b class="badge unknown">● Verification required</b> · no version declared (<code>no_declaration</code>)</li><li><b>Root</b> · Python CI .github/workflows/test.yaml#test · 3.6, 3.7, 3.8, 3.9, 3.10 <b class="badge eol">● End of life</b></li><li><b>Root</b> · Python runtime image Dockerfile · 3.10 <b class="badge eol">● End of life</b></li><li><b>Root</b> · Python audit tool <b class="badge unknown">● Verification required</b> · the audit tool&#39;s own interpreter, not the application&#39;s (<code>detector_interpreter</code>)</li></ul>
 
 <a href="#runtime">Runtime lifecycle and sources</a></details>
 <h3>Suggested remediation sequence</h3>
-<div class="sequence"><ol><li><a href="#phase-1" data-filter-plan="1"><b>1</b> Requirements refresh<strong>None proposed</strong>No saved action</a></li><li><a href="#phase-2" data-filter-plan="2"><b>2</b> Package upgrades<strong>3 changes</strong>Verify compatibility</a></li><li><a href="#phase-3" data-filter-plan="3"><b>3</b> Constraint changes<strong>None proposed</strong>No saved action</a></li></ol>
-<a class="decision" href="#decisions">Needs a decision<strong>10 reviews</strong>Review before or during any phase</a></div>
+<div class="sequence"><ol><li><a href="#phase-1" data-filter-plan="1"><b>1</b> Requirements refresh<strong>None proposed</strong>No saved action</a></li><li><a href="#phase-2" data-filter-plan="2"><b>2</b> Package upgrades<strong>12 changes</strong>Verify compatibility</a></li><li><a href="#phase-3" data-filter-plan="3"><b>3</b> Constraint changes<strong>None proposed</strong>No saved action</a></li></ol>
+<a class="decision" href="#decisions">Needs a decision<strong>1 review</strong>Review before or during any phase</a></div>
 <p>Counts refer to saved package actions. Runtime upgrades are prerequisites in Phase 0. The remediation agent confirms sequencing, reviews compatibility, plans any refactor and checks test coverage before changing code. Verification is unassessed.</p>
 <details class="no-print"><summary>Change groups and saved steps</summary>
-<p id="phase-1">Requirements refresh · </p><p id="phase-2">Package upgrades · <a href="#proposal-0-1">Root step 1</a> <a href="#proposal-0-2">Root step 2</a> <a href="#proposal-0-3">Root step 3</a> </p><p id="phase-3">Constraint changes · </p>
+<p id="phase-1">Requirements refresh · </p><p id="phase-2">Package upgrades · <a href="#proposal-0-1">Root step 1</a> <a href="#proposal-0-2">Root step 2</a> <a href="#proposal-0-3">Root step 3</a> <a href="#proposal-0-4">Root step 4</a> <a href="#proposal-0-5">Root step 5</a> <a href="#proposal-0-6">Root step 6</a> <a href="#proposal-0-7">Root step 7</a> <a href="#proposal-0-8">Root step 8</a> <a href="#proposal-0-9">Root step 9</a> <a href="#proposal-0-10">Root step 10</a> <a href="#proposal-0-11">Root step 11</a> <a href="#proposal-0-12">Root step 12</a> </p><p id="phase-3">Constraint changes · </p>
 </details></section>
 
 
-<section id="changes" class="scope dataset" data-list="change"><h2>Package recommendations · 3</h2>
+<section id="changes" class="scope dataset" data-list="change"><h2>Package recommendations · 12</h2>
 <div class="tools" hidden></div><div class="status" role="status"></div>
 <div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div>
 <details data-record="proposal" id="proposal-0-1" data-phase="2">
-<summary><strong>pytest 7.2.0 → 9.0.3</strong> <span>Root step 1</span> <small>prod</small> <b>major</b></summary>
+<summary><strong>jinja2 3.1.2 → 3.1.6</strong> <span>Root step 1</span> <small>prod</small> <b>patch</b></summary>
 <h4>Proposed change</h4><p>Published fix. The parent and directness are unknown. Check the requirements and test compatibility before changing the pin.</p>
 
-<pre>requirements.txt#pytest@7.2.0</pre><p><a href="#lib-0-pytest_407.2.0_40prod">Affected package and advisories</a> · <a href="#candidate-groups">Saved assessment</a></p></details><details data-record="proposal" id="proposal-0-2" data-phase="2">
-<summary><strong>h11 0.14.0 → 0.16.0</strong> <span>Root step 2</span> <small>prod</small> <b>minor</b></summary>
+<pre>requirements.txt#jinja2@3.1.2</pre><p><a href="#lib-0-jinja2_403.1.2_40prod">Affected package and advisories</a> · <a href="#candidate-groups">Saved assessment</a></p></details><details data-record="proposal" id="proposal-0-2" data-phase="2">
+<summary><strong>idna 3.4 → 3.15</strong> <span>Root step 2</span> <small>prod</small> <b>minor</b></summary>
 <h4>Proposed change</h4><p>Published fix. The parent and directness are unknown. Check the requirements and test compatibility before changing the pin.</p>
 
-<pre>requirements.txt#h11@0.14.0</pre><p><a href="#lib-0-h11_400.14.0_40prod">Affected package and advisories</a> · <a href="#candidate-groups">Saved assessment</a></p></details><details data-record="proposal" id="proposal-0-3" data-phase="2">
-<summary><strong>python-engineio 4.3.4 → 4.13.2</strong> <span>Root step 3</span> <small>prod</small> <b>minor</b></summary>
+<pre>requirements.txt#idna@3.4</pre><p><a href="#lib-0-idna_403.4_40prod">Affected package and advisories</a> · <a href="#candidate-groups">Saved assessment</a></p></details><details data-record="proposal" id="proposal-0-3" data-phase="2">
+<summary><strong>gevent 22.10.2 → 23.9.0.post1</strong> <span>Root step 3</span> <small>prod</small> <b>unknown</b></summary>
 <h4>Proposed change</h4><p>Published fix. The parent and directness are unknown. Check the requirements and test compatibility before changing the pin.</p>
 
-<pre>requirements.txt#python-engineio@4.3.4</pre><p><a href="#lib-0-python-engineio_404.3.4_40prod">Affected package and advisories</a> · <a href="#candidate-groups">Saved assessment</a></p></details></section>
-<section class="scope dataset" id="decisions" data-list="decision"><h2>Needs a decision · 10</h2>
+<pre>requirements.txt#gevent@22.10.2</pre><p><a href="#lib-0-gevent_4022.10.2_40prod">Affected package and advisories</a> · <a href="#candidate-groups">Saved assessment</a></p></details><details data-record="proposal" id="proposal-0-4" data-phase="2">
+<summary><strong>pytest 7.2.0 → 9.0.3</strong> <span>Root step 4</span> <small>prod</small> <b>major</b></summary>
+<h4>Proposed change</h4><p>Published fix. The parent and directness are unknown. Check the requirements and test compatibility before changing the pin.</p>
+
+<pre>requirements.txt#pytest@7.2.0</pre><p><a href="#lib-0-pytest_407.2.0_40prod">Affected package and advisories</a> · <a href="#candidate-groups">Saved assessment</a></p></details><details data-record="proposal" id="proposal-0-5" data-phase="2">
+<summary><strong>h11 0.14.0 → 0.16.0</strong> <span>Root step 5</span> <small>prod</small> <b>minor</b></summary>
+<h4>Proposed change</h4><p>Published fix. The parent and directness are unknown. Check the requirements and test compatibility before changing the pin.</p>
+
+<pre>requirements.txt#h11@0.14.0</pre><p><a href="#lib-0-h11_400.14.0_40prod">Affected package and advisories</a> · <a href="#candidate-groups">Saved assessment</a></p></details><details data-record="proposal" id="proposal-0-6" data-phase="2">
+<summary><strong>certifi 2022.12.7 → 2026.10.18</strong> <span>Root step 6</span> <small>prod</small> <b>major</b></summary>
+<h4>Proposed change</h4><p>Published fix. The parent and directness are unknown. Check the requirements and test compatibility before changing the pin.</p>
+
+<pre>requirements.txt#certifi@2022.12.7</pre><p><a href="#lib-0-certifi_402022.12.7_40prod">Affected package and advisories</a> · <a href="#candidate-groups">Saved assessment</a></p></details><details data-record="proposal" id="proposal-0-7" data-phase="2">
+<summary><strong>urllib3 1.26.13 → 2.8.0</strong> <span>Root step 7</span> <small>prod</small> <b>major</b></summary>
+<h4>Proposed change</h4><p>Published fix. The parent and directness are unknown. Check the requirements and test compatibility before changing the pin.</p>
+
+<pre>requirements.txt#urllib3@1.26.13</pre><p><a href="#lib-0-urllib3_401.26.13_40prod">Affected package and advisories</a> · <a href="#candidate-groups">Saved assessment</a></p></details><details data-record="proposal" id="proposal-0-8" data-phase="2">
+<summary><strong>requests 2.28.1 → 2.33.0</strong> <span>Root step 8</span> <small>prod</small> <b>minor</b></summary>
+<h4>Proposed change</h4><p>Published fix. The parent and directness are unknown. Check the requirements and test compatibility before changing the pin.</p>
+
+<pre>requirements.txt#requests@2.28.1</pre><p><a href="#lib-0-requests_402.28.1_40prod">Affected package and advisories</a> · <a href="#candidate-groups">Saved assessment</a></p></details><details data-record="proposal" id="proposal-0-9" data-phase="2">
+<summary><strong>python-engineio 4.3.4 → 4.13.2</strong> <span>Root step 9</span> <small>prod</small> <b>minor</b></summary>
+<h4>Proposed change</h4><p>Published fix. The parent and directness are unknown. Check the requirements and test compatibility before changing the pin.</p>
+
+<pre>requirements.txt#python-engineio@4.3.4</pre><p><a href="#lib-0-python-engineio_404.3.4_40prod">Affected package and advisories</a> · <a href="#candidate-groups">Saved assessment</a></p></details><details data-record="proposal" id="proposal-0-10" data-phase="2">
+<summary><strong>werkzeug 2.2.2 → 3.1.9</strong> <span>Root step 10</span> <small>prod</small> <b>major</b></summary>
+<h4>Proposed change</h4><p>Published fix. The parent and directness are unknown. Check the requirements and test compatibility before changing the pin.</p>
+
+<pre>requirements.txt#werkzeug@2.2.2</pre><p><a href="#lib-0-werkzeug_402.2.2_40prod">Affected package and advisories</a> · <a href="#candidate-groups">Saved assessment</a></p></details><details data-record="proposal" id="proposal-0-11" data-phase="2">
+<summary><strong>python-socketio 5.7.2 → 5.16.2</strong> <span>Root step 11</span> <small>prod</small> <b>minor</b></summary>
+<h4>Proposed change</h4><p>Published fix. The parent and directness are unknown. Check the requirements and test compatibility before changing the pin.</p>
+
+<pre>requirements.txt#python-socketio@5.7.2</pre><p><a href="#lib-0-python-socketio_405.7.2_40prod">Affected package and advisories</a> · <a href="#candidate-groups">Saved assessment</a></p></details><details data-record="proposal" id="proposal-0-12" data-phase="2">
+<summary><strong>flask 2.2.2 → 3.1.3</strong> <span>Root step 12</span> <small>prod</small> <b>major</b></summary>
+<h4>Proposed change</h4><p>Published fix. The parent and directness are unknown. Check the requirements and test compatibility before changing the pin.</p>
+
+<pre>requirements.txt#flask@2.2.2</pre><p><a href="#lib-0-flask_402.2.2_40prod">Affected package and advisories</a> · <a href="#candidate-groups">Saved assessment</a></p></details></section>
+<section class="scope dataset" id="decisions" data-list="decision"><h2>Needs a decision · 1</h2>
 <div class="tools" hidden></div><div class="status" role="status"></div>
 <div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div>
 <details data-record="review" id="review-0-1" data-reason="Needs investigation">
-<summary><strong>certifi 2022.12.7</strong> <span>Root</span> <small>prod</small> <b>Needs investigation</b></summary>
-<h4>Why it remains</h4><p>candidate evidence incomplete · The audit tool names 2026.10.18 as its fix. The saved search was inconclusive. A suitable fix may still exist. Check the project&#39;s version constraints and test compatible releases.</p>
-<h4>Next decision</h4><p>Can this version be upgraded safely, or should the dependency be removed or replaced? Verify how it is used before choosing.</p>
-
-<pre>requirements.txt#certifi@2022.12.7</pre><p><a href="#lib-0-certifi_402022.12.7_40prod">Affected package and advisories</a> · <a href="#coverage">Coverage &amp; limitations</a></p></details><details data-record="review" id="review-0-2" data-reason="Needs investigation">
-<summary><strong>flask 2.2.2</strong> <span>Root</span> <small>prod</small> <b>Needs investigation</b></summary>
-<h4>Why it remains</h4><p>candidate evidence incomplete · The audit tool names 3.1.3 as its fix. The saved search was inconclusive. A suitable fix may still exist. Check the project&#39;s version constraints and test compatible releases.</p>
-<h4>Next decision</h4><p>Can this version be upgraded safely, or should the dependency be removed or replaced? Verify how it is used before choosing.</p>
-
-<pre>requirements.txt#flask@2.2.2</pre><p><a href="#lib-0-flask_402.2.2_40prod">Affected package and advisories</a> · <a href="#coverage">Coverage &amp; limitations</a></p></details><details data-record="review" id="review-0-3" data-reason="Needs investigation">
-<summary><strong>gevent 22.10.2</strong> <span>Root</span> <small>prod</small> <b>Needs investigation</b></summary>
-<h4>Why it remains</h4><p>candidate evidence incomplete · The audit tool names 23.9.0 as its fix. The saved search was inconclusive. A suitable fix may still exist. Check the project&#39;s version constraints and test compatible releases.</p>
-<h4>Next decision</h4><p>Can this version be upgraded safely, or should the dependency be removed or replaced? Verify how it is used before choosing.</p>
-
-<pre>requirements.txt#gevent@22.10.2</pre><p><a href="#lib-0-gevent_4022.10.2_40prod">Affected package and advisories</a> · <a href="#coverage">Coverage &amp; limitations</a></p></details><details data-record="review" id="review-0-4" data-reason="Needs investigation">
-<summary><strong>idna 3.4</strong> <span>Root</span> <small>prod</small> <b>Needs investigation</b></summary>
-<h4>Why it remains</h4><p>candidate evidence incomplete · The audit tool names 3.15 as its fix. The saved search was inconclusive. A suitable fix may still exist. Check the project&#39;s version constraints and test compatible releases.</p>
-<h4>Next decision</h4><p>Can this version be upgraded safely, or should the dependency be removed or replaced? Verify how it is used before choosing.</p>
-
-<pre>requirements.txt#idna@3.4</pre><p><a href="#lib-0-idna_403.4_40prod">Affected package and advisories</a> · <a href="#coverage">Coverage &amp; limitations</a></p></details><details data-record="review" id="review-0-5" data-reason="Needs investigation">
-<summary><strong>jinja2 3.1.2</strong> <span>Root</span> <small>prod</small> <b>Needs investigation</b></summary>
-<h4>Why it remains</h4><p>candidate evidence incomplete · The audit tool names 3.1.6 as its fix. The saved search was inconclusive. A suitable fix may still exist. Check the project&#39;s version constraints and test compatible releases.</p>
-<h4>Next decision</h4><p>Can this version be upgraded safely, or should the dependency be removed or replaced? Verify how it is used before choosing.</p>
-
-<pre>requirements.txt#jinja2@3.1.2</pre><p><a href="#lib-0-jinja2_403.1.2_40prod">Affected package and advisories</a> · <a href="#coverage">Coverage &amp; limitations</a></p></details><details data-record="review" id="review-0-6" data-reason="Needs investigation">
 <summary><strong>pyjwt 2.0.1</strong> <span>Root</span> <small>prod</small> <b>Needs investigation</b></summary>
 <h4>Why it remains</h4><p>candidate evidence incomplete · The audit tool names 2.15.0 as its fix. That release leaves CVE-2025-45768 open. The saved search was inconclusive. A suitable fix may still exist. Check the project&#39;s version constraints and test compatible releases.</p>
 <h4>Next decision</h4><p>Can this version be upgraded safely, or should the dependency be removed or replaced? Verify how it is used before choosing.</p>
 
-<pre>requirements.txt#pyjwt@2.0.1</pre><p><a href="#lib-0-pyjwt_402.0.1_40prod">Affected package and advisories</a> · <a href="#coverage">Coverage &amp; limitations</a></p></details><details data-record="review" id="review-0-7" data-reason="Needs investigation">
-<summary><strong>python-socketio 5.7.2</strong> <span>Root</span> <small>prod</small> <b>Needs investigation</b></summary>
-<h4>Why it remains</h4><p>candidate evidence incomplete · The audit tool names 5.16.2 as its fix. The saved search was inconclusive. A suitable fix may still exist. Check the project&#39;s version constraints and test compatible releases.</p>
-<h4>Next decision</h4><p>Can this version be upgraded safely, or should the dependency be removed or replaced? Verify how it is used before choosing.</p>
-
-<pre>requirements.txt#python-socketio@5.7.2</pre><p><a href="#lib-0-python-socketio_405.7.2_40prod">Affected package and advisories</a> · <a href="#coverage">Coverage &amp; limitations</a></p></details><details data-record="review" id="review-0-8" data-reason="Needs investigation">
-<summary><strong>requests 2.28.1</strong> <span>Root</span> <small>prod</small> <b>Needs investigation</b></summary>
-<h4>Why it remains</h4><p>candidate evidence incomplete · The audit tool names 2.33.0 as its fix. The saved search was inconclusive. A suitable fix may still exist. Check the project&#39;s version constraints and test compatible releases.</p>
-<h4>Next decision</h4><p>Can this version be upgraded safely, or should the dependency be removed or replaced? Verify how it is used before choosing.</p>
-
-<pre>requirements.txt#requests@2.28.1</pre><p><a href="#lib-0-requests_402.28.1_40prod">Affected package and advisories</a> · <a href="#coverage">Coverage &amp; limitations</a></p></details><details data-record="review" id="review-0-9" data-reason="Needs investigation">
-<summary><strong>urllib3 1.26.13</strong> <span>Root</span> <small>prod</small> <b>Needs investigation</b></summary>
-<h4>Why it remains</h4><p>candidate evidence incomplete · The audit tool names 2.8.0 as its fix. The saved search was inconclusive. A suitable fix may still exist. Check the project&#39;s version constraints and test compatible releases.</p>
-<h4>Next decision</h4><p>Can this version be upgraded safely, or should the dependency be removed or replaced? Verify how it is used before choosing.</p>
-
-<pre>requirements.txt#urllib3@1.26.13</pre><p><a href="#lib-0-urllib3_401.26.13_40prod">Affected package and advisories</a> · <a href="#coverage">Coverage &amp; limitations</a></p></details><details data-record="review" id="review-0-10" data-reason="Needs investigation">
-<summary><strong>werkzeug 2.2.2</strong> <span>Root</span> <small>prod</small> <b>Needs investigation</b></summary>
-<h4>Why it remains</h4><p>candidate evidence incomplete · The audit tool names 3.1.9 as its fix. The saved search was inconclusive. A suitable fix may still exist. Check the project&#39;s version constraints and test compatible releases.</p>
-<h4>Next decision</h4><p>Can this version be upgraded safely, or should the dependency be removed or replaced? Verify how it is used before choosing.</p>
-
-<pre>requirements.txt#werkzeug@2.2.2</pre><p><a href="#lib-0-werkzeug_402.2.2_40prod">Affected package and advisories</a> · <a href="#coverage">Coverage &amp; limitations</a></p></details></section>
+<pre>requirements.txt#pyjwt@2.0.1</pre><p><a href="#lib-0-pyjwt_402.0.1_40prod">Affected package and advisories</a> · <a href="#coverage">Coverage &amp; limitations</a></p></details></section>
 <h2 id="findings">All findings</h2>
 <nav class="indexes"><a href="#instances">Dependency instances (unavailable)</a> <a href="#packages">Affected packages (13)</a> <a href="#advisories">Security advisories (56)</a></nav>
 <section class="scope dataset" id="instances" data-list="instance"><h2>Dependency instances</h2><div class="tools" hidden></div><div class="status" role="status"></div>
@@ -530,27 +521,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 
 </details></td></tr></tbody><tbody>
-<tr class="library-row" data-record="package" id="lib-0-flask_402.2.2_40prod" data-name="flask" data-severity="-8" data-rank="8">
-<td class="library-column"><code>flask</code><span class="dependency-kind">Directness unknown</span></td>
-<td class="version-column">2.2.2</td>
-<td class="scope-column">prod</td><td class="severity-column">high</td>
-<td class="fix-column">
-
-<span class="fix-target"><code>flask 3.1.3</code></span>
-<span class="fix-note">major</span>
-
-
-
-</td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-7" hidden>2 advisories · 0 paths</button></td>
-</tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-7"><summary>2 advisories · 0 paths</summary>
-<h5>Advisories</h5>
-<ul class="advisory-list"><li><a href="#adv-GHSA-m2qf-hxjv-5gpq">GHSA-m2qf-hxjv-5gpq</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-GHSA-68rp-wp8r-4726">GHSA-68rp-wp8r-4726</a> · <span class="advisory-severity">moderate</span></li></ul>
-
-
-</details></td></tr></tbody><tbody>
-<tr class="library-row" data-record="package" id="lib-0-idna_403.4_40prod" data-name="idna" data-severity="-9" data-rank="9">
+<tr class="library-row" data-record="package" id="lib-0-idna_403.4_40prod" data-name="idna" data-severity="-8" data-rank="8">
 <td class="library-column"><code>idna</code><span class="dependency-kind">Directness unknown</span></td>
 <td class="version-column">3.4</td>
 <td class="scope-column">prod</td><td class="severity-column">high</td>
@@ -562,11 +533,31 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 
 </td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-7" hidden>2 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-7"><summary>2 advisories · 0 paths</summary>
+<h5>Advisories</h5>
+<ul class="advisory-list"><li><a href="#adv-GHSA-jjg7-2v4v-x38h">GHSA-jjg7-2v4v-x38h</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-GHSA-65pc-fj4g-8rjx">GHSA-65pc-fj4g-8rjx</a> · <span class="advisory-severity">moderate</span></li></ul>
+
+
+</details></td></tr></tbody><tbody>
+<tr class="library-row" data-record="package" id="lib-0-flask_402.2.2_40prod" data-name="flask" data-severity="-9" data-rank="9">
+<td class="library-column"><code>flask</code><span class="dependency-kind">Directness unknown</span></td>
+<td class="version-column">2.2.2</td>
+<td class="scope-column">prod</td><td class="severity-column">high</td>
+<td class="fix-column">
+
+<span class="fix-target"><code>flask 3.1.3</code></span>
+<span class="fix-note">major</span>
+
+
+
+</td>
 <td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-8" hidden>2 advisories · 0 paths</button></td>
 </tr>
 <tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-8"><summary>2 advisories · 0 paths</summary>
 <h5>Advisories</h5>
-<ul class="advisory-list"><li><a href="#adv-GHSA-jjg7-2v4v-x38h">GHSA-jjg7-2v4v-x38h</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-GHSA-65pc-fj4g-8rjx">GHSA-65pc-fj4g-8rjx</a> · <span class="advisory-severity">moderate</span></li></ul>
+<ul class="advisory-list"><li><a href="#adv-GHSA-m2qf-hxjv-5gpq">GHSA-m2qf-hxjv-5gpq</a> · <span class="advisory-severity">high</span></li><li><a href="#adv-GHSA-68rp-wp8r-4726">GHSA-68rp-wp8r-4726</a> · <span class="advisory-severity">moderate</span></li></ul>
 
 
 </details></td></tr></tbody><tbody>
@@ -717,7 +708,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <article class="advisory" data-record="advisory" data-title="GHSA-248v-346w-9cwc" id="adv-GHSA-248v-346w-9cwc" data-advisory="GHSA-248v-346w-9cwc">
 <h4>GHSA-248v-346w-9cwc</h4>
 <p class="sub">Aliases: CVE-2024-39689, PYSEC-2024-230</p>
-<p><strong class="advisory-severity">high</strong> · GHSA-248v-346w-9cwc · CVSS 7.5 (nvd cvss 3.1) · EPSS 0.90%</p>
+<p><strong class="advisory-severity">high</strong> · GHSA-248v-346w-9cwc · CVSS 7.5 (nvd cvss 3.1) · EPSS 1.05%</p>
 <p class="advisory-description">Certifi 2024.07.04 removes root certificates from &#34;GLOBALTRUST&#34; from the root store. These are in the process of being removed from Mozilla&#39;s trust store. GLOBALTRUST&#39;s root certificates are being removed pursuant to an investigation which identified &#34;long-running and unresolved compliance issues&#34;. Conclusions of Mozilla&#39;s investigation can be found here.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/345.html">CWE-345</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=2021.5.30 &lt;2024.7.4</code>; first fixed <code>2024.7.4</code></p>
@@ -773,7 +764,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <article class="advisory" data-record="advisory" data-title="GHSA-ffqj-6fqr-9h24" id="adv-GHSA-ffqj-6fqr-9h24" data-advisory="GHSA-ffqj-6fqr-9h24">
 <h4>GHSA-ffqj-6fqr-9h24</h4>
 <p class="sub">Aliases: CVE-2022-29217, PYSEC-2022-202</p>
-<p><strong class="advisory-severity">high</strong> · GHSA-ffqj-6fqr-9h24 · CVSS 7.5 (nvd cvss 3.1) · EPSS 1.13%</p>
+<p><strong class="advisory-severity">high</strong> · GHSA-ffqj-6fqr-9h24 · CVSS 7.5 (nvd cvss 3.1) · EPSS 1.35%</p>
 <p class="advisory-description">Disclosed by Aapo Oksman (Senior Security Specialist, Nixu Corporation). &gt; PyJWT supports multiple different JWT signing algorithms. With JWT, an &gt; attacker submitting the JWT token can choose the used signing algorithm. &gt; &gt; The PyJWT library requires that the application chooses what algorithms &gt; are supported.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/327.html">CWE-327</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=1.5.0 &lt;2.4.0</code>; first fixed <code>2.4.0</code></p>
@@ -857,7 +848,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <article class="advisory" data-record="advisory" data-title="CVE-2025-45768" id="adv-CVE-2025-45768" data-advisory="CVE-2025-45768">
 <h4>CVE-2025-45768</h4>
 <p class="sub">Aliases: PYSEC-2025-183</p>
-<p><strong class="advisory-severity">high</strong> · CVE-2025-45768 · CVSS 7 (nvd cvss 3.1) · EPSS 0.16%</p>
+<p><strong class="advisory-severity">high</strong> · CVE-2025-45768 · CVSS 7 (nvd cvss 3.1) · EPSS 0.19%</p>
 <p class="advisory-description">pyjwt v2.10.1 was discovered to contain weak encryption. NOTE: this is disputed by the Supplier because the key length is chosen by the application that uses the library (admittedly, library users may benefit from a minimum value and a mechanism for opting in to strict enforcement).</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/311.html">CWE-311</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p>
@@ -927,7 +918,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <article class="advisory" data-record="advisory" data-title="GHSA-cpwx-vrp4-4pq7" id="adv-GHSA-cpwx-vrp4-4pq7" data-advisory="GHSA-cpwx-vrp4-4pq7">
 <h4>GHSA-cpwx-vrp4-4pq7</h4>
 <p class="sub">Aliases: CVE-2025-27516, PYSEC-2026-1471</p>
-<p><strong class="advisory-severity">high</strong> · GHSA-cpwx-vrp4-4pq7 · CVSS 8.8 (nvd cvss 3.1) · EPSS 0.43%</p>
+<p><strong class="advisory-severity">high</strong> · GHSA-cpwx-vrp4-4pq7 · CVSS 8.8 (nvd cvss 3.1) · EPSS 0.51%</p>
 <p class="advisory-description">An oversight in how the Jinja sandboxed environment interacts with the |attr filter allows an attacker that controls the content of a template to execute arbitrary Python code. To exploit the vulnerability, an attacker needs to control the content of a template. Whether that is the case depends on the type of application using Jinja.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/1336.html">CWE-1336</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;3.1.6</code>; first fixed <code>3.1.6</code></p>
@@ -1025,7 +1016,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <article class="advisory" data-record="advisory" data-title="GHSA-38jv-5279-wg99" id="adv-GHSA-38jv-5279-wg99" data-advisory="GHSA-38jv-5279-wg99">
 <h4>GHSA-38jv-5279-wg99</h4>
 <p class="sub">Aliases: CVE-2026-21441, PYSEC-2026-1996</p>
-<p><strong class="advisory-severity">high</strong> · GHSA-38jv-5279-wg99 · CVSS 7.5 (nvd cvss 3.1) · EPSS 0.88%</p>
+<p><strong class="advisory-severity">high</strong> · GHSA-38jv-5279-wg99 · CVSS 7.5 (nvd cvss 3.1) · EPSS 3.13%</p>
 <p class="advisory-description">urllib3&#39;s streaming API is designed for the efficient handling of large HTTP responses by reading the content in chunks, rather than loading the entire response body into memory at once. urllib3 can perform decoding or decompression based on the HTTP Content-Encoding header (e.g., gzip, deflate, br, or zstd).</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/409.html">CWE-409</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=1.22 &lt;2.6.3</code>; first fixed <code>2.6.3</code></p>
@@ -1039,7 +1030,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <article class="advisory" data-record="advisory" data-title="GHSA-gm62-xv2j-4w53" id="adv-GHSA-gm62-xv2j-4w53" data-advisory="GHSA-gm62-xv2j-4w53">
 <h4>GHSA-gm62-xv2j-4w53</h4>
 <p class="sub">Aliases: CVE-2025-66418, PYSEC-2026-1998</p>
-<p><strong class="advisory-severity">high</strong> · GHSA-gm62-xv2j-4w53 · CVSS 7.5 (nvd cvss 3.1) · EPSS 0.63%</p>
+<p><strong class="advisory-severity">high</strong> · GHSA-gm62-xv2j-4w53 · CVSS 7.5 (nvd cvss 3.1) · EPSS 0.73%</p>
 <p class="advisory-description">urllib3 supports chained HTTP encoding algorithms for response content according to RFC 9110 (e.g., Content-Encoding: gzip, zstd). However, the number of links in the decompression chain was unbounded allowing a malicious server to insert a virtually unlimited number of compression steps leading to high CPU usage and massive memory allocation for the decompressed data.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=1.24 &lt;2.6.0</code>; first fixed <code>2.6.0</code></p>
@@ -1053,7 +1044,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <article class="advisory" data-record="advisory" data-title="GHSA-2xpw-w6gg-jr37" id="adv-GHSA-2xpw-w6gg-jr37" data-advisory="GHSA-2xpw-w6gg-jr37">
 <h4>GHSA-2xpw-w6gg-jr37</h4>
 <p class="sub">Aliases: CVE-2025-66471, PYSEC-2026-1994</p>
-<p><strong class="advisory-severity">high</strong> · GHSA-2xpw-w6gg-jr37 · CVSS 7.5 (nvd cvss 3.1) · EPSS 0.63%</p>
+<p><strong class="advisory-severity">high</strong> · GHSA-2xpw-w6gg-jr37 · CVSS 7.5 (nvd cvss 3.1) · EPSS 0.73%</p>
 <p class="advisory-description">urllib3&#39;s streaming API is designed for the efficient handling of large HTTP responses by reading the content in chunks, rather than loading the entire response body into memory at once. When streaming a compressed response, urllib3 can perform decoding or decompression based on the HTTP Content-Encoding header (e.g., gzip, deflate, br, or zstd).</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/409.html">CWE-409</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=1.0 &lt;2.6.0</code>; first fixed <code>2.6.0</code></p>
@@ -1081,7 +1072,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <article class="advisory" data-record="advisory" data-title="GHSA-34jh-p97f-mpxf" id="adv-GHSA-34jh-p97f-mpxf" data-advisory="GHSA-34jh-p97f-mpxf">
 <h4>GHSA-34jh-p97f-mpxf</h4>
 <p class="sub">Aliases: CVE-2024-37891, PYSEC-2026-1995</p>
-<p><strong class="advisory-severity">moderate</strong> · GHSA-34jh-p97f-mpxf · CVSS 6.5 (nvd cvss 3.1) · EPSS 0.97%</p>
+<p><strong class="advisory-severity">moderate</strong> · GHSA-34jh-p97f-mpxf · CVSS 6.5 (nvd cvss 3.1) · EPSS 1.14%</p>
 <p class="advisory-description">When using urllib3&#39;s proxy support with ProxyManager, the Proxy-Authorization header is only sent to the configured proxy, as expected. However, when sending HTTP requests without using urllib3&#39;s proxy support, it&#39;s possible to accidentally configure the Proxy-Authorization header even though it won&#39;t have any effect as the request is not using a forwarding proxy or a tunneling proxy.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/669.html">CWE-669</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;1.26.19</code>, <code>&gt;=2.0.0 &lt;2.2.2</code>; first fixed <code>1.26.19</code>, <code>2.2.2</code></p>
@@ -1095,7 +1086,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <article class="advisory" data-record="advisory" data-title="GHSA-pq67-6m6q-mj2v" id="adv-GHSA-pq67-6m6q-mj2v" data-advisory="GHSA-pq67-6m6q-mj2v">
 <h4>GHSA-pq67-6m6q-mj2v</h4>
 <p class="sub">Aliases: CVE-2025-50181, PYSEC-2026-1999</p>
-<p><strong class="advisory-severity">moderate</strong> · GHSA-pq67-6m6q-mj2v · CVSS 6.1 (nvd cvss 3.1) · EPSS 0.45%</p>
+<p><strong class="advisory-severity">moderate</strong> · GHSA-pq67-6m6q-mj2v · CVSS 6.1 (nvd cvss 3.1) · EPSS 0.50%</p>
 <p class="advisory-description">urllib3 handles redirects and retries using the same mechanism, which is controlled by the Retry object.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/601.html">CWE-601</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;2.5.0</code>; first fixed <code>2.5.0</code></p>
@@ -1109,7 +1100,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <article class="advisory" data-record="advisory" data-title="GHSA-qccp-gfcp-xxvc" id="adv-GHSA-qccp-gfcp-xxvc" data-advisory="GHSA-qccp-gfcp-xxvc">
 <h4>GHSA-qccp-gfcp-xxvc</h4>
 <p class="sub">Aliases: CVE-2026-44431, PYSEC-2026-141</p>
-<p><strong class="advisory-severity">moderate</strong> · GHSA-qccp-gfcp-xxvc · CVSS 5.3 (nvd cvss 3.1) · EPSS 0.38%</p>
+<p><strong class="advisory-severity">moderate</strong> · GHSA-qccp-gfcp-xxvc · CVSS 5.3 (nvd cvss 3.1) · EPSS 0.40%</p>
 <p class="advisory-description">When following cross-origin redirects for requests made using urllib3’s high-level APIs, such as urllib3.request(), PoolManager.request(), and ProxyManager.request(), sensitive headers — Authorization, Cookie, and Proxy-Authorization (defined in Retry.DEFAULT_REMOVE_HEADERS_ON_REDIRECT) — are stripped by default, as expected.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/200.html">CWE-200</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=1.23 &lt;2.7.0</code>; first fixed <code>2.7.0</code></p>
@@ -1137,7 +1128,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <article class="advisory" data-record="advisory" data-title="GHSA-2g68-c3qc-8985" id="adv-GHSA-2g68-c3qc-8985" data-advisory="GHSA-2g68-c3qc-8985">
 <h4>GHSA-2g68-c3qc-8985</h4>
 <p class="sub">Aliases: CVE-2024-34069, PYSEC-2026-2043</p>
-<p><strong class="advisory-severity">high</strong> · GHSA-2g68-c3qc-8985 · CVSS 7.5 (nvd cvss 3.1) · EPSS 2.96%</p>
+<p><strong class="advisory-severity">high</strong> · GHSA-2g68-c3qc-8985 · CVSS 7.5 (nvd cvss 3.1) · EPSS 3.40%</p>
 <p class="advisory-description">The debugger in affected versions of Werkzeug can allow an attacker to execute code on a developer&#39;s machine under some circumstances. This requires the attacker to get the developer to interact with a domain and subdomain they control, and enter the debugger PIN, but if they are successful it allows access to the debugger even if it is only running on localhost.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/352.html">CWE-352</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;3.0.3</code>; first fixed <code>3.0.3</code></p>
@@ -1151,7 +1142,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <article class="advisory" data-record="advisory" data-title="GHSA-xg9f-g7g7-2323" id="adv-GHSA-xg9f-g7g7-2323" data-advisory="GHSA-xg9f-g7g7-2323">
 <h4>GHSA-xg9f-g7g7-2323</h4>
 <p class="sub">Aliases: CVE-2023-25577, PYSEC-2023-58</p>
-<p><strong class="advisory-severity">high</strong> · GHSA-xg9f-g7g7-2323 · CVSS 7.5 (nvd cvss 3.1) · EPSS 1.43%</p>
+<p><strong class="advisory-severity">high</strong> · GHSA-xg9f-g7g7-2323 · CVSS 7.5 (nvd cvss 3.1) · EPSS 1.49%</p>
 <p class="advisory-description">Werkzeug&#39;s multipart form data parser will parse an unlimited number of parts, including file parts. Parts can be a small amount of bytes, but each requires CPU time to parse and may use more memory as Python data.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/400.html">CWE-400</a> <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;2.2.3</code>; first fixed <code>2.2.3</code></p>
@@ -1274,6 +1265,34 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 
 <p class="advisory-query"><code>audit query advisories --id GHSA-px8h-6qxv-m22q</code></p></article>
+<article class="advisory" data-record="advisory" data-title="GHSA-jjg7-2v4v-x38h" id="adv-GHSA-jjg7-2v4v-x38h" data-advisory="GHSA-jjg7-2v4v-x38h">
+<h4>GHSA-jjg7-2v4v-x38h</h4>
+<p class="sub">Aliases: CVE-2024-3651, PYSEC-2024-60</p>
+<p><strong class="advisory-severity">high</strong> · GHSA-jjg7-2v4v-x38h · CVSS 7.5 (nvd cvss 3.1) · EPSS 1.39%</p>
+<p class="advisory-description">A specially crafted argument to the idna.encode() function could consume significant resources. This may lead to a denial-of-service.</p>
+<p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/1333.html">CWE-1333</a> <a href="https://cwe.mitre.org/data/definitions/400.html">CWE-400</a> </p>
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;3.7</code>; first fixed <code>3.7</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-idna_403.4_40prod"><code>idna 3.4</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-jjg7-2v4v-x38h">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-3651">NVD CVE-2024-3651</a> · <a href="https://github.com/kjd/idna/commit/1d365e17e10d72d0b7876316fc7b9ca0eebdd38d">Commit</a> · <a href="https://huntr.com/bounties/93d78d07-d791-4b39-a845-cbfabc44aadb">Fix reference</a></p>
+
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-jjg7-2v4v-x38h</code></p></article>
+<article class="advisory" data-record="advisory" data-title="GHSA-65pc-fj4g-8rjx" id="adv-GHSA-65pc-fj4g-8rjx" data-advisory="GHSA-65pc-fj4g-8rjx">
+<h4>GHSA-65pc-fj4g-8rjx</h4>
+<p class="sub">Aliases: CVE-2026-45409, PYSEC-2026-215</p>
+<p><strong class="advisory-severity">moderate</strong> · GHSA-65pc-fj4g-8rjx · CVSS 5.3 (nvd cvss 3.1) · EPSS 0.44%</p>
+<p class="advisory-description">This is the same issue as CVE-2024-3651, however the original remediation in 2024 was not a complete fix. Payloads such as &#34;[local path]&#34; * N or &#34;[local path]&#34; * N &#43; &#34;[local path]&#34; utilize the valid_contexto function prior to length rejection, and for high values of N will take a long time to process.</p>
+<p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/1333.html">CWE-1333</a> </p>
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;3.15</code>; first fixed <code>3.15</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-idna_403.4_40prod"><code>idna 3.4</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-65pc-fj4g-8rjx">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-45409">NVD CVE-2026-45409</a></p>
+
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-65pc-fj4g-8rjx</code></p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-m2qf-hxjv-5gpq" id="adv-GHSA-m2qf-hxjv-5gpq" data-advisory="GHSA-m2qf-hxjv-5gpq">
 <h4>GHSA-m2qf-hxjv-5gpq</h4>
 <p class="sub">Aliases: CVE-2023-30861, PYSEC-2023-62</p>
@@ -1302,34 +1321,6 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 
 <p class="advisory-query"><code>audit query advisories --id GHSA-68rp-wp8r-4726</code></p></article>
-<article class="advisory" data-record="advisory" data-title="GHSA-jjg7-2v4v-x38h" id="adv-GHSA-jjg7-2v4v-x38h" data-advisory="GHSA-jjg7-2v4v-x38h">
-<h4>GHSA-jjg7-2v4v-x38h</h4>
-<p class="sub">Aliases: CVE-2024-3651, PYSEC-2024-60</p>
-<p><strong class="advisory-severity">high</strong> · GHSA-jjg7-2v4v-x38h · CVSS 7.5 (nvd cvss 3.1) · EPSS 1.07%</p>
-<p class="advisory-description">A specially crafted argument to the idna.encode() function could consume significant resources. This may lead to a denial-of-service.</p>
-<p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/1333.html">CWE-1333</a> <a href="https://cwe.mitre.org/data/definitions/400.html">CWE-400</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;3.7</code>; first fixed <code>3.7</code></p>
-
-</div>
-<p class="advisory-libraries">Affects: <a href="#lib-0-idna_403.4_40prod"><code>idna 3.4</code></a></p>
-<p class="advisory-links"><a href="https://github.com/advisories/GHSA-jjg7-2v4v-x38h">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-3651">NVD CVE-2024-3651</a> · <a href="https://github.com/kjd/idna/commit/1d365e17e10d72d0b7876316fc7b9ca0eebdd38d">Commit</a> · <a href="https://huntr.com/bounties/93d78d07-d791-4b39-a845-cbfabc44aadb">Fix reference</a></p>
-
-
-<p class="advisory-query"><code>audit query advisories --id GHSA-jjg7-2v4v-x38h</code></p></article>
-<article class="advisory" data-record="advisory" data-title="GHSA-65pc-fj4g-8rjx" id="adv-GHSA-65pc-fj4g-8rjx" data-advisory="GHSA-65pc-fj4g-8rjx">
-<h4>GHSA-65pc-fj4g-8rjx</h4>
-<p class="sub">Aliases: CVE-2026-45409, PYSEC-2026-215</p>
-<p><strong class="advisory-severity">moderate</strong> · GHSA-65pc-fj4g-8rjx · CVSS 5.3 (nvd cvss 3.1) · EPSS 0.36%</p>
-<p class="advisory-description">This is the same issue as CVE-2024-3651, however the original remediation in 2024 was not a complete fix. Payloads such as &#34;[local path]&#34; * N or &#34;[local path]&#34; * N &#43; &#34;[local path]&#34; utilize the valid_contexto function prior to length rejection, and for high values of N will take a long time to process.</p>
-<p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/1333.html">CWE-1333</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;3.15</code>; first fixed <code>3.15</code></p>
-
-</div>
-<p class="advisory-libraries">Affects: <a href="#lib-0-idna_403.4_40prod"><code>idna 3.4</code></a></p>
-<p class="advisory-links"><a href="https://github.com/advisories/GHSA-65pc-fj4g-8rjx">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-45409">NVD CVE-2026-45409</a></p>
-
-
-<p class="advisory-query"><code>audit query advisories --id GHSA-65pc-fj4g-8rjx</code></p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-cgwc-pv48-fhj5" id="adv-GHSA-cgwc-pv48-fhj5" data-advisory="GHSA-cgwc-pv48-fhj5">
 <h4>GHSA-cgwc-pv48-fhj5</h4>
 <p class="sub">Aliases: CVE-2026-48802, PYSEC-2026-3032</p>
@@ -1403,7 +1394,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <article class="advisory" data-record="advisory" data-title="GHSA-j8r2-6x86-q33q" id="adv-GHSA-j8r2-6x86-q33q" data-advisory="GHSA-j8r2-6x86-q33q">
 <h4>GHSA-j8r2-6x86-q33q</h4>
 <p class="sub">Aliases: CVE-2023-32681, PYSEC-2023-74</p>
-<p><strong class="advisory-severity">moderate</strong> · GHSA-j8r2-6x86-q33q · CVSS 6.1 (nvd cvss 3.1) · EPSS 2.62%</p>
+<p><strong class="advisory-severity">moderate</strong> · GHSA-j8r2-6x86-q33q · CVSS 6.1 (nvd cvss 3.1) · EPSS 2.97%</p>
 <p class="advisory-description">Since Requests v2.3.0, Requests has been vulnerable to potentially leaking Proxy-Authorization headers to destination servers, specifically during redirects to an HTTPS origin. This is a product of how rebuild_proxies is used to recompute and reattach the Proxy-Authorization header to requests when redirected.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/200.html">CWE-200</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=2.3.0 &lt;2.31.0</code>; first fixed <code>2.31.0</code></p>
@@ -1417,7 +1408,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <article class="advisory" data-record="advisory" data-title="GHSA-9wx4-h78v-vm56" id="adv-GHSA-9wx4-h78v-vm56" data-advisory="GHSA-9wx4-h78v-vm56">
 <h4>GHSA-9wx4-h78v-vm56</h4>
 <p class="sub">Aliases: CVE-2024-35195, PYSEC-2026-1873</p>
-<p><strong class="advisory-severity">moderate</strong> · GHSA-9wx4-h78v-vm56 · CVSS 5.6 (nvd cvss 3.1) · EPSS 0.31%</p>
+<p><strong class="advisory-severity">moderate</strong> · GHSA-9wx4-h78v-vm56 · CVSS 5.6 (nvd cvss 3.1) · EPSS 0.34%</p>
 <p class="advisory-description">When using a requests.Session, if the first request to a given origin is made with verify=False, TLS certificate verification may remain disabled for all subsequent requests to that origin, even if verify=True is explicitly specified later.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/670.html">CWE-670</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;2.32.0</code>; first fixed <code>2.32.0</code></p>
@@ -1431,7 +1422,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <article class="advisory" data-record="advisory" data-title="GHSA-gc5v-m9x4-r6x2" id="adv-GHSA-gc5v-m9x4-r6x2" data-advisory="GHSA-gc5v-m9x4-r6x2">
 <h4>GHSA-gc5v-m9x4-r6x2</h4>
 <p class="sub">Aliases: CVE-2026-25645, PYSEC-2026-2275</p>
-<p><strong class="advisory-severity">moderate</strong> · GHSA-gc5v-m9x4-r6x2 · CVSS 5.5 (nvd cvss 3.1) · EPSS 0.27%</p>
+<p><strong class="advisory-severity">moderate</strong> · GHSA-gc5v-m9x4-r6x2 · CVSS 5.5 (nvd cvss 3.1) · EPSS 0.30%</p>
 <p class="advisory-description">The requests.utils.extract_zipped_paths() utility function uses a predictable filename when extracting files from zip archives into the system temporary directory. If the target file already exists, it is reused without validation. A local attacker with write access to the temp directory could pre-create a malicious file that would be loaded in place of the legitimate one.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/377.html">CWE-377</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;2.33.0</code>; first fixed <code>2.33.0</code></p>
@@ -1445,7 +1436,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <article class="advisory" data-record="advisory" data-title="GHSA-9hjg-9r4m-mvj7" id="adv-GHSA-9hjg-9r4m-mvj7" data-advisory="GHSA-9hjg-9r4m-mvj7">
 <h4>GHSA-9hjg-9r4m-mvj7</h4>
 <p class="sub">Aliases: CVE-2024-47081, PYSEC-2026-1872</p>
-<p><strong class="advisory-severity">moderate</strong> · GHSA-9hjg-9r4m-mvj7 · CVSS 5.3 (nvd cvss 3.1) · EPSS 0.72%</p>
+<p><strong class="advisory-severity">moderate</strong> · GHSA-9hjg-9r4m-mvj7 · CVSS 5.3 (nvd cvss 3.1) · EPSS 1.04%</p>
 <p class="advisory-description">Due to a URL parsing issue, Requests releases prior to 2.32.4 may leak .netrc credentials to third parties for specific maliciously-crafted URLs.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/522.html">CWE-522</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;2.32.4</code>; first fixed <code>2.32.4</code></p>
@@ -1460,19 +1451,41 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 </section>
 <section class="scope" id="runtime" data-section="runtime" data-category="runtime-maintenance"><h2>Runtime lifecycle</h2>
 <p class="sub">Runtime maintenance: the support status of each runtime the projects declare, kept apart from package deprecation, abandoned packages and advisories. It is never a finding and never changes a count or the exit code.</p>
-<p>Not available: lifecycle not recorded (older bundle); package freshness not requested.</p>
-<p class="sub">No runtime lifecycle was recorded for this bundle.</p>
+<p>Lifecycle assessed <code>2026-12-20T22:47:30.919928Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:384816344297bf10800d3cca575a7d2da223dbb5defd30da6a2a3a33ebd985a2</code>, 8 days old; recommendations assessed at an unrecorded time on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:384816344297bf10800d3cca575a7d2da223dbb5defd30da6a2a3a33ebd985a2</code>.</p><p>Not available: package freshness not requested.</p>
+<div class="scroll"><table class="runtime-lifecycle"><thead><tr><th>Affected root</th><th>Runtime</th><th>Environment</th><th>Declaration source</th><th>Status</th><th>End</th><th>Suggested line</th><th>Evaluation runtime</th><th>Blockers</th><th>Missing evidence</th></tr></thead><tbody>
+<tr data-runtime-row data-project="." data-runtime="python" data-environment="project" data-context="" data-status="unknown"><td><code>.</code></td><td>python</td><td>project</td>
+<td>none</td>
+<td><code>unknown</code> · <code>no_declaration</code></td><td>—</td><td>—</td><td>python none (current unbound, unbound); target 3.15.x (newest_maintained), fallback 3.12.x</td>
+<td>none</td>
+<td>none</td></tr>
+<tr data-runtime-row data-project="." data-runtime="python" data-environment="ci" data-context=".github/workflows/test.yaml#test" data-status="eol"><td><code>.</code></td><td>python</td><td>ci <code>.github/workflows/test.yaml#test</code></td>
+<td><code>.github/workflows/test.yaml:36 with.python-version ${{ matrix.pyver }} (setup_python, indirect)</code></td>
+<td><code>eol</code></td><td>3.6: 2021-12-23; 3.7: 2023-06-27; 3.8: 2024-10-07; 3.9: 2025-10-31; 3.10: 2026-10-01</td><td><code>3.15 until 2031-10</code> · <code>newest_maintained</code>; fallback <code>3.12 until 2028-10</code></td><td>python none (current unbound, unbound); target 3.15.x (newest_maintained), fallback 3.12.x</td>
+<td>none</td>
+<td>none</td></tr>
+<tr data-runtime-row data-project="." data-runtime="python" data-environment="runtime" data-context="Dockerfile" data-status="eol"><td><code>.</code></td><td>python</td><td>runtime <code>Dockerfile</code></td>
+<td><code>Dockerfile:1 FROM python:3.10 (container_stage, direct)</code></td>
+<td><code>eol</code></td><td>3.10: 2026-10-01</td><td><code>3.15 until 2031-10</code> · <code>newest_maintained</code>; fallback <code>3.12 until 2028-10</code></td><td>python none (current unbound, unbound); target 3.15.x (newest_maintained), fallback 3.12.x</td>
+<td>none</td>
+<td>none</td></tr>
+<tr data-runtime-row data-project="." data-runtime="python" data-environment="audit_tool" data-context="" data-status="unknown"><td><code>.</code></td><td>python</td><td>audit_tool</td>
+<td><code>detector_interpreter 3.12.16 (detector)</code></td>
+<td><code>unknown</code> · <code>detector_interpreter</code></td><td>—</td><td>—</td><td>python none (current unbound, unbound); target 3.15.x (newest_maintained), fallback 3.12.x</td>
+<td>none</td>
+<td>none</td></tr>
+</tbody></table></div>
+
 </section>
 <section class="scope" id="maintenance" data-section="maintenance"><h2>Package and runtime maintenance</h2>
 
-<h3>Runtime baseline · . (python)</h3><ul><li>Current runtime: python unbound · source unbound · unknown</li><li>Recommended runtime: python 3.12.x · support ends 2028-10-31</li><li>Release schedule: https://devguide.python.org/versions/</li></ul>
+<h3>Runtime baseline · . (python)</h3><ul><li>Current runtime: python unbound · source unbound · unknown</li><li>Recommended runtime: python 3.15.x · support ends 2031-10</li><li>Release schedule: https://github.com/python/peps/blob/8cc5cd3069e7ee7c709a993379d3b46e941f830a/release_management/python-releases.toml</li></ul>
 
 </section>
 <section class="scope" id="services" data-section="services"><h2>Services and images</h2>
 
 <div aria-label="Database and image declarations">
 <h3>Database and image declarations</h3>
-<p>Assessment date <time>2026-12-12</time> · 1 image declaration · 0 locked driver records</p>
+<p>Assessment date <time>2026-12-20</time> · 1 image declaration · 0 locked driver records</p>
 
 
 
@@ -1499,8 +1512,8 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <h3>Project status</h3><ul></ul>
 <h3>Scope and limits</h3><p>Scope: all. Reachability was not assessed. An empty report is not a safety verdict.</p><ul><li>repository discovery skipped 1 build, cache, metadata or output directories</li><li>. (python): only listed packages were audited; transitive dependencies not listed are outside coverage</li><li>. (python): directness is unknown from flattened requirements pins</li></ul>
 <details><summary>Assessment details</summary>
-<p>. (python) · Candidate coverage partial · candidate evidence incomplete, flat directness unknown, inconclusive search</p>
-<ul><li>candidate evidence incomplete · 10</li></ul>
+<p>. (python) · Candidate coverage partial · candidate evidence incomplete, flat directness unknown, inconclusive search, minimum unknown</p>
+<ul><li>candidate evidence incomplete · 1</li></ul>
 
 </details>
 <details id="candidate-edge-details"><summary>2 lock edge details</summary>
@@ -1523,10 +1536,10 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p>Native tool count, per project as the native tool prints it, in that tool's unit:</p><p class="sub">Not stated: this bundle has no run evidence.</p>
 </section>
 <section class="scope" id="evidence" data-section="evidence"><h2>Evidence</h2><details class="disclosure" id="run-settings"><summary>Run settings</summary>
-<a href="#coverage">Return to coverage</a><p>Scope all · 2026-12-12T01:48:52.273131Z · Audit dev · pip-audit 2.10.1</p>
-<p>Command run · build 619517b999c53fede09567b2dc80b9807f05a809</p>
+<a href="#coverage">Return to coverage</a><p>Scope all · 2026-12-20T22:47:30.919928Z · Audit dev · pip-audit 2.10.1</p>
+<p>Command run · build 1ccfef2ef816a46c7e7322e59d72ae18d1c43a8d</p>
 <p>Sources osv, nvd, kev, epss · online · cache age 24h0m0s · timeout 5m0s</p>
-<p>Candidate evaluation Enabled · minimum release age 24h0m0s · package freshness Disabled · archive inspection Disabled</p>
+<p>Candidate evaluation Enabled · minimum release age 24h0m0s · package freshness Disabled · archive inspection Enabled</p>
 </details>
 <h3>Run evidence</h3>
 <p>No run evidence was built for this bundle.</p></section>
@@ -1537,13 +1550,13 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 
 
-<details id="candidate-groups"><summary>3 exact-version candidate groups</summary>
+<details id="candidate-groups"><summary>12 exact-version candidate groups</summary>
 <div class="scroll"><table><thead><tr><th>Project</th><th>Action</th><th>Package</th><th>Version change</th><th>Size</th><th>Copy coverage</th></tr></thead>
-<tbody><tr><td>.</td><td>published-fix <small>Parent and directness unknown</small></td><td><code>pytest</code></td><td><code>7.2.0 → 9.0.3</code></td><td>major</td><td>1 covered · 0 uncovered</td></tr><tr><td>.</td><td>published-fix <small>Parent and directness unknown</small></td><td><code>h11</code></td><td><code>0.14.0 → 0.16.0</code></td><td>minor</td><td>1 covered · 0 uncovered</td></tr><tr><td>.</td><td>published-fix <small>Parent and directness unknown</small></td><td><code>python-engineio</code></td><td><code>4.3.4 → 4.13.2</code></td><td>minor</td><td>1 covered · 0 uncovered</td></tr></tbody></table></div></details>
-<p>0 copies without an available candidate · 10 copies with unknown candidate coverage</p>
+<tbody><tr><td>.</td><td>published-fix <small>Parent and directness unknown</small></td><td><code>jinja2</code></td><td><code>3.1.2 → 3.1.6</code></td><td>patch</td><td>1 covered · 0 uncovered</td></tr><tr><td>.</td><td>published-fix <small>Parent and directness unknown</small></td><td><code>idna</code></td><td><code>3.4 → 3.15</code></td><td>minor</td><td>1 covered · 0 uncovered</td></tr><tr><td>.</td><td>published-fix <small>Parent and directness unknown</small></td><td><code>gevent</code></td><td><code>22.10.2 → 23.9.0.post1</code></td><td>unknown</td><td>1 covered · 0 uncovered</td></tr><tr><td>.</td><td>published-fix <small>Parent and directness unknown</small></td><td><code>pytest</code></td><td><code>7.2.0 → 9.0.3</code></td><td>major</td><td>1 covered · 0 uncovered</td></tr><tr><td>.</td><td>published-fix <small>Parent and directness unknown</small></td><td><code>h11</code></td><td><code>0.14.0 → 0.16.0</code></td><td>minor</td><td>1 covered · 0 uncovered</td></tr><tr><td>.</td><td>published-fix <small>Parent and directness unknown</small></td><td><code>certifi</code></td><td><code>2022.12.7 → 2026.10.18</code></td><td>major</td><td>1 covered · 0 uncovered</td></tr><tr><td>.</td><td>published-fix <small>Parent and directness unknown</small></td><td><code>urllib3</code></td><td><code>1.26.13 → 2.8.0</code></td><td>major</td><td>1 covered · 0 uncovered</td></tr><tr><td>.</td><td>published-fix <small>Parent and directness unknown</small></td><td><code>requests</code></td><td><code>2.28.1 → 2.33.0</code></td><td>minor</td><td>1 covered · 0 uncovered</td></tr><tr><td>.</td><td>published-fix <small>Parent and directness unknown</small></td><td><code>python-engineio</code></td><td><code>4.3.4 → 4.13.2</code></td><td>minor</td><td>1 covered · 0 uncovered</td></tr><tr><td>.</td><td>published-fix <small>Parent and directness unknown</small></td><td><code>werkzeug</code></td><td><code>2.2.2 → 3.1.9</code></td><td>major</td><td>1 covered · 0 uncovered</td></tr><tr><td>.</td><td>published-fix <small>Parent and directness unknown</small></td><td><code>python-socketio</code></td><td><code>5.7.2 → 5.16.2</code></td><td>minor</td><td>1 covered · 0 uncovered</td></tr><tr><td>.</td><td>published-fix <small>Parent and directness unknown</small></td><td><code>flask</code></td><td><code>2.2.2 → 3.1.3</code></td><td>major</td><td>1 covered · 0 uncovered</td></tr></tbody></table></div></details>
+<p>0 copies without an available candidate · 1 copy with unknown candidate coverage</p>
 </section>
 </details><section class="scope" id="provenance" data-section="provenance"><h2>Run provenance</h2>
-<p><strong>Damn Vulnerable GraphQL Application · 46 PyPI pins only (Git dependency excluded) · baseline-projection</strong> · <a href="https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application">Source repository</a> · <code>09c3783d7caa83f9c68e055d62ecd83b796f4118</code> · <time>2026-12-12T01:48:52.273131Z</time> · Scope: all</p>
+<p><strong>Damn-Vulnerable-GraphQL-Application · 46 PyPI pins only (Git dependency excluded)</strong> · <a href="https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application">Source repository</a> · <code>e6210a6878613f8030a2c581bd88a9a064367e5e</code> · <time>2026-12-20T22:47:30.919928Z</time> · Scope: all</p>
 <p>Audit dev · pip-audit 2.10.1</p>
 
 <p><a href="remediation.json">Recommendation evidence</a> · <code>remediation.json</code></p>

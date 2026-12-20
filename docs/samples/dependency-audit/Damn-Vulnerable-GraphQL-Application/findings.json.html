@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
-<title>Damn Vulnerable GraphQL Application · Findings JSON</title>
+<title>Damn-Vulnerable-GraphQL-Application · Findings JSON</title>
 <style>
 :root{color-scheme:light dark;--bg:#f2f6f5;--paper:#fff;--text:#192d39;--link:#125f51;--line:#cddcda}
 @media(prefers-color-scheme:dark){:root{--bg:#10191e;--paper:#16262d;--text:#ecf4f5;--link:#8bdeca;--line:#384f58}}
@@ -21,14 +21,14 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
 <nav><a href="../../index.html">← Samples</a><a href="report.html">Audit report</a>
 <a href="findings.json.html">Findings</a><a href="remediation.json.html">Recommendations</a>
 <a href="findings.json" download>Download original findings.json</a></nav>
-<h1>Damn Vulnerable GraphQL Application · Findings</h1>
-<small>Original file SHA-256 <code>35163829918a4713f7b2726d7e0f04e67376b986e02ddbb33f1cb73daab50052</code></small>
+<h1>Damn-Vulnerable-GraphQL-Application · Findings</h1>
+<small>Original file SHA-256 <code>089598724ddb732da1e038f67f09d6552756630dcee718c4dbdf4fd173868f23</code></small>
 <pre>{
   "schema": "zazzles.audit/v1",
-  "generated_at": "2026-12-12T01:48:52.273131Z",
+  "generated_at": "2026-12-20T22:47:30.919928Z",
   "audit_version": "dev",
-  "target": "baseline-projection",
-  "target_revision": "09c3783d7caa83f9c68e055d62ecd83b796f4118",
+  "target": "Damn-Vulnerable-GraphQL-Application",
+  "target_revision": "e6210a6878613f8030a2c581bd88a9a064367e5e",
   "scope": "all",
   "layout": "single",
   "ecosystems": [
@@ -51,7 +51,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
       "inputs": [
         {
           "path": "raw/projects/1/python/1/stdout.json",
-          "sha256": "2f74731a393a9a76eeb4976dfb5fe71383aaf7d4efae476570e26f1d1361923f",
+          "sha256": "4c732fa00ad5c050469dbc22e3c2b73e1b71d6b990380cb0afb76a9adb52c51c",
           "scope": "prod"
         }
       ],
@@ -294,15 +294,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2023-41419",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2023-41419",
                     "score": 0.01793,
-                    "percentile": 0.7951,
-                    "date": "2026-12-11"
+                    "percentile": 0.79613,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -575,15 +575,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2023-37920",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2023-37920",
                     "score": 0.00568,
-                    "percentile": 0.48686,
-                    "date": "2026-12-11"
+                    "percentile": 0.48551,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -728,9 +728,9 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-144304",
                     "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-144304",
-                    "analysis_status": "Received",
+                    "analysis_status": "Awaiting Analysis",
                     "published": "2026-12-03T18:17:27.080",
-                    "last_modified": "2026-12-08T05:18:56.933",
+                    "last_modified": "2026-12-18T21:55:18.980",
                     "mechanism": {
                       "text": "Certifi is a curated collection of Root Certificates for validating the trustworthiness of SSL certificates while verifying the identity of TLS hosts. From 2019.03.09 until 2026.10.18, the certifi root certificate store included emSign root certificates with intermediates revoked after key compromise. An attacker able to intercept network traffic and present a certificate chaining through the compromised hierarchy could impersonate a trusted TLS host, exposing or altering protected communications. This issue is fixed in version 2026.10.18.",
                       "source_field": "descriptions[lang=en].value"
@@ -767,15 +767,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-144304",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-144304",
                     "score": 0.0035,
-                    "percentile": 0.30564,
-                    "date": "2026-12-11"
+                    "percentile": 0.30318,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -973,15 +973,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2024-39689",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2024-39689",
-                    "score": 0.00901,
-                    "percentile": 0.61366,
-                    "date": "2026-12-11"
+                    "score": 0.01049,
+                    "percentile": 0.65966,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -1159,15 +1159,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2025-43859",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2025-43859",
                     "score": 0.00601,
-                    "percentile": 0.50451,
-                    "date": "2026-12-11"
+                    "percentile": 0.50339,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -1404,15 +1404,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-102268",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-102268",
                     "score": 0.00266,
-                    "percentile": 0.19778,
-                    "date": "2026-12-11"
+                    "percentile": 0.19531,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -1633,15 +1633,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-102267",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-102267",
                     "score": 0.00159,
-                    "percentile": 0.05139,
-                    "date": "2026-12-11"
+                    "percentile": 0.05026,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -1876,15 +1876,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2022-29217",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2022-29217",
-                    "score": 0.01126,
-                    "percentile": 0.67826,
-                    "date": "2026-12-11"
+                    "score": 0.01355,
+                    "percentile": 0.73138,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -2108,15 +2108,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-101917",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-101917",
                     "score": 0.00428,
-                    "percentile": 0.38961,
-                    "date": "2026-12-11"
+                    "percentile": 0.38746,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -2299,15 +2299,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-101918",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-101918",
                     "score": 0.00354,
-                    "percentile": 0.30989,
-                    "date": "2026-12-11"
+                    "percentile": 0.3075,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -2622,15 +2622,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-32597",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-32597",
                     "score": 0.00294,
-                    "percentile": 0.23528,
-                    "date": "2026-12-11"
+                    "percentile": 0.23285,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -2942,15 +2942,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-48526",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-48526",
                     "score": 0.00427,
-                    "percentile": 0.38897,
-                    "date": "2026-12-11"
+                    "percentile": 0.38684,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -3215,15 +3215,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2025-45768",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2025-45768",
-                    "score": 0.00156,
-                    "percentile": 0.04799,
-                    "date": "2026-12-11"
+                    "score": 0.00195,
+                    "percentile": 0.09272,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -3438,15 +3438,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-102269",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-102269",
                     "score": 0.00224,
-                    "percentile": 0.13641,
-                    "date": "2026-12-11"
+                    "percentile": 0.13428,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -3672,15 +3672,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-102270",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-102270",
                     "score": 0.00212,
-                    "percentile": 0.11964,
-                    "date": "2026-12-11"
+                    "percentile": 0.11758,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -3849,15 +3849,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-48522",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-48522",
                     "score": 0.00214,
-                    "percentile": 0.12199,
-                    "date": "2026-12-11"
+                    "percentile": 0.12007,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -4017,15 +4017,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-48524",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-48524",
                     "score": 0.004,
-                    "percentile": 0.36311,
-                    "date": "2026-12-11"
+                    "percentile": 0.36093,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -4278,15 +4278,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2025-27516",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2025-27516",
-                    "score": 0.00432,
-                    "percentile": 0.39311,
-                    "date": "2026-12-11"
+                    "score": 0.00508,
+                    "percentile": 0.44871,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -4472,15 +4472,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2024-56201",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2024-56201",
                     "score": 0.00307,
-                    "percentile": 0.25168,
-                    "date": "2026-12-11"
+                    "percentile": 0.24927,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -4705,15 +4705,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2024-56326",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2024-56326",
                     "score": 0.00522,
-                    "percentile": 0.45952,
-                    "date": "2026-12-11"
+                    "percentile": 0.45811,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -4974,15 +4974,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2024-22195",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2024-22195",
                     "score": 0.00892,
-                    "percentile": 0.61093,
-                    "date": "2026-12-11"
+                    "percentile": 0.61244,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -5264,15 +5264,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2024-34064",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2024-34064",
                     "score": 0.00979,
-                    "percentile": 0.63801,
-                    "date": "2026-12-11"
+                    "percentile": 0.63969,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -5680,15 +5680,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2023-43804",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2023-43804",
                     "score": 0.0136,
-                    "percentile": 0.73091,
-                    "date": "2026-12-11"
+                    "percentile": 0.73257,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -5918,15 +5918,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-97687",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-97687",
                     "score": 0.00245,
-                    "percentile": 0.16547,
-                    "date": "2026-12-11"
+                    "percentile": 0.16329,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -6504,15 +6504,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-21441",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-21441",
-                    "score": 0.00881,
-                    "percentile": 0.60786,
-                    "date": "2026-12-11"
+                    "score": 0.03131,
+                    "percentile": 0.88563,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -6719,15 +6719,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2025-66418",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2025-66418",
-                    "score": 0.00626,
-                    "percentile": 0.51743,
-                    "date": "2026-12-11"
+                    "score": 0.00731,
+                    "percentile": 0.56067,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -6991,15 +6991,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2025-66471",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2025-66471",
-                    "score": 0.00626,
-                    "percentile": 0.51743,
-                    "date": "2026-12-11"
+                    "score": 0.00731,
+                    "percentile": 0.56067,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -7242,15 +7242,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-97689",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-97689",
                     "score": 0.0044,
-                    "percentile": 0.40047,
-                    "date": "2026-12-11"
+                    "percentile": 0.39836,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -7562,15 +7562,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2024-37891",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2024-37891",
-                    "score": 0.00965,
-                    "percentile": 0.63327,
-                    "date": "2026-12-11"
+                    "score": 0.01141,
+                    "percentile": 0.68346,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -7831,15 +7831,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2025-50181",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2025-50181",
-                    "score": 0.00447,
-                    "percentile": 0.40659,
-                    "date": "2026-12-11"
+                    "score": 0.00503,
+                    "percentile": 0.44589,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -8052,15 +8052,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-44431",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-44431",
-                    "score": 0.00376,
-                    "percentile": 0.33658,
-                    "date": "2026-12-11"
+                    "score": 0.00403,
+                    "percentile": 0.36396,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -8414,15 +8414,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2023-45803",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2023-45803",
                     "score": 0.00593,
-                    "percentile": 0.50012,
-                    "date": "2026-12-11"
+                    "percentile": 0.49929,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -8766,15 +8766,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2024-34069",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2024-34069",
-                    "score": 0.02962,
-                    "percentile": 0.87883,
-                    "date": "2026-12-11"
+                    "score": 0.03397,
+                    "percentile": 0.89466,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -9057,15 +9057,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2023-25577",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2023-25577",
-                    "score": 0.01434,
-                    "percentile": 0.744,
-                    "date": "2026-12-11"
+                    "score": 0.01488,
+                    "percentile": 0.75467,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -9301,15 +9301,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2023-46136",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2023-46136",
                     "score": 0.01288,
-                    "percentile": 0.71614,
-                    "date": "2026-12-11"
+                    "percentile": 0.71784,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -9540,15 +9540,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2024-49767",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2024-49767",
                     "score": 0.01095,
-                    "percentile": 0.67079,
-                    "date": "2026-12-11"
+                    "percentile": 0.67256,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -9805,15 +9805,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-102598",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-102598",
                     "score": 0.0037,
-                    "percentile": 0.32896,
-                    "date": "2026-12-11"
+                    "percentile": 0.32654,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -10079,15 +10079,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2024-49766",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2024-49766",
                     "score": 0.00776,
-                    "percentile": 0.57542,
-                    "date": "2026-12-11"
+                    "percentile": 0.5763,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -10350,15 +10350,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-27199",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-27199",
                     "score": 0.00622,
-                    "percentile": 0.51555,
-                    "date": "2026-12-11"
+                    "percentile": 0.51453,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -10619,15 +10619,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2025-66221",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2025-66221",
                     "score": 0.00547,
-                    "percentile": 0.47512,
-                    "date": "2026-12-11"
+                    "percentile": 0.47391,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -10886,15 +10886,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-21860",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-21860",
                     "score": 0.00509,
-                    "percentile": 0.45119,
-                    "date": "2026-12-11"
+                    "percentile": 0.4497,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -11176,15 +11176,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2023-23934",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2023-23934",
                     "score": 0.00521,
-                    "percentile": 0.45895,
-                    "date": "2026-12-11"
+                    "percentile": 0.45774,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -11221,6 +11221,475 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "unresolved": []
           },
           "rank": 7,
+          "directness_unknown": true
+        },
+        {
+          "name": "idna",
+          "version": "3.4",
+          "scope": "prod",
+          "direct": false,
+          "paths": [],
+          "path_count": 0,
+          "advisories": [
+            {
+              "id": "GHSA-jjg7-2v4v-x38h",
+              "ids": [
+                "CVE-2024-3651",
+                "GHSA-jjg7-2v4v-x38h",
+                "PYSEC-2024-60"
+              ],
+              "severity": "unknown",
+              "source": "pip-audit",
+              "enrichment": {
+                "aliases": [
+                  "CVE-2024-3651",
+                  "PYSEC-2024-60"
+                ],
+                "osv": {
+                  "id": "GHSA-jjg7-2v4v-x38h",
+                  "mechanism": {
+                    "text": "### Impact A specially crafted argument to the `idna.encode()` function could consume significant resources. This may lead to a denial-of-service. ### Patches The function has been refined to reject such strings without the associated resource consumption in version 3.7. ### Workarounds Domain names cannot exceed 253 characters in length, if this length limit is enforced prior to passing the domain to the `idna.encode()` function it should no longer consume significant resources. This is triggered by arbitrarily large inputs that would not occur in normal usage, but may be passed to the library assuming there is no preliminary input validation by the higher-level application. ### References * https://huntr.com/bounties/93d78d07-d791-4b39-a845-cbfabc44aadb",
+                    "source_field": "details"
+                  },
+                  "cwe": [
+                    "CWE-1333",
+                    "CWE-400"
+                  ],
+                  "severity": "MODERATE",
+                  "cvss": [
+                    {
+                      "version": "3.1",
+                      "base_score": 6.2,
+                      "severity": "medium",
+                      "vector": "CVSS:3.1/AV:L/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+                      "source": "osv"
+                    },
+                    {
+                      "version": "4.0",
+                      "base_score": 6.9,
+                      "severity": "medium",
+                      "vector": "CVSS:4.0/AV:L/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N",
+                      "source": "osv"
+                    }
+                  ],
+                  "affected": [
+                    {
+                      "ecosystem": "PyPI",
+                      "package": "idna",
+                      "versions": [
+                        "0.1",
+                        "0.2",
+                        "0.3",
+                        "0.4",
+                        "0.5",
+                        "0.6",
+                        "0.7",
+                        "0.8",
+                        "0.9",
+                        "1.0",
+                        "1.1",
+                        "2.0",
+                        "2.1",
+                        "2.10",
+                        "2.2",
+                        "2.3",
+                        "2.4",
+                        "2.5",
+                        "2.6",
+                        "2.7",
+                        "2.8",
+                        "2.9",
+                        "3.0",
+                        "3.1",
+                        "3.2",
+                        "3.3",
+                        "3.4",
+                        "3.5",
+                        "3.6"
+                      ],
+                      "ranges": [
+                        {
+                          "type": "ECOSYSTEM",
+                          "events": [
+                            {
+                              "introduced": "0"
+                            },
+                            {
+                              "fixed": "3.7"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "references": [
+                    {
+                      "url": "https://github.com/kjd/idna/security/advisories/GHSA-jjg7-2v4v-x38h",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-3651",
+                      "type": "ADVISORY"
+                    },
+                    {
+                      "url": "https://github.com/kjd/idna/commit/1d365e17e10d72d0b7876316fc7b9ca0eebdd38d",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/kjd/idna",
+                      "type": "PACKAGE"
+                    },
+                    {
+                      "url": "https://github.com/pypa/advisory-database/tree/main/vulns/idna/PYSEC-2024-60.yaml",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://huntr.com/bounties/93d78d07-d791-4b39-a845-cbfabc44aadb",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://lists.debian.org/debian-lts-announce/2024/05/msg00006.html",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/4YQUPYH3SVZ5GFF2CDQ55FCM575AZTF2",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/F2S5E23N6E52S46KGNYTDFB75LOC4N4D",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/S5IDLLD2IKSIVRBSLB34WTSYGLMWUFWF",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/ULSC7HBJKXB3BZV367WM5BR6DFEC4Z43",
+                      "type": "WEB"
+                    }
+                  ]
+                },
+                "nvd": [
+                  {
+                    "cve": "CVE-2024-3651",
+                    "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-3651",
+                    "analysis_status": "Modified",
+                    "published": "2024-07-07T18:15:09.827",
+                    "last_modified": "2026-06-17T07:44:44.377",
+                    "mechanism": {
+                      "text": "A vulnerability was identified in the kjd/idna library, specifically within the `idna.encode()` function, affecting version 3.6. The issue arises from the function's handling of crafted input strings, which can lead to quadratic complexity and consequently, a denial of service condition. This vulnerability is triggered by a crafted input that causes the `idna.encode()` function to process the input with considerable computational load, significantly increasing the processing time in a quadratic manner relative to the input size.",
+                      "source_field": "descriptions[lang=en].value"
+                    },
+                    "cwe": [
+                      "CWE-1333"
+                    ],
+                    "cvss": [
+                      {
+                        "version": "3.1",
+                        "base_score": 7.5,
+                        "severity": "HIGH",
+                        "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+                        "source": "nvd@nist.gov"
+                      },
+                      {
+                        "version": "3.0",
+                        "base_score": 6.2,
+                        "severity": "MEDIUM",
+                        "vector": "CVSS:3.0/AV:L/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+                        "source": "security@huntr.dev"
+                      }
+                    ],
+                    "references": [
+                      {
+                        "url": "https://github.com/kjd/idna/commit/1d365e17e10d72d0b7876316fc7b9ca0eebdd38d",
+                        "tags": [
+                          "Patch"
+                        ]
+                      },
+                      {
+                        "url": "https://huntr.com/bounties/93d78d07-d791-4b39-a845-cbfabc44aadb",
+                        "tags": [
+                          "Exploit",
+                          "Patch"
+                        ]
+                      },
+                      {
+                        "url": "https://github.com/kjd/idna/commit/1d365e17e10d72d0b7876316fc7b9ca0eebdd38d",
+                        "tags": [
+                          "Patch"
+                        ]
+                      },
+                      {
+                        "url": "https://huntr.com/bounties/93d78d07-d791-4b39-a845-cbfabc44aadb",
+                        "tags": [
+                          "Exploit",
+                          "Patch"
+                        ]
+                      },
+                      {
+                        "url": "https://lists.debian.org/debian-lts-announce/2024/05/msg00006.html"
+                      },
+                      {
+                        "url": "https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/4YQUPYH3SVZ5GFF2CDQ55FCM575AZTF2/"
+                      },
+                      {
+                        "url": "https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/F2S5E23N6E52S46KGNYTDFB75LOC4N4D/"
+                      },
+                      {
+                        "url": "https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/S5IDLLD2IKSIVRBSLB34WTSYGLMWUFWF/"
+                      },
+                      {
+                        "url": "https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/ULSC7HBJKXB3BZV367WM5BR6DFEC4Z43/"
+                      }
+                    ]
+                  }
+                ],
+                "kev": [
+                  {
+                    "cve": "CVE-2024-3651",
+                    "listed": false,
+                    "catalog_version": "2026.12.18"
+                  }
+                ],
+                "epss": [
+                  {
+                    "cve": "CVE-2024-3651",
+                    "score": 0.01386,
+                    "percentile": 0.73733,
+                    "date": "2026-12-20"
+                  }
+                ],
+                "status": {
+                  "osv": "fetched",
+                  "nvd": "fetched",
+                  "kev": "fetched",
+                  "epss": "fetched"
+                },
+                "cve_status": [
+                  {
+                    "cve": "CVE-2024-3651",
+                    "nvd": "fetched",
+                    "kev": "fetched",
+                    "epss": "fetched"
+                  }
+                ]
+              },
+              "ordering": {
+                "score": 7.5,
+                "source": "nvd_cvss_3.1",
+                "band": "high"
+              },
+              "fix_versions": [
+                "3.7"
+              ]
+            },
+            {
+              "id": "GHSA-65pc-fj4g-8rjx",
+              "ids": [
+                "CVE-2026-45409",
+                "GHSA-65pc-fj4g-8rjx",
+                "PYSEC-2026-215"
+              ],
+              "severity": "unknown",
+              "source": "pip-audit",
+              "enrichment": {
+                "aliases": [
+                  "CVE-2026-45409",
+                  "PYSEC-2026-215"
+                ],
+                "osv": {
+                  "id": "GHSA-65pc-fj4g-8rjx",
+                  "mechanism": {
+                    "text": "This is the same issue as CVE-2024-3651, however the original remediation in 2024 was not a complete fix. Payloads such as `\"[local path]\" * N` or `\"[local path]\" * N + \"[local path]\"` utilize the `valid_contexto` function prior to length rejection, and for high values of `N` will take a long time to process. ### Impact A specially crafted argument to the `idna.encode()` function could consume significant resources. This may lead to a denial-of-service. ### Patches Starting in version 3.14, the function rejects long inputs as soon as practicable prior to any further processing to minimize resource consumption. In version 3.15, this approach was extended to lesser used alternate functions (i.e. per-label conversions and codec support). ### Workarounds Domain names cannot exceed 253 characters in length, if this length limit is enforced prior to passing the domain to the `idna.encode()` function it should no longer consume significant resources. This is triggered by arbitrarily large inp",
+                    "source_field": "details"
+                  },
+                  "cwe": [
+                    "CWE-1333"
+                  ],
+                  "severity": "MODERATE",
+                  "cvss": [
+                    {
+                      "version": "3.1",
+                      "base_score": 5.3,
+                      "severity": "medium",
+                      "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L",
+                      "source": "osv"
+                    },
+                    {
+                      "version": "4.0",
+                      "base_score": 6.9,
+                      "severity": "medium",
+                      "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N",
+                      "source": "osv"
+                    }
+                  ],
+                  "affected": [
+                    {
+                      "ecosystem": "PyPI",
+                      "package": "idna",
+                      "versions": [
+                        "0.1",
+                        "0.2",
+                        "0.3",
+                        "0.4",
+                        "0.5",
+                        "0.6",
+                        "0.7",
+                        "0.8",
+                        "0.9",
+                        "1.0",
+                        "1.1",
+                        "2.0",
+                        "2.1",
+                        "2.10",
+                        "2.2",
+                        "2.3",
+                        "2.4",
+                        "2.5",
+                        "2.6",
+                        "2.7",
+                        "2.8",
+                        "2.9",
+                        "3.0",
+                        "3.1",
+                        "3.10",
+                        "3.11",
+                        "3.12",
+                        "3.13",
+                        "3.14",
+                        "3.2",
+                        "3.3",
+                        "3.4",
+                        "3.5",
+                        "3.6",
+                        "3.7",
+                        "3.8",
+                        "3.9"
+                      ],
+                      "ranges": [
+                        {
+                          "type": "ECOSYSTEM",
+                          "events": [
+                            {
+                              "introduced": "0"
+                            },
+                            {
+                              "fixed": "3.15"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "references": [
+                    {
+                      "url": "https://github.com/kjd/idna/security/advisories/GHSA-65pc-fj4g-8rjx",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-45409",
+                      "type": "ADVISORY"
+                    },
+                    {
+                      "url": "https://github.com/kjd/idna",
+                      "type": "PACKAGE"
+                    },
+                    {
+                      "url": "https://github.com/pypa/advisory-database/tree/main/vulns/idna/PYSEC-2026-215.yaml",
+                      "type": "WEB"
+                    }
+                  ]
+                },
+                "nvd": [
+                  {
+                    "cve": "CVE-2026-45409",
+                    "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-45409",
+                    "analysis_status": "Analyzed",
+                    "published": "2026-06-05T23:16:43.343",
+                    "last_modified": "2026-07-23T07:10:00.113",
+                    "mechanism": {
+                      "text": "Internationalized Domain Names in Applications (IDNA) for Python provides support for Internationalized Domain Names in Applications (IDNA) and Unicode IDNA Compatibility Processing. In versions prior to 3.15, payloads such as `\"[local path]\" * N` or `\"[local path]\" * N + \"[local path]\"` utilize the `valid_contexto` function prior to length rejection, and for high values of `N` will take a long time to process. This is the same issue as CVE-2024-3651, however the original remediation in 2024 was not a complete fix. A specially crafted argument to the `idna.encode()` function could consume significant resources. This may lead to a denial-of-service. Starting in version 3.14, the function rejects long inputs as soon as practicable prior to any further processing to minimize resource consumption. In version 3.15, this approach was extended to lesser used alternate functions (i.e. per-label conversions and codec support). A workaround is available. Domain names cannot exceed 253 characters",
+                      "source_field": "descriptions[lang=en].value"
+                    },
+                    "cwe": [
+                      "CWE-1333"
+                    ],
+                    "cvss": [
+                      {
+                        "version": "3.1",
+                        "base_score": 5.3,
+                        "severity": "MEDIUM",
+                        "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L",
+                        "source": "nvd@nist.gov"
+                      },
+                      {
+                        "version": "4.0",
+                        "base_score": 6.9,
+                        "severity": "MEDIUM",
+                        "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N/E:X/CR:X/IR:X/AR:X/MAV:X/MAC:X/MAT:X/MPR:X/MUI:X/MVC:X/MVI:X/MVA:X/MSC:X/MSI:X/MSA:X/S:X/AU:X/R:X/V:X/RE:X/U:X",
+                        "source": "security-advisories@github.com"
+                      }
+                    ],
+                    "references": [
+                      {
+                        "url": "https://github.com/kjd/idna/security/advisories/GHSA-65pc-fj4g-8rjx",
+                        "tags": [
+                          "Mitigation",
+                          "Vendor Advisory"
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "kev": [
+                  {
+                    "cve": "CVE-2026-45409",
+                    "listed": false,
+                    "catalog_version": "2026.12.18"
+                  }
+                ],
+                "epss": [
+                  {
+                    "cve": "CVE-2026-45409",
+                    "score": 0.00441,
+                    "percentile": 0.39937,
+                    "date": "2026-12-20"
+                  }
+                ],
+                "status": {
+                  "osv": "fetched",
+                  "nvd": "fetched",
+                  "kev": "fetched",
+                  "epss": "fetched"
+                },
+                "cve_status": [
+                  {
+                    "cve": "CVE-2026-45409",
+                    "nvd": "fetched",
+                    "kev": "fetched",
+                    "epss": "fetched"
+                  }
+                ]
+              },
+              "ordering": {
+                "score": 5.3,
+                "source": "nvd_cvss_3.1",
+                "band": "medium"
+              },
+              "fix_versions": [
+                "3.15"
+              ]
+            }
+          ],
+          "fix": {
+            "available": true,
+            "package": "idna",
+            "target": "3.15",
+            "change": "minor",
+            "source": "tool",
+            "unresolved": []
+          },
+          "rank": 8,
           "directness_unknown": true
         },
         {
@@ -11527,15 +11996,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2023-30861",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2023-30861",
                     "score": 0.0125,
-                    "percentile": 0.7082,
-                    "date": "2026-12-11"
+                    "percentile": 0.70985,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -11760,15 +12229,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-27205",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-27205",
                     "score": 0.00405,
-                    "percentile": 0.36867,
-                    "date": "2026-12-11"
+                    "percentile": 0.36653,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -11801,475 +12270,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "package": "flask",
             "target": "3.1.3",
             "change": "major",
-            "source": "tool",
-            "unresolved": []
-          },
-          "rank": 8,
-          "directness_unknown": true
-        },
-        {
-          "name": "idna",
-          "version": "3.4",
-          "scope": "prod",
-          "direct": false,
-          "paths": [],
-          "path_count": 0,
-          "advisories": [
-            {
-              "id": "GHSA-jjg7-2v4v-x38h",
-              "ids": [
-                "CVE-2024-3651",
-                "GHSA-jjg7-2v4v-x38h",
-                "PYSEC-2024-60"
-              ],
-              "severity": "unknown",
-              "source": "pip-audit",
-              "enrichment": {
-                "aliases": [
-                  "CVE-2024-3651",
-                  "PYSEC-2024-60"
-                ],
-                "osv": {
-                  "id": "GHSA-jjg7-2v4v-x38h",
-                  "mechanism": {
-                    "text": "### Impact A specially crafted argument to the `idna.encode()` function could consume significant resources. This may lead to a denial-of-service. ### Patches The function has been refined to reject such strings without the associated resource consumption in version 3.7. ### Workarounds Domain names cannot exceed 253 characters in length, if this length limit is enforced prior to passing the domain to the `idna.encode()` function it should no longer consume significant resources. This is triggered by arbitrarily large inputs that would not occur in normal usage, but may be passed to the library assuming there is no preliminary input validation by the higher-level application. ### References * https://huntr.com/bounties/93d78d07-d791-4b39-a845-cbfabc44aadb",
-                    "source_field": "details"
-                  },
-                  "cwe": [
-                    "CWE-1333",
-                    "CWE-400"
-                  ],
-                  "severity": "MODERATE",
-                  "cvss": [
-                    {
-                      "version": "3.1",
-                      "base_score": 6.2,
-                      "severity": "medium",
-                      "vector": "CVSS:3.1/AV:L/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
-                      "source": "osv"
-                    },
-                    {
-                      "version": "4.0",
-                      "base_score": 6.9,
-                      "severity": "medium",
-                      "vector": "CVSS:4.0/AV:L/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N",
-                      "source": "osv"
-                    }
-                  ],
-                  "affected": [
-                    {
-                      "ecosystem": "PyPI",
-                      "package": "idna",
-                      "versions": [
-                        "0.1",
-                        "0.2",
-                        "0.3",
-                        "0.4",
-                        "0.5",
-                        "0.6",
-                        "0.7",
-                        "0.8",
-                        "0.9",
-                        "1.0",
-                        "1.1",
-                        "2.0",
-                        "2.1",
-                        "2.10",
-                        "2.2",
-                        "2.3",
-                        "2.4",
-                        "2.5",
-                        "2.6",
-                        "2.7",
-                        "2.8",
-                        "2.9",
-                        "3.0",
-                        "3.1",
-                        "3.2",
-                        "3.3",
-                        "3.4",
-                        "3.5",
-                        "3.6"
-                      ],
-                      "ranges": [
-                        {
-                          "type": "ECOSYSTEM",
-                          "events": [
-                            {
-                              "introduced": "0"
-                            },
-                            {
-                              "fixed": "3.7"
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ],
-                  "references": [
-                    {
-                      "url": "https://github.com/kjd/idna/security/advisories/GHSA-jjg7-2v4v-x38h",
-                      "type": "WEB"
-                    },
-                    {
-                      "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-3651",
-                      "type": "ADVISORY"
-                    },
-                    {
-                      "url": "https://github.com/kjd/idna/commit/1d365e17e10d72d0b7876316fc7b9ca0eebdd38d",
-                      "type": "WEB"
-                    },
-                    {
-                      "url": "https://github.com/kjd/idna",
-                      "type": "PACKAGE"
-                    },
-                    {
-                      "url": "https://github.com/pypa/advisory-database/tree/main/vulns/idna/PYSEC-2024-60.yaml",
-                      "type": "WEB"
-                    },
-                    {
-                      "url": "https://huntr.com/bounties/93d78d07-d791-4b39-a845-cbfabc44aadb",
-                      "type": "WEB"
-                    },
-                    {
-                      "url": "https://lists.debian.org/debian-lts-announce/2024/05/msg00006.html",
-                      "type": "WEB"
-                    },
-                    {
-                      "url": "https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/4YQUPYH3SVZ5GFF2CDQ55FCM575AZTF2",
-                      "type": "WEB"
-                    },
-                    {
-                      "url": "https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/F2S5E23N6E52S46KGNYTDFB75LOC4N4D",
-                      "type": "WEB"
-                    },
-                    {
-                      "url": "https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/S5IDLLD2IKSIVRBSLB34WTSYGLMWUFWF",
-                      "type": "WEB"
-                    },
-                    {
-                      "url": "https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/ULSC7HBJKXB3BZV367WM5BR6DFEC4Z43",
-                      "type": "WEB"
-                    }
-                  ]
-                },
-                "nvd": [
-                  {
-                    "cve": "CVE-2024-3651",
-                    "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-3651",
-                    "analysis_status": "Modified",
-                    "published": "2024-07-07T18:15:09.827",
-                    "last_modified": "2026-06-17T07:44:44.377",
-                    "mechanism": {
-                      "text": "A vulnerability was identified in the kjd/idna library, specifically within the `idna.encode()` function, affecting version 3.6. The issue arises from the function's handling of crafted input strings, which can lead to quadratic complexity and consequently, a denial of service condition. This vulnerability is triggered by a crafted input that causes the `idna.encode()` function to process the input with considerable computational load, significantly increasing the processing time in a quadratic manner relative to the input size.",
-                      "source_field": "descriptions[lang=en].value"
-                    },
-                    "cwe": [
-                      "CWE-1333"
-                    ],
-                    "cvss": [
-                      {
-                        "version": "3.1",
-                        "base_score": 7.5,
-                        "severity": "HIGH",
-                        "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
-                        "source": "nvd@nist.gov"
-                      },
-                      {
-                        "version": "3.0",
-                        "base_score": 6.2,
-                        "severity": "MEDIUM",
-                        "vector": "CVSS:3.0/AV:L/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
-                        "source": "security@huntr.dev"
-                      }
-                    ],
-                    "references": [
-                      {
-                        "url": "https://github.com/kjd/idna/commit/1d365e17e10d72d0b7876316fc7b9ca0eebdd38d",
-                        "tags": [
-                          "Patch"
-                        ]
-                      },
-                      {
-                        "url": "https://huntr.com/bounties/93d78d07-d791-4b39-a845-cbfabc44aadb",
-                        "tags": [
-                          "Exploit",
-                          "Patch"
-                        ]
-                      },
-                      {
-                        "url": "https://github.com/kjd/idna/commit/1d365e17e10d72d0b7876316fc7b9ca0eebdd38d",
-                        "tags": [
-                          "Patch"
-                        ]
-                      },
-                      {
-                        "url": "https://huntr.com/bounties/93d78d07-d791-4b39-a845-cbfabc44aadb",
-                        "tags": [
-                          "Exploit",
-                          "Patch"
-                        ]
-                      },
-                      {
-                        "url": "https://lists.debian.org/debian-lts-announce/2024/05/msg00006.html"
-                      },
-                      {
-                        "url": "https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/4YQUPYH3SVZ5GFF2CDQ55FCM575AZTF2/"
-                      },
-                      {
-                        "url": "https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/F2S5E23N6E52S46KGNYTDFB75LOC4N4D/"
-                      },
-                      {
-                        "url": "https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/S5IDLLD2IKSIVRBSLB34WTSYGLMWUFWF/"
-                      },
-                      {
-                        "url": "https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/ULSC7HBJKXB3BZV367WM5BR6DFEC4Z43/"
-                      }
-                    ]
-                  }
-                ],
-                "kev": [
-                  {
-                    "cve": "CVE-2024-3651",
-                    "listed": false,
-                    "catalog_version": "2026.12.11"
-                  }
-                ],
-                "epss": [
-                  {
-                    "cve": "CVE-2024-3651",
-                    "score": 0.0107,
-                    "percentile": 0.66412,
-                    "date": "2026-12-11"
-                  }
-                ],
-                "status": {
-                  "osv": "fetched",
-                  "nvd": "fetched",
-                  "kev": "fetched",
-                  "epss": "fetched"
-                },
-                "cve_status": [
-                  {
-                    "cve": "CVE-2024-3651",
-                    "nvd": "fetched",
-                    "kev": "fetched",
-                    "epss": "fetched"
-                  }
-                ]
-              },
-              "ordering": {
-                "score": 7.5,
-                "source": "nvd_cvss_3.1",
-                "band": "high"
-              },
-              "fix_versions": [
-                "3.7"
-              ]
-            },
-            {
-              "id": "GHSA-65pc-fj4g-8rjx",
-              "ids": [
-                "CVE-2026-45409",
-                "GHSA-65pc-fj4g-8rjx",
-                "PYSEC-2026-215"
-              ],
-              "severity": "unknown",
-              "source": "pip-audit",
-              "enrichment": {
-                "aliases": [
-                  "CVE-2026-45409",
-                  "PYSEC-2026-215"
-                ],
-                "osv": {
-                  "id": "GHSA-65pc-fj4g-8rjx",
-                  "mechanism": {
-                    "text": "This is the same issue as CVE-2024-3651, however the original remediation in 2024 was not a complete fix. Payloads such as `\"[local path]\" * N` or `\"[local path]\" * N + \"[local path]\"` utilize the `valid_contexto` function prior to length rejection, and for high values of `N` will take a long time to process. ### Impact A specially crafted argument to the `idna.encode()` function could consume significant resources. This may lead to a denial-of-service. ### Patches Starting in version 3.14, the function rejects long inputs as soon as practicable prior to any further processing to minimize resource consumption. In version 3.15, this approach was extended to lesser used alternate functions (i.e. per-label conversions and codec support). ### Workarounds Domain names cannot exceed 253 characters in length, if this length limit is enforced prior to passing the domain to the `idna.encode()` function it should no longer consume significant resources. This is triggered by arbitrarily large inp",
-                    "source_field": "details"
-                  },
-                  "cwe": [
-                    "CWE-1333"
-                  ],
-                  "severity": "MODERATE",
-                  "cvss": [
-                    {
-                      "version": "3.1",
-                      "base_score": 5.3,
-                      "severity": "medium",
-                      "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L",
-                      "source": "osv"
-                    },
-                    {
-                      "version": "4.0",
-                      "base_score": 6.9,
-                      "severity": "medium",
-                      "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N",
-                      "source": "osv"
-                    }
-                  ],
-                  "affected": [
-                    {
-                      "ecosystem": "PyPI",
-                      "package": "idna",
-                      "versions": [
-                        "0.1",
-                        "0.2",
-                        "0.3",
-                        "0.4",
-                        "0.5",
-                        "0.6",
-                        "0.7",
-                        "0.8",
-                        "0.9",
-                        "1.0",
-                        "1.1",
-                        "2.0",
-                        "2.1",
-                        "2.10",
-                        "2.2",
-                        "2.3",
-                        "2.4",
-                        "2.5",
-                        "2.6",
-                        "2.7",
-                        "2.8",
-                        "2.9",
-                        "3.0",
-                        "3.1",
-                        "3.10",
-                        "3.11",
-                        "3.12",
-                        "3.13",
-                        "3.14",
-                        "3.2",
-                        "3.3",
-                        "3.4",
-                        "3.5",
-                        "3.6",
-                        "3.7",
-                        "3.8",
-                        "3.9"
-                      ],
-                      "ranges": [
-                        {
-                          "type": "ECOSYSTEM",
-                          "events": [
-                            {
-                              "introduced": "0"
-                            },
-                            {
-                              "fixed": "3.15"
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ],
-                  "references": [
-                    {
-                      "url": "https://github.com/kjd/idna/security/advisories/GHSA-65pc-fj4g-8rjx",
-                      "type": "WEB"
-                    },
-                    {
-                      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-45409",
-                      "type": "ADVISORY"
-                    },
-                    {
-                      "url": "https://github.com/kjd/idna",
-                      "type": "PACKAGE"
-                    },
-                    {
-                      "url": "https://github.com/pypa/advisory-database/tree/main/vulns/idna/PYSEC-2026-215.yaml",
-                      "type": "WEB"
-                    }
-                  ]
-                },
-                "nvd": [
-                  {
-                    "cve": "CVE-2026-45409",
-                    "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-45409",
-                    "analysis_status": "Analyzed",
-                    "published": "2026-06-05T23:16:43.343",
-                    "last_modified": "2026-07-23T07:10:00.113",
-                    "mechanism": {
-                      "text": "Internationalized Domain Names in Applications (IDNA) for Python provides support for Internationalized Domain Names in Applications (IDNA) and Unicode IDNA Compatibility Processing. In versions prior to 3.15, payloads such as `\"[local path]\" * N` or `\"[local path]\" * N + \"[local path]\"` utilize the `valid_contexto` function prior to length rejection, and for high values of `N` will take a long time to process. This is the same issue as CVE-2024-3651, however the original remediation in 2024 was not a complete fix. A specially crafted argument to the `idna.encode()` function could consume significant resources. This may lead to a denial-of-service. Starting in version 3.14, the function rejects long inputs as soon as practicable prior to any further processing to minimize resource consumption. In version 3.15, this approach was extended to lesser used alternate functions (i.e. per-label conversions and codec support). A workaround is available. Domain names cannot exceed 253 characters",
-                      "source_field": "descriptions[lang=en].value"
-                    },
-                    "cwe": [
-                      "CWE-1333"
-                    ],
-                    "cvss": [
-                      {
-                        "version": "3.1",
-                        "base_score": 5.3,
-                        "severity": "MEDIUM",
-                        "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L",
-                        "source": "nvd@nist.gov"
-                      },
-                      {
-                        "version": "4.0",
-                        "base_score": 6.9,
-                        "severity": "MEDIUM",
-                        "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N/E:X/CR:X/IR:X/AR:X/MAV:X/MAC:X/MAT:X/MPR:X/MUI:X/MVC:X/MVI:X/MVA:X/MSC:X/MSI:X/MSA:X/S:X/AU:X/R:X/V:X/RE:X/U:X",
-                        "source": "security-advisories@github.com"
-                      }
-                    ],
-                    "references": [
-                      {
-                        "url": "https://github.com/kjd/idna/security/advisories/GHSA-65pc-fj4g-8rjx",
-                        "tags": [
-                          "Mitigation",
-                          "Vendor Advisory"
-                        ]
-                      }
-                    ]
-                  }
-                ],
-                "kev": [
-                  {
-                    "cve": "CVE-2026-45409",
-                    "listed": false,
-                    "catalog_version": "2026.12.11"
-                  }
-                ],
-                "epss": [
-                  {
-                    "cve": "CVE-2026-45409",
-                    "score": 0.00359,
-                    "percentile": 0.31668,
-                    "date": "2026-12-11"
-                  }
-                ],
-                "status": {
-                  "osv": "fetched",
-                  "nvd": "fetched",
-                  "kev": "fetched",
-                  "epss": "fetched"
-                },
-                "cve_status": [
-                  {
-                    "cve": "CVE-2026-45409",
-                    "nvd": "fetched",
-                    "kev": "fetched",
-                    "epss": "fetched"
-                  }
-                ]
-              },
-              "ordering": {
-                "score": 5.3,
-                "source": "nvd_cvss_3.1",
-                "band": "medium"
-              },
-              "fix_versions": [
-                "3.15"
-              ]
-            }
-          ],
-          "fix": {
-            "available": true,
-            "package": "idna",
-            "target": "3.15",
-            "change": "minor",
             "source": "tool",
             "unresolved": []
           },
@@ -12529,15 +12529,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-48802",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-48802",
                     "score": 0.00318,
-                    "percentile": 0.2656,
-                    "date": "2026-12-11"
+                    "percentile": 0.26314,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -12809,15 +12809,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-48809",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-48809",
                     "score": 0.00279,
-                    "percentile": 0.2159,
-                    "date": "2026-12-11"
+                    "percentile": 0.2133,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -13073,15 +13073,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-48804",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-48804",
                     "score": 0.00279,
-                    "percentile": 0.21591,
-                    "date": "2026-12-11"
+                    "percentile": 0.2133,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -13315,15 +13315,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2025-61765",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2025-61765",
                     "score": 0.00512,
-                    "percentile": 0.45321,
-                    "date": "2026-12-11"
+                    "percentile": 0.45176,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -13681,15 +13681,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2025-71176",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2025-71176",
                     "score": 0.00154,
-                    "percentile": 0.04584,
-                    "date": "2026-12-11"
+                    "percentile": 0.04471,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -14005,15 +14005,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2023-32681",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2023-32681",
-                    "score": 0.02625,
-                    "percentile": 0.86247,
-                    "date": "2026-12-11"
+                    "score": 0.02974,
+                    "percentile": 0.87973,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -14337,15 +14337,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2024-35195",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2024-35195",
-                    "score": 0.00314,
-                    "percentile": 0.26103,
-                    "date": "2026-12-11"
+                    "score": 0.0034,
+                    "percentile": 0.29112,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -14662,15 +14662,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2026-25645",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-25645",
-                    "score": 0.0027,
-                    "percentile": 0.20228,
-                    "date": "2026-12-11"
+                    "score": 0.00301,
+                    "percentile": 0.24207,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -15030,15 +15030,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   {
                     "cve": "CVE-2024-47081",
                     "listed": false,
-                    "catalog_version": "2026.12.11"
+                    "catalog_version": "2026.12.18"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2024-47081",
-                    "score": 0.00719,
-                    "percentile": 0.55602,
-                    "date": "2026-12-11"
+                    "score": 0.0104,
+                    "percentile": 0.65715,
+                    "date": "2026-12-20"
                   }
                 ],
                 "status": {
@@ -15096,7 +15096,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           },
           "output": {
             "path": "raw/projects/1/python/1/stdout.json",
-            "sha256": "2f74731a393a9a76eeb4976dfb5fe71383aaf7d4efae476570e26f1d1361923f",
+            "sha256": "4c732fa00ad5c050469dbc22e3c2b73e1b71d6b990380cb0afb76a9adb52c51c",
             "scope": "prod"
           }
         }
@@ -15124,7 +15124,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
       "offline": false,
       "max_age": "24h0m0s",
       "remediation_facts": true,
-      "inspect_artifacts": false,
+      "inspect_artifacts": true,
       "min_release_age": "24h0m0s",
       "package_freshness": false,
       "package_freshness_include": [],
@@ -15137,7 +15137,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
       "--offline=false",
       "--max-age=24h0m0s",
       "--remediation-facts=true",
-      "--inspect-artifacts=false",
+      "--inspect-artifacts=true",
       "--min-release-age=24h0m0s",
       "--package-freshness=false",
       "--timeout=5m0s",
@@ -15145,8 +15145,8 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
     ],
     "build": {
       "audit_version": "dev",
-      "vcs_revision": "619517b999c53fede09567b2dc80b9807f05a809",
-      "vcs_modified": true
+      "vcs_revision": "1ccfef2ef816a46c7e7322e59d72ae18d1c43a8d",
+      "vcs_modified": false
     },
     "tools": [
       {
@@ -15205,7 +15205,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
   },
   "remediation": {
     "path": "remediation.json",
-    "sha256": "49d168221b42c93db71b6c8f587d91e09b8297ddb17472f666effdb826c01c1d",
+    "sha256": "60c848162f5f36b3a5fb8fbb8f48a9265e2a513c132788428344f69571890038",
     "schema": "zazzles.audit.remediation/v1",
     "projects": [
       {
@@ -15220,7 +15220,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
     ]
   },
   "platform": {
-    "as_of": "2026-12-12",
+    "as_of": "2026-12-20",
     "table_sha256": "065f194574da55fadd48dfa978136396ff4a17b2bf7907c54f513ae230015b2e",
     "images": [
       {
@@ -15251,6 +15251,210 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
     "drivers": [],
     "services": [],
     "compatibility": []
+  },
+  "runtimes": {
+    "algorithm": "audit-lifecycle-1",
+    "assessed_at": "2026-12-20T22:47:30.919928Z",
+    "schedule": {
+      "id": "runtime-schedules-2026-12-12",
+      "sha256": "384816344297bf10800d3cca575a7d2da223dbb5defd30da6a2a3a33ebd985a2",
+      "retrieved": "2026-12-12",
+      "age_days": 8
+    },
+    "summary": [
+      {
+        "project": ".",
+        "ecosystem": "python",
+        "runtime": "python",
+        "environment": "project",
+        "context": "",
+        "status": "unknown",
+        "reasons": [
+          "no_declaration"
+        ],
+        "governing": "none",
+        "lines": [],
+        "listed": [],
+        "conflict": false,
+        "declarations": [],
+        "limits": []
+      },
+      {
+        "project": ".",
+        "ecosystem": "python",
+        "runtime": "python",
+        "environment": "ci",
+        "context": ".github/workflows/test.yaml#test",
+        "status": "eol",
+        "reasons": [],
+        "governing": "exact",
+        "lines": [
+          {
+            "line": "3.6",
+            "status": "eol",
+            "end": "2021-12-23",
+            "precision": "day",
+            "provisional": false
+          },
+          {
+            "line": "3.7",
+            "status": "eol",
+            "end": "2023-06-27",
+            "precision": "day",
+            "provisional": false
+          },
+          {
+            "line": "3.8",
+            "status": "eol",
+            "end": "2024-10-07",
+            "precision": "day",
+            "provisional": false
+          },
+          {
+            "line": "3.9",
+            "status": "eol",
+            "end": "2025-10-31",
+            "precision": "day",
+            "provisional": false
+          },
+          {
+            "line": "3.10",
+            "status": "eol",
+            "end": "2026-10-01",
+            "precision": "day",
+            "provisional": false
+          }
+        ],
+        "listed": [],
+        "conflict": false,
+        "suggested": "3.15",
+        "suggested_end": "2031-10",
+        "suggested_reason": "newest_maintained",
+        "fallback": "3.12",
+        "fallback_end": "2028-10",
+        "declarations": [
+          "rd:c898a553cca9b92e74f297928cd049e2f2c2836e72c1fe0d9de4a34404965ed1"
+        ],
+        "limits": []
+      },
+      {
+        "project": ".",
+        "ecosystem": "python",
+        "runtime": "python",
+        "environment": "runtime",
+        "context": "Dockerfile",
+        "status": "eol",
+        "reasons": [],
+        "governing": "exact",
+        "lines": [
+          {
+            "line": "3.10",
+            "status": "eol",
+            "end": "2026-10-01",
+            "precision": "day",
+            "provisional": false
+          }
+        ],
+        "listed": [],
+        "conflict": false,
+        "suggested": "3.15",
+        "suggested_end": "2031-10",
+        "suggested_reason": "newest_maintained",
+        "fallback": "3.12",
+        "fallback_end": "2028-10",
+        "declarations": [
+          "rd:f96d6f99d71830df61deccb20fb3d3a40c34569640dc7f83d9704f9855498f3a"
+        ],
+        "limits": []
+      },
+      {
+        "project": ".",
+        "ecosystem": "python",
+        "runtime": "python",
+        "environment": "audit_tool",
+        "context": "",
+        "status": "unknown",
+        "reasons": [
+          "detector_interpreter"
+        ],
+        "governing": "none",
+        "lines": [],
+        "listed": [
+          {
+            "line": "3.12",
+            "kind": "exact"
+          }
+        ],
+        "conflict": false,
+        "declarations": [
+          "rd:aeba02779cfd96c4de8093d7db4cc6f946444ee39c473c827c19785d1ef87881"
+        ],
+        "limits": []
+      }
+    ],
+    "declarations": [
+      {
+        "id": "rd:c898a553cca9b92e74f297928cd049e2f2c2836e72c1fe0d9de4a34404965ed1",
+        "project": ".",
+        "runtime": "python",
+        "source": "setup_python",
+        "file": ".github/workflows/test.yaml",
+        "line": 36,
+        "field": "with.python-version",
+        "environment": "ci",
+        "context": ".github/workflows/test.yaml#test",
+        "binding": "indirect",
+        "declaration": "${{ matrix.pyver }}",
+        "kind": "line",
+        "normalized": [
+          "3.6",
+          "3.7",
+          "3.8",
+          "3.9",
+          "3.10"
+        ],
+        "limits": []
+      },
+      {
+        "id": "rd:f96d6f99d71830df61deccb20fb3d3a40c34569640dc7f83d9704f9855498f3a",
+        "project": ".",
+        "runtime": "python",
+        "source": "container_stage",
+        "file": "Dockerfile",
+        "line": 1,
+        "field": "FROM",
+        "environment": "runtime",
+        "context": "Dockerfile",
+        "stage_role": "final",
+        "server_role": "none",
+        "binding": "direct",
+        "declaration": "python:3.10",
+        "kind": "line",
+        "normalized": [
+          "3.10"
+        ],
+        "ref": "img:image-760245417bd0d191",
+        "limits": []
+      },
+      {
+        "id": "rd:aeba02779cfd96c4de8093d7db4cc6f946444ee39c473c827c19785d1ef87881",
+        "project": ".",
+        "runtime": "python",
+        "source": "detector_interpreter",
+        "file": "",
+        "field": "python_markers.version",
+        "environment": "audit_tool",
+        "context": "",
+        "binding": "detector",
+        "declaration": "3.12.16",
+        "kind": "exact",
+        "normalized": [
+          "3.12"
+        ],
+        "limits": []
+      }
+    ],
+    "limits": []
   }
 }</pre>
 </main>

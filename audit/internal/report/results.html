@@ -67,7 +67,7 @@
 <span class="bands"><span>Severity by instance</span>{{with .Clears.ByBand}}<b class="critical">Critical {{index . "critical"}}</b><b class="high">High {{index . "high"}}</b><b class="moderate">Moderate {{index . "moderate"}}</b><b class="low">Low {{index . "low"}}</b>{{end}}</span>
 <b>{{quantity .Clears.Copies "clear"}}</b>{{if .Refactor}}<em>Refactor likely</em>{{else}}<small>Check compatibility</small>{{end}}</summary>
 <h4>Why this step</h4><p>{{if eq .Phase 1}}Refresh within the declared ranges.{{else if eq .Phase 3}}Review the selected overrides together.{{else}}Review the proposed {{.Action.Class}} change.{{end}} · {{.Affected.Copies}} affected · {{with .StandaloneClears}}{{quantity . "standalone clear"}} · {{end}}{{quantity .Clears.Copies "additional clear"}} · {{quantity (len .Related) "related advisory ID"}} · {{.Leaves.Copies}} remaining for this dependency · {{.OpenAfter}} open in project after step</p>
-{{range .Requires}}Prerequisite <a href="#{{.Anchor}}">{{.Label}}</a> {{end}}
+{{range .Requires}} Prerequisite <a href="#{{.Anchor}}">{{.Label}}</a>{{end}}
 {{with .CodeChange}}<p>{{join .Reasons ", "}}{{if .Crosses}} · boundaries {{join .Crosses ", "}}{{end}}</p>{{else}}<p>Further compatibility rationale unavailable.</p>{{end}}
 {{if .Refactor}}<details><summary>Remediation agent handoff</summary>
 <p>Check {{.Title}} compatibility and affected callers. If a refactor is needed, document the migration and rollback in <code>.zazzles/specs/</code>, review the plan and establish test coverage before editing. Verify behavior and resolved versions afterward. This estimate remains unverified.</p></details>{{end}}

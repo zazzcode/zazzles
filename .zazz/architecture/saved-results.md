@@ -78,7 +78,7 @@ survives edits, and no baseline built on one.
 3. **The relations** (`ValidateSaved`, `analysis/saved.go`): unique IDs, one finding for each use, the same entry and invocation
    on both, groups and claim links that point both ways, control indexes in range, spans and file hashes that fit, reuse of an
    answer only from an equal request, and the strategy and shared code rules.
-4. **The meaning of statuses** (`validateSavedResult` in `saved.go`, with `saved_protection.go`): a Confirmed result needs a matching completed
+4. **The meaning of statuses** (`validateSavedResult` in `saved.go`, with `saved_protection.go`): a Confirmed vulnerability needs a matching completed
    assessment without blockers. A Protected result needs its answers, its recorded controls and its roles.
 5. **The groups** (`ValidateSavedGroups`, `report/saved.go`): each member fits its group, and a fresh presentation would not show
    a Protected that the evidence does not support.
@@ -322,6 +322,12 @@ Labels for users are in the [glossary](../../docs/scan/glossary.md) and in
   then the entries. All four tables share one grid of eleven tracks, `--grid` in `:root`: three identity cells, the six outcomes in
   column order, a reach cell and the categories. The reach cell is "Entries behind it"
   in the first two and "Shown elsewhere" in the entry tables. Every color is a variable in `:root` (`TestSettingsPalette`).
+- **Two words for a result.** A column head, a count, a pill and the record line use `Column()` (Vulnerable, Exposed); one result
+  uses `Words()` (Confirmed vulnerability, Confirmed data exposure). Both come from `internal/scanmeaning`; `labels_test.go`
+  refuses "Confirmed" alone in what a person reads.
+- **Order of the page.** Figures, the record line, whole-report totals, coverage and limitations (closed), the note on the
+  six results, Start here, Settings, Shared code and middleware, the entries, Evidence with the run settings (closed). Print shows
+  the content of both closed parts.
 - **Figures count problems.** The five figures at the top and every result column count problems, each
   once, at their home, by worst outcome; they sum per part (`TestHomeTotalsAddUpPage`). An entry row counts its own problems and
   its "Shown elsewhere" problems apart.
@@ -335,10 +341,11 @@ The entry labels of all views come from `report/entries.go` ([presentation of en
 
 | In the report | In SARIF |
 | --- | --- |
-| Finding | `fail`, level `warning`, also for poor practice |
+| Confirmed vulnerability, Confirmed data exposure | `fail`, level `error` |
+| Poor practice | `fail`, level `warning` |
 | Review | `review`, level `note` |
 | Protected | `pass`, level `none`. It holds for the named claim only |
-| Not Applicable | `notApplicable`, level `none` |
+| Not applicable | `notApplicable`, level `none` |
 | Kind or check | A rule with ID, CWE and help (`ruleIdentity`) |
 | Problem | One result, represented by its worst record (`OutcomeOf`, then finding ID); every record in `scan.members` with its entry, use, finding, status and rule, and `assessmentStatus` when its assessment did not complete; `scan.home`, and `scan.cardId` or `scan.ownerEntryId` and `scan.directEntryId` |
 | Operation | The primary location; registration, handler, schema, the other members' entries and up to five shared places are related locations |

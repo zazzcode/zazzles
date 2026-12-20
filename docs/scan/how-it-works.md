@@ -11,7 +11,7 @@ checks the entry, the record and the gaps that the page names.
 | 1 | Scanner | Finds the **dangerous calls**, such as a database query or a command, and the **entries**: routes, and functions that something outside the project calls |
 | 2 | Scanner | Follows the values of each call back to its entry and collects the code in between. What it could not read, it names as a **gap** |
 | 3 | Decision model | Answers closed questions about that code, for example whether the caller can change what the command does |
-| 4 | Scanner | Checks the answers against the code and sets the result: Confirmed, Poor practice, Review, Protected or Not Applicable |
+| 4 | Scanner | Checks the answers against the code and sets the result: Confirmed vulnerability, Confirmed data exposure, Poor practice, Review, Protected or Not applicable |
 
 Nothing is run, and no package of yours is installed or loaded. Without a decision model you get steps 1 and 2, and what the scanner's own
 rules settle ([decision models](decision-models.md#what-a-decision-model-does)).
@@ -33,7 +33,7 @@ app.get('/files', (req, res) => {
    `req.query` is set by the caller.
 3. **Questions to the model:** can text from the request change the shell syntax of this command? Does a check on the way stop it? Here,
    nothing stops it.
-4. **Result:** Confirmed command injection, with the line of the route, the line of the call and the way between them.
+4. **Result:** Confirmed vulnerability, command injection, with the line of the route, the line of the call and the way between them.
 
 With `execFile('ls', ['--', folder])` and a check of `folder` against a fixed list that ends the request when it fails, the answers change,
 and the result can be Protected: the scanner read everything between the entry and the call.
@@ -62,7 +62,7 @@ another file ([values of a route](analysis/node-inputs.md#values-of-a-route)), a
 
 When no reader knows the framework, the entry has the gap `framework_unknown`. Each parameter of the function then counts as data from
 outside, and the code that runs before the function, such as a login or a check of the body, was not read. Such a record is sent to the
-model, an unsafe answer can be Confirmed, and the result is never Protected ([why](#why-a-gap-means-never-protected)).
+model, an unsafe answer can be a Confirmed vulnerability, and the result is never Protected ([why](#why-a-gap-means-never-protected)).
 
 ### The function that nobody calls
 
@@ -474,13 +474,13 @@ function, its class or its file. A command started by its name, such as `call_co
 
 | Answer | Example | Result of an unsafe call |
 |---|---|---|
-| `outside` | a request, a message, a job with user data, a tool for an AI model | Confirmed |
-| `operator`: only the person who runs the program | the arguments of a command line tool, a migration | Not Applicable, "Not reachable from outside" |
-| `project_code_only`: only the project, with fixed values | a helper for a nightly job with a fixed folder | Not Applicable, "Not reachable from outside" |
+| `outside` | a request, a message, a job with user data, a tool for an AI model | Confirmed vulnerability |
+| `operator`: only the person who runs the program | the arguments of a command line tool, a migration | Not applicable, "Not reachable from outside" |
+| `project_code_only`: only the project, with fixed values | a helper for a nightly job with a fixed folder | Not applicable, "Not reachable from outside" |
 | `cannot_tell` | nothing shows how it is called | Review |
 
 An unsure answer counts as `cannot_tell`: one with a probability below 0.50, a closing answer that gives `outside` more than 0.25, and a
-closing answer when calls of the function were left out. Without a model the record stays in Review. Not Applicable keeps the reason, so a
+closing answer when calls of the function were left out. Without a model the record stays in Review. Not applicable keeps the reason, so a
 wrong answer can be seen. It applies only to weaknesses whose harm needs a value from outside, such as an injection. An exposed `phpinfo()`
 page keeps its result whoever calls it ([saved fields](findings-schema.md#a-function-that-the-project-does-not-call)).
 
@@ -488,11 +488,12 @@ page keeps its result whoever calls it ([saved fields](findings-schema.md#a-func
 
 | Result | When |
 |---|---|
-| Confirmed | A value from outside reaches the dangerous call, the answers say that nothing stops it, and they agree with the code |
+| Confirmed vulnerability | A value from outside reaches the dangerous call, the answers say that nothing stops it, and they agree with the code |
+| Confirmed data exposure | Sensitive data reaches a place or a person that should not get it. This build reads this result and does not give it yet |
 | Poor practice | A weak construction, from a scanner rule or from the answers, such as SQL text built from a request value |
 | Review | Something stays open: the model could not tell, the answers contradict each other or the code, the evidence was too large, or no model ran |
 | Protected | The answers name a protection, the scanner has the evidence for it, and everything between the entry and the call was read |
-| Not Applicable | The question does not arise here, for example because only the operator sets the value |
+| Not applicable | The question does not arise here, for example because only the operator sets the value |
 
 A question that stays open becomes Review, never a safe result. Real weaknesses can be in Review ([what Review means for
 you](interpreting-results.md#what-review-means-for-you)).
@@ -502,7 +503,7 @@ you](interpreting-results.md#what-review-means-for-you)).
 Protected says that every way from the entry to the call is safe. A gap says that part of that way was not read: the code before the handler
 of an unknown framework (`framework_unknown`), a wrapper around it (`unresolved_wrapper`), the caller of a function
 (`function_origin_unread`) or the inside of a package (`operation_from_name`). A login, a check or a change of the value could be there, or
-be missing. So such a record is sent to the model, an unsafe answer can be Confirmed because the model saw the unsafe code, and a safe
+be missing. So such a record is sent to the model, an unsafe answer can be a Confirmed vulnerability because the model saw the unsafe code, and a safe
 answer gives Review.
 
 ## What is not found

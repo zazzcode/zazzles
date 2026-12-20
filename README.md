@@ -219,10 +219,12 @@ your source. Exit status 0 means that the scan ran, not that the application is 
 
 | Result | What it says | What to do |
 | --- | --- | --- |
-| Findings | The source supports a vulnerability or a poor practice | Repair it and check the repair with a test |
+| Confirmed vulnerability | The source establishes a weakness that an attacker can use | Repair it and check the repair with a test |
+| Confirmed data exposure | The code sends sensitive data to a place or a person that should not get it | Stop the disclosure and check the repair with a test |
+| Poor practice | The construction is weak; its effect on security is not shown | Repair it and check the repair with a test |
 | Review | Neither a problem nor a protection is established | Answer the open question that the record names |
 | Protected | A control covers this operation for the named weakness | Keep the control |
-| Not Applicable | The named weakness does not apply to this operation | Nothing for this weakness |
+| Not applicable | The named weakness does not apply to this operation | Nothing for this weakness |
 
 Each result holds for one weakness at one operation, not for the whole entry or application. Put findings
 in order by impact, exposure and existing controls: the report has no severity. A shorter list after a

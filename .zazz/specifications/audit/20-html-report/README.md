@@ -1,13 +1,13 @@
 # Audit 20 — Dependency Audit HTML reports
 
-**Draft for owner review · 2026-12-19.** This is the Audit delivery of
-[project detail views, V6](../../report-detail-views.md#acceptance). Branch `audit-report-views`
-starts from updated `stage` after V1–V5 land. A separate [freshness proposal](#default-package-freshness)
+**Implementation contract · 2026-12-20.** This is the Audit delivery of
+[project detail views, V6](../../report-detail-views.md#acceptance). Audit runs independently of the parallel Scan session. A separate [freshness proposal](#default-package-freshness)
 changes collection for future runs.
 
 | Branch | Base | Estimated counted files | Boundary |
 | --- | --- | ---: | --- |
-| `audit-report-views` | `stage` after V1–V5 | 26–30 | V6 plus A20.1–A20.10. Render recorded evidence, including missing freshness. Collection remains opt-in. |
+| `audit-view-foundation` | `stage` | 7 | Shared settings reader and offline presentation controls. Run the component tests. No product changes until adoption. |
+| `audit-report-views` | `audit-view-foundation` | 26–30 | V6 plus A20.1–A20.10. Render recorded evidence, including missing freshness. Collection remains opt-in. |
 | `audit-freshness-default` | Updated `stage` after Audit views | 12–18 | F1–F4. Default on for new assessments. Preserve offline and replay boundaries. |
 
 Open the [interactive Juice Shop mockup](juice-shop-audit.html) beside the
@@ -454,11 +454,12 @@ Verify the grouped links also reach the correct override sets, root #18 and fron
 
 ## 6. Implementation and verification
 
-Start V6 in a separate session after [V1–V5](../../report-detail-views.md#acceptance) land.
-Verify the shared reader, installer and components on updated `stage` before branching.
+Implement V6 independently. The parallel [V1–V5](../../report-detail-views.md#acceptance) session owns
+Scan, the logging consumer and the installer. Reconcile shared packages at integration and verify
+both products and the installed settings together before recommending an owner setting change.
 
 Write failing tests first. Use the [implementation plan](../../../project/implementation-plan.md)
-and the following sequence in one reporting PR after shared components land.
+and the following sequence in the Audit reporting layer.
 
 | Step | Paths and deliverable |
 | --- | --- |
@@ -484,3 +485,17 @@ and the following sequence in one reporting PR after shared components land.
 Run `go test -count=1 ./audit/cli ./audit/internal/report` and the shared component tests.
 Record fixture identities, commands, results and any unverified cases. A successful mockup review
 does not satisfy V6. Verify the generated reports against the same evidence before claiming parity.
+
+## Implementation And Review Change Log
+
+### 2026-12-20 08:00 EST — Independent Audit delivery
+
+**Source.** Owner direction to run Audit and Scan concurrently.
+
+**Changed sections.** The branch table and [implementation sequence](#6-implementation-and-verification).
+
+**Rationale and summary.** Shared code is absent from the integration base. Isolate the minimum
+reader and controls in a lower branch and keep Audit adoption in its own review.
+
+**Verification impact.** Run fixture and browser checks independently. Cross-product and installer
+parity require the parallel changes at integration.

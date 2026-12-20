@@ -580,7 +580,10 @@ empty otherwise, even when a `failed` assessment holds answers.
   `path_group` with that group's `group_key`. The record's status combines
   every group, while the rows show that one group's answers.
 - `status_from_assessment` is false when a scanner rule set the status, for
-  example a poor-practice finding. Then the answers did not set it.
+  example a poor-practice finding. Then the answers did not set it. For a
+  `confirmed_data_exposure` it is true when the model's completed
+  confirmation or poor practice is the basis of the exposure, and false when
+  only a scanner rule proved it.
 - `meaning` says what the model claimed by choosing the answer, and
   `runner_up.meaning` what the next choice would have claimed. The text
   comes from a catalog built into `remediate` from the scanner's question

@@ -4,6 +4,8 @@ import (
 	"cmp"
 	"slices"
 	"strings"
+
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 )
 
 // packetModelAnswer is one saved answer of the decision model with the
@@ -56,7 +58,7 @@ func packetAnswers(a assessment, status string) packetAnswerView {
 	if a.Status != "completed" {
 		return v
 	}
-	v.StatusFromAssessment = a.FindingStatus == status
+	v.StatusFromAssessment = scanmeaning.StatusFromAssessment(status, a.Status, a.FindingStatus, len(a.Blocking) > 0)
 	v.Version = nonempty(a.QuestionVersion)
 	if len(a.PathGroups) > 0 {
 		v.From.Source = "path_group"

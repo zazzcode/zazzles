@@ -418,7 +418,7 @@ func validateSavedResult(u CandidateUse, f Finding) error {
 		// The scanner alone decides which claim is a disclosure. The reader
 		// requires what a repair needs: the basis of a confirmed vulnerability
 		// or of a poor practice.
-		if !settled("confirmed_vulnerability") && !settled("poor_practice") && !savedDeterministicPractice(u) {
+		if !scanmeaning.StatusFromAssessment(f.Status, a.Status, a.FindingStatus, len(a.BlockingGaps) > 0) && !savedDeterministicPractice(u) {
 			return errors.New("status: a confirmed data exposure requires a completed confirmation or a recorded practice basis")
 		}
 	case "not_applicable":

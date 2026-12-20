@@ -66,7 +66,7 @@ func validSavedResult(u scanUse, f scanFinding, access *entryAccess) bool {
 		// The scanner alone decides which claim is a disclosure. The reader
 		// requires what a repair needs: the basis of a confirmed vulnerability
 		// or of a poor practice.
-		if !settled("confirmed_vulnerability") && !settled("poor_practice") && !savedPractice(u) {
+		if !scanmeaning.StatusFromAssessment(f.Status, a.Status, a.FindingStatus, len(a.Blocking) > 0) && !savedPractice(u) {
 			return false
 		}
 	case "not_applicable":

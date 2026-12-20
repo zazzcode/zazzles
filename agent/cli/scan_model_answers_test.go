@@ -152,6 +152,19 @@ func TestModelAnswersAgreeWithHTML(t *testing.T) {
 				a[n]["finding_status"], f[n]["status"], f[n]["record_type"] = "needs_evidence", "poor_practice", "finding"
 			}
 		}, func(l modelAnswerLine) bool { return len(l.rows) == 3 && l.statusFromAssessment == "false" }},
+		// 350: the saved confirmation is the basis of a judged exposure, so
+		// its answers set the status; a rule-proven exposure reads as the
+		// poor practice of a scanner rule does.
+		{"judged exposure", func(_, f []map[string]any) {
+			for n := range f {
+				f[n]["status"] = "confirmed_data_exposure"
+			}
+		}, func(l modelAnswerLine) bool { return len(l.rows) == 3 && l.statusFromAssessment == "true" }},
+		{"exposure by a scanner rule", func(a, f []map[string]any) {
+			for n := range f {
+				a[n]["finding_status"], f[n]["status"], f[n]["record_type"] = "needs_evidence", "confirmed_data_exposure", "finding"
+			}
+		}, func(l modelAnswerLine) bool { return len(l.rows) == 3 && l.statusFromAssessment == "false" }},
 		{"operation protocols", func(a, _ []map[string]any) {
 			a[0]["question_version"] = "document-operation-v3"
 			a[1]["question_version"] = "sql-text-operation-v1"
@@ -219,7 +232,7 @@ func restateSharedPlaces(report map[string]any) {
 	}
 	group := func(s string) string {
 		switch s {
-		case "confirmed_vulnerability", "poor_practice":
+		case "confirmed_vulnerability", "confirmed_data_exposure", "poor_practice":
 			return "findings"
 		case "needs_review", "needs_evidence", "supported_potential":
 			return "review"

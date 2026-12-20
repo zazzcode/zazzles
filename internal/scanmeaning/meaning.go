@@ -45,6 +45,13 @@ const (
 	recordProtection = "protection"
 )
 
+// The final statuses that ask for a repair.
+const (
+	statusConfirmed    = "confirmed_vulnerability"
+	statusExposure     = "confirmed_data_exposure"
+	statusPoorPractice = "poor_practice"
+)
+
 // finalStatuses is the closed list of final statuses, in the order a review
 // lists them, each with its outcome and the record type that belongs to it.
 var finalStatuses = []struct {
@@ -52,9 +59,9 @@ var finalStatuses = []struct {
 	outcome    Outcome
 	recordType string
 }{
-	{"confirmed_vulnerability", OutcomeConfirmed, recordFinding},
-	{"confirmed_data_exposure", OutcomeExposed, recordFinding},
-	{"poor_practice", OutcomePoorPractice, recordFinding},
+	{statusConfirmed, OutcomeConfirmed, recordFinding},
+	{statusExposure, OutcomeExposed, recordFinding},
+	{statusPoorPractice, OutcomePoorPractice, recordFinding},
 	{"needs_review", OutcomeReview, recordAnalysis},
 	{"needs_evidence", OutcomeReview, recordAnalysis},
 	{"supported_potential", OutcomeReview, recordAnalysis},
@@ -94,6 +101,26 @@ func ValidRecord(recordType, status string) bool {
 func RepairStatus(status string) bool {
 	o, _, ok := FinalStatus(status)
 	return ok && o.Repair()
+}
+
+// StatusFromAssessment reports whether the completed assessment of a record
+// is the basis of its final status, so the model's answers set it. That
+// holds when the assessment says the same status. A confirmed data exposure
+// is no word of an assessment: the scanner alone decides which claim is a
+// disclosure, so its basis is a completed assessment that established a
+// confirmed vulnerability or a poor practice without a blocking gap.
+// Otherwise a scanner rule set the status: an exposure then holds only by
+// the recorded support of that rule, which each reader checks on its own
+// records. assessmentState and assessmentStatus are the saved status and
+// finding_status of the assessment; blocked says that it has a blocking gap.
+func StatusFromAssessment(status, assessmentState, assessmentStatus string, blocked bool) bool {
+	if assessmentState != "completed" {
+		return false
+	}
+	if assessmentStatus == status {
+		return true
+	}
+	return status == statusExposure && !blocked && (assessmentStatus == statusConfirmed || assessmentStatus == statusPoorPractice)
 }
 
 // OutcomeOf is the outcome of a record by its saved record_type and status.

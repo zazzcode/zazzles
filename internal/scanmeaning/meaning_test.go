@@ -169,6 +169,40 @@ func TestOutcomeNotOrdinal(t *testing.T) {
 	}
 }
 
+// TestStatusFromAssessment: the answers of a completed assessment set a
+// status that the assessment says itself, and a confirmed data exposure when
+// the assessment established a confirmed vulnerability or a poor practice
+// without a blocking gap. A scanner rule set every other status.
+func TestStatusFromAssessment(t *testing.T) {
+	const exposure = "confirmed_data_exposure"
+	for _, tc := range []struct {
+		status, state, said string
+		blocked, want       bool
+	}{
+		{exposure, "completed", "confirmed_vulnerability", false, true},
+		{exposure, "completed", "poor_practice", false, true},
+		{exposure, "completed", "confirmed_vulnerability", true, false},
+		{exposure, "completed", "poor_practice", true, false},
+		// Only the recorded support of a scanner rule can hold these.
+		{exposure, "completed", "needs_evidence", false, false},
+		{exposure, "completed", "supported_potential", false, false},
+		{exposure, "completed", "protected_for_claim", false, false},
+		{exposure, "not_run", "", false, false},
+		{exposure, "failed", "confirmed_vulnerability", false, false},
+		// Equal words, as before the sixth outcome; a blocking gap does not
+		// change who set the status.
+		{"confirmed_vulnerability", "completed", "confirmed_vulnerability", false, true},
+		{"needs_evidence", "completed", "needs_evidence", true, true},
+		{"poor_practice", "completed", "needs_evidence", false, false},
+		{"poor_practice", "completed", "confirmed_vulnerability", false, false},
+		{"needs_evidence", "failed", "needs_evidence", false, false},
+	} {
+		if got := StatusFromAssessment(tc.status, tc.state, tc.said, tc.blocked); got != tc.want {
+			t.Errorf("%q beside a %q assessment that says %q, blocked %v: %v", tc.status, tc.state, tc.said, tc.blocked, got)
+		}
+	}
+}
+
 func TestPrimaryType(t *testing.T) {
 	for _, tc := range []struct {
 		types      []string

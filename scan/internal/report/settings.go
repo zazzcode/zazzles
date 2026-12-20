@@ -65,7 +65,7 @@ func settingPills(r *analysis.AnalysisReport, records []int) []settingPill {
 	var out []settingPill
 	for _, o := range scanmeaning.Outcomes() {
 		if counts[o] > 0 {
-			out = append(out, settingPill{outcomeStatus(o), o.Words() + ": " + plural(counts[o], "record")})
+			out = append(out, settingPill{outcomeStatus(o), o.Column() + ": " + plural(counts[o], "record")})
 		}
 	}
 	return out

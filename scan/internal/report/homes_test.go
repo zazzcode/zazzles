@@ -184,7 +184,7 @@ func TestExposureOnPage(t *testing.T) {
 	if strings.Contains(card, "data-worst") {
 		t.Errorf("the card row holds data-worst: %s", card)
 	}
-	for _, want := range []string{"Exposed: 1 record", "status-confirmed_data_exposure", "Exposed · 1 route"} {
+	for _, want := range []string{"Exposed: 1 record", "status-confirmed_data_exposure", "Confirmed data exposure · 1 route"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("the page lacks %q", want)
 		}
@@ -206,7 +206,7 @@ func TestExposureOnPage(t *testing.T) {
 	for _, p := range settingPills(every, records) {
 		pills = append(pills, p.Status+" "+p.Label)
 	}
-	if want := []string{"confirmed_vulnerability Confirmed: 1 record", "confirmed_data_exposure Exposed: 1 record", "poor_practice Poor practice: 1 record",
+	if want := []string{"confirmed_vulnerability Vulnerable: 1 record", "confirmed_data_exposure Exposed: 1 record", "poor_practice Poor practice: 1 record",
 		"review Review: 3 records", "protected_for_claim Protected: 1 record", "not_applicable Not applicable: 1 record"}; !slices.Equal(pills, want) {
 		t.Errorf("the pills of a setting are %q", pills)
 	}
@@ -483,7 +483,7 @@ func TestHomeProtectedCallerPage(t *testing.T) {
 	if !strings.Contains(page, `data-label="call(lib/q.js)" data-vulnerable="1" data-exposed="0" data-poor-practice="0" data-review="0" data-protected="0"`) {
 		t.Fatalf("the query does not count once in Vulnerable")
 	}
-	for _, want := range []string{`<span class="pill s-confirmed_vulnerability">Confirmed · 1 route</span>`, `<span class="pill s-protected_for_claim">Protected · 1 route</span>`,
+	for _, want := range []string{`<span class="pill s-confirmed_vulnerability">Confirmed vulnerability · 1 route</span>`, `<span class="pill s-protected_for_claim">Protected · 1 route</span>`,
 		`<span class="pill s-protected_for_claim">Protected</span>`} {
 		if !strings.Contains(page, want) {
 			t.Errorf("page lacks %s", want)
@@ -585,9 +585,9 @@ window.location.hash = '#review-r2'; for (const f of listeners.hashchange) f();
 state('reveal');
 `)
 	want := []string{
-		`default {"g1":false,"g2":false,"p1":false,"p2":true,"g4":false,"count4":"2 records","status":"Showing 5 of 6 displayed groups. Not Applicable results are hidden. Whole-report totals include hidden results."}`,
-		`hide-protected {"g1":false,"g2":true,"p1":false,"p2":true,"g4":false,"count4":"1 of 2 records shown","status":"Showing 4 of 6 displayed groups. Showing open Vulnerable, Exposed, Poor practice and Review items. Protected and Not Applicable results are hidden. Whole-report totals include hidden results."}`,
-		`reveal {"g1":false,"g2":false,"p1":false,"p2":true,"g4":false,"count4":"2 records","status":"Showing 5 of 6 displayed groups. Not Applicable results are hidden. Whole-report totals include hidden results."}`,
+		`default {"g1":false,"g2":false,"p1":false,"p2":true,"g4":false,"count4":"2 records","status":"Showing 5 of 6 displayed groups. Not applicable results are hidden. Whole-report totals include hidden results."}`,
+		`hide-protected {"g1":false,"g2":true,"p1":false,"p2":true,"g4":false,"count4":"1 of 2 records shown","status":"Showing 4 of 6 displayed groups. Showing open Vulnerable, Exposed, Poor practice and Review items. Protected and Not applicable results are hidden. Whole-report totals include hidden results."}`,
+		`reveal {"g1":false,"g2":false,"p1":false,"p2":true,"g4":false,"count4":"2 records","status":"Showing 5 of 6 displayed groups. Not applicable results are hidden. Whole-report totals include hidden results."}`,
 	}
 	if !slices.Equal(got, want) {
 		t.Fatalf("script states:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
@@ -752,7 +752,10 @@ func TestHTMLSixColumns(t *testing.T) {
 	r.Findings[0].Status = "confirmed_data_exposure"
 	r.SharedCode = analysis.SharedCode(r)
 	page := renderSharedHTML(t, r)
-	words := []string{"Vulnerable", "Exposed", "Poor practice", "Review", "Protected", "Not applicable"}
+	var words []string
+	for _, o := range scanmeaning.Outcomes() {
+		words = append(words, o.Column())
+	}
 	grid := regexp.MustCompile(`--grid:([^}]*)}`).FindStringSubmatch(page)[1]
 	tracks := len(strings.Fields(regexp.MustCompile(`\([^)]*\)`).ReplaceAllString(grid, "")))
 	if want := 3 + len(words) + 2; tracks != want {
@@ -1078,7 +1081,7 @@ func TestHomeGroupLines(t *testing.T) {
 	// Start here: the worst active problem, the SSRF of the function entry
 	// on notify(), with its place and its reach.
 	start := regexp.MustCompile(`<strong>Start here:</strong> <a data-review-link href="#([^"]+)">([^<]+)</a>`).FindStringSubmatch(page)
-	want := "Confirmed · Server-Side Request Forgery in notify() at lib/notify.js:18 · 1 function entry behind it"
+	want := "Confirmed vulnerability · Server-Side Request Forgery in notify() at lib/notify.js:18 · 1 function entry behind it"
 	if start == nil || ids[start[1]] != 1 || template.HTMLEscapeString(want) != start[2] {
 		t.Errorf("start here: %v", start)
 	}
@@ -1192,7 +1195,7 @@ func TestHomePageStart(t *testing.T) {
 	}
 	r.SharedCode = analysis.SharedCode(r)
 	page := renderSharedHTML(t, r)
-	want := "Confirmed · SQL Injection at inc/lib.php:4 · included by GET /index.php · also opened directly as GET /inc/lib.php"
+	want := "Confirmed vulnerability · SQL Injection at inc/lib.php:4 · included by GET /index.php · also opened directly as GET /inc/lib.php"
 	start := regexp.MustCompile(`<strong>Start here:</strong> <a data-review-link href="#([^"]+)">([^<]+)</a>`).FindStringSubmatch(page)
 	if start == nil || start[2] != want || start[1] != reviewAnchor("finding", "finding-use-direct") {
 		t.Errorf("start here: %v", start)
@@ -1263,7 +1266,7 @@ func TestMixedExposureCounts(t *testing.T) {
 			t.Errorf("reversed %v: the setting, the card and the two entries have %q", reverse, columns)
 		}
 		for _, want := range []string{`data-figure="problems">2<`,
-			"Confirmed · 1 route", "Exposed · 1 route", "Poor practice · 1 route", "Exposed: 1 record", "Poor practice: 1 record"} {
+			"Confirmed vulnerability · 1 route", "Confirmed data exposure · 1 route", "Poor practice · 1 route", "Exposed: 1 record", "Poor practice: 1 record"} {
 			if !strings.Contains(page.String(), want) {
 				t.Errorf("reversed %v: the page lacks %q", reverse, want)
 			}

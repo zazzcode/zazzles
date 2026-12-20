@@ -2,11 +2,14 @@ package report
 
 import (
 	"sort"
+
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
 type htmlTypePill struct {
-	ID, Label, Status, Tone                                                     string
-	Count, PoorPractice, Review, Potential, Protected, Confirmed, NotApplicable int
+	ID, Label, Status, Tone                                                              string
+	Count, PoorPractice, Review, Potential, Protected, Confirmed, Exposed, NotApplicable int
 }
 
 func rowTypePills(items []htmlItem) []htmlTypePill {
@@ -32,17 +35,22 @@ func rowTypePills(items []htmlItem) []htmlTypePill {
 					status = "poor_practice"
 				}
 			}
-			switch status {
-			case "not_applicable":
-				p.NotApplicable++
-			case "protected_for_claim":
-				p.Protected++
-			case "confirmed_vulnerability":
-				p.Confirmed++
-			case "poor_practice":
-				p.PoorPractice++
-			case "supported_potential":
+			// A potential issue is a Review that the pill counts apart. A status
+			// outside the list reads as Review.
+			outcome, _, _ := scanmeaning.FinalStatus(status)
+			switch {
+			case status == "supported_potential":
 				p.Potential++
+			case outcome == analysis.OutcomeConfirmed:
+				p.Confirmed++
+			case outcome == analysis.OutcomeExposed:
+				p.Exposed++
+			case outcome == analysis.OutcomePoorPractice:
+				p.PoorPractice++
+			case outcome == analysis.OutcomeProtected:
+				p.Protected++
+			case outcome == analysis.OutcomeNotApplicable:
+				p.NotApplicable++
 			default:
 				p.Review++
 			}
@@ -54,6 +62,9 @@ func rowTypePills(items []htmlItem) []htmlTypePill {
 		case p.Confirmed == p.Count:
 			p.Status = "vulnerability"
 			p.Tone = "confirmed-vulnerability"
+		case p.Exposed == p.Count:
+			p.Status = "data exposure"
+			p.Tone = "confirmed-data-exposure"
 		case p.Potential == p.Count:
 			p.Status = "review"
 			p.Tone = "review"

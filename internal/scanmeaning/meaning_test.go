@@ -50,17 +50,17 @@ func TestOutcomeCountsSixColumns(t *testing.T) {
 	statuses := []struct {
 		status, recordType string
 		want               Outcome
-		words, key         string
+		words, column, key string
 		repair, active     bool
 	}{
-		{"confirmed_vulnerability", "finding", OutcomeConfirmed, "Confirmed", "vulnerable", true, true},
-		{"confirmed_data_exposure", "finding", OutcomeExposed, "Exposed", "exposed", true, true},
-		{"poor_practice", "finding", OutcomePoorPractice, "Poor practice", "poor_practice", true, true},
-		{"needs_review", "analysis", OutcomeReview, "Review", "review", false, true},
-		{"needs_evidence", "analysis", OutcomeReview, "Review", "review", false, true},
-		{"supported_potential", "analysis", OutcomeReview, "Review", "review", false, true},
-		{"protected_for_claim", "protection", OutcomeProtected, "Protected", "protected", false, false},
-		{"not_applicable", "analysis", OutcomeNotApplicable, "Not applicable", "not_applicable", false, false},
+		{"confirmed_vulnerability", "finding", OutcomeConfirmed, "Confirmed vulnerability", "Vulnerable", "vulnerable", true, true},
+		{"confirmed_data_exposure", "finding", OutcomeExposed, "Confirmed data exposure", "Exposed", "exposed", true, true},
+		{"poor_practice", "finding", OutcomePoorPractice, "Poor practice", "Poor practice", "poor_practice", true, true},
+		{"needs_review", "analysis", OutcomeReview, "Review", "Review", "review", false, true},
+		{"needs_evidence", "analysis", OutcomeReview, "Review", "Review", "review", false, true},
+		{"supported_potential", "analysis", OutcomeReview, "Review", "Review", "review", false, true},
+		{"protected_for_claim", "protection", OutcomeProtected, "Protected", "Protected", "protected", false, false},
+		{"not_applicable", "analysis", OutcomeNotApplicable, "Not applicable", "Not applicable", "not_applicable", false, false},
 	}
 	var names []string
 	for _, tc := range statuses {
@@ -69,8 +69,8 @@ func TestOutcomeCountsSixColumns(t *testing.T) {
 		if o != tc.want || recordType != tc.recordType || !ok || OutcomeOf(tc.recordType, tc.status) != tc.want {
 			t.Errorf("%s: outcome %q beside %q, listed %v", tc.status, o.Words(), recordType, ok)
 		}
-		if o.Words() != tc.words || o.Key() != tc.key || o.Repair() != tc.repair || o.Active() != tc.active || RepairStatus(tc.status) != tc.repair {
-			t.Errorf("%s: %q %q repair %v active %v", tc.status, o.Words(), o.Key(), o.Repair(), o.Active())
+		if o.Words() != tc.words || o.Column() != tc.column || o.Key() != tc.key || o.Repair() != tc.repair || o.Active() != tc.active || RepairStatus(tc.status) != tc.repair {
+			t.Errorf("%s: %q %q %q repair %v active %v", tc.status, o.Words(), o.Column(), o.Key(), o.Repair(), o.Active())
 		}
 		for _, recordType := range []string{"finding", "analysis", "protection", "candidate", ""} {
 			want := OutcomeReview
@@ -111,8 +111,8 @@ func TestOutcomeCountsSixColumns(t *testing.T) {
 		t.Error("the zero value is not Confirmed")
 	}
 	for _, o := range []Outcome{{6}, {255}} {
-		if o.Key() != "" || o.Words() != "" || o.Repair() || o.Active() {
-			t.Errorf("outcome %v has the key %q and the words %q", o, o.Key(), o.Words())
+		if o.Key() != "" || o.Words() != "" || o.Column() != "" || o.Repair() || o.Active() {
+			t.Errorf("outcome %v has the key %q and the words %q and %q", o, o.Key(), o.Words(), o.Column())
 		}
 	}
 }

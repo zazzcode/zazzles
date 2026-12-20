@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
@@ -26,6 +27,10 @@ var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
 	"strategy":           strategyTitle,
 	"answerMeaningsNote": func() string { return analysispacks.AnswerMeaningsNote },
 	"settingKind":        settingKindWords,
+	"outcomes":           func() []outcomeCount { return outcomeCounts(analysis.OutcomeCounts{}) },
+	"counts":             outcomeCounts,
+	"plural":             plural,
+	"join":               strings.Join,
 	"savedTextHead":      func() string { return savedTextHead },
 	"savedTextNote":      func() string { return savedTextNote },
 }).Parse(htmlSource))
@@ -68,6 +73,30 @@ type htmlRow struct {
 	Types []htmlTypePill
 	Gaps  []analysis.Gap
 	analysis.OutcomeCounts
+}
+
+// outcomeCount is one of the six counts of a row or of the whole report: its
+// column word, its key, the name its column sorts by, and the number.
+type outcomeCount struct {
+	Column, Key, Sort string
+	N                 int
+}
+
+// outcomeCounts lists six counts in column order, with the words of the
+// columns: the headers, the cells and the summary line all read it.
+func outcomeCounts(c analysis.OutcomeCounts) []outcomeCount {
+	n := map[analysis.Outcome]int{analysis.OutcomeConfirmed: c.Vulnerable, analysis.OutcomeExposed: c.Exposed, analysis.OutcomePoorPractice: c.PoorPractice,
+		analysis.OutcomeReview: c.Review, analysis.OutcomeProtected: c.Protected, analysis.OutcomeNotApplicable: c.NotApplicable}
+	out := make([]outcomeCount, 0, len(n))
+	for _, o := range scanmeaning.Outcomes() {
+		// The script reads data-poor-practice as dataset.poorPractice.
+		first, second, two := strings.Cut(o.Key(), "_")
+		if two {
+			first += strings.ToUpper(second[:1]) + second[1:]
+		}
+		out = append(out, outcomeCount{o.Column(), o.Key(), first, n[o]})
+	}
+	return out
 }
 
 // htmlFigures are the figures at the top of the page: problems to check, each
@@ -113,6 +142,7 @@ type htmlView struct {
 	Shared              *htmlShared
 	SensitiveFields     []string
 	EntryCount          int
+	RecordCount         int
 	Figures             htmlFigures
 	// Start leads to the worst active problem of the page
 	// (analysis.Homes.Start), with its location and reach.
@@ -208,7 +238,7 @@ func HTMLPrepared(w io.Writer, p *Prepared, run *analysis.RunManifest) error {
 		}
 		return a.ID < b.ID
 	})
-	v.EntryCount = len(v.Rows)
+	v.EntryCount, v.RecordCount = len(v.Rows), len(r.Findings)
 	serverRows := make([]*htmlRow, 0, len(v.Rows))
 	for _, row := range v.Rows {
 		if strings.HasPrefix(row.SourceType, "Browser ") {
@@ -227,11 +257,11 @@ func HTMLPrepared(w io.Writer, p *Prepared, run *analysis.RunManifest) error {
 func displayLabel(value string) string {
 	switch value {
 	case "confirmed_vulnerability":
-		return "Confirmed vulnerability · static analysis"
+		return analysis.OutcomeConfirmed.Words() + " · static analysis"
 	case "confirmed_data_exposure":
-		return "Confirmed data exposure · static analysis"
+		return analysis.OutcomeExposed.Words() + " · static analysis"
 	case "poor_practice":
-		return "Poor practice · remediate"
+		return analysis.OutcomePoorPractice.Words() + " · remediate"
 	case "supported_potential":
 		return "Potential vulnerability · review"
 	case "needs_review":

@@ -180,13 +180,15 @@ func CompareOutcomes(a, b Outcome) int {
 	return cmp.Or(cmp.Compare(a.Priority(), b.Priority()), cmp.Compare(a.n, b.n))
 }
 
-// Words names an outcome for people. A value outside the six has no name.
+// Words names an outcome as the result of something: of a record, a problem,
+// a caller or a member of a SARIF result. Column names the same outcome where
+// records or problems are counted. A value outside the six has no name.
 func (o Outcome) Words() string {
 	switch o {
 	case OutcomeConfirmed:
-		return "Confirmed"
+		return "Confirmed vulnerability"
 	case OutcomeExposed:
-		return "Exposed"
+		return "Confirmed data exposure"
 	case OutcomePoorPractice:
 		return "Poor practice"
 	case OutcomeReview:
@@ -197,6 +199,19 @@ func (o Outcome) Words() string {
 		return "Not applicable"
 	}
 	return ""
+}
+
+// Column names an outcome as a column: in a table header, a count, a
+// category, a sort or a filter. Only the two highest outcomes have a column
+// word of their own. A value outside the six has no name.
+func (o Outcome) Column() string {
+	switch o {
+	case OutcomeConfirmed:
+		return "Vulnerable"
+	case OutcomeExposed:
+		return "Exposed"
+	}
+	return o.Words()
 }
 
 // Key is the count key of an outcome: the name of its column in the results of

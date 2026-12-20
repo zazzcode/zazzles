@@ -106,13 +106,20 @@ the original instance tab showed zero even when counts were unavailable. The cor
 label says **unavailable** for package-only examples. The fixture test checks the label,
 runtime recommendation, image and reason. Original findings and companions remain unchanged.
 
-The seven-app index has 44 distinct local file links. Offline Chromium resolved every
+The seven-app index has 50 distinct local file links. Offline Chromium resolved every
 one with scripting disabled and no horizontal overflow at widths of 320, 560, 561, 768,
-921 and 1280 pixels. The five report pairs and the seven inventories were verified
+921 and 1280 pixels. The seven report pairs and the seven inventories were verified
 separately. All seven application names link to project home repositories. Pinned
 revision links are separate. Chromium confirmed the package URLs and versions of all
 2,611 inventory rows against the SBOMs, with no overflow at 320 and 1280 pixels.
-DVWA and Damn Vulnerable GraphQL Application have inventory only for Audit.
+The December 12 DVWA baseline covers the API Composer lock, with one recorded package
+and two advisory IDs. The GraphQL projection covers 46 PyPI pins, with 13 package
+records and 56 IDs. One VCS dependency and frontend assets remain outside that capture.
+The archived pairs match the saved checksums. The API lock digest and all projected names
+and versions match the pinned upstream inventories. The standard report command withheld
+the digest for both archived runs. Only the curated gallery uses the verified pairs.
+Each of the 14 indented views parsed back to the original data in script-free Chromium.
+Machine downloads remain byte-identical.
 See the [pinned inputs and regeneration instructions](../../../../docs/samples/dependency-audit/README.md#provenance).
 
 ## Open review and integration

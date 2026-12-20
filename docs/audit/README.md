@@ -23,8 +23,8 @@ for HTML reports, saved findings, recommendations and [CycloneDX inventories](gu
 | PHP · Composer | [VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony) | Review the PHP prerequisite and blocked package changes. |
 | Python · pip-audit | [ThreatByte](https://github.com/anotherik/ThreatByte) | Compare one candidate with three unknown assessments. |
 | Python · pip-audit | [Capital](https://github.com/Checkmarx/capital) | Check the runtime assumption. This run excludes the Yarn frontend. |
-| PHP · inventory | [DVWA](https://github.com/digininja/DVWA) | Inspect the Composer lockfile for the API directory. |
-| Python · inventory | [Damn Vulnerable GraphQL Application](https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application) | Review components from pinned requirements. |
+| PHP · Composer | [DVWA](https://github.com/digininja/DVWA) | Review the runtime prerequisite and remaining decision for the API directory. |
+| Python · pip-audit | [Damn Vulnerable GraphQL Application](https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application) | Review the 46 PyPI pins. The Git dependency and frontend assets are outside this report. |
 
 Use the [paired Audit and Code Scan reports](../samples/dependency-audit/README.md#apps-with-matching-code-scan-reports)
 to compare dependency findings with source findings. ThreatByte and VulnerableSymfony

@@ -16,18 +16,21 @@ import (
 	"strings"
 )
 
-// Outcome is the result of one record as people read it. The constants stand
-// in the order of the report's columns, which is no urgency: Priority orders
-// outcomes, Worst reduces them, and no caller compares two outcomes by value.
-type Outcome int
+// Outcome is the result of one record as people read it. It is a struct, so
+// the compiler refuses to order, convert or index one: Priority orders
+// outcomes, Worst reduces them, CompareOutcomes sorts them, and two outcomes
+// are only ever compared for equality. The zero value is Confirmed.
+type Outcome struct{ n uint8 }
 
-const (
-	OutcomeConfirmed Outcome = iota
-	OutcomeExposed
-	OutcomePoorPractice
-	OutcomeReview
-	OutcomeProtected
-	OutcomeNotApplicable
+// The six outcomes, in the order of the report's columns, which is no
+// urgency. They are values and never assigned.
+var (
+	OutcomeConfirmed     = Outcome{0}
+	OutcomeExposed       = Outcome{1}
+	OutcomePoorPractice  = Outcome{2}
+	OutcomeReview        = Outcome{3}
+	OutcomeProtected     = Outcome{4}
+	OutcomeNotApplicable = Outcome{5}
 )
 
 // Outcomes lists the six outcomes in column order.
@@ -133,29 +136,21 @@ func (o Outcome) Priority() int {
 	return 5
 }
 
-// Worst is the outcome of the two that comes first by Priority. Confirmed
-// stands for a tie with Exposed, so a reduction does not depend on the order
-// of its members. Not applicable is its neutral start.
+// Worst is the outcome of the two that comes first by CompareOutcomes, so a
+// reduction does not depend on the order of its members. Not applicable is
+// its neutral start.
 func Worst(a, b Outcome) Outcome {
-	if b.Priority() < a.Priority() || b == OutcomeConfirmed {
+	if CompareOutcomes(b, a) < 0 {
 		return b
 	}
 	return a
 }
 
-// CompareOutcomes orders outcomes by Priority, and Confirmed before Exposed
-// where one of the two must stand first.
+// CompareOutcomes orders outcomes by Priority. Confirmed and Exposed share a
+// priority; where one of the two must stand first, it is Confirmed, the
+// first column.
 func CompareOutcomes(a, b Outcome) int {
-	if a == b {
-		return 0
-	}
-	if by := cmp.Compare(a.Priority(), b.Priority()); by != 0 {
-		return by
-	}
-	if Worst(a, b) == a {
-		return -1
-	}
-	return 1
+	return cmp.Or(cmp.Compare(a.Priority(), b.Priority()), cmp.Compare(a.n, b.n))
 }
 
 // Words names an outcome for people. A value outside the six has no name.

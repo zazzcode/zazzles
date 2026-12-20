@@ -52,7 +52,7 @@ const fileMappingMechanism = "server_file_mapping"
 // (internal/scanmeaning).
 type Outcome = scanmeaning.Outcome
 
-const (
+var (
 	OutcomeConfirmed     = scanmeaning.OutcomeConfirmed
 	OutcomeExposed       = scanmeaning.OutcomeExposed
 	OutcomePoorPractice  = scanmeaning.OutcomePoorPractice

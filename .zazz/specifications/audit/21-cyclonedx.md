@@ -8,7 +8,8 @@ Use the [CycloneDX 1.7 JSON reference](https://cyclonedx.org/docs/1.7/json/) and
 | Branch | Parent | Estimated files | Acceptance |
 | --- | --- | ---: | --- |
 | audit-cyclonedx | audit-report-samples | 12–20 | Produce a deterministic inventory in the staged output. Test schema interoperability, complete bundle replay, absence of inputs and replacement. |
-| audit-example-catalog | audit-cyclonedx | 14–30 | Publish inventories for seven applications and align the user guides, Pages and example links with available evidence. |
+| audit-decision-guidance | audit-cyclonedx | 16–23 | Distinguish an inconclusive search from an unavailable fix. Verify report language against saved assessments. |
+| audit-example-catalog | audit-decision-guidance | 14–30 | Publish inventories for seven applications and align the user guides, Pages and example links with available evidence. |
 
 ## Contract
 

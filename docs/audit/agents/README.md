@@ -66,6 +66,24 @@ Never sum them or describe the repository as clear. [Counting units](../referenc
 
 ## 3. Inspect decisions and residuals
 
+### When a fix needs investigation
+
+Match the project directory and ecosystem before following a package record and location.
+Use the verified companion for the reason behind a recommendation.
+
+| Question | Evidence | What to do |
+| --- | --- | --- |
+| Can I count installations? | In `findings.json`, read `remediation.projects[].copies` and `reasons`. | With `unsupported`, report package versions and leave installation totals unknown. |
+| Did Audit assess every option? | Check `remediation.projects[].candidates`. In `remediation.json`, read `candidates[].assessments[]` with `status`, `reason`, `results[].reason` and `gap_ids`. | A partial project can contain useful recommendations. For an unknown assessment, explain the gap and investigate before selecting a version. |
+| Which runtime was assumed? | Compare `platform.images` in findings with `candidates[].runtime` in the companion, including `current_source`, `recommended` and any `evaluated` value. | Confirm the deployed version independently. A container declaration alone cannot establish it. |
+
+In Capital, the PyJWT assessment has `status=unknown`, `reason=action_evidence_incomplete`
+and a result with `reason=inconclusive_search`. Report **Needs investigation**. Check which
+requirement selects PyJWT, the permitted versions and compatibility on the intended runtime.
+The saved records do not establish that a fix is unavailable or that source changes are needed.
+Use the complete baseline and the matching checkout to plan a change. The gallery alone lacks
+the raw inputs and test results needed to validate it.
+
 ```bash
 ./bin/audit query deps --bundle "$BUNDLE" --decision
 ./bin/audit query residual --bundle "$BUNDLE" --by reason

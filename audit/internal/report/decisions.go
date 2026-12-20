@@ -250,7 +250,15 @@ func conditions(f model.Findings, h digest.Header, sections digest.Sections) []c
 		// section; the term and text come from the digest's structured conditions.
 		limits := c.Term == "Advisory sources" && sourcesLimitTrust(h) || c.Project >= 0 && projectLimitsTrust(h.Projects[c.Project]) ||
 			c.Project < 0 && limitsTrust(c.Term, c.Plain)
-		out = append(out, condition{Term: inline(c.Term), Text: inline(c.Plain), Limits: limits})
+		term, text := c.Term, c.Plain
+		if c.Project >= 0 {
+			p := h.Projects[c.Project]
+			if p.Dir == "." {
+				term = strings.Replace(term, "Project `.`", "Project root", 1)
+			}
+			text = projectCondition(p, text)
+		}
+		out = append(out, condition{Term: inline(term), Text: inline(text), Limits: limits})
 	}
 	if f.AdvisoryDetails == "offline" {
 		out = append(out, condition{Term: "Advisory detail", Text: "not fetched (offline).", Limits: true})
@@ -259,6 +267,31 @@ func conditions(f model.Findings, h digest.Header, sections digest.Sections) []c
 		out = append(out, condition{Term: "Digest", Text: inline("over its 32 KB cap after every overflow rule; `raw/run.json` records `over_cap`."), Limits: true})
 	}
 	return out
+}
+
+// Only expand known digest clauses. Keep the original text for unfamiliar evidence.
+func projectCondition(p digest.ProjectHeader, text string) string {
+	switch p.Reason {
+	case "not_requested":
+		if p.Tool == "" && p.Lockfile == "" && p.Runtime == "" {
+			return "This project was outside the requested scope."
+		}
+	case "unsupported: ecosystem":
+		text = strings.Replace(text, "; copies not computed (unsupported: ecosystem).", ". Audit can report package versions for this ecosystem, but cannot count individual installations or predict how many a change would clear.", 1)
+	}
+	if p.Runtime != "" {
+		before, runtime, ok := strings.Cut(text, " Runtime: ")
+		if ok {
+			for id, label := range map[string]string{"python": "Python", "node": "Node.js", "php": "PHP"} {
+				if tail, found := strings.CutPrefix(runtime, "`"+id+"` not bound by the project"); found {
+					tail = strings.Replace(tail, "; images declare ", ". Declared container images include ", 1)
+					tail = strings.Replace(tail, "; targets assume ", ". Recommendations assume "+label+" ", 1)
+					return before + " The project does not specify a " + label + " version" + tail + " Verify the deployed version before applying changes."
+				}
+			}
+		}
+	}
+	return text
 }
 
 // Rule: a project's condition limits trust when its copies are not computed, partial or of

@@ -234,6 +234,18 @@ func TestAuditRecommendationsWithoutInstallationDigest(t *testing.T) {
 			if err := report.WriteHTMLEvidence(&page, f, "", &report.Digest{Header: built.Header, Records: built.Records, Copies: built.Copies}, nil); err != nil {
 				t.Fatal(err)
 			}
+			if tc.name == "capital" {
+				for _, want := range []string{"Needs investigation", "search was inconclusive", "Project root", "Coverage gap", "individual installations", "python:3.9.10-slim", "Recommended Python 3.12.x", "Verify the deployed version"} {
+					if !strings.Contains(page.String(), want) {
+						t.Errorf("missing explanation %q", want)
+					}
+				}
+				for _, old := range []string{"limits trust", "Partial candidate coverage", "target unrecorded", "not bound by the project"} {
+					if strings.Contains(page.String(), old) {
+						t.Errorf("ambiguous condition %q", old)
+					}
+				}
+			}
 			doc, _, ok := strings.Cut(page.String(), `id="findings"`)
 			if !ok || !strings.Contains(doc, `href="#actions"`) || !strings.Contains(doc, `class="phase-zero"`) || !strings.Contains(doc, `class="sequence"`) || strings.Count(doc, `data-filter-plan="`) != 3 || !strings.Contains(doc, tc.title) || !strings.Contains(doc, tc.example) ||
 				strings.Count(doc, `data-record="proposal"`) != tc.actions || strings.Count(doc, `data-record="review"`) != tc.unresolved ||

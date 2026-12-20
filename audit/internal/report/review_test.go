@@ -42,7 +42,7 @@ func conditionText(t *testing.T, doc, term string) string {
 	return m[1]
 }
 
-// R1: every advisory-source status that is not an answer limits trust; the statuses are the ones
+// R1: every advisory-source status that is not an answer limits coverage; the statuses are the ones
 // the candidate record and the findings-only fallback write.
 func TestAdvisorySourcesLimitTrust(t *testing.T) {
 	for _, tc := range []struct {
@@ -59,8 +59,8 @@ func TestAdvisorySourcesLimitTrust(t *testing.T) {
 			{Name: "OSV", Status: "fetched"}, {Name: "NVD", Status: tc.status}}}}
 		res := digest.Build(digest.Input{Findings: f, Candidates: candidates, Projects: make([]digest.ProjectInput, 1)})
 		doc := pageOf(t, f, &Digest{Header: res.Header, Records: res.Records, Copies: res.Copies})
-		if got := strings.Contains(conditionText(t, doc, "Advisory sources"), "limits trust"); got != tc.limits {
-			t.Errorf("%q: limits trust %v, want %v", tc.status, got, tc.limits)
+		if got := strings.Contains(conditionText(t, doc, "Advisory sources"), "Coverage gap"); got != tc.limits {
+			t.Errorf("%q: Coverage gap %v, want %v", tc.status, got, tc.limits)
 		}
 	}
 	// Without candidates the findings-only form states each source as not fetched.
@@ -69,7 +69,7 @@ func TestAdvisorySourcesLimitTrust(t *testing.T) {
 	f.Run = &model.RunRecord{Command: "run", Options: &model.RunOptions{AdvisoryOptions: model.AdvisoryOptions{Sources: []string{"osv"}}}}
 	res := digest.Build(digest.Input{Findings: f, Projects: make([]digest.ProjectInput, 1)})
 	doc := pageOf(t, f, &Digest{Header: res.Header, Records: res.Records})
-	if text := conditionText(t, doc, "Advisory sources"); !strings.Contains(text, "not fetched") || !strings.Contains(text, "limits trust") {
+	if text := conditionText(t, doc, "Advisory sources"); !strings.Contains(text, "not fetched") || !strings.Contains(text, "Coverage gap") {
 		t.Errorf("a source that was not fetched is not marked: %s", text)
 	}
 }

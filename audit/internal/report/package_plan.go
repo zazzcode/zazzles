@@ -2,6 +2,7 @@ package report
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
@@ -118,12 +119,18 @@ func (p *resultsPage) packageRecommendations(f model.Findings, x resultIndex) {
 				if r.Project != key.dir || r.Ecosystem != key.eco {
 					continue
 				}
-				kind := "Verification required"
+				kind := "Needs investigation"
+				detail := "Check the requirements, resolved versions and runtime compatibility before selecting a release."
+				if slices.Contains(r.ResultReasons, "inconclusive_search") {
+					detail = "The saved search was inconclusive. A suitable fix may still exist. Check the project's version constraints and test compatible releases."
+				} else if slices.Contains(r.ResultReasons, "release_limit") {
+					detail = "The search reached its release limit. Review the remaining versions against the project requirements."
+				}
 				if r.Status == "none-available" {
 					kind = "No eligible candidate"
 				}
 				add(proposal{Package: r.Package, Current: r.Version, Location: r.Location, Kind: kind, Reason: candidateReasonLabel(r.Reason),
-					Detail: "No verified upgrade was recorded for this package. Check the requirements, compatibility and resolved versions."}, true)
+					Detail: detail}, true)
 			}
 			summary.Summary = quantity(len(out.Actions)-start, "package recommendation") + " · " + quantity(len(out.Reviews)-pending, "decision")
 		}

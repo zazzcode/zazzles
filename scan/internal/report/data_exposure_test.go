@@ -293,3 +293,43 @@ func TestExposureFolds(t *testing.T) {
 		}
 	}
 }
+
+// TestExposureGuards holds the conditions of classifyExposure that no record
+// of today reaches through describe, or reaches only with another one: each
+// changes one thing in a record that moves.
+func TestExposureGuards(t *testing.T) {
+	proven := func(change func(*analysis.CandidateUse)) analysis.CandidateUse {
+		u := logRecord(analysis.Assessment{Status: "not_run"}, "log_protocol_credential")
+		if change != nil {
+			change(&u)
+		}
+		return u
+	}
+	binding := proven(nil).Context
+	for _, tc := range []struct {
+		name, record, want string
+		use                analysis.CandidateUse
+	}{
+		{"the proven record", "finding", exposed, proven(nil)},
+		{"a record that is no finding", "analysis", weak, proven(nil)},
+		{"a log call that no binding verifies", "finding", weak, proven(func(u *analysis.CandidateUse) { u.Context = nil })},
+		{"other context than a binding", "finding", weak, proven(func(u *analysis.CandidateUse) { u.Context[0].Kind = "configuration" })},
+		{"a configured value", "finding", weak, configuredRecord(analysis.Assessment{Status: "not_run"})},
+		{"a failed assessment settles nothing", "finding", exposed, proven(func(u *analysis.CandidateUse) {
+			u.Assessment = analysis.Assessment{Status: "failed", FindingStatus: protectedBy}
+		})},
+		{"a weak response with a binding beside it", "finding", weak, func() analysis.CandidateUse {
+			u := accessRecord(analysis.Assessment{Status: "not_run"}, "secret")
+			u.Context = binding
+			return u
+		}()},
+	} {
+		f := analysis.Finding{RecordType: tc.record, Status: weak}
+		if classifyExposure(tc.use, &f); f.Status != tc.want || f.RecordType != tc.record {
+			t.Errorf("%s: %s as %s, want %s", tc.name, f.Status, f.RecordType, tc.want)
+		}
+	}
+	if f := describe(proven(func(u *analysis.CandidateUse) { u.Context = nil })); f.Status != weak {
+		t.Errorf("a credential at a call that no binding verifies is %s, want %s", f.Status, weak)
+	}
+}

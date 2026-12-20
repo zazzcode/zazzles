@@ -1,9 +1,13 @@
 package report
 
 import (
+	"fmt"
+	"html"
+	"regexp"
 	"strings"
 	"testing"
 
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
@@ -18,8 +22,8 @@ func TestAnalyzerPillsPreserveFindingStatus(t *testing.T) {
 			status, label, tone        string
 			confirmed, exposed, review int
 		}{
-			{"confirmed_vulnerability", "vulnerability", "confirmed-vulnerability", 1, 0, 0},
-			{"confirmed_data_exposure", "data exposure", "confirmed-data-exposure", 0, 1, 0},
+			{"confirmed_vulnerability", "vulnerable", "confirmed-vulnerability", 1, 0, 0},
+			{"confirmed_data_exposure", "exposed", "confirmed-data-exposure", 0, 1, 0},
 			{"poor_practice", "poor practice", "poor-practice", 0, 0, 0},
 			{"needs_evidence", "review", "review", 0, 0, 1},
 			{"not_applicable", "not applicable", "analysis", 0, 0, 0},
@@ -58,14 +62,76 @@ func TestExposurePill(t *testing.T) {
 	if validation.Review != 1 || validation.Exposed != 0 || validation.Status != "review" {
 		t.Errorf("the validation pill reads the status of the record: %+v", validation)
 	}
-	if exposure.Count != 3 || exposure.Confirmed != 1 || exposure.Exposed != 1 || exposure.Review != 1 || exposure.Status != "mixed status" {
+	if exposure.Count != 3 || exposure.Confirmed != 1 || exposure.Exposed != 1 || exposure.Review != 1 || exposure.Status != "vulnerable" || exposure.Worst != 1 || exposure.Others != 2 {
 		t.Errorf("the pill of a mixed type: %+v", exposure)
 	}
 	r := homePageReport()
 	ownRecords(r, "r06", map[string]int{"confirmed_data_exposure": 2})
 	page := renderSharedHTML(t, r)
-	for _, want := range []string{"0 confirmed vulnerabilities, 2 confirmed data exposures, 0 poor practice, 0 potential issues, 0 to review, 0 protected, 0 not applicable",
-		`<span class="pill-status">· data exposure (2)</span>`} {
+	for _, want := range []string{`aria-label="SQL Injection glossary: exposed (2); 2 records: 0 Vulnerable, 2 Exposed, 0 Poor practice, 0 Review, 0 Protected, 0 Not applicable"`,
+		`<span class="pill-status">· exposed (2)</span>`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("the page lacks %q", want)
+		}
+	}
+}
+
+// TestMixedPill: the pill of a type with several results takes the tone and
+// the word of its worst outcome, as the category of a card does, counts the
+// records of that outcome and says how many records have another result.
+// Vulnerable stands for Vulnerable and Exposed together. The name a screen
+// reader reads says the same and counts every outcome by its column word.
+func TestMixedPill(t *testing.T) {
+	tones := map[scanmeaning.Outcome]string{scanmeaning.OutcomeConfirmed: "confirmed-vulnerability", scanmeaning.OutcomeExposed: "confirmed-data-exposure",
+		scanmeaning.OutcomePoorPractice: "poor-practice", scanmeaning.OutcomeReview: "review", scanmeaning.OutcomeProtected: "protected", scanmeaning.OutcomeNotApplicable: "analysis"}
+	pill := regexp.MustCompile(`<button type="button" class="type-pill ([a-z-]+)"[^>]*aria-label="SQL Injection glossary: ([^"]*)">SQL Injection <span class="pill-status">· ([^<]*)</span>`)
+	for _, a := range scanmeaning.FinalStatuses() {
+		for _, b := range scanmeaning.FinalStatuses() {
+			oa, _, _ := scanmeaning.FinalStatus(a)
+			ob, _, _ := scanmeaning.FinalStatus(b)
+			if oa == ob {
+				continue
+			}
+			worst := scanmeaning.Worst(oa, ob)
+			r := homePageReport()
+			ownRecords(r, "r06", map[string]int{a: 1, b: 2})
+			var found []string
+			for _, m := range pill.FindAllStringSubmatch(renderSharedHTML(t, r), -1) {
+				if strings.Contains(m[3], "other") {
+					found = append(found, m[1], html.UnescapeString(m[3]), html.UnescapeString(m[2]))
+				}
+			}
+			n, others := 1, 2
+			if worst == ob {
+				n, others = 2, 1
+			}
+			words := fmt.Sprintf("%s (%d) +%s", strings.ToLower(worst.Column()), n, plural(others, "other result"))
+			var counts []string
+			for _, o := range scanmeaning.Outcomes() {
+				c := 0
+				if o == oa {
+					c = 1
+				} else if o == ob {
+					c = 2
+				}
+				counts = append(counts, fmt.Sprintf("%d %s", c, o.Column()))
+			}
+			name := words + "; 3 records: " + strings.Join(counts, ", ")
+			if a == "supported_potential" || b == "supported_potential" {
+				name += "; Review includes " + plural(map[bool]int{true: 1, false: 2}[a == "supported_potential"], "potential issue")
+			}
+			if len(found) != 3 || found[0] != tones[worst] || found[1] != words || found[2] != name {
+				t.Errorf("%s and two %s: the pill is %q, want the tone %s, the words %q and the name %q", a, b, found, tones[worst], words, name)
+			}
+		}
+	}
+	// One outcome in two statuses is no mix, and one record is "1 record".
+	r := homePageReport()
+	ownRecords(r, "r06", map[string]int{"needs_review": 1, "supported_potential": 1})
+	ownRecords(r, "r07", map[string]int{"confirmed_data_exposure": 1})
+	page := renderSharedHTML(t, r)
+	for _, want := range []string{`aria-label="SQL Injection glossary: review (2); 2 records: 0 Vulnerable, 0 Exposed, 0 Poor practice, 2 Review, 0 Protected, 0 Not applicable; Review includes 1 potential issue">SQL Injection <span class="pill-status">· review (2)</span>`,
+		`aria-label="SQL Injection glossary: exposed (1); 1 record: 0 Vulnerable, 1 Exposed, 0 Poor practice, 0 Review, 0 Protected, 0 Not applicable">SQL Injection <span class="pill-status">· exposed (1)</span>`} {
 		if !strings.Contains(page, want) {
 			t.Errorf("the page lacks %q", want)
 		}

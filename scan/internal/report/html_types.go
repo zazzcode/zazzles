@@ -2,6 +2,7 @@ package report
 
 import (
 	"sort"
+	"strings"
 
 	"github.com/zazzcode/zazzles/internal/scanmeaning"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
@@ -10,6 +11,9 @@ import (
 type htmlTypePill struct {
 	ID, Label, Status, Tone                                                              string
 	Count, PoorPractice, Review, Potential, Protected, Confirmed, Exposed, NotApplicable int
+	// Worst counts the records of the pill's worst outcome, which gives it
+	// its word and tone; Others counts the records with another result.
+	Worst, Others int
 }
 
 func rowTypePills(items []htmlItem) []htmlTypePill {
@@ -56,35 +60,45 @@ func rowTypePills(items []htmlItem) []htmlTypePill {
 			}
 		}
 	}
+	// The words and the tone are those of the worst outcome, as on the
+	// category of a card: one record with another result does not turn a
+	// pill with a confirmed result into Review.
 	for i := range pills {
 		p := &pills[i]
-		switch {
-		case p.Confirmed == p.Count:
-			p.Status = "vulnerability"
-			p.Tone = "confirmed-vulnerability"
-		case p.Exposed == p.Count:
-			p.Status = "data exposure"
-			p.Tone = "confirmed-data-exposure"
-		case p.Potential == p.Count:
-			p.Status = "review"
-			p.Tone = "review"
-		case p.PoorPractice == p.Count:
-			p.Status = "poor practice"
-			p.Tone = "poor-practice"
-		case p.Protected == p.Count:
-			p.Status = "protected"
-			p.Tone = "protected"
-		case p.NotApplicable == p.Count:
-			p.Status = "not applicable"
-			p.Tone = "analysis"
-		case p.Review == p.Count:
-			p.Status = "review"
-			p.Tone = "review"
-		default:
-			p.Status = "mixed status"
-			p.Tone = "review"
+		counts := p.Counts()
+		worst := analysis.OutcomeNotApplicable
+		for n, o := range scanmeaning.Outcomes() {
+			if counts[n].N > 0 && scanmeaning.Worst(worst, o) == o {
+				worst, p.Worst = o, counts[n].N
+			}
 		}
+		p.Others = p.Count - p.Worst
+		p.Status, p.Tone = strings.ToLower(worst.Column()), pillTone(worst)
 	}
 	sort.Slice(pills, func(i, j int) bool { return pills[i].Label < pills[j].Label })
 	return pills
+}
+
+// Counts lists the records of a pill by outcome, in column order. A potential
+// issue is a Review.
+func (p htmlTypePill) Counts() []outcomeCount {
+	return outcomeCounts(analysis.OutcomeCounts{Vulnerable: p.Confirmed, Exposed: p.Exposed, PoorPractice: p.PoorPractice,
+		Review: p.Review + p.Potential, Protected: p.Protected, NotApplicable: p.NotApplicable})
+}
+
+// pillTone is the style class of a type pill for an outcome.
+func pillTone(o analysis.Outcome) string {
+	switch o {
+	case analysis.OutcomeConfirmed:
+		return "confirmed-vulnerability"
+	case analysis.OutcomeExposed:
+		return "confirmed-data-exposure"
+	case analysis.OutcomePoorPractice:
+		return "poor-practice"
+	case analysis.OutcomeProtected:
+		return "protected"
+	case analysis.OutcomeNotApplicable:
+		return "analysis"
+	}
+	return "review"
 }

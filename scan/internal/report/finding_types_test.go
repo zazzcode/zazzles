@@ -67,7 +67,7 @@ func TestRowPillsAggregateTypesWithoutUpgradingStatus(t *testing.T) {
 		t.Fatalf("pills=%+v", pills)
 	}
 	for _, p := range pills {
-		if p.ID == "sql-injection" && (p.Count != 2 || p.PoorPractice != 1 || p.Review != 1 || p.Status != "mixed status") {
+		if p.ID == "sql-injection" && (p.Count != 2 || p.PoorPractice != 1 || p.Review != 1 || p.Status != "poor practice" || p.Tone != "poor-practice" || p.Worst != 1 || p.Others != 1) {
 			t.Fatalf("SQL pill=%+v", p)
 		}
 		if p.ID == "nosql-injection" && (p.Count != 1 || p.Status != "protected") {

@@ -360,6 +360,46 @@ func TestMarksWearOutcome(t *testing.T) {
 	}
 }
 
+// TestPrintOpensClosedParts: print shows what is inside Coverage &
+// limitations and Run settings, the lists nested in them included.
+func TestPrintOpensClosedParts(t *testing.T) {
+	var open []string
+	for _, m := range regexp.MustCompile(`@media print\{([^{}]+)\{content-visibility:visible;block-size:auto\}\}`).FindAllStringSubmatch(htmlSource, -1) {
+		open = append(open, strings.Split(m[1], ",")...)
+	}
+	slices.Sort(open)
+	if want := []string{"#coverage details::details-content", "#coverage::details-content", "#run-settings details::details-content", "#run-settings::details-content"}; !slices.Equal(open, want) {
+		t.Errorf("print opens %q, want %q", open, want)
+	}
+	// Every nested list of the two parts stands inside them.
+	r := sixOutcomeReport()
+	r.Gaps = []analysis.Gap{{Kind: "parse_failed", Detail: "a file was not read"}}
+	var out bytes.Buffer
+	if err := HTMLSaved(&out, r, &analysis.RunManifest{Profile: analysis.RunCoverageProfile, Coverage: &analysis.Coverage{}}); err != nil {
+		t.Fatal(err)
+	}
+	page := out.String()
+	for _, part := range []struct{ id, nested string }{{"coverage", "<details><summary>Report-level analysis gaps (1)</summary>"}, {"run-settings", "<details><summary>Recorded coverage ("}} {
+		body := page[strings.Index(page, `id="`+part.id+`"`):]
+		// The part ends at the </details> that closes it.
+		depth, end := 1, 0
+		for _, m := range regexp.MustCompile(`<details|</details>`).FindAllStringIndex(body, -1) {
+			if body[m[0]:m[1]] == "</details>" {
+				depth--
+			} else {
+				depth++
+			}
+			if depth == 0 {
+				end = m[0]
+				break
+			}
+		}
+		if !strings.Contains(body[:end], part.nested) {
+			t.Errorf("%s does not hold %q", part.id, part.nested)
+		}
+	}
+}
+
 // TestPrintHidesSorting: print leaves out the Report order button and the
 // sentence about sorting; on paper neither does anything.
 func TestPrintHidesSorting(t *testing.T) {

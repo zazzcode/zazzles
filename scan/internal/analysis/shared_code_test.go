@@ -687,3 +687,75 @@ func TestCardSavedEqualsComputed(t *testing.T) {
 		}
 	}
 }
+
+// TestSharedExposureListed: a value step and an operation whose only open
+// record is a confirmed data exposure stay listed. An exposure asks for a
+// repair like a vulnerability, so it is an active record of a place; with
+// every record quiet, the value step leaves the list and the operation is no
+// fact of the views.
+func TestSharedExposureListed(t *testing.T) {
+	r, err := analysis.ReadSaved(sharedCodeCapture(t, "rule3/js"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var step analysis.SharedPlace
+	for _, p := range r.SharedCode.Places {
+		if p.Role == analysis.SharedRoleValueStep {
+			step = p
+			break
+		}
+	}
+	if step.ID == "" {
+		t.Fatal("the capture has no value step")
+	}
+	at := map[string]bool{}
+	for _, e := range step.Entries {
+		for _, id := range e.UseIDs {
+			at[id] = true
+		}
+	}
+	// One use of the step gets the given status; every other use of the
+	// report is protected, so the step has no other open record.
+	listed := func(status string) (analysis.SharedPlace, bool) {
+		first := true
+		for i := range r.Findings {
+			f := &r.Findings[i]
+			f.Status = "protected_for_claim"
+			if at[f.UseID] && first {
+				f.Status, first = status, false
+			}
+		}
+		for _, p := range analysis.SharedCode(r).ListedPlaces() {
+			if p.ID == step.ID {
+				return p, true
+			}
+		}
+		return analysis.SharedPlace{}, false
+	}
+	if _, ok := listed("protected_for_claim"); ok {
+		t.Fatal("a value step without an open record is listed")
+	}
+	for status, want := range map[string]analysis.SharedPlaceCounts{
+		"confirmed_data_exposure": {Exposed: 1, EntriesToRepair: 1},
+		"confirmed_vulnerability": {Vulnerable: 1, EntriesToRepair: 1},
+		"needs_review":            {Review: 1},
+	} {
+		p, ok := listed(status)
+		if !ok {
+			t.Errorf("a value step whose only open record is %s left the list", status)
+			continue
+		}
+		got := p.Counts
+		got.Entries, got.Protected = 0, 0
+		if got != want {
+			t.Errorf("%s: the value step counts %+v", status, p.Counts)
+		}
+	}
+	places := (&analysis.SharedCodeReport{Places: []analysis.SharedPlace{
+		{ID: "exposed", Role: analysis.SharedRoleOperation, Counts: analysis.SharedPlaceCounts{Entries: 2, EntriesToRepair: 1, Exposed: 1, Protected: 1}},
+		{ID: "quiet", Role: analysis.SharedRoleOperation, Counts: analysis.SharedPlaceCounts{Entries: 2, Protected: 2}},
+	}}).ListedPlaces()
+	if len(places) != 1 || places[0].ID != "exposed" {
+		t.Errorf("listed operations: %+v", places)
+	}
+}

@@ -2,6 +2,7 @@ package report
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"html/template"
 	"os"
@@ -741,6 +742,10 @@ func TestTextSixColumns(t *testing.T) {
 			r.Findings[i].Status = "confirmed_data_exposure"
 		}
 	}
+	// One entry with a different number in each column, so a line that
+	// prints zeros, or one count under another name, is seen.
+	ownRecords(r, "r06", map[string]int{"confirmed_vulnerability": 1, "confirmed_data_exposure": 2, "poor_practice": 3, "needs_review": 4,
+		"protected_for_claim": 5, "not_applicable": 6})
 	r.SharedCode = analysis.SharedCode(r)
 	prepared, err := PrepareSaved(r)
 	if err != nil {
@@ -754,6 +759,7 @@ func TestTextSixColumns(t *testing.T) {
 		"(vulnerable=1 exposed=1 poor-practice=0 review=4 protected=1)\n",
 		" vulnerable=0 exposed=1 poor-practice=0 review=0 protected=0 behind=",
 		"  own: vulnerable=0 exposed=0 poor-practice=0 review=1 protected=0 not-applicable=0\n",
+		"entry r06 GET /r06 [http] routes/r06.js:1\n  own: vulnerable=1 exposed=2 poor-practice=3 review=4 protected=5 not-applicable=6\n",
 	} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("the text lacks %q", want)
@@ -764,6 +770,78 @@ func TestTextSixColumns(t *testing.T) {
 	}
 	if old := regexp.MustCompile(`findings[= ]\d|\d findings`).FindAllString(out.String()+console.String(), -1); old != nil {
 		t.Errorf("the one count is still printed: %q", old)
+	}
+}
+
+// ownRecords adds records at an entry's own file, one problem each, so the
+// entry is their home: for each final status the given number, on lines of
+// their own.
+func ownRecords(r *analysis.AnalysisReport, entry string, statuses map[string]int) {
+	line := 100
+	for _, status := range scanmeaning.FinalStatuses() {
+		for range statuses[status] {
+			line++
+			u := analysis.CandidateUse{ID: fmt.Sprintf("own-%s-%d", entry, line), EntryID: entry, InvocationContextID: "ctx-" + entry, Kind: "sql_query_candidate",
+				Sink: analysis.Evidence{Kind: "operation", Text: "own()", SHA256: homeTestDigest,
+					Span: analysis.Span{File: "routes/" + entry + ".js", StartLine: line, EndLine: line, StartByte: 10 * line, EndByte: 10*line + 5}}}
+			_, kind, _ := scanmeaning.FinalStatus(status)
+			r.Uses = append(r.Uses, u)
+			r.Findings = append(r.Findings, analysis.Finding{ID: "finding-" + u.ID, UseID: u.ID, EntryID: entry, Status: status, RecordType: kind,
+				TypeIDs: []string{"sql-injection"}, Title: "Record " + u.ID, AssessmentState: "completed"})
+		}
+	}
+}
+
+// TestEntryRowsExposureOrder is 350.5 for the entry tables: in the order the
+// page starts with, two exposures stand before one vulnerability, one
+// exposure and one vulnerability tie and keep their order, and an exposure
+// stands before any number of poor practices and reviews.
+func TestEntryRowsExposureOrder(t *testing.T) {
+	r := homePageReport()
+	ownRecords(r, "r10", map[string]int{"needs_review": 9})
+	ownRecords(r, "r09", map[string]int{"poor_practice": 9})
+	ownRecords(r, "r08", map[string]int{"confirmed_vulnerability": 1})
+	ownRecords(r, "r07", map[string]int{"confirmed_data_exposure": 1})
+	ownRecords(r, "r06", map[string]int{"confirmed_data_exposure": 2})
+	r.SharedCode = analysis.SharedCode(r)
+	page := renderSharedHTML(t, r)
+	var order []string
+	for _, row := range regexp.MustCompile(`<details class="entry" [^>]*data-entry-id="(r\d\d)"[^>]*>`).FindAllStringSubmatch(page, -1) {
+		if n := row[1]; n >= "r06" && n <= "r10" {
+			order = append(order, n)
+		}
+	}
+	if want := []string{"r06", "r07", "r08", "r09", "r10"}; !slices.Equal(order, want) {
+		t.Errorf("the entry rows start in the order %v, want %v", order, want)
+	}
+}
+
+// TestSharedPlaceTextExposure: the SARIF text of a shared place names its
+// three repair counts, each with its own number.
+func TestSharedPlaceTextExposure(t *testing.T) {
+	r := homePageReport()
+	for i := range r.Findings {
+		if r.Uses[i].Sink.Span.File != "lib/notify.js" || r.Uses[i].Sink.Span.StartLine != 18 {
+			continue
+		}
+		switch r.Findings[i].EntryID {
+		case "r00", "r01":
+			r.Findings[i].Status, r.Findings[i].RecordType = "confirmed_data_exposure", "finding"
+		case "r02", "r03", "r04":
+			r.Findings[i].Status, r.Findings[i].RecordType = "poor_practice", "finding"
+		}
+	}
+	r.SharedCode = analysis.SharedCode(r)
+	prepared, err := PrepareSaved(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := json.Marshal(SARIFPrepared(prepared))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "Shared code: operation, reached by 12 entries, vulnerable=1 exposed=2 poor-practice=3"; !strings.Contains(string(raw), want) {
+		t.Errorf("the SARIF log lacks %q; it holds %q", want, regexp.MustCompile(`Shared code: [^"]*`).FindAllString(string(raw), 3))
 	}
 }
 

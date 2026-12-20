@@ -491,6 +491,10 @@ func TestSharedCodeSchema(t *testing.T) {
 		if err := checkSchemaValue(schema, value, defs, "$"); err == nil {
 			t.Fatalf("schema accepted %s beside the counts of rule 3", retired)
 		}
+		// The scanner's message names the key, quoted.
+		if _, err := analysis.ReadSaved(kept); err == nil || !strings.Contains(err.Error(), fmt.Sprintf("shared_code.places[0].counts: unknown member %q", retired)) {
+			t.Errorf("%s beside the counts of rule 3: %v", retired, err)
+		}
 	}
 }
 

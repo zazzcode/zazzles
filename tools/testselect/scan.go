@@ -49,6 +49,7 @@ func scanTests(root string, p *pkg, files []string) error {
 	var found []literalRead
 	mentions := map[string]map[string]bool{} // top-level name -> names its declarations mention
 	assigns := map[string][]string{}         // top-level name -> names its declarations assign to
+	receivers := map[string][]string{}       // method name -> the types that declare it
 	tests := map[string]bool{}
 	fset := token.NewFileSet()
 	for _, name := range files {
@@ -70,8 +71,12 @@ func scanTests(root string, p *pkg, files []string) error {
 				})
 				assigns[n] = append(assigns[n], assigned(decl)...)
 			}
-			if fn, ok := decl.(*ast.FuncDecl); ok && fn.Recv == nil && runnable(fn.Name.Name) {
-				tests[fn.Name.Name] = true
+			if fn, ok := decl.(*ast.FuncDecl); ok {
+				if typ := receiverType(fn); typ != "" {
+					receivers[fn.Name.Name] = append(receivers[fn.Name.Name], typ)
+				} else if fn.Recv == nil && runnable(fn.Name.Name) {
+					tests[fn.Name.Name] = true
+				}
 			}
 		literals:
 			for _, lit := range pathLiterals(decl) {
@@ -92,7 +97,7 @@ func scanTests(root string, p *pkg, files []string) error {
 		}
 		raceSkips(file, p)
 	}
-	p.ReadTests = traceReads(found, mentions, assigns, tests)
+	p.ReadTests = traceReads(found, mentions, assigns, receivers, tests)
 	for r := range p.ReadTests {
 		p.Reads = append(p.Reads, r)
 	}
@@ -116,6 +121,7 @@ type literalRead struct {
 // a type, variable or constant name. Every init function is named init, which no
 // test can mention. Imports define none. Methods are named without their type, so
 // every method of that name counts as mentioned: more tests, never fewer.
+// traceReads also counts a method as mentioned wherever its receiver type is.
 func declNames(decl ast.Decl) []string {
 	var names []string
 	switch d := decl.(type) {
@@ -134,6 +140,31 @@ func declNames(decl ast.Decl) []string {
 		}
 	}
 	return names
+}
+
+// receiverType returns the name of the type a method is declared on, without its
+// pointer or type arguments, and "" for a function.
+func receiverType(fn *ast.FuncDecl) string {
+	if fn.Recv == nil || len(fn.Recv.List) != 1 {
+		return ""
+	}
+	x := fn.Recv.List[0].Type
+	for {
+		switch e := x.(type) {
+		case *ast.Ident:
+			return e.Name
+		case *ast.StarExpr:
+			x = e.X
+		case *ast.ParenExpr:
+			x = e.X
+		case *ast.IndexExpr:
+			x = e.X
+		case *ast.IndexListExpr:
+			x = e.X
+		default:
+			return ""
+		}
+	}
 }
 
 // runnable reports whether go test -run can select a top-level function: a test, an
@@ -196,11 +227,19 @@ func assigned(decl ast.Decl) []string {
 // through other test-file declarations, the declaration that holds a literal naming
 // it. A declaration that assigns to a variable passes the read on to the tests that
 // mention the variable. Names are matched as identifiers, so a local variable that
-// shares a helper's name only adds tests. A read maps to nil, the whole package,
-// when one of its literals sits where every test depends on it or no test reaches
-// it: in init, a blank variable, a declaration TestMain reaches, or code only
-// benchmarks reach.
-func traceReads(found []literalRead, mentions map[string]map[string]bool, assigns map[string][]string, tests map[string]bool) map[string][]string {
+// shares a helper's name only adds tests. A method also counts as mentioned by
+// whoever mentions its receiver type: a value of that type can reach the method
+// with no mention of its name, through an interface another package calls
+// (fmt.Stringer, http.Handler) or by reflection, as a suite runner does. A read
+// maps to nil, the whole package, when one of its literals sits where every test
+// depends on it or no test reaches it: in init, a blank variable, a declaration
+// TestMain reaches, or code only benchmarks reach.
+//
+// The trace covers only literals in the package's own test files. It cannot see a
+// path a test takes from a file's content, a read made by code outside these files
+// or a path built from runtime.Caller or os.Getwd. So choose narrows a package
+// only for the reads reviewedNarrowing lists.
+func traceReads(found []literalRead, mentions map[string]map[string]bool, assigns, receivers map[string][]string, tests map[string]bool) map[string][]string {
 	mentionedBy := map[string][]string{}
 	for n, ms := range mentions {
 		for m := range ms {
@@ -229,7 +268,11 @@ func traceReads(found []literalRead, mentions map[string]map[string]bool, assign
 				readers[f.read][n] = true
 				some = true
 			}
-			for _, next := range append(slices.Clone(mentionedBy[n]), assigns[n]...) {
+			users := append(slices.Clone(mentionedBy[n]), assigns[n]...)
+			for _, typ := range receivers[n] {
+				users = append(users, mentionedBy[typ]...)
+			}
+			for _, next := range users {
 				if _, declared := mentions[next]; declared && !reached[next] {
 					reached[next] = true
 					queue = append(queue, next)

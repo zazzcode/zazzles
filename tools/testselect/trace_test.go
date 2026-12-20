@@ -121,3 +121,91 @@ func TestUsesCache(t *testing.T) { _ = cache }
 		t.Errorf("every read needs a trace: reads %q, traces %v", p.Reads, p.ReadTests)
 	}
 }
+
+// TestScanTestsTracesMethodsThroughReceiverTypes: a method can run with no mention
+// of its name, through an interface another package calls or by reflection. Every
+// test that mentions the method's receiver type therefore reaches what it reads.
+func TestScanTestsTracesMethodsThroughReceiverTypes(t *testing.T) {
+	dir := t.TempDir()
+	for name, content := range map[string]string{
+		"docs/stringer.md": "", "docs/suite.md": "", "docs/pointer.md": "", "docs/generic.md": "", "docs/embedded.md": "",
+		"pkg/a_test.go": `package pkg
+
+import (
+	"fmt"
+	"os"
+	"reflect"
+	"strings"
+	"testing"
+)
+
+// fmt calls String; no test names it.
+type doc struct{}
+
+func (doc) String() string { b, _ := os.ReadFile("../docs/stringer.md"); return string(b) }
+
+func TestThroughStringer(t *testing.T) { _ = fmt.Sprint(doc{}) }
+
+func TestUnrelated(t *testing.T) { var b strings.Builder; _ = b.String() }
+
+// TestSuite runs CheckDoc by reflection; TestDirect calls the helper it uses.
+func readDoc() string { b, _ := os.ReadFile("../docs/suite.md"); return string(b) }
+
+type suite struct{}
+
+func (suite) CheckDoc(t *testing.T) { _ = readDoc() }
+
+func TestSuite(t *testing.T) {
+	v := reflect.ValueOf(suite{})
+	for i := 0; i < v.NumMethod(); i++ {
+		v.Method(i).Call([]reflect.Value{reflect.ValueOf(t)})
+	}
+}
+
+func TestDirect(t *testing.T) { _ = readDoc() }
+
+type fixture struct{}
+
+func (f *fixture) Open() { _, _ = os.ReadFile("../docs/pointer.md") }
+
+func TestPointer(t *testing.T) { open(&fixture{}) }
+
+type box[T any] struct{ v T }
+
+func (b *box[T]) Load() { _, _ = os.ReadFile("../docs/generic.md") }
+
+func TestGeneric(t *testing.T) { open(&box[int]{}) }
+
+// A type that embeds another carries its methods.
+type base struct{}
+
+func (base) Read() { _, _ = os.ReadFile("../docs/embedded.md") }
+
+type outer struct{ base }
+
+func TestEmbedded(t *testing.T) { open(outer{}) }
+
+func open(any) {}
+
+func TestNothing(t *testing.T) {}
+`,
+	} {
+		writeFile(t, dir, name, content)
+	}
+	p := &pkg{Dir: "pkg"}
+	if err := scanTests(dir, p, []string{"a_test.go"}); err != nil {
+		t.Fatal(err)
+	}
+	for read, want := range map[string][]string{
+		// TestUnrelated names a String method of another type: one test more.
+		"docs/stringer.md": {"TestThroughStringer", "TestUnrelated"},
+		"docs/suite.md":    {"TestDirect", "TestSuite"},
+		"docs/pointer.md":  {"TestPointer"},
+		"docs/generic.md":  {"TestGeneric"},
+		"docs/embedded.md": {"TestEmbedded"},
+	} {
+		if got := p.ReadTests[read]; !slices.Equal(got, want) {
+			t.Errorf("tests reading %s: %q, want %q", read, got, want)
+		}
+	}
+}

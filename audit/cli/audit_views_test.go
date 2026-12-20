@@ -78,6 +78,7 @@ func fixtureHTML(t *testing.T) string {
 	}
 	in := bundle{}.digestInputWithoutTrials(f, companion)
 	result := depdigest.Build(in)
+	completeSampleVersions(t, in, result.Records)
 	displayCandidates(&f, in.Candidates)
 	var page strings.Builder
 	if err := report.WriteHTMLEvidence(&page, f, "", &report.Digest{Header: result.Header, Records: result.Records, Copies: result.Copies}, nil); err != nil {
@@ -201,5 +202,113 @@ func TestAuditImportAndDetachedReplayViews(t *testing.T) {
 	expect(t, 3, testEnv(), "run", "--target", target, "--out", out, "--replace")
 	if reportDoc(t, out) != before {
 		t.Fatal("invalid application settings replaced a saved report")
+	}
+}
+
+func TestAuditRecommendationsWithoutInstallationDigest(t *testing.T) {
+	for _, tc := range []struct {
+		name, title, example string
+		actions, unresolved  int
+	}{
+		{"vulnerable-symfony", "Proposed remediation plan", "symfony/doctrine-bridge", 22, 3},
+		{"threatbyte", "Package recommendations", "flask 2.2.5 → 3.1.3", 1, 3},
+		{"capital", "Package recommendations", "fastapi 0.79.0 → 0.109.1", 2, 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := filepath.Join("../../docs/samples/dependency-audit", tc.name)
+			f, err := loadFindings(dir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if f.Run == nil || f.Run.Options == nil || f.Run.Options.RemediationFacts == nil || !*f.Run.Options.RemediationFacts {
+				t.Fatal("recommendations were not enabled")
+			}
+			companion := reportCompanion(dir, f)
+			if companion == nil {
+				t.Fatal("unverified sample")
+			}
+			in := bundle{}.digestInputWithoutTrials(f, companion)
+			built := depdigest.Build(in)
+			displayCandidates(&f, in.Candidates)
+			var page strings.Builder
+			if err := report.WriteHTMLEvidence(&page, f, "", &report.Digest{Header: built.Header, Records: built.Records, Copies: built.Copies}, nil); err != nil {
+				t.Fatal(err)
+			}
+			doc, _, ok := strings.Cut(page.String(), `id="findings"`)
+			if !ok || !strings.Contains(doc, `href="#actions"`) || !strings.Contains(doc, `class="phase-zero"`) || !strings.Contains(doc, `class="sequence"`) || strings.Count(doc, `data-filter-plan="`) != 3 || !strings.Contains(doc, tc.title) || !strings.Contains(doc, tc.example) ||
+				strings.Count(doc, `data-record="proposal"`) != tc.actions || strings.Count(doc, `data-record="review"`) != tc.unresolved ||
+				strings.Contains(doc, "Covered by proposed plan") || strings.Contains(doc, "0 affected copies in computed projects") {
+				t.Fatalf("expected %d proposed actions and %d reviews before findings without installation credit", tc.actions, tc.unresolved)
+			}
+		})
+	}
+}
+
+// Exercise the run and replay paths independently of the curated gallery. The
+// tool and registry fixtures pin every input, including the package release.
+func TestPinnedRecommendationBundleViews(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	t.Setenv("XDG_CONFIG_DIRS", t.TempDir())
+	dir := t.TempDir()
+	target, out := filepath.Join(dir, "target"), filepath.Join(dir, "out")
+	put(t, filepath.Join(target, "requirements.txt"), []byte(recommendationChild+"==1.0.0\n"))
+	raw := []byte(`{"dependencies":[{"name":"` + recommendationChild + `","version":"1.0.0","vulns":[{"id":"FIXTURE-2026-1","fix_versions":["1.1.0"]}]}],"fixes":[]}`)
+	pythonTool(t, "pip-audit", "2.10.1", "", raw, 1)
+	env := testEnv()
+	env.publicPyPIDefaults = func(string) bool { return true }
+	env.advisoryTransport = adviceTransport(noAdvisoryLookup)
+	env.packageTransport = adviceTransport(pypiFixtureResponse)
+	expect(t, 0, env, "run", "--target", target, "--out", out, "--sources", "osv", "--remediation-facts", "--no-input")
+	first := reportDoc(t, out)
+	if !strings.Contains(first, recommendationChild+" 1.0.0 → 1.1.0") || !strings.Contains(first, `data-record="proposal"`) || strings.Contains(first, "No run evidence was built") {
+		t.Fatal("missing package recommendation or run evidence")
+	}
+	saved := map[string]string{}
+	for _, file := range []string{"raw/run.json", "findings.json", companionName, evidenceName, digestName, dependenciesName, "summary.md"} {
+		saved[file] = digest(get(t, filepath.Join(out, file)))
+	}
+	env.advisoryTransport = failingTransport(t)
+	env.packageTransport = failingTransport(t)
+	expect(t, 0, env, "report", "--out", out)
+	if first != reportDoc(t, out) {
+		t.Fatal("saved report differs from the initial run")
+	}
+	for file, want := range saved {
+		if digest(get(t, filepath.Join(out, file))) != want {
+			t.Errorf("changed %s", file)
+		}
+	}
+}
+
+// Published pairs lack the raw lock graph. Match only the direct controller’s
+// recorded current version to its own project, declaration and exact location.
+// This is display evidence for these fixtures, never a change to digest credit.
+func completeSampleVersions(t *testing.T, in depdigest.Input, records []depdigest.Record) {
+	t.Helper()
+	type key struct{ dir, eco, id string }
+	versions := map[key]string{}
+	for _, p := range in.Candidates {
+		if p.Recommendations == nil {
+			continue
+		}
+		for _, r := range *p.Recommendations {
+			c := r.Controller
+			k := key{p.Dir, p.Ecosystem, depdigest.DependencyID(p.Ecosystem, depdigest.ManifestPath(p.Dir, c.Manifest), c.Name)}
+			for _, a := range r.Actions {
+				if a.Location != c.To || a.Package != c.Name || a.Current == "" || c.To == "" {
+					continue
+				}
+				if prior := versions[k]; prior != "" && prior != a.Current {
+					t.Fatalf("conflicting saved versions for %s", k.id)
+				}
+				versions[k] = a.Current
+			}
+		}
+	}
+	for i := range records {
+		r := &records[i]
+		if r.Kind == depdigest.KindDependency && r.Installed == "" {
+			r.Installed = versions[key{r.Project.Dir, r.Project.Ecosystem, r.ID}]
+		}
 	}
 }

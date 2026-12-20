@@ -157,8 +157,15 @@
     const category=type==='change' ? menu('All phases',[['1','Lockfile refresh'],['2','Dependency upgrades'],['3','Grouped overrides'],['refactor','Refactor likely']])
       : type==='decision' ? menu('All reasons',[...new Set(rows.map(r=>r.dataset.reason))].map(s=>[s,s]))
       : menu('All severities',['critical','high','moderate','low','unknown'].map(s=>[s,s]));
+    if (type==='change' && rows.some(r=>r.dataset.phase==='0')) category.add(new Option('Runtime prerequisites','0'),1);
+    if (type==='change') {
+      all('[data-filter-plan]',byID('actions')).forEach(a=>{
+        const option=[...category.options].find(o=>o.value===a.dataset.filterPlan);
+        if(option) option.text=a.querySelector('b').nextSibling.textContent.trim();
+      });
+    }
     const order=[['name','Name A–Z'],['reverse','Name Z–A']];
-    if (type!=='change') order.push(['severity','Severity ↓'],['least','Severity ↑']);
+    if (type!=='change' && rows.some(r=>facets(r).band)) order.push(['severity','Severity ↓'],['least','Severity ↑']);
     const sort=menu('Saved order',order);
     const clear=button('Clear filters',()=>{reset();sort.value='';draw()});
     const back=button('Return',()=>navigate(returnTo));

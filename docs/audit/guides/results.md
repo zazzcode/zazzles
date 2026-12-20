@@ -71,6 +71,17 @@ Printing includes the matching details across pages. Reopening the file restores
 use section links and expand the native disclosures. The full saved action and residual
 tables remain available for reconciliation with `digest.md`.
 
+### Read a package recommendation
+
+Where installation counts are unavailable, the plan shows saved package actions. Composer
+separates runtime prerequisites, lock refreshes, package upgrades and constraint changes.
+A pinned Python requirement may have a published fix even when the parent dependency is unknown.
+Review each proposed version against the complete requirements before applying it.
+
+**Needs a decision** explains the unresolved choice. A higher parent release might replace an
+override, or a Composer conflict might prevent an upgrade. Read the individual options and
+blockers. A likely refactor still needs confirmation from the application's callers and tests.
+
 ### Follow one finding
 
 1. Start with the highest-severity findings in each scope. Follow a library row to

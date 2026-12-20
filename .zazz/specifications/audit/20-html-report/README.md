@@ -515,3 +515,16 @@ reader and controls in a lower branch and keep Audit adoption in its own review.
 
 **Verification impact.** Run fixture and browser checks independently. Cross-product and installer
 parity require the parallel changes at integration.
+
+### 2026-12-20 — Package recommendations and decision details
+
+**Source.** Owner walkthrough of Symfony, Capital, ThreatByte and the Next.js plan.
+
+**Changed sections.** Plan workflow, evidence and decisions. Use the same runtime panel,
+three phase cards and independent decision panel for saved package recommendations.
+Use ecosystem terminology. Keep unverified package candidates separate from installation
+projections. Expose the specific question, options and recorded blockers on decision cards.
+
+**Verification impact.** Exercise Composer actions and pinned Python recommendations,
+including a controlled run with remediation enabled and byte-identical offline rendering.
+Preserve saved version values for the public pairs when an exact controller action provides them.

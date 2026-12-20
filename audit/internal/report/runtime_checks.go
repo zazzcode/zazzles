@@ -103,7 +103,15 @@ func (p *resultsPage) runtimeChecks(f model.Findings, d *Digest, x resultIndex) 
 }
 
 func (p *resultsPage) addCheck(c runtimeCheck, status string) {
-	if c.Name == "node" {
+	switch c.Name {
+	case "php":
+		c.Name = "PHP"
+		if c.Source == "require" {
+			c.Source = "composer.json · require.php"
+		}
+	case "python":
+		c.Name = "Python"
+	case "node":
 		c.Name = "Node.js"
 		if c.Source == "engines" {
 			c.Source = "package.json · engines.node"
@@ -114,6 +122,9 @@ func (p *resultsPage) addCheck(c runtimeCheck, status string) {
 	}
 	p.Checks = append(p.Checks, c)
 	badge := runtimeBadge{"Declared " + c.Name + " " + c.Current, status}
+	if c.Current == "" {
+		badge = runtimeBadge{c.Name + " version", "unknown"}
+	}
 	if !slices.Contains(p.Badges, badge) {
 		p.Badges = append(p.Badges, badge)
 	}

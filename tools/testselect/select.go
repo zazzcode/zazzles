@@ -397,6 +397,8 @@ func (s selection) matrix() []matrixEntry {
 		var pkgs, norace, names, run, runNames []string
 		all := false
 		for _, p := range byArea[a] {
+			// One pattern serves every narrowed package of the area: a test name
+			// two of them share only adds a test.
 			if tests := s.narrow[p.Path]; tests != nil {
 				run = append(run, p.Path)
 				runNames = append(runNames, tests...)

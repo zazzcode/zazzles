@@ -29,6 +29,10 @@ entries marked for development. An omission count flags records that could not b
 can produce multiple records for the same package URL. Component references identify entries
 in this document. Do not use the number of entries as an installation or advisory count.
 
+Unresolved Python conditions or extras can prevent Audit from including a pinned version.
+Look for `marker_unbound` in the input coverage. A known inactive condition excludes that
+package without introducing a coverage gap.
+
 Inspect the metadata properties for input digests, unrecognized versions and unavailable
 inventories. The composition is marked unknown. A lock or requirement lists versions without
 proving which packages are installed or deployed. Unsupported sources, local packages,

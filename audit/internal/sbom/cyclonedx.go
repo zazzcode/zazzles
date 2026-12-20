@@ -75,7 +75,7 @@ func Write(w io.Writer, target, revision, scope string, inputs []Input) error {
 		return cmp.Or(cmp.Compare(a.Project, b.Project), cmp.Compare(a.Ecosystem, b.Ecosystem), cmp.Compare(a.Source, b.Source), cmp.Compare(a.Scope, b.Scope))
 	})
 	for _, in := range inputs {
-		packages, err := inventory(in, scope)
+		packages, gaps, err := inventory(in, scope)
 		status := "captured"
 		if err != nil || len(in.Data) == 0 {
 			status = "unavailable"
@@ -99,12 +99,17 @@ func Write(w io.Writer, target, revision, scope string, inputs []Input) error {
 			seen[c.Ref] = true
 			d.Components = append(d.Components, c)
 		}
-		if omitted > 0 {
+		if omitted > 0 || len(gaps) > 0 {
 			status = "partial"
 			if eligible == 0 {
 				status = "no recognized versions"
 			}
-			status += fmt.Sprintf(" · %d omitted", omitted)
+			if omitted > 0 {
+				status += fmt.Sprintf(" · %d omitted", omitted)
+			}
+			if len(gaps) > 0 {
+				status += " · " + strings.Join(gaps, ", ")
+			}
 		}
 		h := sha256.Sum256(in.Data)
 		label := fmt.Sprintf("%s · %s · %s · %s", in.Project, in.Ecosystem, in.Source, status)
@@ -147,16 +152,19 @@ func library(in Input, pkg model.LockedPackage) (component, bool) {
 		Properties: []property{{"zazzles:project", in.Project}, {"zazzles:source", in.Source}, {"zazzles:scope", pkg.Scope}}}, true
 }
 
-func inventory(in Input, scope string) ([]model.LockedPackage, error) {
+func inventory(in Input, scope string) ([]model.LockedPackage, []string, error) {
 	if len(in.Data) == 0 {
-		return nil, nil
+		return nil, nil, nil
 	}
 	var out []model.LockedPackage
+	var gaps []string
 	switch in.Ecosystem {
 	case "npm":
-		return npm.Inventory(in.Data, in.Members, scope)
+		packages, err := npm.Inventory(in.Data, in.Members, scope)
+		return packages, nil, err
 	case "pnpm":
-		return pnpm.Inventory(in.Data, in.Members, scope)
+		packages, err := pnpm.Inventory(in.Data, in.Members, scope)
+		return packages, nil, err
 	case "php":
 		type entry struct{ Name, Version string }
 		var lock struct {
@@ -164,7 +172,7 @@ func inventory(in Input, scope string) ([]model.LockedPackage, error) {
 			Dev      []entry `json:"packages-dev"`
 		}
 		if err := json.Unmarshal(in.Data, &lock); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		for _, p := range lock.Packages {
 			out = append(out, model.LockedPackage{Name: p.Name, Version: p.Version, Scope: "prod"})
@@ -174,6 +182,17 @@ func inventory(in Input, scope string) ([]model.LockedPackage, error) {
 		}
 	case "python":
 		g := python.CopyGraph(in.Source, in.Data, nil, nil, false, in.Markers, in.Scope)
+		// Flat directness and known inactive markers do not imply missing versions.
+		// Keep unresolved input reasons separate from rejected component identities.
+		for _, edge := range g.Edges {
+			switch edge.Reason {
+			case "marker_unbound", "locked_release_unknown", "lockfile_graph_unavailable", "lockfile_version", "target_unbound", "group_binding_unknown", "ambiguous_package_variant":
+				if edge.ExcludedBy == "" && !slices.Contains(gaps, edge.Reason) {
+					gaps = append(gaps, edge.Reason)
+				}
+			}
+		}
+		slices.Sort(gaps)
 		for _, n := range g.Nodes {
 			if n.ExcludedBy != "" {
 				continue
@@ -181,5 +200,5 @@ func inventory(in Input, scope string) ([]model.LockedPackage, error) {
 			out = append(out, model.LockedPackage{Name: n.Name, Version: n.Version, Scope: n.Scope})
 		}
 	}
-	return out, nil
+	return out, gaps, nil
 }

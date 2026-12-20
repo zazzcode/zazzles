@@ -63,3 +63,23 @@ func TestDevelopmentScopeAndOmissions(t *testing.T) {
 		t.Error("unusable record was disclosed or silently omitted")
 	}
 }
+
+func TestPythonInventoryCoverage(t *testing.T) {
+	for _, tc := range []struct {
+		line    string
+		partial bool
+	}{
+		{"optional[extra]==2.0", true},
+		{"conditional==3.0 ; python_version >= '3.12'", true},
+		{"", false},
+	} {
+		var buf bytes.Buffer
+		in := Input{Project: ".", Ecosystem: "python", Source: "requirements.txt", Scope: "prod", Data: []byte("plain==1.0\n" + tc.line + "\n")}
+		if err := Write(&buf, "project", "", "all", []Input{in}); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(buf.String(), "plain@1.0") || strings.Contains(buf.String(), "partial") != tc.partial || strings.Contains(buf.String(), "marker_unbound") != tc.partial {
+			t.Errorf("wrong coverage for %q", tc.line)
+		}
+	}
+}

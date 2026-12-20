@@ -23,6 +23,8 @@ func TestAuditPlanningGallery(t *testing.T) {
 		{"vulnerable-symfony", "https://github.com/Secureaks/VulnerableSymfony", 24, 75, 75},
 		{"threatbyte", "https://github.com/anotherik/ThreatByte", 4, 22, 22},
 		{"capital", "https://github.com/Checkmarx/capital", 3, 16, 16},
+		{"dvwa", "https://github.com/digininja/DVWA", 1, 2, 2},
+		{"dvga", "https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application", 13, 56, 56},
 	} {
 		t.Run(sample.name, func(t *testing.T) {
 			dir := filepath.Join("../../docs/samples/dependency-audit", sample.name)
@@ -47,17 +49,26 @@ func TestAuditPlanningGallery(t *testing.T) {
 			}
 			completeSampleVersions(t, in, built.Records)
 			displayCandidates(&f, in.Candidates)
+			// Preserve the baseline identity while explaining how the archived input
+			// relates to the upstream repository. Never relabel a projection as a full audit.
+			switch sample.name {
+			case "dvwa":
+				f.Target = "DVWA · API Composer lockfile only · " + f.Target
+			case "dvga":
+				f.Target = "Damn Vulnerable GraphQL Application · 46 PyPI pins only (Git dependency excluded) · " + f.Target
+			}
 			var page bytes.Buffer
 			if err := report.WriteHTMLEvidence(&page, f, sample.source, &report.Digest{Header: built.Header, Records: built.Records, Copies: built.Copies}, nil); err != nil {
 				t.Fatal(err)
 			}
 			file := filepath.Join(dir, "report.html")
-			t.Logf("%s %d to %d bytes, %d copies, %d changes, %d decisions", sample.name, len(get(t, file)), page.Len(), len(built.Copies), bytes.Count(page.Bytes(), []byte(`data-record="change"`))+bytes.Count(page.Bytes(), []byte(`data-record="proposal"`)), bytes.Count(page.Bytes(), []byte(`data-record="decision"`))+bytes.Count(page.Bytes(), []byte(`data-record="review"`)))
+			before, _ := os.ReadFile(file)
 			if *update {
 				if err := os.WriteFile(file, page.Bytes(), 0644); err != nil {
 					t.Fatal(err)
 				}
 			}
+			t.Logf("%s %d to %d bytes, %d copies, %d changes, %d decisions", sample.name, len(before), page.Len(), len(built.Copies), bytes.Count(page.Bytes(), []byte(`data-record="change"`))+bytes.Count(page.Bytes(), []byte(`data-record="proposal"`)), bytes.Count(page.Bytes(), []byte(`data-record="decision"`))+bytes.Count(page.Bytes(), []byte(`data-record="review"`)))
 			if !bytes.Equal(get(t, file), page.Bytes()) {
 				t.Error("regenerate the offline planning gallery with -run TestAuditPlanningGallery -update")
 			}

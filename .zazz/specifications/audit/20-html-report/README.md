@@ -541,3 +541,13 @@ recommendations and unverified deployments. Preserve machine fields and digest t
 The Capital fixture test initially failed on the unclear coverage labels and missing
 search reason. The revised renderer uses the existing companion result and passes
 with the original findings and companion. The agent guide maps these labels to JSON.
+
+## Additional sample evidence and opening view
+
+| Branch | Base | Estimated files | Acceptance |
+| --- | --- | ---: | --- |
+| audit-sample-evidence | audit-example-catalog | 30–38 | Show both verified December 12 baseline pairs with their scope. Provide readable JSON views and unchanged downloads for all seven apps. |
+| audit-rows-default | audit-sample-evidence | 14–25 | Put Expandable rows first and use it without an explicit preference. Keep cards and split as overrides and regenerate all examples. |
+
+Preserve the project-home links and label the GraphQL projection explicitly. Verify the
+companion hash and round-trip each indented view. No production replay checks change.

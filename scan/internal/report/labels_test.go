@@ -238,6 +238,128 @@ func TestExposedStyle(t *testing.T) {
 	}
 }
 
+// markStyle is the style of an element with the given classes outside print
+// and narrow screens: the declarations of every rule whose selector is only
+// classes of the element, a rule of more classes over one of fewer, and a
+// later rule over an earlier one.
+func markStyle(classes ...string) map[string]string {
+	sheet := htmlSource[strings.Index(htmlSource, "<style>"):strings.Index(htmlSource, "</style>")]
+	sheet = regexp.MustCompile(`@media[^{]*\{(?:[^{}]*\{[^{}]*\})*\}`).ReplaceAllString(sheet, "")
+	out, weight := map[string]string{}, map[string]int{}
+	for _, rule := range regexp.MustCompile(`([^{}]+)\{([^{}]*)\}`).FindAllStringSubmatch(sheet, -1) {
+		for _, selector := range strings.Split(rule[1], ",") {
+			selector = strings.TrimSpace(selector)
+			if !regexp.MustCompile(`^(\.[A-Za-z0-9_-]+)+$`).MatchString(selector) {
+				continue
+			}
+			names := strings.Split(selector[1:], ".")
+			if slices.ContainsFunc(names, func(n string) bool { return !slices.Contains(classes, n) }) {
+				continue
+			}
+			for _, d := range strings.Split(rule[2], ";") {
+				if k, v, ok := strings.Cut(d, ":"); ok && len(names) >= weight[k] {
+					out[k], weight[k] = v, len(names)
+				}
+			}
+		}
+	}
+	return out
+}
+
+// chipOf is the chip whose colors a mark has, by its background and its ink:
+// "exposed" for var(--chip-exposed-bg) with var(--chip-exposed-ink).
+func chipOf(style map[string]string) string {
+	bg := regexp.MustCompile(`^var\(--chip-([a-z]+)-bg\)$`).FindStringSubmatch(style["background"])
+	if bg == nil || style["color"] != "var(--chip-"+bg[1]+"-ink)" || style["border-color"] != "var(--chip-"+bg[1]+"-line)" {
+		return fmt.Sprint(style)
+	}
+	return bg[1]
+}
+
+// outcomeChips are the chip colors of each outcome. A Not applicable badge
+// and type pill keep the Review colors until the shared styles of the
+// detail views; its chip is grey already.
+var outcomeChips = map[scanmeaning.Outcome]string{scanmeaning.OutcomeConfirmed: "confirmed", scanmeaning.OutcomeExposed: "exposed",
+	scanmeaning.OutcomePoorPractice: "poor", scanmeaning.OutcomeReview: "review", scanmeaning.OutcomeProtected: "protected", scanmeaning.OutcomeNotApplicable: "review"}
+
+// TestMarksWearOutcome: every mark on the page that names a result has the
+// colors of that result: the badge of a record and of a group line by the
+// words it shows, a chip by its status and a type pill by its word.
+func TestMarksWearOutcome(t *testing.T) {
+	page := renderSharedHTML(t, sixOutcomeReport())
+	byLabel := map[string]scanmeaning.Outcome{}
+	for _, status := range scanmeaning.FinalStatuses() {
+		byLabel[displayLabel(status)], _, _ = scanmeaning.FinalStatus(status)
+	}
+	seen := map[string]int{}
+	for _, m := range regexp.MustCompile(`<span class="(badge[^"]*)"[^>]*>([^<]*)</span>`).FindAllStringSubmatch(page, -1) {
+		o, result := byLabel[html.UnescapeString(m[2])]
+		if !result {
+			continue
+		}
+		kind := "group line"
+		if strings.Contains(m[1], " finding") || strings.Contains(m[1], " analysis") || strings.Contains(m[1], " protection") {
+			kind = "record"
+		}
+		seen[kind+": "+o.Key()]++
+		if got := chipOf(markStyle(strings.Fields(m[1])...)); got != outcomeChips[o] {
+			t.Errorf("the badge %q of %q has the colors %s, want %s", m[1], m[2], got, outcomeChips[o])
+		}
+	}
+	for _, m := range regexp.MustCompile(`<span class="(pill s-([a-z_]+))">([^<]*)</span>`).FindAllStringSubmatch(page, -1) {
+		for _, o := range scanmeaning.Outcomes() {
+			if outcomeStatus(o) != m[2] {
+				continue
+			}
+			seen["chip: "+o.Key()]++
+			want := map[bool]string{true: "na", false: outcomeChips[o]}[o == scanmeaning.OutcomeNotApplicable]
+			if got := chipOf(markStyle(strings.Fields(m[1])...)); got != want || !strings.Contains(m[3], o.Words()) && !strings.Contains(m[3], o.Column()) {
+				t.Errorf("the chip %q of %q has the colors %s, want %s and the word of its result", m[1], m[3], got, want)
+			}
+		}
+	}
+	for _, m := range regexp.MustCompile(`<button type="button" class="(type-pill[^"]*)"[^>]*>[^<]*<span class="pill-status">· ([a-z ]+) \(`).FindAllStringSubmatch(page, -1) {
+		for _, o := range scanmeaning.Outcomes() {
+			if strings.ToLower(o.Column()) != m[2] {
+				continue
+			}
+			seen["type pill: "+o.Key()]++
+			if got := chipOf(markStyle(strings.Fields(m[1])...)); got != outcomeChips[o] {
+				t.Errorf("the type pill %q of %q has the colors %s, want %s", m[1], m[2], got, outcomeChips[o])
+			}
+		}
+	}
+	for _, kind := range []string{"record", "group line", "chip"} {
+		for _, o := range scanmeaning.Outcomes() {
+			if seen[kind+": "+o.Key()] == 0 {
+				t.Errorf("the page has no %s of %s", kind, o.Words())
+			}
+		}
+	}
+	if len(seen) < 20 || seen["type pill: vulnerable"] == 0 || seen["type pill: review"] == 0 {
+		t.Errorf("the page has only the marks %v", seen)
+	}
+	// The record of a caller inside a saved fold has the badge of its own
+	// result, whatever the result of the record that stands for the fold.
+	fold := summaryReport(map[string]int{"confirmed_vulnerability": 1, "confirmed_data_exposure": 1, "poor_practice": 1, "protected_for_claim": 1})
+	for _, f := range fold.Findings[1:] {
+		fold.Findings[0].GroupedUseIDs = append(fold.Findings[0].GroupedUseIDs, f.UseID)
+	}
+	for i := range fold.Findings[1:] {
+		fold.Findings[i+1].GroupedInto = fold.Findings[0].ID
+	}
+	page = renderSharedHTML(t, fold)
+	for _, f := range fold.Findings {
+		o := analysis.OutcomeOf(f)
+		m := regexp.MustCompile(`<li id="[^"]*" tabindex="-1" data-caller-finding="` + f.ID + `">\s*<p><strong>Finding ID</strong> <code>` + f.ID + `</code> · <span class="(badge[^"]*)">([^<]*)</span>`).FindStringSubmatch(page)
+		if m == nil {
+			t.Errorf("the fold does not list the caller %s with a badge", f.ID)
+		} else if got := chipOf(markStyle(strings.Fields(m[1])...)); got != outcomeChips[o] || html.UnescapeString(m[2]) != displayLabel(f.Status) {
+			t.Errorf("the caller badge %q of %q has the colors %s, want %s", m[1], m[2], got, outcomeChips[o])
+		}
+	}
+}
+
 // TestPrintHidesSorting: print leaves out the Report order button and the
 // sentence about sorting; on paper neither does anything.
 func TestPrintHidesSorting(t *testing.T) {
@@ -361,6 +483,24 @@ func TestSummaryLine(t *testing.T) {
 		check(f.name, totals, 3, f.vulnerable, 2, f.exposed)
 	}
 
+	// A group inside a shared problem counts like one at an entry: three
+	// exposed callers of one shared operation are three records and one
+	// group, beside the two vulnerabilities the page has without them.
+	shared := homePageReport()
+	_, totals = read(shared)
+	check("no exposure", totals, 2, 2, 0, 0)
+	sink := analysis.Evidence{Kind: "operation", Text: "audit(token)", SHA256: homeTestDigest,
+		Span: analysis.Span{File: "lib/audit.js", StartLine: 7, EndLine: 7, StartByte: 70, EndByte: 82}}
+	for n := range 3 {
+		id, entry := fmt.Sprintf("use-audit-%d", n), fmt.Sprintf("r%02d", n)
+		shared.Uses = append(shared.Uses, analysis.CandidateUse{ID: id, EntryID: entry, InvocationContextID: "ctx-" + entry, Kind: "log_sink_candidate", Sink: sink})
+		shared.Findings = append(shared.Findings, analysis.Finding{ID: "finding-" + id, UseID: id, EntryID: entry, Status: "confirmed_data_exposure", RecordType: "finding",
+			TypeIDs: []string{"sensitive-data-logging"}, Title: "Token in the audit log", AssessmentState: "completed"})
+	}
+	shared.SharedCode = analysis.SharedCode(shared)
+	_, totals = read(shared)
+	check("exposed callers of a shared operation", totals, 2, 2, 3, 1)
+
 	text, totals = read(summaryReport(nil))
 	if want := "0 evidence records · 0 Vulnerable, 0 Exposed, 0 Poor practice, 0 Review, 0 Protected, 0 Not applicable"; text != want {
 		t.Errorf("the empty line reads %q", text)
@@ -370,6 +510,16 @@ func TestSummaryLine(t *testing.T) {
 		t.Errorf("the line of one record reads %q", text)
 	}
 	read(sixOutcomeReport())
+}
+
+// closedLine is what the closed Coverage & limitations part reads.
+func closedLine(t *testing.T, page string) string {
+	t.Helper()
+	closed := regexp.MustCompile(`<details class="scope" id="coverage"><summary>(.*?)</summary>`).FindStringSubmatch(page)
+	if closed == nil {
+		t.Fatal("no coverage line")
+	}
+	return html.UnescapeString(regexp.MustCompile(`<[^>]*>`).ReplaceAllString(closed[1], ""))
 }
 
 // TestCoverageAndRunSettings: the two disclosures stand where the approved
@@ -392,13 +542,18 @@ func TestCoverageAndRunSettings(t *testing.T) {
 		}
 		last = max(at, last)
 	}
-	closed := regexp.MustCompile(`<details class="scope" id="coverage"><summary>(.*?)</summary>`).FindStringSubmatch(page)
-	if closed == nil {
-		t.Fatal("no coverage line")
-	}
-	got := html.UnescapeString(regexp.MustCompile(`<[^>]*>`).ReplaceAllString(closed[1], ""))
+	got := closedLine(t, page)
 	if want := fmt.Sprintf("Coverage & limitations · %d entry points · Static analysis only · 1 report-level analysis gap · analyzers not used: sql", len(r.Entries)); got != want {
 		t.Errorf("the closed line reads %q, want %q", got, want)
+	}
+	// The closed line names a limited test run and the only analyzers that
+	// ran.
+	r = sixOutcomeReport()
+	r.Limitations = []string{analysis.LimitedTestRunPrefix + " 3 of 9 requests were sent."}
+	r.OnlyFamilies = []string{"sql", "xss"}
+	limited := closedLine(t, renderSharedHTML(t, r))
+	if want := fmt.Sprintf("Coverage & limitations · %d entry points · Static analysis only · limited test run · only these analyzers: sql, xss", len(r.Entries)); limited != want {
+		t.Errorf("the closed line of a limited run reads %q, want %q", limited, want)
 	}
 	if n := strings.Count(page, "Scope &amp; limitations"); n != 0 {
 		t.Errorf("the former section stands %d times", n)
@@ -411,6 +566,15 @@ func TestCoverageAndRunSettings(t *testing.T) {
 	if !strings.Contains(out.String(), `<details class="scope review-run" id="run-settings" data-review-run-profile="coverage"><summary><strong>Run settings</strong> · recorded run provenance · coverage profile</summary>`) {
 		t.Error("the run settings do not hold the recorded run")
 	}
+	// A recorded run links back to Coverage as a page without a run does,
+	// once, from inside the run settings.
+	recorded := out.String()
+	settings := recorded[strings.Index(recorded, `id="run-settings"`):]
+	settings = settings[:strings.Index(settings, `id="finding-glossary"`)]
+	if strings.Count(recorded, `<a data-review-link href="#coverage">`) != 1 || strings.Count(settings, `<a data-review-link href="#coverage">`) != 1 ||
+		strings.Count(recorded, `<a data-review-link href="#run-settings">`) != 1 {
+		t.Error("a recorded run does not link each closed part to the other once")
+	}
 }
 
 // TestDisclosureLinksOpen: a link from one closed part to the other opens the
@@ -422,11 +586,13 @@ func TestDisclosureLinksOpen(t *testing.T) {
 			t.Errorf("%d links open %s", n, id)
 		}
 	}
-	got := runReportScript(t, `const part = new El('details', { id: 'run-settings' }, [new El('summary', {})]); part.open = false; body.append(part);`+sortSource+`
-window.location.hash = '#run-settings'; for (const f of listeners.hashchange) f();
+	for _, id := range []string{"coverage", "run-settings"} {
+		got := runReportScript(t, `const part = new El('details', { id: '`+id+`' }, [new El('summary', {})]); part.open = false; body.append(part);`+sortSource+`
+window.location.hash = '#`+id+`'; for (const f of listeners.hashchange) f();
 out.push('open=' + part.open);
 `)
-	if !slices.Equal(got, []string{"open=true"}) {
-		t.Errorf("the link leaves the run settings %q", got)
+		if !slices.Equal(got, []string{"open=true"}) {
+			t.Errorf("the link leaves %s %q", id, got)
+		}
 	}
 }

@@ -496,6 +496,14 @@ func TestSharedCodeSchema(t *testing.T) {
 			t.Errorf("%s beside the counts of rule 3: %v", retired, err)
 		}
 	}
+	// A key is input: the message quotes at most its first 64 characters.
+	long := strings.Repeat("k", 64)
+	kept := editSharedCode(t, sharedCodeCapture(t, "rule3/js"), func(r map[string]any) {
+		r["shared_code"].(map[string]any)["places"].([]any)[0].(map[string]any)["counts"].(map[string]any)[long+"-and-the-rest"] = 2
+	})
+	if _, err := analysis.ReadSaved(kept); err == nil || !strings.HasSuffix(err.Error(), fmt.Sprintf("shared_code.places[0].counts: unknown member %q", long)) {
+		t.Errorf("a long key beside the counts of rule 3: %v", err)
+	}
 }
 
 // TestSavedReasonWording: the policy reason of a protected SQL record changed

@@ -82,23 +82,36 @@ func Write(w io.Writer, target, revision, scope string, inputs []Input) error {
 		} else if len(packages) == 0 {
 			status = "no recognized versions"
 		}
+		omitted, eligible := 0, 0
+		for _, pkg := range packages {
+			if (scope == "prod" && pkg.Scope == "dev") || (scope == "dev" && pkg.Scope != "dev") {
+				continue
+			}
+			c, ok := library(in, pkg)
+			if !ok {
+				omitted++
+				continue
+			}
+			eligible++
+			if seen[c.Ref] {
+				continue
+			}
+			seen[c.Ref] = true
+			d.Components = append(d.Components, c)
+		}
+		if omitted > 0 {
+			status = "partial"
+			if eligible == 0 {
+				status = "no recognized versions"
+			}
+			status += fmt.Sprintf(" · %d omitted", omitted)
+		}
 		h := sha256.Sum256(in.Data)
 		label := fmt.Sprintf("%s · %s · %s · %s", in.Project, in.Ecosystem, in.Source, status)
 		if len(in.Data) > 0 {
 			label += fmt.Sprintf(" · sha256 %x", h)
 		}
 		d.Metadata.Properties = append(d.Metadata.Properties, property{"zazzles:input", label})
-		for _, pkg := range packages {
-			if scope == "prod" && pkg.Scope == "dev" {
-				continue
-			}
-			c, ok := library(in, pkg)
-			if !ok || seen[c.Ref] {
-				continue
-			}
-			seen[c.Ref] = true
-			d.Components = append(d.Components, c)
-		}
 	}
 	slices.SortFunc(d.Components, func(a, b component) int { return cmp.Or(cmp.Compare(a.PURL, b.PURL), cmp.Compare(a.Ref, b.Ref)) })
 	return json.NewEncoder(w).Encode(d)
@@ -107,8 +120,12 @@ func Write(w io.Writer, target, revision, scope string, inputs []Input) error {
 var safeName = regexp.MustCompile(`^@?[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)?$`)
 var safeVersion = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._+!~-]*$`)
 
+// Composer development branches may contain slashes. Restrict each segment
+// and encode the entire version as a single package URL segment.
+var composerBranch = regexp.MustCompile(`^dev-[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)+$`)
+
 func library(in Input, pkg model.LockedPackage) (component, bool) {
-	if !safeName.MatchString(pkg.Name) || !safeVersion.MatchString(pkg.Version) {
+	if !safeName.MatchString(pkg.Name) || !(safeVersion.MatchString(pkg.Version) || in.Ecosystem == "php" && composerBranch.MatchString(pkg.Version)) {
 		return component{}, false
 	}
 	kind := map[string]string{"npm": "npm", "pnpm": "npm", "php": "composer", "python": "pypi"}[in.Ecosystem]

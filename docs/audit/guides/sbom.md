@@ -24,7 +24,8 @@ and one unresolved assessment. These quantities answer different questions.
 ## Scope and confidence
 
 Audit reads supported npm and pnpm lock inventories, Composer packages and captured Python
-inputs. Production scope omits known development packages. Separate inputs and projects
+inputs. Production scope omits known development packages. Development scope includes only
+entries marked for development. An omission count flags records that could not be represented safely. Separate inputs and projects
 can produce multiple records for the same package URL. Component references identify entries
 in this document. Do not use the number of entries as an installation or advisory count.
 

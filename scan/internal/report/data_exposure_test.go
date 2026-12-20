@@ -1,6 +1,7 @@
 package report
 
 import (
+	"os"
 	"reflect"
 	"slices"
 	"strings"
@@ -90,6 +91,26 @@ var (
 	secret    = map[string]string{"log_exposure": "vulnerable", "data_class": "configured_secret", "content_exposure": "yes", "redaction": "no"}
 )
 
+// answers are the four closed answers of the logging question.
+func answers(exposure, class, content, redaction string) map[string]string {
+	return map[string]string{"log_exposure": exposure, "data_class": class, "content_exposure": content, "redaction": redaction}
+}
+
+// repeating is an assessment that the log policy blocked with gaps of the
+// record itself, as logRecord writes them.
+func repeating(a analysis.Assessment, kinds ...string) analysis.Assessment {
+	for _, kind := range kinds {
+		a.BlockingGaps = append(a.BlockingGaps, analysis.Gap{Kind: kind, Detail: kind, At: at(7)})
+	}
+	return a
+}
+
+// policyBlocked is an assessment with a blocker that the policy adds itself.
+func policyBlocked(a analysis.Assessment, kind string) analysis.Assessment {
+	a.BlockingGaps = append(a.BlockingGaps, analysis.Gap{Kind: kind, Detail: "required evidence is missing"})
+	return a
+}
+
 func logJudged(status string, answers map[string]string) analysis.Assessment {
 	return judged(analysispacks.LoggingProtocol, status, answers)
 }
@@ -122,6 +143,12 @@ func TestFinalDataExposure(t *testing.T) {
 		{"header, the model could not tell", logRecord(unsure, header), exposed, weak, headerTitle, rule},
 		{"request line, the model could not tell", logRecord(unsure, line), exposed, weak, lineTitle, rule},
 		{"header beside another value that was not followed", logRecord(notRun, header, "log_transform_unresolved"), exposed, weak, headerTitle, rule},
+		// The same record with a model that confirms it: the log policy repeats
+		// the record's own gap as a blocker and settles nothing. The rule had
+		// that gap when it proved the disclosure, so the result is the same.
+		{"header beside another value that was not followed, confirmed by a model", logRecord(repeating(logJudged(open, leaks), "log_transform_unresolved"), header, "log_transform_unresolved"), exposed, weak, headerTitle, rule},
+		{"request line on a route whose mount was not followed, confirmed by a model", logRecord(repeating(logJudged(open, leaks), "route_mount_unresolved"), line, "route_mount_unresolved"), exposed, weak, lineTitle, rule},
+		{"header, confirmed except for the redaction", logRecord(logJudged(open, answers("vulnerable", "credential", "yes", "unknown")), header), exposed, weak, headerTitle, rule},
 		// Each condition of that proof, taken away.
 		{"header, no verified logger", changed(logRecord(notRun, header), func(u *analysis.CandidateUse) { u.Context = nil }), weak, weak, headerTitle, rule},
 		{"header, logger known by its name", changed(logRecord(notRun, header), gapOf(analysis.OperationFromName)), weak, weak, headerTitle, rule},
@@ -130,8 +157,23 @@ func TestFinalDataExposure(t *testing.T) {
 		{"header, function that nobody calls", changed(logRecord(notRun, header), gapOf(analysis.FunctionOriginGap)), weak, weak, headerTitle, rule},
 		{"header, blocked answer", logRecord(blocked(unsure), header), weak, weak, headerTitle, rule},
 		{"request line, blocked answer", logRecord(blocked(unsure), line), weak, weak, lineTitle, rule},
+		{"header, a blocker that the record does not have", logRecord(repeating(logJudged(open, leaks), "log_transform_unresolved"), header), weak, weak, headerTitle, rule},
+		{"header, a blocker of the record's kind at another place", changed(logRecord(repeating(logJudged(open, leaks), "log_transform_unresolved"), header, "log_transform_unresolved"), func(u *analysis.CandidateUse) {
+			u.Assessment.BlockingGaps[0].At = at(9)
+		}), weak, weak, headerTitle, rule},
+		{"header, the policy misses the source", logRecord(policyBlocked(logJudged(open, leaks), "log_source_missing"), header), weak, weak, headerTitle, rule},
+		// An answer against the content stops the rule, also when the policy did
+		// not accept it and the raw status stays open.
+		{"header, protected without support", logRecord(logJudged(open, answers("protected", "credential", "unknown", "unknown")), header), weak, weak, headerTitle, rule},
+		{"header, not applicable without a data class", logRecord(logJudged(open, answers("not_applicable", "unknown", "unknown", "unknown")), header), weak, weak, headerTitle, rule},
+		{"header, vulnerable but no sensitive data", logRecord(logJudged(open, answers("vulnerable", "other", "yes", "no")), header), weak, weak, headerTitle, rule},
+		{"header, the content is not written", logRecord(logJudged(open, answers("unknown", "credential", "no", "unknown")), header), weak, weak, headerTitle, rule},
+		{"header, the content is redacted", logRecord(logJudged(open, answers("unknown", "credential", "unknown", "yes")), header), weak, weak, headerTitle, rule},
+		{"request line, the content is not written", logRecord(logJudged(open, answers("unknown", "credential", "no", "yes")), line), weak, weak, lineTitle, rule},
 		{"header, the model says protected", logRecord(logJudged(protectedBy, map[string]string{"log_exposure": "protected"}), header), weak, weak, headerTitle, rule},
 		{"header, the model says not applicable", logRecord(logJudged(notApplied, map[string]string{"log_exposure": "not_applicable"}), header), weak, weak, headerTitle, rule},
+		{"header, settled as protected, no answer saved", logRecord(logJudged(protectedBy, nil), header), weak, weak, headerTitle, rule},
+		{"header, settled as not applicable, no answer saved", logRecord(logJudged(notApplied, nil), header), weak, weak, headerTitle, rule},
 		{"request line under a condition", logRecord(notRun, line, conditional), review, review, "Possible sensitive data in the URL query of an access log", byKind},
 		// The model settled it.
 		{"judged header", logRecord(logJudged(vulnerable, leaks), header), exposed, vulnerable, judgedTitle, byAnswer},
@@ -316,7 +358,7 @@ func TestExposureGuards(t *testing.T) {
 		{"other context than a binding", "finding", weak, proven(func(u *analysis.CandidateUse) { u.Context[0].Kind = "configuration" })},
 		{"a configured value", "finding", weak, configuredRecord(analysis.Assessment{Status: "not_run"})},
 		{"a failed assessment settles nothing", "finding", exposed, proven(func(u *analysis.CandidateUse) {
-			u.Assessment = analysis.Assessment{Status: "failed", FindingStatus: protectedBy}
+			u.Assessment = analysis.Assessment{Status: "failed", FindingStatus: protectedBy, Answers: answers("protected", "other", "no", "yes")}
 		})},
 		{"a weak response with a binding beside it", "finding", weak, func() analysis.CandidateUse {
 			u := accessRecord(analysis.Assessment{Status: "not_run"}, "secret")
@@ -331,5 +373,21 @@ func TestExposureGuards(t *testing.T) {
 	}
 	if f := describe(proven(func(u *analysis.CandidateUse) { u.Context = nil })); f.Status != weak {
 		t.Errorf("a credential at a call that no binding verifies is %s, want %s", f.Status, weak)
+	}
+}
+
+// TestExposureBeforeAdvice holds the place of the one call in describe: before
+// the advice and the strategy, which read the final status. Both are the same
+// for an exposure and for the status it had, so no record shows a later call
+// today; an advice that reads the status would get the former one.
+func TestExposureBeforeAdvice(t *testing.T) {
+	raw, err := os.ReadFile("findings.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := string(raw)
+	call, advice, strategy := strings.Index(src, "\tclassifyExposure(u, &f)\n"), strings.Index(src, "f.Recommendations = scopedGuidance(u, f)"), strings.Index(src, "StrategyFor(u, f.Status)")
+	if call < 0 || advice < call || strategy < call || strings.Count(src, "classifyExposure(") != 1 {
+		t.Errorf("classifyExposure at %d, the advice at %d, the strategy at %d", call, advice, strategy)
 	}
 }

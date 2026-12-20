@@ -18,12 +18,12 @@ func TestAuditPlanningGallery(t *testing.T) {
 		name, source                string
 		packages, sets, occurrences int
 	}{
-		{"juice-shop", "https://github.com/juice-shop/juice-shop", 53, 154, 185},
-		{"vuln-nextjs", "https://github.com/zazzcode/vuln-nextjs", 11, 77, 106},
-		{"vulnerable-symfony", "https://github.com/Secureaks/VulnerableSymfony", 24, 75, 75},
+		{"juice-shop", "https://github.com/juice-shop/juice-shop", 58, 161, 193},
+		{"vuln-nextjs", "https://github.com/zazzcode/vuln-nextjs", 12, 80, 109},
+		{"vuln-symfony", "https://github.com/zazzcode/vuln-symfony", 29, 131, 131},
 		{"threatbyte", "https://github.com/anotherik/ThreatByte", 4, 22, 22},
 		{"capital", "https://github.com/Checkmarx/capital", 3, 16, 16},
-		{"dvwa", "https://github.com/digininja/DVWA", 1, 2, 2},
+		{"DVWA", "https://github.com/digininja/DVWA", 1, 2, 2},
 		{"dvga", "https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application", 13, 56, 56},
 	} {
 		t.Run(sample.name, func(t *testing.T) {
@@ -52,8 +52,8 @@ func TestAuditPlanningGallery(t *testing.T) {
 			// Preserve the baseline identity while explaining how the archived input
 			// relates to the upstream repository. Never relabel a projection as a full audit.
 			switch sample.name {
-			case "dvwa":
-				f.Target = "DVWA · API Composer lockfile only · " + f.Target
+			case "DVWA":
+				f.Target += " · API Composer lockfile only"
 			case "dvga":
 				f.Target = "Damn Vulnerable GraphQL Application · 46 PyPI pins only (Git dependency excluded) · " + f.Target
 			}

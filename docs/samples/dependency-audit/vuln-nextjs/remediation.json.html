@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
-<title>Vulnerable Next.js · Recommendations JSON</title>
+<title>vuln-nextjs · Recommendations JSON</title>
 <style>
 :root{color-scheme:light dark;--bg:#f2f6f5;--paper:#fff;--text:#192d39;--link:#125f51;--line:#cddcda}
 @media(prefers-color-scheme:dark){:root{--bg:#10191e;--paper:#16262d;--text:#ecf4f5;--link:#8bdeca;--line:#384f58}}
@@ -21,11 +21,11 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
 <nav><a href="../../index.html">← Samples</a><a href="report.html">Audit report</a>
 <a href="findings.json.html">Findings</a><a href="remediation.json.html">Recommendations</a>
 <a href="remediation.json" download>Download original remediation.json</a></nav>
-<h1>Vulnerable Next.js · Recommendations</h1>
-<small>Original file SHA-256 <code>b62b27d9ed8fb10532c74acfea19855f80918a693a6d7c3a1a9f0e02e077c258</code></small>
+<h1>vuln-nextjs · Recommendations</h1>
+<small>Original file SHA-256 <code>62184aa28e947ac80220c203b8383fc077ad449904edfe92c2b1d817e1b9df08</code></small>
 <pre>{
   "schema": "zazzles.audit.remediation/v1",
-  "candidate_evaluation_version": 10,
+  "candidate_evaluation_version": 11,
   "projects": [
     {
       "dir": ".",
@@ -379,6 +379,91 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             {
               "dir": ".",
               "scope": "dev"
+            }
+          ]
+        },
+        {
+          "id": "c-69e6f3a732",
+          "anchor": "package.json&gt;mongodb-memory-server&gt;mongodb-memory-server-core&gt;mongodb",
+          "location": "mongodb@7.5.0",
+          "name": "mongodb",
+          "version": "7.5.0",
+          "scope": "prod",
+          "status": "affected",
+          "advisory_ids": [
+            "npm-advisory:1252398",
+            "npm-advisory:1252399",
+            "npm-advisory:1252655"
+          ],
+          "record": {
+            "name": "mongodb",
+            "version": "7.5.0"
+          },
+          "dependents": [
+            {
+              "from": "mongodb-memory-server-core@11.4.0(bare-buffer@3.7.3)(supports-color@7.2.0)",
+              "to": "mongodb@7.5.0",
+              "name": "mongodb",
+              "kind": "prod"
+            }
+          ],
+          "paths": [
+            {
+              "manifest": "package.json",
+              "name": "mongodb-memory-server",
+              "range": "11.4.0",
+              "kind": "prod",
+              "scope": "prod",
+              "locations": [
+                "mongodb-memory-server@11.4.0(bare-buffer@3.7.3)(supports-color@7.2.0)",
+                "mongodb-memory-server-core@11.4.0(bare-buffer@3.7.3)(supports-color@7.2.0)",
+                "mongodb@7.5.0"
+              ]
+            }
+          ],
+          "public": true,
+          "members": [
+            {
+              "dir": ".",
+              "scope": "prod"
+            }
+          ]
+        },
+        {
+          "id": "c-4fc52f37a4",
+          "anchor": "package.json&gt;mongodb",
+          "location": "mongodb@7.9.1",
+          "name": "mongodb",
+          "version": "7.9.1",
+          "scope": "prod",
+          "status": "clear",
+          "dependents": [
+            {
+              "to": "mongodb@7.9.1",
+              "manifest": "package.json",
+              "name": "mongodb",
+              "range": "7.9.1",
+              "kind": "prod",
+              "pin": true
+            }
+          ],
+          "paths": [
+            {
+              "manifest": "package.json",
+              "name": "mongodb",
+              "range": "7.9.1",
+              "kind": "prod",
+              "scope": "prod",
+              "locations": [
+                "mongodb@7.9.1"
+              ]
+            }
+          ],
+          "public": true,
+          "members": [
+            {
+              "dir": ".",
+              "scope": "prod"
             }
           ]
         },
@@ -857,6 +942,14 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
         },
         {
           "record": {
+            "name": "mongodb",
+            "version": "7.5.0"
+          },
+          "affected": 1,
+          "complete": true
+        },
+        {
+          "record": {
             "name": "next",
             "version": "13.4.19"
           },
@@ -950,6 +1043,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
         "action_evidence_incomplete",
         "alternate_route",
         "becomes_locked_copy",
+        "minimum_unknown",
         "range_excludes",
         "recommendation_limit",
         "release_limit",
@@ -1389,6 +1483,47 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           ]
         },
         {
+          "location": "mongodb@7.5.0",
+          "record": {
+            "name": "mongodb",
+            "version": "7.5.0"
+          },
+          "status": "unknown",
+          "reason": "action_evidence_incomplete",
+          "results": [
+            {
+              "action": "range-refresh",
+              "package": "mongodb",
+              "location": "mongodb@7.5.0",
+              "current": "7.5.0",
+              "status": "none-available",
+              "reason": "releases_exhausted",
+              "application_declared": false,
+              "minimum_known": false
+            },
+            {
+              "action": "parent-upgrade",
+              "package": "mongodb-memory-server-core",
+              "location": "mongodb-memory-server-core@11.4.0(bare-buffer@3.7.3)(supports-color@7.2.0)",
+              "current": "11.4.0",
+              "status": "none-available",
+              "reason": "releases_exhausted",
+              "application_declared": false,
+              "minimum_known": false
+            },
+            {
+              "action": "ancestor-upgrade",
+              "package": "mongodb-memory-server",
+              "location": "mongodb-memory-server@11.4.0(bare-buffer@3.7.3)(supports-color@7.2.0)",
+              "current": "11.4.0",
+              "status": "unknown",
+              "reason": "release_limit",
+              "application_declared": true,
+              "minimum_known": false
+            }
+          ]
+        },
+        {
           "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
           "record": {
             "name": "next",
@@ -1626,7 +1761,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
       "edge_gaps": [],
       "recommendations": [
         {
-          "id": "3c37bca3f44d2d65b2e2353429f62d9f5308c3f1a6e8614b47fcd9cfeac1eb27",
+          "id": "3b79271a53eecabb10ef02360fe3ea961eeddd5897d7fcbbbcc46051288b0e5e",
           "controller": {
             "to": "eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
             "manifest": "package.json",
@@ -1642,7 +1777,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "package": "eslint-config-next",
               "location": "eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
               "current": "13.4.19",
-              "target": "15.5.29",
+              "target": "15.5.31",
               "declaration": "13.4.19",
               "manifest_edits": [
                 {
@@ -1668,9 +1803,9 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "change_size": "major",
               "refactor_required": true,
               "unmet_peers": [
-                "@typescript-eslint/eslint-plugin 8.74.0 → @typescript-eslint/parser ^8.74.0 (installed 6.21.0)",
-                "@typescript-eslint/eslint-plugin 8.74.0 → eslint ^8.57.0 || ^9.0.0 || ^10.0.0 (installed 8.48.0)",
-                "@typescript-eslint/eslint-plugin 8.74.0 → typescript &gt;=4.8.4 &lt;6.1.0 (installed 7.0.2)"
+                "@typescript-eslint/eslint-plugin 8.76.0 → @typescript-eslint/parser ^8.76.0 (installed 6.21.0)",
+                "@typescript-eslint/eslint-plugin 8.76.0 → eslint ^8.57.0 || ^9.0.0 || ^10.0.0 (installed 8.48.0)",
+                "@typescript-eslint/eslint-plugin 8.76.0 → typescript &gt;=4.8.4 &lt;6.1.0 (installed 7.0.2)"
               ]
             },
             {
@@ -1678,7 +1813,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "package": "@next/eslint-plugin-next",
               "location": "eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
               "current": "",
-              "declaration": "15.5.29",
+              "declaration": "15.5.31",
               "manifest_edit": false
             },
             {
@@ -1697,9 +1832,9 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "declaration": "^5.4.2 || ^6.0.0 || ^7.0.0 || ^8.0.0",
               "manifest_edit": false,
               "unmet_peers": [
-                "@typescript-eslint/eslint-plugin 8.74.0 → @typescript-eslint/parser ^8.74.0 (installed 6.21.0)",
-                "@typescript-eslint/eslint-plugin 8.74.0 → eslint ^8.57.0 || ^9.0.0 || ^10.0.0 (installed 8.48.0)",
-                "@typescript-eslint/eslint-plugin 8.74.0 → typescript &gt;=4.8.4 &lt;6.1.0 (installed 7.0.2)"
+                "@typescript-eslint/eslint-plugin 8.76.0 → @typescript-eslint/parser ^8.76.0 (installed 6.21.0)",
+                "@typescript-eslint/eslint-plugin 8.76.0 → eslint ^8.57.0 || ^9.0.0 || ^10.0.0 (installed 8.48.0)",
+                "@typescript-eslint/eslint-plugin 8.76.0 → typescript &gt;=4.8.4 &lt;6.1.0 (installed 7.0.2)"
               ]
             },
             {
@@ -1840,7 +1975,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   "action": "override",
                   "package": "glob",
                   "location": "glob@7.2.3",
-                  "target": "14.0.7",
+                  "target": "14.0.9",
                   "selectors": [
                     {
                       "from": "rimraf@3.0.2",
@@ -1887,7 +2022,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   "action": "override",
                   "package": "minimatch",
                   "location": "minimatch@9.0.3",
-                  "target": "11.0.10",
+                  "target": "11.0.19",
                   "selectors": [
                     {
                       "from": "@typescript-eslint/typescript-estree@6.21.0(supports-color@7.2.0)(typescript@7.0.2)",
@@ -1908,9 +2043,9 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "release_evidence": [
             {
               "package": "eslint-config-next",
-              "version": "15.5.29",
+              "version": "15.5.31",
               "source": "npm-registry",
-              "artifact": "sha512-44lyVuWyyuYgLeuJvuHSMcvHsfC/JLae6C2xCdi6neWAxk94vKm5qGBFmTrGQavQ2JIL2Jrll16incpNlKOJbQ==",
+              "artifact": "sha512-BEz0uGwhM7vKNT4ytmnEUUcEZjfWAhm0WxPTFzgNKziP36ZwF+xLFDMw6gXsRZa5TweCHQAQggSilUgw9UEeRg==",
               "peers": {
                 "eslint": "^7.23.0 || ^8.0.0 || ^9.0.0",
                 "typescript": "&gt;=3.3.1"
@@ -2142,7 +2277,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               ]
             },
             {
-              "target": "15.5.29",
+              "target": "15.5.31",
               "status": "candidate-found",
               "coverage": "partial",
               "eligibility": "eligible",
@@ -2152,13 +2287,17 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               ]
             },
             {
-              "target": "16.5.1",
+              "target": "16.5.3",
               "status": "none-available",
               "coverage": "unknown",
               "eligibility": "ineligible",
               "covered": 0,
               "held": [
-                "release_too_new"
+                "peer_incompatible"
+              ],
+              "blockers": [
+                "eslint-config-next → eslint &gt;=9.0.0 (peer; installed 8.48.0)",
+                "eslint-config-next → typescript &gt;=4.8.4 &lt;6.1.0 (peer; installed 7.0.2)"
               ]
             }
           ],
@@ -2363,7 +2502,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   "action": "override",
                   "package": "glob",
                   "location": "glob@7.2.3",
-                  "target": "14.0.7",
+                  "target": "14.0.9",
                   "selectors": [
                     {
                       "from": "rimraf@3.0.2",
@@ -3710,6 +3849,24 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
                 "+1 more"
               ]
+            },
+            {
+              "target": "10.17.0",
+              "status": "none-available",
+              "coverage": "unknown",
+              "eligibility": "ineligible",
+              "covered": 0,
+              "held": [
+                "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
+                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
+                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
+                "+1 more"
+              ]
             }
           ],
           "installed_deprecated": true
@@ -3824,7 +3981,227 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "installed_deprecated": false
         },
         {
-          "id": "f5361f5678cbff10d6c3ff6b1d3de2b7769c31fa298331bd7b110e9b0813f1d8",
+          "id": "c02f3b55140ef9504578508394cd226df54e780de73b17041d82aff13ce972d1",
+          "controller": {
+            "to": "mongodb-memory-server@11.4.0(bare-buffer@3.7.3)(supports-color@7.2.0)",
+            "manifest": "package.json",
+            "name": "mongodb-memory-server",
+            "range": "11.4.0",
+            "kind": "prod",
+            "workspace": "."
+          },
+          "scope": "prod",
+          "actions": [
+            {
+              "action": "parent-upgrade",
+              "package": "mongodb-memory-server",
+              "location": "mongodb-memory-server@11.4.0(bare-buffer@3.7.3)(supports-color@7.2.0)",
+              "current": "11.4.0",
+              "target": "12.0.0",
+              "declaration": "11.4.0",
+              "manifest_edits": [
+                {
+                  "to": "mongodb-memory-server@11.4.0(bare-buffer@3.7.3)(supports-color@7.2.0)",
+                  "manifest": "package.json",
+                  "name": "mongodb-memory-server",
+                  "range": "11.4.0",
+                  "kind": "prod",
+                  "workspace": "."
+                }
+              ],
+              "manifest_edit": true,
+              "selectors": [
+                {
+                  "to": "mongodb-memory-server@11.4.0(bare-buffer@3.7.3)(supports-color@7.2.0)",
+                  "manifest": "package.json",
+                  "name": "mongodb-memory-server",
+                  "range": "11.4.0",
+                  "kind": "prod",
+                  "workspace": "."
+                }
+              ],
+              "change_size": "major",
+              "refactor_required": true
+            },
+            {
+              "action": "intermediate-refresh",
+              "package": "mongodb-memory-server-core",
+              "location": "mongodb-memory-server-core@11.4.0(bare-buffer@3.7.3)(supports-color@7.2.0)",
+              "current": "11.4.0",
+              "target": "12.0.0",
+              "manifest_edit": false,
+              "selectors": [
+                {
+                  "from": "mongodb-memory-server@11.4.0(bare-buffer@3.7.3)(supports-color@7.2.0)",
+                  "to": "mongodb-memory-server-core@11.4.0(bare-buffer@3.7.3)(supports-color@7.2.0)",
+                  "name": "mongodb-memory-server-core",
+                  "range": "12.0.0",
+                  "kind": "prod"
+                }
+              ],
+              "change_size": "major"
+            },
+            {
+              "action": "child-refresh",
+              "package": "mongodb",
+              "location": "mongodb@7.5.0",
+              "current": "7.5.0",
+              "target": "7.9.0",
+              "manifest_edit": false,
+              "selectors": [
+                {
+                  "from": "mongodb-memory-server-core@11.4.0(bare-buffer@3.7.3)(supports-color@7.2.0)",
+                  "to": "mongodb@7.5.0",
+                  "name": "mongodb",
+                  "range": "^7.9.0",
+                  "kind": "prod"
+                }
+              ],
+              "resolves_to": "7.10.1",
+              "resolves_status": "clears",
+              "change_size": "minor"
+            }
+          ],
+          "minimum_known": false,
+          "requires_resolution": true,
+          "status": "candidate-found",
+          "coverage": "partial",
+          "eligibility": "eligible",
+          "advisory_scope": "complete-for-snapshot",
+          "covered": [
+            {
+              "location": "mongodb@7.5.0",
+              "copy": "c-69e6f3a732",
+              "record": {
+                "name": "mongodb",
+                "version": "7.5.0"
+              },
+              "name": "mongodb",
+              "version": "7.5.0",
+              "advisory_ids": [
+                "npm-advisory:1252398",
+                "npm-advisory:1252399",
+                "npm-advisory:1252655"
+              ],
+              "selectors": [
+                {
+                  "from": "mongodb-memory-server-core@11.4.0(bare-buffer@3.7.3)(supports-color@7.2.0)",
+                  "to": "mongodb@7.5.0",
+                  "name": "mongodb",
+                  "range": "^7.9.0",
+                  "kind": "prod"
+                }
+              ],
+              "target": "7.9.0",
+              "reason": "requires_resolution"
+            }
+          ],
+          "remaining": [],
+          "reason": "minimum_unknown",
+          "release_evidence": [
+            {
+              "package": "mongodb-memory-server",
+              "version": "12.0.0",
+              "source": "npm-registry",
+              "artifact": "sha512-UQFK8yQ0CESLLdBn/NLLeyQ0fXRpjTEksKE4zGOdrtIiT+Ktdxsd517ceI/os6kIfbyVNFRD1icoTQSRjPW6xg==",
+              "engines": {
+                "node": "&gt;=20.19.0"
+              },
+              "deprecated": false,
+              "support": "unknown"
+            },
+            {
+              "package": "mongodb-memory-server-core",
+              "version": "12.0.0",
+              "source": "npm-registry",
+              "artifact": "sha512-YnCjNT53z1jI88RVlPb04w6z6DG1A5FnmOJtITISFQiAs0etbnyFPiDM6FycZTMwgsh/paEj6H9x+h4RT4B+0w==",
+              "engines": {
+                "node": "&gt;=20.19.0"
+              },
+              "deprecated": false,
+              "support": "unknown"
+            },
+            {
+              "package": "mongodb",
+              "version": "7.9.0",
+              "source": "npm-registry",
+              "artifact": "sha512-HfpNb8qmfmNxno+Ml5JgHn/nyshK+8xF4ESLCXedRKuGLGRyAvkjcpjk19T2Q+rqC6/FlnZKll4if21R6xs/Tg==",
+              "engines": {
+                "node": "&gt;=20.19.0"
+              },
+              "peers": {
+                "@aws-sdk/credential-providers": "^3.806.0",
+                "@mongodb-js/zstd": "^7.0.0",
+                "gcp-metadata": "^7.0.1",
+                "kerberos": "^7.0.0",
+                "mongodb-client-encryption": "^7.2.0",
+                "snappy": "^7.3.2",
+                "socks": "^2.8.6"
+              },
+              "deprecated": false,
+              "support": "unknown"
+            }
+          ],
+          "conditional_copies": 1,
+          "evaluated": [
+            {
+              "status": "none-available",
+              "coverage": "complete",
+              "eligibility": "eligible",
+              "covered": 0,
+              "held": [
+                "range_excludes"
+              ]
+            },
+            {
+              "target": "11.5.0",
+              "status": "unknown",
+              "coverage": "unknown",
+              "eligibility": "eligible",
+              "covered": 0,
+              "held": [
+                "requires_resolution"
+              ]
+            },
+            {
+              "target": "11.6.0",
+              "status": "none-available",
+              "coverage": "complete",
+              "eligibility": "eligible",
+              "covered": 0,
+              "held": [
+                "range_excludes"
+              ],
+              "projected": true,
+              "remaining": 1
+            },
+            {
+              "target": "12.0.0",
+              "status": "candidate-found",
+              "coverage": "partial",
+              "eligibility": "eligible",
+              "covered": 1,
+              "held": [
+                "requires_resolution"
+              ]
+            },
+            {
+              "target": "12.1.0",
+              "status": "candidate-found",
+              "coverage": "partial",
+              "eligibility": "eligible",
+              "covered": 1,
+              "held": [
+                "requires_resolution"
+              ],
+              "projected": true,
+              "remaining": 0
+            }
+          ],
+          "installed_deprecated": false
+        },
+        {
+          "id": "5db4196e0989549e6f7f9358c96e4b6224eef65ae8eb16601f7e4fd2454d8c9d",
           "controller": {
             "to": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
             "manifest": "package.json",
@@ -3840,7 +4217,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "package": "next",
               "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
               "current": "13.4.19",
-              "target": "15.5.29",
+              "target": "15.5.31",
               "declaration": "13.4.19",
               "manifest_edits": [
                 {
@@ -3871,7 +4248,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "package": "@next/env",
               "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
               "current": "",
-              "declaration": "15.5.29",
+              "declaration": "15.5.31",
               "manifest_edit": false
             },
             {
@@ -3903,7 +4280,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "package": "@next/swc-darwin-arm64",
               "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
               "current": "",
-              "declaration": "15.5.29",
+              "declaration": "15.5.31",
               "manifest_edit": false
             },
             {
@@ -3911,7 +4288,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "package": "@next/swc-darwin-x64",
               "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
               "current": "",
-              "declaration": "15.5.29",
+              "declaration": "15.5.31",
               "manifest_edit": false
             },
             {
@@ -3919,7 +4296,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "package": "@next/swc-linux-arm64-gnu",
               "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
               "current": "",
-              "declaration": "15.5.29",
+              "declaration": "15.5.31",
               "manifest_edit": false
             },
             {
@@ -3927,7 +4304,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "package": "@next/swc-linux-arm64-musl",
               "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
               "current": "",
-              "declaration": "15.5.29",
+              "declaration": "15.5.31",
               "manifest_edit": false
             },
             {
@@ -3935,7 +4312,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "package": "@next/swc-linux-x64-gnu",
               "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
               "current": "",
-              "declaration": "15.5.29",
+              "declaration": "15.5.31",
               "manifest_edit": false
             },
             {
@@ -3943,7 +4320,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "package": "@next/swc-linux-x64-musl",
               "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
               "current": "",
-              "declaration": "15.5.29",
+              "declaration": "15.5.31",
               "manifest_edit": false
             },
             {
@@ -3951,7 +4328,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "package": "@next/swc-win32-arm64-msvc",
               "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
               "current": "",
-              "declaration": "15.5.29",
+              "declaration": "15.5.31",
               "manifest_edit": false
             },
             {
@@ -3959,7 +4336,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "package": "@next/swc-win32-x64-msvc",
               "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
               "current": "",
-              "declaration": "15.5.29",
+              "declaration": "15.5.31",
               "manifest_edit": false
             },
             {
@@ -4038,7 +4415,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   "workspace": "."
                 }
               ],
-              "target": "15.5.29",
+              "target": "15.5.31",
               "reason": "clearing_controller_release"
             },
             {
@@ -4184,9 +4561,9 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "release_evidence": [
             {
               "package": "next",
-              "version": "15.5.29",
+              "version": "15.5.31",
               "source": "npm-registry",
-              "artifact": "sha512-93AMszTCdi9Az7fD5VzcWy46SHCdQF45+i53K0LpDc4dDXCwB9P1SxP1wBYZKW6dF3HJnz41jyEni1vmgCluiw==",
+              "artifact": "sha512-6YuF0bLfhmoIze5zgJT7QRinfQbbk46BoaX9OQncksfuWaAQ5biM1IwQV8GLBwXugdZdFuyVS8UxMy5bzfBZOg==",
               "engines": {
                 "node": "^18.18.0 || ^19.8.0 || &gt;= 20.0.0"
               },
@@ -4204,6 +4581,14 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           ],
           "alternatives": [
             {
+              "kind": "minimum",
+              "target": "15.5.29",
+              "change_size": "major",
+              "coverage": "partial",
+              "covered": 2,
+              "reason": "becomes_locked_copy"
+            },
+            {
               "kind": "full_coverage",
               "target": "16.4.6",
               "change_size": "major",
@@ -4213,7 +4598,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             },
             {
               "kind": "full_coverage",
-              "target": "16.5.0",
+              "target": "16.5.3",
               "change_size": "major",
               "coverage": "partial",
               "covered": 3,
@@ -5645,6 +6030,17 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               ]
             },
             {
+              "target": "15.5.31",
+              "status": "candidate-found",
+              "coverage": "partial",
+              "eligibility": "eligible",
+              "covered": 2,
+              "held": [
+                "becomes_locked_copy",
+                "separate_controller"
+              ]
+            },
+            {
               "target": "16.0.0",
               "status": "none-available",
               "coverage": "unknown",
@@ -6145,25 +6541,48 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "held": [
                 "requires_resolution",
                 "separate_controller"
-              ],
-              "projected": true,
-              "remaining": 2
+              ]
             },
             {
               "target": "16.5.1",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
+              "status": "candidate-found",
+              "coverage": "partial",
+              "eligibility": "eligible",
+              "covered": 3,
               "held": [
-                "release_too_new"
+                "requires_resolution",
+                "separate_controller"
               ]
+            },
+            {
+              "target": "16.5.2",
+              "status": "candidate-found",
+              "coverage": "partial",
+              "eligibility": "eligible",
+              "covered": 3,
+              "held": [
+                "requires_resolution",
+                "separate_controller"
+              ]
+            },
+            {
+              "target": "16.5.3",
+              "status": "candidate-found",
+              "coverage": "partial",
+              "eligibility": "eligible",
+              "covered": 3,
+              "held": [
+                "requires_resolution",
+                "separate_controller"
+              ],
+              "projected": true,
+              "remaining": 2
             }
           ],
           "installed_deprecated": true
         },
         {
-          "id": "9aaaf074f6bb24c740c8f8ae1dc6f7b492f6554ef999cd56d7705d8b525d987c",
+          "id": "6c9a0e3eb29c8b585b1e7cba252e005aa960baab5323da7d70fdde3d9aab41ac",
           "controller": {
             "to": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
             "manifest": "targets/react2shell/package.json",
@@ -6179,7 +6598,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "package": "next",
               "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
               "current": "15.0.4",
-              "target": "15.5.29",
+              "target": "15.5.31",
               "declaration": "15.0.4",
               "manifest_edits": [
                 {
@@ -6209,7 +6628,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "package": "@next/env",
               "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
               "current": "",
-              "declaration": "15.5.29",
+              "declaration": "15.5.31",
               "manifest_edit": false
             },
             {
@@ -6225,7 +6644,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "package": "@next/swc-darwin-arm64",
               "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
               "current": "",
-              "declaration": "15.5.29",
+              "declaration": "15.5.31",
               "manifest_edit": false
             },
             {
@@ -6233,7 +6652,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "package": "@next/swc-darwin-x64",
               "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
               "current": "",
-              "declaration": "15.5.29",
+              "declaration": "15.5.31",
               "manifest_edit": false
             },
             {
@@ -6241,7 +6660,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "package": "@next/swc-linux-arm64-gnu",
               "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
               "current": "",
-              "declaration": "15.5.29",
+              "declaration": "15.5.31",
               "manifest_edit": false
             },
             {
@@ -6249,7 +6668,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "package": "@next/swc-linux-arm64-musl",
               "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
               "current": "",
-              "declaration": "15.5.29",
+              "declaration": "15.5.31",
               "manifest_edit": false
             },
             {
@@ -6257,7 +6676,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "package": "@next/swc-linux-x64-gnu",
               "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
               "current": "",
-              "declaration": "15.5.29",
+              "declaration": "15.5.31",
               "manifest_edit": false
             },
             {
@@ -6265,7 +6684,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "package": "@next/swc-linux-x64-musl",
               "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
               "current": "",
-              "declaration": "15.5.29",
+              "declaration": "15.5.31",
               "manifest_edit": false
             },
             {
@@ -6273,7 +6692,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "package": "@next/swc-win32-arm64-msvc",
               "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
               "current": "",
-              "declaration": "15.5.29",
+              "declaration": "15.5.31",
               "manifest_edit": false
             },
             {
@@ -6281,7 +6700,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "package": "@next/swc-win32-x64-msvc",
               "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
               "current": "",
-              "declaration": "15.5.29",
+              "declaration": "15.5.31",
               "manifest_edit": false
             },
             {
@@ -6375,7 +6794,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   "workspace": "targets/react2shell"
                 }
               ],
-              "target": "15.5.29",
+              "target": "15.5.31",
               "reason": "clearing_controller_release"
             },
             {
@@ -6537,7 +6956,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                     }
                   ],
                   "reason": "admits_8.5.23",
-                  "current": "15.5.29",
+                  "current": "15.5.31",
                   "change_size": "major",
                   "refactor_required": true
                 },
@@ -6545,7 +6964,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   "action": "override",
                   "package": "postcss",
                   "location": "postcss@8.4.31",
-                  "target": "8.5.34",
+                  "target": "8.5.35",
                   "selectors": [
                     {
                       "from": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
@@ -6565,9 +6984,9 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "release_evidence": [
             {
               "package": "next",
-              "version": "15.5.29",
+              "version": "15.5.31",
               "source": "npm-registry",
-              "artifact": "sha512-93AMszTCdi9Az7fD5VzcWy46SHCdQF45+i53K0LpDc4dDXCwB9P1SxP1wBYZKW6dF3HJnz41jyEni1vmgCluiw==",
+              "artifact": "sha512-6YuF0bLfhmoIze5zgJT7QRinfQbbk46BoaX9OQncksfuWaAQ5biM1IwQV8GLBwXugdZdFuyVS8UxMy5bzfBZOg==",
               "engines": {
                 "node": "^18.18.0 || ^19.8.0 || &gt;= 20.0.0"
               },
@@ -6596,6 +7015,14 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           ],
           "alternatives": [
             {
+              "kind": "minimum",
+              "target": "15.5.29",
+              "change_size": "minor",
+              "coverage": "partial",
+              "covered": 2,
+              "reason": "range_excludes"
+            },
+            {
               "kind": "full_coverage",
               "target": "16.4.6",
               "change_size": "major",
@@ -6605,7 +7032,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             },
             {
               "kind": "full_coverage",
-              "target": "16.5.0",
+              "target": "16.5.3",
               "change_size": "major",
               "coverage": "partial",
               "covered": 3,
@@ -7407,6 +7834,17 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               ]
             },
             {
+              "target": "15.5.31",
+              "status": "candidate-found",
+              "coverage": "partial",
+              "eligibility": "eligible",
+              "covered": 2,
+              "held": [
+                "range_excludes",
+                "separate_controller"
+              ]
+            },
+            {
               "target": "16.0.0",
               "status": "none-available",
               "coverage": "unknown",
@@ -7907,19 +8345,42 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "held": [
                 "requires_resolution",
                 "separate_controller"
-              ],
-              "projected": true,
-              "remaining": 2
+              ]
             },
             {
               "target": "16.5.1",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
+              "status": "candidate-found",
+              "coverage": "partial",
+              "eligibility": "eligible",
+              "covered": 3,
               "held": [
-                "release_too_new"
+                "requires_resolution",
+                "separate_controller"
               ]
+            },
+            {
+              "target": "16.5.2",
+              "status": "candidate-found",
+              "coverage": "partial",
+              "eligibility": "eligible",
+              "covered": 3,
+              "held": [
+                "requires_resolution",
+                "separate_controller"
+              ]
+            },
+            {
+              "target": "16.5.3",
+              "status": "candidate-found",
+              "coverage": "partial",
+              "eligibility": "eligible",
+              "covered": 3,
+              "held": [
+                "requires_resolution",
+                "separate_controller"
+              ],
+              "projected": true,
+              "remaining": 2
             }
           ],
           "installed_deprecated": true
@@ -7927,10 +8388,11 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
       ],
       "plan": {
         "recommendations": [
-          "3c37bca3f44d2d65b2e2353429f62d9f5308c3f1a6e8614b47fcd9cfeac1eb27",
-          "9aaaf074f6bb24c740c8f8ae1dc6f7b492f6554ef999cd56d7705d8b525d987c",
-          "f5361f5678cbff10d6c3ff6b1d3de2b7769c31fa298331bd7b110e9b0813f1d8",
-          "9d148e577cb211003d910f6a6c3c522fdf301643877c19b5d501389d75953448"
+          "3b79271a53eecabb10ef02360fe3ea961eeddd5897d7fcbbbcc46051288b0e5e",
+          "6c9a0e3eb29c8b585b1e7cba252e005aa960baab5323da7d70fdde3d9aab41ac",
+          "5db4196e0989549e6f7f9358c96e4b6224eef65ae8eb16601f7e4fd2454d8c9d",
+          "9d148e577cb211003d910f6a6c3c522fdf301643877c19b5d501389d75953448",
+          "c02f3b55140ef9504578508394cd226df54e780de73b17041d82aff13ce972d1"
         ],
         "actions": [
           {
@@ -7938,7 +8400,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "package": "eslint-config-next",
             "location": "eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
             "current": "13.4.19",
-            "target": "15.5.29",
+            "target": "15.5.31",
             "declaration": "13.4.19",
             "manifest_edits": [
               {
@@ -7964,12 +8426,12 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "change_size": "major",
             "refactor_required": true,
             "unmet_peers": [
-              "@typescript-eslint/eslint-plugin 8.74.0 → @typescript-eslint/parser ^8.74.0 (installed 6.21.0)",
-              "@typescript-eslint/eslint-plugin 8.74.0 → eslint ^8.57.0 || ^9.0.0 || ^10.0.0 (installed 8.48.0)",
-              "@typescript-eslint/eslint-plugin 8.74.0 → typescript &gt;=4.8.4 &lt;6.1.0 (installed 7.0.2)"
+              "@typescript-eslint/eslint-plugin 8.76.0 → @typescript-eslint/parser ^8.76.0 (installed 6.21.0)",
+              "@typescript-eslint/eslint-plugin 8.76.0 → eslint ^8.57.0 || ^9.0.0 || ^10.0.0 (installed 8.48.0)",
+              "@typescript-eslint/eslint-plugin 8.76.0 → typescript &gt;=4.8.4 &lt;6.1.0 (installed 7.0.2)"
             ],
             "recommendations": [
-              "3c37bca3f44d2d65b2e2353429f62d9f5308c3f1a6e8614b47fcd9cfeac1eb27"
+              "3b79271a53eecabb10ef02360fe3ea961eeddd5897d7fcbbbcc46051288b0e5e"
             ]
           },
           {
@@ -7992,7 +8454,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "resolves_status": "clears",
             "change_size": "minor",
             "recommendations": [
-              "3c37bca3f44d2d65b2e2353429f62d9f5308c3f1a6e8614b47fcd9cfeac1eb27"
+              "3b79271a53eecabb10ef02360fe3ea961eeddd5897d7fcbbbcc46051288b0e5e"
             ]
           },
           {
@@ -8000,7 +8462,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "package": "next",
             "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
             "current": "15.0.4",
-            "target": "15.5.29",
+            "target": "15.5.31",
             "declaration": "15.0.4",
             "manifest_edits": [
               {
@@ -8025,7 +8487,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             ],
             "change_size": "minor",
             "recommendations": [
-              "9aaaf074f6bb24c740c8f8ae1dc6f7b492f6554ef999cd56d7705d8b525d987c"
+              "6c9a0e3eb29c8b585b1e7cba252e005aa960baab5323da7d70fdde3d9aab41ac"
             ]
           },
           {
@@ -8048,7 +8510,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "resolves_status": "clears",
             "change_size": "major",
             "recommendations": [
-              "9aaaf074f6bb24c740c8f8ae1dc6f7b492f6554ef999cd56d7705d8b525d987c"
+              "6c9a0e3eb29c8b585b1e7cba252e005aa960baab5323da7d70fdde3d9aab41ac"
             ]
           },
           {
@@ -8056,7 +8518,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "package": "next",
             "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
             "current": "13.4.19",
-            "target": "15.5.29",
+            "target": "15.5.31",
             "declaration": "13.4.19",
             "manifest_edits": [
               {
@@ -8082,7 +8544,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "change_size": "major",
             "refactor_required": true,
             "recommendations": [
-              "f5361f5678cbff10d6c3ff6b1d3de2b7769c31fa298331bd7b110e9b0813f1d8"
+              "5db4196e0989549e6f7f9358c96e4b6224eef65ae8eb16601f7e4fd2454d8c9d"
             ]
           },
           {
@@ -8107,12 +8569,91 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "recommendations": [
               "9d148e577cb211003d910f6a6c3c522fdf301643877c19b5d501389d75953448"
             ]
+          },
+          {
+            "action": "parent-upgrade",
+            "package": "mongodb-memory-server",
+            "location": "mongodb-memory-server@11.4.0(bare-buffer@3.7.3)(supports-color@7.2.0)",
+            "current": "11.4.0",
+            "target": "12.0.0",
+            "declaration": "11.4.0",
+            "manifest_edits": [
+              {
+                "to": "mongodb-memory-server@11.4.0(bare-buffer@3.7.3)(supports-color@7.2.0)",
+                "manifest": "package.json",
+                "name": "mongodb-memory-server",
+                "range": "11.4.0",
+                "kind": "prod",
+                "workspace": "."
+              }
+            ],
+            "manifest_edit": true,
+            "selectors": [
+              {
+                "to": "mongodb-memory-server@11.4.0(bare-buffer@3.7.3)(supports-color@7.2.0)",
+                "manifest": "package.json",
+                "name": "mongodb-memory-server",
+                "range": "11.4.0",
+                "kind": "prod",
+                "workspace": "."
+              }
+            ],
+            "change_size": "major",
+            "refactor_required": true,
+            "recommendations": [
+              "c02f3b55140ef9504578508394cd226df54e780de73b17041d82aff13ce972d1"
+            ]
+          },
+          {
+            "action": "intermediate-refresh",
+            "package": "mongodb-memory-server-core",
+            "location": "mongodb-memory-server-core@11.4.0(bare-buffer@3.7.3)(supports-color@7.2.0)",
+            "current": "11.4.0",
+            "target": "12.0.0",
+            "manifest_edit": false,
+            "selectors": [
+              {
+                "from": "mongodb-memory-server@11.4.0(bare-buffer@3.7.3)(supports-color@7.2.0)",
+                "to": "mongodb-memory-server-core@11.4.0(bare-buffer@3.7.3)(supports-color@7.2.0)",
+                "name": "mongodb-memory-server-core",
+                "range": "12.0.0",
+                "kind": "prod"
+              }
+            ],
+            "change_size": "major",
+            "recommendations": [
+              "c02f3b55140ef9504578508394cd226df54e780de73b17041d82aff13ce972d1"
+            ]
+          },
+          {
+            "action": "child-refresh",
+            "package": "mongodb",
+            "location": "mongodb@7.5.0",
+            "current": "7.5.0",
+            "target": "7.9.0",
+            "manifest_edit": false,
+            "selectors": [
+              {
+                "from": "mongodb-memory-server-core@11.4.0(bare-buffer@3.7.3)(supports-color@7.2.0)",
+                "to": "mongodb@7.5.0",
+                "name": "mongodb",
+                "range": "^7.9.0",
+                "kind": "prod"
+              }
+            ],
+            "resolves_to": "7.10.1",
+            "resolves_status": "clears",
+            "change_size": "minor",
+            "recommendations": [
+              "c02f3b55140ef9504578508394cd226df54e780de73b17041d82aff13ce972d1"
+            ]
           }
         ],
         "covered": [
           "cross-spawn@7.0.6",
           "dompurify@3.4.18",
           "glob@7.1.7",
+          "mongodb@7.5.0",
           "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
           "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
           "sharp@0.33.5",
@@ -8122,6 +8663,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "c-c2d3d247ad",
           "c-102e7303f1",
           "c-8bcf9027cf",
+          "c-69e6f3a732",
           "c-e76d51d501",
           "c-991778639b",
           "c-7c7c9f2734",
@@ -8155,7 +8697,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 "action": "override",
                 "package": "glob",
                 "location": "glob@7.2.3",
-                "target": "14.0.7",
+                "target": "14.0.9",
                 "selectors": [
                   {
                     "from": "rimraf@3.0.2",
@@ -8202,7 +8744,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 "action": "override",
                 "package": "minimatch",
                 "location": "minimatch@9.0.3",
-                "target": "11.0.10",
+                "target": "11.0.19",
                 "selectors": [
                   {
                     "from": "@typescript-eslint/typescript-estree@6.21.0(supports-color@7.2.0)(typescript@7.0.2)",
@@ -8289,7 +8831,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   }
                 ],
                 "reason": "admits_8.5.23",
-                "current": "15.5.29",
+                "current": "15.5.31",
                 "change_size": "major",
                 "refactor_required": true
               },
@@ -8297,7 +8839,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 "action": "override",
                 "package": "postcss",
                 "location": "postcss@8.4.31",
-                "target": "8.5.34",
+                "target": "8.5.35",
                 "selectors": [
                   {
                     "from": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
@@ -8353,12 +8895,53 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
         "runtime": "node",
         "current": "24.0.0",
         "current_source": "engines",
+        "current_basis": "floor",
         "current_status": "supported",
         "current_eol": "2028-04-30",
-        "recommended": "24.x",
-        "recommended_eol": "2028-04-30",
+        "current_end_precision": "day",
+        "recommended": "26.x",
+        "recommended_eol": "2029-04-30",
+        "recommended_end_precision": "day",
+        "recommended_reason": "newest_maintained",
+        "fallback": {
+          "line": "24.x",
+          "end": "2028-04-30",
+          "end_precision": "day",
+          "impact": []
+        },
         "evaluated": "24.0.0",
-        "schedule": "https://github.com/nodejs/Release/blob/c3e8696312969c95643cb52f05f124c161db87b2/schedule.json"
+        "schedule": "https://github.com/nodejs/Release/blob/c3e8696312969c95643cb52f05f124c161db87b2/schedule.json",
+        "schedule_id": "runtime-schedules-2026-12-12",
+        "schedule_sha256": "384816344297bf10800d3cca575a7d2da223dbb5defd30da6a2a3a33ebd985a2",
+        "schedule_retrieved": "2026-12-12",
+        "impact": [
+          {
+            "package": "isomorphic-dompurify",
+            "version": "4.7.0",
+            "location": "isomorphic-dompurify@4.7.0",
+            "requires": "^22.22.2 || ^24.15.0 || &gt;=26.0.0",
+            "line": "24",
+            "reason": "requires_newer_patch"
+          },
+          {
+            "package": "jsdom",
+            "version": "31.0.1",
+            "location": "jsdom@31.0.1",
+            "requires": "^22.22.2 || ^24.15.0 || &gt;=26.0.0",
+            "line": "24",
+            "reason": "requires_newer_patch"
+          },
+          {
+            "package": "w3c-xmlserializer",
+            "version": "6.0.0",
+            "location": "w3c-xmlserializer@6.0.0",
+            "requires": "^22.22.2 || ^24.15.0 || &gt;=26.0.0",
+            "line": "24",
+            "reason": "requires_newer_patch"
+          }
+        ],
+        "conflicts": [],
+        "observed": []
       },
       "release_age": {
         "minutes": 1440,

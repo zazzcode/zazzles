@@ -6,12 +6,12 @@ import json
 from pathlib import Path
 
 APPS = {
-    "juice-shop": ("Juice Shop", "juice-shop/juice-shop"),
-    "vuln-nextjs": ("Vulnerable Next.js", "zazzcode/vuln-nextjs"),
-    "vulnerable-symfony": ("VulnerableSymfony", "Secureaks/VulnerableSymfony"),
+    "juice-shop": ("juice-shop", "juice-shop/juice-shop"),
+    "vuln-nextjs": ("vuln-nextjs", "zazzcode/vuln-nextjs"),
+    "vuln-symfony": ("vuln-symfony", "zazzcode/vuln-symfony"),
     "threatbyte": ("ThreatByte", "anotherik/ThreatByte"),
     "capital": ("Capital", "Checkmarx/capital"),
-    "dvwa": ("DVWA", "digininja/DVWA"),
+    "DVWA": ("DVWA", "digininja/DVWA"),
     "dvga": ("Damn Vulnerable GraphQL Application", "dolevf/Damn-Vulnerable-GraphQL-Application"),
 }
 

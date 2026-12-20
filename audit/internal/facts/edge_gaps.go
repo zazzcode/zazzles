@@ -44,7 +44,7 @@ func (s *candidateSearch) edgeGaps(project model.Project) []EdgeGap {
 		excluded := edge.ExcludedBy != ""
 		step := "resolve-lock-edge"
 		switch reason {
-		case "manifest_missing", "missing_importer", "manifest_scope_missing", "declarations_unavailable":
+		case "manifest_missing", "missing_importer", "declarations_unavailable":
 			step = "supply-manifest"
 		case "marker_unbound", "target_unbound", "extra_unbound", "group_binding_unknown":
 			step = "supply-environment-binding"

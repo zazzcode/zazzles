@@ -19,6 +19,10 @@ type RecommendationEvidence struct {
 	Runtime         json.RawMessage  `json:"runtime,omitempty"`
 	Recommendations []recommendation `json:"recommendations"`
 	Plan            *recommendedPlan `json:"plan,omitempty"`
+	// Groups preserves the companion's exact-release groups, as written, for a project with no
+	// controller to recommend from, such as flat Python requirements. Each names a package,
+	// its current and target release and the locations it covers.
+	Groups []json.RawMessage `json:"groups,omitempty"`
 	// Lifecycle holds the project's findings.runtimes summary rows as saved, in summary order.
 	Lifecycle    []json.RawMessage `json:"lifecycle,omitempty"`
 	RuntimeLayer *runtimeLayer     `json:"runtime_layer,omitempty"`
@@ -110,12 +114,13 @@ func layered(plan *recommendedPlan) (out *recommendedPlan, valid bool) {
 }
 
 type candidateAssessment struct {
-	Status          string           `json:"status"`
-	Reasons         []string         `json:"reasons"`
-	Limits          []string         `json:"limits"`
-	Runtime         json.RawMessage  `json:"runtime"`
-	Recommendations []recommendation `json:"recommendations"`
-	Plan            *recommendedPlan `json:"plan"`
+	Status          string            `json:"status"`
+	Reasons         []string          `json:"reasons"`
+	Limits          []string          `json:"limits"`
+	Runtime         json.RawMessage   `json:"runtime"`
+	Recommendations []recommendation  `json:"recommendations"`
+	Plan            *recommendedPlan  `json:"plan"`
+	Groups          []json.RawMessage `json:"groups"`
 }
 
 func missingRecommendations(reason string) RecommendationEvidence {
@@ -156,6 +161,9 @@ func (s *capture) recommendations(id string, bound bool) RecommendationEvidence 
 	default:
 		plan, valid := layered(c.Plan)
 		r.Runtime, r.Recommendations, r.Plan = c.Runtime, c.Recommendations, plan
+		if len(c.Recommendations) == 0 {
+			r.Groups = c.Groups
+		}
 		r.Reasons = append(slices.Clone(c.Reasons), c.Limits...)
 		if !valid {
 			r.Reasons = append(r.Reasons, "plan_prerequisite_invalid")

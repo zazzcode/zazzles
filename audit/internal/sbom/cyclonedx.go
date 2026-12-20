@@ -181,10 +181,22 @@ func inventory(in Input, scope string) ([]model.LockedPackage, []string, error) 
 			out = append(out, model.LockedPackage{Name: p.Name, Version: p.Version, Scope: "dev"})
 		}
 	case "python":
-		g := python.CopyGraph(in.Source, in.Data, nil, nil, false, in.Markers, in.Scope)
+		g := python.CopyGraphForProjection(in.Source, in.Data, nil, nil, false, in.Markers, in.Scope)
+		// The flat reader emits one generic marker gap per extras pin even
+		// when its marker rules the pin out. Discount only those known gaps.
+		inactiveExtras := 0
+		for _, pin := range g.Flat {
+			if active, known := model.PythonMarker(pin.Marker, g.Environment); pin.Extras && known && !active {
+				inactiveExtras++
+			}
+		}
 		// Flat directness and known inactive markers do not imply missing versions.
 		// Keep unresolved input reasons separate from rejected component identities.
 		for _, edge := range g.Edges {
+			if edge.Reason == "marker_unbound" && inactiveExtras > 0 {
+				inactiveExtras--
+				continue
+			}
 			switch edge.Reason {
 			case "marker_unbound", "locked_release_unknown", "lockfile_graph_unavailable", "lockfile_version", "target_unbound", "group_binding_unknown", "ambiguous_package_variant":
 				if edge.ExcludedBy == "" && !slices.Contains(gaps, edge.Reason) {

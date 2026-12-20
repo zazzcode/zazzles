@@ -27,6 +27,8 @@ type htmlSettingGroup struct {
 	// Members says how many entries the application has in this report.
 	Members  string
 	Settings []*htmlSetting
+	// Repair is the group's repair rank and impact.
+	Repair *analysis.RankedHome
 }
 
 // htmlSetting is one setting problem: one place, its primary type and its

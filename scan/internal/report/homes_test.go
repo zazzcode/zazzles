@@ -829,11 +829,11 @@ func TestTextSixColumns(t *testing.T) {
 	TextPrepared(&out, prepared)
 	SharedCodeConsoleLinePrepared(&console, prepared)
 	for _, want := range []string{
-		" problems=4 vulnerable=0 exposed=0 poor-practice=4 review=0 protected=0\n",
+		" problems=4 vulnerable=0 exposed=0 poor-practice=4 review=0 protected=0 rank=",
 		"(vulnerable=1 exposed=1 poor-practice=0 review=4 protected=1)\n",
 		" vulnerable=0 exposed=1 poor-practice=0 review=0 protected=0 behind=",
-		"  own: vulnerable=0 exposed=0 poor-practice=0 review=1 protected=0 not-applicable=0\n",
-		"entry r06 GET /r06 [http] routes/r06.js:1\n  own: vulnerable=1 exposed=2 poor-practice=3 review=4 protected=5 not-applicable=6\n",
+		"  own: vulnerable=0 exposed=0 poor-practice=0 review=1 protected=0 not-applicable=0 rank=",
+		"entry r06 GET /r06 [http] routes/r06.js:1\n  own: vulnerable=1 exposed=2 poor-practice=3 review=4 protected=5 not-applicable=6 rank=",
 	} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("the text lacks %q", want)
@@ -1078,16 +1078,22 @@ func TestHomeGroupLines(t *testing.T) {
 	if !strings.Contains(page, `<p class="where" data-home-note>`+template.HTMLEscapeString(words)+`</p>`) || !strings.Contains(text.String(), "note: "+words+"\n") {
 		t.Error("the record without a range does not say why it stays at its entry")
 	}
-	// Start here: the worst active problem, the SSRF of the function entry
-	// on notify(), with its place and its reach.
+	// Start here: the item of rank 1, the card notify() whose SSRF the
+	// function entry alone reaches; the eleven routes behind it are to
+	// verify, and the link is the card's own anchor.
 	start := regexp.MustCompile(`<strong>Start here:</strong> <a data-review-link href="#([^"]+)">([^<]+)</a>`).FindStringSubmatch(page)
-	want := "Confirmed vulnerability · Server-Side Request Forgery in notify() at lib/notify.js:18 · 1 function entry behind it"
-	if start == nil || ids[start[1]] != 1 || template.HTMLEscapeString(want) != start[2] {
+	want := "Repair 1 · 1 Vulnerable, 2 Review · 1 affected entry · 11 additional routes to verify · notify() at lib/notify.js:18, 40"
+	if start == nil || ids[start[1]] != 1 || start[1] != cardAnchor(notify.ID) || template.HTMLEscapeString(want) != start[2] {
 		t.Errorf("start here: %v", start)
 	}
-	// In text every record needs review, so the first setting leads.
-	if want := "\nstart here: Review · Insecure Configuration (csrf_disabled) at config/app.yml:1 · reach: 3 entries of the application\n"; !strings.Contains(text.String(), want) {
-		t.Errorf("text start here: want %q", want)
+	// In text every record needs review: the setting group of three
+	// members leads the investigation, and nothing is to repair.
+	for _, want := range []string{"\nrepair problems: 0 (vulnerable=0 exposed=0 poor-practice=0)\n",
+		"\nstart here: Investigate · rank 1 · 4 Review · App-wide settings · application at the scan root\n",
+		" members=\"3 entries\" problems=4 vulnerable=0 exposed=0 poor-practice=0 review=4 protected=0 rank=1 impact=none\n"} {
+		if !strings.Contains(text.String(), want) {
+			t.Errorf("text: want %q", want)
+		}
 	}
 }
 
@@ -1168,9 +1174,10 @@ func TestHomeOwnReasons(t *testing.T) {
 	}
 }
 
-// TestHomePageStart (review pass 2): "Start here" names a problem at a page
-// that includes its file by the page and the entry that opens the file
-// directly, not by its first record's entry; text writes the same words.
+// TestHomePageStart (review pass 2, then 350 P1): "Start here" names the
+// item of rank 1. A problem at a page that includes its file belongs to the
+// page's owner entry, whatever entry opens the file directly, and counts
+// that one entry; text writes the same words.
 func TestHomePageStart(t *testing.T) {
 	digest := strings.Repeat("d", 64)
 	file := func(name string) analysis.Evidence {
@@ -1195,14 +1202,14 @@ func TestHomePageStart(t *testing.T) {
 	}
 	r.SharedCode = analysis.SharedCode(r)
 	page := renderSharedHTML(t, r)
-	want := "Confirmed vulnerability · SQL Injection at inc/lib.php:4 · included by GET /index.php · also opened directly as GET /inc/lib.php"
+	want := "Repair 1 · 1 Vulnerable · 1 affected route · GET /index.php"
 	start := regexp.MustCompile(`<strong>Start here:</strong> <a data-review-link href="#([^"]+)">([^<]+)</a>`).FindStringSubmatch(page)
-	if start == nil || start[2] != want || start[1] != reviewAnchor("finding", "finding-use-direct") {
+	if start == nil || start[2] != want || start[1] != reviewAnchor("entry", "page") {
 		t.Errorf("start here: %v", start)
 	}
 	// Text writes the same words.
 	h, _ := analysis.BuildHomes(r)
-	if got := newHomeWords(r, h).startWords(&h.Problems[h.Start()]); got != want {
+	if got := newHomeWords(r, h).startWords(h.First()); got != want {
 		t.Errorf("text start here: %q", got)
 	}
 }

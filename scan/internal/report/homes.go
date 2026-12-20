@@ -251,50 +251,122 @@ func (w *homeWords) settingGroupWords(g *analysis.SettingsGroup) string {
 	return "Setting whose scope is not recorded"
 }
 
-// startWords name the problem of "Start here" (analysis.Homes.Start): its
-// worst outcome, its type, its place and location, and its reach from its
-// home, the same in HTML and text: the entries behind a card, the reach of
-// a setting, the page that includes the file with the entries that open it
-// directly, or the one entry.
-func (w *homeWords) startWords(p *analysis.Problem) string {
-	u := &w.r.Uses[w.h.Use[p.Records[0]]]
-	head := p.Worst.Words() + " · " + typeLabel(p.Type)
-	at := spanWords(u.Sink.Span)
-	switch p.Home.Kind {
-	case analysis.HomeCard:
-		c := w.h.CardOf(p.Home.ID)
-		entries := make([]string, len(p.Callers))
-		for i, caller := range p.Callers {
-			entries[i] = caller.EntryID
+// startWords name the item of "Start here" (analysis.Homes.First), the
+// same in HTML and text: "Repair 1" for a repair (an investigation names
+// its rank), its problems by worst outcome, the entries its repair affects
+// and the further entries to verify, and its place.
+func (w *homeWords) startWords(it *analysis.RankedHome) string {
+	head := "Repair " + strconv.Itoa(it.Rank)
+	if scanmeaning.TierOf(it.Worst) != scanmeaning.TierRepair {
+		head = "Investigate · rank " + strconv.Itoa(it.Rank)
+	}
+	var counts analysis.OutcomeCounts
+	for _, p := range w.itemProblems(it) {
+		counts.Add(w.h.Problems[p].Worst)
+	}
+	var parts []string
+	for _, c := range outcomeCounts(counts) {
+		if o := outcomeByKey(c.Key); c.N > 0 && o.Active() {
+			parts = append(parts, fmt.Sprintf("%d %s", c.N, c.Column))
 		}
-		return fmt.Sprintf("%s in %s at %s · %s behind it", head, w.cardPlace(c), at, w.entriesWords(entries))
-	case analysis.HomeSetting:
-		g := w.h.SettingOf(p.Home.ID)
-		apps := map[string]analysis.Application{}
-		for _, a := range w.r.Applications {
-			apps[a.ID] = a
+	}
+	words := []string{head, strings.Join(parts, ", ")}
+	affected, others := w.affectedEntries(it)
+	switch {
+	case it.Impact != nil:
+		words = append(words, w.affectedWords(affected, "affected"))
+		if len(others) > 0 {
+			words = append(words, w.affectedWords(others, "additional")+" to verify")
 		}
-		reach := "reach: " + settingBehind(g.Home, apps, sharedEntryScoped(w.r))
-		if reach == "reach: not recorded" {
-			reach = "reach not recorded"
+	case scanmeaning.TierOf(it.Worst) == scanmeaning.TierRepair:
+		words = append(words, "reach not recorded")
+	}
+	return strings.Join(append(words, w.itemPlace(it)), " · ")
+}
+
+// outcomeByKey is the outcome of a count key.
+func outcomeByKey(key string) analysis.Outcome {
+	for _, o := range scanmeaning.Outcomes() {
+		if o.Key() == key {
+			return o
 		}
-		return fmt.Sprintf("%s (%s) at %s · %s", head, strings.Join(w.problemChecks(p), ", "), at, reach)
-	case analysis.HomePage:
-		// The page that includes the file, and the entries that open it
-		// directly, from the problem's callers.
-		words := fmt.Sprintf("%s at %s · included by %s", head, at, w.label(p.Home.ID))
-		var direct []string
-		for _, c := range p.Callers {
-			if c.EntryID != p.Home.ID {
-				direct = append(direct, w.label(c.EntryID))
+	}
+	return analysis.OutcomeNotApplicable
+}
+
+// itemProblems are the problems of a ranked item: of its setting group, its
+// card, or the entry's own.
+func (w *homeWords) itemProblems(it *analysis.RankedHome) []int {
+	switch it.Kind {
+	case scanmeaning.HomeSetting:
+		return w.h.SettingOf(it.ID).Problems
+	case scanmeaning.HomeCard:
+		return w.h.CardOf(it.ID).Problems
+	}
+	if e := w.h.Entries[it.ID]; e != nil {
+		return e.Problems
+	}
+	return nil
+}
+
+// affectedEntries splits the entries behind a repair item: those its
+// impact counts, whose own worst outcome there has the item's priority, and
+// the others to verify. Both are empty when the reach is not recorded.
+func (w *homeWords) affectedEntries(it *analysis.RankedHome) (affected, others []string) {
+	switch it.Kind {
+	case scanmeaning.HomeSetting:
+		if g := w.h.SettingOf(it.ID); g.MembersKnown {
+			return g.Members, nil
+		}
+		return nil, nil
+	case scanmeaning.HomeCard:
+		c := w.h.CardOf(it.ID)
+		worst := map[string]analysis.Outcome{}
+		for _, p := range c.Problems {
+			for _, caller := range w.h.Problems[p].Callers {
+				if o, ok := worst[caller.EntryID]; ok {
+					caller.Worst = scanmeaning.Worst(o, caller.Worst)
+				}
+				worst[caller.EntryID] = caller.Worst
 			}
 		}
-		if len(direct) > 0 {
-			words += " · also opened directly as " + strings.Join(direct, ", ")
+		for _, id := range c.Entries {
+			if worst[id].Priority() == it.Worst.Priority() {
+				affected = append(affected, id)
+			} else {
+				others = append(others, id)
+			}
 		}
-		return words
+		return affected, others
 	}
-	return fmt.Sprintf("%s at %s · 1 entry: %s", head, at, w.label(p.Home.ID))
+	return []string{it.ID}, nil
+}
+
+// affectedWords counts entries with an adjective: "10 affected routes" when
+// every one is a route, else "3 affected entries".
+func (w *homeWords) affectedWords(ids []string, adjective string) string {
+	one, many := "entry", "entries"
+	if !slices.ContainsFunc(ids, func(id string) bool { return w.kinds[id] != "http" }) {
+		one, many = "route", "routes"
+	}
+	if len(ids) == 1 {
+		return "1 " + adjective + " " + one
+	}
+	return fmt.Sprintf("%d %s %s", len(ids), adjective, many)
+}
+
+// itemPlace names the place of a ranked item: the card's function and its
+// location, the setting group, or the entry.
+func (w *homeWords) itemPlace(it *analysis.RankedHome) string {
+	switch it.Kind {
+	case scanmeaning.HomeSetting:
+		return w.settingGroupWords(w.h.SettingOf(it.ID))
+	case scanmeaning.HomeCard:
+		c := w.h.CardOf(it.ID)
+		file, lines := cardLines(c)
+		return fmt.Sprintf("%s at %s:%s", w.cardPlace(c), file, lines)
+	}
+	return w.label(it.ID)
 }
 
 // recordAt returns an entry's best record of a problem: the first record
@@ -451,31 +523,23 @@ func (b *reviewBuilder) item(list []int) htmlItem {
 	return item
 }
 
-// start is the link "Start here": the worst active problem of the page,
-// with its location and its reach. It leads to the problem's block on a
-// card, its settings row, or at an entry to its first record with the worst
-// outcome.
+// start is the link "Start here": the item of repair rank 1 when it asks
+// for a repair or an investigation (analysis.Homes.First). It leads by a
+// stable anchor to its card, its setting group or its entry row, never by
+// the position of a row.
 func (b *reviewBuilder) start() *reviewLink {
-	p := b.homes.Start()
-	if p < 0 {
+	it := b.homes.First()
+	if it == nil {
 		return nil
 	}
-	pr := &b.homes.Problems[p]
-	var anchor string
-	switch pr.Home.Kind {
-	case analysis.HomeCard:
-		anchor = problemAnchor(pr, p)
-	case analysis.HomeSetting:
-		anchor = b.settingRow[p]
-	default:
-		for _, i := range pr.Records {
-			if analysis.OutcomeOf(b.r.Findings[i]) == pr.Worst {
-				anchor = b.callers[i].Anchor
-				break
-			}
-		}
+	anchor := reviewAnchor("entry", it.ID)
+	switch it.Kind {
+	case scanmeaning.HomeCard:
+		anchor = cardAnchor(it.ID)
+	case scanmeaning.HomeSetting:
+		anchor = settingGroupAnchor(b.homes.SettingOf(it.ID))
 	}
-	return &reviewLink{Anchor: anchor, Label: b.words.startWords(pr)}
+	return &reviewLink{Anchor: anchor, Label: b.words.startWords(it)}
 }
 
 // excerptIndex prints each excerpt of one card or one settings row once:
@@ -1138,7 +1202,8 @@ func (b *reviewBuilder) settings(entryScoped bool) *htmlSettings {
 	v := &htmlSettings{EntryScoped: entryScoped}
 	for gi := range h.Settings {
 		g := &h.Settings[gi]
-		group := &htmlSettingGroup{Anchor: settingGroupAnchor(g), Kind: g.Home.Kind, Head: b.words.settingGroupWords(g)}
+		group := &htmlSettingGroup{Anchor: settingGroupAnchor(g), Kind: g.Home.Kind, Head: b.words.settingGroupWords(g),
+			Repair: b.homes.RankOf(scanmeaning.HomeSetting, g.Key)}
 		if g.Home.Kind == analysis.SettingApplication {
 			if a, ok := apps[g.Home.ApplicationID]; ok && g.Home.ApplicationID != "" {
 				group.Identified, group.Root, group.Members = true, b.labels.label(a.Root), applicationMembers(len(a.EntryIDs), entryScoped, "")
@@ -1220,7 +1285,7 @@ func (b *reviewBuilder) cards() []*htmlCard {
 		card := &htmlCard{Anchor: cardAnchor(c.ID), ID: c.ID, Kind: cardKind(c), Place: w.cardPlace(c), File: file, Lines: lines,
 			OutcomeCounts: c.Counts,
 			Behind:        w.entriesWords(c.Entries), BehindCount: len(c.Entries), Open: cardOpen(c), ProblemCount: len(c.Problems),
-			Active: c.EntriesActive}
+			Active: c.EntriesActive, Repair: b.homes.RankOf(scanmeaning.HomeCard, c.ID)}
 		head, rest, _ := strings.Cut(card.Behind, " · ")
 		card.CallerHeading = "All " + head + " behind this place"
 		if rest != "" {
@@ -1407,6 +1472,8 @@ type htmlCard struct {
 	Callers       []*htmlCardCaller
 	CallerHeading string
 	CallersMore   int
+	// Repair is the card's repair rank and impact.
+	Repair *analysis.RankedHome
 }
 
 type htmlCardOperation struct {

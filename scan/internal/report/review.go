@@ -28,7 +28,8 @@ type Review struct {
 	words *homeWords
 	// links are the shared places of each use.
 	links map[string][]htmlSharedLink
-	// Start is the link "Start here", or nil when no problem is active.
+	// Start is the link "Start here", or nil when no item asks for a repair
+	// or an investigation.
 	Start *reviewLink
 }
 

@@ -312,14 +312,15 @@ func TestSettingScopeJourney(t *testing.T) {
 			if shared := strings.Index(html, `class="shared-code"`); shared >= 0 && shared < settings {
 				t.Fatal("shared code comes before settings")
 			}
-			// The header (counts, sensitive fields, totals, start here) comes
-			// first, then the settings part.
-			first := strings.SplitN(text.String(), "\n", 6)
+			// The header (counts, sensitive fields, totals, repair problems,
+			// start here) comes first, then the settings part.
+			first := strings.SplitN(text.String(), "\n", 7)
 			for _, line := range first {
 				if strings.HasPrefix(line, "settings: ") {
 					break
 				}
-				if !strings.HasPrefix(line, "entries: ") && !strings.HasPrefix(line, "sensitive fields: ") && !strings.HasPrefix(line, "problems to check: ") && !strings.HasPrefix(line, "start here: ") {
+				if !strings.HasPrefix(line, "entries: ") && !strings.HasPrefix(line, "sensitive fields: ") && !strings.HasPrefix(line, "problems to check: ") &&
+					!strings.HasPrefix(line, "repair problems: ") && !strings.HasPrefix(line, "start here: ") {
 					t.Fatalf("text does not start with settings: %q", first)
 				}
 			}

@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
@@ -131,10 +132,59 @@ func TestSelectStrategy(t *testing.T) {
 	})
 	t.Run("every choice validates", func(t *testing.T) {
 		got := analysispacks.SelectStrategy(analysispacks.StrategyInput{Kind: "sql_query_candidate", Status: confirmed, Answers: map[string]string{"injection_protection": "vulnerable"}})
-		if err := analysis.ValidateStrategy(&got, confirmed, analysis.Assessment{Status: "completed", FindingStatus: confirmed, Answers: map[string]string{"injection_protection": "vulnerable"}}); err != nil {
+		if err := analysis.ValidateStrategy(&got, analysis.CandidateUse{Kind: "sql_query_candidate", Assessment: analysis.Assessment{Status: "completed", FindingStatus: confirmed, Answers: map[string]string{"injection_protection": "vulnerable"}}}, confirmed); err != nil {
 			t.Error(err)
 		}
 	})
+}
+
+// TestWriterUsesTheSharedSelection: the writer selects with the table of
+// scanmeaning, which both saved-report readers check a saved choice against.
+// For the input of every row and every kind default the writer's primary,
+// also, basis and matched are the shared selection's; a practice rule changes
+// the basis and nothing else.
+func TestWriterUsesTheSharedSelection(t *testing.T) {
+	type input struct {
+		kind    string
+		answers map[string]string
+		codes   []string
+	}
+	var inputs []input
+	kinds := map[string]bool{}
+	for _, row := range scanmeaning.StrategySelectors() {
+		in := input{kind: row.Kind, answers: map[string]string{}}
+		for q, values := range row.Answers {
+			in.answers[q] = values[0]
+		}
+		if row.Code != "" {
+			in.codes = []string{row.Code}
+		}
+		inputs = append(inputs, in)
+		if !kinds[row.Kind] {
+			kinds[row.Kind] = true
+			inputs = append(inputs, input{kind: row.Kind}, input{kind: row.Kind, answers: in.answers, codes: analysispacks.StrategyCodes()})
+		}
+	}
+	if len(kinds) != 21 || len(inputs) != 35+2*21 {
+		t.Fatalf("%d kinds and %d inputs", len(kinds), len(inputs))
+	}
+	for _, in := range inputs {
+		want, ok := scanmeaning.SelectStrategy(in.kind, in.answers, in.codes)
+		if !ok {
+			t.Fatalf("%s: no shared selection", in.kind)
+		}
+		for _, rule := range []bool{false, true} {
+			basis := want.Basis
+			if rule {
+				basis = "practice_rule"
+			}
+			got := analysispacks.SelectStrategy(analysispacks.StrategyInput{Kind: in.kind, Status: "poor_practice", Answers: in.answers, Codes: in.codes, PracticeRule: rule})
+			checkStrategy(t, fmt.Sprintf("%s %v %v, rule %v", in.kind, in.answers, in.codes, rule), got, strategyWant{want.Primary, basis, want.Also, want.Matched})
+		}
+	}
+	if _, ok := scanmeaning.SelectStrategy("outbound_http_candidate", nil, nil); ok {
+		t.Error("an observation kind has a shared selection")
+	}
 }
 
 // TestStrategyCatalogFiles is AC-7 of the strategy index and AC-1 of the

@@ -168,7 +168,7 @@ func (idx savedIndex) validateFinding(r *AnalysisReport, i int, f Finding) error
 	if err := validateSavedResult(u, f); err != nil {
 		return fmt.Errorf("findings[%d].%w", i, err)
 	}
-	if err := ValidateStrategy(f.Strategy, f.Status, u.Assessment); err != nil {
+	if err := ValidateStrategy(f.Strategy, u, f.Status); err != nil {
 		return fmt.Errorf("findings[%d].%w", i, err)
 	}
 	if f.GroupedInto != "" {

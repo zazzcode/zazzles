@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"maps"
 	"slices"
 
 	"github.com/zazzcode/zazzles/internal/scanmeaning"
@@ -27,17 +28,17 @@ type StrategyChoice struct {
 
 // Strategy basis and reason values.
 const (
-	StrategyBasisAnswer       = "answer"
-	StrategyBasisFact         = "fact"
-	StrategyBasisKind         = "kind"
-	StrategyBasisPracticeRule = "practice_rule"
+	StrategyBasisAnswer       = scanmeaning.StrategyBasisAnswer
+	StrategyBasisFact         = scanmeaning.StrategyBasisFact
+	StrategyBasisKind         = scanmeaning.StrategyBasisKind
+	StrategyBasisPracticeRule = scanmeaning.StrategyBasisPracticeRule
 
 	StrategyNoRepairForStatus = "no_repair_for_status"
 	StrategyNoStrategyForKind = "no_strategy_for_kind"
 )
 
 // StrategyMaxAlso is the most strategies a choice lists beside the primary.
-const StrategyMaxAlso = 2
+const StrategyMaxAlso = scanmeaning.StrategyMaxAlso
 
 var strategyKeys = []string{"also", "basis", "established", "matched", "primary", "reason"}
 
@@ -89,27 +90,35 @@ func ValidStrategyID(id string) bool {
 	return true
 }
 
+// StrategyCodes builds the closed codes of a use from facts already saved on
+// it. The writer selects with them and ValidateStrategy checks with them.
+func StrategyCodes(u CandidateUse) []string {
+	interpolated := slices.ContainsFunc(u.Gaps, func(g Gap) bool { return g.Kind == "query_text_interpolated" })
+	f := u.Authorization
+	return scanmeaning.StrategyCodes(interpolated, f != nil && len(f.ResponseFields) > 0, f != nil && slices.Contains(f.Facets, FacetDataExposure))
+}
+
 // ValidateStrategy checks a saved choice against its finding's final status
-// and saved assessment, whose answers count only when it completed. It needs
-// no catalog. The Agent reader applies the same rules.
-func ValidateStrategy(s *StrategyChoice, status string, a Assessment) error {
+// and its use: the kind, the closed codes and the saved assessment, whose
+// answers count only when it completed. The basis and the matched answers
+// must be the ones that the selector table of scanmeaning selects for the
+// use. IDs are checked for form only, so it needs no catalog. The Agent
+// reader applies the same rules with its own wire types.
+func ValidateStrategy(s *StrategyChoice, u CandidateUse, status string) error {
 	if s == nil {
 		return nil
 	}
+	a := u.Assessment
 	answers := map[string]string{}
 	if a.Status == "completed" {
 		answers = a.Answers
 	}
+	selected, hasStrategy := scanmeaning.SelectStrategy(u.Kind, answers, StrategyCodes(u))
 	if s.Also == nil || s.Matched == nil {
 		return errors.New("strategy: also and matched are required lists")
 	}
 	if s.Established != StrategyEstablished(status) {
 		return errors.New("strategy.established: does not fit the status")
-	}
-	for k, v := range s.Matched {
-		if answers[k] == "" || answers[k] != v {
-			return errors.New("strategy.matched: differs from the saved answer")
-		}
 	}
 	if s.Primary == nil {
 		reason := StrategyNoStrategyForKind
@@ -118,6 +127,9 @@ func ValidateStrategy(s *StrategyChoice, status string, a Assessment) error {
 		}
 		if s.Reason == nil || *s.Reason != reason || s.Basis != nil || len(s.Also) > 0 || len(s.Matched) > 0 {
 			return errors.New("strategy.reason: a choice without a primary needs its reason and nothing else")
+		}
+		if reason == StrategyNoStrategyForKind && hasStrategy {
+			return errors.New("strategy.reason: this kind has a strategy")
 		}
 		return nil
 	}
@@ -135,33 +147,29 @@ func ValidateStrategy(s *StrategyChoice, status string, a Assessment) error {
 			return errors.New("strategy.also: invalid or repeated strategy ID")
 		}
 	}
+	if !hasStrategy {
+		return errors.New("strategy.primary: this kind has no strategy")
+	}
+	// The matched answers are the saved answers that the primary's selector
+	// names, under every basis.
+	if !maps.Equal(s.Matched, selected.Matched) {
+		return errors.New("strategy.matched: not the answers that select the strategy")
+	}
 	if s.Basis == nil {
 		return errors.New("strategy.basis: required with a primary")
-	}
-	switch *s.Basis {
-	case StrategyBasisAnswer:
-		if len(s.Matched) == 0 {
-			return errors.New("strategy.matched: an answer basis names its answers")
-		}
-	case StrategyBasisFact, StrategyBasisKind:
-		if len(s.Matched) > 0 {
-			return errors.New("strategy.matched: only an answer selects with answers")
-		}
-	case StrategyBasisPracticeRule:
-		if status != "poor_practice" && status != "confirmed_data_exposure" {
-			return errors.New("strategy.basis: a practice rule sets only poor practice or a data exposure")
-		}
-	default:
-		return errors.New("strategy.basis: outside the list")
 	}
 	// The writer names a practice rule exactly when the status asks for a
 	// repair and the assessment did not set it. Both directions are checked.
 	byRule := scanmeaning.RepairStatus(status) && !scanmeaning.StatusFromAssessment(status, a.Status, a.FindingStatus, len(a.BlockingGaps) > 0)
 	switch {
+	case *s.Basis == StrategyBasisPracticeRule && status != "poor_practice" && status != "confirmed_data_exposure":
+		return errors.New("strategy.basis: a practice rule sets only poor practice or a data exposure")
 	case *s.Basis == StrategyBasisPracticeRule && !byRule:
 		return errors.New("strategy.basis: the assessment, not a practice rule, set the status")
 	case *s.Basis != StrategyBasisPracticeRule && byRule:
 		return errors.New("strategy.basis: a scanner rule, not the assessment, set the status")
+	case *s.Basis != StrategyBasisPracticeRule && *s.Basis != selected.Basis:
+		return errors.New("strategy.basis: not the basis of the selecting answers, code or kind")
 	}
 	return nil
 }

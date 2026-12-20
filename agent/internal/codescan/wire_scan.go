@@ -186,6 +186,7 @@ type scanUse struct {
 		Guards []struct {
 			Evidence evidence `json:"evidence"`
 		} `json:"guards"`
+		Facets             []string          `json:"facets"`
 		ServerSideRequests []string          `json:"server_side_requests"`
 		ResponseFields     []json.RawMessage `json:"response_fields"`
 	} `json:"authorization"`

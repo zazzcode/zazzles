@@ -69,7 +69,8 @@ Never sum them or describe the repository as clear. [Counting units](../referenc
 ### When a fix needs investigation
 
 Match the project directory and ecosystem before following a package record and location.
-Use the verified companion for the reason behind a recommendation.
+Use the verified companion for the reason behind a recommendation. Check all recorded
+result reasons. A release limit and missing metadata can affect the same assessment.
 
 | Question | Evidence | What to do |
 | --- | --- | --- |

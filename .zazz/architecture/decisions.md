@@ -39,6 +39,7 @@ is what is shown. They can differ, because a scanner rule can give a status with
 | Shown as | `findings[].status` | `record_type` | Given when |
 | --- | --- | --- | --- |
 | Confirmed | `confirmed_vulnerability` | `finding` | The policy concluded it, no blocking gap is left and, for most kinds, the report knows the protocol |
+| Exposed | `confirmed_data_exposure` | `finding` | Not given yet. The readers accept it with the basis of a Confirmed or a Poor practice record |
 | Poor practice | `poor_practice` | `finding` | A scanner rule or a policy established a weak construction |
 | Review | `needs_review` | `analysis` | No assessment was completed and no scanner rule applies. Records that were not sent are here, except a verified insert of a stored document |
 | Review | `needs_evidence` | `analysis` | The record was judged and neither a problem nor a protection is established, or a protection was withheld |

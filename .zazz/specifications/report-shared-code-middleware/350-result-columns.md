@@ -120,15 +120,15 @@ Rule 2 stays. The combined `findings` count and `entries_with_finding` include a
 | Change | Files | What |
 | --- | --- | --- |
 | M | `M/meaning.go`, `M/meaning_test.go` | The closed final status map, the six keys in column order, `Outcomes`, `Repair`, `Active`, `Priority`, `Worst`. A guard test against ordinal use of an outcome |
-| M | `A/{homes,saved,strategy,shared_code}.go` | Final status and record type from M, reader pairing and strategy basis (section 4), explicit order and reduction |
-| M | `R/{homes,html,settings,shared_code,sarif}.go` | Explicit order, `Outcomes` for each loop, the repair predicate. An exposure is never counted as Review |
+| M | `A/{homes,saved,saved_evidence,strategy,shared_code}.go` | Final status and record type from M, reader pairing and strategy basis (section 4), explicit order and reduction. `saved_evidence.go` holds the raw status check of a path group |
+| M | `R/{homes,html,settings,shared_code,sarif}.go` | Explicit order, `Outcomes` for each loop, the repair predicate. An exposure is never counted as Review. `displayLabel` names the status, because the generated status table lists every schema status |
 | M | `C/{wire_report,wire_protection,wire_assessment,intake,strategy,wire_shape,shared_code}.go` | The same validation, pairing, record type, strategy and repair predicates, and the closed status map |
-| M | `C/{packet_index,packet_homes,packet_context}.go` | `exposed` in index counts and `worst`. Preserve selection, membership, stable IDs and limits |
+| M | `C/{packet_index,packet_homes,packet_context,packet_saved}.go` | `exposed` in index counts and `worst`. Preserve selection, membership, stable IDs and limits |
 | M | `agent/internal/review/{commands,report}.go` | [R1 and R2](../agent/result-outcomes/01-installed-workflow.md#6-acceptance-criteria) |
-| M, schemas | `docs/scan/schema/zazzles.scan.{findings.v4,run.v1}.schema.json`, `docs/agent/schema/zazzles.agent.scan-{intake.v1,packet.v2,index.v1}.schema.json` | Final status enums and maps, `exposed` in outcomes, `worst` and index lines. Keep raw assessment enums unchanged |
-| M, tests | Tests beside the files above, `agent/cli/{scan_index,scan_packet_v2_impact,review_check}_test.go` | New expectations |
-| R, fixtures | `agent/cli/testdata/scan-inspect/*` | Index lines gain `exposed` |
-| M, docs | `docs/scan/findings-schema.md` (status rows), `docs/agent/code-scan-evidence.md` (index example, repair list) | The status and the key |
+| M, schemas | `docs/scan/schema/zazzles.scan.{findings.v4,run.v1}.schema.json`, `docs/agent/schema/zazzles.agent.scan-{intake.v1,packet.v1,packet.v2,index.v1}.schema.json` | Final status enums and maps, `exposed` in outcomes, `worst` and index lines. packet.v1 only describes `established`. Keep raw assessment enums unchanged |
+| M, tests | Tests beside the files above, `agent/cli/{scan_index,scan_packet_v2_impact,packet_report,review_check}_test.go` | New expectations |
+| R, fixtures | None | `agent/cli/testdata/scan-inspect/*` holds no index line. Its update command changes nothing |
+| M, docs | `docs/scan/findings-schema.md` (status rows), `docs/scan/interpreting-results.md` (generated status table), `docs/agent/code-scan-evidence.md` (index example, repair list), `.zazz/architecture/decisions.md`, the `recheck` row of the [review log contract](../scan/remediation-strategies/04-attempt-limit-and-review-log.md) | The status and the key |
 
 ### PR A2 · one count becomes three
 

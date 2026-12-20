@@ -176,6 +176,10 @@ distinct from the excluded product capability of scanning target repositories fo
 ## Draft-first, human merge
 
 - Open PRs as drafts. A draft PR is the normal working state, and CI runs on it.
+- CI runs on every pull request against its own base, stacked ones included. A ruleset on `stage` requires the CI `result`
+  check to pass before a merge; a repository admin can bypass it on purpose.
+- When a parent merges, GitHub points the pull request above it at `stage` without a new run, and the result of its run
+  against the parent counts. To test it against `stage` itself, merge `stage` into its branch and push.
 - Feature/deliverable PRs target `stage`; human release promotion alone targets `main`.
 - **Agents do not merge PRs.** A human reviewer approves and merges.
 - Do not merge locally into `stage`; the PR is the integration path.

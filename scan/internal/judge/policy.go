@@ -318,7 +318,7 @@ func applyFamilyPolicy(use analysis.CandidateUse, a *analysis.Assessment) {
 // boundParametersOnly reports a SQL record whose every dependency reaches the
 // sql_parameters slot and whose text the scanner did not find interpolated:
 // bound values are data and cannot change statement structure, so such a
-// record cannot be Confirmed from an injection answer alone.
+// record cannot be a Confirmed vulnerability from an injection answer alone.
 func boundParametersOnly(use analysis.CandidateUse) bool {
 	if len(use.Dependencies) == 0 {
 		return false

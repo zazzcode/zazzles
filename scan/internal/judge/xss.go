@@ -91,8 +91,8 @@ func applyXSSPolicy(use analysis.CandidateUse, a *analysis.Assessment) {
 
 // combinePathGroups is the path-group combination rule (close-findings-gaps
 // D-14). A raw witness is scoped to its own source-to-operand path, so one
-// Confirmed group is Confirmed for the record; Protected needs every group
-// judged and Protected; anything else is Review.
+// group that is a Confirmed vulnerability makes the record one; Protected
+// needs every group judged and Protected; anything else is Review.
 func combinePathGroups(groups []analysis.PathGroupResult) (string, string) {
 	judged, protected := 0, 0
 	confirmed := -1
@@ -113,12 +113,12 @@ func combinePathGroups(groups []analysis.PathGroupResult) (string, string) {
 		}
 		parts = append(parts, g.Key+": "+state)
 	}
-	// Every group is judged, so the count covers groups after the Confirmed one.
+	// Every group is judged, so the count covers groups after the vulnerable one.
 	if confirmed >= 0 {
-		return "confirmed_vulnerability", fmt.Sprintf("Confirmed on path group %s: that group's own request holds a complete raw witness with consistent answers; it is scoped to that path. %d of %d groups were judged.", groups[confirmed].Key, judged, len(groups))
+		return "confirmed_vulnerability", fmt.Sprintf("Confirmed vulnerability on path group %s: that group's own request holds a complete raw witness with consistent answers; it is scoped to that path. %d of %d groups were judged.", groups[confirmed].Key, judged, len(groups))
 	}
 	if len(groups) > 0 && judged == len(groups) && protected == len(groups) {
 		return "protected_for_claim", fmt.Sprintf("Every one of the record's %d path groups was judged in its own request and is Protected.", len(groups))
 	}
-	return "needs_evidence", "The record was judged in path groups and no group is Confirmed; Protected needs every group judged and Protected (" + strings.Join(parts, "; ") + ")."
+	return "needs_evidence", "The record was judged in path groups and no group is a Confirmed vulnerability; Protected needs every group judged and Protected (" + strings.Join(parts, "; ") + ")."
 }

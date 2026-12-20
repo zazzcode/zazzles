@@ -39,7 +39,8 @@
 
 </section>
 <section class="scope" id="left-open" data-section="left-open"><h2>Left open</h2>
-<p>Nothing is left open.</p></section></details>
+
+<p>Installed copies were not counted for 1 project, so no copy lines are listed. Package-level items still open are under <a href="#decisions">Needs a decision</a>.</p></section></details>
 <style>:root{color-scheme:light;--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
@@ -86,6 +87,11 @@ th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;o
 .maintenance-scroll{margin-top:10px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
 .maintenance-table{min-width:61rem;table-layout:fixed;font-size:14px;line-height:1.45}
 .runtime-table{min-width:48rem}
+.runtime-lifecycle{min-width:72rem;font-size:14px;line-height:1.45}
+.runtime-lifecycle :is(th,td,code){overflow-wrap:break-word;word-break:normal}.runtime-lifecycle :is(th,td){padding:8px 10px}
+.runtime-lifecycle th{white-space:nowrap}
+.runtime-lifecycle td:is(:nth-child(1),:nth-child(2),:nth-child(5),:nth-child(6)){white-space:nowrap}
+.runtime-lifecycle td:nth-child(4){min-width:16rem}.runtime-lifecycle td:nth-child(8){min-width:14rem}
 .maintenance-table th{background:#edf4f1;color:var(--ink);white-space:nowrap}
 .maintenance-table td{padding:10px 12px}
 .maintenance-table :is(th,td){overflow-wrap:normal}

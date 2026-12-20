@@ -82,8 +82,8 @@ A Node.js end-of-life declaration MUST NOT increase a Scan count or an Audit adv
 ## Detail views and evidence
 
 Full Code Scan and Dependency Audit reports MUST offer one [view selector](../specifications/report-detail-views.md#switching-views)
-for the entire page. The target's `reports.default_view` sets the starting view with `cards`
-as the fallback. Readers MUST be able to switch among Report cards, Expandable rows and Split
+for the entire page. The target's `reports.default_view` sets the starting view with `rows`
+as the fallback. Readers MUST be able to switch among Expandable rows, Report cards and Split
 view offline. Preserve filters, selection, context and return navigation. A change applies only
 to the open page. Render one set of records. Hide the selector in print and without scripts.
 Static Audit comparison and lookup evidence pages MUST retain their script-free reading order.

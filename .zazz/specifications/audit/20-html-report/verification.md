@@ -41,14 +41,18 @@ the excluded candidate view. No Agent schema or saved JSON changes are required.
 
 | Measurement in bytes | Before | After | Limit |
 | --- | ---: | ---: | ---: |
-| Juice Shop, same saved pair without source credit, cards | 604,549 | 791,667 | — |
-| Juice Shop through the saved residual table | 55,111 | 52,304 | 99,200 |
-| Two-controller first screen | 15,805 | 12,844 | 20,800 |
-| Graph first screen | 38,441 | 35,495 | 51,600 |
-| Size fixture with 363 occurrences and 13,794 references | 1,054,456 | 1,172,693 | 1,200,000 |
+| Juice Shop, same saved pair without source credit, cards | 604,549 | 792,090 | — |
+| Juice Shop through the saved residual table | 55,111 | 52,295 | 99,200 |
+| Two-controller first screen | 15,805 | 12,835 | 20,800 |
+| Graph first screen | 38,441 | 35,486 | 51,600 |
+| Size fixture with 363 occurrences and 13,794 references | 1,054,456 | 1,173,112 | 1,200,000 |
 
-Juice Shop opens in cards, rows or split at 791,667, 791,638 and 791,667 bytes.
-The corresponding two-controller files are 95,994, 95,993 and 95,994 bytes.
+Juice Shop opens in cards, rows or split at 792,090, 792,089 and 792,090 bytes.
+The corresponding two-controller files are 96,498, 96,497 and 96,498 bytes.
+
+All seven samples now open on Expandable rows. The selector order and the embedded
+default were checked in offline Chromium. Explicit cards and split settings remain valid.
+The reference measurement uses the cards variant for comparison.
 
 ## Browser walkthrough
 
@@ -124,7 +128,7 @@ See the [pinned inputs and regeneration instructions](../../../../docs/samples/d
 
 ## Open review and integration
 
-- Independent review and owner visual acceptance are pending. Browser evidence covers Chromium.
+- The independent review log is on the [drafts](https://github.com/zazzcode/zazzles/stack/367). Owner visual acceptance remains pending. Browser evidence covers Chromium.
   Check other supported browser and printer combinations during acceptance.
 - Reconcile shared settings, controls and styles with the parallel Scan work before integration.
   Confirm Coverage & limitations and Evidence → Run settings side by side, then check installer

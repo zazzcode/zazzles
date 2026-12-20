@@ -1,7 +1,8 @@
 // Package scanmeaning owns what the saved values of a Code Scan report mean
 // to a reader: the outcome of a record, its primary type and problem key, how
-// far a setting reaches and which group it stands in, and what the saved
-// answer of one check says. Code Scan defines each meaning here once, on the
+// far a setting reaches and which group it stands in, what the saved answer
+// of one check says, and which repair strategy a record's kind, answers and
+// codes select (strategy.go). Code Scan defines each meaning here once, on the
 // values as they are saved. Code Scan's reports and the remediation Agent
 // both call it and neither restates it, so it imports neither of them.
 package scanmeaning

@@ -164,8 +164,9 @@ How the two sources combine:
 - The last step before the advice and the strategy is `classifyExposure` (`report/data_exposure.go`), the only writer of
   `confirmed_data_exposure`. It reads the claim from the kind and the facts of the record: a log record, an information exposure,
   or an authorization record with `response_fields`. For these a Confirmed vulnerability becomes a Confirmed data exposure. A Poor
-  practice does so only for a request credential in a log, when the logger is verified, nothing around the function is unread and
-  no completed assessment speaks against the disclosure: by its status, or by a saved answer that the line is protected or not
+  practice does so only for a request credential in a log, when the claim has the evidence that the log policy requires (a verified
+  logger and a request, literal personal-data or storage source; `analysis.LogEvidenceMissing` in `analysis/log_evidence.go` owns
+  both for the policy and for this rule), nothing around the function is unread and no completed assessment speaks against the disclosure: by its status, or by a saved answer that the line is protected or not
   applicable, the data is not sensitive, no content is written or the content is redacted. A blocking gap of the assessment bars
   it too, unless it repeats a gap of the record itself, as the log policy does with some scanner gaps. The same record so gets the
   same result without a model and with a model that confirms it. No other status moves, and the assessment, the title and the

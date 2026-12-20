@@ -185,14 +185,16 @@ Review colours beside the grey chip until the shared styles of V3.
 
 | Change | Files | What |
 | --- | --- | --- |
-| N | `R/data_exposure.go` | `classifyExposure`, the only writer of the status. It applies section 4 to the final record: the three claims, and for a scanner rule the verified logger, no unread surroundings, no blocking gap beyond the record's own gaps and no completed assessment that speaks against the content. `log_findings.go` and `application_findings.go` do not change |
+| N | `R/data_exposure.go` | `classifyExposure`, the only writer of the status. It applies section 4 to the final record: the three claims, and for a scanner rule the evidence that the log policy requires (`analysis.LogEvidenceMissing` returns nothing: a verified logger and a source), no unread surroundings, no blocking gap beyond the record's own gaps and no completed assessment that speaks against the content. `log_findings.go` and `application_findings.go` do not change |
+| N | `A/log_evidence.go`, test beside it | Fix after review pass 2. `LogEvidenceMissing` owns the two blockers that the log policy adds itself: no verified logger binding, and no request, literal personal-data or storage source. `TestLogEvidenceMissing` holds kind, detail and order |
+| M | `scan/internal/judge/logging.go` | The log policy appends `LogEvidenceMissing` in place of its own two tests. The saved `blocking_gaps` are byte-equal, and no status of an assessment changes; `TestLogPolicyBlockers` holds both |
 | M | `R/findings.go` (`describe`) | One call after every step that sets a status and before the advice and the strategy. Policies, assessments, titles and types stay |
 | M | `R/strategy.go`, comment in `scan/internal/analysispacks/strategies.go` | `PracticeRule` is set when no assessment set the status, through `scanmeaning.StatusFromAssessment`. A judged exposure keeps the basis of its answers |
 | M | `A/{strategy,saved,function_entries}.go`, `C/{strategy,wire_assessment}.go` | Both readers require the basis `practice_rule` exactly when the status asks for a repair and the assessment did not set it, in both directions, and ask a judged exposure below a function that nobody calls for one origin answer of the same closed words |
 | M | `R/html_types.go`, `R/report.html` | A type pill with a vulnerability and an exposure names both. The number after the plus counts records and says so |
 | M | `agent/assets/remediate/references/{sources,strategies/keep-secrets-out-of-output}.md` | R3: the statuses that enter repair, a rule-proven exposure, the proof, and old logs apart from the source correction |
 | N, tests | `R/data_exposure_test.go`, `scan/cli/data_exposure_test.go`, `agent/cli/exposure_intake_test.go`, `agent/install/exposure_routing_test.go` | `TestFinalDataExposure`, `TestExposureGuards`, `TestExposureClaimIdentity`, `TestExposureFolds`, `TestExposureRoundTrip`, `TestExposureCoverage`, `TestExposureIntake`, `TestInstalledExposureRouting` |
-| N, tests | `scan/internal/judge/logging_exposure_test.go` | Review pass 1. `TestLogRuleWithAndWithoutModel` runs the unchanged log policy and then the classification: one record, the same result without a model and with a model that confirms it |
+| N, tests | `scan/internal/judge/logging_exposure_test.go` | Review pass 1. `TestLogRuleWithAndWithoutModel` runs the log policy and then the classification: one record, the same result without a model and with a model that confirms it, also without a logger binding or a source. `TestLogPolicyBlockers`: the blockers are the repeated gaps of the record, then `LogEvidenceMissing` |
 | M, tests | `R/{advice_status,application_findings,strategy,html,html_types,finding_types}_test.go`, `A/{saved_schema,function_entries}_test.go`, `C/{exposure,function_result}_test.go`, `scan/internal/analysispacks/strategy_select_test.go`, `scan/internal/judge/python_pipeline_test.go`, `scan/cli/shared_helper_test.go`, `agent/install/repair_scope_guidance_test.go` | New expectations, the paired reader tables and the new argument of `ValidateStrategy`. In `judge` only a count of final statuses changes |
 | M, tests | `agent/cli/scan_model_answers_test.go`, `.zazz/evaluation/recall-gap-inventory/{check,accuracy,test_check}.py`, `.zazz/evaluation/count-scanner-false-positives.py` | Review pass 1. Two test records name the basis that the readers now require. The evaluation scripts count a confirmed data exposure as confirmed wherever they count a confirmed vulnerability |
 | N, fixtures | `scan/cli/testdata/data-exposure/` | A small application, its two pinned captures with receipts (without a model and with a local stub) and the list of changes that both readers refuse |
@@ -276,7 +278,11 @@ saved closed answer: the line is protected or not applicable, the data is not se
 or the content is redacted. The answer counts also when the policy did not accept it and the assessment stays
 open. A blocker on the disclosure itself is a blocking gap that the assessment adds. A blocking gap that only
 repeats a gap of the record itself is the unresolved different question: the rule had it when it proved the
-disclosure. So one record has the same result without a model and with a model that confirms it.
+disclosure. The rule also requires the evidence that the log policy requires of the claim: a verified logger
+binding, and a request, literal personal-data or storage source among the dependencies. One function,
+`analysis.LogEvidenceMissing`, returns what is missing. The policy saves it as blocking gaps and the rule
+requires that nothing is missing, so a rule's record without a source stays Poor practice in both runs.
+So one record has the same result without a model and with a model that confirms it.
 Never promote a Review, Protected or Not applicable record.
 
 One claim has one result. If separate records already establish both an authorization defect and disclosure,
@@ -609,3 +615,9 @@ together. No outcome, key or criterion changes meaning.
 has the same result with and without a model that confirms it. Sections 2 and 7 permit what a split fold changes. Section 4
 gives the one rule of the basis `practice_rule` that both readers check in both directions. Section 3 names the added tests
 and the evaluation scripts. No outcome, key or criterion changes meaning.
+
+2026-12-20 · Fix after review pass 2 of E · A rule's log record without source evidence was Exposed without a model and
+Poor practice with a model that confirmed it. Section 4 now requires for the rule the evidence that the log policy requires,
+from one owner, `analysis.LogEvidenceMissing`; the record is Poor practice in both runs. Section 3 names the owner and the one
+edit of the policy file, which saves the same blocking gaps. For 350.12 this is the one listed policy diff: no status of an
+assessment, request byte or golden changes. No outcome, key or criterion changes meaning.

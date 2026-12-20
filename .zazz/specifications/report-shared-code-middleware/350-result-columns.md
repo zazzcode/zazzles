@@ -147,6 +147,8 @@ Rule 2 stays. The combined `findings` count and `entries_with_finding` include a
 | M, docs | `docs/scan/findings-schema.md`, `docs/scan/interpreting-results.md` (columns, figures, generated column table), `docs/scan/running-scans.md` (console line, text output), `docs/agent/code-scan-evidence.md`, `.zazz/architecture/saved-results.md` | The columns and the keys |
 | M, tests | `A/{saved_schema,functions_readers}_test.go`, `R/{settings,xss_client}_test.go`, `C/{exposure,functions_readers}_test.go`, `agent/cli/{review_packet_versions,scan_function}_test.go` | Found while building: they hold the old columns, the old counts or the number of the rule, or pick a work ID by its position |
 | R, fixtures | `scan/cli/testdata/architecture-baseline.json` (only `shared_code_sha256`), `agent/cli/testdata/no-loss/pins.json`, the page of the shared-helper reference | Regenerated with their owning commands |
+| M | `R/run.go`, `C/wire_scan.go` | Review pass 1: both readers take the rescan message from the header (`reportversion.ReadHeader` reads `shared_code.version`), before the keys of a record are checked. The counts of a place are a closed key list |
+| M, fixtures | `scan/cli/testdata/operation-function/parity-*.json` (only `html_sha256`) | Review pass 1: the page gains the Report order button and the card row loses `data-worst` |
 
 `R/{findings,strategy}.go` and `R/homes_rebuild_test.go` do not change in A or A2. PR E owns both `R` files.
 
@@ -370,7 +372,7 @@ Test names below are required coverage. Extend an existing equivalent test where
 | --- | --- | --- | --- |
 | 350.1 | A | All eight final statuses map to six keys. Only the first three columns need repair. Active also includes Review. Invalid closed values and wrong record types fail validation. A judged exposure reads as set by its assessment in both readers, a rule-proven one as set by a scanner rule. | `TestOutcomeCountsSixColumns`, `TestStatusFromAssessment` with `TestScanPacketModelAnswers`, `TestHTMLModelAnswers` and `TestModelAnswersAgreeWithHTML` |
 | 350.2 | A2 | Both readers recompute each place count and distinct repair entries. Reject missing, negative, swapped, inflated or old counters even when the sum is correct. | `TestSharedCountsSplit` and the paired card corpus |
-| 350.3 | A2 | Rule 2 prompts a rescan before export, validation or Agent output. Rule 3 passes both readers and all affected schemas. | `TestCardOtherRuleValidateRun`, `TestScanInspectOtherVersion`, `TestCardCorpusPinned` |
+| 350.3 | A2 | Rule 2 prompts a rescan before export, validation or Agent output, also in the form rule 2 wrote, with its own count names. Rule 3 passes both readers and all affected schemas. | `TestCardOtherRuleExport`, `TestCardOtherRuleValidateRun`, `TestCardNoRuleNumber`, `TestScanInspectOtherVersion`, `TestCardCorpusPinned` |
 | 350.4 | A2 | Every table has six columns. Exposed-only, Poor-practice-only and Review-only rows remain visible under Hide protected. Each repair column sorts independently. | `TestHTMLSixColumns`, `TestSortExposureVisible` |
 | 350.5 | A, A2 | Two exposures outrank one vulnerability at equal scope in default count sorts. One of each ties on urgency. Mixed members reduce deterministically as in section 4. | A: `TestOutcomePriority`, `TestOutcomeNotOrdinal`, and one Vulnerable and one Exposed member in both orders at every place that orders or reduces, `TestHomeExposurePriority`, `TestHomeExposureTie`, `TestExposureCardCallers`, `TestExposureProblemOrder`, `TestPacketV2ExposureReduction`. A2: `TestSharedPlacesOrder` |
 | 350.6 | A2 | Text and console totals include `vulnerable=`, `exposed=` and `poor-practice=` for each existing count display. | `TestTextSixColumns`, `TestSharedCodeCapture` |
@@ -553,3 +555,8 @@ The R2 row of the Agent contract says which part is A's and which is B's.
 2026-12-20 · Build of A2 · Section 3 names eight test files and two fixtures that the inventory missed. Each result column
 sorts by itself with ties in report order, so the script no longer reads `data-worst`. The Settings part stays without a sort.
 No outcome, key or criterion changes meaning.
+
+2026-12-20 · Review pass 1 of A2 · Sections 3 and 6 name the two reader files and the page hashes that the fixes touch and the tests
+of 350.3 with rule 2's own count names. The rule of `shared_code` is read with the version marks: without `version` it is another
+rule, and a `version` that is not an integer, `null` included, is malformed. The counts of a place are a closed key list. Each
+table that sorts has a Report order button, as the approved mockup. No outcome, key or criterion changes meaning.

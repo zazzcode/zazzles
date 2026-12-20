@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
@@ -173,7 +174,7 @@ func TestSARIFHomeCoverage(t *testing.T) {
 		// The query with a Confirmed and a Protected caller is one result,
 		// failing, and each member keeps its own status and rule.
 		if len(res.Properties.Members) == 2 && res.Properties.Members[0].Status != res.Properties.Members[1].Status {
-			if res.Kind != "fail" || res.Level != "warning" || res.Properties.Home != "shared" || h.CardOf(res.Properties.CardID) == nil ||
+			if res.Kind != "fail" || res.Level != "error" || res.Properties.Home != "shared" || h.CardOf(res.Properties.CardID) == nil ||
 				res.Properties.Members[0].RuleID != "scan/sql-input-protection" || res.Properties.Members[1].RuleID != "scan/sql-input-protection" {
 				t.Fatalf("mixed result: %+v", res)
 			}
@@ -562,5 +563,89 @@ func TestSARIFUnjoinedRecords(t *testing.T) {
 	if len(run.Results) != 0 || run.Invocations[0].Successful || len(run.Invocations[0].Notifications) != 1 ||
 		run.Invocations[0].Notifications[0].Level != "error" || run.Invocations[0].Notifications[0].Message.Text != p.HomesErr.Error() {
 		t.Fatalf("SARIF: %s", raw)
+	}
+}
+
+// TestSARIFLevels is 350.9. A result has the kind and level of its worst
+// member: a confirmed vulnerability and a confirmed data exposure are errors,
+// alone and beside every other outcome, in both orders of the records. The
+// message names each outcome by its result word, and the members and the
+// problem key do not depend on the level.
+func TestSARIFLevels(t *testing.T) {
+	const sink = "lib/send.js"
+	build := func(statuses ...string) *analysis.AnalysisReport {
+		r := &analysis.AnalysisReport{SchemaVersion: analysis.ReportSchemaVersion, PresentationVersion: 7}
+		for n, status := range statuses {
+			entry := string(rune('a' + n))
+			r.Entries = append(r.Entries, testHTTPEntry(analysis.Route{ID: entry, Method: "GET", PathPattern: "/" + entry}))
+			u := analysis.CandidateUse{ID: "use-" + entry, EntryID: entry, Kind: "log_sink_candidate", Assessment: analysis.Assessment{Status: "completed"},
+				Sink: analysis.Evidence{Kind: "operation", Text: "log(token)", SHA256: homeTestDigest,
+					Span: analysis.Span{File: sink, StartLine: 3, EndLine: 3, StartByte: 30, EndByte: 40}}}
+			_, kind, _ := scanmeaning.FinalStatus(status)
+			r.Uses = append(r.Uses, u)
+			r.Findings = append(r.Findings, analysis.Finding{ID: "finding-" + entry, UseID: u.ID, EntryID: entry, Status: status, RecordType: kind,
+				TypeIDs: []string{"sensitive-data-logging"}, Title: "Token in a log", AssessmentState: "completed"})
+		}
+		r.SharedCode = analysis.SharedCode(r)
+		return r
+	}
+	key := ""
+	one := func(r *analysis.AnalysisReport) sarifTestResult {
+		t.Helper()
+		results, _ := sarifTestResults(t, r)
+		if len(results) != 1 {
+			t.Fatalf("%d results", len(results))
+		}
+		return results[0]
+	}
+	levels := map[string]string{"confirmed_vulnerability": "fail error", "confirmed_data_exposure": "fail error", "poor_practice": "fail warning", "needs_review": "review note",
+		"needs_evidence": "review note", "supported_potential": "review note", "protected_for_claim": "pass none", "not_applicable": "notApplicable none"}
+	for _, status := range scanmeaning.FinalStatuses() {
+		res := one(build(status))
+		if got := res.Kind + " " + res.Level; got != levels[status] {
+			t.Errorf("%s is %s, want %s", status, got, levels[status])
+		}
+		// One record keeps its raw status in the message: a wire name.
+		if !strings.Contains(res.Message.Text, "["+status+"]") {
+			t.Errorf("%s: the message reads %q", status, res.Message.Text)
+		}
+	}
+	for _, tc := range []struct {
+		statuses      []string
+		kind, message string
+	}{
+		{[]string{"confirmed_vulnerability", "confirmed_data_exposure", "poor_practice"}, "fail error",
+			"3 records from 3 entries: Confirmed vulnerability on GET /a; Confirmed data exposure on GET /b; Poor practice on GET /c."},
+		{[]string{"poor_practice", "confirmed_data_exposure", "needs_review"}, "fail error",
+			"3 records from 3 entries: Confirmed data exposure on GET /b; Poor practice on GET /a; Review on GET /c."},
+		{[]string{"protected_for_claim", "not_applicable", "confirmed_data_exposure"}, "fail error",
+			"3 records from 3 entries: Confirmed data exposure on GET /c; Protected on GET /a; Not applicable on GET /b."},
+		{[]string{"poor_practice", "needs_review"}, "fail warning", "2 records from 2 entries: Poor practice on GET /a; Review on GET /b."},
+	} {
+		for _, reversed := range []bool{false, true} {
+			r := build(tc.statuses...)
+			if reversed {
+				slices.Reverse(r.Uses)
+				slices.Reverse(r.Findings)
+				r.SharedCode = analysis.SharedCode(r)
+			}
+			res := one(r)
+			if got := res.Kind + " " + res.Level; got != tc.kind || !strings.HasSuffix(res.Message.Text, tc.message) {
+				t.Errorf("%v reversed %v: %s, %q", tc.statuses, reversed, got, res.Message.Text)
+			}
+			var members []string
+			for _, m := range res.Properties.Members {
+				members = append(members, m.Status)
+			}
+			if !slices.Equal(members, tc.statuses) {
+				t.Errorf("%v reversed %v: the members are %v", tc.statuses, reversed, members)
+			}
+			if key == "" {
+				key = res.Fingerprints[sarifProblemKey]
+			}
+			if key == "" || res.Fingerprints[sarifProblemKey] != key {
+				t.Errorf("%v reversed %v: the problem key moved", tc.statuses, reversed)
+			}
+		}
 	}
 }

@@ -110,14 +110,17 @@
   reveal(window.location.hash.slice(1));
   // Sorting: each table header sorts its own rows. A table starts in the
   // order of the report. A column sorts by its own value alone, and equal rows
-  // keep the order of the report.
+  // keep the order of the report. The Report order button beside the live
+  // text, shown only with this script, brings that order back.
   const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0;
   const number = (row, key) => Number(row.element.dataset[key] ?? 0);
   for (const header of document.querySelectorAll('[data-sort-for]')) {
     const container = document.getElementById(header.dataset.sortFor);
     const status = document.getElementById(header.dataset.sortStatus);
     const buttons = Array.from(header.querySelectorAll('[data-sort]'));
+    const reportOrder = document.getElementById(header.dataset.sortReset);
     if (!container || !status) continue;
+    const first = status.textContent;
     const rows = Array.from(container.querySelectorAll(':scope > [data-filter-row]')).map((element, index) => {
       const path = document.getElementById(element.dataset.pathRef)?.textContent ?? element.dataset.path ?? element.dataset.label ?? '';
       return { element, index, path };
@@ -134,6 +137,17 @@
     };
     const names = { vulnerable: 'Vulnerable', exposed: 'Exposed', poorPractice: 'Poor practice', review: 'Review', protected: 'Protected',
       notApplicable: 'Not applicable', elsewhere: 'Shown elsewhere', behind: 'Entries behind it' };
+    // place puts the sorted rows in the table and marks the pressed control.
+    const place = (text) => {
+      for (const row of rows) container.appendChild(row.element);
+      for (const control of buttons) {
+        const active = control.dataset.sort === column;
+        control.setAttribute('aria-pressed', String(active));
+        control.querySelector('.sort-direction').textContent = active ? (direction === 'asc' ? ' ↑' : ' ↓') : ' ↕';
+      }
+      reportOrder?.setAttribute('aria-pressed', String(column === ''));
+      status.textContent = text;
+    };
     for (const button of buttons) {
       button.disabled = false;
       button.addEventListener('click', () => {
@@ -142,15 +156,17 @@
         column = next;
         const order = direction === 'asc' ? 1 : -1;
         rows.sort((a, b) => (column in names ? (number(a, column) - number(b, column)) * order || a.index - b.index : pathOrder(a, b, order)));
-        for (const row of rows) container.appendChild(row.element);
-        for (const control of buttons) {
-          const active = control.dataset.sort === column;
-          control.setAttribute('aria-pressed', String(active));
-          control.querySelector('.sort-direction').textContent = active ? (direction === 'asc' ? ' ↑' : ' ↓') : ' ↕';
-        }
-        status.textContent = column in names
+        place(column in names
           ? `Sorted by ${names[column]} (${direction === 'desc' ? 'highest' : 'lowest'} first). Equal rows keep the order of the report.`
-          : texts[column]();
+          : texts[column]());
+      });
+    }
+    if (reportOrder) {
+      reportOrder.hidden = false;
+      reportOrder.addEventListener('click', () => {
+        column = '';
+        rows.sort((a, b) => a.index - b.index);
+        place(`Report order. ${first}`);
       });
     }
   }

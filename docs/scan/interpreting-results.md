@@ -445,7 +445,8 @@ The "Shared code and middleware" part comes after the settings. Each row is one 
 more entries reach: a function, or one code line when the report records no function around it
 ([where each problem is shown](#where-each-problem-is-shown)). The rows start in repair order: the
 most entries with an open result first, then the most entries, then the worst result. Select a
-result column to sort by that column alone.
+result column to sort by that column alone, and **Report order** beside the sort line to get the
+repair order back.
 
 A row has the columns of the entry rows. The six result columns count the problems at the
 place, each once, by the worst result among its callers. **Entries behind it** counts the distinct
@@ -538,8 +539,9 @@ evidence does not hold the name. In SARIF each problem of a row is one result wi
 - Entry rows with the most Vulnerable and Exposed problems together come first, then Poor practice,
   Review and Protected, then the most problems shown elsewhere. Select **Entry**, one of the six
   result columns or **Shown elsewhere** to sort by that column alone, and again to reverse. Equal rows
-  keep the order of the report, and each table sorts its own rows. Load the page again to get the first
-  order back. The Settings part has no sort. On a narrow screen each number stands above its label.
+  keep the order of the report, and each table sorts its own rows. Select **Report order** beside the
+  sort line of a table to get its first order back; the filters stay as they are. The Settings part
+  has no sort. On a narrow screen each number stands above its label.
 - Select a category to open its definition, coverage and repair approach. All definitions are also
   in the glossary below the rows.
 - **Hide protected results** leaves Vulnerable, Exposed, Poor practice and Review. It also hides rows that have only protected

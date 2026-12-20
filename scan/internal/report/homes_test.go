@@ -630,11 +630,18 @@ const table = new El('div', { id: 'rows', 'data-sort-table': 'shared' }, [
   row('poor', [0, 0, 12, 0, 1, 0]), row('review', [0, 0, 0, 3, 1, 0]), row('safe', [0, 0, 0, 0, 2, 0]),
   row('gone', [0, 0, 0, 0, 0, 1])]);
 const live = new El('p', { id: 'live' });
-for (const n of [new El('div', { 'data-sort-for': 'rows', 'data-sort-status': 'live' }, heads), live, table]) body.append(n);
+live.textContent = 'Sorted by repair order.';
+const reset = new El('button', { id: 'order', 'aria-pressed': 'true', hidden: '' });
+for (const n of [new El('div', { 'data-sort-for': 'rows', 'data-sort-status': 'live', 'data-sort-reset': 'order' }, heads), live, reset, table]) body.append(n);
 const shown = () => table.children.filter((r) => !r.hidden).map((r) => r.id).join(' ');
 const toggle = (box, on) => { box.checked = on; for (const f of box.listeners.change) f(); };
 const sortBy = (k) => { const b = heads.find((x) => x.dataset.sort === k); for (const f of b.listeners.click) f();
   return heads.filter((x) => x.attrs['aria-pressed'] === 'true').map((x) => x.dataset.sort + x.querySelector('.sort-direction').textContent).join() + ' | ' + live.textContent + ' | ' + table.children.map((r) => r.id).join(' '); };
+// reportOrder presses the Report order button: its state, the pressed column
+// buttons and their arrows, the live text, all rows and the rows shown.
+const reportOrder = () => { for (const f of reset.listeners.click ?? []) f();
+  return 'pressed=' + reset.attrs['aria-pressed'] + ' hidden=' + reset.hidden + ' | ' + heads.filter((x) => x.attrs['aria-pressed'] === 'true').map((x) => x.dataset.sort).join()
+    + '|' + heads.map((x) => x.querySelector('.sort-direction').textContent.trim()).join('') + ' | ' + live.textContent + ' | ' + table.children.map((r) => r.id).join(' ') + ' | ' + shown(); };
 `
 
 // TestSortExposureVisible is 350.4: under "Hide protected" a row that holds
@@ -675,6 +682,64 @@ toggle(hide, true); out.push(shown()); out.push(sortBy('vulnerable')); out.push(
 	}
 	if !slices.Equal(got, want) {
 		t.Fatalf("sorts:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+// TestSortReportOrder: the Report order button of a table that sorts brings
+// its rows back to the order of the report after any sorts. The script shows
+// the button, which is hidden without it; it is pressed while the table
+// stands in report order and no column is; the live text says so with the
+// first sentence of the table; a filter that is on stays on, and the next
+// press of a column starts with that column's first direction.
+func TestSortReportOrder(t *testing.T) {
+	got := runReportScript(t, sortTable+sortSource+`
+out.push('pressed=' + reset.attrs['aria-pressed'] + ' hidden=' + reset.hidden);
+sortBy('exposed'); sortBy('exposed'); out.push(sortBy('label'));
+out.push('pressed=' + reset.attrs['aria-pressed']);
+out.push(reportOrder());
+out.push(sortBy('exposed'));
+toggle(hide, true); sortBy('poorPractice'); out.push(reportOrder());
+toggle(show, true); out.push(reportOrder());
+`)
+	const first = "both exposed vulnerable poor review safe gone"
+	want := []string{
+		"pressed=true hidden=false",
+		"label ↑ | Sorted by place A–Z. | both exposed gone poor review safe vulnerable",
+		"pressed=false",
+		"pressed=true hidden=false | |↕↕↕↕↕↕↕↕ | Report order. Sorted by repair order. | " + first + " | both exposed vulnerable poor review safe",
+		"exposed ↓ | Sorted by Exposed (highest first). Equal rows keep the order of the report. | " + first,
+		"pressed=true hidden=false | |↕↕↕↕↕↕↕↕ | Report order. Sorted by repair order. | " + first + " | both exposed vulnerable poor review",
+		"pressed=true hidden=false | |↕↕↕↕↕↕↕↕ | Report order. Sorted by repair order. | " + first + " | both exposed vulnerable poor review gone",
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("report order:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+// TestHTMLReportOrderButton: every table that sorts names one Report order
+// button. It is a button, so the keyboard reaches it; it is hidden until the
+// script shows it; it stands beside the live text of the table and outside
+// it, so setting the text never removes it; the Settings part, which has no
+// sort, has none.
+func TestHTMLReportOrderButton(t *testing.T) {
+	page := renderSharedHTML(t, homePageReport())
+	heads := regexp.MustCompile(`<div class="grid-head" data-sort-for="([^"]+)" data-sort-status="([^"]+)" data-sort-reset="([^"]+)">`).FindAllStringSubmatch(page, -1)
+	if len(heads) != 3 || strings.Count(page, "data-sort-for=") != 3 {
+		t.Fatalf("%d headers name a Report order button, %d sort", len(heads), strings.Count(page, "data-sort-for="))
+	}
+	for _, head := range heads {
+		line := `<p class="sub"><span id="` + head[2] + `" role="status" aria-live="polite">`
+		button := `</span> <button type="button" class="sort-button report-order" id="` + head[3] + `" aria-pressed="true" hidden>Report order</button></p>`
+		at := strings.Index(page, line)
+		if at < 0 || strings.Count(page, button) != 1 {
+			t.Fatalf("table %s: no live text %q with one button %q", head[1], line, button)
+		}
+		if rest := page[at+len(line):]; !strings.HasPrefix(rest[strings.Index(rest, "<"):], button) {
+			t.Errorf("table %s: the button does not follow its live text", head[1])
+		}
+	}
+	if n := strings.Count(page, `class="sort-button report-order"`); n != 3 {
+		t.Errorf("%d Report order buttons", n)
 	}
 }
 

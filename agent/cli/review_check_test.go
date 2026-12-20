@@ -3,6 +3,7 @@ package cli_test
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -122,5 +123,49 @@ func TestReviewCheck(t *testing.T) {
 	os.Remove(filepath.Join(app, "src", "app.js"))
 	if got, _, _ := checkNext(t, dir, packet, app, "sc-c"); got != "recheck" {
 		t.Errorf("an unreadable file does not recheck: %s", got)
+	}
+}
+
+// TestExposureReviewRecheck is R1 for the review log: an item whose status
+// rises to either top status is proven again, a change between the two top
+// statuses says that the claim changed, and an exposure that stays one is
+// settled. Every other reason of a recheck stays.
+func TestExposureReviewRecheck(t *testing.T) {
+	const vulnerability, exposure = "confirmed_vulnerability", "confirmed_data_exposure"
+	for _, tc := range []struct{ before, after, next, reason string }{
+		{"needs_review", exposure, "recheck", "the status rose to confirmed_data_exposure"},
+		{"poor_practice", exposure, "recheck", "the status rose to confirmed_data_exposure"},
+		{"poor_practice", vulnerability, "recheck", "the status rose to confirmed_vulnerability"},
+		{vulnerability, exposure, "recheck", "the claim changed from confirmed_vulnerability to confirmed_data_exposure"},
+		{exposure, vulnerability, "recheck", "the claim changed from confirmed_data_exposure to confirmed_vulnerability"},
+		{exposure, exposure, "skip", ""},
+		{exposure, "poor_practice", "skip", ""},
+		{vulnerability, "a_new_status", "skip", ""},
+		{"a_new_status", exposure, "recheck", "the status rose to confirmed_data_exposure"},
+	} {
+		t.Run(tc.before+" to "+tc.after, func(t *testing.T) {
+			dir := newReviewLog(t, "first_log")
+			app := synthApp(t, map[string]string{"src/app.js": scenarioSource})
+			packet := func(work, status string) string {
+				return writeSynthPacket(t, app, synthItem{work, "finding-x", "kind_x", status, "GET", "/x", "src/app.js", 4})
+			}
+			runReview(t, 0, "record", dir, map[string]any{"packet": packet("sc-1", tc.before), "work_ids": []any{"sc-1"}, "application": app,
+				"outcome": safeOutcome("no_change"), "by": engineer})
+			later := packet("sc-2", tc.after)
+			next, _, item := checkNext(t, dir, later, app, "sc-2")
+			want := []string{}
+			if tc.reason != "" {
+				want = append(want, tc.reason)
+			}
+			if reasons := stringList(item["reasons"]); next != tc.next || !slices.Equal(reasons, want) {
+				t.Errorf("next %s with the reasons %q, want %s with %q", next, reasons, tc.next, want)
+			}
+			// A protective line that is gone is a reason beside it.
+			rewriteApp(t, app, "  if (!/^[a-z]+$/.test(name)) throw new Error('bad name');\n", "")
+			next, why, item := checkNext(t, dir, later, app, "sc-2")
+			if reasons := stringList(item["reasons"]); next != "recheck" || len(reasons) <= len(want) || !slices.Equal(reasons[:len(want)], want) || !strings.Contains(why, "protective line") {
+				t.Errorf("without the protective line: %s with the reasons %q", next, reasons)
+			}
+		})
 	}
 }

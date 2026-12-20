@@ -52,11 +52,7 @@ func TestPracticeRuleStrategy(t *testing.T) {
 			if len(s.Matched) != 0 {
 				t.Errorf("%s: a protected answer matched a selector: %v", name, s.Matched)
 			}
-			answers := map[string]string{}
-			if a.Status == "completed" {
-				answers = a.Answers
-			}
-			if err := analysis.ValidateStrategy(s, f.Status, answers); err != nil {
+			if err := analysis.ValidateStrategy(s, f.Status, a); err != nil {
 				t.Errorf("%s: %v", name, err)
 			}
 		}

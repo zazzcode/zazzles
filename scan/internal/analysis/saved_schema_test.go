@@ -408,8 +408,15 @@ func TestStrategyStatus(t *testing.T) {
 		primary, basis := "keep-secrets-out-of-output", analysis.StrategyBasisPracticeRule
 		choice := &analysis.StrategyChoice{Primary: &primary, Also: []string{}, Matched: map[string]string{}, Established: repair, Basis: &basis}
 		want := status == "poor_practice" || status == "confirmed_data_exposure"
-		if err := analysis.ValidateStrategy(choice, status, nil); (err == nil) != want {
+		if err := analysis.ValidateStrategy(choice, status, analysis.Assessment{}); (err == nil) != want {
 			t.Errorf("a practice rule beside %s: %v", status, err)
+		}
+		// When the assessment set the status, no rule did.
+		for _, said := range []string{"confirmed_vulnerability", "poor_practice", "needs_evidence"} {
+			set := scanmeaning.StatusFromAssessment(status, "completed", said, false)
+			if err := analysis.ValidateStrategy(choice, status, analysis.Assessment{Status: "completed", FindingStatus: said}); (err == nil) != (want && !set) {
+				t.Errorf("a practice rule beside %s, judged %s: %v", status, said, err)
+			}
 		}
 	}
 }

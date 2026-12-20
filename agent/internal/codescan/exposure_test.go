@@ -142,6 +142,13 @@ func TestExposureStatusTables(t *testing.T) {
 		if want := status == "poor_practice" || status == "confirmed_data_exposure"; validSavedStrategy(choice, status, assessment{}) != want {
 			t.Errorf("a practice rule beside %s: accepted %v", status, !want)
 		}
+		// When the assessment set the status, no rule did.
+		for _, said := range []string{"confirmed_vulnerability", "poor_practice", "needs_evidence"} {
+			want := (status == "poor_practice" || status == "confirmed_data_exposure") && !scanmeaning.StatusFromAssessment(status, "completed", said, false)
+			if validSavedStrategy(choice, status, assessment{Status: "completed", FindingStatus: said}) != want {
+				t.Errorf("a practice rule beside %s, judged %s: accepted %v", status, said, !want)
+			}
+		}
 	}
 }
 

@@ -1,6 +1,10 @@
 package codescan
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
+)
 
 type savedResolution struct {
 	Question        string   `json:"question"`
@@ -106,10 +110,12 @@ const (
 )
 
 // validFunctionResult checks a result below a function that the project does not call. It
-// is never Protected. A confirmed one has one answer about the origin of its values, and it
-// is not cannot_tell. A record that the origin closed has the closing answer at or above the
-// floor, outside at or below its ceiling, every use of the function shown (usesShown: m is
-// nil when the record carries no uses), and a value.
+// is never Protected. A confirmed one, and an exposure that its assessment established, has
+// one answer about the origin of its values: outside, operator or project_code_only, and no
+// other word. An exposure that a scanner rule established was not asked. A record that the
+// origin closed has the closing answer at or above the floor, outside at or below its
+// ceiling, every use of the function shown (usesShown: m is nil when the record carries no
+// uses), and a value.
 func validFunctionResult(u scanUse, f scanFinding, m *savedFunction) bool {
 	var answers []savedResolution
 	for _, r := range u.Assessment.Resolutions {
@@ -120,10 +126,12 @@ func validFunctionResult(u scanUse, f scanFinding, m *savedFunction) bool {
 			}
 		}
 	}
+	judgedExposure := f.Status == "confirmed_data_exposure" &&
+		scanmeaning.StatusFromAssessment(f.Status, u.Assessment.Status, u.Assessment.FindingStatus, len(u.Assessment.Blocking) > 0)
 	switch {
 	case f.Status == "protected_for_claim":
 		return false
-	case f.Status == "confirmed_vulnerability":
+	case f.Status == "confirmed_vulnerability" || judgedExposure:
 		return len(answers) == 1 && oneOf(answers[0].Answer, "outside", "operator", "project_code_only")
 	case f.Status == "not_applicable" && strings.HasPrefix(u.Assessment.Reason, "Not reachable from outside"):
 		a := answers

@@ -90,11 +90,15 @@ func ValidStrategyID(id string) bool {
 }
 
 // ValidateStrategy checks a saved choice against its finding's final status
-// and saved answers (empty unless the assessment completed). It needs no
-// catalog. The Agent reader applies the same rules.
-func ValidateStrategy(s *StrategyChoice, status string, answers map[string]string) error {
+// and saved assessment, whose answers count only when it completed. It needs
+// no catalog. The Agent reader applies the same rules.
+func ValidateStrategy(s *StrategyChoice, status string, a Assessment) error {
 	if s == nil {
 		return nil
+	}
+	answers := map[string]string{}
+	if a.Status == "completed" {
+		answers = a.Answers
 	}
 	if s.Also == nil || s.Matched == nil {
 		return errors.New("strategy: also and matched are required lists")
@@ -146,6 +150,9 @@ func ValidateStrategy(s *StrategyChoice, status string, answers map[string]strin
 	case StrategyBasisPracticeRule:
 		if status != "poor_practice" && status != "confirmed_data_exposure" {
 			return errors.New("strategy.basis: a practice rule sets only poor practice or a data exposure")
+		}
+		if scanmeaning.StatusFromAssessment(status, a.Status, a.FindingStatus, len(a.BlockingGaps) > 0) {
+			return errors.New("strategy.basis: the assessment, not a practice rule, set the status")
 		}
 	default:
 		return errors.New("strategy.basis: outside the list")

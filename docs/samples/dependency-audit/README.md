@@ -6,8 +6,17 @@ The [fresh native reports](#fresh-native-advisory-observations) show which libra
 public targets' package managers and advisory scanners flagged on December 11. The main
 gallery uses the original captured inputs to compare remediation plans.
 
-The HTML reports open with **Verdict**, **Run conditions**, **Actions** and **Left open**.
-Open an action's detail to inspect the evidence behind it. The findings JSON lists the
+Start with **Juice Shop**. Its 57 affected instances span two projects. The 11 proposed
+changes would clear 50 instances and leave seven decisions if all steps succeed.
+Select **Split view**, open **Lockfile refresh** and follow Root step 2 to its 18 instances
+or 17 packages. Switch to **Expandable rows** to compare the matches.
+
+The five application reports use the [three offline layouts](../../audit/guides/results.md#read-the-first-screen).
+The Next.js plan covers all 11 affected instances. For VulnerableSymfony, ThreatByte and
+Capital, start with affected packages and review the saved recommendations. Their public
+inputs lack the installation-level records needed for a per-instance projection.
+
+The findings JSON lists the
 affected libraries and advisories. The remediation companion includes the project's
 dependency graph, controller recommendations and consolidated plan when available.
 The HTML links point to GitHub Pages after the samples merge into `stage`. For a local
@@ -46,6 +55,15 @@ child resolution. The Composer example shows separate production and development
 [Report parity test](../../../audit/cli/recommendation_report_test.go)
 
 ## Provenance
+
+On December 20, 2026, the five application reports were rendered offline from their existing
+`findings.json` and matching `remediation.json`. The capture dates, revisions and JSON are unchanged.
+The public pairs omit the raw run folders and dependency streams. The gallery test validates
+each companion and rebuilds the presentation from recorded candidates without replaying trials.
+The synthetic Python lockfile example and separate native snapshots keep their original presentation.
+
+From the repository root, use `go test ./audit/cli -run TestAuditPlanningGallery -count=1`
+to compare the five reports with the saved inputs. Add `-update` to regenerate those HTML files.
 
 - Juice Shop uses upstream revision `bbcf269` (20.5.0), with lockfiles for the
   [root](https://github.com/juice-shop/juice-shop/blob/bbcf269708853b5b0456566e66f812e9104117cc/package-lock.json)

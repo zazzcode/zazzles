@@ -173,10 +173,16 @@ func TestExposureOnPage(t *testing.T) {
 	page := renderSharedHTML(t, r)
 	card := page[strings.Index(page, `id="`+cardAnchor(cardAt(t, h, "lib/q.js").ID)+`"`):]
 	card = card[:strings.Index(card, ">")]
-	for _, want := range []string{`data-vulnerable="0" data-exposed="1" data-poor-practice="0" data-review="0"`, `data-worst="0"`} {
-		if !strings.Contains(card, want) {
-			t.Errorf("the card lacks %s: %s", want, card)
-		}
+	if want := `data-vulnerable="0" data-exposed="1" data-poor-practice="0" data-review="0"`; !strings.Contains(card, want) {
+		t.Errorf("the card lacks %s: %s", want, card)
+	}
+	if worst := cardAt(t, h, "lib/q.js").Worst; worst != analysis.OutcomeExposed {
+		t.Errorf("the worst result of the card is %s", worst.Words())
+	}
+	// Nothing reads the place of a card in repair order from its row: the
+	// rows stand in that order, and a column sorts by its own number.
+	if strings.Contains(card, "data-worst") {
+		t.Errorf("the card row holds data-worst: %s", card)
 	}
 	for _, want := range []string{"Exposed: 1 record", "status-confirmed_data_exposure", "Exposed · 1 route"} {
 		if !strings.Contains(page, want) {
@@ -620,9 +626,9 @@ const row = (id, counts, more = {}) => new El('div', { id, 'data-filter-row': ''
 const heads = ['label', 'vulnerable', 'exposed', 'poorPractice', 'review', 'protected', 'notApplicable', 'behind'].map((k) =>
   new El('button', { 'data-sort': k, 'aria-pressed': 'false' }, [new El('span', { class: 'sort-direction' })]));
 const table = new El('div', { id: 'rows', 'data-sort-table': 'shared' }, [
-  row('both', [1, 1, 0, 0, 0, 0], { 'data-worst': 0 }), row('exposed', [0, 1, 0, 0, 1, 0], { 'data-worst': 0 }), row('vulnerable', [1, 0, 0, 0, 1, 0], { 'data-worst': 0 }),
-  row('poor', [0, 0, 12, 0, 1, 0], { 'data-worst': 1 }), row('review', [0, 0, 0, 3, 1, 0], { 'data-worst': 2 }), row('safe', [0, 0, 0, 0, 2, 0], { 'data-worst': 3 }),
-  row('gone', [0, 0, 0, 0, 0, 1], { 'data-worst': 4 })]);
+  row('both', [1, 1, 0, 0, 0, 0]), row('exposed', [0, 1, 0, 0, 1, 0]), row('vulnerable', [1, 0, 0, 0, 1, 0]),
+  row('poor', [0, 0, 12, 0, 1, 0]), row('review', [0, 0, 0, 3, 1, 0]), row('safe', [0, 0, 0, 0, 2, 0]),
+  row('gone', [0, 0, 0, 0, 0, 1])]);
 const live = new El('p', { id: 'live' });
 for (const n of [new El('div', { 'data-sort-for': 'rows', 'data-sort-status': 'live' }, heads), live, table]) body.append(n);
 const shown = () => table.children.filter((r) => !r.hidden).map((r) => r.id).join(' ');

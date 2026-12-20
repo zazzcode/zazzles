@@ -1224,7 +1224,7 @@ func (b *reviewBuilder) cards() []*htmlCard {
 		card := &htmlCard{Anchor: cardAnchor(c.ID), ID: c.ID, Kind: cardKind(c), Place: w.cardPlace(c), File: file, Lines: lines,
 			OutcomeCounts: c.Counts,
 			Behind:        w.entriesWords(c.Entries), BehindCount: len(c.Entries), Open: cardOpen(c), ProblemCount: len(c.Problems),
-			Active: c.EntriesActive, Worst: c.Worst.Priority()}
+			Active: c.EntriesActive}
 		head, rest, _ := strings.Cut(card.Behind, " · ")
 		card.CallerHeading = "All " + head + " behind this place"
 		if rest != "" {
@@ -1404,8 +1404,8 @@ type htmlCard struct {
 	// "entries · 43 routes · 1 function entry".
 	BehindUnit                string
 	BehindCount, ProblemCount int
-	// Active and Worst are the card's place in repair order.
-	Active, Worst int
+	// Active is the number of entries behind the card with an open result.
+	Active        int
 	Categories    []settingPill
 	Operations    []*htmlCardOperation
 	Callers       []*htmlCardCaller

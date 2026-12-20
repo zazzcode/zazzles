@@ -13,12 +13,37 @@ The [contributor guide](../../docs/contributing.md#verification) describes the r
   outside the documentation lane.
 - For other pull requests, `tools/testselect` uses changed files, the `go list -test` graph,
   embeds and the paths tests read outside their directory. It prints the reason for every package.
-  A package selected only by non-Go files its tests read runs only the tests that reach the
-  literals naming those paths, under the race detector like the rest of its area. A literal in
-  `init`, a blank variable or code `TestMain` reaches, or one no test reaches, runs the whole
-  package, as does a changed Go file, a linked package, an embed or a file in its directory.
   Pushes to `stage` and `main` use the pushed range to identify documentation-only changes.
   Other pushes run the full Go suite. Missing or unverifiable comparisons select full coverage.
+- A selected package runs whole unless `reviewedNarrowing` in `tools/testselect/select.go` lists
+  it. A listed package runs only the tests that reach the literals naming the changed paths,
+  under the race detector like the rest of its area, when all of these hold:
+  - every reason it was selected is a non-Go file its tests read, not a changed Go file, a
+    linked package, an embed or a file in its directory;
+  - every such read lies under a path of the package's entry;
+  - every such read is traced to particular tests. A literal in `init`, a blank variable or code
+    `TestMain` reaches, or one no test reaches, is not;
+  - the traced tests are not all of the package's tests.
+- The trace follows a literal through helpers, variables, constants, methods and assignments to
+  package variables. A method also belongs to every test that mentions its receiver type, because
+  an interface called by another package or reflection can run it without naming it. Names are
+  matched as identifiers, which can only add tests.
+- The trace shows which tests name a path. It does not show every test a file can affect. It
+  misses these:
+  - a path taken from a file's content. `TestAutomationGuideLinksResolve` in `tools/docguard`
+    opens every page the automation pages link to, and no literal names those pages;
+  - a read the scan never sees: by a helper in another package, by a non-test file, or with a
+    path built from `runtime.Caller` or `os.Getwd`;
+  - a path passed to a function that stores it for another test, where the trace follows the
+    path only to the caller;
+  - a test that depends on what another test stored or changed.
+- The reviewed list is therefore what makes narrowing safe. An entry names a package and the
+  read paths it holds for, and says why the tests holding the literals are every test those
+  files can affect. It is added only after reading the package's tests, and only when the whole
+  package is slow enough to matter. The list starts with `audit/cli` for the root `README.md`
+  and `docs`. `tools/docguard` runs in under a second and stays whole.
+- The full suite on every push to `stage` is the backstop for a test a narrowed pull request
+  should have run.
 - `.github/workflows/ci.yml` runs the `check` job for selection and Markdown lint on every event.
   It lints shipped assets and checks installer shell syntax when selected. The Go `build` job
   handles formatting, vet and builds. Area jobs run selected tests. A documentation-only diff
@@ -38,8 +63,15 @@ The [contributor guide](../../docs/contributing.md#verification) describes the r
 - `TestScanTestsTracesReadsToTests`, `TestChooseNarrowsToReadingTests`,
   `TestMatrixRunsOnlyReadingTests` and `TestTestJobRunsReadingTestsUnderRace` cover tracing
   through helpers, variables, methods and assignments; untraced reads; mixed reasons; and the
-  race-skipped tests among the narrowed ones. `TestRepositoryReads` confirms a root README change
-  runs only the `audit/cli` tests that read it.
+  race-skipped tests among the narrowed ones.
+- `TestScanTestsTracesMethodsThroughReceiverTypes` covers a method reached through
+  `fmt.Stringer`, a suite run by reflection, pointer and generic receivers and an embedded type.
+- `TestChooseNarrowsOnlyReviewedReads` confirms that a package with no entry, or with a read
+  outside its entry's paths, runs whole.
+- `TestRepositoryReads` confirms that a root README change beside code runs only the `audit/cli`
+  tests that read it, that a linked guide changed beside code runs all of `tools/docguard`, that
+  a change under `audit/testdata` runs all of `audit/cli`, and that every entry names a package
+  and paths its tests read.
 - `TestRunDocumentationOnly`, `TestRunPushCoverage` and
   `TestRunDocumentationExcludesRuntimeAndConfiguration` verify early exit without a Go graph,
   Markdown additions, deletions and renames, mixed PRs, full push fallback and sensitive paths.
@@ -61,3 +93,8 @@ their actual assets and walkthrough.
 2026-12-20. A package selected only by non-Go files its tests read runs only the tests that
 read them. A pull request that changed the root README with code ran the whole `audit/cli`
 package for about 10 minutes for one test.
+
+2026-12-20, review pass 1. Narrowing is limited to the reviewed list, because the trace cannot
+see a path taken from file content: a linked guide changed beside code no longer ran the
+`tools/docguard` link test. A method is traced through its receiver type. The limits of the
+trace are stated above.

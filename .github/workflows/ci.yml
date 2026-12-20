@@ -127,8 +127,8 @@ jobs:
 
   # One job per area with selected packages, side by side. Every selected test runs
   # under the race detector; tests that skip under it (skipUnderRace) run again
-  # without it. A package selected only by non-Go files its tests read runs only
-  # the tests that read them.
+  # without it. A package on testselect's reviewed list that is selected only by
+  # non-Go files its tests read runs only the tests that read them.
   test:
     name: test (${{ matrix.area }})
     needs: [check, build]

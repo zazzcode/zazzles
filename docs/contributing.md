@@ -84,8 +84,8 @@ go test ./audit/... -count=1
 CGO_ENABLED=0 go build ./audit/...
 ```
 
-CI checks new and edited Markdown lines on every pull request into `stage` and push to
-`stage` or `main`.
+CI checks new and edited Markdown lines on every pull request, stacked ones included, and on
+every push to `stage` or `main`.
 See the [Markdown lint guide](markdown-linting.md) for the local command and the checks it runs.
 
 1. `check` classifies the Git diff with [`tools/testselect`](../tools/testselect/main.go) and runs

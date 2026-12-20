@@ -183,11 +183,17 @@ Review colours beside the grey chip until the shared styles of V3.
 
 | Change | Files | What |
 | --- | --- | --- |
-| M | `R/{findings,log_findings,application_findings}.go` and the existing response disclosure presentation | Apply section 4 once at finalization, before summaries, strategies and serialization. Keep model policies and observations intact. |
-| M | `R/strategy.go` (`StrategyFor`) | `PracticeRule` is set for `poor_practice` only today. Set it for a rule-proven exposure too, through `scanmeaning.StatusFromAssessment`, so it keeps the basis `practice_rule` (section 4). A judged exposure keeps the basis of its answers |
-| N | `R/data_exposure_test.go` | Paired final-record fixtures, including unchanged controls and mixed claims |
-| M | `A/{saved,shared_code}_test.go`, `C/{wire_shape,shared_code}_test.go`, `scan/cli` and `agent/cli` capture tests and owned fixtures | Exercise exports, coverage, intake and query parity using the same records. |
-| M | `docs/scan/{interpreting-results,findings-schema}.md`, `.zazz/architecture/decisions.md` | Explain the final status, independent check answer and unchanged assessment. |
+| N | `R/data_exposure.go` | `classifyExposure`, the only writer of the status. It applies section 4 to the final record: the three claims, and for a scanner rule the verified logger, no unread surroundings, no blocking gap and no contradicting assessment. `log_findings.go` and `application_findings.go` do not change |
+| M | `R/findings.go` (`describe`) | One call after every step that sets a status and before the advice and the strategy. Policies, assessments, titles and types stay |
+| M | `R/strategy.go`, comment in `scan/internal/analysispacks/strategies.go` | `PracticeRule` is set when no assessment set the status, through `scanmeaning.StatusFromAssessment`. A judged exposure keeps the basis of its answers |
+| M | `A/{strategy,saved,function_entries}.go`, `C/{strategy,wire_assessment}.go` | Both readers refuse the basis `practice_rule` beside a status that the assessment set, and ask a judged exposure below a function that nobody calls for one origin answer of the same closed words |
+| M | `R/html_types.go`, `R/report.html` | A type pill with a vulnerability and an exposure names both. The number after the plus counts records and says so |
+| M | `agent/assets/remediate/references/{sources,strategies/keep-secrets-out-of-output}.md` | R3: the statuses that enter repair, a rule-proven exposure, the proof, and old logs apart from the source correction |
+| N, tests | `R/data_exposure_test.go`, `scan/cli/data_exposure_test.go`, `agent/cli/exposure_intake_test.go`, `agent/install/exposure_routing_test.go` | `TestFinalDataExposure`, `TestExposureClaimIdentity`, `TestExposureFolds`, `TestExposureRoundTrip`, `TestExposureCoverage`, `TestExposureIntake`, `TestInstalledExposureRouting` |
+| M, tests | `R/{advice_status,application_findings,strategy,html,html_types,finding_types}_test.go`, `A/{saved_schema,function_entries}_test.go`, `C/{exposure,function_result}_test.go`, `scan/internal/analysispacks/strategy_select_test.go`, `scan/internal/judge/python_pipeline_test.go`, `scan/cli/shared_helper_test.go`, `agent/install/repair_scope_guidance_test.go` | New expectations, the paired reader tables and the new argument of `ValidateStrategy`. In `judge` only a count of final statuses changes |
+| N, fixtures | `scan/cli/testdata/data-exposure/` | A small application, its two pinned captures with receipts (without a model and with a local stub) and the list of changes that both readers refuse |
+| R, fixtures | `scan/cli/testdata/architecture-baseline.json` | Two digests of the one fixture that logs an `Authorization` header |
+| M, docs | `docs/scan/{interpreting-results,findings-schema,how-it-works}.md`, `.zazz/architecture/decisions.md` | When a result is Exposed, its basis, the unchanged assessment, the pill |
 
 ### PR P · show the order of repair
 
@@ -579,3 +585,8 @@ table that sorts has a Report order button, as the approved mockup. No outcome, 
 documents no slice named and the message of an unknown count key. Section 7 says that a Vulnerable result becomes a SARIF error on
 every report. The two disclosures of section 4 are built in B, the tiles in P, and the favicon is checked with the detail views.
 No outcome, key or criterion changes meaning.
+
+2026-12-20 · Build of E · Section 3 names the real files. The rule of section 4 stands in one new file and not in the description
+of each claim. The readers check the basis of an exposure and not its claim, as A built them. From the reviews of A and B: the
+basis `practice_rule` and the origin answer are paired with the status in both readers, and a pill names Vulnerable and Exposed
+together. No outcome, key or criterion changes meaning.

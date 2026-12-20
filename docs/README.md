@@ -1,6 +1,6 @@
 # Zazzles documentation
 
-[Project introduction](../README.md) · [Hosted sample reports](https://zazzcode.github.io/zazzles/)
+[Project introduction](../README.md) · [Seven sample apps and project homes](samples/README.md) · [Hosted sample reports](https://zazzcode.github.io/zazzles/)
 
 Start with a dependency audit of your repository, use its saved evidence to
 plan and verify runtime and package fixes, then review Code Scan findings.

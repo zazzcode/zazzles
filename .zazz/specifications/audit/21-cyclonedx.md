@@ -9,7 +9,7 @@ Use the [CycloneDX 1.7 JSON reference](https://cyclonedx.org/docs/1.7/json/) and
 | --- | --- | ---: | --- |
 | audit-cyclonedx | audit-report-samples | 12–20 | Produce a deterministic inventory in the staged output. Test schema interoperability, complete bundle replay, absence of inputs and replacement. |
 | audit-decision-guidance | audit-cyclonedx | 16–23 | Distinguish an inconclusive search from an unavailable fix. Verify report language against saved assessments. |
-| audit-example-catalog | audit-decision-guidance | 14–30 | Publish inventories for seven applications and align the user guides, Pages and example links with available evidence. |
+| audit-example-catalog | audit-decision-guidance | 24–40 | Publish inventories for seven applications and align the user guides, Pages and example links with available evidence. |
 
 ## Contract
 
@@ -30,7 +30,10 @@ Use the [CycloneDX 1.7 JSON reference](https://cyclonedx.org/docs/1.7/json/) and
 5. Keep the public catalog focused on Juice Shop, vuln-nextjs, VulnerableSymfony,
    ThreatByte, Capital, DVWA and Damn Vulnerable GraphQL Application. Link existing results
    only. Inventory coverage and availability of an Audit or Scan report are independent.
-   Preserve historical files and internal fixtures for existing links and tests.
+   Link project names to their home repositories. Keep pinned source links separate.
+   Every inventory has a script-free HTML view generated from the public SBOM. Clearly
+   disclose absent Audit evidence. Preserve historical files and internal fixtures
+   for existing links and tests.
 
 ## Implementation and verification
 

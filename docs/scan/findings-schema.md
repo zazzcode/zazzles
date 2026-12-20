@@ -21,8 +21,8 @@ scan: this report has schema_version 3; this build reads schema_version 4: resca
 | Saved report | Offline HTML and SARIF | Remediation reader |
 | --- | --- | --- |
 | `schema_version` 4 and `presentation_version` 7 | Validate the saved records before rendering | Validate the same persisted evidence. Qualification also needs run provenance, input and coverage evidence, and independent pins |
-| Another version, a `source_schema_version`, or shared code of another rule | Exit 1 with the message above | Exit 1 with `invalid_schema` and the same message; no inspection or packet |
-| A key this build does not write | Read; the key is ignored, except inside a finding's `strategy`, which is closed and refuses it | The same |
+| Another version, a `source_schema_version`, or shared code of another rule or without `version` | Exit 1 with the message above | Exit 1 with `invalid_schema` and the same message; no inspection or packet |
+| A key this build does not write | Read; the key is ignored, except inside a finding's `strategy` and a shared place's `counts`, which are closed and refuse it | The same |
 | Malformed input, missing or null `uses` | Exit 1, report the reason on stderr, and leave stdout empty | Reject |
 
 ## Structural projection
@@ -290,7 +290,7 @@ control is missing, or that an entry without a finding is safe.
 | `places[].role` | `operation`: the operation of a use. `value_step`: a function, recorded as `helper_definition`, that the use's value passes through. `wrapper`: a `wrapper_definition` that the framework analysis recorded for an entry. |
 | `places[].evidence_kind`, `location`, `sha256` | The evidence kind, source span and file digest of the place. |
 | `places[].title` | First line of the evidence text, at most 120 characters. For an operation, the first line of the smallest function that holds it, when one is recorded. |
-| `places[].counts` | `entries`, `entries_to_repair` (the entries with at least one vulnerable, exposed or poor practice use), and the listed uses by [outcome](interpreting-results.md#saved-values-and-labels): `vulnerable`, `exposed`, `poor_practice`, `review`, `protected`, `not_applicable`. Every key is there, zeros included. |
+| `places[].counts` | `entries`, `entries_to_repair` (the entries with at least one vulnerable, exposed or poor practice use), and the listed uses by [outcome](interpreting-results.md#saved-values-and-labels): `vulnerable`, `exposed`, `poor_practice`, `review`, `protected`, `not_applicable`. Every key is there, zeros included, and no other key: a report of rule 3 that also holds `findings` or `entries_with_finding`, the combined numbers of rule 2, is malformed. |
 | `places[].entries[]` | `entry_id`, the `use_ids` of that entry at the place and their distinct final `statuses`, each sorted. Sorted by entry ID. |
 | `places[].entries[].input_source_here` | For a value step: `inside` when every recorded source of the values that pass through lies inside the place, `outside` when none does, `mixed` otherwise. It says where the analyzer recorded the input, not where the code reads it. Null for other roles. |
 | `places[].siblings_without` | For a wrapper: entries in the folder of an entry that records it, that record neither it nor another wrapper place. Empty for other roles. |
@@ -326,9 +326,12 @@ values and sorted lists. For cards and pages they check that each ID is well for
 derived as above, that each place is an operation of the list on one card or page at most,
 and that a function is known. The scanner's reader recomputes a list of rule 3 and rejects
 any difference; the Agent checks each card and page of rule 3 against the records. Neither
-reader reads the cards or pages of another rule. The scanner's reader refuses such a report
-before any of these checks, with one message that names the rule and asks for a rescan:
-`--validate-run` and the HTML and SARIF exports stop with it.
+reader reads the cards or pages of another rule. Both readers refuse such a report before
+any of these checks and before the keys of `shared_code` are checked, with one message that
+names the rule and asks for a rescan: `--validate-run` and the HTML and SARIF exports stop
+with it. So a report of rule 2, which has other count names, is asked for a rescan and is
+not called malformed. `shared_code` without `version` is another rule too. A `version` that
+is not an integer, `null` included, is malformed, as for `schema_version`.
 
 ### List of sensitive field names
 

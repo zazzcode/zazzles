@@ -22,7 +22,9 @@ const cardCorpusFile = "testdata/shared-code-capture/rule3/cards/mutations.json"
 // cardCase is one change of a capture, written as the members of shared_code
 // it sets or deletes, so that every reader applies it the same way without
 // knowing what it means. Strip deletes shared_code; budget repeats the first
-// place ID of the first card 1,000,001 times.
+// place ID of the first card 1,000,001 times. Rescan marks an invalid case
+// that is a report of another rule: both readers ask for a rescan. Every
+// other invalid case is malformed and gets no rescan message.
 type cardCase struct {
 	Name    string         `json:"name"`
 	Capture string         `json:"capture"`
@@ -30,6 +32,7 @@ type cardCase struct {
 	Set     map[string]any `json:"set,omitempty"`
 	Delete  []string       `json:"delete,omitempty"`
 	Budget  bool           `json:"budget,omitempty"`
+	Rescan  bool           `json:"rescan,omitempty"`
 }
 
 type cardCorpus struct {
@@ -183,6 +186,13 @@ var cardInvalid = []cardEdit{
 			delete(c, key)
 		}
 	})},
+	// Rule 3 never saves the combined numbers of rule 2: a report that holds
+	// one beside its own eight counts is malformed, whatever the number.
+	{"combined findings count beside the counts of rule 3", "rule3/cards", cardCounts(func(c map[string]any) { c["findings"] = 2 })},
+	{"entries with a finding beside the counts of rule 3", "rule3/cards", cardCounts(func(c map[string]any) { c["entries_with_finding"] = 2 })},
+	{"member that no rule names in the counts", "rule3/cards", cardCounts(func(c map[string]any) { c["open"] = 0 })},
+	{"shared code without a rule number", "rule3/cards", func(t *testing.T, s map[string]any) { delete(s, "version") }},
+	{"null rule number", "rule3/cards", func(t *testing.T, s map[string]any) { s["version"] = nil }},
 	{"places in the order of one findings count", "rule3/cards", func(t *testing.T, s map[string]any) {
 		p := s["places"].([]any)
 		if counts := p[1].(map[string]any)["counts"].(map[string]any); counts["vulnerable"] != 0.0 || counts["poor_practice"] != 3.0 {
@@ -206,9 +216,9 @@ func buildCardCorpus(t *testing.T) cardCorpus {
 	corpus := cardCorpus{Note: "Changes of the rule 3 captures (rule3/<name>) under " +
 		"testdata/shared-code-capture that both saved-report readers accept (valid) or refuse (invalid). Each case names its " +
 		"capture and the members of shared_code it sets or deletes; strip deletes shared_code and budget repeats the first place " +
-		"ID of the first card 1,000,001 times. Written by TestCardCorpusPinned with -update-shared-code-capture."}
+		"ID of the first card 1,000,001 times; rescan marks an invalid case that both readers answer with the rescan message, and every other invalid case is malformed. Written by TestCardCorpusPinned with -update-shared-code-capture."}
 	build := func(e cardEdit) cardCase {
-		c := cardCase{Name: e.name, Capture: e.capture}
+		c := cardCase{Name: e.name, Capture: e.capture, Rescan: e.name == "shared code without a rule number"}
 		switch {
 		case e.name == "report without shared code":
 			c.Strip = true

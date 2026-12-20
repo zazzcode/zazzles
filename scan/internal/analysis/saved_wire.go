@@ -198,6 +198,11 @@ func (r *savedWireReader) object(path string, ty reflect.Type, depth int) error 
 				return fmt.Errorf("%s: case alias of a contract field", child)
 			}
 		}
+		if !known && !r.wireOnly && ty == reflect.TypeFor[SharedPlaceCounts]() {
+			// The counts are a closed list: a rule 3 report never holds the
+			// combined numbers of an earlier rule beside its own.
+			return fmt.Errorf("%s: unknown member", path)
+		}
 		if seen[key] {
 			return fmt.Errorf("%s: duplicate object member", child)
 		}

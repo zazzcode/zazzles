@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/zazzcode/zazzles/internal/reportversion"
 )
 
 // cardCase is one case of the scanner's card corpus,
@@ -21,6 +23,7 @@ type cardCase struct {
 	Set     map[string]any `json:"set"`
 	Delete  []string       `json:"delete"`
 	Budget  bool           `json:"budget"`
+	Rescan  bool           `json:"rescan"`
 }
 
 var cardCaptureRoot = filepath.Join("..", "..", "..", "scan", "cli", "testdata", "shared-code-capture")
@@ -98,7 +101,9 @@ func readCardReport(raw []byte) (reportIndex, error) {
 
 // TestCardMutationCorpus is the Agent's half of the card corpus: each valid
 // case is read and each invalid one refused, as the scanner's reader does,
-// with an error that holds no source text.
+// with an error that holds no source text. Only a case marked rescan, a
+// report of another rule, gets the rescan message: every other invalid case
+// is malformed.
 func TestCardMutationCorpus(t *testing.T) {
 	valid, invalid := readCardCorpus(t)
 	for _, c := range valid {
@@ -113,6 +118,8 @@ func TestCardMutationCorpus(t *testing.T) {
 			t.Errorf("%s accepted", c.Name)
 		case strings.Contains(err.Error(), "$_") || strings.Contains(err.Error(), "lookup"):
 			t.Errorf("%s: error holds source text: %v", c.Name, err)
+		case reportversion.IsRescan(err) != c.Rescan:
+			t.Errorf("%s: rescan message %v, want %v: %v", c.Name, !c.Rescan, c.Rescan, err)
 		case testing.Verbose():
 			t.Logf("%s: %v", c.Name, err)
 		}

@@ -15,6 +15,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/zazzcode/zazzles/internal/reportversion"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
@@ -480,6 +481,17 @@ func TestSharedCodeSchema(t *testing.T) {
 	if err := checkSchemaValue(schema, value, defs, "$"); err == nil {
 		t.Fatal("schema accepted an unknown input_source_here")
 	}
+	// The counts are a closed list: the combined numbers of rule 2 beside
+	// the counts of rule 3 are refused.
+	for _, retired := range []string{"findings", "entries_with_finding"} {
+		kept := editSharedCode(t, sharedCodeCapture(t, "rule3/js"), func(r map[string]any) {
+			r["shared_code"].(map[string]any)["places"].([]any)[0].(map[string]any)["counts"].(map[string]any)[retired] = 2
+		})
+		_ = json.Unmarshal(kept, &value)
+		if err := checkSchemaValue(schema, value, defs, "$"); err == nil {
+			t.Fatalf("schema accepted %s beside the counts of rule 3", retired)
+		}
+	}
 }
 
 // TestSavedReasonWording: the policy reason of a protected SQL record changed
@@ -508,6 +520,7 @@ type cardCase struct {
 	Set     map[string]any `json:"set"`
 	Delete  []string       `json:"delete"`
 	Budget  bool           `json:"budget"`
+	Rescan  bool           `json:"rescan"`
 }
 
 const cardCorpusPath = "../../cli/testdata/shared-code-capture/rule3/cards/mutations.json"
@@ -558,6 +571,8 @@ func applyCardCase(t *testing.T, c cardCase) []byte {
 // TestCardMutationCorpus is the scanner half of the shared card corpus: the
 // saved reader accepts each valid case and refuses each invalid one, on an
 // unpaired copy, with an error that names a field and holds no source text.
+// Only a case marked rescan, a report of another rule, gets the rescan
+// message: every other invalid case is malformed.
 // The Agent's codescan and command tests read the same corpus.
 func TestCardMutationCorpus(t *testing.T) {
 	valid, invalid := readCardCorpus(t)
@@ -573,6 +588,8 @@ func TestCardMutationCorpus(t *testing.T) {
 			t.Errorf("%s accepted", c.Name)
 		case strings.Contains(err.Error(), "$_") || strings.Contains(err.Error(), "lookup") || !strings.Contains(err.Error(), ":"):
 			t.Errorf("%s: error holds source text or names no field: %v", c.Name, err)
+		case reportversion.IsRescan(err) != c.Rescan:
+			t.Errorf("%s: rescan message %v, want %v: %v", c.Name, !c.Rescan, c.Rescan, err)
 		}
 	}
 }

@@ -101,7 +101,7 @@ with a repeated use ID gets no homes.
 | --- | --- | --- |
 | Code | `analysis/saved*.go`, `report/saved.go`, `report/run*.go` | `agent/internal/codescan/wire*.go`, `pair.go` |
 | Used by | `--export-html`, `--export-sarif`, `--validate-run` | `remediate` commands that take a scan bundle |
-| Accepts | Reports of this build's version; another version gets the rescan message first | The same; another version or shared code rule gets the same message under `invalid_schema`, and no inspection or packet |
+| Accepts | Reports of this build's version; another version or shared code rule gets the rescan message first, from the marks alone (`reportversion.ReadHeader`), before any key of a record is checked | The same; another version or shared code rule gets the same message under `invalid_schema`, and no inspection or packet |
 | Run manifest | Needed for `--validate-run` and `--run-manifest-file` | Optional; without it, or without coverage, the import records a hold |
 | Shared code | Recomputes a list of rule 3 and compares; another rule version refused first, with the one message (`ValidateSaved`) | Another rule refused with the one message; checks the shape, and each card and included page against the records (`card_index.go`) |
 | Setting scope | `ValidateSettingScopes` in `analysis/setting_scope.go` | `validateSettingScopes` in `wire_setting_scope.go`; same rules, same corpus |
@@ -182,7 +182,10 @@ can compute it again.
 - `BuildHomes` reads the saved cards and pages of a rule 3 report and computes them for a report without the field. For a
   report of another rule it returns `OtherRuleError`, the one message that names the rule and asks for a rescan: HTML fails
   with it, SARIF writes no result and one error notification, and `--validate-run`, `--export-html` and `--export-sarif` stop
-  with it (`CheckSharedCodeRule`, which `ValidateSaved` runs before its other checks). Saved and computed homes are equal for every rule 3 capture
+  with it. Both readers read `shared_code.version` with the report's marks (`reportversion.ReadHeader` and `Check`), before the keys of the object are
+  checked, so a rule 2 report with its own count names gets this message; `shared_code` without `version` is another rule, and a `version` that is
+  not an integer, `null` included, is malformed like `schema_version`. `CheckSharedCodeRule`, which `ValidateSaved` runs before its other checks,
+  covers a report in memory. The counts of a place are a closed key list in both readers and both schemas. Saved and computed homes are equal for every rule 3 capture
   (`TestCardSavedEqualsComputed`).
 - A report without the field was written before it existed. HTML says so in place of the list of facts.
 

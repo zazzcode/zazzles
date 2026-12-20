@@ -1,6 +1,6 @@
 package codescan
 
-// This file reads the saved cards of shared code rule 2: which shared
+// This file reads the saved cards of shared code: which shared
 // operation places stand on one card, grouped by the function that holds
 // them, and which stand on an included page. The rule is the scanner's,
 // written again here because the Agent does not import the scanner. The
@@ -72,7 +72,7 @@ func savedCardID(function, place string) string {
 // arrays, not null.
 func validateCardIndexShape(s *savedSharedCode) error {
 	if s.Cards == nil || s.IncludedPages == nil {
-		return errors.New("invalid_schema: shared code rule 2 needs cards and included_pages arrays")
+		return errors.New("invalid_schema: shared code needs cards and included_pages arrays")
 	}
 	return nil
 }

@@ -20,8 +20,8 @@ const (
 )
 
 // ReadSaved reads a saved report of this build. The version marks are
-// checked first: a report of another version gets one OtherVersionError and
-// is not read at all. A report of this version is checked on its original
+// checked first: a report of another version gets one OtherVersionError, one
+// of another shared code rule one OtherRuleError, and neither is read at all. A report of this version is checked on its original
 // bytes, decoded and validated.
 func ReadSaved(data []byte) (*AnalysisReport, error) {
 	header, err := reportversion.ReadHeader(data)
@@ -46,8 +46,9 @@ func ReadSaved(data []byte) (*AnalysisReport, error) {
 }
 
 // CheckSavedVersion reads only the version marks of saved bytes. It returns
-// an OtherVersionError for a report of another version, another error for
-// bytes without a readable header, and nil otherwise.
+// an OtherVersionError for a report of another version, an OtherRuleError for
+// one of another shared code rule, another error for bytes without a readable
+// header, and nil otherwise.
 func CheckSavedVersion(data []byte) error {
 	header, err := reportversion.ReadHeader(data)
 	if err != nil {
@@ -91,7 +92,7 @@ var savedRequired = map[reflect.Type][]string{
 	reflect.TypeFor[InputValueFact]():          {"dependency"},
 	reflect.TypeFor[SharedCodeReport]():        {"version", "places"},
 	reflect.TypeFor[SharedPlace]():             {"id", "role", "evidence_kind", "location", "sha256", "title", "counts", "entries", "siblings_without"},
-	reflect.TypeFor[SharedPlaceCounts]():       {"entries", "entries_with_finding", "findings", "review", "protected", "not_applicable"},
+	reflect.TypeFor[SharedPlaceCounts]():       {"entries", "entries_to_repair", "vulnerable", "exposed", "poor_practice", "review", "protected", "not_applicable"},
 	reflect.TypeFor[SharedPlaceEntry]():        {"entry_id", "use_ids", "statuses", "input_source_here"},
 	reflect.TypeFor[SharedCard]():              {"id", "place_ids"},
 	reflect.TypeFor[SharedIncludedPage]():      {"place_id", "owner_entry_id", "direct_entry_id"},
@@ -196,6 +197,11 @@ func (r *savedWireReader) object(path string, ty reflect.Type, depth int) error 
 			if key != field.name {
 				return fmt.Errorf("%s: case alias of a contract field", child)
 			}
+		}
+		if !known && !r.wireOnly && ty == reflect.TypeFor[SharedPlaceCounts]() {
+			// The counts are a closed list: a rule 3 report never holds the
+			// combined numbers of an earlier rule beside its own.
+			return fmt.Errorf("%s: unknown member", path)
 		}
 		if seen[key] {
 			return fmt.Errorf("%s: duplicate object member", child)

@@ -24,6 +24,20 @@ func TestCheckMessages(t *testing.T) {
 		{"source schema null", `{"schema_version":4,"presentation_version":7,"source_schema_version":null}`,
 			"this report has source_schema_version; this build reads reports without source_schema_version" + rescan},
 		{"nested marks are not the header", `{"schema_version":4,"presentation_version":7,"x":{"schema_version":3}}`, ""},
+		{"this rule", `{"schema_version":4,"presentation_version":7,"shared_code":{"version":3,"places":[]}}`, ""},
+		{"no shared code", `{"schema_version":4,"presentation_version":7,"shared_code":null}`, ""},
+		{"rule 2 with its own count names", `{"schema_version":4,"presentation_version":7,"shared_code":{"places":[{"counts":{"entries":2,"entries_with_finding":1,"findings":1}}],"version":2}}`,
+			"shared code of this report was saved under rule 2; this build reads rule 3" + rescan},
+		{"rule 4", `{"shared_code": { "version" : 4 }, "schema_version":4,"presentation_version":7}`,
+			"shared code of this report was saved under rule 4; this build reads rule 3" + rescan},
+		{"no rule number", `{"schema_version":4,"presentation_version":7,"shared_code":{"places":[]}}`,
+			"shared code of this report was saved without a rule number; this build reads rule 3" + rescan},
+		{"a version below shared_code is not the rule", `{"schema_version":4,"presentation_version":7,"shared_code":{"places":[{"version":2}],"version":3}}`, ""},
+		{"the schema comes before the rule", `{"schema_version":3,"presentation_version":7,"shared_code":{"version":2}}`,
+			"this report has schema_version 3; this build reads schema_version 4" + rescan},
+		{"the presentation comes before the rule", `{"schema_version":4,"presentation_version":6,"shared_code":{"version":2}}`,
+			"this report has presentation_version 6; this build reads presentation_version 7" + rescan},
+		{"shared code that is no object has no rule", `{"schema_version":4,"presentation_version":7,"shared_code":[{"version":2}]}`, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			h, err := ReadHeader([]byte(tc.data))
@@ -39,9 +53,12 @@ func TestCheckMessages(t *testing.T) {
 			}
 		})
 	}
-	rule := CheckRule(1)
-	if CheckRule(SharedCodeRule) != nil || rule.Error() != "shared code of this report was saved under rule 1; this build reads rule 2"+rescan || !IsRescan(fmt.Errorf("x: %w", rule)) {
+	rule := CheckRule(2)
+	if CheckRule(SharedCodeRule) != nil || rule == nil || rule.Error() != "shared code of this report was saved under rule 2; this build reads rule 3"+rescan || !IsRescan(fmt.Errorf("x: %w", rule)) {
 		t.Fatalf("rule message %q", rule.Error())
+	}
+	if h, err := ReadHeader([]byte(`{"shared_code":{"version":null}}`)); err == nil || IsRescan(err) || h.SharedCodeRule != nil {
+		t.Fatalf("a null rule number: %v", err)
 	}
 	if IsRescan(errors.New("other")) {
 		t.Fatal("a plain error asks for a rescan")
@@ -49,13 +66,21 @@ func TestCheckMessages(t *testing.T) {
 }
 
 // TestReadHeaderRefuses: a repeated mark, a case alias and a non-integer
-// schema mark are header errors, not a version.
+// schema or shared code mark, null included, are header errors, not a
+// version.
 func TestReadHeaderRefuses(t *testing.T) {
 	for _, data := range []string{
 		`{"schema_version":4,"schema_version":4,"presentation_version":7}`,
 		`{"Schema_version":4,"schema_version":4,"presentation_version":7}`,
 		`{"schema_version":"4","presentation_version":7}`,
 		`{"schema_version":4,"presentation_version":7`,
+		`{"schema_version":4,"presentation_version":7,"shared_code":{"version":null}}`,
+		`{"schema_version":4,"presentation_version":7,"shared_code":{"version":"2"}}`,
+		`{"schema_version":4,"presentation_version":7,"shared_code":{"version":2.0}}`,
+		`{"schema_version":4,"presentation_version":7,"shared_code":{"version":2,"version":3}}`,
+		`{"schema_version":4,"presentation_version":7,"shared_code":{"Version":2,"version":3}}`,
+		`{"schema_version":4,"presentation_version":7,"shared_code":{"version":2},"shared_code":{"version":3}}`,
+		`{"schema_version":4,"presentation_version":7,"Shared_Code":{"version":2}}`,
 	} {
 		if _, err := ReadHeader([]byte(data)); err == nil {
 			t.Errorf("%s: accepted", data)

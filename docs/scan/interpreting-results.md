@@ -27,10 +27,12 @@ vulnerability is one possible answer.
 
 | Column | What it says | What to do |
 |---|---|---|
-| **Findings** | A named problem exists: a vulnerability, or a poor practice that the rule's evidence supports | Repair it and verify the repair |
+| **Vulnerable** | The evidence establishes a weakness that an attacker can use. Nobody has to have run an exploit | Repair it and verify the repair |
+| **Exposed** | The code sends sensitive data to a place or a person that should not get it | Stop the disclosure and verify the repair |
+| **Poor practice** | The construction is weak or breaks a rule for a field, and the rule's evidence supports it. Its effect on security is not shown | Repair it and verify the repair |
 | **Review** | Neither a problem nor sufficient protection is established | Settle the open question, then decide whether a change is needed |
 | **Protected** | The claim applies, and the evidence supports a control that covers the operation | Keep the control. Check other claims separately |
-| **Not Applicable** | The evidence shows that the claim does not apply here | Skip it when you repair. Read it when you want to know why the claim was ruled out |
+| **Not applicable** | The evidence shows that the claim does not apply here | Skip it when you repair. Read it when you want to know why the claim was ruled out |
 
 A status holds for one claim at one operation, not for the whole entry or application. The same
 operation can be Not Applicable for an ownership claim and still have a NoSQL injection finding on how
@@ -50,14 +52,14 @@ Each saved status, the label the HTML report shows and the column it counts in.
 
 | Saved value | Label | Column |
 |---|---|---|
-| `confirmed_vulnerability` | Confirmed vulnerability · static analysis | Findings |
-| `confirmed_data_exposure` | Confirmed data exposure · static analysis | Findings |
-| `poor_practice` | Poor practice · remediate | Findings |
+| `confirmed_vulnerability` | Confirmed vulnerability · static analysis | Vulnerable |
+| `confirmed_data_exposure` | Confirmed data exposure · static analysis | Exposed |
+| `poor_practice` | Poor practice · remediate | Poor practice |
 | `needs_review` | Analysis needs review | Review |
 | `needs_evidence` | Inconclusive | Review |
 | `supported_potential` | Potential vulnerability · review | Review |
 | `protected_for_claim` | Protection supported for this claim | Protected |
-| `not_applicable` | Not applicable to this claim | Not Applicable |
+| `not_applicable` | Not applicable to this claim | Not applicable |
 
 <!-- end generated finding-statuses -->
 
@@ -128,8 +130,8 @@ answers into a result.
 
 | Result | What it takes |
 |---|---|
-| **Findings** (vulnerability) | The model's answers name a problem, agree with each other and with the source, and the rule has the evidence it needs for a finding |
-| **Findings** (poor practice) | An established weak construction, from a scanner rule or from the answers |
+| **Vulnerable** | The model's answers name a problem, agree with each other and with the source, and the rule has the evidence it needs for a finding |
+| **Poor practice** | An established weak construction, from a scanner rule or from the answers |
 | **Review** | Anything that settles neither a problem nor a protection |
 | **Protected** | The answers name a protection and the scanner has the evidence the rule requires for it. For rendering and log lines a scanner rule can also establish it without the model |
 | **Not Applicable** | The evidence or the answers show that the claim does not apply, for example the call runs no database operation |
@@ -168,7 +170,7 @@ query:
 
 | What the model answers | Result |
 |---|---|
-| The request can change what the query does, for example add an operator or SQL text, act as a search pattern, or choose a field or table | **Findings**, at any probability |
+| The request can change what the query does, for example add an operator or SQL text, act as a search pattern, or choose a field or table | **Vulnerable**, at any probability |
 | It cannot tell | **Review** |
 | The request can only supply a value (`data_only`), but the scanner did not follow all the code on the way to the call | **Review**, at any probability |
 | The request can only supply a value, with a probability below 0.95 | **Review** |
@@ -364,8 +366,8 @@ record whose place the scan cannot pin down, such as a line read in two versions
 The report saves these homes as [`shared_code.cards` and `included_pages`](findings-schema.md#shared-code),
 and [SARIF](#why-sarif-has-fewer-results) has one result for each problem.
 
-The figures at the top and the Findings, Review and Protected columns count each problem once, in its
-home, by its worst result. An entry row counts only the problems whose home it is. Its **Shown
+The figures at the top and the six result columns count each problem once, in its home, by its worst
+result. A problem with a vulnerability and an exposure counts as Vulnerable; open it to see both. An entry row counts only the problems whose home it is. Its **Shown
 elsewhere** column counts, each once, the problems it reaches whose home is a row of shared code, an
 including page or a settings group that holds it: an entry of an application with four application
 settings shows 4 for them. Open the row to follow the links, with the entry's own result for each.
@@ -412,10 +414,10 @@ recorded comes last. Inside a group the worst result comes first, then the file 
 Each row is one setting problem: one place and what it holds for. Several checks read at one place,
 such as two cookie options on one call, are one row whose checks are its details, each with its own
 record; the row counts once, by its worst result. Its columns are those of the entry rows, with
-**Entries behind it** in seventh place: the entries the setting covers, such as "6 entries of the
+**Entries behind it** after the six result columns: the entries the setting covers, such as "6 entries of the
 application". A setting for a directory or prefix whose entries are not listed shows its scope
 ("under public"), and a setting whose reach is not recorded says "not recorded". Unknown reach is a
-limit, not zero. The status chips count records; the Findings, Review and Protected columns count rows.
+limit, not zero. The status chips count records; the six result columns count rows.
 
 Every record needs an entry, so Code Scan records each setting on one: the carrier route. That entry is
 not the cause of the setting, and changing it does not change the setting. Its row links to the
@@ -442,10 +444,11 @@ JSON has the reach in [`setting_scope`](findings-schema.md#settings) of the use.
 The "Shared code and middleware" part comes after the settings. Each row is one place that two or
 more entries reach: a function, or one code line when the report records no function around it
 ([where each problem is shown](#where-each-problem-is-shown)). The rows start in repair order: the
-most entries with an open result first, then the most entries, then the worst result. Select the
-Findings, Review and Protected header to put the worst result first.
+most entries with an open result first, then the most entries, then the worst result. Select a
+result column to sort by that column alone, and **Report order** beside the sort line to get the
+repair order back.
 
-A row has the columns of the entry rows. Findings, Review and Protected count the problems at the
+A row has the columns of the entry rows. The six result columns count the problems at the
 place, each once, by the worst result among its callers. **Entries behind it** counts the distinct
 entries that reach it, by kind when the kinds differ: "44 entries · 43 routes · 1 function entry".
 Open the row to see each line of the place with its problems. Each problem names how many entries it
@@ -523,7 +526,7 @@ evidence does not hold the name. In SARIF each problem of a row is one result wi
 ## Use the HTML report
 
 - The page has three parts, in this order: Settings, Shared code and middleware, and the entries.
-  The figures at the top count the problems to check, Findings and Review, each once: in settings, in
+  The figures at the top count the problems to check, each once (Vulnerable, Exposed, Poor practice and Review): in settings, in
   shared code and middleware with the number of places, and at single entries. The line below says
   how many records they stand for and counts the Protected and Not Applicable problems apart.
   **Start here** leads to the worst active problem on the page, across the three parts: the worst
@@ -533,12 +536,15 @@ evidence does not hold the name. In SARIF each problem of a row is one result wi
   it directly, or the one entry. Text output starts with the same line.
 - In the entries part each row is one entry. Server entries and browser entries have separate
   tables. A browser row names a component or source file instead of a route.
-- Entry rows with the most findings come first, then Review, then Protected, then the most problems
-  shown elsewhere. Select **Entry**, the Findings, Review and Protected header or **Shown elsewhere**
-  to sort by it, and again to reverse. Each table sorts its own rows.
+- Entry rows with the most Vulnerable and Exposed problems together come first, then Poor practice,
+  Review and Protected, then the most problems shown elsewhere. Select **Entry**, one of the six
+  result columns or **Shown elsewhere** to sort by that column alone, and again to reverse. Equal rows
+  keep the order of the report, and each table sorts its own rows. Select **Report order** beside the
+  sort line of a table to get its first order back; the filters stay as they are. The Settings part
+  has no sort. On a narrow screen each number stands above its label.
 - Select a category to open its definition, coverage and repair approach. All definitions are also
   in the glossary below the rows.
-- **Hide protected results** leaves findings and Review. It also hides rows that have only protected
+- **Hide protected results** leaves Vulnerable, Exposed, Poor practice and Review. It also hides rows that have only protected
   results, no coverage gap and nothing shown elsewhere. **Show Not Applicable results** adds those.
   Neither changes the totals or the saved files.
 - A filter that hides every record of a group line, a reason or a problem hides that line or block
@@ -547,7 +553,7 @@ evidence does not hold the name. In SARIF each problem of a row is one result wi
 - A link to an old anchor of a grouped row or a setting still leads to the record it stood for.
 - A record that stays at its entry although its place is shared says why in one line: its place has
   no byte range or file digest, its file was read in two versions, or its entry is not in the report.
-- The page needs no server and no network. Without JavaScript you see every row, findings first, and
+- The page needs no server and no network. Without JavaScript you see every row, the most urgent first, and
   can open rows and follow links, but cannot sort or filter. A printed page shows every caller.
 
 The report contains excerpts of your source. Protect it like the source.
@@ -557,8 +563,8 @@ The report contains excerpts of your source. Protect it like the source.
 - **Categories overlap.** One record about a query can carry SQL Injection and Input Validation and is
   still one record. Do not add the counts of categories. A category is not a verdict.
 - **The columns count problems**, each once, in its home, by its worst result: a problem with a
-  Confirmed and a Protected caller counts once in Findings and not in Protected. A problem whose every
-  caller is Protected counts in Protected only. The Findings and Review columns of a part sum to its
+  Confirmed and a Protected caller counts once in Vulnerable and not in Protected. A problem whose every
+  caller is Protected counts in Protected only. The Vulnerable, Exposed, Poor practice and Review columns of a part sum to its
   figure at the top, and the three figures to the total.
 - **Records keep their own lines.** Inside a problem the records form groups by raw status, check and
   value origin. HTML still groups records of one kind at the same operation with the same status in

@@ -463,9 +463,10 @@ type judgmentAttempt struct {
 	RequestedModel *string `json:"requested_model"`
 }
 
-// reportHeaderError reads the version marks of saved findings with the
-// scanner's rule. It returns the one rescan message for a report of another
-// version, an error for marks that cannot be read, and nil otherwise.
+// reportHeaderError reads the version marks of saved findings, the shared
+// code rule included, with the scanner's rule. It returns the one rescan
+// message for a report of another version or rule, an error for marks that
+// cannot be read, and nil otherwise.
 func reportHeaderError(raw []byte) error {
 	h, err := reportversion.ReadHeader(raw)
 	if err != nil {
@@ -488,11 +489,6 @@ func decodeCheckedReport(raw []byte, header error, b *budget) (report, error) {
 	}
 	if err := json.Unmarshal(raw, &r); err != nil {
 		return r, errors.New("invalid_schema: findings fields are malformed")
-	}
-	if s := r.SharedCode; s != nil {
-		if err := reportversion.CheckRule(s.Version); err != nil {
-			return r, fmt.Errorf("invalid_schema: %w", err)
-		}
 	}
 	if err := checkExactKeys(raw, reflect.TypeFor[report](), false); err != nil {
 		return r, err
@@ -654,6 +650,11 @@ func checkKeyValue(d *json.Decoder, t reflect.Type, closed bool, cache map[refle
 			}
 			if !known && (closed || t == reflect.TypeFor[scanDescriptor]() || closedLoggingType(t)) && fields != nil {
 				return errors.New("invalid_schema: unknown request field")
+			}
+			if !known && t == reflect.TypeFor[savedSharedCounts]() {
+				// The counts are a closed list: a rule 3 report never holds
+				// the combined numbers of an earlier rule beside its own.
+				return errors.New("invalid_schema: unknown member of a shared place's counts")
 			}
 			if t != nil && t.Kind() == reflect.Map {
 				f.kind = t.Elem()

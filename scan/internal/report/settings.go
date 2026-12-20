@@ -12,11 +12,10 @@ import (
 // setting written for one entry stays with that entry. Its groups follow the
 // setting order of repair_rank; one row is one setting problem.
 type htmlSettings struct {
-	Total                                      int
-	Groups                                     []*htmlSettingGroup
-	AppCount, ScopedCount, UnrecordedCount     int
-	EntryScoped, Derived                       bool
-	Findings, Review, Protected, NotApplicable int
+	Total                                  int
+	Groups                                 []*htmlSettingGroup
+	AppCount, ScopedCount, UnrecordedCount int
+	EntryScoped, Derived                   bool
 }
 
 // htmlSettingGroup is one application, one scope, or one setting whose reach
@@ -42,10 +41,10 @@ type htmlSetting struct {
 	Location  reviewLocation
 	// Carriers are the entries the records were attached to; Members are the
 	// exact entries of a group, when the producer could list them.
-	Carriers, Members                          []reviewLink
-	Body                                       htmlProblemBody
-	Recorded                                   bool
-	Findings, Review, Protected, NotApplicable int
+	Carriers, Members []reviewLink
+	Body              htmlProblemBody
+	Recorded          bool
+	analysis.OutcomeCounts
 	// Pills are the status chips of the setting's records, in status order.
 	Pills []settingPill
 	// Behind says how many entries the setting covers: the members of its

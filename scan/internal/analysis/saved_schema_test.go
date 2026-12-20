@@ -259,29 +259,21 @@ func exposeRecord(t *testing.T, report map[string]any, like string) (use, findin
 	if use == nil || finding["use_id"] != use["id"] {
 		t.Fatalf("the capture has no record %s", like)
 	}
-	presentAs(report, finding, "confirmed_data_exposure", "finding")
+	presentAs(t, report, finding, "confirmed_data_exposure", "finding")
 	return use, finding
 }
 
 // presentAs changes the final status of one record wherever the report holds
 // it.
-func presentAs(report, finding map[string]any, status, recordType string) {
+func presentAs(t *testing.T, report, finding map[string]any, status, recordType string) {
+	t.Helper()
 	finding["status"], finding["record_type"] = status, recordType
-	statuses := map[any]string{}
+	statuses := map[string]string{}
 	for _, v := range report["findings"].([]any) {
 		f := v.(map[string]any)
-		statuses[f["use_id"]] = f["status"].(string)
+		statuses[f["use_id"].(string)] = f["status"].(string)
 	}
-	for _, place := range sharedPlacesOf(report) {
-		for _, v := range place.(map[string]any)["entries"].([]any) {
-			entry, list := v.(map[string]any), []string{}
-			for _, id := range entry["use_ids"].([]any) {
-				list = append(list, statuses[id])
-			}
-			slices.Sort(list)
-			entry["statuses"] = slices.Compact(list)
-		}
-	}
+	restateSharedPlaces(t, report, statuses)
 }
 
 // The records of the cards capture by the last digits of their use ID.
@@ -296,7 +288,7 @@ const (
 // is read with each basis of a repair, as a finding only, and never as the
 // word of an assessment. The Agent's TestReadExposure applies the same edits.
 func TestSavedExposure(t *testing.T) {
-	raw := sharedCodeCapture(t, "rule2/cards")
+	raw := sharedCodeCapture(t, "rule3/cards")
 	schema := readSchemaJSON(t, "../../../docs/scan/schema/zazzles.scan.findings.v4.schema.json").(map[string]any)
 	defs := schema["$defs"].(map[string]any)
 	read := func(change func(r map[string]any)) (*analysis.AnalysisReport, error, error) {
@@ -316,6 +308,10 @@ func TestSavedExposure(t *testing.T) {
 		use["gaps"] = slices.DeleteFunc(use["gaps"].([]any), func(g any) bool { return g.(map[string]any)["kind"] == "query_text_interpolated" })
 	}
 	before, err := analysis.ReadSaved(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	was, err := analysis.BuildHomes(before)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -343,8 +339,15 @@ func TestSavedExposure(t *testing.T) {
 			continue
 		}
 		h, err := analysis.BuildHomes(report)
-		if was, _ := analysis.BuildHomes(before); err != nil || h.Totals != was.Totals {
-			t.Errorf("%s: totals %+v (%v), want those of the capture", name, h.Totals, err)
+		// The one vulnerability moves its problem to Exposed. The practice
+		// record stands beside that vulnerability in one problem, which the
+		// vulnerability still represents. No other total changes.
+		want := was.Totals
+		if strings.HasPrefix(name, "completed") {
+			want.Shared.Vulnerable, want.Shared.Exposed = want.Shared.Vulnerable-1, want.Shared.Exposed+1
+		}
+		if err != nil || h.Totals != want {
+			t.Errorf("%s: totals %+v (%v), want %+v", name, h.Totals, err, want)
 		}
 	}
 	for _, tc := range []struct {
@@ -382,7 +385,7 @@ func TestSavedExposure(t *testing.T) {
 		}},
 		{"another status beside a completed confirmation", "conflicts with completed confirmation", false, func(r map[string]any) {
 			_, finding := exposeRecord(t, r, savedConfirmed)
-			presentAs(r, finding, "needs_review", "analysis")
+			presentAs(t, r, finding, "needs_review", "analysis")
 			finding["strategy"].(map[string]any)["established"] = false
 		}},
 	} {

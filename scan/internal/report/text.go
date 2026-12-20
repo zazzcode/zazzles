@@ -227,8 +227,8 @@ func (t *textWriter) settings() {
 		if g.MembersKnown {
 			members = applicationMembers(len(g.Members), scoped, "")
 		}
-		t.printf("settings group %s members=%q problems=%d findings=%d review=%d protected=%d\n", t.words.settingGroupWords(g), members, len(g.Problems),
-			g.Counts.Findings, g.Counts.Review, g.Counts.Protected)
+		t.printf("settings group %s members=%q problems=%d %s review=%d protected=%d\n", t.words.settingGroupWords(g), members, len(g.Problems),
+			repairCounts(g.Counts), g.Counts.Review, g.Counts.Protected)
 		for _, p := range g.Problems {
 			pr := &t.h.Problems[p]
 			first := t.r.Uses[t.h.Use[pr.Records[0]]]
@@ -264,7 +264,7 @@ func (t *textWriter) settings() {
 func (t *textWriter) shared() {
 	h, w := t.h, t.words
 	s := h.Totals.Shared
-	t.printf("shared code: %s on %s (findings %d, review %d, protected %d)\n", plural(h.Totals.Places, "place"), plural(h.Totals.Cards, "card"), s.Findings, s.Review, s.Protected)
+	t.printf("shared code: %s on %s (%s review=%d protected=%d)\n", plural(h.Totals.Places, "place"), plural(h.Totals.Cards, "card"), repairCounts(s), s.Review, s.Protected)
 	if !h.Functions && len(h.Cards) > 0 {
 		t.printf("This report does not record the function around each line: each shared line is its own card.\n")
 	}
@@ -278,8 +278,8 @@ func (t *textWriter) shared() {
 		if o := cardOpen(c); o != "" {
 			open = fmt.Sprintf(" open=%q", o)
 		}
-		t.printf("place %s %q card=%s %s:%s findings=%d review=%d protected=%d behind=%q%s\n", cardKind(c), w.cardPlace(c), c.ID, file, lines,
-			c.Counts.Findings, c.Counts.Review, c.Counts.Protected, w.entriesWords(c.Entries), open)
+		t.printf("place %s %q card=%s %s:%s %s review=%d protected=%d behind=%q%s\n", cardKind(c), w.cardPlace(c), c.ID, file, lines,
+			repairCounts(c.Counts), c.Counts.Review, c.Counts.Protected, w.entriesWords(c.Entries), open)
 		for _, p := range c.Problems {
 			pr := &h.Problems[p]
 			var ids []string
@@ -314,7 +314,7 @@ func (t *textWriter) entryHomes(id string) {
 	if e == nil {
 		return
 	}
-	t.printf("  own: findings=%d review=%d protected=%d not-applicable=%d\n", e.Counts.Findings, e.Counts.Review, e.Counts.Protected, e.Counts.NotApplicable)
+	t.printf("  own: %s review=%d protected=%d not-applicable=%d\n", repairCounts(e.Counts), e.Counts.Review, e.Counts.Protected, e.Counts.NotApplicable)
 	t.printf("  elsewhere: %d\n", e.ElsewhereCount)
 	for _, l := range e.Elsewhere {
 		var items []string

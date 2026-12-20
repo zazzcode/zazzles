@@ -17,9 +17,10 @@ import (
 
 // SharedCodeRuleVersion identifies the rule that lists shared places. Any
 // change to the rule raises it, so a reader recomputes only a report written
-// by the same rule. Rule 2 lists every shared operation place, active or
-// quiet, and saves the cards and included pages. internal/reportversion owns
-// the number, so both readers read the rule this build writes.
+// by the same rule. Rule 3 lists every shared operation place, active or
+// quiet, saves the cards and included pages, and counts each repair outcome
+// on its own. internal/reportversion owns the number, so both readers read
+// the rule this build writes.
 const SharedCodeRuleVersion = reportversion.SharedCodeRule
 
 // Roles of a shared place.
@@ -89,7 +90,7 @@ func (s *SharedCodeReport) ListedPlaces() []SharedPlace {
 // is listed when one of its records is active; a wrapper and any other role
 // always.
 func sharedListed(p SharedPlace) bool {
-	return p.Role != SharedRoleOperation && p.Role != SharedRoleValueStep || p.Counts.Findings+p.Counts.Review > 0
+	return p.Role != SharedRoleOperation && p.Role != SharedRoleValueStep || p.Counts.Active() > 0
 }
 
 // SharedPlace is one place reached by at least two entries.
@@ -105,16 +106,22 @@ type SharedPlace struct {
 	SiblingsWithout []string           `json:"siblings_without"`
 }
 
-// SharedPlaceCounts counts the place's entries and the final statuses of its
-// listed uses.
+// SharedPlaceCounts counts the place's entries, the entries with at least one
+// use that asks for a repair, and the listed uses by outcome, in column order.
 type SharedPlaceCounts struct {
-	Entries            int `json:"entries"`
-	EntriesWithFinding int `json:"entries_with_finding"`
-	Findings           int `json:"findings"`
-	Review             int `json:"review"`
-	Protected          int `json:"protected"`
-	NotApplicable      int `json:"not_applicable"`
+	Entries         int `json:"entries"`
+	EntriesToRepair int `json:"entries_to_repair"`
+	Vulnerable      int `json:"vulnerable"`
+	Exposed         int `json:"exposed"`
+	PoorPractice    int `json:"poor_practice"`
+	Review          int `json:"review"`
+	Protected       int `json:"protected"`
+	NotApplicable   int `json:"not_applicable"`
 }
+
+// Active is the number of listed uses that still ask for work: a repair or
+// Review.
+func (c SharedPlaceCounts) Active() int { return c.Vulnerable + c.Exposed + c.PoorPractice + c.Review }
 
 // SharedPlaceEntry is one entry that reaches a place, with the uses that
 // reach it there. InputSourceHere is set for value steps only.
@@ -147,7 +154,7 @@ type sharedCandidate struct {
 }
 
 // SharedCode lists the shared places of a report after its final statuses,
-// with its cards and included pages (rule 2). It reads saved fields only:
+// with its cards and included pages (rule 3). It reads saved fields only:
 // evidence kinds, spans and digests, entry and use joins, and final
 // statuses. It is a pure function of the report.
 func SharedCode(r *AnalysisReport) *SharedCodeReport {
@@ -156,7 +163,7 @@ func SharedCode(r *AnalysisReport) *SharedCodeReport {
 	return out
 }
 
-// sharedPlaces lists the place rows of rule 2: every operation, value step
+// sharedPlaces lists the place rows of rule 3: every operation, value step
 // and wrapper that two or more entries reach. An operation is listed with
 // quiet records only too; a value step needs an active record.
 func sharedPlaces(r *AnalysisReport) *SharedCodeReport {
@@ -305,32 +312,41 @@ func sharedPlace(c *sharedCandidate, status, useEntry map[string]string) (Shared
 	}
 	slices.SortFunc(p.Entries, func(a, b SharedPlaceEntry) int { return cmp.Compare(a.EntryID, b.EntryID) })
 	p.Counts = SharedCountsOf(p.Entries, status)
-	if c.key.role == SharedRoleValueStep && p.Counts.Findings+p.Counts.Review == 0 {
+	if c.key.role == SharedRoleValueStep && p.Counts.Active() == 0 {
 		return p, false
 	}
 	return p, true
 }
 
-// SharedCountsOf counts listed entries and the final statuses of their uses.
+// SharedCountsOf counts listed entries and the outcomes of their uses. A
+// status outside the list adds to no outcome; the reader refuses it.
 func SharedCountsOf(entries []SharedPlaceEntry, status map[string]string) SharedPlaceCounts {
 	counts := SharedPlaceCounts{Entries: len(entries)}
 	for _, e := range entries {
-		finding := false
+		repair := false
 		for _, id := range e.UseIDs {
-			switch SharedStatusGroup(status[id]) {
-			case "findings":
-				counts.Findings++
-				finding = true
-			case "review":
+			o, _, ok := scanmeaning.FinalStatus(status[id])
+			if !ok {
+				continue
+			}
+			repair = repair || o.Repair()
+			switch o {
+			case OutcomeConfirmed:
+				counts.Vulnerable++
+			case OutcomeExposed:
+				counts.Exposed++
+			case OutcomePoorPractice:
+				counts.PoorPractice++
+			case OutcomeReview:
 				counts.Review++
-			case "protected":
+			case OutcomeProtected:
 				counts.Protected++
-			case "not_applicable":
+			case OutcomeNotApplicable:
 				counts.NotApplicable++
 			}
 		}
-		if finding {
-			counts.EntriesWithFinding++
+		if repair {
+			counts.EntriesToRepair++
 		}
 	}
 	return counts
@@ -343,36 +359,16 @@ func SharedPlaceID(role string, s Span, digest string) string {
 	return "place:v1:" + hex.EncodeToString(sum[:])
 }
 
-// SortSharedPlaces orders places by findings, Review uses and entries, each
-// descending, then by ID.
+// SortSharedPlaces orders places by Vulnerable and Exposed uses together, then
+// Poor practice uses, Review uses and entries, each descending, then by ID.
 func SortSharedPlaces(places []SharedPlace) {
 	slices.SortStableFunc(places, compareSharedPlaces)
 }
 
 func compareSharedPlaces(a, b SharedPlace) int {
-	if c := cmp.Compare(b.Counts.Findings, a.Counts.Findings); c != 0 {
-		return c
-	}
-	if c := cmp.Compare(b.Counts.Review, a.Counts.Review); c != 0 {
-		return c
-	}
-	if c := cmp.Compare(b.Counts.Entries, a.Counts.Entries); c != 0 {
-		return c
-	}
-	return cmp.Compare(a.ID, b.ID)
-}
-
-// SharedStatusGroup sorts a final status into the count it adds to: one count
-// for every repair outcome, "" for a status outside the list.
-func SharedStatusGroup(status string) string {
-	o, _, ok := scanmeaning.FinalStatus(status)
-	switch {
-	case !ok:
-		return ""
-	case o.Repair():
-		return "findings"
-	}
-	return o.Key()
+	x, y := a.Counts, b.Counts
+	return cmp.Or(cmp.Compare(y.Vulnerable+y.Exposed, x.Vulnerable+x.Exposed), cmp.Compare(y.PoorPractice, x.PoorPractice),
+		cmp.Compare(y.Review, x.Review), cmp.Compare(y.Entries, x.Entries), cmp.Compare(a.ID, b.ID))
 }
 
 // SharedTitle is the first line of a text as one safe line: each invalid

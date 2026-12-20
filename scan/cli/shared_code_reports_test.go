@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
@@ -60,7 +61,7 @@ func sharedCodeTable(r *analysis.AnalysisReport, s *analysis.SharedCodeReport) s
 		status[f.UseID] = f.Status
 	}
 	for _, u := range r.Uses {
-		if analysis.SharedStatusGroup(status[u.ID]) != "findings" {
+		if !scanmeaning.RepairStatus(status[u.ID]) {
 			continue
 		}
 		findings++
@@ -95,23 +96,23 @@ func sharedCodeTable(r *analysis.AnalysisReport, s *analysis.SharedCodeReport) s
 		x.places++
 		for _, e := range p.Entries {
 			for _, id := range e.UseIDs {
-				switch analysis.SharedStatusGroup(status[id]) {
-				case "findings":
+				switch o, _, _ := scanmeaning.FinalStatus(status[id]); {
+				case o.Repair():
 					x.findings[id] = true
-				case "review":
+				case o == analysis.OutcomeReview:
 					x.review[id] = true
 				}
 			}
 		}
-		x.largest = max(x.largest, p.Counts.Findings)
+		x.largest = max(x.largest, p.Counts.Vulnerable+p.Counts.Exposed+p.Counts.PoorPractice)
 		if p.Counts.Protected > 0 {
 			x.protected++
 		}
-		x.without += p.Counts.Entries - p.Counts.EntriesWithFinding
+		x.without += p.Counts.Entries - p.Counts.EntriesToRepair
 		if p.Role != analysis.SharedRoleWrapper {
 			for _, e := range p.Entries {
 				for _, id := range e.UseIDs {
-					if analysis.SharedStatusGroup(status[id]) == "findings" {
+					if scanmeaning.RepairStatus(status[id]) {
 						distinct[id] = true
 					}
 				}

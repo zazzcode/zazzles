@@ -42,18 +42,18 @@
       label.hidden = !showNotApplicable;
     }
     for (const row of document.querySelectorAll('[data-filter-row]')) {
-      const { findings, review, protected: protectedCount, notApplicable, gaps, elsewhere } = row.dataset;
+      const { vulnerable, exposed, poorPractice, review, protected: protectedCount, notApplicable, gaps, elsewhere } = row.dataset;
       const hasFilterableResults = Number(protectedCount) > 0 || Number(notApplicable) > 0;
       const showsOptionalResults = (!hideProtected && Number(protectedCount) > 0)
         || (showNotApplicable && Number(notApplicable) > 0);
       row.hidden = hasFilterableResults && !showsOptionalResults
-        && Number(findings) === 0 && Number(review) === 0 && Number(gaps) === 0 && Number(elsewhere) === 0
+        && [vulnerable, exposed, poorPractice, review, gaps, elsewhere].every((count) => Number(count) === 0)
         && !row.querySelector('.setting-links, .page-note');
     }
     const hidden = [];
     if (hideProtected) hidden.push('Protected');
     if (applicabilityFilter && !showNotApplicable) hidden.push('Not Applicable');
-    const focusNote = hideProtected && !showNotApplicable ? 'Showing open Findings and Review items. ' : '';
+    const focusNote = hideProtected && !showNotApplicable ? 'Showing open Vulnerable, Exposed, Poor practice and Review items. ' : '';
     filterStatus.textContent = `Showing ${shown} of ${total} displayed groups.`
       + (hidden.length ? ` ${focusNote}${hidden.join(' and ')} results are hidden. Whole-report totals include hidden results.` : '');
   };
@@ -108,62 +108,65 @@
   });
   window.addEventListener('hashchange', () => schedule(window.location.hash.slice(1)));
   reveal(window.location.hash.slice(1));
-  // Sorting: each table header sorts its own rows. Entry tables start by
-  // Findings, Review, Protected, then Shown elsewhere; the shared code part
-  // starts in repair order, and its count button puts the worst first.
+  // Sorting: each table header sorts its own rows. A table starts in the
+  // order of the report. A column sorts by its own value alone, and equal rows
+  // keep the order of the report. The Report order button beside the live
+  // text, shown only with this script, brings that order back.
   const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0;
   const number = (row, key) => Number(row.element.dataset[key] ?? 0);
   for (const header of document.querySelectorAll('[data-sort-for]')) {
     const container = document.getElementById(header.dataset.sortFor);
     const status = document.getElementById(header.dataset.sortStatus);
     const buttons = Array.from(header.querySelectorAll('[data-sort]'));
+    const reportOrder = document.getElementById(header.dataset.sortReset);
     if (!container || !status) continue;
-    const shared = container.dataset.sortTable === 'shared';
+    const first = status.textContent;
     const rows = Array.from(container.querySelectorAll(':scope > [data-filter-row]')).map((element, index) => {
       const path = document.getElementById(element.dataset.pathRef)?.textContent ?? element.dataset.path ?? element.dataset.label ?? '';
       return { element, index, path };
     });
-    let column = shared ? '' : 'findings';
+    let column = '';
     let direction = 'desc';
     const pathOrder = (a, b, order) => {
       if (Boolean(a.path) !== Boolean(b.path)) return a.path ? -1 : 1;
       return compare(a.path, b.path) * order || compare(a.element.dataset.method ?? '', b.element.dataset.method ?? '') || a.index - b.index;
     };
-    const counts = (a, b, order) => ['findings', 'review', 'protected'].reduce((result, key) => result || (number(a, key) - number(b, key)) * order, 0);
-    const orders = {
-      findings: (a, b, order) => shared
-        ? (number(a, 'worst') - number(b, 'worst')) * -order || counts(a, b, order) || a.index - b.index
-        : counts(a, b, order) || number(b, 'elsewhere') - number(a, 'elsewhere') || pathOrder(a, b, 1),
-      elsewhere: (a, b, order) => (number(a, 'elsewhere') - number(b, 'elsewhere')) * order || counts(a, b, -1) || pathOrder(a, b, 1),
-      behind: (a, b, order) => (number(a, 'behind') - number(b, 'behind')) * order || a.index - b.index,
-      path: (a, b, order) => pathOrder(a, b, order),
-      label: (a, b, order) => pathOrder(a, b, order),
-    };
-    const words = {
-      findings: () => shared
-        ? `Sorted by the worst result ${direction === 'desc' ? 'first' : 'last'}, then Findings, Review and Protected.`
-        : `Sorted by Findings, then Review, then Protected (${direction === 'desc' ? 'highest' : 'lowest'} first), then Shown elsewhere, then entry label A–Z and method.`,
-      elsewhere: () => `Sorted by Shown elsewhere (${direction === 'desc' ? 'highest' : 'lowest'} first), then Findings, Review and Protected.`,
-      behind: () => `Sorted by entries behind it (${direction === 'desc' ? 'most' : 'fewest'} first).`,
+    const texts = {
       path: () => `Sorted by entry label ${direction === 'asc' ? 'A–Z' : 'Z–A'}, then method; unresolved entries last.`,
       label: () => `Sorted by place ${direction === 'asc' ? 'A–Z' : 'Z–A'}.`,
+    };
+    const names = { vulnerable: 'Vulnerable', exposed: 'Exposed', poorPractice: 'Poor practice', review: 'Review', protected: 'Protected',
+      notApplicable: 'Not applicable', elsewhere: 'Shown elsewhere', behind: 'Entries behind it' };
+    // place puts the sorted rows in the table and marks the pressed control.
+    const place = (text) => {
+      for (const row of rows) container.appendChild(row.element);
+      for (const control of buttons) {
+        const active = control.dataset.sort === column;
+        control.setAttribute('aria-pressed', String(active));
+        control.querySelector('.sort-direction').textContent = active ? (direction === 'asc' ? ' ↑' : ' ↓') : ' ↕';
+      }
+      reportOrder?.setAttribute('aria-pressed', String(column === ''));
+      status.textContent = text;
     };
     for (const button of buttons) {
       button.disabled = false;
       button.addEventListener('click', () => {
         const next = button.dataset.sort;
-        const descending = next === 'findings' || next === 'elsewhere' || next === 'behind';
-        direction = next === column ? (direction === 'asc' ? 'desc' : 'asc') : (descending ? 'desc' : 'asc');
+        direction = next === column ? (direction === 'asc' ? 'desc' : 'asc') : (next in names ? 'desc' : 'asc');
         column = next;
         const order = direction === 'asc' ? 1 : -1;
-        rows.sort((a, b) => orders[column](a, b, order));
-        for (const row of rows) container.appendChild(row.element);
-        for (const control of buttons) {
-          const active = control.dataset.sort === column;
-          control.setAttribute('aria-pressed', String(active));
-          control.querySelector('.sort-direction').textContent = active ? (direction === 'asc' ? ' ↑' : ' ↓') : ' ↕';
-        }
-        status.textContent = words[column]();
+        rows.sort((a, b) => (column in names ? (number(a, column) - number(b, column)) * order || a.index - b.index : pathOrder(a, b, order)));
+        place(column in names
+          ? `Sorted by ${names[column]} (${direction === 'desc' ? 'highest' : 'lowest'} first). Equal rows keep the order of the report.`
+          : texts[column]());
+      });
+    }
+    if (reportOrder) {
+      reportOrder.hidden = false;
+      reportOrder.addEventListener('click', () => {
+        column = '';
+        rows.sort((a, b) => a.index - b.index);
+        place(`Report order. ${first}`);
       });
     }
   }

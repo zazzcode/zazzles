@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 )
 
 // formRouteReport is a judged report of the scanner whose routes are made routes known only
@@ -49,23 +51,23 @@ func formRouteReport(t *testing.T, edit func(use, finding map[string]any)) []byt
 func restateSharedPlaces(r map[string]any, status map[string]string) {
 	for _, p := range sharedPlacesOf(r) {
 		p := p.(map[string]any)
-		counts := map[string]any{"entries": float64(len(p["entries"].([]any))), "entries_with_finding": 0.0,
-			"findings": 0.0, "review": 0.0, "protected": 0.0, "not_applicable": 0.0}
+		counts := map[string]any{"entries": float64(len(p["entries"].([]any))), "entries_to_repair": 0.0,
+			"vulnerable": 0.0, "exposed": 0.0, "poor_practice": 0.0, "review": 0.0, "protected": 0.0, "not_applicable": 0.0}
 		for _, e := range p["entries"].([]any) {
 			e := e.(map[string]any)
 			listed := []string{}
-			finding := false
+			repair := false
 			for _, id := range e["use_ids"].([]any) {
 				s := status[id.(string)]
 				if !slices.Contains(listed, s) {
 					listed = append(listed, s)
 				}
-				group := sharedStatusGroup(s)
-				counts[group] = counts[group].(float64) + 1
-				finding = finding || group == "findings"
+				o, _, _ := scanmeaning.FinalStatus(s)
+				counts[o.Key()] = counts[o.Key()].(float64) + 1
+				repair = repair || o.Repair()
 			}
-			if finding {
-				counts["entries_with_finding"] = counts["entries_with_finding"].(float64) + 1
+			if repair {
+				counts["entries_to_repair"] = counts["entries_to_repair"].(float64) + 1
 			}
 			slices.Sort(listed)
 			e["statuses"] = listed

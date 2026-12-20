@@ -19,7 +19,7 @@ type reportIndex struct {
 	uses          map[string]scanUse
 	findings      map[string]scanFinding
 	byUse         map[string]scanFinding
-	// cards is the saved card index of a rule 2 report.
+	// cards is the saved card index of the report.
 	cards cardIndex
 }
 

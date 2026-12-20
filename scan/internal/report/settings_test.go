@@ -241,7 +241,7 @@ func TestSettingsPalette(t *testing.T) {
 		t.Fatal("the settings part does not open with a heading and one muted line")
 	}
 	head := regexp.MustCompile(`<div class="grid-head">(.*?)</div>`).FindStringSubmatch(part)
-	if head == nil || strings.Count(head[1], "<span") != 9 || !strings.Contains(head[1], "Entries behind it") {
+	if head == nil || strings.Count(head[1], "<span") != 11 || !strings.Contains(head[1], "Entries behind it") {
 		t.Fatalf("settings header: %v", head)
 	}
 	for _, want := range []string{`class="pill s-review"`, `<span class="behind">6 entries of the application</span>`, `<span class="behind">2 entries of the application</span>`, `<span class="behind">under public</span>`} {
@@ -280,7 +280,7 @@ func settingRows(part string) map[string][2]string {
 	return rows
 }
 
-// TestSettingsColumns checks criterion 01.7: the eight columns in order, and
+// TestSettingsColumns checks criterion 01.7: the eleven columns in order, and
 // "Entries behind it" for an application, a group with members, a scope
 // without members, a reach not recorded and a run of selected entries; the
 // text line of each setting gives the same figure, and both count the same
@@ -293,7 +293,7 @@ func TestSettingsColumns(t *testing.T) {
 	for _, m := range regexp.MustCompile(`<span(?: class="[^"]*")?>([^<]+)</span>`).FindAllStringSubmatch(head[1], -1) {
 		cols = append(cols, m[1])
 	}
-	if want := []string{"Reach", "Setting", "Where", "Findings", "Review", "Protected", "Entries behind it", "Status"}; !slices.Equal(cols, want) {
+	if want := []string{"Reach", "Setting", "Where", "Vulnerable", "Exposed", "Poor practice", "Review", "Protected", "Not applicable", "Entries behind it", "Status"}; !slices.Equal(cols, want) {
 		t.Fatalf("columns %q, want %q", cols, want)
 	}
 	express := readSettingCapture(t, "express", func(doc map[string]any) {

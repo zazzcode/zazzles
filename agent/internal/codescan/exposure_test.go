@@ -40,21 +40,12 @@ func exposeRecord(t *testing.T, r map[string]any, like string) (use, finding map
 // it.
 func presentAs(r, finding map[string]any, status, recordType string) {
 	finding["status"], finding["record_type"] = status, recordType
-	statuses := map[any]string{}
+	statuses := map[string]string{}
 	for _, v := range r["findings"].([]any) {
 		f := v.(map[string]any)
-		statuses[f["use_id"]] = f["status"].(string)
+		statuses[f["use_id"].(string)] = f["status"].(string)
 	}
-	for _, place := range sharedPlacesOf(r) {
-		for _, v := range place.(map[string]any)["entries"].([]any) {
-			entry, list := v.(map[string]any), []string{}
-			for _, id := range entry["use_ids"].([]any) {
-				list = append(list, statuses[id])
-			}
-			slices.Sort(list)
-			entry["statuses"] = slices.Compact(list)
-		}
-	}
+	restateSharedPlaces(r, statuses)
 }
 
 // TestReadExposure is 350.1 for the Agent's reader: the eighth final status is
@@ -137,15 +128,14 @@ func TestReadExposure(t *testing.T) {
 }
 
 // TestExposureStatusTables holds the Agent's own reading of each final status:
-// its strategy, the count of its shared place and its outcome in a saved
-// packet. A status outside the list is never a repair.
+// its strategy and its outcome in a saved packet. A status outside the list is
+// never a repair.
 func TestExposureStatusTables(t *testing.T) {
-	groups := map[string]string{"confirmed_vulnerability": "findings", "confirmed_data_exposure": "findings", "poor_practice": "findings",
-		"needs_review": "review", "needs_evidence": "review", "supported_potential": "review", "protected_for_claim": "protected", "not_applicable": "not_applicable"}
+	repairs := []string{"confirmed_vulnerability", "confirmed_data_exposure", "poor_practice"}
 	for _, status := range append(scanmeaning.FinalStatuses(), "a_new_status") {
-		repair := groups[status] == "findings"
-		if strategyEstablished(status) != repair || sharedStatusGroup(status) != groups[status] || savedOutcome(status).Repair() != repair {
-			t.Errorf("%s: established %v, count %q, outcome %s", status, strategyEstablished(status), sharedStatusGroup(status), savedOutcome(status).Words())
+		repair := slices.Contains(repairs, status)
+		if strategyEstablished(status) != repair || savedOutcome(status).Repair() != repair {
+			t.Errorf("%s: established %v, outcome %s", status, strategyEstablished(status), savedOutcome(status).Words())
 		}
 		primary, basis := "keep-secrets-out-of-output", "practice_rule"
 		choice := &savedStrategy{Primary: &primary, Also: []string{}, Matched: map[string]string{}, Established: repair, Basis: &basis}

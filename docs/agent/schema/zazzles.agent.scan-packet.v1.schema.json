@@ -513,11 +513,13 @@
         "counts": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["entries", "entries_with_finding", "findings", "review", "protected", "not_applicable"],
+          "required": ["entries", "entries_to_repair", "vulnerable", "exposed", "poor_practice", "review", "protected", "not_applicable"],
           "properties": {
             "entries": {"$ref": "#/$defs/count"},
-            "entries_with_finding": {"$ref": "#/$defs/count"},
-            "findings": {"$ref": "#/$defs/count"},
+            "entries_to_repair": {"$ref": "#/$defs/count"},
+            "vulnerable": {"$ref": "#/$defs/count"},
+            "exposed": {"$ref": "#/$defs/count"},
+            "poor_practice": {"$ref": "#/$defs/count"},
             "review": {"$ref": "#/$defs/count"},
             "protected": {"$ref": "#/$defs/count"},
             "not_applicable": {"$ref": "#/$defs/count"}

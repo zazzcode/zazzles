@@ -11,7 +11,7 @@ import (
 	"github.com/zazzcode/zazzles/agent/cli"
 )
 
-// otherVersionCase is a report this build does not read: the rule 2 capture
+// otherVersionCase is a report this build does not read: the rule 3 capture
 // or the shared-helper pair with one version mark changed, and the one
 // message both readers give for it.
 type otherVersionCase struct {
@@ -23,7 +23,7 @@ type otherVersionCase struct {
 
 func otherVersionCases(t *testing.T) []otherVersionCase {
 	t.Helper()
-	capture := sharedCodeCaptureBytes(t, "rule2/js")
+	capture := sharedCodeCaptureBytes(t, "rule3/js")
 	edit := func(change func(report map[string]any)) []byte {
 		report := decodeSaved(t, capture)
 		change(report)
@@ -31,6 +31,15 @@ func otherVersionCases(t *testing.T) []otherVersionCase {
 	}
 	rule := func(v int) func(map[string]any) {
 		return func(r map[string]any) { r["shared_code"].(map[string]any)["version"] = v }
+	}
+	// The form a build of rule 2 wrote: one count of findings.
+	ruleTwo := func(r map[string]any) {
+		rule(2)(r)
+		for _, p := range r["shared_code"].(map[string]any)["places"].([]any) {
+			c := p.(map[string]any)["counts"].(map[string]any)
+			p.(map[string]any)["counts"] = map[string]any{"entries": c["entries"], "entries_with_finding": 1, "findings": 1,
+				"review": c["review"], "protected": c["protected"], "not_applicable": c["not_applicable"]}
+		}
 	}
 	base := scanReference(t, "before")
 	pairFindings, _ := savedScanObject(t, base, "findings.json")
@@ -41,8 +50,11 @@ func otherVersionCases(t *testing.T) []otherVersionCase {
 	}
 	const rescan = ": rescan the application with this build"
 	return []otherVersionCase{
-		{"shared code rule 1", edit(rule(1)), nil, "shared code of this report was saved under rule 1; this build reads rule 2" + rescan},
-		{"shared code rule 99", edit(rule(99)), nil, "shared code of this report was saved under rule 99; this build reads rule 2" + rescan},
+		{"shared code rule 1", edit(rule(1)), nil, "shared code of this report was saved under rule 1; this build reads rule 3" + rescan},
+		{"shared code rule 2 with its own counts", edit(ruleTwo), nil, "shared code of this report was saved under rule 2; this build reads rule 3" + rescan},
+		{"shared code without a rule number", edit(func(r map[string]any) { delete(r["shared_code"].(map[string]any), "version") }), nil,
+			"shared code of this report was saved without a rule number; this build reads rule 3" + rescan},
+		{"shared code rule 99", edit(rule(99)), nil, "shared code of this report was saved under rule 99; this build reads rule 3" + rescan},
 		{"schema 3", edit(func(r map[string]any) { r["schema_version"] = 3 }), nil,
 			"this report has schema_version 3; this build reads schema_version 4" + rescan},
 		{"presentation 6", edit(func(r map[string]any) { r["presentation_version"] = 6 }), nil,
@@ -89,7 +101,7 @@ func TestScanInspectOtherVersion(t *testing.T) {
 // TestScanPacketOtherVersion is 352.11 for scan-packet: the same reports give
 // no packet and the same message.
 func TestScanPacketOtherVersion(t *testing.T) {
-	ids := sortedValues(intakeWorkIDs(t, writeScanPair(t, sharedCodeCaptureBytes(t, "rule2/js"), nil)))
+	ids := sortedValues(intakeWorkIDs(t, writeScanPair(t, sharedCodeCaptureBytes(t, "rule3/js"), nil)))
 	for _, tc := range otherVersionCases(t) {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := writeScanPair(t, tc.findings, tc.manifest)
@@ -105,7 +117,7 @@ func TestScanPacketOtherVersion(t *testing.T) {
 // reads by its version mark only.
 func TestOtherVersionCasesRead(t *testing.T) {
 	var report map[string]any
-	if err := json.Unmarshal(sharedCodeCaptureBytes(t, "rule2/js"), &report); err != nil {
+	if err := json.Unmarshal(sharedCodeCaptureBytes(t, "rule3/js"), &report); err != nil {
 		t.Fatal(err)
 	}
 	runScanInspect(t, intakeRequest(writeScanPair(t, scanJSON(t, report), nil)), 0)

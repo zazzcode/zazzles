@@ -67,29 +67,37 @@ func OutcomeOf(f Finding) Outcome { return scanmeaning.OutcomeOf(f.RecordType, f
 
 // OutcomeCounts counts problems by the column of their worst outcome.
 type OutcomeCounts struct {
-	Findings, Review, Protected, NotApplicable int
+	Vulnerable, Exposed, PoorPractice, Review, Protected, NotApplicable int
 }
 
-// Add counts one problem in the column of its outcome.
+// Add counts one problem in the column of its outcome. A value outside the
+// six adds to no column, as it has no key and no name (internal/scanmeaning):
+// it is never counted as Not applicable, which the page hides until asked.
 func (c *OutcomeCounts) Add(o Outcome) {
-	switch {
-	case o.Repair():
-		c.Findings++
-	case o == OutcomeReview:
+	switch o {
+	case OutcomeConfirmed:
+		c.Vulnerable++
+	case OutcomeExposed:
+		c.Exposed++
+	case OutcomePoorPractice:
+		c.PoorPractice++
+	case OutcomeReview:
 		c.Review++
-	case o == OutcomeProtected:
+	case OutcomeProtected:
 		c.Protected++
-	default:
+	case OutcomeNotApplicable:
 		c.NotApplicable++
 	}
 }
 
-// Active is the number of problems to check: Findings and Review.
-func (c OutcomeCounts) Active() int { return c.Findings + c.Review }
+// Active is the number of problems to check: the three repair outcomes and
+// Review.
+func (c OutcomeCounts) Active() int { return c.Vulnerable + c.Exposed + c.PoorPractice + c.Review }
 
 // Plus adds two counts.
 func (c OutcomeCounts) Plus(o OutcomeCounts) OutcomeCounts {
-	return OutcomeCounts{c.Findings + o.Findings, c.Review + o.Review, c.Protected + o.Protected, c.NotApplicable + o.NotApplicable}
+	return OutcomeCounts{c.Vulnerable + o.Vulnerable, c.Exposed + o.Exposed, c.PoorPractice + o.PoorPractice,
+		c.Review + o.Review, c.Protected + o.Protected, c.NotApplicable + o.NotApplicable}
 }
 
 // CardEligible is the one rule of a card: two or more distinct entries stand
@@ -1026,10 +1034,10 @@ func savedRelations(s *SharedCodeReport) map[string]operationRelation {
 	return out
 }
 
-// sharedRelationSet is the rule 2 index of a report: its relations by place.
+// sharedRelationSet is the card index of a report: its relations by place.
 type sharedRelationSet map[string]operationRelation
 
-// sharedRelations computes the rule 2 index of a report from its records.
+// sharedRelations computes the card index of a report from its records.
 func sharedRelations(r *AnalysisReport) sharedRelationSet {
 	h := &Homes{}
 	if r == nil || joinFindings(r, h) != nil {

@@ -236,7 +236,7 @@ func mutateFunctionCapture(t *testing.T, capture []byte, m functionMutation) []b
 	return out
 }
 
-// rekeyFunctionCards keeps the saved cards of a rule 2 capture in step with
+// rekeyFunctionCards keeps the saved cards of a rule 3 capture in step with
 // a change of its function references, as the scanner saves them: a card
 // whose function was renamed takes the new ID, and a card whose function no
 // use names any more becomes one card for each of its places.

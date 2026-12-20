@@ -299,7 +299,7 @@ func TestConfidenceChangesNothingElse(t *testing.T) {
 		var shape []string
 		shape = append(shape, string(saved))
 		for _, re := range []*regexp.Regexp{regexp.MustCompile(`data-review-count="[^"]+">[^<]*`), regexp.MustCompile(`<article class="finding" id="[^"]+"`),
-			regexp.MustCompile(`data-entry-id="[^"]+"[^>]*data-findings="[^"]*" data-review="[^"]*" data-protected="[^"]*"`), regexp.MustCompile(`<strong>\d+</strong><span>[^<]+`)} {
+			regexp.MustCompile(`data-entry-id="[^"]+"[^>]*data-vulnerable="[^"]*" data-exposed="[^"]*" data-poor-practice="[^"]*" data-review="[^"]*" data-protected="[^"]*"`), regexp.MustCompile(`<strong>\d+</strong><span>[^<]+`)} {
 			shape = append(shape, re.FindAllString(html, -1)...)
 		}
 		return html, shape

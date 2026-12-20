@@ -247,6 +247,16 @@ func TestAuditRecommendationsWithoutInstallationDigest(t *testing.T) {
 					}
 				}
 			}
+			// Publication activity follows the run's own freshness option.
+			activity := "Publication activity · Not assessed"
+			if f.Run.Options.PackageFreshness {
+				activity = `Publication activity · <a href="#maintenance">Recorded package checks</a>`
+			}
+			if section := strings.Contains(page.String(), "<summary>Package maintenance · "); section && !strings.Contains(page.String(), activity) {
+				t.Errorf("missing %q", activity)
+			} else if !section && tc.name == "vuln-symfony" {
+				t.Error("missing package maintenance section")
+			}
 			doc, _, ok := strings.Cut(page.String(), `id="findings"`)
 			if !ok || !strings.Contains(doc, `href="#actions"`) || !strings.Contains(doc, `class="phase-zero"`) || !strings.Contains(doc, `class="sequence"`) || strings.Count(doc, `data-filter-plan="`) != 3 || !strings.Contains(doc, tc.title) || !strings.Contains(doc, tc.example) ||
 				strings.Count(doc, `data-record="proposal"`) != tc.actions || strings.Count(doc, `data-record="review"`) != tc.unresolved ||

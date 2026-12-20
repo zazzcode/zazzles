@@ -38,7 +38,8 @@ can repeat a package version.
 
 All seven reports come from fresh live audits on December 20, 2026, at the linked
 revisions. They ran with all scopes, remediation recommendations, artifact inspection and
-live advisory and registry queries. The Audit build was
+live advisory queries. The npm and pnpm runs also checked package publication activity in
+the registry. The Audit build was
 [`1ccfef2`](https://github.com/zazzcode/zazzles/commit/1ccfef2ef816a46c7e7322e59d72ae18d1c43a8d).
 vuln-symfony is the zazzcode fork of
 [Secureaks/VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony) at the same

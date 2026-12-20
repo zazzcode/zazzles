@@ -594,6 +594,11 @@ th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;o
 .maintenance-scroll{margin-top:10px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
 .maintenance-table{min-width:61rem;table-layout:fixed;font-size:14px;line-height:1.45}
 .runtime-table{min-width:48rem}
+.runtime-lifecycle{min-width:72rem;font-size:14px;line-height:1.45}
+.runtime-lifecycle :is(th,td,code){overflow-wrap:break-word;word-break:normal}.runtime-lifecycle :is(th,td){padding:8px 10px}
+.runtime-lifecycle th{white-space:nowrap}
+.runtime-lifecycle td:is(:nth-child(1),:nth-child(2),:nth-child(5),:nth-child(6)){white-space:nowrap}
+.runtime-lifecycle td:nth-child(4){min-width:16rem}.runtime-lifecycle td:nth-child(8){min-width:14rem}
 .maintenance-table th{background:#edf4f1;color:var(--ink);white-space:nowrap}
 .maintenance-table td{padding:10px 12px}
 .maintenance-table :is(th,td){overflow-wrap:normal}
@@ -4965,156 +4970,126 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section class="scope" id="runtime" data-section="runtime" data-category="runtime-maintenance"><h2>Runtime lifecycle</h2>
 <p class="sub">Runtime maintenance: the support status of each runtime the projects declare, kept apart from package deprecation, abandoned packages and advisories. It is never a finding and never changes a count or the exit code.</p>
 <p>Lifecycle assessed <code>2026-12-20T22:46:14.903761Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:384816344297bf10800d3cca575a7d2da223dbb5defd30da6a2a3a33ebd985a2</code>, 8 days old; recommendations assessed at an unrecorded time on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:384816344297bf10800d3cca575a7d2da223dbb5defd30da6a2a3a33ebd985a2</code>.</p>
-<div class="scroll"><table class="runtime-lifecycle"><thead><tr><th>Affected root</th><th>Runtime</th><th>Environment</th><th>Declaration source</th><th>Status</th><th>End</th><th>Suggested line</th><th>Evaluation runtime</th><th>Blockers</th><th>Missing evidence</th></tr></thead><tbody>
+<div class="scroll"><table class="runtime-lifecycle"><thead><tr><th>Affected root</th><th>Runtime</th><th>Environment</th><th>Declaration source</th><th>Status</th><th>End</th><th>Suggested line</th><th>Evaluation runtime</th><th><abbr title="Blockers: what stops a move to the suggested line. Gaps: evidence Audit could not verify for this row.">Blockers /<br>gaps</abbr></th></tr></thead><tbody>
 <tr data-runtime-row data-project="." data-runtime="node" data-environment="project" data-context="" data-status="ending"><td><code>.</code></td><td>node</td><td>project</td>
 <td><code>package.json:195 engines.node 22 - 26 (engines, direct)</code></td>
 <td><code>ending</code></td><td>22: 2027-04-30</td><td><code>26 until 2029-04-30</code> · <code>newest_maintained</code>; fallback <code>24 until 2028-04-30</code></td><td>node 26.x (current 22.0.0, floor); target 26.x (newest_maintained), fallback 24.x</td>
-<td>none</td>
 <td>none</td></tr>
 <tr data-runtime-row data-project="." data-runtime="node" data-environment="ci" data-context=".github/workflows/ci.yml#api-test" data-status="ending"><td><code>.</code></td><td>node</td><td>ci <code>.github/workflows/ci.yml#api-test</code></td>
 <td><code>.github/workflows/ci.yml:152 with.node-version ${{ matrix.node-version }} (setup_node, indirect)</code></td>
 <td><code>ending</code></td><td>22: 2027-04-30; 24: 2028-04-30; 26: 2029-04-30</td><td><code>26 until 2029-04-30</code> · <code>newest_maintained</code>; fallback <code>26 until 2029-04-30</code></td><td>node 26.x (current 22.0.0, floor); target 26.x (newest_maintained), fallback 24.x</td>
-<td>none</td>
 <td>none</td></tr>
 <tr data-runtime-row data-project="." data-runtime="node" data-environment="ci" data-context=".github/workflows/ci.yml#coding-challenge-rsn" data-status="unknown"><td><code>.</code></td><td>node</td><td>ci <code>.github/workflows/ci.yml#coding-challenge-rsn</code></td>
 <td><code>.github/workflows/ci.yml:51 with.node-version ${{ env.NODE_DEFAULT_VERSION }} (setup_node, indirect) · variable_unresolved</code></td>
 <td><code>unknown</code> · <code>unresolved</code></td><td>—</td><td>—</td><td>node 26.x (current 22.0.0, floor); target 26.x (newest_maintained), fallback 24.x</td>
-<td>none</td>
-<td><code>variable_unresolved</code></td></tr>
+<td>Gaps: <code>variable_unresolved</code></td></tr>
 <tr data-runtime-row data-project="." data-runtime="node" data-environment="ci" data-context=".github/workflows/ci.yml#custom-config-test" data-status="unknown"><td><code>.</code></td><td>node</td><td>ci <code>.github/workflows/ci.yml#custom-config-test</code></td>
 <td><code>.github/workflows/ci.yml:210 with.node-version ${{ env.NODE_DEFAULT_VERSION }} (setup_node, indirect) · variable_unresolved</code></td>
 <td><code>unknown</code> · <code>unresolved</code></td><td>—</td><td>—</td><td>node 26.x (current 22.0.0, floor); target 26.x (newest_maintained), fallback 24.x</td>
-<td>none</td>
-<td><code>variable_unresolved</code></td></tr>
+<td>Gaps: <code>variable_unresolved</code></td></tr>
 <tr data-runtime-row data-project="." data-runtime="node" data-environment="ci" data-context=".github/workflows/ci.yml#e2e-test" data-status="unknown"><td><code>.</code></td><td>node</td><td>ci <code>.github/workflows/ci.yml#e2e-test</code></td>
 <td><code>.github/workflows/ci.yml:241 with.node-version ${{ env.NODE_DEFAULT_VERSION }} (setup_node, indirect) · variable_unresolved</code></td>
 <td><code>unknown</code> · <code>unresolved</code></td><td>—</td><td>—</td><td>node 26.x (current 22.0.0, floor); target 26.x (newest_maintained), fallback 24.x</td>
-<td>none</td>
-<td><code>variable_unresolved</code></td></tr>
+<td>Gaps: <code>variable_unresolved</code></td></tr>
 <tr data-runtime-row data-project="." data-runtime="node" data-environment="ci" data-context=".github/workflows/ci.yml#frontend-test" data-status="ending"><td><code>.</code></td><td>node</td><td>ci <code>.github/workflows/ci.yml#frontend-test</code></td>
 <td><code>.github/workflows/ci.yml:72 with.node-version ${{ matrix.node-version }} (setup_node, indirect)</code></td>
 <td><code>ending</code></td><td>22: 2027-04-30; 24: 2028-04-30; 26: 2029-04-30</td><td><code>26 until 2029-04-30</code> · <code>newest_maintained</code>; fallback <code>26 until 2029-04-30</code></td><td>node 26.x (current 22.0.0, floor); target 26.x (newest_maintained), fallback 24.x</td>
-<td>none</td>
 <td>none</td></tr>
 <tr data-runtime-row data-project="." data-runtime="node" data-environment="ci" data-context=".github/workflows/ci.yml#lint" data-status="unknown"><td><code>.</code></td><td>node</td><td>ci <code>.github/workflows/ci.yml#lint</code></td>
 <td><code>.github/workflows/ci.yml:34 with.node-version ${{ env.NODE_DEFAULT_VERSION }} (setup_node, indirect) · variable_unresolved</code></td>
 <td><code>unknown</code> · <code>unresolved</code></td><td>—</td><td>—</td><td>node 26.x (current 22.0.0, floor); target 26.x (newest_maintained), fallback 24.x</td>
-<td>none</td>
-<td><code>variable_unresolved</code></td></tr>
+<td>Gaps: <code>variable_unresolved</code></td></tr>
 <tr data-runtime-row data-project="." data-runtime="node" data-environment="ci" data-context=".github/workflows/ci.yml#server-test" data-status="ending"><td><code>.</code></td><td>node</td><td>ci <code>.github/workflows/ci.yml#server-test</code></td>
 <td><code>.github/workflows/ci.yml:113 with.node-version ${{ matrix.node-version }} (setup_node, indirect)</code></td>
 <td><code>ending</code></td><td>22: 2027-04-30; 24: 2028-04-30; 26: 2029-04-30</td><td><code>26 until 2029-04-30</code> · <code>newest_maintained</code>; fallback <code>26 until 2029-04-30</code></td><td>node 26.x (current 22.0.0, floor); target 26.x (newest_maintained), fallback 24.x</td>
-<td>none</td>
 <td>none</td></tr>
 <tr data-runtime-row data-project="." data-runtime="node" data-environment="ci" data-context=".github/workflows/ci.yml#smoke-test" data-status="unknown"><td><code>.</code></td><td>node</td><td>ci <code>.github/workflows/ci.yml#smoke-test</code></td>
 <td><code>.github/workflows/ci.yml:271 with.node-version ${{ env.NODE_DEFAULT_VERSION }} (setup_node, indirect) · variable_unresolved</code></td>
 <td><code>unknown</code> · <code>unresolved</code></td><td>—</td><td>—</td><td>node 26.x (current 22.0.0, floor); target 26.x (newest_maintained), fallback 24.x</td>
-<td>none</td>
-<td><code>variable_unresolved</code></td></tr>
+<td>Gaps: <code>variable_unresolved</code></td></tr>
 <tr data-runtime-row data-project="." data-runtime="node" data-environment="ci" data-context=".github/workflows/floating-dependency-compatibility.yml#compatibility" data-status="unknown"><td><code>.</code></td><td>node</td><td>ci <code>.github/workflows/floating-dependency-compatibility.yml#compatibility</code></td>
 <td><code>.github/workflows/floating-dependency-compatibility.yml:19 with.node-version ${{ env.NODE_VERSION }} (setup_node, indirect) · variable_unresolved</code></td>
 <td><code>unknown</code> · <code>unresolved</code></td><td>—</td><td>—</td><td>node 26.x (current 22.0.0, floor); target 26.x (newest_maintained), fallback 24.x</td>
-<td>none</td>
-<td><code>variable_unresolved</code></td></tr>
+<td>Gaps: <code>variable_unresolved</code></td></tr>
 <tr data-runtime-row data-project="." data-runtime="node" data-environment="ci" data-context=".github/workflows/frontend-bundle-analysis.yml#bundle-analysis" data-status="unknown"><td><code>.</code></td><td>node</td><td>ci <code>.github/workflows/frontend-bundle-analysis.yml#bundle-analysis</code></td>
 <td><code>.github/workflows/frontend-bundle-analysis.yml:23 with.node-version ${{ env.NODE_DEFAULT_VERSION }} (setup_node, indirect) · variable_unresolved</code></td>
 <td><code>unknown</code> · <code>unresolved</code></td><td>—</td><td>—</td><td>node 26.x (current 22.0.0, floor); target 26.x (newest_maintained), fallback 24.x</td>
-<td>none</td>
-<td><code>variable_unresolved</code></td></tr>
+<td>Gaps: <code>variable_unresolved</code></td></tr>
 <tr data-runtime-row data-project="." data-runtime="node" data-environment="ci" data-context=".github/workflows/lint-fixer.yml#LMLFTFY" data-status="ending"><td><code>.</code></td><td>node</td><td>ci <code>.github/workflows/lint-fixer.yml#LMLFTFY</code></td>
 <td><code>.github/workflows/lint-fixer.yml:17 with.node-version 22 (setup_node, indirect)</code></td>
 <td><code>ending</code></td><td>22: 2027-04-30</td><td><code>26 until 2029-04-30</code> · <code>newest_maintained</code>; fallback <code>24 until 2028-04-30</code></td><td>node 26.x (current 22.0.0, floor); target 26.x (newest_maintained), fallback 24.x</td>
-<td>none</td>
 <td>none</td></tr>
 <tr data-runtime-row data-project="." data-runtime="node" data-environment="ci" data-context=".github/workflows/release.yml#package" data-status="ending"><td><code>.</code></td><td>node</td><td>ci <code>.github/workflows/release.yml#package</code></td>
 <td><code>.github/workflows/release.yml:52 with.node-version ${{ matrix.node-version }} (setup_node, indirect)</code></td>
 <td><code>ending</code></td><td>22: 2027-04-30; 24: 2028-04-30; 26: 2029-04-30</td><td><code>26 until 2029-04-30</code> · <code>newest_maintained</code>; fallback <code>26 until 2029-04-30</code></td><td>node 26.x (current 22.0.0, floor); target 26.x (newest_maintained), fallback 24.x</td>
-<td>none</td>
 <td>none</td></tr>
 <tr data-runtime-row data-project="." data-runtime="node" data-environment="build" data-context="Dockerfile" data-status="supported"><td><code>.</code></td><td>node</td><td>build <code>Dockerfile</code></td>
 <td><code>Dockerfile:1 FROM node:24 (container_stage, direct)</code></td>
 <td><code>supported</code></td><td>24: 2028-04-30</td><td><code>26 until 2029-04-30</code> · <code>newest_maintained</code>; fallback <code>24 until 2028-04-30</code></td><td>node 26.x (current 22.0.0, floor); target 26.x (newest_maintained), fallback 24.x</td>
-<td>none</td>
 <td>none</td></tr>
 <tr data-runtime-row data-project="." data-runtime="node" data-environment="build" data-context="infrastructure/Dockerfile" data-status="eol"><td><code>.</code></td><td>node</td><td>build <code>infrastructure/Dockerfile</code></td>
 <td><code>infrastructure/Dockerfile:1 FROM node:20.19.2-bookworm-slim (container_stage, direct)</code><details><summary>1 more</summary><ul><li><code>infrastructure/Dockerfile:6 FROM node:20.19.2-bookworm (container_stage, direct)</code></li></ul></details></td>
 <td><code>eol</code></td><td>20: 2026-04-30</td><td><code>26 until 2029-04-30</code> · <code>newest_maintained</code>; fallback <code>24 until 2028-04-30</code></td><td>node 26.x (current 22.0.0, floor); target 26.x (newest_maintained), fallback 24.x</td>
-<td>none</td>
 <td>none</td></tr>
 <tr data-runtime-row data-project="." data-runtime="node" data-environment="runtime" data-context="infrastructure/Dockerfile" data-status="eol"><td><code>.</code></td><td>node</td><td>runtime <code>infrastructure/Dockerfile</code></td>
 <td><code>infrastructure/Dockerfile:14 FROM base (container_stage, direct)</code></td>
 <td><code>eol</code></td><td>20: 2026-04-30</td><td><code>26 until 2029-04-30</code> · <code>newest_maintained</code>; fallback <code>24 until 2028-04-30</code></td><td>node 26.x (current 22.0.0, floor); target 26.x (newest_maintained), fallback 24.x</td>
-<td>none</td>
 <td>none</td></tr>
 <tr data-runtime-row data-project="frontend" data-runtime="node" data-environment="project" data-context="" data-status="ending"><td><code>frontend</code></td><td>node</td><td>project</td>
 <td><code>package.json:195 engines.node 22 - 26 (engines, inherited)</code></td>
 <td><code>ending</code></td><td>22: 2027-04-30</td><td><code>26 until 2029-04-30</code> · <code>newest_maintained</code>; fallback <code>24 until 2028-04-30</code></td><td>node 26.x (current 22.0.0, floor); target 26.x (newest_maintained), fallback 24.x</td>
-<td>none</td>
-<td><code>deployment_unobserved</code></td></tr>
+<td>Gaps: <code>deployment_unobserved</code></td></tr>
 <tr data-runtime-row data-project="frontend" data-runtime="node" data-environment="ci" data-context=".github/workflows/ci.yml#api-test" data-status="ending"><td><code>frontend</code></td><td>node</td><td>ci <code>.github/workflows/ci.yml#api-test</code></td>
 <td><code>.github/workflows/ci.yml:152 with.node-version ${{ matrix.node-version }} (setup_node, indirect)</code></td>
 <td><code>ending</code></td><td>22: 2027-04-30; 24: 2028-04-30; 26: 2029-04-30</td><td><code>26 until 2029-04-30</code> · <code>newest_maintained</code>; fallback <code>26 until 2029-04-30</code></td><td>node 26.x (current 22.0.0, floor); target 26.x (newest_maintained), fallback 24.x</td>
-<td>none</td>
 <td>none</td></tr>
 <tr data-runtime-row data-project="frontend" data-runtime="node" data-environment="ci" data-context=".github/workflows/ci.yml#coding-challenge-rsn" data-status="unknown"><td><code>frontend</code></td><td>node</td><td>ci <code>.github/workflows/ci.yml#coding-challenge-rsn</code></td>
 <td><code>.github/workflows/ci.yml:51 with.node-version ${{ env.NODE_DEFAULT_VERSION }} (setup_node, indirect) · variable_unresolved</code></td>
 <td><code>unknown</code> · <code>unresolved</code></td><td>—</td><td>—</td><td>node 26.x (current 22.0.0, floor); target 26.x (newest_maintained), fallback 24.x</td>
-<td>none</td>
-<td><code>variable_unresolved</code></td></tr>
+<td>Gaps: <code>variable_unresolved</code></td></tr>
 <tr data-runtime-row data-project="frontend" data-runtime="node" data-environment="ci" data-context=".github/workflows/ci.yml#custom-config-test" data-status="unknown"><td><code>frontend</code></td><td>node</td><td>ci <code>.github/workflows/ci.yml#custom-config-test</code></td>
 <td><code>.github/workflows/ci.yml:210 with.node-version ${{ env.NODE_DEFAULT_VERSION }} (setup_node, indirect) · variable_unresolved</code></td>
 <td><code>unknown</code> · <code>unresolved</code></td><td>—</td><td>—</td><td>node 26.x (current 22.0.0, floor); target 26.x (newest_maintained), fallback 24.x</td>
-<td>none</td>
-<td><code>variable_unresolved</code></td></tr>
+<td>Gaps: <code>variable_unresolved</code></td></tr>
 <tr data-runtime-row data-project="frontend" data-runtime="node" data-environment="ci" data-context=".github/workflows/ci.yml#e2e-test" data-status="unknown"><td><code>frontend</code></td><td>node</td><td>ci <code>.github/workflows/ci.yml#e2e-test</code></td>
 <td><code>.github/workflows/ci.yml:241 with.node-version ${{ env.NODE_DEFAULT_VERSION }} (setup_node, indirect) · variable_unresolved</code></td>
 <td><code>unknown</code> · <code>unresolved</code></td><td>—</td><td>—</td><td>node 26.x (current 22.0.0, floor); target 26.x (newest_maintained), fallback 24.x</td>
-<td>none</td>
-<td><code>variable_unresolved</code></td></tr>
+<td>Gaps: <code>variable_unresolved</code></td></tr>
 <tr data-runtime-row data-project="frontend" data-runtime="node" data-environment="ci" data-context=".github/workflows/ci.yml#frontend-test" data-status="ending"><td><code>frontend</code></td><td>node</td><td>ci <code>.github/workflows/ci.yml#frontend-test</code></td>
 <td><code>.github/workflows/ci.yml:72 with.node-version ${{ matrix.node-version }} (setup_node, indirect)</code></td>
 <td><code>ending</code></td><td>22: 2027-04-30; 24: 2028-04-30; 26: 2029-04-30</td><td><code>26 until 2029-04-30</code> · <code>newest_maintained</code>; fallback <code>26 until 2029-04-30</code></td><td>node 26.x (current 22.0.0, floor); target 26.x (newest_maintained), fallback 24.x</td>
-<td>none</td>
 <td>none</td></tr>
 <tr data-runtime-row data-project="frontend" data-runtime="node" data-environment="ci" data-context=".github/workflows/ci.yml#lint" data-status="unknown"><td><code>frontend</code></td><td>node</td><td>ci <code>.github/workflows/ci.yml#lint</code></td>
 <td><code>.github/workflows/ci.yml:34 with.node-version ${{ env.NODE_DEFAULT_VERSION }} (setup_node, indirect) · variable_unresolved</code></td>
 <td><code>unknown</code> · <code>unresolved</code></td><td>—</td><td>—</td><td>node 26.x (current 22.0.0, floor); target 26.x (newest_maintained), fallback 24.x</td>
-<td>none</td>
-<td><code>variable_unresolved</code></td></tr>
+<td>Gaps: <code>variable_unresolved</code></td></tr>
 <tr data-runtime-row data-project="frontend" data-runtime="node" data-environment="ci" data-context=".github/workflows/ci.yml#server-test" data-status="ending"><td><code>frontend</code></td><td>node</td><td>ci <code>.github/workflows/ci.yml#server-test</code></td>
 <td><code>.github/workflows/ci.yml:113 with.node-version ${{ matrix.node-version }} (setup_node, indirect)</code></td>
 <td><code>ending</code></td><td>22: 2027-04-30; 24: 2028-04-30; 26: 2029-04-30</td><td><code>26 until 2029-04-30</code> · <code>newest_maintained</code>; fallback <code>26 until 2029-04-30</code></td><td>node 26.x (current 22.0.0, floor); target 26.x (newest_maintained), fallback 24.x</td>
-<td>none</td>
 <td>none</td></tr>
 <tr data-runtime-row data-project="frontend" data-runtime="node" data-environment="ci" data-context=".github/workflows/ci.yml#smoke-test" data-status="unknown"><td><code>frontend</code></td><td>node</td><td>ci <code>.github/workflows/ci.yml#smoke-test</code></td>
 <td><code>.github/workflows/ci.yml:271 with.node-version ${{ env.NODE_DEFAULT_VERSION }} (setup_node, indirect) · variable_unresolved</code></td>
 <td><code>unknown</code> · <code>unresolved</code></td><td>—</td><td>—</td><td>node 26.x (current 22.0.0, floor); target 26.x (newest_maintained), fallback 24.x</td>
-<td>none</td>
-<td><code>variable_unresolved</code></td></tr>
+<td>Gaps: <code>variable_unresolved</code></td></tr>
 <tr data-runtime-row data-project="frontend" data-runtime="node" data-environment="ci" data-context=".github/workflows/floating-dependency-compatibility.yml#compatibility" data-status="unknown"><td><code>frontend</code></td><td>node</td><td>ci <code>.github/workflows/floating-dependency-compatibility.yml#compatibility</code></td>
 <td><code>.github/workflows/floating-dependency-compatibility.yml:19 with.node-version ${{ env.NODE_VERSION }} (setup_node, indirect) · variable_unresolved</code></td>
 <td><code>unknown</code> · <code>unresolved</code></td><td>—</td><td>—</td><td>node 26.x (current 22.0.0, floor); target 26.x (newest_maintained), fallback 24.x</td>
-<td>none</td>
-<td><code>variable_unresolved</code></td></tr>
+<td>Gaps: <code>variable_unresolved</code></td></tr>
 <tr data-runtime-row data-project="frontend" data-runtime="node" data-environment="ci" data-context=".github/workflows/frontend-bundle-analysis.yml#bundle-analysis" data-status="unknown"><td><code>frontend</code></td><td>node</td><td>ci <code>.github/workflows/frontend-bundle-analysis.yml#bundle-analysis</code></td>
 <td><code>.github/workflows/frontend-bundle-analysis.yml:23 with.node-version ${{ env.NODE_DEFAULT_VERSION }} (setup_node, indirect) · variable_unresolved</code></td>
 <td><code>unknown</code> · <code>unresolved</code></td><td>—</td><td>—</td><td>node 26.x (current 22.0.0, floor); target 26.x (newest_maintained), fallback 24.x</td>
-<td>none</td>
-<td><code>variable_unresolved</code></td></tr>
+<td>Gaps: <code>variable_unresolved</code></td></tr>
 <tr data-runtime-row data-project="frontend" data-runtime="node" data-environment="ci" data-context=".github/workflows/lint-fixer.yml#LMLFTFY" data-status="ending"><td><code>frontend</code></td><td>node</td><td>ci <code>.github/workflows/lint-fixer.yml#LMLFTFY</code></td>
 <td><code>.github/workflows/lint-fixer.yml:17 with.node-version 22 (setup_node, indirect)</code></td>
 <td><code>ending</code></td><td>22: 2027-04-30</td><td><code>26 until 2029-04-30</code> · <code>newest_maintained</code>; fallback <code>24 until 2028-04-30</code></td><td>node 26.x (current 22.0.0, floor); target 26.x (newest_maintained), fallback 24.x</td>
-<td>none</td>
 <td>none</td></tr>
 <tr data-runtime-row data-project="frontend" data-runtime="node" data-environment="ci" data-context=".github/workflows/release.yml#package" data-status="ending"><td><code>frontend</code></td><td>node</td><td>ci <code>.github/workflows/release.yml#package</code></td>
 <td><code>.github/workflows/release.yml:52 with.node-version ${{ matrix.node-version }} (setup_node, indirect)</code></td>
 <td><code>ending</code></td><td>22: 2027-04-30; 24: 2028-04-30; 26: 2029-04-30</td><td><code>26 until 2029-04-30</code> · <code>newest_maintained</code>; fallback <code>26 until 2029-04-30</code></td><td>node 26.x (current 22.0.0, floor); target 26.x (newest_maintained), fallback 24.x</td>
-<td>none</td>
 <td>none</td></tr>
 <tr data-runtime-row data-project="frontend" data-runtime="node" data-environment="build" data-context="Dockerfile" data-status="supported"><td><code>frontend</code></td><td>node</td><td>build <code>Dockerfile</code></td>
 <td><code>Dockerfile:1 FROM node:24 (container_stage, indirect)</code></td>
 <td><code>supported</code></td><td>24: 2028-04-30</td><td><code>26 until 2029-04-30</code> · <code>newest_maintained</code>; fallback <code>24 until 2028-04-30</code></td><td>node 26.x (current 22.0.0, floor); target 26.x (newest_maintained), fallback 24.x</td>
-<td>none</td>
 <td>none</td></tr>
 </tbody></table></div>
 

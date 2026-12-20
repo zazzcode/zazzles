@@ -36,8 +36,11 @@ type screen struct {
 	Projects   []actionProject
 	Left       capped[leftRow]
 	LeftNone   bool
-	NotShown   []template.HTML
-	Mismatch   bool
+	// LeftUncounted is the number of projects whose installed copies were not computed, so
+	// Left open cannot list their lines.
+	LeftUncounted int
+	NotShown      []template.HTML
+	Mismatch      bool
 }
 
 // condition is one run condition: its term, its text and whether it limits trust.
@@ -201,7 +204,10 @@ func newScreen(f model.Findings, d *Digest) screen {
 	for i := range s.Left.Rest {
 		s.Left.Rest[i].More = true
 	}
-	s.LeftNone = sections.LeftTotal == 0
+	// Rule: "nothing is left open" is claimed only when every project's copies were counted;
+	// a project without copy counts can still leave package-level items open.
+	s.LeftUncounted = d.Header.Totals().NotComputed
+	s.LeftNone = sections.LeftTotal == 0 && s.LeftUncounted == 0
 	for _, line := range sections.NotShown {
 		s.NotShown = append(s.NotShown, inline(line))
 	}

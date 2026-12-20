@@ -71,6 +71,8 @@ func TestScanIndexMatchesPage(t *testing.T) {
 		{"cards", "shared-code-capture/" + cardRuleFolder + "/cards/findings.json", "shared-code-capture/" + cardRuleFolder + "/cards/page-pin.json"},
 		{"settings", "setting-scope/capture-php.json", "setting-scope/page-pin-php.json"},
 		{"settings without a range", "setting-scope/capture-php-rangeless.json", "setting-scope/page-pin-php-rangeless.json"},
+		{"settings to repair", "setting-scope/capture-php-repair.json", "setting-scope/page-pin-php-repair.json"},
+		{"data exposure", "data-exposure/judged/findings.json", "data-exposure/judged/page-pin.json"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			findings, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(tc.findings)))

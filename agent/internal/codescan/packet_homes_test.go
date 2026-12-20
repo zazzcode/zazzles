@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strconv"
 	"testing"
 
 	"github.com/zazzcode/zazzles/internal/scanmeaning"
@@ -15,6 +16,14 @@ import (
 const cardRule = "rule3"
 
 var settingCaptureRoot = filepath.Join("..", "..", "..", "scan", "cli", "testdata", "setting-scope")
+
+// repairCapture is the capture whose settings ask for a repair, some of an
+// application with members and some of unrecorded reach.
+const repairCapture = "capture-php-repair.json"
+
+// exposureCaptureRoot holds the judged data exposure capture: an Exposed
+// card, and routes that tie between Vulnerable and Exposed.
+var exposureCaptureRoot = filepath.Join("..", "..", "..", "scan", "cli", "testdata", "data-exposure", "judged")
 
 // pinCounts are the six columns of a row of the page.
 type pinCounts struct {
@@ -106,6 +115,8 @@ func TestPacketHomesMatchPage(t *testing.T) {
 		{"cards", filepath.Join(cardCaptureRoot, cardRule, "cards", "findings.json"), filepath.Join(cardCaptureRoot, cardRule, "cards", "page-pin.json")},
 		{"settings", filepath.Join(settingCaptureRoot, "capture-php.json"), filepath.Join(settingCaptureRoot, "page-pin-php.json")},
 		{"settings without a range", filepath.Join(settingCaptureRoot, "capture-php-rangeless.json"), filepath.Join(settingCaptureRoot, "page-pin-php-rangeless.json")},
+		{"settings to repair", filepath.Join(settingCaptureRoot, repairCapture), filepath.Join(settingCaptureRoot, "page-pin-php-repair.json")},
+		{"data exposure", filepath.Join(exposureCaptureRoot, "findings.json"), filepath.Join(exposureCaptureRoot, "page-pin.json")},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			c, prose := loadTestCapture(t, readTestFile(t, tc.findings))
@@ -121,7 +132,7 @@ func TestPacketHomesMatchPage(t *testing.T) {
 				n := rank.Rank - 1
 				it := &h.repair[n]
 				if it.worst.Key() != rank.Worst || !equalInt(it.impact, rank.Impact) {
-					t.Errorf("rank %d: worst %s impact %v, the page has %s %v", rank.Rank, it.worst.Key(), it.impact, rank.Worst, rank.Impact)
+					t.Errorf("rank %d: worst %s impact %s, the page has %s %s", rank.Rank, it.worst.Key(), impactWords(it.impact), rank.Worst, impactWords(rank.Impact))
 				}
 				var got pinCounts
 				column := map[scanmeaning.Outcome]*int{scanmeaning.OutcomeConfirmed: &got.Vulnerable, scanmeaning.OutcomeExposed: &got.Exposed,
@@ -260,6 +271,53 @@ func TestPacketHomeKinds(t *testing.T) {
 		if r.home.unknown && (r.home.item != repairRoute || r.home.id != c.items[n].EntryID) {
 			t.Errorf("record %d of unknown home is in item %+v", n, r.home)
 		}
+	}
+}
+
+// impactWords prints an impact, "null" for none.
+func impactWords(n *int) string {
+	if n == nil {
+		return "null"
+	}
+	return strconv.Itoa(*n)
+}
+
+// TestSettingRepairImpact holds the impact of a setting to repair on the
+// capture whose settings were confirmed: a group of an application counts
+// that application's members, the wider group first; a group whose reach is
+// not recorded has no impact and no entry counts, and comes after every
+// setting to repair of recorded reach and before the first Poor practice
+// item. The numbers are stated here, apart from the page pin.
+func TestSettingRepairImpact(t *testing.T) {
+	c, prose := loadTestCapture(t, readTestFile(t, settingCaptureRoot, repairCapture))
+	h := mustHomeIndex(t, c, prose)
+	members := map[string]int{}
+	for _, a := range c.report.Applications {
+		members[a.ID] = len(a.EntryIDs)
+	}
+	var got []string
+	for _, it := range h.repair {
+		if it.kind == repairRoute && it.worst != scanmeaning.OutcomePoorPractice {
+			continue
+		}
+		active, total := it.reach()
+		got = append(got, it.kind+" "+it.worst.Key()+" impact "+impactWords(it.impact)+" of "+impactWords(active)+"/"+impactWords(total))
+		if it.kind != repairSetting || !it.worst.Repair() {
+			continue
+		}
+		if want := members[it.setting.ApplicationID]; it.known && (want < 2 || len(it.entries) != want) {
+			t.Errorf("setting %s holds for %d entries, its application has %d members", it.id, len(it.entries), want)
+		}
+	}
+	want := []string{
+		"setting vulnerable impact 6 of 6/6", "setting vulnerable impact 2 of 2/2",
+		"setting vulnerable impact null of null/null", "setting vulnerable impact null of null/null",
+		"setting vulnerable impact null of null/null", "setting vulnerable impact null of null/null",
+		"route poor_practice impact 1 of 1/1", "route poor_practice impact 1 of 1/1",
+		"setting review impact null of null/null",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("the settings and the routes to repair are\n%q, want\n%q", got, want)
 	}
 }
 

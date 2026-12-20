@@ -382,28 +382,32 @@ caller's behavior.
 ## Plan by card
 
 A shared function with forty callers is one thing to repair and forty
-things to check. `remediate scan-index REQUEST.json` lists the settings and
-[shared places](../scan/interpreting-results.md#shared-code) of a report,
-one line each, in the order to look at them. It is a query: it selects
-nothing and closes nothing.
+things to check. `remediate scan-index REQUEST.json` lists the settings,
+[shared places](../scan/interpreting-results.md#shared-code) and routes
+with problems of their own of a report, one line each, in the
+[order of repair](../scan/interpreting-results.md#the-order-of-repair). It
+is a query: it selects nothing and closes nothing.
 
 ```json
 {
   "schema": "zazzles.agent.scan-index/v1",
   "capture": { "schema": "zazzles.agent.scan-intake/v1", "mode": "inspect", "bundle_dir": "private/run" },
-  "kinds": ["card", "setting"],
+  "kinds": ["card", "route", "setting"],
   "cursor": null
 }
 ```
 
 A line of kind `card` is one row of the report's shared code part: a
 function that several entries reach, or the operation when no function is
-recorded. A line of kind `setting` is one group of the settings part. See
+recorded. A line of kind `setting` is one group of the settings part. A
+line of kind `route` is one entry's own problems: its `work_ids` list each
+of its records, and `name`, `function_id`, `kinds` and `problems` are null.
+Ask for the kinds you need; the ranks stay those of the whole report. See
 the [index schema](schema/zazzles.agent.scan-index.v1.schema.json).
 
 ```json
 { "kind": "card", "id": "card:v1:…", "repair_rank": 1, "path": "lib/webhook.ts", "start_line": 12,
-  "name": "notify", "worst": "review", "entries_active": 44, "entries_total": 44,
+  "name": "notify", "worst": "review", "entries_active": 44, "entries_total": 44, "impact_entries": null,
   "vulnerable": 0, "exposed": 0, "poor_practice": 0, "review": 3, "protected": 0, "not_applicable": 0, "records": 116,
   "problems": [ { "key": "9c…", "type": "outbound-request-safety", "start_line": 18, "worst": "review",
     "entries": 43, "records": 72, "work_id": "sc-…" } ] }
@@ -415,10 +419,14 @@ the [index schema](schema/zazzles.agent.scan-index.v1.schema.json).
   `entries_total` counts the entries behind the line and `entries_active`
   those with an open result. Both are null for a setting whose reach the
   report does not record.
-- `repair_rank` is the place in the order of the whole report: settings
-  first, then cards, then each route's own problems; within a kind, the one
-  with more open entries first. The order helps to plan. Every work ID is
-  still repaired and verified alone.
+- `repair_rank` is the place in the order of the whole report: repairs
+  first, Vulnerable and Exposed together before Poor practice, then Review,
+  then the rest; within a result, the most affected entries first.
+  `impact_entries` counts the distinct entries whose own worst result at
+  the item is its top result. It is null when the item has no repair work
+  or its reach is not recorded, never zero. The page shows the same rank
+  and impact wherever the report records shared code. The order helps to
+  plan. Every work ID is still repaired and verified alone.
 - A page holds 256 lines. Repeat the request with `next_cursor` as `cursor`
   until it is null. A cursor of another report is refused.
 

@@ -201,9 +201,11 @@ without a recorded scope is a group of its own, keyed by its finding ID and occu
 index. A problem is one operation and one primary
 type at one home, keyed by `ProblemKey` (`zazzlesProblem/v1`: SHA-256 of `[file,start,end,type]` and the target of a setting or
 the owner entry), and counted once by its worst `Outcome`. Inside a problem, records form evidence groups by raw status, check
-and value origin. Cards (`CardID`, `card:v1:`) and setting groups follow the repair order of `repair_rank`.
-`Homes.Start` is the worst active problem of the page across the three parts, ties in repair order (settings, cards, entries);
-HTML's "Start here" and text's `start here:` line name it, with the reach of its home (`startWords`). On a card or settings
+and value origin. Every setting group, card and entry with problems of its own gets one rank over the whole report
+(`Homes.Repair`, `RankOf`) by `scanmeaning.RankRepairHomes`, the rule of the Agent's `repair_rank` and `impact_entries`;
+setting groups and cards stand in that order. `Homes.First` is rank 1 when it asks for a repair or an investigation; HTML's
+"Start here" links it by the item's own anchor and text's `start here:` line names it (`startWords`). Cards, setting groups
+and entry rows carry `data-repair-rank` and `data-impact-entries`, text `rank=` and `impact=`. On a card or settings
 row the report package (`report/homes.go`, `problemBody`) prints by one rule, no record stands for another and what is
 printed once is linked: each record's own reason and repair (`recordReason`, built from its own fields; a saved fold's summary
 is never a reason: it stays on its record, labelled, with the note that its counts are not current when they do not hold for

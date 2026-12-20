@@ -423,6 +423,22 @@ stored XSS at that line are two problems, two blocks of one row: you repair each
 Records of one problem that reach it with different results or from different value origins form
 their own groups, each with its reason and repair.
 
+### The order of repair
+
+Every place with problems has one rank over the whole report: a settings group, a row of shared code,
+and an entry with problems of its own. The page, the text output and the Agent give the same ranks.
+
+1. Repair first: Vulnerable and Exposed together, then Poor practice. Then Review, to investigate,
+   then the rest.
+2. Inside a repair result, the place whose repair affects the most distinct entries comes first. An
+   entry counts when its own worst result there is the place's top result: more records on one entry
+   do not raise the count. A setting counts the entries it holds for; a place whose reach is not
+   recorded comes after the places of its result with a known count.
+3. Then settings, shared places and entries, then a fixed identifier.
+
+Each item shows its rank and, for a repair, the number of affected entries. The other entries
+behind a shared place are still to verify: they reach it with a lower result or none.
+
 <a id="settings"></a>
 
 ### Settings
@@ -444,9 +460,8 @@ A setting written for one entry, such as a directory listing at one mount, stays
 ([where each problem is shown](#where-each-problem-is-shown)).
 
 The part opens with one line that counts its rows by reach: App-wide, For a scope and Scope not
-recorded. Its groups, one for each application or scope, come in repair order: the most entries with
-an open result first, then the most entries, then the worst result; a group whose reach is not
-recorded comes last. Inside a group the worst result comes first, then the file and the place in it.
+recorded. Its groups, one for each application or scope, come in [repair order](#the-order-of-repair). Inside a
+group the worst result comes first, then the file and the place in it.
 
 Each row is one setting problem: one place and what it holds for. Several checks read at one place,
 such as two cookie options on one call, are one row whose checks are its details, each with its own
@@ -480,10 +495,9 @@ JSON has the reach in [`setting_scope`](findings-schema.md#settings) of the use.
 
 The "Shared code and middleware" part comes after the settings. Each row is one place that two or
 more entries reach: a function, or one code line when the report records no function around it
-([where each problem is shown](#where-each-problem-is-shown)). The rows start in repair order: the
-most entries with an open result first, then the most entries, then the worst result. Select a
-result column to sort by that column alone, and **Report order** beside the sort line to get the
-repair order back.
+([where each problem is shown](#where-each-problem-is-shown)). The rows start in
+[repair order](#the-order-of-repair). Select a result column to sort by that column alone, and **Report order**
+beside the sort line to get the repair order back.
 
 A row has the columns of the entry rows. The six result columns count the problems at the
 place, each once, by the worst result among its callers. **Entries behind it** counts the distinct
@@ -575,11 +589,11 @@ evidence does not hold the name. In SARIF each problem of a row is one result wi
 - The figures at the top count the problems to check, each once (Vulnerable, Exposed, Poor practice and Review): in settings, in
   shared code and middleware with the number of places, and at single entries. The line below says
   how many records they stand for and counts the Protected and Not applicable problems apart.
-  **Start here** leads to the worst active problem on the page, across the three parts: the worst
-  result first, then the [repair order](#where-each-problem-is-shown) (settings, then shared places,
-  then entries). It names the problem, its location and its reach: "1 function entry behind it" for
-  shared code, the reach of a setting, the page that includes the file with the entries that open
-  it directly, or the one entry. Text output starts with the same line.
+  **Start here** leads to the item of rank 1 in the [repair order](#the-order-of-repair): a setting group,
+  a shared place or an entry. It names the rank, the item's problems by result, the entries its repair
+  affects and those still to verify, and its place: "Repair 1 · 1 Exposed · 10 affected routes ·
+  logRequest() at lib/log.js:12". With only Review left it says "Investigate · rank 1"; with nothing to
+  repair or investigate there is no link. Text output starts with the same line.
 - In the entries part each row is one entry. Server entries and browser entries have separate
   tables. A browser row names a component or source file instead of a route.
 - Entry rows with the most Vulnerable and Exposed problems together come first, then Poor practice,

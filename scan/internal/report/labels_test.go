@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/zazzcode/zazzles/internal/scanmeaning"
+	"github.com/zazzcode/zazzles/internal/sensitivefields"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
@@ -357,6 +358,65 @@ func TestMarksWearOutcome(t *testing.T) {
 		} else if got := chipOf(markStyle(strings.Fields(m[1])...)); got != outcomeChips[o] || html.UnescapeString(m[2]) != displayLabel(f.Status) {
 			t.Errorf("the caller badge %q of %q has the colors %s, want %s", m[1], m[2], got, outcomeChips[o])
 		}
+	}
+}
+
+// TestPillStatusContrast: the small words of a type pill keep 4.5 to 1 on
+// the pill in every tone, with what the rule of the words takes away.
+func TestPillStatusContrast(t *testing.T) {
+	colors := rootColors(t)
+	value := func(v string) string {
+		name := regexp.MustCompile(`^var\((--[a-z-]+)\)$`).FindStringSubmatch(v)
+		if name == nil || colors[name[1]] == "" {
+			t.Fatalf("no color %q", v)
+		}
+		return colors[name[1]]
+	}
+	words := markStyle("pill-status")
+	opacity := 1.0
+	if v, set := words["opacity"]; set {
+		var err error
+		if opacity, err = strconv.ParseFloat(v, 64); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if words["color"] != "" || words["background"] != "" {
+		t.Fatalf("the words have colors of their own: %v", words)
+	}
+	for _, o := range scanmeaning.Outcomes() {
+		pill := markStyle("type-pill", pillTone(o))
+		ink, bg := value(pill["color"]), value(pill["background"])
+		// The ink over the pill at the opacity of the words.
+		seen := "#"
+		for i := 1; i < 7; i += 2 {
+			a, _ := strconv.ParseUint(ink[i:i+2], 16, 8)
+			b, _ := strconv.ParseUint(bg[i:i+2], 16, 8)
+			seen += fmt.Sprintf("%02x", int(math.Round(opacity*float64(a)+(1-opacity)*float64(b))))
+		}
+		if c := contrast(t, seen, bg); c < 4.5 {
+			t.Errorf("the words of a %s pill have a contrast of %.2f (%s on %s)", pillTone(o), c, seen, bg)
+		}
+	}
+}
+
+// TestLongIDsWrap: a line of IDs and the closed parts of the page break
+// inside a long ID or digest, so that one does not make the page wider than
+// a narrow screen. The digest of the list of sensitive field names stands in
+// such a part.
+func TestLongIDsWrap(t *testing.T) {
+	for _, class := range []string{"technical", "scope"} {
+		if got := markStyle(class)["overflow-wrap"]; got != "anywhere" {
+			t.Errorf("an element of the class %s has overflow-wrap %q", class, got)
+		}
+	}
+	if got := markStyle()["overflow-wrap"]; got != "" {
+		t.Errorf("an element without classes has overflow-wrap %q", got)
+	}
+	r := sixOutcomeReport()
+	r.SensitiveFields = &sensitivefields.Summary{SHA256: strings.Repeat("f8be457f", 8)}
+	page := renderSharedHTML(t, r)
+	if !regexp.MustCompile(`<section class="scope" id="sensitive-fields">.*?<p>[^<]*` + strings.Repeat("f8be457f", 8) + `</p></section>`).MatchString(page) {
+		t.Error("the digest of the list of sensitive field names stands outside a part that wraps")
 	}
 }
 

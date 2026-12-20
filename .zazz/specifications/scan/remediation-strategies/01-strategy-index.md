@@ -187,6 +187,9 @@ records.
 
 `unknown`, `cannot_tell` and missing answers match nothing.
 
+Primary, also, matched and the basis without the practice rule are one function of the kind, the answers and the codes:
+`scanmeaning.SelectStrategy` (4.5). The writer adds the status and the practice rule.
+
 ### 4.4 Saved field
 
 On the finding, next to `recommendations`:
@@ -209,21 +212,39 @@ Both readers accept its absence. When present they reject:
 
 - an ID that is not lowercase words joined by hyphens, at most 64 characters;
 - a basis or reason outside the lists, or more than two `also`;
-- a `matched` answer that differs from the saved answer;
+- `matched` answers that are not exactly the ones the selector table selects for the use: the saved answers of a completed
+  assessment that the primary selector names, also under `practice_rule`, and none for a code row or the kind default;
+- a basis other than `practice_rule` that is not the one the table selects: `answer`, `fact` or `kind`;
+- `practice_rule` beside a status that the assessment set, or another basis beside one that a scanner rule set;
+- a primary for a kind without a strategy, or `no_strategy_for_kind` for a kind that has one;
 - an `established` value that does not fit the status.
 
-A well-formed ID that the reader does not know is accepted, so that a report from another build stays readable. The packet
-gives it no card. SARIF export re-runs `Enrich` and therefore selects with the current catalog, as it already does for
+Each reader selects again with `scanmeaning.SelectStrategy` from its own record: the kind, the answers of a completed
+assessment and the three codes. It compares basis and `matched` only. `kind` beside a judged repair status is right for
+some records (AC-1), so no rule on the saved fields alone can tell a wrong basis; the reader needs the table.
+
+A well-formed ID that the reader does not know is accepted, so that a report from another build stays readable (D-6):
+primary and `also` are checked for form, not against the table. A report whose basis or `matched` does not fit this
+build's table, because it was edited or another table wrote it, is refused with a message that asks for a new scan. The packet
+gives an unknown ID no card. SARIF export re-runs `Enrich` and therefore selects with the current catalog, as it already does for
 recommendations. Invariant 5 keeps older IDs valid.
 
 ### 4.5 One catalog for both modules
 
 The Agent cannot import `scan/internal`, and `analysis` cannot import `analysispacks`. So:
 
+- The selector table of 4.2, the kind defaults, the three codes and the selection of 4.3 without the status and the practice
+  rule live in `internal/scanmeaning` (`strategy.go`), which imports neither tool. The writer (`analysispacks.SelectStrategy`)
+  and both readers call `scanmeaning.SelectStrategy`. The table decides a saved value, so it has this one owner and no copy.
+- Titles and patterns stay in `analysispacks`.
 - `agent/internal/codescan/strategies.json` holds ID, title and pattern. It is embedded in `remediate`.
 - `go test ./scan/internal/analysispacks -run TestStrategyCatalogFiles -update` writes it. Without `-update` the same test
   fails when the file differs from the Go catalog. [02](02-strategy-cards.md) adds its index file to this test.
-- The scanner's structural checks live in `analysis` beside the other finding checks and need no catalog.
+- The scanner's checks live in `analysis` beside the other finding checks. They need the table, not the catalog of titles
+  and patterns.
+- `TestSelectorsMatchSpecification` and `TestSelectorOverlayFails` hold the table to 4.2 in `internal/scanmeaning`.
+  One table of 13 saved records, `internal/scanmeaning/testdata/strategy-verdicts.json`, gives the verdict of both readers:
+  `TestStrategyBasisFitsTheTable` in `scan/internal/analysis` and `TestSavedStrategyFitsTheTable` in `agent/internal/codescan`.
 
 ### 4.6 Presentation and packet
 
@@ -257,7 +278,7 @@ All four applications were used in development, so this shows that selection wor
 
 ## 5. Scope
 
-**Allowed directories:** `scan/internal/analysispacks/`, `scan/internal/judge/` (tests only), `scan/internal/report/`,
+**Allowed directories:** `internal/scanmeaning/`, `scan/internal/analysispacks/`, `scan/internal/judge/` (tests only), `scan/internal/report/`,
 `scan/internal/analysis/`, `scan/cli/` (tests), `agent/internal/codescan/`, `agent/cli/`, `docs/scan/`, `docs/agent/`. One
 draft pull request.
 
@@ -276,6 +297,7 @@ selectors, agent triage scope.
 - **D-5. Three scanner codes beside the answers.** *Why:* without them a response that leaks credentials would be told to
   limit records. *Rejected:* reading finding types or contract IDs.
 - **D-6. Accept unknown IDs.** *Why:* rejecting them would make a whole report unreadable after a catalog addition.
+  Kept on 2026-12-20: the readers compare basis and `matched` with the table, not the IDs.
 
 ## 7. Acceptance criteria
 
@@ -284,9 +306,9 @@ selectors, agent triage scope.
 | AC-1 | For every registered kind with a policy and every protocol chosen per record, each combination of registered choices that the policy makes `confirmed_vulnerability` or `poor_practice` gets a non-null primary. A combination whose basis is `kind` fails unless the test lists it with a one-line reason; today these are confirmations that do not read the selecting answer, such as a code sandbox advisory, a redirect prefix test and a cited path witness. The test lists each kind and protocol it ran and fails when one has no confirming combination | `TestEveryConfirmedAnswerHasOneStrategy` in `scan/internal/judge` |
 | AC-2 | Each practice rule (SQL and NoSQL query text, XSS raw output, two logging rules, upload type) gets its strategy with `practice_rule`, with no judgment and with an answer that says protected | `TestPracticeRuleStrategy` in `scan/internal/report` |
 | AC-3 | Every kind, question and answer in a selector is registered in some protocol. Orders are unique within a kind. No text names a language, framework, package or driver from the list in the test | `TestStrategyCatalogWellFormed` |
-| AC-4 | Every row of 4.2, the five rules of 4.3, a name finding without `bind-values`, and a contract SQL finding with both | `TestSelectStrategy` |
+| AC-4 | Every row of 4.2, the five rules of 4.3, a name finding without `bind-values`, and a contract SQL finding with both | `TestSelectStrategy` in `scan/internal/analysispacks` and in `internal/scanmeaning`, `TestSelectorsMatchSpecification`, `TestWriterUsesTheSharedSelection` |
 | AC-5 | Synthetic JavaScript, Python and PHP findings with the same kind and answers get the same strategy through the real scanner with a local stub judge | `TestStrategyIsLanguageNeutral` in `scan/cli` |
-| AC-6 | Both readers accept new and old reports and an unknown ID, and reject each malformed case of 4.4 | `TestSavedStrategy` in both modules |
+| AC-6 | Both readers accept new and old reports and an unknown ID, and reject each malformed case of 4.4 | `TestSavedStrategy` in both modules; for basis and `matched` the two table tests of 4.5 |
 | AC-7 | `strategies.json` equals the Go catalog | `TestStrategyCatalogFiles` |
 | AC-8 | Request bytes, IDs, statuses and recommendation text are unchanged on the architecture baseline fixtures | `TestArchitectureBaseline`, request-byte test |
 | AC-9 | The packet carries the strategy and card paths, null for an older report, and validates against its schema. `scan-inspect` goldens are unchanged | `TestScanPacketStrategy` |
@@ -414,3 +436,9 @@ None. The strategy list in 4.2 is a lead default that the owner may revise.
   `remove-dynamic-code` in the lab 11 of 12 (3 of 3 not seen before). It **passed**. DVWA has no unsampled finding of the
   corrected strategy, so the repeat added lab findings. The sentences of the second fix round came later. They were
   reviewed and not checked blind again.
+- 2026-12-20 · The readers check the basis against the table (issue 350, follow-up to slice E). Before, a reader accepted
+  `kind` or `fact` with an empty `matched` beside any judged status, a `matched` answer that the primary selector does not
+  name, and `practice_rule` without the answer that selected. 4.3 names the one function, 4.4 the added refusals, 4.5 the new
+  owner: the selector table and the selection moved from `analysispacks` to `internal/scanmeaning`, with the two tests that
+  hold the table to 4.2. No saved byte, request, ID or status changes: the new check accepts all 175 choices of the 22
+  tracked reports of this version, and the design check found no differing choice among 53,746 of the comparison runs. D-6 stays. A build with another table refuses the other build's reports where they differ.

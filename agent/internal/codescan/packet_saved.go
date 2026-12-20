@@ -248,5 +248,6 @@ var errSavedAnswer = errors.New("invalid_schema: a saved check answer differs fr
 // savedOutcome is the outcome of a saved status. A packet holds no record
 // type; the reader of a report requires the one that belongs to the status.
 func savedOutcome(status string) scanmeaning.Outcome {
-	return scanmeaning.OutcomeOf(recordTypeOf(status), status)
+	o, _, _ := scanmeaning.FinalStatus(status)
+	return o
 }

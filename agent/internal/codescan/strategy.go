@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"errors"
 	"slices"
+
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 )
 
 // strategies.json is written from the scanner's Go catalog by
@@ -83,7 +85,7 @@ func validStrategyID(id string) bool {
 }
 
 func strategyEstablished(status string) bool {
-	return oneOf(status, "confirmed_vulnerability", "poor_practice")
+	return scanmeaning.RepairStatus(status)
 }
 
 // validSavedStrategy checks a finding's saved strategy against its final
@@ -105,7 +107,8 @@ func validSavedStrategy(s *savedStrategy, status string, a assessment) bool {
 			return false
 		}
 	}
-	noRepair := oneOf(status, "protected_for_claim", "not_applicable")
+	outcome, _, ok := scanmeaning.FinalStatus(status)
+	noRepair := ok && !outcome.Active()
 	if s.Primary == nil {
 		reason := "no_strategy_for_kind"
 		if noRepair {
@@ -127,7 +130,7 @@ func validSavedStrategy(s *savedStrategy, status string, a assessment) bool {
 	case "fact", "kind":
 		return len(s.Matched) == 0
 	case "practice_rule":
-		return status == "poor_practice"
+		return oneOf(status, "poor_practice", "confirmed_data_exposure")
 	}
 	return false
 }

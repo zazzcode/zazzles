@@ -9,6 +9,7 @@ import (
 	"slices"
 
 	"github.com/zazzcode/zazzles/internal/reportversion"
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 )
 
 // Run reads and validates an intake request before publishing its response.
@@ -403,14 +404,14 @@ func project(r report, i reportIndex, m *manifest, findingsSHA string, b *budget
 		if len(u.Gaps) > 0 {
 			count.UsesWithGaps++
 		}
-		switch f.Status {
-		case "confirmed_vulnerability", "poor_practice":
+		switch o := scanmeaning.OutcomeOf(f.RecordType, f.Status); {
+		case o.Repair():
 			item.Action = "repair"
 			count.Repair++
-		case "protected_for_claim":
+		case o == scanmeaning.OutcomeProtected:
 			item.Action = "preserve"
 			count.Preserve++
-		case "not_applicable":
+		case o == scanmeaning.OutcomeNotApplicable:
 			item.Action = "context"
 			count.Context++
 		default:

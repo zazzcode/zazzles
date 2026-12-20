@@ -54,7 +54,7 @@ type savedAnswerDetail struct {
 // profile additionally proves the cited chain and its claim partition.
 func validateNativeAssessment(use scanUse, uses map[string]scanUse) error {
 	a := use.Assessment
-	if !validNativeAssessmentState(a.Status) || a.FindingStatus != "" && !validStatus(a.FindingStatus) {
+	if !validNativeAssessmentState(a.Status) || a.FindingStatus != "" && !validAssessmentStatus(a.FindingStatus) {
 		return referenceError("invalid saved assessment status")
 	}
 	if a.DeduplicatedFrom != "" && !validAssessmentOrigin(use, uses[a.DeduplicatedFrom]) {
@@ -82,7 +82,7 @@ func validateNativeAssessment(use scanUse, uses map[string]scanUse) error {
 	}
 	for _, group := range a.PathGroups {
 		if group.Group < 0 || group.Key == "" || group.RequestBytes < 0 || !validNativeAssessmentState(group.Status) ||
-			group.FindingStatus != "" && !validStatus(group.FindingStatus) ||
+			group.FindingStatus != "" && !validAssessmentStatus(group.FindingStatus) ||
 			!validAssessmentPaths(group, len(use.Dependencies)) {
 			return referenceError("invalid assessment path group")
 		}

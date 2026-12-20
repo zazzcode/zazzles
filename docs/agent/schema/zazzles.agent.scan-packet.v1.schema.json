@@ -133,7 +133,7 @@
       "properties": {
         "primary": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/strategyID"}]},
         "also": {"type": "array", "items": {"$ref": "#/$defs/strategyID"}, "maxItems": 2, "uniqueItems": true},
-        "established": {"type": "boolean", "description": "True for confirmed_vulnerability and poor_practice. Otherwise the strategy is the pattern to check, not an established defect."},
+        "established": {"type": "boolean", "description": "True for confirmed_vulnerability, confirmed_data_exposure and poor_practice. Otherwise the strategy is the pattern to check, not an established defect."},
         "basis": {"enum": [null, "answer", "fact", "kind", "practice_rule"]},
         "matched": {"type": "object", "additionalProperties": {"type": "string"}, "description": "The saved answers the selecting rule named. Their confidence is in model_answers under the same question."},
         "reason": {"enum": [null, "no_repair_for_status", "no_strategy_for_kind"]},

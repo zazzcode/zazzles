@@ -199,6 +199,7 @@
     "status": {
       "enum": [
         "confirmed_vulnerability",
+        "confirmed_data_exposure",
         "poor_practice",
         "needs_review",
         "needs_evidence",
@@ -468,6 +469,7 @@
           "additionalProperties": false,
           "properties": {
             "confirmed_vulnerability": {"type": "integer", "minimum": 0},
+            "confirmed_data_exposure": {"type": "integer", "minimum": 0},
             "poor_practice": {"type": "integer", "minimum": 0},
             "needs_review": {"type": "integer", "minimum": 0},
             "needs_evidence": {"type": "integer", "minimum": 0},

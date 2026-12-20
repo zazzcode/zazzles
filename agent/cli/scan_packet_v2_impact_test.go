@@ -96,6 +96,76 @@ func TestPacketV2Impact(t *testing.T) {
 	}
 }
 
+// TestPacketV2Exposure is 350.7 for the Agent: one operation, an entry with an
+// exposure and a poor practice and an entry with a vulnerability, beside
+// Review callers. The intake, the index and the packet agree by unit, also
+// when the packet cuts the list of callers.
+func TestPacketV2Exposure(t *testing.T) {
+	shared := builtFunction{"shared", 10, 20}
+	exposure := builtRecord{line: 12, like: likePoor, change: exposed}
+	for _, reviews := range []int{0, 298} {
+		entries := append([][]builtRecord{{exposure, {line: 12, like: likePoor}}, {{line: 12, like: likeConfirmed}}},
+			repeatRecords(reviews, builtRecord{line: 12, like: likeReview})...)
+		report := buildReport(t, []builtFunction{shared}, entries)
+		dir := writeScanPair(t, scanJSON(t, report), nil)
+		counts := runScanInspect(t, intakeRequest(dir), 0)["counts"].(map[string]any)
+		saved := map[string]int{"confirmed_vulnerability": 1, "confirmed_data_exposure": 1, "poor_practice": 1}
+		outcomes := map[string]int{"vulnerable": 1, "exposed": 1}
+		if reviews > 0 {
+			saved["needs_review"], outcomes["review"] = reviews, reviews
+		}
+		if counts["repair"] != 3.0 || counts["investigate"] != float64(reviews) || !maps.Equal(outcomesOf(counts["findings_by_status"]), saved) {
+			t.Errorf("%d reviews: the intake counts %v", reviews, counts)
+		}
+		// The index counts the one problem by its worst outcome.
+		line := tableRows(runScanIndex(t, indexRequestOf(intakeRequest(dir), "card"), 0), "lines")[0]
+		if line["worst"] != "vulnerable" || line["vulnerable"] != 1.0 || line["exposed"] != 0.0 || line["poor_practice"] != 0.0 || line["review"] != 0.0 {
+			t.Errorf("%d reviews: the index line is %v", reviews, line)
+		}
+		// The packet counts entries by each entry's own worst outcome.
+		doc := askPacketV2(t, dir, "work_ids", workAt(t, dir, report, 12)[0])
+		card := tableRows(doc, "cards")[0]
+		if !maps.Equal(outcomesOf(card["outcomes"]), outcomes) || card["entries_total"] != float64(2+reviews) || (card["entries_omitted"] != 0.0) != (reviews > 0) {
+			t.Errorf("%d reviews: the card has the outcomes %v, %v entries, %v omitted", reviews, card["outcomes"], card["entries_total"], card["entries_omitted"])
+		}
+		if problem := card["problems"].([]any)[0].(map[string]any); problem["worst"] != "vulnerable" || problem["records"] != float64(3+reviews) {
+			t.Errorf("%d reviews: the problem is %v", reviews, problem)
+		}
+	}
+
+	// Alone, an exposure is its own worst outcome and an item to repair.
+	report := buildReport(t, []builtFunction{shared}, [][]builtRecord{{exposure}, {exposure}})
+	dir := writeScanPair(t, scanJSON(t, report), nil)
+	line := tableRows(runScanIndex(t, indexRequestOf(intakeRequest(dir), "card"), 0), "lines")[0]
+	doc := askPacketV2(t, dir, "card_ids", shared.cardID())
+	row := tableRows(doc, "repair_order")[0]
+	if line["worst"] != "exposed" || line["exposed"] != 1.0 || line["vulnerable"] != 0.0 || line["entries_active"] != 2.0 ||
+		row["worst"] != "exposed" || row["entries_active"] != 2.0 || !maps.Equal(outcomesOf(tableRows(doc, "cards")[0]["outcomes"]), map[string]int{"exposed": 2}) {
+		t.Errorf("exposures alone give the line %v and the row %v", line, row)
+	}
+
+	// On equal reach a vulnerability and an exposure tie, so the item ID
+	// decides, and both come before a poor practice.
+	first, second, third := builtFunction{"first", 10, 20}, builtFunction{"second", 30, 40}, builtFunction{"third", 50, 60}
+	for _, swap := range []bool{false, true} {
+		a, b := builtRecord{line: 32, like: likePoor, change: exposed}, builtRecord{line: 52, like: likeConfirmed}
+		if swap {
+			a.line, b.line = b.line, a.line
+		}
+		report := buildReport(t, []builtFunction{first, second, third}, repeatRecords(2, builtRecord{line: 12, like: likePoor}, a, b))
+		dir := writeScanPair(t, scanJSON(t, report), nil)
+		var ids []string
+		for _, line := range tableRows(runScanIndex(t, indexRequestOf(intakeRequest(dir), "card"), 0), "lines") {
+			ids = append(ids, line["id"].(string))
+		}
+		tied := []string{second.cardID(), third.cardID()}
+		slices.Sort(tied)
+		if !slices.Equal(ids, append(tied, first.cardID())) {
+			t.Errorf("swapped %v: the cards stand in the order %v", swap, ids)
+		}
+	}
+}
+
 // TestPacketV2RepairList is 05.12: the three kinds with their nulls, in
 // repair order, each work ID once, for every saved capture.
 func TestPacketV2RepairList(t *testing.T) {
@@ -112,11 +182,11 @@ func TestPacketV2RepairList(t *testing.T) {
 			}
 			return -1
 		}
-		outcomes := []string{"vulnerable", "poor_practice", "review", "protected", "not_applicable"}
+		urgency := map[string]int{"vulnerable": 0, "exposed": 0, "poor_practice": 1, "review": 2, "protected": 3, "not_applicable": 4}
 		compare := func(a, b map[string]any) int {
 			return cmp.Or(rank[a["kind"].(string)]-rank[b["kind"].(string)], cmp.Compare(active(b, "entries_active"), active(a, "entries_active")),
 				cmp.Compare(active(b, "entries_total"), active(a, "entries_total")),
-				slices.Index(outcomes, a["worst"].(string))-slices.Index(outcomes, b["worst"].(string)), cmp.Compare(a["id"].(string), b["id"].(string)))
+				urgency[a["worst"].(string)]-urgency[b["worst"].(string)], cmp.Compare(a["id"].(string), b["id"].(string)))
 		}
 		if !slices.IsSortedFunc(rows, compare) {
 			t.Errorf("%s: repair_order is not in repair order", name)

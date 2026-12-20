@@ -13,8 +13,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"iter"
-	"maps"
 	"slices"
 	"strings"
 
@@ -269,12 +267,15 @@ type HomeNote struct {
 // (scanmeaning.RankRepairHomes): a setting group, a card, or an entry with
 // problems of its own. Impact is impact_entries, nil when the item asks for
 // no repair or its reach is not recorded; Total is the entries behind it,
-// nil when not recorded.
+// nil when not recorded. Affected are the entries the impact counts
+// (scanmeaning.Affects) and Others the further entries behind the item,
+// both in the order of the item's entries and both empty without an impact.
 type RankedHome struct {
-	Kind, ID      string
-	Rank          int
-	Worst         Outcome
-	Impact, Total *int
+	Kind, ID         string
+	Rank             int
+	Worst            Outcome
+	Impact, Total    *int
+	Affected, Others []string
 }
 
 // Homes is the index of one report: the home of each record, its problems,
@@ -777,20 +778,42 @@ func operationIndex(ops []Operation, p *Problem) int {
 // home and of the pages it owns.
 func rankHomes(h *Homes) error {
 	var items []RankedHome
-	add := func(kind, id string, worst Outcome, total *int, entryWorst iter.Seq[Outcome]) {
-		it := RankedHome{Kind: kind, ID: id, Worst: worst, Total: total}
-		if n, ok := scanmeaning.ImpactEntries(worst, total != nil, entryWorst); ok {
+	// add ranks one item. entries are the entries behind it (not recorded
+	// when known is false) and own gives each its worst outcome there.
+	add := func(kind, id string, worst Outcome, entries []string, known bool, own func(entry string) (Outcome, bool)) error {
+		it := RankedHome{Kind: kind, ID: id, Worst: worst}
+		if !known {
+			items = append(items, it)
+			return nil
+		}
+		total := len(entries)
+		it.Total = &total
+		outcomes := make([]Outcome, len(entries))
+		for n, entry := range entries {
+			o, ok := own(entry)
+			if !ok {
+				return errors.New("an entry behind a " + kind + " has no outcome there")
+			}
+			outcomes[n] = o
+		}
+		if n, ok := scanmeaning.ImpactEntries(worst, true, slices.Values(outcomes)); ok {
 			it.Impact = &n
+			for k, entry := range entries {
+				if scanmeaning.Affects(worst, outcomes[k]) {
+					it.Affected = append(it.Affected, entry)
+				} else {
+					it.Others = append(it.Others, entry)
+				}
+			}
 		}
 		items = append(items, it)
+		return nil
 	}
-	count := func(n int) *int { return &n }
 	for _, g := range h.Settings {
-		var total *int
-		if g.MembersKnown {
-			total = count(len(g.Members))
+		// A setting holds for all of its members alike.
+		if err := add(scanmeaning.HomeSetting, g.Key, g.Worst, g.Members, g.MembersKnown, func(string) (Outcome, bool) { return g.Worst, true }); err != nil {
+			return err
 		}
-		add(scanmeaning.HomeSetting, g.Key, g.Worst, total, repeated(g.Worst, len(g.Members)))
 	}
 	for _, c := range h.Cards {
 		worst := map[string]Outcome{}
@@ -802,7 +825,9 @@ func rankHomes(h *Homes) error {
 				worst[caller.EntryID] = caller.Worst
 			}
 		}
-		add(scanmeaning.HomeCard, c.ID, c.Worst, count(len(c.Entries)), maps.Values(worst))
+		if err := add(scanmeaning.HomeCard, c.ID, c.Worst, c.Entries, true, func(entry string) (Outcome, bool) { o, ok := worst[entry]; return o, ok }); err != nil {
+			return err
+		}
 	}
 	own := map[string]Outcome{}
 	for _, p := range h.Problems {
@@ -815,7 +840,9 @@ func rankHomes(h *Homes) error {
 		}
 	}
 	for id, worst := range own {
-		add(scanmeaning.HomeRoute, id, worst, count(1), repeated(worst, 1))
+		if err := add(scanmeaning.HomeRoute, id, worst, []string{id}, true, func(string) (Outcome, bool) { return worst, true }); err != nil {
+			return err
+		}
 	}
 	homes := make([]scanmeaning.RepairHome, len(items))
 	for n, it := range items {
@@ -852,19 +879,6 @@ func rankHomes(h *Homes) error {
 		}
 	}
 	return nil
-}
-
-// repeated gives one outcome n times: the members of a setting group or
-// the one entry of an entry's own problems, which all share the worst
-// outcome of their item.
-func repeated(o Outcome, n int) iter.Seq[Outcome] {
-	return func(yield func(Outcome) bool) {
-		for range n {
-			if !yield(o) {
-				return
-			}
-		}
-	}
 }
 
 // settingMembers lists the entries a setting group holds for: the members of

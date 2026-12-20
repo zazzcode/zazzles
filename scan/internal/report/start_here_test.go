@@ -108,6 +108,19 @@ func impactCases() []struct {
 	}
 	unknown.SharedCode = analysis.SharedCode(unknown)
 
+	// The same setting with nothing else to repair: it leads, and the link
+	// says that its reach is not recorded.
+	alone := impactReport(2)
+	impactRecord(alone, "r00", "config/app.yml", 1, "", "poor_practice")
+	a := &alone.Uses[len(alone.Uses)-1]
+	a.Kind, a.Configuration = "configuration_candidate", &analysis.ConfigurationFacts{Check: "debug_enabled", Scope: "project"}
+	a.SettingScope = &analysis.SettingScope{Kind: analysis.SettingApplication, ApplicationID: "unlisted"}
+	alone.Findings[len(alone.Findings)-1].TypeIDs = []string{"insecure-configuration"}
+	for _, id := range routeIDs(0, 2) {
+		impactRecord(alone, id, "lib/wide.js", 3, "", "needs_review")
+	}
+	alone.SharedCode = analysis.SharedCode(alone)
+
 	// One Exposed caller and ten Protected callers of one place, and two
 	// Vulnerable callers of another: impact 2 wins the tie of priority.
 	one := impactReport(13, "b1")
@@ -159,6 +172,7 @@ func impactCases() []struct {
 		{"same function", sameFunction, scanmeaning.HomeCard, "", 9, "Repair 1 · 2 Vulnerable · 9 affected routes · shared() at lib/shared.js:5, 9"},
 		{"mixed", mixed, scanmeaning.HomeCard, "", 2, "Repair 1 · 1 Vulnerable · 2 affected routes · shared() at lib/shared.js:5"},
 		{"unknown reach", unknown, scanmeaning.HomeRoute, "r01", 1, "Repair 1 · 1 Poor practice · 1 affected route · GET /r01"},
+		{"unknown reach alone", alone, scanmeaning.HomeSetting, "", -1, "Repair 1 · 1 Poor practice · reach not recorded · App-wide settings · application not identified"},
 		// A browser caller is an entry, not a route.
 		{"one affected", one, scanmeaning.HomeCard, "", 2, "Repair 1 · 1 Vulnerable · 2 affected entries · run(lib/two.js) at lib/two.js:4"},
 		{"review only", review, scanmeaning.HomeCard, "", -1, "Investigate · rank 1 · 1 Review · run(lib/wide.js) at lib/wide.js:3"},
@@ -216,6 +230,17 @@ func TestStartHereImpact(t *testing.T) {
 			if !strings.Contains(text.String(), "\nstart here: "+tc.words+"\n") {
 				t.Errorf("the text does not start with %q", tc.words)
 			}
+			// Text says the impact of rank 1: its number, "unknown" for a
+			// repair whose reach is not recorded, "none" without repair work.
+			impact := "none"
+			if tc.impact >= 0 {
+				impact = fmt.Sprint(tc.impact)
+			} else if strings.HasPrefix(tc.words, "Repair ") {
+				impact = "unknown"
+			}
+			if want := " rank=1 impact=" + impact + "\n"; strings.Count(text.String(), want) != 1 {
+				t.Errorf("the text does not say %q once", want)
+			}
 			// The row of rank 1 carries its rank and impact.
 			row := regexp.MustCompile(` id="` + regexp.QuoteMeta(anchor) + `"[^>]*>`).FindString(page.String())
 			if !strings.Contains(row, ` data-repair-rank="1"`) || (first.Impact != nil) != strings.Contains(row, fmt.Sprintf(` data-impact-entries="%d"`, tc.impact)) {
@@ -235,6 +260,7 @@ func TestRepairImpactOrder(t *testing.T) {
 		"same function":       {"card · 9"},
 		"mixed":               {"card · 2"},
 		"unknown reach":       {"route r01 · 1", "setting · null", "card · null"},
+		"unknown reach alone": {"setting · null", "card · null"},
 		"one affected":        {"card · 2", "card · 1"},
 		"review only":         {"card · null", "route r00 · null"},
 		"wider card":          {"card · 3", "setting · 2"},
@@ -266,8 +292,8 @@ func TestRepairImpactOrder(t *testing.T) {
 	}
 	// One affected entry of eleven callers: the card names the ten others to
 	// verify.
-	h, _ := analysis.BuildHomes(impactCases()[5].r)
-	r := impactCases()[5].r
+	h, _ := analysis.BuildHomes(impactCases()[6].r)
+	r := impactCases()[6].r
 	if got := newHomeWords(r, h).startWords(&h.Repair[1]); got != "Repair 2 · 1 Exposed · 1 affected route · 10 additional routes to verify · run(lib/one.js) at lib/one.js:4" {
 		t.Errorf("the card of one affected entry: %q", got)
 	}

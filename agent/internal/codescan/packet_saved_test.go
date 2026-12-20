@@ -199,29 +199,32 @@ func equalInt(a, b *int) bool {
 }
 
 // TestWriterImpactBounds is the writer's side of the validation boundary:
-// an item whose impact breaks the bound is refused before any response.
+// the step that ranks the items of a capture, which every response passes,
+// refuses an item whose impact breaks the bound.
 func TestWriterImpactBounds(t *testing.T) {
-	c, prose := loadTestCapture(t, readTestFile(t, cardCaptureRoot, cardRule, "cards", "findings.json"))
-	h := mustHomeIndex(t, c, prose)
-	for n := range h.repair {
-		it := h.repair[n]
-		if err := it.checkImpact(); err != nil {
-			t.Fatalf("item %s %s: %v", it.kind, it.id, err)
+	for _, findings := range [][]byte{readTestFile(t, cardCaptureRoot, cardRule, "cards", "findings.json"), readTestFile(t, settingCaptureRoot, repairCapture)} {
+		c, prose := loadTestCapture(t, findings)
+		h := mustHomeIndex(t, c, prose)
+		if err := h.rank(); err != nil {
+			t.Fatal(err)
 		}
-		active, total := it.reach()
-		for _, v := range []int{0, -1, 1 + max(len(it.entries), it.active)} {
-			bad := it
-			bad.impact = &v
-			if bad.checkImpact() == nil {
-				t.Errorf("item %s %s (worst %s, %v of %v entries) takes the impact %d", it.kind, it.id, it.worst.Key(), active, total, v)
+		for n := range h.repair {
+			it := h.repair[n]
+			active, total := it.reach()
+			bad := []*int{nil}
+			for _, v := range []int{0, -1, 1 + max(len(it.entries), it.active)} {
+				bad = append(bad, &v)
 			}
-		}
-		if it.impact != nil {
-			bad := it
-			bad.impact = nil
-			if bad.checkImpact() == nil {
-				t.Errorf("repair item %s %s takes a null impact", it.kind, it.id)
+			if it.impact == nil {
+				bad = bad[1:]
 			}
+			for _, v := range bad {
+				h.repair[n].impact = v
+				if err := h.rank(); err == nil || !strings.HasPrefix(err.Error(), "invalid_schema: ") {
+					t.Errorf("item %s %s (worst %s, %s of %s entries) is ranked with the impact %s: %v", it.kind, it.id, it.worst.Key(), impactWords(active), impactWords(total), impactWords(v), err)
+				}
+			}
+			h.repair[n].impact = it.impact
 		}
 	}
 }

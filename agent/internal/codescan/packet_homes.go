@@ -230,7 +230,7 @@ func rangelessSettings(c capture) map[int]string {
 }
 
 // collect builds the items from the problems and ranks them over the whole
-// report (scanmeaning.RankRepairHomes), before any selection or page.
+// report (rank), before any selection or page.
 func (h *homeIndex) collect(c capture) error {
 	applications := make(map[string][]string, len(c.report.Applications))
 	for _, a := range c.report.Applications {
@@ -266,10 +266,19 @@ func (h *homeIndex) collect(c capture) error {
 		it.records = append(it.records, h.problems[p].records...)
 		it.worst = scanmeaning.Worst(it.worst, h.problems[p].worst)
 	}
+	for n := range h.repair {
+		h.finish(&h.repair[n])
+	}
+	return h.rank()
+}
+
+// rank checks the impact of every item against its bound, ranks the items
+// over the whole report and puts them in that order. No response is
+// written from an item that breaks the bound.
+func (h *homeIndex) rank() error {
 	homes := make([]scanmeaning.RepairHome, len(h.repair))
 	for n := range h.repair {
 		it := &h.repair[n]
-		h.finish(it)
 		homes[n] = scanmeaning.RepairHome{Kind: it.kind, ID: it.id, Worst: it.worst, ImpactKnown: it.impact != nil}
 		if it.impact != nil {
 			homes[n].Impact = *it.impact

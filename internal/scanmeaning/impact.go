@@ -69,11 +69,18 @@ func ImpactEntries(worst Outcome, reachKnown bool, entryWorst iter.Seq[Outcome])
 	}
 	n := 0
 	for o := range entryWorst {
-		if o.Priority() == worst.Priority() {
+		if Affects(worst, o) {
 			n++
 		}
 	}
 	return n, n > 0
+}
+
+// Affects reports whether the impact of an item with the given worst
+// outcome counts an entry whose own worst outcome there is entry. It is the
+// one rule of ImpactEntries, for a reader that names the counted entries.
+func Affects(worst, entry Outcome) bool {
+	return worst.Repair() && entry.Priority() == worst.Priority()
 }
 
 // CompareRepairHomes is the one order of repair work. Repairs come first:

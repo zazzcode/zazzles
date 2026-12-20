@@ -271,6 +271,16 @@ func TestHomePartition(t *testing.T) {
 	}
 }
 
+// TestRankedEntryOutcome: an entry listed behind a card that is no caller of
+// its problems has no outcome there. It is an error, never counted as
+// affected by the zero outcome, which is Confirmed.
+func TestRankedEntryOutcome(t *testing.T) {
+	h := &Homes{Cards: []Card{{ID: "card", Entries: []string{"ghost"}, Worst: OutcomeConfirmed}}}
+	if err := rankHomes(h); err == nil || err.Error() != "an entry behind a card has no outcome there" {
+		t.Fatalf("an entry without an outcome at its card gives %v, %+v", err, h.Repair)
+	}
+}
+
 // TestHomeStart: "Start here" is the item of repair rank 1 across the
 // settings, the shared code and the entries: the highest priority, then the
 // most affected entries, then setting, card and entry; the problems of an
@@ -291,7 +301,8 @@ func TestHomeStart(t *testing.T) {
 			r = shuffled(x.r, seed)
 		}
 		h := buildHomes(t, r)
-		if f := h.First(); f == nil || *f != (RankedHome{Kind: scanmeaning.HomeRoute, ID: "r03", Rank: 1, Worst: OutcomeConfirmed, Impact: f.Impact, Total: f.Total}) || *f.Impact != 1 {
+		if f := h.First(); f == nil || f.Kind != scanmeaning.HomeRoute || f.ID != "r03" || f.Rank != 1 || f.Worst != OutcomeConfirmed || *f.Impact != 1 ||
+			!slices.Equal(f.Affected, []string{"r03"}) || len(f.Others) != 0 {
 			t.Fatalf("seed %d: the Confirmed entry does not lead before a broader Poor practice setting: %+v", seed, f)
 		}
 	}
@@ -304,9 +315,13 @@ func TestHomeStart(t *testing.T) {
 	h := buildHomes(t, x.r)
 	var order []string
 	for _, it := range h.Repair {
-		order = append(order, fmt.Sprintf("%s %d %d", it.Kind, it.Rank, *it.Impact))
+		order = append(order, fmt.Sprintf("%s %d %d %v %v", it.Kind, it.Rank, *it.Impact, it.Affected, it.Others))
+		// The entries that are named are the entries that are counted.
+		if len(it.Affected) != *it.Impact || len(it.Affected)+len(it.Others) != *it.Total {
+			t.Errorf("%s: impact %d of %d, affected %v, others %v", it.Kind, *it.Impact, *it.Total, it.Affected, it.Others)
+		}
 	}
-	if !slices.Equal(order[:3], []string{"setting 1 4", "card 2 2", "route 3 1"}) {
+	if !slices.Equal(order[:3], []string{"setting 1 4 [r00 r01 r02 r03] []", "card 2 2 [r00 r01] [r02 r03]", "route 3 1 [r03] []"}) {
 		t.Fatalf("items of the same outcome are in the order %q", order)
 	}
 	// Two Review items: the card leads the entry.
@@ -315,8 +330,8 @@ func TestHomeStart(t *testing.T) {
 	y.add("r00", op{"lib/wide.js", 1, 0, 10, ""}, "sql-injection", "needs_review")
 	y.add("r01", op{"lib/wide.js", 1, 0, 10, ""}, "sql-injection", "needs_review")
 	y.add("r01", op{"routes/r01.js", 7, 70, 80, ""}, "sql-injection", "needs_review")
-	if h := buildHomes(t, y.r); h.First() == nil || h.First().Kind != scanmeaning.HomeCard || h.First().Impact != nil {
-		t.Fatal("a Review card does not lead a Review entry, or has an impact")
+	if h := buildHomes(t, y.r); h.First() == nil || h.First().Kind != scanmeaning.HomeCard || h.First().Impact != nil || h.First().Affected != nil || h.First().Others != nil {
+		t.Fatal("a Review card does not lead a Review entry, or has an impact or affected entries")
 	}
 	// A problem at a page that includes its file belongs to the page's
 	// owner entry.

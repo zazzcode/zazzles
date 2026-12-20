@@ -110,6 +110,16 @@ func TestImpactEntries(t *testing.T) {
 		if n != tc.want || ok != tc.ok {
 			t.Errorf("%s: %d %v, want %d %v", tc.name, n, ok, tc.want, tc.ok)
 		}
+		// Affects is the rule of the count, entry by entry.
+		affected := 0
+		for _, o := range tc.entries {
+			if Affects(tc.worst, o) {
+				affected++
+			}
+		}
+		if tc.known && affected != tc.want {
+			t.Errorf("%s: Affects names %d entries, the impact is %d", tc.name, affected, tc.want)
+		}
 	}
 }
 

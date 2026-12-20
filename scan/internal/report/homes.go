@@ -260,38 +260,27 @@ func (w *homeWords) startWords(it *analysis.RankedHome) string {
 	if scanmeaning.TierOf(it.Worst) != scanmeaning.TierRepair {
 		head = "Investigate · rank " + strconv.Itoa(it.Rank)
 	}
-	var counts analysis.OutcomeCounts
+	counts := map[analysis.Outcome]int{}
 	for _, p := range w.itemProblems(it) {
-		counts.Add(w.h.Problems[p].Worst)
+		counts[w.h.Problems[p].Worst]++
 	}
 	var parts []string
-	for _, c := range outcomeCounts(counts) {
-		if o := outcomeByKey(c.Key); c.N > 0 && o.Active() {
-			parts = append(parts, fmt.Sprintf("%d %s", c.N, c.Column))
+	for _, o := range scanmeaning.Outcomes() {
+		if n := counts[o]; n > 0 && o.Active() {
+			parts = append(parts, fmt.Sprintf("%d %s", n, o.Column()))
 		}
 	}
 	words := []string{head, strings.Join(parts, ", ")}
-	affected, others := w.affectedEntries(it)
 	switch {
 	case it.Impact != nil:
-		words = append(words, w.affectedWords(affected, "affected"))
-		if len(others) > 0 {
-			words = append(words, w.affectedWords(others, "additional")+" to verify")
+		words = append(words, w.affectedWords(it.Affected, "affected"))
+		if len(it.Others) > 0 {
+			words = append(words, w.affectedWords(it.Others, "additional")+" to verify")
 		}
 	case scanmeaning.TierOf(it.Worst) == scanmeaning.TierRepair:
 		words = append(words, "reach not recorded")
 	}
 	return strings.Join(append(words, w.itemPlace(it)), " · ")
-}
-
-// outcomeByKey is the outcome of a count key.
-func outcomeByKey(key string) analysis.Outcome {
-	for _, o := range scanmeaning.Outcomes() {
-		if o.Key() == key {
-			return o
-		}
-	}
-	return analysis.OutcomeNotApplicable
 }
 
 // itemProblems are the problems of a ranked item: of its setting group, its
@@ -307,39 +296,6 @@ func (w *homeWords) itemProblems(it *analysis.RankedHome) []int {
 		return e.Problems
 	}
 	return nil
-}
-
-// affectedEntries splits the entries behind a repair item: those its
-// impact counts, whose own worst outcome there has the item's priority, and
-// the others to verify. Both are empty when the reach is not recorded.
-func (w *homeWords) affectedEntries(it *analysis.RankedHome) (affected, others []string) {
-	switch it.Kind {
-	case scanmeaning.HomeSetting:
-		if g := w.h.SettingOf(it.ID); g.MembersKnown {
-			return g.Members, nil
-		}
-		return nil, nil
-	case scanmeaning.HomeCard:
-		c := w.h.CardOf(it.ID)
-		worst := map[string]analysis.Outcome{}
-		for _, p := range c.Problems {
-			for _, caller := range w.h.Problems[p].Callers {
-				if o, ok := worst[caller.EntryID]; ok {
-					caller.Worst = scanmeaning.Worst(o, caller.Worst)
-				}
-				worst[caller.EntryID] = caller.Worst
-			}
-		}
-		for _, id := range c.Entries {
-			if worst[id].Priority() == it.Worst.Priority() {
-				affected = append(affected, id)
-			} else {
-				others = append(others, id)
-			}
-		}
-		return affected, others
-	}
-	return []string{it.ID}, nil
 }
 
 // affectedWords counts entries with an adjective: "10 affected routes" when

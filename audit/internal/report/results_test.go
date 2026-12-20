@@ -65,3 +65,42 @@ func TestRefactorCreditRequiresSelectedMove(t *testing.T) {
 		t.Fatal("mismatched records became a plan")
 	}
 }
+
+func TestPackageReviewsAcrossProjects(t *testing.T) {
+	f := model.Findings{
+		Projects: []model.Project{{Dir: ".", Ecosystem: "npm"}, {Dir: "service", Ecosystem: "python"}},
+		CandidateReport: &model.CandidateOverview{Unresolved: []model.CandidateAssessmentSummary{
+			{Project: "service", Ecosystem: "python", Package: "unresolved", Version: "1", Status: "unknown"},
+		}},
+	}
+	for _, mixed := range []bool{false, true} {
+		d := &Digest{}
+		if mixed {
+			d.Header.Projects = []digest.ProjectHeader{{Dir: ".", Ecosystem: "npm", CopiesComputed: true, Candidates: "on"}}
+			f.CandidateReport.Groups = []model.CandidateGroupSummary{
+				{Project: ".", Ecosystem: "npm", Package: "already-projected"},
+				{Project: "service", Ecosystem: "python", Package: "proposed", Current: "1", Target: "2"},
+			}
+		}
+		p := newResults(f, d, nil)
+		if p.PackagePlan == nil || len(p.PackagePlan.Reviews) != 1 || p.PackagePlan.Reviews[0].Package != "unresolved" || p.Planned != mixed {
+			t.Errorf("lost unresolved assessment, mixed=%t", mixed)
+			continue
+		}
+		if mixed && (len(p.PackagePlan.Actions) != 1 || p.PackagePlan.Actions[0].Package != "proposed" || p.Covered != 0) {
+			t.Error("package action changed installation credit")
+		}
+		var page strings.Builder
+		if err := WriteHTMLEvidence(&page, f, "", d, nil); err != nil {
+			t.Fatal(err)
+		}
+		for _, want := range []string{`id="changes"`, `id="decisions"`, `data-record="review"`} {
+			if strings.Count(page.String(), want) != 1 {
+				t.Errorf("missing or duplicate %s", want)
+			}
+		}
+		if mixed && strings.Count(page.String(), `data-record="proposal"`) != 1 {
+			t.Error("mixed plan dropped package action")
+		}
+	}
+}

@@ -37,7 +37,7 @@ Use the [CycloneDX 1.7 JSON reference](https://cyclonedx.org/docs/1.7/json/) and
 The inventory writer uses the existing lock and pin readers and the captured Composer package
 lists. It runs inside the staged publication and never reads HTML or reclassifies a finding.
 The initial CLI test failed on the absent SBOM. The new tests cover deterministic output,
-production filtering, scoped package URLs, duplicate records, missing inventories, byte-identical
+production and development filtering, Composer branch versions, omitted records, scoped package URLs, duplicate records, missing inventories, byte-identical
 replay, offline regeneration and stale-file removal. Audit, Agent intake, control, comparison
 and CLI tests and Go vet passed. The seven example inventories passed the official
 [JSON Schema](https://github.com/CycloneDX/specification/blob/1.7/schema/bom-1.7.schema.json)

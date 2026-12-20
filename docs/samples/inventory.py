@@ -36,6 +36,16 @@ def render(folder, title, repo):
     audit = ('<a href="report.html">Open the separate Dependency Audit report</a>'
              if (folder / "report.html").is_file() else
              "No Dependency Audit findings or recommendations are published for this app.")
+    gaps = []
+    for prop in bom["metadata"]["properties"]:
+        value = prop["value"]
+        if prop["name"] != "zazzles:input" or " · captured · sha256 " in value:
+            continue
+        detail = escape(value.split(" · sha256 ")[0])
+        if "marker_unbound" in value:
+            detail += ". Audit could not determine whether every conditional requirement applies. Verify the Python environment and requested extras."
+        gaps.append(f"<li>{detail}</li>")
+    coverage = "<aside><strong>Coverage gap</strong><ul>" + "".join(gaps) + "</ul></aside>" if gaps else ""
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -73,7 +83,7 @@ td:last-child::before{{content:"Source "}}
 <nav><a href="../../index.html">← All sample reports</a><a href="sbom.cdx.json">CycloneDX JSON</a></nav>
 <h1>{escape(title)}</h1>
 <a href="https://github.com/{repo}">Project home</a> · <a href="https://github.com/{repo}/tree/{escape(revision)}">Revision {escape(revision[:7])}</a>
-<aside><strong>Inventory only.</strong> These versions come from saved inputs. They do not establish what is deployed or which components are affected. {audit}</aside>
+<aside><strong>Inventory only.</strong> These versions come from saved inputs. They do not establish what is deployed or which components are affected. {audit}</aside>{coverage}
 <h2 id="components">{len(components):,} components</h2>
 <p>Use your browser’s Find command to locate a package. A version can appear in more than one project or scope.</p>
 <table aria-labelledby="components">
@@ -99,6 +109,8 @@ def main():
         page = folder / "inventory.html"
         data = render(folder, title, repo).encode("utf-8")
         if args.check:
+            if b"marker_unbound" in (folder / "sbom.cdx.json").read_bytes() and b"Coverage gap" not in data:
+                raise SystemExit(f"Missing marker coverage for {title}")
             if page.read_bytes() != data or page.relative_to(root).as_posix() not in index:
                 raise SystemExit(f"Stale or unlinked inventory for {title}")
             if f'https://github.com/{repo}"' not in index:

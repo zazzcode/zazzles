@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
 func TestInventoryScopeAndIdentity(t *testing.T) {
@@ -80,6 +82,24 @@ func TestPythonInventoryCoverage(t *testing.T) {
 		}
 		if !strings.Contains(buf.String(), "plain@1.0") || strings.Contains(buf.String(), "partial") != tc.partial || strings.Contains(buf.String(), "marker_unbound") != tc.partial {
 			t.Errorf("wrong coverage for %q", tc.line)
+		}
+	}
+}
+
+func TestKnownInactiveExtrasAreNotInventoryGaps(t *testing.T) {
+	for _, data := range []struct{ source, contents string }{
+		{"requirements.txt", "plain==1.0\noptional[extra]==2.0 ; python_version >= '3.12'\n"},
+		{"Pipfile.lock", `{"_meta":{"pipfile-spec":6},"default":{"plain":{"version":"==1.0"},"optional":{"version":"==2.0","markers":"python_version >= '3.12'","extras":["extra"]}}}`},
+	} {
+		for _, v := range []string{"3.11.1", "3.12.1"} {
+			in := Input{Project: ".", Ecosystem: "python", Source: data.source, Scope: "prod", Markers: &model.PythonMarkers{Version: v}, Data: []byte(data.contents)}
+			var buf bytes.Buffer
+			if err := Write(&buf, "project", "", "all", []Input{in}); err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(buf.String(), "plain@1.0") || strings.Contains(buf.String(), "marker_unbound") != (v == "3.12.1") {
+				t.Errorf("wrong extras coverage for %s on %s", data.source, v)
+			}
 		}
 	}
 }

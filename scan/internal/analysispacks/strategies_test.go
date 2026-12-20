@@ -155,14 +155,11 @@ func TestStrategyCatalogWellFormed(t *testing.T) {
 			t.Errorf("%s: no selector names it", s.ID)
 		}
 	}
-	for kind, ids := range strategiesOf {
-		if _, explicit := kindDefaults[kind]; !explicit && len(ids) != 1 {
-			t.Errorf("%s: a kind without a default row names one strategy, got %v", kind, ids)
-		}
-	}
-	for kind, id := range kindDefaults {
-		if !strategiesOf[kind][id] {
-			t.Errorf("%s: default %s is not one of its strategies", kind, id)
+	// The kind defaults are held beside the table: scanmeaning's
+	// TestStrategyTable. Here each must be a strategy of the catalog.
+	for kind := range strategiesOf {
+		if _, ok := StrategyByID(KindDefaultStrategy(kind)); !ok {
+			t.Errorf("%s: its default is not in the catalog", kind)
 		}
 	}
 	for _, kind := range []string{"outbound_http_candidate", "xss_data_candidate", "account_creation_candidate"} {

@@ -408,13 +408,13 @@ func TestStrategyStatus(t *testing.T) {
 		primary, basis := "keep-secrets-out-of-output", analysis.StrategyBasisPracticeRule
 		choice := &analysis.StrategyChoice{Primary: &primary, Also: []string{}, Matched: map[string]string{}, Established: repair, Basis: &basis}
 		want := status == "poor_practice" || status == "confirmed_data_exposure"
-		if err := analysis.ValidateStrategy(choice, status, analysis.Assessment{}); (err == nil) != want {
+		if err := analysis.ValidateStrategy(choice, analysis.CandidateUse{Kind: "log_sink_candidate"}, status); (err == nil) != want {
 			t.Errorf("a practice rule beside %s: %v", status, err)
 		}
 		// When the assessment set the status, no rule did.
 		for _, said := range []string{"confirmed_vulnerability", "poor_practice", "needs_evidence"} {
 			set := scanmeaning.StatusFromAssessment(status, "completed", said, false)
-			if err := analysis.ValidateStrategy(choice, status, analysis.Assessment{Status: "completed", FindingStatus: said}); (err == nil) != (want && !set) {
+			if err := analysis.ValidateStrategy(choice, analysis.CandidateUse{Kind: "log_sink_candidate", Assessment: analysis.Assessment{Status: "completed", FindingStatus: said}}, status); (err == nil) != (want && !set) {
 				t.Errorf("a practice rule beside %s, judged %s: %v", status, said, err)
 			}
 		}
@@ -422,6 +422,9 @@ func TestStrategyStatus(t *testing.T) {
 	// The writer names a practice rule exactly when the status asks for a
 	// repair and the assessment did not set it. The reader holds both
 	// directions for each basis, and a blocking gap counts as it does there.
+	// Without a practice rule the basis is the one the selector table selects
+	// for a log record: its answer when the assessment completed, else its
+	// kind. The matched answers are the selected ones under every basis.
 	primary := "keep-secrets-out-of-output"
 	blocker := []analysis.Gap{{Kind: "evidence_missing"}}
 	answers := map[string]string{"log_exposure": "vulnerable"}
@@ -447,14 +450,15 @@ func TestStrategyStatus(t *testing.T) {
 	} {
 		for _, basis := range []string{analysis.StrategyBasisPracticeRule, analysis.StrategyBasisKind, analysis.StrategyBasisFact, analysis.StrategyBasisAnswer} {
 			choice := &analysis.StrategyChoice{Primary: &primary, Also: []string{}, Matched: map[string]string{}, Established: analysis.StrategyEstablished(tc.status), Basis: &basis}
-			if basis == analysis.StrategyBasisAnswer {
-				if tc.a.Status != "completed" {
-					continue
-				}
-				choice.Matched = answers
+			selected := analysis.StrategyBasisKind
+			if tc.a.Status == "completed" {
+				choice.Matched, selected = answers, analysis.StrategyBasisAnswer
 			}
-			want := tc.rule == (basis == analysis.StrategyBasisPracticeRule)
-			if err := analysis.ValidateStrategy(choice, tc.status, tc.a); (err == nil) != want {
+			want := basis == selected
+			if tc.rule {
+				want = basis == analysis.StrategyBasisPracticeRule
+			}
+			if err := analysis.ValidateStrategy(choice, analysis.CandidateUse{Kind: "log_sink_candidate", Assessment: tc.a}, tc.status); (err == nil) != want {
 				t.Errorf("%s, basis %s: %v, want accepted %v", tc.name, basis, err, want)
 			}
 		}

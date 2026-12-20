@@ -139,13 +139,13 @@ func TestExposureStatusTables(t *testing.T) {
 		}
 		primary, basis := "keep-secrets-out-of-output", "practice_rule"
 		choice := &savedStrategy{Primary: &primary, Also: []string{}, Matched: map[string]string{}, Established: repair, Basis: &basis}
-		if want := status == "poor_practice" || status == "confirmed_data_exposure"; validSavedStrategy(choice, status, assessment{}) != want {
+		if want := status == "poor_practice" || status == "confirmed_data_exposure"; validSavedStrategy(choice, scanUse{Kind: "log_sink_candidate"}, status) != want {
 			t.Errorf("a practice rule beside %s: accepted %v", status, !want)
 		}
 		// When the assessment set the status, no rule did.
 		for _, said := range []string{"confirmed_vulnerability", "poor_practice", "needs_evidence"} {
 			want := (status == "poor_practice" || status == "confirmed_data_exposure") && !scanmeaning.StatusFromAssessment(status, "completed", said, false)
-			if validSavedStrategy(choice, status, assessment{Status: "completed", FindingStatus: said}) != want {
+			if validSavedStrategy(choice, scanUse{Kind: "log_sink_candidate", Assessment: assessment{Status: "completed", FindingStatus: said}}, status) != want {
 				t.Errorf("a practice rule beside %s, judged %s: accepted %v", status, said, !want)
 			}
 		}
@@ -153,6 +153,9 @@ func TestExposureStatusTables(t *testing.T) {
 	// The writer names a practice rule exactly when the status asks for a
 	// repair and the assessment did not set it. The reader holds both
 	// directions for each basis, and a blocking gap counts as it does there.
+	// Without a practice rule the basis is the one the selector table selects
+	// for a log record: its answer when the assessment completed, else its
+	// kind. The matched answers are the selected ones under every basis.
 	primary := "keep-secrets-out-of-output"
 	blocker := []gap{{Kind: "evidence_missing"}}
 	answers := map[string]string{"log_exposure": "vulnerable"}
@@ -178,13 +181,15 @@ func TestExposureStatusTables(t *testing.T) {
 	} {
 		for _, basis := range []string{"practice_rule", "kind", "fact", "answer"} {
 			choice := &savedStrategy{Primary: &primary, Also: []string{}, Matched: map[string]string{}, Established: strategyEstablished(tc.status), Basis: &basis}
-			if basis == "answer" {
-				if tc.a.Status != "completed" {
-					continue
-				}
-				choice.Matched = answers
+			selected := "kind"
+			if tc.a.Status == "completed" {
+				choice.Matched, selected = answers, "answer"
 			}
-			if want := tc.rule == (basis == "practice_rule"); validSavedStrategy(choice, tc.status, tc.a) != want {
+			want := basis == selected
+			if tc.rule {
+				want = basis == "practice_rule"
+			}
+			if validSavedStrategy(choice, scanUse{Kind: "log_sink_candidate", Assessment: tc.a}, tc.status) != want {
 				t.Errorf("%s, basis %s: accepted %v", tc.name, basis, !want)
 			}
 		}

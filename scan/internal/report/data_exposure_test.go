@@ -360,6 +360,14 @@ func TestExposureGuards(t *testing.T) {
 		{"a log call that no binding verifies", "finding", weak, proven(func(u *analysis.CandidateUse) { u.Context = nil })},
 		{"other context than a binding", "finding", weak, proven(func(u *analysis.CandidateUse) { u.Context[0].Kind = "configuration" })},
 		{"a configured value", "finding", weak, configuredRecord(analysis.Assessment{Status: "not_run"})},
+		{"no dependency", "finding", weak, proven(func(u *analysis.CandidateUse) { u.Dependencies = nil })},
+		{"a source the log policy rejects", "finding", weak, proven(func(u *analysis.CandidateUse) {
+			u.Dependencies = []analysis.Dependency{{Source: analysis.Evidence{Kind: "unresolved_source", Text: "value", Span: at(5)}, SinkSlot: "log_content"}}
+		})},
+		{"one accepted source beside it", "finding", exposed, proven(func(u *analysis.CandidateUse) {
+			u.Dependencies = []analysis.Dependency{{Source: analysis.Evidence{Kind: "unresolved_source", Text: "value", Span: at(5)}, SinkSlot: "log_content"},
+				{Source: analysis.Evidence{Kind: "storage_source", Text: "stored value", Span: at(6)}, SinkSlot: "log_content"}}
+		})},
 		{"a failed assessment settles nothing", "finding", exposed, proven(func(u *analysis.CandidateUse) {
 			u.Assessment = analysis.Assessment{Status: "failed", FindingStatus: protectedBy, Answers: answers("protected", "other", "no", "yes")}
 		})},
@@ -376,6 +384,9 @@ func TestExposureGuards(t *testing.T) {
 	}
 	if f := describe(proven(func(u *analysis.CandidateUse) { u.Context = nil })); f.Status != weak {
 		t.Errorf("a credential at a call that no binding verifies is %s, want %s", f.Status, weak)
+	}
+	if f := describe(proven(func(u *analysis.CandidateUse) { u.Dependencies = nil })); f.Status != weak {
+		t.Errorf("a credential in a log without source evidence is %s, want %s", f.Status, weak)
 	}
 }
 

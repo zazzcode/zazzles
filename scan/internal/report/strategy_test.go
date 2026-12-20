@@ -52,7 +52,7 @@ func TestPracticeRuleStrategy(t *testing.T) {
 			if len(s.Matched) != 0 {
 				t.Errorf("%s: a protected answer matched a selector: %v", name, s.Matched)
 			}
-			if err := analysis.ValidateStrategy(s, f.Status, a); err != nil {
+			if err := analysis.ValidateStrategy(s, u, f.Status); err != nil {
 				t.Errorf("%s: %v", name, err)
 			}
 		}
@@ -86,13 +86,14 @@ func TestPracticeRuleBasis(t *testing.T) {
 		{"a review", "needs_review", analysis.Assessment{Status: "not_run"}, false},
 		{"a review, judged open", "needs_evidence", analysis.Assessment{Status: "completed", FindingStatus: "needs_evidence", Answers: answers}, false},
 	} {
-		s := StrategyFor(statusUse("log_sink_candidate", tc.a), tc.status)
+		u := statusUse("log_sink_candidate", tc.a)
+		s := StrategyFor(u, tc.status)
 		if s.Basis == nil || (*s.Basis == analysis.StrategyBasisPracticeRule) != tc.rule {
 			t.Errorf("%s: %+v, want a practice rule %v", tc.name, s, tc.rule)
 			continue
 		}
 		// What the writer writes, the reader accepts.
-		if err := analysis.ValidateStrategy(&s, tc.status, tc.a); err != nil {
+		if err := analysis.ValidateStrategy(&s, u, tc.status); err != nil {
 			t.Errorf("%s: %v", tc.name, err)
 		}
 	}

@@ -1,6 +1,6 @@
 # DVWA (PHP) sample
 
-[All samples](../README.md) · [HTML](https://zazzcode.github.io/zazzles/dvwa/findings.html) · [JSON](findings.json.gz) ·
+[Project home](https://github.com/digininja/DVWA) · [All samples](../README.md) · [HTML](https://zazzcode.github.io/zazzles/dvwa/findings.html) · [JSON](findings.json.gz) ·
 [SARIF](findings.sarif.gz) · [Provenance](metadata.json) ·
 [Detection guide](../../../.zazz/evaluation/dvwa-detection-guide.md) ·
 [Results](../../../.zazz/evaluation/dvwa-results.md#judged-run-after-the-pr-47-review) ·

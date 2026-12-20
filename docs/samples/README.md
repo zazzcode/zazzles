@@ -3,19 +3,19 @@
 [Project introduction](../../README.md) · [Hosted previews](https://zazzcode.github.io/zazzles/) · [Dependency Audit data and revisions](dependency-audit/README.md)
 
 Start with Juice Shop to follow changes across two projects. Use Capital to compare a
-recommendation with an unresolved assessment. Select an app’s name for its Code Scan notes.
+recommendation with an unresolved assessment. Select an app’s name to open its home repository.
 A dash means there is no published report for that product. The inventory column links to
-the separate CycloneDX JSON, including packages without reported advisories.
+an HTML view and the separate CycloneDX JSON. Both include packages without reported advisories.
 
 | Application | Dependency Audit | CycloneDX | Code Scan | Scan data |
 | --- | --- | --- | --- | --- |
-| [Juice Shop](juice-shop/README.md) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/juice-shop/report.html) | [SBOM](dependency-audit/juice-shop/sbom.cdx.json) | [Report](https://zazzcode.github.io/zazzles/juice-shop/findings.html) | [JSON](juice-shop/findings.json) · [SARIF](juice-shop/findings.sarif) |
-| [Vulnerable Next.js](vuln-nextjs/README.md) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/vuln-nextjs/report.html) | [SBOM](dependency-audit/vuln-nextjs/sbom.cdx.json) | [Report](https://zazzcode.github.io/zazzles/vuln-nextjs/findings.html) | [JSON](vuln-nextjs/findings.json) · [SARIF](vuln-nextjs/findings.sarif) |
-| [VulnerableSymfony](vuln-symfony/README.md) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/vulnerable-symfony/report.html) | [SBOM](dependency-audit/vulnerable-symfony/sbom.cdx.json) | [Report](https://zazzcode.github.io/zazzles/vuln-symfony/findings.html) | [JSON](vuln-symfony/findings.json) · [SARIF](vuln-symfony/findings.sarif) |
-| [ThreatByte](ThreatByte/README.md) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/threatbyte/report.html) | [SBOM](dependency-audit/threatbyte/sbom.cdx.json) | [Report](https://zazzcode.github.io/zazzles/ThreatByte/findings.html) | [JSON](ThreatByte/findings.json) · [SARIF](ThreatByte/findings.sarif) |
-| Capital | [Report](https://zazzcode.github.io/zazzles/dependency-audit/capital/report.html) | [SBOM](dependency-audit/capital/sbom.cdx.json) | — | — |
-| [DVWA](dvwa/README.md) | — | [SBOM](dependency-audit/dvwa/sbom.cdx.json) | [Report](https://zazzcode.github.io/zazzles/dvwa/findings.html) | [JSON](dvwa/findings.json.gz) · [SARIF](dvwa/findings.sarif.gz) |
-| Damn Vulnerable GraphQL Application | — | [SBOM](dependency-audit/dvga/sbom.cdx.json) | — | — |
+| [Juice Shop](https://github.com/juice-shop/juice-shop) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/juice-shop/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/juice-shop/inventory.html) · [JSON](dependency-audit/juice-shop/sbom.cdx.json) | [Report](https://zazzcode.github.io/zazzles/juice-shop/findings.html) · [Notes](juice-shop/README.md) | [JSON](juice-shop/findings.json) · [SARIF](juice-shop/findings.sarif) |
+| [Vulnerable Next.js](https://github.com/zazzcode/vuln-nextjs) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/vuln-nextjs/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/vuln-nextjs/inventory.html) · [JSON](dependency-audit/vuln-nextjs/sbom.cdx.json) | [Report](https://zazzcode.github.io/zazzles/vuln-nextjs/findings.html) · [Notes](vuln-nextjs/README.md) | [JSON](vuln-nextjs/findings.json) · [SARIF](vuln-nextjs/findings.sarif) |
+| [VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/vulnerable-symfony/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/vulnerable-symfony/inventory.html) · [JSON](dependency-audit/vulnerable-symfony/sbom.cdx.json) | [Report](https://zazzcode.github.io/zazzles/vuln-symfony/findings.html) · [Notes](vuln-symfony/README.md) | [JSON](vuln-symfony/findings.json) · [SARIF](vuln-symfony/findings.sarif) |
+| [ThreatByte](https://github.com/anotherik/ThreatByte) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/threatbyte/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/threatbyte/inventory.html) · [JSON](dependency-audit/threatbyte/sbom.cdx.json) | [Report](https://zazzcode.github.io/zazzles/ThreatByte/findings.html) · [Notes](ThreatByte/README.md) | [JSON](ThreatByte/findings.json) · [SARIF](ThreatByte/findings.sarif) |
+| [Capital](https://github.com/Checkmarx/capital) | [Report](https://zazzcode.github.io/zazzles/dependency-audit/capital/report.html) | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/capital/inventory.html) · [JSON](dependency-audit/capital/sbom.cdx.json) | — | — |
+| [DVWA](https://github.com/digininja/DVWA) | — | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/dvwa/inventory.html) · [JSON](dependency-audit/dvwa/sbom.cdx.json) | [Report](https://zazzcode.github.io/zazzles/dvwa/findings.html) · [Notes](dvwa/README.md) | [JSON](dvwa/findings.json.gz) · [SARIF](dvwa/findings.sarif.gz) |
+| [Damn Vulnerable GraphQL Application](https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application) | — | [Inventory](https://zazzcode.github.io/zazzles/dependency-audit/dvga/inventory.html) · [JSON](dependency-audit/dvga/sbom.cdx.json) | — | — |
 
 GitHub shows the HTML source. Use the hosted previews or open a downloaded HTML file
 locally. Pages publishes this directory after changes merge into `stage`. DVWA’s Code
@@ -37,6 +37,8 @@ inconclusive result. A remediation run needs a complete baseline.
 ## Refresh the saved views
 
 The [Audit gallery](dependency-audit/README.md#provenance) documents offline regeneration.
+Run `python3 docs/samples/inventory.py` to rebuild the seven inventory pages from the saved
+SBOMs. Add `--check` to compare without writing.
 For Code Scan, build Scan and use `python3 docs/samples/refresh.py --scan ./bin/scan`.
 Add `--sample ThreatByte` to update one app. This reads saved JSON and writes HTML and
 SARIF, including scoped reports. Keep the original judgments, dates and source attribution.

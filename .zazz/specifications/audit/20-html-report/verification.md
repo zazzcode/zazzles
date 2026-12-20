@@ -106,10 +106,13 @@ the original instance tab showed zero even when counts were unavailable. The cor
 label says **unavailable** for package-only examples. The fixture test checks the label,
 runtime recommendation, image and reason. Original findings and companions remain unchanged.
 
-The seven-app index has 37 distinct local file links. Offline Chromium resolved every
+The seven-app index has 44 distinct local file links. Offline Chromium resolved every
 one with scripting disabled and no horizontal overflow at widths of 320, 560, 561, 768,
 921 and 1280 pixels. The five report pairs and the seven inventories were verified
-separately. DVWA and Damn Vulnerable GraphQL Application have inventory only for Audit.
+separately. All seven application names link to project home repositories. Pinned
+revision links are separate. Chromium confirmed the package URLs and versions of all
+2,611 inventory rows against the SBOMs, with no overflow at 320 and 1280 pixels.
+DVWA and Damn Vulnerable GraphQL Application have inventory only for Audit.
 See the [pinned inputs and regeneration instructions](../../../../docs/samples/dependency-audit/README.md#provenance).
 
 ## Open review and integration

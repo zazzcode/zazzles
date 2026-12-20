@@ -140,7 +140,7 @@ func TestAuditReportViewParity(t *testing.T) {
 
 func TestAuditProposedPlanDetails(t *testing.T) {
 	doc := fixtureHTML(t)
-	for _, word := range []string{`id="act-0-12"`, "7.7.8", "Why it remains", "Next decision", "Decision evidence", "Refactor likely", "remediation agent", "Remediation agent handoff", "1 additional clear · 1 related advisory ID · 2 remaining", `id="instance-c-4715cbcb8f"`, `href="#instance-c-f7142a889f"`, `href="#instance-c-5e0a761c3b"`, "Not assessed"} {
+	for _, word := range []string{`id="act-0-12"`, "7.7.8", "Why it remains", "Next decision", "Decision evidence", "Refactor likely", "remediation agent", "Remediation agent handoff", "1 additional clear · 11 related advisory IDs · 2 remaining", `id="instance-c-4715cbcb8f"`, `href="#instance-c-f7142a889f"`, `href="#instance-c-5e0a761c3b"`, "Not assessed"} {
 		if !strings.Contains(doc, word) {
 			t.Error("missing", word)
 		}

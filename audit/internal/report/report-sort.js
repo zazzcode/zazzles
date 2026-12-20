@@ -151,12 +151,13 @@
       tools.append(select);
       return select;
     }
+    const severityOrder = ['critical','high','moderate','low','info','unknown'];
     const projects = [...new Set([...info.values()].flat().map(f=>f.project))];
     const project=menu('All projects',projects.map(p=>[p,p]));
     const scope=menu('All scopes',[['prod','Production'],['dev','Development'],['unknown','Unknown']]);
     const category=type==='change' ? menu('All phases',[['1','Lockfile refresh'],['2','Dependency upgrades'],['3','Grouped overrides'],['refactor','Refactor likely']])
       : type==='decision' ? menu('All reasons',[...new Set(rows.map(r=>r.dataset.reason))].map(s=>[s,s]))
-      : menu('All severities',['critical','high','moderate','low','unknown'].map(s=>[s,s]));
+      : menu('All severities',severityOrder.map(s=>[s,s]));
     if (type==='change' && rows.some(r=>r.dataset.phase==='0')) category.add(new Option('Runtime prerequisites','0'),1);
     if (type==='change') {
       all('[data-filter-plan]',byID('actions')).forEach(a=>{
@@ -179,7 +180,10 @@
     const next=button('Next page',()=>{page++;draw()});
     pager.append(prev,label,next);
     status.after(pager);
-    tools.oninput=()=>{page=0;draw()};
+    tools.oninput=()=>{
+      page=0;
+      draw(undefined, document.body.dataset.view==='split' ? rows.find(row=>!row.hidden) : null);
+    };
     function reset() {
       search.value=project.value=scope.value=category.value='';
       group=null;
@@ -198,15 +202,16 @@
         (!scope.value||f.scope.split(' ').includes(scope.value)) &&
         (!query||own.toLowerCase().includes(query)||f.text.includes(query)));
     }
-    function draw(reveal) {
+    function draw(reveal, keep) {
       matching=rows.filter(matches);
       if (sort.value) {
-        const rank=r=>['critical','high','moderate','low','unknown'].indexOf(facets(r).band);
+        const rank=r=>severityOrder.indexOf(facets(r).band);
         matching.sort((a,b)=>['name','reverse'].includes(sort.value) ?
           identity(a).localeCompare(identity(b))*(sort.value==='name'?1:-1) :
           (rank(a)-rank(b))*(sort.value==='least'?-1:1));
       }
-      if (reveal && matching.includes(reveal)) page=Math.floor(matching.indexOf(reveal)/size);
+      const index=matching.indexOf(reveal || keep);
+      if (index>=0) page=Math.floor(index/size);
       const total=matching.length;
       const active=matching.slice(page*size,(page+1)*size);
       const criteria=[group?.label,search.value,...[project,scope,category,sort].map(s=>s.value && s.selectedOptions[0].text)].filter(Boolean);

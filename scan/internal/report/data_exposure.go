@@ -32,15 +32,18 @@ func disclosureClaim(u analysis.CandidateUse) bool {
 
 // provenLogDisclosure says whether the rule behind a poor practice of a log
 // record (describeLog) proves the disclosure without an answer. The rule
-// established that the content of a request credential is written. The log call
-// must be verified, the code around it read, no gap may block the claim, and no
-// completed assessment may speak against it. An assessment that did not run,
-// failed or settled nothing takes nothing away from the rule, so a record gets
-// the same result without a model and with a model that confirms it.
+// established that the content of a request credential is written. The claim
+// must have the evidence that the log policy requires of it, a verified log
+// call and a source, from the owner the policy reads. The code around it must
+// be read, no gap may block the claim, and no completed assessment may speak
+// against it. An assessment that did not run, failed or settled nothing takes
+// nothing away from the rule. A completed one blocks with the record's own
+// gaps, which bar nothing, with that evidence and with the unread code, which
+// are required here. So a record gets the same result without a model and with
+// a model that confirms it.
 func provenLogDisclosure(u analysis.CandidateUse) bool {
 	return u.Kind == "log_sink_candidate" && !analysis.ConfiguredLog(u) && !contradictedLog(u.Assessment) &&
-		slices.ContainsFunc(u.Context, func(e analysis.Evidence) bool { return e.Kind == "logger_binding" }) &&
-		len(analysis.UnreadAround(u)) == 0 && !blockedBeyondRecord(u)
+		len(analysis.LogEvidenceMissing(u)) == 0 && len(analysis.UnreadAround(u)) == 0 && !blockedBeyondRecord(u)
 }
 
 // contradictedLog reports a completed assessment that speaks against the
@@ -63,8 +66,8 @@ func contradictedLog(a analysis.Assessment) bool {
 // blockedBeyondRecord reports a blocking gap of the assessment that is not one
 // of the record's own gaps. The log policy repeats some scanner gaps of the
 // record as blockers. The rule proved the disclosure with those gaps on the
-// record, so the repetition bars nothing. A blocker that the policy adds
-// itself, such as a missing source, is about the disclosure and bars the proof.
+// record, so the repetition bars nothing. Any other blocker is about the
+// disclosure and bars the proof.
 func blockedBeyondRecord(u analysis.CandidateUse) bool {
 	return slices.ContainsFunc(u.Assessment.BlockingGaps, func(g analysis.Gap) bool { return !slices.Contains(u.Gaps, g) })
 }

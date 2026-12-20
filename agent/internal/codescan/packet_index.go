@@ -1,7 +1,7 @@
 package codescan
 
-// This file answers scan-index: the settings and cards of a report as one
-// line each, in repair order, without item bodies. It is a query: it selects
+// This file answers scan-index: the settings, cards and routes of a report
+// as one line each, in repair order, without item bodies. It is a query: it selects
 // nothing and holds no work.
 
 import (
@@ -20,6 +20,10 @@ import (
 const (
 	indexSchema   = "zazzles.agent.scan-index/v1"
 	maxIndexLines = 256
+	// indexCursorTag marks a cursor of this build's order. The order of
+	// identical bytes changed with the rank by impact, so a cursor of the
+	// kind-first order (i1) is refused rather than matched by chance.
+	indexCursorTag = "i2"
 )
 
 type indexRequest struct {
@@ -29,8 +33,8 @@ type indexRequest struct {
 	Cursor  *string         `json:"cursor,omitempty"`
 }
 
-// indexLine is one setting group or card. Rank is null for a line that is
-// no repair item.
+// indexLine is one setting group, card or route. Rank and impact are null
+// for a line that is no repair item.
 type indexLine struct {
 	Kind          string         `json:"kind"`
 	ID            string         `json:"id"`
@@ -42,6 +46,7 @@ type indexLine struct {
 	Worst         string         `json:"worst"`
 	EntriesActive *int           `json:"entries_active"`
 	EntriesTotal  *int           `json:"entries_total"`
+	ImpactEntries *int           `json:"impact_entries"`
 	Kinds         map[string]int `json:"kinds"`
 	Types         []string       `json:"types"`
 	Vulnerable    int            `json:"vulnerable"`
@@ -51,8 +56,8 @@ type indexLine struct {
 	Protected     int            `json:"protected"`
 	NotApplicable int            `json:"not_applicable"`
 	Records       int            `json:"records"`
-	// WorkIDs is every record of a setting group; a card names one record
-	// for each of its problems instead.
+	// WorkIDs is every record of a setting group or a route; a card names
+	// one record for each of its problems instead.
 	WorkIDs  []string       `json:"work_ids"`
 	Problems []indexProblem `json:"problems"`
 }
@@ -80,7 +85,8 @@ type indexResponse struct {
 	NextCursor    *string       `json:"next_cursor"`
 }
 
-// RunIndex lists the settings and cards of one saved pair in repair order.
+// RunIndex lists the settings, cards and routes of one saved pair in repair
+// order.
 // Its exit codes are those of a packet.
 func RunIndex(path string, out io.Writer) (int, error) {
 	raw, err := readEvidenceRequest(path)
@@ -101,7 +107,10 @@ func RunIndex(path string, out io.Writer) (int, error) {
 		return 1, err
 	}
 	header, _ := packetHeader(c, intake)
-	homes := newHomeIndex(c, prose)
+	homes, err := newHomeIndex(c, prose)
+	if err != nil {
+		return 1, err
+	}
 	lines := indexLines(c, homes, req.Kinds)
 	page, cursor, err := pageOfLines(c.findingsDigest, req.Kinds, lines, req.Cursor)
 	if err != nil {
@@ -137,7 +146,7 @@ func readIndexRequest(raw []byte, b *budget) (indexRequest, Request, error) {
 		return req, capture, errors.New("invalid_schema: kinds: give sorted and distinct kinds")
 	}
 	for n, kind := range req.Kinds {
-		if !oneOf(kind, repairCard, repairSetting) {
+		if !oneOf(kind, repairCard, repairRoute, repairSetting) {
 			return req, capture, fmt.Errorf("invalid_schema: kinds: unknown kind at index %d", n)
 		}
 	}
@@ -175,14 +184,12 @@ func compareIndexLines(a, b indexLine) int {
 }
 
 // line is the index line of one item. Its place is the function of a card,
-// or else the first operation by file and offset.
+// or else the first operation by file and offset. A route has one entry, so
+// its kinds are null.
 func (h *homeIndex) line(c capture, it *repairItem, functions map[string]savedEnclosingFunction) indexLine {
 	out := indexLine{Kind: it.kind, ID: it.id, Rank: &it.rank, FunctionID: nonempty(it.functionID), Worst: it.worst.Key(),
-		Kinds: entryKinds(c.index, it.entries), Records: len(it.records)}
-	if it.known {
-		active, total := it.active, len(it.entries)
-		out.EntriesActive, out.EntriesTotal = &active, &total
-	}
+		Kinds: entryKinds(c.index, it.entries), Records: len(it.records), ImpactEntries: it.impact}
+	out.EntriesActive, out.EntriesTotal = it.reach()
 	place := h.problems[it.problems[0]].at.Span
 	types := map[string]bool{}
 	for _, n := range it.problems {
@@ -207,7 +214,7 @@ func (h *homeIndex) line(c capture, it *repairItem, functions map[string]savedEn
 		out.Types = append(out.Types, kind)
 	}
 	slices.Sort(out.Types)
-	if it.kind == repairSetting {
+	if it.kind != repairCard {
 		for _, n := range it.records {
 			out.WorkIDs = append(out.WorkIDs, c.items[n].WorkID)
 		}
@@ -242,7 +249,7 @@ func pageOfLines(findings string, kinds []string, lines []indexLine, cursor *str
 		var rank *int
 		var id string
 		at := -1
-		if decodeCursor(*cursor, "i1", findings, selection, &rank, &id) {
+		if decodeCursor(*cursor, indexCursorTag, findings, selection, &rank, &id) {
 			at = slices.IndexFunc(lines, func(l indexLine) bool { return l.ID == id && reflect.DeepEqual(l.Rank, rank) })
 		}
 		if at < 0 || at+1 >= len(lines) {
@@ -255,6 +262,6 @@ func pageOfLines(findings string, kinds []string, lines []indexLine, cursor *str
 	}
 	page := lines[start : start+maxIndexLines]
 	last := page[len(page)-1]
-	next := encodeCursor("i1", findings, selection, last.Rank, last.ID)
+	next := encodeCursor(indexCursorTag, findings, selection, last.Rank, last.ID)
 	return page, &next, nil
 }

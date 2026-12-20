@@ -26,17 +26,32 @@ type pinCounts struct {
 	NotApplicable int `json:"not_applicable"`
 }
 
+// pinRank is the repair rank of a home of the page, its worst outcome and
+// its impact.
+type pinRank struct {
+	Rank   int    `json:"rank"`
+	Worst  string `json:"worst"`
+	Impact *int   `json:"impact_entries"`
+}
+
 // pagePin is what the scanner's report page shows for one capture: its
-// settings groups and cards in page order.
+// settings groups and cards in page order, and its entries with problems of
+// their own, each with its rank.
 type pagePin struct {
+	Routes []struct {
+		ID string `json:"id"`
+		pinRank
+	} `json:"routes"`
 	Settings []struct {
 		Key string `json:"key"`
+		pinRank
 		pinCounts
 		UseIDs   []string `json:"use_ids"`
 		Problems []string `json:"problems"`
 	} `json:"settings"`
 	Cards []struct {
 		ID string `json:"id"`
+		pinRank
 		pinCounts
 		EntriesTotal  int            `json:"entries_total"`
 		EntriesActive int            `json:"entries_active"`
@@ -84,7 +99,8 @@ func changeReport(t *testing.T, raw []byte, change func(doc map[string]any)) []b
 }
 
 // TestPacketHomesMatchPage holds the homes, the problems, their counts and
-// the order of settings and cards to what the scanner's page shows.
+// the repair rank, worst outcome and impact of every item to what the
+// scanner's page shows.
 func TestPacketHomesMatchPage(t *testing.T) {
 	for _, tc := range []struct{ name, findings, pin string }{
 		{"cards", filepath.Join(cardCaptureRoot, cardRule, "cards", "findings.json"), filepath.Join(cardCaptureRoot, cardRule, "cards", "page-pin.json")},
@@ -97,12 +113,16 @@ func TestPacketHomesMatchPage(t *testing.T) {
 			if err := json.Unmarshal(readTestFile(t, tc.pin), &pin); err != nil {
 				t.Fatal(err)
 			}
-			h := newHomeIndex(c, prose)
-			if len(pin.Settings)+len(pin.Cards) == 0 || len(h.repair) < len(pin.Settings)+len(pin.Cards) {
-				t.Fatalf("%d items for %d settings and %d cards", len(h.repair), len(pin.Settings), len(pin.Cards))
+			h := mustHomeIndex(t, c, prose)
+			if len(pin.Settings)+len(pin.Cards) == 0 || len(h.repair) != len(pin.Settings)+len(pin.Cards)+len(pin.Routes) {
+				t.Fatalf("%d items for %d settings, %d cards and %d routes", len(h.repair), len(pin.Settings), len(pin.Cards), len(pin.Routes))
 			}
-			check := func(n int, kind, id string, counts pinCounts, problems []string) *repairItem {
+			check := func(rank pinRank, kind, id string, counts pinCounts, problems []string) *repairItem {
+				n := rank.Rank - 1
 				it := &h.repair[n]
+				if it.worst.Key() != rank.Worst || !equalInt(it.impact, rank.Impact) {
+					t.Errorf("rank %d: worst %s impact %v, the page has %s %v", rank.Rank, it.worst.Key(), it.impact, rank.Worst, rank.Impact)
+				}
 				var got pinCounts
 				column := map[scanmeaning.Outcome]*int{scanmeaning.OutcomeConfirmed: &got.Vulnerable, scanmeaning.OutcomeExposed: &got.Exposed,
 					scanmeaning.OutcomePoorPractice: &got.PoorPractice, scanmeaning.OutcomeReview: &got.Review,
@@ -112,7 +132,7 @@ func TestPacketHomesMatchPage(t *testing.T) {
 					*column[h.problems[p].worst]++
 					keys = append(keys, h.problems[p].key)
 				}
-				if it.kind != kind || it.id != id || it.rank != n+1 || got != counts {
+				if it.kind != kind || it.id != id || it.rank != rank.Rank || got != counts {
 					t.Errorf("item %d: %s %s rank %d counts %v, want %s %s %v", n, it.kind, it.id, it.rank, got, kind, id, counts)
 				}
 				if !slices.Equal(keys, problems) {
@@ -121,7 +141,7 @@ func TestPacketHomesMatchPage(t *testing.T) {
 				return it
 			}
 			for n, s := range pin.Settings {
-				it := check(n, repairSetting, s.Key, s.pinCounts, s.Problems)
+				it := check(s.pinRank, repairSetting, s.Key, s.pinCounts, s.Problems)
 				var uses []string
 				for _, r := range it.records {
 					uses = append(uses, c.items[r].UseID)
@@ -132,13 +152,15 @@ func TestPacketHomesMatchPage(t *testing.T) {
 				}
 			}
 			for n, card := range pin.Cards {
-				it := check(len(pin.Settings)+n, repairCard, card.ID, card.pinCounts, card.Problems)
+				it := check(card.pinRank, repairCard, card.ID, card.pinCounts, card.Problems)
 				if len(it.entries) != card.EntriesTotal || it.active != card.EntriesActive {
 					t.Errorf("card %d: %d of %d entries active, want %d of %d", n, it.active, len(it.entries), card.EntriesActive, card.EntriesTotal)
 				}
 			}
-			if rest := h.repair[len(pin.Settings)+len(pin.Cards):]; slices.ContainsFunc(rest, func(it repairItem) bool { return it.kind != repairRoute }) {
-				t.Error("a setting or card of the report is not on the page")
+			for _, r := range pin.Routes {
+				if it := &h.repair[r.Rank-1]; it.kind != repairRoute || it.id != r.ID || it.worst.Key() != r.Worst || !equalInt(it.impact, r.Impact) {
+					t.Errorf("rank %d is %s %s, the page has route %s %+v", r.Rank, it.kind, it.id, r.ID, r.pinRank)
+				}
 			}
 		})
 	}
@@ -177,7 +199,7 @@ func repairViews(c capture, h *homeIndex) []repairView {
 func TestPacketHomesPartition(t *testing.T) {
 	for _, name := range []string{"cards", "hostile", "js", "js-kind", "js-route", "next", "php", "py"} {
 		c, prose := loadTestCapture(t, cardCapture(t, cardRule+"/"+name))
-		h := newHomeIndex(c, prose)
+		h := mustHomeIndex(t, c, prose)
 		seen := make([]int, len(c.items))
 		for n := range h.repair {
 			for _, r := range h.repair[n].records {
@@ -195,7 +217,7 @@ func TestPacketHomesPartition(t *testing.T) {
 		}
 		want := repairViews(c, h)
 		slices.Reverse(c.items)
-		if got := repairViews(c, newHomeIndex(c, prose)); !reflect.DeepEqual(got, want) {
+		if got := repairViews(c, mustHomeIndex(t, c, prose)); !reflect.DeepEqual(got, want) {
 			t.Errorf("%s: the items change with the order of the records", name)
 		}
 	}
@@ -224,9 +246,9 @@ func homesOf(t *testing.T, h *homeIndex) map[string]int {
 func TestPacketHomeKinds(t *testing.T) {
 	raw := readTestFile(t, settingCaptureRoot, "capture-php.json")
 	c, prose := loadTestCapture(t, raw)
-	with := homesOf(t, newHomeIndex(c, prose))
+	with := homesOf(t, mustHomeIndex(t, c, prose))
 	c, prose = loadTestCapture(t, changeReport(t, raw, func(doc map[string]any) { delete(doc, "shared_code") }))
-	h := newHomeIndex(c, prose)
+	h := mustHomeIndex(t, c, prose)
 	without := homesOf(t, h)
 	if with["settings"] == 0 || with["settings"] != without["settings"] {
 		t.Errorf("settings homes %v with shared code, %v without", with, without)
@@ -239,4 +261,15 @@ func TestPacketHomeKinds(t *testing.T) {
 			t.Errorf("record %d of unknown home is in item %+v", n, r.home)
 		}
 	}
+}
+
+// mustHomeIndex is the home index of a capture, which the test fails
+// without.
+func mustHomeIndex(t *testing.T, c capture, prose map[string]packetProse) *homeIndex {
+	t.Helper()
+	h, err := newHomeIndex(c, prose)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return h
 }

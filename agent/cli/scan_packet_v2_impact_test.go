@@ -203,8 +203,12 @@ func TestPacketV2ExposureReduction(t *testing.T) {
 	}
 }
 
-// TestPacketV2RepairList is 05.12: the three kinds with their nulls, in
-// repair order, each work ID once, for every saved capture.
+// TestPacketV2RepairList is 05.12 with 350.26: the three kinds with their
+// nulls, in the repair order of the contract, each work ID once, for every
+// saved capture. Repairs come first, Vulnerable and Exposed together before
+// Poor practice, a known impact before an unknown one, more affected entries
+// first, then setting, card and route, then ID; Review and the rest follow
+// by outcome, kind and ID.
 func TestPacketV2RepairList(t *testing.T) {
 	for name, dir := range noLossCaptures(t) {
 		work := sortedValues(intakeWorkIDs(t, dir))
@@ -213,17 +217,26 @@ func TestPacketV2RepairList(t *testing.T) {
 		}
 		rank := map[string]int{"setting": 0, "card": 1, "route": 2}
 		rows := tableRows(askPacketV2(t, dir, "work_ids", work[:min(len(work), 256)]...), "repair_order")
-		active := func(row map[string]any, key string) float64 {
-			if n, ok := row[key].(float64); ok {
-				return n
-			}
-			return -1
-		}
 		urgency := map[string]int{"vulnerable": 0, "exposed": 0, "poor_practice": 1, "review": 2, "protected": 3, "not_applicable": 4}
 		compare := func(a, b map[string]any) int {
-			return cmp.Or(rank[a["kind"].(string)]-rank[b["kind"].(string)], cmp.Compare(active(b, "entries_active"), active(a, "entries_active")),
-				cmp.Compare(active(b, "entries_total"), active(a, "entries_total")),
-				urgency[a["worst"].(string)]-urgency[b["worst"].(string)], cmp.Compare(a["id"].(string), b["id"].(string)))
+			ua, ub := urgency[a["worst"].(string)], urgency[b["worst"].(string)]
+			if c := cmp.Compare(ua, ub); c != 0 {
+				return c
+			}
+			if ua <= 1 {
+				ia, ka := a["impact_entries"].(float64)
+				ib, kb := b["impact_entries"].(float64)
+				if ka != kb {
+					if ka {
+						return -1
+					}
+					return 1
+				}
+				if c := cmp.Compare(ib, ia); c != 0 {
+					return c
+				}
+			}
+			return cmp.Or(rank[a["kind"].(string)]-rank[b["kind"].(string)], cmp.Compare(a["id"].(string), b["id"].(string)))
 		}
 		if !slices.IsSortedFunc(rows, compare) {
 			t.Errorf("%s: repair_order is not in repair order", name)

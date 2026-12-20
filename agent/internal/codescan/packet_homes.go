@@ -9,20 +9,20 @@ package codescan
 import (
 	"cmp"
 	"encoding/json"
+	"errors"
+	"maps"
 	"slices"
 	"strings"
 
 	"github.com/zazzcode/zazzles/internal/scanmeaning"
 )
 
-// Item kinds of repair_order, in the order of repair_rank.
+// Item kinds of repair_order (scanmeaning ranks them).
 const (
-	repairSetting = "setting"
-	repairCard    = "card"
-	repairRoute   = "route"
+	repairSetting = scanmeaning.HomeSetting
+	repairCard    = scanmeaning.HomeCard
+	repairRoute   = scanmeaning.HomeRoute
 )
-
-var repairKindRank = map[string]int{repairSetting: 0, repairCard: 1, repairRoute: 2}
 
 // recordHome is where one record is counted and worked on: the repair item
 // kind and ID, the entry that opens an included page directly, and whether
@@ -82,6 +82,9 @@ type repairItem struct {
 	entries []string
 	known   bool
 	active  int
+	// impact is impact_entries: the distinct entries affected at the
+	// item's top repair priority, nil when not known or no repair.
+	impact *int
 	// outcomes counts the entries by their worst outcome at the item.
 	outcomes map[string]int
 	problems []int
@@ -106,7 +109,7 @@ func (h *homeIndex) itemOf(record int) *repairItem {
 // itemKey drops what does not tell two items apart.
 func itemKey(h recordHome) recordHome { return recordHome{item: h.item, id: h.id} }
 
-func newHomeIndex(c capture, prose map[string]packetProse) *homeIndex {
+func newHomeIndex(c capture, prose map[string]packetProse) (*homeIndex, error) {
 	h := &homeIndex{recorded: c.report.SharedCode != nil, records: make([]homeRecord, len(c.items)), items: map[recordHome]int{}}
 	unnamed := rangelessSettings(c)
 	type problemKey struct {
@@ -152,8 +155,10 @@ func newHomeIndex(c capture, prose map[string]packetProse) *homeIndex {
 		h.records[n] = r
 		h.problems[p].add(n, item.EntryID, r.outcome)
 	}
-	h.collect(c)
-	return h
+	if err := h.collect(c); err != nil {
+		return nil, err
+	}
+	return h, nil
 }
 
 func (p *homeProblem) add(record int, entry string, o scanmeaning.Outcome) {
@@ -224,8 +229,9 @@ func rangelessSettings(c capture) map[int]string {
 	return names
 }
 
-// collect builds the items from the problems and puts them in repair order.
-func (h *homeIndex) collect(c capture) {
+// collect builds the items from the problems and ranks them over the whole
+// report (scanmeaning.RankRepairHomes), before any selection or page.
+func (h *homeIndex) collect(c capture) error {
 	applications := make(map[string][]string, len(c.report.Applications))
 	for _, a := range c.report.Applications {
 		applications[a.ID] = a.EntryIDs
@@ -260,14 +266,58 @@ func (h *homeIndex) collect(c capture) {
 		it.records = append(it.records, h.problems[p].records...)
 		it.worst = scanmeaning.Worst(it.worst, h.problems[p].worst)
 	}
+	homes := make([]scanmeaning.RepairHome, len(h.repair))
 	for n := range h.repair {
-		h.finish(&h.repair[n])
+		it := &h.repair[n]
+		h.finish(it)
+		homes[n] = scanmeaning.RepairHome{Kind: it.kind, ID: it.id, Worst: it.worst, ImpactKnown: it.impact != nil}
+		if it.impact != nil {
+			homes[n].Impact = *it.impact
+		}
+		if err := it.checkImpact(); err != nil {
+			return err
+		}
 	}
-	slices.SortFunc(h.repair, compareRepair)
+	ranks, err := scanmeaning.RankRepairHomes(homes)
+	if err != nil {
+		return errors.New("invalid_schema: " + err.Error())
+	}
 	for n := range h.repair {
-		h.repair[n].rank = n + 1
+		h.repair[n].rank = ranks[n]
+	}
+	slices.SortFunc(h.repair, func(a, b repairItem) int { return cmp.Compare(a.rank, b.rank) })
+	for n := range h.repair {
 		h.items[recordHome{item: h.repair[n].kind, id: h.repair[n].id}] = n
 	}
+	return nil
+}
+
+// reach is entries_active and entries_total of an item, both nil when its
+// reach is not recorded.
+func (it *repairItem) reach() (active, total *int) {
+	if !it.known {
+		return nil, nil
+	}
+	a, t := it.active, len(it.entries)
+	return &a, &t
+}
+
+// checkImpact is the writer's bound of impact_entries.
+func (it *repairItem) checkImpact() error {
+	active, total := it.reach()
+	if err := scanmeaning.CheckImpact(it.worst, it.impact, active, total); err != nil {
+		return errors.New("invalid_schema: " + err.Error())
+	}
+	return nil
+}
+
+// impactOf is the impact of an item from the worst outcome of each of its
+// distinct entries.
+func impactOf(worst scanmeaning.Outcome, known bool, entryWorst func(func(scanmeaning.Outcome) bool)) *int {
+	if n, ok := scanmeaning.ImpactEntries(worst, known, entryWorst); ok {
+		return &n
+	}
+	return nil
 }
 
 // settingMembersOf lists the entries a setting group holds for: the members
@@ -284,9 +334,9 @@ func settingMembersOf(s scanmeaning.SettingHome, applications map[string][]strin
 	return nil, false
 }
 
-// finish orders an item's problems and counts its entries by outcome. A
-// setting holds for all of its members alike; an entry behind a card counts
-// by its own worst outcome there.
+// finish orders an item's problems, counts its entries by outcome and sets
+// its impact. A setting holds for all of its members alike; an entry behind
+// a card counts by its own worst outcome there.
 func (h *homeIndex) finish(it *repairItem) {
 	slices.Sort(it.records)
 	slices.SortFunc(it.problems, func(a, b int) int { return compareProblems(it.kind, &h.problems[a], &h.problems[b]) })
@@ -297,6 +347,13 @@ func (h *homeIndex) finish(it *repairItem) {
 		if len(it.entries) > 0 {
 			it.outcomes[it.worst.Key()] = len(it.entries)
 		}
+		it.impact = impactOf(it.worst, it.known, func(yield func(scanmeaning.Outcome) bool) {
+			for range it.entries {
+				if !yield(it.worst) {
+					return
+				}
+			}
+		})
 		return
 	}
 	worst := map[string]scanmeaning.Outcome{}
@@ -316,6 +373,7 @@ func (h *homeIndex) finish(it *repairItem) {
 		}
 	}
 	slices.Sort(it.entries)
+	it.impact = impactOf(it.worst, true, maps.Values(worst))
 }
 
 // compareProblems is the order of the problems of one item: by operation on
@@ -328,18 +386,4 @@ func compareProblems(kind string, a, b *homeProblem) int {
 		place, worst = worst, place
 	}
 	return cmp.Or(place, worst, strings.Compare(a.typ, b.typ), strings.Compare(a.key, b.key), cmp.Compare(a.records[0], b.records[0]))
-}
-
-// compareRepair is the order of repair_rank: settings, cards, then routes;
-// within a kind a recorded reach before an unknown one, entries with an
-// active outcome and all entries, each descending, the worst outcome, the ID.
-func compareRepair(a, b repairItem) int {
-	unknown := func(it repairItem) int {
-		if it.known {
-			return 0
-		}
-		return 1
-	}
-	return cmp.Or(cmp.Compare(repairKindRank[a.kind], repairKindRank[b.kind]), cmp.Compare(unknown(a), unknown(b)), cmp.Compare(b.active, a.active),
-		cmp.Compare(len(b.entries), len(a.entries)), cmp.Compare(a.worst.Priority(), b.worst.Priority()), strings.Compare(a.id, b.id))
 }

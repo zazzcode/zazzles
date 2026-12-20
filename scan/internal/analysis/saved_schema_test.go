@@ -419,6 +419,46 @@ func TestStrategyStatus(t *testing.T) {
 			}
 		}
 	}
+	// The writer names a practice rule exactly when the status asks for a
+	// repair and the assessment did not set it. The reader holds both
+	// directions for each basis, and a blocking gap counts as it does there.
+	primary := "keep-secrets-out-of-output"
+	blocker := []analysis.Gap{{Kind: "evidence_missing"}}
+	answers := map[string]string{"log_exposure": "vulnerable"}
+	for _, tc := range []struct {
+		name, status string
+		a            analysis.Assessment
+		rule         bool
+	}{
+		{"an exposure, not judged", "confirmed_data_exposure", analysis.Assessment{Status: "not_run"}, true},
+		{"an exposure, failed", "confirmed_data_exposure", analysis.Assessment{Status: "failed", FindingStatus: "confirmed_vulnerability", Answers: answers}, true},
+		{"an exposure, judged open", "confirmed_data_exposure", analysis.Assessment{Status: "completed", FindingStatus: "needs_evidence", Answers: answers}, true},
+		{"an exposure, confirmed", "confirmed_data_exposure", analysis.Assessment{Status: "completed", FindingStatus: "confirmed_vulnerability", Answers: answers}, false},
+		{"an exposure, judged a poor practice", "confirmed_data_exposure", analysis.Assessment{Status: "completed", FindingStatus: "poor_practice", Answers: answers}, false},
+		{"an exposure, confirmed with a blocker", "confirmed_data_exposure", analysis.Assessment{Status: "completed", FindingStatus: "confirmed_vulnerability", Answers: answers, BlockingGaps: blocker}, true},
+		{"an exposure, judged a poor practice with a blocker", "confirmed_data_exposure", analysis.Assessment{Status: "completed", FindingStatus: "poor_practice", Answers: answers, BlockingGaps: blocker}, true},
+		{"a poor practice, not judged", "poor_practice", analysis.Assessment{Status: "not_run"}, true},
+		{"a poor practice, judged protected", "poor_practice", analysis.Assessment{Status: "completed", FindingStatus: "protected_for_claim", Answers: answers}, true},
+		{"a poor practice, judged so", "poor_practice", analysis.Assessment{Status: "completed", FindingStatus: "poor_practice", Answers: answers}, false},
+		{"a poor practice, judged so with a blocker", "poor_practice", analysis.Assessment{Status: "completed", FindingStatus: "poor_practice", Answers: answers, BlockingGaps: blocker}, false},
+		{"a vulnerability, confirmed", "confirmed_vulnerability", analysis.Assessment{Status: "completed", FindingStatus: "confirmed_vulnerability", Answers: answers}, false},
+		{"a review", "needs_review", analysis.Assessment{Status: "not_run"}, false},
+		{"a review, judged open", "needs_evidence", analysis.Assessment{Status: "completed", FindingStatus: "needs_evidence", Answers: answers}, false},
+	} {
+		for _, basis := range []string{analysis.StrategyBasisPracticeRule, analysis.StrategyBasisKind, analysis.StrategyBasisFact, analysis.StrategyBasisAnswer} {
+			choice := &analysis.StrategyChoice{Primary: &primary, Also: []string{}, Matched: map[string]string{}, Established: analysis.StrategyEstablished(tc.status), Basis: &basis}
+			if basis == analysis.StrategyBasisAnswer {
+				if tc.a.Status != "completed" {
+					continue
+				}
+				choice.Matched = answers
+			}
+			want := tc.rule == (basis == analysis.StrategyBasisPracticeRule)
+			if err := analysis.ValidateStrategy(choice, tc.status, tc.a); (err == nil) != want {
+				t.Errorf("%s, basis %s: %v, want accepted %v", tc.name, basis, err, want)
+			}
+		}
+	}
 }
 
 func firstSavedReadError(data []byte) error {

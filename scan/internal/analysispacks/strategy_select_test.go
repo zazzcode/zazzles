@@ -131,7 +131,7 @@ func TestSelectStrategy(t *testing.T) {
 	})
 	t.Run("every choice validates", func(t *testing.T) {
 		got := analysispacks.SelectStrategy(analysispacks.StrategyInput{Kind: "sql_query_candidate", Status: confirmed, Answers: map[string]string{"injection_protection": "vulnerable"}})
-		if err := analysis.ValidateStrategy(&got, confirmed, analysis.Assessment{Status: "completed", Answers: map[string]string{"injection_protection": "vulnerable"}}); err != nil {
+		if err := analysis.ValidateStrategy(&got, confirmed, analysis.Assessment{Status: "completed", FindingStatus: confirmed, Answers: map[string]string{"injection_protection": "vulnerable"}}); err != nil {
 			t.Error(err)
 		}
 	})

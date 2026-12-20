@@ -124,14 +124,16 @@ func validSavedStrategy(s *savedStrategy, status string, a assessment) bool {
 			return false
 		}
 	}
+	// The writer names a practice rule exactly when the status asks for a
+	// repair and the assessment did not set it. Both directions are checked.
+	byRule := scanmeaning.RepairStatus(status) && !scanmeaning.StatusFromAssessment(status, a.Status, a.FindingStatus, len(a.Blocking) > 0)
 	switch *s.Basis {
 	case "answer":
-		return len(s.Matched) > 0
+		return len(s.Matched) > 0 && !byRule
 	case "fact", "kind":
-		return len(s.Matched) == 0
+		return len(s.Matched) == 0 && !byRule
 	case "practice_rule":
-		// A practice rule set the status only when the assessment did not.
-		return oneOf(status, "poor_practice", "confirmed_data_exposure") && !scanmeaning.StatusFromAssessment(status, a.Status, a.FindingStatus, len(a.Blocking) > 0)
+		return oneOf(status, "poor_practice", "confirmed_data_exposure") && byRule
 	}
 	return false
 }

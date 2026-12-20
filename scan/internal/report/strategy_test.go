@@ -59,6 +59,45 @@ func TestPracticeRuleStrategy(t *testing.T) {
 	}
 }
 
+// TestPracticeRuleBasis holds the one rule of the writer that both readers
+// check: the basis is practice_rule exactly when the status asks for a repair
+// and the assessment did not set it. A confirmation with a blocking gap does
+// not set an exposure.
+func TestPracticeRuleBasis(t *testing.T) {
+	blocker := []analysis.Gap{{Kind: "evidence_missing"}}
+	answers := map[string]string{"log_exposure": "vulnerable"}
+	for _, tc := range []struct {
+		name, status string
+		a            analysis.Assessment
+		rule         bool
+	}{
+		{"an exposure, not judged", "confirmed_data_exposure", analysis.Assessment{Status: "not_run"}, true},
+		{"an exposure, failed", "confirmed_data_exposure", analysis.Assessment{Status: "failed", FindingStatus: "confirmed_vulnerability", Answers: answers}, true},
+		{"an exposure, judged open", "confirmed_data_exposure", analysis.Assessment{Status: "completed", FindingStatus: "needs_evidence", Answers: answers}, true},
+		{"an exposure, confirmed", "confirmed_data_exposure", analysis.Assessment{Status: "completed", FindingStatus: "confirmed_vulnerability", Answers: answers}, false},
+		{"an exposure, judged a poor practice", "confirmed_data_exposure", analysis.Assessment{Status: "completed", FindingStatus: "poor_practice", Answers: answers}, false},
+		{"an exposure, confirmed with a blocker", "confirmed_data_exposure", analysis.Assessment{Status: "completed", FindingStatus: "confirmed_vulnerability", Answers: answers, BlockingGaps: blocker}, true},
+		{"an exposure, judged a poor practice with a blocker", "confirmed_data_exposure", analysis.Assessment{Status: "completed", FindingStatus: "poor_practice", Answers: answers, BlockingGaps: blocker}, true},
+		{"a poor practice, not judged", "poor_practice", analysis.Assessment{Status: "not_run"}, true},
+		{"a poor practice, judged protected", "poor_practice", analysis.Assessment{Status: "completed", FindingStatus: "protected_for_claim", Answers: answers}, true},
+		{"a poor practice, judged so", "poor_practice", analysis.Assessment{Status: "completed", FindingStatus: "poor_practice", Answers: answers}, false},
+		{"a poor practice, judged so with a blocker", "poor_practice", analysis.Assessment{Status: "completed", FindingStatus: "poor_practice", Answers: answers, BlockingGaps: blocker}, false},
+		{"a vulnerability, confirmed", "confirmed_vulnerability", analysis.Assessment{Status: "completed", FindingStatus: "confirmed_vulnerability", Answers: answers}, false},
+		{"a review", "needs_review", analysis.Assessment{Status: "not_run"}, false},
+		{"a review, judged open", "needs_evidence", analysis.Assessment{Status: "completed", FindingStatus: "needs_evidence", Answers: answers}, false},
+	} {
+		s := StrategyFor(statusUse("log_sink_candidate", tc.a), tc.status)
+		if s.Basis == nil || (*s.Basis == analysis.StrategyBasisPracticeRule) != tc.rule {
+			t.Errorf("%s: %+v, want a practice rule %v", tc.name, s, tc.rule)
+			continue
+		}
+		// What the writer writes, the reader accepts.
+		if err := analysis.ValidateStrategy(&s, tc.status, tc.a); err != nil {
+			t.Errorf("%s: %v", tc.name, err)
+		}
+	}
+}
+
 // TestStrategyFollowsFinalStatus holds describe to selecting from the final
 // status: a not-applicable record gets no strategy even beside an answer that
 // would select one, an unjudged review record gets the pattern to check, and

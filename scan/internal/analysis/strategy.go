@@ -151,11 +151,17 @@ func ValidateStrategy(s *StrategyChoice, status string, a Assessment) error {
 		if status != "poor_practice" && status != "confirmed_data_exposure" {
 			return errors.New("strategy.basis: a practice rule sets only poor practice or a data exposure")
 		}
-		if scanmeaning.StatusFromAssessment(status, a.Status, a.FindingStatus, len(a.BlockingGaps) > 0) {
-			return errors.New("strategy.basis: the assessment, not a practice rule, set the status")
-		}
 	default:
 		return errors.New("strategy.basis: outside the list")
+	}
+	// The writer names a practice rule exactly when the status asks for a
+	// repair and the assessment did not set it. Both directions are checked.
+	byRule := scanmeaning.RepairStatus(status) && !scanmeaning.StatusFromAssessment(status, a.Status, a.FindingStatus, len(a.BlockingGaps) > 0)
+	switch {
+	case *s.Basis == StrategyBasisPracticeRule && !byRule:
+		return errors.New("strategy.basis: the assessment, not a practice rule, set the status")
+	case *s.Basis != StrategyBasisPracticeRule && byRule:
+		return errors.New("strategy.basis: a scanner rule, not the assessment, set the status")
 	}
 	return nil
 }

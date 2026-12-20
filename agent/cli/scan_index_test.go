@@ -281,3 +281,106 @@ func TestScanIndexPages(t *testing.T) {
 		}
 	}
 }
+
+// TestIndexRouteHomes is 350.30 for the index: every home is found from
+// the intake and the paged index without preselection. 257 pages with
+// problems of their own and one shared card give 258 lines in two pages, a
+// Vulnerable route before the Poor practice card and Review after them;
+// the route kind alone keeps the ranks of the whole report (T5, T7); a
+// route of 300 records lists every one; the work IDs of the route lines
+// and the card's problems are the intake, each once (T8); a cursor of other
+// kinds is refused; without cards every route is still listed.
+func TestIndexRouteHomes(t *testing.T) {
+	entries := make([][]builtRecord, 257)
+	for n := range entries {
+		entries[n] = []builtRecord{{line: 1000 + n, like: likeReview}}
+	}
+	entries[0] = append(entries[0], builtRecord{line: 900, like: likeConfirmed})
+	entries[1] = append(entries[1], builtRecord{line: 10, like: likePoor})
+	entries[2] = append(entries[2], builtRecord{line: 10, like: likePoor})
+	for n := range 300 {
+		entries[256] = append(entries[256], builtRecord{line: 2000 + n, like: likeReview})
+	}
+	report := buildReport(t, nil, entries)
+	dir := writeScanPair(t, scanJSON(t, report), nil)
+	pageAll := func(request map[string]any) ([]map[string]any, []int, string) {
+		var lines []map[string]any
+		var pages []int
+		first := ""
+		for {
+			doc := runScanIndex(t, request, 0)
+			rows := tableRows(doc, "lines")
+			lines, pages = append(lines, rows...), append(pages, len(rows))
+			if doc["next_cursor"] == nil {
+				return lines, pages, first
+			}
+			if first == "" {
+				first = doc["next_cursor"].(string)
+			}
+			request["cursor"] = doc["next_cursor"]
+		}
+	}
+	all, pages, cursor := pageAll(indexRequestOf(intakeRequest(dir), "card", "route", "setting"))
+	if !slices.Equal(pages, []int{256, 2}) || len(all) != 258 {
+		t.Fatalf("pages of %v lines", pages)
+	}
+	rank := map[string]float64{}
+	for n, line := range all {
+		rank[line["id"].(string)] = line["repair_rank"].(float64)
+		if line["repair_rank"] != float64(n+1) {
+			t.Errorf("line %d has the rank %v", n, line["repair_rank"])
+		}
+	}
+	if got := homeLines(all[:3]); got[0] != "1 route vulnerable 1" || got[1] != "2 card poor_practice 2" || all[2]["worst"] != "review" || all[2]["impact_entries"] != nil {
+		t.Errorf("the first lines are %q", got)
+	}
+	routes, pages, _ := pageAll(indexRequestOf(intakeRequest(dir), "route"))
+	if !slices.Equal(pages, []int{256, 1}) || routes[1]["repair_rank"] != 3.0 {
+		t.Errorf("routes alone are pages of %v lines, the second of rank %v", pages, routes[1]["repair_rank"])
+	}
+	for _, line := range routes {
+		if rank[line["id"].(string)] != line["repair_rank"] {
+			t.Errorf("route %v has the rank %v alone and %v with all kinds", line["id"], line["repair_rank"], rank[line["id"].(string)])
+		}
+	}
+	two, _, _ := pageAll(indexRequestOf(intakeRequest(dir), "card", "setting"))
+	if len(two) != 1 || two[0]["repair_rank"] != 2.0 {
+		t.Errorf("the two old kinds give %v", homeLines(two))
+	}
+	// Every work ID once: route lines list theirs, a card's packet its
+	// members'.
+	seen := map[string]int{}
+	for _, line := range all {
+		ids := stringList(line["work_ids"])
+		if line["kind"] == "card" {
+			for _, m := range tableRows(askPacketV2(t, dir, "card_ids", line["id"].(string)), "members") {
+				ids = append(ids, m["work_id"].(string))
+			}
+		}
+		if line["entries_total"] == 1.0 && len(ids) == 301 && !slices.IsSorted(ids) {
+			t.Error("the work IDs of the long route are not in order")
+		}
+		for _, id := range ids {
+			seen[id]++
+		}
+	}
+	work := intakeWorkIDs(t, dir)
+	if len(seen) != len(work) || slices.ContainsFunc(slices.Collect(maps.Values(seen)), func(n int) bool { return n != 1 }) {
+		t.Errorf("the index lists %d work IDs, the intake %d", len(seen), len(work))
+	}
+	if !slices.ContainsFunc(all, func(line map[string]any) bool { return len(stringList(line["work_ids"])) == 301 }) {
+		t.Error("no route lists its 301 records")
+	}
+	stale := indexRequestOf(intakeRequest(dir), "route")
+	stale["cursor"] = cursor
+	if code, stdout, stderr := runAgentRequest(t, []string{"scan-index"}, stale); code != 1 || len(stdout) != 0 || !strings.Contains(stderr, "invalid_schema: cursor belongs to another report or selection") {
+		t.Errorf("a cursor of other kinds: exit %d, stderr %q", code, stderr)
+	}
+	plain := decodeSaved(t, scanJSON(t, report))
+	delete(plain, "shared_code")
+	without := writeScanPair(t, scanJSON(t, plain), nil)
+	doc := runScanIndex(t, indexRequestOf(intakeRequest(without), "route"), 0)
+	if doc["cards_recorded"] != false || doc["lines_total"] != 257.0 {
+		t.Errorf("without cards: cards_recorded %v, %v route lines", doc["cards_recorded"], doc["lines_total"])
+	}
+}

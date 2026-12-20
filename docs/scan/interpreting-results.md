@@ -51,6 +51,7 @@ Each saved status, the label the HTML report shows and the column it counts in.
 | Saved value | Label | Column |
 |---|---|---|
 | `confirmed_vulnerability` | Confirmed vulnerability · static analysis | Findings |
+| `confirmed_data_exposure` | Confirmed data exposure · static analysis | Findings |
 | `poor_practice` | Poor practice · remediate | Findings |
 | `needs_review` | Analysis needs review | Review |
 | `needs_evidence` | Inconclusive | Review |

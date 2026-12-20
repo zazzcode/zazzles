@@ -227,6 +227,8 @@ func displayLabel(value string) string {
 	switch value {
 	case "confirmed_vulnerability":
 		return "Confirmed vulnerability · static analysis"
+	case "confirmed_data_exposure":
+		return "Confirmed data exposure · static analysis"
 	case "poor_practice":
 		return "Poor practice · remediate"
 	case "supported_potential":

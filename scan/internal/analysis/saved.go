@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 	"github.com/zazzcode/zazzles/internal/sensitivefields"
 )
 
@@ -363,7 +364,10 @@ func savedClaimFamily(u CandidateUse) string {
 	}
 }
 
-func savedStatusValid(status string) bool {
+// savedAssessmentStatusValid accepts the words of a raw assessment. They are
+// not the final statuses of scanmeaning.FinalStatus: an assessment never says
+// confirmed_data_exposure.
+func savedAssessmentStatusValid(status string) bool {
 	switch status {
 	case "needs_review", "needs_evidence", "supported_potential", "poor_practice", "confirmed_vulnerability", "protected_for_claim", "not_applicable":
 		return true
@@ -381,20 +385,13 @@ func validateSavedResult(u CandidateUse, f Finding) error {
 	if !savedAssessmentStateValid(a.Status) {
 		return errors.New("assessment_state: unsupported assessment status")
 	}
-	if a.Status != f.AssessmentState || a.FindingStatus != "" && !savedStatusValid(a.FindingStatus) {
+	if a.Status != f.AssessmentState || a.FindingStatus != "" && !savedAssessmentStatusValid(a.FindingStatus) {
 		return errors.New("assessment_state: incompatible raw assessment state")
 	}
-	if !savedStatusValid(f.Status) {
+	if _, _, ok := scanmeaning.FinalStatus(f.Status); !ok {
 		return errors.New("status: unsupported finding status")
 	}
-	kind := "analysis"
-	switch f.Status {
-	case "confirmed_vulnerability", "poor_practice":
-		kind = "finding"
-	case "protected_for_claim":
-		kind = "protection"
-	}
-	if kind != f.RecordType {
+	if !scanmeaning.ValidRecord(f.RecordType, f.Status) {
 		return errors.New("record_type: incompatible presented status")
 	}
 	const protected = "protected_for_claim"
@@ -404,21 +401,32 @@ func validateSavedResult(u CandidateUse, f Finding) error {
 		savedWouldPresentDeterministicProtection(u) && !savedExplicitProtectionDowngrade(u)) {
 		return errors.New("status: protection needs supported control evidence without unresolved blockers; if an earlier version wrote this report, scan the project again")
 	}
+	const exposure = "confirmed_data_exposure"
+	settled := func(status string) bool {
+		return a.Status == "completed" && a.FindingStatus == status && len(a.BlockingGaps) == 0
+	}
 	switch f.Status {
 	case "confirmed_vulnerability", "supported_potential":
 		if a.Status != "completed" || a.FindingStatus != f.Status || len(a.BlockingGaps) != 0 && f.Status == "confirmed_vulnerability" {
 			return errors.New("status: presented result is unsupported by its assessment")
 		}
 	case "poor_practice":
-		if !(a.Status == "completed" && a.FindingStatus == f.Status && len(a.BlockingGaps) == 0) && !savedDeterministicPractice(u) {
+		if !settled(f.Status) && !savedDeterministicPractice(u) {
 			return errors.New("status: poor practice requires a recorded practice basis")
+		}
+	case exposure:
+		// The scanner alone decides which claim is a disclosure. The reader
+		// requires what a repair needs: the basis of a confirmed vulnerability
+		// or of a poor practice.
+		if !settled("confirmed_vulnerability") && !settled("poor_practice") && !savedDeterministicPractice(u) {
+			return errors.New("status: a confirmed data exposure requires a completed confirmation or a recorded practice basis")
 		}
 	case "not_applicable":
 		if a.FindingStatus != f.Status && !StoredDocumentOnly(u) {
 			return errors.New("status: not-applicable result has no recorded basis")
 		}
 	}
-	if a.Status == "completed" && a.FindingStatus == "confirmed_vulnerability" && len(a.BlockingGaps) == 0 && f.Status != a.FindingStatus {
+	if settled("confirmed_vulnerability") && f.Status != a.FindingStatus && f.Status != exposure {
 		return errors.New("status: presented result conflicts with completed confirmation")
 	}
 	return nil

@@ -175,8 +175,12 @@ exposure and not Confirmed vulnerability or Poor practice:
 - **A scanner rule can establish it without a model.** This holds for a credential of the request that
   reaches a logger the scanner verified, as in the first row. The record then reads "Not judged" or shows a
   failed or open assessment, and `strategy.basis` is `practice_rule`. The rule's result stays Poor practice
-  when the logger is known only by its name, when the scanner did not read what runs around the function,
-  when the assessment names something that blocks it, or when the model answered that the line is safe.
+  when the logger is known only by its name or when the scanner did not read what runs around the function.
+  It also stays Poor practice when a completed answer of the model speaks against the disclosure: the line
+  is protected or not applicable, the data is not sensitive, no content is written, or the content is
+  redacted. Such an answer counts even when the assessment as a whole stays open. A blocking gap of the
+  assessment stops the rule too, unless it only repeats a limit that the record already lists. So a
+  record gets the same result without a model and with a model that confirms it.
 - **The saved assessment does not change.** `assessment.finding_status` keeps the word that the answers
   gave, such as `confirmed_vulnerability`, beside the result `confirmed_data_exposure`.
 - **Every other claim keeps its result.** An injection or a missing access check stays Vulnerable, also when
@@ -587,9 +591,11 @@ evidence does not hold the name. In SARIF each problem of a row is one result wi
 - Select a category to open its definition, coverage and repair approach. All definitions are also
   in the glossary below the rows. A category has the colour and the word of the worst result among
   its records. The number in brackets counts only the records with that result: "Sensitive Data
-  Logging · exposed (2)". Vulnerable and Exposed are equally urgent, so a category with both names
-  both, with the colour of Vulnerable. The number after the plus counts the records with any other
-  result: "Sensitive Data Logging · vulnerable (1) · exposed (2) +1 other record".
+  Logging · exposed (2)". The number after the plus counts the records with any other result:
+  "Sensitive Data Logging · exposed (2) +1 other record". Vulnerable and Exposed are equally urgent,
+  and a category with both would name both, with the colour of Vulnerable. A scan of this version
+  gives a category one of the two: a record of the three disclosure categories is never Vulnerable,
+  and no other record is Exposed.
 - **Hide protected results** leaves Vulnerable, Exposed, Poor practice and Review. It also hides rows that have only protected
   results, no coverage gap and nothing shown elsewhere. **Show Not applicable results** adds those.
   Neither changes the totals or the saved files.

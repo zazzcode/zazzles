@@ -171,7 +171,7 @@ with exactly these six members:
 | `primary` | Strategy ID, lowercase words joined by hyphens and at most 64 characters, or null. |
 | `also` | Up to two other strategy IDs that also fit, in order. Never the primary or a repeat. |
 | `established` | True for `confirmed_vulnerability`, `confirmed_data_exposure` and `poor_practice`. Otherwise the strategy is the pattern to check. |
-| `basis` | `answer`, `fact` (a scanner code), `kind` (the kind's default) or `practice_rule` (a scanner rule, not an answer, established the `poor_practice` or `confirmed_data_exposure` status; readers refuse it beside a status that the assessment set). Null without a primary. |
+| `basis` | `answer`, `fact` (a scanner code), `kind` (the kind's default) or `practice_rule` (a scanner rule, not an answer, established the `poor_practice` or `confirmed_data_exposure` status). It is the basis exactly when the status asks for a repair and the assessment did not set it; readers refuse a report that names it otherwise or names another basis there. Null without a primary. |
 | `matched` | The saved answers the choice named, with their values. Each equals the use's saved answer. Empty for `fact` and `kind`. |
 | `reason` | Null with a primary. Otherwise `no_repair_for_status` for `protected_for_claim` and `not_applicable`, or `no_strategy_for_kind` for an observation kind. |
 

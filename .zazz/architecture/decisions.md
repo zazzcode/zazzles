@@ -164,9 +164,12 @@ How the two sources combine:
 - The last step before the advice and the strategy is `classifyExposure` (`report/data_exposure.go`), the only writer of
   `confirmed_data_exposure`. It reads the claim from the kind and the facts of the record: a log record, an information exposure,
   or an authorization record with `response_fields`. For these a Confirmed vulnerability becomes a Confirmed data exposure. A Poor
-  practice does so only for a request credential in a log, when the logger is verified, nothing around the function is unread, the
-  assessment has no blocking gap and did not conclude Protected or Not applicable. No other status moves, and the assessment, the
-  title and the type of the record stay.
+  practice does so only for a request credential in a log, when the logger is verified, nothing around the function is unread and
+  no completed assessment speaks against the disclosure: by its status, or by a saved answer that the line is protected or not
+  applicable, the data is not sensitive, no content is written or the content is redacted. A blocking gap of the assessment bars
+  it too, unless it repeats a gap of the record itself, as the log policy does with some scanner gaps. The same record so gets the
+  same result without a model and with a model that confirms it. No other status moves, and the assessment, the title and the
+  type of the record stay.
 - For most kinds `describe` and its helpers show Confirmed vulnerability only for a protocol that they know. SQL, NoSQL and logging have no such
   check. A new protocol that the report does not know leaves its records in Review without an error.
 
@@ -264,8 +267,8 @@ A finding names the pattern that repairs it, in `findings[].strategy`.
 - **Order.** Selectors are tried by kind and order. The first match is the primary; up to two other strategies that match are
   listed in `also`. Without a match the kind's default applies.
 - **Basis.** `answer`, `fact` (a code), `kind` (the default) or `practice_rule` (a scanner rule set the Poor practice or the
-  Confirmed data exposure). Both readers refuse `practice_rule` beside a status that the assessment set
-  (`scanmeaning.StatusFromAssessment`).
+  Confirmed data exposure). The basis is `practice_rule` exactly when the status asks for a repair and the assessment did not
+  set it (`scanmeaning.StatusFromAssessment`). Both readers check that in both directions.
 - **Established.** True for Confirmed vulnerability, Confirmed data exposure and Poor practice (`scanmeaning.RepairStatus`). For a Review record the strategy
   is the pattern to check. Protected, Not applicable and observations get no strategy, and `reason` says why.
 - **It changes nothing.** The strategy is chosen last. It sets no status, ID, order or request. The recommendation text is built

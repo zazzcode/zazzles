@@ -13,6 +13,118 @@ type runtimeCheck struct {
 
 type runtimeBadge struct{ Scope, Status string }
 
+// runtimeAttention is one lifecycle summary row that is not supported, with the environment and
+// context that tell it apart from the project's other declarations.
+type runtimeAttention struct {
+	Project, Name, Where, Lines, Status string
+	Reasons                             []runtimeReason
+}
+
+// runtimeReason is a lifecycle reason code with its plain wording; Text is the code itself when
+// the code has no wording here.
+type runtimeReason struct{ Text, Code string }
+
+var runtimeReasonText = map[string]string{
+	"no_declaration":                 "no version declared",
+	"detector_interpreter":           "the audit tool's own interpreter, not the application's",
+	"floating":                       "a floating alias or tag that names no line",
+	"floating_tag":                   "a floating alias or tag that names no line",
+	"deployment_unobserved":          "no runtime image or measured deployment",
+	"older_than_oldest_listed_eol":   "older than every line on the schedule",
+	"line_older_than_schedule":       "a line older than the saved schedule",
+	"line_newer_than_schedule":       "a line newer than the saved schedule",
+	"line_not_in_schedule":           "a line the saved schedule does not list",
+	"line_not_released":              "a line not yet released",
+	"line_prerelease":                "a prerelease line",
+	"provisional_date":               "end date not final",
+	"end_month_precision":            "end date known only to the month",
+	"unparsable_version":             "a version Audit cannot read",
+	"unsupported_syntax":             "a declaration Audit cannot read",
+	"unsupported_implementation":     "an implementation other than the reference interpreter, such as PyPy",
+	"missing_minimum":                "no minimum version",
+	"unresolved":                     "a declaration Audit could not resolve",
+	"variable_unresolved":            "a variable Audit could not resolve",
+	"file_reference":                 "a version kept in another file",
+	"disabled":                       "platform check turned off",
+	"platform_check_disabled":        "platform check turned off",
+	"matrix_include_unsupported":     "matrix include entries not read",
+	"marker_conflict":                "environment markers that disagree",
+	"dockerfile_incomplete":          "a Dockerfile Audit could not read completely",
+	"declaration_oversized":          "a declaration too long to read",
+	"no_maintained_line":             "no maintained line on the schedule",
+	"every_maintained_line_excluded": "every maintained line excluded",
+}
+
+func runtimeReasons(codes []string) []runtimeReason {
+	var out []runtimeReason
+	for _, code := range slices.Compact(slices.Sorted(slices.Values(codes))) {
+		base, _, _ := strings.Cut(code, ":")
+		text := runtimeReasonText[base]
+		if text == "" {
+			text = code
+		}
+		out = append(out, runtimeReason{text, code})
+	}
+	return out
+}
+
+func runtimeRank(status string) int {
+	switch status {
+	case "eol":
+		return 0
+	case "ending":
+		return 1
+	case "supported":
+		return 3
+	}
+	return 2
+}
+
+func runtimeName(runtime string) string {
+	switch runtime {
+	case "node":
+		return "Node.js"
+	case "php":
+		return "PHP"
+	case "python":
+		return "Python"
+	}
+	return runtime
+}
+
+func runtimeEnvironment(env string) string {
+	switch env {
+	case "project":
+		return "project declaration"
+	case "lock":
+		return "lockfile"
+	case "platform":
+		return "platform setting"
+	case "local":
+		return "local pin"
+	case "ci":
+		return "CI"
+	case "build":
+		return "build image"
+	case "runtime":
+		return "runtime image"
+	case "audit_tool":
+		return "audit tool"
+	}
+	if name, ok := strings.CutPrefix(env, "observed:"); ok {
+		return "measured " + name
+	}
+	return env
+}
+
+func lineList(lines []model.RuntimeLine) string {
+	var out []string
+	for _, l := range lines {
+		out = append(out, l.Line)
+	}
+	return strings.Join(out, ", ")
+}
+
 func runtimeStatus(status string) string {
 	switch status {
 	case "supported":
@@ -74,17 +186,63 @@ func (p *resultsPage) runtimeChecks(f model.Findings, d *Digest, x resultIndex) 
 	}
 	observed := map[projectKey]bool{}
 	if f.Runtimes != nil {
+		labels := map[string]string{}
+		for _, pr := range p.Projects {
+			labels[pr.Dir] = pr.Label
+		}
+		counts := map[runtimeBadge]int{}
+		var order []runtimeBadge
 		for _, row := range f.Runtimes.Summary {
-			label := row.Project + " · " + row.Runtime + " " + row.Environment + " " + row.Governing
-			p.Badges = append(p.Badges, runtimeBadge{label, row.Status})
-			if row.Environment == "observed:production" {
+			project := labels[row.Project]
+			if project == "" {
+				project = projectLabel(row.Project)
+			}
+			name := runtimeName(row.Runtime)
+			where := runtimeEnvironment(row.Environment)
+			if row.Context != "" {
+				where += " " + row.Context
+			}
+			key := runtimeBadge{project + " · " + name, row.Status}
+			if counts[key] == 0 {
+				order = append(order, key)
+			}
+			counts[key]++
+			if row.Status != "supported" {
+				p.Attention = append(p.Attention, runtimeAttention{Project: project, Name: name, Where: where,
+					Lines: lineList(row.Lines), Status: row.Status, Reasons: runtimeReasons(append(slices.Clone(row.Reasons), row.Limits...))})
+			} else {
+				p.Supported++
+			}
+			if row.Environment == "runtime" {
+				// A runtime image counts as a deployment, as lifecycle's deployment_unobserved does.
+				observed[projectKey{row.Project, row.Ecosystem}] = true
+			}
+			if strings.HasPrefix(row.Environment, "observed:") {
 				observed[projectKey{row.Project, row.Ecosystem}] = true
 				if row.Status == "eol" {
-					p.Guidance = append(p.Guidance, label+" — upgrade the measured runtime before dependent changes.")
+					p.Guidance = append(p.Guidance, project+" · "+name+" "+where+" — upgrade the measured runtime before dependent changes.")
 				}
 			}
 			if row.Governing == "floor" && (row.Status == "eol" || row.Status == "ending") {
-				p.Guidance = append(p.Guidance, label+" — update the declared floor separately if measured versions already meet the target.")
+				p.Guidance = append(p.Guidance, project+" · "+name+" "+where+" — update the declared floor separately if measured versions already meet the target.")
+			}
+		}
+		// One badge per project and runtime for each status, worst status first, with the number of
+		// places checked; projects keep their first-seen order.
+		var scopes []string
+		statuses := map[string][]string{}
+		for _, b := range order {
+			if statuses[b.Scope] == nil {
+				scopes = append(scopes, b.Scope)
+			}
+			statuses[b.Scope] = append(statuses[b.Scope], b.Status)
+		}
+		for _, scope := range scopes {
+			list := statuses[scope]
+			slices.SortStableFunc(list, func(a, b string) int { return runtimeRank(a) - runtimeRank(b) })
+			for _, status := range list {
+				n := counts[runtimeBadge{scope, status}]
+				p.Badges = append(p.Badges, runtimeBadge{scope + " · " + pluralize(n, "place checked", "places checked"), status})
 			}
 		}
 	}

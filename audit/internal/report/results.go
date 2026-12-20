@@ -24,6 +24,8 @@ type resultsPage struct {
 	Checks                                 []runtimeCheck
 	Guidance                               []string
 	Badges                                 []runtimeBadge
+	Attention                              []runtimeAttention
+	Supported                              int
 	Targets                                []string
 	Deprecations                           []deprecation
 }
@@ -97,13 +99,7 @@ func newResults(f model.Findings, d *Digest, blocks []advisoryBlock) resultsPage
 	}
 	for i, proj := range f.Projects {
 		k := projectKey{proj.Dir, proj.Ecosystem}
-		label := proj.Dir
-		if label == "." {
-			label = "Root"
-		} else if label == "frontend" {
-			label = "Frontend"
-		}
-		pr := &projectResult{Index: i, Label: label, Dir: k.dir, Ecosystem: k.eco}
+		pr := &projectResult{Index: i, Label: projectLabel(proj.Dir), Dir: k.dir, Ecosystem: k.eco}
 		x.projects[k] = pr
 		p.Projects = append(p.Projects, pr)
 		for _, l := range proj.Libraries {
@@ -374,4 +370,15 @@ func decisionText(code string) (string, string, string) {
 		return "Resolution unverified", "The package manager’s resulting resolution is unknown.", "Does the resolved lockfile select an unaffected version? Verify it before accepting this change."
 	}
 	return "Review needed", "The recorded plan does not establish coverage.", "Review the saved constraint and missing evidence."
+}
+
+// projectLabel names a project directory for readers: the target root is Root.
+func projectLabel(dir string) string {
+	switch dir {
+	case ".":
+		return "Root"
+	case "frontend":
+		return "Frontend"
+	}
+	return dir
 }

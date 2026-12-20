@@ -121,6 +121,9 @@ func (p *resultsPage) packageRecommendations(f model.Findings, x resultIndex) {
 				}
 				kind := "Needs investigation"
 				detail := investigationGuidance(r.ResultReasons)
+				if fix := toolFixNote(project, r.Package, r.Version); fix != "" {
+					detail = fix + " " + detail
+				}
 				if r.Status == "none-available" {
 					kind = "No eligible candidate"
 				}
@@ -182,6 +185,39 @@ func (row proposal) Name() string {
 		title += " → " + row.Target
 	}
 	return title
+}
+
+// toolFixNote states the audit tool's own fix for a package version Audit could not decide: the
+// release it names and the advisories that release leaves open, or the advisories it lists no
+// fixed release for. An enrichment fix or a fix of another package is not the tool's.
+func toolFixNote(project model.Project, name, version string) string {
+	for _, lib := range project.Libraries {
+		if lib.Name != name || lib.Version != version {
+			continue
+		}
+		fix := lib.Fix
+		if lib.ToolFix != nil {
+			fix = *lib.ToolFix
+		}
+		if fix.Source != "tool" || fix.Package != "" && fix.Package != lib.Name {
+			return ""
+		}
+		open := strings.Join(fix.Unresolved, ", ")
+		switch {
+		case fix.Target == "" && fix.Available:
+			// npm reports a fix without a release when it is a parent change or uncertain.
+			return "The audit tool reports a fix but names no release."
+		case fix.Target == "" && open != "":
+			return "The audit tool lists no fixed release for " + open + "."
+		case fix.Target == "":
+			return ""
+		case open == "":
+			return "The audit tool names " + fix.Target + " as its fix."
+		default:
+			return "The audit tool names " + fix.Target + " as its fix. That release leaves " + open + " open."
+		}
+	}
+	return ""
 }
 
 // Retain all distinct causes from the saved search, including reasons introduced

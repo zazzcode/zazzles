@@ -25,14 +25,16 @@
 {{with .Results}}
 {{if or .Badges .Planned .PackagePlan}}<section id="actions" class="scope">
 <h2>{{if or .Planned .PackagePlan}}Proposed remediation plan{{else}}Runtime prerequisites{{end}}</h2>
-{{range .Projects}}{{if .Planned}}<p class="project-effect"><strong>{{.Label}}</strong> · <code>{{.Manifest}}</code> · {{.Affected}} affected · {{.Covered}} projected clears · {{.Left}} remaining {{with .First}}<a href="#{{.}}">First change</a>{{end}} {{with .Prerequisite}}<a href="#{{.}}">Prerequisite</a>{{end}}</p>{{end}}{{end}}
+{{range .Projects}}{{if .Planned}}<p class="project-effect"><strong>{{.Label}}</strong> · <code>{{.Manifest}}</code> · {{.Affected}} affected · {{quantity .Covered "projected clear"}} · {{.Left}} remaining {{with .First}}<a href="#{{.}}">First change</a>{{end}} {{with .Prerequisite}}<a href="#{{.}}">Prerequisite</a>{{end}}</p>{{end}}{{end}}
 {{with .PackagePlan}}{{range .Projects}}<p class="project-effect"><strong>{{.Label}}</strong> · <code>{{.Source}}</code> · {{.Summary}} {{with .First}}<a href="#{{.}}">First change</a>{{end}}</p>{{end}}
 {{if .Independent}}<p>Package recommendations are individual candidates. Verify direct dependencies and compatibility together before applying changes.</p>{{end}}{{end}}
 {{if .Badges}}<details class="phase-zero"><summary><strong>Phase <b>0</b> — Runtime prerequisites</strong>
 {{range .Badges}}<span>{{.Scope}} <b class="badge {{.Status}}">● {{runtimeStatus .Status}}</b></span>{{end}}
 {{if eq (len .Targets) 1}}<span>Plan assumes {{index .Targets 0}}</span>{{else if .Targets}}<span>{{len .Checks}} project checks</span>{{else if eq (len .Checks) 1}}{{with index .Checks 0}}{{if .Recommended}}<span>Recommended {{.Name}} {{.Recommended}}</span>{{end}}{{end}}{{end}}<strong>Check runtime</strong></summary>
-<p>Verify development, CI and production before dependent changes. Upgrade an unsupported runtime first. If a measured supported version already meets the target, review the declared minimum separately.</p>
+<p>Verify development, CI and production before dependent changes. Upgrade an unsupported runtime first. If a measured supported version already meets the target, review the declared minimum separately. <b>Verification required</b> means Audit could not establish support from the evidence: check the version that actually runs.</p>
 {{range .Checks}}<p id="{{.Anchor}}"><b>{{.Project}}</b> · {{.Name}} {{if .Current}}{{.Current}} · {{.Source}}{{else}}version unconfirmed{{end}}{{if .End}} · support ends {{.End}}{{end}}{{if .Target}} · target {{.Target}}{{else if .Recommended}} · Recommended {{.Name}} {{.Recommended}}{{else}} · no target recorded{{end}} · <a href="#{{.Evidence}}"><code>{{.Record}}</code></a></p>{{end}}
+{{if .Attention}}<ul class="runtime-attention">{{range .Attention}}<li><b>{{.Project}}</b> · {{.Name}} {{.Where}}{{if .Lines}} · {{.Lines}}{{end}} <b class="badge {{.Status}}">● {{runtimeStatus .Status}}</b>{{if .Reasons}} · {{range $i, $r := .Reasons}}{{if $i}}, {{end}}{{$r.Text}}{{if ne $r.Text $r.Code}} (<code>{{$r.Code}}</code>){{end}}{{end}}{{end}}</li>{{end}}</ul>{{end}}
+{{if .Supported}}<p>{{if .Attention}}{{pluralize .Supported "other place checked is" "other places checked are"}}{{else}}{{pluralize .Supported "place checked is" "places checked are"}}{{end}} supported.</p>{{end}}
 {{range .Guidance}}<p>{{.}}</p>{{end}}<a href="#runtime">Runtime lifecycle and sources</a></details>{{end}}
 {{if or .Planned .PackagePlan}}<h3>Suggested remediation sequence</h3>
 <div class="sequence"><ol>{{range .Phases}}<li><a href="#phase-{{.Number}}" data-filter-plan="{{.Number}}"><b>{{.Number}}</b> {{.Title}}{{if and $.Results.Planned $.Results.PackagePlan}}<strong>{{quantity .Covered "instance"}}</strong>{{quantity (len .Changes) "plan change"}} · {{quantity (len .Proposals) "package change"}}{{else if $.Results.PackagePlan}}<strong>{{if .Proposals}}{{quantity (len .Proposals) "change"}}{{else}}None proposed{{end}}</strong>{{if .Proposals}}{{if .Flagged}}{{.Flagged}} refactor likely{{else}}Verify compatibility{{end}}{{else}}No saved action{{end}}{{else}}<strong>{{quantity .Covered "instance"}}</strong>{{quantity (len .Changes) "change"}} · {{.Flagged}} refactor likely{{end}}</a></li>{{end}}</ol>
@@ -41,7 +43,7 @@
 <details class="no-print"><summary>Change groups and saved steps</summary>
 {{range .Phases}}<p id="phase-{{.Number}}">{{.Title}} · {{range .Changes}}<a href="#{{.Anchor}}">{{.Label}}</a> {{end}}{{range .Proposals}}<a href="#{{.Anchor}}">{{.Label}}</a> {{end}}</p>{{end}}
 {{if .Planned}}<p id="refactors">Refactor likely · {{range .Changes}}{{if .Refactor}}<a href="#{{.Anchor}}">{{.Label}}</a> {{end}}{{end}}{{with .PackagePlan}}{{range .Actions}}{{if .Refactor}}<a href="#{{.Anchor}}">{{.Label}}</a> {{end}}{{end}}{{end}}</p>{{end}}</details>{{end}}</section>{{end}}
-{{if or .Deprecations .Changes}}<details class="scope"><summary>Package maintenance · {{len .Deprecations}} installed-version deprecation notices</summary>
+{{if or .Deprecations .Changes}}<details class="scope"><summary>Package maintenance · {{quantity (len .Deprecations) "installed-version deprecation notice"}}</summary>
 <p>Publication activity · {{if and $.Run $.Run.Options $.Run.Options.PackageFreshness}}<a href="#maintenance">Recorded package checks</a>{{else}}Not assessed{{end}}</p>
 {{range .Deprecations}}<p data-deprecated>{{.Project}} · {{if .Anchor}}<a href="#{{.Anchor}}">{{.Controller}} {{.Version}}</a>{{else}}{{.Controller}}{{end}} · {{.Scope}} · Installed release deprecated</p>{{end}}</details>{{end}}
 {{if or .Planned .PackagePlan}}
@@ -87,7 +89,7 @@
 {{with .Flags}}<details><summary>Flagged members</summary>{{range .}}<p>{{.}}</p>{{end}}</details>{{end}}
 {{with .Attributions}}<details><summary>Grouped attributions · {{len .}}</summary>{{join . ", "}}</details>{{end}}
 {{with .Remaining}}<p>Still affected · {{range .}}<a href="#{{.Decision}}">{{.Name}} {{.Version}}</a> {{end}}</p>{{end}}
-{{with .Alternatives}}<details><summary>Alternatives evaluated</summary>{{range .}}<p>{{.Kind}} · {{.Target}} · {{.Status}} · {{.Clears}} potential clears · {{.Reason}}</p>{{end}}</details>{{end}}
+{{with .Alternatives}}<details><summary>Alternatives evaluated</summary>{{range .}}<p>{{.Kind}} · {{.Target}} · {{.Status}} · {{quantity .Clears "potential clear"}} · {{.Reason}}</p>{{end}}</details>{{end}}
 {{if .Instances}}<p class="links"><a data-group="instance" href="#copies-{{.Anchor}}">View {{quantity (len .Instances) "instance"}}</a> <a data-group="package" href="#packages-{{.Anchor}}">View {{quantity (len .Packages) "package"}}</a></p>
 <details><summary>Installed locations and packages</summary><div id="copies-{{.Anchor}}">{{range .Instances}}<a href="#instance-{{.ID}}">{{.Project}} · {{.Location}}</a><br>{{end}}</div>
 <div id="packages-{{.Anchor}}">{{range .Packages}}<a href="#{{.Anchor}}">{{.Label}}</a> {{end}}</div></details>{{end}}

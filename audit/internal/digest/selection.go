@@ -284,7 +284,7 @@ func writeSelectionCopies(b *strings.Builder, h Header, limit int) {
 			fmt.Fprintf(b, "| %s | %s | %s | %s | %s |\n", cell(c.ID), cell(c.Name+" "+c.Version), c.Scope, c.Disposition, strings.Join(others, ", "))
 		}
 		if remaining := len(p.SelectedCopies) - limit; remaining > 0 {
-			fmt.Fprintf(b, "\n%d additional copies are available through `audit query`.\n", remaining)
+			fmt.Fprintf(b, "\n%s available through `audit query`.\n", pluralWas(remaining, "additional copy is", "additional copies are"))
 		}
 		b.WriteString("\n")
 	}

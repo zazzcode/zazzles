@@ -200,10 +200,10 @@ func (h Header) ConsoleLine(records []Record, path string) string {
 			rows++
 		}
 	}
-	line := fmt.Sprintf("%d affected copies (%d prod): %d planned in %d rows, %d left.", affected, prod, planned, rows, affected-planned)
+	line := fmt.Sprintf("%s (%d prod): %d planned in %s, %d left.", quantity(affected, "affected copy"), prod, planned, quantity(rows, "row"), affected-planned)
 	if clauses := h.notComputed(); clauses != "" {
-		line = fmt.Sprintf("%d affected copies in computed projects (%d prod): %d planned in %d rows, %d left; %s.",
-			affected, prod, planned, rows, affected-planned, clauses)
+		line = fmt.Sprintf("%s in computed projects (%d prod): %d planned in %s, %d left; %s.",
+			quantity(affected, "affected copy"), prod, planned, quantity(rows, "row"), affected-planned, clauses)
 	}
 	return line + " See " + path
 }

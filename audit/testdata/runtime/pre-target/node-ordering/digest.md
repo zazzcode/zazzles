@@ -7,7 +7,7 @@ Detail: `dependencies.jsonl`, one record per ID. Evidence: `audit query <subcomm
 
 ## Verdict
 
-1 affected copies in 1 project: 1 production, 0 development.
+1 affected copy in 1 project: 1 production, 0 development.
 Planned: 1 cleared by 1 row. Left: 0 in 0 lines. Code change likely: 1 row.
 Decision set: rows 2. Open their records; every other row is complete here.
 

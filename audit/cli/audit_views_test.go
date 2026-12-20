@@ -155,7 +155,7 @@ func TestAuditProposedPlanDetails(t *testing.T) {
 
 func TestAuditPlanPhases(t *testing.T) {
 	doc := fixtureHTML(t)
-	for key, n := range map[string]int{`data-refactor="true"`: 8, `data-phase="1"`: 2, `data-phase="2"`: 7, `data-phase="3"`: 2, `Check runtime`: 1, `Support ending`: 1, `Verification required`: 1, `id="act-0-1"`: 1, `id="act-1-1"`: 1, `id="coverage"`: 1, `id="run-settings"`: 1} {
+	for key, n := range map[string]int{`data-refactor="true"`: 8, `data-phase="1"`: 2, `data-phase="2"`: 7, `data-phase="3"`: 2, `Check runtime`: 1, `Support ending`: 1, `Verification required`: 2, `id="act-0-1"`: 1, `id="act-1-1"`: 1, `id="coverage"`: 1, `id="run-settings"`: 1} {
 		if got := strings.Count(doc, key); got != n {
 			t.Errorf("%s %d want %d", key, got, n)
 		}

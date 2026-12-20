@@ -751,8 +751,10 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <details class="phase-zero"><summary><strong>Phase <b>0</b> — Runtime prerequisites</strong>
 <span>Declared Node.js 22.0.0 <b class="badge ending">● Support ending</b></span><span>Deployed version <b class="badge unknown">● Verification required</b></span>
 <span>Plan assumes Node.js 24.x</span><strong>Check runtime</strong></summary>
-<p>Verify development, CI and production before dependent changes. Upgrade an unsupported runtime first. If a measured supported version already meets the target, review the declared minimum separately.</p>
+<p>Verify development, CI and production before dependent changes. Upgrade an unsupported runtime first. If a measured supported version already meets the target, review the declared minimum separately. <b>Verification required</b> means Audit could not establish support from the evidence: check the version that actually runs.</p>
 <p id="act-0-1"><b>Root step 1</b> · Node.js 22.0.0 · package.json · engines.node · support ends 2027-04-30 · target 24.x · <a href="#d-e7998a3f0a"><code>rt:.:node</code></a></p><p id="act-1-1"><b>Frontend step 1</b> · Node.js 22.0.0 · Inherited · ancestor-engines:. · support ends 2027-04-30 · target 24.x · <a href="#d-c4cbf3b76e"><code>rt:frontend:node</code></a></p>
+
+
 <a href="#runtime">Runtime lifecycle and sources</a></details>
 <h3>Suggested remediation sequence</h3>
 <div class="sequence"><ol><li><a href="#phase-1" data-filter-plan="1"><b>1</b> Lockfile refresh<strong>21 instances</strong>2 changes · 0 refactor likely</a></li><li><a href="#phase-2" data-filter-plan="2"><b>2</b> Dependency upgrades<strong>7 instances</strong>7 changes · 6 refactor likely</a></li><li><a href="#phase-3" data-filter-plan="3"><b>3</b> Grouped overrides<strong>22 instances</strong>2 changes · 2 refactor likely</a></li></ol>
@@ -818,7 +820,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 
 <p>Still affected · <a href="#decision-c-5e0a761c3b">jsonwebtoken 0.1.0</a> <a href="#decision-c-f7142a889f">jws 0.2.6</a> </p>
-<details><summary>Alternatives evaluated</summary><p>minimum · 6.0.0 · partial · 1 potential clears · range_excludes</p><p>full-coverage · 7.7.8 · partial · 2 potential clears · range_excludes</p></details>
+<details><summary>Alternatives evaluated</summary><p>minimum · 6.0.0 · partial · 1 potential clear · range_excludes</p><p>full-coverage · 7.7.8 · partial · 2 potential clears · range_excludes</p></details>
 <p class="links"><a data-group="instance" href="#copies-act-0-12">View 1 instance</a> <a data-group="package" href="#packages-act-0-12">View 1 package</a></p>
 <details><summary>Installed locations and packages</summary><div id="copies-act-0-12"><a href="#instance-c-68bc04f1b5">Root · node_modules/express-jwt</a><br></div>
 <div id="packages-act-0-12"><a href="#lib-0-express-jwt_400.1.3_40prod">express-jwt 0.1.3</a> </div></details>
@@ -1375,9 +1377,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-0" hidden>3 advisories · 1 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-0" hidden>3 advisories · 1 path</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-0"><summary>3 advisories · 1 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-0"><summary>3 advisories · 1 path</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-8r5x-fm3f-whwj">GHSA-8r5x-fm3f-whwj</a> · <span class="advisory-severity">critical</span> · Handlebars: JavaScript Injection via AST Type Confusion in compile (bypass of CVE-2026-33937)</li><li><a href="#adv-GHSA-p8wg-vrv2-v86f">GHSA-p8wg-vrv2-v86f</a> · <span class="advisory-severity">critical</span> · Handlebars: JavaScript Injection via Own Property Check Bypass</li><li><a href="#adv-GHSA-xw65-4hp5-5hc7">GHSA-xw65-4hp5-5hc7</a> · <span class="advisory-severity">moderate</span> · Handlebars: JavaScript Injection via Unsafe Inline Embedding of Precompiled Templates</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -1397,9 +1399,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-1" hidden>4 advisories · 1 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-1" hidden>4 advisories · 1 path</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-1"><summary>4 advisories · 1 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-1"><summary>4 advisories · 1 path</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-jf85-cpcp-j695">GHSA-jf85-cpcp-j695</a> · <span class="advisory-severity">critical</span> · Prototype Pollution in lodash</li><li><a href="#adv-GHSA-35jh-r3h4-6jhm">GHSA-35jh-r3h4-6jhm</a> · <span class="advisory-severity">high</span> · Command Injection in lodash</li><li><a href="#adv-GHSA-4xc9-xhrj-v574">GHSA-4xc9-xhrj-v574</a> · <span class="advisory-severity">high</span> · Prototype Pollution in lodash</li><li><a href="#adv-GHSA-fvqr-27wr-82fm">GHSA-fvqr-27wr-82fm</a> · <span class="advisory-severity">moderate</span> · Prototype Pollution in lodash</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -1419,9 +1421,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-2" hidden>2 advisories · 1 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-2" hidden>2 advisories · 1 path</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-2"><summary>2 advisories · 1 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-2"><summary>2 advisories · 1 path</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-xwcq-pm8m-c4vf">GHSA-xwcq-pm8m-c4vf</a> · <span class="advisory-severity">critical</span> · crypto-js PBKDF2 1,000 times weaker than specified in 1993 and 1.3M times weaker than current standard</li><li><a href="#adv-GHSA-rg76-677x-56q9">GHSA-rg76-677x-56q9</a> · <span class="advisory-severity">critical</span> · crypto-js: Insufficient Entropy in Cryptographic Secret Generation via Vulnerable CryptoJS Dependency Chain</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -1441,9 +1443,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-3" hidden>1 advisories · 5 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-3" hidden>1 advisory · 5 paths</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-3"><summary>1 advisories · 5 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-3"><summary>1 advisory · 5 paths</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-jqcg-44mw-7w3h">GHSA-jqcg-44mw-7w3h</a> · <span class="advisory-severity">critical</span> · proxy-addr vulnerable to IP spoofing via IPv4-mapped IPv6 trust subnet</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -1464,9 +1466,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <span class="fix-note">Plan: <code>9.0.0</code></span>
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-4" hidden>4 advisories · 1 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-4" hidden>4 advisories · 1 path</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-4"><summary>4 advisories · 1 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-4"><summary>4 advisories · 1 path</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-c7hr-j4mj-j2w6">GHSA-c7hr-j4mj-j2w6</a> · <span class="advisory-severity">critical</span> · Verification Bypass in jsonwebtoken</li><li><a href="#adv-GHSA-8cf7-32gw-wr33">GHSA-8cf7-32gw-wr33</a> · <span class="advisory-severity">high</span> · jsonwebtoken unrestricted key type could lead to legacy keys usage </li><li><a href="#adv-GHSA-qwph-4952-7xr6">GHSA-qwph-4952-7xr6</a> · <span class="advisory-severity">moderate</span> · jsonwebtoken vulnerable to signature validation bypass due to insecure default algorithm in jwt.verify()</li><li><a href="#adv-GHSA-hjrf-2m68-5959">GHSA-hjrf-2m68-5959</a> · <span class="advisory-severity">moderate</span> · jsonwebtoken&#39;s insecure implementation of key retrieval function could lead to Forgeable Public/Private Tokens from RSA to HMAC</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -1487,9 +1489,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <span class="fix-note">Plan: <code>9.0.0</code></span>
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-5" hidden>4 advisories · 1 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-5" hidden>4 advisories · 1 path</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-5"><summary>4 advisories · 1 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-5"><summary>4 advisories · 1 path</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-c7hr-j4mj-j2w6">GHSA-c7hr-j4mj-j2w6</a> · <span class="advisory-severity">critical</span> · Verification Bypass in jsonwebtoken</li><li><a href="#adv-GHSA-8cf7-32gw-wr33">GHSA-8cf7-32gw-wr33</a> · <span class="advisory-severity">high</span> · jsonwebtoken unrestricted key type could lead to legacy keys usage </li><li><a href="#adv-GHSA-qwph-4952-7xr6">GHSA-qwph-4952-7xr6</a> · <span class="advisory-severity">moderate</span> · jsonwebtoken vulnerable to signature validation bypass due to insecure default algorithm in jwt.verify()</li><li><a href="#adv-GHSA-hjrf-2m68-5959">GHSA-hjrf-2m68-5959</a> · <span class="advisory-severity">moderate</span> · jsonwebtoken&#39;s insecure implementation of key retrieval function could lead to Forgeable Public/Private Tokens from RSA to HMAC</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -1507,9 +1509,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <span class="fix-note">1 unresolved</span>
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-6" hidden>1 advisories · 1 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-6" hidden>1 advisory · 1 path</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-6"><summary>1 advisories · 1 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-6"><summary>1 advisory · 1 path</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-5mrr-rgp6-x4gr">GHSA-5mrr-rgp6-x4gr</a> · <span class="advisory-severity">critical</span> · Command Injection in marsdb</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -1529,9 +1531,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-7" hidden>25 advisories · 1 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-7" hidden>25 advisories · 1 path</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-7"><summary>25 advisories · 1 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-7"><summary>25 advisories · 1 path</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-r6q2-hw4h-h46w">GHSA-r6q2-hw4h-h46w</a> · <span class="advisory-severity">high</span> · Race Condition in node-tar Path Reservations via Unicode Ligature Collisions on macOS APFS</li><li><a href="#adv-GHSA-34x7-hfp2-rc4v">GHSA-34x7-hfp2-rc4v</a> · <span class="advisory-severity">high</span> · node-tar Vulnerable to Arbitrary File Creation/Overwrite via Hardlink Path Traversal</li><li><a href="#adv-GHSA-8qq5-rm4j-mr97">GHSA-8qq5-rm4j-mr97</a> · <span class="advisory-severity">high</span> · node-tar is Vulnerable to Arbitrary File Overwrite and Symlink Poisoning via Insufficient Path Sanitization</li><li><a href="#adv-GHSA-qffp-2rhf-9h96">GHSA-qffp-2rhf-9h96</a> · <span class="advisory-severity">high</span> · tar has Hardlink Path Traversal via Drive-Relative Linkpath</li><li><a href="#adv-GHSA-9ppj-qmqm-q256">GHSA-9ppj-qmqm-q256</a> · <span class="advisory-severity">high</span> · node-tar Symlink Path Traversal via Drive-Relative Linkpath</li><li><a href="#adv-GHSA-23hp-3jrh-7fpw">GHSA-23hp-3jrh-7fpw</a> · <span class="advisory-severity">high</span> · node-tar: Decompression/parse DoS via unlimited input</li><li><a href="#adv-GHSA-r292-9mhp-454m">GHSA-r292-9mhp-454m</a> · <span class="advisory-severity">high</span> · node-tar: Uncontrolled recursion in mapHas/filesFilter allows uncatchable stack-overflow DoS via crafted long-path tar with member selection</li><li><a href="#adv-GHSA-8x88-c5mf-7j5w">GHSA-8x88-c5mf-7j5w</a> · <span class="advisory-severity">high</span> · node-tar: Negative tar entry size causes infinite loop in archive replace</li><li><a href="#adv-GHSA-mpg7-vg3p-wc3m">GHSA-mpg7-vg3p-wc3m</a> · <span class="advisory-severity">high</span> · node-tar: Newline injection in PAX extended-header records enables entry-attribute forgery (path overwrite → npm postinstall RCE on Windows)</li><li><a href="#adv-GHSA-gvrf-jx37-rjv5">GHSA-gvrf-jx37-rjv5</a> · <span class="advisory-severity">high</span> · node-tar: Symlink linkpath escape check is lexical: &#39;..&#39; after an in-archive symlink creates symlinks outside the extraction directory</li><li><a href="#adv-GHSA-hqgx-p3r3-2cfg">GHSA-hqgx-p3r3-2cfg</a> · <span class="advisory-severity">high</span> · node-tar: SymbolicLink extraction escapes the extraction directory on non-Windows hosts via a backslash separator differential</li><li><a href="#adv-GHSA-mhqm-9wj8-w7r4">GHSA-mhqm-9wj8-w7r4</a> · <span class="advisory-severity">high</span> · node-tar: Symlink containment bypass via nested symlink &#43; &#39;..&#39; (lexical linkpath check)</li><li><a href="#adv-GHSA-qv2w-fc3h-pm27">GHSA-qv2w-fc3h-pm27</a> · <span class="advisory-severity">high</span> · node-tar: Archive framing differential from PAX size still being applied to GNU/PAX meta entries via ReadEntry and related size/precedence inconsistencies</li><li><a href="#adv-GHSA-ffhw-4r4q-5cwv">GHSA-ffhw-4r4q-5cwv</a> · <span class="advisory-severity">high</span> · node-tar: Global PAX extended header injects attacker-controlled linkpath into tar.Parser entries, bypassing strict-mode validation</li><li><a href="#adv-GHSA-7c32-79xj-j3jp">GHSA-7c32-79xj-j3jp</a> · <span class="advisory-severity">high</span> · node-tar: A small archive exhausts memory or CPU through path-reservation bookkeeping</li><li><a href="#adv-GHSA-xm6h-2993-3ch9">GHSA-xm6h-2993-3ch9</a> · <span class="advisory-severity">high</span> · node-tar PathReservations.getDirs() quadratic memory amplification via unbounded symlink linkpath depth — uncatchable OOM process kill</li><li><a href="#adv-GHSA-9239-v992-p74f">GHSA-9239-v992-p74f</a> · <span class="advisory-severity">high</span> · node-tar: Denial of service via unbounded memory allocation bypassing maxDecompressionRatio</li><li><a href="#adv-GHSA-5qxq-cgm8-6j7r">GHSA-5qxq-cgm8-6j7r</a> · <span class="advisory-severity">high</span> · node-tar async extract: deep symlink linkpath reaches quadratic getDirs, causing uncatchable heap-exhaustion DoS</li><li><a href="#adv-GHSA-wpwg-r92p-fjjh">GHSA-wpwg-r92p-fjjh</a> · <span class="advisory-severity">high</span> · node-tar: Incomplete NUL-byte truncation in ustar, GNU, and PAX names causes name differentials and async crashes</li><li><a href="#adv-GHSA-9hmx-4f52-v64x">GHSA-9hmx-4f52-v64x</a> · <span class="advisory-severity">high</span> · node-tar: Decompression within the ratio limit is buffered in memory without backpressure, and zero-size entries queue without bound</li><li><a href="#adv-GHSA-343g-5v7x-x325">GHSA-343g-5v7x-x325</a> · <span class="advisory-severity">high</span> · node-tar: Uncapped linkpath drives quadratic getDirs in async path reservation causing uncatchable OOM DoS</li><li><a href="#adv-GHSA-83g3-92jg-28cx">GHSA-83g3-92jg-28cx</a> · <span class="advisory-severity">high</span> · Arbitrary File Read/Write via Hardlink Target Escape Through Symlink Chain in node-tar Extraction</li><li><a href="#adv-GHSA-vmf3-w455-68vh">GHSA-vmf3-w455-68vh</a> · <span class="advisory-severity">moderate</span> · node-tar applies PAX size override to intermediary GNU long-name/long-link headers, causing tar parser interpretation differential (file smuggling)</li><li><a href="#adv-GHSA-w8wr-v893-vjvp">GHSA-w8wr-v893-vjvp</a> · <span class="advisory-severity">moderate</span> · node-tar: Process crash via PAX numeric path type confusion</li><li><a href="#adv-GHSA-gvwx-54wh-qm9j">GHSA-gvwx-54wh-qm9j</a> · <span class="advisory-severity">moderate</span> · node-tar: Uncaught Exception DoS via NUL byte in PAX path/linkpath records</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -1573,9 +1575,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-9" hidden>3 advisories · 1 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-9" hidden>3 advisories · 1 path</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-9"><summary>3 advisories · 1 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-9"><summary>3 advisories · 1 path</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-c475-qrg2-pj4r">GHSA-c475-qrg2-pj4r</a> · <span class="advisory-severity">high</span> · basic-ftp: Quadratic-time CPU denial of service in Client.list() Unix directory-listing parser (RE_LINE backtracking)</li><li><a href="#adv-GHSA-r4jh-29pc-gfqr">GHSA-r4jh-29pc-gfqr</a> · <span class="advisory-severity">moderate</span> · basic-ftp: Uncaught exception crashes the Node.js process when a password (or resumed-download path) contains CR/LF</li><li><a href="#adv-GHSA-5pm8-86m8-9m6r">GHSA-5pm8-86m8-9m6r</a> · <span class="advisory-severity">moderate</span> · basic-ftp: Uncaught TypeError in MLSD directory-listing parser via __proto__ fact name causes DoS in Client.list()</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -1596,9 +1598,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <span class="fix-note">Plan: <code>6.1.2</code></span>
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-10" hidden>1 advisories · 1 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-10" hidden>1 advisory · 1 path</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-10"><summary>1 advisories · 1 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-10"><summary>1 advisory · 1 path</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-6g6m-m6h5-w9gf">GHSA-6g6m-m6h5-w9gf</a> · <span class="advisory-severity">high</span> · Authorization bypass in express-jwt</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -1619,9 +1621,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <span class="fix-note">Plan: <code>2.31.0</code></span>
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-11" hidden>3 advisories · 1 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-11" hidden>3 advisories · 1 path</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-11"><summary>3 advisories · 1 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-11"><summary>3 advisories · 1 path</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-8hfj-j24r-96c4">GHSA-8hfj-j24r-96c4</a> · <span class="advisory-severity">high</span> · Path Traversal: &#39;dir/../../filename&#39; in moment.locale</li><li><a href="#adv-GHSA-446m-mv8f-q348">GHSA-446m-mv8f-q348</a> · <span class="advisory-severity">high</span> · Regular Expression Denial of Service in moment</li><li><a href="#adv-GHSA-87vv-r9j6-g5qv">GHSA-87vv-r9j6-g5qv</a> · <span class="advisory-severity">moderate</span> · Regular Expression Denial of Service in moment</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -1641,9 +1643,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-12" hidden>10 advisories · 1 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-12" hidden>10 advisories · 1 path</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-12"><summary>10 advisories · 1 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-12"><summary>10 advisories · 1 path</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-cgfm-xwp7-2cvr">GHSA-cgfm-xwp7-2cvr</a> · <span class="advisory-severity">high</span> · Sanitize-html Vulnerable To REDoS Attacks</li><li><a href="#adv-GHSA-3j7m-hmh3-9jmp">GHSA-3j7m-hmh3-9jmp</a> · <span class="advisory-severity">moderate</span> · Cross-Site Scripting in sanitize-html</li><li><a href="#adv-GHSA-qhxp-v273-g94h">GHSA-qhxp-v273-g94h</a> · <span class="advisory-severity">moderate</span> · sanitize-html is vulnerable to XSS through incomprehensive sanitization</li><li><a href="#adv-GHSA-jxwj-j7wr-gfrw">GHSA-jxwj-j7wr-gfrw</a> · <span class="advisory-severity">moderate</span> · ApostropheCMS: Mutation-XSS / allowedTags bypass via literal `&lt;/textarea/&gt;` solidus close</li><li><a href="#adv-GHSA-cv27-6wvh-8x7j">GHSA-cv27-6wvh-8x7j</a> · <span class="advisory-severity">moderate</span> · ApostropheCMS: Incomplete CVE-2026-53606: `meta http-equiv=refresh` `content` still ships `javascript:` / `data:` URLs</li><li><a href="#adv-GHSA-rjqq-98f6-6j3r">GHSA-rjqq-98f6-6j3r</a> · <span class="advisory-severity">moderate</span> · Improper Input Validation in sanitize-html</li><li><a href="#adv-GHSA-mjxr-4v3x-q3m4">GHSA-mjxr-4v3x-q3m4</a> · <span class="advisory-severity">moderate</span> · Improper Input Validation in sanitize-html</li><li><a href="#adv-GHSA-rm97-x556-q36h">GHSA-rm97-x556-q36h</a> · <span class="advisory-severity">moderate</span> · sanitize-html Information Exposure vulnerability</li><li><a href="#adv-GHSA-x3q4-9hxx-gx8m">GHSA-x3q4-9hxx-gx8m</a> · <span class="advisory-severity">moderate</span> · ApostropheCMS sanitize-html: nonTextTags discard region ends early on an implied close, letting &lt;noscript&gt; content render</li><li><a href="#adv-GHSA-xc6g-ggrc-qq4r">GHSA-xc6g-ggrc-qq4r</a> · <span class="advisory-severity">moderate</span> · Cross-Site Scripting in sanitize-html</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -1685,9 +1687,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-14" hidden>2 advisories · 1 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-14" hidden>2 advisories · 1 path</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-14"><summary>2 advisories · 1 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-14"><summary>2 advisories · 1 path</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-v775-f652-7rv6">GHSA-v775-f652-7rv6</a> · <span class="advisory-severity">high</span> · Socket.IO: Engine.IO DoS via unhandled upgrade error</li><li><a href="#adv-GHSA-c8pq-854x-25q2">GHSA-c8pq-854x-25q2</a> · <span class="advisory-severity">high</span> · Socket.IO: Engine.IO DoS via memory exhaustion</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -1708,9 +1710,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <span class="fix-note">Plan: <code>7.5.14</code></span>
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-15" hidden>1 advisories · 3 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-15" hidden>1 advisory · 3 paths</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-15"><summary>1 advisories · 3 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-15"><summary>1 advisory · 3 paths</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-37g9-w4hg-h9qr">GHSA-37g9-w4hg-h9qr</a> · <span class="advisory-severity">high</span> · ws: Memory exhaustion DoS via unbounded automatic pong responses</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -1730,9 +1732,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-16" hidden>1 advisories · 4 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-16" hidden>1 advisory · 4 paths</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-16"><summary>1 advisories · 4 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-16"><summary>1 advisory · 4 paths</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-27r3-jxmh-p828">GHSA-27r3-jxmh-p828</a> · <span class="advisory-severity">high</span> · body-parser vulnerable to Denial of Service via trailing bytes after a compressed request body</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -1783,7 +1785,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <ul class="advisory-list"><li><a href="#adv-GHSA-6j4f-fj2g-mc7p">GHSA-6j4f-fj2g-mc7p</a> · <span class="advisory-severity">high</span> · brace-expansion: DoS via uncontrolled recursion in parseCommaParts causing stack exhaustion</li><li><a href="#adv-GHSA-qhr7-859c-m2p7">GHSA-qhr7-859c-m2p7</a> · <span class="advisory-severity">high</span> · brace-expansion: DoS via uncontrolled recursion on nested brace groups causing stack exhaustion</li><li><a href="#adv-GHSA-q2hr-2g5m-vwhr">GHSA-q2hr-2g5m-vwhr</a> · <span class="advisory-severity">moderate</span> · brace-expansion: Quadratic-time expansion of the `{a},b}` rewrite causes CPU denial of service</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
 <p>Shortest of 6 paths: <code>. · eslint &gt; minimatch &gt; brace-expansion</code></p>
-<details><summary>All paths</summary><ul><li><code>. · eslint &gt; minimatch &gt; brace-expansion</code></li><li><code>. · neostandard &gt; eslint &gt; minimatch &gt; brace-expansion</code></li><li><code>. · nyc &gt; glob &gt; minimatch &gt; brace-expansion</code></li><li><code>. · typescript-eslint &gt; eslint &gt; minimatch &gt; brace-expansion</code></li><li><code>. · @istanbuljs/nyc-config-typescript &gt; nyc &gt; glob &gt; minimatch &gt; brace-expansion</code></li></ul><p>1 more paths in <code>findings.json</code>.</p></details></section>
+<details><summary>All paths</summary><ul><li><code>. · eslint &gt; minimatch &gt; brace-expansion</code></li><li><code>. · neostandard &gt; eslint &gt; minimatch &gt; brace-expansion</code></li><li><code>. · nyc &gt; glob &gt; minimatch &gt; brace-expansion</code></li><li><code>. · typescript-eslint &gt; eslint &gt; minimatch &gt; brace-expansion</code></li><li><code>. · @istanbuljs/nyc-config-typescript &gt; nyc &gt; glob &gt; minimatch &gt; brace-expansion</code></li></ul><p>1 more path in <code>findings.json</code>.</p></details></section>
 
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-0-compression_401.8.1_40prod" data-name="compression" data-severity="-30" data-rank="30">
@@ -1798,9 +1800,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-19" hidden>1 advisories · 1 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-19" hidden>1 advisory · 1 path</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-19"><summary>1 advisories · 1 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-19"><summary>1 advisory · 1 path</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-vc2v-76pw-4v95">GHSA-vc2v-76pw-4v95</a> · <span class="advisory-severity">high</span> · compression vulnerable to Denial of Service via memory leak on premature response close</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -1820,9 +1822,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-20" hidden>1 advisories · 1 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-20" hidden>1 advisory · 1 path</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-20"><summary>1 advisories · 1 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-20"><summary>1 advisory · 1 path</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-q7qp-rjg7-q26m">GHSA-q7qp-rjg7-q26m</a> · <span class="advisory-severity">high</span> · multer vulnerable to Denial of Service via a pending asynchronous fileFilter after request teardown</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -1842,9 +1844,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-21" hidden>1 advisories · 3 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-21" hidden>1 advisory · 3 paths</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-21"><summary>1 advisories · 3 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-21"><summary>1 advisory · 3 paths</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-w5hq-g745-h8pq">GHSA-w5hq-g745-h8pq</a> · <span class="advisory-severity">high</span> · uuid: Missing buffer bounds check in v3/v5/v6 when buf is provided</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -1886,9 +1888,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-23" hidden>1 advisories · 3 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-23" hidden>1 advisory · 3 paths</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-23"><summary>1 advisories · 3 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-23"><summary>1 advisory · 3 paths</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-mrhx-c7xc-m3w5">GHSA-mrhx-c7xc-m3w5</a> · <span class="advisory-severity">high</span> · Zod can exhaust memory while validating oversized constrained collections</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -1928,9 +1930,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <span class="fix-note">1 unresolved</span>
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-25" hidden>1 advisories · 1 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-25" hidden>1 advisory · 1 path</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-25"><summary>1 advisories · 1 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-25"><summary>1 advisory · 1 path</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-8g4m-cjm2-96wq">GHSA-8g4m-cjm2-96wq</a> · <span class="advisory-severity">moderate</span> · Sandbox escape in notevil and argencoders-notevil</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -1950,9 +1952,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-26" hidden>1 advisories · 8 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-26" hidden>1 advisory · 8 paths</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-26"><summary>1 advisories · 8 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-26"><summary>1 advisory · 8 paths</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-c6wh-w8c3-cv3g">GHSA-c6wh-w8c3-cv3g</a> · <span class="advisory-severity">moderate</span> · Glob: Absolute `ignore` pattern silently bypassed when `root`[local path] path contains braces</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -1973,9 +1975,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <span class="fix-note">Plan: <code>2.31.0</code></span>
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-27" hidden>1 advisories · 2 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-27" hidden>1 advisory · 2 paths</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-27"><summary>1 advisories · 2 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-27"><summary>1 advisory · 2 paths</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-4p3w-j4w9-5jqw">GHSA-4p3w-j4w9-5jqw</a> · <span class="advisory-severity">moderate</span> · moment vulnerable to Path Traversal via crafted non-string locale name</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -2002,7 +2004,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <ul class="advisory-list"><li><a href="#adv-GHSA-6pq8-jhm2-2vcw">GHSA-6pq8-jhm2-2vcw</a> · <span class="advisory-severity">moderate</span> · qs : qs.stringify with arrayFormat &#39;comma&#39; throws an uncaught TypeError on array elements carrying a non-callable own toString (DoS)</li><li><a href="#adv-GHSA-4mjr-xmp4-gh2g">GHSA-4mjr-xmp4-gh2g</a> · <span class="advisory-severity">moderate</span> · qs: Denial of Service via Attacker Controlled isBuffer</li><li><a href="#adv-GHSA-x5fp-wj9c-mxmx">GHSA-x5fp-wj9c-mxmx</a> · <span class="advisory-severity">low</span> · qs array-limit bypass via bracket-key comma parsing</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
 <p>Shortest of 6 paths: <code>. · express &gt; qs</code></p>
-<details><summary>All paths</summary><ul><li><code>. · express &gt; qs</code></li><li><code>. · cypress &gt; @cypress/request &gt; qs</code></li><li><code>. · express-rate-limit &gt; express &gt; qs</code></li><li><code>. · express-robots-txt &gt; express &gt; qs</code></li><li><code>. · supertest &gt; superagent &gt; qs</code></li></ul><p>1 more paths in <code>findings.json</code>.</p></details></section>
+<details><summary>All paths</summary><ul><li><code>. · express &gt; qs</code></li><li><code>. · cypress &gt; @cypress/request &gt; qs</code></li><li><code>. · express-rate-limit &gt; express &gt; qs</code></li><li><code>. · express-robots-txt &gt; express &gt; qs</code></li><li><code>. · supertest &gt; superagent &gt; qs</code></li></ul><p>1 more path in <code>findings.json</code>.</p></details></section>
 
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-record="package" id="lib-0-file-type_4016.5.4_40prod" data-name="file-type" data-severity="-49" data-rank="49">
@@ -2018,9 +2020,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <span class="fix-note">Plan: <code>21.3.4</code></span>
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-29" hidden>1 advisories · 1 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-29" hidden>1 advisory · 1 path</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-29"><summary>1 advisories · 1 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-29"><summary>1 advisory · 1 path</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-5v7r-6r5c-r473">GHSA-5v7r-6r5c-r473</a> · <span class="advisory-severity">moderate</span> · file-type affected by infinite loop in ASF parser on malformed input with zero-size sub-header</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -2040,9 +2042,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-30" hidden>2 advisories · 1 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-30" hidden>2 advisories · 1 path</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-30"><summary>2 advisories · 1 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-30"><summary>2 advisories · 1 path</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-9f6g-j8ch-79g4">GHSA-9f6g-j8ch-79g4</a> · <span class="advisory-severity">moderate</span> · morgan vulnerable to Log Injection via unescaped double quote in quoted log fields</li><li><a href="#adv-GHSA-jxfw-x594-9x9m">GHSA-jxfw-x594-9x9m</a> · <span class="advisory-severity">moderate</span> · morgan vulnerable to Log Forging via unescaped Unicode line separators</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -2060,9 +2062,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <span class="fix-note">1 unresolved</span>
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-31" hidden>1 advisories · 1 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-31" hidden>1 advisory · 1 path</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-31"><summary>1 advisories · 1 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-31"><summary>1 advisory · 1 path</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-7f5c-rpf4-86p8">GHSA-7f5c-rpf4-86p8</a> · <span class="advisory-severity">moderate</span> · hbs: Insertion of Sensitive Information into Externally-Accessible File or Directory and Exposure of Sensitive Information to an Unauthorized Actor</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -2082,9 +2084,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-32" hidden>1 advisories · 2 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-32" hidden>1 advisory · 2 paths</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-32"><summary>1 advisories · 2 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-32"><summary>1 advisory · 2 paths</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-rvg8-pwq2-xj7q">GHSA-rvg8-pwq2-xj7q</a> · <span class="advisory-severity">moderate</span> · Out-of-bounds Read in base64url</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -2104,9 +2106,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-33" hidden>1 advisories · 1 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-33" hidden>1 advisory · 1 path</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-33"><summary>1 advisories · 1 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-33"><summary>1 advisory · 1 path</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-vpq2-c234-7xj6">GHSA-vpq2-c234-7xj6</a> · <span class="advisory-severity">low</span> · @tootallnate/once vulnerable to Incorrect Control Flow Scoping</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -2167,9 +2169,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-dev-detail-1" hidden>2 advisories · 1 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-dev-detail-1" hidden>2 advisories · 1 path</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-dev-detail-1"><summary>2 advisories · 1 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-dev-detail-1"><summary>2 advisories · 1 path</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-v75r-vx73-82pj">GHSA-v75r-vx73-82pj</a> · <span class="advisory-severity">high</span> · @cyclonedx/cyclonedx-npm: Shell Injection via Unsanitized --workspace Argument</li><li><a href="#adv-GHSA-q69g-4hcv-6jg4">GHSA-q69g-4hcv-6jg4</a> · <span class="advisory-severity">high</span> · @cyclonedx/cyclonedx-npm: Shell Injection via Unsanitized --workspace Argument on Windows</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -2190,9 +2192,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <span class="fix-note">Plan: <code>7.5.14</code></span>
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-dev-detail-2" hidden>1 advisories · 1 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-dev-detail-2" hidden>1 advisory · 1 path</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-dev-detail-2"><summary>1 advisories · 1 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-dev-detail-2"><summary>1 advisory · 1 path</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-37g9-w4hg-h9qr">GHSA-37g9-w4hg-h9qr</a> · <span class="advisory-severity">high</span> · ws: Memory exhaustion DoS via unbounded automatic pong responses</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -2236,9 +2238,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <span class="fix-note">Plan: <code>1.1.21, 5.0.12</code></span>
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-dev-detail-4" hidden>3 advisories · 1 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-dev-detail-4" hidden>3 advisories · 1 path</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-dev-detail-4"><summary>3 advisories · 1 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-dev-detail-4"><summary>3 advisories · 1 path</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-6j4f-fj2g-mc7p">GHSA-6j4f-fj2g-mc7p</a> · <span class="advisory-severity">high</span> · brace-expansion: DoS via uncontrolled recursion in parseCommaParts causing stack exhaustion</li><li><a href="#adv-GHSA-qhr7-859c-m2p7">GHSA-qhr7-859c-m2p7</a> · <span class="advisory-severity">high</span> · brace-expansion: DoS via uncontrolled recursion on nested brace groups causing stack exhaustion</li><li><a href="#adv-GHSA-q2hr-2g5m-vwhr">GHSA-q2hr-2g5m-vwhr</a> · <span class="advisory-severity">moderate</span> · brace-expansion: Quadratic-time expansion of the `{a},b}` rewrite causes CPU denial of service</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -2281,9 +2283,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-dev-detail-6" hidden>10 advisories · 1 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-dev-detail-6" hidden>10 advisories · 1 path</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-dev-detail-6"><summary>10 advisories · 1 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-dev-detail-6"><summary>10 advisories · 1 path</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-qw65-cvwx-89v3">GHSA-qw65-cvwx-89v3</a> · <span class="advisory-severity">high</span> · fast-uri vulnerable to authority injection via an unvalidated port in serialize</li><li><a href="#adv-GHSA-5jgf-p345-68v8">GHSA-5jgf-p345-68v8</a> · <span class="advisory-severity">high</span> · fast-uri vulnerable to host confusion via skipped IDN canonicalization on scheme-relative references</li><li><a href="#adv-GHSA-jqff-g426-hqxp">GHSA-jqff-g426-hqxp</a> · <span class="advisory-severity">high</span> · fast-uri vulnerable to host confusion via percent-encoded scheme normalization</li><li><a href="#adv-GHSA-f65p-4m7j-42xc">GHSA-f65p-4m7j-42xc</a> · <span class="advisory-severity">high</span> · fast-uri vulnerable to server-side request forgery via malformed IPv6 normalization</li><li><a href="#adv-GHSA-fph4-wmhf-6fwf">GHSA-fph4-wmhf-6fwf</a> · <span class="advisory-severity">high</span> · fast-uri vulnerable to server-side request forgery via repeated hostname percent-decoding</li><li><a href="#adv-GHSA-w74x-v6f9-j3xg">GHSA-w74x-v6f9-j3xg</a> · <span class="advisory-severity">moderate</span> · fast-uri vulnerable to URI scheme spoofing via percent-encoded scheme decoding</li><li><a href="#adv-GHSA-wjr9-j795-jxcr">GHSA-wjr9-j795-jxcr</a> · <span class="advisory-severity">moderate</span> · fast-uri vulnerable to host confusion via unchecked WHATWG host canonicalization</li><li><a href="#adv-GHSA-hrr3-gc8f-f4qj">GHSA-hrr3-gc8f-f4qj</a> · <span class="advisory-severity">moderate</span> · fast-uri vulnerable to inconsistent host case normalization via percent-encoded octets</li><li><a href="#adv-GHSA-333x-w4r6-6crp">GHSA-333x-w4r6-6crp</a> · <span class="advisory-severity">low</span> · fast-uri vulnerable to scheme injection via an unescaped first-segment colon in suffix references</li><li><a href="#adv-GHSA-xhq7-xmqj-769h">GHSA-xhq7-xmqj-769h</a> · <span class="advisory-severity">low</span> · fast-uri vulnerable to improper path equivalence in relative reference normalization</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -2303,9 +2305,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-dev-detail-7" hidden>23 advisories · 1 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-dev-detail-7" hidden>23 advisories · 1 path</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-dev-detail-7"><summary>23 advisories · 1 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-dev-detail-7"><summary>23 advisories · 1 path</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-mpg7-vg3p-wc3m">GHSA-mpg7-vg3p-wc3m</a> · <span class="advisory-severity">high</span> · node-tar: Newline injection in PAX extended-header records enables entry-attribute forgery (path overwrite → npm postinstall RCE on Windows)</li><li><a href="#adv-GHSA-jmj2-9c5q-vw73">GHSA-jmj2-9c5q-vw73</a> · <span class="advisory-severity">high</span> · node-tar: Symlink linkpath containment bypass via entry paths ending in &#39;[local path]&#39;</li><li><a href="#adv-GHSA-3wwj-8j6r-q339">GHSA-3wwj-8j6r-q339</a> · <span class="advisory-severity">high</span> · node-tar: Symlink containment bypass via chained symlinks lets tar.x() create links that resolve outside the extraction directory (regression since 7.5.5)</li><li><a href="#adv-GHSA-4pf9-5fpx-xmr6">GHSA-4pf9-5fpx-xmr6</a> · <span class="advisory-severity">high</span> · node-tar: Symlink target escapes the extraction directory through an in-archive symlink chain</li><li><a href="#adv-GHSA-gvrf-jx37-rjv5">GHSA-gvrf-jx37-rjv5</a> · <span class="advisory-severity">high</span> · node-tar: Symlink linkpath escape check is lexical: &#39;..&#39; after an in-archive symlink creates symlinks outside the extraction directory</li><li><a href="#adv-GHSA-hqgx-p3r3-2cfg">GHSA-hqgx-p3r3-2cfg</a> · <span class="advisory-severity">high</span> · node-tar: SymbolicLink extraction escapes the extraction directory on non-Windows hosts via a backslash separator differential</li><li><a href="#adv-GHSA-6wwr-g865-f46r">GHSA-6wwr-g865-f46r</a> · <span class="advisory-severity">high</span> · node-tar: Nested symlink target can escape node-tar extraction root</li><li><a href="#adv-GHSA-mhqm-9wj8-w7r4">GHSA-mhqm-9wj8-w7r4</a> · <span class="advisory-severity">high</span> · node-tar: Symlink containment bypass via nested symlink &#43; &#39;..&#39; (lexical linkpath check)</li><li><a href="#adv-GHSA-rgjp-p5j7-w36x">GHSA-rgjp-p5j7-w36x</a> · <span class="advisory-severity">high</span> · node-tar parses PAX extended headers by newline-splitting instead of length-delimiting, causing record dropping and forged-field injection</li><li><a href="#adv-GHSA-qv2w-fc3h-pm27">GHSA-qv2w-fc3h-pm27</a> · <span class="advisory-severity">high</span> · node-tar: Archive framing differential from PAX size still being applied to GNU/PAX meta entries via ReadEntry and related size/precedence inconsistencies</li><li><a href="#adv-GHSA-ffhw-4r4q-5cwv">GHSA-ffhw-4r4q-5cwv</a> · <span class="advisory-severity">high</span> · node-tar: Global PAX extended header injects attacker-controlled linkpath into tar.Parser entries, bypassing strict-mode validation</li><li><a href="#adv-GHSA-ph3c-p786-j4rp">GHSA-ph3c-p786-j4rp</a> · <span class="advisory-severity">high</span> · node-tar: Non-finite PAX size (Infinity) bypasses validation, causing extraction entry loss and an uncaught exception when re-packing</li><li><a href="#adv-GHSA-7c32-79xj-j3jp">GHSA-7c32-79xj-j3jp</a> · <span class="advisory-severity">high</span> · node-tar: A small archive exhausts memory or CPU through path-reservation bookkeeping</li><li><a href="#adv-GHSA-72fp-85cc-g945">GHSA-72fp-85cc-g945</a> · <span class="advisory-severity">high</span> · node-tar crashes the process with an uncaught exception on a 4-byte zstd magic header when the Node runtime lacks native zstd</li><li><a href="#adv-GHSA-xm6h-2993-3ch9">GHSA-xm6h-2993-3ch9</a> · <span class="advisory-severity">high</span> · node-tar PathReservations.getDirs() quadratic memory amplification via unbounded symlink linkpath depth — uncatchable OOM process kill</li><li><a href="#adv-GHSA-9239-v992-p74f">GHSA-9239-v992-p74f</a> · <span class="advisory-severity">high</span> · node-tar: Denial of service via unbounded memory allocation bypassing maxDecompressionRatio</li><li><a href="#adv-GHSA-5qxq-cgm8-6j7r">GHSA-5qxq-cgm8-6j7r</a> · <span class="advisory-severity">high</span> · node-tar async extract: deep symlink linkpath reaches quadratic getDirs, causing uncatchable heap-exhaustion DoS</li><li><a href="#adv-GHSA-wpwg-r92p-fjjh">GHSA-wpwg-r92p-fjjh</a> · <span class="advisory-severity">high</span> · node-tar: Incomplete NUL-byte truncation in ustar, GNU, and PAX names causes name differentials and async crashes</li><li><a href="#adv-GHSA-25mm-r35j-6hgm">GHSA-25mm-r35j-6hgm</a> · <span class="advisory-severity">high</span> · node-tar UnpackSync never completes sync-stream extraction after any failing entry (PEND/UNPEND imbalance)</li><li><a href="#adv-GHSA-9hmx-4f52-v64x">GHSA-9hmx-4f52-v64x</a> · <span class="advisory-severity">high</span> · node-tar: Decompression within the ratio limit is buffered in memory without backpressure, and zero-size entries queue without bound</li><li><a href="#adv-GHSA-98v3-7xjr-fg83">GHSA-98v3-7xjr-fg83</a> · <span class="advisory-severity">high</span> · node-tar async extraction deadlocks permanently when an entry&#39;s linkpath is a hierarchical relative of its own path</li><li><a href="#adv-GHSA-343g-5v7x-x325">GHSA-343g-5v7x-x325</a> · <span class="advisory-severity">high</span> · node-tar: Uncapped linkpath drives quadratic getDirs in async path reservation causing uncatchable OOM DoS</li><li><a href="#adv-GHSA-p96f-8xj2-g85p">GHSA-p96f-8xj2-g85p</a> · <span class="advisory-severity">moderate</span> · node-tar: ReadEntry pending PAX size reapplication permits metadata-body file smuggling </li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -2325,9 +2327,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-dev-detail-8" hidden>2 advisories · 1 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-dev-detail-8" hidden>2 advisories · 1 path</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-dev-detail-8"><summary>2 advisories · 1 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-dev-detail-8"><summary>2 advisories · 1 path</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-g3hv-75wg-m249">GHSA-g3hv-75wg-m249</a> · <span class="advisory-severity">moderate</span> · minimatch has potential denial of service via globparts amplification</li><li><a href="#adv-GHSA-c859-jr93-m5j4">GHSA-c859-jr93-m5j4</a> · <span class="advisory-severity">moderate</span> · minimatch: minimatch.escape() output matches more or less than the literal input</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -2369,9 +2371,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-dev-detail-10" hidden>2 advisories · 1 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-dev-detail-10" hidden>2 advisories · 1 path</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-dev-detail-10"><summary>2 advisories · 1 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-dev-detail-10"><summary>2 advisories · 1 path</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-c6wh-w8c3-cv3g">GHSA-c6wh-w8c3-cv3g</a> · <span class="advisory-severity">moderate</span> · Glob: Absolute `ignore` pattern silently bypassed when `root`[local path] path contains braces</li><li><a href="#adv-GHSA-3g3m-2fjr-6pw4">GHSA-3g3m-2fjr-6pw4</a> · <span class="advisory-severity">moderate</span> · Glob: AbortSignal cancellation bypass allows post-timeout filesystem traversal</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -2461,9 +2463,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-1-prod-detail-2" hidden>1 advisories · 1 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-1-prod-detail-2" hidden>1 advisory · 1 path</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-1-prod-detail-2"><summary>1 advisories · 1 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-1-prod-detail-2"><summary>1 advisory · 1 path</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-37g9-w4hg-h9qr">GHSA-37g9-w4hg-h9qr</a> · <span class="advisory-severity">high</span> · ws: Memory exhaustion DoS via unbounded automatic pong responses</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -2505,9 +2507,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-1-prod-detail-4" hidden>1 advisories · 2 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-1-prod-detail-4" hidden>1 advisory · 2 paths</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-1-prod-detail-4"><summary>1 advisories · 2 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-1-prod-detail-4"><summary>1 advisory · 2 paths</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-848j-6mx2-7j84">GHSA-848j-6mx2-7j84</a> · <span class="advisory-severity">moderate</span> · Elliptic Uses a Cryptographic Primitive with a Risky Implementation</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -2590,9 +2592,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-1-dev-detail-2" hidden>1 advisories · 1 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-1-dev-detail-2" hidden>1 advisory · 1 path</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-1-dev-detail-2"><summary>1 advisories · 1 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-1-dev-detail-2"><summary>1 advisory · 1 path</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-rj75-hqrm-r3gf">GHSA-rj75-hqrm-r3gf</a> · <span class="advisory-severity">moderate</span> · PostCSS: Quadratic complexity in flat selector parsing allows CPU exhaustion</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -5360,7 +5362,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong>juice-shop</strong> · <a href="https://github.com/juice-shop/juice-shop">Source repository</a> · <time>2026-12-11T11:32:21.653562Z</time> · Scope: all</p>
 <p>Audit dev · npm 12.2.0</p>
 
-<p><a href="remediation.json">Installed copy evidence</a></p>
+<p><a href="remediation.json">Recommendation evidence</a> · <code>remediation.json</code></p>
 <p>. (npm) · npm audit · release source npm registry · minimum release age 1440 minutes (<code>zazzles-floor</code>) · FIRST EPSS fetched, not_applicable, unavailable (not_found) · CISA KEV fetched, not_applicable · OSV fetched</p><p>frontend (npm) · npm audit · release source npm registry · minimum release age 1440 minutes (<code>zazzles-floor</code>) · FIRST EPSS fetched · CISA KEV fetched · OSV fetched</p>
 </section>
 <footer>Generated by Zazzles Dependency Audit</footer>

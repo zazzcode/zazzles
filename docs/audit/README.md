@@ -14,19 +14,20 @@ Start with a [short walkthrough](guides/results.md#worked-example) to see how to
 the verdict and check what a proposed change would leave open.
 
 Browse the shared [Dependency Audit sample gallery](../samples/dependency-audit/README.md)
-for full HTML reports, saved findings and recommendation evidence.
+for HTML reports, saved findings, recommendations and [CycloneDX inventories](guides/sbom.md).
 
 | Language and tool | Example | What to look for |
 |---|---|---|
 | JavaScript · npm | OWASP Juice Shop | Check the root and Angular frontend separately. Each has its own lockfile. |
 | JavaScript · pnpm | vuln-nextjs | Follow a transitive dependency back to the direct dependency that brings it in. |
 | Python · pip-audit | ThreatByte and Capital | Look for fixes to pinned requirements. Capital also illustrates a Python-only run that excludes a Yarn frontend. |
-| Python · OSV-Scanner | Lockfile fixtures | Compare five lockfile formats and see how Pipenv identifies development dependencies. |
+| Python · inventory | Damn Vulnerable GraphQL Application | Review the components recorded in pinned requirements. |
+| PHP · inventory | DVWA | Inspect the Composer lockfile inventory for the API directory. |
 | PHP · Composer | VulnerableSymfony | Compare production and development packages, including transitive dependencies. |
 
 Use the [paired Audit and Code Scan reports](../samples/dependency-audit/README.md#apps-with-matching-code-scan-reports)
 to compare dependency findings with source findings. ThreatByte and VulnerableSymfony
-use matching revisions. Juice Shop's Audit report uses a later revision than its Code Scan report.
+use matching revisions. Juice Shop and Vulnerable Next.js use different revisions across products.
 
 ## First steps
 

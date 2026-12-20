@@ -359,7 +359,6 @@ different number of requests.
 | Application | Requests | Offline analysis | Judged scan, default settings | Judged scan, one request at a time |
 |---|---:|---:|---:|---:|
 | OWASP Juice Shop | 157 | 9.5 s | 19.0 s | 43.0 s |
-| OSS OopsSec Store | 114 | 1.3 s | 7.2 s | 28.2 s |
 
 More requests at the same time change only the duration, not the requests or the answers that are
 used. A low request or token rate makes a scan slower

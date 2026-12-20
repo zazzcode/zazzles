@@ -123,8 +123,11 @@ lifecycle separately from its assessment of locked packages.
 
 ### Dependency Audit sample reports
 
-Compare Dependency Audit and Code Scan on the same sample application revisions.
-[Dependency Audit sample reports](docs/samples/dependency-audit/README.md)
+[Browse the seven examples](docs/samples/README.md) or open the [hosted reports](https://zazzcode.github.io/zazzles/).
+Juice Shop, Vulnerable Next.js, VulnerableSymfony, ThreatByte and Capital include
+[Audit reports, findings and remediation recommendations](docs/samples/dependency-audit/README.md).
+All seven, including DVWA and Damn Vulnerable GraphQL Application, have a
+[CycloneDX SBOM](docs/audit/guides/sbom.md). Check revision and scope before comparing products.
 
 <a id="zazzles-agent"></a>
 <a id="remediation-skills"></a>

@@ -43,8 +43,8 @@ function reportViews() {
       item.addEventListener('click', () => { current = item; });
     });
     function update(filtered, page, reveal) {
+      const changed = !page.includes(current) || (matches.length > 1 && filtered.length === 1);
       matches = filtered;
-      const changed = current !== reveal && !!reveal || !page.includes(current);
       current = reveal || (page.includes(current) ? current : page[0]);
       const split = mode === 'split';
       const multi = split && matches.length > 1;

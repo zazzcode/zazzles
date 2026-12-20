@@ -13,6 +13,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
@@ -46,10 +47,7 @@ func homePageReport() *analysis.AnalysisReport {
 		u := analysis.CandidateUse{ID: fmt.Sprintf("use-%03d", n), EntryID: entry, InvocationContextID: "ctx-" + entry, Kind: "sql_query_candidate", FunctionID: fn,
 			Sink: analysis.Evidence{Kind: "operation", Text: "call(" + file + ")", SHA256: homeTestDigest,
 				Span: analysis.Span{File: file, StartLine: line, EndLine: line, StartByte: start, EndByte: start + 10}}}
-		kind := map[string]string{"confirmed_vulnerability": "finding", "poor_practice": "finding", "protected_for_claim": "protection"}[status]
-		if kind == "" {
-			kind = "analysis"
-		}
+		_, kind, _ := scanmeaning.FinalStatus(status)
 		r.Uses = append(r.Uses, u)
 		r.Findings = append(r.Findings, analysis.Finding{ID: "finding-" + u.ID, UseID: u.ID, EntryID: entry, Status: status, RecordType: kind,
 			TypeIDs: []string{typ}, Title: "Record " + u.ID, AssessmentState: "completed"})
@@ -142,6 +140,138 @@ func TestHomeTotalsAddUpPage(t *testing.T) {
 	if strings.Count(page, `<div class="grid-head"`) != 4 || strings.Count(page, ">Shown elsewhere<") != 2 || strings.Count(page, ">Entries behind it<") != 2 {
 		t.Fatal("the four tables do not share one header pattern")
 	}
+}
+
+// TestExposureOnPage: the page shows a confirmed data exposure as a repair
+// with its own status, orders it with the vulnerabilities, and never counts
+// it as Review.
+func TestExposureOnPage(t *testing.T) {
+	r := homePageReport()
+	for i := range r.Findings {
+		f, u := &r.Findings[i], r.Uses[i]
+		// The query, one caller Protected, and one setting.
+		if u.Sink.Span.File == "lib/q.js" && f.Status == "confirmed_vulnerability" || u.Configuration != nil && u.Configuration.Check == "debug_enabled" {
+			f.Status = "confirmed_data_exposure"
+		}
+	}
+	r.SharedCode = analysis.SharedCode(r)
+	h, err := analysis.BuildHomes(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if was, _ := analysis.BuildHomes(homePageReport()); h.Totals != was.Totals {
+		t.Errorf("the totals %+v differ from %+v", h.Totals, was.Totals)
+	}
+	page := renderSharedHTML(t, r)
+	card := page[strings.Index(page, `id="`+cardAnchor(cardAt(t, h, "lib/q.js").ID)+`"`):]
+	card = card[:strings.Index(card, ">")]
+	for _, want := range []string{`data-findings="1"`, `data-review="0"`, `data-worst="0"`} {
+		if !strings.Contains(card, want) {
+			t.Errorf("the card lacks %s: %s", want, card)
+		}
+	}
+	for _, want := range []string{"Exposed: 1 record", "status-confirmed_data_exposure", "Exposed · 1 route"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("the page lacks %q", want)
+		}
+	}
+	for status, want := range map[string]int{"confirmed_vulnerability": 0, "confirmed_data_exposure": 0, "poor_practice": 1, "needs_review": 2,
+		"needs_evidence": 2, "supported_potential": 2, "not_applicable": 2, "protected_for_claim": 3, "a_new_status": 2} {
+		_, kind, _ := scanmeaning.FinalStatus(status)
+		if got := itemRank(analysis.Finding{Status: status, RecordType: kind}); got != want {
+			t.Errorf("%s has the rank %d, not %d", status, got, want)
+		}
+	}
+	var pills []string
+	records := make([]int, 0, 8)
+	every := &analysis.AnalysisReport{}
+	for i, status := range scanmeaning.FinalStatuses() {
+		_, kind, _ := scanmeaning.FinalStatus(status)
+		every.Findings, records = append(every.Findings, analysis.Finding{Status: status, RecordType: kind}), append(records, i)
+	}
+	for _, p := range settingPills(every, records) {
+		pills = append(pills, p.Status+" "+p.Label)
+	}
+	if want := []string{"confirmed_vulnerability Confirmed: 1 record", "confirmed_data_exposure Exposed: 1 record", "poor_practice Poor practice: 1 record",
+		"review Review: 3 records", "protected_for_claim Protected: 1 record", "not_applicable Not applicable: 1 record"}; !slices.Equal(pills, want) {
+		t.Errorf("the pills of a setting are %q", pills)
+	}
+}
+
+// TestExposureCardCallers is 350.5 for the callers of a card and for the
+// SARIF result of a group. A caller stands by its worst result over every
+// problem of the card, whatever the order of the problems. A caller with a
+// vulnerability and one with an exposure tie, so the label decides. Where one
+// record must stand for a group, it is the vulnerability, whatever its ID.
+func TestExposureCardCallers(t *testing.T) {
+	backLabel := regexp.MustCompile(`aria-label="Back to the entry GET /(r\d\d)"`)
+	for _, exposedFirst := range []bool{false, true} {
+		early, late := "confirmed_vulnerability", "confirmed_data_exposure"
+		if exposedFirst {
+			early, late = late, early
+		}
+		r := &analysis.AnalysisReport{SchemaVersion: analysis.ReportSchemaVersion, PresentationVersion: 7,
+			Functions: []analysis.EnclosingFunction{{ID: "fn-send", Name: "send"}}}
+		add := func(entry string, line int, status string) {
+			n := len(r.Uses)
+			u := analysis.CandidateUse{ID: fmt.Sprintf("use-%03d", n), EntryID: entry, InvocationContextID: "ctx-" + entry, Kind: "sql_query_candidate", FunctionID: "fn-send",
+				Sink: analysis.Evidence{Kind: "operation", Text: "send()", SHA256: homeTestDigest,
+					Span: analysis.Span{File: "lib/send.js", StartLine: line, EndLine: line, StartByte: 10 * line, EndByte: 10*line + 5}}}
+			_, kind, _ := scanmeaning.FinalStatus(status)
+			r.Uses = append(r.Uses, u)
+			r.Findings = append(r.Findings, analysis.Finding{ID: "finding-" + u.ID, UseID: u.ID, EntryID: entry, Status: status, RecordType: kind,
+				TypeIDs: []string{"sql-injection"}, Title: "Record " + u.ID, AssessmentState: "completed"})
+		}
+		for n := range 5 {
+			id := fmt.Sprintf("r%02d", n)
+			r.Entries = append(r.Entries, testHTTPEntry(analysis.Route{ID: id, Method: "GET", PathPattern: "/" + id,
+				Registration: analysis.Span{File: "routes/" + id + ".js", StartLine: 1}}))
+		}
+		add("r00", 5, early)
+		add("r01", 5, late)
+		add("r02", 5, "poor_practice")
+		// The worst result of r03 stands at the first line and that of r04 at
+		// the last, so neither the first nor the last problem alone decides.
+		add("r03", 5, "confirmed_vulnerability")
+		add("r03", 9, "protected_for_claim")
+		add("r04", 5, "protected_for_claim")
+		add("r04", 9, "confirmed_data_exposure")
+		r.SharedCode = analysis.SharedCode(r)
+		var callers []string
+		for _, m := range backLabel.FindAllStringSubmatch(renderSharedHTML(t, r), -1) {
+			callers = append(callers, m[1])
+		}
+		if want := []string{"r00", "r01", "r03", "r04", "r02"}; !slices.Equal(callers, want) {
+			t.Errorf("%s at r00: the callers of the card stand as %q, not %q", early, callers, want)
+		}
+
+		group := &analysis.AnalysisReport{Findings: []analysis.Finding{
+			{ID: "finding-a", Status: early, RecordType: "finding"}, {ID: "finding-b", Status: late, RecordType: "finding"},
+			{ID: "finding-0", Status: "poor_practice", RecordType: "finding"}}}
+		w := &sarifWriter{r: group}
+		for _, records := range [][]int{{0, 1, 2}, {2, 1, 0}} {
+			if got := group.Findings[w.representative(records)].Status; got != "confirmed_vulnerability" {
+				t.Errorf("%s has the lower ID: %s stands for the group %v", early, got, records)
+			}
+		}
+		same := &sarifWriter{r: &analysis.AnalysisReport{Findings: []analysis.Finding{
+			{ID: "finding-b", Status: late, RecordType: "finding"}, {ID: "finding-a", Status: late, RecordType: "finding"}}}}
+		if got := same.representative([]int{0, 1}); got != 1 {
+			t.Errorf("two records of %s: the higher finding ID stands for the group", late)
+		}
+	}
+}
+
+// cardAt is the card of the operation in a file.
+func cardAt(t *testing.T, h *analysis.Homes, file string) *analysis.Card {
+	t.Helper()
+	for i := range h.Cards {
+		if h.Cards[i].Operations[0].File == file {
+			return &h.Cards[i]
+		}
+	}
+	t.Fatalf("no card in %s", file)
+	return nil
 }
 
 // TestHomesOutputs (03.7): the figures of the page and the text are equal,

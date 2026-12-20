@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/zazzcode/zazzles/agent/internal/codescan"
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 )
 
 // Categories of the totals. Every selected log item, and every selected scan
@@ -40,12 +41,13 @@ var categoryWords = []struct{ key, words string }{
 
 var waitingCats = []string{catQuestion, catGaveUp, catLost}
 
-var statusOrder = []string{"confirmed_vulnerability", "poor_practice", "needs_review", "needs_evidence",
-	"supported_potential", "protected_for_claim", "not_applicable"}
+// statusOrder is the order of the items of a section. A status outside it
+// comes last, as it was written.
+var statusOrder = scanmeaning.FinalStatuses()
 
 // statusWords are the scanner statuses in plain words.
 var statusWords = map[string]string{
-	"confirmed_vulnerability": "confirmed vulnerability", "poor_practice": "poor practice", "needs_review": "needs review",
+	"confirmed_vulnerability": "confirmed vulnerability", "confirmed_data_exposure": "confirmed data exposure", "poor_practice": "poor practice", "needs_review": "needs review",
 	"needs_evidence": "inconclusive", "supported_potential": "potential vulnerability", "protected_for_claim": "protected",
 	"not_applicable": "not applicable",
 }

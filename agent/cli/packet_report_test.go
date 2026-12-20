@@ -39,6 +39,9 @@ type builtRecord struct {
 	change func(use, finding map[string]any)
 }
 
+// exposed gives a built record the final status confirmed_data_exposure.
+func exposed(_, finding map[string]any) { finding["status"] = "confirmed_data_exposure" }
+
 // builtFunction is a function of lib/store.php by its first and last line.
 type builtFunction struct {
 	name        string
@@ -209,7 +212,7 @@ func builtSharedCode(functions []builtFunction, records map[int]map[int][]map[st
 			found := 0
 			for _, f := range pages[page] {
 				uses, statuses = append(uses, f["use_id"].(string)), append(statuses, f["status"].(string))
-				group := map[string]string{"confirmed_vulnerability": "findings", "poor_practice": "findings", "protected_for_claim": "protected", "not_applicable": "not_applicable"}[f["status"].(string)]
+				group := map[string]string{"confirmed_vulnerability": "findings", "confirmed_data_exposure": "findings", "poor_practice": "findings", "protected_for_claim": "protected", "not_applicable": "not_applicable"}[f["status"].(string)]
 				counts[cmp.Or(group, "review")] = counts[cmp.Or(group, "review")].(int) + 1
 				if group == "findings" {
 					found = 1

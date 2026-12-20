@@ -158,10 +158,11 @@ func newHomeIndex(c capture, prose map[string]packetProse) *homeIndex {
 
 func (p *homeProblem) add(record int, entry string, o scanmeaning.Outcome) {
 	p.records = append(p.records, record)
-	p.worst = min(p.worst, o)
-	if worst, ok := p.callers[entry]; !ok || o < worst {
-		p.callers[entry] = o
+	p.worst = scanmeaning.Worst(p.worst, o)
+	if worst, ok := p.callers[entry]; ok {
+		o = scanmeaning.Worst(worst, o)
 	}
+	p.callers[entry] = o
 }
 
 // settingHome is the reach of a setting, nil for any other record. A setting
@@ -257,7 +258,7 @@ func (h *homeIndex) collect(c capture) {
 		it := &h.repair[n]
 		it.problems = append(it.problems, p)
 		it.records = append(it.records, h.problems[p].records...)
-		it.worst = min(it.worst, h.problems[p].worst)
+		it.worst = scanmeaning.Worst(it.worst, h.problems[p].worst)
 	}
 	for n := range h.repair {
 		h.finish(&h.repair[n])
@@ -301,9 +302,10 @@ func (h *homeIndex) finish(it *repairItem) {
 	worst := map[string]scanmeaning.Outcome{}
 	for _, p := range it.problems {
 		for entry, o := range h.problems[p].callers {
-			if known, ok := worst[entry]; !ok || o < known {
-				worst[entry] = o
+			if known, ok := worst[entry]; ok {
+				o = scanmeaning.Worst(known, o)
 			}
+			worst[entry] = o
 		}
 	}
 	for entry, o := range worst {
@@ -321,7 +323,7 @@ func (h *homeIndex) finish(it *repairItem) {
 func compareProblems(kind string, a, b *homeProblem) int {
 	s, t := a.at.Span, b.at.Span
 	place := cmp.Or(strings.Compare(s.File, t.File), cmp.Compare(s.StartLine, t.StartLine), cmp.Compare(s.StartByte, t.StartByte), cmp.Compare(s.EndByte, t.EndByte))
-	worst := cmp.Compare(a.worst, b.worst)
+	worst := cmp.Compare(a.worst.Priority(), b.worst.Priority())
 	if kind != repairCard {
 		place, worst = worst, place
 	}
@@ -339,5 +341,5 @@ func compareRepair(a, b repairItem) int {
 		return 1
 	}
 	return cmp.Or(cmp.Compare(repairKindRank[a.kind], repairKindRank[b.kind]), cmp.Compare(unknown(a), unknown(b)), cmp.Compare(b.active, a.active),
-		cmp.Compare(len(b.entries), len(a.entries)), cmp.Compare(a.worst, b.worst), strings.Compare(a.id, b.id))
+		cmp.Compare(len(b.entries), len(a.entries)), cmp.Compare(a.worst.Priority(), b.worst.Priority()), strings.Compare(a.id, b.id))
 }

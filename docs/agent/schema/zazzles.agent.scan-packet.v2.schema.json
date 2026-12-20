@@ -23,7 +23,7 @@
     "protectionID": {"type": "string", "pattern": "^prot:v1:[0-9a-f]{64}$"},
     "applicationID": {"type": "string", "minLength": 1},
     "outcome": {
-      "enum": ["vulnerable", "poor_practice", "review", "protected", "not_applicable"],
+      "enum": ["vulnerable", "exposed", "poor_practice", "review", "protected", "not_applicable"],
       "description": "What a saved status means, as the report counts it. Raw statuses stay on packets and members."
     },
     "outcomes": {
@@ -32,6 +32,7 @@
       "required": [],
       "properties": {
         "vulnerable": {"type": "integer", "minimum": 1},
+        "exposed": {"type": "integer", "minimum": 1},
         "poor_practice": {"type": "integer", "minimum": 1},
         "review": {"type": "integer", "minimum": 1},
         "protected": {"type": "integer", "minimum": 1},

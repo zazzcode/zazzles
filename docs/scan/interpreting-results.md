@@ -51,6 +51,7 @@ Each saved status, the label the HTML report shows and the column it counts in.
 | Saved value | Label | Column |
 |---|---|---|
 | `confirmed_vulnerability` | Confirmed vulnerability · static analysis | Findings |
+| `confirmed_data_exposure` | Confirmed data exposure · static analysis | Findings |
 | `poor_practice` | Poor practice · remediate | Findings |
 | `needs_review` | Analysis needs review | Review |
 | `needs_evidence` | Inconclusive | Review |
@@ -61,6 +62,7 @@ Each saved status, the label the HTML report shows and the column it counts in.
 <!-- end generated finding-statuses -->
 
 - `confirmed_vulnerability` needs judgment specific to the weakness and the claim's evidence.
+- `confirmed_data_exposure` is a confirmed disclosure of sensitive data. This build reads it and does not write it yet.
 - `poor_practice` is an established weak construction, for example SQL text built from a value with an
   outside origin. It stays when no model ran, when the assessment failed, and when the injection
   claim on the same operation is protected: these are two different questions.

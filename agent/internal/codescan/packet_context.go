@@ -311,7 +311,7 @@ func (p *packetContext) place(r *roster, s *savedSharedPlace) []int {
 			n := p.byUse[use]
 			records = append(records, n)
 			o := p.homes.records[n].outcome
-			worst = min(worst, o)
+			worst = scanmeaning.Worst(worst, o)
 			row.RecordsByOutcome[o.Key()]++
 		}
 		if len(e.UseIDs) > 0 {

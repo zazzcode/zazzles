@@ -133,7 +133,7 @@
       "properties": {
         "primary": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/strategyID"}]},
         "also": {"type": "array", "items": {"$ref": "#/$defs/strategyID"}, "maxItems": 2, "uniqueItems": true},
-        "established": {"type": "boolean", "description": "True for confirmed_vulnerability and poor_practice. Otherwise the strategy is the pattern to check, not an established defect."},
+        "established": {"type": "boolean", "description": "True for confirmed_vulnerability, confirmed_data_exposure and poor_practice. Otherwise the strategy is the pattern to check, not an established defect."},
         "basis": {"enum": [null, "answer", "fact", "kind", "practice_rule"]},
         "matched": {"type": "object", "additionalProperties": {"type": "string"}, "description": "The saved answers the selecting rule named. Their confidence is in model_answers under the same question."},
         "reason": {"enum": [null, "no_repair_for_status", "no_strategy_for_kind"]},
@@ -463,7 +463,7 @@
         "blockers": {"type": "array", "items": {"$ref": "#/$defs/blocker"}},
         "holds": {"type": "array", "items": {"$ref": "#/$defs/hold"}},
         "judgment": {"$ref": "#/$defs/judgment"},
-        "status_from_assessment": {"type": "boolean", "description": "True when the assessment is completed and its finding_status equals status. False when a scanner rule set the status."},
+        "status_from_assessment": {"type": "boolean", "description": "True when the assessment is completed and its finding_status equals status, or status is confirmed_data_exposure and the completed assessment established confirmed_vulnerability or poor_practice without a blocking gap. False when a scanner rule set the status."},
         "question_version": {"anyOf": [{"type": "null"}, {"type": "string", "minLength": 1}], "description": "The saved question version of a completed assessment, otherwise null. Keys answer_meanings.questions."},
         "model_answers_note": {"const": "The answers and their meanings are the model's claims, not proof; they never close an item.", "description": "Fixed on every item, so an item read on its own keeps the rule."},
         "model_answers_from": {"$ref": "#/$defs/modelAnswersFrom"},

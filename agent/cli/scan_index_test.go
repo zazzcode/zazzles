@@ -92,13 +92,14 @@ func TestScanIndexMatchesPage(t *testing.T) {
 				if line["id"] != id || line["kind"] != kind || line["repair_rank"] != float64(n+1) {
 					t.Errorf("line %d is %v %v of rank %v; the page has %s %s", n, line["kind"], line["id"], line["repair_rank"], kind, id)
 				}
-				// The page counts Confirmed and Poor practice together.
+				// The page counts the three repair outcomes together, and a
+				// capture of today has no exposure.
 				if count := func(keys ...string) (sum int) {
 					for _, key := range keys {
 						sum += int(line[key].(float64))
 					}
 					return
-				}; count("vulnerable", "poor_practice") != row.Findings || count("review") != row.Review || count("protected") != row.Protected || count("not_applicable") != row.NotApplicable {
+				}; count("vulnerable", "exposed", "poor_practice") != row.Findings || count("exposed") != 0 || count("review") != row.Review || count("protected") != row.Protected || count("not_applicable") != row.NotApplicable {
 					t.Errorf("%s: problem counts %v differ from the page's %+v", id, line, row)
 				}
 				if kind == "setting" {

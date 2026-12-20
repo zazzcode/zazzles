@@ -589,7 +589,7 @@
         "invocation_context_id": {"type": "string", "minLength": 1},
         "record_type": {"enum": ["analysis", "finding", "protection"]},
         "status": {
-          "enum": ["confirmed_vulnerability", "poor_practice", "needs_review", "needs_evidence", "protected_for_claim", "not_applicable", "supported_potential"]
+          "enum": ["confirmed_vulnerability", "confirmed_data_exposure", "poor_practice", "needs_review", "needs_evidence", "protected_for_claim", "not_applicable", "supported_potential"]
         },
         "assessment_state": {"enum": ["not_run", "completed", "failed"]},
         "grouped_into": {"type": "string"},
@@ -753,7 +753,7 @@
       "properties": {
         "entry_id": {"type": "string"},
         "use_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
-        "statuses": {"type": "array", "uniqueItems": true, "items": {"enum": ["confirmed_vulnerability", "poor_practice", "needs_review", "needs_evidence", "supported_potential", "protected_for_claim", "not_applicable"]}},
+        "statuses": {"type": "array", "uniqueItems": true, "items": {"enum": ["confirmed_vulnerability", "confirmed_data_exposure", "poor_practice", "needs_review", "needs_evidence", "supported_potential", "protected_for_claim", "not_applicable"]}},
         "input_source_here": {"enum": [null, "inside", "outside", "mixed"]}
       }
     }

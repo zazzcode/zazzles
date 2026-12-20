@@ -9,6 +9,8 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 )
 
 var sharedPlaceIDPattern = regexp.MustCompile(`^place:v[1-9][0-9]*:[0-9a-f]{64}$`)
@@ -70,18 +72,17 @@ func sharedRoleKnown(role string) bool {
 	return oneOf(role, "operation", "value_step", "wrapper")
 }
 
+// sharedStatusGroup is the count that a final status adds to: one count for
+// every repair outcome, "" for a status outside the list.
 func sharedStatusGroup(status string) string {
-	switch status {
-	case "confirmed_vulnerability", "poor_practice":
+	o, _, ok := scanmeaning.FinalStatus(status)
+	switch {
+	case !ok:
+		return ""
+	case o.Repair():
 		return "findings"
-	case "needs_review", "needs_evidence", "supported_potential":
-		return "review"
-	case "protected_for_claim":
-		return "protected"
-	case "not_applicable":
-		return "not_applicable"
 	}
-	return ""
+	return o.Key()
 }
 
 func compareSharedPlaces(a, b savedSharedPlace) int {

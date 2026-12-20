@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
@@ -51,7 +52,7 @@ func modelAnswers(f *analysis.Finding, u *analysis.CandidateUse) modelAnswerView
 	if a.Status != "completed" {
 		return v
 	}
-	v.Completed, v.StatusFromAssessment = true, a.FindingStatus == f.Status
+	v.Completed, v.StatusFromAssessment = true, scanmeaning.StatusFromAssessment(f.Status, a.Status, a.FindingStatus, len(a.BlockingGaps) > 0)
 	if len(a.PathGroups) > 0 {
 		v.PathGroup, v.GroupKey = true, answeredPathGroup(a.PathGroups)
 	}

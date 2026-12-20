@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 )
 
 // homeFixture builds reports for the home rule: entries, functions, and
@@ -50,10 +52,7 @@ func (x *homeFixture) add(entry string, at op, typ, status string, edit ...func(
 	n := len(x.r.Uses)
 	u := CandidateUse{ID: fmt.Sprintf("use-%03d", n), EntryID: entry, Kind: "sql_query_candidate", FunctionID: at.fn,
 		Sink: Evidence{Kind: "operation", Text: "operation()", SHA256: homeDigest, Span: Span{File: at.file, StartLine: at.line, EndLine: at.line, StartByte: at.start, EndByte: at.end}}}
-	kind := map[string]string{"confirmed_vulnerability": "finding", "poor_practice": "finding", "protected_for_claim": "protection"}[status]
-	if kind == "" {
-		kind = "analysis"
-	}
+	_, kind, _ := scanmeaning.FinalStatus(status)
 	f := Finding{ID: "finding-" + u.ID, UseID: u.ID, EntryID: entry, Status: status, RecordType: kind, TypeIDs: []string{typ}}
 	for _, e := range edit {
 		e(&u, &f)
@@ -355,6 +354,107 @@ func TestHomeMixedStatuses(t *testing.T) {
 	}
 	if caller, _ := p.CallerOf(routes[11]); caller.Worst != OutcomeReview || p.Groups[1].Status != "needs_evidence" || len(p.Groups[1].Records) != 1 {
 		t.Fatalf("the Review caller lost its own result: %+v", caller)
+	}
+
+	// Entry A has an exposure and a poor practice, entry B a vulnerability:
+	// one problem to repair, with each entry's own worst outcome and every
+	// status, whatever the order of the records.
+	y := newHomeFixture()
+	entries := y.routes("m", 2)
+	log := op{"lib/audit.js", 9, 90, 120, ""}
+	for _, rec := range []struct{ entry, status string }{{entries[0], "confirmed_data_exposure"}, {entries[0], "poor_practice"}, {entries[1], "confirmed_vulnerability"}} {
+		y.add(rec.entry, log, "sensitive-data-logging", rec.status)
+	}
+	for seed := range uint64(6) {
+		r := shuffled(y.r, seed)
+		h := buildHomes(t, r)
+		checkPartition(t, r, h)
+		c, p := h.Cards[0], &h.Problems[h.Cards[0].Problems[0]]
+		if len(h.Problems) != 1 || c.Counts != (OutcomeCounts{Findings: 1}) || c.EntriesActive != 2 || c.Worst != OutcomeConfirmed || p.Worst != OutcomeConfirmed || h.Start() != 0 {
+			t.Fatalf("seed %d: %d problems, card %+v, worst %s, start %d", seed, len(h.Problems), c.Counts, p.Worst.Words(), h.Start())
+		}
+		a, _ := p.CallerOf(entries[0])
+		b, _ := p.CallerOf(entries[1])
+		var groups []string
+		for _, g := range p.Groups {
+			groups = append(groups, g.Status)
+		}
+		if a.Worst != OutcomeExposed || len(a.Records) != 2 || b.Worst != OutcomeConfirmed || !slices.Equal(groups, []string{"confirmed_vulnerability", "confirmed_data_exposure", "poor_practice"}) {
+			t.Fatalf("seed %d: callers %s and %s, groups %q", seed, a.Worst.Words(), b.Worst.Words(), groups)
+		}
+	}
+}
+
+// TestHomeExposurePriority is 350.5 for the home index: an exposure and a
+// vulnerability tie on urgency in the order of the cards, of the problems of
+// a setting group and at the start, so the next key decides, and both come
+// before a poor practice. TestHomeExposureTie holds the other two orders.
+func TestHomeExposurePriority(t *testing.T) {
+	for _, swap := range []bool{false, true} {
+		first, second := "confirmed_vulnerability", "confirmed_data_exposure"
+		if swap {
+			first, second = second, first
+		}
+		x := newHomeFixture()
+		routes := x.routes("r", 2)
+		for _, id := range routes {
+			x.add(id, op{"lib/a.js", 1, 10, 20, ""}, "t", "poor_practice")
+			x.add(id, op{"lib/b.js", 1, 10, 20, ""}, "t", first)
+			x.add(id, op{"lib/c.js", 1, 10, 20, ""}, "t", second)
+		}
+		x.r.Applications = []Application{{ID: "app1", Root: ".", EntryIDs: routes}}
+		for n, status := range []string{"poor_practice", first, second} {
+			x.add("r00", op{"config/app.yml", n + 1, 10 * n, 10*n + 9, ""}, "insecure-configuration", status, setting("app1", "check"))
+		}
+		h := buildHomes(t, x.r)
+		tied := []string{h.Cards[0].ID, h.Cards[1].ID}
+		if last := h.Cards[2]; last.Worst != OutcomePoorPractice || !slices.IsSorted(tied) {
+			t.Errorf("%s first: cards %v, then %s", first, tied, last.Worst.Words())
+		}
+		var order []int
+		for _, p := range h.Settings[0].Problems {
+			order = append(order, h.Problems[p].StartLine)
+		}
+		if !slices.Equal(order, []int{2, 3, 1}) || h.Problems[h.Start()].StartLine != 2 {
+			t.Errorf("%s first: the settings stand by line %v and the report starts at line %d", first, order, h.Problems[h.Start()].StartLine)
+		}
+	}
+}
+
+// TestHomeExposureTie is 350.5 at the two orders of the home index that
+// TestHomeExposurePriority does not reach: the problems of one operation of a
+// card, and two setting groups. A vulnerability and an exposure tie there, so
+// the next key decides (the type, the group key) and never the outcome.
+func TestHomeExposureTie(t *testing.T) {
+	for _, exposedFirst := range []bool{false, true} {
+		early, late := "confirmed_vulnerability", "confirmed_data_exposure"
+		if exposedFirst {
+			early, late = late, early
+		}
+		x := newHomeFixture()
+		x.function("fn", "send")
+		at := op{"lib/send.js", 5, 100, 140, "fn"}
+		for _, id := range x.routes("r", 2) {
+			x.add(id, at, "z-type", late)
+			x.add(id, at, "a-type", early)
+			x.add(id, at, "b-type", "poor_practice")
+		}
+		h := buildHomes(t, x.r)
+		var types []string
+		for _, p := range h.Cards[0].Problems {
+			types = append(types, h.Problems[p].Type)
+		}
+		if !slices.Equal(types, []string{"a-type", "z-type", "b-type"}) || h.Cards[0].Worst != OutcomeConfirmed {
+			t.Errorf("%s on the first type: problems %q, card %s", early, types, h.Cards[0].Worst.Words())
+		}
+
+		worst := map[string]Outcome{"confirmed_vulnerability": OutcomeConfirmed, "confirmed_data_exposure": OutcomeExposed}
+		a := SettingsGroup{Key: "setting:a", MembersKnown: true, Worst: worst[early]}
+		b := SettingsGroup{Key: "setting:b", MembersKnown: true, Worst: worst[late]}
+		poor := SettingsGroup{Key: "setting:0", MembersKnown: true, Worst: OutcomePoorPractice}
+		if compareSettingGroups(a, b) >= 0 || compareSettingGroups(b, a) <= 0 || compareSettingGroups(b, poor) >= 0 || compareSettingGroups(poor, a) <= 0 {
+			t.Errorf("%s in the first group: the setting groups do not tie on urgency before a poor practice", early)
+		}
 	}
 }
 

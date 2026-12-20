@@ -46,8 +46,8 @@ paths or execute report content.
 Each saved Finding ID gets a work item, including members displayed
 under another caller's group. Items retain the contextual Use ID and
 join to typed entry, invocation and operation evidence. Practice
-observations remain a separate count. The saved `confirmed_vulnerability`
-and `poor_practice` statuses enter the repair list. `needs_review`,
+observations remain a separate count. The saved `confirmed_vulnerability`,
+`confirmed_data_exposure` and `poor_practice` statuses enter the repair list. `needs_review`,
 `needs_evidence` and `supported_potential` enter investigation. Eligible
 investigation items go to [triage](#triage-investigation-items). Preserve
 protected claims as regression controls and retain inapplicable claims as
@@ -404,12 +404,14 @@ the [index schema](schema/zazzles.agent.scan-index.v1.schema.json).
 ```json
 { "kind": "card", "id": "card:v1:…", "repair_rank": 1, "path": "lib/webhook.ts", "start_line": 12,
   "name": "notify", "worst": "review", "entries_active": 44, "entries_total": 44,
-  "vulnerable": 0, "poor_practice": 0, "review": 3, "protected": 0, "not_applicable": 0, "records": 116,
+  "vulnerable": 0, "exposed": 0, "poor_practice": 0, "review": 3, "protected": 0, "not_applicable": 0, "records": 116,
   "problems": [ { "key": "9c…", "type": "outbound-request-safety", "start_line": 18, "worst": "review",
     "entries": 43, "records": 72, "work_id": "sc-…" } ] }
 ```
 
-- The five counts are problems, each counted once by its worst result.
+- The six counts are problems, each counted once by its worst result.
+  `exposed` counts confirmed data exposures. They are as urgent as
+  `vulnerable` ones: a problem with both counts as `vulnerable`.
   `entries_total` counts the entries behind the line and `entries_active`
   those with an open result. Both are null for a setting whose reach the
   report does not record.
@@ -578,7 +580,10 @@ empty otherwise, even when a `failed` assessment holds answers.
   `path_group` with that group's `group_key`. The record's status combines
   every group, while the rows show that one group's answers.
 - `status_from_assessment` is false when a scanner rule set the status, for
-  example a poor-practice finding. Then the answers did not set it.
+  example a poor-practice finding. Then the answers did not set it. For a
+  `confirmed_data_exposure` it is true when the model's completed
+  confirmation or poor practice is the basis of the exposure, and false when
+  only a scanner rule proved it.
 - `meaning` says what the model claimed by choosing the answer, and
   `runner_up.meaning` what the next choice would have claimed. The text
   comes from a catalog built into `remediate` from the scanner's question

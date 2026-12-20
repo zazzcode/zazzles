@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
@@ -197,7 +198,7 @@ func (w *sarifWriter) rule(use analysis.CandidateUse, g analysis.Recommendation)
 func (w *sarifWriter) representative(records []int) int {
 	return slices.MinFunc(records, func(a, b int) int {
 		fa, fb := w.r.Findings[a], w.r.Findings[b]
-		return cmp.Or(cmp.Compare(analysis.OutcomeOf(fa), analysis.OutcomeOf(fb)), strings.Compare(fa.ID, fb.ID), cmp.Compare(a, b))
+		return cmp.Or(scanmeaning.CompareOutcomes(analysis.OutcomeOf(fa), analysis.OutcomeOf(fb)), strings.Compare(fa.ID, fb.ID), cmp.Compare(a, b))
 	})
 }
 
@@ -407,7 +408,7 @@ func (w *sarifWriter) membersMessage(records []int, use analysis.CandidateUse) s
 		}
 	}
 	var parts []string
-	for o := analysis.OutcomeConfirmed; o <= analysis.OutcomeNotApplicable; o++ {
+	for _, o := range scanmeaning.Outcomes() {
 		ids := byOutcome[o]
 		if len(ids) == 0 {
 			continue

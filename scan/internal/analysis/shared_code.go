@@ -12,6 +12,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/zazzcode/zazzles/internal/reportversion"
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 )
 
 // SharedCodeRuleVersion identifies the rule that lists shared places. Any
@@ -361,19 +362,17 @@ func compareSharedPlaces(a, b SharedPlace) int {
 	return cmp.Compare(a.ID, b.ID)
 }
 
-// SharedStatusGroup sorts a final status into the count it adds to.
+// SharedStatusGroup sorts a final status into the count it adds to: one count
+// for every repair outcome, "" for a status outside the list.
 func SharedStatusGroup(status string) string {
-	switch status {
-	case "confirmed_vulnerability", "poor_practice":
+	o, _, ok := scanmeaning.FinalStatus(status)
+	switch {
+	case !ok:
+		return ""
+	case o.Repair():
 		return "findings"
-	case "needs_review", "needs_evidence", "supported_potential":
-		return "review"
-	case "protected_for_claim":
-		return "protected"
-	case "not_applicable":
-		return "not_applicable"
 	}
-	return ""
+	return o.Key()
 }
 
 // SharedTitle is the first line of a text as one safe line: each invalid

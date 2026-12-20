@@ -63,7 +63,7 @@ a[data-review-link]{color:var(--green)}a[data-review-link],.evgroup>summary{over
 <p class="record-totals" data-record-total="{{.RecordCount}}"><strong>{{plural .RecordCount "evidence record"}}</strong> · {{range $i, $c := counts .Counts.Records}}{{if $i}}, {{end}}<span data-record-count="{{$c.Key}}">{{$c.N}} {{$c.Column}}</span>{{end}}</p>
 <section class="review-counts" aria-label="Whole-report totals">
 <h2>Whole-report totals</h2>
-<dl><div><dt>Contextual records</dt><dd data-review-count="contextual-records">{{.Counts.ContextualRecords}}</dd></div>
+<dl><div><dt>Evidence records</dt><dd data-review-count="contextual-records">{{.Counts.ContextualRecords}}</dd></div>
 <div><dt>Displayed groups</dt><dd data-review-count="displayed-groups">{{.Counts.DisplayedGroups}}</dd></div>
 {{range .Counts.Highest}}<div><dt>{{.Words}} records</dt><dd data-review-count="{{.Key}}-records">{{.Records}}</dd></div>
 <div><dt>{{.Words}} groups</dt><dd data-review-count="{{.Key}}-groups">{{.Groups}}</dd></div>

@@ -489,6 +489,11 @@ func TestSummaryLine(t *testing.T) {
 		for _, m := range regexp.MustCompile(`<dt>([^<]+)</dt><dd data-review-count="([^"]+)">(\d+)</dd>`).FindAllStringSubmatch(page, -1) {
 			totals[m[2]] = m[1] + " " + m[3]
 		}
+		// One number has one name: the total beside the groups is the
+		// number of the line, under the same words.
+		if want := fmt.Sprint("Evidence records ", total); totals["contextual-records"] != want {
+			t.Errorf("the total of all records reads %q, want %q", totals["contextual-records"], want)
+		}
 		return html.UnescapeString(tag.ReplaceAllString(m[2], "")), totals
 	}
 	check := func(name string, totals map[string]string, vulnerable, vulnerableGroups, exposed, exposedGroups int) {

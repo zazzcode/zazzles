@@ -9989,63 +9989,8 @@
     "xss"
   ],
   "shared_code": {
-    "version": 2,
+    "version": 3,
     "places": [
-      {
-        "id": "place:v1:35444b15a541741a514c2e6a8985520163b23767f6a092bea22a5f96f5c0804e",
-        "role": "operation",
-        "evidence_kind": "html_output",
-        "location": {
-          "file": "lib/banner.php",
-          "start_line": 2,
-          "end_line": 2,
-          "start_byte": 11,
-          "end_byte": 40
-        },
-        "sha256": "21058df520123d95d4f8c5f4c6ca285fff0500ed1fec910b3f539ecdd9edd80b",
-        "title": "'\u003cb\u003e' . $_GET['who'] . '\u003c/b\u003e'",
-        "counts": {
-          "entries": 3,
-          "entries_with_finding": 3,
-          "findings": 3,
-          "review": 0,
-          "protected": 0,
-          "not_applicable": 0
-        },
-        "entries": [
-          {
-            "entry_id": "entry:v1:0b1128e35f1a5d73def1ba491cf9efb478e5b526b1e9689a354d32591ffa4555",
-            "use_ids": [
-              "candidate:v1:c24a0d17ba1b55f3766a812ee2858900af30cec872a2d8786d26e6f68d2e68ac"
-            ],
-            "statuses": [
-              "poor_practice"
-            ],
-            "input_source_here": null
-          },
-          {
-            "entry_id": "entry:v1:26a2ea110c791c264685a3b176b870fcfd36e3241eaf047b5a48baaeda5a83e8",
-            "use_ids": [
-              "candidate:v1:1ed6b02ccff3835cffc7534566215859d935e91ddb13ce6bae7e956a57fbc269"
-            ],
-            "statuses": [
-              "poor_practice"
-            ],
-            "input_source_here": null
-          },
-          {
-            "entry_id": "entry:v1:89c861f6b7af4e56c76e629754872dfd7a26d93d419cceb057d8144387a970bf",
-            "use_ids": [
-              "candidate:v1:94c9af66f473e7c53d76ea82eb0dc5372e14be00b3e0e4d522d68ec178ff582a"
-            ],
-            "statuses": [
-              "poor_practice"
-            ],
-            "input_source_here": null
-          }
-        ],
-        "siblings_without": []
-      },
       {
         "id": "place:v1:226dd116ebc740d95a7dea84b05d43e31d4c6045b5c69d750e1e7c5e468293a1",
         "role": "operation",
@@ -10061,8 +10006,10 @@
         "title": "function lookup($name, $label) {",
         "counts": {
           "entries": 3,
-          "entries_with_finding": 2,
-          "findings": 2,
+          "entries_to_repair": 2,
+          "vulnerable": 1,
+          "exposed": 0,
+          "poor_practice": 1,
           "review": 1,
           "protected": 0,
           "not_applicable": 0
@@ -10102,6 +10049,63 @@
         "siblings_without": []
       },
       {
+        "id": "place:v1:35444b15a541741a514c2e6a8985520163b23767f6a092bea22a5f96f5c0804e",
+        "role": "operation",
+        "evidence_kind": "html_output",
+        "location": {
+          "file": "lib/banner.php",
+          "start_line": 2,
+          "end_line": 2,
+          "start_byte": 11,
+          "end_byte": 40
+        },
+        "sha256": "21058df520123d95d4f8c5f4c6ca285fff0500ed1fec910b3f539ecdd9edd80b",
+        "title": "'\u003cb\u003e' . $_GET['who'] . '\u003c/b\u003e'",
+        "counts": {
+          "entries": 3,
+          "entries_to_repair": 3,
+          "vulnerable": 0,
+          "exposed": 0,
+          "poor_practice": 3,
+          "review": 0,
+          "protected": 0,
+          "not_applicable": 0
+        },
+        "entries": [
+          {
+            "entry_id": "entry:v1:0b1128e35f1a5d73def1ba491cf9efb478e5b526b1e9689a354d32591ffa4555",
+            "use_ids": [
+              "candidate:v1:c24a0d17ba1b55f3766a812ee2858900af30cec872a2d8786d26e6f68d2e68ac"
+            ],
+            "statuses": [
+              "poor_practice"
+            ],
+            "input_source_here": null
+          },
+          {
+            "entry_id": "entry:v1:26a2ea110c791c264685a3b176b870fcfd36e3241eaf047b5a48baaeda5a83e8",
+            "use_ids": [
+              "candidate:v1:1ed6b02ccff3835cffc7534566215859d935e91ddb13ce6bae7e956a57fbc269"
+            ],
+            "statuses": [
+              "poor_practice"
+            ],
+            "input_source_here": null
+          },
+          {
+            "entry_id": "entry:v1:89c861f6b7af4e56c76e629754872dfd7a26d93d419cceb057d8144387a970bf",
+            "use_ids": [
+              "candidate:v1:94c9af66f473e7c53d76ea82eb0dc5372e14be00b3e0e4d522d68ec178ff582a"
+            ],
+            "statuses": [
+              "poor_practice"
+            ],
+            "input_source_here": null
+          }
+        ],
+        "siblings_without": []
+      },
+      {
         "id": "place:v1:fd7af49db2f6c4a2448afdd3d63fd2616cbd58fe9b7d307423697140801d2895",
         "role": "operation",
         "evidence_kind": "sql_query_candidate",
@@ -10116,8 +10120,10 @@
         "title": "function lookup($name, $label) {",
         "counts": {
           "entries": 3,
-          "entries_with_finding": 2,
-          "findings": 2,
+          "entries_to_repair": 2,
+          "vulnerable": 0,
+          "exposed": 0,
+          "poor_practice": 2,
           "review": 1,
           "protected": 0,
           "not_applicable": 0
@@ -10171,8 +10177,10 @@
         "title": "'\u003ci\u003e' . $_GET['note'] . '\u003c/i\u003e'",
         "counts": {
           "entries": 2,
-          "entries_with_finding": 2,
-          "findings": 2,
+          "entries_to_repair": 2,
+          "vulnerable": 0,
+          "exposed": 0,
+          "poor_practice": 2,
           "review": 0,
           "protected": 0,
           "not_applicable": 0
@@ -10216,8 +10224,10 @@
         "title": "function count_items($shelf) {",
         "counts": {
           "entries": 2,
-          "entries_with_finding": 0,
-          "findings": 0,
+          "entries_to_repair": 0,
+          "vulnerable": 0,
+          "exposed": 0,
+          "poor_practice": 0,
           "review": 0,
           "protected": 2,
           "not_applicable": 0

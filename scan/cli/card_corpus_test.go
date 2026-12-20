@@ -9,10 +9,11 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
-// cardCorpusFile is the shared corpus of saved cards: changes of the rule 2
+// cardCorpusFile is the shared corpus of saved cards: changes of the rule 3
 // captures that both saved-report readers accept or refuse. The scanner's
 // analysis tests, the Agent's codescan tests and its scan-inspect and
 // scan-packet commands read it.
@@ -48,15 +49,15 @@ type cardEdit struct {
 // card without a function for the top-level line of lib/banner.php and the
 // included page of lib/footer.php.
 var cardValid = []cardEdit{
-	{"rule 2 capture", "rule3/cards", nil},
+	{"rule 3 capture", "rule3/cards", nil},
 	{"no shared place: empty cards and included pages", "rule3/js-route", nil},
-	{"rule 2 capture with value steps", "rule3/js", nil},
+	{"rule 3 capture with value steps", "rule3/js", nil},
 	{"report without shared code", "rule3/cards", nil},
 }
 
 var cardInvalid = []cardEdit{
-	{"cards missing under rule 2", "rule3/cards", func(t *testing.T, s map[string]any) { delete(s, "cards") }},
-	{"included pages missing under rule 2", "rule3/cards", func(t *testing.T, s map[string]any) { delete(s, "included_pages") }},
+	{"cards missing under rule 3", "rule3/cards", func(t *testing.T, s map[string]any) { delete(s, "cards") }},
+	{"included pages missing under rule 3", "rule3/cards", func(t *testing.T, s map[string]any) { delete(s, "included_pages") }},
 	{"null cards", "rule3/cards", func(t *testing.T, s map[string]any) { s["cards"] = nil }},
 	{"empty card index on a body with shared operations", "rule3/js", func(t *testing.T, s map[string]any) {
 		s["cards"], s["included_pages"] = []any{}, []any{}
@@ -160,27 +161,49 @@ var cardInvalid = []cardEdit{
 		counts := p["counts"].(map[string]any)
 		counts["entries"] = float64(len(entries) - 1)
 		for _, status := range entries[0].(map[string]any)["statuses"].([]any) {
-			switch analysis.SharedStatusGroup(status.(string)) {
-			case "findings":
-				counts["findings"] = counts["findings"].(float64) - 1
-				counts["entries_with_finding"] = counts["entries_with_finding"].(float64) - 1
-			case "review":
-				counts["review"] = counts["review"].(float64) - 1
-			case "protected":
-				counts["protected"] = counts["protected"].(float64) - 1
-			case "not_applicable":
-				counts["not_applicable"] = counts["not_applicable"].(float64) - 1
+			o, _, _ := scanmeaning.FinalStatus(status.(string))
+			counts[o.Key()] = counts[o.Key()].(float64) - 1
+			if o.Repair() {
+				counts["entries_to_repair"] = counts["entries_to_repair"].(float64) - 1
 			}
 		}
 		cardResortPlaces(s)
 	}},
+	// The counts of lib/store.php line 8, one Confirmed, one Poor practice and
+	// one Review record of three entries (350.2).
+	{"exposed count missing", "rule3/cards", cardCounts(func(c map[string]any) { delete(c, "exposed") })},
+	{"negative count", "rule3/cards", cardCounts(func(c map[string]any) { c["vulnerable"], c["exposed"] = 2, -1 })},
+	{"vulnerable and exposed swapped", "rule3/cards", cardCounts(func(c map[string]any) { c["vulnerable"], c["exposed"] = 0, 1 })},
+	{"vulnerable counted as poor practice", "rule3/cards", cardCounts(func(c map[string]any) { c["vulnerable"], c["poor_practice"] = 0, 2 })},
+	{"inflated count", "rule3/cards", cardCounts(func(c map[string]any) { c["exposed"] = 1 })},
+	{"entries to repair counted as records", "rule3/cards", cardCounts(func(c map[string]any) { c["entries_to_repair"] = 3 })},
+	{"the counts of rule 2 under rule 3", "rule3/cards", cardCounts(func(c map[string]any) {
+		c["findings"], c["entries_with_finding"] = 2, 2
+		for _, key := range []string{"vulnerable", "exposed", "poor_practice", "entries_to_repair"} {
+			delete(c, key)
+		}
+	})},
+	{"places in the order of one findings count", "rule3/cards", func(t *testing.T, s map[string]any) {
+		p := s["places"].([]any)
+		if counts := p[1].(map[string]any)["counts"].(map[string]any); counts["vulnerable"] != 0.0 || counts["poor_practice"] != 3.0 {
+			t.Fatalf("the second place holds %v", counts)
+		}
+		p[0], p[1] = p[1], p[0]
+	}},
 	{"place IDs past the reference budget", "rule3/cards", nil},
+}
+
+// cardCounts edits the counts of lib/store.php line 8, the first place.
+func cardCounts(edit func(counts map[string]any)) func(t *testing.T, s map[string]any) {
+	return func(t *testing.T, s map[string]any) {
+		edit(cardPlace(t, s, "lib/store.php", 8)["counts"].(map[string]any))
+	}
 }
 
 // cardCorpus builds the corpus from the captures.
 func buildCardCorpus(t *testing.T) cardCorpus {
 	t.Helper()
-	corpus := cardCorpus{Note: "Changes of the rule 2 captures (rule3/<name>) under " +
+	corpus := cardCorpus{Note: "Changes of the rule 3 captures (rule3/<name>) under " +
 		"testdata/shared-code-capture that both saved-report readers accept (valid) or refuse (invalid). Each case names its " +
 		"capture and the members of shared_code it sets or deletes; strip deletes shared_code and budget repeats the first place " +
 		"ID of the first card 1,000,001 times. Written by TestCardCorpusPinned with -update-shared-code-capture."}
@@ -353,8 +376,12 @@ func cardResortPlaces(s map[string]any) {
 	places := s["places"].([]any)
 	count := func(p any, key string) float64 { return p.(map[string]any)["counts"].(map[string]any)[key].(float64) }
 	sort.SliceStable(places, func(i, j int) bool {
-		for _, key := range []string{"findings", "review", "entries"} {
-			if a, b := count(places[i], key), count(places[j], key); a != b {
+		for _, keys := range [][]string{{"vulnerable", "exposed"}, {"poor_practice"}, {"review"}, {"entries"}} {
+			a, b := 0.0, 0.0
+			for _, key := range keys {
+				a, b = a+count(places[i], key), b+count(places[j], key)
+			}
+			if a != b {
 				return a > b
 			}
 		}

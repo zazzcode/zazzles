@@ -25,7 +25,7 @@ const (
 	PresentationVersion = 7
 	// SharedCodeRule is the version of the shared code rule, saved as
 	// shared_code.version.
-	SharedCodeRule = 2
+	SharedCodeRule = 3
 )
 
 // Header holds the version marks of a saved report: the marks that say

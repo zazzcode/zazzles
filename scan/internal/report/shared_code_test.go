@@ -285,9 +285,9 @@ func TestHTMLSharedCodeWrapperSiblings(t *testing.T) {
 	}
 }
 
-// TestCardOtherRule: a rule 2 report with an empty index is read as written.
-// A report of another shared code rule, the cards capture under rule 1 or
-// 99, is refused by the saved report's reader
+// TestCardOtherRule: a rule 3 report with an empty index is read as written.
+// A report of another shared code rule, the cards capture under rule 1, 2
+// or 99, is refused by the saved report's reader
 // with the one message that names the rule and asks for a rescan. Decoded
 // without that reader, the page, the text and SARIF derive nothing from it:
 // each gives the same message, and no card, notice or problem key.
@@ -335,6 +335,7 @@ func TestCardOtherRule(t *testing.T) {
 		version, want int
 	}{
 		{"cards capture under rule 1", "rule3/cards", 1, 1},
+		{"cards capture under rule 2", "rule3/cards", 2, 2},
 		{"cards capture under rule 99", "rule3/cards", 99, 99},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

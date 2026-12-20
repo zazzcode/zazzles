@@ -47,11 +47,18 @@ func sharedPlacesByUse(s *analysis.SharedCodeReport) map[string][]*analysis.Shar
 	return out
 }
 
+// repairCountWords is the three repair counts as text, console and SARIF
+// print them, zeros included.
+func repairCountWords(vulnerable, exposed, poorPractice int) string {
+	return fmt.Sprintf("vulnerable=%d exposed=%d poor-practice=%d", vulnerable, exposed, poorPractice)
+}
+
 // sharedCodeSARIFLimit bounds the shared places named on one SARIF result.
 const sharedCodeSARIFLimit = 5
 
 func sharedPlaceMessage(p *analysis.SharedPlace) string {
-	return fmt.Sprintf("Shared code: %s, reached by %d entries, %d findings", strings.ToLower(sharedRoleWords(p.Role)), p.Counts.Entries, p.Counts.Findings)
+	return fmt.Sprintf("Shared code: %s, reached by %d entries, %s", strings.ToLower(sharedRoleWords(p.Role)), p.Counts.Entries,
+		repairCountWords(p.Counts.Vulnerable, p.Counts.Exposed, p.Counts.PoorPractice))
 }
 
 // sharedCodeRunProperty is the rule version and the place count by role of
@@ -130,7 +137,7 @@ const (
 type htmlPlace struct {
 	Anchor, Role, File, Title string
 	Line                      int
-	Entries, Findings, Review int
+	Counts                    analysis.SharedPlaceCounts
 	ValueStep, Wrapper        bool
 	// InFunction marks an operation whose title is the first line of the
 	// function that holds it, not the operation's own text.
@@ -282,8 +289,7 @@ func buildSharedFacts(r *analysis.AnalysisReport, h *analysis.Homes) []htmlPlace
 			continue
 		}
 		hp := htmlPlace{Anchor: sharedPlaceAnchor(p.ID), Role: words, File: p.Location.File, Line: p.Location.StartLine, Title: p.Title,
-			Entries: p.Counts.Entries, Findings: p.Counts.Findings, Review: p.Counts.Review,
-			ValueStep: p.Role == analysis.SharedRoleValueStep, Wrapper: p.Role == analysis.SharedRoleWrapper, SiblingCount: len(p.SiblingsWithout)}
+			Counts: p.Counts, ValueStep: p.Role == analysis.SharedRoleValueStep, Wrapper: p.Role == analysis.SharedRoleWrapper, SiblingCount: len(p.SiblingsWithout)}
 		if p.Role == analysis.SharedRoleOperation {
 			// The saved title is the holding function's first line unless it
 			// equals the operation's own text.
@@ -312,7 +318,7 @@ func buildSharedFacts(r *analysis.AnalysisReport, h *analysis.Homes) []htmlPlace
 			finding := false
 			present := map[string]bool{}
 			for _, id := range e.UseIDs {
-				if analysis.SharedStatusGroup(status[id]) == "findings" && !finding {
+				if scanmeaning.RepairStatus(status[id]) && !finding {
 					finding = true
 					line.Anchor = reviewAnchor("finding", findingOf[id])
 				}

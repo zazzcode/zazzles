@@ -9008,7 +9008,7 @@
     "configuration"
   ],
   "shared_code": {
-    "version": 2,
+    "version": 3,
     "places": [
       {
         "id": "place:v1:b1edfd81603b89304f29f81397c44f0f5106e14e6e93e4f9acafd805924d0d1f",
@@ -9025,8 +9025,10 @@
         "title": "public function setBody(string $body): void",
         "counts": {
           "entries": 3,
-          "entries_with_finding": 0,
-          "findings": 0,
+          "entries_to_repair": 0,
+          "vulnerable": 0,
+          "exposed": 0,
+          "poor_practice": 0,
           "review": 3,
           "protected": 0,
           "not_applicable": 0

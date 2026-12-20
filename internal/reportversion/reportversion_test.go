@@ -39,8 +39,8 @@ func TestCheckMessages(t *testing.T) {
 			}
 		})
 	}
-	rule := CheckRule(1)
-	if CheckRule(SharedCodeRule) != nil || rule.Error() != "shared code of this report was saved under rule 1; this build reads rule 2"+rescan || !IsRescan(fmt.Errorf("x: %w", rule)) {
+	rule := CheckRule(2)
+	if CheckRule(SharedCodeRule) != nil || rule == nil || rule.Error() != "shared code of this report was saved under rule 2; this build reads rule 3"+rescan || !IsRescan(fmt.Errorf("x: %w", rule)) {
 		t.Fatalf("rule message %q", rule.Error())
 	}
 	if IsRescan(errors.New("other")) {

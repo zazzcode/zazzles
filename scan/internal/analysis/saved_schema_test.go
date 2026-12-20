@@ -259,29 +259,21 @@ func exposeRecord(t *testing.T, report map[string]any, like string) (use, findin
 	if use == nil || finding["use_id"] != use["id"] {
 		t.Fatalf("the capture has no record %s", like)
 	}
-	presentAs(report, finding, "confirmed_data_exposure", "finding")
+	presentAs(t, report, finding, "confirmed_data_exposure", "finding")
 	return use, finding
 }
 
 // presentAs changes the final status of one record wherever the report holds
 // it.
-func presentAs(report, finding map[string]any, status, recordType string) {
+func presentAs(t *testing.T, report, finding map[string]any, status, recordType string) {
+	t.Helper()
 	finding["status"], finding["record_type"] = status, recordType
-	statuses := map[any]string{}
+	statuses := map[string]string{}
 	for _, v := range report["findings"].([]any) {
 		f := v.(map[string]any)
-		statuses[f["use_id"]] = f["status"].(string)
+		statuses[f["use_id"].(string)] = f["status"].(string)
 	}
-	for _, place := range sharedPlacesOf(report) {
-		for _, v := range place.(map[string]any)["entries"].([]any) {
-			entry, list := v.(map[string]any), []string{}
-			for _, id := range entry["use_ids"].([]any) {
-				list = append(list, statuses[id])
-			}
-			slices.Sort(list)
-			entry["statuses"] = slices.Compact(list)
-		}
-	}
+	restateSharedPlaces(t, report, statuses)
 }
 
 // The records of the cards capture by the last digits of their use ID.
@@ -382,7 +374,7 @@ func TestSavedExposure(t *testing.T) {
 		}},
 		{"another status beside a completed confirmation", "conflicts with completed confirmation", false, func(r map[string]any) {
 			_, finding := exposeRecord(t, r, savedConfirmed)
-			presentAs(r, finding, "needs_review", "analysis")
+			presentAs(t, r, finding, "needs_review", "analysis")
 			finding["strategy"].(map[string]any)["established"] = false
 		}},
 	} {

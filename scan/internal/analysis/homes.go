@@ -1026,10 +1026,10 @@ func savedRelations(s *SharedCodeReport) map[string]operationRelation {
 	return out
 }
 
-// sharedRelationSet is the rule 2 index of a report: its relations by place.
+// sharedRelationSet is the card index of a report: its relations by place.
 type sharedRelationSet map[string]operationRelation
 
-// sharedRelations computes the rule 2 index of a report from its records.
+// sharedRelations computes the card index of a report from its records.
 func sharedRelations(r *AnalysisReport) sharedRelationSet {
 	h := &Homes{}
 	if r == nil || joinFindings(r, h) != nil {

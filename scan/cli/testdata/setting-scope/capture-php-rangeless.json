@@ -2320,11 +2320,13 @@
       {
         "counts": {
           "entries": 3,
-          "entries_with_finding": 0,
-          "findings": 0,
+          "entries_to_repair": 0,
+          "exposed": 0,
           "not_applicable": 0,
+          "poor_practice": 0,
           "protected": 0,
-          "review": 3
+          "review": 3,
+          "vulnerable": 0
         },
         "entries": [
           {
@@ -2373,7 +2375,7 @@
         "title": "public function setBody(string $body): void"
       }
     ],
-    "version": 2
+    "version": 3
   },
   "uses": [
     {

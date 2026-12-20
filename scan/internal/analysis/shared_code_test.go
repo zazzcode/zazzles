@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math/rand"
 	"os"
 	"reflect"
 	"slices"
@@ -74,11 +75,16 @@ func sharedPlaceOfRole(report map[string]any, role string) map[string]any {
 func resortSharedPlaces(report map[string]any) {
 	places := sharedPlacesOf(report)
 	count := func(p any, key string) float64 {
-		return p.(map[string]any)["counts"].(map[string]any)[key].(float64)
+		n, _ := p.(map[string]any)["counts"].(map[string]any)[key].(float64) // an edit may take the key away
+		return n
 	}
 	sort.SliceStable(places, func(i, j int) bool {
-		for _, key := range []string{"findings", "review", "entries"} {
-			if a, b := count(places[i], key), count(places[j], key); a != b {
+		for _, keys := range [][]string{{"vulnerable", "exposed"}, {"poor_practice"}, {"review"}, {"entries"}} {
+			a, b := 0.0, 0.0
+			for _, key := range keys {
+				a, b = a+count(places[i], key), b+count(places[j], key)
+			}
+			if a != b {
 				return a > b
 			}
 		}
@@ -167,7 +173,7 @@ var sharedCodeMalformed = []struct {
 		p := sharedPlaceOfRole(r, "value_step")
 		p["entries"] = p["entries"].([]any)[:1]
 		c := p["counts"].(map[string]any)
-		c["entries"], c["entries_with_finding"], c["findings"] = 1.0, 1.0, 1.0
+		c["entries"], c["entries_to_repair"], c["poor_practice"] = 1.0, 1.0, 1.0
 		resortSharedPlaces(r)
 	}},
 	{"unknown role of this rule version", func(r map[string]any) {
@@ -256,6 +262,145 @@ func TestSavedSharedCode(t *testing.T) {
 	})
 	if _, err := analysis.ReadSaved(listedSibling); err == nil {
 		t.Error("a sibling that is also listed was accepted")
+	}
+}
+
+// sharedCountEdits are the edits of one place's counts that both readers
+// refuse (350.2): the place holds one Exposed, one Poor practice and one
+// Review record of three entries, so each edit but the last two keeps the sum
+// of the counts or the number of entries correct. The Agent's
+// TestSharedCountsSplit applies the same edits.
+var sharedCountEdits = []struct {
+	name string
+	edit func(c map[string]any)
+}{
+	{"exposed missing", func(c map[string]any) { delete(c, "exposed") }},
+	{"a negative count", func(c map[string]any) { c["vulnerable"], c["exposed"] = -1.0, 2.0 }},
+	{"vulnerable and exposed swapped", func(c map[string]any) { c["vulnerable"], c["exposed"] = 1.0, 0.0 }},
+	{"exposed counted as poor practice", func(c map[string]any) { c["poor_practice"], c["exposed"] = 2.0, 0.0 }},
+	{"review counted as a repair", func(c map[string]any) { c["poor_practice"], c["review"], c["entries_to_repair"] = 2.0, 0.0, 3.0 }},
+	{"inflated", func(c map[string]any) { c["poor_practice"] = 2.0 }},
+	{"the one count of rule 2", func(c map[string]any) {
+		c["findings"] = 2.0
+		delete(c, "vulnerable")
+		delete(c, "exposed")
+		delete(c, "poor_practice")
+	}},
+	{"the entry count of rule 2", func(c map[string]any) {
+		c["entries_with_finding"] = c["entries_to_repair"]
+		delete(c, "entries_to_repair")
+	}},
+	{"uses counted as entries to repair", func(c map[string]any) { c["entries_to_repair"] = 3.0 }},
+	{"one entry to repair left out", func(c map[string]any) { c["entries_to_repair"] = 1.0 }},
+}
+
+// exposedLookup is the cards capture with the Confirmed record at
+// lib/store.php line 8 shown as a confirmed data exposure, and that place.
+func exposedLookup(t *testing.T, edit func(counts map[string]any)) []byte {
+	t.Helper()
+	return editSharedCode(t, sharedCodeCapture(t, "rule3/cards"), func(r map[string]any) {
+		exposeRecord(t, r, savedConfirmed)
+		for _, v := range sharedPlacesOf(r) {
+			p := v.(map[string]any)
+			at := p["location"].(map[string]any)
+			if at["file"] != "lib/store.php" || at["start_line"] != 8.0 {
+				continue
+			}
+			counts := p["counts"].(map[string]any)
+			want := map[string]any{"entries": 3.0, "entries_to_repair": 2.0, "vulnerable": 0.0, "exposed": 1.0, "poor_practice": 1.0,
+				"review": 1.0, "protected": 0.0, "not_applicable": 0.0}
+			if !reflect.DeepEqual(counts, want) {
+				t.Fatalf("the place holds %v, want %v", counts, want)
+			}
+			edit(counts)
+			resortSharedPlaces(r)
+			return
+		}
+		t.Fatal("the capture has no place at lib/store.php line 8")
+	})
+}
+
+// TestSharedCountsSplit is 350.2 for the scanner: it counts each repair
+// outcome on its own and the distinct entries to repair, and its reader and
+// the schema refuse any other counts of a place.
+func TestSharedCountsSplit(t *testing.T) {
+	schema := readSchemaJSON(t, "../../../docs/scan/schema/zazzles.scan.findings.v4.schema.json").(map[string]any)
+	inSchema := func(raw []byte) error {
+		var value any
+		if err := json.Unmarshal(raw, &value); err != nil {
+			t.Fatal(err)
+		}
+		return checkSchemaValue(schema, value, schema["$defs"].(map[string]any), "$")
+	}
+	raw := exposedLookup(t, func(map[string]any) {})
+	if _, err := analysis.ReadSaved(raw); err != nil {
+		t.Fatal(err)
+	}
+	if err := inSchema(raw); err != nil {
+		t.Fatal(err)
+	}
+	// The schema knows the keys and their range. Only a reader can count.
+	form := []string{"exposed missing", "a negative count", "the one count of rule 2", "the entry count of rule 2"}
+	for _, tc := range sharedCountEdits {
+		edited := exposedLookup(t, tc.edit)
+		if _, err := analysis.ReadSaved(edited); err == nil || strings.Contains(err.Error(), "saved order") {
+			t.Errorf("%s: not refused for its counts: %v", tc.name, err)
+		}
+		if err := inSchema(edited); (err != nil) != slices.Contains(form, tc.name) {
+			t.Errorf("%s: the schema says %v", tc.name, err)
+		}
+	}
+	status := map[string]string{"v": "confirmed_vulnerability", "x": "confirmed_data_exposure", "p": "poor_practice", "r1": "needs_review",
+		"r2": "needs_evidence", "r3": "supported_potential", "safe": "protected_for_claim", "na": "not_applicable", "new": "a_new_status"}
+	entries := []analysis.SharedPlaceEntry{{UseIDs: []string{"x", "p"}}, {UseIDs: []string{"v", "safe"}}, {UseIDs: []string{"r1", "r2", "r3"}}, {UseIDs: []string{"na", "new"}}}
+	if got, want := analysis.SharedCountsOf(entries, status), (analysis.SharedPlaceCounts{Entries: 4, EntriesToRepair: 2, Vulnerable: 1, Exposed: 1,
+		PoorPractice: 1, Review: 3, Protected: 1, NotApplicable: 1}); got != want {
+		t.Errorf("counted %+v, want %+v", got, want)
+	}
+}
+
+// sharedOrder are places in their saved order: Vulnerable and Exposed
+// together, then Poor practice, Review, entries and ID.
+var sharedOrder = []analysis.SharedPlace{
+	{ID: "two exposures", Counts: analysis.SharedPlaceCounts{Entries: 2, Exposed: 2}},
+	{ID: "one exposure with a poor practice", Counts: analysis.SharedPlaceCounts{Entries: 2, Exposed: 1, PoorPractice: 1}},
+	{ID: "one exposure with a review", Counts: analysis.SharedPlaceCounts{Entries: 2, Exposed: 1, Review: 1}},
+	{ID: "one exposure of three entries", Counts: analysis.SharedPlaceCounts{Entries: 3, Exposed: 1}},
+	{ID: "tie a: one exposure", Counts: analysis.SharedPlaceCounts{Entries: 2, Exposed: 1}},
+	{ID: "tie b: one vulnerability", Counts: analysis.SharedPlaceCounts{Entries: 2, Vulnerable: 1}},
+	{ID: "many poor practices", Counts: analysis.SharedPlaceCounts{Entries: 9, PoorPractice: 9, Review: 9}},
+	{ID: "many reviews", Counts: analysis.SharedPlaceCounts{Entries: 9, Review: 9}},
+	{ID: "only protected", Counts: analysis.SharedPlaceCounts{Entries: 9, Protected: 9}},
+}
+
+// TestSharedPlacesOrder is 350.5 for the saved places: two exposures come
+// before one vulnerability, one of each ties and falls to entries and then
+// ID, in any input order. The reader refuses the order of the one count of
+// rule 2, which put three poor practices before a place with an exposure.
+func TestSharedPlacesOrder(t *testing.T) {
+	random := rand.New(rand.NewSource(350))
+	for range 50 {
+		places := slices.Clone(sharedOrder)
+		random.Shuffle(len(places), func(i, j int) { places[i], places[j] = places[j], places[i] })
+		analysis.SortSharedPlaces(places)
+		for i := range places {
+			if places[i].ID != sharedOrder[i].ID {
+				t.Fatalf("place %d is %q, want %q", i, places[i].ID, sharedOrder[i].ID)
+			}
+		}
+	}
+	for name, raw := range map[string][]byte{"a vulnerability": sharedCodeCapture(t, "rule3/cards"), "an exposure": exposedLookup(t, func(map[string]any) {})} {
+		swapped := editSharedCode(t, raw, func(r map[string]any) {
+			p := sharedPlacesOf(r)
+			first, second := p[0].(map[string]any)["counts"].(map[string]any), p[1].(map[string]any)["counts"].(map[string]any)
+			if first["vulnerable"].(float64)+first["exposed"].(float64) != 1 || second["poor_practice"] != 3.0 {
+				t.Fatalf("%s: the first places hold %v and %v", name, first, second)
+			}
+			p[0], p[1] = p[1], p[0]
+		})
+		if _, err := analysis.ReadSaved(swapped); err == nil || !strings.Contains(err.Error(), "not in saved order") {
+			t.Errorf("%s: places swapped: %v", name, err)
+		}
 	}
 }
 
@@ -503,7 +648,7 @@ func TestCardRoundTrip(t *testing.T) {
 	}
 }
 
-// TestCardSavedEqualsComputed: for every rule 2 capture, the homes read from
+// TestCardSavedEqualsComputed: for every rule 3 capture, the homes read from
 // the saved index equal the homes computed from the same report without it.
 func TestCardSavedEqualsComputed(t *testing.T) {
 	for _, name := range []string{"js", "py", "php", "next", "js-kind", "js-route", "cards", "hostile"} {

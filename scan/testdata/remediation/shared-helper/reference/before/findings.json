@@ -2192,7 +2192,7 @@
     }
   ],
   "shared_code": {
-    "version": 2,
+    "version": 3,
     "places": [
       {
         "id": "place:v1:21a9eeab8f3f23513565738e4d2f3b498e61a65e15248f2584ba234ae1c69cd5",
@@ -2209,8 +2209,10 @@
         "title": "def fetch(value):",
         "counts": {
           "entries": 2,
-          "entries_with_finding": 2,
-          "findings": 2,
+          "entries_to_repair": 2,
+          "vulnerable": 2,
+          "exposed": 0,
+          "poor_practice": 0,
           "review": 0,
           "protected": 0,
           "not_applicable": 0

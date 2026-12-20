@@ -232,8 +232,12 @@ func restateSharedPlaces(report map[string]any) {
 	}
 	group := func(s string) string {
 		switch s {
-		case "confirmed_vulnerability", "confirmed_data_exposure", "poor_practice":
-			return "findings"
+		case "confirmed_vulnerability":
+			return "vulnerable"
+		case "confirmed_data_exposure":
+			return "exposed"
+		case "poor_practice":
+			return "poor_practice"
 		case "needs_review", "needs_evidence", "supported_potential":
 			return "review"
 		case "protected_for_claim":
@@ -248,30 +252,34 @@ func restateSharedPlaces(report map[string]any) {
 		for _, e := range p["entries"].([]any) {
 			e := e.(map[string]any)
 			var listed []string
-			finding := false
+			repair := false
 			for _, id := range stringList(e["use_ids"]) {
 				if !slices.Contains(listed, status[id]) {
 					listed = append(listed, status[id])
 				}
 				counts[group(status[id])]++
-				finding = finding || group(status[id]) == "findings"
+				repair = repair || slices.Contains([]string{"vulnerable", "exposed", "poor_practice"}, group(status[id]))
 			}
-			if finding {
-				counts["entries_with_finding"]++
+			if repair {
+				counts["entries_to_repair"]++
 			}
 			slices.Sort(listed)
 			e["statuses"] = listed
 		}
 		out := map[string]any{}
-		for _, key := range []string{"entries", "entries_with_finding", "findings", "review", "protected", "not_applicable"} {
+		for _, key := range []string{"entries", "entries_to_repair", "vulnerable", "exposed", "poor_practice", "review", "protected", "not_applicable"} {
 			out[key] = counts[key]
 		}
 		p["counts"] = out
 	}
 	count := func(p any, key string) float64 { return p.(map[string]any)["counts"].(map[string]any)[key].(float64) }
 	slices.SortStableFunc(places, func(a, b any) int {
-		for _, key := range []string{"findings", "review", "entries"} {
-			if x, y := count(a, key), count(b, key); x != y {
+		for _, keys := range [][]string{{"vulnerable", "exposed"}, {"poor_practice"}, {"review"}, {"entries"}} {
+			x, y := 0.0, 0.0
+			for _, key := range keys {
+				x, y = x+count(a, key), y+count(b, key)
+			}
+			if x != y {
 				if x > y {
 					return -1
 				}

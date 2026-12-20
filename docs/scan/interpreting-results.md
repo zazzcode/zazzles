@@ -50,14 +50,14 @@ Each saved status, the label the HTML report shows and the column it counts in.
 
 | Saved value | Label | Column |
 |---|---|---|
-| `confirmed_vulnerability` | Confirmed vulnerability · static analysis | Findings |
-| `confirmed_data_exposure` | Confirmed data exposure · static analysis | Findings |
-| `poor_practice` | Poor practice · remediate | Findings |
+| `confirmed_vulnerability` | Confirmed vulnerability · static analysis | Vulnerable |
+| `confirmed_data_exposure` | Confirmed data exposure · static analysis | Exposed |
+| `poor_practice` | Poor practice · remediate | Poor practice |
 | `needs_review` | Analysis needs review | Review |
 | `needs_evidence` | Inconclusive | Review |
 | `supported_potential` | Potential vulnerability · review | Review |
 | `protected_for_claim` | Protection supported for this claim | Protected |
-| `not_applicable` | Not applicable to this claim | Not Applicable |
+| `not_applicable` | Not applicable to this claim | Not applicable |
 
 <!-- end generated finding-statuses -->
 

@@ -217,7 +217,7 @@ func TestSharedCodePlaces(t *testing.T) {
 				}
 			}
 			step := sharedPlaceAt(s, analysis.SharedRoleValueStep, fx.stepFile, fx.stepLine)
-			if step == nil || step.Title != fx.stepTitle || step.Counts.Entries != 2 || step.Counts.Findings != 2 || step.EvidenceKind != "helper_definition" {
+			if step == nil || step.Title != fx.stepTitle || step.Counts.Entries != 2 || step.Counts.PoorPractice != 2 || step.Counts.EntriesToRepair != 2 || step.EvidenceKind != "helper_definition" {
 				t.Fatalf("value step: %+v", step)
 			}
 			for _, e := range step.Entries {
@@ -320,7 +320,7 @@ func TestSharedCodeWrappers(t *testing.T) {
 		status[f.UseID] = f.Status
 	}
 	if endpoint.Counts != analysis.SharedCountsOf(endpoint.Entries, status) || endpoint.Counts.Entries != 2 ||
-		endpoint.Counts.Findings+endpoint.Counts.Review+endpoint.Counts.Protected+endpoint.Counts.NotApplicable != len(itemsUses) {
+		endpoint.Counts.Active()+endpoint.Counts.Protected+endpoint.Counts.NotApplicable != len(itemsUses) {
 		t.Fatalf("endpoint counts %+v", endpoint.Counts)
 	}
 	// The PUT route records the other wrapper place and is not a sibling of
@@ -351,13 +351,13 @@ func TestSharedCodeWrappers(t *testing.T) {
 	}
 }
 
-var updateSharedCodeCapture = flag.Bool("update-shared-code-capture", false, "rewrite the pinned rule 2 shared code captures and the page pin")
+var updateSharedCodeCapture = flag.Bool("update-shared-code-capture", false, "rewrite the pinned rule 3 shared code captures and the page pin")
 
 // sharedCodeCaptures are judged reports of this scanner for the JavaScript,
 // Python, PHP, Next.js, cards and hostile-text fixtures, pinned so that both
 // saved-report readers and the Agent's packet read real scanner output with
 // operation, value step and wrapper places, cards and an included page. They
-// are written by rule 2, the only rule this build reads, under rule3/.
+// are written by rule 3, the only rule this build reads, under rule3/.
 var sharedCodeCaptures = []struct {
 	file, fixture, families string
 	files                   map[string]string
@@ -381,7 +381,7 @@ var sharedCodeCaptures = []struct {
 // a function on three entries and an included page.
 const sharedCardsCapture = "testdata/shared-code-capture/rule3/cards/findings.json"
 
-// TestSharedCodeCapture holds the pinned rule 2 captures equal to the
+// TestSharedCodeCapture holds the pinned rule 3 captures equal to the
 // scanner's output. Run it with -update-shared-code-capture after a
 // deliberate change; it rewrites rule3/ only.
 func TestSharedCodeCapture(t *testing.T) {
@@ -620,15 +620,15 @@ func TestSARIFSharedCode(t *testing.T) {
 		}
 		var want []string
 		for _, p := range places[use] {
-			want = append(want, fmt.Sprintf("%s Shared code: %s, reached by %d entries, %d findings", p.ID,
-				map[string]string{"operation": "operation", "value_step": "function the input passes through"}[p.Role], p.Counts.Entries, p.Counts.Findings))
+			want = append(want, fmt.Sprintf("%s Shared code: %s, reached by %d entries, vulnerable=%d exposed=%d poor-practice=%d", p.ID,
+				map[string]string{"operation": "operation", "value_step": "function the input passes through"}[p.Role], p.Counts.Entries, p.Counts.Vulnerable, p.Counts.Exposed, p.Counts.PoorPractice))
 		}
 		if !slices.Equal(got, want) {
 			t.Fatalf("use %s related places %v, want %v", use, got, want)
 		}
 		seen += len(got)
 	}
-	if seen == 0 || string(decoded.Runs[0].Properties["zazzles_shared_code"]) != `{"counts":{"cards":2,"included_pages":0},"places":{"operation":2,"value_step":1,"wrapper":0},"version":2}` {
+	if seen == 0 || string(decoded.Runs[0].Properties["zazzles_shared_code"]) != `{"counts":{"cards":2,"included_pages":0},"places":{"operation":2,"value_step":1,"wrapper":0},"version":3}` {
 		t.Fatalf("run property %s, related %d", decoded.Runs[0].Properties["zazzles_shared_code"], seen)
 	}
 }
@@ -899,10 +899,10 @@ func TestCardPagePin(t *testing.T) {
 }
 
 // TestCardOtherRuleExport: the page and SARIF exports of a report of another
-// shared code rule, the cards capture under rule 1 or rule 99, write nothing
+// shared code rule, the cards capture under rule 1, 2 or 99, write nothing
 // and give the one message that names the rule and asks for a rescan.
 func TestCardOtherRuleExport(t *testing.T) {
-	for _, version := range []int{1, 99} {
+	for _, version := range []int{1, 2, 99} {
 		other := map[string]any{}
 		if err := json.Unmarshal(must(os.ReadFile(sharedCardsCapture)), &other); err != nil {
 			t.Fatal(err)
@@ -951,14 +951,14 @@ func TestCardOtherRuleValidateRun(t *testing.T) {
 	out.Reset()
 	errOut.Reset()
 	if code := run([]string{"--validate-run", bundle}, &out, &errOut); code != exitOK {
-		t.Fatalf("rule 2 run: exit %d: %s", code, errOut.String())
+		t.Fatalf("rule 3 run: exit %d: %s", code, errOut.String())
 	}
-	const rule2 = "\n  \"shared_code\": {\n    \"version\": 2,"
-	if bytes.Count(original, []byte(rule2)) != 1 {
-		t.Fatal("the run's findings.json has no rule 2 shared code")
+	const rule3 = "\n  \"shared_code\": {\n    \"version\": 3,"
+	if bytes.Count(original, []byte(rule3)) != 1 {
+		t.Fatal("the run's findings.json has no rule 3 shared code")
 	}
-	for _, version := range []int{1, 99} {
-		edited := bytes.Replace(original, []byte(rule2), []byte(strings.Replace(rule2, "2,", strconv.Itoa(version)+",", 1)), 1)
+	for _, version := range []int{1, 2, 99} {
+		edited := bytes.Replace(original, []byte(rule3), []byte(strings.Replace(rule3, "3,", strconv.Itoa(version)+",", 1)), 1)
 		var m analysis.RunManifest
 		if err := json.Unmarshal(manifestRaw, &m); err != nil {
 			t.Fatal(err)

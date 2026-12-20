@@ -42,3 +42,44 @@ func TestInventoryScopeAndIdentity(t *testing.T) {
 		}
 	}
 }
+
+func TestDevelopmentScopeAndOmissions(t *testing.T) {
+	php := Input{Project: ".", Ecosystem: "php", Source: "composer.lock", Data: []byte(`{"packages":[{"name":"example/prod","version":"1"}],"packages-dev":[{"name":"example/dev","version":"dev-feature/branch"},{"name":"example/no-version","version":""}]}`)}
+	py := Input{Project: "py", Ecosystem: "python", Source: "requirements.txt", Scope: "prod", Data: []byte("example==1.0.0\n")}
+	var buf bytes.Buffer
+	if err := Write(&buf, "project", "", "dev", []Input{php, py}); err != nil {
+		t.Fatal(err)
+	}
+	var d document
+	if err := json.Unmarshal(buf.Bytes(), &d); err != nil || len(d.Components) != 1 || d.Components[0].PURL != "pkg:composer/example/dev@dev-feature%2Fbranch" || !strings.Contains(buf.String(), "1 omitted") {
+		t.Errorf("incorrect development inventory %s", buf.String())
+	}
+	buf.Reset()
+	php.Data = []byte(`{"packages":[{"name":"example/private","version":"https://private.invalid/secret"}]}`)
+	if err := Write(&buf, "project", "", "all", []Input{php}); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(buf.String(), "secret") || !strings.Contains(buf.String(), "1 omitted") || !strings.Contains(buf.String(), "no recognized versions") {
+		t.Error("unusable record was disclosed or silently omitted")
+	}
+}
+
+func TestPythonInventoryCoverage(t *testing.T) {
+	for _, tc := range []struct {
+		line    string
+		partial bool
+	}{
+		{"optional[extra]==2.0", true},
+		{"conditional==3.0 ; python_version >= '3.12'", true},
+		{"", false},
+	} {
+		var buf bytes.Buffer
+		in := Input{Project: ".", Ecosystem: "python", Source: "requirements.txt", Scope: "prod", Data: []byte("plain==1.0\n" + tc.line + "\n")}
+		if err := Write(&buf, "project", "", "all", []Input{in}); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(buf.String(), "plain@1.0") || strings.Contains(buf.String(), "partial") != tc.partial || strings.Contains(buf.String(), "marker_unbound") != tc.partial {
+			t.Errorf("wrong coverage for %q", tc.line)
+		}
+	}
+}

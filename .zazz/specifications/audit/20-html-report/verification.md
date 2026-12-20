@@ -124,3 +124,14 @@ See the [pinned inputs and regeneration instructions](../../../../docs/samples/d
   output and the Agent logging reader before recommending a project settings change.
 - Collection defaults and any freshness backfill remain outside this work. Keep the original
   sample JSON and the independent native advisory snapshots intact.
+
+## Review regression cases
+
+- A project with only unresolved assessments still contributes decisions. In a mixed
+  installation and package report, both sets of actions appear once, with installation
+  credit restricted to the saved installation plan.
+- Root step 12 has one incremental clear and 11 distinct advisory IDs across its five
+  affected installations. Two affected installations remain.
+- In split view, changing the name sort on package page two keeps the matching selected
+  package. An offline browser check with informational and unknown sample labels put
+  critical first, informational before unknown and isolated the informational record.

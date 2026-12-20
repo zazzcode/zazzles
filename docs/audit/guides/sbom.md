@@ -26,9 +26,14 @@ and one unresolved assessment. These quantities answer different questions.
 ## Scope and confidence
 
 Audit reads supported npm and pnpm lock inventories, Composer packages and captured Python
-inputs. Production scope omits known development packages. Separate inputs and projects
+inputs. Production scope omits known development packages. Development scope includes only
+entries marked for development. An omission count flags records that could not be represented safely. Separate inputs and projects
 can produce multiple records for the same package URL. Component references identify entries
 in this document. Do not use the number of entries as an installation or advisory count.
+
+Unresolved Python conditions or extras can prevent Audit from including a pinned version.
+Look for `marker_unbound` in the input coverage. A known inactive condition excludes that
+package without introducing a coverage gap.
 
 Inspect the metadata properties for input digests, unrecognized versions and unavailable
 inventories. The composition is marked unknown. A lock or requirement lists versions without

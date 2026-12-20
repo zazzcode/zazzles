@@ -67,7 +67,7 @@
   // once. Only the target's own ancestors open; an old anchor before an item
   // leads to that item; a caller line shows through CSS (:has(:target)).
   const reveal = (id) => {
-    if (!id.startsWith('review-')) return;
+    if (!id.startsWith('review-') && id !== 'coverage' && id !== 'run-settings') return;
     let target = document.getElementById(id);
     if (!target) return;
     if (target.classList.contains('alias')) {

@@ -412,3 +412,21 @@ func TestCoverageAndRunSettings(t *testing.T) {
 		t.Error("the run settings do not hold the recorded run")
 	}
 }
+
+// TestDisclosureLinksOpen: a link from one closed part to the other opens the
+// part it leads to, each time it is selected.
+func TestDisclosureLinksOpen(t *testing.T) {
+	page := renderSharedHTML(t, sixOutcomeReport())
+	for _, id := range []string{"coverage", "run-settings"} {
+		if n := strings.Count(page, `<a data-review-link href="#`+id+`">`); n != 1 {
+			t.Errorf("%d links open %s", n, id)
+		}
+	}
+	got := runReportScript(t, `const part = new El('details', { id: 'run-settings' }, [new El('summary', {})]); part.open = false; body.append(part);`+sortSource+`
+window.location.hash = '#run-settings'; for (const f of listeners.hashchange) f();
+out.push('open=' + part.open);
+`)
+	if !slices.Equal(got, []string{"open=true"}) {
+		t.Errorf("the link leaves the run settings %q", got)
+	}
+}

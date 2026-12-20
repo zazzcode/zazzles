@@ -155,7 +155,7 @@ func newResults(f model.Findings, d *Digest, blocks []advisoryBlock) resultsPage
 		}
 		p.finishChanges(x)
 	}
-	if f.CandidateReport != nil && !p.Planned && !f.CopyDetailsUnavailable && (d == nil || !d.Mismatch) {
+	if f.CandidateReport != nil && !f.CopyDetailsUnavailable && (d == nil || !d.Mismatch) {
 		p.packageRecommendations(f, x)
 	}
 	p.runtimeChecks(f, d, x)
@@ -277,11 +277,7 @@ func (p *resultsPage) addInstallation(c digest.CopyState, x resultIndex) {
 				ch.Packages = append(ch.Packages, ref)
 			}
 		}
-		for _, a := range item.Advice {
-			if !slices.Contains(ch.Related, a.ID) {
-				ch.Related = append(ch.Related, a.ID)
-			}
-		}
+		ch.includeAdvisories(item.Advice)
 		for _, o := range opts {
 			if o.Package == c.Name && o.Version == c.Version && slices.Contains(o.RefactorTargets, c.Target) {
 				ch.Refactor = true
@@ -304,13 +300,41 @@ func (p *resultsPage) addInstallation(c digest.CopyState, x resultIndex) {
 	}
 	for _, id := range c.Subjects {
 		key := recordKey{k, id}
-		if ch := x.changes[key]; ch != nil && item.Decision != "" {
-			ch.Remaining = append(ch.Remaining, item)
+		if ch := x.changes[key]; ch != nil {
+			ch.includeAdvisories(item.Advice)
+			if item.Decision != "" {
+				ch.Remaining = append(ch.Remaining, item)
+			}
 		}
 		if link, ok := x.steps[key]; ok && !slices.Contains(item.Links, link) {
 			item.Links = append(item.Links, link)
 		}
 	}
+}
+
+// Related IDs describe all affected subjects, independent of incremental clears.
+func (ch *change) includeAdvisories(items []*advisoryBlock) {
+	for _, a := range items {
+		if !slices.Contains(ch.Related, a.ID) {
+			ch.Related = append(ch.Related, a.ID)
+		}
+	}
+}
+
+func (p resultsPage) ChangeCount() int {
+	n := len(p.Changes)
+	if p.PackagePlan != nil {
+		n += len(p.PackagePlan.Actions)
+	}
+	return n
+}
+
+func (p resultsPage) DecisionCount() int {
+	n := len(p.Decisions)
+	if p.PackagePlan != nil {
+		n += len(p.PackagePlan.Reviews)
+	}
+	return n
 }
 
 func addScope(scopes, scope string) string {

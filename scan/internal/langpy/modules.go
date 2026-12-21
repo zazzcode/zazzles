@@ -51,6 +51,8 @@ type pythonModule struct {
 	owners map[uintptr]*pythonOwner
 	// clients is lazily built; see clientObjects.
 	clients map[string]bool
+	// bound is lazily built; see boundIn.
+	bound map[uintptr]map[string]*pyLocal
 }
 type pythonSet struct {
 	acquisition   *analysis.InputRecorder
@@ -82,6 +84,9 @@ type pythonSet struct {
 	private *privateText
 	// forms holds what the forms of constant_tables.go and templates.go read once.
 	forms pyFormFacts
+	// handed is read once; see handedOver. stood keeps what the value of a name names.
+	handed map[string]bool
+	stood  map[string][]string
 }
 
 // Run analyzes the inventory's Python files. A full scan of an inventory

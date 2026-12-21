@@ -19,8 +19,10 @@ type pythonReceiver struct {
 	// options (**kw) that can hold one.
 	prefixOpen bool
 	// application: the receiver is made as an application, the object that routers are
-	// mounted on and that is mounted on nothing itself.
+	// mounted on. Another object can still mount it (handedOver).
 	application bool
+	// made is the place of the call that makes it, as an identity.
+	made string
 }
 type pythonRoute struct {
 	selector      *pythonSelectorBinding
@@ -69,12 +71,17 @@ func (s *pythonSet) receiver(m *pythonModule, name string, depth int) pythonRece
 	if m == nil {
 		return pythonReceiver{}
 	}
-	n := m.vars[key]
-	if n == nil {
+	return s.receiverOf(m, m.vars[key], nil, depth)
+}
+
+// receiverOf reads the expression that makes a receiver. scopes are the functions that
+// the expression stands in, none for a name of a file (mount_owner.go).
+func (s *pythonSet) receiverOf(m *pythonModule, n *sitter.Node, scopes []*sitter.Node, depth int) pythonReceiver {
+	if n == nil || depth > 8 {
 		return pythonReceiver{}
 	}
 	if n.Kind() == "identifier" {
-		return s.receiver(m, pyText(m, n), depth+1)
+		return s.receiverIn(m, scopes, pyText(m, n), depth+1)
 	}
 	if n.Kind() != "call" {
 		return pythonReceiver{}
@@ -82,7 +89,7 @@ func (s *pythonSet) receiver(m *pythonModule, name string, depth int) pythonRece
 	fn := pyText(m, n.ChildByFieldName("function"))
 	q := s.qualified(m, fn)
 	args := pyArgs(n)
-	r := pythonReceiver{evidence: []analysis.Evidence{m.evidence("receiver_binding", n)}}
+	r := pythonReceiver{evidence: []analysis.Evidence{m.evidence("receiver_binding", n)}, made: m.file + ":" + parse.Itoa(int(n.StartByte()))}
 	switch q {
 	case "flask.Flask":
 		r.kind, r.application = "flask", true
@@ -113,15 +120,17 @@ func (s *pythonSet) receiver(m *pythonModule, name string, depth int) pythonRece
 	case "flask_restx.Api":
 		r.kind = "flask_restx"
 		if len(args) > 0 {
-			base := s.receiver(m, pyText(m, args[0]), depth+1)
+			base := s.receiverIn(m, scopes, pyText(m, args[0]), depth+1)
 			r.templates = base.templates
 			r.evidence = append(r.evidence, base.evidence...)
 		}
 	default:
 		if strings.HasSuffix(fn, ".namespace") {
-			base := s.receiver(m, strings.TrimSuffix(fn, ".namespace"), depth+1)
+			base := s.receiverIn(m, scopes, strings.TrimSuffix(fn, ".namespace"), depth+1)
 			if base.kind == "flask_restx" && len(args) > 0 {
+				made := r.made
 				r = base
+				r.made = made
 				text, ok := pyLiteral(m, args[0])
 				if !ok {
 					return pythonReceiver{}
@@ -308,11 +317,26 @@ type pythonMount struct {
 	owner, kind, prefix string
 	// literal: the prefix arguments of the call are literal text. read: so is every
 	// part of the prefix, the receiver's own included. keyword: the call names a prefix,
-	// so the prefix replaces the one before it (last wins). application: the object it
-	// mounts on is known as an application. Any other object can be a router with a prefix
-	// and mounts of its own, which are not joined: the way is then not wholly read.
-	literal, read, keyword, application bool
-	evidence                            analysis.Evidence
+	// so the prefix replaces the one before it (last wins).
+	literal, read, keyword bool
+	// scoped is the owner of a copy of M.8 (instance).
+	scoped string
+	// on is the object that it mounts on, read in the scope of the mount (mount_owner.go).
+	// Only an application can be the outermost object of a way. Any other object can be a
+	// router with a prefix and mounts of its own, which are not joined: the way is then
+	// not wholly read.
+	on       pythonReceiver
+	evidence analysis.Evidence
+}
+
+// instance is the identity of the object of a copy: the name of the file, as for generated
+// routes, and for a name of a function the place where the object is made besides, since
+// two functions can use one name.
+func (mount pythonMount) instance(file pythonReceiver) string {
+	if mount.on.made == file.made || mount.on.made == "" {
+		return mount.owner
+	}
+	return mount.owner + "@" + mount.on.made[strings.LastIndex(mount.on.made, ":")+1:]
 }
 
 // mountsOf is the one collector of the mounts of a receiver, for decorated and generated
@@ -340,21 +364,19 @@ func (s *pythonSet) mountsOf(m *pythonModule, name string, r pythonReceiver) (mo
 			if fn == nil || fn.Kind() != "attribute" {
 				return
 			}
-			method := pyText(mod, fn.ChildByFieldName("attribute"))
-			if method != "register_blueprint" && method != "include_router" {
+			if !readMount(mod, n) {
 				return
 			}
-			args := pyArgs(n)
-			if len(args) == 0 {
-				return
-			}
-			if tm, tk := s.resolve(mod, pyText(mod, args[0]), 0); tm != target || tk != key {
+			if tm, tk := s.resolve(mod, pyText(mod, pyArgs(n)[0]), 0); tm != target || tk != key {
 				return
 			}
 			receiverName := pyText(mod, fn.ChildByFieldName("object"))
-			on := s.receiver(mod, receiverName, 0)
-			mount := pythonMount{owner: mod.file + ":" + mod.hash + ":" + receiverName, kind: on.kind, application: on.application,
+			// kind stays the reading of the name of the file, which the copies of generated
+			// routes are made by (their IDs do not move).
+			file := s.receiver(mod, receiverName, 0)
+			mount := pythonMount{owner: mod.file + ":" + mod.hash + ":" + receiverName, kind: file.kind, on: s.receiverIn(mod, pyScopes(n), receiverName, 0),
 				prefix: r.prefix, literal: true, read: !r.prefixOpen, evidence: mod.evidence("mount_binding", n)}
+			mount.scoped = mount.instance(file)
 			if v := pyKeywordIn(mod, n, "url_prefix"); v != nil {
 				text, open := pyPrefixPart(mod, v)
 				mount.prefix, mount.literal, mount.read, mount.keyword = text, !open, !open, true
@@ -400,11 +422,12 @@ func joinRoutePath(prefix, path string) string {
 }
 
 // mountCopies gives a router with two or more mounts, one of whose prefix arguments are
-// literal text, one entry per such mount on an object that is known as an application
-// (M.8): copies, one per owner and prefix. rest are the other mounts, whose routes get one
-// more entry with the gap: a prefix argument that is not text, and a mount on any other
-// object, which can be a router whose outer prefix is not joined. mounted is false when the
-// router keeps one entry, the case of mountPrefix.
+// literal text, one entry per such mount on an application that nothing can hang below a
+// path (M.8): copies, one per owner and prefix. rest are the other mounts, whose routes get
+// one more entry with the gap: a prefix argument that is not text, a mount on any other
+// object, which can be a router whose outer prefix is not joined, and a mount on an
+// application that a call has together with a second object that holds routes
+// (handedOver). mounted is false when the router keeps one entry, the case of mountPrefix.
 func (s *pythonSet) mountCopies(m *pythonModule, name string, r pythonReceiver) (copies, rest []pythonMount, mounted bool) {
 	mounts, router := s.mountsOf(m, name, r)
 	if !router || len(mounts) < 2 {
@@ -412,10 +435,11 @@ func (s *pythonSet) mountCopies(m *pythonModule, name string, r pythonReceiver) 
 	}
 	seen := map[[2]string]int{}
 	for _, mount := range mounts {
+		mount.owner = mount.scoped
 		key := [2]string{mount.owner, mount.prefix}
 		at, twice := seen[key]
 		switch {
-		case !mount.literal || !mount.application:
+		case !mount.literal || !mount.on.application || s.handedOver()[mount.on.made]:
 			rest = append(rest, mount)
 		case twice:
 			// One object and one path give one entry; it says so when one of the mounts is not read.

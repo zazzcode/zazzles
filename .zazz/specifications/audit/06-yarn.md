@@ -650,7 +650,7 @@ manifest can carry a tokened URL that must not reach a saved file.
   shipped in 4.17.0. On install, a scope's own gate replaces the top-level gate for that scope's
   packages, in both directions. Taking the longest of all values stays at least as strict.
   A metadata 10 lockfile shows that Yarn 4.15 or later wrote it; whether that lets Audit apply
-  Yarn's default is open ([§10](#10-open-questions)).
+  Yarn's default was decided later: yes, built by #402 ([§10](#10-open-questions)).
 - **Linker:** `nodeLinker` and Plug'n'Play are not read (D-7).
 
 **Why.** Each rule keeps Audit at least as strict as the Yarn that will install the project, with
@@ -1107,13 +1107,19 @@ func CopyGraph(lock, declarations []byte) (facts.Graph, error)
 None blocks implementation. The lead defaults of §4 stand unless the owner revises them. The
 three most likely to be revised: the fail-closed cross-check when `osv-scanner.toml` excludes a
 package (D-6); taking the longest per-scope release age for every package (D-9); and not applying
-Yarn's own default release age (D-9).
+Yarn's own default release age (D-9, decided below).
 
 Raised by phase 0, for slice 4: a Berry lockfile at metadata 10 was written by Yarn 4.15 or later,
 whose default gate is 1,440 minutes. Should a metadata 10 lockfile without `npmMinimalAgeGate`
 record Yarn's default instead of `none`? It is stricter and matches the Yarn that wrote the file,
-but a later install may use another Yarn. The current decision (record `none` with the limit)
-stands until the owner decides.
+but a later install may use another Yarn.
+
+**Owner decision (2026-12-21): apply Yarn's default** when the project pins Yarn 4.15 or later
+(`packageManager` in the root `package.json`, or `yarnPath` in `.yarnrc.yml`) or the lockfile is
+metadata 10 or later; a pin to an earlier Yarn keeps `none`. The recorded source says which
+evidence applied it. It is never laxer than the Yarn that wrote the file, and an older Yarn at
+install only makes Audit stricter. This specification ships `none` with the limit; issue #402
+builds the change.
 
 Raised by slice 5 review r1 (2026-12-21): **a held Yarn project's affected copies stay in the
 signed objective.** The intake puts every project's associations in `Keys`, so `init` needs a
@@ -1132,7 +1138,10 @@ not for finishing. Two answers:
   record and the outcome that names held targets (a new saved field or outcome value), which D-12
   does not list, so it is not built until the owner decides.
 
-The current decision, keeping them, stands until the owner decides.
+**Owner decision (2026-12-21): keep the targets in the objective.** `finish` keeps its meaning:
+nothing in the objective is still affected, and a capital-style frontend keeps critical and
+high copies. No saved field is added. The hold is lifted by verifying Yarn commands and admitting
+Yarn at the gate (issue #397), not by narrowing the objective.
 
 ## 11. Run log protocol
 

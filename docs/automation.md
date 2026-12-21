@@ -53,8 +53,8 @@ commands on your machine with the same Zazzles commit.
   packages.
 
 **In a public repository** anyone can read workflow logs, job summaries and artifacts. Upload no
-report, put no `summary.md` in a summary or comment, and keep the reports in private storage, in a
-private mirror of the repository, or on a host you control. The examples print only paths, counts,
+report, put no `summary.md` in a summary or comment, and keep the reports in private storage or on a host
+you control. The examples print only paths, counts,
 status lines and Audit's own status lines (projects it could not audit and why). Whether the job passed stays
 visible to everyone.
 

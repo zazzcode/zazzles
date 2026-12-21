@@ -6,6 +6,10 @@ For what to run on pull requests and on a schedule, keeping reports private and 
 judged scans, see [Run in CI or on a schedule](../automation.md). In a public repository, never
 upload these reports as artifacts: anyone can read them there.
 
+A report lists known vulnerabilities that are not fixed yet, with the exact file and line. Keep
+artifacts short-lived, let only your team open them, and never commit them back to the repository.
+[Where to keep scan results](running-scans.md#run)
+
 ## CI/CD artifacts
 
 Set `SCAN_FINDINGS_DIR` to a runner-local output root or pass `--output-dir`. Configure a
@@ -41,7 +45,8 @@ Those jobs leave semantic assessments unrun. [Provider setup](decision-models.md
 
 Download the artifact to open the HTML locally and retain JSON for agent analysis. Uploading an
 artifact does not automatically import SARIF into a code-scanning service; use that service's SARIF
-ingestion step separately when enabled. Review artifact access/retention because reports contain
+ingestion step separately when enabled. A job that fails on SARIF errors now fails on confirmed
+vulnerabilities and confirmed data exposures ([levels](running-scans.md#sarif-output)). Review artifact access/retention because reports contain
 source excerpts. Exit codes distinguish a completed run from a stopped judge. Finding severity
 does not currently gate CI. See GitHub's
 [artifact guide](https://docs.github.com/en/actions/tutorials/store-and-share-data) and

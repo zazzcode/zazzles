@@ -102,7 +102,7 @@ func TestNextJSOopsStoreAnswerKey(t *testing.T) {
 			t.Errorf("%s: no %s at %s:%d", want.id, want.kind, want.file, want.line)
 		}
 	}
-	// Client records that must exist (judged Confirmed or Review).
+	// Client records that must exist (judged Confirmed vulnerability or Review).
 	for _, file := range []string{"app/products/[id]/ProductDetailClient.tsx", "app/profile/ProfileClient.tsx", "app/admin/analytics/AnalyticsClient.tsx", "app/support/SupportForm.tsx"} {
 		if len(usesOf(r, "xss_candidate", file)) == 0 {
 			t.Errorf("missing client XSS record in %s", file)

@@ -28,8 +28,9 @@ func TestFindingTypesPreserveImplementedScope(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			u := analysis.CandidateUse{Kind: tt.kind, Gaps: []analysis.Gap{{Kind: tt.gap}}, Assessment: analysis.Assessment{Status: "not_run"}}
 			r := &analysis.AnalysisReport{Uses: []analysis.CandidateUse{u}}
-			before, _ := json.Marshal(r.Uses)
+			uses := snapshot(t, u)
 			Enrich(r)
+			before, _ := json.Marshal(withAnswers(uses, r.Findings))
 			if !reflect.DeepEqual(r.Findings[0].TypeIDs, tt.want) {
 				t.Fatalf("types=%v", r.Findings[0].TypeIDs)
 			}
@@ -67,10 +68,10 @@ func TestRowPillsAggregateTypesWithoutUpgradingStatus(t *testing.T) {
 		t.Fatalf("pills=%+v", pills)
 	}
 	for _, p := range pills {
-		if p.ID == "sql-injection" && (p.Count != 2 || p.PoorPractice != 1 || p.Review != 1 || p.Status != "mixed status") {
+		if p.ID == "sql-injection" && (p.Count != 2 || p.PoorPractice != 1 || p.Review != 1 || p.Named != "poor practice (1)" || p.Others != 1 || p.Tone != "poor-practice") {
 			t.Fatalf("SQL pill=%+v", p)
 		}
-		if p.ID == "nosql-injection" && (p.Count != 1 || p.Status != "protected") {
+		if p.ID == "nosql-injection" && (p.Count != 1 || p.Named != "protected (1)") {
 			t.Fatalf("NoSQL pill=%+v", p)
 		}
 	}

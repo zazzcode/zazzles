@@ -80,7 +80,7 @@ func confirmedConfiguration() *analysis.AnalysisReport {
 	return r
 }
 
-// One stubbed Confirmed candidate of each check reaches the report with the
+// One stubbed Confirmed vulnerability candidate of each check reaches the report with the
 // insecure-configuration type and a SARIF rule of its own that carries the
 // check's CWE and help text, whatever order the checks come in.
 func TestConfigurationFindingsReport(t *testing.T) {

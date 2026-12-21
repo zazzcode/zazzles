@@ -10,7 +10,7 @@ In a judged scan, select this family with `--only-family upload`.
 | Form | Example | What the scanner can establish |
 | --- | --- | --- |
 | Verified upload writes | PHP `move_uploaded_file` or a Flask/Werkzeug `FileStorage.save` on a `request.files` value | Track the source, stored name, extension controls and destination exposure |
-| Client-selected extension | A client filename is written into a verified served destination with no server-side type control | May be Confirmed when executable exposure is established. The unrestricted naming can also be a practice finding |
+| Client-selected extension | A client filename is written into a verified served destination with no server-side type control | May be a Confirmed vulnerability when executable exposure is established. The unrestricted naming can also be a practice finding |
 | Server-controlled format | The application generates a filename with a fixed extension or writes outside a served destination | May be Protected for executable-file storage when evidence is complete |
 | Symfony UploadedFile | `move` uses its directory and optional stored name | Record the destination, file name origin, and pre-move type controls |
 | Express `multer` disk storage | `multer({ storage: multer.diskStorage({ destination, filename }) })` or `multer({ dest })` used as `single`, `array`, `fields` or `any` on a route | Record the name the `filename` callback passes on, the origin of its extension, the type tests in the storage and `fileFilter` callbacks, and whether an `express.static` or `serve-index` directory covers the destination |

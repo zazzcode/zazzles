@@ -23,7 +23,7 @@ var homeTestDigest = strings.Repeat("c", 64)
 // homePageReport is a saved report with every kind of home: 12 routes, a
 // function entry and two browser entries with one label; notify() reached
 // by 11 routes and the function entry at two lines; a query with a
-// Confirmed and a Protected caller; a place every caller of which is
+// Confirmed vulnerability and a Protected caller; a place every caller of which is
 // Protected; places a route and a browser entry, and two browser entries,
 // reach; four application settings; a record at one route; a hostile path.
 func homePageReport() *analysis.AnalysisReport {
@@ -79,12 +79,12 @@ func homePageReport() *analysis.AnalysisReport {
 }
 
 var (
-	figurePattern = regexp.MustCompile(`data-figure="([a-z]+)">(\d+)<`)
+	figurePattern = regexp.MustCompile(`data-figure="([a-z-]+)">(\d+)<`)
 	rowCounts     = regexp.MustCompile(`data-vulnerable="(\d+)" data-exposed="(\d+)" data-poor-practice="(\d+)" data-review="(\d+)"`)
 )
 
-// partCounts sums the three repair columns and the Review column of the rows that match a
-// row's opening pattern in one part of the page.
+// partCounts sums the three repair columns of the rows that match a row's
+// opening pattern in one part of the page.
 func partCounts(t *testing.T, part string, row *regexp.Regexp) int {
 	t.Helper()
 	sum := 0
@@ -93,7 +93,7 @@ func partCounts(t *testing.T, part string, row *regexp.Regexp) int {
 		if c == nil {
 			t.Fatalf("row without counts: %s", m)
 		}
-		for _, column := range c[1:] {
+		for _, column := range c[1:4] {
 			n, _ := strconv.Atoi(column)
 			sum += n
 		}
@@ -101,8 +101,8 @@ func partCounts(t *testing.T, part string, row *regexp.Regexp) int {
 	return sum
 }
 
-// TestHomeTotalsAddUpPage (03.16): the repair and Review columns of each
-// part sum to its figure, and the figures to the total; the entry with four
+// TestHomeTotalsAddUpPage (03.16, 350 P2): the repair columns of each part
+// sum to its findings figure, and the figures to the findings; the entry with four
 // application settings and three shared problems shows 7 elsewhere; the
 // parts have one
 // header pattern.
@@ -114,19 +114,19 @@ func TestHomeTotalsAddUpPage(t *testing.T) {
 		figures[m[1]], _ = strconv.Atoi(m[2])
 	}
 	settings := page[strings.Index(page, `id="settings"`):strings.Index(page, `<section class="part shared-code"`)]
-	shared := page[strings.Index(page, `<section class="part shared-code"`):strings.Index(page, "<h2>Server / API entries</h2>")]
-	entries := page[strings.Index(page, "<h2>Server / API entries</h2>"):]
+	shared := page[strings.Index(page, `<section class="part shared-code"`):strings.Index(page, `<h2 id="server-entries">`)]
+	entries := page[strings.Index(page, `<h2 id="server-entries">`):]
 	got := map[string]int{
-		"settings": partCounts(t, settings, regexp.MustCompile(`<details class="entry setting"[^>]*>`)),
-		"shared":   partCounts(t, shared, regexp.MustCompile(`<div class="place"[^>]*>`)),
-		"single":   partCounts(t, entries, regexp.MustCompile(`<details class="entry" id="review-entry-[^>]*>`)),
+		"setting":        partCounts(t, settings, regexp.MustCompile(`<details class="entry setting"[^>]*>`)),
+		"shared":         partCounts(t, shared, regexp.MustCompile(`<div class="place"[^>]*>`)),
+		"entry-specific": partCounts(t, entries, regexp.MustCompile(`<details class="entry" id="review-entry-[^>]*>`)),
 	}
 	for part, n := range got {
 		if figures[part] != n {
 			t.Errorf("%s: figure %d, columns %d", part, figures[part], n)
 		}
 	}
-	if figures["problems"] != figures["settings"]+figures["shared"]+figures["single"] || figures["settings"] != 4 || figures["shared"] != 6 || figures["single"] != 1 {
+	if figures["findings"] != figures["setting"]+figures["shared"]+figures["entry-specific"] || figures["setting"] != 4 || figures["shared"] != 2 || figures["entry-specific"] != 0 {
 		t.Fatalf("figures: %v", figures)
 	}
 	// r00 reaches two problems of notify(), the query and four settings.
@@ -139,7 +139,7 @@ func TestHomeTotalsAddUpPage(t *testing.T) {
 			t.Errorf("header with %d cells: %s", len(cells), head[1])
 		}
 	}
-	if strings.Count(page, `<div class="grid-head"`) != 4 || strings.Count(page, ">Shown elsewhere<") != 2 || strings.Count(page, ">Entries behind it<") != 2 {
+	if strings.Count(page, `<div class="grid-head"`) != 4 || strings.Count(page, `aria-label="Sort by shared findings" disabled>Shared findings<`) != 2 || strings.Count(page, ">Entries behind it<") != 2 {
 		t.Fatal("the four tables do not share one header pattern")
 	}
 }
@@ -184,17 +184,24 @@ func TestExposureOnPage(t *testing.T) {
 	if strings.Contains(card, "data-worst") {
 		t.Errorf("the card row holds data-worst: %s", card)
 	}
-	for _, want := range []string{"Exposed: 1 record", "status-confirmed_data_exposure", "Exposed · 1 route"} {
+	for _, want := range []string{"Exposed: 1 record", "status-confirmed_data_exposure", "Confirmed data exposure · 1 route"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("the page lacks %q", want)
 		}
 	}
-	for status, want := range map[string]int{"confirmed_vulnerability": 0, "confirmed_data_exposure": 0, "poor_practice": 1, "needs_review": 2,
-		"needs_evidence": 2, "supported_potential": 2, "not_applicable": 2, "protected_for_claim": 3, "a_new_status": 2} {
+	// A route's records sort by the priority of the outcome whose place they
+	// take: Vulnerable and Exposed share the first.
+	for status, want := range map[string]analysis.Outcome{"confirmed_vulnerability": analysis.OutcomeConfirmed,
+		"confirmed_data_exposure": analysis.OutcomeExposed, "poor_practice": analysis.OutcomePoorPractice, "needs_review": analysis.OutcomeReview,
+		"needs_evidence": analysis.OutcomeReview, "supported_potential": analysis.OutcomeReview, "not_applicable": analysis.OutcomeReview,
+		"protected_for_claim": analysis.OutcomeProtected, "a_new_status": analysis.OutcomeReview} {
 		_, kind, _ := scanmeaning.FinalStatus(status)
-		if got := itemRank(analysis.Finding{Status: status, RecordType: kind}); got != want {
-			t.Errorf("%s has the rank %d, not %d", status, got, want)
+		if got := itemOutcome(analysis.Finding{Status: status, RecordType: kind}); got != want {
+			t.Errorf("%s takes the place of %s, not %s", status, got.Words(), want.Words())
 		}
+	}
+	if analysis.OutcomeConfirmed.Priority() != analysis.OutcomeExposed.Priority() {
+		t.Error("Vulnerable and Exposed records of a route do not share a place")
 	}
 	var pills []string
 	records := make([]int, 0, 8)
@@ -206,7 +213,7 @@ func TestExposureOnPage(t *testing.T) {
 	for _, p := range settingPills(every, records) {
 		pills = append(pills, p.Status+" "+p.Label)
 	}
-	if want := []string{"confirmed_vulnerability Confirmed: 1 record", "confirmed_data_exposure Exposed: 1 record", "poor_practice Poor practice: 1 record",
+	if want := []string{"confirmed_vulnerability Vulnerable: 1 record", "confirmed_data_exposure Exposed: 1 record", "poor_practice Poor practice: 1 record",
 		"review Review: 3 records", "protected_for_claim Protected: 1 record", "not_applicable Not applicable: 1 record"}; !slices.Equal(pills, want) {
 		t.Errorf("the pills of a setting are %q", pills)
 	}
@@ -288,21 +295,26 @@ func cardAt(t *testing.T, h *analysis.Homes, file string) *analysis.Card {
 	return nil
 }
 
-// TestHomesOutputs (03.7): the figures of the page and the text are equal,
-// and the notices of selected entries, selected families and a report
+// TestHomesOutputs (03.7, 350 P2): the findings of the page are the text's
+// repair problems, the page's entry-specific findings the text's own repair
+// counts, and the notices of selected entries, selected families and a report
 // without function rows appear in both.
 func TestHomesOutputs(t *testing.T) {
 	r := homePageReport()
 	page := renderSharedHTML(t, r)
 	var text bytes.Buffer
-	Text(&text, homePageReport())
+	saved, err := PrepareSaved(homePageReport())
+	if err != nil {
+		t.Fatal(err)
+	}
+	TextPrepared(&text, saved)
 	figures := map[string]string{}
 	for _, m := range figurePattern.FindAllStringSubmatch(page, -1) {
 		figures[m[1]] = m[2]
 	}
-	want := fmt.Sprintf("problems to check: %s (settings %s, shared code %s at ", figures["problems"], figures["settings"], figures["shared"])
-	if !strings.Contains(text.String(), want) || !strings.Contains(text.String(), ", single entries "+figures["single"]+") ") {
-		t.Fatalf("text %q, want %q", firstLine(text.String(), "problems to check:"), want)
+	want := fmt.Sprintf("repair problems: %s (", figures["findings"])
+	if !strings.Contains(text.String(), "\n"+want) {
+		t.Fatalf("text %q, want %q", firstLine(text.String(), "repair problems:"), want)
 	}
 	cards := strings.Count(page, `<div class="place" id=`)
 	if !strings.Contains(text.String(), fmt.Sprintf(" on %d cards ", cards)) || strings.Count(text.String(), "\nplace ") != cards {
@@ -310,13 +322,13 @@ func TestHomesOutputs(t *testing.T) {
 	}
 	own := 0
 	for _, m := range regexp.MustCompile(`(?m)^  own: vulnerable=(\d+) exposed=(\d+) poor-practice=(\d+) review=(\d+)`).FindAllStringSubmatch(text.String(), -1) {
-		for _, column := range m[1:] {
+		for _, column := range m[1:4] {
 			n, _ := strconv.Atoi(column)
 			own += n
 		}
 	}
-	if strconv.Itoa(own) != figures["single"] {
-		t.Fatalf("text entries own %d, page %s", own, figures["single"])
+	if strconv.Itoa(own) != figures["entry-specific"] {
+		t.Fatalf("text entries own %d, page %s", own, figures["entry-specific"])
 	}
 	r = homePageReport()
 	r.SelectedScope = &analysis.EntrySelection{Route: "/r00"}
@@ -439,7 +451,7 @@ func TestHomeOutputParity(t *testing.T) {
 			if k+1 < len(starts) {
 				end = starts[k+1][0]
 			} else {
-				end = strings.Index(page, "<h2>Server / API entries</h2>")
+				end = strings.Index(page, `<h2 id="server-entries">`)
 			}
 			id := page[m[2]:m[3]]
 			for _, f := range regexp.MustCompile(`<code>(finding-use-\d+)</code>`).FindAllStringSubmatch(page[m[0]:end], -1) {
@@ -474,7 +486,7 @@ func TestHomeOutputParity(t *testing.T) {
 	}
 }
 
-// TestHomeProtectedCallerPage (03.18): the query with a Confirmed and a
+// TestHomeProtectedCallerPage (03.18): the query with a Confirmed vulnerability and a
 // Protected caller counts once in Vulnerable, its problem line names both
 // outcomes, each caller keeps its own result; the place whose callers are
 // all Protected counts in Protected only, so the filter can hide it.
@@ -483,7 +495,7 @@ func TestHomeProtectedCallerPage(t *testing.T) {
 	if !strings.Contains(page, `data-label="call(lib/q.js)" data-vulnerable="1" data-exposed="0" data-poor-practice="0" data-review="0" data-protected="0"`) {
 		t.Fatalf("the query does not count once in Vulnerable")
 	}
-	for _, want := range []string{`<span class="pill s-confirmed_vulnerability">Confirmed · 1 route</span>`, `<span class="pill s-protected_for_claim">Protected · 1 route</span>`,
+	for _, want := range []string{`<span class="pill s-confirmed_vulnerability">Confirmed vulnerability · 1 route</span>`, `<span class="pill s-protected_for_claim">Protected · 1 route</span>`,
 		`<span class="pill s-protected_for_claim">Protected</span>`} {
 		if !strings.Contains(page, want) {
 			t.Errorf("page lacks %s", want)
@@ -560,7 +572,7 @@ const status = new El('p', { id: 'filter-status' });
 const body = new El('body', {}, [hide, show, status, card, entryItem]);
 const byId = (n, id) => { if (n.id === id) return n; for (const c of n.children) { const f = byId(c, id); if (f) return f; } return null; };
 const listeners = {};
-globalThis.document = { getElementById: (id) => byId(body, String(id)), querySelectorAll: (s) => body.querySelectorAll(s), addEventListener: (t, f) => ((listeners[t] ??= []).push(f)) };
+globalThis.document = { documentElement: { style: {} }, getElementById: (id) => byId(body, String(id)), querySelectorAll: (s) => body.querySelectorAll(s), addEventListener: (t, f) => ((listeners[t] ??= []).push(f)) };
 globalThis.window = { location: { hash: '' }, addEventListener: (t, f) => ((listeners[t] ??= []).push(f)) };
 globalThis.setTimeout = (f) => f();
 const out = [];
@@ -573,7 +585,7 @@ const state = (label) => out.push(label + ' ' + JSON.stringify({ g1: byId(body, 
 // whose test jobs set node up. A filter that hides every record of an origin
 // group line or of a problem block hides that line or block too, the line's
 // count says how many of its records are shown, a problem whose every record
-// is Not Applicable is hidden by default, a group whose records stand on two
+// is Not applicable is hidden by default, a group whose records stand on two
 // lines counts once, shown while one line is, and a link to a hidden record
 // turns its filter off and shows it.
 func TestReportScriptFilters(t *testing.T) {
@@ -585,9 +597,9 @@ window.location.hash = '#review-r2'; for (const f of listeners.hashchange) f();
 state('reveal');
 `)
 	want := []string{
-		`default {"g1":false,"g2":false,"p1":false,"p2":true,"g4":false,"count4":"2 records","status":"Showing 5 of 6 displayed groups. Not Applicable results are hidden. Whole-report totals include hidden results."}`,
-		`hide-protected {"g1":false,"g2":true,"p1":false,"p2":true,"g4":false,"count4":"1 of 2 records shown","status":"Showing 4 of 6 displayed groups. Showing open Vulnerable, Exposed, Poor practice and Review items. Protected and Not Applicable results are hidden. Whole-report totals include hidden results."}`,
-		`reveal {"g1":false,"g2":false,"p1":false,"p2":true,"g4":false,"count4":"2 records","status":"Showing 5 of 6 displayed groups. Not Applicable results are hidden. Whole-report totals include hidden results."}`,
+		`default {"g1":false,"g2":false,"p1":false,"p2":true,"g4":false,"count4":"2 records","status":"Showing 5 of 6 displayed groups. Not applicable results are hidden. Whole-report totals include hidden results."}`,
+		`hide-protected {"g1":false,"g2":true,"p1":false,"p2":true,"g4":false,"count4":"1 of 2 records shown","status":"Showing 4 of 6 displayed groups. Showing open Vulnerable, Exposed, Poor practice and Review items. Protected and Not applicable results are hidden. Whole-report totals include hidden results."}`,
+		`reveal {"g1":false,"g2":false,"p1":false,"p2":true,"g4":false,"count4":"2 records","status":"Showing 5 of 6 displayed groups. Not applicable results are hidden. Whole-report totals include hidden results."}`,
 	}
 	if !slices.Equal(got, want) {
 		t.Fatalf("script states:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
@@ -752,7 +764,10 @@ func TestHTMLSixColumns(t *testing.T) {
 	r.Findings[0].Status = "confirmed_data_exposure"
 	r.SharedCode = analysis.SharedCode(r)
 	page := renderSharedHTML(t, r)
-	words := []string{"Vulnerable", "Exposed", "Poor practice", "Review", "Protected", "Not applicable"}
+	var words []string
+	for _, o := range scanmeaning.Outcomes() {
+		words = append(words, o.Column())
+	}
 	grid := regexp.MustCompile(`--grid:([^}]*)}`).FindStringSubmatch(page)[1]
 	tracks := len(strings.Fields(regexp.MustCompile(`\([^)]*\)`).ReplaceAllString(grid, "")))
 	if want := 3 + len(words) + 2; tracks != want {
@@ -826,11 +841,11 @@ func TestTextSixColumns(t *testing.T) {
 	TextPrepared(&out, prepared)
 	SharedCodeConsoleLinePrepared(&console, prepared)
 	for _, want := range []string{
-		" problems=4 vulnerable=0 exposed=0 poor-practice=4 review=0 protected=0\n",
+		" problems=4 vulnerable=0 exposed=0 poor-practice=4 review=0 protected=0 rank=",
 		"(vulnerable=1 exposed=1 poor-practice=0 review=4 protected=1)\n",
 		" vulnerable=0 exposed=1 poor-practice=0 review=0 protected=0 behind=",
-		"  own: vulnerable=0 exposed=0 poor-practice=0 review=1 protected=0 not-applicable=0\n",
-		"entry r06 GET /r06 [http] routes/r06.js:1\n  own: vulnerable=1 exposed=2 poor-practice=3 review=4 protected=5 not-applicable=6\n",
+		"  own: vulnerable=0 exposed=0 poor-practice=0 review=1 protected=0 not-applicable=0 rank=",
+		"entry r06 GET /r06 [http] routes/r06.js:1\n  own: vulnerable=1 exposed=2 poor-practice=3 review=4 protected=5 not-applicable=6 rank=",
 	} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("the text lacks %q", want)
@@ -1075,16 +1090,22 @@ func TestHomeGroupLines(t *testing.T) {
 	if !strings.Contains(page, `<p class="where" data-home-note>`+template.HTMLEscapeString(words)+`</p>`) || !strings.Contains(text.String(), "note: "+words+"\n") {
 		t.Error("the record without a range does not say why it stays at its entry")
 	}
-	// Start here: the worst active problem, the SSRF of the function entry
-	// on notify(), with its place and its reach.
-	start := regexp.MustCompile(`<strong>Start here:</strong> <a data-review-link href="#([^"]+)">([^<]+)</a>`).FindStringSubmatch(page)
-	want := "Confirmed · Server-Side Request Forgery in notify() at lib/notify.js:18 · 1 function entry behind it"
-	if start == nil || ids[start[1]] != 1 || template.HTMLEscapeString(want) != start[2] {
+	// Start here: the item of rank 1, the card notify() whose SSRF the
+	// function entry alone reaches; the eleven routes behind it are to
+	// verify, and the link is the card's own anchor.
+	start := startRowsOf(page)
+	want := "Repair 1 · 1 Vulnerable, 2 Review · 1 affected entry · 11 additional routes to verify · notify() at lib/notify.js:18, 40"
+	if len(start) == 0 || ids[start[0].Anchor] != 1 || start[0].Anchor != cardAnchor(notify.ID) || want != start[0].Words {
 		t.Errorf("start here: %v", start)
 	}
-	// In text every record needs review, so the first setting leads.
-	if want := "\nstart here: Review · Insecure Configuration (csrf_disabled) at config/app.yml:1 · reach: 3 entries of the application\n"; !strings.Contains(text.String(), want) {
-		t.Errorf("text start here: want %q", want)
+	// In text every record needs review: the setting group of three
+	// members leads the investigation, and nothing is to repair.
+	for _, want := range []string{"\nrepair problems: 0 (vulnerable=0 exposed=0 poor-practice=0)\n",
+		"\nstart here: Investigate · rank 1 · 4 Review · App-wide settings · application at the scan root\n",
+		" members=\"3 entries\" problems=4 vulnerable=0 exposed=0 poor-practice=0 review=4 protected=0 rank=1 impact=none\n"} {
+		if !strings.Contains(text.String(), want) {
+			t.Errorf("text: want %q", want)
+		}
 	}
 }
 
@@ -1165,9 +1186,13 @@ func TestHomeOwnReasons(t *testing.T) {
 	}
 }
 
-// TestHomePageStart (review pass 2): "Start here" names a problem at a page
-// that includes its file by the page and the entry that opens the file
-// directly, not by its first record's entry; text writes the same words.
+// TestHomePageStart (review pass 2, then 350 P1 and P2): "Start here" names
+// the item of rank 1. A problem at a page that includes its file belongs to
+// the page's owner entry, whatever entry opens the file directly, and counts
+// that one entry; the entry that opens the file directly is still to verify
+// there, named apart from the "additional" entries behind an item, of which
+// an entry has none (review pass 1 of P2: the words read RankedHome.Direct,
+// which the place that ranks the item sets). Text writes the same words.
 func TestHomePageStart(t *testing.T) {
 	digest := strings.Repeat("d", 64)
 	file := func(name string) analysis.Evidence {
@@ -1192,14 +1217,14 @@ func TestHomePageStart(t *testing.T) {
 	}
 	r.SharedCode = analysis.SharedCode(r)
 	page := renderSharedHTML(t, r)
-	want := "Confirmed · SQL Injection at inc/lib.php:4 · included by GET /index.php · also opened directly as GET /inc/lib.php"
-	start := regexp.MustCompile(`<strong>Start here:</strong> <a data-review-link href="#([^"]+)">([^<]+)</a>`).FindStringSubmatch(page)
-	if start == nil || start[2] != want || start[1] != reviewAnchor("finding", "finding-use-direct") {
+	want := "Repair 1 · 1 Vulnerable · 1 affected route · 1 route opening the file directly to verify · GET /index.php"
+	start := startRowsOf(page)
+	if len(start) != 1 || start[0].Words != want || start[0].Anchor != reviewAnchor("entry", "page") {
 		t.Errorf("start here: %v", start)
 	}
 	// Text writes the same words.
 	h, _ := analysis.BuildHomes(r)
-	if got := newHomeWords(r, h).startWords(&h.Problems[h.Start()]); got != want {
+	if got := newHomeWords(r, h).startWords(h.First()); got != want {
 		t.Errorf("text start here: %q", got)
 	}
 }
@@ -1262,8 +1287,8 @@ func TestMixedExposureCounts(t *testing.T) {
 		if !slices.Equal(columns, want) {
 			t.Errorf("reversed %v: the setting, the card and the two entries have %q", reverse, columns)
 		}
-		for _, want := range []string{`data-figure="problems">2<`,
-			"Confirmed · 1 route", "Exposed · 1 route", "Poor practice · 1 route", "Exposed: 1 record", "Poor practice: 1 record"} {
+		for _, want := range []string{`data-figure="findings">2<`,
+			"Confirmed vulnerability · 1 route", "Confirmed data exposure · 1 route", "Poor practice · 1 route", "Exposed: 1 record", "Poor practice: 1 record"} {
 			if !strings.Contains(page.String(), want) {
 				t.Errorf("reversed %v: the page lacks %q", reverse, want)
 			}
@@ -1277,5 +1302,41 @@ func TestMixedExposureCounts(t *testing.T) {
 			t.Error("the columns follow the order of the records")
 		}
 		first = strings.Join(columns, "\n")
+	}
+}
+
+// TestRouteRecordsOrder pins the order of a route's own records on the page:
+// by the priority of the outcome whose place each takes, then by ID. The IDs
+// run against the priorities, so a reversed comparison and an order by ID
+// alone both fail. Vulnerable and Exposed share the first place, and Not
+// applicable stands with Review.
+func TestRouteRecordsOrder(t *testing.T) {
+	r := homePageReport()
+	for i, status := range []string{"protected_for_claim", "needs_review", "poor_practice", "confirmed_data_exposure", "confirmed_vulnerability", "not_applicable"} {
+		line := 101 + i
+		u := analysis.CandidateUse{ID: fmt.Sprintf("order-%c", 'a'+i), EntryID: "r10", InvocationContextID: "ctx-r10", Kind: "sql_query_candidate",
+			Sink: analysis.Evidence{Kind: "operation", Text: "own()", SHA256: homeTestDigest,
+				Span: analysis.Span{File: "routes/r10.js", StartLine: line, EndLine: line, StartByte: 10 * line, EndByte: 10*line + 5}}}
+		_, kind, _ := scanmeaning.FinalStatus(status)
+		r.Uses = append(r.Uses, u)
+		r.Findings = append(r.Findings, analysis.Finding{ID: "finding-" + u.ID, UseID: u.ID, EntryID: "r10", Status: status, RecordType: kind,
+			TypeIDs: []string{"sql-injection"}, Title: "Record " + u.ID, AssessmentState: "completed"})
+	}
+	r.SharedCode = analysis.SharedCode(r)
+	v, err := BuildReview(r, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var order []string
+	for _, row := range v.Rows {
+		for _, it := range row.Items {
+			if id, ok := strings.CutPrefix(it.Finding.ID, "finding-order-"); ok {
+				order = append(order, id+" "+it.Finding.Status)
+			}
+		}
+	}
+	want := []string{"d confirmed_data_exposure", "e confirmed_vulnerability", "c poor_practice", "b needs_review", "f not_applicable", "a protected_for_claim"}
+	if !slices.Equal(order, want) {
+		t.Errorf("the records of the route stand in the order %v, want %v", order, want)
 	}
 }

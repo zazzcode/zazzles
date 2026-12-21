@@ -42,9 +42,10 @@ Protection always belongs to one operation and the value that reaches it.
 - **Configuration files** can have 1 MiB. Symbolic links, unreadable files, unknown YAML tags and unresolved
   values are gaps. Values for other environments are kept apart from the base values.
 - **Helper calls** are followed to depth 4 and 256 calls per entry.
-- **Not found as entries:** routes in XML or PHP files, API Platform, console commands, event
-  subscribers and Messenger handlers. A console command can still count as a writer of a stored
-  value.
+- **Not found as routes:** routes in XML or PHP files and API Platform. Console commands, event
+  subscribers and Messenger handlers are no routes: a dangerous call in them is found under a
+  `function` entry, as a [function without a route](php-support.md#functions-without-a-route). A
+  console command can also count as a writer of a stored value.
 - **Not used as controls or inputs:** Symfony Forms and Validator constraints, voters and custom
   authenticators.
 - **Twig:** macro bodies, `embed` overrides, templates chosen at run time, sandbox policy and HTML

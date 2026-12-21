@@ -5,8 +5,10 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	htmlstd "html"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -63,19 +65,19 @@ func TestHTMLHidesOnlyNotApplicableResultsByDefault(t *testing.T) {
 	html := out.String()
 	for _, want := range []string{
 		`id="show-not-applicable" disabled`,
-		`Also 0 protected and 2 not applicable problems, not counted above.`,
-		`data-gaps="0" data-path="/only" data-method="POST" data-vulnerable="0" data-exposed="0" data-poor-practice="0" data-review="0" data-protected="0" data-not-applicable="1">`,
-		`data-gaps="0" data-path="/mixed" data-method="POST" data-vulnerable="0" data-exposed="0" data-poor-practice="0" data-review="1" data-protected="0" data-not-applicable="1">`,
+		`<strong data-figure="protected">0</strong>`, `<strong data-figure="not-applicable">2</strong>`,
+		`data-gaps="0" data-path="/only" data-method="POST" data-vulnerable="0" data-exposed="0" data-poor-practice="0" data-review="0" data-protected="0" data-not-applicable="1" data-repair-rank="2">`,
+		`data-gaps="0" data-path="/mixed" data-method="POST" data-vulnerable="0" data-exposed="0" data-poor-practice="0" data-review="1" data-protected="0" data-not-applicable="1" data-repair-rank="1">`,
 	} {
 		if !strings.Contains(html, want) {
 			t.Errorf("missing %q", want)
 		}
 	}
 	if got := strings.Count(html, "<h4>No remediation for this claim</h4>"); got != 2 {
-		t.Errorf("Not Applicable remediation labels = %d, want 2", got)
+		t.Errorf("Not applicable remediation labels = %d, want 2", got)
 	}
 	if got := strings.Count(html, `data-record-status="not_applicable">`); got != 2 {
-		t.Errorf("native Not Applicable records = %d, want 2", got)
+		t.Errorf("native Not applicable records = %d, want 2", got)
 	}
 	if !strings.Contains(sortSource, "!showNotApplicable && item.dataset.recordStatus") {
 		t.Fatal("the scripted default applicability filter was lost")
@@ -93,11 +95,12 @@ func TestInconclusiveDisplayPreservesRawAssessment(t *testing.T) {
 				Answers: map[string]string{"validation": value},
 			}}
 			r := &analysis.AnalysisReport{Uses: []analysis.CandidateUse{u}}
-			before, _ := json.Marshal(r.Uses)
+			uses := snapshot(t, u)
 			var b bytes.Buffer
 			if err := HTML(&b, r); err != nil {
 				t.Fatal(err)
 			}
+			before, _ := json.Marshal(withAnswers(uses, r.Findings))
 			if !strings.Contains(b.String(), "Assessed injection/use protection: Inconclusive.") || !strings.Contains(b.String(), "Model validation answer: Inconclusive.") {
 				t.Fatal("human-facing judgment was not translated")
 			}
@@ -124,9 +127,10 @@ func TestHumanFindingsPreserveEvidenceAndSeparateUncertainty(t *testing.T) {
 	for _, tt := range cases {
 		t.Run(tt.name, func(t *testing.T) {
 			u := analysis.CandidateUse{ID: "u", EntryID: "r", Kind: tt.kind, Sink: analysis.Evidence{Text: tt.text}, Dependencies: requestDependency(), Gaps: []analysis.Gap{{Kind: tt.gap}}, Assessment: analysis.Assessment{Status: "not_run"}}
-			before, _ := json.Marshal(u)
 			r := &analysis.AnalysisReport{Uses: []analysis.CandidateUse{u}}
+			uses := snapshot(t, u)
 			Enrich(r)
+			before, _ := json.Marshal(withAnswers(uses, r.Findings)[0])
 			f := r.Findings[0]
 			if f.RecordType != tt.record || !strings.Contains(f.Title, tt.title) || len(f.Recommendations.Actions) == 0 || !strings.Contains(f.Uncertainty, "not run") {
 				t.Fatalf("finding=%+v", f)
@@ -201,9 +205,10 @@ func TestPoorPracticeRemainsActionableAcrossModelOutcomes(t *testing.T) {
 		{"not_run", "", ""}, {"failed", "", ""}, {"completed", "needs_evidence", "uncertain"}, {"completed", "supported_potential", "insufficient"}, {"completed", "protected_for_claim", "sufficient"},
 	} {
 		u := analysis.CandidateUse{ID: "u", Kind: "sql_query_candidate", Sink: analysis.Evidence{Text: "db.query(`SELECT ${value}`)"}, Dependencies: requestDependency(), Gaps: []analysis.Gap{{Kind: "query_text_interpolated"}}, Assessment: analysis.Assessment{Status: tt.status, FindingStatus: tt.finding, Protection: tt.protection}}
-		original, _ := json.Marshal(u.Assessment)
 		r := &analysis.AnalysisReport{Uses: []analysis.CandidateUse{u}}
+		uses := snapshot(t, u)
 		Enrich(r)
+		original, _ := json.Marshal(withAnswers(uses, r.Findings)[0].Assessment)
 		f := r.Findings[0]
 		if f.RecordType != "finding" || f.Status != "poor_practice" {
 			t.Fatalf("%+v -> %+v", tt, f)
@@ -245,7 +250,7 @@ func TestHTMLDefaultsToGroupedCountsThenRoutePath(t *testing.T) {
 	}
 }
 
-func TestConfirmedInjectionKeepsValidationAsReviewCategory(t *testing.T) {
+func TestConfirmedVulnerabilityKeepsValidationAsReviewCategory(t *testing.T) {
 	u := analysis.CandidateUse{ID: "u", EntryID: "r", Kind: "sql_query_candidate", Sink: analysis.Evidence{Text: "query text"}, Dependencies: requestDependency(), Gaps: []analysis.Gap{{Kind: "query_text_interpolated"}, {Kind: "input_validation_absent"}}, APIModel: &analysis.APIModel{ID: "sequelize-raw-query-v1"}, Completeness: &analysis.Completeness{ClaimKind: "injection"}, Assessment: analysis.Assessment{Status: "completed", FindingStatus: "confirmed_vulnerability", Answers: map[string]string{"injection_protection": "vulnerable"}}}
 	f := describe(u)
 	if f.Status != "confirmed_vulnerability" || f.RecordType != "finding" {
@@ -256,8 +261,38 @@ func TestConfirmedInjectionKeepsValidationAsReviewCategory(t *testing.T) {
 		if p.ID == "sql-injection" && p.Tone != "confirmed-vulnerability" {
 			t.Fatal(p)
 		}
-		if p.ID == "input-validation" && p.Status != "review" {
+		if p.ID == "input-validation" && p.Named != "review (1)" {
 			t.Fatal("injection confirmation leaked into validation", p)
+		}
+	}
+}
+
+// TestValidationPillReadsItsOwnAnswer: the validation pill of a record counts
+// by its status only when the settled answer of its own validation claim set
+// that status (scanmeaning.ValidationSetsStatus); every other record is an
+// open validation, a Review.
+func TestValidationPillReadsItsOwnAnswer(t *testing.T) {
+	validation := &analysis.Completeness{ClaimKind: "validation"}
+	for _, tc := range []struct {
+		name, status, state, answer string
+		claim                       *analysis.Completeness
+		gaps                        []analysis.Gap
+		want                        string
+	}{
+		{"sufficient sets Protected", "protected_for_claim", "completed", "sufficient", validation, nil, "protected (1)"},
+		{"insufficient sets Poor practice", "poor_practice", "completed", "insufficient", validation, nil, "poor practice (1)"},
+		{"another claim", "poor_practice", "completed", "insufficient", &analysis.Completeness{ClaimKind: "injection"}, nil, "review (1)"},
+		{"no claim", "protected_for_claim", "completed", "sufficient", nil, nil, "review (1)"},
+		{"a blocking gap", "poor_practice", "completed", "insufficient", validation, []analysis.Gap{{Kind: "unknown_value"}}, "review (1)"},
+		{"not answered", "protected_for_claim", "not_run", "sufficient", validation, nil, "review (1)"},
+		{"the answer of another status", "poor_practice", "completed", "sufficient", validation, nil, "review (1)"},
+		{"a potential issue", "supported_potential", "completed", "insufficient", validation, nil, "review (1)"},
+	} {
+		u := analysis.CandidateUse{Completeness: tc.claim, Assessment: analysis.Assessment{Status: tc.state, BlockingGaps: tc.gaps,
+			Answers: map[string]string{"validation": tc.answer}}}
+		pills := rowTypePills([]htmlItem{{Finding: analysis.Finding{TypeIDs: []string{"input-validation"}, Status: tc.status}, Use: u}})
+		if len(pills) != 1 || pills[0].Named != tc.want || pills[0].Potential != 0 {
+			t.Errorf("%s: %+v, want %s", tc.name, pills, tc.want)
 		}
 	}
 }
@@ -277,5 +312,30 @@ func TestInconclusiveRenderingNeverUsesProtectedBadge(t *testing.T) {
 	}
 	if strings.Contains(out.String(), `class="badge protection status-needs_evidence"`) {
 		t.Fatal("Inconclusive badge inherits green protection styling")
+	}
+}
+
+// TestClaimAppliesIsOneAnswer: whether a record's claim applies is asked once,
+// of the record's outcome. "What remains" in a reason and in a record, and
+// the guidance heading, read that answer, and the page template compares no
+// status with a word of its own.
+func TestClaimAppliesIsOneAnswer(t *testing.T) {
+	for _, status := range append(scanmeaning.FinalStatuses(), "a_new_status") {
+		for _, kind := range []string{"finding", "protection", "analysis"} {
+			f := analysis.Finding{Status: status, RecordType: kind}
+			want := analysis.OutcomeOf(f) != analysis.OutcomeNotApplicable
+			if got := claimApplies(f); got != want {
+				t.Errorf("%s %s: the claim applies is %t, want %t", kind, status, got, want)
+			}
+			if got := scopedGuidance(analysis.CandidateUse{Kind: "sql_query_candidate"}, f).Title != "No remediation for this claim"; got != want {
+				t.Errorf("%s %s: the guidance heading says the claim applies %t, want %t", kind, status, got, want)
+			}
+		}
+	}
+	if m := regexp.MustCompile(`\{\{[^}]*\b(eq|ne)\b[^}]*Status[^}]*"[^}]*\}\}`).FindAllString(htmlSource, -1); len(m) != 0 {
+		t.Errorf("the page template compares a status with a word of its own: %q", m)
+	}
+	if n := strings.Count(htmlSource, "{{if applies .Finding}}"); n != 2 {
+		t.Errorf("the page template asks whether the claim applies %d times, want 2 (a record and a reason)", n)
 	}
 }

@@ -457,8 +457,8 @@ evidence when available. Normalize duplicates within a use. Preserve multiple so
 configured logging variant, remedy or blocker remains individually readable. Never transfer a representative's explanation to other members. Deduplicate entry IDs
 within each displayed group. A route can belong to several groups. Document overlap beside the counts.
 
-For the DVWA design example, on the judged capture of 2026-12-15, the headline is 2 settings, 6 shared problems at 3 operations, 82 local problems and 174 entries. At line 388 the 71 Confirmed output
-records include 67 reflected and 4 stored: two problems, two primary types and two keys, shown as two problem blocks under one line. The 24 distinct Confirmed callers
+For the DVWA design example, on the judged capture of 2026-12-15, the headline is 2 settings, 6 shared problems at 3 operations, 82 local problems and 174 entries. At line 388 the 71 Confirmed vulnerability output
+records include 67 reflected and 4 stored: two problems, two primary types and two keys, shown as two problem blocks under one line. The 24 distinct Confirmed vulnerability callers
 overlap with other groups. One information exposure record, nine Poor practice records and two Review records complete the 83 records. The exact figures describe
 this example only; the free scan of `8be1fb68` gives 3 settings, 8 shared problems at 5 places, 122 local problems and 179 entries.
 
@@ -846,7 +846,7 @@ bytes. Work IDs for different report digests differ by design.
 
 ## 6. Cost and acceptance measurements
 
-| Prior offline reference | Peak memory | Elapsed | Findings | Stress case |
+| Prior offline reference | Peak memory | Elapsed | `findings.json` | Stress case |
 | --- | ---: | ---: | ---: | --- |
 | vulnpy | 1.8–1.9 GB | 5.3 s | 229 MiB | 2,214 entries |
 | DVWA | 0.45–0.53 GB | 1.7 s | 49 MiB | Large shared sites and a 7.7 MB page |

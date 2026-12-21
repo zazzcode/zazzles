@@ -11,12 +11,15 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/zazzcode/zazzles/agent/internal/codescan"
 )
 
 // TestPacketV2Expand is 05.6: every packet v2 item says what packet v1 says
 // of the same work ID, for each saved capture, a bound pair and the first
 // and last record of a site with more records than one item shows.
 func TestPacketV2Expand(t *testing.T) {
+	t.Parallel()
 	compare := func(t *testing.T, capture map[string]any, work []string) {
 		t.Helper()
 		v1 := runScanPacket(t, packetRequest(capture, "work_ids", work...), 0)
@@ -67,6 +70,7 @@ func TestPacketV2Expand(t *testing.T) {
 // TestPacketV2SiteWithoutPlace is the limit of a site whose records no place
 // lists: one page reaches the operation 70 times.
 func TestPacketV2SiteWithoutPlace(t *testing.T) {
+	t.Parallel()
 	dir := writeScanPair(t, scanJSON(t, buildReport(t, nil, [][]builtRecord{slices.Repeat([]builtRecord{{line: 12, like: likeReview}}, 70)})), nil)
 	work := sortedValues(intakeWorkIDs(t, dir))
 	doc := askPacketV2(t, dir, "work_ids", work[0], work[69])
@@ -86,6 +90,8 @@ func TestPacketV2SiteWithoutPlace(t *testing.T) {
 // wrapper: those that record it without a finding and those that do not
 // record it. They are IDs without a row and cost no context.
 func TestPacketV2Siblings(t *testing.T) {
+	skipUnderRace(t)
+	t.Parallel()
 	entries := repeatRecords(2, builtRecord{line: 12, like: likeReview})
 	for n := range 1100 {
 		entries = append(entries, []builtRecord{{line: 1000 + n, like: likeReview}})
@@ -159,6 +165,7 @@ func workAt(t *testing.T, dir string, report map[string]any, line int) []string 
 // operations, every caller once and every record there, and selects nothing
 // else.
 func TestPacketV2Function(t *testing.T) {
+	t.Parallel()
 	report, notify := notifyReport(t)
 	dir := writeScanPair(t, scanJSON(t, report), nil)
 	selected := workAt(t, dir, report, 18)[0]
@@ -202,6 +209,7 @@ func TestPacketV2Function(t *testing.T) {
 // its caller and home and gets the function around it, with the function's
 // card when it has one and the other work inside it.
 func TestPacketV2LocalFunction(t *testing.T) {
+	t.Parallel()
 	report, notify := notifyReport(t)
 	dir := writeScanPair(t, scanJSON(t, report), nil)
 	doc := askPacketV2(t, dir, "work_ids", workAt(t, dir, report, 25)[0])
@@ -245,6 +253,7 @@ func TestPacketV2LocalFunction(t *testing.T) {
 // an unknown reach in an item of its own and an included page's record with
 // the page.
 func TestPacketV2Scope(t *testing.T) {
+	t.Parallel()
 	dir := writeScanPair(t, settingCapture(t, "php"), nil)
 	doc := askPacketV2(t, dir, "work_ids", sortedValues(intakeWorkIDs(t, dir))...)
 	qualifiers := map[string][]string{}
@@ -303,6 +312,7 @@ func TestPacketV2Scope(t *testing.T) {
 // TestPacketV2Access is 05.3: the recorded access of an entry with its
 // sources as lines, null when none is recorded, and an entry without items.
 func TestPacketV2Access(t *testing.T) {
+	t.Parallel()
 	report := decodeSaved(t, settingCapture(t, "php"))
 	withItems := map[string]bool{}
 	for _, v := range report["uses"].([]any) {
@@ -370,6 +380,7 @@ func TestPacketV2Access(t *testing.T) {
 // both refuse a report of another version with the one message, and a report
 // without cards or functions says so.
 func TestPacketVersions(t *testing.T) {
+	t.Parallel()
 	schemas := agentSchemas(t)
 	const one, two = "zazzles.agent.scan-packet.v1.schema.json", "zazzles.agent.scan-packet.v2.schema.json"
 	dir := writeScanPair(t, sharedCodeCaptureBytes(t, cardRuleFolder+"/js"), nil)
@@ -451,19 +462,16 @@ func TestPacketVersions(t *testing.T) {
 
 // TestPacketV2SelectCards is 05.13: a selection by card gives what the same
 // work IDs give, every wrong request fails at its own step without repeating
-// its values, and a large card comes in pages.
+// its values. TestPacketV2SelectPages holds the pages of a large card.
 func TestPacketV2SelectCards(t *testing.T) {
+	t.Parallel()
 	report, notify := notifyReport(t)
 	raw := scanJSON(t, report)
 	dir := writeScanPair(t, raw, nil)
 	work := slices.Concat(workAt(t, dir, report, 18), workAt(t, dir, report, 40))
 	slices.Sort(work)
-	ask := func(request map[string]any) (int, string, string) {
-		code, stdout, stderr := runAgentRequest(t, []string{"scan-packet"}, request)
-		return code, string(stdout), stderr
-	}
-	_, byCard, _ := ask(packetV2Request(intakeRequest(dir), "card_ids", notify.cardID()))
-	_, byWork, _ := ask(packetV2Request(intakeRequest(dir), "work_ids", work...))
+	_, byCard, _ := askSelection(t, packetV2Request(intakeRequest(dir), "card_ids", notify.cardID()))
+	_, byWork, _ := askSelection(t, packetV2Request(intakeRequest(dir), "work_ids", work...))
 	if byCard != byWork || byCard == "" {
 		t.Error("a selection by card differs from that of its work IDs")
 	}
@@ -476,6 +484,40 @@ func TestPacketV2SelectCards(t *testing.T) {
 		t.Errorf("two cards give %d cards and %d items", len(tableRows(doc, "cards")), len(tableRows(doc, "packets")))
 	}
 
+	many := manyCardIDs()
+	missing := intakeRequest(filepath.Join(t.TempDir(), "none"))
+	_, _, broken := askSelection(t, packetRequest(missing, "work_ids", work[0]))
+	plain := decodeSaved(t, raw)
+	delete(plain, "shared_code")
+	without := writeScanPair(t, scanJSON(t, plain), nil)
+	refusedSelections(t, []refusedSelection{
+		{"two selectors", withField(packetV2Request(missing, "card_ids", many...), "work_ids", work), "invalid_schema: select with exactly one of work_ids, entry_ids or card_ids"},
+		{"no selector", map[string]any{"schema": packetV2SchemaID, "capture": intakeRequest(dir)}, "invalid_schema: select with exactly one of work_ids, entry_ids or card_ids"},
+		{"0 IDs", packetV2Request(missing, "card_ids", []string{}...), "size_limit: card_ids: give 1 to 256 IDs"},
+		{"257 IDs", packetV2Request(missing, "card_ids", many...), "size_limit: card_ids: give 1 to 256 IDs"},
+		{"unsorted", packetV2Request(missing, "card_ids", many[1], many[0]), "invalid_schema: card_ids: IDs must be sorted and distinct"},
+		{"duplicate", packetV2Request(missing, "card_ids", many[0], many[0]), "invalid_schema: card_ids: IDs must be sorted and distinct"},
+		{"broken capture", packetV2Request(missing, "card_ids", many[0]), strings.TrimSpace(broken)},
+		{"no cards", packetV2Request(intakeRequest(without), "card_ids", many[0]), "invalid_schema: card_ids: this report records no cards for this build"},
+		{"unknown card", packetV2Request(intakeRequest(cards), "card_ids", ids[0], ids[1], ids[2], "card:v1:"+strings.Repeat("f", 64)), "invalid_schema: card_ids: unknown card at index 3"},
+		{"unknown card before the cursor", withField(packetV2Request(intakeRequest(cards), "card_ids", many[0]), "cursor", "x"), "invalid_schema: card_ids: unknown card at index 0"},
+		{"unknown work ID", packetV2Request(intakeRequest(dir), "work_ids", "sc-"+strings.Repeat("0", 64)), "invalid_schema: work_ids: unknown work item at index 0"},
+		{"unknown entry", packetV2Request(intakeRequest(dir), "entry_ids", "entry:v1:missing"), "invalid_schema: entry_ids: unknown entry at index 0"},
+		{"unknown key", withField(packetV2Request(intakeRequest(dir), "work_ids", work[0]), "gap_ids", many[:1]), "invalid_schema: request fields or types are invalid"},
+	})
+}
+
+// TestPacketV2SelectPages is the part of the selection by card that needs a
+// large report: a card of 600 items in three pages, each of which the saved
+// reader takes with its repair rows (review pass 2 of 350 P1), the refusals
+// that need a cursor of such a report, and an entry of 257 items.
+func TestPacketV2SelectPages(t *testing.T) {
+	skipUnderRace(t)
+	t.Parallel()
+	report, notify := notifyReport(t)
+	dir := writeScanPair(t, scanJSON(t, report), nil)
+	work := slices.Concat(workAt(t, dir, report, 18), workAt(t, dir, report, 40))
+	slices.Sort(work)
 	big := writeScanPair(t, scanJSON(t, buildReport(t, []builtFunction{notify}, repeatRecords(600, builtRecord{line: 18, like: likeReview}))), nil)
 	var pages []int
 	var all []string
@@ -490,6 +532,13 @@ func TestPacketV2SelectCards(t *testing.T) {
 		if tableRows(doc, "cards")[0]["entries_total"] != 600.0 {
 			t.Error("a page counts only its own entries")
 		}
+		saved := saveBytes(t, scanJSON(t, doc))
+		if rows, err := codescan.ReadSavedRepairOrder(saved); err != nil || len(rows) != len(tableRows(doc, "repair_order")) {
+			t.Errorf("the saved reader gives %d repair rows of a page, %v", len(rows), err)
+		}
+		if items, err := codescan.ReadSavedPacket(saved, nil); err != nil || len(items) != len(tableRows(doc, "packets")) {
+			t.Errorf("the saved reader gives %d items of a page, %v", len(items), err)
+		}
 		if doc["next_cursor"] == nil {
 			break
 		}
@@ -499,47 +548,50 @@ func TestPacketV2SelectCards(t *testing.T) {
 	if !slices.Equal(pages, []int{256, 256, 88}) || !slices.Equal(all, sortedValues(intakeWorkIDs(t, big))) {
 		t.Errorf("pages of %v items, %d in all", pages, len(all))
 	}
+	widePair := writeScanPair(t, scanJSON(t, buildReport(t, nil, [][]builtRecord{distinctRecords(257)})), nil)
+	refusedSelections(t, []refusedSelection{
+		{"cursor of another report", withField(packetV2Request(intakeRequest(dir), "card_ids", notify.cardID()), "cursor", foreign), "invalid_schema: cursor belongs to another report or selection"},
+		{"no cursor of ours", withField(packetV2Request(intakeRequest(big), "card_ids", notify.cardID()), "cursor", "e30"), "invalid_schema: cursor belongs to another report or selection"},
+		{"entry of 257 items", packetV2Request(intakeRequest(widePair), "entry_ids", builtEntryID(0)), "size_limit: entry_ids: the selection holds 257 items; at most 256 can be selected"},
+		{"cursor with work IDs", withField(packetV2Request(intakeRequest(dir), "work_ids", work[0]), "cursor", foreign), "invalid_schema: cursor: only card_ids, registration_ids, protection_ids and gap_ids are paged"},
+	})
+}
 
+// refusedSelection is one scan-packet request that must be refused with a
+// message.
+type refusedSelection struct {
+	name    string
+	request map[string]any
+	message string
+}
+
+func askSelection(t *testing.T, request map[string]any) (int, string, string) {
+	t.Helper()
+	code, stdout, stderr := runAgentRequest(t, []string{"scan-packet"}, request)
+	return code, string(stdout), stderr
+}
+
+func withField(request map[string]any, key string, v any) map[string]any {
+	request[key] = v
+	return request
+}
+
+// manyCardIDs is 257 sorted card IDs that no report holds.
+func manyCardIDs() []string {
 	many := make([]string, 257)
 	for n := range many {
 		many[n] = fmt.Sprintf("card:v1:%064x", n)
 	}
-	missing := intakeRequest(filepath.Join(t.TempDir(), "none"))
-	_, _, broken := ask(packetRequest(missing, "work_ids", work[0]))
-	plain := decodeSaved(t, raw)
-	delete(plain, "shared_code")
-	without := writeScanPair(t, scanJSON(t, plain), nil)
-	with := func(request map[string]any, key string, v any) map[string]any {
-		request[key] = v
-		return request
-	}
-	wide := buildReport(t, nil, [][]builtRecord{distinctRecords(257)})
-	widePair := writeScanPair(t, scanJSON(t, wide), nil)
-	for _, tc := range []struct {
-		name    string
-		request map[string]any
-		message string
-	}{
-		{"two selectors", with(packetV2Request(missing, "card_ids", many...), "work_ids", work), "invalid_schema: select with exactly one of work_ids, entry_ids or card_ids"},
-		{"no selector", map[string]any{"schema": packetV2SchemaID, "capture": intakeRequest(dir)}, "invalid_schema: select with exactly one of work_ids, entry_ids or card_ids"},
-		{"0 IDs", packetV2Request(missing, "card_ids", []string{}...), "size_limit: card_ids: give 1 to 256 IDs"},
-		{"257 IDs", packetV2Request(missing, "card_ids", many...), "size_limit: card_ids: give 1 to 256 IDs"},
-		{"unsorted", packetV2Request(missing, "card_ids", many[1], many[0]), "invalid_schema: card_ids: IDs must be sorted and distinct"},
-		{"duplicate", packetV2Request(missing, "card_ids", many[0], many[0]), "invalid_schema: card_ids: IDs must be sorted and distinct"},
-		{"broken capture", packetV2Request(missing, "card_ids", many[0]), strings.TrimSpace(broken)},
-		{"no cards", packetV2Request(intakeRequest(without), "card_ids", many[0]), "invalid_schema: card_ids: this report records no cards for this build"},
-		{"unknown card", packetV2Request(intakeRequest(cards), "card_ids", ids[0], ids[1], ids[2], "card:v1:"+strings.Repeat("f", 64)), "invalid_schema: card_ids: unknown card at index 3"},
-		{"unknown card before the cursor", with(packetV2Request(intakeRequest(cards), "card_ids", many[0]), "cursor", "x"), "invalid_schema: card_ids: unknown card at index 0"},
-		{"cursor of another report", with(packetV2Request(intakeRequest(dir), "card_ids", notify.cardID()), "cursor", foreign), "invalid_schema: cursor belongs to another report or selection"},
-		{"no cursor of ours", with(packetV2Request(intakeRequest(big), "card_ids", notify.cardID()), "cursor", "e30"), "invalid_schema: cursor belongs to another report or selection"},
-		{"unknown work ID", packetV2Request(intakeRequest(dir), "work_ids", "sc-"+strings.Repeat("0", 64)), "invalid_schema: work_ids: unknown work item at index 0"},
-		{"unknown entry", packetV2Request(intakeRequest(dir), "entry_ids", "entry:v1:missing"), "invalid_schema: entry_ids: unknown entry at index 0"},
-		{"entry of 257 items", packetV2Request(intakeRequest(widePair), "entry_ids", builtEntryID(0)), "size_limit: entry_ids: the selection holds 257 items; at most 256 can be selected"},
-		{"cursor with work IDs", with(packetV2Request(intakeRequest(dir), "work_ids", work[0]), "cursor", foreign), "invalid_schema: cursor: only card_ids, registration_ids, protection_ids and gap_ids are paged"},
-		{"unknown key", with(packetV2Request(intakeRequest(dir), "work_ids", work[0]), "gap_ids", many[:1]), "invalid_schema: request fields or types are invalid"},
-	} {
+	return many
+}
+
+// refusedSelections holds each request to exit 1, empty output and its
+// message, which repeats no value of the request.
+func refusedSelections(t *testing.T, cases []refusedSelection) {
+	t.Helper()
+	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			code, stdout, stderr := ask(tc.request)
+			code, stdout, stderr := askSelection(t, tc.request)
 			if code != 1 || stdout != "" || !strings.Contains(stderr, tc.message) {
 				t.Errorf("exit %d, stdout %d bytes, stderr %q; want %q", code, len(stdout), stderr, tc.message)
 			}

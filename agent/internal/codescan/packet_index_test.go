@@ -23,8 +23,13 @@ func TestIndexLineOrder(t *testing.T) {
 		t.Errorf("one page gives %d lines, cursor %v, %v", len(page), cursor, err)
 	}
 	// A cursor on a line without a rank resumes after it.
-	next := encodeCursor("i1", "report", selectionDigest("kinds", []string{"card"}), lines[2].Rank, lines[2].ID)
+	next := encodeCursor(indexCursorTag, "report", selectionDigest("kinds", []string{"card"}), lines[2].Rank, lines[2].ID)
 	if page, _, err = pageOfLines("report", []string{"card"}, lines, &next); err != nil || len(page) != 1 || page[0].ID != "d" {
 		t.Errorf("the next page is %v, %v", page, err)
+	}
+	// A cursor of the kind-first order names the same line, and is refused.
+	old := encodeCursor("i1", "report", selectionDigest("kinds", []string{"card"}), lines[2].Rank, lines[2].ID)
+	if _, _, err = pageOfLines("report", []string{"card"}, lines, &old); err != errForeignCursor {
+		t.Errorf("a cursor i1 gives %v", err)
 	}
 }

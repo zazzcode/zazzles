@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/zazzcode/zazzles/agent/cli"
@@ -25,8 +26,13 @@ var (
 )
 
 // reviewRequests collects every request a test sent, with its command, so
-// the schema test can validate them.
-var reviewRequests []map[string]any
+// the schema test can validate them. Tests that run in parallel append under
+// reviewRequestsLock; the scenario and the schema test that reads the list are
+// not parallel, so they run before any parallel test resumes.
+var (
+	reviewRequests     []map[string]any
+	reviewRequestsLock sync.Mutex
+)
 
 // runReview runs one review command with a request object and checks the
 // exit code. A failing command must leave stdout empty.
@@ -58,7 +64,9 @@ func runReview(t *testing.T, want int, cmd, dir string, request map[string]any) 
 		return nil, strings.TrimSpace(stderr.String())
 	}
 	if request != nil {
+		reviewRequestsLock.Lock()
 		reviewRequests = append(reviewRequests, map[string]any{"command": cmd, "request": request})
+		reviewRequestsLock.Unlock()
 	}
 	var result map[string]any
 	if err := json.Unmarshal(stdout.Bytes(), &result); err != nil {

@@ -11,13 +11,18 @@ A full scan of [anotherik/ThreatByte](https://github.com/anotherik/ThreatByte) a
 `gemini-decision-1`. The reference checkout stayed clean. These are static source judgments, not runtime exploit
 confirmation. [Run record](../../../.zazz/evaluation/gemini-sample-runs-20261127.md#threatbyte)
 
-- 24 entries, 64 analysis records: **6 Confirmed, 3 practice findings, 44 Protected and 11 Review**.
-- **Answer key:** all 5 keyed positives Confirmed, including the dashboard XSS (`TB-XSS-04`) that the previous report
-  had as a practice finding; no keyed control is a finding. The escaped-output control is now Protected.
+- 24 entries, 64 analysis records: **6 Vulnerable, 3 Poor practice, 44 Protected and 11 Review**.
+- **Answer key:** all 5 keyed positives are Confirmed vulnerability records, including the dashboard XSS (`TB-XSS-04`) that the previous report
+  had as Poor practice; no keyed control is a finding. The escaped-output control is now Protected.
 - **New outside the key:** two unrestricted-upload findings. `server/routes.py:264` saves the client's file name with
   no type check and serves it back (`send_from_directory`); it is real. `server/routes.py:217` saves any bytes as
   `<id>.png`, served as an image; it is left undecided. Both were read in this session.
 - **Usage:** 60 completed assessments, 290,573 input tokens, zero failures.
+
+These records were saved before Code Scan separated Confirmed data exposure from Confirmed
+vulnerability. The HTML and SARIF views are exported again from the saved JSON with the statuses
+it holds, so the Exposed column is 0. A scan with the current build can report a logging or
+disclosure record as Confirmed data exposure.
 
 ## Previous report (rebuilt 2026-11-19, gpt-6-luna)
 

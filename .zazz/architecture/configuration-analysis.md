@@ -91,7 +91,7 @@ The producer reads `app.use` calls of an Express receiver and records three of t
   the options of `express-session` or `cookie-session`. An absent option is not recorded, nor is `res.cookie`, because a name does
   not show that a cookie carries the session.
 
-For the listing, `judge/configuration.go` gives Confirmed only with a recorded sensitive artifact or writer. Names alone stay in
+For the listing, `judge/configuration.go` gives Confirmed vulnerability only with a recorded sensitive artifact or writer. Names alone stay in
 Review.
 
 ## Deployment mapping

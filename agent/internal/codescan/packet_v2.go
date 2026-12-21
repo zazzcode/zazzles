@@ -154,7 +154,10 @@ func runPacketV2(raw []byte, out io.Writer) (int, error) {
 	if err != nil {
 		return 1, err
 	}
-	homes := newHomeIndex(c, prose)
+	homes, err := newHomeIndex(c, prose)
+	if err != nil {
+		return 1, err
+	}
 	selected, empty, cursor, err := selectPacketRecords(c, homes, req)
 	if err != nil {
 		return 1, err

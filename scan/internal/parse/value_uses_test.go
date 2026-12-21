@@ -45,6 +45,28 @@ func TestValueUsesShape(t *testing.T) {
 	}
 }
 
+// TestValueUsesFilesHidingUses checks that a file the scan leaves out by design is listed
+// with its own reason and is not one in which a use may be hidden.
+func TestValueUsesFilesHidingUses(t *testing.T) {
+	var v ValueUses
+	v.Unread("tests/a_test.py", UnreadOutOfScope)
+	v.Unread("bad.py", UnreadSyntax)
+	v.Unread("big.py", UnreadLoad)
+	v.Unread("odd.py", UnreadFailed)
+	v.Sort()
+	if got := v.FilesHidingUses(); !slices.Equal(got, []string{"bad.py", "big.py", "odd.py"}) {
+		t.Errorf("files hiding uses %v, want the three that were not read", got)
+	}
+	if len(v.FilesUnread) != 4 || v.UnreadWhy["tests/a_test.py"] != UnreadOutOfScope {
+		t.Errorf("unread %v %v, want the file out of scope listed with its reason", v.FilesUnread, v.UnreadWhy)
+	}
+	var none ValueUses
+	none.Unread("tests/a_test.py", UnreadOutOfScope)
+	if got := none.FilesHidingUses(); len(got) != 0 {
+		t.Errorf("files hiding uses %v, want none", got)
+	}
+}
+
 // TestValueUsesLimitOfOnePlace checks that a place found twice keeps a limit only when both
 // readings have it, in either order and also after Sort.
 func TestValueUsesLimitOfOnePlace(t *testing.T) {

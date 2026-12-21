@@ -64,8 +64,14 @@ const (
 	UnreadSyntax = "syntax_error"
 	// UnreadFailed: the collection failed in the file. The scan itself read it.
 	UnreadFailed = "collection_failed"
-	// UnreadLoad: the file could not be opened.
+	// UnreadLoad: the file could not be opened, or is over the size limit.
 	UnreadLoad = "not_loaded"
+	// UnreadOutOfScope: the scan itself leaves the file out, as a test or by the project's
+	// own configuration. Its code is no part of the project that the scan reports on, so
+	// it is no part of the collection either, in a whole scan and in a scan of one entry
+	// alike. It is listed so that nothing disappears silently. It is not a file in which a
+	// use is hidden: a consumer reads FilesHidingUses, never the length of FilesUnread.
+	UnreadOutOfScope = "out_of_scope"
 )
 
 // ValueUse is one place where a definition stands as a value or carries a mark.
@@ -98,12 +104,13 @@ type ValueUse struct {
 // ValueUses is the collection of one language reader.
 type ValueUses struct {
 	Uses []ValueUse
-	// FilesUnread are the files of the project that the walk did not read, such as one with
-	// syntax errors. A use in them is not seen.
+	// FilesUnread are the files that the walk did not read, each with its reason in
+	// UnreadWhy (UnreadSyntax, UnreadFailed, UnreadLoad, UnreadOutOfScope). A use in a file
+	// with one of the first three reasons is not seen (FilesHidingUses). A file that is out
+	// of scope is no part of the collection.
 	FilesUnread []string
-	// UnreadWhy says why, by file (UnreadSyntax, UnreadFailed, UnreadLoad).
-	UnreadWhy map[string]string
-	seen      map[valueKey]int
+	UnreadWhy   map[string]string
+	seen        map[valueKey]int
 }
 
 type valueKey struct {
@@ -145,6 +152,19 @@ func (v *ValueUses) Unread(file, why string) {
 		v.UnreadWhy = map[string]string{}
 	}
 	v.UnreadWhy[file] = why
+}
+
+// FilesHidingUses returns the unread files in which a use may be hidden: every file of
+// FilesUnread but those that the scan leaves out by design (UnreadOutOfScope). It is the
+// one place that says which unread file is a limit of the uses.
+func (v *ValueUses) FilesHidingUses() []string {
+	var out []string
+	for _, file := range v.FilesUnread {
+		if v.UnreadWhy[file] != UnreadOutOfScope {
+			out = append(out, file)
+		}
+	}
+	return out
 }
 
 // Recover is deferred by the hooks of the collection in the walks of the readers: a

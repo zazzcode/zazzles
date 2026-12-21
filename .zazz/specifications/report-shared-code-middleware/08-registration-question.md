@@ -5,6 +5,9 @@ owner. One tracked contract, one future draft from `report-registration-question
 human merge only. **Optional and measured: it is built only when the owner asks for it, and
 merged only when its paid check passes.** Lead with bounded contributors, local series log, no tracker.
 
+**Owner, 2026-12-21: decided after 07.** When 07 has landed, free scans of the pinned applications
+count the rows that stay open. The owner decides from that count whether 08 is built.
+
 ## 0. Capability
 
 ### Why we need this

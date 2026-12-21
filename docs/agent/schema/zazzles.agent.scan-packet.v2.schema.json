@@ -175,8 +175,8 @@
       "required": ["subject", "reason", "triggers"],
       "description": "A hold of packet v1, with each trigger as its position in hold_triggers, in the same order.",
       "properties": {
-        "subject": {"type": "string", "minLength": 1},
-        "reason": {"enum": ["caller_excluded", "coverage_incomplete"]},
+        "subject": {"$ref": "zazzles.agent.scan-packet.v1.schema.json#/$defs/hold/properties/subject"},
+        "reason": {"$ref": "zazzles.agent.scan-packet.v1.schema.json#/$defs/hold/properties/reason"},
         "triggers": {"type": "array", "items": {"type": "integer", "minimum": 0}, "description": "Positions in hold_triggers."}
       }
     },

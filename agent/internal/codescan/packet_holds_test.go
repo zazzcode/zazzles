@@ -453,7 +453,10 @@ func measureHolds(t *testing.T, name string, result packetResponseV2, raw []byte
 // triggers before (the parent's form) and after, for one item without a
 // repeated trigger, one item with an unmeasured row and 40 items that share
 // a row. The multi-item response and the one with a row are smaller; the
-// one without a repeat grows by at most 64 bytes.
+// one without a repeat grows by the 20 bytes of the table's key and one
+// position, whatever the trigger says (the contract allows 64). The test
+// holds the counts and these changes and logs the byte figures, which
+// follow the text of the triggers.
 func TestHoldTriggerSizes(t *testing.T) {
 	t.Parallel()
 	base, prose, access := heldCapture(t, 40)
@@ -478,7 +481,7 @@ func TestHoldTriggerSizes(t *testing.T) {
 		fmt.Fprintf(&table, "| %s | %d | %d | %+d | %d | %d |\n", s.name, s.before, s.after, s.after-s.before, s.occurrences, s.distinctly)
 	}
 	t.Logf("hold trigger sizes (363.4):\n%s", table.String())
-	if s := sizes[0]; s.occurrences != 1 || s.distinctly != 1 || s.after-s.before > 64 {
+	if s := sizes[0]; s.occurrences != 1 || s.distinctly != 1 || s.after-s.before != 20 {
 		t.Errorf("one item without a repeat: %+v", s)
 	}
 	if s := sizes[1]; s.occurrences != 2 || s.distinctly != 1 || s.after >= s.before {

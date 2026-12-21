@@ -34,10 +34,16 @@ const (
 	yarnConfigExcludes = "; osv-scanner.toml may exclude them"
 	// yarnProtocolLimit: Berry's lookup name@npm:range is not tried when defaultProtocol changes (D-8).
 	yarnProtocolLimit = ".yarnrc.yml changes defaultProtocol; ranges without a protocol are not resolved"
-	// The two outputs a later slice of Audit 06 adds for Yarn, stated until then.
-	yarnRuntimeLimit = "runtime lifecycle is not evaluated for Yarn projects yet"
-	yarnDriversLimit = "database drivers are not inventoried for Yarn projects yet"
-	yarnMemberLimit  = "resolutions in a workspace member are not applied by Yarn"
+	// yarnProtocolUnknownLimit: a .yarnrc.yml that cannot be read; the lookup is not tried either.
+	yarnProtocolUnknownLimit = ".yarnrc.yml could not be read; defaultProtocol is not known"
+	// The three outputs a later slice of Audit 06 adds for Yarn, stated until then. Package
+	// freshness is stated only when it was requested.
+	yarnRuntimeLimit   = "runtime lifecycle is not evaluated for Yarn projects yet"
+	yarnDriversLimit   = "database drivers are not inventoried for Yarn projects yet"
+	yarnFreshnessLimit = "package freshness is not evaluated for Yarn projects yet"
+	yarnMemberLimit    = "resolutions in a workspace member are not applied by Yarn"
+	// yarnPinUnknownLimit: a yarn@ pin whose major version cannot be read (D-8).
+	yarnPinUnknownLimit = "packageManager pins Yarn without an exact version; the Yarn line is not known"
 )
 
 // runYarn audits one Yarn project: the lockfile and the declarations are saved, the reader
@@ -117,13 +123,13 @@ func (b *bundle) prepareYarn(i int, target string) (run.YarnInput, bool) {
 	if input.Config != nil {
 		b.projectLimit(*p, yarnConfigLimit)
 	}
-	declarations, memberResolutions, err := captureYarnDeclarations(target, p.Project)
+	declarations, limits, err := captureYarnDeclarations(target, p.Project)
 	if err != nil {
 		p.Project.Status, p.Project.Reason = "failed", err.Error()
 		return input, false
 	}
-	if memberResolutions {
-		b.projectLimit(*p, yarnMemberLimit)
+	for _, limit := range limits {
+		b.projectLimit(*p, limit)
 	}
 	encoded, err := declarations.Encode()
 	if err != nil {
@@ -135,27 +141,29 @@ func (b *bundle) prepareYarn(i int, target string) (run.YarnInput, bool) {
 }
 
 // captureYarnDeclarations reads each member's package.json, the root resolutions and the
-// settings the lookups need (D-8, D-9). A range is kept as written only when it is a selector
-// the copy graph admits; any other range, which may hold a URL, a path or a git reference, is
-// saved as a digest.
-func captureYarnDeclarations(target string, p model.Project) (yarnlock.Declarations, bool, error) {
+// settings the lookups need (D-8, D-9), and returns the limits they give. A range is kept as
+// written only when it is a selector the copy graph admits; any other range, which may hold a
+// URL, a path or a git reference, is saved as a digest.
+func captureYarnDeclarations(target string, p model.Project) (yarnlock.Declarations, []string, error) {
 	var d yarnlock.Declarations
 	root, err := os.OpenRoot(target)
 	if err != nil {
-		return d, false, errors.New("target could not be opened")
+		return d, nil, errors.New("target could not be opened")
 	}
 	defer root.Close()
-	memberResolutions := false
+	var limits []string
+	memberResolutions, unnamed := false, 0
 	for _, member := range p.Workspaces {
 		data, err := readBoundDeclaration(root, path.Join(p.Dir, member, "package.json"))
 		if err != nil {
-			return d, false, fmt.Errorf("package.json of workspace member %s could not be read", member)
+			return d, nil, fmt.Errorf("package.json of workspace member %s could not be read", member)
 		}
 		m, err := yarnlock.ReadMember(member, data, keepYarnRange)
 		if err != nil {
-			return d, false, fmt.Errorf("workspace member %s: %v", member, err)
+			return d, nil, fmt.Errorf("workspace member %s: %v", member, err)
 		}
 		d.Members = append(d.Members, m)
+		unnamed += m.Unnamed
 		resolutions, incomplete, present := yarnResolutions(data)
 		switch {
 		case member != ".":
@@ -164,9 +172,20 @@ func captureYarnDeclarations(target string, p model.Project) (yarnlock.Declarati
 			d.Resolutions, d.ResolutionsIncomplete = resolutions, incomplete
 		}
 	}
-	d.DefaultProtocolChanged = defaultProtocolChanged(root, path.Join(p.Dir, ".yarnrc.yml"))
-	d.RegistryPublic = freshness.PublicRegistryDefaults(filepath.Join(target, p.Dir))
-	return d, memberResolutions, nil
+	if memberResolutions {
+		limits = append(limits, yarnMemberLimit)
+	}
+	if unnamed > 0 {
+		limits = append(limits, fmt.Sprintf("%d package.json dependency names are not package names; they are not read", unnamed))
+	}
+	dir := filepath.Join(target, p.Dir)
+	changed, known := yarnDefaultProtocol(dir)
+	d.DefaultProtocolChanged = changed || !known
+	if !known {
+		limits = append(limits, yarnProtocolUnknownLimit)
+	}
+	d.RegistryPublic = freshness.PublicRegistryFor(dir, p.Ecosystem)
+	return d, limits, nil
 }
 
 func keepYarnRange(rng string) bool { return rng != "" && pnpm.CopySelector(rng) == rng }
@@ -201,20 +220,39 @@ func yarnResolutions(manifest []byte) (map[string]string, bool, bool) {
 	return understood, incomplete, true
 }
 
-// defaultProtocolChanged reports whether .yarnrc.yml sets a defaultProtocol other than npm:.
-// A file that cannot be read is taken as changed, so no range is resolved through a protocol
-// the project may not use.
-func defaultProtocolChanged(root *os.Root, name string) bool {
-	if _, err := root.Lstat(name); errors.Is(err, os.ErrNotExist) {
-		return false
+// yarnDefaultProtocol reports whether Yarn's defaultProtocol for a project is other than npm:,
+// and whether that is known. Yarn reads it from YARN_DEFAULT_PROTOCOL, else from the nearest
+// .yarnrc.yml that sets it: the project, its ancestors, then the home directory, the files the
+// registry check reads. A .yarnrc.yml that cannot be read leaves it unknown.
+func yarnDefaultProtocol(project string) (changed, known bool) {
+	if value := os.Getenv("YARN_DEFAULT_PROTOCOL"); value != "" {
+		return value != "npm:", true
 	}
-	data, err := readBoundDeclaration(root, name)
-	var settings map[string]any
-	if err != nil || yaml.Unmarshal(data, &settings) != nil {
-		return true
+	home, err := os.UserHomeDir()
+	if err != nil || !filepath.IsAbs(home) {
+		return false, false
 	}
-	value, set := settings["defaultProtocol"]
-	return set && value != "npm:"
+	for _, file := range freshness.YarnSettingsFiles(home, project) {
+		if filepath.Ext(file) != ".yml" {
+			continue
+		}
+		stat, err := os.Lstat(file)
+		if errors.Is(err, os.ErrNotExist) {
+			continue
+		}
+		if err != nil || !stat.Mode().IsRegular() || stat.Size() > copyFileLimit {
+			return false, false
+		}
+		data, err := os.ReadFile(file)
+		var settings map[string]any
+		if err != nil || yaml.Unmarshal(data, &settings) != nil {
+			return false, false
+		}
+		if value, set := settings["defaultProtocol"]; set {
+			changed = value != "npm:"
+		}
+	}
+	return changed, true
 }
 
 // yarnDrift lists, per member manifest, the declarations no lockfile key resolves (D-8). A
@@ -244,12 +282,16 @@ func yarnDrift(lock yarnlock.Lock, d yarnlock.Declarations) []manifestDrift {
 }
 
 // yarnPackageManager states a packageManager pin whose Yarn line does not write the lockfile's
-// format. The lockfile is what is audited, so the project is not failed for it (D-8).
+// format, or whose major version cannot be read; the pin's text is not repeated. The lockfile is
+// what is audited, so the project is not failed for it (D-8).
 func yarnPackageManager(pinned string, lock yarnlock.Lock) string {
 	version, ok := strings.CutPrefix(pinned, "yarn@")
-	major, err := strconv.Atoi(strings.SplitN(version, ".", 2)[0])
-	if !ok || err != nil {
+	if !ok {
 		return ""
+	}
+	major, err := strconv.Atoi(strings.SplitN(version, ".", 2)[0])
+	if err != nil || major < 1 {
+		return yarnPinUnknownLimit
 	}
 	format := ""
 	switch {
@@ -267,6 +309,9 @@ func yarnPackageManager(pinned string, lock yarnlock.Lock) string {
 // pass. Records are kept when the cross-check fails, as for Python and PHP (D-12).
 func (b bundle) yarnLibraries(p projectRun) ([]model.Library, []string, error) {
 	limits := []string{yarnRuntimeLimit, yarnDriversLimit}
+	if record := b.Manifest.Run; record != nil && record.Options != nil && record.Options.PackageFreshness {
+		limits = append(limits, yarnFreshnessLimit)
+	}
 	if p.Lock == nil || p.YarnDeclarations == nil {
 		return nil, limits, errors.New("lockfile evidence missing")
 	}
@@ -279,10 +324,17 @@ func (b bundle) yarnLibraries(p projectRun) ([]model.Library, []string, error) {
 	if err != nil {
 		return nil, limits, err
 	}
+	members := make([]string, len(declarations.Members))
+	for i, m := range declarations.Members {
+		members[i] = m.Dir
+	}
+	if !slices.Equal(members, slices.Sorted(slices.Values(p.Project.Workspaces))) {
+		return nil, limits, errors.New("yarn declarations do not match the project's workspaces")
+	}
 	if drift := yarnDrift(lock, declarations); len(drift) > 0 {
 		limits = append(limits, fmt.Sprintf("%d package.json declarations are not in yarn.lock", len(drift)))
 	}
-	if declarations.DefaultProtocolChanged && lock.Format == yarnlock.Berry {
+	if declarations.DefaultProtocolChanged && lock.Format == yarnlock.Berry && !b.hasProjectLimit(p, yarnProtocolUnknownLimit) {
 		limits = append(limits, yarnProtocolLimit)
 	}
 	if limit := yarnPackageManager(p.Project.Tool.Pinned, lock); limit != "" {
@@ -312,7 +364,7 @@ func (b bundle) yarnLibraries(p projectRun) ([]model.Library, []string, error) {
 		libraries[i].Fix = model.NodeFix(libraries[i], npm.MatchRange)
 	}
 	var missing yarn.NotExamined
-	if errors.As(err, &missing) && slices.Contains(b.Manifest.Limits, p.Project.Dir+" ("+p.Project.Ecosystem+"): "+yarnConfigLimit) {
+	if errors.As(err, &missing) && b.hasProjectLimit(p, yarnConfigLimit) {
 		err = errors.New(err.Error() + yarnConfigExcludes)
 	}
 	if err == nil {
@@ -325,28 +377,19 @@ func (b bundle) yarnLibraries(p projectRun) ([]model.Library, []string, error) {
 	return libraries, limits, err
 }
 
-// validYarnRun checks a Yarn project's manifest entry: OSV-Scanner, the saved yarn.lock and
-// declarations, and at most one pass with scope all.
-func validYarnRun(i int, entry projectRun, m manifest) bool {
+// hasProjectLimit reports whether the run stated a limit for the project.
+func (b bundle) hasProjectLimit(p projectRun, limit string) bool {
+	return slices.Contains(b.Manifest.Limits, p.Project.Dir+" ("+p.Project.Ecosystem+"): "+limit)
+}
+
+// validYarnRun checks what only a Yarn project's manifest entry has: OSV-Scanner as its tool,
+// the Yarn scope rule, no input of another ecosystem, and the declarations every pass is read
+// with. The lockfile, workspaces and passes are checked with npm's and pnpm's in
+// validDeclaration, keyed by ecosystem (D-3).
+func validYarnRun(i int, entry projectRun) bool {
 	p := entry.Project
-	lock := path.Join(p.Dir, run.YarnLock)
-	if p.Tool.Name != run.OSVScanner || p.ScopeRule != yarn.ScopeRule || len(entry.Python) != 0 || entry.PythonDeclarations != nil || entry.CopyDeclarations != nil ||
-		entry.Action != "" || entry.Consent != "" || p.Markers != nil || len(p.PythonInputs) != 0 || len(entry.Passes) > 1 ||
-		p.Lockfile != nil && p.Lockfile.Path != lock || entry.Lock == nil && p.Lockfile != nil && p.Lockfile.SHA256 != "" ||
-		entry.Lock != nil && (p.Lockfile == nil || p.Lockfile.SHA256 != entry.Lock.SHA256 || !validEvidence(i, *entry.Lock, run.YarnLock, "lockfile")) ||
-		entry.YarnDeclarations != nil && (entry.Lock == nil || !validEvidence(i, *entry.YarnDeclarations, yarnDeclarationName, "declarations")) {
-		return false
-	}
-	for _, member := range p.Workspaces {
-		if !safeRelative(member) {
-			return false
-		}
-	}
-	for n, pass := range entry.Passes {
-		if pass.Scope != "all" || model.HasFilePath(pass.Reason) || pass.Exit == externalExit && m.Mode != "external" ||
-			pass.Stderr != nil || entry.YarnDeclarations == nil || p.Inputs[n] != pass.Input || !validEvidence(i, pass.Input, yarnPass, "all") {
-			return false
-		}
-	}
-	return true
+	return p.Tool.Name == run.OSVScanner && p.ScopeRule == yarn.ScopeRule && len(entry.Python) == 0 && entry.PythonDeclarations == nil &&
+		entry.CopyDeclarations == nil && entry.Action == "" && entry.Consent == "" && p.Markers == nil && len(p.PythonInputs) == 0 &&
+		(entry.YarnDeclarations == nil || entry.Lock != nil && validEvidence(i, *entry.YarnDeclarations, yarnDeclarationName, "declarations")) &&
+		(len(entry.Passes) == 0 || entry.YarnDeclarations != nil)
 }

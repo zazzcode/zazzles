@@ -21,7 +21,7 @@ func yarnFixture(t *testing.T, name string) []byte {
 
 // AC4: a yarn.lock makes a yarn project read by OSV-Scanner; .yarnrc.yml or a yarn@ pin without
 // a lockfile is no_lockfile with the hint; competing lockfiles and another manager's pin fail
-// as before, and bun.lock stays unsupported.
+// as before, and bun.lock stays unsupported. Only a regular .yarnrc.yml marks a project.
 func TestDetectYarn(t *testing.T) {
 	root := t.TempDir()
 	writeTree(t, root, map[string]string{
@@ -44,6 +44,14 @@ func TestDetectYarn(t *testing.T) {
 		"workspaces/packages/b/package.json": `{"name":"@ws/b"}`,
 		"workspaces/packages/b/yarn.lock":    string(yarnFixture(t, "v1-workspaces/packages/b/yarn.lock")),
 	})
+	// A .yarnrc.yml that is a directory or a link is no Yarn marker.
+	writeTree(t, root, map[string]string{"rcdir/.yarnrc.yml/x": ""})
+	if err := os.MkdirAll(filepath.Join(root, "rclink"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(root, "rc", ".yarnrc.yml"), filepath.Join(root, "rclink", ".yarnrc.yml")); err != nil {
+		t.Fatal(err)
+	}
 	d := Detect(root, "")
 	got := map[string]string{}
 	for _, p := range d.Projects {
@@ -171,5 +179,23 @@ func TestOSVScannerCheckByEcosystem(t *testing.T) {
 	yarn.HasFlags, yarn.Reason = true, ""
 	if got := AuditPython(context.Background(), yarn, PreparePython(dir, "uv.lock")); got.Reason != "unsupported Python audit invocation" {
 		t.Errorf("yarn-checked tool ran a Python lockfile: %+v", got)
+	}
+}
+
+// A Yarn invocation's failure reasons name Yarn; Python's keep their words.
+func TestYarnScratchWording(t *testing.T) {
+	parent, err := filepath.EvalSymlinks(os.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	writeTree(t, dir, map[string]string{"yarn.lock": string(yarnFixture(t, "v1-basic/yarn.lock")), "uv.lock": "version = 1\n"})
+	yarn := CheckedTool{name: OSVScanner, ecosystem: "yarn", target: parent, HasFlags: true}
+	if got := AuditYarn(context.Background(), yarn, PrepareYarn(dir)); got.Reason != "Yarn audit scratch directory must be outside the target" {
+		t.Errorf("yarn: %q", got.Reason)
+	}
+	python := CheckedTool{name: OSVScanner, target: parent, HasFlags: true}
+	if got := AuditPython(context.Background(), python, PreparePython(dir, "uv.lock")); got.Reason != "Python audit scratch directory must be outside the target" {
+		t.Errorf("python: %q", got.Reason)
 	}
 }

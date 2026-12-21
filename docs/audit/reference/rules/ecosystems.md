@@ -180,7 +180,9 @@ fails the project. OSV-Scanner reads a private copy of the lockfile with
 `--all-packages`, and Audit saves the lockfile, the output and the declarations it read, so
 `audit ingest --raw` rebuilds the result without the checkout. A `packageManager` pin whose Yarn
 line writes the other format, for example `yarn@1.22.22` beside a Yarn 2 lockfile, adds a limit
-and does not fail the project, because the lockfile is what is audited.
+and does not fail the project, because the lockfile is what is audited. A `yarn@` pin whose major
+version cannot be read, such as `yarn@^4`, adds
+`packageManager pins Yarn without an exact version; the Yarn line is not known`.
 
 **What we recommend.** Commit `yarn.lock` with the `package.json` files that produced it, and keep
 the `packageManager` pin on the Yarn line that writes it.
@@ -205,17 +207,22 @@ locked.
 
 ### Yarn registries and other entries
 
-Audit reads Yarn's registry settings without saving them: `.yarnrc` (`registry`,
-`@scope:registry`) and `.yarnrc.yml` (`npmRegistryServer`, `npmScopes`) in the project, its parent
-directories and the home directory, and `YARN_` variables that name a registry. A setting that
+For a Yarn project only, Audit reads Yarn's registry settings without saving them: `.yarnrc`
+(`registry`, `@scope:registry`) and `.yarnrc.yml` (`npmRegistryServer`, `npmScopes`) in the
+project, its parent directories and the home directory, and `YARN_` variables that name a
+registry. npm and pnpm projects do not read them. A setting that
 names another host, or a file that cannot be read, marks the project's packages as not from the
 public registry; the run saves only that fact, never a URL. A package from a private registry or
 an offline mirror is still examined and counted. A git, file, link or other non-registry entry is
 not a registry copy and adds a limit naming how many there are; a vulnerable one OSV-Scanner
 matches is recorded as production with unknown paths. A Yarn 2 or later `patch:` entry counts as
 the copy it patches, with the limit `N patched copies: advisories are matched on the unpatched version`
-when the project patches it itself. A `.yarnrc.yml` that changes `defaultProtocol` adds a limit,
-because ranges without a protocol are then not resolved.
+when the project patches it itself. A `defaultProtocol` other than `npm:` adds a limit, because
+ranges without a protocol are then not resolved. Audit reads it as Yarn does: from
+`YARN_DEFAULT_PROTOCOL`, else from the nearest `.yarnrc.yml` that sets it, in the project, its
+parent directories or the home directory. If a `.yarnrc.yml` cannot be read, the limit is
+`.yarnrc.yml could not be read; defaultProtocol is not known` and those ranges are not resolved
+either.
 
 **What we recommend.** Keep private packages on a registry, and review patched copies by hand.
 
@@ -242,6 +249,8 @@ A `package.json` declaration that `yarn.lock` does not hold is listed in `manife
 the limit `N package.json declarations are not in yarn.lock`; the project stays audited from the
 lockfile. `resolutions` are read from the root `package.json` only, as Yarn reads them. A
 member's `resolutions` add the limit `resolutions in a workspace member are not applied by Yarn`.
+A dependency key that is not a package name, such as a URL or a path, is not read or saved and
+adds the limit `N package.json dependency names are not package names; they are not read`.
 
 **What we recommend.** Run the [Yarn command](../../install-tools.md#create-a-lockfile) and commit the
 updated lockfile when drift is reported.
@@ -252,7 +261,9 @@ reach.
 ### Not evaluated for Yarn yet
 
 Yarn projects carry two more limits: `runtime lifecycle is not evaluated for Yarn projects yet`
-and `database drivers are not inventoried for Yarn projects yet`. Affected copies are not
+and `database drivers are not inventoried for Yarn projects yet`. With `--package-freshness` a
+third, `package freshness is not evaluated for Yarn projects yet`, is added and the project's
+maintenance section says the same. Affected copies are not
 computed (`unsupported: ecosystem`), candidate coverage is `unsupported (ecosystem)`, and no
 upgrade command is proposed.
 

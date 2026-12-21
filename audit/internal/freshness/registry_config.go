@@ -5,22 +5,31 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 
+	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/run"
 	"gopkg.in/yaml.v3"
 )
 
-// PublicRegistryDefaults checks for routine npm, pnpm and Yarn registry overrides before
-// permitting package names to be sent to the public npm registry. Yarn's settings are
-// .yarnrc (registry, @scope:registry) and .yarnrc.yml (npmRegistryServer, npmScopes) in the
-// project, its ancestors and the home directory, and any YARN_ variable that names a registry
-// or another settings file. Anything that names another host, or cannot be read, is not public.
+// PublicRegistryDefaults checks an npm or pnpm project for routine registry overrides before
+// permitting package names to be sent to the public npm registry.
 func PublicRegistryDefaults(project string) bool {
+	return PublicRegistryFor(project, model.EcosystemNPM)
+}
+
+// PublicRegistryFor checks a Node project for routine registry overrides. npm's and pnpm's
+// settings are read for every Node project. Yarn's are read only for a Yarn project: .yarnrc
+// (registry, @scope:registry) and .yarnrc.yml (npmRegistryServer, npmScopes) in the project, its
+// ancestors and the home directory, and any YARN_ variable that names a registry or another
+// settings file. Anything that names another host, or cannot be read, is not public.
+func PublicRegistryFor(project, ecosystem string) bool {
+	yarnProject := ecosystem == model.EcosystemYarn
 	for _, item := range os.Environ() {
 		key, value, _ := strings.Cut(item, "=")
 		key = strings.ToLower(key)
-		if strings.HasPrefix(key, "yarn_") {
+		if yarnProject && strings.HasPrefix(key, "yarn_") {
 			if key == "yarn_rc_filename" || strings.Contains(key, "registr") && !yarnPublicRegistry(value) {
 				return false
 			}
@@ -47,10 +56,12 @@ func PublicRegistryDefaults(project string) bool {
 	if npm, err := exec.LookPath("npm"); err == nil && filepath.IsAbs(npm) {
 		paths = append(paths, filepath.Join(filepath.Dir(filepath.Dir(npm)), "etc", "npmrc"))
 	}
-	yarn := []string{filepath.Join(home, ".yarnrc"), filepath.Join(home, ".yarnrc.yml")}
+	var yarn []string
+	if yarnProject {
+		yarn = YarnSettingsFiles(home, project)
+	}
 	for dir := project; ; dir = filepath.Dir(dir) {
 		paths = append(paths, filepath.Join(dir, ".npmrc"), filepath.Join(dir, "pnpm-workspace.yaml"))
-		yarn = append(yarn, filepath.Join(dir, ".yarnrc"), filepath.Join(dir, ".yarnrc.yml"))
 		if dir == filepath.Dir(dir) {
 			break
 		}
@@ -79,6 +90,24 @@ func PublicRegistryDefaults(project string) bool {
 		}
 	}
 	return true
+}
+
+// YarnSettingsFiles lists the files Yarn reads its settings from, farthest first: .yarnrc and
+// .yarnrc.yml in the home directory, then in each directory from the filesystem root down to the
+// project. A nearer file's value wins.
+func YarnSettingsFiles(home, project string) []string {
+	var dirs []string
+	for dir := project; ; dir = filepath.Dir(dir) {
+		dirs = append(dirs, dir)
+		if dir == filepath.Dir(dir) {
+			break
+		}
+	}
+	out := []string{filepath.Join(home, ".yarnrc"), filepath.Join(home, ".yarnrc.yml")}
+	for _, dir := range slices.Backward(dirs) {
+		out = append(out, filepath.Join(dir, ".yarnrc"), filepath.Join(dir, ".yarnrc.yml"))
+	}
+	return out
 }
 
 // yarnPublicRegistry accepts the public registry under either name Yarn uses for it.

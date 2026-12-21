@@ -92,9 +92,11 @@ member's root edges, the run conditions explain why member attribution is unavai
 ## Projects and lockfiles
 
 A supported project missing an auditable input appears as `no_lockfile`. A directory with
-`yarn.lock` is a Yarn project. A `.yarnrc.yml` or a `packageManager` pin such as `yarn@4.19.0`
-without `yarn.lock` is a Yarn project with `no_lockfile`, and its reason names the command to
-create one. A `bun.lock` is `unsupported`. In an interactive terminal,
+`yarn.lock` is a Yarn project. Without `yarn.lock`, a regular `.yarnrc.yml` file makes a Yarn
+project with `no_lockfile`, and so does a `packageManager` pin such as `yarn@4.19.0` in a
+`package.json` that declares dependencies or workspaces (the rule for any Node project). The
+reason names the command to create the lockfile. A `bun.lock` is `unsupported`. In an
+interactive terminal,
 audit can offer npm and pnpm lockfile generation with verified settings; it does not offer it
 for Yarn, which it never runs. It shows the command and expected writes and
 requires `y` or `yes` for each project. CI, `--no-input` and nonterminals skip prompts. Failed

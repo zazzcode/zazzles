@@ -13,6 +13,7 @@ import (
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/schema"
+	"github.com/zazzcode/zazzles/internal/yarnlock"
 )
 
 // AC9: the declarations file is canonical and holds no URL, path or git reference, and
@@ -60,6 +61,110 @@ func TestYarnReplay(t *testing.T) {
 			put(t, filepath.Join(out, m.Projects[0].YarnDeclarations.Path), append(data, ' '))
 			expect(t, 3, testEnv(), "ingest", "--raw", filepath.Join(out, "raw"), "--out", filepath.Join(root, "tamper"))
 		})
+	}
+}
+
+// A declarations file whose members are not the project's saved workspaces is refused on
+// replay, as other tampering is, even when its digest was rewritten to match.
+func TestYarnReplayMembers(t *testing.T) {
+	target := yarnTarget(t, "berry-workspaces")
+	yarnScanner(t, fixture(t, "yarn/berry-workspaces", "all.json"), 1, "")
+	root := t.TempDir()
+	out := filepath.Join(root, "out")
+	expect(t, 0, testEnv(), "run", "--target", target, "--out", out)
+	m := runManifest(t, out)
+	input := m.Projects[0].YarnDeclarations
+	d, err := yarnlock.ReadDeclarations(get(t, filepath.Join(out, input.Path)))
+	if err != nil || len(d.Members) != 4 {
+		t.Fatalf("declarations %+v %v", d, err)
+	}
+	d.Members = slices.DeleteFunc(d.Members, func(member yarnlock.Member) bool { return member.Dir == "packages/a/sub" })
+	data, err := d.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	put(t, filepath.Join(out, input.Path), data)
+	input.SHA256 = digest(data)
+	writeManifest(t, out, m)
+	replay := filepath.Join(root, "replay")
+	result := expect(t, 3, testEnv(), "ingest", "--raw", filepath.Join(out, "raw"), "--out", replay)
+	if _, err := os.Stat(filepath.Join(replay, "findings.json")); err == nil || !strings.Contains(result.stderr, "does not match its evidence") {
+		t.Fatal("a bundle was replayed from declarations that do not match the workspaces")
+	}
+}
+
+// The ingest validation keys a Yarn project's lockfile name by ecosystem (D-3) and shares the
+// lockfile, workspace and pass checks with npm and pnpm; only the declarations input is Yarn's.
+func TestYarnManifestValidation(t *testing.T) {
+	for _, scope := range []string{"all", "prod"} {
+		target := yarnTarget(t, "berry-workspaces")
+		yarnScanner(t, fixture(t, "yarn/berry-workspaces", "all.json"), 1, "")
+		out := filepath.Join(t.TempDir(), "out")
+		expect(t, 0, testEnv(), "run", "--target", target, "--out", out, "--scope", scope)
+		m := runManifest(t, out)
+		if !validDeclaration(0, m.Projects[0], m) {
+			t.Fatalf("--scope %s: the saved entry is invalid", scope)
+		}
+		for name, change := range map[string]func(e *projectRun){
+			"package-lock.json path": func(e *projectRun) { e.Project.Lockfile.Path = "package-lock.json" },
+			"lock evidence name": func(e *projectRun) {
+				lock := *e.Lock
+				lock.Path = evidencePath(0, "package-lock.json")
+				e.Lock = &lock
+			},
+			"lock digest":     func(e *projectRun) { e.Project.Lockfile.SHA256 = strings.Repeat("0", 64) },
+			"tool npm":        func(e *projectRun) { e.Project.Tool.Name = "npm" },
+			"pass scope prod": func(e *projectRun) { e.Passes[0].Scope = "prod" },
+			"second pass": func(e *projectRun) {
+				e.Passes = append(e.Passes, e.Passes[0])
+				e.Project.Inputs = append(e.Project.Inputs, e.Project.Inputs[0])
+			},
+			"no declarations": func(e *projectRun) { e.YarnDeclarations = nil },
+			"workspace":       func(e *projectRun) { e.Project.Workspaces = append(e.Project.Workspaces, "../out") },
+		} {
+			entry := m.Projects[0]
+			lockfile := *entry.Project.Lockfile
+			entry.Project.Lockfile = &lockfile
+			entry.Passes = slices.Clone(entry.Passes)
+			entry.Project.Inputs = slices.Clone(entry.Project.Inputs)
+			entry.Project.Workspaces = slices.Clone(entry.Project.Workspaces)
+			change(&entry)
+			if validDeclaration(0, entry, m) {
+				t.Errorf("--scope %s, %s: accepted", scope, name)
+			}
+		}
+	}
+}
+
+// --package-freshness does not leave a Yarn project silent: the project gets a limit, the
+// Runtime & platform tab states it under the project, and replay rebuilds both. Without the
+// flag nothing is said.
+func TestYarnPackageFreshness(t *testing.T) {
+	for _, requested := range []bool{true, false} {
+		target := yarnTarget(t, "berry-basic")
+		yarnScanner(t, fixture(t, "yarn/berry-basic", "all.json"), 1, "")
+		root := t.TempDir()
+		out := filepath.Join(root, "out")
+		args := []string{"run", "--target", target, "--out", out, "--offline", "--no-cache"}
+		if requested {
+			args = append(args, "--package-freshness")
+		}
+		expect(t, 0, testEnv(), args...)
+		f := findings(t, out)
+		p := yarnProject(t, f)
+		html := string(get(t, filepath.Join(out, "report.html")))
+		maintenance := html[strings.Index(html, `id="maintenance"`):]
+		maintenance = maintenance[:strings.Index(maintenance, "</section>\n<section")]
+		stated := slices.Contains(projectLimits(f, p), yarnFreshnessLimit)
+		if stated != requested || (p.Maintenance != nil) != requested ||
+			strings.Contains(maintenance, "Package freshness is not evaluated for Yarn projects yet.") != requested {
+			t.Fatalf("requested %v: limits %q, maintenance %+v\n%s", requested, projectLimits(f, p), p.Maintenance, maintenance)
+		}
+		replay := filepath.Join(root, "replay")
+		expect(t, 0, testEnv(), "ingest", "--raw", filepath.Join(out, "raw"), "--out", replay)
+		if !bytes.Equal(get(t, filepath.Join(out, "findings.json")), get(t, filepath.Join(replay, "findings.json"))) {
+			t.Fatalf("requested %v: replay changed findings.json", requested)
+		}
 	}
 }
 
@@ -175,6 +280,17 @@ func TestYarnBundleRenders(t *testing.T) {
 				}
 				if m := word.FindString(strings.ReplaceAll(text, unit, "")); m != "" {
 					t.Errorf("%s names another package manager: %q", file, m)
+				}
+			}
+			// minimist 0.0.8 and 1.2.5 share one advisory whose patched lower bound differs per
+			// locked version (D-6): each version gets its own statement.
+			html := string(get(t, filepath.Join(out, "report.html")))
+			for _, want := range []string{
+				"Audit tool (<code>minimist 0.0.8</code>): affected <code>&lt;0.2.4 || &gt;=1.0.0 &lt;1.2.6</code>; patched <code>&gt;=0.2.4</code>",
+				"Audit tool (<code>minimist 1.2.5</code>): affected <code>&lt;0.2.4 || &gt;=1.0.0 &lt;1.2.6</code>; patched <code>&gt;=1.2.6</code>",
+			} {
+				if !strings.Contains(html, want) {
+					t.Errorf("report.html lacks %q", want)
 				}
 			}
 		})

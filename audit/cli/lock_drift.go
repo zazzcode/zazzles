@@ -65,20 +65,24 @@ func (b *bundle) captureLockDrift(target string) {
 
 // memberLockEcosystem names the package manager whose lock a member keeps, "" for one Audit
 // does not read.
-func memberLockEcosystem(lockPath string) string {
-	switch path.Base(lockPath) {
-	case "package-lock.json":
-		return "npm"
-	case "pnpm-lock.yaml":
-		return "pnpm"
-	}
-	return ""
-}
+func memberLockEcosystem(lockPath string) string { return model.NodeLockEcosystem(path.Base(lockPath)) }
 
 // lockDrift lists the declarations of one manifest (dependencies, devDependencies and
 // optionalDependencies) that the lock's entry for that importer lacks, by name. A lock with no
-// entry for the importer, or one Audit cannot read, reports nothing.
+// entry for the importer, or one Audit cannot read, reports nothing. A yarn.lock has no importer
+// entries: a declaration is drift when no lockfile key resolves it, the manifest's own
+// resolutions applied as a root's are (D-8).
 func lockDrift(ecosystem string, declared, lock []byte, member string) []manifestDrift {
+	if ecosystem == model.EcosystemYarn {
+		l, err := yarnlock.Read(lock)
+		m, memberErr := yarnlock.ReadMember(member, declared, keepYarnRange)
+		if err != nil || memberErr != nil {
+			return nil
+		}
+		d := yarnlock.Declarations{Members: []yarnlock.Member{m}}
+		d.Resolutions, d.ResolutionsIncomplete, _ = yarnResolutions(declared)
+		return yarnDrift(l, d)
+	}
 	var manifest struct {
 		Dependencies map[string]json.RawMessage `json:"dependencies"`
 		Development  map[string]json.RawMessage `json:"devDependencies"`

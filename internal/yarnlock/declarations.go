@@ -32,7 +32,8 @@ type Declarations struct {
 }
 
 // Member is one workspace member's package.json: its directory, package name and the four
-// dependency maps. A range is either as written or a DigestPrefix digest.
+// dependency maps. Every name is a package name (ValidName); a range is either as written or a
+// DigestPrefix digest.
 type Member struct {
 	Dir          string            `json:"dir"`
 	Name         string            `json:"name,omitempty"`
@@ -40,6 +41,9 @@ type Member struct {
 	Optional     map[string]string `json:"optional_dependencies,omitempty"`
 	Development  map[string]string `json:"dev_dependencies,omitempty"`
 	Peers        map[string]string `json:"peer_dependencies,omitempty"`
+	// Unnamed counts the dependency keys ReadMember left out because they are no package name;
+	// such a key may be a URL or a path. It is not saved.
+	Unnamed int `json:"-"`
 }
 
 // RangeDigest is how a range that may hold a URL, a path or a git reference is saved.
@@ -49,7 +53,8 @@ func RangeDigest(name, rng string) string {
 }
 
 // ReadMember reads one member's package.json. keep decides which ranges are saved as written;
-// every other range is saved as its digest.
+// every other range is saved as its digest. A dependency key that is no package name is left
+// out and counted in Unnamed; a member name that is no package name is left out.
 func ReadMember(dir string, manifest []byte, keep func(string) bool) (Member, error) {
 	var raw struct {
 		Name         *string        `json:"name"`
@@ -62,7 +67,7 @@ func ReadMember(dir string, manifest []byte, keep func(string) bool) (Member, er
 		return Member{}, errors.New("package.json is not a JSON object")
 	}
 	m := Member{Dir: dir}
-	if raw.Name != nil {
+	if raw.Name != nil && ValidName(*raw.Name) {
 		m.Name = *raw.Name
 	}
 	var err error
@@ -77,11 +82,17 @@ func ReadMember(dir string, manifest []byte, keep func(string) bool) (Member, er
 				err = fmt.Errorf("package.json %s has a value that is not a string", field)
 				return nil
 			}
-			if keep(rng) {
+			switch {
+			case !ValidName(name):
+				m.Unnamed++
+			case keep(rng):
 				out[name] = rng
-			} else {
+			default:
 				out[name] = RangeDigest(name, rng)
 			}
+		}
+		if len(out) == 0 {
+			return nil
 		}
 		return out
 	}
@@ -100,9 +111,15 @@ func (m Member) valid() error {
 		strings.HasPrefix(m.Dir, "../") || strings.ContainsAny(m.Dir, "\\:\x00")) {
 		return fmt.Errorf("invalid member directory %q", m.Dir)
 	}
+	if m.Name != "" && !ValidName(m.Name) {
+		return fmt.Errorf("member %q: name is not a package name", m.Dir)
+	}
 	for _, deps := range []map[string]string{m.Dependencies, m.Optional, m.Development, m.Peers} {
 		for name, rng := range deps {
-			if strings.Contains(rng, "://") || strings.HasPrefix(rng, "/") || name == "" {
+			if !ValidName(name) {
+				return fmt.Errorf("member %q: a dependency key is not a package name", m.Dir)
+			}
+			if strings.Contains(rng, "://") || strings.HasPrefix(rng, "/") {
 				return fmt.Errorf("member %q: range of %q must be saved as a digest", m.Dir, name)
 			}
 		}
@@ -126,8 +143,8 @@ func (d Declarations) Encode() ([]byte, error) {
 		}
 	}
 	for name, rng := range d.Resolutions {
-		if name == "" || strings.Contains(rng, "://") {
-			return nil, fmt.Errorf("invalid resolution %q", name)
+		if !ValidName(name) || strings.Contains(rng, "://") || strings.HasPrefix(rng, "/") {
+			return nil, errors.New("invalid resolution")
 		}
 	}
 	data, err := json.Marshal(d)

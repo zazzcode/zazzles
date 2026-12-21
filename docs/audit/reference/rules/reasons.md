@@ -333,7 +333,7 @@ its reason to `candidates[].reasons`.
 | `retain-exclusion-evidence` | The edge is excluded with proof, such as an absent optional peer or an inactive marker. It does not hold coverage. | Keep the bundle's raw evidence with the plan. |
 | `resolve-lock-edge` | The lock does not resolve the edge to a known copy or range. | Regenerate the lockfile and audit again. |
 | `supply-manifest` | A manifest, importer or declaration set is missing. | Capture the project with its manifests and audit again. |
-| `supply-environment-binding` | A marker, target, extra or group cannot be bound to the environment. | Bind the runtime and groups, see [Python and PHP](ecosystems.md), and audit again. |
+| `supply-environment-binding` | A marker, target, extra or group cannot be bound to the environment. | Bind the runtime and groups, see [Python, PHP and Yarn rules](ecosystems.md), and audit again. |
 | `supply-rooted-lock-graph` | The input has no root declarations or dependency references. | Use a rooted lock such as `uv.lock` or `poetry.lock`. |
 | `supply-supported-lockfile` | The lockfile version is not supported. | Use a supported lockfile format, see [candidate inputs](candidates.md#candidate-recommendations). |
 | `supply-effective-overrides` | pnpm overrides exist but were not captured. | Capture again with the effective overrides. |

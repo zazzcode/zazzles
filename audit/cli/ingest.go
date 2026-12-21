@@ -640,17 +640,27 @@ func validDeclaration(i int, entry projectRun, m manifest) bool {
 		return false
 	}
 	// The ecosystem is checked before the tool: a Yarn project uses OSV-Scanner too (D-3).
-	if p.Ecosystem == model.EcosystemYarn {
-		return validYarnRun(i, entry, m)
-	}
-	if run.PythonTool(p.Tool.Name) {
+	yarnProject := p.Ecosystem == model.EcosystemYarn
+	if run.PythonTool(p.Tool.Name) && !yarnProject {
 		return validPythonRuns(i, entry, m)
 	}
-	if p.Tool.Name != "" && (run.LockName(p.Tool.Name) == "" || !composerTool && p.Tool.Name != p.Ecosystem) || len(entry.Python) != 0 {
+	if yarnProject && !validYarnRun(i, entry) {
 		return false
 	}
-	if p.Lockfile != nil && (run.LockName(p.Tool.Name) == "" ||
-		p.Lockfile.Path != filepath.ToSlash(filepath.Join(p.Dir, run.LockName(p.Tool.Name)))) {
+	// A Node project's lockfile name comes from its ecosystem, Composer's from its tool (D-3).
+	lockName := run.LockName(p.Tool.Name)
+	if model.NodeEcosystem(p.Ecosystem) && p.Tool.Name != "" {
+		lockName = model.NodeLockName(p.Ecosystem)
+	}
+	// One pass with scope all, whatever --scope is, for a Yarn project (D-6, D-7).
+	passScopes := scopes(m.Scope)
+	if yarnProject {
+		passScopes = []string{"all"}
+	}
+	if p.Tool.Name != "" && (lockName == "" || !composerTool && !yarnProject && p.Tool.Name != p.Ecosystem) || len(entry.Python) != 0 {
+		return false
+	}
+	if p.Lockfile != nil && (lockName == "" || p.Lockfile.Path != filepath.ToSlash(filepath.Join(p.Dir, lockName))) {
 		return false
 	}
 	for _, member := range p.Workspaces {
@@ -662,15 +672,14 @@ func validDeclaration(i int, entry projectRun, m manifest) bool {
 		return false
 	}
 	if entry.Lock != nil {
-		name := run.LockName(p.Tool.Name)
-		if name == "" || p.Lockfile == nil || p.Lockfile.Path != filepath.ToSlash(filepath.Join(p.Dir, name)) ||
-			p.Lockfile.SHA256 != entry.Lock.SHA256 || !validEvidence(i, *entry.Lock, name, "lockfile") {
+		if lockName == "" || p.Lockfile == nil || p.Lockfile.Path != filepath.ToSlash(filepath.Join(p.Dir, lockName)) ||
+			p.Lockfile.SHA256 != entry.Lock.SHA256 || !validEvidence(i, *entry.Lock, lockName, "lockfile") {
 			return false
 		}
 	}
 	seen := map[string]bool{}
 	for n, pass := range entry.Passes {
-		if run.LockName(p.Tool.Name) == "" || model.HasFilePath(pass.Reason) || seen[pass.Scope] || !slices.Contains(scopes(m.Scope), pass.Scope) ||
+		if lockName == "" || model.HasFilePath(pass.Reason) || seen[pass.Scope] || !slices.Contains(passScopes, pass.Scope) ||
 			pass.Exit == externalExit && m.Mode != "external" ||
 			p.Inputs[n] != pass.Input || !validEvidence(i, pass.Input, p.Tool.Name+"-"+pass.Scope+".json", pass.Scope) {
 			return false

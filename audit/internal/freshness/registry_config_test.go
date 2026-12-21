@@ -100,8 +100,8 @@ func TestYarnRegistry(t *testing.T) {
 			if tc.env != "" {
 				t.Setenv("YARN_NPM_REGISTRY_SERVER", tc.env)
 			}
-			if got := PublicRegistryDefaults(project); got != tc.public {
-				t.Fatalf("PublicRegistryDefaults = %v, want %v", got, tc.public)
+			if got := PublicRegistryFor(project, "yarn"); got != tc.public {
+				t.Fatalf("PublicRegistryFor = %v, want %v", got, tc.public)
 			}
 		})
 	}
@@ -110,8 +110,36 @@ func TestYarnRegistry(t *testing.T) {
 		if err := os.Mkdir(filepath.Join(project, ".yarnrc.yml"), 0o700); err != nil {
 			t.Fatal(err)
 		}
-		if PublicRegistryDefaults(project) {
+		if PublicRegistryFor(project, "yarn") {
 			t.Fatal("an unreadable .yarnrc.yml is public")
 		}
 	})
+}
+
+// Yarn's settings gate only a Yarn project: an npm or pnpm project beside a home .yarnrc.yml, a
+// project .yarnrc and a YARN_ variable that name another host stays public, as before Yarn.
+func TestYarnSettingsIgnoredForNPM(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
+	t.Setenv("YARN_NPM_REGISTRY_SERVER", "https://npm.example.test")
+	private := []byte("npmRegistryServer: \"https://npm.example.test\"\n")
+	if err := os.WriteFile(filepath.Join(home, ".yarnrc.yml"), private, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	project := t.TempDir()
+	if err := os.WriteFile(filepath.Join(project, ".yarnrc"), []byte("registry \"https://npm.example.test/\"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, ecosystem := range []string{"npm", "pnpm"} {
+		if !PublicRegistryFor(project, ecosystem) {
+			t.Errorf("%s project is not public because of Yarn settings", ecosystem)
+		}
+	}
+	if !PublicRegistryDefaults(project) {
+		t.Error("PublicRegistryDefaults reads Yarn settings")
+	}
+	if PublicRegistryFor(project, "yarn") {
+		t.Error("a Yarn project ignores its settings")
+	}
 }

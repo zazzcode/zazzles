@@ -201,6 +201,33 @@ func TestYarnBesidePython(t *testing.T) {
 	}
 }
 
+// AC10, preflight: `audit tools` checks OSV-Scanner for Yarn with the check a run uses, so an
+// OSV-Scanner without --all-packages is reported for Yarn while the Python row is unchanged.
+func TestYarnTools(t *testing.T) {
+	for _, tc := range []struct {
+		help, yarn string
+		code       int
+	}{{osvHelp, "unverified", 3}, {osvYarnHelp, "supported", 0}} {
+		t.Run(tc.yarn, func(t *testing.T) {
+			fakeTools(t, "npm", "pnpm")
+			pythonTool(t, "pip-audit", "2.10.1", "", nil, 0)
+			pythonTool(t, "osv-scanner", "2.7.1", tc.help, nil, 0)
+			installFakeComposer(t, "", "", "", composerFakePass{}, composerFakePass{})
+			got := expect(t, tc.code, testEnv(), "tools")
+			lines := strings.Split(got.stdout, "\n")
+			python := slices.IndexFunc(lines, func(l string) bool { return strings.HasPrefix(l, "osv-scanner\t") })
+			yarn := slices.IndexFunc(lines, func(l string) bool { return strings.HasPrefix(l, "osv-scanner (yarn)\t") })
+			if python < 0 || yarn != python+1 || !strings.HasSuffix(lines[python], "\t2.7.1\ttested\taudit flags: supported") ||
+				!strings.HasSuffix(lines[yarn], "\t2.7.1\ttested\taudit flags: "+tc.yarn) {
+				t.Fatalf("rows %q", lines)
+			}
+			if failed := strings.Contains(got.stderr, "osv-scanner audit flag support is unverified for a Yarn project, which needs --all-packages"); failed != (tc.code == 3) {
+				t.Fatalf("stderr %q", got.stderr)
+			}
+		})
+	}
+}
+
 // The saved declarations hold no URL, path or git reference: v1-sources declares a git and a
 // tarball URL; they are saved as digests and still resolve.
 func TestYarnDeclarationsCanonical(t *testing.T) {
@@ -225,6 +252,47 @@ func TestYarnDeclarationsCanonical(t *testing.T) {
 	var generic map[string]any
 	if json.Unmarshal(data, &generic) != nil {
 		t.Fatal("not JSON")
+	}
+
+	// A dependency key or a member name that is no package name may be a URL or a path with a
+	// secret in it: the key is not saved and is counted in a limit, the name is left out.
+	target = yarnTarget(t, "v1-sources")
+	manifest := strings.Replace(string(get(t, filepath.Join(target, "package.json"))), `"dependencies": {`,
+		`"dependencies": {`+"\n    \"https://u:TOKEN@host.example/n.tgz\": \"1.0.0\",\n    \"/Users/x/TOKEN\": \"1.0.0\",", 1)
+	manifest = strings.Replace(manifest, `"name": "v1-sources"`, `"name": "/Users/x/TOKEN"`, 1)
+	put(t, filepath.Join(target, "package.json"), []byte(manifest))
+	out = filepath.Join(t.TempDir(), "out")
+	expect(t, 0, testEnv(), "run", "--target", target, "--out", out)
+	data = get(t, filepath.Join(out, runManifest(t, out).Projects[0].YarnDeclarations.Path))
+	if d, err = yarnlock.ReadDeclarations(data); err != nil || d.Members[0].Name != "" || bytes.Contains(data, []byte("TOKEN")) {
+		t.Fatalf("declarations %s (%v)", data, err)
+	}
+	f := findings(t, out)
+	if p := yarnProject(t, f); p.Status != "audited" || !slices.Contains(projectLimits(f, p), "2 package.json dependency names are not package names; they are not read") {
+		t.Fatalf("project %s limits %q", p.Status, projectLimits(f, p))
+	}
+	for _, file := range []string{"findings.json", "report.html", "summary.md", "raw/run.json"} {
+		if bytes.Contains(get(t, filepath.Join(out, file)), []byte("TOKEN")) {
+			t.Errorf("%s holds the raw name", file)
+		}
+	}
+	// A saved file that holds such a key or name is refused, so tampering cannot add one back.
+	for _, tampered := range []yarnlock.Declarations{
+		{Members: []yarnlock.Member{{Dir: ".", Dependencies: map[string]string{"https://u:TOKEN@host.example/n.tgz": "1.0.0"}}}},
+		{Members: []yarnlock.Member{{Dir: ".", Peers: map[string]string{"/abs/path": "1.0.0"}}}},
+		{Members: []yarnlock.Member{{Dir: ".", Name: "/Users/x/TOKEN"}}},
+		{Members: []yarnlock.Member{{Dir: "."}}, Resolutions: map[string]string{"/abs/path": "1.0.0"}},
+	} {
+		if _, err := tampered.Encode(); err == nil {
+			t.Errorf("encoded %+v", tampered)
+		}
+		raw, err := json.Marshal(tampered)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := yarnlock.ReadDeclarations(append(raw, '\n')); err == nil {
+			t.Errorf("read %s", raw)
+		}
 	}
 }
 
@@ -279,13 +347,32 @@ func TestYarnWorkspaces(t *testing.T) {
 	}
 }
 
+// A Yarn member lockfile gets what an npm or pnpm one gets: its size and digest, and the
+// member's declarations it does not lock.
+func TestYarnMemberLockDrift(t *testing.T) {
+	target := yarnTarget(t, "v1-workspaces")
+	member := filepath.Join(target, "packages", "b", "package.json")
+	put(t, member, []byte(strings.Replace(string(get(t, member)), `"dependencies": {`, `"dependencies": {`+"\n    \"is-number\": \"^7.0.0\",", 1)))
+	yarnScanner(t, fixture(t, "yarn/v1-workspaces", "all.json"), 1, "")
+	out := filepath.Join(t.TempDir(), "out")
+	expect(t, 3, testEnv(), "run", "--target", target, "--out", out)
+	locks := runManifest(t, out).ExcludedLocks
+	if len(locks) != 1 || locks[0].Path != "packages/b/yarn.lock" || locks[0].SHA256 == "" ||
+		!slices.Equal(locks[0].DeclaredNotLocked, []string{"is-number"}) {
+		t.Fatalf("excluded locks %+v", locks)
+	}
+}
+
 // AC25: a pin of one Yarn major beside the other major's lockfile is stated and the project stays
-// audited.
+// audited. A pin whose major cannot be read is stated without its text.
 func TestYarnPackageManager(t *testing.T) {
 	for _, tc := range []struct{ fixture, pin, limit string }{
 		{"berry-basic", "yarn@1.22.22", "packageManager names Yarn 1 and yarn.lock is in the Berry format"},
 		{"v1-basic", "yarn@4.19.0", "packageManager names Yarn 4 and yarn.lock is in the v1 format"},
 		{"v1-basic", "yarn@1.22.22", ""},
+		{"v1-basic", "yarn@^4", yarnPinUnknownLimit},
+		{"berry-basic", "yarn@berry", yarnPinUnknownLimit},
+		{"berry-basic", "yarn@", yarnPinUnknownLimit},
 	} {
 		t.Run(tc.fixture+"/"+tc.pin, func(t *testing.T) {
 			target := yarnTarget(t, tc.fixture)
@@ -305,7 +392,7 @@ func TestYarnPackageManager(t *testing.T) {
 			f := findings(t, out)
 			p := yarnProject(t, f)
 			limits := projectLimits(f, p)
-			stated := slices.ContainsFunc(limits, func(l string) bool { return strings.HasPrefix(l, "packageManager names") })
+			stated := slices.ContainsFunc(limits, func(l string) bool { return strings.HasPrefix(l, "packageManager ") })
 			if p.Status != "audited" || stated != (tc.limit != "") || tc.limit != "" && !slices.Contains(limits, tc.limit) {
 				t.Fatalf("project %s limits %q", p.Status, limits)
 			}
@@ -403,26 +490,48 @@ func TestYarnRegistrySaved(t *testing.T) {
 	}
 }
 
-// D-8: a .yarnrc.yml that changes defaultProtocol is stated, and an unreadable one counts as
-// changed; the project stays audited from the lockfile.
+// D-8: a defaultProtocol other than npm: is stated. Yarn reads it from .yarnrc.yml in the home
+// directory, the project's ancestors and the project, nearest winning, and from
+// YARN_DEFAULT_PROTOCOL above them all. An unreadable .yarnrc.yml is stated as unknown, not as a
+// change, and the lookup through npm: is still not tried. The project stays audited.
 func TestYarnDefaultProtocol(t *testing.T) {
 	for _, tc := range []struct {
-		rc     string
-		stated bool
+		name, home, ancestor, project, env string
+		changed, unknown                   bool
 	}{
-		{"defaultProtocol: \"npm:\"\n", false},
-		{"defaultProtocol: \"patch:\"\n", true},
-		{"defaultProtocol: [\n", true},
+		{name: "npm", project: "defaultProtocol: \"npm:\"\n"},
+		{name: "patch", project: "defaultProtocol: \"patch:\"\n", changed: true},
+		{name: "unreadable", project: "defaultProtocol: [\n", unknown: true},
+		{name: "home", home: "defaultProtocol: \"patch:\"\n", changed: true},
+		{name: "ancestor", ancestor: "defaultProtocol: \"patch:\"\n", changed: true},
+		{name: "project nearer than home", home: "defaultProtocol: \"patch:\"\n", project: "defaultProtocol: \"npm:\"\n"},
+		{name: "environment", project: "defaultProtocol: \"npm:\"\n", env: "patch:", changed: true},
+		{name: "environment npm", project: "defaultProtocol: \"patch:\"\n", env: "npm:"},
 	} {
-		target := yarnTarget(t, "berry-basic")
-		put(t, filepath.Join(target, ".yarnrc.yml"), []byte(tc.rc))
-		yarnScanner(t, fixture(t, "yarn/berry-basic", "all.json"), 1, "")
-		out := filepath.Join(t.TempDir(), "out")
-		expect(t, 0, testEnv(), "run", "--target", target, "--out", out)
-		f := findings(t, out)
-		p := yarnProject(t, f)
-		if p.Status != "audited" || slices.Contains(projectLimits(f, p), yarnProtocolLimit) != tc.stated {
-			t.Errorf("%q: %s limits %q", tc.rc, p.Status, projectLimits(f, p))
-		}
+		t.Run(tc.name, func(t *testing.T) {
+			target := yarnTarget(t, "berry-basic")
+			yarnScanner(t, fixture(t, "yarn/berry-basic", "all.json"), 1, "")
+			for dir, content := range map[string]string{os.Getenv("HOME"): tc.home, filepath.Dir(target): tc.ancestor, target: tc.project} {
+				if content != "" {
+					put(t, filepath.Join(dir, ".yarnrc.yml"), []byte(content))
+				}
+			}
+			if tc.env != "" {
+				t.Setenv("YARN_DEFAULT_PROTOCOL", tc.env)
+			}
+			out := filepath.Join(t.TempDir(), "out")
+			expect(t, 0, testEnv(), "run", "--target", target, "--out", out)
+			f := findings(t, out)
+			p := yarnProject(t, f)
+			limits := projectLimits(f, p)
+			d, err := yarnlock.ReadDeclarations(get(t, filepath.Join(out, runManifest(t, out).Projects[0].YarnDeclarations.Path)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if p.Status != "audited" || slices.Contains(limits, yarnProtocolLimit) != tc.changed ||
+				slices.Contains(limits, yarnProtocolUnknownLimit) != tc.unknown || d.DefaultProtocolChanged != (tc.changed || tc.unknown) {
+				t.Errorf("%s limits %q, saved %v", p.Status, limits, d.DefaultProtocolChanged)
+			}
+		})
 	}
 }

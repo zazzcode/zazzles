@@ -254,7 +254,7 @@ func detectNode(d *directory) (model.Project, bool) {
 	}
 
 	if len(locks) == 0 && !d.manifest.hasDeps() && d.manifest.Workspaces == nil &&
-		d.files["pnpm-workspace.yaml"] == nil && d.files[".yarnrc.yml"] == nil && !d.badJSON &&
+		d.files["pnpm-workspace.yaml"] == nil && !d.regular(".yarnrc.yml") && !d.badJSON &&
 		(d.files["package.json"] == nil || d.regular("package.json")) {
 		return model.Project{}, false
 	}
@@ -262,7 +262,7 @@ func detectNode(d *directory) (model.Project, bool) {
 	if manager == "" && d.files["pnpm-workspace.yaml"] != nil {
 		manager = "pnpm"
 	}
-	if manager == "" && d.files[".yarnrc.yml"] != nil {
+	if manager == "" && d.regular(".yarnrc.yml") {
 		manager = model.EcosystemYarn
 	}
 	if manager == "" {

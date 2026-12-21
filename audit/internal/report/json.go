@@ -242,8 +242,17 @@ func safeProject(p model.Project) bool {
 	if p.Lockfile != nil {
 		names := map[string]string{"npm": "package-lock.json", "pnpm": "pnpm-lock.yaml", "composer": "composer.lock"}
 		name := names[p.Tool.Name]
-		if p.Ecosystem == model.EcosystemYarn && p.Tool.Name == "osv-scanner" {
+		if model.NodeEcosystem(p.Ecosystem) {
+			// A Node project's lockfile is keyed by its ecosystem; its tool is the manager, or
+			// OSV-Scanner for Yarn (D-3).
 			name = model.NodeLockName(p.Ecosystem)
+			tool := p.Ecosystem
+			if p.Ecosystem == model.EcosystemYarn {
+				tool = "osv-scanner"
+			}
+			if p.Tool.Name != tool {
+				name = ""
+			}
 		}
 		if name == "" || !relative(p.Lockfile.Path) || p.Lockfile.Path != path.Join(p.Dir, name) ||
 			!digestPattern.MatchString(p.Lockfile.SHA256) && (p.Status == "audited" || p.Lockfile.SHA256 != "") {

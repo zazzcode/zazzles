@@ -128,10 +128,13 @@ A Yarn project has one pass with scope `all`, `lock_evidence` for the exact `yar
 `yarn_declarations`, an input for `raw/projects/<key>/yarn-declarations.json`. That file is
 canonical JSON holding, for each workspace member, its directory, package name and dependency
 maps; the root `resolutions` Audit understands and whether any was not understood;
-`default_protocol_changed`; and `registry_public`, whether the project's registry settings name
-only the public registry. A range that is not a plain version range, such as a URL, a git
-reference or a path, is saved as the SHA-256 of `name@range`, so the file holds no URL or path.
-Replay reads only this file, the lockfile and the pass; a changed file is rejected.
+`default_protocol_changed`, true when the protocol is changed or not known; and
+`registry_public`, whether the project's registry settings name only the public registry. A
+range that is not a plain version range, such as a URL, a git reference or a path, is saved as
+the SHA-256 of `name@range`. A dependency key or a member name that is not a package name is not
+saved; the project's limits count the keys. So the file holds no URL or path. Replay reads only
+this file, the lockfile and the pass; a changed file, or one whose members differ from the
+project's `workspaces`, is rejected.
 
 Composer projects retain the exact `composer.json` as `composer_manifest` with scope
 `manifest`, alongside `lock_evidence` for the exact `composer.lock`. Live Composer passes

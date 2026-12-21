@@ -56,7 +56,8 @@ func fakeAuditTool(t *testing.T, f fakeTool) string {
 	if f.tool == "osv-scanner" {
 		helpArgs, scanArgs, versionLine, pathPosition = "scan source --help", "scan source --lockfile", "osv-scanner version: "+f.version, "4"
 		if help == "" {
-			help = osvHelp
+			// OSV-Scanner 2.7.1's help, with the Yarn flag; a test of a help without it says so.
+			help = osvYarnHelp
 		}
 	} else if help == "" {
 		help = pipHelp
@@ -247,7 +248,12 @@ func testPythonToolPreflight(t *testing.T, name, version, help string, required 
 			out := filepath.Join(t.TempDir(), "out")
 			expect(t, 3, testEnv(), "run", "--target", target, "--out", out)
 			rows := strings.Split(strings.TrimSpace(string(get(t, log))), "\n")
-			if len(rows) != 4 || slices.ContainsFunc(rows, func(row string) bool {
+			// audit tools checks OSV-Scanner twice, for Python and for Yarn; the run checks once.
+			checks := 2
+			if name == "osv-scanner" {
+				checks = 3
+			}
+			if len(rows) != 2*checks || slices.ContainsFunc(rows, func(row string) bool {
 				return !strings.HasSuffix(row, "--version") && !strings.HasSuffix(row, "--help")
 			}) {
 				t.Fatalf("attempted scan after preflight: %q", rows)

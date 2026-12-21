@@ -197,7 +197,8 @@ if your projects use one of the [lockfiles that need it](#which-tool-you-need) o
 only tool for a Yarn project. The tested version is **2.7.1**. For a Yarn project Audit also
 passes `--all-packages`, so the output lists every package OSV-Scanner examined and Audit can
 check that none was skipped. A version whose help does not show that flag leaves the Yarn project
-`failed` with `osv-scanner audit flag support is unverified`; Python projects do not need it.
+`failed` with `osv-scanner audit flag support is unverified for a Yarn project, which needs
+--all-packages`; Python projects do not need it.
 
 - **macOS**. Run `brew install osv-scanner`, then check `osv-scanner --version`. Homebrew can
   install a newer release than the tested one. `audit tools` marks it `untested`.
@@ -217,7 +218,8 @@ check that none was skipped. A version whose help does not show that flag leaves
   Put the installed executable directory on a trusted absolute `PATH` and check
   `osv-scanner --version`.
 
-Run `./bin/audit tools`. A working install shows `osv-scanner found … 2.7.1 tested`.
+Run `./bin/audit tools`. A working install shows `osv-scanner found … 2.7.1 tested`. A second
+row, `osv-scanner (yarn)`, is the check for Yarn projects, which also needs `--all-packages`.
 
 ### PHP and Composer
 

@@ -29,7 +29,7 @@ type prefixUnreadMutation struct {
 
 // prefixUnreadRuleErrors maps each rule of the corpus to the error of the scanner's check.
 var prefixUnreadRuleErrors = map[string]string{
-	"handover_evidence": "http.prefix_unread: router_handover evidence with a place in the source is required",
+	"handover_evidence": "invalid source, typed metadata or transport",
 	"missing_member":    "required field is missing",
 	"file_bounds":       "exceeds known file bounds",
 	"null":              "non-null field is required",

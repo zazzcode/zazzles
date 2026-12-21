@@ -102,9 +102,6 @@ func validateSavedCatalog(c EntryCatalog) error {
 		return errors.New("entries/registrations/dispatch_bindings/callables/invocation_contexts: catalog IDs must be unique and nonempty")
 	}
 	for i, e := range c.Entries {
-		if f := e.HTTP; f != nil && f.PrefixUnread != nil && (f.PrefixUnread.Kind != RouterHandoverEvidence || validateEntrySource(*f.PrefixUnread) != nil) {
-			return fmt.Errorf("entries[%d].http.prefix_unread: %s evidence with a place in the source is required", i, RouterHandoverEvidence)
-		}
 		if err := validateEntryPoint(e, index); err != nil {
 			return fmt.Errorf("entries[%d]: invalid source, typed metadata or transport", i)
 		}

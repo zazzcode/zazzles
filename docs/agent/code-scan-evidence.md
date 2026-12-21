@@ -712,6 +712,7 @@ have no row in the response's `entries`: find its route by `id` in the
 | `packets[].setting_scope` | How far a setting reaches, with its own qualifier |
 | `locations`, `sites`, `groups` | Tables. Evidence, callers, places and items name a location by its position. `site` and `group.roster` name the other records at the operation and in the group |
 | `entries[].access`, `protections` | The access facts recorded for an entry, and each line they come from, once |
+| `entries[].prefix_unread` | Present when the route's router is handed to code that was not read: the sentence that the path can lack a prefix, and the call in `locations`. Test the route at its full path |
 | `cards`, `setting_groups`, `repair_order` | What to repair, with counts, problems and rank |
 | `registrations`, `objects`, `registration_context`, `registration_ids` | Null. This build does not record them |
 

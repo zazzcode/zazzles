@@ -294,7 +294,7 @@ function that the scanner follows with the router (`passReceivers`) do not count
 
 - It changes no ID, status or request. The judge builds the request from a copy of `http` without it
   (`judge/entry_context.go`); `judge/entry_prefix_unread_test.go` holds the bytes.
-- The saved reader refuses `null` and anything but source evidence of that kind (`saved.go`, `saved_wire.go`); the Agent's
+- The saved reader refuses `null` and anything but source evidence of that kind (`entry_validation.go`, `saved_wire.go`); the Agent's
   reader does the same (`wire_evidence.go`, `wire_native.go`). Both apply one corpus, `scan/cli/testdata/prefix-unread/mutations.json`.
 - The HTML and text views show `analysis.PrefixUnreadText` beside the entry (`report/entries.go`); packet v2 shows it in the
   entry's `prefix_unread`, with the call in `locations`.

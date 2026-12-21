@@ -757,6 +757,13 @@ the final revision and test the behavior of each affected caller.
 [Compare two runs](../agent/code-scan-evidence.md#compare-two-saved-runs) ·
 [Keep every caller in scope](../agent/code-scan-evidence.md#keep-every-affected-caller-in-scope)
 
+**A path that can lack a prefix.** An entry that says “The path can lack a prefix: the router is
+handed to code that was not read.” shows the route's own path. The router is passed to a call that the
+scan did not follow, such as a mount function of a package or a server, and that code can put the
+router under a prefix, so the address in your application can be longer. Open the place shown beside
+the sentence, find the prefix, and use the full path when you test the route. The sentence changes no
+status and is not sent to the decision model ([details](analysis/node-inputs.md#values-of-a-route)).
+
 **Read the gaps.** For a run with claim evidence, the report shows active blockers, resolved gaps,
 limits of coverage and unclassified gaps apart. Omissions name evidence that was not sent to the
 model. The judgment view tells a partly judged record, a skipped one and a failed attempt apart.

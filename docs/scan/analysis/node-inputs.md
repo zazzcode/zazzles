@@ -138,7 +138,10 @@ Path, verb and handler of a route are read wherever they stand. This holds for e
 | Mounted router, in the same or another file, nested, at a list of paths | `app.use('/v1', r)`, `app.use(r.routes())`, `new Router({ prefix: '/v1' })` |
 
 Path, verb and handler of one route always come from the same row. A router with two mounts gives each route twice, and one that is mounted
-nowhere keeps its own path. Limits are 128 routes for one call, 128 mounts for one router, 32 levels of mounts, 64 handlers in one argument and 2,000 routes in one scan
+nowhere keeps its own path. When no mount of a router is read and the router is handed to code that was not read, `mount(app, r)` from a
+package, `new http.Server(app)` or `console.log(r)`, each of its routes says “The path can lack a prefix: the router is handed to code that
+was not read.” with the place of the first such call (`http.prefix_unread`). A call that registers a route and a function of the project
+that the scan follows with the router, or that hands it to no call of its own, do not count. The sentence is shown, never sent to the decision model. Limits are 128 routes for one call, 128 mounts for one router, 32 levels of mounts, 64 handlers in one argument and 2,000 routes in one scan
 beyond the first one of each call, made by rows, lists or mounts. The first 128 such routes of each file do not count toward the 2,000, so a
 file that is read first does not take all the routes of another one; no scan makes more than 3,300 such routes in all, however many files
 make them. A gap tells when one is reached; the mounts that are not followed get one
@@ -167,7 +170,8 @@ What is **not** read:
 | A list or constant that the code changes, such as `LIST.push(x)`; a path from the environment | gap `dynamic_path`, `dynamic_registration_unresolved` or `node_route_unresolved` |
 | A list that is changed under another name, `const k = LIST; k.pop()`, or by a function that gets it; a loop with `break` | **nothing:** each element counts as registered. A login in such a list is never credited |
 | A table as an object, `Object.entries(ROUTES)`; a default value in the pattern of a loop; a row by its index, `ROWS[i].path` | a gap at the call |
-| A router given to a function of the same file, or to `require('./mount')(app, r)`, that mounts it there; for a framework other than Express, to any function | **nothing:** the path is shown without the prefix |
+| A router given to a function of the same file, or to `require('./mount')(app, r)`, that mounts it there; for a framework other than Express, to any function | the path without the prefix, with the sentence that it can lack one |
+| A router mounted on a router that is handed to code that was not read | **nothing:** the path is shown without the outer prefixes |
 | A group with a function, `app.group('/v1', (g) => { g.get('/x', h) })` | **nothing:** the path is shown without the prefix |
 | `app.on('GET', '/x', h)`, a name before the path, an object as the path, Hapi `options` as a function | Hapi `options`: a gap. The others: **nothing** |
 

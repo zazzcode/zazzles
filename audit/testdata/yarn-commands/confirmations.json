@@ -286,7 +286,9 @@
       ],
       "target": "1.1.0",
       "result": "observed",
-      "failures": [],
+      "failures": [
+        "run: command 1 exited with status 0"
+      ],
       "lockfile_delta": [
         {
           "name": "zz-child",

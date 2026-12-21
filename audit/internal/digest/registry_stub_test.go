@@ -50,28 +50,32 @@ type stubRegistry struct {
 	proxied   int      // own-origin requests that arrived in proxy form
 	direct    int      // own-origin requests that arrived plain
 	tunneled  int      // CONNECTs to the stub's own origin, tunneled back to it
-	tunnels   []net.Conn
+	// tunnels are the open connections of the tunnels; a tunnel removes its pair when it ends,
+	// and the cleanup closes those still open.
+	tunnels map[net.Conn]struct{}
 	// tunnelAgents are the distinct User-Agents of the tunneled CONNECTs, for the log.
 	tunnelAgents []string
 }
 
 func newStubRegistry(t *testing.T) *stubRegistry {
-	r := &stubRegistry{published: map[string][]stubRelease{}, tarballs: map[string][]byte{}}
+	r := &stubRegistry{published: map[string][]stubRelease{}, tarballs: map[string][]byte{}, tunnels: map[net.Conn]struct{}{}}
 	r.server = httptest.NewServer(http.HandlerFunc(r.serve))
 	t.Cleanup(r.server.Close)
 	t.Cleanup(func() {
 		r.mu.Lock()
 		defer r.mu.Unlock()
-		for _, conn := range r.tunnels {
+		for conn := range r.tunnels {
 			_ = conn.Close()
 		}
+		clear(r.tunnels)
 	})
 	return r
 }
 
 // tunnel answers a CONNECT to the stub's own origin by connecting the client back to the stub,
-// which then serves the requests sent through the tunnel as plain ones. A CONNECT names its
-// target, so no other host can be reached this way.
+// which then serves the requests sent through the tunnel as plain ones, refusing any whose Host
+// is not the stub. Only a CONNECT whose target is exactly the stub's host and port gets here, so
+// no other host can be reached this way.
 func (r *stubRegistry) tunnel(w http.ResponseWriter, agent string) {
 	hijacker, ok := w.(http.Hijacker)
 	if !ok {
@@ -93,7 +97,7 @@ func (r *stubRegistry) tunnel(w http.ResponseWriter, agent string) {
 	if !slices.Contains(r.tunnelAgents, agent) {
 		r.tunnelAgents = append(r.tunnelAgents, agent)
 	}
-	r.tunnels = append(r.tunnels, client, upstream)
+	r.tunnels[client], r.tunnels[upstream] = struct{}{}, struct{}{}
 	r.mu.Unlock()
 	_, _ = client.Write([]byte("HTTP/1.1 200 Connection Established\r\n\r\n"))
 	go func() {
@@ -101,8 +105,13 @@ func (r *stubRegistry) tunnel(w http.ResponseWriter, agent string) {
 		_ = upstream.Close()
 	}()
 	go func() {
+		// Either side closing ends both copies: this one closes the client, which ends the other.
 		_, _ = io.Copy(client, upstream)
 		_ = client.Close()
+		r.mu.Lock()
+		delete(r.tunnels, client)
+		delete(r.tunnels, upstream)
+		r.mu.Unlock()
 	}()
 }
 
@@ -187,7 +196,9 @@ func packTarball(name string, release stubRelease) []byte {
 }
 
 func (r *stubRegistry) serve(w http.ResponseWriter, req *http.Request) {
-	if req.Method == http.MethodConnect && req.Host == r.host() {
+	// A CONNECT's target is its request line's authority (RequestURI), never its Host header, and
+	// it must name the stub's host and port exactly: localhost, [::1] or another port is refused.
+	if req.Method == http.MethodConnect && req.RequestURI == r.host() {
 		r.tunnel(w, req.UserAgent())
 		return
 	}
@@ -195,7 +206,10 @@ func (r *stubRegistry) serve(w http.ResponseWriter, req *http.Request) {
 	defer r.mu.Unlock()
 	if req.Method == http.MethodConnect || req.URL.IsAbs() && req.URL.Host != r.host() || req.Host != "" && req.Host != r.host() {
 		host := req.Host
-		if req.URL.IsAbs() {
+		switch {
+		case req.Method == http.MethodConnect:
+			host = req.RequestURI
+		case req.URL.IsAbs():
 			host = req.URL.Host
 		}
 		r.foreign = append(r.foreign, req.Method+" "+host)

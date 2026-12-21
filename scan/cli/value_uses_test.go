@@ -29,30 +29,35 @@ import (
 // where a definition of the project stands as a value or carries a mark. No scan reads it
 // yet, so it must not change any report.
 
-// valueRunner runs one language with or without the collection.
+// valueRunner runs one language with or without the collection, on the whole project or
+// on one entry.
 type valueRunner struct {
 	name  string
-	plain func(parse.Inventory) (*analysis.AnalysisReport, error)
-	with  func(parse.Inventory) (*analysis.AnalysisReport, parse.ValueUses, error)
+	plain func(inv parse.Inventory, entry string) (*analysis.AnalysisReport, error)
+	with  func(inv parse.Inventory, entry string) (*analysis.AnalysisReport, parse.ValueUses, error)
 }
 
 var valueRunners = []valueRunner{
 	{"js",
-		func(inv parse.Inventory) (*analysis.AnalysisReport, error) {
-			return langjs.Run(inv, "", nil, parse.Options{})
+		func(inv parse.Inventory, entry string) (*analysis.AnalysisReport, error) {
+			return langjs.Run(inv, entry, nil, parse.Options{})
 		},
-		func(inv parse.Inventory) (*analysis.AnalysisReport, parse.ValueUses, error) {
-			return langjs.RunWithValueUses(inv, "", nil, parse.Options{})
+		func(inv parse.Inventory, entry string) (*analysis.AnalysisReport, parse.ValueUses, error) {
+			return langjs.RunWithValueUses(inv, entry, nil, parse.Options{})
 		}},
 	{"py",
-		func(inv parse.Inventory) (*analysis.AnalysisReport, error) { return langpy.Run(inv, "", nil) },
-		func(inv parse.Inventory) (*analysis.AnalysisReport, parse.ValueUses, error) {
-			return langpy.RunWithValueUses(inv, "", nil)
+		func(inv parse.Inventory, entry string) (*analysis.AnalysisReport, error) {
+			return langpy.Run(inv, entry, nil)
+		},
+		func(inv parse.Inventory, entry string) (*analysis.AnalysisReport, parse.ValueUses, error) {
+			return langpy.RunWithValueUses(inv, entry, nil)
 		}},
 	{"php",
-		func(inv parse.Inventory) (*analysis.AnalysisReport, error) { return langphp.Run(inv, "", nil) },
-		func(inv parse.Inventory) (*analysis.AnalysisReport, parse.ValueUses, error) {
-			return langphp.RunWithValueUses(inv, "", nil)
+		func(inv parse.Inventory, entry string) (*analysis.AnalysisReport, error) {
+			return langphp.Run(inv, entry, nil)
+		},
+		func(inv parse.Inventory, entry string) (*analysis.AnalysisReport, parse.ValueUses, error) {
+			return langphp.RunWithValueUses(inv, entry, nil)
 		}},
 }
 
@@ -67,7 +72,7 @@ func valueInventory(t *testing.T, root string) parse.Inventory {
 
 // renderValueLines writes each use with its files: "<kind> <file>:<line> <site>
 // <file>:<line> [to call|to mark] [by <receiver>[?]] [result] [unclear] [text]", and
-// "unread <file>".
+// "unread <file> <reason>".
 func renderValueLines(uses parse.ValueUses) []string {
 	out := []string{}
 	for _, u := range uses.Uses {
@@ -93,7 +98,7 @@ func renderValueLines(uses parse.ValueUses) []string {
 		out = append(out, s)
 	}
 	for _, f := range uses.FilesUnread {
-		out = append(out, "unread "+f)
+		out = append(out, "unread "+f+" "+uses.UnreadWhy[f])
 	}
 	slices.Sort(out)
 	return out
@@ -105,7 +110,7 @@ func TestValueUsesAcrossFiles(t *testing.T) {
 	for _, r := range valueRunners {
 		t.Run(r.name, func(t *testing.T) {
 			dir := filepath.Join("testdata", "value-uses", r.name)
-			_, uses, err := r.with(valueInventory(t, dir))
+			_, uses, err := r.with(valueInventory(t, dir), "")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -143,7 +148,7 @@ func TestValueUsesChangeNothing(t *testing.T) {
 	for _, root := range roots {
 		inv := valueInventory(t, root)
 		for _, r := range valueRunners {
-			uses, different, err := valueReportsDiffer(r, inv)
+			uses, different, err := valueReportsDiffer(r, inv, "")
 			if err != nil {
 				t.Fatalf("%s %s: %v", root, r.name, err)
 			}
@@ -288,39 +293,50 @@ func textsAndComments(t *testing.T, file string) []string {
 // TestValueUsesCost measures the collection on one sample directory, given in
 // ZAZZLES_VALUE_USES_COST_DIR. ZAZZLES_VALUE_USES_COST_MODE is "plain" (the scan of each
 // language), "values" (the same scan with the collection) or "equal" (both scans, whose
-// reports must be byte equal as JSON). Run it through guard.py, one mode after the other.
-// For the cost, compare the seconds and the peak memory that guard.py prints for "plain"
-// and "values": the bar is 10% more time and 200 MB more memory (contract section 7).
-// "equal" proves on a whole application that switching the collection on changes no
-// report, which the consumers of the collection depend on.
+// reports must be byte equal as JSON). ZAZZLES_VALUE_USES_COST_ENTRY, as
+// "<js|py|php>:<file>", measures the scan of that one entry in its language instead of the
+// whole project. Run it through guard.py, one mode after the other. For the cost, compare
+// the seconds that the test logs for "plain" and "values", and the peak memory that
+// guard.py prints: the bar and its statistic are in contract section 7. "equal" proves on
+// a whole application that switching the collection on changes no report, which the
+// consumers of the collection depend on. The log names each file in which a use may be
+// hidden, with its reason.
 func TestValueUsesCost(t *testing.T) {
 	dir, mode := os.Getenv("ZAZZLES_VALUE_USES_COST_DIR"), os.Getenv("ZAZZLES_VALUE_USES_COST_MODE")
 	if dir == "" {
 		t.Skip("set ZAZZLES_VALUE_USES_COST_DIR and ZAZZLES_VALUE_USES_COST_MODE to measure")
 	}
+	only, entry, _ := strings.Cut(os.Getenv("ZAZZLES_VALUE_USES_COST_ENTRY"), ":")
 	inv := valueInventory(t, dir)
 	for _, r := range valueRunners {
+		if only != "" && r.name != only {
+			continue
+		}
 		runtime.GC()
 		start, uses, unread := time.Now(), 0, map[string]int{}
+		var hiding []string
 		count := func(got parse.ValueUses) {
 			uses = len(got.Uses)
 			for _, why := range got.UnreadWhy {
 				unread[why]++
 			}
+			for _, file := range got.FilesHidingUses() {
+				hiding = append(hiding, file+" "+got.UnreadWhy[file])
+			}
 		}
 		switch mode {
 		case "plain":
-			if _, err := r.plain(inv); err != nil {
+			if _, err := r.plain(inv, entry); err != nil {
 				t.Fatal(err)
 			}
 		case "values":
-			_, got, err := r.with(inv)
+			_, got, err := r.with(inv, entry)
 			if err != nil {
 				t.Fatal(err)
 			}
 			count(got)
 		case "equal":
-			got, different, err := valueReportsDiffer(r, inv)
+			got, different, err := valueReportsDiffer(r, inv, entry)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -332,19 +348,22 @@ func TestValueUsesCost(t *testing.T) {
 		}
 		var mem runtime.MemStats
 		runtime.ReadMemStats(&mem)
-		t.Logf("%s %s: %.2f s, %d uses, files unread %v, heap %d MB", r.name, mode, time.Since(start).Seconds(), uses, unread, mem.HeapAlloc>>20)
+		t.Logf("%s %s entry %q: %.2f s, %d uses, files unread %v, heap %d MB", r.name, mode, entry, time.Since(start).Seconds(), uses, unread, mem.HeapAlloc>>20)
+		for _, file := range hiding {
+			t.Logf("%s a use may be hidden in %s", r.name, file)
+		}
 	}
 }
 
 // valueReportsDiffer runs one language without and with the collection and compares the
 // two reports as JSON, byte for byte. different is empty when they are equal; else it
 // gives the sizes and the first byte that differs, with the text around it.
-func valueReportsDiffer(r valueRunner, inv parse.Inventory) (uses parse.ValueUses, different string, err error) {
-	plain, err := r.plain(inv)
+func valueReportsDiffer(r valueRunner, inv parse.Inventory, entry string) (uses parse.ValueUses, different string, err error) {
+	plain, err := r.plain(inv, entry)
 	if err != nil {
 		return uses, "", err
 	}
-	with, uses, err := r.with(inv)
+	with, uses, err := r.with(inv, entry)
 	if err != nil {
 		return uses, "", err
 	}
@@ -372,7 +391,7 @@ func valueReportsDiffer(r valueRunner, inv parse.Inventory) (uses parse.ValueUse
 func TestValueReportsDiffer(t *testing.T) {
 	inv := valueInventory(t, filepath.Join("testdata", "value-uses"))
 	for _, r := range valueRunners {
-		uses, different, err := valueReportsDiffer(r, inv)
+		uses, different, err := valueReportsDiffer(r, inv, "")
 		if err != nil || different != "" {
 			t.Errorf("%s: %q %v, want equal reports", r.name, different, err)
 		}
@@ -380,8 +399,8 @@ func TestValueReportsDiffer(t *testing.T) {
 			t.Errorf("%s: no use collected", r.name)
 		}
 		broken := r
-		broken.with = func(inv parse.Inventory) (*analysis.AnalysisReport, parse.ValueUses, error) {
-			report, uses, err := r.with(inv)
+		broken.with = func(inv parse.Inventory, entry string) (*analysis.AnalysisReport, parse.ValueUses, error) {
+			report, uses, err := r.with(inv, entry)
 			if report != nil {
 				changed := *report
 				changed.Limitations = append(slices.Clone(changed.Limitations), "changed")
@@ -389,7 +408,7 @@ func TestValueReportsDiffer(t *testing.T) {
 			}
 			return report, uses, err
 		}
-		if _, different, _ := valueReportsDiffer(broken, inv); different == "" {
+		if _, different, _ := valueReportsDiffer(broken, inv, ""); different == "" {
 			t.Errorf("%s: a changed report was not caught", r.name)
 		}
 	}

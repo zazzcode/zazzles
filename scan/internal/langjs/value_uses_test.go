@@ -189,6 +189,13 @@ func TestValueUsesReceivingCall(t *testing.T) {
 		{"app.js", `class App { setup() { this.srv = makeServer(helper); } }`, []string{"function@3 value 4 to call by this.srv?"}},
 		{"app.js", `const servers = {}; servers.a = makeServer(helper);`, []string{"function@3 value 4 to call by servers.a?"}},
 		{"app.js", `makeServer(helper);`, []string{"function@3 value 4 to call"}},
+		{"app.js", `bus.route('/x').get(helper);`, []string{"function@3 value 4 to call by bus"}},
+		{"app.js", `bus.route('/x').sub.get(helper);`, []string{"function@3 value 4 to call by bus"}},
+		{"app.js", `class App { setup() { this.bus.route('/x').get(helper); } }`, []string{"function@3 value 4 to call by this.bus?"}},
+		{"app.js", `for (const b of [bus]) b.use(helper);`, []string{"function@3 value 4 to call by b?"}},
+		{"app.js", `const { h = helper } = bus;`, []string{"function@3 value 4"}},
+		{"app.js", `function setup(handler = helper) {}`, []string{"function@3 value 4"}},
+		{"app.ts", `function setup(handler = helper) {}`, []string{"function@3 value 4"}},
 		{"app.js", `bus.use((r) => helper);`, []string{"function@3 value 4", "inline@4 inline 4 to call by bus"}},
 		{"app.js", `const x = cond ? helper : null;`, []string{"function@3 value 4"}},
 		{"app.js", `const x = [helper];`, []string{"function@3 value 4"}},
@@ -196,6 +203,74 @@ func TestValueUsesReceivingCall(t *testing.T) {
 		t.Run(tc.form, func(t *testing.T) {
 			if got := renderValueUses(valueUsesOf(t, map[string]string{tc.file: head + tc.form + "\n"})); !slices.Equal(got, tc.want) {
 				t.Errorf("uses\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(tc.want, "\n"))
+			}
+		})
+	}
+}
+
+// TestValueUsesNotTheValue checks the one check of the walk up (D4): a call gets a value
+// only when the value itself stands in its arguments. Where the code around takes
+// something from it (a member, an element, a call of it), the name keeps its line without
+// a call that gets it, and a call of the definition is only a call. f.bind(x) is the
+// language's own way to bind a function, whose result is that function.
+func TestValueUsesNotTheValue(t *testing.T) {
+	const head = "import { Bus, render } from 'hub';\nconst bus = new Bus();\nfunction helper(req) {}\nclass Guard { check(req) {} static verify(req) {} }\n"
+	for _, tc := range []struct {
+		form string
+		want []string
+	}{
+		{`bus.use(Guard.prototype.check);`, []string{"class@4 value 5"}},
+		{`render(1, 't.html', { users: Guard.objects.all() });`, []string{"class@4 value 5"}},
+		{`bus.use(Guard['table']);`, []string{"class@4 value 5"}},
+		{`bus.use(new Guard().check);`, []string{"method@4 value 5 to call by bus"}},
+		{`bus.use(helper(10).x);`, []string{}},
+		{`bus.use(helper(10)[0]);`, []string{}},
+		{`bus.use(helper(10)(1));`, []string{}},
+		{`bus.use(new Guard()(1));`, []string{}},
+		{`bus.use(helper.name);`, []string{"function@3 value 5"}},
+		{`bus.use(helper.bind(null));`, []string{"function@3 value 5 to call by bus"}},
+		{`bus.use(helper.bind(null).name);`, []string{"function@3 value 5"}},
+		{`bus.use(Guard);`, []string{"class@4 value 5 to call by bus"}},
+		{`bus.use(new Guard());`, []string{"class@4 value 5 to call by bus result"}},
+		{`bus.use(helper(10));`, []string{"function@3 value 5 to call by bus result"}},
+		{`bus.use(Guard.verify);`, []string{"method@4 value 5 to call by bus"}},
+		{`bus.use(render[Guard]);`, []string{"class@4 value 5 to call by bus"}},
+	} {
+		t.Run(tc.form, func(t *testing.T) {
+			if got := renderValueUses(valueUsesOf(t, map[string]string{"app.js": head + tc.form + "\n"})); !slices.Equal(got, tc.want) {
+				t.Errorf("uses\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(tc.want, "\n"))
+			}
+		})
+	}
+}
+
+// TestValueUsesAssignedToField checks that a value assigned to a field of an object, or to
+// an element of one, has that target as its receiver, without a call that gets it. A
+// plain name only names the value.
+func TestValueUsesAssignedToField(t *testing.T) {
+	const head = "import { Bus } from 'hub';\nconst bus = new Bus();\nfunction helper(req) {}\n"
+	for _, tc := range []struct {
+		form string
+		want []string
+	}{
+		{`bus.onError = helper;`, []string{"function@3 value 4 by bus.onError?"}},
+		{`bus.handlers['x'] = helper;`, []string{"function@3 value 4 by bus.handlers['x']?"}},
+		{`bus.hooks = cond ? [helper] : [];`, []string{"function@3 value 4 by bus.hooks?"}},
+		{`class App { setup() { this.onError = helper; } }`, []string{"function@3 value 4 by this.onError?"}},
+		{`bus.hooks = [(req) => req];`, []string{"inline@4 inline 4 by bus.hooks?"}},
+		{`const handlers = [helper];`, []string{"function@3 value 4"}},
+		{`const { a } = [helper];`, []string{"function@3 value 4"}},
+		{`bus.name = helper.name;`, []string{"function@3 value 4"}},
+	} {
+		t.Run(tc.form, func(t *testing.T) {
+			uses := valueUsesOf(t, map[string]string{"app.js": head + tc.form + "\n"})
+			if got := renderValueUses(uses); !slices.Equal(got, tc.want) {
+				t.Errorf("uses\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(tc.want, "\n"))
+			}
+			for _, u := range uses.Uses {
+				if u.HandedTo != "" {
+					t.Errorf("handed to %q, want nothing: no call and no mark gets the value", u.HandedTo)
+				}
 			}
 		})
 	}
@@ -259,6 +334,64 @@ func TestValueUsesWithEntry(t *testing.T) {
 	b, _ := json.Marshal(report)
 	if string(a) != string(b) {
 		t.Errorf("the report of the entry changed with the collection")
+	}
+}
+
+// TestValueUsesOutOfScope checks the one rule for a file that the scan leaves out by
+// design: a test, and a file that the configuration of its own project excludes. In a
+// whole scan and in a scan of one entry alike it is listed as out of scope, is not walked,
+// gives no definition, and is not a file in which a use may be hidden. A file that cannot
+// be read keeps its own reason.
+func TestValueUsesOutOfScope(t *testing.T) {
+	root := nextRepo(t, map[string]string{
+		"tsconfig.json":      `{"exclude": ["node_modules", "docs", "tests"]}`,
+		"lib/hub.ts":         "export function helper(req) {}\nexport const bus = { use(f) {} };\n",
+		"app/api/a/route.ts": "import { bus, helper } from '../../../lib/hub';\nimport { sample } from '../../../docs/sample';\nimport { fake } from '../../../lib/hub.test';\nbus.use(helper);\nbus.use(sample);\nbus.use(fake);\nexport async function GET() { return new Response('x'); }\n",
+		"lib/far.ts":         "import { bus, helper } from './hub';\nbus.use(helper);\n",
+		"docs/sample.ts":     "import { bus, helper } from '../lib/hub';\nexport function sample(req) {}\nbus.use(helper);\n",
+		"tests/unit.ts":      "import { bus, helper } from '../lib/hub';\nbus.use(helper);\n",
+		"lib/hub.test.ts":    "import { bus, helper } from './hub';\nexport function fake(req) {}\nbus.use(helper);\n",
+		"lib/__mocks__/m.ts": "import { bus, helper } from '../hub';\nbus.use(helper);\n",
+		"lib/bad.ts":         "function broken( {\n",
+	})
+	inv, err := testInventory(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	render := func(uses parse.ValueUses) []string {
+		out := []string{}
+		for _, u := range uses.Uses {
+			out = append(out, fmt.Sprintf("%s:%d at %s:%d", u.Definition.File, u.Definition.StartLine, u.Line.File, u.Line.StartLine))
+		}
+		for _, f := range uses.FilesUnread {
+			out = append(out, "unread "+f+" "+uses.UnreadWhy[f])
+		}
+		slices.Sort(out)
+		return out
+	}
+	// The test file is in scope of the names (its definition resolves, as in the scan);
+	// the file that the project excludes gives no definition.
+	want := []string{
+		"lib/hub.test.ts:2 at app/api/a/route.ts:6",
+		"lib/hub.ts:1 at app/api/a/route.ts:4",
+		"lib/hub.ts:1 at lib/far.ts:2",
+		"unread docs/sample.ts out_of_scope",
+		"unread lib/__mocks__/m.ts out_of_scope",
+		"unread lib/bad.ts syntax_error",
+		"unread lib/hub.test.ts out_of_scope",
+		"unread tests/unit.ts out_of_scope",
+	}
+	for _, entry := range []string{"", "app/api/a/route.ts"} {
+		_, uses, err := RunWithValueUses(inv, entry, nil, parse.Options{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := render(uses); !slices.Equal(got, want) {
+			t.Errorf("entry %q:\n%s\nwant\n%s", entry, strings.Join(got, "\n"), strings.Join(want, "\n"))
+		}
+		if got := uses.FilesHidingUses(); !slices.Equal(got, []string{"lib/bad.ts"}) {
+			t.Errorf("entry %q: files hiding uses %v, want [lib/bad.ts]", entry, got)
+		}
 	}
 }
 

@@ -10,4 +10,4 @@ method Guards.php:8 value app.php:10 to call by $bus
 method Guards.php:8 value app.php:12 to call by $bus
 method app.php:18 base app.php:16
 method app.php:18 mark app.php:15 to mark by Route?
-unread broken.php
+unread broken.php syntax_error

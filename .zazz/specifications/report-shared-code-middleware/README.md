@@ -251,6 +251,8 @@ identified and sends no request. [350 O · Who chooses the destination of an out
 adds one closed question for outbound records, such as the `notify()` example above. Like 08 it is an
 exception to [rule 1](#rules-for-every-implementation). Middleware (06 and 07) is completed before any
 paid run, so the paid check of 350 O runs after 07.
+[350 H · A smaller report page](350-page-size.md) prints each repeated text of the HTML page once; it is
+built before the published samples are exported again, which happens after 07.
 
 **Checkpoint on 350 C.** Keep 06–08 on hold pending the owner's decision.
 

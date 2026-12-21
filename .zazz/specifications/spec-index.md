@@ -140,6 +140,7 @@ Specifications live in [`scan/`](scan/).
 | 81.7 | [Result columns D2](report-shared-code-middleware/350-result-columns.md#review-model) | Sample views and final vocabulary checks | 2026-12-19 | Planned after step 05 |
 | 81.8 | [Route identity under a mount](report-shared-code-middleware/350-router-mount-identity.md) | One entry for each way to a route, a saved fact for a prefix that was not read, and a comparison that explains a folded duplicate | 2026-12-21 | Proposed. No model request |
 | 81.9 | [Outbound destination question](report-shared-code-middleware/350-outbound-destination.md) | One closed question that settles outbound records whose destination no input chooses | 2026-12-21 | Proposed. Paid check after step 07 |
+| 81.10 | [A smaller report page](report-shared-code-middleware/350-page-size.md) | Each repeated text of the HTML page is printed once; only the page changes, and no detail is removed | 2026-12-21 | Proposed. No model request. Before the sample re-export |
 
 ## 2. Dependency Audit (`audit/`)
 

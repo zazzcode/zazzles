@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
@@ -125,11 +126,11 @@ func TestRouteIdentity(t *testing.T) {
 	}
 }
 
-// TestPythonRouterTwoMounts holds M.8: a router with two or more mounts whose prefix is read
-// gives one entry per mount, each with the records of its handler and none with the gap; a
-// mount that is not read still gives the gap, on one more entry with the path that is known.
-// Each copy has the instance and ID suffix of the object it is mounted on, as generated
-// routes have, so two applications that mount it at one path give two entries.
+// TestPythonRouterTwoMounts holds what a router with two or more mounts gives, as before
+// this step: its decorated routes keep one entry with the prefix of the last mount that
+// names one and the gap route_mount_unresolved, whatever the mounts are made on. One entry
+// per chain of read mounts is a follow-up of its own. Generated routes keep a copy for each
+// mount with a text prefix, and get one more entry with the gap for a mount that is not read.
 func TestPythonRouterTwoMounts(t *testing.T) {
 	twoApps := "import os\nfrom flask import Flask\nfrom bp import bp\nfirst = Flask(__name__)\nsecond = Flask(__name__)\nfirst.register_blueprint(bp, url_prefix='/v1')\nsecond.register_blueprint(bp, url_prefix='/v1')\n"
 	for _, tt := range []struct {
@@ -138,48 +139,37 @@ func TestPythonRouterTwoMounts(t *testing.T) {
 		want  []string
 	}{
 		{"a Blueprint mounted twice", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "app.register_blueprint(bp, url_prefix='/v1')\napp.register_blueprint(bp, url_prefix='/v2')\n"},
-			[]string{"GET /v1/x 6", "GET /v2/x 6"}},
+			[]string{"GET /v2/x 6", "GET /v2/x route_mount_unresolved"}},
 		{"a router included twice", map[string]string{"routes.py": identityRouter, "main.py": "from fastapi import FastAPI\nfrom routes import router\napp = FastAPI()\napp.include_router(router, prefix='/v1')\napp.include_router(router)\n"},
-			[]string{"GET /r/x 6", "GET /v1/r/x 6"}},
+			[]string{"GET /v1/r/x 6", "GET /v1/r/x route_mount_unresolved"}},
 		{"two applications that mount it at one path", map[string]string{"bp.py": identityBlueprint, "app.py": twoApps},
-			[]string{"GET /v1/x 6", "GET /v1/x 6"}},
+			[]string{"GET /v1/x 6", "GET /v1/x route_mount_unresolved"}},
 		{"a mount that is read and one that is not", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "app.register_blueprint(bp, url_prefix='/v1')\napp.register_blueprint(bp, url_prefix=os.environ['P'])\n"},
-			[]string{"GET /v1/x 6", "GET /x 6", "GET /x route_mount_unresolved"}},
+			[]string{"GET /x 6", "GET /x route_mount_unresolved"}},
 		{"two mounts that are not read", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "app.register_blueprint(bp, url_prefix=os.environ['P'])\napp.register_blueprint(bp, url_prefix=os.environ['Q'])\n"},
 			[]string{"GET /x 6", "GET /x route_mount_unresolved"}},
-		// A mount on a router is not wholly read: the outer prefix is not joined, so it keeps the gap.
 		{"mounted on two routers", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "p1 = Blueprint('p1', __name__)\np2 = Blueprint('p2', __name__)\np1.register_blueprint(bp, url_prefix='/c')\np2.register_blueprint(bp, url_prefix='/d')\napp.register_blueprint(p1, url_prefix='/p1')\napp.register_blueprint(p2, url_prefix='/p2')\n"},
 			[]string{"GET /d/x 6", "GET /d/x route_mount_unresolved"}},
 		{"mounted on a router and on the application", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "p1 = Blueprint('p1', __name__)\np1.register_blueprint(bp, url_prefix='/c')\napp.register_blueprint(bp, url_prefix='/v1')\napp.register_blueprint(p1, url_prefix='/p1')\n"},
-			[]string{"GET /c/x 6", "GET /c/x route_mount_unresolved", "GET /v1/x 6"}},
-		// Only a mount on an object that is known as an application gives a copy without the
-		// gap. Any other object can be a router with a prefix of its own, however it is made.
-		{"mounted on a router of a class of the project and on the application", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "class Mine(Blueprint):\n    pass\nparent = Mine('p', __name__)\nparent.register_blueprint(bp, url_prefix='/c')\napp.register_blueprint(bp, url_prefix='/v1')\napp.register_blueprint(parent, url_prefix='/p')\n"},
-			[]string{"GET /c/x 6", "GET /c/x route_mount_unresolved", "GET /v1/x 6"}},
-		{"mounted on a router that a function returns and on the application", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "def make():\n    return Blueprint('p', __name__)\nparent = make()\nparent.register_blueprint(bp, url_prefix='/c')\napp.register_blueprint(bp, url_prefix='/v1')\napp.register_blueprint(parent, url_prefix='/p')\n"},
-			[]string{"GET /c/x 6", "GET /c/x route_mount_unresolved", "GET /v1/x 6"}},
-		{"mounted on a router that a class holds and on the application", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "class Site:\n    parent = Blueprint('p', __name__)\nSite.parent.register_blueprint(bp, url_prefix='/c')\napp.register_blueprint(bp, url_prefix='/v1')\napp.register_blueprint(Site.parent, url_prefix='/p')\n"},
-			[]string{"GET /c/x 6", "GET /c/x route_mount_unresolved", "GET /v1/x 6"}},
-		{"mounted on a router that an object of another package holds and on the application", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "from other import site\nsite.register_blueprint(bp, url_prefix='/c')\napp.register_blueprint(bp, url_prefix='/v1')\n"},
-			[]string{"GET /c/x 6", "GET /c/x route_mount_unresolved", "GET /v1/x 6"}},
+			[]string{"GET /v1/x 6", "GET /v1/x route_mount_unresolved"}},
 		{"mounted twice on a parameter", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "def attach(parent):\n    parent.register_blueprint(bp, url_prefix='/c')\n    parent.register_blueprint(bp, url_prefix='/d')\nattach(app)\n"},
 			[]string{"GET /d/x 6", "GET /d/x route_mount_unresolved"}},
 		{"a router included on a router and on the application", map[string]string{"routes.py": identityRouter, "main.py": "from fastapi import APIRouter, FastAPI\nfrom routes import router\napp = FastAPI()\nouter = APIRouter(prefix='/o')\nouter.include_router(router, prefix='/c')\napp.include_router(router, prefix='/v1')\napp.include_router(outer)\n"},
-			[]string{"GET /c/r/x 6", "GET /c/r/x route_mount_unresolved", "GET /v1/r/x 6"}},
+			[]string{"GET /v1/r/x 6", "GET /v1/r/x route_mount_unresolved"}},
 		{"a Blueprint of another kind of application mounted twice", map[string]string{"bp.py": strings.ReplaceAll(identityBlueprint, "flask", "quart"), "app.py": "from quart import Quart\nfrom bp import bp\napp = Quart(__name__)\napp.register_blueprint(bp, url_prefix='/v1')\napp.register_blueprint(bp, url_prefix='/v2')\n"},
-			[]string{"GET /v1/x 6", "GET /v2/x 6"}},
-		// An application that a function makes is known in that function: the object of a
-		// mount is read where the mount stands (TestPythonMountOwner).
+			[]string{"GET /v2/x 6", "GET /v2/x route_mount_unresolved"}},
 		{"mounted twice in a function that makes the application", map[string]string{"bp.py": identityBlueprint, "app.py": "import os\nfrom flask import Flask\nfrom bp import bp\ndef create():\n    app = Flask(__name__)\n    app.register_blueprint(bp, url_prefix='/v1')\n    app.register_blueprint(bp, url_prefix='/v2')\n    return app\n"},
-			[]string{"GET /v1/x 6", "GET /v2/x 6"}},
+			[]string{"GET /v2/x 6", "GET /v2/x route_mount_unresolved"}},
 		{"mounted twice on another name of the application", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "second = app\nsecond.register_blueprint(bp, url_prefix='/v1')\napp.register_blueprint(bp, url_prefix='/v2')\n"},
-			[]string{"GET /v1/x 6", "GET /v2/x 6"}},
+			[]string{"GET /v2/x 6", "GET /v2/x route_mount_unresolved"}},
+		{"mounted twice on an application that another one mounts", map[string]string{"routes.py": identityRouter, "main.py": "from fastapi import FastAPI\nfrom routes import router\napp = FastAPI()\nsub = FastAPI()\nsub.include_router(router, prefix='/a')\nsub.include_router(router, prefix='/b')\napp.mount('/v2', sub)\n"},
+			[]string{"GET /b/r/x 6", "GET /b/r/x route_mount_unresolved"}},
 		{"a mount that is read and one with options that are not read", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "opts = {}\napp.register_blueprint(bp, url_prefix='/v1')\napp.register_blueprint(bp, **opts)\n"},
-			[]string{"GET /v1/x 6", "GET /x 6", "GET /x route_mount_unresolved"}},
+			[]string{"GET /v1/x 6", "GET /v1/x route_mount_unresolved"}},
 		{"made with a prefix that is not text, mounted on two applications", map[string]string{"bp.py": identityOpen, "app.py": strings.ReplaceAll(twoApps, ", url_prefix='/v1'", "")},
-			[]string{"GET /x 6", "GET /x 6", "GET /x route_mount_unresolved", "GET /x route_mount_unresolved"}},
+			[]string{"GET /x 6", "GET /x route_mount_unresolved"}},
 		{"one application that mounts it twice at one path", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "app.register_blueprint(bp, url_prefix='/v1')\napp.register_blueprint(bp, url_prefix='/v1')\n"},
-			[]string{"GET /v1/x 6"}},
+			[]string{"GET /v1/x 6", "GET /v1/x route_mount_unresolved"}},
 		{"one application that mounts it twice at one path, once with options that are not read", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "opts = {}\napp.register_blueprint(bp)\napp.register_blueprint(bp, **opts)\n"},
 			[]string{"GET /x 6", "GET /x route_mount_unresolved"}},
 		{"a generated route mounted twice", map[string]string{"bp.py": identityGenerated, "app.py": identityFlask + "app.register_blueprint(bp, url_prefix='/v1')\napp.register_blueprint(bp, url_prefix='/v2')\n"},
@@ -199,98 +189,29 @@ func TestPythonRouterTwoMounts(t *testing.T) {
 				}
 				ids[e.ID] = true
 			}
-			// Each entry of a mount that is read is an instance of the object it is mounted on.
+			// Only the copy of a generated route is an instance of the object it is mounted on.
 			for _, e := range r.Entries {
-				// A name of a function has the place where the object is made behind it.
-				instance, _, _ := strings.Cut(e.InstanceID, "@")
-				if !gapKind(e.Gaps, "route_mount_unresolved") && !strings.HasSuffix(instance, ":app") && !strings.HasSuffix(instance, ":first") && !strings.HasSuffix(instance, ":second") {
-					t.Errorf("entry %s is an instance of %s", e.Name, e.InstanceID)
+				if generated := strings.HasSuffix(e.Name, "/g") && !gapKind(e.Gaps, "route_mount_unresolved"); generated != strings.HasSuffix(e.InstanceID, ":app") {
+					t.Errorf("entry %s is an instance of %q", e.Name, e.InstanceID)
 				}
 			}
 		})
 	}
 }
 
-// TestPythonMountOwner holds the one rule of review pass 3 for the copies of M.8: the object
-// that a mount is made on is read in the scope of the mount, and an application counts as
-// the outermost object only when no call that is not read has it together with a second
-// object that holds routes. Every other mount keeps the base's one entry with the gap.
-func TestPythonMountOwner(t *testing.T) {
-	const twice = "    app.register_blueprint(bp, url_prefix='/c')\n    app.register_blueprint(bp, url_prefix='/d')\n"
-	const fast = "from fastapi import FastAPI\nfrom routes import router\napp = FastAPI()\n"
-	const dispatcher = "from werkzeug.middleware.dispatcher import DispatcherMiddleware\n"
-	gap := []string{"GET /d/x 6", "GET /d/x route_mount_unresolved"}
-	copies := []string{"GET /c/x 6", "GET /d/x 6"}
-	top := strings.ReplaceAll(twice, "    ", "")
-	for _, tt := range []struct {
-		name  string
-		files map[string]string
-		want  []string
-	}{
-		// The scope of the mount.
-		{"on a parameter with the name of an application of the file", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "def attach(app):\n" + twice + "parent = Blueprint('p', __name__)\nattach(parent)\napp.register_blueprint(parent, url_prefix='/p')\n"}, gap},
-		{"on a parameter of a function around the function of the mount", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "def outer(app):\n    def attach():\n    " + strings.ReplaceAll(twice, "\n    ", "\n        ") + "\n    attach()\nouter(Blueprint('p', __name__))\n"}, gap},
-		{"on a parameter of a lambda", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "attach = lambda app: (app.register_blueprint(bp, url_prefix='/c'), app.register_blueprint(bp, url_prefix='/d'))\nattach(Blueprint('p', __name__))\n"}, gap},
-		{"on a local name made as a router, with the name of an application of the file", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "def build():\n    app = Blueprint('p', __name__)\n" + twice + "    return app\n"}, gap},
-		{"on a local name that is assigned twice", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "def build(other):\n    app = Flask(__name__)\n    app = other\n" + twice}, gap},
-		{"on a local name that a loop gives its value", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "def build(parents):\n    for app in parents:\n    " + strings.ReplaceAll(twice, "\n    ", "\n        ") + "\n"}, gap},
-		{"on a local name that a with statement gives its value", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "def build(make):\n    with make() as app:\n    " + strings.ReplaceAll(twice, "\n    ", "\n        ") + "\n"}, gap},
-		{"on a member of a parameter", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "class Site:\n    def build(self):\n" + strings.ReplaceAll(twice, "app.", "self.app.")}, gap},
-		{"on a member of a local name that is made as an application", map[string]string{"bp.py": identityBlueprint, "app.py": "from flask import Flask\nfrom bp import bp\ndef build():\n    app = Flask(__name__)\n" + strings.ReplaceAll(twice, "app.", "app.inner.")}, gap},
-		{"on a name of a class body, with the name of an application of the file", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "class Site:\n    app = Blueprint('p', __name__)\n" + twice}, gap},
-		{"on an application of the file, inside a function", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "def build():\n" + twice}, copies},
-		{"on an imported application, inside a function", map[string]string{"bp.py": identityBlueprint, "core.py": "from flask import Flask\napp = Flask(__name__)\n", "app.py": "from core import app\nfrom bp import bp\ndef build():\n" + twice}, copies},
-		// An application that a function makes is known where it is made.
-		{"on an application that the function makes", map[string]string{"bp.py": identityBlueprint, "app.py": "from flask import Flask\nfrom bp import bp\ndef create_app():\n    app = Flask(__name__)\n" + twice + "    return app\n"}, copies},
-		{"on an application that the function makes, beside an application of the file with that name", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "def create_app():\n    app = Flask(__name__)\n" + twice + "    return app\n"}, copies},
-		{"on an application that the function makes, by another local name", map[string]string{"bp.py": identityBlueprint, "app.py": "from flask import Flask\nfrom bp import bp\ndef create_app():\n    made = Flask(__name__)\n    app = made\n" + twice + "    return app\n"}, copies},
-		{"on an application of the function around the function of the mount", map[string]string{"bp.py": identityBlueprint, "app.py": "from flask import Flask\nfrom bp import bp\ndef create_app():\n    app = Flask(__name__)\n    def attach():\n    " + strings.ReplaceAll(twice, "\n    ", "\n        ") + "\n    attach()\n    return app\n"}, copies},
-		{"two functions that each make an application and mount it at one path", map[string]string{"bp.py": identityBlueprint, "app.py": "from flask import Flask\nfrom bp import bp\ndef one():\n    app = Flask(__name__)\n" + twice + "    return app\ndef two():\n    app = Flask(__name__)\n" + twice + "    return app\n"},
-			[]string{"GET /c/x 6", "GET /c/x 6", "GET /d/x 6", "GET /d/x 6"}},
-		// An application that a call which is not read has together with a second object
-		// that holds routes can be hung on it: its mounts keep the gap.
-		{"on two applications that a third one mounts", map[string]string{"routes.py": identityRouter, "main.py": fast + "v1 = FastAPI()\nv2 = FastAPI()\nv1.include_router(router)\nv2.include_router(router)\napp.mount('/v1', v1)\napp.mount('/v2', v2)\n"},
-			[]string{"GET /r/x 6", "GET /r/x route_mount_unresolved"}},
-		{"on an application and on one that it mounts", map[string]string{"routes.py": identityRouter, "main.py": fast + "sub = FastAPI()\nsub.include_router(router, prefix='/a')\napp.include_router(router, prefix='/b')\napp.mount('/v2', sub)\n"},
-			[]string{"GET /b/r/x 6", "GET /b/r/x route_mount_unresolved"}},
-		{"on an application that a call of a package gets with a table of applications", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + dispatcher + "admin = Flask(__name__)\nadmin.register_blueprint(bp, url_prefix='/c')\nadmin.register_blueprint(bp, url_prefix='/d')\napp.wsgi_app = DispatcherMiddleware(app.wsgi_app, {'/admin': admin})\n"}, gap},
-		{"on an application wrapped in a call inside the arguments", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "from fastapi import FastAPI\nfrom wrap import Wrapped\n" + top + "site = FastAPI()\nsite.mount('/old', Wrapped(app))\n"}, gap},
-		{"on an application that is the object the call is made on", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + top + "front = Flask(__name__)\napp.attach_to(front)\n"}, gap},
-		{"on an application handed over by another name", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + dispatcher + top + "front = Flask(__name__)\ninner = app\nboth = DispatcherMiddleware(front, {'/in': inner})\n"}, gap},
-		{"on an application handed over in another file", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + top, "wsgi.py": dispatcher + "from flask import Flask\nfrom app import app\nfront = Flask(__name__)\nboth = DispatcherMiddleware(front, {'/in': app})\n"}, gap},
-		{"on an application that a function makes and another call hangs below a path", map[string]string{"bp.py": identityBlueprint, "app.py": dispatcher + "from flask import Flask\nfrom bp import bp\ndef create_api():\n    app = Flask(__name__)\n" + twice + "    return app\nfront = Flask(__name__)\nboth = DispatcherMiddleware(front, {'/api': create_api()})\n"}, gap},
-		{"on an application that a function makes and a name for its result is handed over", map[string]string{"bp.py": identityBlueprint, "app.py": dispatcher + "from flask import Flask\nfrom bp import bp\ndef create_api():\n    app = Flask(__name__)\n" + twice + "    return app\nfront = Flask(__name__)\napi = create_api()\nboth = DispatcherMiddleware(front, {'/api': api})\n"}, gap},
-		{"on an application handed over inside the function that makes it", map[string]string{"bp.py": identityBlueprint, "app.py": dispatcher + "from flask import Flask\nfrom bp import bp\ndef create(front):\n    app = Flask(__name__)\n" + twice + "    admin = Flask(__name__)\n    return DispatcherMiddleware(app, {'/admin': admin})\n"}, gap},
-		{"on an application in a table that a name stands for", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + dispatcher + top + "front = Flask(__name__)\nmounts = {'/a': app}\nboth = DispatcherMiddleware(front, mounts)\n"}, gap},
-		{"on an application that a function returns beside another value", map[string]string{"bp.py": identityBlueprint, "app.py": dispatcher + "from flask import Flask\nfrom bp import bp\ndef create():\n    app = Flask(__name__)\n" + twice + "    return app, 1\nfront = Flask(__name__)\nboth = DispatcherMiddleware(front, create())\n"}, gap},
-		{"on an application handed over in a method of a class that has a name like it", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + dispatcher + top + "front = Flask(__name__)\nclass Site:\n    app = Blueprint('p', __name__)\n    def both(self):\n        return DispatcherMiddleware(front, {'/a': app})\n"}, gap},
-		// No method name says which object is hung on which: an object with routes of its own
-		// that is set up with the application counts too, and a function of the project.
-		{"on an application that an object with routes of its own is set up with", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "from flask_restx import Api\napi = Api()\n" + top + "api.init_app(app)\n"}, gap},
-		{"on an application that a function of the project gets with a router", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + top + "def reg(a, b):\n    a.register_blueprint(b)\nother = Blueprint('o', __name__)\nreg(app, other)\n"}, gap},
-		{"on a name that the function takes from the file with global", map[string]string{"bp.py": identityBlueprint, "app.py": "from flask import Flask\nfrom bp import bp\ndef create():\n    global app\n    app = Flask(__name__)\n" + twice}, gap},
-		// One object alone hangs the application on nothing of the project.
-		{"an application that a function makes and a file of its own runs", map[string]string{"bp.py": identityBlueprint, "app.py": "from flask import Flask\nfrom bp import bp\ndef create_app():\n    app: Flask = Flask(__name__)\n" + twice + "    app.config['X'] = 1\n    return app\n", "wsgi.py": "from app import create_app\napp = create_app()\napp.run()\n"}, copies},
-		{"an application that an object without routes of its own is made with", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "from flask_restx import Api\n" + top + "api = Api(app)\n"}, copies},
-		{"an application handed alone to calls of packages", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "import uvicorn\nfrom flask_cors import CORS\nfrom flask_migrate import Migrate\nfrom models import db\n" + top + "CORS(app)\nMigrate(app, db)\nuvicorn.run(app)\napp.run()\n"}, copies},
-		{"an application handed with an object that is not made as one that holds routes", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "from other import site, mount\n" + top + "mount(site, app)\n"}, copies},
-		{"a keyword that has the name of the application", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "from other import configure\n" + top + "front = Flask(__name__)\nconfigure(front, app='x')\n"}, copies},
-		{"an application that stands only inside a function in the arguments", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "from other import later\n" + top + "front = Flask(__name__)\nlater(front, lambda: app)\n"}, copies},
-		{"an application that a second application of the file never meets", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + top + "other = Flask(__name__)\nother.run()\napp.run()\n"}, copies},
-		{"the read mounts of the application itself", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + top + "extra = Blueprint('e', __name__)\napp.register_blueprint(extra, url_prefix='/e')\n"}, copies},
-	} {
-		t.Run(tt.name, func(t *testing.T) {
-			r := pythonReport(t, tt.files)
-			if got := identityEntries(t, r); !slices.Equal(got, tt.want) {
-				t.Fatalf("entries %q, want %q", got, tt.want)
-			}
-			ids := map[string]bool{}
-			for _, e := range r.Entries {
-				if ids[e.ID] {
-					t.Errorf("two entries with the ID %s", e.ID)
-				}
-				ids[e.ID] = true
-			}
-		})
+// TestPythonRouterTwoMountsTime holds that the mounts of a router are read in one pass over
+// the mount calls: a function that calls itself in what it returns adds no work (review
+// pass 4 measured minutes for it while the copies of M.8 followed the returns of functions).
+func TestPythonRouterTwoMountsTime(t *testing.T) {
+	ret := "    if e.kind == 1:\n        return Node(simplify(e.a), simplify(e.b))\n"
+	files := map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "app.register_blueprint(bp, url_prefix='/c')\napp.register_blueprint(bp, url_prefix='/d')\n",
+		"tree.py": "from nodes import Node\ndef simplify(e):\n" + strings.Repeat(ret, 6) + "    return e\ndef other(e):\n    return simplify(other(e)), simplify(other(e))\nprint(simplify(1), other(2))\n"}
+	start := time.Now()
+	got := identityEntries(t, pythonReport(t, files))
+	if want := []string{"GET /d/x 6", "GET /d/x route_mount_unresolved"}; !slices.Equal(got, want) {
+		t.Errorf("entries %q, want %q", got, want)
+	}
+	if took := time.Since(start); took > 5*time.Second {
+		t.Errorf("the scan took %s", took)
 	}
 }

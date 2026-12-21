@@ -2,6 +2,8 @@ package report
 
 import (
 	"bytes"
+	"fmt"
+	"html"
 	"regexp"
 	"strconv"
 	"strings"
@@ -212,5 +214,136 @@ func TestSharedFindingsColumn(t *testing.T) {
 		if strings.Count(roster, line) != 1 || (strings.Index(roster, line) < verify) != (id == "r00") {
 			t.Errorf("%s stands %d times, in the wrong list or none", id, strings.Count(roster, line))
 		}
+	}
+}
+
+var (
+	routeViewPattern  = regexp.MustCompile(`<a class="route-view" href="#([^"]+)" data-route-filter="(\d+)" data-filter-table="([a-z-]+)" data-filter-place="[^"]*" data-filter-detail="([^"]*)" data-filter-return="([^"]+)">View ([^<]+) ↓</a>`)
+	affectedByPattern = regexp.MustCompile(`data-entry-id="([^"]+)"[^>]* data-affected-by="([\d ]+)"`)
+)
+
+// TestRouteFilterMarkup is the route filter without its script (T11, T12):
+// "View N routes" on each card whose impact is known leads to the card's
+// Affected list, a stable anchor that holds every affected entry, and
+// browser entries are counted apart. Each entry row names the ranks of the
+// cards that affect it and nothing else of the roster, which is printed once
+// on the card; the two filter bars wait hidden above their tables.
+func TestRouteFilterMarkup(t *testing.T) {
+	page, p := renderPrepared(t, impactCases()[6].r) // two cards: lib/two.js (r11, b1), lib/one.js (r00; r01..r10 to verify)
+	h := p.Homes
+	views := routeViewPattern.FindAllStringSubmatch(page, -1)
+	var got []string
+	for _, v := range views {
+		got = append(got, v[2]+" "+v[3]+" "+v[6]+" · "+html.UnescapeString(v[4]))
+		rank, _ := strconv.Atoi(v[2])
+		it := &h.Repair[rank-1]
+		if v[1] != affectedAnchor(it.ID) || v[5] != cardAnchor(it.ID) || strings.Count(page, ` id="`+v[1]+`"`) != 1 {
+			t.Errorf("view %s leads to #%s, returns to #%s", v[0], v[1], v[5])
+		}
+	}
+	if want := "1 source-rows 1 route · SQL Injection · Vulnerable; 1 client-source-rows 1 browser entry · SQL Injection · Vulnerable; 2 source-rows 1 route · SQL Injection · Exposed"; strings.Join(got, "; ") != want {
+		t.Errorf("views %q", got)
+	}
+	affected := map[string]string{}
+	for _, m := range affectedByPattern.FindAllStringSubmatch(page, -1) {
+		affected[m[1]] = m[2]
+	}
+	if len(affected) != 3 || affected["r11"] != "1" || affected["b1"] != "1" || affected["r00"] != "2" {
+		t.Errorf("data-affected-by %v", affected)
+	}
+	for _, table := range []string{"source-rows", "client-source-rows"} {
+		bar := regexp.MustCompile(`<div class="route-filter" id="route-filter-` + table + `" data-filter-for="` + table + `" data-filter-unit="[a-z ]+" data-filter-heading="[a-z-]+" role="status" tabindex="-1" hidden>`).FindStringIndex(page)
+		head := strings.Index(page, `<div class="grid-head" data-sort-for="`+table+`"`)
+		if bar == nil || head < bar[1] || head-bar[1] > 600 {
+			t.Errorf("no hidden bar right above %s", table)
+		}
+	}
+	// No view without a known impact: the Review card of "review only".
+	if review, _ := renderPrepared(t, impactCases()[7].r); strings.Contains(review, `class="route-view"`) || strings.Contains(review, " data-affected-by=") {
+		t.Error("a card without impact has a route view")
+	}
+	// T12: a card of 2,000 callers prints each caller once, on the card;
+	// each entry row adds one short rank and no copy of the roster.
+	r := impactReport(2000)
+	for k := range 2000 {
+		impactRecord(r, fmt.Sprintf("r%02d", k), "lib/log.js", 3, "", "confirmed_data_exposure")
+	}
+	r.SharedCode = analysis.SharedCode(r)
+	big, bp := renderPrepared(t, r)
+	card := bp.Homes.Cards[0].ID
+	if n := strings.Count(big, ` data-affected-by="1"`); n != 2000 || strings.Count(big, "data-affected-by") != 2000 {
+		t.Errorf("%d rows name the card", n)
+	}
+	for _, id := range []string{"r00", "r777", "r1999"} {
+		if strings.Count(big, `<li id="`+callerAnchor(card, id)+`"`) != 1 || strings.Count(big, `<span class="signature">GET /`+id+`</span>`) != 1 {
+			t.Errorf("%s is not printed once on the card and once as its row", id)
+		}
+	}
+	if !strings.Contains(big, `>View 2000 routes ↓</a>`) || !strings.Contains(big, `data-filter-unit="routes"`) {
+		t.Error("the view of 2,000 routes")
+	}
+}
+
+// routeBar is a filter bar of the small document above the table "rows":
+// three rows are affected by the card of rank 3, the rest is not, and a
+// record of the Review row is a link target.
+const routeBar = `
+const barPart = (cls) => new El('span', { class: cls });
+const back = new El('a', { class: 'route-filter-return', 'data-review-link': '' });
+const clear = new El('button', { class: 'route-filter-clear' });
+const empty = new El('p', { class: 'route-filter-empty', hidden: '' });
+const bar = new El('div', { class: 'route-filter', id: 'route-filter-rows', 'data-filter-unit': 'routes', 'data-filter-heading': 'heading', hidden: '' },
+  [barPart('route-filter-place'), barPart('route-filter-detail'), barPart('route-filter-count'), back, clear, empty]);
+const heading = new El('h2', { id: 'heading' });
+let focused = '';
+heading.focus = () => { focused = 'heading'; };
+bar.focus = () => { focused = 'bar'; };
+const view = new El('a', { 'data-route-filter': '3', 'data-filter-table': 'rows', 'data-filter-place': 'log()', 'data-filter-detail': 'Sensitive Data Logging · Exposed', 'data-filter-return': 'review-card' });
+body.append(heading); body.append(bar); body.append(view);
+`
+
+const routeTable = `
+for (const id of ['exposed', 'safe', 'gone']) byId(body, id).setAttribute('data-affected-by', '1 3');
+byId(body, 'review').append(new El('article', { class: 'finding', id: 'review-x' }));
+let prevented = 0;
+const click = (target) => { for (const f of listeners.click) f({ target, preventDefault: () => { prevented++; } }); };
+const routeState = (label) => out.push(label + ' | ' + shown() + ' | ' + (bar.hidden ? 'bar hidden' : bar.querySelector('.route-filter-count').textContent
+  + ' · ' + bar.querySelector('.route-filter-place').textContent + ' · ' + bar.querySelector('.route-filter-detail').textContent + ' · back ' + back.href
+  + (empty.hidden ? '' : ' · No entry matches')) + ' | focus ' + focused);
+`
+
+// TestRouteFilterScript is the script half of the route filter (T11):
+// "View N routes" filters the table to the affected rows and focuses its
+// bar, which names the card and counts the rows shown, the rows linked and
+// all rows; the protected filter narrows inside the set in either order; a
+// sort keeps it; a link to a row outside the set clears it; Clear filter
+// shows every row again and moves focus to the table's heading. The other
+// table and the filter's own link target stay as they are.
+func TestRouteFilterScript(t *testing.T) {
+	got := runReportScript(t, sortTable+routeBar+routeTable+sortSource+`
+routeState('start');
+click(view); routeState('view');
+toggle(hide, true); routeState('hide protected');
+sortBy('vulnerable'); routeState('sorted');
+toggle(hide, false); toggle(hide, true); routeState('again');
+window.location.hash = '#review-x'; for (const f of listeners.hashchange) f(); routeState('link outside');
+click(view); toggle(show, false); for (const id of ['exposed']) byId(body, id).setAttribute('data-affected-by', '9'); toggle(hide, true); routeState('narrowed');
+for (const f of clear.listeners.click) f(); routeState('cleared');
+out.push('prevented ' + prevented);
+`)
+	want := []string{
+		"start | both exposed vulnerable poor review safe | bar hidden | focus ",
+		// gone is affected too and hidden: Not applicable is off by default.
+		"view | exposed safe | 2 of 7 routes · 3 linked · log() · Sensitive Data Logging · Exposed · back #review-card | focus bar",
+		"hide protected | exposed | 1 of 7 routes · 3 linked · log() · Sensitive Data Logging · Exposed · back #review-card | focus bar",
+		"sorted | exposed | 1 of 7 routes · 3 linked · log() · Sensitive Data Logging · Exposed · back #review-card | focus bar",
+		"again | exposed | 1 of 7 routes · 3 linked · log() · Sensitive Data Logging · Exposed · back #review-card | focus bar",
+		"link outside | both vulnerable exposed poor review | bar hidden | focus bar",
+		"narrowed |  | 0 of 7 routes · 2 linked · log() · Sensitive Data Logging · Exposed · back #review-card · No entry matches | focus bar",
+		"cleared | both vulnerable exposed poor review | bar hidden | focus heading",
+		"prevented 2",
+	}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("route filter:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }

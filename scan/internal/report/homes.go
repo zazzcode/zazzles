@@ -366,17 +366,17 @@ func (w *homeWords) itemProblems(it *analysis.RankedHome) []int {
 	return nil
 }
 
-// affectedWords counts entries with an adjective: "10 affected routes" when
-// every one is a route, else "3 affected entries".
+// affectedWords counts entries with an adjective, if any: "10 affected
+// routes" when every one is a route, else "3 affected entries".
 func (w *homeWords) affectedWords(ids []string, adjective string) string {
 	one, many := "entry", "entries"
 	if !slices.ContainsFunc(ids, func(id string) bool { return w.kinds[id] != "http" }) {
 		one, many = "route", "routes"
 	}
 	if len(ids) == 1 {
-		return "1 " + adjective + " " + one
+		many = one
 	}
-	return fmt.Sprintf("%d %s %s", len(ids), adjective, many)
+	return strings.Join(slices.DeleteFunc([]string{strconv.Itoa(len(ids)), adjective, many}, func(s string) bool { return s == "" }), " ")
 }
 
 // itemPlace names the place of a ranked item: the card's function and its
@@ -1447,6 +1447,8 @@ func (b *reviewBuilder) cards() []*htmlCard {
 			return cmp.Or(cmp.Compare(a.worst.Priority(), b.worst.Priority()), strings.Compare(a.Label, b.Label))
 		})
 		card.Lists = callerLists(card, w)
+		card.AffectedAnchor = affectedAnchor(c.ID)
+		card.Views, card.FilterDetail = w.routeViews(c, card.Repair)
 		for _, l := range card.Lists {
 			card.CallersMore += max(len(l.Callers)-cardCallerLimit, 0)
 		}
@@ -1478,6 +1480,46 @@ func callerLists(card *htmlCard, w *homeWords) []htmlCallerList {
 		return []htmlCallerList{affected}
 	}
 	return []htmlCallerList{affected, verify}
+}
+
+// htmlRouteView is a "View N routes" control of a card: the entries its
+// repair affects in one entry table (source-rows, or client-source-rows for
+// browser entries), counted apart.
+type htmlRouteView struct {
+	Table, Words string
+}
+
+// routeViews are the "View N routes" controls of a card with a known
+// impact, one for each entry table that holds affected entries, and the
+// words the filter bar says of it: the types of its problems at its top
+// priority and that priority's column.
+func (w *homeWords) routeViews(c *analysis.Card, it *analysis.RankedHome) ([]htmlRouteView, string) {
+	if it == nil || it.Impact == nil {
+		return nil, ""
+	}
+	var server, browser []string
+	for _, id := range it.Affected {
+		if w.kinds[id] == "browser" {
+			browser = append(browser, id)
+		} else {
+			server = append(server, id)
+		}
+	}
+	var views []htmlRouteView
+	if len(server) > 0 {
+		views = append(views, htmlRouteView{"source-rows", w.affectedWords(server, "")})
+	}
+	if len(browser) > 0 {
+		views = append(views, htmlRouteView{"client-source-rows", kindWords("browser", len(browser), false)})
+	}
+	var types []string
+	for _, p := range c.Problems {
+		pr := &w.h.Problems[p]
+		if l := typeLabel(pr.Type); scanmeaning.Affects(it.Worst, pr.Worst) && !slices.Contains(types, l) {
+			types = append(types, l)
+		}
+	}
+	return views, strings.Join(types, ", ") + " · " + it.Worst.Column()
 }
 
 // affectedAnchor is the anchor of a card's Affected list: "View N routes"
@@ -1616,6 +1658,12 @@ type htmlCard struct {
 	// lines each list hides until "Show more".
 	Lists       []htmlCallerList
 	CallersMore int
+	// AffectedAnchor is the anchor of the Affected list; Views lead there
+	// and, with the script, filter an entry table to the affected entries,
+	// which the bar names with FilterDetail.
+	AffectedAnchor string
+	Views          []htmlRouteView
+	FilterDetail   string
 	// Repair is the card's repair rank and impact, and RankLabel its rank
 	// label (homeWords.rankLabel).
 	Repair    *analysis.RankedHome

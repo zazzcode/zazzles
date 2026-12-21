@@ -7,6 +7,7 @@ import (
 	"html/template"
 	"io"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/zazzcode/zazzles/internal/scanmeaning"
@@ -33,6 +34,9 @@ var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
 	"join":               strings.Join,
 	"savedTextHead":      func() string { return savedTextHead },
 	"savedTextNote":      func() string { return savedTextNote },
+	"filterBar": func(table, unit, heading string) map[string]string {
+		return map[string]string{"Table": table, "Unit": unit, "Heading": heading}
+	},
 }).Parse(htmlSource))
 
 type htmlItem struct {
@@ -82,6 +86,9 @@ type htmlRow struct {
 	// (homeWords.rankLabel).
 	Repair    *analysis.RankedHome
 	RankLabel string
+	// AffectedBy lists the repair ranks of the cards whose repair affects
+	// the entry, for the route filter.
+	AffectedBy string
 }
 
 // outcomeCount is one of the six counts of a row or of the whole report: its
@@ -166,7 +173,10 @@ type htmlView struct {
 	Figures             htmlFigures
 	// Start is the Start here panel: the first repairs in rank order
 	// (analysis.Homes.Repair) and the findings of every other item.
-	Start         *htmlStart
+	Start *htmlStart
+	// ServerUnit names the rows of the server table in the route filter:
+	// "routes" when each is a route, else "entries".
+	ServerUnit    string
 	NotApplicable int
 	// HasNotApplicable is true when any record is Not applicable, so the page
 	// offers the filter that shows them.
@@ -218,7 +228,19 @@ func HTMLPrepared(w io.Writer, p *Prepared, run *analysis.RunManifest) error {
 		v.Shared.Facts = buildSharedFacts(r, h)
 	}
 	v.SensitiveFields = sensitiveFieldLines(r.SensitiveFields)
+	// Each entry row names the ranks of the cards whose repair affects it:
+	// the route filter of "View N routes" reads them. Together they are as
+	// long as the impacts, which the caller lists already print.
+	affectedBy := map[string][]string{}
+	for _, it := range h.Repair {
+		if it.Kind == scanmeaning.HomeCard {
+			for _, id := range it.Affected {
+				affectedBy[id] = append(affectedBy[id], strconv.Itoa(it.Rank))
+			}
+		}
+	}
 	for _, row := range v.Rows {
+		row.AffectedBy = strings.Join(affectedBy[row.ID], " ")
 		attach(row.Items)
 		row.Repair = h.RankOf(scanmeaning.HomeRoute, row.ID)
 		row.RankLabel = review.words.rankLabel(row.Repair)
@@ -270,6 +292,12 @@ func HTMLPrepared(w io.Writer, p *Prepared, run *analysis.RunManifest) error {
 		}
 	}
 	v.Rows = serverRows
+	v.ServerUnit = "routes"
+	for _, row := range serverRows {
+		if row.SourceType != "HTTP route" {
+			v.ServerUnit = "entries"
+		}
+	}
 	v.Figures = figuresOf(t)
 	v.Figures.Entries, v.Figures.Server, v.Figures.Browser = v.EntryCount, len(serverRows), len(v.ClientRows)
 	v.Start = review.Start

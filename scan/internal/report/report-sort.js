@@ -9,6 +9,12 @@
   // gap, a problem shown elsewhere, a link to settings, or a result the
   // filters show.
   const recordWords = (n) => (n === 1 ? '1 record' : `${n} records`);
+  // The route filter: "View N routes" on a card limits one entry table to
+  // the entries whose affected-by list holds the card's rank. It is one more
+  // condition of the same pass, so the two filters never undo each other.
+  let route = null;
+  const routeHides = (row) => route !== null && row.parentElement?.id === route.table
+    && !(row.dataset.affectedBy ?? '').split(' ').includes(route.rank);
   const applyFilters = () => {
     const hideProtected = protectedFilter.checked;
     const showNotApplicable = applicabilityFilter?.checked ?? false;
@@ -46,10 +52,11 @@
       const hasFilterableResults = Number(protectedCount) > 0 || Number(notApplicable) > 0;
       const showsOptionalResults = (!hideProtected && Number(protectedCount) > 0)
         || (showNotApplicable && Number(notApplicable) > 0);
-      row.hidden = hasFilterableResults && !showsOptionalResults
+      row.hidden = routeHides(row) || (hasFilterableResults && !showsOptionalResults
         && [vulnerable, exposed, poorPractice, review, gaps, elsewhere].every((count) => Number(count) === 0)
-        && !row.querySelector('.setting-links, .page-note');
+        && !row.querySelector('.setting-links, .page-note'));
     }
+    if (route) showRoute();
     const hidden = [];
     if (hideProtected) hidden.push('Protected');
     if (applicabilityFilter && !showNotApplicable) hidden.push('Not applicable');
@@ -57,6 +64,46 @@
     filterStatus.textContent = `Showing ${shown} of ${total} displayed groups.`
       + (hidden.length ? ` ${focusNote}${hidden.join(' and ')} results are hidden. Whole-report totals include hidden results.` : '');
   };
+  // The bar above the filtered table names the card, its problems, how many
+  // of the table's rows show and how many the card affects.
+  const showRoute = () => {
+    const rows = document.getElementById(route.table)?.querySelectorAll(':scope > [data-filter-row]') ?? [];
+    const linked = Array.from(rows).filter((row) => !routeHides(row));
+    const shown = linked.filter((row) => !row.hidden).length;
+    const unit = route.bar.dataset.filterUnit;
+    route.bar.querySelector('.route-filter-place').textContent = route.place;
+    route.bar.querySelector('.route-filter-detail').textContent = route.detail;
+    route.bar.querySelector('.route-filter-count').textContent = `${shown} of ${rows.length} ${unit}` + (shown === linked.length ? '' : ` · ${linked.length} linked`);
+    route.bar.querySelector('.route-filter-return').href = `#${route.back}`;
+    route.bar.querySelector('.route-filter-empty').hidden = shown > 0;
+  };
+  const setRoute = (next) => {
+    if (route) route.bar.hidden = true;
+    route = next;
+    if (route) route.bar.hidden = false;
+    applyFilters();
+  };
+  for (const bar of document.querySelectorAll('.route-filter')) {
+    bar.querySelector('.route-filter-clear')?.addEventListener('click', () => {
+      const heading = route && document.getElementById(route.bar.dataset.filterHeading);
+      setRoute(null);
+      if (heading) {
+        heading.tabIndex = -1;
+        heading.focus({ preventScroll: true });
+      }
+    });
+  }
+  document.addEventListener('click', (event) => {
+    const view = event.target.closest?.('a[data-route-filter]');
+    if (!view) return;
+    const bar = document.getElementById(`route-filter-${view.dataset.filterTable}`);
+    if (!bar) return;
+    event.preventDefault();
+    const { routeFilter: rank, filterTable: table, filterPlace: place, filterDetail: detail, filterReturn: back } = view.dataset;
+    setRoute({ rank, table, place, detail, back, bar });
+    bar.focus({ preventScroll: true });
+    bar.scrollIntoView({ block: 'start' });
+  });
   for (const filter of [protectedFilter, applicabilityFilter]) {
     if (!filter) continue;
     filter.disabled = false;
@@ -82,6 +129,7 @@
     if (item?.hidden && item.dataset.recordType === 'protection') protectedFilter.checked = false;
     if (item?.hidden && item.dataset.recordStatus === 'not_applicable' && applicabilityFilter) applicabilityFilter.checked = true;
     const row = target.closest('[data-filter-row]');
+    if (row && routeHides(row)) setRoute(null);
     if (item?.hidden || holder) applyFilters();
     for (let node = target; node; node = node.parentElement) {
       if (node.hidden) node.hidden = false;

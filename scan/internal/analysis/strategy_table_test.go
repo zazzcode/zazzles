@@ -70,8 +70,8 @@ func TestStrategyBasisFitsTheTable(t *testing.T) {
 			}
 		}
 	}
-	if choices != 27 {
-		t.Errorf("%d saved choices, want 27", choices)
+	if choices != 28 {
+		t.Errorf("%d saved choices, want 28", choices)
 	}
 }
 

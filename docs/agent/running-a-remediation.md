@@ -227,6 +227,10 @@ storage. Examine inputs for secrets before retention. `retain` copies a
 sanitized file into this directory under its SHA-256 and prints the digest
 as a JSON string. Use the same directory throughout the run.
 
+Keep the run directory and `artifacts` in a local folder or in a shared folder that only your team
+can open. Do not store them in a repository, and never in a public one: they name known
+vulnerabilities that are not fixed yet and where they are.
+
 ```sh
 artifacts="$work/artifacts"
 mkdir -m 700 "$artifacts"

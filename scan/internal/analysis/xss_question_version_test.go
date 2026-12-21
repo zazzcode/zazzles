@@ -3,6 +3,7 @@ package analysis_test
 import (
 	"bytes"
 	"encoding/json"
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/report"
 	"reflect"
@@ -31,6 +32,9 @@ func TestXSSEarlierQuestionVersion(t *testing.T) {
 		t.Fatalf("an earlier question version confirmed the record: %+v", saved.Findings)
 	}
 	report.SARIF(&saved)
+	// The report is prepared as one of this run: the one derived key is the
+	// answer of its check (350 C2). Nothing else of the assessment changes.
+	a.ProtectionAnswer, _ = scanmeaning.ProtectionAnswer(a.Status, a.Protection, analysis.OutcomeOf(saved.Findings[0]))
 	if !reflect.DeepEqual(a, saved.Uses[0].Assessment) || saved.Uses[0].Components != nil || saved.Uses[0].Assessment.RequestDigest != "" {
 		t.Fatal("answer of an earlier question version rewritten")
 	}

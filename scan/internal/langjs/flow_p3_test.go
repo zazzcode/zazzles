@@ -215,7 +215,7 @@ func TestP3KeyedStoreSsrf(t *testing.T) {
 // written by one route and read by key in another. The read is stored data of
 // unresolved origin in every family. Its render and its raw SQL use both stay
 // visible (never dropped) with a storage_origin_unresolved blocker, so neither
-// can be Confirmed from the store value, and the request key never becomes their source.
+// can be a Confirmed vulnerability from the store value, and the request key never becomes their source.
 // A request value beside the store read keeps its own request dependency.
 func TestP3KeyedStoreSecondOrder(t *testing.T) {
 	root := t.TempDir()

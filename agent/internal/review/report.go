@@ -45,12 +45,9 @@ var waitingCats = []string{catQuestion, catGaveUp, catLost}
 // comes last, as it was written.
 var statusOrder = scanmeaning.FinalStatuses()
 
-// statusWords are the scanner statuses in plain words.
-var statusWords = map[string]string{
-	"confirmed_vulnerability": "confirmed vulnerability", "confirmed_data_exposure": "confirmed data exposure", "poor_practice": "poor practice", "needs_review": "needs review",
-	"needs_evidence": "inconclusive", "supported_potential": "potential vulnerability", "protected_for_claim": "protected",
-	"not_applicable": "not applicable",
-}
+// reviewWords are the three statuses of Review in their own words, which say
+// why a person must look. Every other status reads as its outcome.
+var reviewWords = map[string]string{"needs_review": "needs review", "needs_evidence": "inconclusive", "supported_potential": "potential vulnerability"}
 
 // selected is one row of the report: a log item, or a scan result that is not
 // one yet. Its location, work ID, status and build all come from p.
@@ -219,9 +216,15 @@ func title(e entry) string {
 	return plain(strings.ToUpper(words[:1]) + words[1:])
 }
 
+// statusText names a scanner status in plain words. A status outside the
+// list is printed as it was written.
 func statusText(status string) string {
-	if w, ok := statusWords[status]; ok {
-		return w
+	o, _, ok := scanmeaning.FinalStatus(status)
+	switch words, review := reviewWords[status]; {
+	case review:
+		return words
+	case ok:
+		return strings.ToLower(o.Words())
 	}
 	return plain(status)
 }

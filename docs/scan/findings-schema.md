@@ -171,12 +171,20 @@ with exactly these six members:
 | `primary` | Strategy ID, lowercase words joined by hyphens and at most 64 characters, or null. |
 | `also` | Up to two other strategy IDs that also fit, in order. Never the primary or a repeat. |
 | `established` | True for `confirmed_vulnerability`, `confirmed_data_exposure` and `poor_practice`. Otherwise the strategy is the pattern to check. |
-| `basis` | `answer`, `fact` (a scanner code), `kind` (the kind's default) or `practice_rule` (a scanner rule, not an answer, established the `poor_practice` or `confirmed_data_exposure` status). Null without a primary. |
-| `matched` | The saved answers the choice named, with their values. Each equals the use's saved answer. Empty for `fact` and `kind`. |
+| `basis` | `answer`, `fact` (a scanner code), `kind` (the kind's default) or `practice_rule` (a scanner rule, not an answer, established the `poor_practice` or `confirmed_data_exposure` status). It is the basis exactly when the status asks for a repair and the assessment did not set it; readers refuse a report that names it otherwise or names another basis there. Without a practice rule it is `answer` when the first matching selector of the kind names an answer, `fact` when it names only a code, and `kind` when none matches. Null without a primary. |
+| `matched` | The saved answers of a completed assessment that the first matching selector names, with their values, also under `practice_rule`. Empty when that selector names only a code or none matches. |
 | `reason` | Null with a primary. Otherwise `no_repair_for_status` for `protected_for_claim` and `not_applicable`, or `no_strategy_for_kind` for an observation kind. |
 
-Readers accept a well-formed ID they do not know, so a report from a later
-build stays readable, and reject a strategy that breaks these rules.
+Readers accept a well-formed ID that their selector table does not name, so a
+report from a build with a new strategy stays readable, and reject a strategy
+that breaks these rules. Both readers select again from the use's kind, its
+answers and its codes, with the same selector table as the scanner. They
+refuse a `basis` or `matched` that the table does not select, a primary for a
+kind without a strategy, and `no_strategy_for_kind` for a kind that has one.
+A strategy that the table names must be the one it selects for the record:
+the primary as `primary`, another as one of `also`. A report that another
+selector table wrote is refused where the two differ. Each reader says so and
+asks for a new scan.
 
 <a id="settings"></a>
 
@@ -357,20 +365,28 @@ An assessment outcome of `needs_evidence` can present as Review or as a
 source-backed `poor_practice`. Deterministic practice needs recorded support,
 such as an interpolated query construction, a credential-bearing logging
 surface, an ineffective rendering control or client-controlled upload type.
-Confirmed and supported-potential results require a matching completed
+Confirmed vulnerability and supported-potential results require a matching completed
 assessment. Confirmation also requires no assessment blockers. A completed,
 unblocked confirmation retains that status or becomes
-`confirmed_data_exposure`. Not Applicable requires a
+`confirmed_data_exposure`. Not applicable requires a
 recorded basis, such as a stored-document-only operation.
 
-`confirmed_data_exposure` is a final status for a confirmed disclosure of
-sensitive data. This build reads it and does not write it yet. Its
+`confirmed_data_exposure` is a final status for an established disclosure of
+sensitive data ([when a result is Exposed](interpreting-results.md#confirmed-data-exposure)).
+The scanner writes it where a logging, information exposure or credential
+response record would otherwise be `confirmed_vulnerability`, and where a
+scanner rule proves that a credential of the request reaches a log. Its
 `record_type` is `finding`. It requires what one of the other two repair
 statuses requires: a completed, unblocked `confirmed_vulnerability` or
 `poor_practice` assessment, or the recorded support of a deterministic
 practice. The readers do not decide which claim is a disclosure. An
 assessment never has this value: `finding_status` keeps its own seven words,
-also for a path group, and the readers refuse it there.
+also for a path group, and the readers refuse it there. Below
+[a function that the project does not call](#a-function-that-the-project-does-not-call),
+an exposure that its assessment established needs one answer about the origin
+of its values, `outside`, `operator` or `project_code_only`, as
+`confirmed_vulnerability` does. One that a scanner rule established was not
+asked and needs none.
 
 A judged Protected result requires a completed `protected_for_claim`
 outcome with effective `protection` of `sufficient` (or `protected` for
@@ -384,6 +400,18 @@ the resolved rendering context. An unrun assessment can accompany
 source-established protection from encoding, sanitization, or supported
 non-content logging. An explicit missing-input blocker can explain a
 `needs_evidence` presentation.
+
+`assessment.protection_answer` is the
+[check answer](glossary.md) of the record: `protects`, `does_not_protect`
+or `not_judged`. The scanner derives it once from the assessment status,
+the raw `protection` word and the record's final status, and saves it with
+every assessment of a new report. It changes no status. The key is optional
+until the next schema step: a report without it is read the same way. When
+present it must equal the answer that both readers derive, and `null` or an
+empty string is refused; a report where it differs asks for a new scan.
+In SARIF, the `scan.assessment` property of each result is a copy of the
+saved assessment of the result's record, so it carries the same key with the
+same word when the report saves it.
 
 `assessment.deduplicated_from` identifies a direct origin by Use ID. Both
 assessments must be completed with matching request digest, use kind, question
@@ -695,7 +723,7 @@ The entry claims no path and no method. `entries[].function` describes the entry
 
 - The entry and its records carry the gap `function_origin_unread`, so none of them is Protected.
 - A judged record has one more item in `assessment.resolutions`, with the question `resolve_function_origin`: who can set the values that the
-  dangerous call receives. `outside` keeps the status of the weakness. `operator` and `project_code_only` give Not Applicable with the reason, when the weakness needs a value from outside
+  dangerous call receives. `outside` keeps the status of the weakness. `operator` and `project_code_only` give Not applicable with the reason, when the weakness needs a value from outside
   (an injection, for example) and the request showed the values; the reason of the weakness follows the closing sentence. For another weakness, such as an exposed page or a password hash, they keep its status as `outside` does.
   `cannot_tell` and a missing answer give Review. A poor practice that the scanner itself established stays. The answer cites no evidence, so `verified` is false.
 - `probability` is the one that the provider reported for the answer, and `outside_probability`, with `operator` and `project_code_only`, the one for `outside`. Below 0.50 the answer is saved as

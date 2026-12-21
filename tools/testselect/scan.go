@@ -8,6 +8,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -43,38 +44,256 @@ var readOverrides = []readOverride{
 // those that leave the package directory and exist, and the tests that call
 // skipUnderRace. A path built partly at run time keeps its literal prefix, widened to
 // the nearest directory that exists, so an unknown suffix selects more, not less.
+// It also traces each read to the tests that reach it (see traceReads).
 func scanTests(root string, p *pkg, files []string) error {
-	reads := map[string]bool{}
+	var found []literalRead
+	mentions := map[string]map[string]bool{} // top-level name -> names its declarations mention
+	assigns := map[string][]string{}         // top-level name -> names its declarations assign to
+	receivers := map[string][]string{}       // method name -> the types that declare it
+	tests := map[string]bool{}
 	fset := token.NewFileSet()
 	for _, name := range files {
 		file, err := parser.ParseFile(fset, filepath.Join(root, filepath.FromSlash(p.Dir), name), nil, parser.SkipObjectResolution)
 		if err != nil {
 			return fmt.Errorf("parse %s: %w", path.Join(p.Dir, name), err)
 		}
-	literals:
-		for _, lit := range pathLiterals(file) {
-			if !lit.partial {
-				for _, o := range readOverrides {
-					if o.pkgDir == p.Dir && o.literal == lit.value && (!lit.joined || o.allowJoin) {
-						for _, r := range o.reads {
-							reads[r] = true
-						}
-						continue literals
+		for _, decl := range file.Decls {
+			names := declNames(decl)
+			for _, n := range names {
+				if mentions[n] == nil {
+					mentions[n] = map[string]bool{}
+				}
+				ast.Inspect(decl, func(node ast.Node) bool {
+					if id, ok := node.(*ast.Ident); ok {
+						mentions[n][id.Name] = true
 					}
+					return true
+				})
+				assigns[n] = append(assigns[n], assigned(decl)...)
+			}
+			if fn, ok := decl.(*ast.FuncDecl); ok {
+				if typ := receiverType(fn); typ != "" {
+					receivers[fn.Name.Name] = append(receivers[fn.Name.Name], typ)
+				} else if fn.Recv == nil && runnable(fn.Name.Name) {
+					tests[fn.Name.Name] = true
 				}
 			}
-			if r, ok := resolveRead(root, p.Dir, lit); ok {
-				reads[r] = true
+		literals:
+			for _, lit := range pathLiterals(decl) {
+				if !lit.partial {
+					for _, o := range readOverrides {
+						if o.pkgDir == p.Dir && o.literal == lit.value && (!lit.joined || o.allowJoin) {
+							for _, r := range o.reads {
+								found = append(found, literalRead{r, names})
+							}
+							continue literals
+						}
+					}
+				}
+				if r, ok := resolveRead(root, p.Dir, lit); ok {
+					found = append(found, literalRead{r, names})
+				}
 			}
 		}
 		raceSkips(file, p)
 	}
-	for r := range reads {
+	p.ReadTests = traceReads(found, mentions, assigns, receivers, tests)
+	for r := range p.ReadTests {
 		p.Reads = append(p.Reads, r)
 	}
+	for t := range tests {
+		p.Tests = append(p.Tests, t)
+	}
 	sort.Strings(p.Reads)
+	sort.Strings(p.Tests)
 	sort.Strings(p.RaceSkipped)
 	return nil
+}
+
+// literalRead is one path literal's read and the top-level names whose declaration
+// holds it; names is empty when nothing can refer to that declaration (init).
+type literalRead struct {
+	read  string
+	names []string
+}
+
+// declNames returns the names a declaration defines: a function or method name, or
+// a type, variable or constant name. Every init function is named init, which no
+// test can mention. Imports define none. Methods are named without their type, so
+// every method of that name counts as mentioned: more tests, never fewer.
+// traceReads also counts a method as mentioned wherever its receiver type is.
+func declNames(decl ast.Decl) []string {
+	var names []string
+	switch d := decl.(type) {
+	case *ast.FuncDecl:
+		names = append(names, d.Name.Name)
+	case *ast.GenDecl:
+		for _, spec := range d.Specs {
+			switch s := spec.(type) {
+			case *ast.ValueSpec:
+				for _, id := range s.Names {
+					names = append(names, id.Name)
+				}
+			case *ast.TypeSpec:
+				names = append(names, s.Name.Name)
+			}
+		}
+	}
+	return names
+}
+
+// receiverType returns the name of the type a method is declared on, without its
+// pointer or type arguments, and "" for a function.
+func receiverType(fn *ast.FuncDecl) string {
+	if fn.Recv == nil || len(fn.Recv.List) != 1 {
+		return ""
+	}
+	x := fn.Recv.List[0].Type
+	for {
+		switch e := x.(type) {
+		case *ast.Ident:
+			return e.Name
+		case *ast.StarExpr:
+			x = e.X
+		case *ast.ParenExpr:
+			x = e.X
+		case *ast.IndexExpr:
+			x = e.X
+		case *ast.IndexListExpr:
+			x = e.X
+		default:
+			return ""
+		}
+	}
+}
+
+// runnable reports whether go test -run can select a top-level function: a test, an
+// example or a fuzz target. TestMain is not one: it runs around every test.
+func runnable(name string) bool {
+	if name == "TestMain" {
+		return false
+	}
+	if rest, ok := strings.CutPrefix(name, "Fuzz"); ok {
+		return rest == "" || !(rest[0] >= 'a' && rest[0] <= 'z')
+	}
+	return isTestName(name) || strings.HasPrefix(name, "Example")
+}
+
+// assigned returns the names a declaration's code assigns to with =, op= or ++:
+// the variable at the root of each left-hand side. A function that stores what it
+// read in a package variable passes the read to every test that mentions it.
+func assigned(decl ast.Decl) []string {
+	var names []string
+	root := func(x ast.Expr) {
+		for {
+			switch e := x.(type) {
+			case *ast.Ident:
+				if e.Name != "_" {
+					names = append(names, e.Name)
+				}
+				return
+			case *ast.IndexExpr:
+				x = e.X
+			case *ast.IndexListExpr:
+				x = e.X
+			case *ast.SelectorExpr:
+				x = e.X
+			case *ast.StarExpr:
+				x = e.X
+			case *ast.ParenExpr:
+				x = e.X
+			default:
+				return
+			}
+		}
+	}
+	ast.Inspect(decl, func(n ast.Node) bool {
+		switch s := n.(type) {
+		case *ast.AssignStmt:
+			if s.Tok != token.DEFINE {
+				for _, x := range s.Lhs {
+					root(x)
+				}
+			}
+		case *ast.IncDecStmt:
+			root(s.X)
+		}
+		return true
+	})
+	return names
+}
+
+// traceReads maps each read to the tests whose declarations mention, directly or
+// through other test-file declarations, the declaration that holds a literal naming
+// it. A declaration that assigns to a variable passes the read on to the tests that
+// mention the variable. Names are matched as identifiers, so a local variable that
+// shares a helper's name only adds tests. A method also counts as mentioned by
+// whoever mentions its receiver type: a value of that type can reach the method
+// with no mention of its name, through an interface another package calls
+// (fmt.Stringer, http.Handler) or by reflection, as a suite runner does. A read
+// maps to nil, the whole package, when one of its literals sits where every test
+// depends on it or no test reaches it: in init, a blank variable, a declaration
+// TestMain reaches, or code only benchmarks reach.
+//
+// The trace covers only literals in the package's own test files. It cannot see a
+// path a test takes from a file's content, a read made by code outside these files
+// or a path built from runtime.Caller or os.Getwd. So choose narrows a package
+// only for the reads reviewedNarrowing lists.
+func traceReads(found []literalRead, mentions map[string]map[string]bool, assigns, receivers map[string][]string, tests map[string]bool) map[string][]string {
+	mentionedBy := map[string][]string{}
+	for n, ms := range mentions {
+		for m := range ms {
+			mentionedBy[m] = append(mentionedBy[m], n)
+		}
+	}
+	readers := map[string]map[string]bool{}
+	whole := map[string]bool{}
+	for _, f := range found {
+		if readers[f.read] == nil {
+			readers[f.read] = map[string]bool{}
+		}
+		reached := map[string]bool{}
+		queue := slices.Clone(f.names)
+		for _, n := range queue {
+			reached[n] = true
+		}
+		some := false
+		for len(queue) > 0 {
+			n := queue[0]
+			queue = queue[1:]
+			if n == "TestMain" || n == "init" || n == "_" {
+				whole[f.read] = true
+			}
+			if tests[n] {
+				readers[f.read][n] = true
+				some = true
+			}
+			users := append(slices.Clone(mentionedBy[n]), assigns[n]...)
+			for _, typ := range receivers[n] {
+				users = append(users, mentionedBy[typ]...)
+			}
+			for _, next := range users {
+				if _, declared := mentions[next]; declared && !reached[next] {
+					reached[next] = true
+					queue = append(queue, next)
+				}
+			}
+		}
+		if !some {
+			whole[f.read] = true
+		}
+	}
+	out := map[string][]string{}
+	for r, set := range readers {
+		out[r] = nil
+		if !whole[r] {
+			for t := range set {
+				out[r] = append(out[r], t)
+			}
+			sort.Strings(out[r])
+		}
+	}
+	return out
 }
 
 type pathLiteral struct {
@@ -86,10 +305,10 @@ type pathLiteral struct {
 // pathLiterals returns the string literals that may name a path relative to the test's
 // directory. A filepath.Join or path.Join call contributes its leading literal
 // arguments joined together; a literal on the left of + is a prefix.
-func pathLiterals(file *ast.File) []pathLiteral {
+func pathLiterals(node ast.Node) []pathLiteral {
 	var out []pathLiteral
 	used := map[*ast.BasicLit]bool{}
-	ast.Inspect(file, func(n ast.Node) bool {
+	ast.Inspect(node, func(n ast.Node) bool {
 		switch n := n.(type) {
 		case *ast.CallExpr:
 			sel, ok := n.Fun.(*ast.SelectorExpr)

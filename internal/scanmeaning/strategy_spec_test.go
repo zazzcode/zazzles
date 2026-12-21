@@ -1,4 +1,4 @@
-package analysispacks
+package scanmeaning
 
 import (
 	"fmt"
@@ -7,13 +7,11 @@ import (
 	"sort"
 	"strings"
 	"testing"
-
-	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
 // specRow is one row of the selector table of the strategy-index
 // specification, section 4.2, copied by hand. It must not be derived from
-// the Go catalog: a wrong catalog row has to fail against it.
+// the Go table: a wrong table row has to fail against it.
 type specRow struct {
 	kind     string
 	order    int
@@ -81,7 +79,7 @@ func (r specRow) String() string {
 	return fmt.Sprintf("%s %d [%s|absent %s|code %s] -> %s", r.kind, r.order, r.answers, r.absent, r.code, r.strategy)
 }
 
-func rowOf(s Selector) specRow {
+func rowOf(s StrategySelector) specRow {
 	r := specRow{kind: s.Kind, order: s.Order, absent: strings.Join(s.Absent, ","), code: s.Code, strategy: s.Strategy}
 	for _, q := range slices.Sorted(maps.Keys(s.Answers)) {
 		r.answers = q + "=" + strings.Join(s.Answers[q], "|")
@@ -89,17 +87,18 @@ func rowOf(s Selector) specRow {
 	return r
 }
 
-// specInput is an input that meets a row's condition and nothing else.
-func specInput(r specRow) StrategyInput {
-	in := StrategyInput{Kind: r.kind, Status: "confirmed_vulnerability", Answers: map[string]string{}}
+// specInput is the answers and codes that meet a row's condition and nothing
+// else.
+func specInput(r specRow) (answers map[string]string, codes []string) {
+	answers = map[string]string{}
 	if q, values, ok := strings.Cut(r.answers, "="); ok {
 		parts := strings.Split(values, "|")
-		in.Answers[q] = parts[len(parts)-1]
+		answers[q] = parts[len(parts)-1]
 	}
 	if r.code != "" {
-		in.Codes = []string{r.code}
+		codes = []string{r.code}
 	}
-	return in
+	return answers, codes
 }
 
 // specMismatches compares the live selector table and selection with the
@@ -126,22 +125,23 @@ func specMismatches() []string {
 		out = append(out, fmt.Sprintf("%d rows, the specification has %d", len(selectors), len(specRows)))
 	}
 	for i, r := range specRows {
-		c := SelectStrategy(specInput(r))
+		answers, codes := specInput(r)
+		c, ok := SelectStrategy(r.kind, answers, codes)
 		earlier := slices.ContainsFunc(specRows[:i], func(e specRow) bool {
 			return e.kind == r.kind && e.answers == r.answers && e.absent == r.absent && e.code == r.code
 		})
 		switch {
-		case c.Primary == nil:
+		case !ok:
 			out = append(out, "no strategy for "+r.String())
 		case earlier && !slices.Contains(c.Also, r.strategy):
 			out = append(out, "not listed in also: "+r.String())
-		case !earlier && *c.Primary != r.strategy:
-			out = append(out, "selected "+*c.Primary+" for "+r.String())
+		case !earlier && c.Primary != r.strategy:
+			out = append(out, "selected "+c.Primary+" for "+r.String())
 		}
 	}
 	for kind, id := range specDefaults {
-		c := SelectStrategy(StrategyInput{Kind: kind, Status: "needs_review"})
-		if c.Primary == nil || *c.Primary != id || *c.Basis != analysis.StrategyBasisKind {
+		c, ok := SelectStrategy(kind, nil, nil)
+		if !ok || c.Primary != id || c.Basis != StrategyBasisKind || KindDefaultStrategy(kind) != id {
 			out = append(out, "kind default of "+kind+" is not "+id)
 		}
 	}
@@ -170,8 +170,10 @@ func TestSelectorOverlayFails(t *testing.T) {
 	original := selectors
 	t.Cleanup(func() { selectors = original })
 	ids := []string{}
-	for _, s := range Strategies() {
-		ids = append(ids, s.ID)
+	for _, r := range specRows {
+		if !slices.Contains(ids, r.strategy) {
+			ids = append(ids, r.strategy)
+		}
 	}
 	done := map[string]bool{}
 	for i, s := range original {
@@ -181,16 +183,16 @@ func TestSelectorOverlayFails(t *testing.T) {
 		done[s.Kind] = true
 		for _, change := range []struct {
 			name  string
-			apply func(*Selector)
+			apply func(*StrategySelector)
 		}{
-			{"strategy", func(x *Selector) {
+			{"strategy", func(x *StrategySelector) {
 				x.Strategy = ids[(slices.Index(ids, x.Strategy)+1)%len(ids)]
 			}},
-			{"condition", func(x *Selector) {
+			{"condition", func(x *StrategySelector) {
 				if x.Code != "" {
-					x.Code = CodeResponseFields
-					if s.Code == CodeResponseFields {
-						x.Code = CodeDataExposure
+					x.Code = StrategyCodeResponseFields
+					if s.Code == StrategyCodeResponseFields {
+						x.Code = StrategyCodeDataExposure
 					}
 					return
 				}

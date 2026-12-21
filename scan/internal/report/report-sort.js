@@ -9,6 +9,12 @@
   // gap, a problem shown elsewhere, a link to settings, or a result the
   // filters show.
   const recordWords = (n) => (n === 1 ? '1 record' : `${n} records`);
+  // The route filter: "View N routes" on a card limits one entry table to
+  // the entries whose affected-by list holds the card's rank. It is one more
+  // condition of the same pass, so the two filters never undo each other.
+  let route = null;
+  const routeHides = (row) => route !== null && row.parentElement?.id === route.table
+    && !(row.dataset.affectedBy ?? '').split(' ').includes(route.rank);
   const applyFilters = () => {
     const hideProtected = protectedFilter.checked;
     const showNotApplicable = applicabilityFilter?.checked ?? false;
@@ -46,17 +52,71 @@
       const hasFilterableResults = Number(protectedCount) > 0 || Number(notApplicable) > 0;
       const showsOptionalResults = (!hideProtected && Number(protectedCount) > 0)
         || (showNotApplicable && Number(notApplicable) > 0);
-      row.hidden = hasFilterableResults && !showsOptionalResults
+      row.hidden = routeHides(row) || (hasFilterableResults && !showsOptionalResults
         && [vulnerable, exposed, poorPractice, review, gaps, elsewhere].every((count) => Number(count) === 0)
-        && !row.querySelector('.setting-links, .page-note');
+        && !row.querySelector('.setting-links, .page-note'));
     }
+    if (route) showRoute();
     const hidden = [];
     if (hideProtected) hidden.push('Protected');
-    if (applicabilityFilter && !showNotApplicable) hidden.push('Not Applicable');
+    if (applicabilityFilter && !showNotApplicable) hidden.push('Not applicable');
     const focusNote = hideProtected && !showNotApplicable ? 'Showing open Vulnerable, Exposed, Poor practice and Review items. ' : '';
     filterStatus.textContent = `Showing ${shown} of ${total} displayed groups.`
       + (hidden.length ? ` ${focusNote}${hidden.join(' and ')} results are hidden. Whole-report totals include hidden results.` : '');
   };
+  // The bar above the filtered table names the card, its problems, how many
+  // of the table's rows show and how many the card affects.
+  const showRoute = () => {
+    const rows = document.getElementById(route.table)?.querySelectorAll(':scope > [data-filter-row]') ?? [];
+    const linked = Array.from(rows).filter((row) => !routeHides(row));
+    const shown = linked.filter((row) => !row.hidden).length;
+    const unit = route.bar.dataset.filterUnit;
+    route.bar.querySelector('.route-filter-place').textContent = route.place;
+    route.bar.querySelector('.route-filter-detail').textContent = route.detail;
+    route.bar.querySelector('.route-filter-count').textContent = `${shown} of ${rows.length} ${unit}` + (shown === linked.length ? '' : ` · ${linked.length} linked`);
+    route.bar.querySelector('.route-filter-return').href = `#${route.back}`;
+    route.bar.querySelector('.route-filter-empty').hidden = shown > 0;
+    clearBar();
+  };
+  // The bar stays in view above its table while the page scrolls, alone or
+  // with the table head. The page keeps that height clear, so a row that
+  // takes focus or is scrolled to does not end under it.
+  const clearBar = () => {
+    const height = route ? route.bar.closest('.table-top')?.offsetHeight || route.bar.offsetHeight : 0;
+    document.documentElement.style.scrollPaddingTop = height ? `${height + 8}px` : '';
+  };
+  window.addEventListener('resize', clearBar);
+  const setRoute = (next) => {
+    if (route) route.bar.hidden = true;
+    route = next;
+    if (route) route.bar.hidden = false;
+    applyFilters();
+    clearBar();
+  };
+  for (const bar of document.querySelectorAll('.route-filter')) {
+    bar.querySelector('.route-filter-clear')?.addEventListener('click', () => {
+      const heading = route && document.getElementById(route.bar.dataset.filterHeading);
+      setRoute(null);
+      if (heading) {
+        heading.tabIndex = -1;
+        heading.focus({ preventScroll: true });
+      }
+    });
+  }
+  document.addEventListener('click', (event) => {
+    const view = event.target.closest?.('a[data-route-filter]');
+    if (!view) return;
+    const bar = document.getElementById(`route-filter-${view.dataset.filterTable}`);
+    if (!bar) return;
+    event.preventDefault();
+    const { routeFilter: rank, filterTable: table, filterPlace: place, filterDetail: detail, filterReturn: back } = view.dataset;
+    setRoute({ rank, table, place, detail, back, bar });
+    bar.focus({ preventScroll: true });
+    // The bar itself goes to the top, not below the room kept for it.
+    document.documentElement.style.scrollPaddingTop = '';
+    bar.scrollIntoView({ block: 'start' });
+    clearBar();
+  });
   for (const filter of [protectedFilter, applicabilityFilter]) {
     if (!filter) continue;
     filter.disabled = false;
@@ -64,10 +124,13 @@
   }
   applyFilters();
   // Navigation: a link click and the hash change it causes reveal the target
-  // once. Only the target's own ancestors open; an old anchor before an item
-  // leads to that item; a caller line shows through CSS (:has(:target)).
+  // once. The target's own ancestors open, and the rows it holds itself: a
+  // card's anchor is on the element around its row, and a settings group
+  // holds a row for each setting. Focus goes to the summary of the row, or
+  // of the first row shown. An old anchor before an item leads to that item;
+  // a caller line shows through CSS (:has(:target)).
   const reveal = (id) => {
-    if (!id.startsWith('review-')) return;
+    if (!id.startsWith('review-') && id !== 'coverage' && id !== 'run-settings') return;
     let target = document.getElementById(id);
     if (!target) return;
     if (target.classList.contains('alias')) {
@@ -82,6 +145,7 @@
     if (item?.hidden && item.dataset.recordType === 'protection') protectedFilter.checked = false;
     if (item?.hidden && item.dataset.recordStatus === 'not_applicable' && applicabilityFilter) applicabilityFilter.checked = true;
     const row = target.closest('[data-filter-row]');
+    if (row && routeHides(row)) setRoute(null);
     if (item?.hidden || holder) applyFilters();
     for (let node = target; node; node = node.parentElement) {
       if (node.hidden) node.hidden = false;
@@ -89,8 +153,9 @@
     for (let node = target; node; node = node.parentElement) {
       if (node.tagName === 'DETAILS') node.open = true;
     }
-    const focus = target.tagName === 'DETAILS' ? target.querySelector('summary') : target;
-    focus?.focus({ preventScroll: true });
+    const held = target.tagName === 'DETAILS' ? [target] : Array.from(target.querySelectorAll(':scope > details.entry')).filter((held) => !held.hidden);
+    for (const row of held) row.open = true;
+    (held[0]?.querySelector('summary') ?? target).focus({ preventScroll: true });
     target.scrollIntoView({ block: 'nearest' });
   };
   let last = '';
@@ -108,12 +173,20 @@
   });
   window.addEventListener('hashchange', () => schedule(window.location.hash.slice(1)));
   reveal(window.location.hash.slice(1));
+  // The sentences about sorting are true only with this script.
+  const sortHelp = document.getElementById('sort-help');
+  if (sortHelp) sortHelp.hidden = false;
   // Sorting: each table header sorts its own rows. A table starts in the
   // order of the report. A column sorts by its own value alone, and equal rows
-  // keep the order of the report. The Report order button beside the live
+  // keep the order of the report, but for the rows marked "also" (below),
+  // which the live text then names. The Report order button beside the live
   // text, shown only with this script, brings that order back.
   const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0;
   const number = (row, key) => Number(row.element.dataset[key] ?? 0);
+  // A mixed problem counts once, by its worst; a row whose problem also
+  // shows Exposed comes before the other rows of the same count when
+  // sorting by Exposed (data-also), and adds no number.
+  const also = (row, key) => ((row.element.dataset.also ?? '').split(' ').includes(key) ? 1 : 0);
   for (const header of document.querySelectorAll('[data-sort-for]')) {
     const container = document.getElementById(header.dataset.sortFor);
     const status = document.getElementById(header.dataset.sortStatus);
@@ -136,7 +209,7 @@
       label: () => `Sorted by place ${direction === 'asc' ? 'A–Z' : 'Z–A'}.`,
     };
     const names = { vulnerable: 'Vulnerable', exposed: 'Exposed', poorPractice: 'Poor practice', review: 'Review', protected: 'Protected',
-      notApplicable: 'Not applicable', elsewhere: 'Shown elsewhere', behind: 'Entries behind it' };
+      notApplicable: 'Not applicable', shared: 'Shared findings', behind: 'Entries behind it' };
     // place puts the sorted rows in the table and marks the pressed control.
     const place = (text) => {
       for (const row of rows) container.appendChild(row.element);
@@ -155,10 +228,11 @@
         direction = next === column ? (direction === 'asc' ? 'desc' : 'asc') : (next in names ? 'desc' : 'asc');
         column = next;
         const order = direction === 'asc' ? 1 : -1;
-        rows.sort((a, b) => (column in names ? (number(a, column) - number(b, column)) * order || a.index - b.index : pathOrder(a, b, order)));
-        place(column in names
-          ? `Sorted by ${names[column]} (${direction === 'desc' ? 'highest' : 'lowest'} first). Equal rows keep the order of the report.`
-          : texts[column]());
+        rows.sort((a, b) => (column in names ? (number(a, column) - number(b, column)) * order || (also(a, column) - also(b, column)) * order || a.index - b.index : pathOrder(a, b, order)));
+        const marked = rows.some((row) => also(row, column))
+          ? `Among equal rows, a row marked also ${names[column]} comes ${direction === 'desc' ? 'first' : 'last'}; the others keep the order of the report.`
+          : 'Equal rows keep the order of the report.';
+        place(column in names ? `Sorted by ${names[column]} (${direction === 'desc' ? 'highest' : 'lowest'} first). ${marked}` : texts[column]());
       });
     }
     if (reportOrder) {

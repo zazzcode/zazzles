@@ -312,13 +312,13 @@ func checkSharedHelperReference(t *testing.T, source, phase string, m analysis.R
 func checkSharedHelperStrategies(t *testing.T, saved *analysis.AnalysisReport, bothCallers bool) {
 	t.Helper()
 	for _, f := range saved.Findings {
-		answers := map[string]string{}
+		var use analysis.CandidateUse
 		for _, u := range saved.Uses {
-			if u.ID == f.UseID && u.Assessment.Status == "completed" {
-				answers = u.Assessment.Answers
+			if u.ID == f.UseID {
+				use = u
 			}
 		}
-		if f.Strategy == nil || analysis.ValidateStrategy(f.Strategy, f.Status, answers) != nil {
+		if f.Strategy == nil || analysis.ValidateStrategy(f.Strategy, use, f.Status) != nil {
 			t.Fatalf("%s: regenerated finding lacks a valid strategy: %+v", f.ID, f.Strategy)
 		}
 		if f.Status == "confirmed_vulnerability" && (f.Strategy.Primary == nil || *f.Strategy.Primary != "bind-values") {

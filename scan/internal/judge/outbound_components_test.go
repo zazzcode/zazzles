@@ -40,6 +40,9 @@ func TestOutboundComponentEvidenceParity(t *testing.T) {
 			r.Functions = nil // the function around an operation has its own tests
 			for i := range r.Uses {
 				r.Uses[i].FunctionID = ""
+				// The check answer is derived and pinned by the capture tests of
+				// scan/cli (350 C2).
+				r.Uses[i].Assessment.ProtectionAnswer = ""
 			}
 			b, _ := json.Marshal(r)
 			// The v7 catalog changes component provenance and family fact prose.
@@ -59,11 +62,12 @@ func TestOutboundComponentEvidenceParity(t *testing.T) {
 			// Review explanations list destination gaps separately from response coverage.
 			// The limitation text about Express routes changed (2026-12-15, 2026-12-16).
 			// The SSRF guidance names values of the same request as no restriction (2026-12-16).
+			// The type list says "A Confirmed vulnerability record is" in three rows (2026-12-20).
 			want := map[string]string{
-				"javascript/outbound":  "c6e0b67b07374bf90e19761953c4ac62d8db9242b7957a25072239a3c5643d31",
-				"typescript/outbound":  "66989ba6dff5a20b19cc16d48fbbf07dc697cb3424d34fa0ac338e0337a8ad8b",
-				"python/outbound":      "193a3eef2c567c892f44dfa764448cb95af11e2fbaad3f960f218c539fa71b75",
-				"javascript/xss-fetch": "c88e5e09ddb21aee18cac61eefef77930df5eb3d923d5d5f6b14d65978e0a408",
+				"javascript/outbound":  "c566234694381091971d95a1080cf0845158492504697ce60e1e7508cf9cac17",
+				"typescript/outbound":  "71739afbd954ca570d36eb846aaabd2391f0455d3a0f1f36a577424a82c0b243",
+				"python/outbound":      "0c572459d7dd8b22747bf543187097a5753796acb527cd50e55a349fac9589e4",
+				"javascript/xss-fetch": "cad281c69bd225c6066a06fef0af6d54b6cdc9f4983ad27bada2279854f747a1",
 			}[fixture]
 			if got := fmt.Sprintf("%x", sha256.Sum256(b)); got != want {
 				t.Fatalf("source/report drift: got %s want %s", got, want)

@@ -38,7 +38,7 @@ a MongoDB server or establish support for every MongoDB driver. Unsupported bind
 - In Prisma raw SQL, an operand passed through single-quote doubling (`.replace(/'/g, "''")`) inside a
   single-quoted literal is recorded per operand (`sql_literal_quote_doubling`) for SQLite, PostgreSQL
   and CockroachDB providers only. MySQL, SQL Server and unknown providers get no fact. The fact marks
-  only the escaped operands; a raw sibling operand keeps the record eligible for Confirmed.
+  only the escaped operands; a raw sibling operand keeps the record eligible for Confirmed vulnerability.
 - A string merely constructed or logged without a database call is not an executed SQL sink.
 - A vulnerability verdict requires request-controlled syntax on a supported path, independently of
   the construction-practice answer. Missing field validation alone does not prove SQL injection.
@@ -71,7 +71,7 @@ does not meet this database-identification requirement for future report improve
 
 A verified, single-document MarsDB insert receives a stored-document operand. Source
 assembly records `stored_document_operand` together with the verified collection binding.
-The injection claim is Not Applicable for that insert and uses no decision request. Selectors
+The injection claim is Not applicable for that insert and uses no decision request. Selectors
 and executable expressions retain their existing assessment, including where a value from the
 stored document later reaches a query. Validation and authorization of what is stored are
 separate checks.
@@ -114,7 +114,7 @@ detail, and the [evaluation record](../../../.zazz/evaluation/detection-generali
   answers are `operator`, `expression_text`, `pattern`, `name` and `written_fields`; `data_only` says that
   the request can only supply a value.
 - **A stored document.** When `operation` is `stores_document`, only `written_fields` is a finding.
-  `data_only`, strong or weak, gives Not Applicable when there is no judged limit. Every other case is
+  `data_only`, strong or weak, gives Not applicable when there is no judged limit. Every other case is
   Review: `cannot_tell`; `data_only` with a judged limit, because the scanner did not follow code that
   could let the request choose the field names; and `operator`, `expression_text`, `pattern` or `name`,
   which do not fit the stored-document answer. Missing required evidence still gives Review, as for any
@@ -399,16 +399,16 @@ scalar-guarded NoSQL, so model agreement alone is not an accuracy pass.
 
 ## Outcomes
 
-- **Finding / soft red:** an injection-specific vulnerable judgment, required evidence and API
+- **Confirmed vulnerability:** an injection-specific vulnerable judgment, required evidence and API
   contract, no claim blockers, and consistent path/coverage answers support a static vulnerability.
-- **Finding / soft orange:** established executable-string construction practice to remediate. At
+- **Poor practice:** established executable-string construction practice to remediate. At
   least one built-in value must have an external origin (request, storage, file, fetched, browser or
   API response); a construction from constants, environment values or no resolved dependency is
   Review with `external_origin_not_established`.
-- **Review / soft blue:** the problem or sufficient protection is Inconclusive.
-- **Protected / soft green:** protection supported for the named injection claim.
+- **Review:** the problem or sufficient protection is Inconclusive.
+- **Protected:** protection supported for the named injection claim.
 
-Poor practice can remain orange alongside a protected injection facet. A definitive injection
+Poor practice can remain alongside a protected injection facet. A definitive injection
 finding upgrades the same operation record rather than duplicating its construction concern.
 Input-validation status does not inherit the injection verdict. Raw answers stay in JSON.
 These bounded judgments still require calibration: consistent model answers can be wrong.

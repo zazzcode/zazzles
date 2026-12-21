@@ -43,7 +43,7 @@ func describeInterpreter(u analysis.CandidateUse, f *analysis.Finding) {
 // describeUpload presents an upload claim. A client-chosen extension with no
 // server-side type control is a practice finding without a model, like SQL
 // construction (close-findings-gaps D-21); a consistent assessment can raise
-// it to Confirmed or support protection.
+// it to Confirmed vulnerability or support protection.
 func describeUpload(u analysis.CandidateUse, f *analysis.Finding) {
 	x := u.Upload
 	f.Title = "File upload needs type review"

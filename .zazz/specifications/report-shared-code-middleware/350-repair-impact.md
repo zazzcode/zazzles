@@ -287,3 +287,18 @@ Hold the first item, plan the next eligible repair, interrupt and resume. Show t
 trailing item stays pending even when a filtered packet omits it. Verify each work ID once, stable
 rank across pages and rejection of a stale cursor. Remove one page and require an incomplete inventory.
 Repeat on both installed copies and after refresh.
+
+### What P1 tests where
+
+P1 adds no planner command, so its tests follow the installed steps with the installed command line.
+
+| Part | Test |
+| --- | --- |
+| The installed steps on a bound capture: every index page, the packets of each line, each work ID in one row, a lost response leaves the inventory incomplete, the same binding read again completes it, hold and resume | `TestInstalledRepairInventory` and `TestInstalledImpactOrder` in `agent/install`, on the judged exposure capture (six homes, one index page) |
+| Both installed copies say the steps, after the install and after a refresh | The same two tests |
+| 258 ranked homes in two pages, a Vulnerable route before a Poor practice card, a repair on the last page, a route of 301 records, the route kind alone with the ranks of the whole report, a second page alone that shows the missing first one, a stale cursor | `TestIndexRouteHomes` in `agent/cli`, the command line that the steps call |
+| The ten-route example and a filtered packet that keeps rank 2 | `TestPacketImpactOrder`, `TestImpactPageAndIndex` in `agent/cli` |
+| A saved response: partial, older, out of order, with impossible counts or a row below its records | `TestSavedImpactBounds`, `TestSavedRepairRows` in `agent/internal/codescan` |
+
+The installed test with more than one index page waits for the planner command of the later workflow, which reads the pages
+itself.

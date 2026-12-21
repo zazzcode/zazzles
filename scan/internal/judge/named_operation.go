@@ -16,7 +16,7 @@ import (
 //
 //   - the operation itself keeps the family's status;
 //   - not_this_operation at documentProtectedFloor or above, the floor of the SQL text
-//     request, gives Not Applicable: the named call is not this operation;
+//     request, gives Not applicable: the named call is not this operation;
 //   - any other answer, a weaker one or none turns a finding into Review, here and in the
 //     report, where a poor practice of a scanner rule follows the same outcome.
 //

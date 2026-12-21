@@ -408,8 +408,59 @@ func TestStrategyStatus(t *testing.T) {
 		primary, basis := "keep-secrets-out-of-output", analysis.StrategyBasisPracticeRule
 		choice := &analysis.StrategyChoice{Primary: &primary, Also: []string{}, Matched: map[string]string{}, Established: repair, Basis: &basis}
 		want := status == "poor_practice" || status == "confirmed_data_exposure"
-		if err := analysis.ValidateStrategy(choice, status, nil); (err == nil) != want {
+		if err := analysis.ValidateStrategy(choice, analysis.CandidateUse{Kind: "log_sink_candidate"}, status); (err == nil) != want {
 			t.Errorf("a practice rule beside %s: %v", status, err)
+		}
+		// When the assessment set the status, no rule did.
+		for _, said := range []string{"confirmed_vulnerability", "poor_practice", "needs_evidence"} {
+			set := scanmeaning.StatusFromAssessment(status, "completed", said, false)
+			if err := analysis.ValidateStrategy(choice, analysis.CandidateUse{Kind: "log_sink_candidate", Assessment: analysis.Assessment{Status: "completed", FindingStatus: said}}, status); (err == nil) != (want && !set) {
+				t.Errorf("a practice rule beside %s, judged %s: %v", status, said, err)
+			}
+		}
+	}
+	// The writer names a practice rule exactly when the status asks for a
+	// repair and the assessment did not set it. The reader holds both
+	// directions for each basis, and a blocking gap counts as it does there.
+	// Without a practice rule the basis is the one the selector table selects
+	// for a log record: its answer when the assessment completed, else its
+	// kind. The matched answers are the selected ones under every basis.
+	primary := "keep-secrets-out-of-output"
+	blocker := []analysis.Gap{{Kind: "evidence_missing"}}
+	answers := map[string]string{"log_exposure": "vulnerable"}
+	for _, tc := range []struct {
+		name, status string
+		a            analysis.Assessment
+		rule         bool
+	}{
+		{"an exposure, not judged", "confirmed_data_exposure", analysis.Assessment{Status: "not_run"}, true},
+		{"an exposure, failed", "confirmed_data_exposure", analysis.Assessment{Status: "failed", FindingStatus: "confirmed_vulnerability", Answers: answers}, true},
+		{"an exposure, judged open", "confirmed_data_exposure", analysis.Assessment{Status: "completed", FindingStatus: "needs_evidence", Answers: answers}, true},
+		{"an exposure, confirmed", "confirmed_data_exposure", analysis.Assessment{Status: "completed", FindingStatus: "confirmed_vulnerability", Answers: answers}, false},
+		{"an exposure, judged a poor practice", "confirmed_data_exposure", analysis.Assessment{Status: "completed", FindingStatus: "poor_practice", Answers: answers}, false},
+		{"an exposure, confirmed with a blocker", "confirmed_data_exposure", analysis.Assessment{Status: "completed", FindingStatus: "confirmed_vulnerability", Answers: answers, BlockingGaps: blocker}, true},
+		{"an exposure, judged a poor practice with a blocker", "confirmed_data_exposure", analysis.Assessment{Status: "completed", FindingStatus: "poor_practice", Answers: answers, BlockingGaps: blocker}, true},
+		{"a poor practice, not judged", "poor_practice", analysis.Assessment{Status: "not_run"}, true},
+		{"a poor practice, judged protected", "poor_practice", analysis.Assessment{Status: "completed", FindingStatus: "protected_for_claim", Answers: answers}, true},
+		{"a poor practice, judged so", "poor_practice", analysis.Assessment{Status: "completed", FindingStatus: "poor_practice", Answers: answers}, false},
+		{"a poor practice, judged so with a blocker", "poor_practice", analysis.Assessment{Status: "completed", FindingStatus: "poor_practice", Answers: answers, BlockingGaps: blocker}, false},
+		{"a vulnerability, confirmed", "confirmed_vulnerability", analysis.Assessment{Status: "completed", FindingStatus: "confirmed_vulnerability", Answers: answers}, false},
+		{"a review", "needs_review", analysis.Assessment{Status: "not_run"}, false},
+		{"a review, judged open", "needs_evidence", analysis.Assessment{Status: "completed", FindingStatus: "needs_evidence", Answers: answers}, false},
+	} {
+		for _, basis := range []string{analysis.StrategyBasisPracticeRule, analysis.StrategyBasisKind, analysis.StrategyBasisFact, analysis.StrategyBasisAnswer} {
+			choice := &analysis.StrategyChoice{Primary: &primary, Also: []string{}, Matched: map[string]string{}, Established: analysis.StrategyEstablished(tc.status), Basis: &basis}
+			selected := analysis.StrategyBasisKind
+			if tc.a.Status == "completed" {
+				choice.Matched, selected = answers, analysis.StrategyBasisAnswer
+			}
+			want := basis == selected
+			if tc.rule {
+				want = basis == analysis.StrategyBasisPracticeRule
+			}
+			if err := analysis.ValidateStrategy(choice, analysis.CandidateUse{Kind: "log_sink_candidate", Assessment: tc.a}, tc.status); (err == nil) != want {
+				t.Errorf("%s, basis %s: %v, want accepted %v", tc.name, basis, err, want)
+			}
 		}
 	}
 }
@@ -612,5 +663,110 @@ func schemaTypeMatches(kind string, value any) bool {
 		return ok
 	default:
 		return false
+	}
+}
+
+// TestSavedProtectionAnswer is 350.15 for the scanner's reader: the saved
+// answer of a record's check is optional, and when present it is the answer
+// of scanmeaning.ProtectionAnswer for the assessment and the outcome of the
+// use's own finding. Null, an empty string, another answer and an unknown
+// word are refused with their path; the schema holds the three words. The
+// Agent's TestSavedProtectionAnswer applies the same edits.
+func TestSavedProtectionAnswer(t *testing.T) {
+	raw := sharedCodeCapture(t, "rule3/cards")
+	// The capture saves the key since C2; the cases start from it without.
+	raw = editSharedCode(t, raw, func(r map[string]any) {
+		for _, v := range r["uses"].([]any) {
+			delete(v.(map[string]any)["assessment"].(map[string]any), "protection_answer")
+		}
+	})
+	schema := readSchemaJSON(t, "../../../docs/scan/schema/zazzles.scan.findings.v4.schema.json").(map[string]any)
+	defs := schema["$defs"].(map[string]any)
+	read := func(change func(r map[string]any)) (*analysis.AnalysisReport, error, error) {
+		data := editSharedCode(t, raw, change)
+		var value any
+		if err := json.Unmarshal(data, &value); err != nil {
+			t.Fatal(err)
+		}
+		report, err := analysis.ReadSaved(data)
+		return report, err, checkSchemaValue(schema, value, defs, "$")
+	}
+	// record finds a use by the last digits of its ID, with its index.
+	record := func(r map[string]any, like string) (int, map[string]any) {
+		for i, v := range r["uses"].([]any) {
+			if u := v.(map[string]any); strings.HasSuffix(u["id"].(string), like) {
+				return i, u["assessment"].(map[string]any)
+			}
+		}
+		t.Fatalf("the capture has no record %s", like)
+		return 0, nil
+	}
+	answers := map[string]string{
+		savedConfirmed: "does_not_protect", // completed, insufficient
+		savedPractice:  "protects",         // completed, sufficient, beside a Poor practice
+		savedProtected: "protects",         // completed, sufficient
+		savedReview:    "not_judged",       // not run
+	}
+	// right writes the function's answer on every assessment.
+	right := func(r map[string]any) {
+		findings := map[string]map[string]any{}
+		for _, v := range r["findings"].([]any) {
+			f := v.(map[string]any)
+			findings[f["use_id"].(string)] = f
+		}
+		for _, v := range r["uses"].([]any) {
+			u := v.(map[string]any)
+			a, f := u["assessment"].(map[string]any), findings[u["id"].(string)]
+			protection, _ := a["protection"].(string)
+			a["protection_answer"], _ = scanmeaning.ProtectionAnswer(a["status"].(string), protection, scanmeaning.OutcomeOf(f["record_type"].(string), f["status"].(string)))
+		}
+	}
+	for name, change := range map[string]func(r map[string]any){
+		"without the key": func(map[string]any) {},
+		"with the key":    right,
+	} {
+		report, err, schemaErr := read(change)
+		if err != nil || schemaErr != nil {
+			t.Fatalf("%s: %v, schema %v", name, err, schemaErr)
+		}
+		for like, want := range answers {
+			for _, u := range report.Uses {
+				if name == "without the key" && u.Assessment.ProtectionAnswer != "" {
+					t.Errorf("%s: %s reads %q", name, u.ID, u.Assessment.ProtectionAnswer)
+				}
+				if strings.HasSuffix(u.ID, like) && name == "with the key" && u.Assessment.ProtectionAnswer != want {
+					t.Errorf("%s: %s reads %q, want %q", name, like, u.Assessment.ProtectionAnswer, want)
+				}
+			}
+		}
+	}
+	for like, own := range answers {
+		for _, word := range []any{nil, "", "protects", "does_not_protect", "not_judged", "maybe", "Protects"} {
+			if word == own {
+				continue
+			}
+			var at int
+			_, err, schemaErr := read(func(r map[string]any) {
+				right(r)
+				var a map[string]any
+				at, a = record(r, like)
+				a["protection_answer"] = word
+			})
+			path := fmt.Sprintf("uses[%d].assessment.protection_answer:", at)
+			if word == nil || word == "" {
+				path = "$." + path // the wire reader
+			}
+			if err == nil || !strings.HasPrefix(err.Error(), path) {
+				t.Errorf("%s with %#v: %v, want %s", like, word, err, path)
+			}
+			// A word that is not the answer, the empty one included, asks
+			// for a new scan, as the Agent's reader does.
+			if word != nil && (err == nil || !strings.HasSuffix(err.Error(), "differs from the saved assessment; scan the project again")) {
+				t.Errorf("%s with %#v: %v does not ask for a new scan", like, word, err)
+			}
+			if inEnum := word == "protects" || word == "does_not_protect" || word == "not_judged"; (schemaErr == nil) != inEnum {
+				t.Errorf("%s with %#v: schema %v", like, word, schemaErr)
+			}
+		}
 	}
 }

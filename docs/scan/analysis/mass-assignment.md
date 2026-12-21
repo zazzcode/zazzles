@@ -59,7 +59,7 @@ Protocol `mass-assignment-components-v1` asks three questions.
 | Review (inconsistent) | `adequate` with no `key_allow_list`, `privileged_field` with no security fields, or `fixed` for a whole-bag key origin |
 | Review (blocked) | A form, serializer or payload gap; `security_fields_unresolved` when the target has no security field |
 | Protected | `adequate` with a `key_allow_list` guard |
-| Confirmed | `request_chosen`, restriction `none` or `inadequate`, and `privileged_field` |
+| Confirmed vulnerability | `request_chosen`, restriction `none` or `inadequate`, and `privileged_field` |
 | Review (poor practice) | `no_sensitive_field` |
 
 Required evidence roles are `input_source`, `key_origin`, `property_write`, `target_class` and

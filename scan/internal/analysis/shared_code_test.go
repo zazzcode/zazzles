@@ -295,7 +295,7 @@ var sharedCountEdits = []struct {
 	{"one entry to repair left out", func(c map[string]any) { c["entries_to_repair"] = 1.0 }},
 }
 
-// exposedLookup is the cards capture with the Confirmed record at
+// exposedLookup is the cards capture with the Confirmed vulnerability record at
 // lib/store.php line 8 shown as a confirmed data exposure, and that place.
 func exposedLookup(t *testing.T, edit func(counts map[string]any)) []byte {
 	t.Helper()
@@ -491,6 +491,18 @@ func TestSharedCodeSchema(t *testing.T) {
 		if err := checkSchemaValue(schema, value, defs, "$"); err == nil {
 			t.Fatalf("schema accepted %s beside the counts of rule 3", retired)
 		}
+		// The scanner's message names the key, quoted.
+		if _, err := analysis.ReadSaved(kept); err == nil || !strings.Contains(err.Error(), fmt.Sprintf("shared_code.places[0].counts: unknown member %q", retired)) {
+			t.Errorf("%s beside the counts of rule 3: %v", retired, err)
+		}
+	}
+	// A key is input: the message quotes at most its first 64 characters.
+	long := strings.Repeat("k", 64)
+	kept := editSharedCode(t, sharedCodeCapture(t, "rule3/js"), func(r map[string]any) {
+		r["shared_code"].(map[string]any)["places"].([]any)[0].(map[string]any)["counts"].(map[string]any)[long+"-and-the-rest"] = 2
+	})
+	if _, err := analysis.ReadSaved(kept); err == nil || !strings.HasSuffix(err.Error(), fmt.Sprintf("shared_code.places[0].counts: unknown member %q", long)) {
+		t.Errorf("a long key beside the counts of rule 3: %v", err)
 	}
 }
 
@@ -628,7 +640,7 @@ func TestCardRoundTrip(t *testing.T) {
 	if len(h.Pages) != 1 || h.Pages[0].Operation.File != "lib/footer.php" {
 		t.Fatalf("included pages: %+v", h.Pages)
 	}
-	// One line holds Confirmed, Poor practice and Review of three callers.
+	// One line holds Confirmed vulnerability, Poor practice and Review of three callers.
 	statuses := map[string]bool{}
 	for _, c := range h.Cards {
 		for _, p := range c.Problems {

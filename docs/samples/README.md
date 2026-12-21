@@ -23,6 +23,11 @@ GitHub shows the HTML source. Use the hosted previews or open a downloaded HTML 
 locally. Pages publishes this directory after changes merge into `stage`. DVWA’s Code
 Scan JSON and SARIF are gzip compressed.
 
+**Why these Code Scan reports are in a repository.** Do not store your own scan results in a
+repository: a report lists known vulnerabilities that are not fixed yet, with the exact file and
+line ([where to keep them](../scan/running-scans.md#run)). These samples are the exception: they
+are scans of public applications that are vulnerable on purpose, for training.
+
 ## Verify a sample finding
 
 Open the [Juice Shop report](https://zazzcode.github.io/zazzles/juice-shop/findings.html).

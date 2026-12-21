@@ -1,12 +1,22 @@
 package report
 
 import (
+	"fmt"
 	"sort"
+	"strings"
+
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
 type htmlTypePill struct {
-	ID, Label, Status, Tone                                                     string
-	Count, PoorPractice, Review, Potential, Protected, Confirmed, NotApplicable int
+	ID, Label, Tone                                                                      string
+	Count, PoorPractice, Review, Potential, Protected, Confirmed, Exposed, NotApplicable int
+	// Named is the worst outcome, which gives the tone, with the number of its
+	// records. Vulnerable and Exposed have one priority, so a pill with both
+	// names both. Others counts the records whose outcome is not named.
+	Named  string
+	Others int
 }
 
 func rowTypePills(items []htmlItem) []htmlTypePill {
@@ -22,58 +32,83 @@ func rowTypePills(items []htmlItem) []htmlTypePill {
 			}
 			p := &pills[i]
 			p.Count++
-			status := item.Finding.Status
+			// A potential issue is a Review that the pill counts apart. A status
+			// outside the list reads as Review.
+			outcome, _, _ := scanmeaning.FinalStatus(item.Finding.Status)
+			potential := item.Finding.Status == "supported_potential"
+			// The validation of a record counts by its status only when the
+			// answer of its own validation claim set that status; otherwise
+			// it is open, a Review.
 			if id == "input-validation" {
-				status = "needs_evidence"
 				c, a := item.Use.Completeness, item.Use.Assessment
-				if c != nil && c.ClaimKind == "validation" && a.Status == "completed" && a.Answers["validation"] == "sufficient" && len(a.BlockingGaps) == 0 && item.Finding.Status == "protected_for_claim" {
-					status = "protected_for_claim"
-				} else if c != nil && c.ClaimKind == "validation" && a.Status == "completed" && a.Answers["validation"] == "insufficient" && len(a.BlockingGaps) == 0 && item.Finding.Status == "poor_practice" {
-					status = "poor_practice"
+				if c == nil || c.ClaimKind != "validation" || !scanmeaning.ValidationSetsStatus(item.Finding.Status, a.Status, a.Answers["validation"], len(a.BlockingGaps) > 0) {
+					outcome, potential = analysis.OutcomeReview, false
 				}
 			}
-			switch status {
-			case "not_applicable":
-				p.NotApplicable++
-			case "protected_for_claim":
-				p.Protected++
-			case "confirmed_vulnerability":
-				p.Confirmed++
-			case "poor_practice":
-				p.PoorPractice++
-			case "supported_potential":
+			switch {
+			case potential:
 				p.Potential++
+			case outcome == analysis.OutcomeConfirmed:
+				p.Confirmed++
+			case outcome == analysis.OutcomeExposed:
+				p.Exposed++
+			case outcome == analysis.OutcomePoorPractice:
+				p.PoorPractice++
+			case outcome == analysis.OutcomeProtected:
+				p.Protected++
+			case outcome == analysis.OutcomeNotApplicable:
+				p.NotApplicable++
 			default:
 				p.Review++
 			}
 		}
 	}
+	// The words and the tone are those of the worst outcome, as on the
+	// category of a card: one record with another result does not turn a
+	// pill with a confirmed result into Review.
 	for i := range pills {
 		p := &pills[i]
-		switch {
-		case p.Confirmed == p.Count:
-			p.Status = "vulnerability"
-			p.Tone = "confirmed-vulnerability"
-		case p.Potential == p.Count:
-			p.Status = "review"
-			p.Tone = "review"
-		case p.PoorPractice == p.Count:
-			p.Status = "poor practice"
-			p.Tone = "poor-practice"
-		case p.Protected == p.Count:
-			p.Status = "protected"
-			p.Tone = "protected"
-		case p.NotApplicable == p.Count:
-			p.Status = "not applicable"
-			p.Tone = "analysis"
-		case p.Review == p.Count:
-			p.Status = "review"
-			p.Tone = "review"
-		default:
-			p.Status = "mixed status"
-			p.Tone = "review"
+		counts := p.Counts()
+		worst := analysis.OutcomeNotApplicable
+		for n, o := range scanmeaning.Outcomes() {
+			if counts[n].N > 0 && scanmeaning.Worst(worst, o) == o {
+				worst = o
+			}
 		}
+		p.Others = p.Count
+		var named []string
+		for n, o := range scanmeaning.Outcomes() {
+			if counts[n].N > 0 && (o == worst || scanmeaning.Also(worst, o)) {
+				named = append(named, fmt.Sprintf("%s (%d)", strings.ToLower(o.Column()), counts[n].N))
+				p.Others -= counts[n].N
+			}
+		}
+		p.Named, p.Tone = strings.Join(named, " · "), pillTone(worst)
 	}
 	sort.Slice(pills, func(i, j int) bool { return pills[i].Label < pills[j].Label })
 	return pills
+}
+
+// Counts lists the records of a pill by outcome, in column order. A potential
+// issue is a Review.
+func (p htmlTypePill) Counts() []outcomeCount {
+	return outcomeCounts(analysis.OutcomeCounts{Vulnerable: p.Confirmed, Exposed: p.Exposed, PoorPractice: p.PoorPractice,
+		Review: p.Review + p.Potential, Protected: p.Protected, NotApplicable: p.NotApplicable})
+}
+
+// pillTone is the style class of a type pill for an outcome.
+func pillTone(o analysis.Outcome) string {
+	switch o {
+	case analysis.OutcomeConfirmed:
+		return "confirmed-vulnerability"
+	case analysis.OutcomeExposed:
+		return "confirmed-data-exposure"
+	case analysis.OutcomePoorPractice:
+		return "poor-practice"
+	case analysis.OutcomeProtected:
+		return "protected"
+	case analysis.OutcomeNotApplicable:
+		return "analysis"
+	}
+	return "review"
 }

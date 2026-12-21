@@ -42,7 +42,7 @@ for r in rows:
         uses = [u for u in uses if 'source' not in r or ck.witnessed(u, r)] or uses
         st = [ (fs.get(u['id']) or {}).get('status', 'needs_review') for u in uses ]
         if not uses: s = 'missed'
-        elif any((fs.get(u['id']) or {}).get('status') == 'confirmed_vulnerability' for u in uses): s = 'confirmed'
+        elif any(ck.is_confirmed(fs.get(u['id'])) for u in uses): s = 'confirmed'
         elif any(ck.is_finding(fs.get(u['id'])) for u in uses): s = 'practice_finding'
         elif any(x == 'protected_for_claim' for x in st): s = 'protected'
         else: s = 'review'
@@ -70,8 +70,8 @@ for app, rep in reports.items():
     out[app]['records'] = len(rep['uses'])
     out[app]['findings'] = sum(1 for u in rep['uses'] if ck.is_finding(fs.get(u['id'])))
     out[app]['keyed_findings'] = sum(1 for u in rep['uses'] if ck.is_finding(fs.get(u['id'])) and u['id'] in positive_ids)
-    out[app]['confirmed'] = sum(1 for u in rep['uses'] if (fs.get(u['id']) or {}).get('status') == 'confirmed_vulnerability')
-    out[app]['confirmed_unkeyed'] = sum(1 for u in rep['uses'] if (fs.get(u['id']) or {}).get('status') == 'confirmed_vulnerability' and u['id'] not in positive_ids)
+    out[app]['confirmed'] = sum(1 for u in rep['uses'] if ck.is_confirmed(fs.get(u['id'])))
+    out[app]['confirmed_unkeyed'] = sum(1 for u in rep['uses'] if ck.is_confirmed(fs.get(u['id'])) and u['id'] not in positive_ids)
 json.dump({'apps': {k: dict(v) for k, v in out.items()}, 'detail': detail}, open(sys.argv[4], 'w'), indent=1)
 for k, v in out.items(): print(k, dict(v))
 for d in detail: print(*d)

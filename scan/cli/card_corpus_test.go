@@ -172,7 +172,7 @@ var cardInvalid = []cardEdit{
 		}
 		cardResortPlaces(s)
 	}},
-	// The counts of lib/store.php line 8, one Confirmed, one Poor practice and
+	// The counts of lib/store.php line 8, one Confirmed vulnerability, one Poor practice and
 	// one Review record of three entries (350.2).
 	{"exposed count missing", "rule3/cards", cardCounts(func(c map[string]any) { delete(c, "exposed") })},
 	{"negative count", "rule3/cards", cardCounts(func(c map[string]any) { c["vulnerable"], c["exposed"] = 2, -1 })},

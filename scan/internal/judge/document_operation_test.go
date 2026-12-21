@@ -96,7 +96,7 @@ func TestDocumentOperationPolicy(t *testing.T) {
 		{"not a database operation", "not_database_operation", "operator", 0, nil, nil, "not_applicable", "not_applicable"},
 		{"stored data", "stores_document", "data_only", 0.99, nil, nil, "not_applicable", "not_applicable"},
 		// A stored document is a finding for written_fields. A data_only answer
-		// with no reading limit is Not Applicable, strong or weak; every other
+		// with no reading limit is Not applicable, strong or weak; every other
 		// answer is Review: the scanner did not follow the code that a reading
 		// limit marks, and an operator, expression, pattern or name answer
 		// does not fit the answer that the call only stores a document.

@@ -114,9 +114,32 @@ assets, fixtures, sample artifacts, schema mirrors, workflows, tools or file mod
 usual checks.
 
 Other pull requests test the packages that own a changed file, link affected code, or read a
-changed path. Changes to `go.mod`, `go.sum`, `.github/` or `tools/`, and files the selector cannot
-place, test every package. On pushes to `stage` or `main`, any change outside the documentation
-lane or an unverifiable comparison triggers the full suite.
+changed path. Changes to `go.mod`, `go.sum`, `.github/` or `tools/`, and files the selector
+cannot place, test every package. On pushes to `stage` or `main`, any change outside the
+documentation lane or an unverifiable comparison triggers the full suite.
+
+A package normally runs whole. A package on the reviewed list `reviewedNarrowing` in
+`tools/testselect/select.go` runs only the tests that read the changed files, still under the
+race detector, when the only reason it was selected is that its tests read changed files that
+are not Go files and the list covers those files. The list holds `audit/cli` for the root
+`README.md` and `docs`: the whole package takes about 10 minutes, and a README change needs one
+of its tests.
+
+The selector finds the reading tests by following each path written in a package's test files
+to the tests that use it, through helpers, variables and methods. That shows which tests name a
+path. It does not show every test a file can affect. The selector does not see:
+
+- a path a test takes from a file's content, such as a link checker that opens the pages a page
+  links to;
+- a read made outside the package's test files: by a helper in another package, by a file that
+  is not a test file, or with a path built from `runtime.Caller` or `os.Getwd`;
+- a test that depends on what another test stored or changed.
+
+For this reason the list is what makes narrowing safe, not the trace. An entry is added only
+after someone has read the package's tests and written in the entry why the tests that name the
+paths are the only ones those files can affect. Add one only when the whole package is slow
+enough to matter. Every push to `stage` runs the full suite, which catches a test that a
+narrowed pull request should have run.
 
 Run `go run ./tools/testselect -base "$(git merge-base origin/stage HEAD)"` to preview selection
 for a committed pull-request diff. Add `-push` and use the previous pushed commit as the base to

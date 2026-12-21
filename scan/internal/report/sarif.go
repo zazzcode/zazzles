@@ -569,18 +569,22 @@ func ruleIdentity(use analysis.CandidateUse) (string, string) {
 		return "scan/unresolved-string-use", ""
 	}
 }
-func resultKind(f analysis.Finding) (string, string) {
-	if f.Status == "not_applicable" {
+
+// resultKind is the SARIF kind and level of a result, from the outcome of its
+// representative. A confirmed vulnerability and a confirmed data exposure are
+// errors, also when other members have a lower outcome.
+func resultKind(f analysis.Finding) (kind, level string) {
+	switch analysis.OutcomeOf(f) {
+	case analysis.OutcomeConfirmed, analysis.OutcomeExposed:
+		return "fail", "error"
+	case analysis.OutcomePoorPractice:
+		return "fail", "warning"
+	case analysis.OutcomeProtected:
+		return "pass", "none"
+	case analysis.OutcomeNotApplicable:
 		return "notApplicable", "none"
 	}
-	switch f.RecordType {
-	case "finding":
-		return "fail", "warning"
-	case "protection":
-		return "pass", "none"
-	default:
-		return "review", "note"
-	}
+	return "review", "note"
 }
 
 func (w *sarifWriter) routeName(use analysis.CandidateUse) string {

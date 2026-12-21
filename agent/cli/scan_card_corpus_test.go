@@ -48,6 +48,7 @@ func cardCaseBytes(t *testing.T, c cardCase) []byte {
 // scan-packet: a valid case is read and its responses carry no card, an
 // invalid one fails with empty output, as both readers decide.
 func TestCardMutationCorpus(t *testing.T) {
+	t.Parallel()
 	raw, err := os.ReadFile(filepath.Join("..", "..", "scan", "cli", "testdata", "shared-code-capture", "rule3", "cards", "mutations.json"))
 	var corpus struct{ Valid, Invalid []cardCase }
 	if err != nil || json.Unmarshal(raw, &corpus) != nil || len(corpus.Valid) == 0 || len(corpus.Invalid) == 0 {

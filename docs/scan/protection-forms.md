@@ -26,7 +26,7 @@ framework escaper). Meet every condition in the form. A limit sentence that star
 accepted, but not this form" names a shape the scanner also records as protected although it is
 not safe; do not write it. Contexts are XSS output contexts or operand slots.
 
-Catalog digest: `5812c1c17f0ac7f03fbe7107ebe81241302dc548ddb7cbd3cb4ca0e9f66a4784`.
+Catalog digest: `edcb938b3f1a5015a94904b961a183cf10a591454aaefe938531314842e37fe1`.
 
 ## Recognized forms
 
@@ -698,7 +698,7 @@ const name = new URLSearchParams(location.search).get('name');
 - Form:
   - A SQL statement-text record (contract sql-text-v1) whose request values reach only the sql_parameters slot, the arguments passed apart from the statement text, with no interpolation in that text.
 - Limit:
-  - Bound values keep the record from being Confirmed on an injection answer alone, and Protected needs the model's runs_sql and data_only answers.
+  - Bound values keep the record from being a Confirmed vulnerability on an injection answer alone, and Protected needs the model's runs_sql and data_only answers.
 
 ### `ssrf.js.host-allowlist`
 

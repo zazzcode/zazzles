@@ -165,6 +165,7 @@ test or contract drift. Record the issue and obtain owner direction.
 | M.5 | On the 15 free applications every entry, use and finding ID, every status and every request body is identical to the parent's. The only difference in saved findings is the new field, and the pull request lists each entry that has it. | Free comparison, section 7 |
 | M.6 | Both readers accept a report with the fact, reject one where its place is not a call of the saved source, and show the sentence of section 4. | Reader tests |
 | M.7 | The comparison of the two judged runs of the sample gives no lost record: four records folded into the mounted entries, three listed with their replacement or their answer-key row. | Comparison record |
+| M.8 | A Python router with two read mounts gives two entries, one per full path, each with the records of its handler, and no `route_mount_unresolved` gap for them. A mount that is not read still gives the gap. The free comparison lists every new entry. | `TestPythonRouterTwoMounts`, comparison table in the pull request |
 | M.D | A reader knows what “The path can lack a prefix” means and what to check. | [User guide walkthrough](README.md#user-guide-walkthrough) |
 | M.U | The [Supported scenarios](../../../docs/scan/detection-capabilities.md) table and the language pages state what this step supports: a mounted router and a prefix that was not read. Each changed cell says supported, partial with its reason, or not covered. | Docs diff in the pull request, [README rule 9](README.md#rules-for-every-implementation) |
 | M.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) |
@@ -219,8 +220,10 @@ for the focused run. Names in section 6 are proposed tests.
 - **Where the fact of a missing prefix lives: decided** (owner, 2026-12-21). A saved field that is
   shown and not sent, as planned. Not the existing gap (it would change request bytes and need a
   paid check) and not a documented limit only.
-- **Two ways in Python.** One entry with a gap today. Whether each way gets its own entry, as in
-  Node, is a separate decision: it adds records.
+- **Two ways in Python: decided** (owner, 2026-12-21). A Python router with two read mounts gets one
+  entry per mount, as in Node, instead of one entry with the last prefix and the gap. It is in scope
+  of this step (M.8). It adds records; the free comparison lists each new entry, and a judged scan
+  may send more requests where the copies are not folded.
 
 ## 11. Run log protocol
 

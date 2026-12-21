@@ -83,7 +83,7 @@ func Build(in Input) (Evidence, error) {
 		if v.records {
 			v.copies = computedCopies(in, i, p)
 			switch {
-			case v.copies == nil && nodeEcosystem(p.Ecosystem):
+			case v.copies == nil && model.NodeEcosystem(p.Ecosystem):
 				e.Limits = append(e.Limits, limitCopiesNotComputed+p.Dir)
 			case v.copies == nil:
 				e.Limits = append(e.Limits, limitRecordPrecision+p.Dir)
@@ -91,7 +91,7 @@ func Build(in Input) (Evidence, error) {
 		}
 		views = append(views, v)
 	}
-	e.Exposure = exposure(views, excluded, f.Scope)
+	e.Exposure = exposure(views, excluded, f)
 	var memberLimits []string
 	e.Exposure.ExcludedLocks, memberLimits = excludedLocks(in)
 	e.Limits = append(e.Limits, memberLimits...)
@@ -168,8 +168,9 @@ func needs(excluded []ExcludedLock) []Need {
 	return out
 }
 
-func exposure(views []projectView, excluded []string, runScope string) Exposure {
-	x := Exposure{Units: slices.Clone(unitDefinitions), AssociationPrecision: precision(views), Native: []Native{},
+func exposure(views []projectView, excluded []string, f model.Findings) Exposure {
+	runScope := f.Scope
+	x := Exposure{Units: units(f.Projects), AssociationPrecision: precision(views), Native: []Native{},
 		NotCovered: notCovered(views, excluded), ExcludedLocks: []ExcludedLock{}}
 	x.Scopes = Scopes{All: scopeCounts(views, runScope, "all"), Prod: scopeCounts(views, runScope, "prod"),
 		Dev: scopeCounts(views, runScope, "dev"), Unknown: scopeCounts(views, runScope, statusUnknown)}

@@ -79,13 +79,14 @@ func validFindings(f model.Findings) bool {
 	for _, p := range f.Projects {
 		if !relative(p.Dir) || p.Name == "" || p.Language == "" || p.Ecosystem == "" || len(p.Workspaces) == 0 ||
 			p.Inputs == nil || p.Libraries == nil || !safeProject(p) || !validMaintenance(p.Maintenance) ||
-			!p.ReleaseAgePolicy.Valid() || p.ReleaseAgePolicy != nil && p.Ecosystem != "npm" && p.Ecosystem != "pnpm" {
+			!p.ReleaseAgePolicy.Valid() || p.ReleaseAgePolicy != nil && !model.NodeEcosystem(p.Ecosystem) {
 			return false
 		}
 		switch p.Status {
 		case "audited":
 		case "failed", "excluded", "no_lockfile", "unsupported":
-			if p.Reason == "" || len(p.Libraries) != 0 && (p.Status != "failed" || p.Ecosystem != "python" && p.Ecosystem != "php") {
+			// A Python, PHP or Yarn project keeps the records found when its cross-check fails.
+			if p.Reason == "" || len(p.Libraries) != 0 && (p.Status != "failed" || !slices.Contains([]string{"python", "php", model.EcosystemYarn}, p.Ecosystem)) {
 				return false
 			}
 		default:
@@ -241,6 +242,18 @@ func safeProject(p model.Project) bool {
 	if p.Lockfile != nil {
 		names := map[string]string{"npm": "package-lock.json", "pnpm": "pnpm-lock.yaml", "composer": "composer.lock"}
 		name := names[p.Tool.Name]
+		if model.NodeEcosystem(p.Ecosystem) {
+			// A Node project's lockfile is keyed by its ecosystem; its tool is the manager, or
+			// OSV-Scanner for Yarn (D-3).
+			name = model.NodeLockName(p.Ecosystem)
+			tool := p.Ecosystem
+			if p.Ecosystem == model.EcosystemYarn {
+				tool = "osv-scanner"
+			}
+			if p.Tool.Name != tool {
+				name = ""
+			}
+		}
 		if name == "" || !relative(p.Lockfile.Path) || p.Lockfile.Path != path.Join(p.Dir, name) ||
 			!digestPattern.MatchString(p.Lockfile.SHA256) && (p.Status == "audited" || p.Lockfile.SHA256 != "") {
 			return false

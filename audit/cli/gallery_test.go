@@ -22,7 +22,7 @@ func TestAuditPlanningGallery(t *testing.T) {
 		{"vuln-nextjs", "https://github.com/zazzcode/vuln-nextjs", 12, 80, 109},
 		{"vuln-symfony", "https://github.com/zazzcode/vuln-symfony", 29, 131, 131},
 		{"ThreatByte", "https://github.com/anotherik/ThreatByte", 4, 22, 22},
-		{"capital", "https://github.com/Checkmarx/capital", 3, 16, 16},
+		{"capital", "https://github.com/Checkmarx/capital", 98, 236, 287},
 		{"DVWA", "https://github.com/digininja/DVWA", 1, 2, 2},
 		{"Damn-Vulnerable-GraphQL-Application", "https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application", 13, 56, 56},
 	} {

@@ -3,10 +3,15 @@ package sbom
 import (
 	"bytes"
 	"encoding/json"
+	"maps"
+	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/internal/yarnlock"
 )
 
 func TestInventoryScopeAndIdentity(t *testing.T) {
@@ -101,5 +106,64 @@ func TestKnownInactiveExtrasAreNotInventoryGaps(t *testing.T) {
 				t.Errorf("wrong extras coverage for %s on %s", data.source, v)
 			}
 		}
+	}
+}
+
+// AC12: a Yarn project's SBOM lists every registry copy of yarn.lock once with a pkg:npm/ URL,
+// one without an advisory and one on a private host included; git and URL entries are no copy.
+func TestSBOMYarn(t *testing.T) {
+	dir := filepath.Join("..", "..", "testdata", "yarn", "v1-sources")
+	lock, err := os.ReadFile(filepath.Join(dir, "yarn.lock"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	manifest, err := os.ReadFile(filepath.Join(dir, "package.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	member, err := yarnlock.ReadMember(".", manifest, func(r string) bool { return !strings.ContainsAny(r, ":/#") })
+	if err != nil {
+		t.Fatal(err)
+	}
+	declarations, err := yarnlock.Declarations{Members: []yarnlock.Member{member}, RegistryPublic: true}.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	parsed, err := yarnlock.Read(lock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]bool{}
+	for _, e := range parsed.Entries {
+		if e.Kind == yarnlock.Registry {
+			want["pkg:npm/"+strings.Replace(e.Name, "@", "%40", 1)+"@"+e.Version] = true
+		}
+	}
+	var out bytes.Buffer
+	in := Input{Project: ".", Ecosystem: "yarn", Source: "yarn.lock", Members: []string{"."}, Data: lock, Declarations: declarations}
+	if err := Write(&out, "target", "", "all", []Input{in}); err != nil {
+		t.Fatal(err)
+	}
+	var d document
+	if err := json.Unmarshal(out.Bytes(), &d); err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]bool{}
+	for _, c := range d.Components {
+		if got[c.PURL] {
+			t.Errorf("listed twice: %s", c.PURL)
+		}
+		got[c.PURL] = true
+	}
+	if !maps.Equal(got, want) || !got["pkg:npm/is-number@7.0.0"] || !got["pkg:npm/wrappy@1.0.2"] {
+		t.Fatalf("components %v, want %v", slices.Sorted(maps.Keys(got)), slices.Sorted(maps.Keys(want)))
+	}
+	if label := d.Metadata.Properties[len(d.Metadata.Properties)-1].Value; !strings.HasPrefix(label, ". · yarn · yarn.lock · captured") {
+		t.Errorf("input label %q", label)
+	}
+	in.Declarations = nil
+	out.Reset()
+	if err := Write(&out, "target", "", "all", []Input{in}); err != nil || !strings.Contains(out.String(), "unavailable") {
+		t.Errorf("an SBOM without declarations is not stated as unavailable: %v", err)
 	}
 }

@@ -20,6 +20,8 @@ func TestReleaseAgePolicyValid(t *testing.T) {
 		{"tie goes to the declaration", ReleaseAgePolicy{Declared: value(1440, "pnpm-11-default"), FloorMinutes: agePtr(1440), Effective: value(1440, "pnpm-11-default")}, true},
 		{"floor above the declaration", ReleaseAgePolicy{Declared: value(60, "pnpm-workspace.yaml"), FloorMinutes: agePtr(1440), Effective: value(1440, "zazzles-floor")}, true},
 		{"disabled", ReleaseAgePolicy{Declared: ReleaseAgeValue{State: "disabled", Source: ".npmrc"}, FloorMinutes: agePtr(1440), Effective: value(1440, "zazzles-floor")}, true},
+		{"Yarn's .yarnrc.yml", ReleaseAgePolicy{Declared: value(4320, ".yarnrc.yml"), FloorMinutes: agePtr(1440), Effective: value(4320, ".yarnrc.yml")}, true},
+		{"Yarn disabled", ReleaseAgePolicy{Declared: ReleaseAgeValue{State: "disabled", Source: ".yarnrc.yml"}, FloorMinutes: agePtr(0), Effective: value(0, "zazzles-floor")}, true},
 		{"not applied", ReleaseAgePolicy{Declared: value(60, ".npmrc"), Effective: ReleaseAgeValue{State: "not_applied"}}, true},
 		{"effective without a declaration", ReleaseAgePolicy{Declared: none, FloorMinutes: agePtr(0), Effective: value(9999999, ".npmrc")}, false},
 		{"effective above the floor from nowhere", ReleaseAgePolicy{Declared: none, FloorMinutes: agePtr(1440), Effective: value(2000, "zazzles-floor")}, false},

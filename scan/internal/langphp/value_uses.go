@@ -63,7 +63,7 @@ func (s *phpSet) noteValue(m *phpModule, n *sitter.Node, kind string) {
 			s.addFunctionValue(m, h, n, false)
 		}
 	case "string", "encapsed_string":
-		if k := phpPartOf(n).Kind(); (k == "argument" || k == "array_element_initializer") && !s.inCallableArray(m, n) && !phpCallbackOf(m, n) {
+		if k := phpPartOf(n).Kind(); (k == "argument" || k == "array_element_initializer" && !phpArrayKey(n)) && !s.inCallableArray(m, n) && !phpCallbackOf(m, n) {
 			if h := s.textFunction(m, n); h != nil {
 				s.addFunctionValue(m, h, n, false)
 			}
@@ -214,10 +214,18 @@ func (s *phpSet) textFunction(m *phpModule, n *sitter.Node) *phpFunction {
 			return s.methodOf(s.classNamed(m, class, n, true), strings.Split(method, "/")[0])
 		}
 	}
-	if target := s.resolveFunction(m, strings.TrimPrefix(text, `\`)); target != nil {
+	// A function by its name, as a call names it: 'App\run' is run (calledFunctionAt).
+	if target := s.resolveFunction(m, text[strings.LastIndex(text, `\`)+1:]); target != nil {
 		return &phpFunction{target.module, target.fn, nil}
 	}
 	return nil
+}
+
+// phpArrayKey reports the key of an element of an array: it names the element, and the
+// value is what is handed over.
+func phpArrayKey(n *sitter.Node) bool {
+	p := phpPartOf(n)
+	return p.Kind() == "array_element_initializer" && p.NamedChildCount() > 1 && p.NamedChild(0).Id() == n.Id()
 }
 
 // callReceiver returns the object that a call is made on: $bus in $bus->before(f),

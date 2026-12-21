@@ -372,6 +372,8 @@ func (s *moduleSet) findHandovers() {
 				// object is not read, and the call gets a second object besides.
 				s.mounts.unreadOn[mount] = m.evidence(analysis.RouterHandoverEvidence, call)
 			case mounted:
+			case s.mountsAlone(m, call):
+				// The call is read, and it adds no prefix: the path is whole.
 			case direct && !known:
 				s.mounts.unread[id] = m.evidence(analysis.RouterHandoverEvidence, call)
 			case !direct && !seen:
@@ -707,6 +709,14 @@ func (s *moduleSet) mountedBy(id routerID, m *sourceModule, call *sitter.Node) (
 		mounted = mounted || len(s.finish(c).parents) > 0
 	}
 	return nil, mounted
+}
+
+// mountsAlone reports a call that the mount reader takes as a mount without a path on a
+// router of the project, as app.use(r).
+func (s *moduleSet) mountsAlone(m *sourceModule, call *sitter.Node) bool {
+	return slices.ContainsFunc(s.mounts.found, func(c mountCandidate) bool {
+		return c.mount.m == m && sameNode(c.mount.call, call) && c.alone && s.isRouter(s.finish(c))
+	})
 }
 
 // followed reads the functions of the project that a call hands its argument i to. The

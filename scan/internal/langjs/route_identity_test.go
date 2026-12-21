@@ -218,6 +218,8 @@ func TestRouteIdentityPrefixUnread(t *testing.T) {
 		{"an application that a package makes where it is loaded", "const top = require('third')(), r = require('third').Router(); r.get('/b', show); mount(top, r);", nil, "GET /b at mount(top, r)"},
 		{"an application without routes of its own, beside a router whose routes a function of the project writes", "import { Site } from 'invented'; const top = new Site(), r = new Site(); " + configure + "configure(r); mount(top, r);", nil, "GET /e at mount(top, r)"},
 		{"a read mount of the parameter of a function of the same file", "function keep(r) { app.use('/v', r); } a.get('/b', show); keep(a);", nil, "GET /b at app.use('/v', r)"},
+		{"NO: a read mount of the parameter without a path", "function keep(r) { app.use(r); } a.get('/b', show); keep(a);", nil, "GET /b"},
+		{"NO: a read mount of the parameter without a path, in an arrow function", "const keep = (r) => { app.use(r); }; a.get('/b', show); keep(a);", nil, "GET /b"},
 		{"a parameter with a default", "function keep(r = null) { mount(app, r); } a.get('/b', show); keep(a);", nil, "GET /b at mount(app, r)"},
 		{"routes on a name for one of two routers", "const x = process.env.X ? a : b; x.get('/r', show); b.get('/own', show); mount(app, b);", nil, "GET /own at mount(app, b), GET /r at mount(app, b)"},
 

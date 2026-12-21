@@ -175,13 +175,16 @@ with exactly these six members:
 | `matched` | The saved answers of a completed assessment that the first matching selector names, with their values, also under `practice_rule`. Empty when that selector names only a code or none matches. |
 | `reason` | Null with a primary. Otherwise `no_repair_for_status` for `protected_for_claim` and `not_applicable`, or `no_strategy_for_kind` for an observation kind. |
 
-Readers accept a well-formed ID they do not know, so a report from a later
-build stays readable, and reject a strategy that breaks these rules. Both
-readers select again from the use's kind, its answers and its codes, with the
-same selector table as the scanner. They refuse a `basis` or `matched` that
-the table does not select, a primary for a kind without a strategy, and
-`no_strategy_for_kind` for a kind that has one. A report that another selector
-table wrote is refused where the two differ: scan the project again.
+Readers accept a well-formed ID that their selector table does not name, so a
+report from a build with a new strategy stays readable, and reject a strategy
+that breaks these rules. Both readers select again from the use's kind, its
+answers and its codes, with the same selector table as the scanner. They
+refuse a `basis` or `matched` that the table does not select, a primary for a
+kind without a strategy, and `no_strategy_for_kind` for a kind that has one.
+A strategy that the table names must be the one it selects for the record:
+the primary as `primary`, another as one of `also`. A report that another
+selector table wrote is refused where the two differ. Each reader says so and
+asks for a new scan.
 
 <a id="settings"></a>
 

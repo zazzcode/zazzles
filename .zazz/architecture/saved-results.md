@@ -106,7 +106,7 @@ with a repeated use ID gets no homes.
 | Shared code | Recomputes a list of rule 3 and compares; another rule version refused first, with the one message (`ValidateSaved`) | Another rule refused with the one message; checks the shape, and each card and included page against the records (`card_index.go`) |
 | Setting scope | `ValidateSettingScopes` in `analysis/setting_scope.go` | `validateSettingScopes` in `wire_setting_scope.go`; same rules, same corpus |
 | Function around an operation | `ValidateFunctions` in `analysis/functions.go` | `validateFunctions` in `wire_functions.go`; same rules, same corpus |
-| Repair strategy | `ValidateStrategy` in `analysis/strategy.go`: selects again with `scanmeaning.SelectStrategy` and compares basis and `matched` | `validSavedStrategy` in `strategy.go`; same rules, same table of 13 verdicts |
+| Repair strategy | `ValidateStrategy` in `analysis/strategy.go`: selects again with `scanmeaning.SelectStrategy` and compares basis, `matched` and each ID that the table names | `validSavedStrategy` in `strategy.go`; same rules, same table of 17 verdicts |
 
 The Agent reader shares no Go type of the report with the scanner, because the installed tools must read a bundle without the
 scanner. Only module-root packages that import neither tool are shared: `internal/reportversion` for the version marks and the
@@ -120,10 +120,11 @@ equal:
   with `wire_shape_test.go`, and `docs/scan/findings-schema.md`. Both reject an unknown key in `scan-run.json`.
 - The rule for Protected is in `saved.go` with `saved_protection.go`, and in `wire_protection.go`, besides the policy and the scanner's rules
   ([what must not break](decisions.md#what-must-not-break)).
-- Both accept a well-formed strategy ID that they do not know, and reject a strategy that breaks its rules. The selector table
-  is not one of the rules that exist twice: both call `scanmeaning.SelectStrategy` and refuse a basis or `matched` answers that
-  it does not select for the record ([repair strategies](decisions.md#repair-strategies)). The Agent's message asks for a new
-  scan, because a build with another table wrote such a report, or the file was edited.
+- Both accept a well-formed strategy ID that the selector table of their build does not name, and reject a strategy that breaks
+  its rules. The selector table is not one of the rules that exist twice: both call `scanmeaning.SelectStrategy` and refuse a
+  basis, `matched` answers, or a strategy that the table names, that it does not select for the record
+  ([repair strategies](decisions.md#repair-strategies)). Each reader's message asks for a new scan, because a build with
+  another table wrote such a report, or the file was edited.
 - Neither checks the [probability floor](decisions.md#probability-and-confidence) of the two database protocols.
 - Both check a record below a function that the project does not call: `validateFunctionResult` in `function_entries.go`, called from `saved.go`, and
   `validFunctionResult` in `wire_assessment.go`, called from `wire_report.go`. A record closed by the answer about who sets its values needs that answer at or

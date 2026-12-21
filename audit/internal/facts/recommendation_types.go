@@ -258,7 +258,8 @@ type RecommendationCopy struct {
 	// own entry carries the next steps; on a covered replaced_by_target entry, the reused locked
 	// copy at the clean projected version.
 	Becomes string `json:"becomes,omitempty"`
-	// Hold is set on a plan remaining entry the consolidated graph could not answer:
+	// Hold is set on a plan remaining entry the consolidated graph could not answer, or one a
+	// plan allowance ran out before it was judged:
 	// consolidated_graph_unknown, consolidated_conflict, consolidated_limit or
 	// consolidated_identity_ambiguous. The entry keeps its individual reason and has no step.
 	Hold string `json:"hold,omitempty"`

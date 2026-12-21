@@ -78,7 +78,8 @@ leaves other selectors excluding every clearing release lists them in
 `remaining_selectors`, because it does not clear the copy alone. This holds when the plan
 picks nothing too: its combined graph is then the locked graph, and each remaining copy keeps
 its own steps with these selectors marked while the plan's marking allowance lasts; a copy
-judged after it is spent keeps its steps unmarked. Where the combined graph
+with a parent or manifest step judged after it is spent is held with `consolidated_limit`, so
+no unmarked step can read as clearing it alone. Where the combined graph
 cannot be built (an unknown route, two picks moving one location differently, an ambiguous
 dependency route or a spent allowance), the copies it reaches keep their own reason, get no
 step and carry `hold`; nothing is derived from missing evidence. Why: a step judged on one
@@ -188,7 +189,8 @@ fixes, so it outlasts the minimum. A new major is never chosen for this reason.
 
 One controller search visits at most 200,000 graph locations, and the
 resolution search has its own allowance. The combined plan graph has its own allowance of
-200,000 visits, and its step search 20,000 release scans per picked recommendation; a spent
+200,000 visits, its step search 20,000 release scans per picked recommendation, and the marking
+of the steps copies keep from their own recommendation 20,000 release scans per plan; a spent
 allowance holds the copies not yet judged with `consolidated_limit`, which the project
 reasons name. A trial changes at most two intermediate packages
 at once. The search on the current declarations may spend a quarter of the remaining

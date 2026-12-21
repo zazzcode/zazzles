@@ -170,6 +170,15 @@ func TestValueUsesReceivingCall(t *testing.T) {
 		{`class App { function setup() { $this->srv = make_server(helper(...)); } }`, []string{"function@3 value 4 to call by $this->srv?"}},
 		{`$servers['a'] = make_server(helper(...));`, []string{"function@3 value 4 to call by $servers['a']?"}},
 		{`make_server(helper(...));`, []string{"function@3 value 4 to call"}},
+		// A chain of calls: the object that the chain starts on.
+		{`$bus->add('x')->add(helper(...));`, []string{"function@3 value 4 to call by $bus"}},
+		{`$bus->route('/x')->sub->get(helper(...));`, []string{"function@3 value 4 to call by $bus"}},
+		{`$bus?->route('/x')?->get(helper(...));`, []string{"function@3 value 4 to call by $bus"}},
+		{`class App { function setup() { $this->bus->route('/x')->get(helper(...)); } }`, []string{"function@3 value 4 to call by $this->bus?"}},
+		{`Route::middleware('x')->group(helper(...));`, []string{"function@3 value 4 to call by Route?"}},
+		{`class Pipe {} Pipe::of('x')->then(helper(...));`, []string{"function@3 value 4 to call by Pipe"}},
+		{`make_server()->get(helper(...));`, []string{"function@3 value 4 to call by make_server()?"}},
+		{`foreach ($all as $b) { $b->use(helper(...)); }`, []string{"function@3 value 4 to call by $b?"}},
 		{`$bus->use(fn($r) => helper(...));`, []string{"function@3 value 4", "inline@4 inline 4 to call by $bus"}},
 		{`$x = $c ? helper(...) : null;`, []string{"function@3 value 4"}},
 		{`$x = [helper(...)];`, []string{"function@3 value 4"}},
@@ -186,6 +195,71 @@ func TestValueUsesReceivingCall(t *testing.T) {
 		t.Run(tc.form, func(t *testing.T) {
 			if got := renderValueUses(valueUsesOf(t, map[string]string{"app.php": head + tc.form + "\n"})); !slices.Equal(got, tc.want) {
 				t.Errorf("uses\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(tc.want, "\n"))
+			}
+		})
+	}
+}
+
+// TestValueUsesNotTheValue checks the one check of the walk up (D4): a call gets a value
+// only when the value itself stands in its arguments. Where the code around takes
+// something from it (a member, an element, a call of it), the value is handed to nothing,
+// and a call of the definition is only a call. A part of a callable array names the
+// method, also when it is a new object. $f->bindTo($x) is the language's own way to bind
+// a closure, whose result is that closure.
+func TestValueUsesNotTheValue(t *testing.T) {
+	const head = "<?php\n$bus = new Hub\\Bus();\nfunction helper($req) {}\nclass Auth { function process($r) {} static function make() {} }\n$h = function ($req) { return $req; };\n"
+	for _, tc := range []struct {
+		form string
+		want []string
+	}{
+		{`$bus->add([new Auth(), 'process']);`, []string{"method@4 value 6 to call by $bus"}},
+		{`$bus->add((new Auth())->process(...));`, []string{"method@4 value 6 to call by $bus"}},
+		{`$bus->add((new Auth())->name);`, []string{}},
+		{`$bus->add(helper(10)->x);`, []string{}},
+		{`$bus->add(helper(10)['x']);`, []string{}},
+		{`$bus->add(helper(10)(1));`, []string{}},
+		{`$bus->add(Auth::make()->x);`, []string{}},
+		{`$bus->add($h->name);`, []string{}},
+		{`$bus->add($h->bindTo($bus));`, []string{"function@5 value 6 to call by $bus"}},
+		{`$bus->add($h);`, []string{"function@5 value 6 to call by $bus"}},
+		{`$bus->add(new Auth());`, []string{"class@4 value 6 to call by $bus result"}},
+		{`$bus->add(Auth::make());`, []string{"method@4 value 6 to call by $bus result"}},
+		{`$bus->add(Auth::class);`, []string{"class@4 value 6 to call by $bus"}},
+		{`$bus->add($m[Auth::class]);`, []string{"class@4 value 6 to call by $bus"}},
+	} {
+		t.Run(tc.form, func(t *testing.T) {
+			if got := renderValueUses(valueUsesOf(t, map[string]string{"app.php": head + tc.form + "\n"})); !slices.Equal(got, tc.want) {
+				t.Errorf("uses\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(tc.want, "\n"))
+			}
+		})
+	}
+}
+
+// TestValueUsesAssignedToField checks that a value assigned to a field of an object, or to
+// an element of one, has that target as its receiver, without a call that gets it. A
+// plain variable only names the value.
+func TestValueUsesAssignedToField(t *testing.T) {
+	const head = "<?php\n$bus = new Hub\\Bus();\nfunction helper($req) {}\nclass Guard {}\n"
+	for _, tc := range []struct {
+		form string
+		want []string
+	}{
+		{`$bus->onError = helper(...);`, []string{"function@3 value 5 by $bus->onError?"}},
+		{`$bus->handlers['x'] = helper(...);`, []string{"function@3 value 5 by $bus->handlers['x']?"}},
+		{`class App { function setup() { $this->middleware[] = Guard::class; } }`, []string{"class@4 value 5 by $this->middleware[]?"}},
+		{`class App { static $all; function setup() { self::$all = [Guard::class]; } }`, []string{"class@4 value 5 by self::$all?"}},
+		{`$bus->hooks = [fn($r) => $r];`, []string{"inline@5 inline 5 by $bus->hooks?"}},
+		{`$handlers = [helper(...)];`, []string{"function@3 value 5"}},
+	} {
+		t.Run(tc.form, func(t *testing.T) {
+			uses := valueUsesOf(t, map[string]string{"app.php": head + tc.form + "\n"})
+			if got := renderValueUses(uses); !slices.Equal(got, tc.want) {
+				t.Errorf("uses\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(tc.want, "\n"))
+			}
+			for _, u := range uses.Uses {
+				if u.HandedTo != "" {
+					t.Errorf("handed to %q, want nothing: no call and no mark gets the value", u.HandedTo)
+				}
 			}
 		})
 	}
@@ -285,6 +359,8 @@ func TestValueUsesWithEntry(t *testing.T) {
 		"app.php": "<?php\n$bus->use(helper(...));\n",
 		"far.php": "<?php\n\n$queue->consume('jobs', helper(...));\n",
 		"bad.php": "<?php function (\n",
+		// A test is out of the scope of the scan: not walked and listed as such, in both modes.
+		"tests/BusTest.php": "<?php\n$bus->use(helper(...));\n",
 	}))
 	if err != nil {
 		t.Fatal(err)
@@ -301,8 +377,13 @@ func TestValueUsesWithEntry(t *testing.T) {
 	if got := renderValueUses(one); !slices.Equal(got, want) || !slices.Equal(renderValueUses(whole), want) {
 		t.Errorf("uses with the entry %v, whole %v, want %v", got, renderValueUses(whole), want)
 	}
-	if !slices.Equal(one.FilesUnread, []string{"bad.php"}) {
-		t.Errorf("files unread %v, want [bad.php]", one.FilesUnread)
+	for mode, uses := range map[string]parse.ValueUses{"entry": one, "whole": whole} {
+		if !slices.Equal(uses.FilesUnread, []string{"bad.php", "tests/BusTest.php"}) || uses.UnreadWhy["bad.php"] != parse.UnreadSyntax || uses.UnreadWhy["tests/BusTest.php"] != parse.UnreadOutOfScope {
+			t.Errorf("%s: files unread %v %v, want bad.php with a syntax error and the test out of scope", mode, uses.FilesUnread, uses.UnreadWhy)
+		}
+		if got := uses.FilesHidingUses(); !slices.Equal(got, []string{"bad.php"}) {
+			t.Errorf("%s: files hiding uses %v, want [bad.php]", mode, got)
+		}
 	}
 }
 

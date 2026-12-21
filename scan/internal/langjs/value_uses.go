@@ -57,9 +57,8 @@ func RunWithValueUses(inv parse.Inventory, entry string, checks []analysis.Check
 			v.uses.Unread(file, parse.UnreadOutOfScope)
 			continue
 		}
-		if !scope.Reads(file, testPath(file)) {
-			v.uses.Unread(file, parse.UnreadTestWithoutEntry)
-			continue
+		if !v.uses.InScope(scope, file, testPath(file)) {
+			continue // listed as a test without an entry
 		}
 		m, err := set.load(file)
 		switch {

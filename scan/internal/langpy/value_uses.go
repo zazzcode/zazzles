@@ -40,6 +40,8 @@ func RunWithValueUses(inv parse.Inventory, entry string, checks []analysis.Check
 		return nil, parse.ValueUses{}, err
 	}
 	if !py.values.read {
+		// generalEntries has set the scope already when the report came that far; it is set
+		// again from the finished report, so that this walk never runs without one.
 		py.values.scope = parse.ScopeOfReport(r, entry)
 		py.functionUses() // the scan had no dangerous call, so the walk did not run
 	}
@@ -68,8 +70,8 @@ func (v *pythonValues) entriesAfterWalk(r *analysis.AnalysisReport) {
 // of this language is out of the scan's scope (parse.UnreadOutOfScope).
 func (s *pythonSet) valuesOfSkipped(file string, m *pythonModule) {
 	switch {
-	case !s.values.scope.Reads(file, testCode(file)):
-		s.values.uses.Unread(file, parse.UnreadTestWithoutEntry)
+	case !s.values.uses.InScope(s.values.scope, file, testCode(file)):
+		// listed as a test without an entry
 	case m == nil:
 		s.values.uses.Unread(file, parse.UnreadLoad)
 	case m.tree.RootNode().HasError():

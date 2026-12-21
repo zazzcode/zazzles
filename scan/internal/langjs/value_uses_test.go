@@ -447,8 +447,8 @@ func TestValueUsesOutOfScope(t *testing.T) {
 			if got := render(uses); !slices.Equal(got, tc.want) {
 				t.Errorf("entry %q:\n%s\nwant\n%s", entry, strings.Join(got, "\n"), strings.Join(tc.want, "\n"))
 			}
-			if got := uses.FilesHidingUses(); !slices.Equal(got, []string{"lib/bad.ts"}) {
-				t.Errorf("entry %q: files hiding uses %v, want [lib/bad.ts]", entry, got)
+			if got := uses.FilesHidingUsesOf("app/api/a/route.ts", "lib/hub.ts"); !slices.Equal(got, []string{"lib/bad.ts"}) {
+				t.Errorf("entry %q: files hiding uses of the application %v, want [lib/bad.ts]", entry, got)
 			}
 		}
 	}
@@ -495,8 +495,13 @@ func TestValueUsesFollowReport(t *testing.T) {
 		if !slices.Equal(uses.FilesUnread, []string{tc.unread}) || uses.UnreadWhy[tc.unread] != tc.why {
 			t.Errorf("entry %q: files unread %v %v, want %s as %s", tc.entry, uses.FilesUnread, uses.UnreadWhy, tc.unread, tc.why)
 		}
-		if got := uses.FilesHidingUses(); len(got) != 0 {
-			t.Errorf("entry %q: files hiding uses %v, want none", tc.entry, got)
+		// The file out of scope hides nothing from anyone. The test without an entry hides
+		// nothing from the application, and the entry of this scan is no file of tests.
+		if got := uses.FilesHidingUsesOf(tc.file); len(got) != 0 && tc.why == parse.UnreadOutOfScope {
+			t.Errorf("entry %q: files hiding uses of %s %v, want none", tc.entry, tc.file, got)
+		}
+		if got := uses.FilesHidingUsesOf("app/api/a/route.ts"); len(got) != 0 {
+			t.Errorf("entry %q: files hiding uses of the application %v, want none", tc.entry, got)
 		}
 	}
 }
@@ -504,9 +509,11 @@ func TestValueUsesFollowReport(t *testing.T) {
 // TestValueUsesTestWithoutEntry checks the limit of the scope: a route in a file of tests
 // makes that file a part of the application for the report, and no other file of tests.
 // A registration for that route in a second file of tests without an entry is not read.
-// The file is listed with its reason, and it is not a file that hides a use.
+// The file is listed with its reason. It hides no use of the application, and it does
+// hide one of the route in the file of tests.
 func TestValueUsesTestWithoutEntry(t *testing.T) {
 	inv := valueFixture(t, map[string]string{
+		"lib.ts":         "export function helper() {}\n",
 		"tests/app.ts":   "import express from 'express';\nexport const app = express();\nexport function guard(req, res, next) {}\nfunction show(req, res) {}\napp.get('/y', show);\n",
 		"tests/setup.ts": "import { app, guard } from './app';\napp.use(guard);\n",
 	})
@@ -523,8 +530,47 @@ func TestValueUsesTestWithoutEntry(t *testing.T) {
 	if !slices.Equal(uses.FilesUnread, []string{"tests/setup.ts"}) || uses.UnreadWhy["tests/setup.ts"] != parse.UnreadTestWithoutEntry {
 		t.Errorf("files unread %v %v, want tests/setup.ts as %s", uses.FilesUnread, uses.UnreadWhy, parse.UnreadTestWithoutEntry)
 	}
-	if got := uses.FilesHidingUses(); len(got) != 0 {
-		t.Errorf("files hiding uses %v, want none", got)
+	if got := uses.FilesHidingUsesOf("lib.ts"); len(got) != 0 {
+		t.Errorf("files hiding uses of the application %v, want none", got)
+	}
+	if got := uses.FilesHidingUsesOf("tests/app.ts"); !slices.Equal(got, []string{"tests/setup.ts"}) {
+		t.Errorf("files hiding uses of the route in tests/app.ts %v, want [tests/setup.ts]", got)
+	}
+}
+
+// TestValueUsesHandlerInUnreadTest checks the rule for a route in a file of tests whose
+// handler is defined in a second file of tests. The report has its entry in the first
+// file only, so the handler's own file is not read: the line there that hands the handler
+// on is not collected. For that route, and for a definition in that file, the unread file
+// is one that hides a use. For the application it is not.
+func TestValueUsesHandlerInUnreadTest(t *testing.T) {
+	inv := valueFixture(t, map[string]string{
+		"lib.ts":            "export function wrap(f) { return f; }\n",
+		"tests/routes.ts":   "import express from 'express';\nimport { show } from './handlers';\nconst router = express.Router();\nrouter.get('/y', show);\n",
+		"tests/handlers.ts": "import { wrap } from '../lib';\nexport function show(req, res) {}\nexport const other = wrap(show);\n",
+	})
+	report, uses, err := RunWithValueUses(inv, "", nil, parse.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(report.Entries) == 0 || slices.ContainsFunc(report.Entries, func(e analysis.EntryPoint) bool { return e.Location.Span.File != "tests/routes.ts" }) {
+		t.Fatalf("entries %+v, want those of tests/routes.ts only", report.Entries)
+	}
+	// The line of the route resolves to the handler in the unread file. The line there
+	// that hands the handler on is not collected.
+	if len(uses.Uses) != 1 || uses.Uses[0].Definition.File != "tests/handlers.ts" || uses.Uses[0].Definition.StartLine != 2 || uses.Uses[0].Line.File != "tests/routes.ts" || uses.Uses[0].Line.StartLine != 4 {
+		t.Errorf("uses %v, want the one line of tests/routes.ts:4 for show of tests/handlers.ts:2", renderValueUses(uses))
+	}
+	if !slices.Equal(uses.FilesUnread, []string{"tests/handlers.ts"}) || uses.UnreadWhy["tests/handlers.ts"] != parse.UnreadTestWithoutEntry {
+		t.Fatalf("files unread %v %v, want tests/handlers.ts as %s", uses.FilesUnread, uses.UnreadWhy, parse.UnreadTestWithoutEntry)
+	}
+	for _, file := range []string{"tests/routes.ts", "tests/handlers.ts"} {
+		if got := uses.FilesHidingUsesOf(file); !slices.Equal(got, []string{"tests/handlers.ts"}) {
+			t.Errorf("files hiding uses of %s %v, want [tests/handlers.ts]", file, got)
+		}
+	}
+	if got := uses.FilesHidingUsesOf("lib.ts"); len(got) != 0 {
+		t.Errorf("files hiding uses of the application %v, want none", got)
 	}
 }
 

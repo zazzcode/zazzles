@@ -401,8 +401,8 @@ func TestValueUsesWithEntry(t *testing.T) {
 		t.Errorf("entry: files unread %v %v, want bad.php with a syntax error and the test without an entry", one.FilesUnread, one.UnreadWhy)
 	}
 	for mode, uses := range map[string]parse.ValueUses{"entry": one, "whole": whole} {
-		if got := uses.FilesHidingUses(); !slices.Equal(got, []string{"bad.php"}) {
-			t.Errorf("%s: files hiding uses %v, want [bad.php]", mode, got)
+		if got := uses.FilesHidingUsesOf("app.php"); !slices.Equal(got, []string{"bad.php"}) {
+			t.Errorf("%s: files hiding uses of the application %v, want [bad.php]", mode, got)
 		}
 	}
 }
@@ -497,7 +497,7 @@ func TestValueUsesFollowReport(t *testing.T) {
 // TestValueUsesTestWithoutEntry checks the limit of the scope in a whole scan. In a project
 // whose server maps one folder only, a file of tests outside of it is no entry of the
 // report, so the collection does not read it: what it hands over is not read. The file is
-// listed with its reason, and it is not a file that hides a use.
+// listed with its reason, and it hides no use of the application.
 func TestValueUsesTestWithoutEntry(t *testing.T) {
 	inv, err := testInventory(phpFixture(t, map[string]string{
 		"composer.json":     `{"require":{"symfony/framework-bundle":"7"}}`,
@@ -521,7 +521,46 @@ func TestValueUsesTestWithoutEntry(t *testing.T) {
 	if !slices.Equal(uses.FilesUnread, []string{"tests/BusTest.php"}) || uses.UnreadWhy["tests/BusTest.php"] != parse.UnreadTestWithoutEntry {
 		t.Errorf("files unread %v %v, want tests/BusTest.php as %s", uses.FilesUnread, uses.UnreadWhy, parse.UnreadTestWithoutEntry)
 	}
-	if got := uses.FilesHidingUses(); len(got) != 0 {
-		t.Errorf("files hiding uses %v, want none", got)
+	if got := uses.FilesHidingUsesOf("public/index.php", "src/lib.php"); len(got) != 0 {
+		t.Errorf("files hiding uses of the application %v, want none", got)
+	}
+}
+
+// TestValueUsesEntryInTestPath checks the rule for an entry in a file of tests whose other
+// code is in a second file of tests: a scan of that entry reads the first file only. The
+// class that the entry hands over is defined in the second file, with its base, and that
+// file is not read. For the entry and for that definition it is a file that hides a use;
+// for the application it is not.
+func TestValueUsesEntryInTestPath(t *testing.T) {
+	inv, err := testInventory(phpFixture(t, map[string]string{
+		"src/lib.php":         "<?php\nfunction helper($req) {}\n",
+		"tests/app.php":       "<?php\nrequire 'FakeGuard.php';\n$bus->before([FakeGuard::class, 'check']);\necho $_GET['q'];\n",
+		"tests/FakeGuard.php": "<?php\nclass FakeGuard extends Base { public function check($req) {} }\n$bus->later([FakeGuard::class, 'check']);\n",
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	report, uses, err := RunWithValueUses(inv, "tests/app.php", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(report.Entries) != 1 || report.Entries[0].Location.Span.File != "tests/app.php" {
+		t.Fatalf("entries %+v, want the file entry of tests/app.php", report.Entries)
+	}
+	// The line of the entry names the method by its class, and the reader resolves it into
+	// the unread file. The line there and the base of the class are not collected.
+	if got, want := renderValueUses(uses), []string{"method@2 value 3 to call by $bus?"}; !slices.Equal(got, want) || uses.Uses[0].Definition.File != "tests/FakeGuard.php" || uses.Uses[0].Line.File != "tests/app.php" {
+		t.Errorf("uses %v, want %v: the method of tests/FakeGuard.php at the line of tests/app.php", got, want)
+	}
+	if !slices.Equal(uses.FilesUnread, []string{"tests/FakeGuard.php"}) || uses.UnreadWhy["tests/FakeGuard.php"] != parse.UnreadTestWithoutEntry {
+		t.Fatalf("files unread %v %v, want tests/FakeGuard.php as %s", uses.FilesUnread, uses.UnreadWhy, parse.UnreadTestWithoutEntry)
+	}
+	for _, file := range []string{"tests/app.php", "tests/FakeGuard.php"} {
+		if got := uses.FilesHidingUsesOf(file); !slices.Equal(got, []string{"tests/FakeGuard.php"}) {
+			t.Errorf("files hiding uses of %s %v, want [tests/FakeGuard.php]", file, got)
+		}
+	}
+	if got := uses.FilesHidingUsesOf("src/lib.php"); len(got) != 0 {
+		t.Errorf("files hiding uses of the application %v, want none", got)
 	}
 }

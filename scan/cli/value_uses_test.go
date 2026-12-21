@@ -320,7 +320,7 @@ func TestValueUsesCost(t *testing.T) {
 			for _, why := range got.UnreadWhy {
 				unread[why]++
 			}
-			for _, file := range got.FilesHidingUses() {
+			for _, file := range got.FilesHidingUsesOf() {
 				hiding = append(hiding, file+" "+got.UnreadWhy[file])
 			}
 		}

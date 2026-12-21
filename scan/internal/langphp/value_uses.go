@@ -62,8 +62,8 @@ func RunWithValueUses(inv parse.Inventory, entry string, checks []analysis.Check
 // of this language is out of the scan's scope (parse.UnreadOutOfScope).
 func (s *phpSet) valuesOfSkipped(file string, m *phpModule) {
 	switch {
-	case !s.values.scope.Reads(file, phpTestFile(file)):
-		s.values.uses.Unread(file, parse.UnreadTestWithoutEntry)
+	case !s.values.uses.InScope(s.values.scope, file, phpTestFile(file)):
+		// listed as a test without an entry
 	case m == nil:
 		s.values.uses.Unread(file, parse.UnreadLoad)
 	case m.tree.RootNode().HasError():

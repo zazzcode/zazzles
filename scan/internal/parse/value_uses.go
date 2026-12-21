@@ -84,11 +84,13 @@ const (
 	UnreadOutOfScope = "out_of_scope"
 	// UnreadTestWithoutEntry: a file of tests in which the report of this scan has no entry
 	// (ValueScope). What a test hands over or calls says nothing about the application,
-	// and the walk of the uses leaves it out for the same reason.
+	// and the walk of the uses leaves it out for the same reason. It says a lot about an
+	// entry or a definition that itself lies in a file of tests: the rest of that code (the
+	// handler's own file, the file that mounts or registers) is in such files.
 	//
 	// A file with one of these two reasons is listed so that nothing disappears silently.
-	// It is not a file in which a use of the application is hidden: a consumer reads
-	// FilesHidingUses, never the length of FilesUnread.
+	// Whether it is a file in which a use is hidden depends on whose use is asked for: a
+	// consumer reads FilesHidingUsesOf, never the length of FilesUnread.
 	UnreadTestWithoutEntry = "test_without_entry"
 )
 
@@ -116,11 +118,6 @@ func ScopeOfReport(r *analysis.AnalysisReport, entry string) ValueScope {
 		}
 	}
 	return s
-}
-
-// Entry adds a file in which the report gets an entry later.
-func (s ValueScope) Entry(file string) {
-	s.entries[file] = true
 }
 
 // HasEntry reports a file in which the report has an entry.
@@ -168,10 +165,14 @@ type ValueUses struct {
 	// FilesUnread are the files that the walk did not read, each with its reason in
 	// UnreadWhy (UnreadSyntax, UnreadFailed, UnreadLoad, UnreadOutOfScope,
 	// UnreadTestWithoutEntry). A use in a file with one of the first three reasons is not
-	// seen (FilesHidingUses). A file with one of the last two is no part of the collection.
+	// seen. A file out of scope is no part of the collection. A test without an entry is
+	// no part of the application, and a part of the code around an entry or a definition
+	// in a file of tests (FilesHidingUsesOf).
 	FilesUnread []string
 	UnreadWhy   map[string]string
 	seen        map[valueKey]int
+	// tests are the files that the reader took as files of tests (InScope), read or not.
+	tests map[string]bool
 }
 
 type valueKey struct {
@@ -215,14 +216,50 @@ func (v *ValueUses) Unread(file, why string) {
 	v.UnreadWhy[file] = why
 }
 
-// FilesHidingUses returns the unread files in which a use may be hidden: every file of
-// FilesUnread but those that the scan leaves out by design (UnreadOutOfScope,
-// UnreadTestWithoutEntry). It is the one place that says which unread file is a limit of
-// the uses.
-func (v *ValueUses) FilesHidingUses() []string {
+// InScope is the one call of the scope's rule for a reader. It reports whether the
+// collection reads the file, lists a file that the rule leaves unread with
+// UnreadTestWithoutEntry, and keeps which files the reader took as files of tests, so
+// that FilesHidingUsesOf needs no second decision about that. test is the reader's own
+// decision (ValueScope.Reads).
+func (v *ValueUses) InScope(s ValueScope, file string, test bool) bool {
+	if test {
+		if v.tests == nil {
+			v.tests = map[string]bool{}
+		}
+		v.tests[file] = true
+	}
+	if s.Reads(file, test) {
+		return true
+	}
+	v.Unread(file, UnreadTestWithoutEntry)
+	return false
+}
+
+// FilesHidingUsesOf returns the unread files in which a use may be hidden for one record.
+// files are the files of that record: the file of its entry and the file of its
+// definition. It is the one place that says which unread file is a limit of the uses, by
+// one rule:
+//
+//   - A file that was not read although it is a part of what the collection reads
+//     (UnreadSyntax, UnreadLoad, UnreadFailed) hides a use of anything.
+//   - A file out of the scan's scope (UnreadOutOfScope) hides none.
+//   - A test without an entry (UnreadTestWithoutEntry) hides no use of an entry or a
+//     definition outside the files of tests, and it hides one of an entry or a definition
+//     in a file of tests: only the tests with an entry are read, so the handler's own
+//     file, or the file that mounts or registers, can be among the unread ones.
+//
+// Without a file the answer is the one for the application.
+func (v *ValueUses) FilesHidingUsesOf(files ...string) []string {
+	test := slices.ContainsFunc(files, func(file string) bool { return v.tests[file] })
 	var out []string
 	for _, file := range v.FilesUnread {
-		if why := v.UnreadWhy[file]; why != UnreadOutOfScope && why != UnreadTestWithoutEntry {
+		switch v.UnreadWhy[file] {
+		case UnreadOutOfScope:
+		case UnreadTestWithoutEntry:
+			if test {
+				out = append(out, file)
+			}
+		default:
 			out = append(out, file)
 		}
 	}

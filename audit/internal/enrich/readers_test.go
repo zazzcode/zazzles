@@ -233,3 +233,22 @@ func TestOSVExplicitFunction(t *testing.T) {
 		t.Fatal("accepted a name outside the affected version line")
 	}
 }
+
+// AC12: a Yarn project's advisories are looked up in OSV's npm ecosystem, as pnpm's are.
+func TestEnrichYarn(t *testing.T) {
+	f := &model.Findings{Projects: []model.Project{
+		{Ecosystem: "yarn", Libraries: []model.Library{{Name: "minimist", Version: "1.2.5",
+			Advisories: []model.Advisory{{IDs: []string{"CVE-2021-44906", "GHSA-xvch-5gv4-984h"}}}}}},
+		{Ecosystem: "pnpm", Libraries: []model.Library{{Name: "minimist", Version: "1.2.5",
+			Advisories: []model.Advisory{{IDs: []string{"GHSA-xvch-5gv4-984h"}}}}}},
+	}}
+	rows := targets(f)
+	if len(rows) != 2 {
+		t.Fatalf("targets %d", len(rows))
+	}
+	for _, row := range rows {
+		if row.ecosystem != "npm" || row.osvID != "GHSA-xvch-5gv4-984h" {
+			t.Errorf("target %+v", *row)
+		}
+	}
+}

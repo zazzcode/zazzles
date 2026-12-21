@@ -1,0 +1,194 @@
+{
+  "comment": "Scope, directness and shortest paths of every registry copy for --scope all, from package.json roots; paths are member>chain. unreached copies are reported as production with no path.",
+  "unreached": 2,
+  "copies": {
+    "@parcel/watcher-linux-x64-glibc@2.4.1": {
+      "scope": "prod",
+      "direct": true,
+      "public": true,
+      "paths": [
+        ".>@parcel/watcher-linux-x64-glibc"
+      ]
+    },
+    "@types/ms@0.7.31": {
+      "scope": "prod",
+      "direct": true,
+      "public": true,
+      "paths": [
+        ".>@my/ms-types"
+      ]
+    },
+    "debug@4.3.4": {
+      "scope": "prod",
+      "direct": true,
+      "public": true,
+      "paths": [
+        ".>debug"
+      ]
+    },
+    "es-errors@1.3.0": {
+      "scope": "prod",
+      "direct": false,
+      "public": true,
+      "paths": [
+        ".>resolve>es-errors"
+      ]
+    },
+    "function-bind@1.1.2": {
+      "scope": "prod",
+      "direct": false,
+      "public": true,
+      "paths": [
+        ".>resolve>is-core-module>hasown>function-bind"
+      ]
+    },
+    "graceful-fs@4.2.12": {
+      "scope": "prod",
+      "direct": false,
+      "public": true,
+      "paths": [
+        ".>jsonfile>graceful-fs"
+      ]
+    },
+    "has-flag@4.0.0": {
+      "scope": "prod",
+      "direct": false,
+      "public": true,
+      "paths": []
+    },
+    "hasown@2.0.4": {
+      "scope": "prod",
+      "direct": false,
+      "public": true,
+      "paths": [
+        ".>resolve>is-core-module>hasown"
+      ]
+    },
+    "inherits@2.0.3": {
+      "scope": "dev",
+      "direct": true,
+      "public": true,
+      "paths": [
+        ".>inherits"
+      ]
+    },
+    "is-core-module@2.19.0": {
+      "scope": "prod",
+      "direct": false,
+      "public": true,
+      "paths": [
+        ".>resolve>is-core-module"
+      ]
+    },
+    "is-number@7.0.0": {
+      "scope": "prod",
+      "direct": true,
+      "public": false,
+      "paths": [
+        ".>is-number"
+      ]
+    },
+    "jsonfile@6.1.0": {
+      "scope": "prod",
+      "direct": true,
+      "public": true,
+      "paths": [
+        ".>jsonfile"
+      ]
+    },
+    "minimist@0.0.8": {
+      "scope": "prod",
+      "direct": false,
+      "public": true,
+      "paths": [
+        ".>mkdirp>minimist"
+      ]
+    },
+    "minimist@1.2.5": {
+      "scope": "prod",
+      "direct": true,
+      "public": true,
+      "paths": [
+        ".>minimist"
+      ]
+    },
+    "mkdirp@0.5.1": {
+      "scope": "prod",
+      "direct": true,
+      "public": true,
+      "paths": [
+        ".>mkdirp"
+      ]
+    },
+    "ms@2.0.0": {
+      "scope": "prod",
+      "direct": true,
+      "public": true,
+      "paths": [
+        ".>my-ms"
+      ]
+    },
+    "ms@2.1.2": {
+      "scope": "prod",
+      "direct": true,
+      "public": true,
+      "paths": [
+        ".>ms"
+      ]
+    },
+    "once@1.4.0": {
+      "scope": "dev",
+      "direct": true,
+      "public": true,
+      "paths": [
+        ".>once"
+      ]
+    },
+    "path-parse@1.0.7": {
+      "scope": "prod",
+      "direct": false,
+      "public": true,
+      "paths": [
+        ".>resolve>path-parse"
+      ]
+    },
+    "resolve@1.22.14": {
+      "scope": "prod",
+      "direct": true,
+      "public": true,
+      "paths": [
+        ".>resolve"
+      ]
+    },
+    "supports-color@7.2.0": {
+      "scope": "prod",
+      "direct": false,
+      "public": true,
+      "paths": []
+    },
+    "supports-preserve-symlinks-flag@1.0.0": {
+      "scope": "prod",
+      "direct": false,
+      "public": true,
+      "paths": [
+        ".>resolve>supports-preserve-symlinks-flag"
+      ]
+    },
+    "universalify@2.0.1": {
+      "scope": "prod",
+      "direct": false,
+      "public": true,
+      "paths": [
+        ".>jsonfile>universalify"
+      ]
+    },
+    "wrappy@1.0.2": {
+      "scope": "prod",
+      "direct": true,
+      "public": true,
+      "paths": [
+        ".>wrappy"
+      ]
+    }
+  }
+}

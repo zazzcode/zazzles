@@ -186,6 +186,48 @@ func TestUsagePnpmInstalledBins(t *testing.T) {
 	}
 }
 
+// TestInstalledPackage reads an installed package's bin names and whether it has an install
+// script (preinstall, install or postinstall), as npm records hasInstallScript. A scripts field
+// that is not an object is counted as an install script; a bin field that cannot be read leaves
+// the package unread, as InstalledBins does.
+func TestInstalledPackage(t *testing.T) {
+	files := map[string]string{}
+	for name, manifest := range map[string]string{
+		"zz-post":    `{"scripts":{"postinstall":"node build.js","test":"x"},"bin":"cli.js"}`,
+		"zz-pre":     `{"scripts":{"preinstall":"x"}}`,
+		"zz-install": `{"scripts":{"install":"node-gyp rebuild"}}`,
+		"zz-none":    `{"scripts":{"test":"x","prepare":"x"}}`,
+		"zz-empty":   `{"scripts":{"install":""}}`,
+		"zz-odd":     `{"scripts":["install"]}`,
+		"zz-badbin":  `{"scripts":{"install":"x"},"bin":7}`,
+	} {
+		files["node_modules/"+name+"/package.json"] = manifest
+	}
+	fsys := tree(files)
+	for _, tc := range []struct {
+		name       string
+		ok, script bool
+		bins       []string
+	}{
+		{"zz-post", true, true, []string{"zz-post"}},
+		{"zz-pre", true, true, nil},
+		{"zz-install", true, true, nil},
+		{"zz-none", true, false, nil},
+		{"zz-empty", true, false, nil},
+		{"zz-odd", true, true, nil},
+		{"zz-badbin", false, false, nil},
+		{"zz-absent", false, false, nil},
+	} {
+		got, ok := InstalledPackage(fsys, ".", tc.name)
+		if ok != tc.ok || got.InstallScript != tc.script || !slices.Equal(got.Bins, tc.bins) {
+			t.Errorf("%s: %+v %v", tc.name, got, ok)
+		}
+		if bins, binsOK := InstalledBins(fsys, ".", tc.name); binsOK != ok || !slices.Equal(bins, got.Bins) {
+			t.Errorf("%s: InstalledBins %v %v", tc.name, bins, binsOK)
+		}
+	}
+}
+
 // TestUsageMinifiedFiles: in a minified file (.min. in the name, or a line over 5,000 bytes)
 // the name-based parts of dynamic_load (load- or plugin-named calls and value references) do
 // not apply; module loader calls still do.

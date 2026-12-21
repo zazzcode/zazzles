@@ -63,12 +63,18 @@ type Advisory struct {
 var exceptionClasses = map[string]bool{"atomic": true, "mechanical": true, "generated": true, "depth": true}
 
 // lockfiles names the lockfiles of the stacks the project README lists as
-// supported: npm, pnpm, Python lockfiles and Composer. Other names count as
-// ordinary files.
-var lockfiles = map[string]bool{
-	"package-lock.json": true, "pnpm-lock.yaml": true, "uv.lock": true, "poetry.lock": true,
-	"Pipfile.lock": true, "pdm.lock": true, "pylock.toml": true, "composer.lock": true,
-}
+// supported: the Node package managers the intake binds (nodeManagers: npm, pnpm
+// and Yarn), Python lockfiles and Composer. Other names count as ordinary files.
+var lockfiles = func() map[string]bool {
+	names := map[string]bool{
+		"uv.lock": true, "poetry.lock": true, "Pipfile.lock": true, "pdm.lock": true,
+		"pylock.toml": true, "composer.lock": true,
+	}
+	for _, m := range nodeManagers {
+		names[m.lock] = true
+	}
+	return names
+}()
 
 func isLockfile(p string) bool { return lockfiles[path.Base(p)] }
 

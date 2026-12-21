@@ -250,7 +250,7 @@ func (s *coordinatedSearch) projectionReuse(item projectionItem, name, selector 
 			ok, reason := admits(location, wanted)
 			return location, ok, reason
 		}
-	case s.graph.nodes[s.root.To].Ecosystem == "pnpm":
+	case model.KeyedLayout(s.graph.nodes[s.root.To].Ecosystem):
 	case strings.Contains(s.root.To, "node_modules/") || s.npmPaths():
 		for _, location := range npmScopes(s.root.To, name) {
 			if node, ok := s.graph.nodes[location]; ok && node.Name == name {
@@ -534,7 +534,7 @@ func (s *coordinatedSearch) projectionPeers(p *Projection, peers []projectionPee
 // scopeCopy returns the version of the locked copy of a package the controller's scope
 // provides: for npm the nearest enclosing node_modules copy, elsewhere the highest locked copy.
 func (s *coordinatedSearch) scopeCopy(name string) string {
-	if s.policy != nil && s.policy.NPM && s.graph.nodes[s.root.To].Ecosystem != "pnpm" {
+	if s.policy != nil && s.policy.NPM && !model.KeyedLayout(s.graph.nodes[s.root.To].Ecosystem) {
 		for _, location := range npmScopes(s.root.To, name) {
 			if node, ok := s.graph.nodes[location]; ok && node.Name == name {
 				return node.Version

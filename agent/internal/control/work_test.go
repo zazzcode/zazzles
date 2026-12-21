@@ -320,3 +320,32 @@ func TestGroupRejectionRestoresReviewedDesign(t *testing.T) {
 	p.Plan.Spec += " Revise both callers."
 	accept(t, s, p)
 }
+
+// TestValidatePlan: without a reviewed design a plan may change only package.json and the npm
+// and pnpm lockfiles. yarn.lock is left off the list on purpose (Audit 06 D-11): no Yarn command
+// is verified, so a plan that changes it without a design is a source change.
+func TestValidatePlan(t *testing.T) {
+	for _, tc := range []struct {
+		name, file, want string
+	}{
+		{"manifest", "package.json", ""},
+		{"npm lockfile", "package-lock.json", ""},
+		{"pnpm lockfile", "pnpm-lock.yaml", ""},
+		{"nested npm lockfile", "deps/package-lock.json", ""},
+		{"yarn lockfile", "yarn.lock", "source changes require design"},
+		{"nested yarn lockfile", "web/yarn.lock", "source changes require design"},
+		{"source", "api.js", "source changes require design"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			g := baseline()
+			g.Paths["a"] = []string{tc.file}
+			s := start(g)
+			p := proposal("a").Plan
+			p.Paths = []string{tc.file}
+			err := s.validatePlan("a", p)
+			if tc.want == "" && err != nil || tc.want != "" && (err == nil || err.Error() != tc.want) {
+				t.Fatalf("validatePlan(%s) = %v, want %q", tc.file, err, tc.want)
+			}
+		})
+	}
+}

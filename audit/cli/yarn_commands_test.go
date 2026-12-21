@@ -86,14 +86,10 @@ func journeyCommands(t *testing.T, line int, name string) []string {
 }
 
 // AC10 of Audit 22: on the journey fixture of each Yarn line, `audit run --remediation-facts`
-// with no network writes the Commands run condition and the confirmed refresh command (none on
-// Yarn 1, template_not_implemented), the bundle validates, and its raw replay gives the same
-// dependencies.jsonl and digest.md; a Berry lockfile below metadata 8 writes no command.
-//
-// TODO(halt condition 10 of Audit 22): the journey fixture declares zz-tool ^1.0.0, which admits
-// the fixing 1.1.0, so Audit plans zz-tool as a refresh-in-range row and the digest has no
-// install row. Once the owner decides how the journey gets one, add its check here: the install
-// row's commands equal journeyCommands(t, line, "journey-install") on both lines.
+// with no network writes the Commands run condition, an install row for zz-tool (declared
+// ~1.0.0, fixed in 1.1.0) and a refresh row for zz-child, each with the recorded command (the
+// Yarn 1 refresh has template_not_implemented); the bundle validates, and its raw replay gives the
+// same dependencies.jsonl and digest.md. A Berry lockfile below metadata 8 writes no command.
 func TestYarnDigestCommands(t *testing.T) {
 	for _, tc := range []struct {
 		name, lock, condition string
@@ -131,6 +127,10 @@ func TestYarnDigestCommands(t *testing.T) {
 			if !ok || refresh.Action == nil {
 				t.Fatalf("no refresh row for zz-child: %v", slices.Sorted(maps.Keys(records)))
 			}
+			install, ok := records["dep:package.json:zz-tool"]
+			if !ok || install.Action == nil || install.Action.Class != "bump" || install.Action.Target != "1.1.0" {
+				t.Fatalf("zz-tool is not an install to 1.1.0: %+v", install.Action)
+			}
 			switch tc.line {
 			case 4:
 				if want := journeyCommands(t, 4, "journey-refresh"); !slices.Equal(refresh.Action.Commands, want) {
@@ -140,7 +140,16 @@ func TestYarnDigestCommands(t *testing.T) {
 				if len(refresh.Action.Commands) != 0 || refresh.Action.CommandReason != "template_not_implemented" {
 					t.Errorf("Yarn 1 refresh %+v", refresh.Action)
 				}
+			}
+			switch tc.line {
+			case 1, 4:
+				if want := journeyCommands(t, tc.line, "journey-install"); !slices.Equal(install.Action.Commands, want) {
+					t.Errorf("install commands %q, the record ran %q", install.Action.Commands, want)
+				}
 			default:
+				if install.Action.CommandReason != "template_unverified" {
+					t.Errorf("install reason %q", install.Action.CommandReason)
+				}
 				for id, r := range records {
 					if r.Action != nil && len(r.Action.Commands) != 0 {
 						t.Errorf("%s has commands %q on an unknown Yarn line", id, r.Action.Commands)

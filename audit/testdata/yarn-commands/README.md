@@ -13,7 +13,8 @@ folder (the case table is in `yarn_cases_test.go`); `TestYarnConfirmations` chec
 | `<fixture>/<line>/<case>/yarn.lock` | The lockfile after the case's commands ran on a copy of the phase-one project |
 
 Fixtures: `app` (every root case), `workspaces` (root `zz-root` with members `zz-a` and `zz-b`)
-and `journey` (one transitive and one direct copy for the Agent's journey test).
+and `journey` (one transitive copy a refresh clears and one direct copy, `zz-tool` declared
+`~1.0.0`, that an install to 1.1.0 clears, for the Agent's journey test).
 
 ## How the records were made
 

@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-1ViiHTpgitVmlyXXLtf6mGpx6QqrmbXe7KHUemsPnGk='; base-uri 'none'; form-action 'none'">
-<title>audit · Dependency report</title>
+<title>DVWA · API Composer lockfile only · Dependency Audit</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='6' fill='%23165f52'/%3E%3Cpath d='M6 7H19L7 19H20' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
 <noscript><style>.more-toggle,.more-label,.action-filter{display:none}.scroll tbody.more{display:table-row-group!important}</style></noscript>
 </head>
 <body data-default-view="rows">
-<header><div class="logo"><b aria-hidden="true">Z</b>Zazzles</div><h1>DVWA · API Composer lockfile only · dvwa <small>Dependency Audit</small></h1>
-<div class="view" role="group" aria-label="View" hidden><button data-view="rows">Expandable rows</button><button data-view="cards">Report cards</button><button data-view="split">Split view</button></div><p class="sub">Revision <code>2c8fc537940619081e27837647dbcbe9a119a15a</code> · <time>2026-12-12T01:35:40.546881Z</time> · all scope</p>
-<nav><a href="#actions">Proposed changes (1)</a> <a href="#decisions">Needs a decision (1)</a> <a href="#findings">All findings</a> <a href="#runtime">Runtime &amp; platform</a> <a href="#evidence">Evidence</a></nav></header><main>
+<header><div class="logo"><b aria-hidden="true">Z</b>Zazzles</div><h1>DVWA · API Composer lockfile only <small>Dependency Audit</small></h1>
+<div class="view" role="group" aria-label="View" hidden><button data-view="rows">Expandable rows</button><button data-view="cards">Report cards</button><button data-view="split">Split view</button></div><p class="sub">Revision <code>a1978a2fed195acd093010af6395f86a281537ca</code> · <time>2026-12-20T22:47:22.782284Z</time> · all scope</p>
+<nav><a href="#actions">Proposed changes (2)</a> <a href="#decisions">Needs a decision (0)</a> <a href="#findings">All findings</a> <a href="#runtime">Runtime &amp; platform</a> <a href="#evidence">Evidence</a></nav></header><main>
 <section class="scope" id="verdict">
 
 <h2>Remediation overview</h2>
@@ -21,25 +21,26 @@
 <a href="#packages">Affected packages<b>1</b><small>Package versions by project</small></a>
 
 
-<a href="#changes">Proposed changes<b>1</b></a>
-<a class="warn" href="#decisions">Needs a decision<b>1</b></a>
+<a href="#changes">Proposed changes<b>2</b></a>
+<a class="warn" href="#decisions">Needs a decision<b>0</b></a>
 <a href="#advisories">Security advisories<b>2</b><small>Distinct advisory IDs</small></a></div>
 
 <details><summary>How instances are counted</summary>Each affected installation at a location in a project counts once, at its highest recorded severity. A package version can have multiple installations. Advisory IDs can affect multiple projects.</details>
 <details class="no-print"><summary>Saved verdict</summary><section data-section="verdict">
 <p>Installation coverage is unavailable. See the <a href="#actions">package assessment</a> for the recorded recommendations and limitations.</p></section></details></section>
-<section class="scope" id="run-conditions" data-section="run-conditions"><details class="disclosure" id="coverage"><summary>Coverage &amp; limitations<small>Some upgrade options could not be verified · Usage and test coverage require verification. Deployment unverified.</small></summary>
+<section class="scope" id="run-conditions" data-section="run-conditions"><details class="disclosure" id="coverage"><summary>Coverage &amp; limitations<small>Some upgrade options could not be verified · Usage and test coverage require verification. </small></summary>
 <a href="#run-settings">Run settings</a> · <a href="#limits">Project status and limits</a><h3>Run conditions</h3>
-<dl class="conditions"><dt>Scope</dt><dd><code>all</code>. Target revision <code>2c8fc537</code>.</dd><dt>Project <code>vulnerabilities/api</code> (php)</dt><dd><span class="flag">Coverage gap</span> tool <code>composer 2.11.3</code>, lockfile <code>vulnerabilities/api/composer.lock</code> <code>sha256:589993ae</code>. Audit can report package versions for this ecosystem, but cannot count individual installations or predict how many a change would clear. The project does not specify a PHP version. Recommendations assume PHP <code>8.3.x</code>. Verify the deployed version before applying changes.</dd><dt>Advisory sources</dt><dd><code>FIRST EPSS</code> <code>fetched</code>, <code>CISA KEV</code> <code>fetched</code>, <code>NVD</code> <code>fetched</code>, <code>OSV</code> <code>fetched, unavailable (not_found)</code>.</dd><dt>Usage scan</dt><dd><span class="flag">Coverage gap</span> not assessed.</dd><dt>Vendored contents</dt><dd><span class="flag">Coverage gap</span> not inspected (<code>--inspect-artifacts</code> off).</dd><dt>Limits</dt><dd><span class="flag">Coverage gap</span> <code>repository discovery skipped 1 build, cache, metadata or output directories</code>.</dd><dt>Other units, not used below</dt><dd>1 affected package version; 2 advisories; 2 advisory ID sets; 2 occurrences.</dd></dl>
+<dl class="conditions"><dt>Scope</dt><dd><code>all</code>. Target revision <code>a1978a2f</code>.</dd><dt>Project <code>vulnerabilities/api</code> (php)</dt><dd><span class="flag">Coverage gap</span> tool <code>composer 2.11.3</code>, lockfile <code>vulnerabilities/api/composer.lock</code> <code>sha256:589993ae</code>. Audit can report package versions for this ecosystem, but cannot count individual installations or predict how many a change would clear. The project does not specify a PHP version; evaluated on <code>8.6.x</code>; target <code>8.6.x</code> (<code>newest_maintained</code>; fallback <code>8.4.x</code>). Verify the deployed version before applying changes.</dd><dt>Advisory sources</dt><dd><code>FIRST EPSS</code> <code>fetched</code>, <code>CISA KEV</code> <code>fetched</code>, <code>NVD</code> <code>fetched</code>, <code>OSV</code> <code>fetched, unavailable (not_found)</code>.</dd><dt>Usage scan</dt><dd><span class="flag">Coverage gap</span> not assessed.</dd><dt>Vendored contents</dt><dd>inspected, 0 archives (<code>--inspect-artifacts</code>).</dd><dt>Limits</dt><dd><span class="flag">Coverage gap</span> <code>repository discovery skipped 1 build, cache, metadata or output directories</code>.</dd><dt>Other units, not used below</dt><dd>1 affected package version; 2 advisories; 2 advisory ID sets; 2 occurrences.</dd></dl>
 
-<div class="runtime-block" data-block="runtime"><h3>Runtime lifecycle</h3><ul><li>Not available: lifecycle not recorded (older bundle).</li><li>Full lifecycle: <a href="#runtime">Runtime lifecycle</a>, <code>findings.runtimes</code> and <code>audit query runtime</code>.</li></ul></div></details></section>
+<div class="runtime-block" data-block="runtime"><h3>Runtime lifecycle</h3><ul><li>Runtime status: <code>php</code> <code>unknown</code> (2 <code>unknown</code> of 2 rows).</li><li>Lifecycle assessed <code>2026-12-20T22:47:22.782284Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:38481634</code>, 8 days old; recommendations assessed at an unrecorded time on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:38481634</code>.</li><li>Not available: package freshness not requested.</li><li>Full lifecycle: <a href="#runtime">Runtime lifecycle</a>, <code>findings.runtimes</code> and <code>audit query runtime</code>.</li></ul></div></details></section>
 <details class="ledger no-print" id="ledger"><summary>Installation records unavailable</summary>
 <section class="scope" id="saved-actions" data-section="actions"><h2>Actions</h2>
 <p>Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, major, parent-led, override, replace, none). <code>Clears</code> and <code>Open</code> hold only in this order; <code>Alone</code> holds in any order; <code>Leaves</code> is what stays open after every row.</p>
 
 </section>
 <section class="scope" id="left-open" data-section="left-open"><h2>Left open</h2>
-<p>Nothing is left open.</p></section></details>
+
+<p>Installed copies were not counted for 1 project, so no copy lines are listed. Package-level items still open are under <a href="#decisions">Needs a decision</a>.</p></section></details>
 <style>:root{color-scheme:light;--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
@@ -86,6 +87,11 @@ th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;o
 .maintenance-scroll{margin-top:10px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
 .maintenance-table{min-width:61rem;table-layout:fixed;font-size:14px;line-height:1.45}
 .runtime-table{min-width:48rem}
+.runtime-lifecycle{min-width:72rem;font-size:14px;line-height:1.45}
+.runtime-lifecycle :is(th,td,code){overflow-wrap:break-word;word-break:normal}.runtime-lifecycle :is(th,td){padding:8px 10px}
+.runtime-lifecycle th{white-space:nowrap}
+.runtime-lifecycle td:is(:nth-child(1),:nth-child(2),:nth-child(5),:nth-child(6)){white-space:nowrap}
+.runtime-lifecycle td:nth-child(4){min-width:16rem}.runtime-lifecycle td:nth-child(8){min-width:14rem}
 .maintenance-table th{background:#edf4f1;color:var(--ink);white-space:nowrap}
 .maintenance-table td{padding:10px 12px}
 .maintenance-table :is(th,td){overflow-wrap:normal}
@@ -263,42 +269,41 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section id="actions" class="scope">
 <h2>Proposed remediation plan</h2>
 
-<p class="project-effect"><strong>vulnerabilities/api</strong> · <code>vulnerabilities/api/composer.lock</code> · 1 action serving 0 recommendations · 0 covered · 1 remaining <a href="#proposal-0-1">First change</a></p>
+<p class="project-effect"><strong>vulnerabilities/api</strong> · <code>vulnerabilities/api/composer.lock</code> · 2 actions serving 1 recommendation · 1 covered · 0 remaining <a href="#proposal-0-1">First change</a></p>
 
 <details class="phase-zero"><summary><strong>Phase <b>0</b> — Runtime prerequisites</strong>
-<span>PHP version <b class="badge unknown">● Verification required</b></span><span>Deployed version <b class="badge unknown">● Verification required</b></span>
-<span>Plan assumes PHP 8.3.x</span><strong>Check runtime</strong></summary>
+<span>PHP version <b class="badge unknown">● Verification required</b></span><span>vulnerabilities/api · PHP · 2 places checked <b class="badge unknown">● Verification required</b></span><span>Deployed version <b class="badge unknown">● Verification required</b></span>
+<span>Plan assumes PHP 8.6.x</span><strong>Check runtime</strong></summary>
 <p>Verify development, CI and production before dependent changes. Upgrade an unsupported runtime first. If a measured supported version already meets the target, review the declared minimum separately. <b>Verification required</b> means Audit could not establish support from the evidence: check the version that actually runs.</p>
-<p id="baseline-61bdbae29a"><b>vulnerabilities/api</b> · PHP version unconfirmed · target 8.3.x · <a href="#maintenance"><code>Runtime baseline</code></a></p>
-
+<p id="baseline-61bdbae29a"><b>vulnerabilities/api</b> · PHP version unconfirmed · target 8.6.x · <a href="#maintenance"><code>Runtime baseline</code></a></p>
+<ul class="runtime-attention"><li><b>vulnerabilities/api</b> · PHP project declaration <b class="badge unknown">● Verification required</b> · no runtime image or measured deployment (<code>deployment_unobserved</code>), no version declared (<code>no_declaration</code>)</li><li><b>vulnerabilities/api</b> · PHP build image Dockerfile <b class="badge unknown">● Verification required</b> · a Dockerfile Audit could not read completely (<code>dockerfile_incomplete</code>), a floating alias or tag that names no line (<code>floating</code>), a floating alias or tag that names no line (<code>floating_tag</code>)</li></ul>
 
 <a href="#runtime">Runtime lifecycle and sources</a></details>
 <h3>Suggested remediation sequence</h3>
-<div class="sequence"><ol><li><a href="#phase-1" data-filter-plan="1"><b>1</b> Composer lock refresh<strong>None proposed</strong>No saved action</a></li><li><a href="#phase-2" data-filter-plan="2"><b>2</b> Package upgrades<strong>None proposed</strong>No saved action</a></li><li><a href="#phase-3" data-filter-plan="3"><b>3</b> Constraint changes<strong>None proposed</strong>No saved action</a></li></ol>
-<a class="decision" href="#decisions">Needs a decision<strong>1 review</strong>Review before or during any phase</a></div>
+<div class="sequence"><ol><li><a href="#phase-1" data-filter-plan="1"><b>1</b> Composer lock refresh<strong>1 change</strong>Verify compatibility</a></li><li><a href="#phase-2" data-filter-plan="2"><b>2</b> Package upgrades<strong>None proposed</strong>No saved action</a></li><li><a href="#phase-3" data-filter-plan="3"><b>3</b> Constraint changes<strong>None proposed</strong>No saved action</a></li></ol>
+<a class="decision" href="#decisions">Needs a decision<strong>0 reviews</strong>Review before or during any phase</a></div>
 <p>Counts refer to saved package actions. Runtime upgrades are prerequisites in Phase 0. The remediation agent confirms sequencing, reviews compatibility, plans any refactor and checks test coverage before changing code. Verification is unassessed.</p>
 <details class="no-print"><summary>Change groups and saved steps</summary>
-<p id="phase-1">Composer lock refresh · </p><p id="phase-2">Package upgrades · </p><p id="phase-3">Constraint changes · </p>
+<p id="phase-1">Composer lock refresh · <a href="#proposal-0-2">vulnerabilities/api step 2</a> </p><p id="phase-2">Package upgrades · </p><p id="phase-3">Constraint changes · </p>
 </details></section>
 
 
-<section id="changes" class="scope dataset" data-list="change"><h2>Proposed changes · 1</h2>
+<section id="changes" class="scope dataset" data-list="change"><h2>Proposed changes · 2</h2>
 <div class="tools" hidden></div><div class="status" role="status"></div>
 <div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div>
 <details data-record="proposal" id="proposal-0-1" data-phase="0">
-<summary><strong>php → 8.3.x</strong> <span>vulnerabilities/api step 1</span> <small>unknown</small> <b>runtime upgrade</b></summary>
-<h4>Proposed change</h4><p>Upgrade php  → 8.3.x (8.3.x supported until 2027-12-31)</p>
+<summary><strong>php → 8.6.x</strong> <span>vulnerabilities/api step 1</span> <small>unknown</small> <b>runtime upgrade</b></summary>
+<h4>Proposed change</h4><p>Upgrade php  → 8.6.x (8.6.x supported until 2030-12-31)</p>
 
-<p><a href="#plan-e291859e27">Saved assessment</a></p></details></section>
-<section class="scope dataset" id="decisions" data-list="decision"><h2>Needs a decision · 1</h2>
+<p><a href="#plan-e291859e27">Saved assessment</a></p></details><details data-record="proposal" id="proposal-0-2" data-phase="1">
+<summary><strong>symfony/yaml v8.1.2 → v8.1.11</strong> <span>vulnerabilities/api step 2</span> <small>prod</small> <b>child refresh</b></summary>
+<h4>Proposed change</h4><p>child-refresh symfony/yaml at symfony/yaml · v8.1.2 → v8.1.11 (resolves to v8.2.2, clears) · serves zircote/swagger-php</p>
+
+<pre>symfony/yaml</pre><p><a href="#lib-0-symfony_2fyaml_40v8.1.2_40prod">Affected package and advisories</a> · <a href="#plan-e291859e27">Saved assessment</a></p></details></section>
+<section class="scope dataset" id="decisions" data-list="decision"><h2>Needs a decision · 0</h2>
 <div class="tools" hidden></div><div class="status" role="status"></div>
 <div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div>
-<details data-record="review" id="review-0-1" data-reason="Still affected">
-<summary><strong>symfony/yaml v8.1.2</strong> <span>vulnerabilities/api</span> <small>prod</small> <b>Still affected</b></summary>
-<h4>Why it remains</h4><p>affected release · The proposed changes leave this package affected. Review the recorded constraints before choosing another release.</p>
-<h4>Next decision</h4><p>Can the blocking dependencies be upgraded together, or does the project need another compatible release?</p>
-<h4>Recorded options and blockers</h4><ul><li>symfony/yaml at symfony/yaml → v8.1.11 clears it but is blocked: runtime incompatible:php &gt;=8.4.1</li></ul>
-<pre>symfony/yaml</pre><p><a href="#lib-0-symfony_2fyaml_40v8.1.2_40prod">Affected package and advisories</a> · <a href="#plan-e291859e27">Saved assessment</a></p></details></section>
+</section>
 <h2 id="findings">All findings</h2>
 <nav class="indexes"><a href="#instances">Dependency instances (unavailable)</a> <a href="#packages">Affected packages (1)</a> <a href="#advisories">Security advisories (2)</a></nav>
 <section class="scope dataset" id="instances" data-list="instance"><h2>Dependency instances</h2><div class="tools" hidden></div><div class="status" role="status"></div>
@@ -345,6 +350,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <span class="fix-note">patch · osv</span>
 
 <span class="fix-note">1 unresolved</span>
+<span class="fix-note">Plan: <code>v8.1.11</code></span>
 
 </td>
 <td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-0" hidden>2 advisories · 0 paths</button></td>
@@ -409,19 +415,29 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 </section>
 <section class="scope" id="runtime" data-section="runtime" data-category="runtime-maintenance"><h2>Runtime lifecycle</h2>
 <p class="sub">Runtime maintenance: the support status of each runtime the projects declare, kept apart from package deprecation, abandoned packages and advisories. It is never a finding and never changes a count or the exit code.</p>
-<p>Not available: lifecycle not recorded (older bundle).</p>
-<p class="sub">No runtime lifecycle was recorded for this bundle.</p>
+<p>Lifecycle assessed <code>2026-12-20T22:47:22.782284Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:384816344297bf10800d3cca575a7d2da223dbb5defd30da6a2a3a33ebd985a2</code>, 8 days old; recommendations assessed at an unrecorded time on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:384816344297bf10800d3cca575a7d2da223dbb5defd30da6a2a3a33ebd985a2</code>.</p><p>Not available: package freshness not requested.</p>
+<div class="scroll"><table class="runtime-lifecycle"><thead><tr><th>Affected root</th><th>Runtime</th><th>Environment</th><th>Declaration source</th><th>Status</th><th>End</th><th>Suggested line</th><th>Evaluation runtime</th><th><abbr title="Blockers: what stops a move to the suggested line. Gaps: evidence Audit could not verify for this row.">Blockers /<br>gaps</abbr></th></tr></thead><tbody>
+<tr data-runtime-row data-project="vulnerabilities/api" data-runtime="php" data-environment="project" data-context="" data-status="unknown"><td><code>vulnerabilities/api</code></td><td>php</td><td>project</td>
+<td>none</td>
+<td><code>unknown</code> · <code>no_declaration</code></td><td>—</td><td>—</td><td>php 8.6.x (current unbound, unbound); target 8.6.x (newest_maintained), fallback 8.4.x</td>
+<td>Gaps: <code>deployment_unobserved</code></td></tr>
+<tr data-runtime-row data-project="vulnerabilities/api" data-runtime="php" data-environment="build" data-context="Dockerfile" data-status="unknown"><td><code>vulnerabilities/api</code></td><td>php</td><td>build <code>Dockerfile</code></td>
+<td><code>Dockerfile:1 FROM php:8-apache (container_stage, indirect) · dockerfile_incomplete, floating_tag</code></td>
+<td><code>unknown</code> · <code>floating</code></td><td>—</td><td>—</td><td>php 8.6.x (current unbound, unbound); target 8.6.x (newest_maintained), fallback 8.4.x</td>
+<td>Gaps: <code>dockerfile_incomplete</code>, <code>floating_tag</code></td></tr>
+</tbody></table></div>
+
 </section>
 <section class="scope" id="maintenance" data-section="maintenance"><h2>Package and runtime maintenance</h2>
 
-<h3>Runtime baseline · vulnerabilities/api (php)</h3><ul><li>Current runtime: php unbound · source unbound · unknown</li><li>Recommended runtime: php 8.3.x · support ends 2027-12-31</li><li>Recommendations evaluated on php 8.3.x (its newest release)</li><li>Excludes php 8.3.x: symfony/yaml v8.1.2 at symfony/yaml requires php &gt;=8.4.1</li><li>Release schedule: https://www.php.net/supported-versions.php</li></ul>
+<h3>Runtime baseline · vulnerabilities/api (php)</h3><ul><li>Current runtime: php unbound · source unbound · unknown</li><li>Recommended runtime: php 8.6.x · support ends 2030-12-31</li><li>Recommendations evaluated on php 8.6.x (its newest release)</li><li>No locked package excludes php 8.6.x</li><li>Release schedule: https://www.php.net/supported-versions.php</li></ul>
 
 </section>
 <section class="scope" id="services" data-section="services"><h2>Services and images</h2>
 
 <div aria-label="Database and image declarations">
 <h3>Database and image declarations</h3>
-<p>Assessment date <time>2026-12-12</time> · 3 image declarations · 0 locked driver records</p>
+<p>Assessment date <time>2026-12-20</time> · 3 image declarations · 0 locked driver records</p>
 
 
 
@@ -448,14 +464,11 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <h3>Project status</h3><ul></ul>
 <h3>Scope and limits</h3><p>Scope: all. Reachability was not assessed. An empty report is not a safety verdict.</p><ul><li>repository discovery skipped 1 build, cache, metadata or output directories</li></ul>
 <details><summary>Assessment details</summary>
-<p>vulnerabilities/api (php) · Candidate coverage partial · candidate evidence incomplete, affected release, release limit, target unbound</p>
-<ul><li>candidate evidence incomplete · 1</li></ul>
+<p>vulnerabilities/api (php) · Candidate coverage partial · release limit, requires resolution</p>
+
 
 </details>
-<details id="candidate-edge-details"><summary>1 lock edge detail</summary>
-<p>Use these diagnostics to trace missing selectors and other evidence gaps in an affected path.</p>
-<ul><li>target unbound · 1</li></ul>
-<ul><li id="candidate-gap-6079b1c985d8607aab53e65233612682500ce6811ced3263510c7797fe3c5c3f">vulnerabilities/api (php) · target unbound at <code>symfony/yaml</code> · <code>php &gt;=8.4.1</code> · prod edge · prod scope · supply-environment-binding</li></ul></details>
+
 <p><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/audit/rules.md">Dependency Audit rules</a></p>
 </section>
 <section class="scope" id="units" data-section="units"><h2>Other counting units</h2>
@@ -472,10 +485,10 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p>Native tool count, per project as the native tool prints it, in that tool's unit:</p><p class="sub">Not stated: this bundle has no run evidence.</p>
 </section>
 <section class="scope" id="evidence" data-section="evidence"><h2>Evidence</h2><details class="disclosure" id="run-settings"><summary>Run settings</summary>
-<a href="#coverage">Return to coverage</a><p>Scope all · 2026-12-12T01:35:40.546881Z · Audit dev · composer 2.11.3</p>
-<p>Command run · build 619517b999c53fede09567b2dc80b9807f05a809</p>
+<a href="#coverage">Return to coverage</a><p>Scope all · 2026-12-20T22:47:22.782284Z · Audit dev · composer 2.11.3</p>
+<p>Command run · build 1ccfef2ef816a46c7e7322e59d72ae18d1c43a8d</p>
 <p>Sources osv, nvd, kev, epss · online · cache age 24h0m0s · timeout 5m0s</p>
-<p>Candidate evaluation Enabled · minimum release age 24h0m0s · package freshness Enabled · archive inspection Disabled</p>
+<p>Candidate evaluation Enabled · minimum release age 24h0m0s · package freshness Disabled · archive inspection Enabled</p>
 </details>
 <h3>Run evidence</h3>
 <p>No run evidence was built for this bundle.</p></section>
@@ -483,26 +496,28 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <li><a href="#ledger">Saved rows</a></li><li><a href="#dependency-detail">Per-dependency detail</a></li><li><a href="#advisories">Advisories</a></li><li><a href="#runtime">Runtime lifecycle</a></li><li><a href="#maintenance">Package and runtime maintenance</a></li>
 <li><a href="#services">Services and images</a></li><li><a href="#coverage">Coverage and limits</a></li><li><a href="#units">Other counting units</a></li><li><a href="#evidence">Run evidence</a></li><li><a href="#provenance">Run provenance</a></li></ul></nav>
 <section class="scope" id="dependency-detail" data-section="dependency-detail"><h2>Per-dependency detail</h2>
-<details id="plan-e291859e27"><summary>Consolidated plan · vulnerabilities/api (php)</summary><p>1 action serving 0 recommendations · 0 covered · 1 remaining</p>
-<ol><li>Upgrade php  → 8.3.x (8.3.x supported until 2027-12-31)</li></ol>
-<ul><li title="recommendation 1aa57fee5ab348cb62a6807e817044b1f901fde3cdd27bb6da0218df20cf18ad">Not in the plan: zircote/swagger-php — unknown</li><li>Remaining <code>symfony/yaml</code> · affected release<ul><li>Next step: symfony/yaml at symfony/yaml → v8.1.11 clears it but is blocked: runtime incompatible:php &gt;=8.4.1</li></ul></li></ul>
+<details id="plan-e291859e27"><summary>Consolidated plan · vulnerabilities/api (php)</summary><p>2 actions serving 1 recommendation · 1 covered · 0 remaining</p>
+<ol><li>Upgrade php  → 8.6.x (8.6.x supported until 2030-12-31)</li><li title="recommendation 7c9f87aa678dbe74f1fcc326b18386fbaa3f36c5b957ea704a31d08052a74c0a">child-refresh symfony/yaml at symfony/yaml · v8.1.2 → v8.1.11 (resolves to v8.2.2, clears) · serves zircote/swagger-php</li></ol>
+
 <p>For grouped remaining instances, see the <a href="#left-open">Left open</a> table.</p></details>
 
-<h3>Other assessed controllers</h3><details class="controller"><summary><code>zircote/swagger-php</code> · vulnerabilities/api (php) · Target unverified · affected release · 1 remaining · Check symfony/yaml v8.1.2</summary>
-<p>composer.json <code>^4.10</code> · prod scope · Eligibility eligible · Advisory evidence partial</p>
-<p>Actions assessed</p><ul><li>range-refresh <code>zircote/swagger-php</code> at <code>zircote/swagger-php</code> · <code>^4.10</code> · composer.json → zircote/swagger-php ^4.10 (prod)</li></ul>
+<h3>Other assessed controllers</h3><details class="controller"><summary><code>zircote/swagger-php</code> · vulnerabilities/api (php) · Refresh within <code>^4.10</code> · partial coverage · 1 covered · 1 require a named child resolution · 0 remaining</summary>
+<p>composer.json <code>^4.10</code> · prod scope · Eligibility eligible · Advisory evidence partial · requires resolution</p>
+<p>Proposed actions</p><ul><li>range-refresh <code>zircote/swagger-php</code> at <code>zircote/swagger-php</code> · <code>^4.10</code> · composer.json → zircote/swagger-php ^4.10 (prod)</li><li>child-refresh <code>symfony/yaml</code> at <code>symfony/yaml</code> · <code>v8.1.2 → v8.1.11</code> (resolves to v8.2.2, clears) · zircote/swagger-php → symfony/yaml &gt;=3.3 (prod)</li></ul>
+
+<ul><li>Covered <code>symfony/yaml</code> · requires resolution · <code>v8.1.11</code> · PKSA-nktx-f1n1-b4yd, PKSA-xz3r-9gp4-4m1z · zircote/swagger-php → symfony/yaml &gt;=3.3 (prod)</li></ul>
 
 
-<p>1 remaining: listed once in <a href="#left-open">Left open</a>.</p>
-<p>1 linked unresolved edge · <a href="remediation.json">Recommendation evidence</a></p>
-
+<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
 </details>
 
-
-<p>0 copies without an available candidate · 1 copy with unknown candidate coverage</p>
+<details id="candidate-groups"><summary>1 exact-version candidate group</summary>
+<div class="scroll"><table><thead><tr><th>Project</th><th>Action</th><th>Package</th><th>Version change</th><th>Size</th><th>Copy coverage</th></tr></thead>
+<tbody><tr><td>vulnerabilities/api</td><td>range-refresh</td><td><code>symfony/yaml</code></td><td><code>v8.1.2 → v8.1.11</code></td><td>patch</td><td>1 covered · 0 uncovered</td></tr></tbody></table></div></details>
+<p>0 copies without an available candidate · 0 copies with unknown candidate coverage</p>
 </section>
 </details><section class="scope" id="provenance" data-section="provenance"><h2>Run provenance</h2>
-<p><strong>DVWA · API Composer lockfile only · dvwa</strong> · <a href="https://github.com/digininja/DVWA">Source repository</a> · <code>2c8fc537940619081e27837647dbcbe9a119a15a</code> · <time>2026-12-12T01:35:40.546881Z</time> · Scope: all</p>
+<p><strong>DVWA · API Composer lockfile only</strong> · <a href="https://github.com/digininja/DVWA">Source repository</a> · <code>a1978a2fed195acd093010af6395f86a281537ca</code> · <time>2026-12-20T22:47:22.782284Z</time> · Scope: all</p>
 <p>Audit dev · composer 2.11.3</p>
 
 <p><a href="remediation.json">Recommendation evidence</a> · <code>remediation.json</code></p>

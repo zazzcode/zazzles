@@ -277,11 +277,17 @@ no pin, the condition is `Commands: none; the Yarn version is not known`, and a 
   commands change only `package.json` and `yarn.lock`; the project's own install follows.
 - **Ranges and flags.** A declared exact pin is written `'<name>@<target>'` with `--exact` or
   `-E`; any other range `'<name>@^<target>'`. The section flag keeps the declaration where it
-  is. Every package spec is single-quoted.
+  is. Every package spec is single-quoted. Each flag, `-W` and `--cwd` was confirmed in its own
+  recorded run; a row that needs two of them (for example `--dev --exact`, or a section flag with
+  `-W` or `--cwd`) joins the confirmed forms in the order of the table, a combination no run
+  recorded as such.
 - **Workspaces.** A member's row runs `yarn --cwd <dir> add` or `yarn --cwd <dir> remove` from
   the project directory. At the root of a Yarn 1 workspace project the install and remove add
   `-W`, which Yarn 1 requires there and Yarn 4 refuses. Refresh and override are project-wide and
-  write the root `package.json`.
+  write the root `package.json`. A project is a workspace project when Audit found members; a Yarn
+  1 root that declares `workspaces` matching no member gets no `-W`; Yarn 1 is expected to refuse
+  the command, as it refused `yarn add` without `-W` at a workspace root, but that case was not
+  run.
 - **Overrides.** Yarn matches a `resolutions` key against the declared range, not the installed
   version, so an override member always gets the flat key, under the guards of
   [override commands](#override-commands). On Yarn 1 an override group that names a package any
@@ -298,7 +304,8 @@ No command, with the class, target and selectors kept:
   (an alias) or `workspace:`, which the template would replace with a plain range; an install
   subject in `peerDependencies`; a name, target or member directory that fails validation.
 - `opaque_declaration`: a `patch:`, `portal:`, `file:`, `link:`, `exec:`, Git or URL
-  declaration, as for npm.
+  declaration, for the install and the remove template; npm's remove writes its command for such a
+  declaration.
 
 **Why.** A Yarn command written from the npm and pnpm templates, or run by the other line's
 Yarn, can change more than the record covers: in the recorded runs Yarn 1 on a Berry project

@@ -325,6 +325,9 @@ func conditions(h Header, views []view) []Condition {
 			if p.Unknown > 0 {
 				before += " Copies of unknown status: " + strconv.Itoa(p.Unknown) + "."
 			}
+			if p.Commands != "" {
+				before += " Commands: " + p.Commands + "."
+			}
 			if p.Runtime != "" {
 				after += " Runtime: " + p.Runtime
 			}
@@ -334,9 +337,6 @@ func conditions(h Header, views []view) []Condition {
 			if p.Withheld > 0 {
 				after += " Commands withheld because they would change a copy an earlier row moves: " + strconv.Itoa(p.Withheld) + "."
 			}
-		}
-		if p.Commands != "" {
-			before += " Commands: " + p.Commands + "."
 		}
 		if p.Selection != nil {
 			after += " Selection: " + strings.Join(spans(p.Selection.Members), ", ") +

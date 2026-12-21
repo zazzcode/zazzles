@@ -614,6 +614,11 @@ every package name in a Yarn command is single-quoted, as the existing `pkg set`
 | remove, member | `yarn --cwd <dir> remove --ignore-scripts '<name>'` | `yarn --cwd <dir> remove --mode=update-lockfile '<name>'` |
 | override | `npm pkg set 'resolutions[<name>]=<to>'` for each package in the override group, written to the root `package.json`, then `yarn install --ignore-scripts` | the same `npm pkg set` commands, then `yarn install --mode=update-lockfile --no-immutable` (to confirm in the harness) |
 
+A row that needs two flags (`--dev --exact`, `-D -E`, a section flag with `-W` or `--cwd`)
+joins forms each confirmed in its own record, in the order of the table; the composed bytes are
+pinned by `TestYarnCommandReasons`, and no record runs the combination (accepted in review r1 of
+slice 2).
+
 Yarn 4 uses `yarn add` for an install, not `yarn up`: `yarn up` changes every workspace that
 declares the package ([§1.c](#1c-measured-before-drafting-2026-12-21)), while a digest row names
 one manifest. Refresh and override run at the project root and are project-wide, as npm's
@@ -1340,3 +1345,18 @@ AC10's install row until the owner's decision to re-record the journey (below):
 - **AC10 passes.** `TestYarnDigestCommands` finds `zz-tool` as a `bump` to 1.1.0 whose commands
   equal the `journey-install` record on both lines, the `journey-refresh` command on Yarn 4, and
   `template_unverified` for both rows on a metadata-6 lockfile. Slice 2 is complete.
+
+2026-12-21 — Slice 2 review r1 (Fable), no blocker; fixed:
+
+- **The line (D-5).** `lockLine` gives 4 only for Berry metadata 8 to 10, so a metadata a later
+  Yarn writes gives line 0; `TestLine` has metadata-11 rows.
+- **Run condition (D-10).** The `Commands:` sentence is written only for a project whose copies
+  were computed; a project without copies has no rows and states none.
+- **Flag combinations (D-6, D-8).** Rows needing two flags join separately confirmed forms;
+  accepted and stated in D-6 and the Yarn commands page.
+- **Known limit (D-9).** `-W` follows the members Audit found (`workspaces` of the project): a
+  Yarn 1 root whose `workspaces` field matches no member gets no `-W`, and Yarn 1 refuses the
+  command without changing anything (not measured). Stated in the Yarn commands page.
+- **Pages and tests.** The Yarn commands page says `opaque_declaration` applies to install and
+  remove for Yarn; `TestYarnRecommendations` checks the whole command and that an action without
+  a target has a reason and no command.

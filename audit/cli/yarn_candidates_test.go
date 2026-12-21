@@ -197,8 +197,12 @@ func TestYarnRecommendations(t *testing.T) {
 						}
 						continue
 					}
-					if a.Target != "" && (len(a.Commands) != 1 || !strings.HasPrefix(a.Commands[0], add) || a.CommandReason != "") {
+					// Every declaration of these fixtures is an exact pin.
+					if a.Target != "" && (!slices.Equal(a.Commands, []string{add + r.Name + "@" + a.Target + "'"}) || a.CommandReason != "") {
 						t.Errorf("record %s action %+v: commands %q, reason %q", r.ID, a, a.Commands, a.CommandReason)
+					}
+					if a.Target == "" && (len(a.Commands) != 0 || a.CommandReason == "") {
+						t.Errorf("record %s action %+v without a target: commands %q, reason %q", r.ID, a, a.Commands, a.CommandReason)
 					}
 				}
 			}

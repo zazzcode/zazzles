@@ -20,6 +20,9 @@ func TestLine(t *testing.T) {
 		{"metadata 9, no pin", berry(9), "", 4, 0, false},
 		{"metadata 10, no pin", berry(10), "", 4, 0, false},
 		{"metadata 6, no pin", berry(6), "", 0, 0, false},
+		// Read refuses metadata 11 today; a later Yarn that writes it gives no line.
+		{"metadata 11, no pin", berry(11), "", 0, 0, false},
+		{"Yarn 4 pin, metadata 11", berry(11), "yarn@4.19.0", 0, 4, false},
 		{"Yarn 1 pin, v1", v1, "yarn@1.22.22", 1, 1, false},
 		{"Yarn 4 pin with Corepack's hash, metadata 10", berry(10), "yarn@4.19.0+sha512.0123456789abcdef", 4, 4, false},
 		{"Yarn 3 pin, metadata 6", berry(6), "yarn@3.6.4", 3, 3, false},

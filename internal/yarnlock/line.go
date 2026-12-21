@@ -11,9 +11,12 @@ import (
 // runs of real Yarn the Audit's command templates are checked against.
 var CommandLines = []int{1, 4}
 
-// firstYarn4Metadata is the lowest Berry metadata version only Yarn 4 writes; Yarn 2 and 3 write
-// lower ones.
-const firstYarn4Metadata = 8
+// firstYarn4Metadata and lastYarn4Metadata bound the Berry metadata versions only Yarn 4 writes;
+// Yarn 2 and 3 write lower ones, and a later Yarn may write higher ones.
+const (
+	firstYarn4Metadata = 8
+	lastYarn4Metadata  = 10
+)
 
 var (
 	// pinVersion is the version of a packageManager pin of Yarn: yarn@4.19.0, with or without
@@ -75,7 +78,7 @@ func lockLine(l Lock) int {
 	switch {
 	case l.Format == V1:
 		return 1
-	case l.Format == Berry && l.Version >= firstYarn4Metadata:
+	case l.Format == Berry && l.Version >= firstYarn4Metadata && l.Version <= lastYarn4Metadata:
 		return 4
 	}
 	return 0

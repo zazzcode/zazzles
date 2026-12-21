@@ -260,6 +260,17 @@ func TestYarnCommandContext(t *testing.T) {
 			}
 		})
 	}
+	// A Yarn project whose copies were not computed has no rows, so it states no Commands.
+	f := overrideYarnFixture(t)
+	f.copies.Status, f.copies.Reasons = "partial", []string{"lockfile_graph_unavailable"}
+	in := yarnBuilderInput(f, true, 4)
+	in.Findings.Remediation.Projects[0].Copies, in.Findings.Remediation.Projects[0].Reasons = "partial", []string{"lockfile_graph_unavailable"}
+	res := Build(in)
+	md, _ := Render(res.Header, res.Records)
+	if res.Header.Projects[0].State != stateNoCopies || res.Header.Projects[0].Commands != "Yarn 4" ||
+		!strings.Contains(string(md), "copies not computed (lockfile_graph_unavailable).") || strings.Contains(string(md), "Commands:") {
+		t.Errorf("a project without copies: state %d, commands %q\n%s", res.Header.Projects[0].State, res.Header.Projects[0].Commands, md)
+	}
 	npm := newFixture(t).input()
 	b := newProjectBuilder(npm, 0, npm.Findings.Projects[0], nil, nil, false)
 	if cc := b.commandContext(); cc.tool != "npm" || cc.declared != nil {

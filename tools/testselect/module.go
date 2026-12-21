@@ -24,6 +24,12 @@ type pkg struct {
 	// matches one, even one deleted by the change, can alter what the package embeds.
 	EmbedPatterns []string
 	Reads         []string // paths its tests read outside Dir, module-relative; "." is the whole module
+	// Tests are the names go test -run matches: top-level tests, examples and fuzz targets.
+	Tests []string
+	// ReadTests maps each path in Reads to the tests that reach a literal naming it.
+	// It maps to nil when the readers cannot be told apart, so a change under that path
+	// runs the whole package.
+	ReadTests map[string][]string
 	// RaceSkipped lists the top-level tests that call skipUnderRace. RaceSkipAll is set
 	// when skipUnderRace is called from somewhere else, so the tests it skips are unknown.
 	RaceSkipped []string

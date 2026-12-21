@@ -69,7 +69,7 @@ editing.
 | Change | Files | Purpose |
 | --- | --- | --- |
 | M | `C/packet_tables.go`, `C/packet_context.go`, `C/packet_v2.go` | `contextTables.HoldTriggers`; the item's hold with positions; one function beside `at()` that gives a trigger its position; the key in `encodePacketV2`; `packetV2Result` builds the response of a loaded capture, so a test can give it claims |
-| M | `C/packet_saved.go` | The saved reader's checks of section 4 |
+| M | `C/packet_saved.go` | The saved reader's checks of section 4; the reading of rows without `impact_entries` goes |
 | M | `C/packet_saved_test.go`, `agent/cli/review_packet_versions_test.go` | Refused saved responses; equal review-log items |
 | M | `agent/cli/packet_v2_check_test.go` | `checkPacketV2` holds the table rules for every v2 response of the suite; `expandV2` resolves holds |
 | N | `agent/cli/scan_packet_v2_holds_test.go` | Row 363.1 on the held captures of the suite, row 363.5 |
@@ -80,7 +80,7 @@ editing.
 
 **Excluded** · Packet v1, its schema and `C/packet.go`, `C/hold_reasons.go` (no trigger text or key changes).
 `scan-inspect` and `scan-index`. The context tables and their limits. The trigger's `at` (stays a full location). The
-response-level `holds`. The review log's reading of a response without `impact_entries`. No scanner file.
+response-level `holds`. No scanner file.
 
 ## 4. Decisions
 
@@ -95,17 +95,25 @@ response-level `holds`. The review log's reading of a response without `impact_e
   `hold_triggers` is of an older build: both saved readers refuse it, before any other check of its tables, with
   `invalid_schema: this saved packet has no hold_triggers; request scan-packet again from its bound capture`.
   *Why:* older forms are not read (owner, 2026-12-18); work IDs are equal for the same report.
+- **One refusal for an older response.** No build wrote `hold_triggers` without `impact_entries` and `repair_order`,
+  so the review log's reading of rows without `impact_entries` cannot be reached and is removed with planning's
+  message `this saved packet has no impact_entries`. Both readers now refuse a row without `impact_entries` with
+  `a saved repair row has an invalid impact_entries` (one row or every row) and a response without `repair_order` with
+  `a saved packet has no repair_order`. *Why:* one place says what happens to an older response.
 - **The saved reader refuses**, each under `invalid_schema:`
   - a position that is no whole number from 0 to the table's length minus 1:
     `a saved hold names a trigger that the packet does not hold`;
   - a table row that no item's hold names: `a saved hold trigger belongs to no hold`;
   - two equal table rows: `a hold trigger stands twice in the saved packet`;
   - a table row that is no object with a `trigger`, a `meaning` and a `to_verify` list:
-    `a saved hold trigger is incomplete`.
+    `a saved hold trigger is incomplete`;
+  - an item without its `holds` list or a hold without its `triggers` list (missing or null; the writer always writes
+    both): `a saved packet item has no list of holds, or a hold no list of triggers`.
 
   The review log copies no hold field; its items are equal before and after.
 - **Schema.** `packetResponse.required` gains `hold_triggers`. `packet.holds` items become a v2 `hold` definition with
-  `triggers: {type: array, items: {type: integer, minimum: 0}}`. The schema stays closed, so it rejects a response in
+  `triggers: {type: array, items: {type: integer, minimum: 0}}`; its `subject` and `reason` refer to the v1 definition,
+  so a reason has one owner. The schema stays closed, so it rejects a response in
   the older form and one with trigger objects on an item.
 - **Guides.** The reading rule's jq returns the item with its triggers resolved
   (`.holds |= map(.triggers |= map($r.hold_triggers[.]))`), in the installed and the public guide. One sentence says
@@ -126,13 +134,13 @@ text differs after resolving, or contract drift. Use explicit model labels and r
 | 363.1 | **Exact reconstruction.** For every saved capture of the suite and a bound pair, each v2 item with its positions resolved equals the packet v1 item of the same work ID, `holds` included. | `TestPacketV2Expand` with the changed `expandV2`; `TestHoldTriggerExpand` on the captures whose items are held |
 | 363.2 | Synthetic cases: one trigger shared by many items stands once; two triggers that differ only in `to_verify` are two rows; an item with two holds for one row names one position twice over its holds; an item without holds has `[]`; a response without any hold has `hold_triggers: []`. Order of rows is first use. | `TestHoldTriggersOnce` |
 | 363.3 | **Each page stands alone.** A card of more than 256 held records: every page resolves all its positions in its own table, has no unused row, and a trigger used on two pages stands in both. Cursors and page contents are the parent's. | `TestHoldTriggerPages` |
-| 363.4 | **Measured.** For a one-item selection without a repeated trigger, a one-item selection with an unmeasured row, and a selection of 40 items that share a row: response bytes, trigger occurrences and distinct triggers, before (resolved form) and after. The multi-item response and the one with a row are smaller; the one without a repeat grows by at most 64 bytes. The figures stand in the test and the pull request. | `TestHoldTriggerSizes` |
+| 363.4 | **Measured.** For a one-item selection without a repeated trigger, a one-item selection with an unmeasured row, and a selection of 40 items that share a row: response bytes, trigger occurrences and distinct triggers, before (resolved form) and after. The multi-item response and the one with a row are smaller; the one without a repeat grows by at most 64 bytes. The test holds the counts, the direction of each change and the growth of the first (20 bytes, whatever the trigger says) and logs the byte figures, which follow the text of the triggers; the figures stand in the pull request. | `TestHoldTriggerSizes` |
 | 363.5 | Every v2 response of the suite fits the schema; no position is out of range, no row is unused or repeated. The schema rejects an item with a trigger object and a response without `hold_triggers`. | `checkPacketV2`, `TestHoldTriggerSchema` |
-| 363.6 | The saved readers refuse, with the words of section 4: a response without `hold_triggers`; a position that is negative, too large, a fraction or a string; an unused row; a repeated row; an incomplete row. | `TestSavedHoldTriggers`, rows in `TestReviewPacketVersions` |
+| 363.6 | The saved readers refuse, with the words of section 4: a response without `hold_triggers`; a position that is negative, too large, a fraction or a string; an unused row; a repeated row; an incomplete row (also one without `to_verify`); a missing or null `holds` or `triggers` list. A response without `repair_order` and rows without `impact_entries` are refused. | `TestSavedHoldTriggers`, `TestSavedImpactBounds`, rows in `TestReviewPacketVersions` |
 | 363.7 | **Review log.** `ReadSavedPacket` gives equal items for v1 and v2 of the same work IDs, and a log written from a v2 packet reports as before. | `TestReviewPacketVersions`, the review tests unchanged |
 | 363.8 | **Nothing else moved** (rule 8). The existing Agent tests pass unchanged apart from `expandV2`; `pins.json` has no diff; on the lead's saved reports packet v1, `scan-inspect` and `scan-index` are byte for byte the parent's, and v2 differs in `hold_triggers` and `packets[].holds` only. | `TestPacketNoLoss`; the lead's `cmp` and jq comparison, section 7 |
 | 363.9 | Juice Shop, the card of the review (116 items): bytes, occurrences and distinct triggers with the parent's and the tip's binary on one saved report. | Lead, acceptance evidence in the pull request |
-| 363.D | Both guides say how a hold names its triggers. Their jq runs on a real response and returns full triggers. Both installed copies equal their source. | `TestInstalledPacketVersions`; the jq run in the pull request |
+| 363.D | Both guides say how a hold names its triggers. Their jq runs on a real response and returns full triggers. Both installed copies equal their source, and the public guide's command equals the installed one. | `TestInstalledPacketVersions`, `TestReadingRuleResolvesHolds`; the jq run in the pull request |
 | 363.U | The [Supported scenarios](../../../docs/scan/detection-capabilities.md) table and the language pages do not change: no scenario changes. The table is checked unchanged. | Docs diff |
 | 363.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) |
 
@@ -193,3 +201,9 @@ order of first use, positions on the item, both saved readers refuse the older f
 `agent/internal/codescan`, where a loaded built report gets its claims in memory, because no manifest with many claims can
 be written without a scan; `packetV2Result` lets the test build a response from that capture. 363.1 adds the held
 captures. No expectation changed.
+
+2026-12-21 · Review pass 1 · Sections 3, 4 and 6 (363.4, 363.6, 363.D). The saved readers refuse a missing or null
+`holds` or `triggers` list. This step made the review log's reading of rows without `impact_entries` unreachable, so it
+is removed with planning's message, and "Excluded" no longer names it; a response without `repair_order` is refused.
+The schema's hold refers to the v1 `subject` and `reason`. `TestReadingRuleResolvesHolds` holds the two guides'
+commands equal. 363.4 says what the test holds and what it logs.

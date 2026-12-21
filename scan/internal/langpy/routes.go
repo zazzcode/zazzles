@@ -195,12 +195,30 @@ func (s *pythonSet) routeEntries() []pythonRoute {
 					s.gaps = append(s.gaps, analysis.Gap{Kind: "dynamic_path", Detail: "Python route path is not literal", At: parse.Span(m.file, d)})
 					continue
 				}
+				own := path
 				prefix, mountGap := s.mountPrefix(m, recvName, recv)
-				path = "/" + strings.TrimLeft(strings.TrimRight(prefix, "/")+"/"+strings.TrimLeft(path, "/"), "/")
-
+				path = joinRoutePath(prefix, own)
 				reg := pythonRegistration{m, n, d, call, fn, recv, recvName, path, mountGap}
+				copies, rest, mounted := s.mountCopies(m, recvName, recv)
+				if mounted {
+					reg.path, reg.mountGap = joinRoutePath(lastPrefix(recv, rest), own), mountOpenGap
+				}
 				add := func(handler *sitter.Node, verb string) {
-					out = append(out, s.routeFromRegistration(reg, handler, verb))
+					if !mounted || len(rest) > 0 {
+						out = append(out, s.routeFromRegistration(reg, handler, verb))
+					}
+					for _, mount := range copies {
+						copyReg := reg
+						copyReg.path, copyReg.mountGap = joinRoutePath(mount.prefix, own), ""
+						if !mount.read {
+							copyReg.mountGap = mountOpenGap
+						}
+						route := s.routeFromRegistration(copyReg, handler, verb)
+						route.route.ID += ":" + mount.owner
+						route.instance = mount.owner
+						route.provenance = append(route.provenance, mount.evidence)
+						out = append(out, route)
+					}
 				}
 				if decl.Kind() == "class_definition" && recv.kind == "flask_restx" {
 					bases := decl.ChildByFieldName("superclasses")
@@ -341,6 +359,34 @@ func lastPrefix(r pythonReceiver, mounts []pythonMount) string {
 		}
 	}
 	return prefix
+}
+
+// joinRoutePath joins a prefix and a route's own path.
+func joinRoutePath(prefix, path string) string {
+	return "/" + strings.TrimLeft(strings.TrimRight(prefix, "/")+"/"+strings.TrimLeft(path, "/"), "/")
+}
+
+// mountCopies gives a router with two or more mounts, one of whose prefix arguments are
+// literal text, one entry per such mount (M.8): copies, one per owner and prefix. rest are
+// the other mounts, whose routes get one more entry with the gap. mounted is false when the
+// router keeps one entry, the case of mountPrefix.
+func (s *pythonSet) mountCopies(m *pythonModule, name string, r pythonReceiver) (copies, rest []pythonMount, mounted bool) {
+	mounts, router := s.mountsOf(m, name, r)
+	if !router || len(mounts) < 2 {
+		return nil, nil, false
+	}
+	seen := map[[2]string]bool{}
+	for _, mount := range mounts {
+		key := [2]string{mount.owner, mount.prefix}
+		switch {
+		case !mount.literal:
+			rest = append(rest, mount)
+		case !seen[key]:
+			seen[key] = true
+			copies = append(copies, mount)
+		}
+	}
+	return copies, rest, len(copies) > 0
 }
 
 // mountPrefix is the prefix of a receiver's routes when they get one entry, and the gap

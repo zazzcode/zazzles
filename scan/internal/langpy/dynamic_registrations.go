@@ -188,16 +188,27 @@ func (f *pythonStatic) registration(call, handler, location *sitter.Node) {
 				r.closures[k] = v
 			}
 		}
-		var mounts []pythonMount
+		var mounts, rest []pythonMount
 		all, _ := f.set.mountsOf(f.module, receiverName, recv)
 		for _, mount := range all {
-			if mount.kind == recv.kind && mount.literal {
+			switch {
+			case mount.kind != recv.kind:
+			case mount.literal:
 				mounts = append(mounts, mount)
+			default:
+				rest = append(rest, mount)
 			}
 		}
 		if len(mounts) == 0 {
 			f.appendRoute(r)
 		} else {
+			if len(rest) > 0 {
+				// A mount that is not read: one more entry with the path that is known.
+				reg.path, reg.mountGap = joinRoutePath(lastPrefix(recv, rest), path.text), mountOpenGap
+				gapRoute := f.set.routeFromRegistration(reg, handler, verb)
+				gapRoute.generated, gapRoute.provenance, gapRoute.closures = true, r.provenance, r.closures
+				f.appendRoute(gapRoute)
+			}
 			for _, mount := range mounts {
 				copy := r
 				copy.gaps = nil

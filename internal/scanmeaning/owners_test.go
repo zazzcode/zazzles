@@ -259,6 +259,39 @@ func TestMeaningOwners(t *testing.T) {
 		}
 	})
 
+	t.Run("a package is checked once", func(t *testing.T) {
+		// Four correct packages without a stand-in, in the order of the
+		// walk: a imports d, d imports b, and c hands a value of a type of b
+		// to a function of d. So b and d are loaded as imports before the
+		// walk reaches them. Were b checked again there, c would see a second
+		// b.T beside the b.T of d and fail, although it is correct.
+		root := t.TempDir()
+		for name, src := range map[string]string{
+			"a": `package a; import "example.test/m/d"; var _ = d.Take`,
+			"b": `package b; type T struct{}; func New() T { return T{} }`,
+			"c": `package c; import ("example.test/m/b"; "example.test/m/d"); var _ = d.Take(b.New())`,
+			"d": `package d; import "example.test/m/b"; func Take(t b.T) b.T { return t }`,
+		} {
+			if err := os.MkdirAll(filepath.Join(root, name), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(root, name, name+".go"), []byte(src), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		l := &loader{fset: token.NewFileSet(), module: "example.test/m", root: root, pkgs: map[string]*types.Package{}}
+		for _, name := range []string{"a", "b", "c", "d"} {
+			info := &types.Info{Uses: map[*ast.Ident]types.Object{}}
+			p, err := l.check("example.test/m/"+name, filepath.Join(root, name), info)
+			if err != nil {
+				t.Fatalf("%s: %v", name, err)
+			}
+			if p != l.pkgs["example.test/m/"+name] || len(info.Uses) == 0 {
+				t.Errorf("%s: the walk gets another package than its importers, or no uses (%d)", name, len(info.Uses))
+			}
+		}
+	})
+
 	t.Run("each owner is used where its entry says", func(t *testing.T) {
 		agent, scan := usedBy(t, agentReader), usedBy(t, scannerTree)
 		for name, o := range owners {
@@ -403,9 +436,10 @@ type loader struct {
 	module, root string
 	std          types.Importer
 	pkgs         map[string]*types.Package
-	soft         map[string]bool // stand-ins, and the packages checked with one
-	softImports  int             // imports of a soft package so far
-	failed       []string        // what makes the check untrustworthy
+	soft         map[string]bool        // stand-ins, and the packages checked with one
+	softImports  int                    // imports of a soft package so far
+	failed       []string               // what makes the check untrustworthy
+	infos        map[string]*types.Info // of each package of the module, from its one check
 }
 
 // strict is the packages that must type-check whole, from the root of the
@@ -444,6 +478,19 @@ func (l *loader) Import(path string) (*types.Package, error) {
 // check type-checks the package in dir. Type errors are passed over: they
 // come from the stand-ins.
 func (l *loader) check(path, dir string, info *types.Info) (*types.Package, error) {
+	// Each package is checked once. A second check would make a second
+	// types.Package, and a package checked before would hold the first: one
+	// type would then be two. A package that the walk reaches after another
+	// imported it gets the uses of that first check.
+	if first := l.infos[path]; first != nil {
+		if info != nil {
+			*info = *first
+		}
+		return l.pkgs[path], nil
+	}
+	if info == nil {
+		info = &types.Info{Uses: map[*ast.Ident]types.Object{}}
+	}
 	bp, err := build.ImportDir(dir, 0)
 	if err != nil {
 		return nil, err
@@ -467,6 +514,10 @@ func (l *loader) check(path, dir string, info *types.Info) (*types.Package, erro
 	if rel := strings.TrimPrefix(path, l.module+"/"); len(typeErrors) > 0 && (!withSoft || slices.Contains(strict, rel)) {
 		l.failed = append(l.failed, fmt.Sprintf("%s does not type-check: %s", rel, typeErrors[0]))
 	}
+	if l.infos == nil {
+		l.infos = map[string]*types.Info{}
+	}
+	l.infos[path] = info
 	if len(l.failed) > 0 {
 		l.pkgs[path] = p // checked once, whatever comes of it
 		return nil, errors.New(strings.Join(l.failed, "; "))

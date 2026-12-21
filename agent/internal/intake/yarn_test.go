@@ -312,15 +312,16 @@ func checkYarnHeld(t *testing.T, got Result, saved *capture, id, second string) 
 // with the bundle's recommendations and plan, and the strategy has their candidates. The npm
 // project of the same bundle is unchanged. Without the repository intake cannot read the
 // committed Yarn settings, so the same projects stay held with yarn_line_unconfirmed. A pin, a
-// yarnPath or a Yarn 1 yarn-path naming a release of the same major admits the project too.
+// yarnPath or a Yarn 1 yarn-path naming a committed release of the same major admits the project
+// too.
 func TestIntakeYarnAdmitted(t *testing.T) {
 	same := func(manifest string) string { return manifest }
 	pinned := func(manifest string) string {
 		return strings.Replace(manifest, `"private": true,`, `"private": true, "packageManager": "yarn@4.19.0+sha512.0123abcd",`, 1)
 	}
 	repo, request, _ := yarnRequestWith(t, map[string]string{"v1": "v1-basic", "berry": "berry-basic"}, map[string]yarnInline{
-		"berry-release": yarnVariant(t, "berry-basic", "", pinned, map[string]string{".yarnrc.yml": "yarnPath: .yarn/releases/yarn-4.19.0.cjs\n"}),
-		"v1-release":    yarnVariant(t, "v1-basic", "", same, map[string]string{".yarnrc": "# Yarn 1\nyarn-path \".yarn/releases/yarn-1.22.22.js\"\n"}),
+		"berry-release": yarnVariant(t, "berry-basic", "", pinned, map[string]string{".yarnrc.yml": "yarnPath: .yarn/releases/yarn-4.19.0.cjs\n", ".yarn/releases/yarn-4.19.0.cjs": "// release\n"}),
+		"v1-release":    yarnVariant(t, "v1-basic", "", same, map[string]string{".yarnrc": "# Yarn 1\nyarn-path \".yarn/releases/yarn-1.22.22.js\"\n", ".yarn/releases/yarn-1.22.22.js": "// release\n"}),
 	}, "--remediation-facts")
 	admitted := []string{"yarn:v1", "yarn:berry", "yarn:berry-release", "yarn:v1-release"}
 	saved, err := loadCapture(request.Bundles[0])
@@ -513,34 +514,75 @@ func TestYarnGateSettings(t *testing.T) {
 			"outer/app/yarn.lock":    string(fixtureFile(t, filepath.Join(fixture, "yarn.lock"))),
 		}
 	}
+	const release = "// a Yarn release\n"
+	members := []string{".", "pkg"}
+	alone := []string{"."}
 	for _, tc := range []struct {
 		name, fixture string
+		members       []string
 		files         map[string]string
 		want          string
 	}{
-		{"ancestor yarnPath of another major", berry, map[string]string{"outer/.yarnrc.yml": "yarnPath: .yarn/releases/yarn-3.6.4.cjs\n"}, yarnLineUnconfirmed},
-		{"nearest yarnPath decides", berry, map[string]string{".yarnrc.yml": "yarnPath: .yarn/releases/yarn-3.6.4.cjs\n", "outer/app/.yarnrc.yml": "yarnPath: .yarn/releases/yarn-4.19.0.cjs\n"}, ""},
-		{"unreadable settings", berry, map[string]string{"outer/app/.yarnrc.yml": "yarnPath: [\n"}, yarnLineUnconfirmed},
-		{"yarnPath not text", berry, map[string]string{"outer/app/.yarnrc.yml": "yarnPath: [a, b]\n"}, yarnLineUnconfirmed},
-		{"quoted yarn-path of the same major", v1, map[string]string{"outer/.yarnrc": "\"yarn-path\" \".yarn/releases/yarn-1.22.22.js\"\n"}, ""},
-		{"empty yarn-path", v1, map[string]string{"outer/app/.yarnrc": "yarn-path\n"}, yarnLineUnconfirmed},
-		{"ancestor offline mirror", v1, map[string]string{".yarnrc": "yarn-offline-mirror ./mirror\n"}, yarnZeroInstalls},
-		{"cache of another project", berry, map[string]string{"outer/.yarn/cache/zz-child-npm-1.0.1-0.zip": "archive\n"}, ""},
-		{"commented offline mirror", v1, map[string]string{"outer/app/.yarnrc": "# yarn-offline-mirror ./mirror\n"}, ""},
+		{"ancestor yarnPath of another major", berry, alone, map[string]string{"outer/.yarnrc.yml": "yarnPath: .yarn/releases/yarn-3.6.4.cjs\n"}, yarnLineUnconfirmed},
+		{"nearest yarnPath decides", berry, alone, map[string]string{".yarnrc.yml": "yarnPath: .yarn/releases/yarn-3.6.4.cjs\n", "outer/app/.yarnrc.yml": "yarnPath: .yarn/releases/yarn-4.19.0.cjs\n", "outer/app/.yarn/releases/yarn-4.19.0.cjs": release}, ""},
+		{"yarnPath not committed", berry, alone, map[string]string{"outer/app/.yarnrc.yml": "yarnPath: .yarn/releases/yarn-4.19.0.cjs\n"}, yarnLineUnconfirmed},
+		{"yarnPath committed beside another file", berry, alone, map[string]string{"outer/.yarnrc.yml": "yarnPath: .yarn/releases/yarn-4.19.0.cjs\n", "outer/app/.yarn/releases/yarn-4.19.0.cjs": release}, yarnLineUnconfirmed},
+		{"yarnPath outside the tree", berry, alone, map[string]string{"outer/app/.yarnrc.yml": "yarnPath: ../../../yarn-4.19.0.cjs\n"}, yarnLineUnconfirmed},
+		{"yarnPath absolute", berry, alone, map[string]string{"outer/app/.yarnrc.yml": "yarnPath: /opt/yarn/yarn-4.19.0.cjs\n"}, yarnLineUnconfirmed},
+		{"yarnPath a symlink", berry, alone, map[string]string{"outer/app/.yarnrc.yml": "yarnPath: .yarn/releases/yarn-4.19.0.cjs\n", "outer/app/.yarn/releases/yarn-4.19.0.cjs": "symlink:/opt/yarn.cjs"}, yarnLineUnconfirmed},
+		{"unreadable settings", berry, alone, map[string]string{"outer/app/.yarnrc.yml": "yarnPath: [\n"}, yarnLineUnconfirmed},
+		{"settings a symlink", berry, alone, map[string]string{"outer/app/.yarnrc.yml": "symlink:/etc/yarnrc.yml"}, yarnLineUnconfirmed},
+		{"oversized settings", berry, alone, map[string]string{"outer/app/.yarnrc.yml": "#" + strings.Repeat("x", settingsLimit) + "\n"}, yarnLineUnconfirmed},
+		{"oversized manifest", berry, alone, map[string]string{"outer/app/package.json": `{"name":"app","description":"` + strings.Repeat("x", settingsLimit) + `"}`}, yarnLineUnconfirmed},
+		{"yarnPath not text", berry, alone, map[string]string{"outer/app/.yarnrc.yml": "yarnPath: [a, b]\n"}, yarnLineUnconfirmed},
+		{"quoted yarn-path of the same major", v1, alone, map[string]string{"outer/.yarnrc": "\"yarn-path\" \".yarn/releases/yarn-1.22.22.js\"\n", "outer/.yarn/releases/yarn-1.22.22.js": release}, ""},
+		{"empty yarn-path", v1, alone, map[string]string{"outer/app/.yarnrc": "yarn-path\n"}, yarnLineUnconfirmed},
+		{"ancestor offline mirror", v1, alone, map[string]string{".yarnrc": "yarn-offline-mirror ./mirror\n"}, yarnZeroInstalls},
+		{"npmrc offline mirror", v1, alone, map[string]string{"outer/.npmrc": "registry=https://registry.npmjs.org/\nyarn-offline-mirror = ./mirror\n"}, yarnZeroInstalls},
+		{"commented npmrc offline mirror", v1, alone, map[string]string{"outer/app/.npmrc": "; yarn-offline-mirror=./mirror\n# yarn-offline-mirror=./mirror\n"}, ""},
+		{"cache of another project", berry, alone, map[string]string{"outer/.yarn/cache/zz-child-npm-1.0.1-0.zip": "archive\n"}, ""},
+		{"commented offline mirror", v1, alone, map[string]string{"outer/app/.yarnrc": "# yarn-offline-mirror ./mirror\n"}, ""},
+		{"cacheFolder committed", berry, alone, map[string]string{"outer/app/.yarnrc.yml": "cacheFolder: ./deps\n", "outer/app/deps/zz-child-npm-1.0.1-0.zip": "archive\n"}, yarnZeroInstalls},
+		{"cacheFolder not committed", berry, alone, map[string]string{"outer/app/.yarnrc.yml": "cacheFolder: ./deps\n"}, ""},
+		{"ancestor cacheFolder resolves from its file", berry, alone, map[string]string{"outer/.yarnrc.yml": "cacheFolder: shared\n", "outer/shared/zz-child-npm-1.0.1-0.zip": "archive\n"}, yarnZeroInstalls},
+		{"cacheFolder outside the tree", berry, alone, map[string]string{"outer/app/.yarnrc.yml": "cacheFolder: ../../../cache\n"}, yarnZeroInstalls},
+		{"cacheFolder absolute", berry, alone, map[string]string{"outer/app/.yarnrc.yml": "cacheFolder: /var/cache/yarn\n"}, yarnZeroInstalls},
+		{"cacheFolder from the environment", berry, alone, map[string]string{"outer/app/.yarnrc.yml": "cacheFolder: \"${HOME}/cache\"\n"}, yarnZeroInstalls},
+		{"pnpDataPath default committed", berry, alone, map[string]string{"outer/app/.pnp.data.json": "{}\n"}, yarnZeroInstalls},
+		{"virtualFolder committed", berry, alone, map[string]string{"outer/app/.yarnrc.yml": "virtualFolder: ./virtual\n", "outer/app/virtual/x/package.json": "{}\n"}, yarnZeroInstalls},
+		{"cache a symlink", berry, alone, map[string]string{"outer/app/.yarn/cache": "symlink:/var/cache/yarn"}, yarnZeroInstalls},
+		{"cache a file", berry, alone, map[string]string{"outer/app/.yarn/cache": "archive\n"}, yarnZeroInstalls},
+		{".yarn a symlink", berry, alone, map[string]string{"outer/app/.yarn": "symlink:/var/yarn"}, yarnZeroInstalls},
+		{"member yarnPath of another major", berry, members, map[string]string{"outer/app/pkg/.yarnrc.yml": "yarnPath: .yarn/releases/yarn-3.6.4.cjs\n", "outer/app/pkg/.yarn/releases/yarn-3.6.4.cjs": release}, yarnLineUnconfirmed},
+		{"member yarnPath of the same major", berry, members, map[string]string{"outer/app/pkg/.yarnrc.yml": "yarnPath: .yarn/releases/yarn-4.19.0.cjs\n", "outer/app/pkg/.yarn/releases/yarn-4.19.0.cjs": release}, ""},
+		{"member cacheFolder committed", berry, members, map[string]string{"outer/app/pkg/.yarnrc.yml": "cacheFolder: ./c\n", "outer/app/pkg/c/zz-child-npm-1.0.1-0.zip": "archive\n"}, yarnZeroInstalls},
+		{"member offline mirror", v1, members, map[string]string{"outer/app/pkg/.yarnrc": "yarn-offline-mirror ./mirror\n"}, yarnZeroInstalls},
+		{"member npmrc offline mirror", v1, members, map[string]string{"outer/app/pkg/.npmrc": "yarn-offline-mirror=./mirror\n"}, yarnZeroInstalls},
+		{"member unreadable settings", berry, members, map[string]string{"outer/app/pkg/.yarnrc.yml": "cacheFolder: [\n"}, yarnLineUnconfirmed},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			repo := t.TempDir()
 			files := project(tc.fixture)
 			maps.Copy(files, tc.files)
 			for name, body := range files {
-				writeFixture(t, filepath.Join(repo, filepath.FromSlash(name)), body)
+				file := filepath.Join(repo, filepath.FromSlash(name))
+				if target, link := strings.CutPrefix(body, "symlink:"); link {
+					if err := os.MkdirAll(filepath.Dir(file), 0700); err != nil {
+						t.Fatal(err)
+					}
+					if err := os.Symlink(target, file); err != nil {
+						t.Fatal(err)
+					}
+					continue
+				}
+				writeFixture(t, file, body)
 			}
 			fixtureGit(t, repo, "init", "-q")
 			fixtureGit(t, repo, "add", ".")
 			fixtureGit(t, repo, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", "commit", "-qm", "gate")
 			revision := fixtureGit(t, repo, "rev-parse", "HEAD")
 			tree := fixtureGit(t, repo, "rev-parse", "HEAD^{tree}")
-			p := Project{ID: "yarn:outer/app", Dir: "outer/app", Ecosystem: "yarn", Members: []string{"."}, ExpectedLockSHA256: digest([]byte(files["outer/app/yarn.lock"]))}
+			p := Project{ID: "yarn:outer/app", Dir: "outer/app", Ecosystem: "yarn", Members: tc.members, ExpectedLockSHA256: digest([]byte(files["outer/app/yarn.lock"]))}
 			request := Request{Tree: tree, Revision: revision, Projects: []Project{p}}
 			gates, err := newSnapshot(repo).yarnGates(request)
 			if err != nil || gates[p.ID] != tc.want {

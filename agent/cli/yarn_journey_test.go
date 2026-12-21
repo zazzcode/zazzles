@@ -171,12 +171,16 @@ func yarnAdmitted(t *testing.T, repo, file string, request intake.Request) {
 	t.Helper()
 	for _, args := range [][]string{{"inspect", "--require-recommendations", put(t, file, request), repo}, {"inspect", put(t, file, request)}} {
 		var out, diag bytes.Buffer
-		if code := Run(args, nil, &out, &diag); code == 1 {
-			t.Fatalf("%v: %s", args, diag.String())
-		}
+		code := Run(args, nil, &out, &diag)
 		var r intake.Result
 		if err := json.Unmarshal(out.Bytes(), &r); err != nil {
-			t.Fatal(err)
+			t.Fatalf("%v: exit %d: %v: %s", args, code, err, diag.String())
+		}
+		// --require-recommendations exits 0 exactly when recommendations are available. The
+		// recorded journey evidence is partial (offline, no package metadata), so the admitted
+		// call exits 2 too, for the assessment's own reasons only, which the loop below checks.
+		if want := map[bool]int{true: 0, false: 2}[r.RecommendationsAvailable]; len(args) == 4 && code != want || code != 0 && code != 2 {
+			t.Fatalf("%v: exit %d, want %d: %s", args, code, want, diag.String())
 		}
 		for _, c := range r.Coverage {
 			evidence := c.RecommendationEvidence

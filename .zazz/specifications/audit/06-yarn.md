@@ -1212,3 +1212,61 @@ blocker. Four should-fix findings and six nits, all addressed:
 - **One commit check.** `yarnlock.ValidCommit` serves the reader and the npm reader.
 - **Not changed:** `Inventory` marks a copy direct only from the requested scope's roots, as
   pnpm's `Inventory` does.
+
+2026-12-20 — Slice 2 (detect, run, replay and render), on `audit-yarn-run`. A directory with
+`yarn.lock` is now a `yarn` project read by OSV-Scanner with `--all-packages`; the run saves the
+lockfile, one pass with scope `all` and `yarn-declarations.json`; replay, `ingest --raw` and
+`ingest --osv-yarn` rebuild the records from those files; the SBOM, enrichment, schemas, report
+and user pages know Yarn. Four new fixtures (`v1-resolutions`, `v1-workspaces`,
+`berry-workspaces`, `berry-resolutions`) were written by real Yarn and captured with OSV-Scanner
+2.7.1; every registry copy has a row (no halt 2). No golden of another ecosystem changed.
+Departures and choices, with reasons:
+
+- **Shared fix helper.** pnpm's `fixFor` moved to `model.NodeFix` (a D-2 helper), which picks the
+  highest exact `patched` minimum and leaves unresolved any advisory whose `affected` range still
+  holds that target. pnpm calls it with the same matcher; its goldens did not change.
+- **Files outside the table:** `audit/internal/model/ecosystems.go` and its test (`NodeFix`);
+  `audit/internal/parse/pnpm/pnpm.go` (calls it) and `copies.go` (`CopySelector` exported, the
+  rule D-8 applies to saved ranges); `audit/cli/copy_evidence.go`, which writes the companion
+  entry of a Yarn project so its copies read `unsupported: ecosystem` instead of
+  `no companion`. That one replaces `audit/internal/digest/header.go`, which needed no change:
+  the digest already names `package.json` and states no release age outside npm and pnpm.
+  `audit/cli/replay.go` needed no change either; replay goes through `normalize` in
+  `manifest.go`.
+- **The affected-copies unit text.** The run evidence defines the unit `affected_copies` as
+  copies `(npm, pnpm)` for the whole bundle. It is not about the Yarn project and changing it
+  would change every npm and pnpm golden (invariant 5), so it stays; `TestYarnBundleRenders`
+  ignores that one definition and finds no other npm or pnpm word.
+- **Pin-only manifests.** A `package.json` holding only a `yarn@` pin and no dependency field is
+  not a Node project, as for npm and pnpm today; a `.yarnrc.yml` alone is one. AC4's pin case
+  is tested with a manifest that declares a dependency.
+- **Limits computed in slice 2.** D-8's `resolutions in a workspace member are not applied by Yarn`
+  and `.yarnrc.yml changes defaultProtocol; ranges without a protocol are not resolved` are
+  stated now, from the saved declarations, as are drift and the `packageManager` limit. A
+  `.yarnrc.yml` that cannot be read counts as a changed protocol and a non-public registry.
+- **Registry settings.** The public registry for Yarn's own settings is `registry.npmjs.org` or
+  `registry.yarnpkg.com`; any other key whose name mentions a registry, and `YARN_RC_FILENAME`,
+  is not public. npm's rules are unchanged. AC18 is tested twice: the settings in
+  `freshness.TestYarnRegistry`, the saved field in `TestYarnRegistrySaved`.
+- **Bun.** A `bun@` pin or `bun.lock` keeps `unsupported`, with the reason
+  `Bun is not supported yet` instead of naming specification 06.
+- **Counted files:** 43 (32 code and schema files, 9 user pages, the architecture page and this
+  specification); the schema copies in `docs/audit/schema/` are mirrors and the fixtures count
+  apart.
+
+Acceptance record, slice 2 (2026-12-20):
+
+| AC | Evidence | Result |
+| --- | --- | --- |
+| AC4 | `TestDetectProjects`, `TestDetectYarn`, `TestYarnMembersFailClosed`, `TestPrepareYarn` | pass |
+| AC5 | `TestYarnRun` (eight fixtures, `--scope all` and `prod`), `TestYarnRunFailures` | pass |
+| AC9 | `TestYarnReplay`, `TestYarnIngest`, `TestYarnDeclarationsCanonical` | pass |
+| AC10 | `TestYarnBesidePython`, `TestOSVScannerCheckByEcosystem` | pass |
+| AC11 | `TestYarnWorkspaces` | pass |
+| AC12 | `TestSBOMYarn`, `TestEnrichYarn` | pass |
+| AC18 | `TestYarnRegistry` (freshness), `TestYarnRegistrySaved` | pass |
+| AC23 | `TestYarnBundleRenders`, `TestSafeYarnProject` | pass |
+| AC25 | `TestYarnPackageManager`, `TestYarnScannerConfig` | pass |
+| AC30 | `TestYarnDrift` (v1 and Berry) | pass |
+| AC13 | `go test -race ./internal/... ./audit/... ./agent/...`, `go vet ./...`, `go build ./...`, `CGO_ENABLED=0 go build ./audit/...`, `go test ./tools/docguard ./tools/mdlint`; no golden changed | pass |
+| — | `TestNodeFix`, `TestYarnDefaultProtocol` | pass |

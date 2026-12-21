@@ -52,6 +52,8 @@ func explainSearch(graph Graph, project model.Project, copies ProjectCopies, sco
 	}
 	s.osv = candidateOSV(project)
 	s.exactFixes = candidateExactFixes(project)
+	s.advisoryOSV = candidateAdvisoryOSV(project)
+	s.keepTagRanges = project.Ecosystem == "python"
 	gaps := s.edgeGaps(project)
 	locked := slices.Clone(copies.Copies)
 	slices.SortFunc(locked, func(a, b Copy) int { return cmp.Compare(a.Location, b.Location) })

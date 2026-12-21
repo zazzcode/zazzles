@@ -10,6 +10,8 @@ out remediation. The [implementation plan](../../project/implementation-plan.md#
 roadmap position (next up, order 2) and the [SCA design](../../architecture/sca-design.md) owns the
 architecture direction.
 
+[Audit 21](21-cyclonedx.md) adds an offline CycloneDX inventory alongside Zazzles evidence.
+
 [Audit 20](20-html-report/README.md) proposes the Audit implementation of
 [project detail views, V6](../report-detail-views.md#acceptance). Compare the three layouts in
 the [Juice Shop mockup](20-html-report/juice-shop-audit.html). After the shared work lands,

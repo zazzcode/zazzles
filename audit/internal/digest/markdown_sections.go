@@ -70,7 +70,11 @@ func setLines(p *PackageMove) []string {
 		out = append(out, "- "+span(p.Name)+" "+strings.Join(spans(from[to]), ", ")+" to "+span(to)+", "+quantity(locations[to], "location"))
 	}
 	if p.MovesMore > 0 {
-		out = append(out, fmt.Sprintf("- %s: %d more moves in the record", span(p.Name), p.MovesMore))
+		moves := "moves"
+		if p.MovesMore == 1 {
+			moves = "move"
+		}
+		out = append(out, fmt.Sprintf("- %s: %d more %s in the record", span(p.Name), p.MovesMore, moves))
 	}
 	return out
 }

@@ -1,13 +1,14 @@
 # Audit 20 — Dependency Audit HTML reports
 
-**Draft for owner review · 2026-12-19.** This is the Audit delivery of
-[project detail views, V6](../../report-detail-views.md#acceptance). Branch `audit-report-views`
-starts from updated `stage` after V1–V5 land. A separate [freshness proposal](#default-package-freshness)
+**Implementation contract · 2026-12-20.** This is the Audit delivery of
+[project detail views, V6](../../report-detail-views.md#acceptance). Audit runs independently of the parallel Scan session. A separate [freshness proposal](#default-package-freshness)
 changes collection for future runs.
 
 | Branch | Base | Estimated counted files | Boundary |
 | --- | --- | ---: | --- |
-| `audit-report-views` | `stage` after V1–V5 | 26–30 | V6 plus A20.1–A20.10. Render recorded evidence, including missing freshness. Collection remains opt-in. |
+| `audit-view-foundation` | `stage` | 7 | Shared settings reader and offline presentation controls. Run the component tests. No product changes until adoption. |
+| `audit-report-views` | `audit-view-foundation` | 26–30 | V6 plus A20.1–A20.10. Render recorded evidence, including missing freshness. Collection remains opt-in. |
+| `audit-report-samples` | `audit-report-views` | 7 | Rebuild five application examples from the published JSON pairs after the Juice Shop walkthrough. |
 | `audit-freshness-default` | Updated `stage` after Audit views | 12–18 | F1–F4. Default on for new assessments. Preserve offline and replay boundaries. |
 
 Open the [interactive Juice Shop mockup](juice-shop-audit.html) beside the
@@ -62,11 +63,11 @@ Read the target application's `.zazzles/settings.yaml`, with a single value unde
 
 ```yaml
 reports:
-  default_view: cards
+  default_view: rows
 ```
 
-This is a fragment of the version 1 file. An absent setting selects `cards`. For a detached HTML
-export with no application root, default to cards or accept explicit `--report-project DIR`.
+This is a fragment of the version 1 file. An absent setting selects `rows`. For a detached HTML
+export with no application root, default to rows or accept explicit `--report-project DIR`.
 A package subproject, saved evidence path, working directory and installer location cannot override
 the application. Invalid explicit inputs fail before publication with the prior output intact.
 Do not read settings for machine-only exports or write project settings from Audit.
@@ -74,10 +75,11 @@ Do not read settings for machine-only exports or write project settings from Aud
 Use the [shared view selector](../../report-detail-views.md#switching-views) across
 **Proposed remediation plan**, **Needs a decision** and the three **All findings** indexes.
 The mockup starts in rows for comparison. Generated reports open in the configured view
-or cards by default. All three views remain available. Share one set of accessible records.
+or rows by default. Expandable rows is the first control. All three views remain available. Share one set of accessible records.
 Switching must retain the project, scope, phase, filtered instance or package links, active
 index, pagination, selected record and return destination. Reopening restores the embedded
-default. Keep the selector out of print and the script-free fallback.
+default. Name the group “View” for assistive technology. Show only the three button labels.
+Keep the selector out of print and the script-free fallback.
 
 | Value | Initial state | Inspection |
 | --- | --- | --- |
@@ -454,11 +456,12 @@ Verify the grouped links also reach the correct override sets, root #18 and fron
 
 ## 6. Implementation and verification
 
-Start V6 in a separate session after [V1–V5](../../report-detail-views.md#acceptance) land.
-Verify the shared reader, installer and components on updated `stage` before branching.
+Implement V6 independently. The parallel [V1–V5](../../report-detail-views.md#acceptance) session owns
+Scan, the logging consumer and the installer. Reconcile shared packages at integration and verify
+both products and the installed settings together before recommending an owner setting change.
 
 Write failing tests first. Use the [implementation plan](../../../project/implementation-plan.md)
-and the following sequence in one reporting PR after shared components land.
+and the following sequence in the Audit reporting layer.
 
 | Step | Paths and deliverable |
 | --- | --- |
@@ -484,3 +487,67 @@ and the following sequence in one reporting PR after shared components land.
 Run `go test -count=1 ./audit/cli ./audit/internal/report` and the shared component tests.
 Record fixture identities, commands, results and any unverified cases. A successful mockup review
 does not satisfy V6. Verify the generated reports against the same evidence before claiming parity.
+
+See the [verification record](verification.md) for the observed results and open integration checks.
+
+## Implementation And Review Change Log
+
+### 2026-12-20 — Layout labels and sample reports
+
+**Source.** Owner request to simplify the selector and refresh the five application examples.
+
+**Changed sections.** Branch table and shared view selector.
+
+**Rationale and summary.** Keep an accessible name without repeating it on screen.
+Separate the sample refresh so reviewers can compare the original evidence.
+
+**Verification impact.** Check Juice Shop first and compare the other four reports against
+their own saved inputs. Check Agent intake and avoid any change to its machine contract.
+
+### 2026-12-20 08:00 EST — Independent Audit delivery
+
+**Source.** Owner direction to run Audit and Scan concurrently.
+
+**Changed sections.** The branch table and [implementation sequence](#6-implementation-and-verification).
+
+**Rationale and summary.** Shared code is absent from the integration base. Isolate the minimum
+reader and controls in a lower branch and keep Audit adoption in its own review.
+
+**Verification impact.** Run fixture and browser checks independently. Cross-product and installer
+parity require the parallel changes at integration.
+
+### 2026-12-20 — Package recommendations and decision details
+
+**Source.** Owner walkthrough of Symfony, Capital, ThreatByte and the Next.js plan.
+
+**Changed sections.** Plan workflow, evidence and decisions. Use the same runtime panel,
+three phase cards and independent decision panel for saved package recommendations.
+Use ecosystem terminology. Keep unverified package candidates separate from installation
+projections. Expose the specific question, options and recorded blockers on decision cards.
+
+**Verification impact.** Exercise Composer actions and pinned Python recommendations,
+including a controlled run with remediation enabled and byte-identical offline rendering.
+Preserve saved version values for the public pairs when an exact controller action provides them.
+
+## Owner walkthrough — investigation and decisions
+
+Keep **Needs a decision** as the inclusive list. Label an unresolved unknown package
+assessment **Needs investigation**. Preserve its specific search reason and identify the
+next check. Keep a completed search with no eligible release distinct. A blocked plan
+shows the recorded constraints and available options. Neither case implies a refactor.
+Explain installation and runtime gaps in everyday language, including declared images,
+recommendations and unverified deployments. Preserve machine fields and digest text.
+
+The Capital fixture test initially failed on the unclear coverage labels and missing
+search reason. The revised renderer uses the existing companion result and passes
+with the original findings and companion. The agent guide maps these labels to JSON.
+
+## Additional sample evidence and opening view
+
+| Branch | Base | Estimated files | Acceptance |
+| --- | --- | ---: | --- |
+| audit-sample-evidence | audit-example-catalog | 30–38 | Show both verified December 12 baseline pairs with their scope. Provide readable JSON views and unchanged downloads for all seven apps. |
+| audit-rows-default | audit-sample-evidence | 14–25 | Put Expandable rows first and use it without an explicit preference. Keep cards and split as overrides and regenerate all examples. |
+
+Preserve the project-home links and label the GraphQL projection explicitly. Verify the
+companion hash and round-trip each indented view. No production replay checks change.

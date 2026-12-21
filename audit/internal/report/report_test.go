@@ -58,6 +58,12 @@ func TestReportNoExternalResources(t *testing.T) {
 		t.Fatalf("scripts = %d", len(scripts))
 	}
 	hash := sha256.Sum256([]byte(scripts[0][1]))
+	// Only the constant, bundled icon is allowed. Reject any additional resource.
+	icon := regexp.MustCompile(`<link rel="icon" href="data:image/svg\+xml,[^"]+">`)
+	if len(icon.FindAllString(doc, -1)) != 1 {
+		t.Fatal("missing embedded favicon")
+	}
+	doc = icon.ReplaceAllString(doc, "")
 	if !strings.Contains(html.UnescapeString(doc), "sha256-"+base64.StdEncoding.EncodeToString(hash[:])) ||
 		!strings.Contains(doc, "default-src 'none'") ||
 		regexp.MustCompile(`(?i)<(iframe|link|img)\b|\ssrc=`).MatchString(doc) {

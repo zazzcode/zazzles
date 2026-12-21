@@ -23,6 +23,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
 	"github.com/zazzcode/zazzles/audit/internal/report"
 	"github.com/zazzcode/zazzles/audit/internal/run"
+	"github.com/zazzcode/zazzles/internal/projectsettings"
 )
 
 const manifestSchema = "zazzles.audit.run/v1"
@@ -137,6 +138,7 @@ type passRun struct {
 }
 
 type bundle struct {
+	reportView           projectsettings.View
 	Manifest             manifest
 	Raw                  map[string][]byte
 	candidates           *candidateEvidence
@@ -480,8 +482,11 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, r
 		if err != nil {
 			return err
 		}
+		if err := b.writeSBOM(stage, findings); err != nil {
+			return err
+		}
 		findings.RuntimeContext = runtimeContext(b.Manifest)
-		if err := renderAt(stage, findings, "", built.view(), e); err != nil {
+		if err := renderAt(stage, findings, "", built.view(), e, b.reportView); err != nil {
 			return err
 		}
 		render = rc.now().Sub(renderStart)

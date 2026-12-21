@@ -62,8 +62,8 @@ to collect. These holds preserve the saved status and action.
 A focused assessment on unchanged baseline source can inform investigation.
 Keep it as a separate observation. The original investigation and the full,
 independently bound captures remain the basis for comparison and verification.
-A valid inspection of historical native evidence remains unbound. The
-original OopsSec Store report in the measured nine-report corpus fails
+A valid inspection of historical native evidence remains unbound. One
+original report in the measured nine-report corpus fails
 strict validation because two outbound folds lack supporting proof. The
 separately named corrected test derivative removes those folds
 and preserves all 772 evidence records across the corpus.

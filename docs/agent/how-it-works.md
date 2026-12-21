@@ -30,7 +30,9 @@ coverage row and Python or Composer project reports `recommendation_evidence`.
 The source scope and companion digest identify the assessment. Read the
 runtime, recommendation IDs, conditional actions and ordered plan alongside
 the full companion for selectors, impacts and exclusions. A project can have
-a useful partial plan even when installed copies are unsupported.
+a useful partial plan even when installed copies are unsupported. A project
+with no controller to recommend from, such as flat Python requirements, has
+no plan; its row carries the companion's exact published fixes as `groups`.
 
 Follow the [runtime check](../../agent/assets/remediate/references/recommendations.md#check-the-evaluated-runtime)
 even for an empty plan. A manifest minimum can differ from the release

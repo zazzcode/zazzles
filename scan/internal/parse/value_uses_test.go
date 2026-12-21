@@ -50,6 +50,7 @@ func TestValueUsesShape(t *testing.T) {
 func TestValueUsesFilesHidingUses(t *testing.T) {
 	var v ValueUses
 	v.Unread("tests/a_test.py", UnreadOutOfScope)
+	v.Unread("tests/b_test.py", UnreadTestWithoutEntry)
 	v.Unread("bad.py", UnreadSyntax)
 	v.Unread("big.py", UnreadLoad)
 	v.Unread("odd.py", UnreadFailed)
@@ -57,11 +58,12 @@ func TestValueUsesFilesHidingUses(t *testing.T) {
 	if got := v.FilesHidingUses(); !slices.Equal(got, []string{"bad.py", "big.py", "odd.py"}) {
 		t.Errorf("files hiding uses %v, want the three that were not read", got)
 	}
-	if len(v.FilesUnread) != 4 || v.UnreadWhy["tests/a_test.py"] != UnreadOutOfScope {
-		t.Errorf("unread %v %v, want the file out of scope listed with its reason", v.FilesUnread, v.UnreadWhy)
+	if len(v.FilesUnread) != 5 || v.UnreadWhy["tests/a_test.py"] != UnreadOutOfScope || v.UnreadWhy["tests/b_test.py"] != UnreadTestWithoutEntry {
+		t.Errorf("unread %v %v, want the two files left out by design listed with their reasons", v.FilesUnread, v.UnreadWhy)
 	}
 	var none ValueUses
 	none.Unread("tests/a_test.py", UnreadOutOfScope)
+	none.Unread("tests/b_test.py", UnreadTestWithoutEntry)
 	if got := none.FilesHidingUses(); len(got) != 0 {
 		t.Errorf("files hiding uses %v, want none", got)
 	}
@@ -122,5 +124,35 @@ func TestValueUsesPartBesideValue(t *testing.T) {
 	}
 	if !Handed(HandedCall) || !Handed(HandedMark) || Handed(HandedPart) || Handed("") {
 		t.Error("Handed: only a call and a mark get the value itself")
+	}
+}
+
+// TestValueScope checks the one rule for the files that a collection reads: every file
+// that the walk of the uses reads, and every file in which the report has an entry, the
+// file that --entry names included. A file of tests without an entry is not read.
+func TestValueScope(t *testing.T) {
+	entry := func(file string) analysis.EntryPoint {
+		return analysis.EntryPoint{Location: analysis.Evidence{Span: analysis.Span{File: file}}}
+	}
+	r := &analysis.AnalysisReport{Entries: []analysis.EntryPoint{entry("app.py"), entry("tests/app.py")}}
+	s := ScopeOfReport(r, "tests/named.py")
+	s.Entry("tests/later.py")
+	for _, tc := range []struct {
+		file        string
+		test, reads bool
+	}{
+		{"app.py", false, true},
+		{"lib.py", false, true}, // no entry, and the walk of the uses reads it
+		{"tests/app.py", true, true},
+		{"tests/named.py", true, true},
+		{"tests/later.py", true, true},
+		{"tests/test_bus.py", true, false},
+	} {
+		if got := s.Reads(tc.file, tc.test); got != tc.reads {
+			t.Errorf("%s (test %v): read %v, want %v", tc.file, tc.test, got, tc.reads)
+		}
+	}
+	if whole := ScopeOfReport(nil, ""); whole.Reads("", true) || !whole.Reads("lib.py", false) || whole.HasEntry("") {
+		t.Error("a whole scan without a report reads a test, or not the application")
 	}
 }

@@ -78,15 +78,61 @@ const (
 	// UnreadLoad: the file could not be opened, or is over the size limit.
 	UnreadLoad = "not_loaded"
 	// UnreadOutOfScope: no reader of the scan reads the file, because the project's own
-	// configuration leaves it out. The rule follows the report and not a path: a file in
-	// which the report has or can have an entry is read by the collection, a file of
-	// tests and the file named by --entry included. A file out of scope is no part of the
-	// project that the scan reports on, so it is no part of the collection either, in a
-	// whole scan and in a scan of one entry alike. It is listed so that nothing
-	// disappears silently. It is not a file in which a use is hidden: a consumer reads
-	// FilesHidingUses, never the length of FilesUnread.
+	// configuration leaves it out and --entry does not name it. Such a file is no part of
+	// the project that the scan reports on, so it is no part of the collection either, in
+	// a whole scan and in a scan of one entry alike.
 	UnreadOutOfScope = "out_of_scope"
+	// UnreadTestWithoutEntry: a file of tests in which the report of this scan has no entry
+	// (ValueScope). What a test hands over or calls says nothing about the application,
+	// and the walk of the uses leaves it out for the same reason.
+	//
+	// A file with one of these two reasons is listed so that nothing disappears silently.
+	// It is not a file in which a use of the application is hidden: a consumer reads
+	// FilesHidingUses, never the length of FilesUnread.
+	UnreadTestWithoutEntry = "test_without_entry"
 )
+
+// ValueScope is the one rule for the files that a collection reads, the same in every
+// language: the files that this scan's report takes as the application. These are every
+// file that the walk of the uses reads, and every file in which the report has an entry,
+// the file that --entry names included. A file of tests in which the report has no entry
+// is not read; it is listed with UnreadTestWithoutEntry. The rule follows the report and
+// not a path: which file is a file of tests is the decision that the walk of the uses of
+// each language already makes, and the scope adds only "the report has an entry here".
+type ValueScope struct {
+	entries map[string]bool
+}
+
+// ScopeOfReport takes the files in which the report has an entry, and the file that
+// --entry names (empty in a whole scan).
+func ScopeOfReport(r *analysis.AnalysisReport, entry string) ValueScope {
+	s := ValueScope{entries: map[string]bool{}}
+	if entry != "" {
+		s.entries[entry] = true
+	}
+	if r != nil {
+		for _, e := range r.Entries {
+			s.entries[e.Location.Span.File] = true
+		}
+	}
+	return s
+}
+
+// Entry adds a file in which the report gets an entry later.
+func (s ValueScope) Entry(file string) {
+	s.entries[file] = true
+}
+
+// HasEntry reports a file in which the report has an entry.
+func (s ValueScope) HasEntry(file string) bool {
+	return s.entries[file]
+}
+
+// Reads reports whether the collection reads a file. test says that the walk of the uses
+// leaves the file out as a file of tests.
+func (s ValueScope) Reads(file string, test bool) bool {
+	return !test || s.entries[file]
+}
 
 // ValueUse is one place where a definition stands as a value or carries a mark.
 type ValueUse struct {
@@ -120,9 +166,9 @@ type ValueUse struct {
 type ValueUses struct {
 	Uses []ValueUse
 	// FilesUnread are the files that the walk did not read, each with its reason in
-	// UnreadWhy (UnreadSyntax, UnreadFailed, UnreadLoad, UnreadOutOfScope). A use in a file
-	// with one of the first three reasons is not seen (FilesHidingUses). A file that is out
-	// of scope is no part of the collection.
+	// UnreadWhy (UnreadSyntax, UnreadFailed, UnreadLoad, UnreadOutOfScope,
+	// UnreadTestWithoutEntry). A use in a file with one of the first three reasons is not
+	// seen (FilesHidingUses). A file with one of the last two is no part of the collection.
 	FilesUnread []string
 	UnreadWhy   map[string]string
 	seen        map[valueKey]int
@@ -170,12 +216,13 @@ func (v *ValueUses) Unread(file, why string) {
 }
 
 // FilesHidingUses returns the unread files in which a use may be hidden: every file of
-// FilesUnread but those that the scan leaves out by design (UnreadOutOfScope). It is the
-// one place that says which unread file is a limit of the uses.
+// FilesUnread but those that the scan leaves out by design (UnreadOutOfScope,
+// UnreadTestWithoutEntry). It is the one place that says which unread file is a limit of
+// the uses.
 func (v *ValueUses) FilesHidingUses() []string {
 	var out []string
 	for _, file := range v.FilesUnread {
-		if v.UnreadWhy[file] != UnreadOutOfScope {
+		if why := v.UnreadWhy[file]; why != UnreadOutOfScope && why != UnreadTestWithoutEntry {
 			out = append(out, file)
 		}
 	}

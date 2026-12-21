@@ -12,8 +12,13 @@ compare results as the lab grows.
 
 | Scan scope | Lab pin and date | HTML | JSON | SARIF | Provenance and results |
 |---|---|---|---|---|---|
-| Full Pages Router app | `f5d47de` · 2026-12-03 | [HTML](https://zazzcode.github.io/zazzles/vuln-nextjs/findings.html) | [JSON](findings.json) | [SARIF](findings.sarif) | [Metadata](metadata.json) · [13 of 13 Confirmed](#full-application-scan) |
-| Prototype pollution fixture export | `8d26f52` · 2026-11-21 | [HTML](https://zazzcode.github.io/zazzles/vuln-nextjs/reports/prototype-pollution/findings.html) | [JSON](reports/prototype-pollution/findings.json) | [SARIF](reports/prototype-pollution/findings.sarif) | [Metadata](reports/prototype-pollution/metadata.json) · [14 of 15 in-scope cases Confirmed](#prototype-pollution-fixture-scan) |
+| Full Pages Router app | `f5d47de` · 2026-12-03 | [HTML](https://zazzcode.github.io/zazzles/vuln-nextjs/findings.html) | [JSON](findings.json) | [SARIF](findings.sarif) | [Metadata](metadata.json) · [13 of 13 keyed positives Vulnerable](#full-application-scan) |
+| Prototype pollution fixture export | `8d26f52` · 2026-11-21 | [HTML](https://zazzcode.github.io/zazzles/vuln-nextjs/reports/prototype-pollution/findings.html) | [JSON](reports/prototype-pollution/findings.json) | [SARIF](reports/prototype-pollution/findings.sarif) | [Metadata](reports/prototype-pollution/metadata.json) · [14 of 15 in-scope cases Vulnerable](#prototype-pollution-fixture-scan) |
+
+These records were saved before Code Scan separated Confirmed data exposure from Confirmed
+vulnerability. The HTML and SARIF views are exported again from the saved JSON with the statuses
+it holds, so the Exposed column is 0. A scan with the current build can report a logging or
+disclosure record as Confirmed data exposure.
 
 ## Full application scan
 
@@ -21,12 +26,12 @@ Both paid reruns of lab revision `f5d47de` used scanner `b07fe54b` on 2026-12-03
 Each ran all analyzers with that day's scanner defaults and produced 54 records across 37 entries.
 The published sample uses Gemini.
 
-| Decision model | Keyed positives Confirmed | Practice | Protected | Review | Requests | Input tokens |
+| Decision model | Keyed positives Vulnerable | Poor practice | Protected | Review | Requests | Input tokens |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Google `gemini-decision-1` | 13/13 | 0 | 10 | 31 | 27 | 125,507 |
 | OpenAI `gpt-6-luna` | 13/13 | 1 | 9 | 31 | 27 | 121,218 |
 
-Both runs had zero provider failures, zero retries and zero Not Applicable records. Luna's
+Both runs had zero provider failures, zero retries and zero Not applicable records. Luna's
 practice finding is the redirect labeled as a safe control in the lab key. Gemini kept that claim in Review and
 classified the same-origin outbound request control as Protected. Source review of the
 redirect agrees with Luna's finding, so the comparison counts zero reviewed false positives
@@ -99,7 +104,7 @@ node scripts/export-prototype-pollution-fixtures.mjs --combined
 These are static source judgments. The lab separately confirms each fixture's label by running
 it in Node with its payload.
 
-- 24 entries, 63 analysis records: **14 Confirmed, 47 Review, 2 Protected**.
+- 24 entries, 63 analysis records: **14 Vulnerable, 47 Review, 2 Protected**.
 - 19 prototype pollution records, all assessed: 19 requests, 48,693 input tokens, no provider
   failures. All 19 saved traces replay with the same request digest and outcome. The 37 input-validation and 7 rendering-flow records are observations with no claim
   to send, and stay in Review.
@@ -109,27 +114,27 @@ it in Node with its payload.
 
 | Source | Exploitable | Scanner path | Outcome |
 |---|---|---|---|
-| `pages/api/merge.ts`, Lodash `merge` 4.17.4 | Yes | Raw | Confirmed |
-| `pages/api/lodash-set.ts`, Lodash `set` 4.17.4 | Yes | Raw | Confirmed |
-| `pages/api/lodash-defaults-deep.ts`, Lodash `defaultsDeep` 4.17.4 | Yes | Raw | Confirmed |
-| `pages/api/lodash-zip.ts`, Lodash `zipObjectDeep` 4.17.4 | Yes | Raw | Confirmed |
-| `app/api/settings/route.ts`, nested computed write | Yes | Raw | Confirmed |
-| `pages/api/deep-merge.ts`, merge over `Object.getOwnPropertyNames` | Yes | Raw | Confirmed |
-| `pages/api/set-path.ts`, array path | Yes | Raw | Confirmed |
-| `pages/api/unflatten.ts`, dotted keys | Yes | Raw | Confirmed |
-| `pages/api/reduce-path.ts`, regular-expression split and `reduce` | Yes | Raw | Confirmed |
-| `pages/api/deny-path-partial.ts`, deny-list for `__proto__` only | Yes | Raw, `constructor` open | Confirmed, bypass identified |
-| `pages/api/preferences.ts`, slot created when absent | Yes | Raw | Confirmed |
-| `pages/api/vendored.ts`, library source kept in the repository | Yes | Raw, write in `lib/tiny-merge.ts` | Confirmed |
-| `app/api/profile/route.ts`, bracket-flattened keys | Yes | Raw | Confirmed |
-| `app/api/flags/route.ts`, `reduce` merge | Yes | Raw | Confirmed |
+| `pages/api/merge.ts`, Lodash `merge` 4.17.4 | Yes | Raw | Confirmed vulnerability |
+| `pages/api/lodash-set.ts`, Lodash `set` 4.17.4 | Yes | Raw | Confirmed vulnerability |
+| `pages/api/lodash-defaults-deep.ts`, Lodash `defaultsDeep` 4.17.4 | Yes | Raw | Confirmed vulnerability |
+| `pages/api/lodash-zip.ts`, Lodash `zipObjectDeep` 4.17.4 | Yes | Raw | Confirmed vulnerability |
+| `app/api/settings/route.ts`, nested computed write | Yes | Raw | Confirmed vulnerability |
+| `pages/api/deep-merge.ts`, merge over `Object.getOwnPropertyNames` | Yes | Raw | Confirmed vulnerability |
+| `pages/api/set-path.ts`, array path | Yes | Raw | Confirmed vulnerability |
+| `pages/api/unflatten.ts`, dotted keys | Yes | Raw | Confirmed vulnerability |
+| `pages/api/reduce-path.ts`, regular-expression split and `reduce` | Yes | Raw | Confirmed vulnerability |
+| `pages/api/deny-path-partial.ts`, deny-list for `__proto__` only | Yes | Raw, `constructor` open | Confirmed vulnerability, bypass identified |
+| `pages/api/preferences.ts`, slot created when absent | Yes | Raw | Confirmed vulnerability |
+| `pages/api/vendored.ts`, library source kept in the repository | Yes | Raw, write in `lib/tiny-merge.ts` | Confirmed vulnerability |
+| `app/api/profile/route.ts`, bracket-flattened keys | Yes | Raw | Confirmed vulnerability |
+| `app/api/flags/route.ts`, `reduce` merge | Yes | Raw | Confirmed vulnerability |
 | `pages/api/set-path-compared.ts`, comparison without a type test | Yes | Review | Review |
 | `pages/api/deny-path.ts`, whole-path deny-list | No | Guarded | Protected |
 | `pages/api/set-path-checked.ts`, type test and deny-list | No | Guarded | Protected |
 | `pages/api/guarded.ts`, per-level key guard | No | Guarded | Review |
 | `pages/api/preferences-known.ts`, write behind a `Map` lookup | No | Review | Review |
 
-Fourteen of the fifteen exploitable sources with a record are Confirmed. The fifteenth,
+Fourteen of the fifteen exploitable sources with a record are Confirmed vulnerability records. The fifteenth,
 `set-path-compared.ts`, stays in Review: its guard compares array parts without a type test, the
 scanner does not credit it, and it does not claim the bypass either. `guarded.ts` is safe and
 stays in Review because the model answered that coverage was incomplete with low confidence

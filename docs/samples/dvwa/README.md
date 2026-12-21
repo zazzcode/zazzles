@@ -11,22 +11,22 @@
 
 A full static scan of DVWA revision `a1978a2` with scanner `81d4731` (`stage` through PR #56)
 and Google Gemini `gemini-decision-1` produced 308 records across 174 entries. The report
-presents 166 Confirmed, 42 practice findings, 50 Review (34 needs-review and 16 needs-evidence),
-42 Protected and 8 not applicable. The scanner now also records the PHP SQL operand facts of
+presents 166 Vulnerable, 42 Poor practice, 50 Review (34 needs-review and 16 needs-evidence),
+42 Protected and 8 Not applicable. The scanner now also records the PHP SQL operand facts of
 PR #52 and the contract-free SQL records of PR #56, so the record count grew from 265.
 [Run record](../../../.zazz/evaluation/gemini-sample-runs-20261127.md#dvwa)
 
-- **Answer key:** all 11 keyed positives Confirmed; no protected control is a finding.
-- **Three real defects left in Review by the previous report are now Confirmed:** the session
+- **Answer key:** all 11 keyed positives are Confirmed vulnerability records; no protected control is a finding.
+- **Three real defects left in Review by the previous report are now Confirmed vulnerability records:** the session
   cookie without `Secure` (`dvwa/includes/dvwaPage.inc.php:72`), `allow_url_include` in the
   root `php.ini:5`, and the unguarded user update at
   `vulnerabilities/authbypass/change_user_details.php:48` (missing authorization).
 - **False positives:** four of the nine SQL locations the
   [source review](../../../.zazz/evaluation/scanner-false-positives.json) of 2026-11-25 marked
-  safe are still Confirmed SQL injection: `login.php:47`, `bac/source/medium.php:29`, and
+  safe are still Confirmed vulnerability records of SQL injection: `login.php:47`, `bac/source/medium.php:29`, and
   `xss_s/source/medium.php:19` and `high.php:19`. The other five now carry only the
   construction-practice finding.
-- **New outside the key:** the setup insert at `dvwa/includes/DBMS/PGSQL.php:66` is Confirmed.
+- **New outside the key:** the setup insert at `dvwa/includes/DBMS/PGSQL.php:66` is a Confirmed vulnerability.
   It builds `$_SERVER['PHP_SELF']`, which carries request-chosen path text, into the statement,
   so it is a real injection. It was read in this session and not independently reviewed.
 - **Still not recorded:** reads of other users' records (`authbypass/get_user_data.php`, the
@@ -34,6 +34,11 @@ PR #52 and the contract-free SQL records of PR #56, so the record count grew fro
   bypass, CSP bypass and cryptography.
 - **Usage:** 257 completed assessments from 266 attempts (12 transient retries), 2,251,990 input
   tokens, zero failures. 51 records stay in Review without a request.
+
+These records were saved before Code Scan separated Confirmed data exposure from Confirmed
+vulnerability. The HTML and SARIF views are exported again from the saved JSON with the statuses
+it holds, so the Exposed column is 0. A scan with the current build can report a logging or
+disclosure record as Confirmed data exposure.
 
 ## Previous report (2026-11-23, gpt-6-luna, plain-PHP recall, configuration v6)
 

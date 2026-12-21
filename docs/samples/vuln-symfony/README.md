@@ -25,9 +25,9 @@ scanner's selection of lines. Secureaks does not endorse this project or this re
 
 A full scan of revision `086f81f` with scanner `81d4731` (`stage` through PR #56) and Google
 Gemini `gemini-decision-1` produced 84 records across 34 entries. The report presents
-**55 Confirmed, 1 practice finding, 25 Protected and 3 Review**. [Run record](../../../.zazz/evaluation/gemini-sample-runs-20261127.md#vulnerablesymfony)
+**55 Vulnerable, 1 Poor practice, 25 Protected and 3 Review**. [Run record](../../../.zazz/evaluation/gemini-sample-runs-20261127.md#vulnerablesymfony)
 
-- **Answer key:** all 30 required positives are found: 29 Confirmed and one stored XSS in
+- **Answer key:** all 30 required positives are found: 29 Confirmed vulnerability records and one stored XSS in
   `templates/blog/post.html.twig:37` (`SYM-XSS-03`) as a practice finding. No control is a finding.
 - **New finding:** `config/packages/security.yaml:5` registers the MD5 password hasher. Correction of
   2026-12-15: nothing selects this hasher for `User`, so it is not in effect. The weakness is the
@@ -37,10 +37,10 @@ Gemini `gemini-decision-1` produced 84 records across 34 entries. The report pre
   that lack evidence the claim needs. The previous report had seven.
 - **Usage:** 84 completed assessments, 355,480 input tokens, zero failures.
 
-| Finding type | Confirmed | Protected | Review |
+| Finding type | Vulnerable | Protected | Review |
 |---|---:|---:|---:|
 | SQL injection | 2 | 1 | 0 |
-| Cross-site scripting (reflected, stored, DOM) | 5, and 1 practice | 15 | 1 |
+| Cross-site scripting (reflected, stored, DOM) | 5, and 1 Poor practice | 15 | 1 |
 | Command injection | 3 | 0 | 0 |
 | Path traversal | 4 | 0 | 1 |
 | Template injection | 1 | 0 | 0 |
@@ -58,6 +58,11 @@ Gemini `gemini-decision-1` produced 84 records across 34 entries. The report pre
 | Insecure configuration | 4 | 0 | 0 |
 
 A record can carry more than one type, so the columns add up to more than the record counts.
+
+These records were saved before Code Scan separated Confirmed data exposure from Confirmed
+vulnerability. The HTML and SARIF views are exported again from the saved JSON with the statuses
+it holds, so the Exposed column is 0. A scan with the current build can report a logging or
+disclosure record as Confirmed data exposure.
 
 ## Previous report (2026-11-23, gpt-6-luna)
 

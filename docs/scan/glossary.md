@@ -38,6 +38,9 @@ the same definitions.
   - **protects:** the check is enough for this claim. The finding can still be Review.
   - **does not protect:** the check is not enough for this claim.
   - **not judged:** there is no answer, or its word is not known. It says nothing about the code.
+
+  The report saves it as `protection_answer` beside each assessment
+  ([findings schema](findings-schema.md)).
 - **Claim:** one security question about one operation, field or control, such as whether an input can
   change a database query.
 - **Decision model, judge:** a model that picks one answer for each question from a fixed list and

@@ -726,6 +726,9 @@ check, for its own claim: `protects`, `does_not_protect` or `not_judged`
 ([a finding's status and a check's answer](../scan/interpreting-results.md#status-and-check-answer)).
 When `answer_with_status` is true, read it only together with the record's
 status and its reason or limit. `saved_protection` is the saved word.
+The Agent derives the answer from the saved record. A report that also
+saves `protection_answer` must agree with it, or it is refused with a
+request for a new scan; the row never takes the saved key alone.
 
 **A line that runs is not a line that protects.** `protections` lists
 lines recorded as an access source, with the entries they run for. Say

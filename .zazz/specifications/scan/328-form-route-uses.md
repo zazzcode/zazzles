@@ -91,9 +91,12 @@ value; a method through its class, `self`/`$this` or an instance; a class in a d
 list or `implements`; a called factory handed over; the receiver of the call; whether a call or a mark gets
 the value, or only a part of it (`handed_to`, D22), so that 06 selects registrations without parsing; a
 method through an object that is not known, for every method of that name and marked `unclear`, in Python
-and JavaScript (D7); all lines uncut in memory, so that a consumer can count what its budget cuts. Every
-file that the report reads is read, a test included (D9); a consumer that wants no uses from tests selects
-by the file of the line. A full name in text stays in 06 (its third case).
+and JavaScript (D7); all lines uncut in memory, so that a consumer can count what its budget cuts. The
+files that the report takes as the application are read: every file but a test, and a test in which the
+report has an entry (D9). A test without an entry is listed as `test_without_entry` and is not read. **A
+limit for 06:** for a route in a file of tests, a registration in another file of tests without an entry
+is not in the collection, so 06 says for such a route that registrations in unread tests may be missing.
+A full name in text stays in 06 (its third case).
 
 ## 3. Scope
 
@@ -106,10 +109,11 @@ Paths are relative to the repository root. `A` = `scan/internal/analysis`, `C` =
 | --- | --- | --- |
 | N | `scan/internal/parse/{value_uses,value_uses_test}.go` | The neutral shape: definition, line, site, `handed_to`, receiver, `result_handed`, limits, files not read with the reason, and which of them may hide a use. |
 | N | `L/{value_uses,value_uses_test}.go` (6) | What each grammar supplies, with the resolvers that exist, and `RunWithValueUses` (D21). |
-| M | `langjs/function_roots.go`, `langpy/function_uses.go`, `langphp/function_uses.go` | The walks also fill the new list when it is asked for. Resolvers and exclusions are used, not changed. In Python the index of names of one module is a function of its own (`indexNames`), so that the collection can index the files of tests without giving them to the uses (D9, review pass 3). |
+| M | `langjs/function_roots.go`, `langpy/function_uses.go`, `langphp/function_uses.go` | The walks also fill the new list when it is asked for. Resolvers and exclusions are used, not changed. In Python the index of names of one module is a function of its own (`indexNames`), so that the collection can index the files of tests that it reads without giving them to the uses (D9). In PHP the walk only notes the files it skips; they are read once the report has its entries. |
 | M | `langjs/function_uses.go` | The walk of names records the places of the names of definitions while the list is asked for (D6). Added by the implementer: the walk of names, not the root search, sees each name once. |
 | M | `langjs/modules.go`, `langpy/modules.go`, `langphp/modules.go` | The set of modules holds the list while it is asked for, as it holds the other state of one scan. Added by the implementer: the walks reach the list only through the set. |
 | M | `langjs/next_project.go`, `langjs/routes.go` | The decision "the project's own configuration excludes this file" gets one owner (`scopeExcluded`), which the scan, the list of routes and the collection all call (D9). Added in review passes 2 and 3. No behaviour changes. |
+| M | `langpy/general_entries.go` | The scope of the collection (D9) is set here, before the walk of the uses: the files in which the report has an entry are known at this place. Added at the cost stop after review pass 3. The report does not change. |
 | M | `langphp/function_refs.go` | The forms of a text that names a method get one owner (`phpCallableText`), which `functionOf` and the collection both call. Added in review pass 1: the list was copied before. No behaviour changes. |
 | N | `scan/cli/value_uses_test.go`, `scan/cli/testdata/value-uses/{js,py,php}/` | Fixtures of section 7, the unchanged-output test, the cost test with its mode `equal`. |
 | N/M | this contract, `functions-called-from-outside.md` (slice table), `.zazz/specifications/spec-index.md` | Slice 8 and its row. |
@@ -222,33 +226,60 @@ Each has a default and one line of why. None needs the owner unless marked.
   reader resolves to nothing (`g.check` with a parameter `g`) gives a line for every method of that name
   in a class of the project, marked `unclear`. `this.m` and a member of a known class are never guessed.
   `C.prototype.m` is the language's own name of the method and is resolved. PHP has no such line: a
-  method there stands as a value only in a form that names its class or object. *Why:* nothing is dropped,
-  and no list of ways to make an instance.
+  method there stands as a value only in a form that names its class or object. **A line that is both
+  `unclear` and `result_handed` is the weakest kind there is:** it is a call of some method of that name
+  on an object that is not known, whose result is handed on, so B counts it apart from the lines that hand
+  a definition over. The `unclear` lines need no bound in A: a place gives one line per method of that
+  name in the project, and D8 leaves budgets to the consumer. *Why:* nothing is dropped, and no list of
+  ways to make an instance.
 - **D8 · Nothing is cut in memory.** Budgets belong to the consumer, which counts what it cuts.
-- **D9 · The collection reads every file of the project, and a file the walk skips is counted.** A scan of
-  one entry (`--entry`) collects the uses of all files too, in all three languages: a consumer closes a
-  record when it saw every use, and listing the rest of the project as unread would keep every record of
-  such a scan open. A file with syntax errors is skipped; a use in it is not seen. The collection reports
-  `files_unread` with the reason of each file. Three reasons mean that a use may be hidden:
-  `syntax_error`, `not_loaded` (the file could not be opened or is over the size limit) and
+- **D9 · The collection reads the files that the report takes as the application, and a file that it
+  does not read is listed with its reason.** A file with syntax errors is skipped; a use in it is not
+  seen. The collection reports `files_unread` with the reason of each file. Three reasons mean that a use
+  may be hidden: `syntax_error`, `not_loaded` (the file could not be opened or is over the size limit) and
   `collection_failed`.
-  **One rule for the scope: the collection follows the report, not a path.** A file in which the report
-  has, or can have, an entry is read by the collection. That includes a file of tests (the readers of
-  entries read it: an application under `tests/` has its routes in the report) and always the file that
-  `--entry` names. `out_of_scope` is only for a file that no reader of the scan reads: one that the
-  project's own configuration excludes and that is not the entry. Such a file is not walked, no name
-  resolves into it, and it is listed with that reason, so that nothing disappears silently. Python and
-  PHP have no such file: their readers of entries read every file of the language. The rule is the same
-  in a whole scan and in a scan of one entry, and so is the result, with one difference that the report
-  has too: an excluded file that `--entry` names is read in that scan only. The walks of the uses still
-  leave the files of tests out of `handed` and `calls` (the report does not change); the collection reads
-  them beside that walk, and in Python with an index of names of its own. A consumer that wants no uses
-  from tests selects by the file of the line. The collection reuses the one scope decision that the scan
-  has (`scopeExcluded`); it adds no list. **A consumer must not read `out_of_scope` as a hidden use:** it
-  reads `FilesHidingUses`, the one owner of that meaning, and never the length of `files_unread`. *Why:*
-  review passes 2 and 3 each found a file that a path rule called out of scope although the report had an
-  entry in it, which is the warning sign of section 2. Code that the report leaves out on purpose, and
-  already states as a gap, is no limit; code that the report reads is part of the collection.
+  **One rule for the scope, shared by the three readers (`parse.ValueScope`): the collection reads the
+  files that this scan's report takes as the application. These are every file that the walk of the uses
+  reads, and every file in which the report has an entry, the file that `--entry` names included. A file
+  of tests in which the report has no entry is not read.** It is listed as `test_without_entry`. The rule
+  follows the report and not a path: which file is a file of tests is the decision that the walk of the
+  uses of each language already makes when it leaves tests out of `handed` and `calls`, and the collection
+  adds only "the report has an entry here". A scan of one entry (`--entry`) reads by the same rule, so it
+  collects the uses of the whole application and not only of what the entry reaches: a consumer closes a
+  record when it saw every use.
+  `out_of_scope` stays what it was: a file that no reader of the scan reads, because the project's own
+  configuration excludes it and `--entry` does not name it. Such a file is not walked and no name resolves
+  into it. Python and PHP have no such file. The collection reuses the one scope decision that the scan
+  has (`scopeExcluded`); it adds no list. **A consumer must not read `out_of_scope` or
+  `test_without_entry` as a hidden use:** a file with one of these reasons hides no use of the
+  application. The consumer reads `FilesHidingUses`, the one owner of that meaning, and never the length
+  of `files_unread`.
+  **What the rule leaves out, stated as limits:**
+  1. **Uses in a test without an entry.** By the report's own rule they say nothing about the
+     application: the uses of a function entry leave tests out too.
+  2. **A route in a file of tests whose registration is in another file of tests without an entry**
+     (`tests/app.py` has the routes, `tests/setup.py` calls `app.before_request(h)`). The registration is
+     not read; the file is listed. This is a real limit, and 06 states it for a route in a test path
+     (section 2). One test row per language pins it.
+  3. **One more difference between the modes.** A test with an entry is read in a whole scan. In a scan
+     of another entry it is not, because that scan's report has no entry in it. In PHP every file that the
+     server maps is an entry of a whole scan, so a whole scan reads such a test and a scan of one entry
+     does not. This is the same kind of difference as the one the report has: an excluded file that
+     `--entry` names is read in that scan only.
+  4. **Python: a definition in an unread test is no candidate of an `unclear` line**, because the
+     collection indexes the names of the files it reads only. JavaScript still resolves a line of the
+     application to a definition in an unread test.
+  5. **Python: a file of tests that gets its entry after the walk of the uses has run** would not be
+     read. The readers of today give no such entry (a function entry never lies in a test); if one
+     appears, the file is listed as `collection_failed`, so it counts as a file that hides a use.
+  *Why:* review passes 2 and 3 each found a file that a path rule called out of scope although the report
+  had an entry in it, which is the warning sign of section 2, so the rule follows the report. Pass 3 then
+  read every file in which the report "has or can have" an entry. Every file can have one, so that
+  sentence bounded nothing: all tests were read, and the whole-scan cost went over the bar (+15.9% in
+  JavaScript, +28.8% in Python; 92.6% and 99.5% of the new uses were in tests without an entry). Two
+  wider rules were rejected: "one entry in a test path makes all tests read" (one stray route in a test
+  puts the cost over the bar) and "tests that import an entry file or are imported by one" (real tests
+  import the application, and the rule needs a list of ways to load a file).
 - **D21 · The collection runs when a consumer asks for it.** Each language offers `RunWithValueUses`, the
   scan of that language with the walks filling the list. A has no consumer in the scan, so the scan runs as
   today; B and 06 switch the collection on. *Why:* no cost and no risk for a list that nobody reads yet, and
@@ -279,7 +310,7 @@ Each has a default and one line of why. None needs the owner unless marked.
   any other entry. *Why:* the issue's proposal; an `http` entry may carry one typed block only.
 - **D11 · Three new optional fields on that shape, for function entries too:** `handed_left_out`,
   `mentions_left_out` (counts) and `uses_limit` (`handler_unknown` or `files_unread`; the latter only for a
-  file in which a use may be hidden, never for one out of scope, D9).
+  file in which a use may be hidden, never for one out of scope or a test without an entry, D9).
   `UsesShown` = the block is present, all three counts are zero and there is no limit. *Why:* one rule for
   both kinds of record. **Effect on function entries:** one with more than 8 handing lines or mentions, or
   in a project with an unread file, no longer closes. Measured in M3 before building.
@@ -369,6 +400,7 @@ the fixtures and in 06. That is known, and the owner ordered the step with it.
 | A chain of calls gives the object it starts on; a call on anything else gives that object as text | x | x | x |
 | Assigned to a field or an element, also by a compound assignment: the target is the receiver (D22) | x | x | x |
 | Scope follows the report (D9): an entry in a test path is read, whole scan and one entry | x | x | x |
+| A test without an entry (D9): not read, listed as `test_without_entry`, hides no use; a registration in it for a route of another test is not seen | x | x | x |
 | Out of scope (D9): a file the project excludes; read when `--entry` names it | x | — | — |
 | A value in the arguments of a mark has the line and receiver of the mark | decorator | x | attribute |
 | Mark through an object (`@bus.before`) | decorator | x | attribute |
@@ -394,12 +426,15 @@ collection on changes no report.
 
 Measured in review pass 2 (whole scan, median of five pairs): JavaScript +8.5% (1.24 s of 14.7 s; pairs
 7.9 to 9.2%), Python +8.6% (0.05 s of 0.58 s), PHP +8.0% (0.09 s of 1.12 s); peak memory at most 35 MB
-more. The cost follows the number of uses, not the size of the scan. Review pass 3 added the files of
-tests to the collection (D9) and the `unclear` lines of JavaScript (D7), which both add uses; the lead
-measures the whole scan again on the final head and records it in the PR.
+more. Review pass 3 added every file of tests to the collection and the `unclear` lines of JavaScript
+(D7). The lead then measured +15.9% in JavaScript, +28.8% in Python and +7.9% in PHP: over the bar, a stop
+by section 5. The breakdown found the cost in the places that are read and resolved, not in the uses that
+are kept: the tests without an entry nearly doubled these places, and the `unclear` lines cost nothing
+that can be measured. D9 now leaves the tests without an entry unread. The lead measures the whole scan
+again on the final head and records it in the PR.
 
-**A scan of one entry is above 10% in JavaScript.** With `--entry` the collection still reads every file
-(D9), with a search of its own, so it costs the same seconds against a shorter scan. Largest JavaScript
+**A scan of one entry is above 10% in JavaScript.** With `--entry` the collection still reads the whole
+application (D9), with a search of its own, so it costs the same seconds against a shorter scan. Largest JavaScript
 sample, median of five pairs: the application's start file +14.8% (1.39 s of 9.3 s), one route file
 +24.5% (1.41 s of 5.75 s); peak memory unchanged. The bar of A does not apply to that mode
 ([decision 3](#10-open-questions)); nothing was tuned for it, and no consumer runs it yet.
@@ -487,3 +522,4 @@ results, counted files, risks and your model."
 | 2026-12-21 | Review pass 1 of A (PR 418). D4 is one rule (the nearest call that holds the value, at any depth, up to the next function body; a mark that holds it gets it) instead of a list of containers, and D2 follows it. New: D22 (`handed_to`), D23 (`text_name`). D1 names the readings of a call, an import and an export in JavaScript. D3: a PHP variable that holds an object gives no method. D7 and D4: Python reads the one assignment of a name in its function. D9: the collection reads every file also with `--entry`, and an unread file has its reason. Section 3 adds `langphp/function_refs.go`. The cost test got the mode `equal`. Cost on the largest JavaScript sample after the changes: about 7% of the scan time, about 25 MB more peak memory. |
 | 2026-12-21 | Review pass 2 of A (PR 418). D9: one rule for a file out of the scan's scope (a test, a file that the project's own configuration excludes), the same in a whole scan and with `--entry`: no part of the collection, listed as `out_of_scope`, never read as a hidden use (`FilesHidingUses`); D11 names it. D4: the value itself must be what the call holds, with one check in the walk up and one exception per language (`bind`, `__get__`, `bindTo`); a chain of calls gives the object it starts on in all three readers; only a plain name binds a Python receiver; the name of a loop is no one object. D2 follows. D22: an empty `handed_to` does not mean "not handed over", and a field that a value is assigned to is its receiver. Section 3 adds `langjs/next_project.go`. Section 7 names the statistic of the cost bar (median of five paired runs) and records the cost of a scan of one entry, which is above 10% in JavaScript (open question 3). |
 | 2026-12-21 | Review pass 3 of A (PR 418). D9: the scope follows the report, not a path. A file in which the report has or can have an entry is read, a file of tests and the file named by `--entry` included; `out_of_scope` is only for a file that no reader reads (a file that the project's configuration excludes and that is not the entry). D4 and D22: where the code takes something from the value, the nearest call or mark gets a part of it, and the line keeps that call and its receiver under the state `part` (a class handed through an inherited factory); the way to bind is not read on the result of a call; a call on anything but a name or a chain gives that object as text in all three readers; a compound assignment to a field gives the receiver; a `lambda` parameter is no binding and a `case` capture is one. D7: JavaScript keeps a method through an unknown object for every method of that name, `unclear`. D1: an export target is `module.exports` or `exports` as the whole object. Section 3 adds `langjs/routes.go`. Open question 3 is decided by the lead: the bar of A is the cost of a whole scan; an entry scan is settled with B's design (stop rule in section 5). |
+| 2026-12-21 | Cost stop after review pass 3 of A (PR 418). The lead measured the whole scan over the bar (JavaScript +15.9%, Python +28.8%) and stopped by section 5. The breakdown put 92.6% and 99.5% of the new uses in files of tests in which the report has no entry. Lead decision, D9 rewritten: one rule shared by the three readers (`parse.ValueScope`). The collection reads the files that this scan's report takes as the application: every file that the walk of the uses reads, and every file in which the report has an entry, the file that `--entry` names included. A test without an entry is not read and is listed as `test_without_entry`, a reason of its own that is no hidden use (`FilesHidingUses`). "Has or can have an entry" is dropped. D9 states five limits; the second (a registration in a sibling test without an entry) is also in "what 06 gets". D7: a line that is `unclear` and `result_handed` is the weakest kind, for B to count apart. PHP reads the files that its walk skipped after the report has its entries. Section 3 adds `langpy/general_entries.go`. |

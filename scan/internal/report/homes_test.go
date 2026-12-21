@@ -1304,3 +1304,39 @@ func TestMixedExposureCounts(t *testing.T) {
 		first = strings.Join(columns, "\n")
 	}
 }
+
+// TestRouteRecordsOrder pins the order of a route's own records on the page:
+// by the priority of the outcome whose place each takes, then by ID. The IDs
+// run against the priorities, so a reversed comparison and an order by ID
+// alone both fail. Vulnerable and Exposed share the first place, and Not
+// applicable stands with Review.
+func TestRouteRecordsOrder(t *testing.T) {
+	r := homePageReport()
+	for i, status := range []string{"protected_for_claim", "needs_review", "poor_practice", "confirmed_data_exposure", "confirmed_vulnerability", "not_applicable"} {
+		line := 101 + i
+		u := analysis.CandidateUse{ID: fmt.Sprintf("order-%c", 'a'+i), EntryID: "r10", InvocationContextID: "ctx-r10", Kind: "sql_query_candidate",
+			Sink: analysis.Evidence{Kind: "operation", Text: "own()", SHA256: homeTestDigest,
+				Span: analysis.Span{File: "routes/r10.js", StartLine: line, EndLine: line, StartByte: 10 * line, EndByte: 10*line + 5}}}
+		_, kind, _ := scanmeaning.FinalStatus(status)
+		r.Uses = append(r.Uses, u)
+		r.Findings = append(r.Findings, analysis.Finding{ID: "finding-" + u.ID, UseID: u.ID, EntryID: "r10", Status: status, RecordType: kind,
+			TypeIDs: []string{"sql-injection"}, Title: "Record " + u.ID, AssessmentState: "completed"})
+	}
+	r.SharedCode = analysis.SharedCode(r)
+	v, err := BuildReview(r, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var order []string
+	for _, row := range v.Rows {
+		for _, it := range row.Items {
+			if id, ok := strings.CutPrefix(it.Finding.ID, "finding-order-"); ok {
+				order = append(order, id+" "+it.Finding.Status)
+			}
+		}
+	}
+	want := []string{"d confirmed_data_exposure", "e confirmed_vulnerability", "c poor_practice", "b needs_review", "f not_applicable", "a protected_for_claim"}
+	if !slices.Equal(order, want) {
+		t.Errorf("the records of the route stand in the order %v, want %v", order, want)
+	}
+}

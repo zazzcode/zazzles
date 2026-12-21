@@ -1307,6 +1307,7 @@
         "model": "shared-helper-fixture",
         "question_version": "sql-components-v4",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "Source-backed injection claim has required source, binding and path evidence, no declared blockers, and an independent injection-specific insufficient-protection assessment; this is a static judgment, not runtime confirmation."
       }
     },
@@ -2153,6 +2154,7 @@
         "model": "shared-helper-fixture",
         "question_version": "sql-components-v4",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "Source-backed injection claim has required source, binding and path evidence, no declared blockers, and an independent injection-specific insufficient-protection assessment; this is a static judgment, not runtime confirmation."
       }
     }

@@ -1703,6 +1703,7 @@
         "model": "fixture-model",
         "question_version": "sql-components-v4",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "Injection-specific assessment is missing or uncertain; construction-practice answers cannot establish injection."
       }
     },
@@ -2484,6 +2485,7 @@
         "model": "fixture-model",
         "question_version": "xss-components-v4",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "The XSS claim has missing or unresolved source-backed evidence."
       }
     },
@@ -2908,6 +2910,7 @@
       ],
       "assessment": {
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "input-validation analyzer not used for this run (--only-family sql,xss)"
       }
     },
@@ -3759,6 +3762,7 @@
         "model": "fixture-model",
         "question_version": "sql-components-v4",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "Injection-specific assessment is missing or uncertain; construction-practice answers cannot establish injection."
       }
     },
@@ -4540,6 +4544,7 @@
         "model": "fixture-model",
         "question_version": "xss-components-v4",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "The XSS claim has missing or unresolved source-backed evidence."
       }
     },
@@ -4964,6 +4969,7 @@
       ],
       "assessment": {
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "input-validation analyzer not used for this run (--only-family sql,xss)"
       }
     },
@@ -5827,6 +5833,7 @@
         "model": "fixture-model",
         "question_version": "sql-components-v4",
         "protection": "sufficient",
+        "protection_answer": "protects",
         "reason": "Injection-specific assessment supports syntax protection for the supplied claim; field validation and construction practice remain separate."
       }
     }

@@ -888,6 +888,7 @@
       "gaps": [],
       "assessment": {
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "path analyzer not used for this run (--only-family configuration)"
       }
     },
@@ -1514,6 +1515,7 @@
       "gaps": [],
       "assessment": {
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "upload analyzer not used for this run (--only-family configuration)"
       }
     }

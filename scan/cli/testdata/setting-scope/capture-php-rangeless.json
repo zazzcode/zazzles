@@ -2453,6 +2453,7 @@
         "semantics": "Response argument 0 is the body. Without an overriding Content-Type, the response is HTML. Argument 2 contains headers. A literal non-HTML content type removes the HTML rendering claim. Content reaches this response without output encoding by the constructor."
       },
       "assessment": {
+        "protection_answer": "not_judged",
         "reason": "xss analyzer not used for this run (--only-family configuration)",
         "status": "not_run"
       },
@@ -2842,6 +2843,7 @@
         "semantics": "An authorization candidate is one protected operation: a stored write, file write or delete, or a response that carries a census field of a record. The scanner records the subject, the operation, the entry's access rule and the guards that dominate the operation. It does not decide that a guard or a role is enough."
       },
       "assessment": {
+        "protection_answer": "not_judged",
         "reason": "authorization analyzer not used for this run (--only-family configuration)",
         "status": "not_run"
       },
@@ -3460,6 +3462,7 @@
         "semantics": "An authorization candidate is one protected operation: a stored write, file write or delete, or a response that carries a census field of a record. The scanner records the subject, the operation, the entry's access rule and the guards that dominate the operation. It does not decide that a guard or a role is enough."
       },
       "assessment": {
+        "protection_answer": "not_judged",
         "reason": "authorization analyzer not used for this run (--only-family configuration)",
         "status": "not_run"
       },
@@ -4078,6 +4081,7 @@
         "semantics": "An authorization candidate is one protected operation: a stored write, file write or delete, or a response that carries a census field of a record. The scanner records the subject, the operation, the entry's access rule and the guards that dominate the operation. It does not decide that a guard or a role is enough."
       },
       "assessment": {
+        "protection_answer": "not_judged",
         "reason": "authorization analyzer not used for this run (--only-family configuration)",
         "status": "not_run"
       },
@@ -4702,6 +4706,7 @@
         "semantics": "UploadedFile::move(directory, name) stores the received upload under the directory in argument 0 and the optional name in argument 1. The framework extracts the final path component of a supplied name; if omitted or null the temporary file basename is used. getClientOriginalName, getClientOriginalExtension and getClientMimeType expose client metadata. getMimeType and guessExtension derive their result from file contents. The write occurs without applying an application-specific file type policy or constraining the directory operand to an application root."
       },
       "assessment": {
+        "protection_answer": "not_judged",
         "reason": "path analyzer not used for this run (--only-family configuration)",
         "status": "not_run"
       },
@@ -5199,6 +5204,7 @@
         "semantics": "UploadedFile::move(directory, name) stores the received upload under the directory in argument 0 and the optional name in argument 1. The framework extracts the final path component of a supplied name; if omitted or null the temporary file basename is used. getClientOriginalName, getClientOriginalExtension and getClientMimeType expose client metadata. getMimeType and guessExtension derive their result from file contents. The write occurs without applying an application-specific file type policy or constraining the directory operand to an application root."
       },
       "assessment": {
+        "protection_answer": "not_judged",
         "reason": "upload analyzer not used for this run (--only-family configuration)",
         "status": "not_run"
       },
@@ -5825,6 +5831,7 @@
         "semantics": "An authorization candidate is one protected operation: a stored write, file write or delete, or a response that carries a census field of a record. The scanner records the subject, the operation, the entry's access rule and the guards that dominate the operation. It does not decide that a guard or a role is enough."
       },
       "assessment": {
+        "protection_answer": "not_judged",
         "reason": "authorization analyzer not used for this run (--only-family configuration)",
         "status": "not_run"
       },
@@ -6510,6 +6517,7 @@
         "finding_status": "needs_evidence",
         "model": "fixture-model",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "provider": "openai",
         "question_version": "configuration-components-v7",
         "request_digest": "b0ef32bfffe39429f719995e0c53b2f94bf4920fd5d3206925e869a21d718a33",
@@ -6748,6 +6756,7 @@
         "finding_status": "needs_evidence",
         "model": "fixture-model",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "provider": "openai",
         "question_version": "configuration-components-v7",
         "request_digest": "f664bd96acba99207cf1a1a3beb3dd564313d491c9610a35e2cb68e4c993cc20",
@@ -7025,6 +7034,7 @@
         "finding_status": "needs_evidence",
         "model": "fixture-model",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "provider": "openai",
         "question_version": "configuration-components-v7",
         "request_digest": "76ae820af136d92597491e7260ff0cacaaaf482b40526e1e5df50fbe7a1807a4",
@@ -7275,6 +7285,7 @@
         "finding_status": "needs_evidence",
         "model": "fixture-model",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "provider": "openai",
         "question_version": "configuration-components-v7",
         "request_digest": "b2c60c752a663d8ea4deaa9aefad08716ce47fe74fbe491275a1cd3e1cc3b898",
@@ -7525,6 +7536,7 @@
         "finding_status": "needs_evidence",
         "model": "fixture-model",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "provider": "openai",
         "question_version": "configuration-components-v7",
         "request_digest": "3720fd96ab7116d541dcc68b0067ffee261816b6dc626c3a016e8356fff880a6",
@@ -7763,6 +7775,7 @@
         "finding_status": "needs_evidence",
         "model": "fixture-model",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "provider": "openai",
         "question_version": "configuration-components-v7",
         "request_digest": "380d4494bbbc04e59077bcba00154d5ce1f40adef037d73faa4c131343166e9f",
@@ -8026,6 +8039,7 @@
         "finding_status": "needs_evidence",
         "model": "fixture-model",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "provider": "openai",
         "question_version": "configuration-components-v7",
         "request_digest": "6ddc705984983b9c98969470026d6303d7108cce3d00391e8833acda8dfb9d1d",
@@ -8289,6 +8303,7 @@
         "finding_status": "needs_evidence",
         "model": "fixture-model",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "provider": "openai",
         "question_version": "configuration-components-v7",
         "reason": "A blocking configuration gap is recorded.",
@@ -8551,6 +8566,7 @@
         "finding_status": "needs_evidence",
         "model": "fixture-model",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "provider": "openai",
         "question_version": "configuration-components-v7",
         "request_digest": "b1b05c679a65fef71d90e8a28e9ba5fc30b7f4e562d5dcdeeac847c12866ff28",
@@ -8776,6 +8792,7 @@
         "finding_status": "needs_evidence",
         "model": "fixture-model",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "provider": "openai",
         "question_version": "configuration-components-v7",
         "request_digest": "812da3578c61e991433886f91c9564ad8decce64026af828ad9ad9dbbf8851d0",
@@ -9001,6 +9018,7 @@
         "finding_status": "needs_evidence",
         "model": "fixture-model",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "provider": "openai",
         "question_version": "configuration-components-v7",
         "request_digest": "1353825e65035fd90cb01f6a828ce6407a55880bafc57cbc274eeb57bcefe118",

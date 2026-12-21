@@ -138,6 +138,7 @@ func buildReport(t *testing.T, functions []builtFunction, entries [][]builtRecor
 			if r.change != nil {
 				r.change(use, finding)
 			}
+			restateProtectionAnswer(use, finding)
 			tables["uses"], tables["findings"] = append(tables["uses"], use), append(tables["findings"], finding)
 			if use["configuration"] == nil {
 				if place[r.line] == nil {

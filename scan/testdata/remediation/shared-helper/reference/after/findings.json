@@ -1100,6 +1100,7 @@
         "model": "shared-helper-fixture",
         "question_version": "sql-components-v4",
         "protection": "sufficient",
+        "protection_answer": "protects",
         "reason": "Injection-specific assessment supports syntax protection for the supplied claim; field validation and construction practice remain separate."
       }
     }

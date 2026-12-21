@@ -532,7 +532,7 @@ or saved-record changes and reuse C's evidence. Keep model request goldens unedi
 | E | Eligible `confirmed_vulnerability` or `poor_practice` to `confirmed_data_exposure` only, corresponding count transfers and deterministic ordering. The key of a fold holds the status. So a fold whose members get two statuses splits, and an access defect and a disclosure at one operation no longer share a fold. On records that did not move, `grouped_into`, `grouped_use_ids` and `linked_use_ids` then follow, a folded record can become a representative, and the saved `summary` of a representative names the new status and the new number of records. Nothing else changes on them |
 | P1, P2 | No saved findings change. Only the specified report presentation, Agent projections, guidance and rank order may change. |
 | C1 | None. HTML, text, SARIF and every Agent response are identical too |
-| C2 | One derived `protection_answer` per assessment. The pin of an enriched report in `TestOutboundComponentEvidenceParity` (`scan/internal/judge`) moves with it; it is no request golden, and every request stays byte for byte |
+| C2 | One derived `protection_answer` per assessment. `TestOutboundComponentEvidenceParity` (`scan/internal/judge`) pins an enriched report, not a request: it leaves the derived key out, as it leaves out the strategies, and its pin stays. Every request stays byte for byte |
 
 On the very same accepted findings bytes and request, require identical work IDs. For regenerated
 reports validate each digest, size, manifest pin, `scan-work/v1` work ID and cursor against its own
@@ -730,5 +730,5 @@ action words, so `C/shared_code.go` and `C/intake.go` have nothing left; `C/wire
 2026-12-20 · Split of C · C would have held about 38 counted files, so it is split. C1 moves the remaining meanings to
 `internal/scanmeaning` with no saved byte changed (350.13, 350.14 with the readers unchanged on P's captures). C2 writes and reads
 `protection_answer` (350.15, 350.14 on the regenerated captures). Section 7 names two more owning commands, the architecture
-baseline and the data exposure captures. Tests that hold "Enrich changes no use or assessment" now allow exactly the one derived
+baseline and the data exposure captures. The one judge test that pins an enriched report leaves the derived key out. Tests that hold "Enrich changes no use or assessment" now allow exactly the one derived
 key, equal to `scanmeaning.ProtectionAnswer`. No outcome, key or criterion changes meaning.

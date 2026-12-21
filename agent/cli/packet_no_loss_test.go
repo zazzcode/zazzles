@@ -1,11 +1,14 @@
 package cli_test
 
 import (
+	"bytes"
 	"encoding/json"
 	"flag"
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -176,4 +179,99 @@ func noLossPair(t *testing.T, ask func(string, []string, map[string]any)) {
 	again := scanFixtureBinding(t, "before")
 	again["run_id"] = "synthetic-distinct-change-run"
 	ask("pair verify change", []string{"scan-verify"}, journeyRequest(t, "change", "source_only", before, again))
+}
+
+// savedProtectionAnswer matches one saved protection_answer member with the
+// comma that joins it to the member before it.
+var savedProtectionAnswer = regexp.MustCompile(`,\n\s*"protection_answer": "[a-z_]+"`)
+
+// TestProtectionAnswerOptional holds the saved protection_answer optional
+// (350 C2): a capture without the key reads with the same answers as the
+// capture with it, and the key changes only what is bound to the bytes: a
+// work ID or cursor of one form is refused on the other.
+func TestProtectionAnswerOptional(t *testing.T) {
+	t.Parallel()
+	for _, name := range []string{"cards", "js", "py"} {
+		t.Run(name, func(t *testing.T) {
+			withKey := sharedCodeCaptureBytes(t, "rule3/"+name)
+			without := savedProtectionAnswer.ReplaceAll(withKey, nil)
+			if n := len(savedProtectionAnswer.FindAll(withKey, -1)); n == 0 || bytes.Contains(without, []byte(`"protection_answer"`)) {
+				t.Fatalf("%d saved answers; the stripped form keeps one", n)
+			}
+			newDir, oldDir := writeScanPair(t, withKey, nil), writeScanPair(t, without, nil)
+			newWork, oldWork := intakeWorkIDs(t, newDir), intakeWorkIDs(t, oldDir)
+			if len(newWork) == 0 || len(newWork) != len(oldWork) {
+				t.Fatalf("%d work items with the key, %d without", len(newWork), len(oldWork))
+			}
+			// The rows of both forms, joined by use ID, are equal apart from the
+			// work ID, which is bound to the bytes, and the positions in the
+			// packet's tables, which are ordered by work ID.
+			rows := func(dir string) map[string]map[string]any {
+				out := rowsBy(askPacketV2(t, dir, "work_ids", sortedValues(intakeWorkIDs(t, dir))...), "packets", "use_id")
+				for _, row := range out {
+					for _, key := range []string{"work_id", "caller", "operation", "evidence", "blockers", "group", "site", "linked"} {
+						delete(row, key)
+					}
+				}
+				return out
+			}
+			newRows, oldRows := rows(newDir), rows(oldDir)
+			if !reflect.DeepEqual(newRows, oldRows) {
+				for id, row := range newRows {
+					for k, v := range row {
+						if !reflect.DeepEqual(v, oldRows[id][k]) {
+							t.Errorf("%s %s: %v with the key, %v without", id, k, v, oldRows[id][k])
+						}
+					}
+				}
+				t.Error("the rows of the capture with the key differ from the rows without it")
+			}
+			// Each row's answer equals the saved key.
+			_, report := savedScanObject(t, newDir, "findings.json")
+			checked := 0
+			for _, v := range report["uses"].([]any) {
+				use := v.(map[string]any)
+				row, ok := newRows[use["id"].(string)]
+				if !ok {
+					continue
+				}
+				checked++
+				if saved := use["assessment"].(map[string]any)["protection_answer"]; saved == nil || row["protection_answer"] != saved {
+					t.Errorf("%s: row answer %v, saved %v", use["id"], row["protection_answer"], saved)
+				}
+			}
+			if checked != len(newRows) {
+				t.Errorf("%d of %d rows have a saved use", checked, len(newRows))
+			}
+			for id, work := range oldWork {
+				if newWork[id] == work {
+					t.Fatalf("finding %s keeps work ID %s in both forms", id, work)
+				}
+			}
+			refusedSelections(t, []refusedSelection{
+				{"work ID of the form without the key", packetV2Request(intakeRequest(newDir), "work_ids", sortedValues(oldWork)[0]), "invalid_schema: work_ids: unknown work item at index 0"},
+			})
+		})
+	}
+	t.Run("cursor", func(t *testing.T) {
+		skipUnderRace(t)
+		_, notify := notifyReport(t)
+		report := buildReport(t, []builtFunction{notify}, repeatRecords(600, builtRecord{line: 18, like: likeReview}))
+		withKey := scanJSON(t, report)
+		for _, v := range report["uses"].([]any) {
+			delete(v.(map[string]any)["assessment"].(map[string]any), "protection_answer")
+		}
+		without := scanJSON(t, report)
+		if bytes.Equal(withKey, without) {
+			t.Fatal("the built report saves no answer")
+		}
+		oldDir, newDir := writeScanPair(t, without, nil), writeScanPair(t, withKey, nil)
+		cursor, _ := runPacketV2(t, packetV2Request(intakeRequest(oldDir), "card_ids", notify.cardID()), 0)["next_cursor"].(string)
+		if cursor == "" {
+			t.Fatal("the first page has no cursor")
+		}
+		refusedSelections(t, []refusedSelection{
+			{"cursor of the form without the key", withField(packetV2Request(intakeRequest(newDir), "card_ids", notify.cardID()), "cursor", cursor), "invalid_schema: cursor belongs to another report or selection"},
+		})
+	})
 }

@@ -824,6 +824,7 @@
         "model": "fixture-model",
         "question_version": "command-components-v5",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "A consistent shell syntax (CWE-78) answer is supported by an independent source-to-operand path with a verified system binding under the declared posix assumption. Unresolved sibling paths remain visible. This is a static judgment, not runtime exploitation or independent Findings Review."
       }
     },
@@ -1376,6 +1377,7 @@
         "model": "fixture-model",
         "question_version": "sql-components-v4",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "Source-backed injection claim has required source, binding and path evidence, no declared blockers, and an independent injection-specific insufficient-protection assessment; this is a static judgment, not runtime confirmation."
       }
     }

@@ -2982,6 +2982,7 @@
         "model": "fixture-model",
         "question_version": "ssrf-components-v2",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "The SSRF assessment is inconclusive; unknown answers, an unsafe path without a complete witness or incomplete coverage cannot support protection or a finding."
       }
     },
@@ -3726,6 +3727,7 @@
         "model": "fixture-model",
         "question_version": "command-components-v5",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
       }
     },
@@ -3960,6 +3962,7 @@
           }
         ],
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "validation_evidence_missing: the policy gate needs input_source, field_policy, invoked_callable, control_flow; no model answer could change this outcome, so no request was sent"
       }
     },
@@ -4647,6 +4650,7 @@
         "model": "fixture-model",
         "question_version": "ssrf-components-v2",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "The SSRF assessment is inconclusive; unknown answers, an unsafe path without a complete witness or incomplete coverage cannot support protection or a finding."
       }
     },
@@ -5415,6 +5419,7 @@
         "model": "fixture-model",
         "question_version": "command-components-v5",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
       }
     },
@@ -5649,6 +5654,7 @@
           }
         ],
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "validation_evidence_missing: the policy gate needs input_source, field_policy, invoked_callable, control_flow; no model answer could change this outcome, so no request was sent"
       }
     },
@@ -6291,6 +6297,7 @@
         "model": "fixture-model",
         "question_version": "command-components-v5",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
       }
     },
@@ -6513,6 +6520,7 @@
           }
         ],
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "validation_evidence_missing: the policy gate needs input_source, field_policy, invoked_callable, control_flow; no model answer could change this outcome, so no request was sent"
       }
     },
@@ -7156,6 +7164,7 @@
         "model": "fixture-model",
         "question_version": "command-components-v5",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
       }
     },
@@ -7379,6 +7388,7 @@
           }
         ],
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "validation_evidence_missing: the policy gate needs input_source, field_policy, invoked_callable, control_flow; no model answer could change this outcome, so no request was sent"
       }
     },
@@ -7613,6 +7623,7 @@
           }
         ],
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "validation_evidence_missing: the policy gate needs input_source, field_policy, invoked_callable, control_flow; no model answer could change this outcome, so no request was sent"
       }
     },
@@ -8227,6 +8238,7 @@
         "model": "fixture-model",
         "question_version": "command-components-v5",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained.",
         "resolutions": [
           {
@@ -8970,6 +8982,7 @@
         "model": "fixture-model",
         "question_version": "command-components-v5",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained."
       }
     }

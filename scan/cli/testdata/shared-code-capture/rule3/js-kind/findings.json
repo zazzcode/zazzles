@@ -1894,6 +1894,7 @@
         "model": "fixture-model",
         "question_version": "sql-text-operation-v1",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "The answer that the request changes the statement has no request value in the statement text; the record stays Review."
       }
     },
@@ -2438,6 +2439,7 @@
         "model": "fixture-model",
         "question_version": "xss-components-v4",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "The XSS claim has missing or unresolved source-backed evidence."
       }
     },
@@ -2639,6 +2641,7 @@
       ],
       "assessment": {
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "input-validation analyzer not used for this run (--only-family sql,xss)"
       }
     },
@@ -3398,6 +3401,7 @@
         "model": "fixture-model",
         "question_version": "sql-text-operation-v1",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "The answer that the request changes the statement has no request value in the statement text; the record stays Review."
       }
     },
@@ -3942,6 +3946,7 @@
         "model": "fixture-model",
         "question_version": "xss-components-v4",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "The XSS claim has missing or unresolved source-backed evidence."
       }
     },
@@ -4143,6 +4148,7 @@
       ],
       "assessment": {
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "input-validation analyzer not used for this run (--only-family sql,xss)"
       }
     },
@@ -4906,6 +4912,7 @@
         "model": "fixture-model",
         "question_version": "sql-text-operation-v1",
         "protection": "sufficient",
+        "protection_answer": "protects",
         "reason": "The request can only supply a value to the database call."
       }
     }

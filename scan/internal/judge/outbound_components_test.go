@@ -40,6 +40,9 @@ func TestOutboundComponentEvidenceParity(t *testing.T) {
 			r.Functions = nil // the function around an operation has its own tests
 			for i := range r.Uses {
 				r.Uses[i].FunctionID = ""
+				// The check answer is derived and pinned by the capture tests of
+				// scan/cli (350 C2).
+				r.Uses[i].Assessment.ProtectionAnswer = ""
 			}
 			b, _ := json.Marshal(r)
 			// The v7 catalog changes component provenance and family fact prose.

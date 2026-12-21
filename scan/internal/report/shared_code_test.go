@@ -238,6 +238,9 @@ func TestSharedCodeChangesNothingElse(t *testing.T) {
 	without.SharedCode = nil
 	Enrich(with)
 	enrichFindings(without)
+	// Enrich writes the check answers from the final statuses before the
+	// list; they are no part of the rule.
+	analysis.SetProtectionAnswers(without)
 	if with.SharedCode == nil || len(with.SharedCode.Places) == 0 || without.SharedCode != nil {
 		t.Fatal("expected the list only from the rule")
 	}

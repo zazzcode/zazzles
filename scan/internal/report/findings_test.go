@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
@@ -75,8 +77,9 @@ func TestSinkGroups(t *testing.T) {
 			for _, id := range []string{"e1", "e2", "e3", "e4"} {
 				r.Entries = append(r.Entries, entry(id))
 			}
-			before, _ := json.Marshal(r.Uses)
+			uses := slices.Clone(r.Uses)
 			Enrich(r)
+			before, _ := json.Marshal(withAnswers(uses, r.Findings))
 			if len(r.Findings) != len(r.Uses) {
 				t.Fatal("findings must stay parallel to uses")
 			}
@@ -204,4 +207,22 @@ func sarifRecords(results []any) int {
 		}
 	}
 	return n
+}
+
+// withAnswers is uses as Enrich leaves them beside their findings: unchanged
+// but for the answer of each record's check, which scanmeaning gives for the
+// assessment and the outcome of the use's own finding (350 C2). Every test
+// that holds "Enrich changes no use" compares with it, so it allows that one
+// derived key and nothing else.
+func withAnswers(uses []analysis.CandidateUse, findings []analysis.Finding) []analysis.CandidateUse {
+	out := slices.Clone(uses)
+	for i := range out {
+		for _, f := range findings {
+			if f.UseID == out[i].ID {
+				a := &out[i].Assessment
+				a.ProtectionAnswer, _ = scanmeaning.ProtectionAnswer(a.Status, a.Protection, analysis.OutcomeOf(f))
+			}
+		}
+	}
+	return out
 }

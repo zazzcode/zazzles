@@ -2304,6 +2304,7 @@
         "model": "fixture-model",
         "question_version": "sql-components-v4",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "Source-backed injection claim has required source, binding and path evidence, no declared blockers, and an independent injection-specific insufficient-protection assessment; this is a static judgment, not runtime confirmation."
       }
     },
@@ -2880,6 +2881,7 @@
         ],
         "status": "not_run",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "blocker_unresolvable: query_structure_unresolved fixes this record's outcome and has no resolution question; no model answer could change it, so no request was sent"
       }
     },
@@ -3625,6 +3627,7 @@
         "model": "fixture-model",
         "question_version": "sql-components-v4",
         "protection": "sufficient",
+        "protection_answer": "protects",
         "reason": "Injection-specific assessment supports syntax protection for the supplied claim; field validation and construction practice remain separate."
       }
     },
@@ -4370,6 +4373,7 @@
         "model": "fixture-model",
         "question_version": "sql-components-v4",
         "protection": "sufficient",
+        "protection_answer": "protects",
         "reason": "Injection-specific assessment supports syntax protection for the supplied claim; field validation and construction practice remain separate."
       }
     },
@@ -5192,6 +5196,7 @@
         "model": "fixture-model",
         "question_version": "sql-text-operation-v1",
         "protection": "sufficient",
+        "protection_answer": "protects",
         "reason": "The request can only supply a value to the database call."
       }
     },
@@ -5768,6 +5773,7 @@
         ],
         "status": "not_run",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "blocker_unresolvable: query_structure_unresolved fixes this record's outcome and has no resolution question; no model answer could change it, so no request was sent"
       }
     },
@@ -6513,6 +6519,7 @@
         "model": "fixture-model",
         "question_version": "sql-components-v4",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "Injection-specific assessment is missing or uncertain; construction-practice answers cannot establish injection."
       }
     },
@@ -7050,6 +7057,7 @@
         "model": "fixture-model",
         "question_version": "xss-components-v4",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "The XSS claim has missing or unresolved source-backed evidence."
       }
     },
@@ -7491,6 +7499,7 @@
         "model": "fixture-model",
         "question_version": "xss-components-v4",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "The XSS claim has missing or unresolved source-backed evidence."
       }
     },
@@ -8169,6 +8178,7 @@
         "model": "fixture-model",
         "question_version": "sql-text-operation-v1",
         "protection": "sufficient",
+        "protection_answer": "protects",
         "reason": "The request can only supply a value to the database call."
       }
     },
@@ -8610,6 +8620,7 @@
         "model": "fixture-model",
         "question_version": "xss-components-v4",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "The XSS claim has missing or unresolved source-backed evidence."
       }
     },
@@ -9051,6 +9062,7 @@
         "model": "fixture-model",
         "question_version": "xss-components-v4",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "The XSS claim has missing or unresolved source-backed evidence."
       }
     },
@@ -9492,6 +9504,7 @@
         "model": "fixture-model",
         "question_version": "xss-components-v4",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "The XSS claim has missing or unresolved source-backed evidence."
       }
     },
@@ -9670,6 +9683,7 @@
       "gaps": [],
       "assessment": {
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "configuration analyzer not used for this run (--only-family sql,xss)"
       }
     },
@@ -9848,6 +9862,7 @@
       "gaps": [],
       "assessment": {
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "configuration analyzer not used for this run (--only-family sql,xss)"
       }
     }

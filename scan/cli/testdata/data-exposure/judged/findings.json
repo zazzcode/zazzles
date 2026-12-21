@@ -2368,6 +2368,7 @@
         "model": "fixture-model",
         "question_version": "log-components-v2",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "Verified logger binding and source evidence, with consistent answers that sensitive content reaches the log without redaction; this is a static judgment, not runtime confirmation."
       }
     },
@@ -2557,6 +2558,7 @@
       ],
       "assessment": {
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "input-validation analyzer not used for this run (--only-family logging,exposure,sql)"
       }
     },
@@ -2833,6 +2835,7 @@
         "model": "fixture-model",
         "question_version": "log-components-v2",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "Verified logger binding and source evidence, with consistent answers that sensitive content reaches the log without redaction; this is a static judgment, not runtime confirmation."
       }
     },
@@ -3022,6 +3025,7 @@
       ],
       "assessment": {
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "input-validation analyzer not used for this run (--only-family logging,exposure,sql)"
       }
     },
@@ -3311,6 +3315,7 @@
         "model": "fixture-model",
         "question_version": "log-components-v2",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "Exposure answer is not supported by consistent data-class, content and redaction answers, or contradicts the scanner's non-content facts."
       }
     },
@@ -3487,6 +3492,7 @@
       ],
       "assessment": {
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "input-validation analyzer not used for this run (--only-family logging,exposure,sql)"
       }
     },
@@ -3738,6 +3744,7 @@
         "model": "fixture-model",
         "question_version": "log-components-v2",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "Verified logger binding and source evidence, with consistent answers that sensitive content reaches the log without redaction; this is a static judgment, not runtime confirmation."
       }
     },
@@ -3914,6 +3921,7 @@
       ],
       "assessment": {
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "input-validation analyzer not used for this run (--only-family logging,exposure,sql)"
       }
     },
@@ -4528,6 +4536,7 @@
         "model": "fixture-model",
         "question_version": "sql-text-operation-v1",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "Source-backed injection claim: request data reaches the statement text of a database call (statement_text); this is a static judgment, not runtime confirmation."
       }
     },
@@ -4762,6 +4771,7 @@
         "model": "fixture-model",
         "question_version": "log-components-v2",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "Verified logger binding and source evidence, with consistent answers that sensitive content reaches the log without redaction; this is a static judgment, not runtime confirmation.",
         "resolutions": [
           {
@@ -5040,6 +5050,7 @@
         "model": "fixture-model",
         "question_version": "exposure-components-v1",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "A diagnostic operation that discloses internal state is reachable from the recorded entry."
       }
     }

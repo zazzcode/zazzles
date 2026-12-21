@@ -13,6 +13,9 @@ import (
 func Enrich(r *analysis.AnalysisReport) {
 	prepareCounts.enrich.Add(1)
 	enrichFindings(r)
+	// The statuses are final here: the answer of each record's check is
+	// written from them, once.
+	analysis.SetProtectionAnswers(r)
 	// Shared code reads the final statuses, so it runs last and changes
 	// nothing else.
 	r.SharedCode = analysis.SharedCode(r)

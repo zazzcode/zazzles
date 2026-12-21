@@ -66,7 +66,7 @@ func TestSelectStrategy(t *testing.T) {
 		}
 	}
 	for _, kind := range []string{"outbound_http_candidate", "xss_data_candidate", "account_creation_candidate", "unregistered_candidate", ""} {
-		got, ok := SelectStrategy(kind, map[string]string{"log_exposure": "vulnerable"}, StrategyCodes(true, true, true))
+		got, ok := SelectStrategy(kind, map[string]string{"log_exposure": "vulnerable"}, ClosedStrategyCodes())
 		if ok || got.Primary != "" || got.Basis != "" || KindDefaultStrategy(kind) != "" {
 			t.Errorf("%q has no strategy, got %+v (ok %v)", kind, got, ok)
 		}
@@ -118,7 +118,7 @@ func TestStrategyTable(t *testing.T) {
 		if len(s.Answers) == 0 && s.Code == "" {
 			t.Errorf("%s order %d: a selector names an answer or a code", s.Kind, s.Order)
 		}
-		if s.Code != "" && !slices.Contains(StrategyCodes(true, true, true), s.Code) {
+		if s.Code != "" && !slices.Contains(ClosedStrategyCodes(), s.Code) {
 			t.Errorf("%s order %d: code %s is not closed", s.Kind, s.Order, s.Code)
 		}
 		for q := range s.Answers {
@@ -145,6 +145,32 @@ func TestStrategyTable(t *testing.T) {
 	}
 }
 
+// TestStrategyNamed: the table names the strategy of each selector and each
+// kind default, and no other ID.
+func TestStrategyNamed(t *testing.T) {
+	for _, row := range specRows {
+		if !StrategyNamed(row.strategy) {
+			t.Errorf("%s is a selector's strategy", row.strategy)
+		}
+	}
+	for kind, id := range specDefaults {
+		if !StrategyNamed(id) {
+			t.Errorf("%s is the default of %s", id, kind)
+		}
+	}
+	for _, id := range []string{"", "a-new-strategy", "bind-value", "log_sink_candidate", "kind"} {
+		if StrategyNamed(id) {
+			t.Errorf("the table does not name %q", id)
+		}
+	}
+	original, defaults := selectors, kindDefaults
+	t.Cleanup(func() { selectors, kindDefaults = original, defaults })
+	selectors, kindDefaults = nil, map[string]string{"a_kind": "only-a-default"}
+	if !StrategyNamed("only-a-default") || StrategyNamed("bind-values") {
+		t.Error("a kind default is named, a strategy of no row is not")
+	}
+}
+
 // TestStrategyCodes: the closed codes, sorted, each from its own fact.
 func TestStrategyCodes(t *testing.T) {
 	for _, tc := range []struct {
@@ -157,9 +183,12 @@ func TestStrategyCodes(t *testing.T) {
 		{false, false, true, []string{"data_exposure"}},
 		{true, true, true, []string{"data_exposure", "interpolated_query_text", "response_fields"}},
 	} {
-		if got := StrategyCodes(tc.text, tc.fields, tc.facet); got == nil || !slices.Equal(got, tc.want) {
+		if got := StrategyCodesFrom(tc.text, tc.fields, tc.facet); got == nil || !slices.Equal(got, tc.want) {
 			t.Errorf("%v %v %v: %v, want %v", tc.text, tc.fields, tc.facet, got, tc.want)
 		}
+	}
+	if got := ClosedStrategyCodes(); !slices.Equal(got, []string{"data_exposure", "interpolated_query_text", "response_fields"}) {
+		t.Errorf("the closed codes are %v", got)
 	}
 }
 
@@ -188,6 +217,8 @@ func TestStrategyVerdictTable(t *testing.T) {
 				}
 			}
 			Selects *struct {
+				Primary string
+				Also    []string
 				Basis   string
 				Matched map[string]string
 			}
@@ -196,8 +227,8 @@ func TestStrategyVerdictTable(t *testing.T) {
 	if err := json.Unmarshal(raw, &table); err != nil {
 		t.Fatal(err)
 	}
-	if len(table.Rows) != 13 {
-		t.Fatalf("%d rows, want 13", len(table.Rows))
+	if len(table.Rows) != 17 {
+		t.Fatalf("%d rows, want 17", len(table.Rows))
 	}
 	for i, r := range table.Rows {
 		answers := map[string]string{}
@@ -206,7 +237,7 @@ func TestStrategyVerdictTable(t *testing.T) {
 		}
 		interpolated := slices.ContainsFunc(r.Use.Gaps, func(g struct{ Kind string }) bool { return g.Kind == "query_text_interpolated" })
 		a := r.Use.Authorization
-		codes := StrategyCodes(interpolated, a != nil && len(a.ResponseFields) > 0, a != nil && slices.Contains(a.Facets, "data_exposure"))
+		codes := StrategyCodesFrom(interpolated, a != nil && len(a.ResponseFields) > 0, a != nil && slices.Contains(a.Facets, "data_exposure"))
 		got, ok := SelectStrategy(r.Use.Kind, answers, codes)
 		switch {
 		case r.Row != i+1:
@@ -215,7 +246,7 @@ func TestStrategyVerdictTable(t *testing.T) {
 			if ok {
 				t.Errorf("row %d (%s): selects %+v, want none", r.Row, r.Name, got)
 			}
-		case !ok || got.Basis != r.Selects.Basis || !maps.Equal(got.Matched, r.Selects.Matched):
+		case !ok || got.Primary != r.Selects.Primary || r.Selects.Also == nil || !slices.Equal(got.Also, r.Selects.Also) || got.Basis != r.Selects.Basis || !maps.Equal(got.Matched, r.Selects.Matched):
 			t.Errorf("row %d (%s): selects %+v (ok %v), want %+v", r.Row, r.Name, got, ok, *r.Selects)
 		}
 	}

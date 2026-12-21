@@ -15,8 +15,9 @@ const strategyVerdictTable = "../../../internal/scanmeaning/testdata/strategy-ve
 // TestSavedStrategyFitsTheTable: the Agent's reader accepts a saved strategy
 // only when its basis and matched answers are the ones that the selector
 // table selects for the use as the Agent's own wire types read it, in both
-// directions, and a practice rule stands in for the basis only. An ID it does
-// not know is still accepted.
+// directions, and a practice rule stands in for the basis only. A strategy
+// that the table names is the one the selection gives; an ID the table does
+// not name is still accepted.
 func TestSavedStrategyFitsTheTable(t *testing.T) {
 	raw, err := os.ReadFile(filepath.FromSlash(strategyVerdictTable))
 	if err != nil {
@@ -37,8 +38,8 @@ func TestSavedStrategyFitsTheTable(t *testing.T) {
 	if err := json.Unmarshal(raw, &table); err != nil {
 		t.Fatal(err)
 	}
-	if len(table.Rows) != 13 {
-		t.Fatalf("%d rows, want 13", len(table.Rows))
+	if len(table.Rows) != 17 {
+		t.Fatalf("%d rows, want 17", len(table.Rows))
 	}
 	choices := 0
 	for _, r := range table.Rows {
@@ -58,8 +59,8 @@ func TestSavedStrategyFitsTheTable(t *testing.T) {
 			}
 		}
 	}
-	if choices != 19 {
-		t.Errorf("%d saved choices, want 19", choices)
+	if choices != 27 {
+		t.Errorf("%d saved choices, want 27", choices)
 	}
 }
 

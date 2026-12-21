@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
@@ -146,7 +147,7 @@ func TestStrategyCatalogWellFormed(t *testing.T) {
 				t.Errorf("%s: absent question %s is not registered", name, q)
 			}
 		}
-		if s.Code != "" && !slices.Contains(StrategyCodes(), s.Code) {
+		if s.Code != "" && !slices.Contains(scanmeaning.ClosedStrategyCodes(), s.Code) {
 			t.Errorf("%s: code %s is not closed", name, s.Code)
 		}
 	}

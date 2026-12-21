@@ -253,6 +253,8 @@ exception to [rule 1](#rules-for-every-implementation). Middleware (06 and 07) i
 paid run, so the paid check of 350 O runs after 07.
 [350 H · A smaller report page](350-page-size.md) prints each repeated text of the HTML page once; it is
 built before the published samples are exported again, which happens after 07.
+[350 L · Logging a whole configured address](350-log-configured-address.md) gives Poor practice by a
+scanner rule, with the repair “log the host only”; it sends no request.
 
 **Checkpoint on 350 C.** Keep 06–08 on hold pending the owner's decision.
 

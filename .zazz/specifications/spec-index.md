@@ -141,6 +141,7 @@ Specifications live in [`scan/`](scan/).
 | 81.8 | [Route identity under a mount](report-shared-code-middleware/350-router-mount-identity.md) | One entry for each way to a route, a saved fact for a prefix that was not read, and a comparison that explains a folded duplicate | 2026-12-21 | Proposed. No model request |
 | 81.9 | [Outbound destination question](report-shared-code-middleware/350-outbound-destination.md) | One closed question that settles outbound records whose destination no input chooses | 2026-12-21 | Proposed. Paid check after step 07 |
 | 81.10 | [A smaller report page](report-shared-code-middleware/350-page-size.md) | Each repeated text of the HTML page is printed once; only the page changes, and no detail is removed | 2026-12-21 | Proposed. No model request. Before the sample re-export |
+| 81.11 | [Logging a whole configured address](report-shared-code-middleware/350-log-configured-address.md) | A scanner rule gives Poor practice when the whole value of a configured address is written to a log, with the repair “log the host only” | 2026-12-21 | Proposed. No model request |
 
 ## 2. Dependency Audit (`audit/`)
 

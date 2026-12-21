@@ -193,14 +193,17 @@ individual entry and reason, carries no next step, and carries `hold`, a new add
 | --- | --- | --- |
 | `consolidated_graph_unknown` | `proposedEdges` returned a reason for the selected changes (for example `changed_dependency_route` in a combination no single recommendation had) | Every remaining copy that a selected change reaches; covered copies stay as the individual recommendations left them |
 | `consolidated_conflict` | Section 3.1 | The same |
-| `consolidated_limit` | The visit allowance of 3.1 or the step allowance of 3.3 is spent, or the graph builds of 3.1 run out | The copies not yet reconciled, in location order |
+| `consolidated_limit` | The visit allowance of 3.1 or the step allowance of 3.3 is spent, or the graph builds of 3.1 run out; or the marking allowance of 3.3 is spent before an unreached copy's parent or manifest step is marked | The copies not yet reconciled, in location order; for the marking allowance, each unreached copy with a parent or manifest step judged after it is spent |
 | `consolidated_identity_ambiguous` | The copy's location is reached on the consolidated graph by a changed release whose dependency of that name has more than one locked route (`ambiguous_dependency_route`) | That copy |
 
 Here "reached" means a path on the locked graph from a selected change or from a refresh the
 consolidated graph routes through (3.1). A remaining copy nothing reaches is not affected by a
-hold: its individual entry and steps are already on the right graph
+hold of the selected changes: its individual entry and steps are already on the right graph
 and are kept, with `remaining_selectors` of 3.3 computed on the locked graph, which for such a
-copy is the consolidated graph, from their own allowance of `nextStepVisits` release scans. `candidates[].reasons[]` gains `consolidated_limit` when that hold was
+copy is the consolidated graph, from their own allowance of `nextStepVisits` release scans. Once that marking allowance is spent, a later such copy with a
+parent or manifest step is held with `consolidated_limit` instead of keeping a step that could rank
+as clearing it alone (owner decision 4, 2026-12-21); a copy with only other steps spends no marking
+and keeps them. `candidates[].reasons[]` gains `consolidated_limit` when that hold was
 written.
 
 ### 3.5 The digest-side guard
@@ -280,7 +283,7 @@ through its `resolves_to` (a copy its installed release pins stays remaining) an
 retargeted release; an uncovered refresh is no longer routed (a copy its old release pins stays
 remaining); a copy removed by one pick beside a pick chosen with resolution stays covered; an
 entry whose selectors are all changed releases carries `moved_by`. Each changed location is in `plan.reconciled` with its `change`, `reason` and `recommendations`; every affected location is in exactly one of `plan.covered` and `plan.remaining`; `covered_copies` matches `covered`. A copy still affected through another parent stays remaining. | `TestConsolidatedResidualPreservesCoverage` (table) |
-| AC3 | Each hold of 3.4 is produced by its cause, leaves the copy with its individual reason, no step and no new coverage; a remaining copy that no selected change reaches keeps its individual steps under every hold; `consolidated_limit` is named in the project reasons; a step search that finishes on exactly the last visit of the allowance is not held. | `TestConsolidatedResidualHolds` (one row per hold; the limit rows lower the two allowances through test hooks) |
+| AC3 | Each hold of 3.4 is produced by its cause, leaves the copy with its individual reason, no step and no new coverage; a remaining copy that no selected change reaches keeps its individual steps under every hold of the selected changes, and is held with `consolidated_limit` only when the marking allowance of 3.3 is spent before its parent or manifest step is marked; `consolidated_limit` is named in the project reasons; a step search that finishes on exactly the last visit of the allowance is not held. | `TestConsolidatedResidualHolds` (one row per hold; the limit rows lower the two allowances through test hooks); `TestConsolidatedResidualHoldsStepsPastMarkingAllowance` (marking allowance, npm, pnpm and Composer; added 2026-12-21) |
 | AC4 | The picked recommendations, the order of pre-existing plan actions and every field of `recommendations[]` are byte-identical to a build without reconciliation for the same inputs; two runs give identical output; a vendored copy and a `becomes_locked_copy` entry are unchanged. | `TestConsolidatedResidualLeavesRecommendations` |
 | AC5 | A Composer fixture with a shared controller path is reconciled through the same code: one stale parent step disappears and no `override` step appears. | `TestConsolidatedResidualComposer` |
 | AC6 | Raw replay of a new bundle reproduces `remediation.json` byte for byte; a bundle of the previous evaluator is refused without `--reevaluate` and accepted with it. | `TestConsolidatedResidualRawReplay` in `audit/cli` |

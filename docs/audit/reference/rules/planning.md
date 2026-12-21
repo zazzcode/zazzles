@@ -77,7 +77,8 @@ starts from the plan's release and offers only higher ones. A parent or manifest
 leaves other selectors excluding every clearing release lists them in
 `remaining_selectors`, because it does not clear the copy alone. This holds when the plan
 picks nothing too: its combined graph is then the locked graph, and each remaining copy keeps
-its own steps with these selectors marked. Where the combined graph
+its own steps with these selectors marked while the plan's marking allowance lasts; a copy
+judged after it is spent keeps its steps unmarked. Where the combined graph
 cannot be built (an unknown route, two picks moving one location differently, an ambiguous
 dependency route or a spent allowance), the copies it reaches keep their own reason, get no
 step and carry `hold`; nothing is derived from missing evidence. Why: a step judged on one

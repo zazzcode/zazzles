@@ -720,10 +720,12 @@ func TestConsolidatedResidualMarksStepsWithNothingPicked(t *testing.T) {
 		name     string
 		lima     bool
 		composer bool
+		pnpm     bool
 		picked   int
 	}{
 		{name: "npm, one picked", lima: true, picked: 1},
 		{name: "npm, nothing picked"},
+		{name: "pnpm, nothing picked", pnpm: true},
 		{name: "composer, nothing picked", composer: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -732,6 +734,13 @@ func TestConsolidatedResidualMarksStepsWithNothingPicked(t *testing.T) {
 			if tc.composer {
 				graph, project, evidence = composerNames(graph, project, evidence)
 				policy, parent.Name = composerPolicy(), "acme/chip"
+			}
+			if tc.pnpm {
+				project.Ecosystem = "pnpm"
+				for location, node := range graph.Nodes {
+					node.Ecosystem = "pnpm"
+					graph.Nodes[location] = node
+				}
 			}
 			run := runReconcile(t, graph, project, evidence, policy)
 			if len(run.plan.Recommendations) != tc.picked {

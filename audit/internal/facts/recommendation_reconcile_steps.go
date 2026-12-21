@@ -84,6 +84,8 @@ func (r *reconciler) individualEntry(location string, entry RecommendationCopy, 
 	defer func() { r.after, r.afterChanged = after, afterChanged }()
 	node, clearing, _, ok := r.clearingReleases(entry, marks)
 	if !ok || len(clearing) == 0 {
+		// Known limit: once the shared marking allowance is spent, a parent or manifest step
+		// keeps no remaining_selectors and can rank as clearing the copy alone.
 		return entry
 	}
 	entry.NextSteps = slices.Clone(entry.NextSteps)

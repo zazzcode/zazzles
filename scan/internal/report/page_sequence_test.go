@@ -122,3 +122,45 @@ func TestHTMLStatTiles(t *testing.T) {
 		t.Error("the page still counts problems to check")
 	}
 }
+
+// TestStartHerePanel is the panel of G8: the first two repairs by rank, the
+// second here a route linked by its entry's own anchor, then one line with
+// the findings of every other item by result; equal local repairs stand by
+// entry ID. With only Review the panel leads with the investigation, and
+// without anything to repair or investigate there is no panel.
+func TestStartHerePanel(t *testing.T) {
+	r := tenRoutes("confirmed_data_exposure", "confirmed_vulnerability")
+	impactRecord(r, "r03", "routes/r03.js", 7, "", "poor_practice")
+	impactRecord(r, "r02", "routes/r02.js", 7, "", "confirmed_vulnerability")
+	impactRecord(r, "r01", "routes/r01.js", 7, "", "confirmed_vulnerability")
+	r.SharedCode = analysis.SharedCode(r)
+	page, _ := renderPrepared(t, r)
+	rows := startRowsOf(page)
+	if len(rows) != 2 || rows[0].Words != "Repair 1 · 1 Exposed · 10 affected routes · shared() at lib/shared.js:5" ||
+		rows[1].Words != "Repair 2 · 2 Vulnerable · 1 affected route · GET /r00" || rows[1].Anchor != reviewAnchor("entry", "r00") {
+		t.Fatalf("rows %+v", rows)
+	}
+	if !strings.Contains(page, `<p class="start-rest">3 more findings · 2 Vulnerable and 1 Poor practice</p>`) {
+		t.Error("the rest line")
+	}
+	// Each row's place is its own row: the rank 2 entry row says Repair 2.
+	row := regexp.MustCompile(`<details class="entry" id="` + rows[1].Anchor + `"[^>]*>.*?</summary>`).FindString(page)
+	if !strings.Contains(row, `data-repair-rank="2"`) || !strings.Contains(row, `<small class="rank-label">Repair 2 · 2 Vulnerable · 1 affected route</small>`) {
+		t.Errorf("the entry row of rank 2: %s", row)
+	}
+	// The words of the rest line.
+	for _, c := range []struct {
+		v, e, p int
+		want    string
+	}{{0, 0, 0, ""}, {1, 0, 0, "1 more finding · 1 Vulnerable"}, {38, 0, 2, "40 more findings · 38 Vulnerable and 2 Poor practice"},
+		{1, 2, 3, "6 more findings · 1 Vulnerable, 2 Exposed and 3 Poor practice"}} {
+		if got := restWords(c.v, c.e, c.p); got != c.want {
+			t.Errorf("restWords(%d, %d, %d) = %q", c.v, c.e, c.p, got)
+		}
+	}
+	review, _ := renderPrepared(t, impactCases()[7].r)
+	if rows := startRowsOf(review); len(rows) != 1 || !strings.HasPrefix(rows[0].Words, "Investigate · rank 1 · ") ||
+		!strings.Contains(review, "No repair is established. Investigate in this order.") || strings.Contains(review, `class="rank-label"`) {
+		t.Errorf("investigation only: %+v", rows)
+	}
+}

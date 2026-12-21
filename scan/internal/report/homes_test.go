@@ -1086,9 +1086,9 @@ func TestHomeGroupLines(t *testing.T) {
 	// Start here: the item of rank 1, the card notify() whose SSRF the
 	// function entry alone reaches; the eleven routes behind it are to
 	// verify, and the link is the card's own anchor.
-	start := regexp.MustCompile(`<strong>Start here:</strong> <a data-review-link href="#([^"]+)">([^<]+)</a>`).FindStringSubmatch(page)
+	start := startRowsOf(page)
 	want := "Repair 1 · 1 Vulnerable, 2 Review · 1 affected entry · 11 additional routes to verify · notify() at lib/notify.js:18, 40"
-	if start == nil || ids[start[1]] != 1 || start[1] != cardAnchor(notify.ID) || template.HTMLEscapeString(want) != start[2] {
+	if len(start) == 0 || ids[start[0].Anchor] != 1 || start[0].Anchor != cardAnchor(notify.ID) || want != start[0].Words {
 		t.Errorf("start here: %v", start)
 	}
 	// In text every record needs review: the setting group of three
@@ -1179,10 +1179,11 @@ func TestHomeOwnReasons(t *testing.T) {
 	}
 }
 
-// TestHomePageStart (review pass 2, then 350 P1): "Start here" names the
-// item of rank 1. A problem at a page that includes its file belongs to the
-// page's owner entry, whatever entry opens the file directly, and counts
-// that one entry; text writes the same words.
+// TestHomePageStart (review pass 2, then 350 P1 and P2): "Start here" names
+// the item of rank 1. A problem at a page that includes its file belongs to
+// the page's owner entry, whatever entry opens the file directly, and counts
+// that one entry; the entry that opens the file directly is still to verify
+// there. Text writes the same words.
 func TestHomePageStart(t *testing.T) {
 	digest := strings.Repeat("d", 64)
 	file := func(name string) analysis.Evidence {
@@ -1207,9 +1208,9 @@ func TestHomePageStart(t *testing.T) {
 	}
 	r.SharedCode = analysis.SharedCode(r)
 	page := renderSharedHTML(t, r)
-	want := "Repair 1 · 1 Vulnerable · 1 affected route · GET /index.php"
-	start := regexp.MustCompile(`<strong>Start here:</strong> <a data-review-link href="#([^"]+)">([^<]+)</a>`).FindStringSubmatch(page)
-	if start == nil || start[2] != want || start[1] != reviewAnchor("entry", "page") {
+	want := "Repair 1 · 1 Vulnerable · 1 affected route · 1 additional route to verify · GET /index.php"
+	start := startRowsOf(page)
+	if len(start) != 1 || start[0].Words != want || start[0].Anchor != reviewAnchor("entry", "page") {
 		t.Errorf("start here: %v", start)
 	}
 	// Text writes the same words.

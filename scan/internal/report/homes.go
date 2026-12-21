@@ -251,36 +251,104 @@ func (w *homeWords) settingGroupWords(g *analysis.SettingsGroup) string {
 	return "Setting whose scope is not recorded"
 }
 
+// startItem is what the page shows of one ranked item: on a row of the
+// Start here panel, as the rank label of its card, setting group or entry
+// row, and joined (Words) as the one line of text. Head is "Repair 1" for a
+// repair, or "Investigate · rank 1"; Counts are its problems by worst
+// outcome; Reach names the entries its repair affects and those still to
+// verify, or that its reach is not recorded.
+type startItem struct {
+	Rank          int
+	Repair        bool
+	Head, Part    string
+	Counts        []startCount
+	Reach         []string
+	Place, Anchor string
+}
+
+// startCount is the problems of an item with one worst outcome: "1 Exposed".
+type startCount struct{ Status, Words string }
+
+// Words is the line of the item: head, counts, reach and place.
+func (s startItem) Words() string { return strings.Join(append(s.parts(), s.Place), " · ") }
+
+// Prefix is the head without its rank number: "Repair " or "Investigate ·
+// rank ", read before the number on the panel.
+func (s startItem) Prefix() string { return strings.TrimSuffix(s.Head, strconv.Itoa(s.Rank)) }
+
+// Label is the rank label of the item's row: the line without its place.
+func (s startItem) Label() string { return strings.Join(s.parts(), " · ") }
+
+func (s startItem) parts() []string {
+	counts := make([]string, len(s.Counts))
+	for i, c := range s.Counts {
+		counts[i] = c.Words
+	}
+	return append([]string{s.Head, strings.Join(counts, ", ")}, s.Reach...)
+}
+
 // startWords name the item of "Start here" (analysis.Homes.First), the
-// same in HTML and text: "Repair 1" for a repair (an investigation names
-// its rank), its problems by worst outcome, the entries its repair affects
-// and the further entries to verify, and its place.
-func (w *homeWords) startWords(it *analysis.RankedHome) string {
-	head := "Repair " + strconv.Itoa(it.Rank)
-	if scanmeaning.TierOf(it.Worst) != scanmeaning.TierRepair {
-		head = "Investigate · rank " + strconv.Itoa(it.Rank)
+// same in HTML and text.
+func (w *homeWords) startWords(it *analysis.RankedHome) string { return w.startItem(it).Words() }
+
+// startItem reads one ranked item: its rank, its problems by worst outcome,
+// the entries its repair affects (RankedHome.Affected) and the further
+// entries to verify (RankedHome.Others). An entry's problem in a file that
+// a page includes counts the page's entry only; the entry that opens the
+// file directly is still to verify there.
+func (w *homeWords) startItem(it *analysis.RankedHome) startItem {
+	s := startItem{Rank: it.Rank, Repair: scanmeaning.TierOf(it.Worst) == scanmeaning.TierRepair, Head: "Repair " + strconv.Itoa(it.Rank), Place: w.itemPlace(it)}
+	if !s.Repair {
+		s.Head = "Investigate · rank " + strconv.Itoa(it.Rank)
+	}
+	switch it.Kind {
+	case scanmeaning.HomeSetting:
+		s.Part = "Settings"
+	case scanmeaning.HomeCard:
+		s.Part = "Shared findings"
+	default:
+		s.Part = "Entry-specific findings"
 	}
 	counts := map[analysis.Outcome]int{}
 	for _, p := range w.itemProblems(it) {
 		counts[w.h.Problems[p].Worst]++
 	}
-	var parts []string
 	for _, o := range scanmeaning.Outcomes() {
 		if n := counts[o]; n > 0 && o.Active() {
-			parts = append(parts, fmt.Sprintf("%d %s", n, o.Column()))
+			s.Counts = append(s.Counts, startCount{outcomeStatus(o), fmt.Sprintf("%d %s", n, o.Column())})
 		}
 	}
-	words := []string{head, strings.Join(parts, ", ")}
 	switch {
 	case it.Impact != nil:
-		words = append(words, w.affectedWords(it.Affected, "affected"))
-		if len(it.Others) > 0 {
-			words = append(words, w.affectedWords(it.Others, "additional")+" to verify")
+		s.Reach = append(s.Reach, w.affectedWords(it.Affected, "affected"))
+		others := it.Others
+		if it.Kind == scanmeaning.HomeRoute {
+			others = w.pageDirects(it)
 		}
-	case scanmeaning.TierOf(it.Worst) == scanmeaning.TierRepair:
-		words = append(words, "reach not recorded")
+		if len(others) > 0 {
+			s.Reach = append(s.Reach, w.affectedWords(others, "additional")+" to verify")
+		}
+	case s.Repair:
+		s.Reach = append(s.Reach, "reach not recorded")
 	}
-	return strings.Join(append(words, w.itemPlace(it)), " · ")
+	return s
+}
+
+// pageDirects are the entries that open a file directly whose problem at
+// the item's top priority a page owns: they are no member of the entry's
+// item and still to verify.
+func (w *homeWords) pageDirects(it *analysis.RankedHome) []string {
+	var out []string
+	for _, pg := range w.h.Pages {
+		if pg.Owner != it.ID || slices.Contains(out, pg.Direct) {
+			continue
+		}
+		if slices.ContainsFunc(pg.Problems, func(p int) bool { return scanmeaning.Affects(it.Worst, w.h.Problems[p].Worst) }) {
+			out = append(out, pg.Direct)
+		}
+	}
+	slices.Sort(out)
+	return out
 }
 
 // itemProblems are the problems of a ranked item: of its setting group, its
@@ -479,23 +547,93 @@ func (b *reviewBuilder) item(list []int) htmlItem {
 	return item
 }
 
-// start is the link "Start here": the item of repair rank 1 when it asks
-// for a repair or an investigation (analysis.Homes.First). It leads by a
-// stable anchor to its card, its setting group or its entry row, never by
-// the position of a row.
-func (b *reviewBuilder) start() *reviewLink {
-	it := b.homes.First()
-	if it == nil {
+// startRows is the number of repairs the Start here panel lists.
+const startRows = 2
+
+// htmlStart is the Start here panel: the first repairs in rank order, each
+// linked by the stable anchor of its card, setting group or entry row, never
+// by the position of a row, and one line with the findings of every other
+// item by result. With no repair it shows the item of rank 1, an
+// investigation; with neither the page has no panel.
+type htmlStart struct {
+	Items  []startItem
+	Rest   string
+	Repair bool
+}
+
+// start builds the Start here panel from the ranked items
+// (analysis.Homes.First and Homes.Repair).
+func (b *reviewBuilder) start() *htmlStart {
+	h := b.homes
+	first := h.First()
+	if first == nil {
 		return nil
 	}
-	anchor := reviewAnchor("entry", it.ID)
+	v := &htmlStart{Repair: scanmeaning.TierOf(first.Worst) == scanmeaning.TierRepair}
+	if !v.Repair {
+		v.Items = []startItem{b.startRow(first)}
+		return v
+	}
+	var shown analysis.OutcomeCounts
+	for i := range h.Repair {
+		it := &h.Repair[i]
+		if len(v.Items) == startRows || scanmeaning.TierOf(it.Worst) != scanmeaning.TierRepair {
+			break
+		}
+		v.Items = append(v.Items, b.startRow(it))
+		for _, p := range b.words.itemProblems(it) {
+			shown.Add(h.Problems[p].Worst)
+		}
+	}
+	t := h.Totals
+	all := t.Settings.Plus(t.Shared).Plus(t.Entries)
+	v.Rest = restWords(all.Vulnerable-shown.Vulnerable, all.Exposed-shown.Exposed, all.PoorPractice-shown.PoorPractice)
+	return v
+}
+
+// startRow is one row of the panel, with the anchor of its item.
+func (b *reviewBuilder) startRow(it *analysis.RankedHome) startItem {
+	s := b.words.startItem(it)
+	s.Anchor = reviewAnchor("entry", it.ID)
 	switch it.Kind {
 	case scanmeaning.HomeCard:
-		anchor = cardAnchor(it.ID)
+		s.Anchor = cardAnchor(it.ID)
 	case scanmeaning.HomeSetting:
-		anchor = settingGroupAnchor(b.homes.SettingOf(it.ID))
+		s.Anchor = settingGroupAnchor(b.homes.SettingOf(it.ID))
 	}
-	return &reviewLink{Anchor: anchor, Label: b.words.startWords(it)}
+	return s
+}
+
+// restWords count the findings the panel does not list, by result: "3 more
+// findings · 2 Vulnerable and 1 Poor practice"; "" for none.
+func restWords(vulnerable, exposed, poor int) string {
+	var parts []string
+	for _, c := range []struct {
+		n int
+		o analysis.Outcome
+	}{{vulnerable, analysis.OutcomeConfirmed}, {exposed, analysis.OutcomeExposed}, {poor, analysis.OutcomePoorPractice}} {
+		if c.n > 0 {
+			parts = append(parts, fmt.Sprintf("%d %s", c.n, c.o.Column()))
+		}
+	}
+	n := vulnerable + exposed + poor
+	if n == 0 {
+		return ""
+	}
+	list := parts[len(parts)-1]
+	if len(parts) > 1 {
+		list = strings.Join(parts[:len(parts)-1], ", ") + " and " + list
+	}
+	return plural(n, "more finding") + " · " + list
+}
+
+// rankLabel is the rank label of a card, setting group or entry row: the
+// item's line without its place, for a repair only; "" otherwise.
+func (w *homeWords) rankLabel(it *analysis.RankedHome) string {
+	if it == nil || scanmeaning.TierOf(it.Worst) != scanmeaning.TierRepair {
+		return ""
+	}
+	return w.startItem(it).Label()
 }
 
 // excerptIndex prints each excerpt of one card or one settings row once:
@@ -1160,6 +1298,7 @@ func (b *reviewBuilder) settings(entryScoped bool) *htmlSettings {
 		g := &h.Settings[gi]
 		group := &htmlSettingGroup{Anchor: settingGroupAnchor(g), Kind: g.Home.Kind, Head: b.words.settingGroupWords(g),
 			Repair: b.homes.RankOf(scanmeaning.HomeSetting, g.Key)}
+		group.RankLabel = b.words.rankLabel(group.Repair)
 		if g.Home.Kind == analysis.SettingApplication {
 			if a, ok := apps[g.Home.ApplicationID]; ok && g.Home.ApplicationID != "" {
 				group.Identified, group.Root, group.Members = true, b.labels.label(a.Root), applicationMembers(len(a.EntryIDs), entryScoped, "")
@@ -1242,6 +1381,7 @@ func (b *reviewBuilder) cards() []*htmlCard {
 			OutcomeCounts: c.Counts,
 			Behind:        w.entriesWords(c.Entries), BehindCount: len(c.Entries), Open: cardOpen(c), ProblemCount: len(c.Problems),
 			Active: c.EntriesActive, Repair: b.homes.RankOf(scanmeaning.HomeCard, c.ID)}
+		card.RankLabel = w.rankLabel(card.Repair)
 		head, rest, _ := strings.Cut(card.Behind, " · ")
 		card.CallerHeading = "All " + head + " behind this place"
 		if rest != "" {
@@ -1428,8 +1568,10 @@ type htmlCard struct {
 	Callers       []*htmlCardCaller
 	CallerHeading string
 	CallersMore   int
-	// Repair is the card's repair rank and impact.
-	Repair *analysis.RankedHome
+	// Repair is the card's repair rank and impact, and RankLabel its rank
+	// label (homeWords.rankLabel).
+	Repair    *analysis.RankedHome
+	RankLabel string
 }
 
 type htmlCardOperation struct {

@@ -74,8 +74,10 @@ type htmlRow struct {
 	Gaps  []analysis.Gap
 	analysis.OutcomeCounts
 	// Repair is the repair rank and impact of the entry's own problems, nil
-	// for an entry without any.
-	Repair *analysis.RankedHome
+	// for an entry without any, and RankLabel its rank label
+	// (homeWords.rankLabel).
+	Repair    *analysis.RankedHome
+	RankLabel string
 }
 
 // outcomeCount is one of the six counts of a row or of the whole report: its
@@ -158,9 +160,9 @@ type htmlView struct {
 	EntryCount          int
 	RecordCount         int
 	Figures             htmlFigures
-	// Start leads to the item of repair rank 1 (analysis.Homes.First), with
-	// its rank, problems, affected entries and place.
-	Start         *reviewLink
+	// Start is the Start here panel: the first repairs in rank order
+	// (analysis.Homes.Repair) and the findings of every other item.
+	Start         *htmlStart
 	NotApplicable int
 	// HasNotApplicable is true when any record is Not applicable, so the page
 	// offers the filter that shows them.
@@ -215,6 +217,7 @@ func HTMLPrepared(w io.Writer, p *Prepared, run *analysis.RunManifest) error {
 	for _, row := range v.Rows {
 		attach(row.Items)
 		row.Repair = h.RankOf(scanmeaning.HomeRoute, row.ID)
+		row.RankLabel = review.words.rankLabel(row.Repair)
 	}
 	for i := range r.Findings {
 		if r.Findings[i].Status == "not_applicable" {

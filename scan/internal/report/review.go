@@ -28,9 +28,9 @@ type Review struct {
 	words *homeWords
 	// links are the shared places of each use.
 	links map[string][]htmlSharedLink
-	// Start is the link "Start here", or nil when no item asks for a repair
+	// Start is the Start here panel, or nil when no item asks for a repair
 	// or an investigation.
-	Start *reviewLink
+	Start *htmlStart
 }
 
 type reviewCounts struct {

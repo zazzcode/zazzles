@@ -1,0 +1,14 @@
+{
+  "name": "zz-root",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "dependencies": {
+    "zz-leaf": "^1.0.0"
+  },
+  "devDependencies": {
+    "zz-tool": "^1.0.0"
+  }
+}

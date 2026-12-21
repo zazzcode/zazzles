@@ -1,0 +1,9 @@
+{
+  "name": "zz-journey",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "zz-parent": "^1.0.0",
+    "zz-tool": "^1.0.0"
+  }
+}

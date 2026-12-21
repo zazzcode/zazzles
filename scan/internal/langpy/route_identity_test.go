@@ -16,6 +16,8 @@ const (
 	// identityOpen is a Blueprint made with a prefix that is not literal text.
 	identityOpen = "import os\nfrom flask import Blueprint, request\nbp = Blueprint('bp', __name__, url_prefix=os.environ['P'])\n@bp.get('/x')\ndef x():\n    os.system(request.args['c'])\n"
 	// identityGenerated is a Blueprint whose route a function of the project adds.
+	// identityDecorated is a generated route below a decorator that the scanner does not read.
+	identityDecorated = "import os\nfrom flask import Blueprint, request\nfrom guards import guard\nbp = Blueprint('bp', __name__)\ndef add(rule):\n    @bp.route(rule)\n    @guard\n    def view():\n        os.system(request.args['c'])\nadd('/g')\n"
 	identityGenerated = "import os\nfrom flask import Blueprint, request\nbp = Blueprint('bp', __name__)\ndef view():\n    os.system(request.args['c'])\ndef add(rule):\n    bp.add_url_rule(rule, rule, view)\nadd('/g')\n"
 )
 
@@ -25,7 +27,7 @@ func identityEntries(t *testing.T, r *analysis.AnalysisReport) []string {
 	t.Helper()
 	out := entryRecords(t, r)
 	for _, e := range r.Entries {
-		for _, kind := range []string{"route_mount_unresolved", "dynamic_path"} {
+		for _, kind := range []string{"route_mount_unresolved", "dynamic_path", "python_decorator_unresolved"} {
 			if gapKind(e.Gaps, kind) {
 				out = append(out, e.Name+" "+kind)
 			}
@@ -66,6 +68,16 @@ func TestRouteIdentity(t *testing.T) {
 			[]string{"GET /g 5", "GET /g route_mount_unresolved"}},
 		{"a generated route mounted once", map[string]string{"bp.py": identityGenerated, "app.py": identityFlask + "app.register_blueprint(bp, url_prefix='/v1')\n"},
 			[]string{"GET /v1/g 5"}},
+		// A dictionary splat can hold the prefix: the mount is not read.
+		{"a Blueprint mounted once with options that are not read", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "opts = {'url_prefix': os.environ['P']}\napp.register_blueprint(bp, **opts)\n"},
+			[]string{"GET /x 6", "GET /x route_mount_unresolved"}},
+		{"a Blueprint made with options that are not read", map[string]string{"bp.py": strings.Replace(identityBlueprint, "__name__)", "__name__, **opts)", 1), "app.py": identityFlask + "app.register_blueprint(bp)\n"},
+			[]string{"GET /x 6", "GET /x route_mount_unresolved"}},
+		{"a namespace at a path that is not text", map[string]string{"app.py": "import os\nfrom flask import Flask, request\nfrom flask_restx import Api, Resource\napp = Flask(__name__)\napi = Api(app)\nns = api.namespace('n', path=os.environ['P'])\n@ns.route('/x')\nclass X(Resource):\n    def get(self):\n        os.system(request.args['c'])\n"},
+			[]string{"GET /x 10", "GET /x route_mount_unresolved"}},
+		// A mount on an object that is no application of the receiver's kind gives no copy.
+		{"a generated route mounted on an object that is not read", map[string]string{"bp.py": identityGenerated, "app.py": "from bp import bp\nfrom other import site\nsite.register_blueprint(bp, url_prefix='/v1')\n"},
+			[]string{"GET /v1/g 5"}},
 		// Pins of today's behavior, for the follow-up.
 		{"PIN: a Blueprint mounted on a Blueprint", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "parent = Blueprint('p', __name__)\nparent.register_blueprint(bp, url_prefix='/c')\napp.register_blueprint(parent, url_prefix='/p')\n"},
 			[]string{"GET /c/x 6"}},
@@ -75,13 +87,25 @@ func TestRouteIdentity(t *testing.T) {
 			"shop/urls.py":  "from django.urls import path\nfrom shop import views\nurlpatterns = [path('find/<str:name>/', views.find)]\n",
 			"shop/views.py": "import os\ndef find(request, name):\n    os.system(name)\n"},
 			[]string{"ALL /find/<str:name>/ 3"}},
+		// PIN, for its own follow-up pull request: the copy of a generated route for a mount loses
+		// the gaps of its registration, here the decorator that was not read. Not mounted, the
+		// entry carries python_decorator_unresolved.
+		{"PIN: a generated route with a decorator that is not read, mounted", map[string]string{"bp.py": identityDecorated, "app.py": identityFlask + "app.register_blueprint(bp, url_prefix='/v1')\n"},
+			[]string{"GET /v1/g 9"}},
+		{"a generated route with a decorator that is not read, mounted nowhere", map[string]string{"bp.py": identityDecorated},
+			[]string{"GET /g 9", "GET /g python_decorator_unresolved", "GET /g route_mount_unresolved"}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			got := identityEntries(t, pythonReport(t, tt.files))
 			if !slices.Equal(got, tt.want) {
 				t.Errorf("entries %q, want %q", got, tt.want)
 			}
-			if strings.HasPrefix(tt.name, "a ") && !strings.Contains(tt.name, "not text") && slices.ContainsFunc(got, func(e string) bool { return strings.HasPrefix(e, "GET /x ") }) != (tt.name == "a Blueprint mounted nowhere") {
+			for _, e := range pythonReport(t, tt.files).Entries {
+				if strings.HasSuffix(e.InstanceID, ":site") {
+					t.Errorf("%s is an instance of %s, an object that is no application of its kind", e.Name, e.InstanceID)
+				}
+			}
+			if strings.HasPrefix(tt.name, "a ") && !strings.Contains(tt.name, "not text") && !strings.Contains(tt.name, "not read") && slices.ContainsFunc(got, func(e string) bool { return strings.HasPrefix(e, "GET /x ") }) != (tt.name == "a Blueprint mounted nowhere") {
 				t.Errorf("an entry with the router's own path: %q", got)
 			}
 		})
@@ -109,6 +133,19 @@ func TestPythonRouterTwoMounts(t *testing.T) {
 		{"a mount that is read and one that is not", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "app.register_blueprint(bp, url_prefix='/v1')\napp.register_blueprint(bp, url_prefix=os.environ['P'])\n"},
 			[]string{"GET /v1/x 6", "GET /x 6", "GET /x route_mount_unresolved"}},
 		{"two mounts that are not read", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "app.register_blueprint(bp, url_prefix=os.environ['P'])\napp.register_blueprint(bp, url_prefix=os.environ['Q'])\n"},
+			[]string{"GET /x 6", "GET /x route_mount_unresolved"}},
+		// A mount on a router is not wholly read: the outer prefix is not joined, so it keeps the gap.
+		{"mounted on two routers", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "p1 = Blueprint('p1', __name__)\np2 = Blueprint('p2', __name__)\np1.register_blueprint(bp, url_prefix='/c')\np2.register_blueprint(bp, url_prefix='/d')\napp.register_blueprint(p1, url_prefix='/p1')\napp.register_blueprint(p2, url_prefix='/p2')\n"},
+			[]string{"GET /d/x 6", "GET /d/x route_mount_unresolved"}},
+		{"mounted on a router and on the application", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "p1 = Blueprint('p1', __name__)\np1.register_blueprint(bp, url_prefix='/c')\napp.register_blueprint(bp, url_prefix='/v1')\napp.register_blueprint(p1, url_prefix='/p1')\n"},
+			[]string{"GET /c/x 6", "GET /c/x route_mount_unresolved", "GET /v1/x 6"}},
+		{"a mount that is read and one with options that are not read", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "opts = {}\napp.register_blueprint(bp, url_prefix='/v1')\napp.register_blueprint(bp, **opts)\n"},
+			[]string{"GET /v1/x 6", "GET /x 6", "GET /x route_mount_unresolved"}},
+		{"made with a prefix that is not text, mounted on two applications", map[string]string{"bp.py": identityOpen, "app.py": strings.ReplaceAll(twoApps, ", url_prefix='/v1'", "")},
+			[]string{"GET /x 6", "GET /x 6", "GET /x route_mount_unresolved", "GET /x route_mount_unresolved"}},
+		{"one application that mounts it twice at one path", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "app.register_blueprint(bp, url_prefix='/v1')\napp.register_blueprint(bp, url_prefix='/v1')\n"},
+			[]string{"GET /v1/x 6"}},
+		{"one application that mounts it twice at one path, once with options that are not read", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "opts = {}\napp.register_blueprint(bp)\napp.register_blueprint(bp, **opts)\n"},
 			[]string{"GET /x 6", "GET /x route_mount_unresolved"}},
 		{"a generated route mounted twice", map[string]string{"bp.py": identityGenerated, "app.py": identityFlask + "app.register_blueprint(bp, url_prefix='/v1')\napp.register_blueprint(bp, url_prefix='/v2')\n"},
 			[]string{"GET /v1/g 5", "GET /v2/g 5"}},

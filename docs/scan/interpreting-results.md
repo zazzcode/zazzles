@@ -509,6 +509,11 @@ more entries reach: a function, or one code line when the report records no func
 [repair order](#the-order-of-repair). Select a result column to sort by that column alone, and **Report order**
 beside the sort line to get the repair order back.
 
+**Middleware is not listed yet.** A problem inside middleware that is handed to the server, such as
+`app.use(check)`, `@app.before_request` or `$app->add($check)`, is shown under its own `function`
+entry, not on the routes that it runs for. The scan summary on the terminal says so: "middleware not
+listed".
+
 A row has the columns of the entry rows. The six result columns count the problems at the
 place, each once, by the worst result among its callers. **Entries behind it** counts the distinct
 entries that reach it, by kind when the kinds differ: "44 entries · 43 routes · 1 function entry".
@@ -721,6 +726,10 @@ assessment. When a request can choose the address of a call that the
 [SSRF check](detection-capabilities/server-side-request-forgery.md) covers, there is also an SSRF record,
 which is judged.
 
+- **The languages differ.** JavaScript and TypeScript record an observation for every origin of the
+  address, also the environment or a constant. Python and PHP record one only when the address comes
+  from stored data or from the response of another request. A call to an address from the environment
+  or a constant gives no record there.
 - `outbound.destination_origin` names the origin of the address. In JavaScript and TypeScript,
   `outbound.destination_provenance` can add the source, the steps and the gaps, for example a setting
   and its default value.

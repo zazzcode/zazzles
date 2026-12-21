@@ -67,7 +67,7 @@ only for the libraries that the page of the weakness names.
 | Check or observation | Selector | Coverage |
 |---|---|---|
 | Input validation | `input-validation` | [A declared rule for a field and its enforcement](detection-capabilities/input-validation.md) |
-| Outbound calls | `outbound` | [Where the address of a call comes from](interpreting-results.md#outbound-observations-and-ssrf). A request-controlled address also gives an `ssrf` record in the calls that the [SSRF page](detection-capabilities/server-side-request-forgery.md) lists |
+| Outbound calls | `outbound` | [Where the address of a call comes from](interpreting-results.md#outbound-observations-and-ssrf). JavaScript and TypeScript record every origin; Python and PHP only an address from stored or fetched data. A request-controlled address also gives an `ssrf` record in the calls that the [SSRF page](detection-capabilities/server-side-request-forgery.md) lists |
 | Next.js practice checks | None. They need no model | [NX-BP checks](nextjs-support.md#framework-practice-observations) |
 
 <a id="languages-frameworks-and-entries"></a>
@@ -76,7 +76,7 @@ only for the libraries that the page of the weakness names.
 
 | Language | Entries | Pages |
 |---|---|---|
-| JavaScript and TypeScript | HTTP handlers in Express, Fastify and Hapi, and in [other frameworks](analysis/node-inputs.md#routes-of-other-frameworks) in which a route is a call, such as Koa, Hono and Restify; Next.js routes, pages and Server Actions; browser code; Apollo GraphQL resolvers; unary gRPC methods | [Node.js servers, GraphQL and gRPC](analysis/node-inputs.md) · [Next.js](nextjs-support.md) · [Browser code](analysis/xss.md#stored-and-browser-analysis) |
+| JavaScript and TypeScript | HTTP handlers in Express, Fastify and Hapi, and in [other frameworks](analysis/node-inputs.md#routes-of-other-frameworks) in which a route is a call, such as Koa, Hono and Restify; Next.js routes, pages and Server Actions; browser code; Apollo GraphQL resolvers; unary gRPC methods; [functions that the project does not call](analysis/node-inputs.md#functions-without-a-route) | [Node.js servers, GraphQL and gRPC](analysis/node-inputs.md) · [Next.js](nextjs-support.md) · [Browser code](analysis/xss.md#stored-and-browser-analysis) |
 | Python | Flask, Flask-RESTX, FastAPI, Quart, Django, Falcon, Bottle, Pyramid, aiohttp and WSGI. Routes of any other framework by the form of the code, and functions that the project does not call | [Python](python-support.md#entries-and-request-values) |
 | PHP | Each `.php` and `.phtml` file that the server can serve; Symfony routes from attributes, annotations and YAML; routes of any other framework by the form of the code, and functions that the project does not call | [PHP](php-support.md) · [Symfony](symfony-support.md), with [every form](detection-capabilities/symfony.md) · [Twig templates](detection-capabilities/twig.md) |
 
@@ -110,6 +110,10 @@ write and the read. When no writer is found, the record can stay in Review with
 `storage_origin_unresolved`. A request value that only selects a stored record does not say where
 the content of the record comes from. [Stored and browser
 analysis](analysis/xss.md#stored-and-browser-analysis)
+
+Which stores are linked depends on the language: [JavaScript and
+TypeScript](analysis/xss.md#stored-and-browser-analysis), [Python](python-support.md#stored-values) and
+[PHP](php-support.md#entries-and-request-values).
 
 In a Symfony project, Code Scan also finds out which stored fields hold a credential, the login name
 or the source of a user's roles. It reads this from the security configuration and interfaces, never

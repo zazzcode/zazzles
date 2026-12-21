@@ -201,6 +201,11 @@ func TestSharedFindingsColumn(t *testing.T) {
 		!strings.Contains(protected, `<span class="pill s-protected_for_claim">Protected here</span>`) {
 		t.Errorf("r01: %s", protected)
 	}
+	// A row whose only link is another shared result is no blank row: it
+	// does not say that nothing was reported for the entry.
+	if strings.Contains(protected, "No established findings reported") {
+		t.Errorf("r01 holds a shared result and the sentence of an empty row: %s", protected)
+	}
 	// The card of lib/one.js: one affected route, ten to verify.
 	card := p.Homes.RankOf("card", cardAt(t, p.Homes, "lib/one.js").ID)
 	at := strings.Index(page, `id="`+affectedAnchor(card.ID)+`"`)
@@ -258,6 +263,23 @@ func TestRouteFilterMarkup(t *testing.T) {
 		if bar == nil || head < bar[1] || head-bar[1] > 600 {
 			t.Errorf("no hidden bar right above %s", table)
 		}
+	}
+	// The bar and the head of its table stay in view together above the
+	// rows, inside the table's own block (review pass 1 of P2).
+	for _, table := range []string{"source-rows", "client-source-rows"} {
+		if !regexp.MustCompile(`<div class="entry-table"><div class="table-top"><div class="route-filter" id="route-filter-` + table + `"[^>]*>.*</div>\n<div class="grid-head" data-sort-for="` + table + `"[^\n]*</div></div>\n<section id="` + table + `"`).MatchString(page) {
+			t.Errorf("the bar and the head of %s are not one block above its rows", table)
+		}
+	}
+	for _, rule := range []string{".table-top{position:sticky;top:0;", "@media(max-width:1100px){.table-top{display:contents}.route-filter{position:sticky;top:0;z-index:1;", "@media print{.table-top,.route-filter{position:static}"} {
+		if !strings.Contains(page, rule) {
+			t.Errorf("no style rule %s", rule)
+		}
+	}
+	// The script opens the rows that a link's target holds itself: a card's
+	// anchor stands on the element around its row.
+	if !regexp.MustCompile(`<div class="place" id="` + cardAnchor(h.Cards[0].ID) + `"[^>]*><details class="entry card">`).MatchString(page) {
+		t.Error("a card's anchor does not hold its row directly")
 	}
 	// No view without a known impact: the Review card of "review only".
 	if review, _ := renderPrepared(t, impactCases()[7].r); strings.Contains(review, `class="route-view"`) || strings.Contains(review, " data-affected-by=") {
@@ -411,8 +433,8 @@ func TestMixedSort(t *testing.T) {
 for (const k of ['exposed', 'exposed', 'vulnerable']) out.push(sortBy(k));
 `)
 	want := []string{
-		"exposed ↓ | Sorted by Exposed (highest first). Equal rows keep the order of the report. | both exposed poor vulnerable review safe gone",
-		"exposed ↑ | Sorted by Exposed (lowest first). Equal rows keep the order of the report. | vulnerable review safe gone poor both exposed",
+		"exposed ↓ | Sorted by Exposed (highest first). Among equal rows, a row marked also Exposed comes first; the others keep the order of the report. | both exposed poor vulnerable review safe gone",
+		"exposed ↑ | Sorted by Exposed (lowest first). Among equal rows, a row marked also Exposed comes last; the others keep the order of the report. | vulnerable review safe gone poor both exposed",
 		"vulnerable ↓ | Sorted by Vulnerable (highest first). Equal rows keep the order of the report. | both vulnerable exposed poor review safe gone",
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
@@ -516,5 +538,93 @@ func TestReportWithoutHistory(t *testing.T) {
 	var plain bytes.Buffer
 	if err := HTML(&plain, mixedReport()); err != nil || strings.Contains(plain.String(), "Previous report") {
 		t.Errorf("HTML: %v", err)
+	}
+}
+
+// TestRouteFilterWords (review pass 1 of P2): the bar of the route filter
+// names each problem type of the card's top priority with its own result,
+// so a card with a Vulnerable and an Exposed problem does not call both
+// Vulnerable; and the word for the rows, routes or entries, comes from one
+// place for "View N routes" and for the bar's count, by the kind of entry.
+func TestRouteFilterWords(t *testing.T) {
+	r := impactReport(3)
+	// An http entry that the report holds without its HTTP part.
+	r.Entries[2].HTTP = nil
+	for _, id := range routeIDs(0, 3) {
+		impactRecord(r, id, "lib/send.js", 5, "fn-shared", "confirmed_vulnerability")
+	}
+	for _, id := range routeIDs(0, 2) {
+		impactRecord(r, id, "lib/send.js", 7, "fn-shared", "confirmed_data_exposure")
+		r.Findings[len(r.Findings)-1].TypeIDs = []string{"sensitive-data-logging"}
+	}
+	impactRecord(r, "r02", "lib/send.js", 9, "fn-shared", "poor_practice")
+	r.SharedCode = analysis.SharedCode(r)
+	page, _ := renderPrepared(t, r)
+	views := routeViewPattern.FindAllStringSubmatch(page, -1)
+	if len(views) != 1 {
+		t.Fatalf("views %q", views)
+	}
+	if got, want := views[0][6]+" · "+html.UnescapeString(views[0][4]), "3 routes · SQL Injection · Vulnerable; "+typeLabel("sensitive-data-logging")+" · Exposed"; got != want {
+		t.Errorf("view %q, want %q", got, want)
+	}
+	if !strings.Contains(page, `id="route-filter-source-rows" data-filter-for="source-rows" data-filter-unit="routes"`) {
+		t.Error("the bar counts entries where the view counts routes")
+	}
+	// A function entry among the rows: both say entries.
+	r.Entries[2].Kind = analysis.FunctionEntryKind
+	r.SharedCode = analysis.SharedCode(r)
+	page, _ = renderPrepared(t, r)
+	if v := routeViewPattern.FindStringSubmatch(page); v == nil || v[6] != "3 entries" || !strings.Contains(page, `data-filter-for="source-rows" data-filter-unit="entries"`) {
+		t.Errorf("view %q with a function entry", v)
+	}
+}
+
+// revealRows are a card, whose anchor is on the element around its row, and
+// a settings group of two rows in the small document, with a Start here
+// link to each; a summary that takes focus says so.
+const revealRows = `
+const summary = (name) => { const s = new El('summary'); s.focus = () => { focused = name; }; return s; };
+const inner = new El('details', { class: 'evidence' }, [summary('evidence')]);
+const cardRow = new El('details', { class: 'entry card' }, [summary('card'), inner]);
+body.append(new El('div', { class: 'place', id: 'review-card', 'data-filter-row': '' }, [cardRow]));
+const settings = ['one', 'two'].map((n) => new El('details', { class: 'entry setting', id: 'review-setting-' + n, 'data-filter-row': '' }, [summary('setting ' + n)]));
+body.append(new El('div', { class: 'settings-group', id: 'review-group' }, [new El('p', { class: 'repair-line' }), ...settings]));
+bar.offsetHeight = 40;
+const follow = (link, hash) => { link.hash = hash; click(link); };
+const start = new El('a', { 'data-review-link': '' });
+const revealState = (label) => out.push(label + ' | focus ' + focused + ' | card ' + cardRow.open + ' evidence ' + inner.open + ' | settings ' + settings.map((x) => x.open).join(' ')
+  + ' | bar ' + (bar.hidden ? 'hidden' : 'shown') + ' | padding ' + (document.documentElement.style.scrollPaddingTop || 'none'));
+`
+
+// TestRevealOpensRows (review pass 1 of P2, walkthrough step 3 of the
+// repair impact): "Return to shared code" opens the card and moves focus to
+// its row, and the route filter stays; a Start here link does the same for
+// a card and for a settings group, whose rows open with focus on the first
+// one shown. Only the rows open, not the disclosures inside them. While the
+// filter is on, the page keeps the height of its bar clear above a focused
+// row, and gives it back when the filter is cleared.
+func TestRevealOpensRows(t *testing.T) {
+	got := runReportScript(t, sortTable+routeBar+routeTable+revealRows+sortSource+`
+revealState('start');
+click(view); revealState('view');
+follow(back, back.href); revealState('return');
+follow(start, '#review-group'); revealState('start here settings');
+cardRow.open = false;
+follow(start, '#review-card'); revealState('start here card');
+settings[0].open = false; settings[0].hidden = true;
+follow(start, '#review-group'); revealState('first row hidden');
+for (const f of clear.listeners.click) f(); revealState('cleared');
+`)
+	want := []string{
+		"start | focus  | card false evidence false | settings false false | bar hidden | padding none",
+		"view | focus bar | card false evidence false | settings false false | bar shown | padding 48px",
+		"return | focus card | card true evidence false | settings false false | bar shown | padding 48px",
+		"start here settings | focus setting one | card true evidence false | settings true true | bar shown | padding 48px",
+		"start here card | focus card | card true evidence false | settings true true | bar shown | padding 48px",
+		"first row hidden | focus setting two | card true evidence false | settings false true | bar shown | padding 48px",
+		"cleared | focus heading | card true evidence false | settings false true | bar hidden | padding none",
+	}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("reveal:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }

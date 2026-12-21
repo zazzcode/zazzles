@@ -272,13 +272,18 @@ type HomeNote struct {
 // no repair or its reach is not recorded; Total is the entries behind it,
 // nil when not recorded. Affected are the entries the impact counts
 // (scanmeaning.Affects) and Others the further entries behind the item,
-// both in the order of the item's entries and both empty without an impact.
+// both in the order of the item's entries and both empty without an impact:
+// together they are Total. Direct, of an entry only, are the entries that
+// open directly a file whose problem at the item's top priority a page of
+// the entry owns. They are no entry behind the item and outside Total and
+// Impact; the repair is still to verify through them.
 type RankedHome struct {
 	Kind, ID         string
 	Rank             int
 	Worst            Outcome
 	Impact, Total    *int
 	Affected, Others []string
+	Direct           []string
 }
 
 // Homes is the index of one report: the home of each record, its problems,
@@ -852,6 +857,15 @@ func rankHomes(h *Homes) error {
 	for id, worst := range own {
 		if err := add(scanmeaning.HomeRoute, id, worst, []string{id}, true, func(string) (Outcome, bool) { return worst, true }); err != nil {
 			return err
+		}
+		if it := &items[len(items)-1]; it.Impact != nil {
+			for _, pg := range h.Pages {
+				if pg.Owner == id && !slices.Contains(it.Direct, pg.Direct) &&
+					slices.ContainsFunc(pg.Problems, func(p int) bool { return scanmeaning.Affects(worst, h.Problems[p].Worst) }) {
+					it.Direct = append(it.Direct, pg.Direct)
+				}
+			}
+			slices.Sort(it.Direct)
 		}
 	}
 	homes := make([]scanmeaning.RepairHome, len(items))

@@ -400,12 +400,11 @@ func HTMLPreparedWith(w io.Writer, p *Prepared, run *analysis.RunManifest, opts 
 		}
 	}
 	v.Rows = serverRows
-	v.ServerUnit = "routes"
-	for _, row := range serverRows {
-		if row.SourceType != "HTTP route" {
-			v.ServerUnit = "entries"
-		}
+	ids := make([]string, len(serverRows))
+	for n, row := range serverRows {
+		ids[n] = row.ID
 	}
+	_, v.ServerUnit = review.words.unit(ids)
 	v.Figures = figuresOf(t)
 	v.Figures.Entries, v.Figures.Server, v.Figures.Browser = v.EntryCount, len(serverRows), len(v.ClientRows)
 	v.Start = review.Start

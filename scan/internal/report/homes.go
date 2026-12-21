@@ -294,8 +294,8 @@ func (w *homeWords) startWords(it *analysis.RankedHome) string { return w.startI
 // startItem reads one ranked item: its rank, its problems by worst outcome,
 // the entries its repair affects (RankedHome.Affected) and the further
 // entries to verify (RankedHome.Others). An entry's problem in a file that
-// a page includes counts the page's entry only; the entry that opens the
-// file directly is still to verify there.
+// a page includes counts the page's entry only; the entries that open the
+// file directly (RankedHome.Direct) are named apart, still to verify.
 func (w *homeWords) startItem(it *analysis.RankedHome) startItem {
 	s := startItem{Rank: it.Rank, Repair: scanmeaning.TierOf(it.Worst) == scanmeaning.TierRepair, Head: "Repair " + strconv.Itoa(it.Rank), Place: w.itemPlace(it)}
 	if !s.Repair {
@@ -321,34 +321,16 @@ func (w *homeWords) startItem(it *analysis.RankedHome) startItem {
 	switch {
 	case it.Impact != nil:
 		s.Reach = append(s.Reach, w.affectedWords(it.Affected, "affected"))
-		others := it.Others
-		if it.Kind == scanmeaning.HomeRoute {
-			others = w.pageDirects(it)
+		if len(it.Others) > 0 {
+			s.Reach = append(s.Reach, w.affectedWords(it.Others, "additional")+" to verify")
 		}
-		if len(others) > 0 {
-			s.Reach = append(s.Reach, w.affectedWords(others, "additional")+" to verify")
+		if len(it.Direct) > 0 {
+			s.Reach = append(s.Reach, w.affectedWords(it.Direct, "")+" opening the file directly to verify")
 		}
 	case s.Repair:
 		s.Reach = append(s.Reach, "reach not recorded")
 	}
 	return s
-}
-
-// pageDirects are the entries that open a file directly whose problem at
-// the item's top priority a page owns: they are no member of the entry's
-// item and still to verify.
-func (w *homeWords) pageDirects(it *analysis.RankedHome) []string {
-	var out []string
-	for _, pg := range w.h.Pages {
-		if pg.Owner != it.ID || slices.Contains(out, pg.Direct) {
-			continue
-		}
-		if slices.ContainsFunc(pg.Problems, func(p int) bool { return scanmeaning.Affects(it.Worst, w.h.Problems[p].Worst) }) {
-			out = append(out, pg.Direct)
-		}
-	}
-	slices.Sort(out)
-	return out
 }
 
 // itemProblems are the problems of a ranked item: of its setting group, its
@@ -369,14 +351,21 @@ func (w *homeWords) itemProblems(it *analysis.RankedHome) []int {
 // affectedWords counts entries with an adjective, if any: "10 affected
 // routes" when every one is a route, else "3 affected entries".
 func (w *homeWords) affectedWords(ids []string, adjective string) string {
-	one, many := "entry", "entries"
-	if !slices.ContainsFunc(ids, func(id string) bool { return w.kinds[id] != "http" }) {
-		one, many = "route", "routes"
-	}
+	one, many := w.unit(ids)
 	if len(ids) == 1 {
 		many = one
 	}
 	return strings.Join(slices.DeleteFunc([]string{strconv.Itoa(len(ids)), adjective, many}, func(s string) bool { return s == "" }), " ")
+}
+
+// unit is the word for entries counted together: "route" and "routes" when
+// every one is an HTTP entry, else "entry" and "entries". "View N routes"
+// and the count of the filter bar both read it.
+func (w *homeWords) unit(ids []string) (one, many string) {
+	if slices.ContainsFunc(ids, func(id string) bool { return w.kinds[id] != "http" }) {
+		return "entry", "entries"
+	}
+	return "route", "routes"
 }
 
 // itemPlace names the place of a ranked item: the card's function and its
@@ -1493,7 +1482,7 @@ type htmlRouteView struct {
 // routeViews are the "View N routes" controls of a card with a known
 // impact, one for each entry table that holds affected entries, and the
 // words the filter bar says of it: the types of its problems at its top
-// priority and that priority's column.
+// priority, each with the result of its problems.
 func (w *homeWords) routeViews(c *analysis.Card, it *analysis.RankedHome) ([]htmlRouteView, string) {
 	if it == nil || it.Impact == nil {
 		return nil, ""
@@ -1513,14 +1502,22 @@ func (w *homeWords) routeViews(c *analysis.Card, it *analysis.RankedHome) ([]htm
 	if len(browser) > 0 {
 		views = append(views, htmlRouteView{"client-source-rows", kindWords("browser", len(browser), false)})
 	}
-	var types []string
+	// Vulnerable and Exposed are one priority and two results: each type
+	// stands with its own.
+	types := map[analysis.Outcome][]string{}
 	for _, p := range c.Problems {
 		pr := &w.h.Problems[p]
-		if l := typeLabel(pr.Type); scanmeaning.Affects(it.Worst, pr.Worst) && !slices.Contains(types, l) {
-			types = append(types, l)
+		if l := typeLabel(pr.Type); scanmeaning.Affects(it.Worst, pr.Worst) && !slices.Contains(types[pr.Worst], l) {
+			types[pr.Worst] = append(types[pr.Worst], l)
 		}
 	}
-	return views, strings.Join(types, ", ") + " · " + it.Worst.Column()
+	var detail []string
+	for _, o := range scanmeaning.Outcomes() {
+		if len(types[o]) > 0 {
+			detail = append(detail, strings.Join(types[o], ", ")+" · "+o.Column())
+		}
+	}
+	return views, strings.Join(detail, "; ")
 }
 
 // affectedAnchor is the anchor of a card's Affected list: "View N routes"

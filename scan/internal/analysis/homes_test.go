@@ -317,7 +317,7 @@ func TestHomeStart(t *testing.T) {
 	for _, it := range h.Repair {
 		order = append(order, fmt.Sprintf("%s %d %d %v %v", it.Kind, it.Rank, *it.Impact, it.Affected, it.Others))
 		// The entries that are named are the entries that are counted.
-		if len(it.Affected) != *it.Impact || len(it.Affected)+len(it.Others) != *it.Total {
+		if len(it.Affected) != *it.Impact || len(it.Affected)+len(it.Others) != *it.Total || it.Direct != nil {
 			t.Errorf("%s: impact %d of %d, affected %v, others %v", it.Kind, *it.Impact, *it.Total, it.Affected, it.Others)
 		}
 	}
@@ -626,6 +626,21 @@ func TestHomeDirectPage(t *testing.T) {
 	}
 	if len(h.Entries["page"].Problems) != 1 || len(h.Problems[h.Entries["page"].Problems[0]].Records) != 2 {
 		t.Fatal("the page does not show both sets of records")
+	}
+	// The page's item counts its owner once (G6: total 1, impact 1, no
+	// other entry behind it) and names the entry that opens the file
+	// directly apart, still to verify.
+	if it := h.RankOf(scanmeaning.HomeRoute, "page"); it == nil || *it.Total != 1 || *it.Impact != 1 || !slices.Equal(it.Affected, []string{"page"}) ||
+		len(it.Others) != 0 || !slices.Equal(it.Direct, []string{"direct"}) {
+		t.Fatalf("the page's item: %+v", it)
+	}
+	// Only a problem at the item's top priority names its direct entry: a
+	// Poor practice in the included file beside a vulnerability of the page.
+	z := pageFixture()
+	z.r.Findings[0].Status, z.r.Findings[0].RecordType = "poor_practice", "finding"
+	z.add("page", op{"index.php", 9, 300, 320, ""}, "sql-injection", "confirmed_vulnerability")
+	if it := buildHomes(t, z.r).RankOf(scanmeaning.HomeRoute, "page"); it == nil || it.Worst != OutcomeConfirmed || *it.Impact != 1 || it.Direct != nil {
+		t.Fatalf("the page's item with a lower problem in the included file: %+v", it)
 	}
 	if l := h.Entries["direct"].Elsewhere; len(l) != 1 || l[0].Home != (Home{HomePage, "page"}) || h.Entries["direct"].ElsewhereCount != 1 {
 		t.Fatalf("direct access is not linked: %+v", l)

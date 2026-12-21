@@ -565,7 +565,7 @@ const status = new El('p', { id: 'filter-status' });
 const body = new El('body', {}, [hide, show, status, card, entryItem]);
 const byId = (n, id) => { if (n.id === id) return n; for (const c of n.children) { const f = byId(c, id); if (f) return f; } return null; };
 const listeners = {};
-globalThis.document = { getElementById: (id) => byId(body, String(id)), querySelectorAll: (s) => body.querySelectorAll(s), addEventListener: (t, f) => ((listeners[t] ??= []).push(f)) };
+globalThis.document = { documentElement: { style: {} }, getElementById: (id) => byId(body, String(id)), querySelectorAll: (s) => body.querySelectorAll(s), addEventListener: (t, f) => ((listeners[t] ??= []).push(f)) };
 globalThis.window = { location: { hash: '' }, addEventListener: (t, f) => ((listeners[t] ??= []).push(f)) };
 globalThis.setTimeout = (f) => f();
 const out = [];
@@ -1183,7 +1183,9 @@ func TestHomeOwnReasons(t *testing.T) {
 // the item of rank 1. A problem at a page that includes its file belongs to
 // the page's owner entry, whatever entry opens the file directly, and counts
 // that one entry; the entry that opens the file directly is still to verify
-// there. Text writes the same words.
+// there, named apart from the "additional" entries behind an item, of which
+// an entry has none (review pass 1 of P2: the words read RankedHome.Direct,
+// which the place that ranks the item sets). Text writes the same words.
 func TestHomePageStart(t *testing.T) {
 	digest := strings.Repeat("d", 64)
 	file := func(name string) analysis.Evidence {
@@ -1208,7 +1210,7 @@ func TestHomePageStart(t *testing.T) {
 	}
 	r.SharedCode = analysis.SharedCode(r)
 	page := renderSharedHTML(t, r)
-	want := "Repair 1 · 1 Vulnerable · 1 affected route · 1 additional route to verify · GET /index.php"
+	want := "Repair 1 · 1 Vulnerable · 1 affected route · 1 route opening the file directly to verify · GET /index.php"
 	start := startRowsOf(page)
 	if len(start) != 1 || start[0].Words != want || start[0].Anchor != reviewAnchor("entry", "page") {
 		t.Errorf("start here: %v", start)

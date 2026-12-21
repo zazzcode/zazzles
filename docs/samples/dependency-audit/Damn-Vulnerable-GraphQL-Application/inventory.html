@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Damn-Vulnerable-GraphQL-Application · Component inventory · Zazzles</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f6f5;color:#192d39;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1120px;margin:auto;padding:2rem 4%;overflow-wrap:anywhere}
+a{color:#105f51;font-weight:650;text-underline-offset:.18em}
+nav{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+h1{font-size:clamp(1.8rem,5vw,2.6rem);line-height:1.1;letter-spacing:-.04em;margin-bottom:.5rem}
+p{max-width:76ch}
+aside{background:#fff6e4;border-left:4px solid #a5611b;padding:1rem;margin:1.5rem 0}
+table{width:100%;border-collapse:collapse;background:white;text-align:left;table-layout:fixed}
+thead{color:white;background:#125f51}
+th,td{padding:.8rem;border-bottom:1px solid #ceddda;vertical-align:top}
+th:first-child{width:38%}
+th:last-child{width:29%}
+small{display:block;font-weight:400;color:#495f69}
+@media(max-width:650px){
+thead{position:absolute;clip-path:inset(100%)}
+tr{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #ceddda}
+th:first-child,td:last-child{grid-column:1/-1;width:auto}
+td,th{border:0;padding:.5rem 1rem}
+td:nth-child(2)::before{content:"Version "}
+td:last-child::before{content:"Source "}
+}
+@media print{body{background:white;font-size:10pt}nav{display:none}tr{break-inside:avoid}thead{color:inherit;background:white}}
+</style>
+</head>
+<body>
+<main>
+<nav><a href="../../index.html">← All sample reports</a><a href="sbom.cdx.json">CycloneDX JSON</a></nav>
+<h1>Damn-Vulnerable-GraphQL-Application</h1>
+<a href="https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application">Project home</a> · <a href="https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application/tree/a961308c02d1fb462b192681c336b0739e432da7">Revision a961308</a>
+<aside><strong>Inventory only.</strong> These versions come from saved inputs. They do not establish what is deployed or which components are affected. <a href="report.html">Open the separate Dependency Audit report</a></aside>
+<h2 id="components">46 components</h2>
+<p>Use your browser’s Find command to locate a package. A version can appear in more than one project or scope.</p>
+<table aria-labelledby="components">
+<thead><tr><th scope="col">Package and package URL</th><th scope="col">Version</th><th scope="col">Scope</th><th scope="col">Source</th></tr></thead>
+<tbody>
+<tr><th scope="row">aniso8601<small>pkg:pypi/aniso8601@7.0.0</small></th><td>7.0.0</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">attrs<small>pkg:pypi/attrs@22.1.0</small></th><td>22.1.0</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">bidict<small>pkg:pypi/bidict@0.22.0</small></th><td>0.22.0</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">certifi<small>pkg:pypi/certifi@2022.12.7</small></th><td>2022.12.7</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">charset-normalizer<small>pkg:pypi/charset-normalizer@2.1.1</small></th><td>2.1.1</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">click<small>pkg:pypi/click@8.1.3</small></th><td>8.1.3</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">exceptiongroup<small>pkg:pypi/exceptiongroup@1.0.4</small></th><td>1.0.4</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">flask-graphql-auth<small>pkg:pypi/flask-graphql-auth@1.3.3</small></th><td>1.3.3</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">flask-graphql<small>pkg:pypi/flask-graphql@2.0.1</small></th><td>2.0.1</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">flask-socketio<small>pkg:pypi/flask-socketio@5.3.2</small></th><td>5.3.2</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">flask-sqlalchemy<small>pkg:pypi/flask-sqlalchemy@3.0.2</small></th><td>3.0.2</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">flask<small>pkg:pypi/flask@2.2.2</small></th><td>2.2.2</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">gevent-websocket<small>pkg:pypi/gevent-websocket@0.10.1</small></th><td>0.10.1</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">gevent<small>pkg:pypi/gevent@22.10.2</small></th><td>22.10.2</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">graphene-sqlalchemy<small>pkg:pypi/graphene-sqlalchemy@2.3.0</small></th><td>2.3.0</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">graphene<small>pkg:pypi/graphene@2.1.9</small></th><td>2.1.9</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">graphql-core<small>pkg:pypi/graphql-core@2.3.2</small></th><td>2.3.2</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">graphql-relay<small>pkg:pypi/graphql-relay@2.0.1</small></th><td>2.0.1</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">graphql-server-core<small>pkg:pypi/graphql-server-core@1.2.0</small></th><td>1.2.0</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">graphql-ws<small>pkg:pypi/graphql-ws@0.4.4</small></th><td>0.4.4</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">greenlet<small>pkg:pypi/greenlet@2.0.1</small></th><td>2.0.1</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">h11<small>pkg:pypi/h11@0.14.0</small></th><td>0.14.0</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">idna<small>pkg:pypi/idna@3.4</small></th><td>3.4</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">iniconfig<small>pkg:pypi/iniconfig@1.1.1</small></th><td>1.1.1</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">itsdangerous<small>pkg:pypi/itsdangerous@2.1.2</small></th><td>2.1.2</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">jinja2<small>pkg:pypi/jinja2@3.1.2</small></th><td>3.1.2</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">markupsafe<small>pkg:pypi/markupsafe@2.1.1</small></th><td>2.1.1</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">packaging<small>pkg:pypi/packaging@22.0</small></th><td>22.0</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">pluggy<small>pkg:pypi/pluggy@1.0.0</small></th><td>1.0.0</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">promise<small>pkg:pypi/promise@2.3</small></th><td>2.3</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">pyjwt<small>pkg:pypi/pyjwt@2.0.1</small></th><td>2.0.1</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">pytest<small>pkg:pypi/pytest@7.2.0</small></th><td>7.2.0</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">python-engineio<small>pkg:pypi/python-engineio@4.3.4</small></th><td>4.3.4</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">python-socketio<small>pkg:pypi/python-socketio@5.7.2</small></th><td>5.7.2</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">requests<small>pkg:pypi/requests@2.28.1</small></th><td>2.28.1</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">rx<small>pkg:pypi/rx@1.6.1</small></th><td>1.6.1</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">simple-websocket<small>pkg:pypi/simple-websocket@0.9.0</small></th><td>0.9.0</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">singledispatch<small>pkg:pypi/singledispatch@3.7.0</small></th><td>3.7.0</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">six<small>pkg:pypi/six@1.16.0</small></th><td>1.16.0</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">sqlalchemy<small>pkg:pypi/sqlalchemy@1.4.44</small></th><td>1.4.44</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">tomli<small>pkg:pypi/tomli@2.0.1</small></th><td>2.0.1</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">urllib3<small>pkg:pypi/urllib3@1.26.13</small></th><td>1.26.13</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">werkzeug<small>pkg:pypi/werkzeug@2.2.2</small></th><td>2.2.2</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">wsproto<small>pkg:pypi/wsproto@1.2.0</small></th><td>1.2.0</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">zope-event<small>pkg:pypi/zope-event@4.5.0</small></th><td>4.5.0</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">zope-interface<small>pkg:pypi/zope-interface@5.5.2</small></th><td>5.5.2</td><td>Production</td><td>requirements.txt</td></tr>
+</tbody>
+</table>
+</main>
+</body>
+</html>

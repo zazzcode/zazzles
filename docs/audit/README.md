@@ -14,19 +14,21 @@ Start with a [short walkthrough](guides/results.md#worked-example) to see how to
 the verdict and check what a proposed change would leave open.
 
 Browse the shared [Dependency Audit sample gallery](../samples/dependency-audit/README.md)
-for full HTML reports, saved findings and recommendation evidence.
+for HTML reports, saved findings, recommendations and [CycloneDX inventories](guides/sbom.md).
 
 | Language and tool | Example | What to look for |
 |---|---|---|
-| JavaScript · npm | OWASP Juice Shop | Check the root and Angular frontend separately. Each has its own lockfile. |
-| JavaScript · pnpm | vuln-nextjs | Follow a transitive dependency back to the direct dependency that brings it in. |
-| Python · pip-audit | ThreatByte and Capital | Look for fixes to pinned requirements. Capital also illustrates a Python-only run that excludes a Yarn frontend. |
-| Python · OSV-Scanner | Lockfile fixtures | Compare five lockfile formats and see how Pipenv identifies development dependencies. |
-| PHP · Composer | VulnerableSymfony | Compare production and development packages, including transitive dependencies. |
+| JavaScript · npm | [Juice Shop](https://github.com/juice-shop/juice-shop) | Check the root and Angular frontend separately. Each has its own lockfile. |
+| JavaScript · pnpm | [Vulnerable Next.js](https://github.com/zazzcode/vuln-nextjs) | Follow a transitive dependency back to its parent. |
+| PHP · Composer | [VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony) | Review the PHP prerequisite and blocked package changes. |
+| Python · pip-audit | [ThreatByte](https://github.com/anotherik/ThreatByte) | Compare one candidate with three unknown assessments. |
+| Python · pip-audit | [Capital](https://github.com/Checkmarx/capital) | Check the runtime assumption. This run excludes the Yarn frontend. |
+| PHP · Composer | [DVWA](https://github.com/digininja/DVWA) | Review the runtime prerequisite and remaining decision for the API directory. |
+| Python · pip-audit | [Damn Vulnerable GraphQL Application](https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application) | Review the 46 PyPI pins. The Git dependency and frontend assets are outside this report. |
 
 Use the [paired Audit and Code Scan reports](../samples/dependency-audit/README.md#apps-with-matching-code-scan-reports)
 to compare dependency findings with source findings. ThreatByte and VulnerableSymfony
-use matching revisions. Juice Shop's Audit report uses a later revision than its Code Scan report.
+use matching revisions. Juice Shop and Vulnerable Next.js use different revisions across products.
 
 ## First steps
 
@@ -50,10 +52,13 @@ export TARGET="/path/to/your/project"
 
 Open `audit-results/report.html` in a browser. [Check project coverage](guides/results.md#check-coverage-before-counting)
 and [choose the right count](guides/results.md#choose-the-right-count) for your ecosystem
-before reading the verdict. This command sets no severity
+before reading the verdict. New reports default to **Expandable rows**. Switch to **Report cards** or
+**Split view** to [explore the results](guides/results.md#read-the-first-screen).
+This command sets no severity
 threshold, so **exit 0 can include vulnerabilities**. If the report is missing or
 coverage is incomplete, [troubleshoot the run](guides/troubleshooting.md).
 
+Use [the CycloneDX SBOM](guides/sbom.md) in `sbom.cdx.json` to exchange component versions.
 Keep the full folder for [queries](query.md) and [replay](guides/saved-audits.md).
 Review [sharing guidance](guides/ci.md#sharing-results) before publishing results.
 

@@ -355,6 +355,12 @@ func TestComposerRecommendationInputs(t *testing.T) {
 			t.Fatalf("unexpected %s recommendation: %+v", rec.Scope, rec)
 		}
 	}
+	t.Run("release checks need installed copies", func(t *testing.T) {
+		r := queryRun("release", "fixture/framework", "1.0.2", "--bundle", out)
+		if r.code != 3 || r.stdout != "" || !strings.HasPrefix(r.stderr, `{"error":"copies_not_computed","message":`) {
+			t.Fatalf("exit %d\nstdout: %q\nstderr: %s", r.code, r.stdout, r.stderr)
+		}
+	})
 	t.Run("ambiguous virtual provider", func(t *testing.T) {
 		ambiguousManifest := strings.Replace(manifest, `"fixture/framework":"1.0.0"`, `"fixture/framework":"1.0.0","fixture/virtual":"1.0.0"`, 1)
 		ambiguousLock := strings.Replace(strings.Replace(lock, `"name":"fixture/framework"`, `"provide":{"fixture/virtual":"1.0.0"},"name":"fixture/framework"`, 1),
@@ -373,5 +379,48 @@ func TestComposerRecommendationInputs(t *testing.T) {
 	})
 	if f := findings(t, out); len(f.Projects[0].Libraries) != 2 || f.Projects[0].Counts.High != 2 {
 		t.Fatalf("native counts changed: %+v", f.Projects[0])
+	}
+}
+
+// TestFlatRequirementOSVInterval: a flat requirement with two pip-audit advisories whose fix lists
+// differ finds a target only through the captured OSV interval of the advisory whose listed fix
+// is lower. Without that interval the release stays undecided.
+func TestFlatRequirementOSVInterval(t *testing.T) {
+	fakeTools(t)
+	t.Setenv("XDG_CONFIG_DIRS", t.TempDir())
+	const low, high = "GHSA-2222-3333-4444", "GHSA-5555-6666-7777"
+	run := func(t *testing.T, osv bool) facts.CandidateResult {
+		dir := t.TempDir()
+		target, out, raw := filepath.Join(dir, "target"), filepath.Join(dir, "out"), filepath.Join(dir, "pip.json")
+		put(t, filepath.Join(target, "requirements.txt"), []byte(recommendationChild+"==1.0.0\n"))
+		put(t, raw, []byte(fmt.Sprintf(`{"dependencies":[{"name":%q,"version":"1.0.0","vulns":[{"id":%q,"fix_versions":["1.0.1"]},{"id":%q,"fix_versions":["1.1.0"]}]}],"fixes":[]}`,
+			recommendationChild, low, high)))
+		env := testEnv()
+		env.publicPyPIDefaults = func(string) bool { return true }
+		env.advisoryTransport = adviceTransport(func(req *http.Request) (*http.Response, error) {
+			if !osv || req.URL.Path != "/v1/vulns/"+low {
+				return noAdvisoryLookup(req)
+			}
+			return releaseReply([]byte(fmt.Sprintf(`{"id":%q,"affected":[{"package":{"ecosystem":"PyPI","name":%q},"ranges":[{"type":"ECOSYSTEM","events":[{"introduced":"0"},{"fixed":"1.0.1"}]},{"type":"GIT","repo":"https://example.test/child","events":[{"introduced":"0"},{"fixed":"abc123"}]}]}]}`,
+				low, recommendationChild)))
+		})
+		env.packageTransport = adviceTransport(func(req *http.Request) (*http.Response, error) {
+			if req.URL.Host != "pypi.org" {
+				t.Fatalf("unexpected request: %s", req.URL)
+			}
+			return pypiFixtureResponse(req)
+		})
+		expect(t, 0, env, "ingest", "--target", target, "--sources", "osv", "--remediation-facts", "--pip-all", ".::requirements.txt="+raw, "--out", out)
+		assessments := readRecommendationCompanion(t, out).Candidates[0].Assessments
+		if len(assessments) != 1 || len(assessments[0].Results) == 0 {
+			t.Fatalf("no flat assessment: %+v", assessments)
+		}
+		return assessments[0].Results[0]
+	}
+	if r := run(t, true); r.Status != "candidate-found" || r.Target != "1.1.0" {
+		t.Fatalf("captured interval did not decide the release: %+v", r)
+	}
+	if r := run(t, false); r.Status != "unknown" {
+		t.Fatalf("a release past a listed fix cleared without an interval: %+v", r)
 	}
 }

@@ -102,6 +102,7 @@ Keep the full folder for replay. Start with the file that answers your question.
 
 | File | What it tells you |
 |---|---|
+| [`sbom.cdx.json`](guides/sbom.md) | CycloneDX 1.7 package inventory, input scope and coverage limits. |
 | [`report.html`](guides/results.md) | Standalone decision and drill-down views. Works with scripts off. |
 | [`summary.md`](guides/ci.md#reading-the-job-summary) | Bounded Markdown view for CI. Rows may be omitted. |
 | [`digest.md` and `dependencies.jsonl`](reference/records.md#digest-and-dependency-records) | Ordered actions and records. Check [publication limits](reference/manifest.md#digest-availability) if absent. |
@@ -216,6 +217,12 @@ The audit retains that declaration separately from native extension evidence.
 [Database and image declaration fields](findings-schema.md#database-and-image-declarations)
 
 ## Runtime lifecycle
+
+In **Phase 0**, open **Check runtime** to see each project's saved baseline, source and
+plan target when available. A declared minimum can be near its support deadline while
+production already uses a newer line. Check the measured versions in development, CI and
+production before using the plan. **Verification required** means the evidence cannot
+establish support. Review the declaration separately if the deployed version meets the target.
 
 Every run also reads each recognized project's Node, Python and PHP declarations, without
 executing anything: `engines.node`, `.nvmrc`, `.node-version`, `requires-python`, Python

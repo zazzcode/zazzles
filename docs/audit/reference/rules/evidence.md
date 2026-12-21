@@ -33,7 +33,7 @@ Both `run` and `ingest` require `--out`. Choose a fresh directory. If you need t
 results, preserve the whole folder before using `--replace`.
 
 `--replace` validates the destination and replaces managed outputs. These include
-`raw/`, `findings.json`, `remediation.json`, `evidence.json`, `report.html`,
+`raw/`, `findings.json`, `remediation.json`, `evidence.json`, `sbom.cdx.json`, `report.html`,
 `summary.md`, `digest.md` and `dependencies.jsonl`. Even if both files existed before,
 the new run can [omit the digest and dependency records](../manifest.md#digest-availability).
 

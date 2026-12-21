@@ -17,6 +17,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/run"
 	"github.com/zazzcode/zazzles/audit/internal/schema"
+	"github.com/zazzcode/zazzles/internal/projectsettings"
 )
 
 const externalExit = -2
@@ -157,11 +158,16 @@ func ingestExternal(inputs []suppliedPass, versions map[string]string, options c
 		return usage(stderr, err.Error())
 	}
 	discoverStart := rc.now()
+	view, err := projectsettings.Resolve(target)
+	if err != nil {
+		return operational(stderr, err)
+	}
 	d := run.Detect(target, out)
 	// The single clock read of this assessment: generated_at, the candidate fetch time and the
 	// runtime lifecycle's assessed_at.
 	now := rc.assessmentTime(env)
 	b := newBundle(target, options, d, now, "external")
+	b.reportView = view
 	rc.add("discover", rc.now().Sub(discoverStart))
 	b.Manifest.Limits = append(b.Manifest.Limits, "external audit evidence provenance is supplied by the caller; target revision is checkout metadata")
 	paths, err := matchInputs(b, inputs, out)

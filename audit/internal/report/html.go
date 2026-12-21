@@ -13,17 +13,33 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/evidence"
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/internal/projectsettings"
+	"github.com/zazzcode/zazzles/internal/reportview"
 )
 
 //go:embed report.html
 var htmlSource string
 
 //go:embed report-sort.js
-var script string
+var auditScript string
+
+//go:embed results.html
+var resultsSource string
+
+//go:embed report.css
+var auditStyles string
+
+var script = reportview.Script + "\n" + auditScript
 
 const rulesURL = "https://github.com/zazzcode/zazzles/blob/stage/docs/audit/rules.md"
 
 var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
+	"styles":                     reportview.Styles,
+	"auditStyles":                func() template.CSS { return template.CSS(auditStyles) },
+	"setting":                    setting,
+	"planAnchor":                 func(eco, dir string) string { return shortAnchor("plan-", eco+"\x00"+dir) },
+	"shortLine":                  func(c *installation) string { return shortAnchor("l-", c.Dir+"\x00"+c.Line) },
+	"runtimeStatus":              runtimeStatus,
 	"join":                       strings.Join,
 	"table":                      tableView,
 	"classes":                    func() []string { return digest.ClassOrder },
@@ -78,7 +94,7 @@ var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
 	"shortLocation":              shortLocation,
 	"releaseAgeLines":            releaseAgeLines,
 	"shortList":                  func(edges []string) []string { return shortEdges(edges, nil) },
-}).Funcs(evidenceFuncs).Parse(htmlSource))
+}).Funcs(evidenceFuncs).Parse(htmlSource + resultsSource + reportview.Header))
 
 type overview struct {
 	model.Findings
@@ -223,7 +239,7 @@ func displaySeverityRank(severity string) int {
 func librarySeverity(l model.Library) string {
 	result, rank := "unknown", 0
 	for _, ad := range l.Advisories {
-		severity := model.AdvisoryBand(ad)
+		severity := reportBand(ad)
 		n := displaySeverityRank(severity)
 		if n > rank {
 			result, rank = severity, n
@@ -289,7 +305,11 @@ func WriteHTML(w io.Writer, f model.Findings) error {
 // evidence block, then the section index and the detail below it. e is the evidence written
 // beside the report, nil when none was built, or a stand-in naming why evidence.json was not
 // written.
-func WriteHTMLEvidence(w io.Writer, f model.Findings, sourceURL string, d *Digest, e *evidence.Evidence) error {
+func WriteHTMLEvidence(w io.Writer, f model.Findings, sourceURL string, d *Digest, e *evidence.Evidence, opening ...projectsettings.View) error {
+	view := projectsettings.Rows
+	if len(opening) > 0 && opening[0] != "" {
+		view = opening[0]
+	}
 	unwritten := ""
 	if e != nil && e.Unwritten != "" {
 		unwritten, e = e.Unwritten, nil
@@ -310,6 +330,8 @@ func WriteHTMLEvidence(w io.Writer, f model.Findings, sourceURL string, d *Diges
 	if len(selectedProjects) != 0 {
 		scope = "all"
 	}
+	blocks := advisoryBlocks(f, d)
+	results := newResults(f, d, blocks)
 	return htmlReport.Execute(w, struct {
 		overview
 		UnfixedGroups     []unfixedGroup
@@ -326,7 +348,9 @@ func WriteHTMLEvidence(w io.Writer, f model.Findings, sourceURL string, d *Diges
 		EvidenceUnwritten string
 		RuntimeBlock      [][]segment
 		Runtime           runtimeSection
+		Results           resultsPage
+		View              projectsettings.View
 	}{summarize(f), unfixedGroups(f, scope), rulesURL, base64.StdEncoding.EncodeToString(hash[:]), sourceURL, template.JS(script),
-		s, releaseAgeLines(f.Projects, f.CandidateReport), details, others, advisoryBlocks(f, d), selectedProjects, e, unwritten,
-		runtimeBlock(f), newRuntimeSection(f)})
+		s, releaseAgeLines(f.Projects, f.CandidateReport), details, others, blocks, selectedProjects, e, unwritten,
+		runtimeBlock(f), newRuntimeSection(f), results, view})
 }

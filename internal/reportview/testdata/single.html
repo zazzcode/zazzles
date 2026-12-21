@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Split disclosure regression</title>
+<body data-default-view="split">
+<div class="view"><button data-view="split">Split</button></div>
+<section>
+<div class="layout"><div class="choices"></div>
+<div class="pane-nav"><strong></strong><button>Previous</button><button>Next</button><button>Back</button></div>
+<details><summary>A</summary><details class="linked"><summary>Advisories</summary></details></details>
+<details><summary>B</summary></details>
+</div>
+</section>
+<output>Pending</output>
+<script src="../views.js"></script>
+<script>
+const rows = [...document.querySelectorAll('.layout > details')];
+const list = reportViews()(document.querySelector('section'), rows, r => r.querySelector('summary').textContent, () => {});
+const group = document.querySelector('.linked');
+list.update(rows, rows);
+group.open = false;
+list.update(rows.slice(0,1), rows.slice(0,1));
+if (!group.open) throw Error('single match stayed closed');
+group.open = false;
+list.update(rows.slice(0,1), rows.slice(0,1));
+if (group.open) throw Error('ordinary redraw lost manual disclosure');
+document.querySelector('output').textContent = 'Passed';
+</script>
+</body></html>

@@ -15,13 +15,14 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/report"
 	"github.com/zazzcode/zazzles/audit/internal/run"
+	"github.com/zazzcode/zazzles/audit/internal/sbom"
 )
 
 // evidenceName is the run evidence companion. The manifest does not bind it; validation
 // rebuilds it from the bundle instead.
 const evidenceName = "evidence.json"
 
-var managed = []string{"raw", companionName, digestName, dependenciesName, evidenceName, "report.html", "summary.md", "findings.json"}
+var managed = []string{"raw", companionName, digestName, dependenciesName, evidenceName, sbom.Filename, "report.html", "summary.md", "findings.json"}
 
 // legacyNames are caches older bundles kept inside the output directory. They are accepted,
 // and removed, when such a bundle is replaced or refreshed; new bundles never contain them.
@@ -216,7 +217,7 @@ func publish(out string, names []string, replacing bool, prepare func(string) er
 	}
 	for _, name := range names {
 		err := os.Rename(filepath.Join(next, name), filepath.Join(out, name))
-		if (name == companionName || name == digestName || name == dependenciesName || name == evidenceName || slices.Contains(legacyNames, name)) && errors.Is(err, os.ErrNotExist) {
+		if (name == companionName || name == digestName || name == dependenciesName || name == evidenceName || name == sbom.Filename || slices.Contains(legacyNames, name)) && errors.Is(err, os.ErrNotExist) {
 			continue
 		}
 		if err != nil {

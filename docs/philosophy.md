@@ -14,9 +14,10 @@ practical; do not discard them simply because a human might defer the work.
 ## A finding is a vulnerability, a data exposure or a poor practice
 
 A finding can describe an established vulnerability, an established data exposure or an established
-poor practice. All three merit remediation or refactoring. Demonstrating exploitability is not required to report a proven practice
-violation. A true positive is relative to the named rule: a string-built executable query can be a
-true-positive construction-practice finding even if a guard prevents an injection exploit.
+poor practice. All three merit remediation or refactoring. Demonstrating exploitability is not
+required to report a proven practice violation. A true positive is relative to the named rule: a
+string-built executable query can be a true-positive construction-practice finding even if a guard
+prevents an injection exploit.
 
 Name the actual problem precisely. A query-construction finding must not silently become a confirmed
 SQL-injection exploit. Likewise, an insecure default can need correction without any request-value
@@ -25,7 +26,8 @@ add regression checks appropriate to each change.
 
 A data exposure is established from source: the code would send sensitive content, such as a credential
 in a log, to a place that should not hold it. It does not say that production ran the path or that
-someone read the data ([what the result does not say](scan/analysis/sensitive-data-logging.md#what-the-result-does-not-say)).
+someone read the data
+([what the result does not say](scan/analysis/sensitive-data-logging.md#what-the-result-does-not-say)).
 
 ## Review is a question to resolve
 

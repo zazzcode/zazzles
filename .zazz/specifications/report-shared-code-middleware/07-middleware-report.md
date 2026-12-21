@@ -50,7 +50,7 @@ Application settings · Shared code and middleware · Server / API entries · Br
 
 ```text
 Shared code and middleware
-  Registered function  requireApiToken()  middleware/auth.js:14   0 findings  2 review  0 protected   9 routes
+  Registered function  requireApiToken()  middleware/auth.js:14   0 Vulnerable  0 Exposed  0 Poor practice  2 Review  0 Protected  0 Not applicable   9 routes
     Also used by: in the registration of 9 recorded routes          [All 9]
     Similar routes without it: 3 other routes on `router`           [Show]
     Whether and when it runs is not established.

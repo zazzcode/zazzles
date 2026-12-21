@@ -53,8 +53,8 @@ Logger-binding evidence retains the original callee text, hash and byte span. De
 | Result | When |
 | --- | --- |
 | Confirmed data exposure, by rule | The content of a protocol credential reaches a verified logger with no unresolved transformation. Or request logging registered before the route records the URL, and a query field has credential destination evidence |
-| Confirmed data exposure, by judgment | The answers on data class, content, redaction and exposure are consistent, the logger binding and the request source are present, and the answers do not contradict the scanner's own non-content facts |
-| Poor practice | The facts of the rule hold, but the evidence that the rule needs is incomplete, or a completed answer speaks against the disclosure ([when a result is Exposed](../interpreting-results.md#when-a-result-is-exposed)) |
+| Confirmed data exposure, by judgment | The answers on data class, content, redaction and exposure are consistent, the logger binding and a source are present (the request, a literal with personal data or verified storage), and the answers do not contradict the scanner's own non-content facts |
+| Poor practice | The facts of the rule hold, but the evidence that the rule needs is incomplete, the code around the function was not read, the assessment adds a blocking gap, or a completed answer speaks against the disclosure ([when a result is Exposed](../interpreting-results.md#when-a-result-is-exposed)) |
 | Review | A field name or a whole container is the only hint, a mask or redaction helper has an unknown effect, a transformation is unresolved, the access log is registered only under a condition, or a configured URL has an unknown sensitivity |
 | Protected | Only non-revealing facts of the hinted value are logged, such as its length or whether it is present |
 

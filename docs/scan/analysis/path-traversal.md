@@ -100,10 +100,10 @@ facts before classification:
   boundary); a lexical boundary check says nothing about links created after the check, and the report says
   so. Races and filesystem state are never inferred.
 - An unsafe witness needs only its own source-to-operand path; unresolved siblings remain visible and
-  never become protection. An all-unknown or all-not-applicable answer is not green.
+  never become protection. An all-unknown or all-not-applicable answer is not Protected.
 
 Status follows the shared vocabulary: `confirmed_vulnerability` (finding), `poor_practice` (finding),
-`protected_for_claim` (protection) or `needs_evidence` (Review). Only a final protected record is green.
+`protected_for_claim` (protection) or `needs_evidence` (Review). Only a final protected record is Protected.
 
 **Poor practice.** When every request-derived flow is guarded only by a recognized weak control (a prefix
 comparison without a separator boundary, a normalized positive root substring test, a `..` text test or a

@@ -9,7 +9,7 @@ row was checked with the scanner on a small application, a published library or 
 A scan result for a write to `Object.prototype` (CWE-1321) is one of three things:
 
 - **Recorded and decidable.** The scanner establishes the write, the key operand and the guard.
-  A judged scan can Confirm it or mark it Protected.
+  A judged scan can report it as a Confirmed vulnerability or as Protected.
 - **Recorded, left in Review.** The scanner sees the write and cannot settle one fact about it.
   The record names the reason.
 - **Not recorded.** The scanner has no record. That is not a statement that the code is safe.

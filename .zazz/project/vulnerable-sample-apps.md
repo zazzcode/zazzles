@@ -128,24 +128,24 @@ Next project).
 | SQL injection (`SQL-001` to `003`) | `pages/api/sql/unsafe/{login,products,notes}.js` (PGlite `query` ×2, multi-statement `exec`) | Confirmed vulnerability, all three |
 | SQL safe controls (parameterized, zod) | `pages/api/sql/{safe,zod}/*.js` | Protected 5 of 6; `zod/notes` Review |
 | Command injection (`OS-001`) | `pages/api/vulnerable-exec.js` `exec(command)` | Confirmed vulnerability |
-| Command safe control | `pages/api/secure/command.js` `execFile('/bin/echo', [text])` | Review (not red) |
+| Command safe control | `pages/api/secure/command.js` `execFile('/bin/echo', [text])` | Review (not a Confirmed vulnerability) |
 | Path traversal (`FS-001`) | `pages/api/vulnerable-file-read.js` `readFileSync(filePath)` | Confirmed vulnerability |
 | Path safe control | `pages/api/secure/file-read.js` exact allow-list | Protected |
 | SSRF (`SSRF-001`) | `pages/vulnerable/ssrf.js` `getServerSideProps` `fetch(query.fetch)` behind a scheme-only regex | Confirmed vulnerability (`url_scheme_only_test`) |
-| SSRF safe control | `pages/secure/ssrf.js` same-origin and `/api/` prefix check | Review (not red) |
+| SSRF safe control | `pages/secure/ssrf.js` same-origin and `/api/` prefix check | Review (not a Confirmed vulnerability) |
 | Reflected XSS (`XSS-001`) | `pages/xss/unsafe/reflected.js` `getServerSideProps` → `dangerouslySetInnerHTML` | Confirmed vulnerability |
 | Stored XSS (`XSS-002`) | `pages/xss/unsafe/stored.js` client fetch of the notes API, linked to all three note writers | Construction-practice finding in the current report |
 | Script-context XSS (`XSS-003`) | `pages/xss/unsafe/script-context.js` `JSON.stringify` in `<script>` | Confirmed vulnerability |
 | Stored guestbook XSS (`XSS-004`) | `pages/xss/unsafe/comments.js`, rows from a PGlite `SELECT` written by `POST /api/xss/comments` | Confirmed vulnerability |
 | XSS safe controls | React text (`safe/reflected`, `safe/stored`) | No record |
-| XSS library controls | DOMPurify (`sanitized/reflected`, `sanitized/comments`), `\u003c`-escaped JSON (`safe/script-context`) | Review (classified sanitized offline; not red) |
+| XSS library controls | DOMPurify (`sanitized/reflected`, `sanitized/comments`), `\u003c`-escaped JSON (`safe/script-context`) | Review (classified sanitized offline; not a Confirmed vulnerability) |
 | `JS-001`, `JS-002` (CWE-95 eval), `REDIR-001` (CWE-601) | lab | Confirmed vulnerability in the 2026-11-19 paid run |
 | `SCA-001` | lab | Not covered (no analyzer family) |
 | `DEMO-001`, `DEMO-002` (no finding expected) | `pages/vulnerable/{header-injection,dynamic-import}.js` | No record |
 
 Judged with OpenAI `gpt-6-luna` (23 records, run `run-1392915960`, replayed 23/23 exactly at
 `022a863`). Every supported required positive (10 of 10) is a Confirmed vulnerability and none of the 14 supported
-safe controls is red.
+safe controls is one.
 
 ### OWASP Juice Shop
 

@@ -67,14 +67,14 @@ reported no advisories. For eligible, authorized captures include
 permitted. Use only authorized registries and advisory sources. The
 offline walkthrough can return a partial plan without registry data.
 
-Use `inspect --require-recommendations REQUEST` for the combined npm, pnpm
-and Yarn inventory. For Python and Composer run
-`coverage --require-recommendations REPO REVISION BUNDLE` on each scope.
-Exit 2 returns diagnostic JSON with a planning hold. Preserve this evidence
-and follow each project's recovery step within the grant. While the Yarn hold
-stands, a request with a Yarn project always exits 2; when the only rows that
-are not ready are Yarn rows with `yarn_commands_unverified`, that is the
-expected state, and the other projects are planned from their own rows. An offline hold can
+Use `inspect --require-recommendations REQUEST REPO` for the combined npm,
+pnpm and Yarn inventory. The repository lets intake read a Yarn project's
+committed settings; without it every Yarn project is held. For Python and
+Composer run `coverage --require-recommendations REPO REVISION BUNDLE` on each
+scope. Exit 2 returns diagnostic JSON with a planning hold. Preserve this
+evidence and follow each project's recovery step within the grant. A held Yarn
+project also exits 2; when the only rows that are not ready are held Yarn
+rows, the other projects are planned from their own rows. An offline hold can
 leave affected work unresolved while independent supervised work continues.
 Exit 1 reports a command error. Correct it and rerun before using the output.
 Exit 0 means the assessment is available, or partial only because the
@@ -91,21 +91,42 @@ works offline, leaves the original unchanged and needs a re-pin of `NEW`.
 Recapture on the pinned revision when inputs are absent. Never infer
 clearance from missing recommendations.
 
-A Yarn project is bound and held. The intake reads its `yarn.lock` and
-checks its inputs, so the other projects of the repository can proceed, but
-its recommendation evidence is `unsupported` with recovery
-`review_capability` and the first reason `yarn_commands_unverified`. It
-carries no recommendation and no plan, and a change to `yarn.lock` needs a
-reviewed design. No Yarn command has been verified yet; the hold lifts when a
-later Dependency Audit specification verifies them. Until then, record the
-project as a capability hold and use Audit's prose next steps in `digest.md`
-by hand.
+### Yarn projects
 
-The hold does not remove a Yarn project's affected copies from the signed
-objective. Each needs a path grant at `init`, the other projects' targets can
-still be verified, and `finish` is refused while a Yarn association remains.
-A run with an affected Yarn project therefore cannot reach `finish` or an
-`observed_zero` outcome until the hold lifts; its outcome lists the open Yarn
+The intake admits a Yarn project when its committed `yarn.lock` and
+`packageManager` pin show Yarn 1 or Yarn 4, the lines whose commands Audit
+confirmed by running real Yarn; any `yarnPath` (or Yarn 1 `yarn-path`) names
+a release of that same major; and the project has no `.pnp.cjs`, no file
+under `.yarn/cache/` and no `yarn-offline-mirror`. Its recommendations are
+then read as an npm project's, a plan may change `yarn.lock` and
+`package.json`, and the agent applies the work with
+[the Yarn steps](../../agent/assets/remediate/references/dependencies.md#apply-and-verify-yarn-work):
+it checks `yarn --version` against the `Commands: Yarn <n>` line of
+`digest.md`, runs the printed commands with scripts off, commits only
+`package.json` and `yarn.lock`, and verifies as for npm. A Yarn 1 refresh,
+which has no command, deletes the package's lockfile entries and runs
+`yarn install --ignore-scripts --non-interactive`, the procedure Audit's
+harness confirmed.
+
+Audit saves one OSV-Scanner pass for a Yarn project, with scope `all`, and
+assigns each copy's scope from the manifests and the lockfile graph
+([Yarn scope](../audit/reference/rules/ecosystems.md#yarn-scope)). Intake
+and the signed comparison accept that one pass for both scopes; npm and pnpm
+still need both passes.
+
+Any other Yarn project is bound and held: its recommendation evidence is
+`unsupported` with recovery `review_capability`, the first reason
+`yarn_commands_unverified` and a second reason, `yarn_line_unconfirmed` (the
+Yarn that runs is not known or not confirmed) or `yarn_zero_installs`
+(committed archives or Plug'n'Play code). It carries no recommendation and no
+plan; record it as a capability hold and use Audit's prose next steps in
+`digest.md` by hand. Changes to Yarn's settings files, Plug'n'Play files or
+the `.yarn` folder need a reviewed design.
+
+Held or admitted, a Yarn project's affected copies stay in the signed
+objective. Each needs a path grant at `init`, and `finish` is refused while a
+Yarn association remains, so a run with a held, affected Yarn project cannot
+reach `finish` or an `observed_zero` outcome; its outcome lists the open Yarn
 associations.
 
 ## Capture and inspect the baseline
@@ -135,7 +156,7 @@ as scripts with the paths above in scope.
   --offline --no-input --no-cache --remediation-facts --comparison-context "$base_context"
 "$tool" inventory "$repo" "$base" "$work/before" > "$work/baseline.json"
 baseline_status=0
-"$tool" inspect --require-recommendations "$work/baseline.json" \
+"$tool" inspect --require-recommendations "$work/baseline.json" "$repo" \
   > "$work/intake.json" || baseline_status=$?
 case "$baseline_status" in
   0) printf 'Baseline recommendations available\n' ;;
@@ -172,7 +193,7 @@ the candidate before using its evidence.
   --offline --no-input --no-cache --remediation-facts --comparison-context "$trial_context"
 "$tool" inventory "$repo" "$trial" "$work/after" > "$work/candidate.json"
 candidate_status=0
-"$tool" inspect --require-recommendations "$work/candidate.json" \
+"$tool" inspect --require-recommendations "$work/candidate.json" "$repo" \
   > "$work/candidate-intake.json" || candidate_status=$?
 case "$candidate_status" in
   0) printf 'Candidate recommendations available\n' ;;

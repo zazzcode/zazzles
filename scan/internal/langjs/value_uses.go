@@ -33,7 +33,7 @@ import (
 // application (parse.ValueScope), also in a scan of one entry: a use in a file that the
 // entry does not reach is a use, and a consumer that closes a record on the uses must
 // have seen all of them. A file of tests in which the report has no entry, and a file
-// that no reader of the scan reads (outOfScope), are listed with their own reasons and
+// that the project itself excludes (outOfScope), are listed with their own reasons and
 // are not read. The search of functionRoots is used again for the files that it walked.
 func RunWithValueUses(inv parse.Inventory, entry string, checks []analysis.Check, options parse.Options) (*analysis.AnalysisReport, parse.ValueUses, error) {
 	set, selected, err := openJavaScriptSet(inv)
@@ -53,9 +53,8 @@ func RunWithValueUses(inv parse.Inventory, entry string, checks []analysis.Check
 	scope := parse.ScopeOfReport(r, entry)
 	var files []*sourceModule
 	for _, file := range selected {
-		if set.outOfScope(file, entry) {
-			v.uses.Unread(file, parse.UnreadOutOfScope)
-			continue
+		if set.outOfScope(file, entry, &v.uses) {
+			continue // listed as out of scope
 		}
 		if !v.uses.InScope(scope, file, testPath(file)) {
 			continue // listed as a test without an entry
@@ -94,16 +93,22 @@ func RunWithValueUses(inv parse.Inventory, entry string, checks []analysis.Check
 	return r, v.uses, nil
 }
 
-// outOfScope reports a file that no reader of the scan reads: the configuration of its
+// outOfScope reports a file that the collection does not read: the configuration of its
 // own project excludes it (scopeExcluded, the scan's one decision about its scope), and
 // it is not the file that --entry names, which the report always reads. Such a file is no
 // part of the collection, in a whole scan and in a scan of one entry alike: it is not
 // walked, and no name resolves into it. The report of an entry scan does not apply the
-// exclusion of the project, so the collection applies it here, after the report is built.
-// The path of a file decides nothing here: a file of tests is read or not by the rule of
-// parse.ValueScope.
-func (s *moduleSet) outOfScope(file, entry string) bool {
-	if file == entry || !s.scopeExcluded(file) {
+// exclusion of the project, so the collection applies it here, after the report is built,
+// and it keeps every excluded file, the one that --entry names too: for an entry in such
+// a file, the excluded files beside it are files that the report read and the collection
+// did not (parse.ValueUses.FilesHidingUsesOf). The path of a file decides nothing here: a
+// file of tests is read or not by the rule of parse.ValueScope.
+func (s *moduleSet) outOfScope(file, entry string, uses *parse.ValueUses) bool {
+	if !s.scopeExcluded(file) {
+		return false
+	}
+	uses.OutOfScope(file, file == entry)
+	if file == entry {
 		return false
 	}
 	delete(s.allowed, file)

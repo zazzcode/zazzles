@@ -495,13 +495,66 @@ func TestValueUsesFollowReport(t *testing.T) {
 		if !slices.Equal(uses.FilesUnread, []string{tc.unread}) || uses.UnreadWhy[tc.unread] != tc.why {
 			t.Errorf("entry %q: files unread %v %v, want %s as %s", tc.entry, uses.FilesUnread, uses.UnreadWhy, tc.unread, tc.why)
 		}
-		// The file out of scope hides nothing from anyone. The test without an entry hides
-		// nothing from the application, and the entry of this scan is no file of tests.
-		if got := uses.FilesHidingUsesOf(tc.file); len(got) != 0 && tc.why == parse.UnreadOutOfScope {
+		// The unread file is of another kind than the file of the entry (an excluded file
+		// beside an entry in a test, a test beside an entry in an excluded file), so it
+		// hides nothing from that entry, and nothing from the application.
+		if got := uses.FilesHidingUsesOf(tc.file); len(got) != 0 {
 			t.Errorf("entry %q: files hiding uses of %s %v, want none", tc.entry, tc.file, got)
 		}
 		if got := uses.FilesHidingUsesOf("app/api/a/route.ts"); len(got) != 0 {
 			t.Errorf("entry %q: files hiding uses of the application %v, want none", tc.entry, got)
+		}
+	}
+}
+
+// TestValueUsesEntryInExcludedFile checks the rule for a scan of one entry that lies in a
+// folder that the project excludes. The report reads the entry and the handler's file
+// beside it; the collection reads the entry alone, so the line in the handler's file that
+// hands the handler on is not collected. For that entry and for a definition in that
+// file, the excluded file is one that hides a use, as a test without an entry is for an
+// entry in a file of tests. For the application it is not, and in a whole scan no record
+// lies in such a file. The second row has the excluded folder be the folder of the tests.
+func TestValueUsesEntryInExcludedFile(t *testing.T) {
+	for _, dir := range []string{"legacy", "tests"} {
+		root := nextRepo(t, map[string]string{
+			"tsconfig.json":      `{"exclude": ["node_modules", "` + dir + `"]}`,
+			"app/api/a/route.ts": "export async function GET() { return new Response('x'); }\n",
+			"lib/wrap.ts":        "export function wrap(f) { return f; }\n",
+			dir + "/server.ts":   "import express from 'express';\nimport { show } from './handlers';\nconst router = express.Router();\nrouter.get('/y', show);\n",
+			dir + "/handlers.ts": "import { wrap } from '../lib/wrap';\nexport function show(req, res) {}\nexport const other = wrap(show);\n",
+		})
+		inv, err := testInventory(root)
+		if err != nil {
+			t.Fatal(err)
+		}
+		server, handlers := dir+"/server.ts", dir+"/handlers.ts"
+		report, uses, err := RunWithValueUses(inv, server, nil, parse.Options{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !slices.ContainsFunc(report.Entries, func(e analysis.EntryPoint) bool { return e.Location.Span.File == server }) {
+			t.Fatalf("%s: the report has no entry in %s", dir, server)
+		}
+		if slices.ContainsFunc(uses.Uses, func(u parse.ValueUse) bool { return u.Line.File == handlers }) {
+			t.Errorf("%s: uses %v, want no line of the excluded %s", dir, renderValueUses(uses), handlers)
+		}
+		if !slices.Equal(uses.FilesUnread, []string{handlers}) || uses.UnreadWhy[handlers] != parse.UnreadOutOfScope {
+			t.Fatalf("%s: files unread %v %v, want %s as %s", dir, uses.FilesUnread, uses.UnreadWhy, handlers, parse.UnreadOutOfScope)
+		}
+		for _, file := range []string{server, handlers} {
+			if got := uses.FilesHidingUsesOf(file); !slices.Equal(got, []string{handlers}) {
+				t.Errorf("%s: files hiding uses of %s %v, want [%s]", dir, file, got, handlers)
+			}
+		}
+		if got := uses.FilesHidingUsesOf("app/api/a/route.ts", "lib/wrap.ts"); len(got) != 0 {
+			t.Errorf("%s: files hiding uses of the application %v, want none", dir, got)
+		}
+		_, whole, err := RunWithValueUses(inv, "", nil, parse.Options{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := whole.FilesHidingUsesOf("app/api/a/route.ts", "lib/wrap.ts"); len(got) != 0 || whole.UnreadWhy[server] != parse.UnreadOutOfScope || whole.UnreadWhy[handlers] != parse.UnreadOutOfScope {
+			t.Errorf("%s, whole scan: files hiding uses of the application %v, reasons %v, want none and both files out of scope", dir, got, whole.UnreadWhy)
 		}
 	}
 }

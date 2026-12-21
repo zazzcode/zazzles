@@ -47,16 +47,17 @@ func TestValueUsesShape(t *testing.T) {
 }
 
 // TestValueUsesFilesHidingUsesOf checks the one rule about the unread files: a file that
-// was not read by failure hides a use of anything, a file out of scope hides none, and a
-// test without an entry hides no use of the application and hides one of an entry or a
-// definition in a file of tests, read or not.
+// was not read by failure hides a use of anything, and a file that is left unread by
+// design (out of scope, a test without an entry) hides no use of the application and
+// hides one of an entry or a definition in a file of its own kind, read or not.
 func TestValueUsesFilesHidingUsesOf(t *testing.T) {
 	entry := func(file string) analysis.EntryPoint {
 		return analysis.EntryPoint{Location: analysis.Evidence{Span: analysis.Span{File: file}}}
 	}
 	scope := ScopeOfReport(&analysis.AnalysisReport{Entries: []analysis.EntryPoint{entry("app.py"), entry("tests/app.py")}}, "")
 	var v ValueUses
-	v.Unread("docs/a_test.py", UnreadOutOfScope)
+	v.OutOfScope("docs/a_test.py", false)
+	v.OutOfScope("docs/main.py", true) // the file that --entry names
 	for file, want := range map[string]bool{"app.py": true, "tests/app.py": true, "tests/b_test.py": false, "tests/views.py": false} {
 		if got := v.InScope(scope, file, strings.HasPrefix(file, "tests/")); got != want {
 			t.Errorf("%s: in scope %v, want %v", file, got, want)
@@ -76,7 +77,9 @@ func TestValueUsesFilesHidingUsesOf(t *testing.T) {
 		{"the application", nil, failed},
 		{"an entry and a definition outside the tests", []string{"app.py", "lib.py"}, failed},
 		{"a file that the collection does not know", []string{"gone.py"}, failed},
-		{"a file out of scope", []string{"docs/a_test.py"}, failed},
+		{"a definition in a file out of scope", []string{"docs/a_test.py"}, []string{"bad.py", "big.py", "docs/a_test.py", "odd.py"}},
+		{"an entry in a file out of scope that is read", []string{"docs/main.py"}, []string{"bad.py", "big.py", "docs/a_test.py", "odd.py"}},
+		{"a record in a test and out of scope", []string{"tests/app.py", "docs/main.py"}, []string{"bad.py", "big.py", "docs/a_test.py", "odd.py", "tests/b_test.py", "tests/views.py"}},
 		{"an entry in a test that is read", []string{"tests/app.py"}, inTest},
 		{"a definition in a test that is not read", []string{"tests/views.py"}, inTest},
 		{"an entry of the application with a definition in a test", []string{"app.py", "tests/views.py"}, inTest},
@@ -89,7 +92,7 @@ func TestValueUsesFilesHidingUsesOf(t *testing.T) {
 		t.Errorf("unread %v %v, want the files left out by design listed with their reasons", v.FilesUnread, v.UnreadWhy)
 	}
 	var none ValueUses
-	none.Unread("docs/a_test.py", UnreadOutOfScope)
+	none.OutOfScope("docs/a_test.py", false)
 	none.InScope(scope, "tests/b_test.py", true)
 	if got := none.FilesHidingUsesOf("app.py"); len(got) != 0 {
 		t.Errorf("files hiding uses of the application %v, want none", got)

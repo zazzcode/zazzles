@@ -77,10 +77,11 @@ const (
 	UnreadFailed = "collection_failed"
 	// UnreadLoad: the file could not be opened, or is over the size limit.
 	UnreadLoad = "not_loaded"
-	// UnreadOutOfScope: no reader of the scan reads the file, because the project's own
+	// UnreadOutOfScope: the collection does not read the file, because the project's own
 	// configuration leaves it out and --entry does not name it. Such a file is no part of
 	// the project that the scan reports on, so it is no part of the collection either, in
-	// a whole scan and in a scan of one entry alike.
+	// a whole scan and in a scan of one entry alike. It says a lot about an entry that
+	// --entry names in such a file: the rest of that code lies beside it.
 	UnreadOutOfScope = "out_of_scope"
 	// UnreadTestWithoutEntry: a file of tests in which the report of this scan has no entry
 	// (ValueScope). What a test hands over or calls says nothing about the application,
@@ -171,8 +172,11 @@ type ValueUses struct {
 	FilesUnread []string
 	UnreadWhy   map[string]string
 	seen        map[valueKey]int
-	// tests are the files that the reader took as files of tests (InScope), read or not.
-	tests map[string]bool
+	// kinds are the files that are left unread by design unless the report has an entry
+	// in them, read or not, under the reason that such a file gets when it is not read:
+	// the files that the reader took as files of tests (InScope), and the files that the
+	// project's own configuration leaves out (OutOfScope).
+	kinds map[string]map[string]bool
 }
 
 type valueKey struct {
@@ -223,16 +227,33 @@ func (v *ValueUses) Unread(file, why string) {
 // decision (ValueScope.Reads).
 func (v *ValueUses) InScope(s ValueScope, file string, test bool) bool {
 	if test {
-		if v.tests == nil {
-			v.tests = map[string]bool{}
-		}
-		v.tests[file] = true
+		v.ofKind(file, UnreadTestWithoutEntry)
 	}
 	if s.Reads(file, test) {
 		return true
 	}
 	v.Unread(file, UnreadTestWithoutEntry)
 	return false
+}
+
+// OutOfScope keeps a file that the project's own configuration leaves out, and lists it
+// with UnreadOutOfScope unless read: the file that --entry names is read by the report
+// and by the collection, and is still a file of that kind for FilesHidingUsesOf.
+func (v *ValueUses) OutOfScope(file string, read bool) {
+	v.ofKind(file, UnreadOutOfScope)
+	if !read {
+		v.Unread(file, UnreadOutOfScope)
+	}
+}
+
+func (v *ValueUses) ofKind(file, why string) {
+	if v.kinds == nil {
+		v.kinds = map[string]map[string]bool{}
+	}
+	if v.kinds[why] == nil {
+		v.kinds[why] = map[string]bool{}
+	}
+	v.kinds[why][file] = true
 }
 
 // FilesHidingUsesOf returns the unread files in which a use may be hidden for one record.
@@ -242,26 +263,25 @@ func (v *ValueUses) InScope(s ValueScope, file string, test bool) bool {
 //
 //   - A file that was not read although it is a part of what the collection reads
 //     (UnreadSyntax, UnreadLoad, UnreadFailed) hides a use of anything.
-//   - A file out of the scan's scope (UnreadOutOfScope) hides none.
-//   - A test without an entry (UnreadTestWithoutEntry) hides no use of an entry or a
-//     definition outside the files of tests, and it hides one of an entry or a definition
-//     in a file of tests: only the tests with an entry are read, so the handler's own
-//     file, or the file that mounts or registers, can be among the unread ones.
+//   - A file that is left unread by design (UnreadTestWithoutEntry, UnreadOutOfScope)
+//     hides no use of an entry or a definition outside the files of its kind, and it
+//     hides one of an entry or a definition in a file of its kind: only the files of
+//     that kind with an entry are read, so the handler's own file, or the file that
+//     mounts or registers, can be among the unread ones. The kinds are the files of
+//     tests, and the files that the project's own configuration leaves out; a record of
+//     a whole scan lies in none of the second kind.
 //
 // Without a file the answer is the one for the application.
 func (v *ValueUses) FilesHidingUsesOf(files ...string) []string {
-	test := slices.ContainsFunc(files, func(file string) bool { return v.tests[file] })
 	var out []string
 	for _, file := range v.FilesUnread {
-		switch v.UnreadWhy[file] {
-		case UnreadOutOfScope:
-		case UnreadTestWithoutEntry:
-			if test {
-				out = append(out, file)
+		why := v.UnreadWhy[file]
+		if why == UnreadOutOfScope || why == UnreadTestWithoutEntry {
+			if kind := v.kinds[why]; !slices.ContainsFunc(files, func(f string) bool { return kind[f] }) {
+				continue
 			}
-		default:
-			out = append(out, file)
 		}
+		out = append(out, file)
 	}
 	return out
 }

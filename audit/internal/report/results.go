@@ -34,7 +34,7 @@ type projectResult struct {
 	Index                                                int
 	Label, Dir, Ecosystem, Manifest, First, Prerequisite string
 	Affected, Covered, Left                              int
-	Planned                                              bool
+	Planned, YarnScope                                   bool
 }
 
 type deprecation struct{ Project, Controller, Version, Scope, Anchor string }
@@ -99,7 +99,7 @@ func newResults(f model.Findings, d *Digest, blocks []advisoryBlock) resultsPage
 	}
 	for i, proj := range f.Projects {
 		k := projectKey{proj.Dir, proj.Ecosystem}
-		pr := &projectResult{Index: i, Label: projectLabel(proj.Dir), Dir: k.dir, Ecosystem: k.eco}
+		pr := &projectResult{Index: i, Label: projectLabel(proj.Dir), Dir: k.dir, Ecosystem: k.eco, YarnScope: yarnScope(proj)}
 		x.projects[k] = pr
 		p.Projects = append(p.Projects, pr)
 		for _, l := range proj.Libraries {

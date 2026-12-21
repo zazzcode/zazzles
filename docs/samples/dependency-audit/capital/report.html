@@ -43,7 +43,7 @@
 <div class="action-filter" data-filters><label>Scope <select data-filter="scope"><option value="">all</option><option>prod</option><option>dev</option><option>unknown</option></select></label>
 <label>Action <select data-filter="class"><option value="">all</option><option>runtime-prerequisite</option><option>remove-unused</option><option>refresh-in-range</option><option>bump</option><option>major</option><option>parent-led</option><option>override</option><option>replace</option><option>none</option></select></label>
 <label>Text <input type="search" data-filter="text"></label></div>
-<h3>Actions in order: <code>frontend</code> (yarn, <code>frontend/package.json</code>)</h3>
+<h3>Actions in order: <code>frontend</code> (yarn, <code>frontend/package.json</code>)</h3><p><span class="flag">Note</span> Yarn’s lockfile does not mark development packages. Audit works out production and development from each <code>package.json</code> and the lockfile, and counts a package no declared dependency reaches as production.</p>
 <div class="scroll"><table class="actions-table" data-actions><thead><tr><th>#</th><th>ID</th><th>Subject</th><th>Declared</th><th>Installed</th><th>Scope</th><th>Used</th><th>Affected C/H/M/L/U</th><th>Action</th><th>Target</th><th>Alone</th><th>Clears</th><th>Leaves</th><th>Open</th><th>Runtime</th><th>Flags</th></tr></thead>
 <tbody class="action" data-id="rt:frontend:node" data-scope="prod" data-class="runtime-prerequisite">
 <tr class="action-row"><td>1</td><td>rt:frontend:node</td><td><a href="#d-c4cbf3b76e">node</a></td><td>-</td><td>-</td><td>prod</td><td>n/a</td><td>0/0/0/0/0</td><td>runtime-prerequisite</td><td>26.x</td><td>0</td><td>0</td><td>0</td><td>95</td><td>-</td><td></td></tr>
@@ -465,7 +465,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 <section id="actions" class="scope">
 <h2>Proposed remediation plan</h2>
-<p class="project-effect"><strong>Frontend</strong> · <code>frontend/package.json</code> · 95 affected · 91 projected clears · 4 remaining <a href="#act-1-2">First change</a> <a href="#act-1-1">Prerequisite</a></p>
+<p class="project-effect"><strong>Frontend</strong> · <code>frontend/package.json</code> · 95 affected · 91 projected clears · 4 remaining <a href="#act-1-2">First change</a> <a href="#act-1-1">Prerequisite</a><br><span class="flag">Note</span> Yarn’s lockfile does not mark development packages. Audit works out production and development from each <code>package.json</code> and the lockfile, and counts a package no declared dependency reaches as production.</p>
 <p class="project-effect"><strong>Root</strong> · <code>requirements.txt</code> · 2 package recommendations · 1 decision <a href="#proposal-0-1">First change</a></p>
 <p>Package recommendations are individual candidates. Verify direct dependencies and compatibility together before applying changes.</p>
 <details class="phase-zero"><summary><strong>Phase <b>0</b> — Runtime prerequisites</strong>
@@ -1204,6 +1204,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <h3>react-redux-realworld-example-app <small>frontend · yarn</small></h3>
 <p>Members: . · Status: audited</p>
 <p>Scope rule: manifest roots and lockfile graph</p>
+<p><span class="flag">Note</span> Yarn’s lockfile does not mark development packages. Audit works out production and development from each <code>package.json</code> and the lockfile, and counts a package no declared dependency reaches as production.</p>
 
 
 <nav class="dependency-nav" aria-label="Dependency sections"><a href="#dependencies-1-prod">Production dependencies</a><a href="#dependencies-1-dev">Development and test dependencies</a></nav>

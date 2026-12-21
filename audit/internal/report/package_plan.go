@@ -17,6 +17,7 @@ type packagePlan struct {
 
 type packageProject struct {
 	Label, Source, Summary, First string
+	YarnScope                     bool
 }
 
 type proposal struct {
@@ -47,7 +48,7 @@ func (p *resultsPage) packageRecommendations(f model.Findings, x resultIndex) {
 			}
 		}
 		start, pending := len(out.Actions), len(out.Reviews)
-		summary := packageProject{Label: pr.Label, Source: key.eco}
+		summary := packageProject{Label: pr.Label, Source: key.eco, YarnScope: pr.YarnScope}
 		if project.Lockfile != nil {
 			summary.Source = project.Lockfile.Path
 		}

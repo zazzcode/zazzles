@@ -53,11 +53,13 @@ type condition struct {
 type memberTable struct {
 	Dir, Ecosystem string
 	Rows           []memberRow
+	YarnScope      bool
 }
 
 type selectedTable struct {
 	Dir, Ecosystem string
 	Copies         []digest.SelectedCopy
+	YarnScope      bool
 }
 
 type memberRow struct {
@@ -66,9 +68,10 @@ type memberRow struct {
 }
 
 type actionProject struct {
-	Heading template.HTML
-	Rows    capped[tableRow]
-	Hidden  int
+	Heading   template.HTML
+	Rows      capped[tableRow]
+	Hidden    int
+	YarnScope bool
 }
 
 // tableRow is one row of an action table: the digest's sixteen cells and the row's detail.
@@ -117,14 +120,16 @@ func newScreen(f model.Findings, d *Digest) screen {
 	s := screen{Present: true, Order: inline(strings.TrimSpace(sections.Order)), Mismatch: d.Mismatch}
 	verdictLines(&s, sections.Verdict)
 	s.Conditions = conditions(f, d.Header, sections)
+	scoped := yarnScoped(f)
 	for _, project := range d.Header.Projects {
+		yarnScope := scoped[projectKey{project.Dir, project.Ecosystem}]
 		if len(project.SelectedCopies) > 0 {
-			s.Selected = append(s.Selected, selectedTable{project.Dir, project.Ecosystem, project.SelectedCopies})
+			s.Selected = append(s.Selected, selectedTable{project.Dir, project.Ecosystem, project.SelectedCopies, yarnScope})
 		}
 		if len(project.Members) == 0 {
 			continue
 		}
-		table := memberTable{Dir: project.Dir, Ecosystem: project.Ecosystem}
+		table := memberTable{Dir: project.Dir, Ecosystem: project.Ecosystem, YarnScope: yarnScope}
 		for _, member := range project.Members {
 			table.Rows = append(table.Rows, memberRow{member.Dir, digest.MemberBandCell(member.Prod),
 				digest.MemberBandCell(member.Dev), member.Exclusive})
@@ -148,7 +153,7 @@ func newScreen(f model.Findings, d *Digest) screen {
 	// cells are shown, never parsed back to find a record.
 	for _, p := range sections.Projects {
 		heading, _, _ := strings.Cut(p.Table, "\n")
-		project := actionProject{Heading: inline(strings.TrimPrefix(heading, "## "))}
+		project := actionProject{Heading: inline(strings.TrimPrefix(heading, "## ")), YarnScope: scoped[projectKey{p.Dir, p.Ecosystem}]}
 		var rows []tableRow
 		for _, sr := range p.Rows {
 			key := p.Dir + "\x00" + sr.ID

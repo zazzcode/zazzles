@@ -3,7 +3,7 @@
 Recorded runs of real Yarn for
 [Dependency Audit 22 (Yarn fix commands)](../../../.zazz/specifications/audit/22-yarn-commands.md),
 D-3 and D-4. `TestYarnHarness` in `audit/internal/digest/yarn_harness_test.go` writes this
-folder; `TestYarnConfirmations` checks it on every test run with no Yarn and no network.
+folder (the case table is in `yarn_cases_test.go`); `TestYarnConfirmations` checks it on every test run with no Yarn and no network.
 
 | Path | Holds |
 | --- | --- |
@@ -21,9 +21,11 @@ The harness serves invented packages from a local `httptest` registry in two pha
 phase-one releases, from which each fixture's before lockfile is written, then the newer ones,
 after which each case runs. Every Yarn, Corepack and npm process gets a temporary home, the stub
 as its only registry and as its proxy, and scripts off; Yarn 1 and Yarn 4 run through Corepack
-from a private copy of the user's Corepack cache with Corepack's network off. On macOS each
-process also runs under `sandbox-exec`, which denies network connections other than to the
-loopback address and file writes outside the harness's temporary folder. Each line runs a canary
+from a private copy of the user's Corepack cache with Corepack's network off. The records are
+measured on macOS only, with every process under `sandbox-exec`, which denies network connections
+other than to the stub's port on the loopback address and file writes outside the harness's
+temporary folder; the harness fails, running nothing, on macOS without `sandbox-exec` and on any
+other system. Each line runs a canary
 first and last whose registry cannot resolve; it must reach the stub as a refused `CONNECT`.
 
 ```sh

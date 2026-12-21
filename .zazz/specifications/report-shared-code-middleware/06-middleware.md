@@ -380,12 +380,29 @@ rows are the minimum. They name sample code for the measurement only and enter n
 | nodejs-goof | `routes.current_user` on `app` in `app.js` | Name as a value, same object |
 | juice-shop | `security.isAuthorized()` on `app` and in route registrations in `server.ts`. Its inline functions on `app`. | Called, same object and own lines. Inline. |
 | vulnerable-typescript-app | The two inline functions on `app` in `src/server.ts` | Inline, same object |
-| vuln-django-play-plus | The five project names in the `MIDDLEWARE` list of `vuln_django/settings.py` | Full name in text, untied |
+| vuln-django-play-plus | The eight project names in the `MIDDLEWARE` list of `vuln_django/settings.py` at the commit pinned below: `api.exceptions.record_queries`, the two in `accounts`, the two in `api.preview`, the one in `workspaces` and the two in `integrations`. The owner built this application with many weaknesses inside middleware; its `tests/catalog.json` is the answer key for them (see below). | Full name in text, untied |
 | vulnerable-python-app | The function under `@app.errorhandler` in `app.py` | Mark through an object |
 | VCX-nestjs-key | `publicScope` and the two inline hooks on `fastify` in `apps/gateway/src/edge/edge.ts`. `SessionGuard`, `AuthGuard` and `RolesGuard` in their provider lists. `LegacyTokenGuard` named in a decorator on a resolver method. `JsonBodyMiddleware` in `consumer.apply(…)`. | Name as a value, untied. Inline, untied. Name as a value, untied. Name as a value, own lines. Name as a value, untied. |
 | oss-oopssec-store | `middleware.ts` | **Expected miss** of the general rule. Found by the existing reader in the last phase. |
 | vuln-nextjs | The exported `middleware` in `pages/secure/csp-enabled.js` | **Control.** No tie to any entry. |
 | dvwa, vuln-symfony, ThreatByte | No registration found by hand | **Control.** Every row is read and explained. |
+
+**The middleware weaknesses of vuln-django-play-plus** (owner, 2026-12-21). The owner built
+this public application to hold many weaknesses inside middleware. Before the base scan of 06,
+its pinned copy moves to commit `2ca48b3602bcc7787ca858878011f433b726652b`, and the base is captured
+again with the parent build. Its `tests/catalog.json` then lists eight expected findings in
+middleware and one safe twin. After 07 the report must tie each to its middleware's
+registration, and no finding of the eight may be lost against the base.
+
+| Catalog row | Weakness | Middleware |
+| --- | --- | --- |
+| ORIG-022, ORIG-023 | Sensitive data in logs (CWE-532) | `RequestLoggingMiddleware` and its settings entry |
+| LOG-001 | Sensitive log (CWE-532) | `TraceMiddleware` |
+| CALL-002 main and variant | Sensitive log (CWE-532) | `PreviewTrace`, `attach_store_context` |
+| CALL-002 twin | Safe: expected no finding | `PreviewTrace` on a listed route |
+| ACC-007 | Missing authorization (CWE-862) | `ManageAreaMiddleware` |
+| CONF-003 | Cross-origin (CWE-942) | `FeedOriginMiddleware` |
+| CONF-006 | Clickjacking (CWE-1021) | `FrameMiddleware` |
 
 The NestJS development application shows why the count matters and where the ties stop. Its hook `publicScope`
 removes the security headers and answers any origin. It is handed to the server object once
@@ -470,7 +487,7 @@ adaptable. Section 2 is binding.
 ## 10. Open questions
 
 - The two budgets are starting values until the free measurement.
-- The held-out application is not pinned. See the [held-out check](00-performance.md#held-out-check).
+- The held-out application is pinned (owner, 2026-12-21). See the [held-out check](00-performance.md#held-out-check).
 - Whether the object rule is widened through bindings (section 7, fixture G2) is an owner
   decision after the free measurement.
 

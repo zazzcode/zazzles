@@ -80,7 +80,7 @@ its own packages. Non-empty `configDependencies` or ambiguous document structure
 discovery. For a workspace member with no lockfile of its own, use the workspace root as
 `--target`. Audit reports the owning root before invoking the package manager.
 
-For supported npm and pnpm workspace graphs, the reports count affected copies by member,
+For supported npm, pnpm and Yarn workspace graphs, the reports count affected copies by member,
 severity and scope. A member reaches dependencies through its own production, optional and
 development declarations, then follows production and optional dependencies through linked
 workspace libraries. A production or optional root edge makes the copy production for that

@@ -185,7 +185,7 @@ identities to OSV. Audit records adjacent `osv-scanner.toml` because that file c
 #### Review vulnerability scope and upgrades
 
 See [Python coverage](how-it-works.md#python-audits) and [how to identify direct upgrades](guides/recommendations.md#vulnerability-coverage-and-upgrade-guidance).
-[Package freshness](guides/maintenance.md#check-package-freshness) applies to npm and pnpm.
+[Package freshness](guides/maintenance.md#check-package-freshness) applies to npm, pnpm and Yarn.
 
 <a id="install-osv-scanner"></a>
 

@@ -268,14 +268,14 @@ func driverCheck(driver model.PlatformDriver, target associatedService, runtime 
 	if check.Status == "unknown" {
 		check.Reason = compatibilityReason(driver, target)
 	}
-	switch driver.Ecosystem {
-	case "npm", "pnpm", "python":
+	switch {
+	case model.NodeEcosystem(driver.Ecosystem) || driver.Ecosystem == "python":
 		if driver.RuntimeVersion != "" {
 			check.RuntimeBasis = "repository_declaration"
 		}
 		check.RuntimeStatus, check.RuntimeSource = evaluateVersionPair(mongoCompatibility.Runtime[driver.Package], driver.Version,
 			driver.RuntimeVersion, driver.Ecosystem != "python")
-	case phpEcosystem:
+	case driver.Ecosystem == phpEcosystem:
 		evaluatePHP(&check, driver, runtime)
 	}
 	return check

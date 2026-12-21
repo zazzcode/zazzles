@@ -2000,11 +2000,11 @@
       "additionalProperties": false
     },
     "ReleaseAgePolicy": {
-      "description": "ReleaseAgePolicy is an npm or pnpm project's normalized minimum release age, without raw configuration text.",
+      "description": "ReleaseAgePolicy is an npm, pnpm or Yarn project's normalized minimum release age, without raw configuration text.",
       "type": "object",
       "properties": {
         "declared": {
-          "description": "The project's own setting: minutes and source, or state none, disabled (an explicit zero, with its source) or unknown (a pnpm version that could not be determined and no setting).",
+          "description": "The project's own setting: minutes and source, or state none, disabled (an explicit zero, with its source) or unknown (a pnpm version that could not be determined and no setting, or a Yarn npmMinimalAgeGate that could not be read).",
           "$ref": "#/$defs/ReleaseAgeValue"
         },
         "floor_minutes": {

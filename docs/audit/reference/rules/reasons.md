@@ -42,7 +42,7 @@ Work on a copy of the bundle when a command writes, and keep the original eviden
 | `audit query copy <copy ID> --bundle B` | Read one copy's dependents, controllers, disposition, reason and the plan's `next_steps`. |
 | `audit query why <name@version> --bundle B` | List the declarations that reach a copy and its shortest path. |
 | `audit query residual --by reason --bundle B` | Count the copies the plan leaves, per reason, with their route. |
-| `audit query release <name> <version> --bundle B` | npm and pnpm: rerun the copy-level check for one release offline and print `result`, `reason` and `blocking` selectors. A bundle or `--project` without an npm or pnpm project exits 3 with `copies_not_computed`. |
+| `audit query release <name> <version> --bundle B` | npm, pnpm and Yarn: rerun the copy-level check for one release offline and print `result`, `reason` and `blocking` selectors. A bundle or `--project` without one of those projects exits 3 with `copies_not_computed`. |
 | `audit enrich --out COPY --remediation-facts` | Refresh registry and advisory evidence in a copy of the bundle, within the [cache rules](../../advisory-sources.md#shared-cache). |
 | `audit run ... --remediation-facts --inspect-artifacts` | Download and verify published archives of vendoring owners, see [archive inspection](planning.md#archive-inspection). |
 | `audit ingest --raw COPY/raw --reevaluate --out NEW` | Replay an older bundle with the installed evaluator, see [evaluator migration](../../guides/saved-audits.md#evaluator-migration). |
@@ -75,7 +75,7 @@ of the codes below. Otherwise it is the reason of the copy's
 | Code | Meaning | Next step |
 | --- | --- | --- |
 | `no_command_for_class` | The row's class has no command of its own, such as a runtime row, `replace`, `none` or a row whose copies a set clears. | Use the set's command or the recorded target and change the declaration by hand. |
-| `template_not_implemented` | Audit writes commands only for npm and pnpm. | Use the project's package manager with the recorded target and selectors. |
+| `template_not_implemented` | Audit writes commands only for npm and pnpm; a Yarn action always has this reason. | Use the project's package manager with the recorded target and selectors. |
 | `template_unverified` | The command template is not confirmed for this package-manager version, the name or target failed validation, the row is an npm workspace member, its override targets disagree, or the package is installed under another row. | Write the command from the recorded target and check it in a preview. |
 | `opaque_declaration` | The declaration has no range: a Git, URL or path source. | Change the source reference by hand; Audit has no registry route for it. |
 | `command_conflicts_earlier_row` | The command would change a copy that an earlier row moves to another version. | Apply the earlier row first, then reassess. See [override commands](planning.md#override-commands). |
@@ -145,7 +145,7 @@ upgrade and an upgrade of every ancestor on its own. `status` is `candidate-foun
 | `releases_exhausted` | `none-available`: every newer stable release of the changed package was evaluated and none clears the copy through this action. | Try another action or the recommendations' next steps. |
 | `alternate_route` | Changing this ancestor alone cannot clear the copy, because another declaration reaches the copy without passing through it. | Read the recommendations: the plan combines controllers, and `audit query why` lists every root. |
 | `release_limit` | The action's allowance of 500 release and route checks ran out before a clearing release was found. | Check a specific release with `audit query release`; read the controller's recommendation. |
-| `inconclusive_search` | No release cleared, and at least one release check ended unknown. | For npm and pnpm, run `audit query release` on the candidate releases; otherwise read `fix.unresolved` in `findings.json` or capture with `--evaluation-trace`. Enrich a copy if metadata may be stale. |
+| `inconclusive_search` | No release cleared, and at least one release check ended unknown. | For npm, pnpm and Yarn, run `audit query release` on the candidate releases; otherwise read `fix.unresolved` in `findings.json` or capture with `--evaluation-trace`. Enrich a copy if metadata may be stale. |
 | `minimum_unknown` | A clearing target was found, but a lower release may also clear: the release list is incomplete or a lower release check ended unknown. | The target is usable; check lower releases with `audit query release` if a smaller change matters. |
 | `locked_release_unknown` | The package to change has no valid locked version or name. | Regenerate the lockfile and audit again. |
 | `override_unverified` | An override applies to the copy or the changed package and its effect was not verified. | Read the override in the manifest; see [overrides](candidates.md#overrides). |
@@ -193,7 +193,7 @@ remaining copy's reason.
 | `affected_release` | The release the change would install is itself affected by a captured or published advisory. | Read `next_steps`; check the advisory with `audit query advisories`. |
 | `advisory_range_unknown` | An advisory range for the release is missing or not evaluable; `advisory_scope` becomes `partial`. For Python, a pip-audit advisory that does not list this release as a fix and whose captured OSV record is missing, unreadable or has only commit ranges with no version range. | Read the advisory's ranges and decide by hand, or enrich a copy. In `findings.json`, `fix.target` is the audit tool's own fix and `fix.unresolved` names the advisories that fix leaves open, or, with no target, the advisories with no fixed release. |
 | `selector_unavailable` | A selecting edge has no range, names another package, or uses syntax Audit cannot evaluate. | Run `audit query copy` and read `dependents`; see `unavailable_range` under edge gaps. |
-| `selectors_unavailable` | No selecting edge in scope reaches the package. | Read the edge gaps for a missing declaration. |
+| `selectors_unavailable` | No selecting edge in scope reaches the package. A Yarn copy no declared root reaches is left with it in the plan. | Read the edge gaps for a missing declaration. |
 | `child_routes_unverified` | A clearing child release declares dependencies Audit did not resolve, so a new path to an affected copy cannot be ruled out. A projection is tried. | Read `evaluated[].projected` and `held`; confirm in a preview. |
 | `no_clearing_child_release` | No stable release newer than the locked copy exists to move to. | Read `next_steps`; expect `replace`. |
 | `changed_dependency_route` | A changed release declares a dependency whose route Audit cannot pin to the lock, so it may reach the copy. A projection is tried. | As for `child_routes_unverified`. |
@@ -253,7 +253,8 @@ plan leaves. See [plan and next steps](planning.md#plan-and-next-steps).
 | --- | --- | --- |
 | `selectors_admit` | `refresh`: the current selectors already admit `target`. `resolves_to` and `resolves_status` say what the package manager picks today. | Refresh the lock; if `resolves_status` is not `clears`, pin `target`. |
 | `admits_<release>` | `parent-upgrade`: the parent release in `target` admits this child release, or `name version` of an intermediate for a grandparent step. | Change the parent; `selectors` lists the manifest edits and `through` the expected releases. |
-| `parent_selector_excludes` | Composer `upgrade-blocked`: no parent release admits the fix, and Composer has no override. The detail names the parent and its selector. | Plan the parent's upgrade or replacement. |
+| `parent_selector_excludes` | `upgrade-blocked`: no parent release admits the fix and no override can reach the selector: Composer has no override, and a Yarn resolution does not bind an alias. The detail names the parent and its selector. | Plan the parent's upgrade or replacement. |
+| `override_removal_requires_resolution` | `upgrade-blocked`: a verified override pins the copy to releases that do not clear it, so no edit or upgrade moves it while the override stays. | Change or remove the override and preview the resolution. |
 | `no_clearing_release` | `replace`: no stable release clears the copy. | Replace the package or accept the risk with a recorded reason. |
 | `no_clearing_release_deprecated` | `replace`: only deprecated releases clear the copy, or the newest release is deprecated. | Replace the package. |
 

@@ -12,7 +12,7 @@ For a specific decision, choose the question below.
 | Which inputs count? | [Discovery and scope](reference/rules/discovery.md) · [Python, PHP and Yarn](reference/rules/ecosystems.md) |
 | Why do the totals differ? | [Counting](reference/rules/findings.md) · [Evidence](reference/rules/evidence.md) |
 | Why did a job fail? | [Execution](reference/rules/execution.md) · [Advisories](reference/rules/advisories.md) |
-| Why this recommendation? | [Release age](reference/rules/candidates.md#release-age) · [Overrides](reference/rules/candidates.md#overrides) · [Vendored copies](reference/rules/planning.md#vendored-copies) · [Action classes](reference/rules/planning.md#action-classes) |
+| Why this recommendation? | [Release age](reference/rules/candidates.md#release-age) · [Overrides](reference/rules/candidates.md#overrides) · [Yarn resolutions](reference/rules/candidates.md#yarn-resolutions) · [Vendored copies](reference/rules/planning.md#vendored-copies) · [Action classes](reference/rules/planning.md#action-classes) |
 | How do runtime and usage affect a decision? | [Lifecycle](reference/rules/lifecycle.md) · [Runtime constraints](reference/rules/runtime.md) · [Usage and maintenance](reference/rules/maintenance.md) |
 
 ## All rules
@@ -80,4 +80,5 @@ For a specific decision, choose the question below.
 | <a id="yarn-registries-and-other-entries"></a>[Yarn registries and other entries](reference/rules/ecosystems.md#yarn-registries-and-other-entries) | Reads registry settings without saving a URL; private, git, file, link and patched entries are stated. |
 | <a id="yarn-cross-check"></a>[Yarn cross-check](reference/rules/ecosystems.md#yarn-cross-check) | A registry package OSV-Scanner did not examine fails the project and keeps the records found. |
 | <a id="yarn-drift-and-resolutions"></a>[Yarn drift and resolutions](reference/rules/ecosystems.md#yarn-drift-and-resolutions) | Declarations missing from `yarn.lock` are listed as drift; only the root `resolutions` apply. |
-| <a id="not-evaluated-for-yarn-yet"></a>[Not evaluated for Yarn yet](reference/rules/ecosystems.md#not-evaluated-for-yarn-yet) | Copies, candidates, runtime lifecycle and database drivers are stated as not computed for Yarn. |
+| <a id="yarn-copies"></a>[Yarn copies](reference/rules/ecosystems.md#yarn-copies) | One copy per locked resolution, `name@version`; an entry Audit cannot follow makes the assessment `partial`. |
+| <a id="yarn-candidates-and-runtime"></a>[Yarn candidates and runtime](reference/rules/ecosystems.md#yarn-candidates-and-runtime) | Candidates, runtime lifecycle, drivers and freshness as for npm; no command; an unreached copy stays unplanned. |

@@ -108,7 +108,7 @@ func berry(key string, raw berryEntry) (Entry, error) {
 		seen[d] = true
 	}
 	name, reference := SplitSpecifier(raw.Resolution)
-	e := Entry{Descriptors: sortedKeys(seen), Name: name, Version: raw.Version}
+	e := Entry{Descriptors: sortedKeys(seen), Name: name, Version: raw.Version, Resolution: raw.Resolution}
 	protocol, rest, _ := strings.Cut(reference, ":")
 	switch protocol {
 	case "npm":

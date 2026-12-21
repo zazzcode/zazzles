@@ -79,7 +79,7 @@ func validFindings(f model.Findings) bool {
 	for _, p := range f.Projects {
 		if !relative(p.Dir) || p.Name == "" || p.Language == "" || p.Ecosystem == "" || len(p.Workspaces) == 0 ||
 			p.Inputs == nil || p.Libraries == nil || !safeProject(p) || !validMaintenance(p.Maintenance) ||
-			!p.ReleaseAgePolicy.Valid() || p.ReleaseAgePolicy != nil && p.Ecosystem != "npm" && p.Ecosystem != "pnpm" {
+			!p.ReleaseAgePolicy.Valid() || p.ReleaseAgePolicy != nil && !model.NodeEcosystem(p.Ecosystem) {
 			return false
 		}
 		switch p.Status {

@@ -9,9 +9,9 @@ If you want to explore first, [choose a sample report](../README.md#explore-samp
 
 ## Check coverage before counting
 
-**Coverage gap** flags what Audit could not establish. For example, Capital has package
-versions from pinned Python requirements, but no count of separate installations. Its image
-declares `python:3.9.10-slim`. The recommendations assume Python `3.12.x`. Confirm which
+**Coverage gap** flags what Audit could not establish. For example, Capital's Python project
+has package versions from pinned requirements, but no count of separate installations. Its image
+declares `python:3.9.10-slim`. The recommendations assume Python `3.15.x`. Confirm which
 version actually runs before testing a change.
 
 **Some upgrade options could not be verified** means the search was incomplete for part
@@ -39,7 +39,7 @@ no proposed upgrades, [request candidate evaluation](recommendations.md#read-can
 
 ### Choose the right count
 
-For supported npm and pnpm lockfiles, the verdict counts affected **copies**.
+For supported npm, pnpm and Yarn lockfiles, the verdict counts affected **copies**.
 For Python and Composer, check the affected **package versions** in each project.
 In a mixed repository, zero affected copies can coexist with vulnerable Python
 or PHP packages.

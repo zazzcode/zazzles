@@ -6,6 +6,7 @@ import (
 
 	"github.com/zazzcode/zazzles/audit/internal/compare"
 	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
 // Graph delta categories. Copy precision has moved; record precision has changed.
@@ -99,9 +100,9 @@ func advisoryUnits(projects [2]*compare.Project, groups []compare.Correspondence
 	return a
 }
 
-// copyUnits mirrors the comparator: npm and pnpm projects with a saved graph count copies.
+// copyUnits mirrors the comparator: Node projects with a saved graph count copies.
 func copyUnits(p *compare.Project) bool {
-	return (p.Ecosystem == "npm" || p.Ecosystem == "pnpm") && p.Graph != nil
+	return model.NodeEcosystem(p.Ecosystem) && p.Graph != nil
 }
 
 // correspondenceCategory names a group's category and its example key.

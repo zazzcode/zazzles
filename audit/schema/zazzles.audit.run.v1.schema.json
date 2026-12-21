@@ -2005,7 +2005,7 @@
           }
         },
         "usage_evidence": {
-          "description": "The captured usage scan of this project, raw/projects/<n>/usage.json (zazzles.audit.usage/v1); absent when the scan was off or the project was not an npm or pnpm project with affected copies.",
+          "description": "The captured usage scan of this project, raw/projects/<n>/usage.json (zazzles.audit.usage/v1); absent when the scan was off or the project was not an npm, pnpm or Yarn project with affected copies.",
           "$ref": "#/$defs/Input"
         },
         "passes": {

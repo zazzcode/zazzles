@@ -165,6 +165,10 @@ type bundle struct {
 	usageExclude []string
 	// memberLocks are the member lockfiles discovery excluded, captured by captureLockDrift.
 	memberLocks []run.MemberLock
+	// yarnReleaseAge is the release age prepareYarn read from .yarnrc.yml, by project index, so
+	// captureCopyDeclarations saves the policy whose limits the findings state without reading
+	// the settings again. It is not saved.
+	yarnReleaseAge map[int]*copyDeclarations
 	// lifecycleSchedule is the snapshot the runtime lifecycle object is read against;
 	// lifecycleFrom is a saved lifecycle algorithm --reevaluate derived again.
 	lifecycleSchedule *freshness.Snapshot

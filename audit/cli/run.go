@@ -141,7 +141,7 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	f.Remediation = &model.Remediation{}
 	b.candidates = newCandidateEvidence(detail, env, rc)
 	enrichFindings(&f, detail, env, rc, stderr)
-	walk := assessPlatform(&f, target, phpRuntimes, now)
+	walk := b.assessPlatform(&f, target, phpRuntimes, now)
 	collectImageReports(&f, imageReports, now)
 	if err := b.captureRuntimes(f, target, walk, observed, now, "run"); err != nil {
 		return operational(stderr, err)

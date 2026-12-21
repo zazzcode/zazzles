@@ -7,9 +7,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"path"
 	"slices"
 	"strings"
+
+	"gopkg.in/yaml.v3"
 )
 
 // DigestPrefix marks a range saved as the SHA-256 of "name@range" (D-8).
@@ -172,6 +175,49 @@ func ReadDeclarations(data []byte) (Declarations, error) {
 	return d, nil
 }
 
+// ReadResolutions reads a manifest's resolutions, for Audit's capture and the Agent's selector
+// check alike. A bare package name or **/name with a plain version or range, npm: allowed, is
+// understood and returned without the protocol; any other key or value marks the resolutions
+// incomplete (D-8). keep decides, as ReadMember's does, which values may be kept as written; nil
+// keeps every value the other rules admit. present reports that the manifest has the field.
+func ReadResolutions(manifest []byte, keep func(string) bool) (resolutions map[string]string, incomplete, present bool) {
+	var raw struct {
+		Resolutions map[string]json.RawMessage `json:"resolutions"`
+	}
+	if json.Unmarshal(manifest, &raw) != nil || raw.Resolutions == nil {
+		return nil, false, false
+	}
+	understood := map[string]string{}
+	for _, key := range slices.Sorted(maps.Keys(raw.Resolutions)) {
+		var value string
+		_ = json.Unmarshal(raw.Resolutions[key], &value)
+		name := strings.TrimPrefix(key, "**/")
+		plain, _ := strings.CutPrefix(value, "npm:")
+		if value == "" || !ValidName(name) || keep != nil && !keep(value) || strings.ContainsAny(plain, "@:/") ||
+			understood[name] != "" && understood[name] != plain {
+			incomplete = true
+			continue
+		}
+		understood[name] = plain
+	}
+	if len(understood) == 0 {
+		understood = nil
+	}
+	return understood, incomplete, true
+}
+
+// DefaultProtocol reads Yarn's defaultProtocol from one .yarnrc.yml: set reports that the file
+// names it, changed that its value is other than npm:. A file that is no YAML mapping is an
+// error, and the caller treats the setting as unknown.
+func DefaultProtocol(settings []byte) (changed, set bool, err error) {
+	var values map[string]any
+	if err := yaml.Unmarshal(settings, &values); err != nil {
+		return false, false, errors.New(".yarnrc.yml is not a YAML mapping")
+	}
+	value, set := values["defaultProtocol"]
+	return set && value != "npm:", set, nil
+}
+
 // Target is what a dependency resolves to: a lockfile entry, or in v1 a workspace member that
 // has no entry of its own.
 type Target struct {
@@ -179,23 +225,33 @@ type Target struct {
 	Member string // the member's directory when Entry is -1
 }
 
+// Locator is the member's locator as Yarn writes it, "<name>@workspace:<dir>", or "" when its
+// package name was not kept.
+func (m Member) Locator() string {
+	if m.Name == "" {
+		return ""
+	}
+	return m.Name + "@workspace:" + m.Dir
+}
+
 // Resolve returns the entry a dependency (name, range) resolves to, or the reason it is a gap.
-// Lookups, in order: the lockfile key name@range (a digest range matches the digest of a key);
-// in Berry, name@npm:range when the range has no protocol and defaultProtocol is unchanged; an
+// from is the declarer's locator: a member's Locator or an entry's Resolution, "" when it is not
+// known. Lookups, in order: the lockfile key name@range (a digest range matches the digest of a
+// key), or in Berry the key Yarn bound with "::locator=" to the declarer, matched by the range as
+// the declarer wrote it (with no declarer, only a range every parent binds to one entry); in
+// Berry, name@npm:range when the range has no protocol and defaultProtocol is unchanged; an
 // understood resolutions entry, as the key of its value; in v1, the member whose package name it
 // is. Otherwise the edge is a gap.
-func (l Lock) Resolve(name, rng string, d Declarations) (Target, string) {
-	if hex, ok := strings.CutPrefix(rng, DigestPrefix); ok {
-		for descriptor, i := range l.descriptors {
-			if n, _ := SplitSpecifier(descriptor); n == name && RangeDigest(name, descriptor[len(name)+1:]) == DigestPrefix+hex {
-				return Target{Entry: i}, ""
-			}
+func (l Lock) Resolve(from, name, rng string, d Declarations) (Target, string) {
+	if strings.HasPrefix(rng, DigestPrefix) {
+		if i, ok := l.byDigest(from, name, rng); ok {
+			return Target{Entry: i}, ""
 		}
-	} else if i, ok := l.lookup(name, rng, d); ok {
+	} else if i, ok := l.lookup(from, name, rng, d); ok {
 		return Target{Entry: i}, ""
 	}
 	if value, ok := d.Resolutions[name]; ok {
-		if i, ok := l.lookup(name, value, d); ok {
+		if i, ok := l.lookup(from, name, value, d); ok {
 			return Target{Entry: i}, ""
 		}
 	}
@@ -212,8 +268,31 @@ func (l Lock) Resolve(name, rng string, d Declarations) (Target, string) {
 	return Target{Entry: -1}, MissingSnapshot
 }
 
-func (l Lock) lookup(name, rng string, d Declarations) (int, bool) {
+// byDigest finds the key, or the key bound to the declarer as it declares it, whose range has
+// the digest.
+func (l Lock) byDigest(from, name, digest string) (int, bool) {
+	matches := func(descriptor string) bool {
+		n, _ := SplitSpecifier(descriptor)
+		return n == name && RangeDigest(name, descriptor[len(name)+1:]) == digest
+	}
+	for descriptor, i := range l.descriptors {
+		if matches(descriptor) {
+			return i, true
+		}
+	}
+	for bare := range l.bound {
+		if matches(bare) {
+			return l.boundEntry(from, bare)
+		}
+	}
+	return 0, false
+}
+
+func (l Lock) lookup(from, name, rng string, d Declarations) (int, bool) {
 	if i, ok := l.descriptors[name+"@"+rng]; ok {
+		return i, true
+	}
+	if i, ok := l.boundEntry(from, name+"@"+rng); ok {
 		return i, true
 	}
 	if l.Format == Berry && !d.DefaultProtocolChanged && !strings.Contains(rng, ":") {

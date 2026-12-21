@@ -258,17 +258,56 @@ updated lockfile when drift is reported.
 **Why.** The drifted declaration is not what Yarn installed, so Audit cannot say what it would
 reach.
 
-### Not evaluated for Yarn yet
+### Yarn copies
 
-Yarn projects carry two more limits: `runtime lifecycle is not evaluated for Yarn projects yet`
-and `database drivers are not inventoried for Yarn projects yet`. With `--package-freshness` a
-third, `package freshness is not evaluated for Yarn projects yet`, is added and the project's
-maintenance section says the same. Affected copies are not
-computed (`unsupported: ecosystem`), candidate coverage is `unsupported (ecosystem)`, and no
-upgrade command is proposed.
+A Yarn project's installed copies are its locked resolutions: one copy per package name and
+version, located as `name@version` in `remediation.json`, whatever the number of ranges that
+resolve to it. Two versions of one package are two copies, and only the version an advisory
+affects is `affected`. A copy is public when it comes from the public registry; a project patch
+is one copy that is not public. Each copy names the workspace members that reach it and their
+scope. A copy no declared root reaches names no member and is production, as in
+[Yarn scope](#yarn-scope).
 
-**What we recommend.** Use the advisory and fix-target columns, and change versions with Yarn in a
-trusted checkout.
+The copy graph follows each member's declarations through `yarn.lock` as Yarn resolves them,
+with the root `resolutions` that name a package. A `file:`, `link:`, `portal:` or relative
+`patch:` range is followed to the entry Yarn wrote for the member or package that declares it,
+so two members that declare the same relative range each reach their own entry. An edge Audit cannot follow is a gap and makes
+the assessment `partial` with its reason: `unsupported_resolution` for a git, file, link or
+portal entry, or a patch whose base entry is absent; `missing_snapshot` for a declaration
+`yarn.lock` does not resolve, such as drift or a range left unresolved by `defaultProtocol`; and
+`overrides_incompletely_captured` instead when a `resolutions` entry Audit does not apply, such as
+`parent/child`, may be what resolves it. An optional peer that is not installed is not a gap.
+Yarn's built-in patches change nothing.
 
-**Why.** These parts are added for Yarn in later releases; until then the report states each one
-instead of leaving it empty.
+**What we recommend.** Read a `partial` assessment's reasons before relying on its copy counts,
+and replace git, file and link dependencies of production code with registry releases where you
+can.
+
+**Why.** A copy is what is installed and what a fix changes. An entry Audit cannot follow is
+stated, so no copy is counted as cleared or safe on a guess.
+
+`yarn.lock` records neither a package's bin names nor its install scripts. The
+[usage scan](../../guides/recommendations.md#usage-scan) reads both from the installed
+`package.json` under `node_modules`, of the member and then of the project root; a
+`preinstall`, `install` or `postinstall` script adds `has_install_script`. When no installed
+package can be read, a dependency with no reference is `inconclusive` with `bin_unknown`.
+
+### Yarn candidates and runtime
+
+A Yarn project gets candidates, recommendations and a plan as an npm project does, from the
+npm registry and only for public copies; with a private registry configured, no package name is
+sent and the candidates are held with `registry_ineligible`. The root `resolutions` act as
+[overrides](candidates.md#yarn-resolutions), and `npmMinimalAgeGate` sets the project's
+[release age](candidates.md#release-age). Audit writes no command for Yarn: each action has
+`command_reason: template_not_implemented` and the target, as in
+[Yarn commands](planning.md#yarn-commands). A copy no declared root reaches stays affected and
+unplanned with `selectors_unavailable`, because no change Audit can name reaches it. Runtime
+lifecycle rows have runtime `node`, locked database drivers are inventoried from `yarn.lock`, and
+`--package-freshness` checks the packages the members declare. `yarn.lock` records no `engines`,
+so a target's Node requirement is read from the registry, not from the lockfile.
+
+**What we recommend.** Apply the recommended target with Yarn in a trusted checkout, then run
+Audit again on the new lockfile.
+
+**Why.** The targets and routes are the same for every Node package manager; only the command
+differs, and Audit writes a command only for a template it has verified.

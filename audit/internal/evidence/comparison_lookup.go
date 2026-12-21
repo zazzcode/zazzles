@@ -32,7 +32,7 @@ var (
 var LookupLimit = 4 << 20
 
 // lookupEcosystems are the project ecosystems a --library query may name after its last @.
-var lookupEcosystems = []string{"composer", "npm", "php", "pnpm", "python"}
+var lookupEcosystems = []string{"composer", "npm", "php", "pnpm", "python", "yarn"}
 
 // parseLibraryQuery splits NAME[@ECOSYSTEM] at the last @ when the rest is a known ecosystem,
 // so a scoped npm name such as @scope/pkg keeps its leading @.
@@ -44,7 +44,7 @@ func parseLibraryQuery(query string) (name, ecosystem string) {
 }
 
 // libraryMatches compares a library entry with a parsed query: names exactly, except Python
-// names in their normalized form; pnpm and npm are distinct ecosystems.
+// names in their normalized form; npm, pnpm and yarn are distinct ecosystems.
 func libraryMatches(l LibraryTrack, name, ecosystem string) bool {
 	if ecosystem != "" && l.Ecosystem != ecosystem {
 		return false

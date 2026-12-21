@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -22,7 +21,6 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/parse/yarn"
 	"github.com/zazzcode/zazzles/audit/internal/run"
 	"github.com/zazzcode/zazzles/internal/yarnlock"
-	"gopkg.in/yaml.v3"
 )
 
 const (
@@ -36,12 +34,15 @@ const (
 	yarnProtocolLimit = ".yarnrc.yml changes defaultProtocol; ranges without a protocol are not resolved"
 	// yarnProtocolUnknownLimit: a .yarnrc.yml that cannot be read; the lookup is not tried either.
 	yarnProtocolUnknownLimit = ".yarnrc.yml could not be read; defaultProtocol is not known"
-	// The three outputs a later slice of Audit 06 adds for Yarn, stated until then. Package
-	// freshness is stated only when it was requested.
-	yarnRuntimeLimit   = "runtime lifecycle is not evaluated for Yarn projects yet"
-	yarnDriversLimit   = "database drivers are not inventoried for Yarn projects yet"
-	yarnFreshnessLimit = "package freshness is not evaluated for Yarn projects yet"
-	yarnMemberLimit    = "resolutions in a workspace member are not applied by Yarn"
+	yarnMemberLimit          = "resolutions in a workspace member are not applied by Yarn"
+	// The release-age limits of D-9: a Berry project without npmMinimalAgeGate, a gate Yarn
+	// refuses or a file that cannot be read, a per-scope gate, a gate outside the repository and
+	// a file outside it that cannot be read.
+	yarnReleaseAgeDefaultLimit        = "Yarn's default release age is not applied; the Yarn version is not known from yarn.lock"
+	yarnReleaseAgeInvalidLimit        = ".yarnrc.yml npmMinimalAgeGate could not be read; the release age is not known"
+	yarnReleaseAgeScopeLimit          = ".yarnrc.yml sets a release age per scope; the longest is applied to every package"
+	yarnReleaseAgeOutsideLimit        = "npmMinimalAgeGate is set in a .yarnrc.yml outside the repository; it is not read"
+	yarnReleaseAgeOutsideUnknownLimit = "a .yarnrc.yml outside the repository could not be read; a release-age gate there is not known"
 	// yarnPinUnknownLimit: a yarn@ pin whose major version cannot be read (D-8).
 	yarnPinUnknownLimit = "packageManager pins Yarn without an exact version; the Yarn line is not known"
 )
@@ -123,11 +124,25 @@ func (b *bundle) prepareYarn(i int, target string) (run.YarnInput, bool) {
 	if input.Config != nil {
 		b.projectLimit(*p, yarnConfigLimit)
 	}
+	// The release age is read once, here, for every project whose lockfile is saved: its limits
+	// are stated now, with the others the saved files give, and captureCopyDeclarations saves the
+	// same reading after the run.
+	var ageLimits []string
+	if root, err := os.OpenRoot(target); err == nil {
+		age := new(copyDeclarations)
+		ageLimits = age.readYarnReleaseAge(root, target, p.Project, input.Lock)
+		root.Close()
+		if b.yarnReleaseAge == nil {
+			b.yarnReleaseAge = map[int]*copyDeclarations{}
+		}
+		b.yarnReleaseAge[i] = age
+	}
 	declarations, limits, err := captureYarnDeclarations(target, p.Project)
 	if err != nil {
 		p.Project.Status, p.Project.Reason = "failed", err.Error()
 		return input, false
 	}
+	limits = append(limits, ageLimits...)
 	for _, limit := range limits {
 		b.projectLimit(*p, limit)
 	}
@@ -164,7 +179,7 @@ func captureYarnDeclarations(target string, p model.Project) (yarnlock.Declarati
 		}
 		d.Members = append(d.Members, m)
 		unnamed += m.Unnamed
-		resolutions, incomplete, present := yarnResolutions(data)
+		resolutions, incomplete, present := yarnlock.ReadResolutions(data, keepYarnRange)
 		switch {
 		case member != ".":
 			memberResolutions = memberResolutions || present
@@ -190,36 +205,6 @@ func captureYarnDeclarations(target string, p model.Project) (yarnlock.Declarati
 
 func keepYarnRange(rng string) bool { return rng != "" && pnpm.CopySelector(rng) == rng }
 
-// yarnResolutions reads a manifest's `resolutions`. A bare package name or `**/name` with a
-// plain version or range, `npm:` allowed, is understood and saved without the protocol; any
-// other key or value marks the resolutions incomplete (D-8).
-func yarnResolutions(manifest []byte) (map[string]string, bool, bool) {
-	var raw struct {
-		Resolutions map[string]json.RawMessage `json:"resolutions"`
-	}
-	if json.Unmarshal(manifest, &raw) != nil || raw.Resolutions == nil {
-		return nil, false, false
-	}
-	understood := map[string]string{}
-	incomplete := false
-	for _, key := range slices.Sorted(maps.Keys(raw.Resolutions)) {
-		var value string
-		_ = json.Unmarshal(raw.Resolutions[key], &value)
-		name := strings.TrimPrefix(key, "**/")
-		plain, _ := strings.CutPrefix(value, "npm:")
-		if value == "" || !yarnlock.ValidName(name) || !keepYarnRange(value) || strings.ContainsAny(plain, "@:/") ||
-			understood[name] != "" && understood[name] != plain {
-			incomplete = true
-			continue
-		}
-		understood[name] = plain
-	}
-	if len(understood) == 0 {
-		understood = nil
-	}
-	return understood, incomplete, true
-}
-
 // yarnDefaultProtocol reports whether Yarn's defaultProtocol for a project is other than npm:,
 // and whether that is known. Yarn reads it from YARN_DEFAULT_PROTOCOL, else from the nearest
 // .yarnrc.yml that sets it: the project, its ancestors, then the home directory, the files the
@@ -244,12 +229,15 @@ func yarnDefaultProtocol(project string) (changed, known bool) {
 			return false, false
 		}
 		data, err := os.ReadFile(file)
-		var settings map[string]any
-		if err != nil || yaml.Unmarshal(data, &settings) != nil {
+		if err != nil {
 			return false, false
 		}
-		if value, set := settings["defaultProtocol"]; set {
-			changed = value != "npm:"
+		value, set, err := yarnlock.DefaultProtocol(data)
+		if err != nil {
+			return false, false
+		}
+		if set {
+			changed = value
 		}
 	}
 	return changed, true
@@ -268,7 +256,7 @@ func yarnDrift(lock yarnlock.Lock, d yarnlock.Declarations) []manifestDrift {
 			if !yarnlock.ValidName(name) {
 				continue
 			}
-			if _, gap := lock.Resolve(name, specs[name], d); gap == "" {
+			if _, gap := lock.Resolve(m.Locator(), name, specs[name], d); gap == "" {
 				continue
 			}
 			rng := specs[name]
@@ -308,10 +296,7 @@ func yarnPackageManager(pinned string, lock yarnlock.Lock) string {
 // yarnLibraries reads a Yarn project from its saved lockfile, declarations and OSV-Scanner
 // pass. Records are kept when the cross-check fails, as for Python and PHP (D-12).
 func (b bundle) yarnLibraries(p projectRun) ([]model.Library, []string, error) {
-	limits := []string{yarnRuntimeLimit, yarnDriversLimit}
-	if record := b.Manifest.Run; record != nil && record.Options != nil && record.Options.PackageFreshness {
-		limits = append(limits, yarnFreshnessLimit)
-	}
+	var limits []string
 	if p.Lock == nil || p.YarnDeclarations == nil {
 		return nil, limits, errors.New("lockfile evidence missing")
 	}
@@ -384,12 +369,12 @@ func (b bundle) hasProjectLimit(p projectRun, limit string) bool {
 
 // validYarnRun checks what only a Yarn project's manifest entry has: OSV-Scanner as its tool,
 // the Yarn scope rule, no input of another ecosystem, and the declarations every pass is read
-// with. The lockfile, workspaces and passes are checked with npm's and pnpm's in
-// validDeclaration, keyed by ecosystem (D-3).
+// with. The lockfile, workspaces, passes and copy declarations are checked with npm's and
+// pnpm's in validDeclaration and validateManifest, keyed by ecosystem (D-3).
 func validYarnRun(i int, entry projectRun) bool {
 	p := entry.Project
 	return p.Tool.Name == run.OSVScanner && p.ScopeRule == yarn.ScopeRule && len(entry.Python) == 0 && entry.PythonDeclarations == nil &&
-		entry.CopyDeclarations == nil && entry.Action == "" && entry.Consent == "" && p.Markers == nil && len(p.PythonInputs) == 0 &&
+		entry.Action == "" && entry.Consent == "" && p.Markers == nil && len(p.PythonInputs) == 0 &&
 		(entry.YarnDeclarations == nil || entry.Lock != nil && validEvidence(i, *entry.YarnDeclarations, yarnDeclarationName, "declarations")) &&
 		(len(entry.Passes) == 0 || entry.YarnDeclarations != nil)
 }

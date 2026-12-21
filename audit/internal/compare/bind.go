@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
 // InputError is a side that cannot be compared at all: duplicate or unsafe project keys. The
@@ -259,9 +260,10 @@ func advisoryNames(projects ...*Project) map[string]bool {
 	return names
 }
 
-// copyPrecision reports whether a project's units are installed copies.
+// copyPrecision reports whether a project's units are installed copies: a Node project with a
+// saved graph, whatever its manager.
 func copyPrecision(p *Project) bool {
-	return (p.Ecosystem == "npm" || p.Ecosystem == "pnpm") && p.Graph != nil
+	return model.NodeEcosystem(p.Ecosystem) && p.Graph != nil
 }
 
 func newState(side *Side, label string, p *Project, names map[string]bool) *state {

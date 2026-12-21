@@ -20,6 +20,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
 	"github.com/zazzcode/zazzles/audit/internal/parse/yarn"
 	"github.com/zazzcode/zazzles/audit/internal/run"
+	"github.com/zazzcode/zazzles/internal/yarnlock"
 )
 
 const (
@@ -76,18 +77,24 @@ func (b *bundle) captureCopyDeclarations(target string, candidates bool) {
 	for i := range b.Manifest.Projects {
 		pr := &b.Manifest.Projects[i]
 		p := pr.Project
-		if pr.Lock == nil || !nodeCopies(p.Ecosystem) {
+		if pr.Lock == nil || !model.NodeEcosystem(p.Ecosystem) {
 			continue
 		}
-		declarations := copyDeclarations{PublicRegistry: freshness.PublicRegistryDefaults(filepath.Join(target, p.Dir))}
+		declarations := copyDeclarations{PublicRegistry: freshness.PublicRegistryFor(filepath.Join(target, p.Dir), p.Ecosystem)}
 		if candidates {
 			declarations.readNodeTarget(root, p.Dir, len(p.Workspaces) <= 1)
 		}
 		// Rule: the release-age policy is captured in every run, with or without remediation facts.
-		declarations.readReleaseAge(root, p)
+		if p.Ecosystem == model.EcosystemYarn {
+			// Its limits were stated when the lockfile was saved (prepareYarn); Yarn's resolutions
+			// are saved with its declarations (D-8).
+			declarations.readYarnReleaseAge(root, target, p, b.Raw[pr.Lock.Path])
+		} else {
+			declarations.readReleaseAge(root, p)
+		}
 		if p.Ecosystem == "npm" {
 			declarations.readOverrides(root, path.Join(p.Dir, "package.json"))
-		} else if candidates {
+		} else if candidates && p.Ecosystem == "pnpm" {
 			declarations.readPNPMOverrides(root, p, b.Raw[pr.Lock.Path])
 		}
 		data, err := json.Marshal(declarations)
@@ -298,25 +305,37 @@ func (b bundle) assessProjectCopies(i int, p model.Project, scope string) (facts
 		empty.MemberReason = unavailableMemberReason(p, "lockfile graph unavailable")
 		return empty, nil
 	}
-	if p.Ecosystem == model.EcosystemYarn {
-		// Yarn's own declarations set Public (D-9); its resolutions become overrides with the
-		// candidates (Audit 06 slice 4). OSV-Scanner names each affected copy by name and version.
-		return facts.Assess(graph, p, scope, yarn.ExactCopyAdvisories(p.Libraries, graph), npm.MatchRange), &graph
-	}
 	declarations := copyDeclarations{}
 	if input := pr.CopyDeclarations; input != nil {
 		declarations, _ = loadCopyDeclarations(b.Raw[input.Path])
 	}
+	overrides, _ := b.nodeOverrides(i, p, declarations)
+	// An npm or pnpm override names the package a copy is; a Yarn resolution names the declared
+	// name, so it binds only the copies an edge of that name reaches, never an alias (D-8).
+	selectors := map[string][]string{}
+	for _, edge := range graph.Edges {
+		if edge.To != "" && p.Ecosystem == model.EcosystemYarn {
+			selectors[edge.To] = append(selectors[edge.To], edge.Name)
+		}
+	}
 	for location, node := range graph.Nodes {
 		node.Public = node.Public && declarations.PublicRegistry
-		if selector := declarations.Overrides[node.Name]; selector != "" {
-			node.Override = &facts.Override{Source: "package.json", Selector: node.Name, Range: selector}
-		} else if slices.Contains(declarations.UncapturedOverrides, node.Name) {
-			node.Override = &facts.Override{Source: "package.json", Selector: node.Name}
+		names := []string{node.Name}
+		if p.Ecosystem == model.EcosystemYarn {
+			names = slices.Compact(slices.Sorted(slices.Values(selectors[location])))
+			node.OverridesByEdgeName = true
+		}
+		for _, name := range names {
+			if selector := overrides[name]; selector != "" {
+				node.Override = &facts.Override{Source: "package.json", Selector: name, Range: selector}
+				break
+			} else if slices.Contains(declarations.UncapturedOverrides, name) {
+				node.Override = &facts.Override{Source: "package.json", Selector: name}
+			}
 		}
 		graph.Nodes[location] = node
 	}
-	assessment := facts.Assess(graph, p, scope, b.npmExact(i, p, scope, graph), npm.MatchRange)
+	assessment := facts.Assess(graph, p, scope, b.nodeExact(i, p, scope, graph), npm.MatchRange)
 	if len(declarations.Reasons) != 0 {
 		assessment.Status, assessment.Complete = "partial", false
 		assessment.Reasons = append(assessment.Reasons, declarations.Reasons...)
@@ -333,7 +352,27 @@ func unavailableMemberReason(p model.Project, reason string) string {
 	return ""
 }
 
-func (b bundle) npmExact(i int, p model.Project, scope string, graph facts.Graph) map[string][]string {
+// nodeOverrides returns a Node project's understood overrides, keyed by the name they bind, and
+// whether an override was not understood: npm's and pnpm's from the copy declarations, Yarn's
+// root resolutions from its own declarations (D-8).
+func (b bundle) nodeOverrides(i int, p model.Project, declarations copyDeclarations) (map[string]string, bool) {
+	if p.Ecosystem != model.EcosystemYarn {
+		return declarations.Overrides, false
+	}
+	saved, err := yarnlock.ReadDeclarations(b.yarnDeclarationBytes(i))
+	if err != nil {
+		return nil, true
+	}
+	return saved.Resolutions, saved.ResolutionsIncomplete
+}
+
+// nodeExact maps each affected copy to the advisories the audit tool names for its exact name
+// and version: npm's saved pass, or OSV-Scanner's records for Yarn; nil for pnpm, whose copies
+// are decided by range.
+func (b bundle) nodeExact(i int, p model.Project, scope string, graph facts.Graph) map[string][]string {
+	if p.Ecosystem == model.EcosystemYarn {
+		return yarn.ExactCopyAdvisories(p.Libraries, graph)
+	}
 	if p.Ecosystem != "npm" {
 		return nil
 	}
@@ -377,19 +416,17 @@ func (b bundle) deriveCopies(f *model.Findings) ([]byte, *evaluationTrace, error
 			evaluationStart := b.run.now()
 			status.Candidates = assessment.Status
 			switch {
-			case graph != nil && p.Ecosystem == model.EcosystemYarn:
-				// Until Yarn candidates are evaluated (Audit 06 slice 4), the coverage says so.
-				candidates := facts.ProjectCandidates{Dir: p.Dir, Ecosystem: p.Ecosystem, Status: "unsupported", Reasons: []string{"ecosystem"},
-					Assessments: []facts.CandidateAssessment{}, Groups: []facts.CandidateGroup{}}
-				status.Candidates = candidates.Status
-				collect(&candidates, assessment)
-				companion.Candidates = append(companion.Candidates, candidates)
 			case graph != nil:
-				b.candidates.prefetch(assessment, *graph)
+				// No release is looked up for a copy no declared root reaches (facts.Unreached).
+				reached := assessment
+				reached.Copies = slices.DeleteFunc(slices.Clone(assessment.Copies), func(c facts.Copy) bool {
+					return facts.Unreached(graph.Nodes[c.Location], p.Ecosystem)
+				})
+				b.candidates.prefetch(reached, *graph)
 				var candidates facts.ProjectCandidates
 				if b.candidates.evaluator == recommendationEvaluator {
 					graphV2 := b.recommendationNodeGraph(i, p, *graph)
-					updated := facts.Assess(graphV2, p, f.Scope, b.npmExact(i, p, f.Scope, graphV2), npm.MatchRange)
+					updated := facts.Assess(graphV2, p, f.Scope, b.nodeExact(i, p, f.Scope, graphV2), npm.MatchRange)
 					if !assessment.Complete {
 						updated.Reasons = slices.Compact(slices.Sorted(slices.Values(append(updated.Reasons, assessment.Reasons...))))
 						updated.Complete, updated.Status = false, "partial"

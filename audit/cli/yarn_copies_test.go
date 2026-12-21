@@ -79,14 +79,15 @@ func TestYarnCopies(t *testing.T) {
 				}
 			}
 			f := findings(t, out)
-			if r := f.Remediation; r == nil || r.Projects[0].Copies != tc.status || r.Projects[0].Candidates != "unsupported" {
+			// Candidates are evaluated (slice 4); offline, the releases are missing.
+			if r := f.Remediation; r == nil || r.Projects[0].Copies != tc.status || r.Projects[0].Candidates != "partial" {
 				t.Errorf("remediation %+v", f.Remediation)
 			}
 			cands := companionCandidates(t, out)
-			if len(cands) != 1 || cands[0].Status != "unsupported" || !slices.Equal(cands[0].Reasons, []string{"ecosystem"}) {
+			if len(cands) != 1 || cands[0].Status != "partial" || slices.Contains(cands[0].Reasons, "ecosystem") {
 				t.Errorf("candidates %+v", cands)
 			}
-			if digest := string(get(t, filepath.Join(out, "digest.md"))); !strings.Contains(digest, "Candidate evaluation: unsupported (ecosystem).") {
+			if digest := string(get(t, filepath.Join(out, "digest.md"))); !strings.Contains(digest, "Candidate evaluation: on.") {
 				t.Errorf("digest.md does not state candidate coverage")
 			}
 			// The queries read the same graph from the saved lockfile and declarations.
@@ -227,7 +228,8 @@ func TestCompareYarn(t *testing.T) {
 	}
 	checkTally(t, "copy whole", s.Counts.Copy.Whole, compare.Tally{BeforeAffected: 2, AfterAffected: 1, Cleared: 1, Remaining: 1, Survivors: 1})
 	for _, c := range s.Coverage {
-		if c.Dimension == "graph" && c.Status != "complete" || c.Dimension == "release_evidence" && c.Status != "unavailable" {
+		// Both sides capture the Yarn release age (slice 4), so release evidence is complete.
+		if c.Dimension == "graph" && c.Status != "complete" || c.Dimension == "release_evidence" && c.Status != "complete" {
 			t.Errorf("coverage %+v", c)
 		}
 	}

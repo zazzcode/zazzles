@@ -198,7 +198,7 @@ func ingestExternal(inputs []suppliedPass, versions map[string]string, options c
 	f.Remediation = &model.Remediation{}
 	b.candidates = newCandidateEvidence(detail, env, rc)
 	enrichFindings(&f, detail, env, rc, stderr)
-	walk := assessPlatform(&f, target, nil, now)
+	walk := b.assessPlatform(&f, target, nil, now)
 	collectImageReports(&f, nil, now)
 	if err := b.captureRuntimes(f, target, walk, nil, now, "external"); err != nil {
 		return operational(stderr, err)
@@ -602,7 +602,7 @@ func (b bundle) validateManifest() error {
 			return invalid
 		}
 		if input := entry.CopyDeclarations; input != nil &&
-			(m.Remediation == nil || entry.Lock == nil || !nodeCopies(entry.Project.Ecosystem) ||
+			(m.Remediation == nil || entry.Lock == nil || !model.NodeEcosystem(entry.Project.Ecosystem) ||
 				!validEvidence(i, *input, copySource, copyRole)) || !validUsageEvidence(i, entry, m) {
 			return invalid
 		}

@@ -172,8 +172,8 @@ controller above it), `action`, `at` (the install location of the named package 
 on), `result` (`clears`, `rejected` or `unknown`), `reason` and `blocking` (the selecting edges
 that do not clear, as `from` and `range`). A copy reached through two installs of the package
 has two lines, which can differ. Lines are sorted by `copy`, `action` and `at`. An evaluation
-trace is not needed and not read. Release checks need installed copies, so only npm and pnpm
-projects are checked; a bundle or `--project` without one exits 3 with
+trace is not needed and not read. Release checks need installed copies, so only npm, pnpm and
+Yarn projects are checked; a bundle or `--project` without one exits 3 with
 `{"error":"copies_not_computed"}`. For Composer and Python, read the assessments in
 `remediation.json` or capture with `--evaluation-trace`.
 

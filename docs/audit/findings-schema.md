@@ -286,7 +286,7 @@ in the target.
   `unknown` severity. The `libraries` count is the number of package-version records.
 - The `libraries` array holds those records in package name and version order. Python uses PEP 440.
 - `release_age_policy` (`declared`, `floor_minutes`, `effective`) is the captured minimum
-  release age of an npm or pnpm project, written from the saved declaration and the saved
+  release age of an npm, pnpm or Yarn project, written from the saved declaration and the saved
   floor, so raw replay and `audit report` reproduce it. It is omitted when the declaration was
   not captured, as in a bundle written before this field whose saved declaration records no
   release age; replay never infers one. The run conditions then name the companion's
@@ -295,7 +295,7 @@ in the target.
 
 | Field | Meaning |
 |---|---|
-| `release_age_policy.declared` | The project's own setting: `minutes` and `source` (`.npmrc`, `pnpm-workspace.yaml` or `pnpm-11-default`); or `state` `none` when no supported file sets it and no pnpm 11 default applies; `state` `disabled` with `source` for an explicit zero; `state` `unknown` when the pnpm version that supplies the default could not be determined and nothing is set |
+| `release_age_policy.declared` | The project's own setting: `minutes` and `source` (`.npmrc`, `pnpm-workspace.yaml`, `pnpm-11-default` or `.yarnrc.yml`); or `state` `none` when no supported file sets it and no pnpm 11 default applies; `state` `disabled` with `source` for an explicit zero; `state` `unknown` when the pnpm version that supplies the default could not be determined and nothing is set, or when Yarn's `npmMinimalAgeGate` could not be read |
 | `release_age_policy.floor_minutes` | Audit's floor in minutes (`options.min_release_age`), `0` when turned off. Present only with candidate evaluation |
 | `release_age_policy.effective` | `minutes` and `source` of the minimum candidate evaluation applies, the larger of the floor and the declaration (sources above plus `zazzles-floor`; `0` minutes with `zazzles-floor` when the floor is off and nothing is declared); or `state` `not_applied` when candidate evaluation is off |
 
@@ -417,8 +417,8 @@ ordering bands and `--fail-on` uses the CVSS band when a score exists. See
 ### Runtime and package maintenance
 
 With `--package-freshness`, the project's optional `maintenance` records the reference date
-(`as_of`), `packages`, `runtime` and any inventory `notice`. npm and pnpm projects get package
-and runtime rows. Python and PHP projects get runtime rows only, with `packages: []` and the
+(`as_of`), `packages`, `runtime` and any inventory `notice`. npm, pnpm and Yarn projects get
+package and runtime rows. Python and PHP projects get runtime rows only, with `packages: []` and the
 notice `Package freshness covers npm and pnpm.`; they send no registry request.
 
 Package rows include direct dependencies and any explicitly selected transitive dependencies.

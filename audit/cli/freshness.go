@@ -16,6 +16,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
+	"github.com/zazzcode/zazzles/audit/internal/parse/yarn"
 )
 
 type freshnessFlags struct {
@@ -64,13 +65,7 @@ func (b *bundle) checkMaintenance(f *model.Findings, target string, detail enric
 				Runtime: lifecycleMaintenanceRows(b.Manifest.RuntimeLifecycle, *p, schedule, now), Notice: "Package freshness covers npm and pnpm."}
 			continue
 		}
-		if p.Ecosystem == model.EcosystemYarn {
-			// Stated beside the project limit until Yarn freshness is evaluated (Audit 06 slice 4).
-			p.Maintenance = &model.Maintenance{AsOf: now.Format(time.DateOnly), Packages: []model.PackageHealth{},
-				Runtime: []model.RuntimeHealth{}, Notice: "Package freshness is not evaluated for Yarn projects yet."}
-			continue
-		}
-		if p.Ecosystem != "npm" && p.Ecosystem != "pnpm" {
+		if !model.NodeEcosystem(p.Ecosystem) {
 			continue
 		}
 		dir := filepath.Join(target, p.Dir)
@@ -83,10 +78,14 @@ func (b *bundle) checkMaintenance(f *model.Findings, target string, detail enric
 			continue
 		}
 		var err error
-		if p.Ecosystem == "npm" {
+		switch p.Ecosystem {
+		case "npm":
 			inventories[i], err = npm.Inventory(b.Raw[e.Path], p.Workspaces, f.Scope)
-		} else {
+		case "pnpm":
 			inventories[i], err = pnpm.Inventory(b.Raw[e.Path], p.Workspaces, f.Scope)
+		default:
+			// Each Yarn copy is public only as its source and the saved registry settings say (D-9).
+			inventories[i], err = yarn.Inventory(b.Raw[e.Path], b.yarnDeclarationBytes(i), f.Scope)
 		}
 		if err != nil {
 			m.Notice = err.Error()
@@ -95,7 +94,7 @@ func (b *bundle) checkMaintenance(f *model.Findings, target string, detail enric
 		inventories[i] = slices.DeleteFunc(inventories[i], func(p model.LockedPackage) bool {
 			return !p.Direct && !packages.include[p.Name]
 		})
-		if !freshness.PublicRegistryDefaults(dir) {
+		if !freshness.PublicRegistryFor(dir, p.Ecosystem) {
 			m.Notice = "Public npm registry provenance could not be established."
 			for j := range inventories[i] {
 				inventories[i][j].Public = false

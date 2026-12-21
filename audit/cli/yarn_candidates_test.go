@@ -1,0 +1,565 @@
+package cli
+
+import (
+	"bufio"
+	"bytes"
+	"encoding/json"
+	"net/http"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+
+	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
+	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/audit/internal/model"
+)
+
+// yarnReleases is the saved registry the Yarn candidate tests read: each package's releases
+// and their dependencies. A name it does not list is not found.
+var yarnReleases = map[string]map[string]map[string]string{
+	"minimist":   {"0.0.8": {}, "1.2.5": {}, "1.2.6": {}},
+	"mkdirp":     {"0.5.1": {"minimist": "0.0.8"}, "0.5.6": {"minimist": "^1.2.6"}},
+	"node-fetch": {"2.6.0": {}, "2.6.7": {"whatwg-url": "^5.0.0"}},
+	"lodash":     {"4.17.20": {}, "4.17.21": {}, "4.18.0": {}},
+	"ms":         {"2.0.0": {}, "2.1.2": {}, "2.1.3": {}},
+	"debug":      {"4.3.4": {"ms": "2.1.2"}},
+}
+
+// yarnRegistry answers registry requests from yarnReleases and records the names asked for.
+func yarnRegistry(asked *[]string, mu *sync.Mutex) func(*http.Request) (*http.Response, error) {
+	return func(req *http.Request) (*http.Response, error) {
+		name := strings.TrimPrefix(req.URL.Path, "/")
+		mu.Lock()
+		*asked = append(*asked, name)
+		mu.Unlock()
+		versions, ok := yarnReleases[name]
+		if !ok {
+			return noAdvisoryLookup(req)
+		}
+		releases := map[string]any{}
+		for version, deps := range versions {
+			releases[version] = map[string]any{"name": name, "version": version, "dependencies": deps,
+				"dist": map[string]string{"tarball": "https://registry.npmjs.org/" + name + "/-/" + name + "-" + version + ".tgz"}}
+		}
+		data, _ := json.Marshal(map[string]any{"name": name, "versions": releases})
+		return releaseReply(data)
+	}
+}
+
+// yarnCandidateRun runs a Yarn fixture target with candidate evaluation against the saved
+// registry and returns the output directory and the package names the registry was asked for.
+func yarnCandidateRun(t *testing.T, target, name string, args ...string) (string, []string) {
+	t.Helper()
+	return yarnCandidateRunRaw(t, target, fixture(t, filepath.Join("yarn", name), "all.json"), args...)
+}
+
+// yarnCandidateRunRaw is yarnCandidateRun with the OSV-Scanner answer given.
+func yarnCandidateRunRaw(t *testing.T, target string, raw []byte, args ...string) (string, []string) {
+	t.Helper()
+	yarnScanner(t, raw, 1, "")
+	var asked []string
+	var mu sync.Mutex
+	env := testEnv()
+	env.advisoryTransport = adviceTransport(noAdvisoryLookup)
+	env.packageTransport = adviceTransport(yarnRegistry(&asked, &mu))
+	out := filepath.Join(t.TempDir(), "out")
+	expect(t, 0, env, append([]string{"run", "--target", target, "--out", out, "--sources", "osv", "--remediation-facts", "--min-release-age=0"}, args...)...)
+	return out, asked
+}
+
+// digestRecords reads dependencies.jsonl.
+func digestRecords(t *testing.T, out string) []depdigest.Record {
+	t.Helper()
+	var records []depdigest.Record
+	scanner := bufio.NewScanner(bytes.NewReader(get(t, filepath.Join(out, "dependencies.jsonl"))))
+	scanner.Buffer(nil, 1<<24)
+	for scanner.Scan() {
+		var r depdigest.Record
+		if err := json.Unmarshal(scanner.Bytes(), &r); err != nil {
+			t.Fatal(err)
+		}
+		records = append(records, r)
+	}
+	return records
+}
+
+// editText replaces the first old in a target file with new, failing when old is absent.
+func editText(t *testing.T, file, old, new string) {
+	t.Helper()
+	data := string(get(t, file))
+	if !strings.Contains(data, old) {
+		t.Fatalf("%s has no %q", file, old)
+	}
+	put(t, file, []byte(strings.Replace(data, old, new, 1)))
+}
+
+// osvWithout is an OSV-Scanner answer without the package version given.
+func osvWithout(t *testing.T, raw []byte, name, version string) []byte {
+	t.Helper()
+	var answer struct {
+		Results []map[string]any `json:"results"`
+	}
+	if err := json.Unmarshal(raw, &answer); err != nil {
+		t.Fatal(err)
+	}
+	for _, result := range answer.Results {
+		result["packages"] = slices.DeleteFunc(result["packages"].([]any), func(p any) bool {
+			pkg := p.(map[string]any)["package"].(map[string]any)
+			return pkg["name"] == name && pkg["version"] == version
+		})
+	}
+	data, err := json.Marshal(answer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
+}
+
+// planLine reads the digest's Planned and Left counts.
+func planLine(t *testing.T, out string) string {
+	t.Helper()
+	m := plannedLine.FindStringSubmatch(string(get(t, filepath.Join(out, "digest.md"))))
+	if m == nil {
+		t.Fatal("digest has no Planned line")
+	}
+	return "planned " + m[1] + " left " + m[2]
+}
+
+// v1 lockfile entries the resolution scenarios edit.
+const (
+	yarnMinimist008 = "minimist@0.0.8:\n  version \"0.0.8\"\n  resolved \"https://registry.yarnpkg.com/minimist/-/minimist-0.0.8.tgz#857fcabfc3397d2625b8228262e86aa7a011b05d\"\n  integrity sha512-miQKw5Hv4NS1Psg2517mV4e4dYNaO3++hjAvLOAzKqZ61rH8NS1SK+vbfBWZ5PY/Me/bEWhUwqMghEW5Fb9T7Q==\n\n"
+	yarnMinimist125 = "  version \"1.2.5\"\n  resolved \"https://registry.yarnpkg.com/minimist/-/minimist-1.2.5.tgz#67d66014b66a6a8aaa0c083c5fd58df4e4e97602\"\n  integrity sha512-FM9nNUYrRBAELZQT3xeZQ7fmMOBg6nWNmJKTcgsJeaLstP/UODVpGsr5OhXhhXg6f+qtJ8uiZ+PUxkDWcgIXLw==\n\n"
+	yarnMkdirpDeps  = "  dependencies:\n    minimist \"0.0.8\"\n"
+)
+
+// AC17: with saved candidate inputs a Yarn project's candidate coverage is not unsupported, it
+// has a recommendation with a target, every action has command_reason template_not_implemented
+// and no commands, `audit query release` answers, and the digest, summary and report render it.
+// With registry_public false no package name reaches the registry and candidates are held as
+// for npm.
+func TestYarnRecommendations(t *testing.T) {
+	for _, name := range []string{"v1-basic", "berry-basic"} {
+		t.Run(name, func(t *testing.T) {
+			out, asked := yarnCandidateRun(t, yarnTarget(t, name), name)
+			if !slices.Contains(asked, "minimist") {
+				t.Fatalf("registry asked for %q", asked)
+			}
+			f := findings(t, out)
+			if status := f.Remediation.Projects[0].Candidates; status == "unsupported" || status == "" {
+				t.Fatalf("candidate coverage %q", status)
+			}
+			c := readRecommendationCompanion(t, out).Candidates[0]
+			if c.Status == "unsupported" || c.Recommendations == nil {
+				t.Fatalf("candidates %+v", c)
+			}
+			i := slices.IndexFunc(*c.Recommendations, func(r facts.Recommendation) bool {
+				return r.Controller.Name == "minimist" && len(r.Actions) > 0 && r.Actions[0].Target == "1.2.6"
+			})
+			if i < 0 {
+				t.Fatalf("no minimist recommendation with a target: %+v", *c.Recommendations)
+			}
+			actions := 0
+			for _, r := range digestRecords(t, out) {
+				for _, a := range []*depdigest.Action{r.Action, r.Fallback} {
+					if a == nil || a.Class == "" {
+						continue
+					}
+					actions++
+					if len(a.Commands) != 0 || a.CommandReason != "template_not_implemented" && a.CommandReason != "no_command_for_class" {
+						t.Errorf("record %s action %+v has a command or another reason", r.ID, a)
+					}
+					// A runtime prerequisite has no command in any ecosystem.
+					if a.Target != "" && a.Class != "runtime-prerequisite" && a.CommandReason != "template_not_implemented" {
+						t.Errorf("record %s action %+v: reason %q", r.ID, a, a.CommandReason)
+					}
+				}
+			}
+			if actions == 0 {
+				t.Fatal("no digest action")
+			}
+			for _, file := range []string{"digest.md", "summary.md", "report.html"} {
+				text := string(get(t, filepath.Join(out, file)))
+				if !strings.Contains(text, "1.2.6") || strings.Contains(text, "unsupported (ecosystem)") {
+					t.Errorf("%s does not render the recommendation", file)
+				}
+			}
+			release := queryOK(t, "release", "minimist", "1.2.6", "--bundle", out)
+			if !strings.Contains(release, `"action":"direct-upgrade","at":"minimist@1.2.5","result":"clears"`) {
+				t.Errorf("query release:\n%s", release)
+			}
+		})
+	}
+	for _, tc := range []struct{ name, file, settings string }{
+		{"v1-basic", ".yarnrc", "registry \"https://npm.example.test\"\n"},
+		{"berry-basic", ".yarnrc.yml", "npmRegistryServer: \"https://npm.example.test\"\n"},
+	} {
+		t.Run(tc.name+"-private", func(t *testing.T) {
+			target := yarnTarget(t, tc.name)
+			put(t, filepath.Join(target, tc.file), []byte(tc.settings))
+			out, asked := yarnCandidateRun(t, target, tc.name)
+			if len(asked) != 0 {
+				t.Fatalf("registry asked for %q", asked)
+			}
+			c := readRecommendationCompanion(t, out).Candidates[0]
+			if c.Status == "unsupported" || slices.ContainsFunc(*c.Recommendations, func(r facts.Recommendation) bool {
+				return r.Status == "candidate-found"
+			}) {
+				t.Fatalf("private registry proposed a candidate: %+v", c)
+			}
+			for _, a := range c.Assessments {
+				if a.Status == "candidate-found" || !slices.ContainsFunc(a.Results, func(r facts.CandidateResult) bool { return r.Reason == "registry_ineligible" }) {
+					t.Fatalf("candidates not held as registry_ineligible: %+v", c.Assessments)
+				}
+			}
+		})
+	}
+}
+
+// The command templates are keyed on the npm and pnpm tools: a Yarn project's tool,
+// osv-scanner, gets template_not_implemented with no new code (D-10).
+func TestYarnNoCommand(t *testing.T) {
+	out, _ := yarnCandidateRun(t, yarnTarget(t, "v1-basic"), "v1-basic")
+	found := false
+	for _, r := range digestRecords(t, out) {
+		if r.Action != nil && r.Action.Target != "" && r.Action.Class != "runtime-prerequisite" {
+			found = true
+			if r.Action.CommandReason != "template_not_implemented" || len(r.Action.Commands) != 0 {
+				t.Errorf("%s: %+v", r.ID, r.Action)
+			}
+		}
+	}
+	if !found {
+		t.Fatal("no action with a target")
+	}
+}
+
+// AC16: a bare-name resolution is an override on the copies reached by that name, never on an
+// alias of it; a parent-path resolution holds candidates with overrides_incompletely_captured;
+// a member's resolutions change no copy and give the D-8 limit.
+func TestYarnResolutions(t *testing.T) {
+	for _, name := range []string{"v1-resolutions", "berry-resolutions"} {
+		t.Run(name, func(t *testing.T) {
+			// As written, the parent-path resolution mkdirp/minimist holds the candidates.
+			out, _ := yarnCandidateRun(t, yarnTarget(t, name), name)
+			c := readRecommendationCompanion(t, out).Candidates[0]
+			if !slices.Contains(c.Reasons, "overrides_incompletely_captured") ||
+				slices.ContainsFunc(*c.Recommendations, func(r facts.Recommendation) bool { return r.Status == "candidate-found" }) {
+				t.Fatalf("parent-path resolution did not hold the candidates: %+v %+v", c.Reasons, *c.Recommendations)
+			}
+			// Without it the bare-name resolution ms is an override on ms@2.1.3 only.
+			target := yarnTarget(t, name)
+			manifest := strings.Replace(string(get(t, filepath.Join(target, "package.json"))), `,
+    "mkdirp/minimist": "1.2.6"`, "", 1)
+			put(t, filepath.Join(target, "package.json"), []byte(manifest))
+			out, _ = yarnCandidateRun(t, target, name)
+			companion := readRecommendationCompanion(t, out)
+			if slices.Contains(companion.Candidates[0].Reasons, "overrides_incompletely_captured") {
+				t.Fatalf("bare-name resolutions held the candidates: %+v", companion.Candidates[0].Reasons)
+			}
+			for _, copy := range companion.Projects[0].Copies {
+				want := copy.Name == "ms"
+				if (copy.Override != nil) != want || want && (copy.Override.Selector != "ms" || copy.Override.Range != "2.1.3" || copy.Override.Source != "package.json") {
+					t.Errorf("copy %s override %+v", copy.Location, copy.Override)
+				}
+			}
+		})
+	}
+	// An alias edge my-ms: npm:ms@2.0.0 is not bound by the resolution ms (Yarn keys a resolution
+	// on the declared name).
+	target := yarnTarget(t, "v1-basic")
+	manifest := strings.Replace(string(get(t, filepath.Join(target, "package.json"))), `"private": true,`, `"private": true, "resolutions": {"ms": "2.1.2"},`, 1)
+	put(t, filepath.Join(target, "package.json"), []byte(manifest))
+	out, _ := yarnCandidateRun(t, target, "v1-basic")
+	for _, copy := range readRecommendationCompanion(t, out).Projects[0].Copies {
+		if want := copy.Location == "ms@2.1.2"; (copy.Override != nil) != want {
+			t.Errorf("copy %s override %+v", copy.Location, copy.Override)
+		}
+	}
+	// Review r1 (A): a resolution on minimist does not bind the alias mini2: npm:minimist@1.2.5, so
+	// the alias pins minimist@1.2.5 and only an edit of mini2 moves it; no refresh is planned.
+	target = yarnTarget(t, "v1-basic")
+	editText(t, filepath.Join(target, "package.json"), `"private": true,`, `"private": true, "resolutions": {"minimist": "^1.2.5"},`)
+	editText(t, filepath.Join(target, "package.json"), `"minimist": "1.2.5",`, `"minimist": "^1.2.5", "mini2": "npm:minimist@1.2.5",`)
+	editText(t, filepath.Join(target, "yarn.lock"), yarnMinimist008, "")
+	editText(t, filepath.Join(target, "yarn.lock"), "minimist@1.2.5:\n", "\"mini2@npm:minimist@1.2.5\":\n"+yarnMinimist125+"minimist@0.0.8, minimist@^1.2.5:\n")
+	raw := osvWithout(t, fixture(t, "yarn/v1-basic", "all.json"), "minimist", "0.0.8")
+	out, _ = yarnCandidateRunRaw(t, target, raw)
+	plan := readRecommendationCompanion(t, out).Candidates[0].Plan
+	for _, a := range plan.Actions {
+		if a.Location == "minimist@1.2.5" && !slices.ContainsFunc(a.ManifestEdits, func(e facts.Edge) bool { return e.Name == "mini2" }) {
+			t.Errorf("an action that leaves the alias pin is planned: %+v", a)
+		}
+	}
+	if !slices.Contains(plan.Covered, "minimist@1.2.5") || planLine(t, out) != "planned 1 left 0" {
+		t.Errorf("alias pin: covered %q, %s", plan.Covered, planLine(t, out))
+	}
+	// Review r1 (B): a copy reached only by aliases has no override step, as no resolution on
+	// minimist reaches it; the transitive alias with no admitting parent release holds it.
+	target = yarnTarget(t, "v1-basic")
+	editText(t, filepath.Join(target, "package.json"), `"private": true,`, `"private": true, "resolutions": {"minimist": "^1.2.5"},`)
+	editText(t, filepath.Join(target, "package.json"), `"minimist": "1.2.5",`, `"mini2": "npm:minimist@1.2.5",`)
+	editText(t, filepath.Join(target, "yarn.lock"), yarnMinimist008, "")
+	editText(t, filepath.Join(target, "yarn.lock"), yarnMkdirpDeps, "")
+	editText(t, filepath.Join(target, "yarn.lock"), "minimist@1.2.5:\n", "\"mini2@npm:minimist@1.2.5\", \"mini3@npm:minimist@1.2.5\":\n")
+	editText(t, filepath.Join(target, "yarn.lock"), "    ms \"2.1.2\"\n", "    ms \"2.1.2\"\n    mini3 \"npm:minimist@1.2.5\"\n")
+	out, _ = yarnCandidateRunRaw(t, target, raw)
+	plan = readRecommendationCompanion(t, out).Candidates[0].Plan
+	i := slices.IndexFunc(plan.Remaining, func(c facts.RecommendationCopy) bool { return c.Location == "minimist@1.2.5" })
+	if i < 0 || len(plan.Remaining[i].NextSteps) != 1 || plan.Remaining[i].NextSteps[0].Action != "upgrade-blocked" ||
+		plan.Remaining[i].NextSteps[0].Reason != "parent_selector_excludes:debug npm:minimist@1.2.5" || planLine(t, out) != "planned 0 left 1" {
+		t.Errorf("aliases only: remaining %+v, %s", plan.Remaining, planLine(t, out))
+	}
+	// Review r1 (C): a direct dependency its own resolution pins to the affected release is not
+	// bumped: the resolution must change first.
+	target = yarnTarget(t, "v1-basic")
+	editText(t, filepath.Join(target, "package.json"), `"private": true,`, `"private": true, "resolutions": {"minimist": "1.2.5"},`)
+	editText(t, filepath.Join(target, "yarn.lock"), yarnMinimist008, "")
+	editText(t, filepath.Join(target, "yarn.lock"), "minimist@1.2.5:\n", "minimist@0.0.8, minimist@1.2.5:\n")
+	out, _ = yarnCandidateRunRaw(t, target, raw)
+	plan = readRecommendationCompanion(t, out).Candidates[0].Plan
+	i = slices.IndexFunc(plan.Remaining, func(c facts.RecommendationCopy) bool { return c.Location == "minimist@1.2.5" })
+	if i < 0 || len(plan.Remaining[i].NextSteps) != 1 || plan.Remaining[i].NextSteps[0].Action != "upgrade-blocked" ||
+		plan.Remaining[i].NextSteps[0].Reason != "override_removal_requires_resolution" || planLine(t, out) != "planned 0 left 1" {
+		t.Errorf("pinned by its resolution: remaining %+v, %s", plan.Remaining, planLine(t, out))
+	}
+	// A member's resolutions are not Yarn's: no copy carries an override, and the limit says so.
+	target = yarnTarget(t, "v1-workspaces")
+	yarnScanner(t, fixture(t, "yarn/v1-workspaces", "all.json"), 1, "")
+	out = filepath.Join(t.TempDir(), "out")
+	expect(t, 3, testEnv(), "run", "--target", target, "--out", out, "--remediation-facts", "--offline", "--no-cache")
+	f := findings(t, out)
+	if !slices.Contains(projectLimits(f, yarnProject(t, f)), yarnMemberLimit) {
+		t.Errorf("limits %q", projectLimits(f, yarnProject(t, f)))
+	}
+	for _, copy := range readRecommendationCompanion(t, out).Projects[0].Copies {
+		if copy.Override != nil {
+			t.Errorf("member resolution made %s an override: %+v", copy.Location, copy.Override)
+		}
+	}
+}
+
+// Lead decision (slice 3 review): a copy no declared root reaches is never planned or cleared
+// by a candidate that cannot reach it. It stays affected and is reported with no route.
+func TestYarnUnreachedCopy(t *testing.T) {
+	for _, name := range []string{"v1-basic", "berry-basic"} {
+		t.Run(name, func(t *testing.T) {
+			target := yarnTarget(t, name)
+			manifest := strings.Replace(string(get(t, filepath.Join(target, "package.json"))), `"minimist": "1.2.5",`, "", 1)
+			put(t, filepath.Join(target, "package.json"), []byte(manifest))
+			if name == "berry-basic" {
+				lock := strings.Replace(string(get(t, filepath.Join(target, "yarn.lock"))), "    minimist: \"npm:1.2.5\"\n", "", 1)
+				put(t, filepath.Join(target, "yarn.lock"), []byte(lock))
+			}
+			out, _ := yarnCandidateRun(t, target, name)
+			companion := readRecommendationCompanion(t, out)
+			i := slices.IndexFunc(companion.Projects[0].Copies, func(c facts.Copy) bool { return c.Location == "minimist@1.2.5" })
+			if i < 0 || companion.Projects[0].Copies[i].Status != "affected" {
+				t.Fatalf("unreached copy %+v", companion.Projects[0].Copies)
+			}
+			c := companion.Candidates[0]
+			for _, r := range *c.Recommendations {
+				for _, covered := range r.Covered {
+					if covered.Location == "minimist@1.2.5" {
+						t.Errorf("recommendation %s covers the unreached copy: %+v", r.Controller.Name, r)
+					}
+				}
+			}
+			j := slices.IndexFunc(c.Assessments, func(a facts.CandidateAssessment) bool { return a.Location == "minimist@1.2.5" })
+			if j < 0 || c.Assessments[j].Status != "unknown" || len(c.Assessments[j].Results) != 1 ||
+				c.Assessments[j].Results[0].Action != "range-refresh" || c.Assessments[j].Results[0].Reason != "selectors_unavailable" {
+				t.Fatalf("unreached copy assessment %+v", c.Assessments)
+			}
+			// Review r1: it is left because nothing selects it, not because another controller owns it.
+			k := slices.IndexFunc(c.Plan.Remaining, func(r facts.RecommendationCopy) bool { return r.Location == "minimist@1.2.5" })
+			if k < 0 || c.Plan.Remaining[k].Reason != "selectors_unavailable" {
+				t.Errorf("plan remaining %+v", c.Plan.Remaining)
+			}
+			grouped := false
+			for _, r := range digestRecords(t, out) {
+				if r.Group != nil && r.Group.ByReason["selectors_unavailable"] == 1 && r.Group.ByReason["separate_controller"] == 0 {
+					grouped = true
+				}
+			}
+			if !grouped {
+				t.Error("no digest group leaves the unreached copy with selectors_unavailable")
+			}
+			if html := string(get(t, filepath.Join(out, "report.html"))); strings.Contains(html, "separate_controller") || !strings.Contains(html, "selectors_unavailable") {
+				t.Error("report.html does not give the unreached copy selectors_unavailable")
+			}
+		})
+	}
+	// No release is looked up for it: with no other copy of its name, the registry is not asked
+	// for minimist at all.
+	target := yarnTarget(t, "v1-basic")
+	editText(t, filepath.Join(target, "package.json"), `"minimist": "1.2.5",`, "")
+	editText(t, filepath.Join(target, "yarn.lock"), yarnMinimist008, "")
+	editText(t, filepath.Join(target, "yarn.lock"), yarnMkdirpDeps, "")
+	out, asked := yarnCandidateRunRaw(t, target, osvWithout(t, fixture(t, "yarn/v1-basic", "all.json"), "minimist", "0.0.8"))
+	if slices.Contains(asked, "minimist") {
+		t.Errorf("registry asked for %q", asked)
+	}
+	if line := planLine(t, out); line != "planned 0 left 1" {
+		t.Errorf("unreached copy alone: %s", line)
+	}
+}
+
+// AC26: npmMinimalAgeGate in .yarnrc.yml is the declared minimum with source .yarnrc.yml; a value
+// Yarn refuses is not read as absent; a longer per-scope gate wins with its limit; a Berry
+// project without the key records none with the default limit and the environment changes
+// nothing; a v1 project records none with no limit.
+func TestYarnReleaseAgeCLI(t *testing.T) {
+	scoped := ".yarnrc.yml sets a release age per scope; the longest is applied to every package"
+	for _, tc := range []struct {
+		name, fixture, settings string
+		state                   string
+		minutes                 int
+		limits                  []string
+	}{
+		{"3d", "berry-basic", "npmMinimalAgeGate: 3d\n", "", 4320, nil},
+		{"quoted", "berry-basic", "npmMinimalAgeGate: \"4320\"\n", "", 4320, nil},
+		{"number", "berry-basic", "npmMinimalAgeGate: 4320\n", "", 4320, nil},
+		{"decimal days", "berry-basic", "npmMinimalAgeGate: 1.5d\n", "", 2160, nil},
+		{"seconds", "berry-basic", "npmMinimalAgeGate: 45s\n", "", 1, nil},
+		{"zero", "berry-basic", "npmMinimalAgeGate: 0\n", "disabled", 0, nil},
+		{"negative", "berry-basic", "npmMinimalAgeGate: -1\n", "unknown", 0, []string{yarnReleaseAgeInvalidLimit}},
+		{"upper unit", "berry-basic", "npmMinimalAgeGate: 3D\n", "unknown", 0, []string{yarnReleaseAgeInvalidLimit}},
+		{"words", "berry-basic", "npmMinimalAgeGate: \"3 days\"\n", "unknown", 0, []string{yarnReleaseAgeInvalidLimit}},
+		{"text", "berry-basic", "npmMinimalAgeGate: abc\n", "unknown", 0, []string{yarnReleaseAgeInvalidLimit}},
+		{"per scope", "berry-basic", "npmMinimalAgeGate: 1d\nnpmScopes:\n  acme:\n    npmMinimalAgeGate: 3d\n", "", 4320, []string{scoped}},
+		{"absent", "berry-basic", "", "none", 0, []string{yarnReleaseAgeDefaultLimit}},
+		// Review r1: a per-scope gate of zero with no top-level gate sets nothing.
+		{"scope zero", "berry-basic", "npmScopes:\n  acme:\n    npmMinimalAgeGate: 0\n", "none", 0, []string{yarnReleaseAgeDefaultLimit, scoped}},
+		{"scope only", "berry-basic", "npmScopes:\n  acme:\n    npmMinimalAgeGate: 2h\n", "", 120, []string{yarnReleaseAgeDefaultLimit, scoped}},
+		{"two documents", "berry-basic", "npmMinimalAgeGate: 1d\n---\nnpmMinimalAgeGate: 2d\n", "unknown", 0, []string{yarnReleaseAgeInvalidLimit}},
+		{"v1", "v1-basic", "npmMinimalAgeGate: 3d\n", "none", 0, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			target := yarnTarget(t, tc.fixture)
+			if tc.settings != "" {
+				put(t, filepath.Join(target, ".yarnrc.yml"), []byte(tc.settings))
+			}
+			yarnScanner(t, fixture(t, filepath.Join("yarn", tc.fixture), "all.json"), 1, "")
+			t.Setenv("YARN_NPM_MINIMAL_AGE_GATE", "10d")
+			out := filepath.Join(t.TempDir(), "out")
+			expect(t, 0, testEnv(), "run", "--target", target, "--out", out, "--remediation-facts", "--offline", "--no-cache", "--min-release-age=0")
+			f := findings(t, out)
+			p := yarnProject(t, f)
+			policy := p.ReleaseAgePolicy
+			if policy == nil {
+				t.Fatal("no release-age policy")
+			}
+			d := policy.Declared
+			if d.State != tc.state || tc.state == "" && (d.Minutes == nil || *d.Minutes != tc.minutes || d.Source != ".yarnrc.yml") ||
+				tc.state == "disabled" && d.Source != ".yarnrc.yml" {
+				t.Fatalf("declared %+v", d)
+			}
+			limits := projectLimits(f, p)
+			for _, limit := range []string{yarnReleaseAgeInvalidLimit, yarnReleaseAgeDefaultLimit, scoped, yarnReleaseAgeOutsideLimit, yarnReleaseAgeOutsideUnknownLimit} {
+				if slices.Contains(limits, limit) != slices.Contains(tc.limits, limit) {
+					t.Errorf("limits %q, want %q", limits, tc.limits)
+				}
+			}
+			if condition := model.ReleaseAgeCondition(policy, nil, depdigest.CodeSpan); !strings.Contains(string(get(t, filepath.Join(out, "summary.md"))), condition) {
+				t.Errorf("summary.md does not state %q", condition)
+			}
+			replay := filepath.Join(t.TempDir(), "replay")
+			expect(t, 0, testEnv(), "ingest", "--raw", filepath.Join(out, "raw"), "--out", replay)
+			if !bytes.Equal(get(t, filepath.Join(out, "findings.json")), get(t, filepath.Join(replay, "findings.json"))) {
+				t.Fatal("replay changed findings.json")
+			}
+		})
+	}
+}
+
+// Review r1: a .yarnrc.yml outside the repository is never read for the policy. One that sets a
+// gate is stated; one that cannot be read (invalid, a value Yarn refuses, too large, not a
+// regular file) is stated apart, as a gate there that is not known.
+func TestYarnReleaseAgeOutside(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		write func(file string)
+		limit string
+	}{
+		{"set", func(file string) { put(t, file, []byte("npmMinimalAgeGate: 3d\n")) }, yarnReleaseAgeOutsideLimit},
+		{"scope set", func(file string) { put(t, file, []byte("npmScopes:\n  acme:\n    npmMinimalAgeGate: 3d\n")) }, yarnReleaseAgeOutsideLimit},
+		{"no gate", func(file string) { put(t, file, []byte("enableTelemetry: false\n")) }, ""},
+		{"invalid", func(file string) { put(t, file, []byte("npmMinimalAgeGate: [\n")) }, yarnReleaseAgeOutsideUnknownLimit},
+		{"refused value", func(file string) { put(t, file, []byte("npmMinimalAgeGate: 3D\n")) }, yarnReleaseAgeOutsideUnknownLimit},
+		{"too large", func(file string) { put(t, file, bytes.Repeat([]byte("#"), copyFileLimit+1)) }, yarnReleaseAgeOutsideUnknownLimit},
+		{"not a file", func(file string) {
+			if err := os.Mkdir(file, 0o755); err != nil {
+				t.Fatal(err)
+			}
+		}, yarnReleaseAgeOutsideUnknownLimit},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			target := yarnTarget(t, "berry-basic")
+			yarnScanner(t, fixture(t, "yarn/berry-basic", "all.json"), 1, "")
+			tc.write(filepath.Join(os.Getenv("HOME"), ".yarnrc.yml"))
+			out := filepath.Join(t.TempDir(), "out")
+			expect(t, 0, testEnv(), "run", "--target", target, "--out", out, "--remediation-facts", "--offline", "--no-cache", "--min-release-age=0")
+			f := findings(t, out)
+			p := yarnProject(t, f)
+			if d := p.ReleaseAgePolicy.Declared; d.State != "none" {
+				t.Fatalf("declared %+v", d)
+			}
+			limits := projectLimits(f, p)
+			for _, limit := range []string{yarnReleaseAgeOutsideLimit, yarnReleaseAgeOutsideUnknownLimit} {
+				if slices.Contains(limits, limit) != (limit == tc.limit) {
+					t.Errorf("limits %q, want %q", limits, tc.limit)
+				}
+			}
+		})
+	}
+}
+
+// AC19: a Yarn project has Node lifecycle rows with ecosystem yarn, its locked database drivers
+// are inventoried, package freshness is evaluated, and the limits that said otherwise are gone.
+func TestYarnRuntime(t *testing.T) {
+	target := yarnTarget(t, "berry-basic")
+	put(t, filepath.Join(target, ".nvmrc"), []byte("18.20.0\n"))
+	// The driver inventory reads the lockfile: lock the driver as a direct production dependency.
+	manifest := strings.Replace(string(get(t, filepath.Join(target, "package.json"))), `"debug": "4.3.4",`, `"debug": "4.3.4", "mongodb": "4.17.0",`, 1)
+	put(t, filepath.Join(target, "package.json"), []byte(manifest))
+	lock := string(get(t, filepath.Join(target, "yarn.lock")))
+	lock = strings.Replace(lock, "    minimist: \"npm:1.2.5\"\n", "    minimist: \"npm:1.2.5\"\n    mongodb: \"npm:4.17.0\"\n", 1)
+	lock = strings.Replace(lock, "\"mkdirp@npm:0.5.1\":", "\"mongodb@npm:4.17.0\":\n  version: 4.17.0\n  resolution: \"mongodb@npm:4.17.0\"\n  checksum: 10c0/"+strings.Repeat("a", 128)+"\n  languageName: node\n  linkType: hard\n\n\"mkdirp@npm:0.5.1\":", 1)
+	put(t, filepath.Join(target, "yarn.lock"), []byte(lock))
+	raw := strings.Replace(string(fixture(t, "yarn/berry-basic", "all.json")), `"packages": [`,
+		`"packages": [{"package": {"name": "mongodb", "version": "4.17.0", "ecosystem": "npm", "purl": "pkg:npm/mongodb@4.17.0"}},`, 1)
+	yarnScanner(t, []byte(raw), 1, "")
+	out := filepath.Join(t.TempDir(), "out")
+	expect(t, 0, testEnv(), "run", "--target", target, "--out", out, "--remediation-facts", "--offline", "--no-cache", "--package-freshness")
+	f := findings(t, out)
+	p := yarnProject(t, f)
+	for _, limit := range []string{"runtime lifecycle is not evaluated for Yarn projects yet",
+		"database drivers are not inventoried for Yarn projects yet", "package freshness is not evaluated for Yarn projects yet"} {
+		if slices.Contains(projectLimits(f, p), limit) {
+			t.Errorf("limit %q remains", limit)
+		}
+	}
+	if f.Runtimes == nil || !slices.ContainsFunc(f.Runtimes.Summary, func(r model.RuntimeRow) bool {
+		return r.Project == "." && r.Ecosystem == "yarn" && r.Runtime == "node"
+	}) {
+		t.Fatalf("runtime rows %+v", f.Runtimes)
+	}
+	if f.Platform == nil || !slices.ContainsFunc(f.Platform.Drivers, func(d model.PlatformDriver) bool {
+		return d.Ecosystem == "yarn" && d.Package == "mongodb" && d.Version == "4.17.0" && d.Scope == "prod" && d.Input == "yarn.lock"
+	}) {
+		t.Fatalf("drivers %+v", f.Platform)
+	}
+	if p.Maintenance == nil || strings.Contains(p.Maintenance.Notice, "not evaluated") || len(p.Maintenance.Runtime) == 0 {
+		t.Fatalf("maintenance %+v", p.Maintenance)
+	}
+	replay := filepath.Join(t.TempDir(), "replay")
+	expect(t, 0, testEnv(), "ingest", "--raw", filepath.Join(out, "raw"), "--out", replay)
+	if !bytes.Equal(get(t, filepath.Join(out, "findings.json")), get(t, filepath.Join(replay, "findings.json"))) {
+		t.Fatal("replay changed findings.json")
+	}
+	if _, err := os.Stat(filepath.Join(out, "report.html")); err != nil {
+		t.Fatal(err)
+	}
+}

@@ -97,7 +97,7 @@ func newHeader(in Input) Header {
 		if v := p.Tool.Version; v != "" && v != "unknown" {
 			ph.Tool += " " + v
 		}
-		if p.Ecosystem == "npm" || p.Ecosystem == "pnpm" {
+		if model.NodeEcosystem(p.Ecosystem) {
 			// Rule: the release-age condition comes from projects[].release_age_policy, in the
 			// words the report and the summary use.
 			ph.ReleaseAge = model.ReleaseAgeCondition(p.ReleaseAgePolicy, appliedReleaseAge(in.Candidates, p), digestCode)
@@ -193,9 +193,6 @@ func (b *projectBuilder) fillHeader(ph *ProjectHeader) {
 		ph.Candidates = "on"
 	case status != nil && slices.Contains(status.Reasons, "candidate_companion_limit"):
 		ph.Candidates = "limited: candidate_companion_limit"
-	case b.cand != nil && b.cand.Status == "unsupported":
-		// Copies computed for a manager whose candidates are not evaluated yet (Yarn).
-		ph.Candidates = "unsupported (" + codeText(strings.Join(b.cand.Reasons, ", ")) + ")"
 	case b.cand != nil:
 		ph.Candidates = "limited: legacy_evaluator"
 	default:

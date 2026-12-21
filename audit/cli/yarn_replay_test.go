@@ -136,9 +136,9 @@ func TestYarnManifestValidation(t *testing.T) {
 	}
 }
 
-// --package-freshness does not leave a Yarn project silent: the project gets a limit, the
-// Runtime & platform tab states it under the project, and replay rebuilds both. Without the
-// flag nothing is said.
+// --package-freshness evaluates a Yarn project as an npm one: its maintenance entry lists the
+// Node runtime evidence with no "not evaluated" notice or limit, and replay rebuilds it. Without
+// the flag there is no maintenance entry.
 func TestYarnPackageFreshness(t *testing.T) {
 	for _, requested := range []bool{true, false} {
 		target := yarnTarget(t, "berry-basic")
@@ -155,9 +155,9 @@ func TestYarnPackageFreshness(t *testing.T) {
 		html := string(get(t, filepath.Join(out, "report.html")))
 		maintenance := html[strings.Index(html, `id="maintenance"`):]
 		maintenance = maintenance[:strings.Index(maintenance, "</section>\n<section")]
-		stated := slices.Contains(projectLimits(f, p), yarnFreshnessLimit)
-		if stated != requested || (p.Maintenance != nil) != requested ||
-			strings.Contains(maintenance, "Package freshness is not evaluated for Yarn projects yet.") != requested {
+		stated := slices.ContainsFunc(projectLimits(f, p), func(l string) bool { return strings.Contains(l, "freshness") })
+		if stated || (p.Maintenance != nil) != requested || strings.Contains(maintenance, "not evaluated for Yarn") ||
+			requested && (p.Maintenance.Notice != "" || p.Maintenance.Packages == nil) {
 			t.Fatalf("requested %v: limits %q, maintenance %+v\n%s", requested, projectLimits(f, p), p.Maintenance, maintenance)
 		}
 		replay := filepath.Join(root, "replay")
@@ -260,27 +260,24 @@ func TestYarnBundleRenders(t *testing.T) {
 			}
 			f := findings(t, out)
 			p := yarnProject(t, f)
-			// AC14: copies are computed; candidates are not evaluated for Yarn until slice 4.
+			// AC14, AC17: copies are computed and candidates are evaluated; AC19: the limits that
+			// said runtime lifecycle and drivers were not evaluated are gone.
 			if f.Remediation == nil || len(f.Remediation.Projects) != 1 || f.Remediation.Projects[0].Copies != "computed" ||
-				len(f.Remediation.Projects[0].Reasons) != 0 || f.Remediation.Projects[0].Candidates != "unsupported" {
+				len(f.Remediation.Projects[0].Reasons) != 0 || f.Remediation.Projects[0].Candidates == "unsupported" {
 				t.Fatalf("remediation %+v", f.Remediation)
 			}
-			limits := projectLimits(f, p)
-			for _, want := range []string{yarnRuntimeLimit, yarnDriversLimit} {
-				if !slices.Contains(limits, want) {
-					t.Errorf("limits %q lack %q", limits, want)
+			for _, limit := range projectLimits(f, p) {
+				if strings.Contains(limit, "for Yarn projects yet") {
+					t.Errorf("limit %q remains", limit)
 				}
 			}
 			for _, file := range []string{"report.html", "summary.md", "digest.md"} {
 				text := string(get(t, filepath.Join(out, file)))
-				if !strings.Contains(text, "runtime lifecycle is not evaluated for Yarn projects yet") ||
-					!strings.Contains(text, "database drivers are not inventoried for Yarn projects yet") {
-					t.Errorf("%s does not state what is not computed", file)
+				if strings.Contains(text, "for Yarn projects yet") || strings.Contains(text, "unsupported (ecosystem)") {
+					t.Errorf("%s states a slice 2 or 3 stand-in", file)
 				}
-				if file == "summary.md" && !strings.Contains(text, "candidate coverage unsupported (ecosystem)") {
-					t.Errorf("summary.md lacks the candidate coverage statement")
-				}
-				if m := word.FindString(strings.ReplaceAll(text, unit, "")); m != "" {
+				// The release source is the npm registry, which Yarn reads too (slice 4).
+				if m := word.FindString(strings.ReplaceAll(strings.ReplaceAll(text, unit, ""), "npm registry", "")); m != "" {
 					t.Errorf("%s names another package manager: %q", file, m)
 				}
 			}

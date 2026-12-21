@@ -123,6 +123,11 @@ type candidateAssessment struct {
 	Groups          []json.RawMessage `json:"groups"`
 }
 
+// heldEcosystem reports an ecosystem the intake binds but whose recommendations it holds: Yarn,
+// until a later specification verifies Yarn commands (Audit 06 D-10, D-11). Its evidence is
+// unsupported and its candidates are withheld from the strategy.
+func heldEcosystem(ecosystem string) bool { return ecosystem == "yarn" }
+
 func missingRecommendations(reason string) RecommendationEvidence {
 	return RecommendationEvidence{Status: "missing", Reasons: []string{reason}, Recovery: "recapture"}
 }
@@ -142,7 +147,7 @@ func (s *capture) recommendations(id string, bound bool) RecommendationEvidence 
 	// base is the companion's runtime baseline, read only from an assessment intake uses.
 	var base *runtimeBaseline
 	switch {
-	case p.Ecosystem == "yarn":
+	case heldEcosystem(p.Ecosystem):
 		// The Agent does no Yarn work until a later specification verifies Yarn commands
 		// (Audit 06 D-10, D-11): the project is bound and its recommendations are held,
 		// whichever evaluator wrote them.

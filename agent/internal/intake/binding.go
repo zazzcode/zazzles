@@ -287,7 +287,7 @@ func (s *committedSnapshot) committedInputs(p Project) (map[string]committedInpu
 	}
 	out := make(map[string]committedInput, len(roles))
 	manifests := make(map[string][]byte, len(p.Members))
-	var locked []byte
+	var locked, yarnSettings []byte
 	for _, name := range slices.Sorted(maps.Keys(roles)) {
 		file, role := path.Join(p.Dir, name), roles[name]
 		in := committedInput{role: role, state: "absent"}
@@ -306,12 +306,15 @@ func (s *committedSnapshot) committedInputs(p Project) (map[string]committedInpu
 			if name == lock {
 				locked = blob.data
 			}
+			if p.Ecosystem == "yarn" && name == ".yarnrc.yml" {
+				yarnSettings = blob.data
+			}
 		} else if role == "root_manifest" || role == "member_manifest" || name == lock {
 			return nil, fmt.Errorf("required committed Audit input %q is absent", file)
 		}
 		out[file] = in
 	}
-	if err := verifyLockedSelectors(p.Ecosystem, locked, manifests); err != nil {
+	if err := verifySelectors(p.Ecosystem, locked, manifests, yarnSettings); err != nil {
 		return nil, err
 	}
 	return out, nil

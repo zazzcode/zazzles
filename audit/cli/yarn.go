@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -22,7 +21,6 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/parse/yarn"
 	"github.com/zazzcode/zazzles/audit/internal/run"
 	"github.com/zazzcode/zazzles/internal/yarnlock"
-	"gopkg.in/yaml.v3"
 )
 
 const (
@@ -181,7 +179,7 @@ func captureYarnDeclarations(target string, p model.Project) (yarnlock.Declarati
 		}
 		d.Members = append(d.Members, m)
 		unnamed += m.Unnamed
-		resolutions, incomplete, present := yarnResolutions(data)
+		resolutions, incomplete, present := yarnlock.ReadResolutions(data, keepYarnRange)
 		switch {
 		case member != ".":
 			memberResolutions = memberResolutions || present
@@ -207,36 +205,6 @@ func captureYarnDeclarations(target string, p model.Project) (yarnlock.Declarati
 
 func keepYarnRange(rng string) bool { return rng != "" && pnpm.CopySelector(rng) == rng }
 
-// yarnResolutions reads a manifest's `resolutions`. A bare package name or `**/name` with a
-// plain version or range, `npm:` allowed, is understood and saved without the protocol; any
-// other key or value marks the resolutions incomplete (D-8).
-func yarnResolutions(manifest []byte) (map[string]string, bool, bool) {
-	var raw struct {
-		Resolutions map[string]json.RawMessage `json:"resolutions"`
-	}
-	if json.Unmarshal(manifest, &raw) != nil || raw.Resolutions == nil {
-		return nil, false, false
-	}
-	understood := map[string]string{}
-	incomplete := false
-	for _, key := range slices.Sorted(maps.Keys(raw.Resolutions)) {
-		var value string
-		_ = json.Unmarshal(raw.Resolutions[key], &value)
-		name := strings.TrimPrefix(key, "**/")
-		plain, _ := strings.CutPrefix(value, "npm:")
-		if value == "" || !yarnlock.ValidName(name) || !keepYarnRange(value) || strings.ContainsAny(plain, "@:/") ||
-			understood[name] != "" && understood[name] != plain {
-			incomplete = true
-			continue
-		}
-		understood[name] = plain
-	}
-	if len(understood) == 0 {
-		understood = nil
-	}
-	return understood, incomplete, true
-}
-
 // yarnDefaultProtocol reports whether Yarn's defaultProtocol for a project is other than npm:,
 // and whether that is known. Yarn reads it from YARN_DEFAULT_PROTOCOL, else from the nearest
 // .yarnrc.yml that sets it: the project, its ancestors, then the home directory, the files the
@@ -261,12 +229,15 @@ func yarnDefaultProtocol(project string) (changed, known bool) {
 			return false, false
 		}
 		data, err := os.ReadFile(file)
-		var settings map[string]any
-		if err != nil || yaml.Unmarshal(data, &settings) != nil {
+		if err != nil {
 			return false, false
 		}
-		if value, set := settings["defaultProtocol"]; set {
-			changed = value != "npm:"
+		value, set, err := yarnlock.DefaultProtocol(data)
+		if err != nil {
+			return false, false
+		}
+		if set {
+			changed = value
 		}
 	}
 	return changed, true

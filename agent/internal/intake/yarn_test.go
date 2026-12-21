@@ -28,6 +28,22 @@ var yarnProjects = map[string]string{
 // fixture's saved output.
 func yarnRequest(t *testing.T, projects map[string]string, extra ...string) (string, Request) {
 	t.Helper()
+	repo, request, _ := yarnRequestWith(t, projects, nil, extra...)
+	return repo, request
+}
+
+// yarnInline is a Yarn project written by the test: its files, and the exit and output the fake
+// OSV-Scanner answers its yarn.lock with.
+type yarnInline struct {
+	files  map[string]string
+	exit   int
+	output string
+}
+
+// yarnRequestWith is yarnRequest with projects written inline beside the fixtures. It also
+// returns a function that captures the same commit again with more arguments, such as a scope.
+func yarnRequestWith(t *testing.T, projects map[string]string, inline map[string]yarnInline, extra ...string) (string, Request, func(out string, more ...string) Bundle) {
+	t.Helper()
 	base := t.TempDir()
 	repo := filepath.Join(base, "fixture")
 	responses := filepath.Join(base, "osv")
@@ -44,6 +60,14 @@ func yarnRequest(t *testing.T, projects map[string]string, extra ...string) (str
 				t.Fatal(err)
 			}
 		}
+	}
+	for dir, p := range inline {
+		for name, body := range p.files {
+			writeFixture(t, filepath.Join(repo, dir, name), body)
+		}
+		writeFixture(t, filepath.Join(responses, dir+".lock"), p.files["yarn.lock"])
+		writeFixture(t, filepath.Join(responses, dir+".json"), p.output)
+		writeFixture(t, filepath.Join(responses, dir+".exit"), fmt.Sprint(p.exit))
 	}
 	const npmManifest = `{"name":"npm-app","version":"1.0.0","dependencies":{"fixture-leaf":"1.0.0"}}`
 	npmFiles := map[string]string{
@@ -66,6 +90,7 @@ func yarnRequest(t *testing.T, projects map[string]string, extra ...string) (str
 	fakeNPM(t, report, 1, "")
 	fakeYarnScanner(t, responses)
 	roots := append(slices.Collect(maps.Keys(projects)), "npm-app")
+	roots = append(roots, slices.Collect(maps.Keys(inline))...)
 	slices.Sort(roots)
 	declaration, err := json.Marshal(map[string]any{
 		"schema": comparisonContextSchema, "kind": "declaration", "lineage": "yarn", "baseline_revision": revision,
@@ -78,11 +103,14 @@ func yarnRequest(t *testing.T, projects map[string]string, extra ...string) (str
 	}
 	context := filepath.Join(base, "context.json")
 	writeFixture(t, context, string(declaration))
-	args := append([]string{"--no-input", "--comparison-context", context}, extra...)
-	all := auditCapture(t, repo, filepath.Join(base, "saved"), 0, args...)
+	capture := func(out string, more ...string) Bundle {
+		args := append([]string{"--no-input", "--comparison-context", context}, extra...)
+		return auditCapture(t, repo, filepath.Join(base, out), 0, append(args, more...)...)
+	}
+	all := capture("saved")
 	prod := all
 	prod.Scope = "production"
-	return repo, Request{Revision: revision, Tree: tree, Projects: inventory, Bundles: []Bundle{all, prod}}
+	return repo, Request{Revision: revision, Tree: tree, Projects: inventory, Bundles: []Bundle{all, prod}}, capture
 }
 
 // copyYarnFixture copies a fixture's manifests, lockfile and settings, without its captured
@@ -123,7 +151,7 @@ func writeFixture(t *testing.T, file, body string) {
 
 // fakeYarnScanner adds to the fake npm's PATH an OSV-Scanner 2.7.1 that scans only a yarn.lock
 // and answers it with the saved output whose lockfile has the same bytes, in responses as
-// <name>.lock and <name>.json.
+// <name>.lock and <name>.json, exiting 1 or with the code in <name>.exit.
 func fakeYarnScanner(t *testing.T, responses string) {
 	t.Helper()
 	script := fmt.Sprintf(`#!/bin/sh
@@ -134,6 +162,7 @@ case "$*" in
     for lock in %q/*.lock; do
       if [ "$(/bin/cat "$lock")" = "$(/bin/cat "$4")" ]; then
         /bin/cat "${lock%%.lock}.json"
+        if [ -f "${lock%%.lock}.exit" ]; then exit "$(/bin/cat "${lock%%.lock}.exit")"; fi
         exit 1
       fi
     done
@@ -292,5 +321,71 @@ func TestIntakeYarnHeld(t *testing.T) {
 	own := saved.assessments["npm:npm-app"].Recommendations
 	if npm.Status == "unsupported" || slices.Contains(npm.Reasons, "yarn_commands_unverified") || len(own) == 0 || len(npm.Recommendations) != len(own) {
 		t.Errorf("npm evidence %s %v with %d of %d recommendations", npm.Status, npm.Reasons, len(npm.Recommendations), len(own))
+	}
+	// The strategy withholds a held project's candidates, as for an evaluator mismatch; the npm
+	// project keeps its own.
+	for _, s := range got.Strategy {
+		if held := strings.HasPrefix(s.ProjectID, "yarn:"); held != (s.Candidates == nil) {
+			t.Errorf("strategy %s: candidates present %t", s.ProjectID, s.Candidates != nil)
+		}
+	}
+}
+
+// A capture with --scope prod serves the intake's production scope for a Yarn project: Audit
+// saves its one OSV-Scanner pass with scope all, the row qualifies and the hold is intact.
+func TestIntakeYarnProductionCapture(t *testing.T) {
+	_, request, capture := yarnRequestWith(t, map[string]string{"berry": "berry-basic"}, nil, "--remediation-facts")
+	prod := capture("saved-prod", "--scope", "prod")
+	prod.Scope = "production"
+	request.Bundles[1] = prod
+	saved, err := loadCapture(prod)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if saved.manifest.Scope != "prod" {
+		t.Fatalf("capture scope %q", saved.manifest.Scope)
+	}
+	if passes := saved.projects["yarn:berry"].Passes; len(passes) != 1 || passes[0].Scope != "all" {
+		t.Fatalf("yarn passes %+v", passes)
+	}
+	got, err := Inspect(request)
+	if err != nil || !got.Qualified {
+		t.Fatalf("qualified=%t reasons=%v error=%v", got.Qualified, got.Reasons, err)
+	}
+	c := coverageOf(t, got, "yarn:berry", "production")
+	r := c.RecommendationEvidence
+	if !c.Qualified || r.CaptureScope != "prod" || r.Status != "unsupported" || r.Recovery != "review_capability" ||
+		len(r.Reasons) == 0 || r.Reasons[0] != "yarn_commands_unverified" || len(r.Recommendations) != 0 || r.Plan != nil {
+		t.Fatalf("production coverage %+v", c)
+	}
+}
+
+// OSV-Scanner exits 128 when it extracts no package. Audit records such a Yarn project audited
+// only when its lockfile has no registry copy, and the intake accepts that pass on the same
+// terms: an empty v1 lockfile with no dependencies qualifies.
+func TestIntakeYarnEmptyLock(t *testing.T) {
+	empty := yarnInline{files: map[string]string{
+		"package.json": `{"name":"empty","version":"1.0.0","private":true}`,
+		"yarn.lock":    "# yarn lockfile v1\n",
+	}, exit: 128}
+	repo, request, _ := yarnRequestWith(t, nil, map[string]yarnInline{"empty": empty})
+	saved, err := loadCapture(request.Bundles[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p := saved.projects["yarn:empty"]; p == nil || len(p.Passes) != 1 || p.Passes[0].Exit == nil || *p.Passes[0].Exit != 128 {
+		t.Fatalf("empty project run %+v", p)
+	}
+	got, err := Inspect(request)
+	if err != nil || !got.Qualified {
+		t.Fatalf("qualified=%t reasons=%v error=%v", got.Qualified, got.Reasons, err)
+	}
+	for _, scope := range []string{"all", "production"} {
+		if c := coverageOf(t, got, "yarn:empty", scope); !c.Qualified {
+			t.Errorf("%s: %v", scope, c.Reasons)
+		}
+	}
+	if err := Bind(repo, request, request.Revision); err != nil {
+		t.Fatalf("Bind: %v", err)
 	}
 }

@@ -1,6 +1,7 @@
 package yarnlock
 
 import (
+	"maps"
 	"strings"
 	"testing"
 )
@@ -193,5 +194,60 @@ func TestResolveTwoParents(t *testing.T) {
 	// A package entry's locator is its resolution.
 	if i, ok := lock.Entry("minimist@npm:1.2.5"); !ok || lock.Entries[i].Resolution != "minimist@npm:1.2.5" {
 		t.Fatalf("entry resolution %+v", lock.Entries[i])
+	}
+}
+
+// The root manifest's resolutions are read once, for Audit's capture and the Agent's selector
+// check: a bare name or **/name with a plain range, npm: allowed, is understood without the
+// protocol; a path key, a protocol, a conflicting duplicate or a value keep refuses marks them
+// incomplete. nil keeps every value the other rules admit.
+func TestReadResolutions(t *testing.T) {
+	resolutions, incomplete, present := ReadResolutions(load(t, "berry-resolutions", "package.json"), plain)
+	if !present || !incomplete || len(resolutions) != 1 || resolutions["ms"] != "2.1.3" {
+		t.Fatalf("berry-resolutions: %v incomplete=%t present=%t", resolutions, incomplete, present)
+	}
+	for _, tc := range []struct {
+		label, manifest     string
+		keep                func(string) bool
+		want                map[string]string
+		incomplete, present bool
+	}{
+		{"none", `{"name":"a"}`, plain, nil, false, false},
+		{"empty", `{"resolutions":{}}`, plain, nil, false, true},
+		{"glob and npm", `{"resolutions":{"**/ms":"npm:2.1.3","@scope/x":"^1.0.0"}}`, plain, map[string]string{"ms": "2.1.3", "@scope/x": "^1.0.0"}, false, true},
+		{"path key", `{"resolutions":{"a/b":"1.0.0"}}`, plain, nil, true, true},
+		{"protocol", `{"resolutions":{"ms":"patch:ms@npm%3A2.1.3#./p.patch"}}`, plain, nil, true, true},
+		{"alias", `{"resolutions":{"ms":"npm:other@2.1.3"}}`, plain, nil, true, true},
+		{"conflict", `{"resolutions":{"ms":"2.1.3","**/ms":"2.1.2"}}`, plain, map[string]string{"ms": "2.1.2"}, true, true},
+		{"not a string", `{"resolutions":{"ms":1}}`, plain, nil, true, true},
+		{"refused by keep", `{"resolutions":{"ms":"2.1.3"}}`, func(string) bool { return false }, nil, true, true},
+		{"nil keep", `{"resolutions":{"ms":"2.1.3"}}`, nil, map[string]string{"ms": "2.1.3"}, false, true},
+	} {
+		got, incomplete, present := ReadResolutions([]byte(tc.manifest), tc.keep)
+		if !maps.Equal(got, tc.want) || incomplete != tc.incomplete || present != tc.present {
+			t.Errorf("%s: %v incomplete=%t present=%t; want %v %t %t", tc.label, got, incomplete, present, tc.want, tc.incomplete, tc.present)
+		}
+	}
+}
+
+// One .yarnrc.yml's defaultProtocol: set when the file names it, changed when it is other than
+// npm:. A file that is no YAML mapping is an error, so a caller can treat the setting as unknown.
+func TestDefaultProtocol(t *testing.T) {
+	for _, tc := range []struct {
+		label, settings string
+		changed, set    bool
+		err             bool
+	}{
+		{"empty", "", false, false, false},
+		{"other settings", "nodeLinker: node-modules\n", false, false, false},
+		{"npm", "defaultProtocol: \"npm:\"\n", false, true, false},
+		{"changed", "defaultProtocol: \"patch:\"\n", true, true, false},
+		{"unreadable", "defaultProtocol: [\n", false, false, true},
+		{"not a mapping", "- a\n", false, false, true},
+	} {
+		changed, set, err := DefaultProtocol([]byte(tc.settings))
+		if changed != tc.changed || set != tc.set || (err != nil) != tc.err {
+			t.Errorf("%s: changed=%t set=%t err=%v", tc.label, changed, set, err)
+		}
 	}
 }

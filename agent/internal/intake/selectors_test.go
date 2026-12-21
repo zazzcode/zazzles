@@ -100,3 +100,48 @@ func TestYarnLockSelectors(t *testing.T) {
 		})
 	}
 }
+
+// Berry keys a package a root resolutions entry pins by the resolution's value, so the root
+// manifest's resolutions are read as Audit's capture reads them (internal/yarnlock): a direct
+// declaration pinned that way binds, and the workspace entry still catches real drift. When the
+// project's .yarnrc.yml changes defaultProtocol, a failure names that cause.
+func TestYarnLockSelectorsSettings(t *testing.T) {
+	lock := string(fixtureFile(t, filepath.Join(yarnFixtures, "berry-resolutions", "yarn.lock")))
+	manifest := string(fixtureFile(t, filepath.Join(yarnFixtures, "berry-resolutions", "package.json")))
+	edit := func(t *testing.T, body, from, to string) string {
+		t.Helper()
+		edited := strings.Replace(body, from, to, 1)
+		if edited == body {
+			t.Fatalf("no %q", from)
+		}
+		return edited
+	}
+	// Undo the fixture's deliberate drift and declare the pinned ms directly.
+	pinned := edit(t, manifest, `"is-number": "^7.0.0"`, `"ms": "2.1.2", "node-fetch": "2.6.0"`)
+	pinnedLock := edit(t, lock, "    mkdirp: \"npm:0.5.1\"\n", "    mkdirp: \"npm:0.5.1\"\n    ms: \"npm:2.1.2\"\n")
+	basic := string(fixtureFile(t, filepath.Join(yarnFixtures, "berry-basic", "yarn.lock")))
+	basicManifest := fixtureFile(t, filepath.Join(yarnFixtures, "berry-basic", "package.json"))
+	for _, tc := range []struct {
+		name, lock, manifest, settings, want string
+	}{
+		{"resolution pins a direct dependency", pinnedLock, pinned, "", ""},
+		{"fixture drift is refused", lock, manifest, "", `"is-number"`},
+		{"pinned but not in the workspace entry", lock, pinned, "", `"ms"`},
+		{"resolution removed", pinnedLock, edit(t, pinned, `"ms": "2.1.3",`, ""), "", `"ms"`},
+		{"settings without defaultProtocol", basic, string(basicManifest), "nodeLinker: node-modules\n", ""},
+		{"default protocol npm", basic, string(basicManifest), "defaultProtocol: \"npm:\"\n", ""},
+		{"default protocol changed", basic, string(basicManifest), "defaultProtocol: \"custom:\"\n", "defaultProtocol"},
+		{"default protocol unreadable", basic, string(basicManifest), "defaultProtocol: [\n", "defaultProtocol"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var settings []byte
+			if tc.settings != "" {
+				settings = []byte(tc.settings)
+			}
+			err := verifySelectors("yarn", []byte(tc.lock), map[string][]byte{".": []byte(tc.manifest)}, settings)
+			if tc.want == "" && err != nil || tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want)) {
+				t.Fatalf("got %v, want %q", err, tc.want)
+			}
+		})
+	}
+}

@@ -194,7 +194,7 @@ func (s *committedSnapshot) inventoryFiles(list []byte) (map[string]map[string]g
 		}
 		if file == "composer.json" || file == "composer.lock" || file == "uv.lock" || file == "Pipfile.lock" ||
 			file == "poetry.lock" || file == "pyproject.toml" || file == "requirements.txt" || strings.HasPrefix(file, "requirements-") && strings.HasSuffix(file, ".txt") {
-			return nil, fmt.Errorf("%q requires an ecosystem inventory outside automatic npm/pnpm discovery", name)
+			return nil, fmt.Errorf("%q requires an ecosystem inventory outside automatic npm, pnpm and Yarn discovery", name)
 		}
 		if !slices.Contains([]string{"package.json", npmLock, pnpmLock, "pnpm-workspace.yaml", yarnLock, "bun.lock", "npm-shrinkwrap.json"}, file) {
 			continue

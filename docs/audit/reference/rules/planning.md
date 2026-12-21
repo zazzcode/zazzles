@@ -4,7 +4,7 @@
 
 See [candidate selection](candidates.md#candidate-recommendations) for release eligibility and [reading the digest](../../guides/results.md#read-the-digest) for an example.
 
-[Plan and next steps](#plan-and-next-steps) · [A parent move that keeps the locked child](#a-parent-move-that-keeps-the-locked-child) · [Steps on the planned graph](#steps-on-the-planned-graph) · [Plan on the combined graph](#plan-on-the-combined-graph) · [Controllers moved together](#controllers-moved-together) · [Vendored copies](#vendored-copies) · [Archive inspection](#archive-inspection) · [Unmet peers](#unmet-peers) · [Change size and refactors](#change-size-and-refactors) · [Highest compatible target](#highest-compatible-target) · [Bounds](#bounds) · [Digest rows](#digest-rows) · [Joint rows](#joint-rows) · [Override commands](#override-commands) · [Route preference for a left copy](#route-preference-for-a-left-copy) · [Action classes](#action-classes)
+[Plan and next steps](#plan-and-next-steps) · [A parent move that keeps the locked child](#a-parent-move-that-keeps-the-locked-child) · [Steps on the planned graph](#steps-on-the-planned-graph) · [Plan on the combined graph](#plan-on-the-combined-graph) · [Controllers moved together](#controllers-moved-together) · [Vendored copies](#vendored-copies) · [Archive inspection](#archive-inspection) · [Unmet peers](#unmet-peers) · [Change size and refactors](#change-size-and-refactors) · [Highest compatible target](#highest-compatible-target) · [Bounds](#bounds) · [Digest rows](#digest-rows) · [Joint rows](#joint-rows) · [Override commands](#override-commands) · [Yarn commands](#yarn-commands) · [Route preference for a left copy](#route-preference-for-a-left-copy) · [Action classes](#action-classes)
 
 ## Plan and next steps
 
@@ -12,7 +12,7 @@ Audit combines a project's recommendations into one plan that
 covers the most affected copies, merges identical actions and names conflicting targets.
 For each copy a recommendation leaves, Audit names the highest compatible eligible clearing
 release, on the same major line as the lowest one, and how to reach it: a lock refresh when the selectors already admit it, a manifest range to edit,
-a parent release that admits it, or an override (npm and pnpm only). A parent upgrade is
+a parent release that admits it, or an override (npm and pnpm, or a Yarn `resolutions` entry). A parent upgrade is
 named only when it can be carried out: every selector of that parent admits the new parent
 release, or is a root declaration the step lists for editing. A refresh also names the
 release the package manager selects today, the highest stable release every selector
@@ -75,7 +75,10 @@ times. `plan.reconciled` lists each such change. The steps of what
 remains are searched on the combined graph, so a parent step for a package the plan moves
 starts from the plan's release and offers only higher ones. A parent or manifest step that
 leaves other selectors excluding every clearing release lists them in
-`remaining_selectors`, because it does not clear the copy alone. Where the combined graph
+`remaining_selectors`, because it does not clear the copy alone. This holds when the plan
+picks nothing too: its combined graph is then the locked graph, and each remaining copy keeps
+its own steps with these selectors marked while the plan's marking allowance lasts; a copy
+judged after it is spent keeps its steps unmarked. Where the combined graph
 cannot be built (an unknown route, two picks moving one location differently, an ambiguous
 dependency route or a spent allowance), the copies it reaches keep their own reason, get no
 step and carry `hold`; nothing is derived from missing evidence. Why: a step judged on one
@@ -249,6 +252,16 @@ confirmed template a flat key is written only when every installed copy of the n
 member copy with one target and no other row moves the name. A command that would change a
 copy an earlier row moves to another version is withheld (`command_conflicts_earlier_row`)
 and counted in the run conditions.
+
+## Yarn commands
+
+Audit writes no command for a Yarn project. Every action keeps its class, target and
+selectors, with `command_reason: template_not_implemented` and no `commands`; a runtime
+prerequisite keeps `no_command_for_class` as in every ecosystem. The plan, credit and classes
+are the same as for npm: a refresh, a manifest edit, a parent upgrade or a change to a root
+[`resolutions` entry](candidates.md#yarn-resolutions). Why: npm and pnpm commands are checked
+against each package manager's own behavior; a Yarn command written from them could change
+more than the record covers.
 
 ## Route preference for a left copy
 

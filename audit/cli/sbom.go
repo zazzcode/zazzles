@@ -34,6 +34,9 @@ func (b bundle) writeSBOM(stage string, f model.Findings) error {
 		if pr.Lock != nil {
 			in.Data = b.Raw[pr.Lock.Path]
 		}
+		if pr.YarnDeclarations != nil {
+			in.Declarations = b.Raw[pr.YarnDeclarations.Path]
+		}
 		if p.Lockfile != nil {
 			in.Source = p.Lockfile.Path
 		}

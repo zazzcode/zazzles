@@ -2,7 +2,7 @@ package model
 
 import "strconv"
 
-// ReleaseAgePolicy is an npm or pnpm project's normalized minimum release age: what the project
+// ReleaseAgePolicy is a Node project's normalized minimum release age: what the project
 // declares, Audit's floor and the minimum candidate evaluation applies. It holds no raw
 // configuration text.
 type ReleaseAgePolicy struct {
@@ -26,7 +26,7 @@ type ReleaseAgeValue struct {
 }
 
 // Rule: release-age sources are written as these codes in every output.
-var releaseAgeSources = map[string]bool{".npmrc": true, "pnpm-workspace.yaml": true, "pnpm-11-default": true}
+var releaseAgeSources = map[string]bool{".npmrc": true, "pnpm-workspace.yaml": true, "pnpm-11-default": true, ".yarnrc.yml": true}
 
 // MaxReleaseAgeMinutes is the longest declared minimum accepted, 10 years (3,650 days) in
 // minutes.

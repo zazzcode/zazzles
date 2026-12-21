@@ -40,11 +40,11 @@ func (q *queryBundle) release(o queryOptions) ([]outLine, error) {
 	}
 	name, version := o.args[0], o.args[1]
 	if !slices.ContainsFunc(f.Projects, func(p model.Project) bool {
-		return (o.project == "" || p.Dir == o.project) && nodeCopies(p.Ecosystem)
+		return (o.project == "" || p.Dir == o.project) && model.NodeEcosystem(p.Ecosystem)
 	}) {
-		// Release checks run on installed copies, which only npm and pnpm graphs give.
+		// Release checks run on installed copies, which only Node graphs give.
 		return nil, bundleFailure("copies_not_computed", entry{"message",
-			"release checks need an npm or pnpm project; read remediation.json assessments or capture with --evaluation-trace"})
+			"release checks need an npm, pnpm or Yarn project; read remediation.json assessments or capture with --evaluation-trace"})
 	}
 	known := false
 	var checks []outLine
@@ -80,19 +80,19 @@ func (q *queryBundle) release(o queryOptions) ([]outLine, error) {
 	return append([]outLine{{obj: object{{"evaluator", recommendationEvaluator}}}}, limited(checks, o.limit)...), nil
 }
 
-// releaseProject is one npm or pnpm project prepared for the evaluator.
+// releaseProject is one Node project prepared for the evaluator.
 type releaseProject struct {
 	project model.Project
 	graph   facts.Graph
 	copies  facts.ProjectCopies
 }
 
-// releaseProjects prepares each npm and pnpm project's graph and copies exactly as a raw replay
+// releaseProjects prepares each Node project's graph and copies exactly as a raw replay
 // evaluates them.
 func releaseProjects(b bundle, f model.Findings, only string) []releaseProject {
 	var out []releaseProject
 	for i, p := range f.Projects {
-		if only != "" && p.Dir != only || i >= len(b.Manifest.Projects) || !nodeCopies(p.Ecosystem) {
+		if only != "" && p.Dir != only || i >= len(b.Manifest.Projects) || !model.NodeEcosystem(p.Ecosystem) {
 			continue
 		}
 		assessment, graph := b.assessProjectCopies(i, p, f.Scope)
@@ -100,7 +100,7 @@ func releaseProjects(b bundle, f model.Findings, only string) []releaseProject {
 			continue
 		}
 		evaluated := b.recommendationNodeGraph(i, p, *graph)
-		copies := facts.Assess(evaluated, p, f.Scope, b.npmExact(i, p, f.Scope, evaluated), npm.MatchRange)
+		copies := facts.Assess(evaluated, p, f.Scope, b.nodeExact(i, p, f.Scope, evaluated), npm.MatchRange)
 		if !assessment.Complete {
 			copies.Reasons = slices.Compact(slices.Sorted(slices.Values(append(copies.Reasons, assessment.Reasons...))))
 			copies.Complete, copies.Status = false, "partial"

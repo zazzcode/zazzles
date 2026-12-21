@@ -129,63 +129,155 @@ func TestRouteIdentityIDs(t *testing.T) {
 	}
 }
 
-// TestRouteIdentityPrefixUnread: a router that is handed to code that was not read keeps its
-// own path, and its entries say so with the saved fact http.prefix_unread at the first such
-// call. A router with a read way, a router that nothing mounts and a router that the scanner
-// follows into the function it is handed to have no such fact.
+// TestRouteIdentityPrefixUnread: a prefix exists only where a router is hung on another
+// object. A call that is not read and that gets a router with routes and a second object of
+// the project that holds routes (another argument, or the object the call is made on) can
+// be such a mount: the entries of the router keep their own path and say so with the saved
+// fact http.prefix_unread at the first such call. A call that gets one object alone, a
+// router with a read way, a router that nothing mounts and a router that the scanner reads
+// inside the function it is handed to have no such fact.
 func TestRouteIdentityPrefixUnread(t *testing.T) {
-	const http = "import http from 'node:http';\nimport mount from 'mounting';\n"
+	const head = "import http from 'node:http';\nimport mount from 'mounting';\nimport pkg from 'pkg';\n"
+	const configure = "function configure(s) { s.get('/e', show); } "
 	for _, tt := range []struct {
 		name, source string
 		files        map[string]string
-		want         string // entries with the text of the call that the fact cites
+		want         string // GET entries, with the text of the call that the fact cites
 	}{
-		{"a function of a package that mounts it", "a.get('/b', show); mount(app, a);", nil, "GET /b at mount(app, a)"},
-		{"the first of two calls", "a.get('/b', show); console.log(a); mount(app, a);", nil, "GET /b at console.log(a)"},
+		{"a function of a package that gets the application and the router", "a.get('/b', show); mount(app, a);", nil, "GET /b at mount(app, a)"},
+		{"the first call that gets a second object", "a.get('/b', show); console.log(a); pkg.keep(a); mount(app, a); mount(b, a);", nil, "GET /b at mount(app, a)"},
 		{"a call that stands in another call", "a.get('/b', show); export const all = [mount(app, a)];", nil, "GET /b at mount(app, a)"},
-		{"a function of the project that is not followed", "const add = (s, r) => { s.use('/a', r); }; a.get('/b', show); add(app, a);", nil, "GET /b at add(app, a)"},
-		{"the application handed to a web server", "app.get('/d', show); const server = new http.Server(app); server.listen(80);", nil, "GET /d at new http.Server(app)"},
-		{"routes of a function of the project on an application handed to a web server", "function configure(s) { s.get('/e', show); } const server = new http.Server(app); configure(app); app.get('/d', show);", nil, "GET /d at new http.Server(app), GET /e at new http.Server(app)"},
-		{"the application handed to a function of the web server", "app.get('/d', show); http.createServer(app).listen(80);", nil, "GET /d at http.createServer(app)"},
+		{"the object that the call is made on", "a.get('/b', show); app.register('admin', a);", nil, "GET /b at app.register('admin', a)"},
+		{"the object that the call is made on, behind a call", "a.get('/b', show); pkg.wrap(app).attach(a);", nil, "GET /b at pkg.wrap(app).attach(a)"},
+		{"each of the two objects", "app.get('/d', show); a.get('/b', show); mount(app, a);", nil, "GET /b at mount(app, a), GET /d at mount(app, a)"},
+		{"a method of a package that gets the application and the router", "a.get('/b', show); pkg.mount(app, a);", nil, "GET /b at pkg.mount(app, a)"},
+		{"a method of a package, and a router below", "c.get('/c', show); b.use('/b', c); pkg.mount(app, b);", nil, "GET /b/c at pkg.mount(app, b)"},
+		{"a new expression", "a.get('/b', show); new pkg.Site(app, a);", nil, "GET /b at new pkg.Site(app, a)"},
+		// The router counts wherever its name stands inside the arguments.
+		{"in an object", "a.get('/b', show); mount(app, { router: a });", nil, "GET /b at mount(app, { router: a })"},
+		{"both in one object", "a.get('/b', show); mount({ app, a });", nil, "GET /b at mount({ app, a })"},
+		{"in a list", "a.get('/b', show); mount(app, [a]);", nil, "GET /b at mount(app, [a])"},
+		{"in a condition", "a.get('/b', show); mount(app, process.env.X ? a : null);", nil, "GET /b at mount(app, process.env.X ? a : null)"},
+		{"in a list that a name stands for", "a.get('/b', show); const rs = [a]; mount(app, ...rs);", nil, "GET /b at mount(app, ...rs)"},
+		{"by another name", "a.get('/b', show); const t = a; mount(app, t);", nil, "GET /b at mount(app, t)"},
+		{"in a call inside the arguments", "function keep(r) { return r; } a.get('/b', show); pkg.mount(app, keep(a));", nil, "GET /b at pkg.mount(app, keep(a))"},
+		{"as a member of an object", "const box = { r: a }; a.get('/b', show); mount(app, box.r);", nil, "GET /b at mount(app, box.r)"},
+		{"as what a method of it returns", "a.get('/b', show); mount(app, a.routes());", nil, "GET /b at mount(app, a.routes())"},
+		{"on a name that a subscript picks", "a.get('/b', show); pkg['mount'](app, a);", nil, "GET /b at pkg['mount'](app, a)"},
+		{"a method named as a route method, on an object that holds no routes", "a.get('/b', show); pkg.get(app, a);", nil, "GET /b at pkg.get(app, a)"},
+		{"not a name inside a function in the arguments", "a.get('/b', show); b.get('/own', show); mount(app, b, () => a);", nil, "GET /b, GET /own at mount(app, b, () => a)"},
+		// A function of the project reads the router only when it does nothing with the
+		// parameter but member accesses.
+		{"a function of the project that hands the parameter on", "const add = (s, r) => { s.use('/a', r); }; a.get('/b', show); add(app, a);", nil, "GET /b at add(app, a)"},
+		{"a function of the project that gives the parameter another name", "function keep(s, r) { const t = r; pkg.mount(s, t); } a.get('/b', show); keep(app, a);", nil, "GET /b at keep(app, a)"},
+		{"a function of the project that returns the parameter", "function keep(s, r) { return r; } a.get('/b', show); keep(app, a);", nil, "GET /b at keep(app, a)"},
+		{"a function of the project that stores the parameter", "const reg = {}; function keep(s, r) { reg.r = r; } a.get('/b', show); keep(app, a);", nil, "GET /b at keep(app, a)"},
+		{"a function of the project that uses the parameter as a key", "const reg = {}; function keep(s, r) { reg[r] = s.name; } a.get('/b', show); keep(app, a);", nil, "GET /b at keep(app, a)"},
+		{"a function of the project that takes the parameter apart", "function keep(s, { stack }) { pkg.mount(s, stack); } a.get('/b', show); keep(app, a);", nil, "GET /b at keep(app, a)"},
+		{"a function of the project that gets the router inside an object", "function keep(o) { pkg.mount(o.app, o.r); } a.get('/b', show); keep({ app, r: a });", nil, "GET /b at keep({ app, r: a })"},
+		// A router mounted on a router that is handed over lacks the same prefix (rule M.3).
+		{"a router mounted on one that is handed over", "c.get('/c', show); b.get('/own', show); b.use('/b', c); mount(app, b);", nil, "GET /b/c at mount(app, b), GET /own at mount(app, b)"},
+		// Inside a function that the scanner reads, the parameter is the router that the call passes.
+		{"routes of a function of the project on a router that is handed over", configure + "configure(a); a.get('/b', show); mount(app, a);", nil, "GET /b at mount(app, a), GET /e at mount(app, a)"},
+		{"routes of a function of the project on a router below one that is handed over", configure + "configure(c); c.get('/c', show); b.use('/b', c); mount(app, b);", nil, "GET /b/c at mount(app, b), GET /e at mount(app, b)"},
+		{"routes of a function in a function", "function outer(s) { configure(s); } " + configure + "outer(a); mount(app, a);", nil, "GET /e at mount(app, a)"},
+		{"routes of a function of the project on a member that is handed over", "const box = { app }; " + configure + "configure(box.app); a.get('/b', show); mount(app, a);", nil, "GET /b at mount(app, a), GET /e at mount(app, a)"},
+		{"routes of a function of the project only, for a package without a reader", "import { Site } from 'invented'; const top = new Site(), r = new Site(); top.get('/t', show); " + configure + "configure(r); mount(top, r);", nil, "GET /e at mount(top, r), GET /t at mount(top, r)"},
+		{"routes on a name for one of two routers", "const x = process.env.X ? a : b; x.get('/r', show); b.get('/own', show); mount(app, b);", nil, "GET /own at mount(app, b), GET /r at mount(app, b)"},
 
+		// One object alone: nothing of the project that it could be hung on.
+		{"NO: the application handed to a web server", "app.get('/d', show); const server = new http.Server(app); server.listen(80);", nil, "GET /d"},
+		{"NO: the application handed to a function of the web server", "app.get('/d', show); http.createServer(app).listen(80);", nil, "GET /d"},
+		{"NO: routes of a function of the project on an application handed to a web server", configure + "const server = new http.Server(app); configure(app); app.get('/d', show);", nil, "GET /d, GET /e"},
+		{"NO: a call that gets the router alone", "a.get('/b', show); console.log(a);", nil, "GET /b"},
+		// The documented limit (issue 424): a package that owns the application mounts the router itself.
+		{"NO, LIMIT: a package that gets the router alone and mounts it", "a.get('/b', show); pkg.register(a);", nil, "GET /b"},
+		{"NO: a second object that stands only inside a function", "a.get('/b', show); mount(a, () => app);", nil, "GET /b"},
+		{"NO: a second object that holds no routes", "const db = pkg.connect(); a.get('/b', show); mount(db, a);", nil, "GET /b"},
 		{"NO: a read mount", "a.get('/b', show); app.use('/a', a);", nil, "GET /a/b"},
+		{"NO: a method of a package that gets a path and the router is a mount", "a.get('/b', show); pkg.mountUnder('/admin', a); mount(app, a);", nil, "GET /admin/b"},
 		{"NO: a read mount and a call that is not read", "a.get('/b', show); app.use('/a', a); mount(app, a);", nil, "GET /a/b"},
 		{"NO: mounted nowhere", "a.get('/b', show);", nil, "GET /b"},
+		{"NO: a router whose own prefix is not read keeps that gap alone", "import { Site } from 'invented'; const r = new Site({ prefix: process.env.P }); r.get('/b', show); mount(app, r);", nil, "GET /b"},
+		{"NO: a route whose handler is a router is read as a route", "a.get('/b', show); app.all('/x', a);", nil, "GET /b"},
 		{"NO: a function of another file that the scanner follows", "const add = require('./add.js'); a.get('/b', show); add(app, a);",
 			map[string]string{"add.js": "module.exports = (server, r) => { server.use('/a', r); };"}, "GET /a/b"},
 		{"NO: routes that a function of another file writes on the application", "const routes = require('./routes.js'); routes(app);",
 			map[string]string{"routes.js": "const { exec } = require('child_process');\nmodule.exports = (server) => { server.get('/d', (req, res) => { exec(req.query.f); }); };"}, "GET /d"},
-		{"NO: a function of the same file that only uses it", "function configure(s) { s.get('/e', show); s.use(mark); } app.get('/d', show); configure(app);", nil, "GET /d, GET /e"},
-		{"NO: routes of a function of the project on a router with a read mount", "function configure(s) { s.get('/e', show); } configure(a); app.use('/a', a); mount(app, a);", nil, "GET /e"},
-		{"NO: a router mounted on one that is handed over", "c.get('/c', show); b.use('/b', c); mount(app, b);", nil, "GET /b/c"},
+		{"NO: a function of the same file that only uses it", "function configure(s, r) { s.get('/e', show); s.use(mark); r['get']('/f', show); } app.get('/d', show); configure(app, a);", nil, "GET /d, GET /e, GET /f"},
+		// Limits that the binding of a parameter in its own file closes (follow-up of the
+		// skipped test below): inside the function the parameter is not yet the router.
+		{"NO, LIMIT: handed on inside a function of the project that gets it alone", "function keep(r) { pkg.mount(app, r); } a.get('/b', show); keep(a);", nil, "GET /b"},
+		// A value stored in a member is not followed.
+		{"NO, LIMIT: stored by one call and handed over by another", "const reg = {}; function keep(r) { reg.r = r; } a.get('/b', show); keep(a); pkg.mount(app, reg.r);", nil, "GET /b"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			files := map[string]string{"server.js": http + mountServers + tt.source + "\n"}
+			files := map[string]string{"server.js": head + mountServers + tt.source + "\n"}
 			for name, text := range tt.files {
 				files[name] = text
 			}
 			report := scanSources(t, files)
-			var got []string
-			for _, e := range report.Entries {
-				if e.HTTP == nil || e.HTTP.Method != "GET" {
-					continue
-				}
-				name := e.Name
-				if f := e.HTTP.PrefixUnread; f != nil {
-					name += " at " + f.Text
-					if f.Kind != analysis.RouterHandoverEvidence || f.Span.File != "server.js" || f.SHA256 == "" {
-						t.Errorf("%s: the fact %+v", e.Name, f)
-					}
-				}
-				got = append(got, name)
-			}
-			sort.Strings(got)
-			if text := strings.Join(got, ", "); text != tt.want {
+			if text := prefixFacts(t, report, false); text != tt.want {
 				t.Errorf("entries %q, want %q", text, tt.want)
 			}
 			if err := report.Catalog().Validate(); err != nil {
 				t.Errorf("the report is not valid: %v", err)
 			}
 		})
+	}
+}
+
+// prefixFacts lists the GET entries with the text of the call that their fact cites, or
+// only those that have the fact.
+func prefixFacts(t *testing.T, report *analysis.AnalysisReport, only bool) string {
+	t.Helper()
+	var got []string
+	for _, e := range report.Entries {
+		if e.HTTP == nil || e.HTTP.Method != "GET" {
+			continue
+		}
+		name := e.Name
+		f := e.HTTP.PrefixUnread
+		if f != nil {
+			name += " at " + f.Text
+			if f.Kind != analysis.RouterHandoverEvidence || f.Span.File != "server.js" || f.SHA256 == "" {
+				t.Errorf("%s: the fact %+v", e.Name, f)
+			}
+		}
+		if f != nil || !only {
+			got = append(got, name)
+		}
+	}
+	sort.Strings(got)
+	return strings.Join(got, ", ")
+}
+
+// TestRouteIdentityReadCallIsNoHandover: the fact never cites a call that the scanner
+// reads, whatever the path of the entry is: a mount of the router, and a call of a function
+// of the project that only uses its parameter.
+func TestRouteIdentityReadCallIsNoHandover(t *testing.T) {
+	for _, source := range []string{
+		"function configure(s) { s.get('/e', show); } configure(a); app.use('/a', a);",
+		"function configure(s, r) { s.use('/a', r); } a.get('/b', show); app.use('/a', a); configure(b, a);",
+		"function configure(s, r) { r.get('/e', show); s.get('/f', show); } app.use('/a', a); configure(app, a);",
+	} {
+		report := scanSources(t, map[string]string{"server.js": mountServers + source + "\n"})
+		if got := prefixFacts(t, report, true); got != "" {
+			t.Errorf("%s: %s", source, got)
+		}
+	}
+}
+
+// TestRouteIdentityParameterInItsOwnFile is a known gap, found in review pass 1 of 350 M
+// and older than it: routes written on the parameter of a function of the same file do not
+// get the prefix of the router that the call passes, and nothing says so. A function of
+// another file gives GET /a/e. Its own pull request binds the parameter as the reader of
+// other files does; entry names and IDs of such routes change, so it needs the comparison
+// of the sample applications.
+func TestRouteIdentityParameterInItsOwnFile(t *testing.T) {
+	t.Skip("known gap: the parameter of a function of the same file is not bound to the router that the call passes (follow-up pull request of 350 M)")
+	report := scanSources(t, map[string]string{"server.js": mountServers + "function configure(s) { s.get('/e', show); } configure(a); app.use('/a', a);\n"})
+	if got := prefixFacts(t, report, false); got != "GET /a/e" {
+		t.Errorf("entries %q, want GET /a/e", got)
 	}
 }

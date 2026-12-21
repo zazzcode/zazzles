@@ -3,6 +3,7 @@ package langjs
 import (
 	"bytes"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -70,7 +71,7 @@ type mountPlace struct {
 	mounts []*routerMount // outermost first
 	open   bool           // a part of the prefix is not read
 	cut    *routerMount   // a mount that a limit left out of the ways to the router, nil when there is none
-	// unread is the call that hands a router without a read way to code that was not read.
+	// unread is the call that hands the outermost object of the way to code that was not read.
 	unread *analysis.Evidence
 }
 
@@ -100,6 +101,8 @@ type routerMounts struct {
 	cut, steps int             // ways that ended at a limit, and all that were followed
 	walked     []*sourceModule // the files whose calls were read, in that order
 	unread     map[routerID]analysis.Evidence
+	names      map[nameKey]namedObjects
+	unreadOn   map[*routerMount]analysis.Evidence // mounts on an object that the project does not make
 }
 
 // mountCandidate is a mount when one of its routers has routes.
@@ -180,54 +183,133 @@ func (s *moduleSet) findMounts(selected []string) {
 }
 
 // findHandovers notes, for each router with routes, the first call or new expression of a
-// read file that has a name of the router among its arguments and is not read as a mount of
-// it: a call of a package, of a function that the scanner does not follow with the router,
-// or any other. The routes of a router without a read way then can lack a prefix. A call
-// that registers a route hands over handlers, and the route reader reads them. A parameter
-// of a function that the scanner follows is the router that the call passes: routes written
-// on it get the fact of that router, when one of that router's ways has no read mount.
+// read file that can hang it on another object and is not read: a name of the router
+// stands inside its arguments, and the call gets a second object of the project that holds
+// routes, inside its arguments too or as the object that the call is made on. A prefix
+// exists only where a router is hung on another object, so a call that gets one object
+// alone, as a web server that gets the application, says nothing about the path. The routes
+// of a router without a read way then can lack a prefix. A read mount of the router and a
+// call that the mount reader reads as a route do not count, and neither does a call of a
+// function of the project that reads the router (followed). A parameter of a function of
+// the project is the router that the call passes: routes written on it get the fact of
+// that router.
 func (s *moduleSet) findHandovers() {
-	s.mounts.unread = map[routerID]analysis.Evidence{}
+	s.mounts.unread, s.mounts.names, s.mounts.unreadOn = map[routerID]analysis.Evidence{}, map[nameKey]namedObjects{}, map[*routerMount]analysis.Evidence{}
 	type pass struct{ arg, param routerOrigin }
+	type candidate struct {
+		m     *sourceModule
+		call  *sitter.Node
+		scope uintptr
+		read  map[routerID]bool // routers that a function of the project reads
+	}
 	var passes []pass
+	var calls []candidate
 	for _, m := range s.mounts.walked {
-		walkHandovers(m.tree.RootNode(), func(call *sitter.Node) {
+		walkHandovers(m.tree.RootNode(), 0, func(call *sitter.Node, scope uintptr) {
 			args := call.ChildByFieldName("arguments")
-			if args == nil || routeCall(m, call) {
+			if args == nil {
 				return
 			}
-			for i := uint(0); i < args.NamedChildCount(); i++ {
-				arg := unwrapTS(args.NamedChild(i))
-				if arg == nil || arg.Kind() != "identifier" && arg.Kind() != "member_expression" {
+			var read map[routerID]bool
+			for i, arg := range namedArgs(args) {
+				if arg = unwrapTS(arg); arg == nil || arg.Kind() != "identifier" && arg.Kind() != "member_expression" {
 					continue
 				}
-				for _, o := range s.routersAt(routeValue{m: m, n: arg}, 0) {
-					id := o.id()
-					if params, ok := s.followed(m, call, int(i)); ok {
-						for _, param := range params {
-							passes = append(passes, pass{o, param})
-						}
-						continue
-					}
-					if _, known := s.mounts.unread[id]; known || !s.mounts.routes[id] || s.mountedBy(id, m, call) {
-						continue
-					}
-					s.mounts.unread[id] = m.evidence(analysis.RouterHandoverEvidence, call)
+				var origins []routerOrigin
+				if arg.Kind() == "identifier" {
+					origins = s.named(m, scope, arg).origins
+				} else {
+					origins, _ = s.member(m, scope, arg)
 				}
+				if len(origins) == 0 {
+					continue
+				}
+				params, reads := s.followed(m, call, i)
+				for _, o := range origins {
+					for _, param := range params {
+						passes = append(passes, pass{o, param})
+					}
+					if reads {
+						if read == nil {
+							read = map[routerID]bool{}
+						}
+						read[o.id()] = true
+					}
+				}
+			}
+			// One name alone is no second object.
+			if inside := names(args, 2); inside > 0 && inside+names(receiverOf(call), 2) > 1 {
+				calls = append(calls, candidate{m, call, scope, read})
 			}
 		})
 	}
-	// A parameter can be passed on again: repeat until nothing changes, at most once for
-	// each pass.
+	// A router holds routes also when they are written on a parameter that stands for it.
+	holds := maps.Clone(s.mounts.routes)
 	for range passes {
 		changed := false
 		for _, p := range passes {
-			handed, ok := s.mounts.unread[p.arg.id()]
-			id := p.param.id()
-			if _, known := s.mounts.unread[id]; !ok || known || !s.mounts.routes[id] || !s.wayUnread(p.arg) {
+			if holds[p.param.id()] && !holds[p.arg.id()] {
+				holds[p.arg.id()], changed = true, true
+			}
+		}
+		if !changed {
+			break
+		}
+	}
+	for _, c := range calls {
+		m, call := c.m, c.call
+		// The objects of the project that hold routes: those inside the arguments, and
+		// those that the call is made on.
+		var handed, holders []routerOrigin
+		hold := func(inside bool) func(*sourceModule, *sitter.Node, routerOrigin) {
+			return func(nm *sourceModule, name *sitter.Node, o routerOrigin) {
+				is := func(other routerOrigin) bool { return other.id() == o.id() }
+				if !holds[o.id()] && !(nm == m && name.Kind() != "member_expression" && receiverUsable(m, call, name.Utf8Text(m.src))) {
+					return
+				}
+				if inside && !slices.ContainsFunc(handed, is) {
+					handed = append(handed, o)
+				}
+				if !slices.ContainsFunc(holders, is) {
+					holders = append(holders, o)
+				}
+			}
+		}
+		s.objectsIn(m, c.scope, call.ChildByFieldName("arguments"), 0, hold(true))
+		if len(handed) == 0 {
+			continue
+		}
+		s.objectsIn(m, c.scope, receiverOf(call), 0, hold(false))
+		if _, route := s.routeReceiver(m, call); route {
+			continue
+		}
+		for _, o := range handed {
+			id := o.id()
+			// A router that is mounted below this one cannot carry it: the call needs
+			// another object that this one can be hung on.
+			second := slices.ContainsFunc(holders, func(h routerOrigin) bool { return h.id() != id && !s.below(h, id) })
+			if _, known := s.mounts.unread[id]; !second || c.read[id] {
+				continue
+			} else if mount, mounted := s.mountedBy(id, m, call); mount != nil && len(mount.parents) == 0 {
+				// A mount on an object that the project does not make: the prefix of that
+				// object is not read, and the call gets a second object besides.
+				s.mounts.unreadOn[mount] = m.evidence(analysis.RouterHandoverEvidence, call)
+			} else if !known && !mounted {
+				s.mounts.unread[id] = m.evidence(analysis.RouterHandoverEvidence, call)
+			}
+		}
+	}
+	// The parameter is the router that the call passes, and can be passed on again: repeat
+	// until nothing changes, at most once for each pass.
+	for range passes {
+		changed := false
+		for _, p := range passes {
+			if _, known := s.mounts.unread[p.param.id()]; known {
 				continue
 			}
-			s.mounts.unread[id], changed = handed, true
+			if handed := s.handoverOf(p.arg); handed != nil {
+				s.mounts.unread[p.param.id()], changed = *handed, true
+			}
 		}
 		if !changed {
 			break
@@ -235,83 +317,275 @@ func (s *moduleSet) findHandovers() {
 	}
 }
 
-// wayUnread reports a router with a way that has no read mount and no prefix that is not read.
-func (s *moduleSet) wayUnread(o routerOrigin) bool {
+// handoverOf is the call that hands the outermost object of one of the ways to a router to
+// code that was not read.
+func (s *moduleSet) handoverOf(o routerOrigin) *analysis.Evidence {
 	places, _ := s.placesAt(o, nil)
-	return slices.ContainsFunc(places, func(p mountPlace) bool { return len(p.mounts) == 0 && !p.open })
+	for _, p := range places {
+		if handed := s.wayHandover(o, p); handed != nil {
+			return handed
+		}
+	}
+	return nil
 }
 
-// walkHandovers visits each call and new expression, in source order.
-func walkHandovers(node *sitter.Node, visit func(*sitter.Node)) {
+// wayHandover is the call that hands the outermost object of a way to code that was not
+// read: the router itself when nothing mounts it, else the object that the outermost
+// mount is made on. Then no read mount gives the way its first prefix. An outermost mount
+// on an object that the project does not make is such a call itself, when it gets a second
+// object of the project. A way with a part
+// that is not read says so already (noteOpen).
+func (s *moduleSet) wayHandover(o routerOrigin, p mountPlace) *analysis.Evidence {
+	if p.open {
+		return nil
+	}
+	top := o
+	if len(p.mounts) > 0 {
+		if len(p.mounts[0].parents) == 0 {
+			if handed, ok := s.mounts.unreadOn[p.mounts[0]]; ok {
+				return &handed
+			}
+			return nil
+		}
+		top = p.mounts[0].parents[0]
+	}
+	if handed, ok := s.mounts.unread[top.id()]; ok {
+		return &handed
+	}
+	return nil
+}
+
+// below reports that a read way to a router leads over the object with the given ID.
+func (s *moduleSet) below(o routerOrigin, id routerID) bool {
+	places, _ := s.placesAt(o, nil)
+	return slices.ContainsFunc(places, func(p mountPlace) bool {
+		return slices.ContainsFunc(p.mounts, func(mount *routerMount) bool { return len(mount.parents) > 0 && mount.parents[0].id() == id })
+	})
+}
+
+// receiverOf is the expression that a call is made on: app in app.register(a), and
+// wrap(app) in wrap(app).attach(a).
+func receiverOf(call *sitter.Node) *sitter.Node {
+	fn := call.ChildByFieldName("function")
+	if fn == nil {
+		fn = call.ChildByFieldName("constructor")
+	}
+	if fn = unwrapTS(fn); fn == nil {
+		return nil
+	}
+	return fn.ChildByFieldName("object")
+}
+
+// names counts the names in an expression, up to a limit. A function inside it is code of
+// its own.
+func names(n *sitter.Node, limit int) int {
+	if n == nil || isFunctionNode(n) {
+		return 0
+	}
+	if n.Kind() == "identifier" || n.Kind() == "shorthand_property_identifier" {
+		return 1
+	}
+	count := 0
+	for i := uint(0); i < n.NamedChildCount() && count < limit; i++ {
+		count += names(n.NamedChild(i), limit-count)
+	}
+	return count
+}
+
+// namedObjects is what a name stands for in one function: where its value is made, and
+// the lists and objects of the code that it names.
+type namedObjects struct {
+	origins []routerOrigin
+	lists   []routeValue
+}
+
+type nameKey struct {
+	file  string
+	scope uintptr
+	text  string
+}
+
+// named reads what a name stands for, once for each function that names it: the names in
+// the arguments of the calls of one function are mostly the same few.
+func (s *moduleSet) named(m *sourceModule, scope uintptr, n *sitter.Node) namedObjects {
+	key := nameKey{m.file, scope, n.Utf8Text(m.src)}
+	if known, ok := s.mounts.names[key]; ok {
+		return known
+	}
+	v := routeValue{m: m, n: n}
+	values, _ := s.valuesAt(v, 0)
+	out := namedObjects{origins: s.routersOf(v, values, 0)}
+	if len(out.origins) == 0 {
+		for _, v := range values {
+			if v.n != nil && (v.n.Kind() == "array" || v.n.Kind() == "object") {
+				out.lists = append(out.lists, v)
+			}
+		}
+	}
+	s.mounts.names[key] = out
+	return out
+}
+
+// functionAt is the function that a node stands in, as an identity.
+func functionAt(n *sitter.Node) uintptr {
+	if fn := enclosingFunction(n); fn != nil {
+		return fn.Id()
+	}
+	return 0
+}
+
+// member reads where the value of a member is made, and gives the expression that the
+// member is taken from. Nothing is known of a member of a parameter.
+func (s *moduleSet) member(m *sourceModule, scope uintptr, n *sitter.Node) (origins []routerOrigin, start *sitter.Node) {
+	for start = n; start != nil && start.Kind() == "member_expression"; {
+		start = unwrapTS(start.ChildByFieldName("object"))
+	}
+	if start != nil && start.Kind() == "identifier" {
+		if at := s.named(m, scope, start).origins; len(at) > 0 && !slices.ContainsFunc(at, func(o routerOrigin) bool { return o.n.Kind() != "identifier" }) {
+			return nil, start
+		}
+	}
+	return s.routersAt(routeValue{m: m, n: n}, 0), start
+}
+
+// objectsIn visits what each name inside an expression is made as, wherever the name
+// stands: in an object, a list, a condition, a spread or a call. A name for a list or an
+// object stands for the names inside it. A function inside the expression is code of its
+// own and is not entered. scope is the function that the expression stands in.
+func (s *moduleSet) objectsIn(m *sourceModule, scope uintptr, n *sitter.Node, depth int, visit func(*sourceModule, *sitter.Node, routerOrigin)) {
+	if n == nil || isFunctionNode(n) {
+		return
+	}
+	switch n.Kind() {
+	case "identifier", "shorthand_property_identifier":
+		found := s.named(m, scope, n)
+		for _, o := range found.origins {
+			visit(m, n, o)
+		}
+		for _, v := range found.lists {
+			if depth < maxFactoryDepth {
+				s.objectsIn(v.m, functionAt(v.n), v.n, depth+1, visit)
+			}
+		}
+		return
+	case "member_expression":
+		origins, start := s.member(m, scope, n)
+		for _, o := range origins {
+			visit(m, n, o)
+		}
+		if len(origins) == 0 {
+			s.objectsIn(m, scope, start, depth, visit)
+		}
+		return
+	}
+	// A function that is called is not handed over: what it is called on and what it gets are.
+	var called *sitter.Node
+	if n.Kind() == "call_expression" || n.Kind() == "new_expression" {
+		if called = n.ChildByFieldName("function"); called == nil {
+			called = n.ChildByFieldName("constructor")
+		}
+		s.objectsIn(m, scope, receiverOf(n), depth, visit)
+	}
+	for i := uint(0); i < n.NamedChildCount(); i++ {
+		if c := n.NamedChild(i); !sameNode(c, called) {
+			s.objectsIn(m, scope, c, depth, visit)
+		}
+	}
+}
+
+// walkHandovers visits each call and new expression, in source order, with the function
+// that it stands in.
+func walkHandovers(node *sitter.Node, scope uintptr, visit func(*sitter.Node, uintptr)) {
 	if node == nil {
 		return
 	}
-	if node.Kind() == "call_expression" || node.Kind() == "new_expression" {
-		visit(node)
+	switch node.Kind() {
+	case "call_expression", "new_expression":
+		visit(node, scope)
+	case "function_declaration", "function_expression", "arrow_function", "method_definition", "function", "generator_function_declaration":
+		scope = node.Id() // as enclosingFunction
 	}
 	for i := uint(0); i < node.NamedChildCount(); i++ {
-		walkHandovers(node.NamedChild(i), visit)
+		walkHandovers(node.NamedChild(i), scope, visit)
 	}
 }
 
-// routeCall reports a call that registers a route on an object, as readMount reads it.
-func routeCall(m *sourceModule, call *sitter.Node) bool {
+// routeReceiver is the router that a call registers a route on, as the mount reader reads
+// it: a route method with a path and a handler, or route(path), on an object that the
+// project makes.
+func (s *moduleSet) routeReceiver(m *sourceModule, call *sitter.Node) (on routerOrigin, ok bool) {
 	fn := unwrapTS(call.ChildByFieldName("function"))
 	if call.Kind() != "call_expression" || fn == nil || fn.ChildByFieldName("object") == nil {
-		return false
+		return on, false
 	}
 	method := textNode(fn.ChildByFieldName("property"), m.src)
-	return httpMethod(method) != "" || method == "all" || method == "route" || fn.Kind() == "subscript_expression"
+	verb := httpMethod(method) != "" || method == "all" || fn.Kind() == "subscript_expression"
+	if verb && len(unwrappedCallArgs(call)) > 1 || method == "route" {
+		if found := s.routersAt(routeValue{m: m, n: registrationReceiver(m.src, fn.ChildByFieldName("object"))}, 0); len(found) > 0 {
+			return found[0], true
+		}
+	}
+	return on, false
 }
 
-// mountedBy reports that a call of module m is a read mount of the router.
-func (s *moduleSet) mountedBy(id routerID, m *sourceModule, call *sitter.Node) bool {
-	return slices.ContainsFunc(s.mounts.of[id], func(mount *routerMount) bool { return mount.m == m && sameNode(mount.call, call) })
+// mountedBy reports that the mount reader takes a call of module m as a mount of the
+// router, and gives the mount when the router has routes of its own. Without them the
+// call is read as a mount once it has.
+func (s *moduleSet) mountedBy(id routerID, m *sourceModule, call *sitter.Node) (mount *routerMount, mounted bool) {
+	for _, c := range s.mounts.found {
+		if c.mount.m != m || !sameNode(c.mount.call, call) || c.alone && !s.isRouter(s.finish(c)) ||
+			!slices.ContainsFunc(c.routers, func(o routerOrigin) bool { return o.id() == id }) {
+			continue
+		}
+		if slices.Contains(s.mounts.of[id], c.mount) {
+			return c.mount, true
+		}
+		mounted = true
+	}
+	return nil, mounted
 }
 
-// followed reports that the scanner reads what the function that a call hands its argument
-// i to does with it: the parameter stands for what the call passes (passReceivers), or the
-// function is one of the project and hands the parameter to no call or new expression of
-// its own. Then the router is not handed to code that was not read; the parameters are the
-// router inside those functions.
-func (s *moduleSet) followed(m *sourceModule, call *sitter.Node, i int) ([]routerOrigin, bool) {
+// followed reads the functions of the project that a call hands its argument i to. The
+// parameters are the router inside those functions. reads says that the scanner reads what
+// they do with it: every place where the body names the parameter is the object of a
+// member access, as s in s.get(path, handler). Anywhere else the function hands the router on: as an argument, by
+// another name, in a value, with return.
+func (s *moduleSet) followed(m *sourceModule, call *sitter.Node, i int) (params []routerOrigin, reads bool) {
 	fn := unwrapTS(call.ChildByFieldName("function"))
 	if call.Kind() != "call_expression" || fn == nil {
 		return nil, false
 	}
 	targets := s.functionsOf(m, fn)
-	var params []routerOrigin
+	reads = len(targets) > 0
 	for _, t := range targets {
 		patterns := parameterPatterns(t.n)
 		if i >= len(patterns) || patterns[i] == nil || patterns[i].Kind() != "identifier" {
-			return nil, false
+			reads = false
+			continue
 		}
 		params = append(params, routerOrigin{m: t.m, n: patterns[i]})
 		name := patterns[i].Utf8Text(t.m.src)
-		if slices.ContainsFunc(t.m.passedReceivers[t.n.Id()][name], func(p receiverPlace) bool { return p.in == m && sameNode(p.at, call) }) {
-			continue
-		}
-		body := t.n.ChildByFieldName("body")
-		if body == nil {
-			body = t.n
-		}
-		handed := false
-		walkHandovers(body, func(c *sitter.Node) {
-			args := c.ChildByFieldName("arguments")
-			if args == nil {
-				return
-			}
-			for _, arg := range namedArgs(args) {
-				if arg = unwrapTS(arg); arg != nil && arg.Kind() == "identifier" && arg.Utf8Text(t.m.src) == name {
-					handed = true
-				}
-			}
-		})
-		if handed {
-			return nil, false
+		reads = reads && onlyMemberObject(t.n.ChildByFieldName("body"), name, t.m.src)
+	}
+	return params, reads
+}
+
+// onlyMemberObject reports that every place where code names a value is the object of a
+// member access.
+func onlyMemberObject(n *sitter.Node, name string, src []byte) bool {
+	if n == nil {
+		return false
+	}
+	if (n.Kind() == "identifier" || n.Kind() == "shorthand_property_identifier") && n.Utf8Text(src) == name {
+		p := n.Parent()
+		return p != nil && (p.Kind() == "member_expression" || p.Kind() == "subscript_expression") && sameNode(p.ChildByFieldName("object"), n)
+	}
+	for i := uint(0); i < n.NamedChildCount(); i++ {
+		if !onlyMemberObject(n.NamedChild(i), name, src) {
+			return false
 		}
 	}
-	return params, len(targets) > 0
+	return true
 }
 
 // holdsRouters reports a file that registers routes. Such a file can mount a router, and so
@@ -381,10 +655,8 @@ func (s *moduleSet) readMount(m *sourceModule, call *sitter.Node) {
 	object := fn.ChildByFieldName("object")
 	if object != nil {
 		verb := httpMethod(method) != "" || method == "all" || fn.Kind() == "subscript_expression"
-		if verb && len(args) > 1 || method == "route" {
-			if on := s.routersAt(routeValue{m: m, n: registrationReceiver(m.src, object)}, 0); len(on) > 0 {
-				s.mounts.routes[on[0].id()] = true
-			}
+		if on, ok := s.routeReceiver(m, call); ok {
+			s.mounts.routes[on.id()] = true
 		}
 		if method == "prefix" && len(args) == 1 {
 			for _, o := range s.routersAt(routeValue{m: m, n: object}, 0) {
@@ -484,6 +756,11 @@ func (s *moduleSet) routersAt(v routeValue, depth int) (out []routerOrigin) {
 		defer func() { s.mounts.known[key] = out }()
 	}
 	values, _ := s.valuesAt(v, 0)
+	return s.routersOf(v, values, depth)
+}
+
+// routersOf is routersAt for an expression whose values are read.
+func (s *moduleSet) routersOf(v routeValue, values []routeValue, depth int) (out []routerOrigin) {
 	if len(values) == 0 && v.n.Kind() == "identifier" {
 		return s.passedRouters(v, depth)
 	}
@@ -545,9 +822,7 @@ func (s *moduleSet) placesOf(m *sourceModule, receiver *sitter.Node) []mountPlac
 			}
 			lost = lost || len(places) == 0
 			for _, p := range places {
-				if handed, ok := s.mounts.unread[o.id()]; ok && len(p.mounts) == 0 && !p.open {
-					p.unread = &handed
-				}
+				p.unread = s.wayHandover(o, p)
 				// A function that gets two applications registers its route once.
 				if i := slices.IndexFunc(out, func(q mountPlace) bool { return p.suffix() == q.suffix() }); i < 0 {
 					out = append(out, p)

@@ -50,6 +50,24 @@ func TestCollect(t *testing.T) {
 	}
 }
 
+func TestCollectDecimalMeasurements(t *testing.T) {
+	args := collectArgs()
+	args[12], args[14], args[16] = "01200", "010", "error"
+	r, err := collect(args[1:], strings.NewReader(""))
+	if err != nil || r.ElapsedMS != 1200 || r.Exit != 10 {
+		t.Fatalf("expected 1200 ms and exit 10, got %+v, %v", r, err)
+	}
+}
+
+func TestConflictingExitStatus(t *testing.T) {
+	args := collectArgs()
+	args[13], args[14] = "-exit=1", "-exit=0"
+	var out, diag bytes.Buffer
+	if code := run(args, strings.NewReader(stream), &out, &diag); code != 2 || out.Len() != 0 {
+		t.Fatalf("conflicting status accepted: %d %s", code, out.String())
+	}
+}
+
 func TestRejectCollection(t *testing.T) {
 	for _, tc := range []struct {
 		name        string
@@ -63,6 +81,8 @@ func TestRejectCollection(t *testing.T) {
 		{"duplicate", 16, "pass", stream + "\n" + stream}, {"truncated", 16, "pass", stream[:len(stream)-1]},
 		{"read overflow", 16, "pass", strings.Replace(stream, "700", "1001", 1)},
 		{"unknown option", 1, "-SECRET", stream}, {"extra argument", 17, "SECRET", stream},
+		{"hex time", 12, "0x20", stream}, {"bad status", 14, "0b0", stream},
+		{"time overflow", 12, "9223372036854775808", stream}, {"empty time", 12, "", stream},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			args := collectArgs()

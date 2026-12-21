@@ -65,8 +65,10 @@ statuses. Run `go test -race ./tools/context/...` for the offline checks.
 
 For [Phase 01B](../../.zazz/specifications/token-optomization-tools/01b-live-baselines.md),
 run only Codex CLI with `--model gpt-6.2-sol -c 'model_reasoning_effort="medium"'`,
-`--no-subagents --sandbox read-only --ephemeral --json`. Verify the clean checkout with
-`doctor` first. Review the final answer in memory and compare the single terminal usage
+`--no-subagents --sandbox read-only --ephemeral --json`. Before and after every run, use
+`doctor` to verify the assigned root, compare `git rev-parse HEAD` with the pinned commit
+and require empty `git status --porcelain` output. Stop on any mismatch.
+Review the final answer in memory and compare the single terminal usage
 with the helper output before retaining the record. The example below uses synthetic data.
 
 ```sh
@@ -75,7 +77,8 @@ printf '%s\n' '{"type":"turn.completed","usage":{"input_tokens":1000,"cached_inp
     -model gpt-6.2-sol -effort medium -ms 1200 -exit 0 -grade pass
 ```
 
-Use the actual producer version, elapsed milliseconds and exit code. The reviewer supplies
+Supply each option once with a separate value. Use the actual producer version, elapsed
+milliseconds and exit code. Both numbers use decimal notation. The reviewer supplies
 `pass` or `fail` on exit 0. Both retain usage. For a nonzero exit use `error` with empty
 stdin and retain the attempt without counts. Unknown settings or malformed successful
 streams yield no record. Keep one private JSON line per attempt in the ignored worktree

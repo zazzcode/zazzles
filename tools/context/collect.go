@@ -6,6 +6,8 @@ import (
 	"flag"
 	"io"
 	"regexp"
+	"strconv"
+	"strings"
 )
 
 type attempt struct {
@@ -40,15 +42,26 @@ func collect(args []string, in io.Reader) (attempt, error) {
 	f.StringVar(&r.CLI, "cli", "", "")
 	f.StringVar(&r.Model, "model", "", "")
 	f.StringVar(&r.Effort, "effort", "", "")
-	f.Int64Var(&r.ElapsedMS, "ms", -1, "")
-	f.IntVar(&r.Exit, "exit", -1, "")
+	ms := f.String("ms", "", "")
+	status := f.String("exit", "", "")
 	f.StringVar(&r.Grade, "grade", "", "")
 	// Require exactly one separate value per option, including the producer exit code.
+	for i := 0; i < len(args); i += 2 {
+		if strings.Contains(args[i], "=") {
+			return attempt{}, invalidAttempt
+		}
+	}
 	if len(args) != 16 || f.Parse(args) != nil || f.NFlag() != 8 || f.NArg() != 0 ||
 		!taskID.MatchString(r.Task) || !commitID.MatchString(r.Revision) || !cliVersion.MatchString(r.CLI) ||
-		r.Model != "gpt-6.2-sol" || r.Effort != "medium" || r.ElapsedMS < 0 || r.Exit < 0 || r.Exit > 255 {
+		r.Model != "gpt-6.2-sol" || r.Effort != "medium" {
 		return attempt{}, invalidAttempt
 	}
+	elapsed, timeErr := strconv.ParseUint(*ms, 10, 63)
+	exit, exitErr := strconv.ParseUint(*status, 10, 8)
+	if timeErr != nil || exitErr != nil {
+		return attempt{}, invalidAttempt
+	}
+	r.ElapsedMS, r.Exit = int64(elapsed), int(exit)
 	if r.Exit != 0 {
 		if r.Grade != "error" {
 			return attempt{}, invalidAttempt

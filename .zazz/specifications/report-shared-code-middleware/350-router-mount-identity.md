@@ -147,7 +147,7 @@ are two real ways to one route. No refresh of published samples.
   registers the route, and for a mounted route the place of the innermost mount and the prefix. It
   holds within one revision of the source. This step changes no ID and adds a test that fails when
   one moves on the same source.
-- **The silent case in Node gets a saved fact, not a gap.** The condition is two closed rules of
+- **The silent case in Node gets a saved fact, not a gap.** The condition is three closed rules of
   the grammar, with no list of callees and no list of argument forms.
   1. **The call names two objects of the project that hold routes** (owner, 2026-12-21, the
      quieter rule). A prefix exists only where a router is hung on another object. The router
@@ -165,6 +165,17 @@ are two real ways to one route. No refresh of published samples.
      use hands the router on, and the call counts like a call of a package. Inside the function
      the parameter is the router that the call passes, so routes written on the parameter get the
      fact of that router.
+  3. **A name stands for the router however it gets its value, as the mount reader reads the
+     router of a mount** (review pass 2). A member, as `this.app`, is a name. A name that a loop
+     gives its value is read row by row: `for (const r of [a, b]) { mount(app, r); }` and
+     `[a, b].forEach((r) => mount(app, r))`. A parameter of a function of the project stands for
+     each object that a call passes for it, also through the parameter of another function: with
+     `function keep(r) { pkg.mount(app, r); }` and `keep(a)`, the routes of `a` get the fact at
+     `pkg.mount(app, r)`. Two objects that are passed for one parameter are never both in the
+     call, so they are no two objects, and a mount of the parameter that the mount reader reads
+     is no handover. An object that is made as the receiver predicate knows it holds routes
+     under any name. When a call names the router itself and another names a parameter that
+     stands for it, the first kind counts, whatever the order in the source.
 
   Two calls do not count: a mount of the router that the mount reader reads on an object of the
   project, and a call that the mount reader reads as a route on such an object (the router is
@@ -183,10 +194,15 @@ are two real ways to one route. No refresh of published samples.
 
   *Documented limits.* A package that owns the application and gets the router alone,
   `pkg.register(sub)`, gives no fact ([issue 424](https://github.com/zazzcode/zazzles/issues/424));
-  the Supported scenarios row says partial with that reason. A router that one call stores in a
-  member and another call hands over, and a router that a function of the same file gets alone and
-  hands on with the application, give no fact either; the second closes with the binding of a
-  parameter in its own file ([follow-ups](#follow-ups)).
+  the Supported scenarios row says partial with that reason. Three more give no fact and are
+  named in the Node guide: a router that one call stores in a member and another call hands
+  over (the value reader does not follow a member that a function writes); the object that the
+  call is made on, which is the second object and never the one that is handed, so in
+  `r.attachTo(app)` only `app` gets the fact; and a router that a function of the same file gets
+  as a parameter and mounts with a read call, `function keep(r) { app.use('/v', r); }`, which
+  closes with the binding of a parameter in its own file ([follow-ups](#follow-ups)). The limit
+  “a function of the same file gets it alone and hands it on with the application” of review
+  pass 1 is closed by rule 3.
 - **The fact is shown, never sent.** The request of a record is built from a copy of the entry's
   `http` without `prefix_unread`, and a judge test holds that the request bytes are the same with and
   without the fact.
@@ -212,9 +228,14 @@ are two real ways to one route. No refresh of published samples.
   the free comparison, that was 163 of 183 HTTP entries of one sample and 17 of another, all at
   one line that adds no prefix. The owner chose the quieter rule of two objects above. A fixture
   holds that `new http.Server(app)` and `http.createServer(app)` give no fact.
-- **A Python mount on a router, or with options that are not read, keeps the gap** (review pass
-  1). A copy of M.8 is made only for a mount on an object that is no Blueprint or `APIRouter`: the
-  outer prefix of a router is not joined, so such a mount goes to the entry with the gap. A
+- **A Python mount on anything but a known application, or with options that are not read, keeps
+  the gap** (review passes 1 and 2). A copy of M.8 is made only for a mount on an object that the
+  reader knows as an application: a name of a file that is made as one. Any other object can be a
+  router whose outer prefix is not joined, however it is made (a class of the project, a function
+  that returns it, a class attribute, a parameter, an object of a package), so such a mount goes
+  to the entry with the gap, as on the base. The first build asked the opposite question, “is it
+  made as a router”, and each review found one more way to make one. An application that a
+  function makes is not known and keeps the base's one entry with the gap (pinned as a limit). A
   dictionary splat (`**options`) at a mount or where the router is made can hold the prefix, so
   the mount is not read. One object that mounts a router twice at one path gives one entry, with
   the gap when one of the two mounts is not read.
@@ -227,19 +248,19 @@ is its own small pull request; none is filed as an issue except the documented l
 | Follow-up | Today, pinned or skipped here | Why not here |
 | --- | --- | --- |
 | A generated Python route on a mounted Blueprint loses every gap of its registration (`copy.gaps = nil`) | Pinned in `TestRouteIdentity` (`langpy`): mounted, the entry has no `python_decorator_unresolved` | It adds a gap to requests of such routes: needs its own row and a Python comparison |
-| A Node route written on the parameter of a function of the same file does not get the prefix of the router that the call passes | `TestRouteIdentityParameterInItsOwnFile` (`langjs`) holds the wanted path and is skipped | Entry names and IDs of such routes change: needs the 15-app comparison |
+| A Node route written on the parameter of a function of the same file does not get the prefix of the router that the call passes; a router that such a function mounts on its parameter with a read call keeps its own path, with nothing that says so | `TestRouteIdentityParameterInItsOwnFile` (`langjs`) holds the wanted path and is skipped; `NO, LIMIT: a read mount of the parameter of a function of the same file` pins the second | Entry names and IDs of such routes change: needs the 15-app comparison |
 | Packet v1 `same_operation` keeps the first 64 peers by work ID, which depends on the digest of the findings file | Not changed | Changes the v1 order once |
-| The other silent prefixes: a Python router mounted once on a router, the Python reader without a framework, a PHP group whose prefix is not text | Pinned in `TestRouteIdentity` (`langpy`, `langphp`) | [Excluded](#3-scope), same saved fact |
+| The other silent prefixes: a Python router mounted once on a router, generated Python routes of a Blueprint that is mounted on routers (a copy for each, no gap, while a decorated route of the same Blueprint keeps the gap; review pass 2), the Python reader without a framework, a PHP group whose prefix is not text | Pinned in `TestRouteIdentity` (`langpy`, `langphp`); the generated routes as `PIN: a generated route of a Blueprint mounted on two routers` | [Excluded](#3-scope), same saved fact |
 | A package that owns the application and mounts a handed router itself | Documented limit, [issue 424](https://github.com/zazzcode/zazzles/issues/424) | Owner decision |
 
 ### What may change
 
 | Class | Entry, use and finding IDs | Requests | Saved findings |
 | --- | --- | --- | --- |
-| Node and PHP, every entry | None change | Byte-identical, none new | Only `http.prefix_unread` on the Node entries of the two rules above |
+| Node and PHP, every entry | None change | Byte-identical, none new | Only `http.prefix_unread` on the Node entries of the rules above |
 | Python route on a router with one literal mount, or on an application | None change | Byte-identical | Nothing |
 | Python router with two or more read mounts, decorated routes | The one entry (last prefix, with the gap) is replaced by one entry per mount with new IDs; the uses and findings below get new IDs | New requests per copy, unless folded; none of them carries the gap | Listed entry by entry in the pull request |
-| Python router with two or more mounts, some on a router or with `**options` | A mount on a router goes to the one entry with the gap, as before this step when no other mount is read. A mount with `**options` gets its copy with the gap | The gap stays | Listed entry by entry in the pull request |
+| Python router with two or more mounts, some on an object that is not known as an application or with `**options` | A mount on such an object goes to the one entry with the gap, as before this step when no other mount is read. A mount with `**options` gets its copy with the gap | The gap stays | Listed entry by entry in the pull request |
 | Python route behind a mount or a made-with prefix that is not literal, `**options` included | None change | One more entry gap; a log finding can go to Review | Listed entry by entry in the pull request |
 | Python generated routes | None change, except where a mount that was skipped with nothing that says so becomes visible: then one more entry with the gap | Same | Same |
 
@@ -266,12 +287,12 @@ test or contract drift. Record the issue and obtain owner direction.
 | --- | --- | --- |
 | M.1 | A router with one route, mounted once, gives one entry with the prefixed path and none with the own path, for three providers, one of them a package that the scanner has no code for. Mounted twice it gives two entries, nested it gives the joined path. | `TestMounts`, with a third provider |
 | M.2 | Scanned alone and scanned mounted, the route has the same records by kind and place. Each record that exists only when scanned alone is in the test's list of replacements, with the records that replace it. | `TestRouteIdentityKeepsRecords` |
-| M.3 | A router handed with the application to a function that mounts it gives one entry with its own path and `http.prefix_unread` at that call, wherever its name stands inside the arguments; a router mounted on it has the fact too. A router with a read mount, a router that nothing mounts, a router handed over alone and an application handed to a web server have no such fact (owner fork 1). A function of the project counts as read only when it uses the parameter as the object of member accesses. The request of a record is byte-identical with and without the fact. | `TestRouteIdentityPrefixUnread`, the judge test of the request without the fact |
+| M.3 | A router handed with the application to a function that mounts it gives one entry with its own path and `http.prefix_unread` at that call, wherever its name stands inside the arguments; a router mounted on it has the fact too. A router with a read mount, a router that nothing mounts, a router handed over alone and an application handed to a web server have no such fact (owner fork 1). A function of the project counts as read only when it uses the parameter as the object of member accesses. A member, the variable of a loop and a parameter stand for the router as in a read mount. The request of a record is byte-identical with and without the fact. | `TestRouteIdentityPrefixUnread`, the judge test of the request without the fact |
 | M.4 | The Python and PHP fixtures give one entry for a mounted route and none with the own path. A way that is not read gives the existing gap, also a Python prefix that is not literal text, at a mount or where the router is made. The prefixes left for the follow-up are pinned with today's behavior. | `TestRouteIdentity` in `langpy` and `langphp` |
 | M.5 | On the 15 free applications every entry, use and finding ID, every status and every request body is identical to the parent's, apart from what [What may change](#what-may-change) permits for Python. The differences in saved findings are the new field and those Python changes, and the pull request lists each entry that has them. | Free comparison, section 7 |
 | M.6 | Both readers accept a report with the fact, reject one where its place is not source evidence of the kind `router_handover`, and show the sentence of section 4: the scanner's report beside the entry, the Agent's packet in the entry table. A report of another version gets the rescan message. | Reader tests |
 | M.7 | The comparison of the two judged runs of the sample gives no lost record: four records folded into the mounted entries, three listed with their replacement or their answer-key row. | Comparison record |
-| M.8 | A Python router with two read mounts gives two entries, one per full path, each with the records of its handler, and no `route_mount_unresolved` gap for them. A mount that is not read still gives the gap: a prefix that is not text, `**options`, and a mount on a router. The free comparison lists every new entry. | `TestPythonRouterTwoMounts`, comparison table in the pull request |
+| M.8 | A Python router with two read mounts gives two entries, one per full path, each with the records of its handler, and no `route_mount_unresolved` gap for them. A mount that is not read still gives the gap: a prefix that is not text, `**options`, and a mount on any object that is not known as an application. The free comparison lists every new entry. | `TestPythonRouterTwoMounts`, comparison table in the pull request |
 | M.D | A reader knows what “The path can lack a prefix” means and what to check. | [User guide walkthrough](README.md#user-guide-walkthrough) |
 | M.U | The [Supported scenarios](../../../docs/scan/detection-capabilities.md) table and the language pages state what this step supports: a mounted router and a prefix that was not read. Each changed cell says supported, partial with its reason, or not covered. | Docs diff in the pull request, [README rule 9](README.md#rules-for-every-implementation) |
 | M.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) |
@@ -393,3 +414,25 @@ by its method name. In Python a mount on a router and a mount with `**options` k
 the parent build gave. Section 3 names the corpus and the Agent command test and no longer lists
 the evaluation guide. New: [follow-ups](#follow-ups), with the two older bugs that the review
 confirmed, the cap order of packet v1 and issue 424.
+
+2026-12-21 · Review pass 2 · Sections 4 and 6. Three findings were one more form of a problem of
+pass 1, so each got a rule in place of the form. Node: the prefilter of two names counts a member
+as the reader does, and rule 3 reads a name as the mount reader reads the router of a mount, with
+the rows of loops and with what is passed for a parameter. The limit “a function of the same file
+gets it alone” is closed; the receiver of a call and a read mount of a parameter are named as
+limits. Python: the copy without the gap is made only for a mount on a known application, in place
+of the question whether the object is made as a router. New pin: generated routes of a Blueprint
+mounted on two routers ([follow-ups](#follow-ups)). Counted on the free comparison of the 15
+applications at the tip of pass 1: 0 entries with the fact in all 15 (Juice Shop 0 of 183), so no
+call there marks the routes of an application.
+
+*Scan time (step 00, section 4: 5% or more is a signal for a closer look, no veto).* Juice Shop,
+three pairs after pass 1: +3.7%, +4.5% and +7.8%, about 0.7 s of 16 s, no clear change in memory.
+The cause is one pass over every call and `new` of the read files, which reads what each name and
+member inside the arguments stands for when the call has two names; the closed rule needs it,
+since a list of callees or of argument forms is what it replaces. The size is linear in the
+number of calls: the reviewer measured +8% on a synthetic application of 2,400 routes (9.16 s to
+9.90 s), with more than half of the pass in the reading of members such as `req.query.a`, which
+was repeated for every call. Pass 2 keeps the answer for a member once for each function and
+text, as for a name. On a synthetic application of 1,200 routes the pass is 0.12 s of 5.6 s
+(2%). The lead times Juice Shop again after this fix; the pull request holds the numbers.

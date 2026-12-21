@@ -184,8 +184,8 @@ Layout, tooling and release work that spans modules. The
 | 79 | [Documentation improvement](docs-improvement.md) | User guides, module landing pages and architecture references reorganized; kept as history | 2026-12-01 | Merged (PR #64) |
 | 83 | [Project HTML detail views](report-detail-views.md) | One project default and an offline view selector for Code Scan and Dependency Audit | 2026-12-19 | Planned after the 350 checkpoint |
 | 85.1 | [Worktree identity and baseline](token-optomization-tools/01-baseline.md) | Root checks and comparable client usage records | 2026-12-21 | In review · PR #432 |
-| 85.1b | [GPT Sol baseline and collection](token-optomization-tools/01b-live-baselines.md) | Measure six tasks once each on GPT-6.2 Sol at medium effort | 2026-12-21 | In progress |
-| 85.2 | [Go navigation](token-optomization-tools/02-gopls.md) | Verify Claude, Codex and Antigravity navigation against the baseline | 2026-12-21 | Planned |
+| 85.1b | [GPT Sol baseline and collection](token-optomization-tools/01b-live-baselines.md) | Measure six tasks once each on GPT-6.2 Sol at medium effort | 2026-12-21 | In review · PR #438 |
+| 85.2 | [Go navigation](token-optomization-tools/02-gopls.md) | Verify client navigation and replay the six Sol tasks with gopls available | 2026-12-21 | Codex verified · savings inconclusive · other clients pending |
 | 85.3 | [QMD indexing](token-optomization-tools/03-qmd.md) | Persistent local search with automatic incremental refresh | 2026-12-21 | Planned |
 | 85.4 | [Active work](token-optomization-tools/04-active-work.md) | Select specs and standards for each stacked PR | 2026-12-21 | Planned |
 | 85.5 | [Three-worktree trial](token-optomization-tools/05-rollout.md) | Verify isolation and measure savings per client | 2026-12-21 | Planned |

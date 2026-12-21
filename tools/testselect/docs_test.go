@@ -298,9 +298,9 @@ func TestTestJobRunsReadingTestsUnderRace(t *testing.T) {
 	_, job, _ := strings.Cut(string(data), "\n  test:\n")
 	job, _, _ = strings.Cut(job, "\n  size:")
 	for name, lines := range map[string][]string{
-		"Test with the race detector": {"if: matrix.packages != ''", "PACKAGES: ${{ matrix.packages }}", "run: go test -race $PACKAGES"},
+		"Test with the race detector": {"if: matrix.packages != ''", "PACKAGES: ${{ matrix.packages }}", "run: go test -race -timeout 20m $PACKAGES"},
 		"Test only the tests that read changed files, with the race detector": {"if: matrix.run_packages != ''",
-			"PACKAGES: ${{ matrix.run_packages }}", "RUN: ${{ matrix.run }}", `run: go test -race -run "$RUN" $PACKAGES`},
+			"PACKAGES: ${{ matrix.run_packages }}", "RUN: ${{ matrix.run }}", `run: go test -race -timeout 20m -run "$RUN" $PACKAGES`},
 	} {
 		_, step, ok := strings.Cut(job, "- name: "+name+"\n")
 		step, _, _ = strings.Cut(step, "- name:")

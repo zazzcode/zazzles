@@ -153,25 +153,28 @@ jobs:
         with:
           node-version: 22
 
+      # Under the race detector audit/cli runs its tests one after another for about six
+      # minutes on a runner, close to go test's default ten-minute limit per package.
+      # The explicit limit keeps a slow runner from failing a correct change.
       - name: Test with the race detector
         if: matrix.packages != ''
         env:
           PACKAGES: ${{ matrix.packages }}
-        run: go test -race $PACKAGES
+        run: go test -race -timeout 20m $PACKAGES
 
       - name: Test only the tests that read changed files, with the race detector
         if: matrix.run_packages != ''
         env:
           PACKAGES: ${{ matrix.run_packages }}
           RUN: ${{ matrix.run }}
-        run: go test -race -run "$RUN" $PACKAGES
+        run: go test -race -timeout 20m -run "$RUN" $PACKAGES
 
       - name: Test race-skipped tests without the race detector
         if: matrix.norace_packages != ''
         env:
           PACKAGES: ${{ matrix.norace_packages }}
           RUN: ${{ matrix.norace_run }}
-        run: go test -run "$RUN" $PACKAGES
+        run: go test -timeout 20m -run "$RUN" $PACKAGES
 
   # Fail for a pull request at the counted-file cap unless its description
   # declares an exception. The result job does not need this job: a red size

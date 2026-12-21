@@ -524,7 +524,7 @@ defines the transfer to the installed skill.
    a report of another version or rule gets one message that asks for a rescan, never a conversion.
    The Agent cannot import `scan/internal`. A malformed known rule never silently downgrades.
 3. Test with synthetic source and local stubs. Sample names and counts belong only to
-   independent acceptance measurements. No application is held out today. Follow the
+   independent acceptance measurements. The held-out application is pinned (owner, 2026-12-21). Follow the
    [held-out check](00-performance.md#held-out-check) and never call a result held out
    when it is not. Keep pinned sources read-only and results private. Do not infer a
    judged split from unjudged output. Preserve original reports for replay.
@@ -560,6 +560,15 @@ defines the transfer to the installed skill.
    acceptance row: the existing Agent tests pass unchanged, apart from a refused future
    version number moved out of the way (`/v2` to `/v99` in 05), and today's requests give
    byte-identical responses on identical accepted inputs. Use [350 section 7](350-result-columns.md#comparison-with-the-parent) for regenerated captures.
+9. **Each step documents what it supports for users** (owner, 2026-12-21). The user docs keep one
+   [Supported scenarios](../../../docs/scan/detection-capabilities.md) table: one row per scenario,
+   such as a helper shared by many routes, middleware handed to the server, a middleware factory,
+   a mounted router, a guard mark, a middleware list in settings or an outbound request, and one
+   column per language, each cell supported, partial (stays in Review, with the reason) or not
+   covered. A step that changes what a scenario does updates its rows, the language page
+   ([Node.js](../../../docs/scan/analysis/node-inputs.md), [Python](../../../docs/scan/python-support.md),
+   [PHP](../../../docs/scan/php-support.md)) and [How Code Scan works](../../../docs/scan/how-it-works.md)
+   when needed, in the same pull request. Its acceptance row `.U` checks this.
 
 ## Implementation gates
 

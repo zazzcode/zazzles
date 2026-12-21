@@ -213,6 +213,7 @@ the issue and obtain owner direction.
 | H.9 | On the 15 free applications the saved report, SARIF, text output and every request body are byte for byte the parent's. | Free comparison, section 7 |
 | H.10 | Size: vulnpy at most 36 MB, dvwa at most 6.5 MB, juice-shop at most 4.2 MB. No page of the 11 samples is larger than the parent's. The table of all 11, bytes and gzip bytes, is in the pull request. | Size table, section 7 |
 | H.D | A reader knows what “shown above”, “Full value” and “What this answer means” lead to. | [User guide walkthrough](README.md#user-guide-walkthrough) |
+| H.U | The [Supported scenarios](../../../docs/scan/detection-capabilities.md) table and the language pages state what this step supports: none: the scenarios do not change; the table is checked unchanged. Each changed cell says supported, partial with its reason, or not covered. | Docs diff in the pull request, [README rule 9](README.md#rules-for-every-implementation) |
 | H.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) |
 
 ## 7. Test strategy

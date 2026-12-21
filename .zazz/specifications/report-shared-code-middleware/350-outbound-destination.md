@@ -251,6 +251,7 @@ failures of the same test or contract drift. Record the issue and obtain owner d
 | O.8 | Both readers accept a record that the answer closed and reject it with the answer, a number or the protocol removed, or with a limit added. | Reader tests |
 | O.9 | The paid check of section 7 passed, with its count of requests and its table in the pull request. | Paid check record |
 | O.D | A reader knows what Not applicable means here and what it does not say. | [User guide walkthrough](README.md#user-guide-walkthrough) |
+| O.U | The [Supported scenarios](../../../docs/scan/detection-capabilities.md) table and the language pages state what this step supports: an outbound request whose destination no input chooses, and what stays in Review. Each changed cell says supported, partial with its reason, or not covered. | Docs diff in the pull request, [README rule 9](README.md#rules-for-every-implementation) |
 | O.P | Requests, added time and added bytes for each timed application recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | O.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) |
 

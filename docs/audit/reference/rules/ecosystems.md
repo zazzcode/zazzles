@@ -258,14 +258,38 @@ updated lockfile when drift is reported.
 **Why.** The drifted declaration is not what Yarn installed, so Audit cannot say what it would
 reach.
 
+### Yarn copies
+
+A Yarn project's installed copies are its locked resolutions: one copy per package name and
+version, located as `name@version` in `remediation.json`, whatever the number of ranges that
+resolve to it. Two versions of one package are two copies, and only the version an advisory
+affects is `affected`. A copy is public when it comes from the public registry; a project patch
+is one copy that is not public. Each copy names the workspace members that reach it and their
+scope; a copy no declared root reaches is production, as in [Yarn scope](#yarn-scope).
+
+The copy graph follows each member's declarations through `yarn.lock` as Yarn resolves them,
+with the root `resolutions` that name a package. An edge Audit cannot follow is a gap and makes
+the assessment `partial` with its reason: `unsupported_resolution` for a git, file, link or
+portal entry, or a patch whose base entry is absent; `missing_snapshot` for a declaration
+`yarn.lock` does not resolve, such as drift or a range left unresolved by `defaultProtocol`; and
+`overrides_incompletely_captured` instead when a `resolutions` entry Audit does not apply, such as
+`parent/child`, may be what resolves it. An optional peer that is not installed is not a gap.
+Yarn's built-in patches change nothing.
+
+**What we recommend.** Read a `partial` assessment's reasons before relying on its copy counts,
+and replace git, file and link dependencies of production code with registry releases where you
+can.
+
+**Why.** A copy is what is installed and what a fix changes. An entry Audit cannot follow is
+stated, so no copy is counted as cleared or safe on a guess.
+
 ### Not evaluated for Yarn yet
 
 Yarn projects carry two more limits: `runtime lifecycle is not evaluated for Yarn projects yet`
 and `database drivers are not inventoried for Yarn projects yet`. With `--package-freshness` a
 third, `package freshness is not evaluated for Yarn projects yet`, is added and the project's
-maintenance section says the same. Affected copies are not
-computed (`unsupported: ecosystem`), candidate coverage is `unsupported (ecosystem)`, and no
-upgrade command is proposed.
+maintenance section says the same. Candidate coverage is `unsupported (ecosystem)`, the digest's
+candidate evaluation says the same, and no upgrade command is proposed.
 
 **What we recommend.** Use the advisory and fix-target columns, and change versions with Yarn in a
 trusted checkout.

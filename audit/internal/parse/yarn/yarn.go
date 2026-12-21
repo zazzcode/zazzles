@@ -6,11 +6,13 @@ package yarn
 import (
 	"cmp"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/osvscanner"
+	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
 	"github.com/zazzcode/zazzles/internal/yarnlock"
 )
 
@@ -34,15 +36,18 @@ func (e NotExamined) Error() string {
 	return msg
 }
 
-const memberPrefix = "member:"
+// memberPrefix marks a workspace member's node. It is the prefix pnpm's importer nodes use, so
+// the copy graph's readers name a member's manifest the same way for both.
+const memberPrefix = pnpm.ImporterPrefix
 
 // node is one installed copy, keyed by name and version, or one workspace member.
 type node struct {
-	key, name, version string
-	member             bool
-	public             bool
-	patched            bool // a project patch: advisories are matched on the unpatched version
-	edges              []edge
+	key, name, version       string
+	member                   bool
+	public                   bool
+	patched                  bool // a project patch: advisories are matched on the unpatched version
+	platforms, architectures []string
+	edges                    []edge
 }
 
 type edge struct{ name, to string }
@@ -52,6 +57,20 @@ type root struct {
 	dev                   bool
 }
 
+// link is one declaration, of a member's package.json (from "") or of a lockfile entry, and
+// what it resolves to: a node key, or the reason it is a gap (D-5). The scope and path walk
+// reads the resolved ones; the copy graph keeps them all.
+type link struct {
+	from, member, name, rng, kind, to, reason string
+}
+
+// Link kinds, as the copy graph names them.
+const (
+	kindProd     = "prod"
+	kindOptional = "optional"
+	kindDev      = "dev"
+)
+
 type graph struct {
 	lock    yarnlock.Lock
 	decl    yarnlock.Declarations
@@ -59,6 +78,7 @@ type graph struct {
 	copies  []string        // registry copy keys, sorted
 	renamed map[string]bool // copies whose lockfile key names another package
 	roots   []root
+	links   []link
 	// unlisted counts entries that are no copy: git, file, link or URL entries and patches
 	// whose base entry is absent. They are in no record, the inventory or the SBOM.
 	unlisted int
@@ -86,7 +106,7 @@ func read(lockData, declData []byte) (*graph, error) {
 		public := decl.RegistryPublic && (e.Source == yarnlock.Public || lock.Format == yarnlock.Berry && e.Source == yarnlock.Unknown)
 		n := g.nodes[key]
 		if n == nil {
-			n = &node{key: key, name: e.Name, version: e.Version, public: public}
+			n = &node{key: key, name: e.Name, version: e.Version, public: public, platforms: e.Platforms, architectures: e.Architectures}
 			g.nodes[key] = n
 			g.copies = append(g.copies, key)
 		}
@@ -123,38 +143,50 @@ func read(lockData, declData []byte) (*graph, error) {
 			}
 		}
 	}
-	resolve := func(name, rng string) string {
+	resolve := func(name, rng string) (string, string) {
 		target, gap := lock.Resolve(name, rng, decl)
 		switch {
 		case gap != "":
-			return ""
-		case target.Entry < 0:
-			if g.nodes[memberPrefix+target.Member] == nil {
-				return ""
-			}
-			return memberPrefix + target.Member
+			return "", gap
+		case target.Entry < 0 && g.nodes[memberPrefix+target.Member] != nil:
+			return memberPrefix + target.Member, ""
+		case target.Entry < 0 || lock.Entries[target.Entry].Kind == yarnlock.Workspace && nodeOf[target.Entry] == "":
+			return "", "unsupported_workspace_link"
+		case nodeOf[target.Entry] == "":
+			// A git, file, link, portal or URL entry, or a patch without its base: no copy.
+			return "", "unsupported_resolution"
 		}
-		return nodeOf[target.Entry]
+		return nodeOf[target.Entry], ""
 	}
-	for i, e := range lock.Entries {
-		n := g.nodes[nodeOf[i]]
-		if n == nil || n.member {
-			continue
+	declare := func(from, member, kind string, deps map[string]string) {
+		for _, name := range slices.Sorted(maps.Keys(deps)) {
+			to, reason := resolve(name, deps[name])
+			g.links = append(g.links, link{from: from, member: member, name: name, rng: deps[name], kind: kind, to: to, reason: reason})
 		}
-		n.edges = append(n.edges, edges(e.Dependencies, e.Optional, resolve)...)
 	}
 	for _, m := range decl.Members {
-		member := g.nodes[memberPrefix+m.Dir]
-		member.edges = edges(m.Dependencies, m.Optional, resolve)
-		for _, deps := range []struct {
-			ranges map[string]string
-			dev    bool
-		}{{m.Dependencies, false}, {m.Optional, false}, {m.Development, true}} {
-			for name, rng := range deps.ranges {
-				if to := resolve(name, rng); to != "" {
-					g.roots = append(g.roots, root{member: m.Dir, name: name, rng: rng, to: to, dev: deps.dev})
-				}
+		declare("", m.Dir, kindProd, m.Dependencies)
+		declare("", m.Dir, kindOptional, m.Optional)
+		declare("", m.Dir, kindDev, m.Development)
+	}
+	for i, e := range lock.Entries {
+		if n := g.nodes[nodeOf[i]]; n != nil && !n.member {
+			declare(n.key, "", kindProd, e.Dependencies)
+			declare(n.key, "", kindOptional, e.Optional)
+		}
+	}
+	for _, l := range g.links {
+		switch {
+		case l.to == "":
+		case l.from != "":
+			g.nodes[l.from].edges = append(g.nodes[l.from].edges, edge{l.name, l.to})
+		default:
+			// A member reached through a workspace link follows its own production roots.
+			if l.kind != kindDev {
+				member := g.nodes[memberPrefix+l.member]
+				member.edges = append(member.edges, edge{l.name, l.to})
 			}
+			g.roots = append(g.roots, root{member: l.member, name: l.name, rng: l.rng, to: l.to, dev: l.kind == kindDev})
 		}
 	}
 	for _, n := range g.nodes {
@@ -181,20 +213,6 @@ func boolInt(b bool) int {
 		return 1
 	}
 	return 0
-}
-
-// edges resolves a dependency map and an optional one. An edge that resolves to no copy is a gap
-// and is left out here: its copy, if any, is then reached from no root and stays production.
-func edges(deps, optional map[string]string, resolve func(string, string) string) []edge {
-	var out []edge
-	for _, m := range []map[string]string{deps, optional} {
-		for name, rng := range m {
-			if to := resolve(name, rng); to != "" {
-				out = append(out, edge{name, to})
-			}
-		}
-	}
-	return out
 }
 
 // reach returns the nodes reached from the given roots.

@@ -63,6 +63,7 @@ func TestResolve(t *testing.T) {
 	v1 := read(t, "v1-sources", "yarn.lock")
 	berry := read(t, "berry-basic", "yarn.lock")
 	yarn3 := read(t, "berry-basic", "yarn-metadata-6.lock")
+	protocols := read(t, "berry-protocols", "yarn.lock")
 	members := []Member{{Dir: ".", Name: "root"}, {Dir: "packages/b", Name: "b"}}
 	plainDecl := Declarations{Members: members}
 	name := func(l Lock, target Target) string {
@@ -91,6 +92,12 @@ func TestResolve(t *testing.T) {
 		{"berry no member fallback", berry, "b", "1.0.0", plainDecl, "", MissingSnapshot},
 		{"berry resolution", berry, "minimist", "^0.2.0", Declarations{Members: members, Resolutions: map[string]string{"minimist": "1.2.5"}}, "minimist@1.2.5", ""},
 		{"yarn 3 range", yarn3, "ms", "2.1.2", plainDecl, "ms@2.1.2", ""},
+		// Yarn binds a relative range to its parent with "::locator="; the parent declares it bare.
+		{"berry bound patch", protocols, "minimist", RangeDigest("minimist", "patch:minimist@npm%3A1.2.5#./patches/minimist.patch"), plainDecl, "minimist@1.2.5", ""},
+		{"berry bound portal", protocols, "portal-pkg", RangeDigest("portal-pkg", "portal:./local/portal-pkg"), plainDecl, "portal-pkg@0.0.0-use.local", ""},
+		{"berry bound file", protocols, "file-pkg", "file:./local/file-pkg", plainDecl, "file-pkg@1.0.0", ""},
+		{"berry bound key itself", protocols, "link-pkg", "link:./local/link-pkg::locator=berry-protocols%40workspace%3A.", plainDecl, "link-pkg@0.0.0-use.local", ""},
+		{"berry resolution with protocol", protocols, "ms", "npm:2.1.2", Declarations{Members: members, Resolutions: map[string]string{"ms": "2.1.3"}}, "ms@2.1.3", ""},
 	} {
 		target, gap := test.lock.Resolve(test.dep, test.rng, test.decl)
 		got := ""
@@ -100,5 +107,40 @@ func TestResolve(t *testing.T) {
 		if got != test.want || gap != test.gap {
 			t.Errorf("%s: got %q gap %q; want %q gap %q", test.label, got, gap, test.want, test.gap)
 		}
+	}
+}
+
+// A relative range that two parents bind to different entries names no entry without its
+// parent, so it is not resolved by the bare range.
+func TestResolveBoundAmbiguous(t *testing.T) {
+	data := []byte(`__metadata:
+  version: 10
+  cacheKey: 10c0
+
+"x@file:./x::locator=a%40workspace%3Aa":
+  version: 1.0.0
+  resolution: "x@file:./x#./x::hash=aaaaaa&locator=a%40workspace%3Aa"
+  languageName: node
+  linkType: hard
+
+"x@file:./x::locator=b%40workspace%3Ab":
+  version: 2.0.0
+  resolution: "x@file:./x#./x::hash=bbbbbb&locator=b%40workspace%3Ab"
+  languageName: node
+  linkType: hard
+`)
+	lock, err := Read(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := Declarations{Members: []Member{{Dir: "."}}}
+	if _, gap := lock.Resolve("x", "file:./x", d); gap != MissingSnapshot {
+		t.Fatalf("ambiguous bound range resolved: %q", gap)
+	}
+	if _, gap := lock.Resolve("x", RangeDigest("x", "file:./x"), d); gap != MissingSnapshot {
+		t.Fatalf("ambiguous bound digest resolved: %q", gap)
+	}
+	if target, gap := lock.Resolve("x", "file:./x::locator=b%40workspace%3Ab", d); gap != "" || lock.Entries[target.Entry].Version != "2.0.0" {
+		t.Fatalf("exact key: %+v %q", target, gap)
 	}
 }

@@ -16,6 +16,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
+	"github.com/zazzcode/zazzles/audit/internal/parse/yarn"
 	usagescan "github.com/zazzcode/zazzles/audit/internal/usage"
 )
 
@@ -45,7 +46,7 @@ func (b *bundle) enableUsageScan(target, out string) {
 	}
 }
 
-// scanUsage scans the target once per npm or pnpm project with affected copies, for the
+// scanUsage scans the target once per Node project with affected copies, for the
 // declared dependencies whose declarations start an affected copy's path (the digest's
 // dependency rows), and captures each result as raw/projects/<n>/usage.json. The scan reads
 // files inside the target only, through an os.Root that follows no link out of it.
@@ -67,14 +68,14 @@ func (b *bundle) scanUsage(companion []byte) {
 		pr := &b.Manifest.Projects[i]
 		p := pr.Project
 		pr.UsageEvidence = nil
-		if pr.Lock == nil || !nodeCopies(p.Ecosystem) {
+		if pr.Lock == nil || !model.NodeEcosystem(p.Ecosystem) {
 			continue
 		}
 		names := affectedRoots(c.Projects, p)
 		if len(names) == 0 {
 			continue
 		}
-		lock := lockUsageFacts(fsys, p, b.Raw[pr.Lock.Path])
+		lock := lockUsageFacts(fsys, p, b.Raw[pr.Lock.Path], b.yarnDeclarationBytes(i))
 		var deps []usagescan.Dependency
 		for _, name := range names {
 			d, ok := lock.Dependencies[name]
@@ -117,19 +118,23 @@ func affectedRoots(projects []facts.ProjectCopies, p model.Project) []string {
 }
 
 // lockUsageFacts reads bin names, install scripts and peer declarations from the saved
-// lockfile; for pnpm, bin names come from the installed package.json of a member, else of
-// the project root.
-func lockUsageFacts(fsys fs.FS, p model.Project, lockData []byte) usagescan.LockFacts {
+// lockfile; for pnpm and Yarn, bin names come from the installed package.json of a member,
+// else of the project root, and Yarn's declared names from its saved declarations.
+func lockUsageFacts(fsys fs.FS, p model.Project, lockData, yarnDeclarations []byte) usagescan.LockFacts {
 	var lock usagescan.LockFacts
 	var err error
-	if p.Ecosystem == "pnpm" {
-		lock, err = pnpm.UsageFacts(lockData, p.Workspaces, func(member, name string) ([]string, bool) {
-			if bins, ok := usagescan.InstalledBins(fsys, path.Join(p.Dir, member), name); ok {
-				return bins, true
-			}
-			return usagescan.InstalledBins(fsys, p.Dir, name)
-		})
-	} else {
+	installed := func(member, name string) ([]string, bool) {
+		if bins, ok := usagescan.InstalledBins(fsys, path.Join(p.Dir, member), name); ok {
+			return bins, true
+		}
+		return usagescan.InstalledBins(fsys, p.Dir, name)
+	}
+	switch p.Ecosystem {
+	case model.EcosystemPNPM:
+		lock, err = pnpm.UsageFacts(lockData, p.Workspaces, installed)
+	case model.EcosystemYarn:
+		lock, err = yarn.UsageFacts(lockData, yarnDeclarations, installed)
+	default:
 		lock, err = npm.UsageFacts(lockData, p.Workspaces)
 	}
 	if err != nil {
@@ -237,10 +242,10 @@ func readUsageEvidence(p projectRun, read func(path, sha256 string, limit int64)
 	return nil
 }
 
-// validUsageEvidence checks a project's usage reference: only an npm or pnpm project with a
-// lockfile and a companion has one, at its fixed path.
+// validUsageEvidence checks a project's usage reference: only a Node project with a lockfile
+// and a companion has one, at its fixed path.
 func validUsageEvidence(i int, entry projectRun, m manifest) bool {
 	input := entry.UsageEvidence
-	return input == nil || m.Remediation != nil && entry.Lock != nil && nodeCopies(entry.Project.Ecosystem) &&
+	return input == nil || m.Remediation != nil && entry.Lock != nil && model.NodeEcosystem(entry.Project.Ecosystem) &&
 		validEvidence(i, *input, usageSource, usageRole)
 }

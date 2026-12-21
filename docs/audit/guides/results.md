@@ -39,7 +39,7 @@ no proposed upgrades, [request candidate evaluation](recommendations.md#read-can
 
 ### Choose the right count
 
-For supported npm and pnpm lockfiles, the verdict counts affected **copies**.
+For supported npm, pnpm and Yarn lockfiles, the verdict counts affected **copies**.
 For Python and Composer, check the affected **package versions** in each project.
 In a mixed repository, zero affected copies can coexist with vulnerable Python
 or PHP packages.

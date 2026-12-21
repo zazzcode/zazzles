@@ -80,4 +80,5 @@ For a specific decision, choose the question below.
 | <a id="yarn-registries-and-other-entries"></a>[Yarn registries and other entries](reference/rules/ecosystems.md#yarn-registries-and-other-entries) | Reads registry settings without saving a URL; private, git, file, link and patched entries are stated. |
 | <a id="yarn-cross-check"></a>[Yarn cross-check](reference/rules/ecosystems.md#yarn-cross-check) | A registry package OSV-Scanner did not examine fails the project and keeps the records found. |
 | <a id="yarn-drift-and-resolutions"></a>[Yarn drift and resolutions](reference/rules/ecosystems.md#yarn-drift-and-resolutions) | Declarations missing from `yarn.lock` are listed as drift; only the root `resolutions` apply. |
-| <a id="not-evaluated-for-yarn-yet"></a>[Not evaluated for Yarn yet](reference/rules/ecosystems.md#not-evaluated-for-yarn-yet) | Copies, candidates, runtime lifecycle and database drivers are stated as not computed for Yarn. |
+| <a id="yarn-copies"></a>[Yarn copies](reference/rules/ecosystems.md#yarn-copies) | One copy per locked resolution, `name@version`; an entry Audit cannot follow makes the assessment `partial`. |
+| <a id="not-evaluated-for-yarn-yet"></a>[Not evaluated for Yarn yet](reference/rules/ecosystems.md#not-evaluated-for-yarn-yet) | Candidates, runtime lifecycle and database drivers are stated as not computed for Yarn. |

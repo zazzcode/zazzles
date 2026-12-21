@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://zazzles.dev/schema/zazzles.audit.usage.v1.schema.json",
-  "description": "raw/projects/<n>/usage.json: the usage scan of one npm or pnpm project, a hint about which declared direct dependencies project files reference. It never says whether vulnerable code is reached and holds no file content: only path:line locations, category names and counts.",
+  "description": "raw/projects/<n>/usage.json: the usage scan of one npm, pnpm or Yarn project, a hint about which declared direct dependencies project files reference. It never says whether vulnerable code is reached and holds no file content: only path:line locations, category names and counts.",
   "type": "object",
   "properties": {
     "schema": {

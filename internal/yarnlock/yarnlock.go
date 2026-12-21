@@ -53,6 +53,9 @@ type Lock struct {
 	Limits  []string // an untested metadata version, entries with no resolved URL
 
 	descriptors map[string]int
+	// bound indexes a Berry descriptor that Yarn bound to its parent with "::locator=" by the
+	// range as the parent declares it; -1 marks a range two parents bind to different entries.
+	bound map[string]int
 }
 
 // Entry is one lockfile entry: every descriptor that resolves to it and what it resolves to.
@@ -128,16 +131,33 @@ func v1Marker(lines []string) bool {
 
 func (l *Lock) index() error {
 	slices.SortFunc(l.Entries, func(a, b Entry) int { return strings.Compare(a.Descriptors[0], b.Descriptors[0]) })
-	l.descriptors = map[string]int{}
+	l.descriptors, l.bound = map[string]int{}, map[string]int{}
 	for i, e := range l.Entries {
 		for _, d := range e.Descriptors {
 			if _, dup := l.descriptors[d]; dup {
 				return fmt.Errorf("duplicate descriptor %q", d)
 			}
 			l.descriptors[d] = i
+			if bare, ok := unbound(d); ok && l.Format == Berry {
+				if j, seen := l.bound[bare]; seen && j != i {
+					l.bound[bare] = -1
+				} else {
+					l.bound[bare] = i
+				}
+			}
 		}
 	}
 	return nil
+}
+
+// unbound returns a descriptor without the "::locator=<parent>" Yarn appends to a range that is
+// relative to its parent (file:, link:, portal: and patch: with a path), as the parent wrote it.
+func unbound(descriptor string) (string, bool) {
+	bare, params, ok := strings.Cut(descriptor, "::")
+	if !ok || !strings.HasPrefix(params, "locator=") || strings.Contains(params, "&") {
+		return "", false
+	}
+	return bare, true
 }
 
 // Entry returns the entry a descriptor names, as written in the lockfile.

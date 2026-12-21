@@ -37,7 +37,7 @@ type lockCheck struct {
 	policy    facts.VersionPolicy
 }
 
-// consistency checks every saved npm and pnpm lock of the selected projects. It reads the
+// consistency checks every saved Node lock of the selected projects. It reads the
 // lock only, never an installed tree, and adds a limit when a project's overrides were not
 // captured.
 func consistency(in Input, views []projectView) (Graph, []string) {
@@ -45,7 +45,7 @@ func consistency(in Input, views []projectView) (Graph, []string) {
 	var limits []string
 	for _, v := range views {
 		p := v.project
-		if !nodeEcosystem(p.Ecosystem) || in.Graph == nil {
+		if !model.NodeEcosystem(p.Ecosystem) || in.Graph == nil {
 			continue
 		}
 		var drift []Drift

@@ -180,16 +180,15 @@ type Target struct {
 }
 
 // Resolve returns the entry a dependency (name, range) resolves to, or the reason it is a gap.
-// Lookups, in order: the lockfile key name@range (a digest range matches the digest of a key);
+// Lookups, in order: the lockfile key name@range (a digest range matches the digest of a key),
+// or in Berry the key Yarn bound to its parent with "::locator=" as the parent declares it;
 // in Berry, name@npm:range when the range has no protocol and defaultProtocol is unchanged; an
 // understood resolutions entry, as the key of its value; in v1, the member whose package name it
 // is. Otherwise the edge is a gap.
 func (l Lock) Resolve(name, rng string, d Declarations) (Target, string) {
-	if hex, ok := strings.CutPrefix(rng, DigestPrefix); ok {
-		for descriptor, i := range l.descriptors {
-			if n, _ := SplitSpecifier(descriptor); n == name && RangeDigest(name, descriptor[len(name)+1:]) == DigestPrefix+hex {
-				return Target{Entry: i}, ""
-			}
+	if strings.HasPrefix(rng, DigestPrefix) {
+		if i, ok := l.byDigest(name, rng); ok {
+			return Target{Entry: i}, ""
 		}
 	} else if i, ok := l.lookup(name, rng, d); ok {
 		return Target{Entry: i}, ""
@@ -212,8 +211,23 @@ func (l Lock) Resolve(name, rng string, d Declarations) (Target, string) {
 	return Target{Entry: -1}, MissingSnapshot
 }
 
+// byDigest finds the key, or the bound key as its parent declares it, whose range has the digest.
+func (l Lock) byDigest(name, digest string) (int, bool) {
+	for _, index := range []map[string]int{l.descriptors, l.bound} {
+		for descriptor, i := range index {
+			if n, _ := SplitSpecifier(descriptor); n == name && i >= 0 && RangeDigest(name, descriptor[len(name)+1:]) == digest {
+				return i, true
+			}
+		}
+	}
+	return 0, false
+}
+
 func (l Lock) lookup(name, rng string, d Declarations) (int, bool) {
 	if i, ok := l.descriptors[name+"@"+rng]; ok {
+		return i, true
+	}
+	if i, ok := l.bound[name+"@"+rng]; ok && i >= 0 {
 		return i, true
 	}
 	if l.Format == Berry && !d.DefaultProtocolChanged && !strings.Contains(rng, ":") {

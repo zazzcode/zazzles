@@ -323,7 +323,8 @@ Each is a decision of the owner. The plan above is the first answer in each case
    step makes Python and PHP record every outbound call as JavaScript does, so the question settles
    the same places in all three languages (O.10). The free count lists the new records per language.
 
-1. **What `host_or_whole_address` gives.** Review with the reason, as planned. Or a second slice
+1. **What `host_or_whole_address` gives: decided** (owner, 2026-12-21): Review with the reason in this step. The second slice below follows
+   as its own step once this step's paid check shows the answers are reliable. As first planned: a second slice
    that then sends the three SSRF questions for that place and lets the SSRF policy decide, so
    that a call through a client that the scanner could not verify can become Vulnerable, never
    Protected. That slice adds the strategy `restrict-destination` for the kind and its own paid check.

@@ -73,8 +73,11 @@ the project. The run saves the lockfile, the output and the declarations it need
 that could hold a URL or path saved as digests, so a replay reads no checkout file. Drift between
 the manifests and the lockfile is reported. Affected copies are computed from the lockfile, one
 per locked resolution. Candidates, runtime lifecycle, database drivers and package freshness work
-as for npm, and the root `resolutions` act as overrides; Audit writes no Yarn command.
-[Yarn setup](install-tools.md#yarn) · [Yarn rules](reference/rules/ecosystems.md#yarn)
+as for npm, and the root `resolutions` act as overrides. Actions carry the Yarn commands that
+recorded runs of Yarn 1 and Yarn 4 confirmed; a row without one, or a project on another line,
+gets a prose next step.
+[Yarn setup](install-tools.md#yarn) · [Yarn rules](reference/rules/ecosystems.md#yarn) ·
+[Yarn commands](reference/rules/planning.md#yarn-commands)
 
 ## PHP audits
 

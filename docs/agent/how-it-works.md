@@ -94,8 +94,10 @@ The intake adapter inventories the committed Git tree and reconciles locked
 npm, pnpm and Yarn projects, workspace members, and lock digests against a combined
 saved Audit bundle. A Yarn project is admitted when its committed lockfile,
 pin and Yarn settings show Yarn 1 or Yarn 4, the lines whose commands Audit
-confirmed, and it has no zero-install layout; the intake reads those files
-from the repository at the pinned revision. Any other Yarn project is bound but
+confirmed, any `yarnPath` is a committed release of that major, and it has no
+zero-install layout; the intake reads those files from the repository at the
+pinned revision, and `propose` reads them again so that only an admitted
+project's `yarn.lock` changes without a design. Any other Yarn project is bound but
 its recommendations are held (`yarn_commands_unverified`, then
 `yarn_line_unconfirmed` or `yarn_zero_installs`): its strategy row omits
 candidate details, as during evaluator recovery, while its affected copies

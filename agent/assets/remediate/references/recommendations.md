@@ -92,13 +92,23 @@ commands real Yarn confirmed and an ordinary install layout:
 
 - the line from `yarn.lock` and the `packageManager` pin is Yarn 1 or Yarn 4;
 - any `yarnPath` in the nearest `.yarnrc.yml`, and any `yarn-path` in the
-  nearest `.yarnrc`, names a release of that same major;
-- there is no `.pnp.cjs`, no file under `.yarn/cache/` and no
-  `yarn-offline-mirror` in a `.yarnrc`.
+  nearest `.yarnrc`, names a committed release file of that same major inside
+  the repository;
+- nothing is committed where Yarn keeps install state: no `.pnp.cjs`, and
+  nothing at the `cacheFolder`, `pnpDataPath`, `pnpUnpluggedFolder` or
+  `virtualFolder` a `.yarnrc.yml` sets, or at their defaults (`.yarn/cache`,
+  `.pnp.data.json`, `.yarn/unplugged`, `.yarn/__virtual__`); no such setting
+  points outside the repository; and no `.yarnrc` or `.npmrc` sets
+  `yarn-offline-mirror`.
+
+Settings count from the project directory, its parent directories and each
+workspace member's own directory: a hold from any of them holds the project.
 
 An admitted project's evidence is read as an npm project's: its
 recommendations, plan and strategy candidates are available, and a plan may
-change `yarn.lock` and `package.json` without a design. Follow the
+change its `yarn.lock` and `package.json` without a design. `propose` reads
+the admitted projects again from the signed baseline and refuses a plan
+without a design that changes any other `yarn.lock`. Follow the
 [Yarn steps](dependencies.md#apply-and-verify-yarn-work) to apply and verify
 its work.
 
@@ -108,8 +118,8 @@ then a second reason, then the assessment's own:
 
 | Second reason | Meaning |
 |---|---|
-| `yarn_line_unconfirmed` | The Yarn that runs is not known or has no confirmed commands: the lockfile and pin disagree or name Yarn 2, 3 or 5 and later, a `yarnPath` or `yarn-path` names another major or no version, a Yarn settings file cannot be read, or `inspect` ran without the repository |
-| `yarn_zero_installs` | The project installs from committed archives or generated Plug'n'Play code, which a plan may not change without a design |
+| `yarn_line_unconfirmed` | The Yarn that runs is not known or has no confirmed commands: the lockfile and pin disagree or name Yarn 2, 3 or 5 and later, a `yarnPath` or `yarn-path` names another major, no version or no committed file, a manifest or Yarn settings file cannot be read, or `inspect` ran without the repository |
+| `yarn_zero_installs` | The project installs from committed archives, an offline mirror or generated Plug'n'Play code, which a plan may not change without a design |
 
 A held project carries no recommendation and no plan, and its candidates stay
 out of the strategy. Record it as a capability hold, plan the other projects

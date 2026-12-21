@@ -96,10 +96,15 @@ clearance from missing recommendations.
 The intake admits a Yarn project when its committed `yarn.lock` and
 `packageManager` pin show Yarn 1 or Yarn 4, the lines whose commands Audit
 confirmed by running real Yarn; any `yarnPath` (or Yarn 1 `yarn-path`) names
-a release of that same major; and the project has no `.pnp.cjs`, no file
-under `.yarn/cache/` and no `yarn-offline-mirror`. Its recommendations are
-then read as an npm project's, a plan may change `yarn.lock` and
-`package.json`, and the agent applies the work with
+a committed release file of that same major inside the repository; and
+nothing shows a zero-install layout: no `.pnp.cjs`, nothing committed at
+Yarn's cache, Plug'n'Play data, unplugged or virtual folders (their defaults
+or where `.yarnrc.yml` points them), no such folder outside the repository,
+and no `yarn-offline-mirror` in a `.yarnrc` or `.npmrc`. Settings count from
+the project directory, its parents and each workspace member's own
+directory. Its recommendations are then read as an npm project's, a plan may
+change its `yarn.lock` and `package.json` (`propose` refuses a plan without a
+design that changes any other `yarn.lock`), and the agent applies the work with
 [the Yarn steps](../../agent/assets/remediate/references/dependencies.md#apply-and-verify-yarn-work):
 it checks `yarn --version` against the `Commands: Yarn <n>` line of
 `digest.md`, runs the printed commands with scripts off, commits only

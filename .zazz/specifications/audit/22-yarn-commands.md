@@ -711,14 +711,17 @@ line says it without a field.
 recommendations are read as an npm project's are, when all of these hold for its committed files:
 `yarnlock.Line` of `yarn.lock` and `package.json` is in `CommandLines`; there is no `yarnPath`
 in the project's `.yarnrc.yml` and no `yarn-path` in its `.yarnrc`, or the one there is names,
-through `yarnlock.ReleaseVersion`, a release of the same major; and it is not a zero-install or
-offline-mirror project. Otherwise it stays held as today (status `unsupported`,
+through `yarnlock.ReleaseVersion`, a release of the same major and resolves, from its settings
+file's directory, to a committed regular file inside the tree; and it is not a zero-install or
+offline-mirror project. Settings apply from the project directory and its ancestors (Yarn reads
+them upward) and from each member's own directory; a hold from any of them holds the project.
+Otherwise it stays held as today (status `unsupported`,
 recovery `review_capability`, first reason `yarn_commands_unverified`), with a second reason:
 
 | Second reason | When |
 | --- | --- |
-| `yarn_line_unconfirmed` | `Line` is 0 or not in `CommandLines`; or a `yarnPath` (or Yarn 1 `yarn-path`) names another major, or its file name gives no version, so the Yarn that runs is not known (fail closed) |
-| `yarn_zero_installs` | The committed tree has `.pnp.cjs` or any file under `.yarn/cache/` in the project directory, or the committed `.yarnrc` sets `yarn-offline-mirror` |
+| `yarn_line_unconfirmed` | `Line` is 0 or not in `CommandLines`; or a `yarnPath` (or Yarn 1 `yarn-path`) names another major, its file name gives no version, or it is not a committed regular file inside the tree, so the Yarn that runs is not known; or a manifest or settings file cannot be read (larger than 1 MiB, not a regular file, not valid) (fail closed) |
+| `yarn_zero_installs` | The committed tree has `.pnp.cjs` in the project directory; or anything committed at the folder a `.yarnrc.yml` `cacheFolder`, `pnpDataPath`, `pnpUnpluggedFolder` or `virtualFolder` names, or at their defaults in the project directory (`.yarn/cache`, `.pnp.data.json`, `.yarn/unplugged`, `.yarn/__virtual__`), including a file or symlink in place of the folder or a parent; or one of those settings is absolute, interpolated or outside the tree; or a committed `.yarnrc` or `.npmrc` sets `yarn-offline-mirror` |
 
 The assessment's own reasons follow, as today. An admitted project's recommendations whose rows
 have no command (a Yarn 1 refresh) are admitted with the rest; the Agent applies them by the
@@ -739,8 +742,12 @@ have to change ([D-15](#d-15--decided-in-review-r1)).
 
 **Decision.** `validatePlan` adds `yarn.lock` to its list of files a plan may change without a
 design: `package.json`, `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, matched by base name
-as now. `.yarnrc.yml`, `.yarnrc`, `.pnp.cjs`, `.pnp.loader.mjs`, anything under `.yarn/` (cache,
-releases, plugins, `install-state.gz`) still need a design.
+as now. A `yarn.lock` qualifies only as the lock of a Yarn project the gate of D-11 admitted:
+`propose`, `dispatch`, `observe` and `verify` read the admitted projects again from the signed
+baseline inventory at the pinned base (`checkYarnLocks` in `agent/internal/control`, through
+`intake.AdmittedYarnLocks`), never from the plan, so a held project's `yarn.lock`, or one of no
+Yarn project, still needs a design. `.yarnrc.yml`, `.yarnrc`, `.pnp.cjs`, `.pnp.loader.mjs`,
+anything under `.yarn/` (cache, releases, plugins, `install-state.gz`) still need a design.
 
 **Why.** The commands of D-6 change only the manifest and the lockfile. `.yarnrc.yml` and
 `.yarnrc` are the project's registry and release-age policy (06 D-9; 06 D-11 binds them as
@@ -802,7 +809,9 @@ and the documented defaults (lead, 2026-12-21):
   `template_not_implemented` like any other.
 - **Zero-install and offline-mirror projects are held.** 06 D-11 and `validatePlan` let a plan
   without a design change only manifests and lockfiles; committing generated `.pnp.cjs` code or
-  package archives is a source change by that rule.
+  package archives is a source change by that rule. The hold is enforced, not advisory: control
+  admits a `yarn.lock` without a design only for a project the gate admitted, read from the
+  signed baseline (D-12, slice 3 review r1), and no saved field carries the admission.
 - **The gate admits a project, not each recommendation.** That is how pnpm's rows without a
   confirmed refresh are admitted today; held targets stay in the objective either way (owner
   decision 1); and holding each recommendation would put the template table inside the Agent,
@@ -1424,3 +1433,37 @@ AC10's install row until the owner's decision to re-record the journey (below):
   (`OnePassScope`), `intake.go`, `intake_test.go`, `agent/internal/comparison/snapshot.go`,
   `snapshot_manifest.go`, `snapshot_test.go`, `agent/cli/cli.go`, `dependency.go` and the
   Agent's `control.md`. The slice stays under `warn_files_per_pr`.
+
+2026-12-21 — Slice 3 review r1 (verifier findings, each closed in the fail-closed direction):
+
+- **The hold is enforced (should-fix).** `checkYarnLocks` in
+  `agent/internal/control/dependency.go`, called by `precheck` (`git.go`) for `propose`,
+  `dispatch`, `observe` and `verify`, admits a `yarn.lock` without a design only when it is the
+  lock of a project `intake.AdmittedYarnLocks` admits, read from the signed baseline inventory
+  at the pinned base; no saved field was added (`TestYarnLockNeedsAdmittedProject`). D-12 and
+  D-15 updated.
+- **Limits.** The gate reads `yarn.lock` with `largeLimit`, as `Bind` does; a manifest or settings
+  file over 1 MiB, or one that is not a regular file, holds only its project with
+  `yarn_line_unconfirmed` instead of failing the inspection (`TestYarnGateSettings`: oversized
+  settings, oversized manifest, settings a symlink).
+- **Zero-install folders.** `cacheFolder`, `pnpDataPath`, `pnpUnpluggedFolder` and `virtualFolder`
+  resolve from their settings file; anything committed there, a file or symlink in place of the
+  folder or a parent (also for the default `.yarn/cache`), or a value that is absolute,
+  interpolated or outside the tree holds with `yarn_zero_installs`; the defaults are checked in
+  the project directory (`TestYarnGateSettings`: the cacheFolder, pnpDataPath, virtualFolder,
+  cache and `.yarn` rows).
+- **Member settings.** Each member directory's own `.yarnrc.yml`, `.yarnrc` and `.npmrc` get the
+  same checks; any hold from a member holds the project (the member rows).
+- **`.npmrc` offline mirror.** `yarn-offline-mirror` in a committed `.npmrc` of the project, an
+  ancestor or a member holds with `yarn_zero_installs`; comments are ignored.
+- **Committed release.** A `yarnPath` or `yarn-path` must resolve to a committed regular blob
+  inside the tree and name the same major; otherwise `yarn_line_unconfirmed` (yarnPath rows;
+  `TestIntakeYarnAdmitted` commits the release files of its release variants).
+- **Pages.** `README.md` states the admission rule; `docs/audit/how-it-works.md` no longer says
+  Audit writes no Yarn command; the Agent's `recommendations.md`, `dependencies.md`,
+  `docs/agent/running-a-remediation.md` and `how-it-works.md` state the committed release, the
+  zero-install folders, member settings and the `propose` refusal.
+- **Journey exit code.** `yarnAdmitted` now requires `inspect --require-recommendations` with the
+  repository to exit 0 exactly when recommendations are available. On the recorded journey the
+  admitted evidence is `partial` (`action_evidence_incomplete`, `metadata_missing`: offline, no
+  package metadata), so that call exits 2 for the assessment's own reasons, not a Yarn hold.

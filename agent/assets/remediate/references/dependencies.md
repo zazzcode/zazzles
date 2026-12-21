@@ -86,7 +86,8 @@ Do this only for a Yarn project that inspect admitted (see
 4. Commit only `package.json` and `yarn.lock` files. Leave any other changed
    file, such as `.yarn/install-state.gz`, out of the trial commit. A plan that
    changes `.yarnrc.yml`, `.yarnrc`, `.pnp.cjs`, `.pnp.loader.mjs` or anything
-   under `.yarn/` needs a reviewed design.
+   under `.yarn/`, or the `yarn.lock` of a held project, needs a reviewed
+   design; `propose` refuses it otherwise.
 5. Verify as for npm: capture Audit on the trial commit, run `outcome` on both
    inventory requests, reconcile with `audit compare` and check that only the
    row's package moved. Check the landed version against the row's target and

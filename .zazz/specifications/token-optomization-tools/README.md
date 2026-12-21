@@ -4,7 +4,7 @@
 [01B · GPT Sol baseline](01b-live-baselines.md). Run one fresh Codex session for each of six
 tasks using GPT-6.2 Sol at medium effort. Review the first run before continuing with five more.
 After verifying gopls, [02B · Go lookup instructions](02b-go-routing.md) repeats only
-the two Go questions with direct evidence of server calls. Keep Claude Code,
+the two Go questions with evidence of direct language-server use. Keep Claude Code,
 Antigravity and the 54-session matrix on hold.
 Measure the current workflow before changing any client. Deliver Go navigation first, then
 add keyword search and active-spec routing. Use the tools on real feature work for a week
@@ -37,7 +37,7 @@ earlier layers have landed. The optional last phase starts only after the observ
 | [01 · Baseline](01-baseline.md) | `token-tools-baseline` | `token-tools-plan` | 12 | Agreed measurements | Offline identity and usage checks work without any client |
 | [01B · Smoke and baseline](01b-live-baselines.md) | `token-tools-smoke` | `token-tools-baseline` | 12 | Verified 01 | Six single-run Codex measurements with verified counters and grades |
 | [02 · Go](02-gopls.md) | `token-tools-gopls` | `token-tools-smoke` | 5 | Valid A for the selected client | Optional Go navigation verified independently of QMD |
-| [02B · Go lookup instructions](02b-go-routing.md) | `token-tools-go-routing` | `token-tools-gopls` | 4 | Phase 02 verified in Codex | Two Sol tasks graded separately for accuracy and observed tool use |
+| [02B · Go lookup instructions](02b-go-routing.md) | `token-tools-go-routing` | `token-tools-gopls` | 9 | Direct gopls preflight | Two Sol tasks graded separately for accuracy and observed tool use |
 | [03 · Index](03-qmd.md) | `token-tools-qmd` | `token-tools-go-routing` | 14 | Go configuration and instructions frozen, root checks pass | Explicit keyword lookup in one enrolled checkout, automatic refresh |
 | [04 · Active work](04-active-work.md) | `token-tools-active-work` | `token-tools-qmd` | 10 | Fresh, bounded search | Current layer and standards selected in all three clients, direct reads preserved |
 | [05 · Field trial](05-rollout.md) | `token-tools-rollout` | `token-tools-active-work` | 6 | Single-root checks green | Three-root trial, measured C vs B, documented per-client decision |
@@ -54,7 +54,7 @@ configuration outside Git. Record extra files and reasons in the owning contract
 | 01 | New `tools/context/{main,workspace,usage}.go` and `tools/context/README.md` | CLI, identity, counters and offline examples |
 | 01B | New `tools/context/collect.go` and `collect_test.go`. Modify dispatch, CLI guide, plan and index. | Fresh-turn validation, private ledger records and baseline instructions |
 | 02 | Modify `.zazz/docs/gopls-setup.md` and `.zazz/docs/agent-tool-integrations.md` | Local setup, smoke checks and reversal per client |
-| 02B | Modify `AGENTS.md` and this plan | Route symbol questions to available Go tools, retain bounded fallback |
+| 02B | Modify `AGENTS.md`, this plan, the Go contract, both setup guides, proposal and summary | Use direct LSP across clients and retain a bounded fallback |
 | 03 | New `tools/context/{qmd,refresh}.go` and `.zazz/docs/context-tools.md`. Modify CLI dispatch in `tools/context/main.go`. | Named collections, incremental refresh and pilot setup |
 | 04 | New `tools/context/active.go`. Modify dispatch, `AGENTS.md` and the context tools guide. | Resolve the layer and relevant standards |
 | 05 | New `tools/context/compare.go` and `.zazz/evaluation/context-tools.md`. Modify dispatch and the context tools guide. | Validate trial ledgers and report adoption |
@@ -83,8 +83,8 @@ Treat every command below as planned until its phase passes.
 | --- | --- |
 | 01 | `doctor --json` returns version 1 with `root`, `key`, `branch`, `head`, `module`. A private workspace key survives branch changes. The usage record is separate. |
 | 01B | `collect` validates one graded Codex attempt. The first task doubles as the smoke check only when the frozen protocol is met. |
-| 02 | Claude Code uses LSP, Codex uses gopls MCP, and Antigravity uses verified agent navigation or local gopls MCP. Each client runs independently. |
-| 02B | Go routing applies to symbol questions. Known locations remain direct reads. The trial records actual server calls separately from answer correctness. |
+| 02 | Use direct Go LSP. Claude Code uses its plugin. Codex invokes gopls directly. Antigravity uses verified agent navigation or the same gopls commands. |
+| 02B | Trace Go definitions and callers with the language server. Read known lines directly. Verify successful lookups separately from answer correctness. |
 | 03 | `docs COLLECTION QUERY` returns bounded relative paths, headings, line ranges and excerpts. The refresh lock and verified snapshot belong to this phase. |
 | 04 | `active` returns the current layer's parent, contracts, headings and applicable standards. Direct required reading precedes optional search. |
 | 05 | Aggregate comparisons consume the 01 ledger and 03 refresh counters. Raw prompts and returned text stay out of exported summaries. |

@@ -180,46 +180,29 @@ edit the integration checkout for the test.
 Follow the [gopls setup guide](../docs/gopls-setup.md) for installation and the
 [agent integration guide](../docs/agent-tool-integrations.md) for session settings. Check
 `command -v gopls`, `gopls version`, `go version` and the module selected by `go env GOMOD`.
-The review machine had gopls v0.24.0. A CLI reference lookup worked. A working CLI alone
-does not establish that either client can call the server.
+Use Go's Language Server Protocol (LSP) directly. Keep the agent's startup instructions
+short and avoid a persistent tool catalog. Where a native LSP client is unavailable,
+invoke gopls's built-in command-line client on demand. It uses the same language-server
+operations in process. Verify results against the current checkout and active build tags.
 
 ### Claude Code
 
-Install the [official Go language plugin](https://code.claude.com/docs/en/plugins/code-intelligence)
-using `/plugin install gopls-lsp@claude-plugins-official` in a supported local session.
-Reopen the assigned checkout and verify that the LSP tool can resolve a symbol. Use LSP definitions,
-references, implementations and hover before broad reads. Keep the gopls MCP server off in this
-client to avoid indexing twice. Treat pushed diagnostics as feedback. Preserve the normal Go gates.
+Use the [official Go plugin](https://code.claude.com/docs/en/plugins/code-intelligence).
+Verify definition, hover and references through the agent's LSP tool in a local session.
 
 ### Codex
 
-Use [Codex MCP](https://developers.openai.com/codex/mcp) with the
-[Go MCP server](https://go.dev/gopls/features/mcp). Merge the following into the user's existing
-configuration once if absent. Check for an existing entry under another name first. Avoid a fixed
-working directory and repository-wide configuration changes.
-
-```toml
-[mcp_servers.gopls]
-command = "gopls"
-args = ["mcp"]
-disabled_tools = ["go_vulncheck"]
-```
-
-Verify with `codex mcp list`, then open a new session at the assigned root. Confirm
-`go_workspace` identifies the intended module and path, then try `go_search`,
-`go_symbol_references` and package summaries. Use `go_diagnostics` after Go edits. The detached
-server sees saved files. Check actual tool names against the installed version and leave network
-checks out of routine startup. If the client cannot see the right binary, set its absolute path
-only in the user's configuration.
+Start in the assigned worktree. Ask the agent to use `gopls definition` at a call and
+`gopls references -d` at a declaration. Check its actual command, exit, output and
+source citations. Use an isolated Go session with unrelated integrations disabled.
+For restricted runs, keep source read-only and give the Go build and language server
+private writable cache directories. Record the active settings with the comparison.
 
 ### Google Antigravity
 
-Identify the actual surface (app, IDE or CLI) and version. Try an agent definition lookup first.
-If it cannot navigate Go, add a user-local stdio server through the
-[Antigravity MCP configuration](https://antigravity.google/docs/mcp/) with command `gopls`
-and arguments `["mcp"]`. Preserve unrelated servers. Restart in the assigned checkout and
-verify the returned paths. An editor hover alone does not establish agent access. If the
-surface cannot bind to the assigned root, turn off that registration and record a pending check.
+Use a verified agent LSP lookup where supported. Otherwise have the agent run the same
+gopls commands through the [workspace terminal](https://antigravity.google/docs/cli/features/).
+An editor hover alone cannot establish agent access. Leave each untested surface pending.
 
 ### Acceptance for all three clients
 
@@ -230,10 +213,8 @@ surface cannot bind to the assigned root, turn off that registration and record 
   [discovery_verify.go](../../scan/internal/langjs/discovery_verify.go). Require calls in
   [node_discovery_test.go](../../scan/internal/langjs/node_discovery_test.go). Check the returned
   root in all three clients. Verify even if a server is listed as enabled.
-- Update the existing guide's Claude smoke test during B. The reviewed checkout has the call to
-  `NewDiscoveryVerifier` within `VerifyDiscovery` in the same file. The older example points to
-  `scan/cli/discovery.go`. Keep the working example in one guide.
-- Record a failed lookup separately. If the plugin or MCP server cannot run, use a scoped search
+- Keep the working example in the setup guide. Record failed lookups separately.
+  If the plugin or command cannot run, use a scoped search
   such as `git grep -n -w VerifyDiscovery -- '*.go'` and inspect each relevant definition.
   Preserve [the required verification steps](../../docs/contributing.md#verification).
 
@@ -241,8 +222,8 @@ surface cannot bind to the assigned root, turn off that registration and record 
 
 Use [QMD](https://github.com/tobi/qmd) as a local search utility. Select and record one tested
 release of `@tobilu/qmd` in user tooling. Check `qmd --version` and help for named indexes,
-collections and result options. Begin with BM25 keyword search. Defer embeddings, model downloads,
-reranking and a persistent MCP service until there is evidence that keyword retrieval misses
+collections and result options. Begin with BM25 keyword search. Defer embeddings, model downloads and
+reranking until there is evidence that keyword retrieval misses
 important paraphrases. Evaluate a hybrid mode separately if necessary.
 
 ### Active specifications and standards first
@@ -322,8 +303,7 @@ that a given hit still matches on disk. Do not automatically read every document
 Keep the routing rule short in [AGENTS.md](../../AGENTS.md) if adopted. The existing
 [Claude entry point](../../CLAUDE.md) imports that file. Put setup details in one linked guide.
 CLI-first access lets all three clients use the same limits without loading another permanent tool
-catalog. If later testing MCP, bind a separate stdio process to each verified key and repeat
-the token comparison including tool definitions.
+catalog. Compare the same lookup limits and active instructions in all three clients.
 
 ### Five working days of observation
 
@@ -487,7 +467,7 @@ or negative net savings, report “never breaks even”. For example, a two-seco
 repay a 120-second build. Otherwise divide by positive net savings and round up to whole tasks.
 Use one consistent unit for break-even, such as seconds or
 dollars. Report total input, non-read input, output and elapsed time separately. Include setup,
-MCP definitions, retries, local indexing time and maintenance. Estimate API cost only with a dated
+startup instructions, retries, local indexing time and maintenance. Estimate API cost only with a dated
 rate card for the correct model and separate read, write and output rates. Avoid inferring a
 subscription bill from token counts.
 

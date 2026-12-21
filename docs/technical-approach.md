@@ -158,24 +158,29 @@ shown as safe. Reports and the selection of entries work the same for every kind
 
 ### Mounted routers: one entry for each chain of read mounts (planned)
 
-This is planned, not built ([issue 444](https://github.com/zazzcode/zazzles/issues/444)). A router can be mounted on an
-application, and that application can be mounted again under another prefix. The full path of a route is known only from
-the whole chain. Proving that nothing else mounts an object would mean following every way its name can travel, a list
-that has no end. So Code Scan will build from what is written and never try to prove that a mount is absent:
+This is planned as one model for all languages, and only parts are built
+([issue 444](https://github.com/zazzcode/zazzles/issues/444)). A router can be mounted on an application, and that
+application can be mounted again under another prefix. The full path of a route is known only from the whole chain.
+Proving that nothing else mounts an object would mean following every way its name can travel, a list that has no end.
+So Code Scan will build from what is written and never try to prove that a mount is absent:
 
 1. **Entries come from mounts that the scanner reads.** A route, its router, the call that mounts the router, the owner,
-   and the call that mounts the owner form one chain, and each chain is one entry. A router mounted at `/v1` and at `/v2`
-   gives two entries.
-2. **The path joins the literal prefixes of the chain.** A prefix that is not literal stays a gap of that chain.
+   and the call that mounts the owner form one chain, and each chain is one entry. A router with the route `/items`,
+   mounted on `app` at `/v1` and at `/v2`, gives two entries: `/v1/items` and `/v2/items`.
+2. **The path joins the literal prefixes of the chain.** If a read call mounts `app` itself at `/api`, the paths are
+   `/api/v1/items` and `/api/v2/items`. A prefix that is not literal stays a gap of that chain.
 3. **One rule at the top of the chain.** The path may lack a prefix only when the project puts the top object together
-   with another object that holds routes somewhere the scanner does not read as a mount, such as a call, a list or a
-   wrapper. Otherwise the top is taken as the top. A mount done entirely in code that was not read is a stated limit.
+   with another object of the project that holds routes somewhere the scanner does not read as a mount, such as a call,
+   a list or a wrapper. Otherwise the top is taken as the top. A mount done entirely in code that was not read is a
+   stated limit.
 4. **Protections follow the chain.** Each owner on the chain adds the functions registered on it. A level above the chain
    that was not read is a limit and never a protection.
 
-Node.js routes move to this model first, in [pull request 420](https://github.com/zazzcode/zazzles/pull/420). Until a
-language has it, the current entries and limits in [Supported scenarios](scan/detection-capabilities.md#supported-scenarios)
-apply.
+Parts of this exist for Node.js: a router with two read mounts already gives each route twice, with the joined path
+([values of a route](scan/analysis/node-inputs.md#values-of-a-route)). Rule 3 for a router that a call gets together
+with a second object is in review ([pull request 420](https://github.com/zazzcode/zazzles/pull/420)). The rest of
+rule 3, rule 4, and the same model in Python and PHP are planned. Until a language has a rule, the current entries and
+limits in [Supported scenarios](scan/detection-capabilities.md#supported-scenarios) apply.
 
 ## An index instead of a graph
 

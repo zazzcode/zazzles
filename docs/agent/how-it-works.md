@@ -304,8 +304,9 @@ exits 1 with an error that names the project and the lockfiles it found, for exa
 `project "." requires one supported lockfile; found [bun.lockb]`; a Bun lockfile beside another
 lockfile is refused the same way, and a `bun` pin beside another manager's lockfile is refused as
 `packageManager conflicts with ...`. A workspace member that keeps a `bun.lock` or `bun.lockb` is
-refused as an independent lockfile. The content of `bun.lockb` is never read. This is a command error, not a hold with a reason code, so no npm, pnpm or
-Yarn project in that repository is inventoried either. The controller consumes
+refused as an independent lockfile. The content of `bun.lockb` is never read. This is a command
+error, not a hold with a reason code, so no npm, pnpm or Yarn project in that repository is
+inventoried either. The controller consumes
 observations from trusted external trial and verification environments. A
 lockfile result alone establishes neither the contents of a deployment nor
 the behavior of a running service. Work that requires an unqualified source,

@@ -243,7 +243,8 @@ func (d *directory) nodeLocks() []string {
 }
 
 // nodeLockNames lists the Node lockfile names in precedence order. bun.lockb is the binary
-// lockfile of Bun before 1.2; it marks a Bun project and its content is never read.
+// lockfile of Bun before 1.2; it marks a Bun project and its content is never parsed. A member's
+// bun.lockb, like any member lockfile, is recorded by size and digest only.
 var nodeLockNames = []string{"package-lock.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock", "bun.lockb"}
 
 // nodeLockManager names the package manager whose lockfile has this name.

@@ -119,9 +119,9 @@ recommendations or SBOM components, and it keeps the run incomplete (exit 3). Le
 project still exits 3.
 
 - **`bun.lockb`.** Audit recognizes Bun's binary lockfile (Bun before 1.2) by its name only and
-  never reads its content. `bun.lock` and `bun.lockb` together, as a Bun 1.2 migration leaves
-  them, are one Bun project, not competing lockfiles. A Bun project is never offered an npm or
-  pnpm lockfile.
+  never parses its content; a member's Bun lockfile is recorded by size and digest only.
+  `bun.lock` and `bun.lockb` together, as a Bun 1.2 migration leaves them, are one Bun project,
+  not competing lockfiles. A Bun project is never offered an npm or pnpm lockfile.
 - **A Bun lockfile beside another lockfile.** `bun.lock` or `bun.lockb` with `package-lock.json`,
   `pnpm-lock.yaml` or `yarn.lock` in the same directory is a competing lockfile: the project is
   `failed` with the reason `competing Node lockfiles: ...`, under the ecosystem of the other

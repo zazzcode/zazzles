@@ -195,7 +195,11 @@ func TestDetectBunLockb(t *testing.T) {
 		"unlocked/package.json":     `{"workspaces":["api"]}`,
 		"unlocked/api/package.json": `{"dependencies":{"abc":"1.0.0"}}`,
 		"unlocked/api/bun.lockb":    binary,
+		"linked/bun.lock":           "{}",
 	})
+	if err := os.Symlink(filepath.Join(root, "alone", "bun.lockb"), filepath.Join(root, "linked", "bun.lockb")); err != nil {
+		t.Fatal(err)
+	}
 	d := Detect(root, "")
 	got := map[string]string{}
 	for _, p := range d.Projects {
@@ -214,6 +218,7 @@ func TestDetectBunLockb(t *testing.T) {
 		"bun-pin":       "bun|unsupported|Bun is not supported yet",
 		"owner":         "npm||",
 		"unlocked":      "npm|failed|workspace member has its own Node lockfile and the workspace root has none",
+		"linked":        "bun|unsupported|symlinked or nonregular project input",
 	}
 	for dir, value := range want {
 		if got[dir] != value {

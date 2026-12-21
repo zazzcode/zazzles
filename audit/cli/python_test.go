@@ -42,10 +42,10 @@ type fakeTool struct {
 // fakeAuditTool installs the fake on PATH and returns the path of its argument log.
 func fakeAuditTool(t *testing.T, f fakeTool) string {
 	t.Helper()
-	exeDir := os.Getenv("PATH")
+	exeDir := getenv(t, "PATH")
 	if exeDir == "" || strings.ContainsRune(exeDir, os.PathListSeparator) {
 		exeDir = t.TempDir()
-		t.Setenv("PATH", exeDir)
+		setenv(t, "PATH", exeDir)
 	}
 	work := t.TempDir()
 	log := filepath.Join(work, "argv")
@@ -110,6 +110,7 @@ func fixture(t *testing.T, tree, file string) []byte {
 }
 
 func TestRunPipAudit(t *testing.T) {
+	parallel(t)
 	for _, tc := range []struct {
 		name, requirements, response, reason string
 		toolExit, auditExit, libraries       int
@@ -123,9 +124,9 @@ func TestRunPipAudit(t *testing.T) {
 		{"missing tool", "Flask==2.2.5\n", "missing", "was not found", 1, 3, 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			t.Setenv("PATH", t.TempDir())
+			setenv(t, "PATH", t.TempDir())
 			for _, name := range []string{"NVD_API_KEY", "PIP_AUDIT_VULNERABILITY_SERVICE", "PYTHONPATH", "OSV_API_KEY"} {
-				t.Setenv(name, "must not appear in child")
+				setenv(t, name, "must not appear in child")
 			}
 			parent := t.TempDir()
 			target, out := filepath.Join(parent, "target"), filepath.Join(parent, "out")
@@ -179,9 +180,10 @@ func TestRunPipAudit(t *testing.T) {
 }
 
 func TestRunOSVScanner(t *testing.T) {
+	parallel(t)
 	for _, code := range []int{1, 127, 128} {
 		t.Run(fmt.Sprint(code), func(t *testing.T) {
-			t.Setenv("PATH", t.TempDir())
+			setenv(t, "PATH", t.TempDir())
 			target := cloneFixture(t, t.TempDir(), "osv-scanner/uv")
 			lock := get(t, filepath.Join(target, "uv.lock"))
 			put(t, filepath.Join(target, "poetry.lock"), fixture(t, "osv-scanner/poetry", "poetry.lock"))
@@ -226,10 +228,12 @@ func TestRunOSVScanner(t *testing.T) {
 }
 
 func TestToolsPipAudit(t *testing.T) {
+	parallel(t)
 	testPythonToolPreflight(t, "pip-audit", "2.10.1", pipHelp, []string{"--no-deps", "--disable-pip"}, "requirements.txt", "Flask==2.2.5\n")
 }
 
 func TestToolsOSVScanner(t *testing.T) {
+	parallel(t)
 	testPythonToolPreflight(t, "osv-scanner", "2.7.1", osvHelp, []string{"--lockfile", "--format", "--no-resolve"}, "uv.lock", "version = 1\n")
 }
 
@@ -237,7 +241,7 @@ func testPythonToolPreflight(t *testing.T, name, version, help string, required 
 	t.Helper()
 	for _, flag := range required {
 		t.Run(flag, func(t *testing.T) {
-			t.Setenv("PATH", t.TempDir())
+			setenv(t, "PATH", t.TempDir())
 			log := pythonTool(t, name, version, strings.ReplaceAll(help, flag, ""), nil, 90)
 			tools := expect(t, 3, testEnv(), "tools")
 			if !strings.Contains(tools.stdout, name+"\tfound\t") || !strings.Contains(tools.stderr, name+" audit flag support is unverified") {
@@ -263,6 +267,7 @@ func testPythonToolPreflight(t *testing.T, name, version, help string, required 
 }
 
 func TestPythonScope(t *testing.T) {
+	parallel(t)
 	for _, tc := range []struct {
 		layout, rule string
 		want         map[string]string
@@ -300,7 +305,8 @@ func TestPythonScope(t *testing.T) {
 }
 
 func TestIngestPip(t *testing.T) {
-	t.Setenv("PATH", t.TempDir())
+	parallel(t)
+	setenv(t, "PATH", t.TempDir())
 	root := t.TempDir()
 	target := filepath.Join(root, "target")
 	for dir, file := range map[string]string{"uv": "uv.lock", "poetry": "poetry.lock"} {
@@ -369,6 +375,7 @@ func TestIngestPip(t *testing.T) {
 }
 
 func TestPipFindingsGolden(t *testing.T) {
+	parallel(t)
 	target := cloneFixture(t, t.TempDir(), "pip-audit/threatbyte")
 	out := filepath.Join(t.TempDir(), "out")
 	expect(t, 0, testEnv(), "ingest", "--target", target, "--out", out, "--pip-all", filepath.Join(target, "audit.json"), "--tool-version", "pip-audit=2.10.1")
@@ -380,7 +387,8 @@ func TestPipFindingsGolden(t *testing.T) {
 }
 
 func TestPythonCanceledBeforePreflightReplays(t *testing.T) {
-	t.Setenv("PATH", t.TempDir())
+	parallel(t)
+	setenv(t, "PATH", t.TempDir())
 	log := pythonTool(t, "pip-audit", "2.10.1", "", nil, 1)
 	dir := t.TempDir()
 	target, out, replay := filepath.Join(dir, "target"), filepath.Join(dir, "out"), filepath.Join(dir, "replay")
@@ -400,6 +408,7 @@ func TestPythonCanceledBeforePreflightReplays(t *testing.T) {
 }
 
 func TestPythonRawRequiresInputEvidence(t *testing.T) {
+	parallel(t)
 	target := cloneFixture(t, t.TempDir(), "pip-audit/layouts/single")
 	root := t.TempDir()
 	out := filepath.Join(root, "out")

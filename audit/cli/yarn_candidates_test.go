@@ -157,6 +157,7 @@ const (
 // With registry_public false no package name reaches the registry and candidates are held as
 // for npm.
 func TestYarnRecommendations(t *testing.T) {
+	parallel(t)
 	for _, name := range []string{"v1-basic", "berry-basic"} {
 		t.Run(name, func(t *testing.T) {
 			target := yarnTarget(t, name)
@@ -252,6 +253,7 @@ func TestYarnRecommendations(t *testing.T) {
 // alias of it; a parent-path resolution holds candidates with overrides_incompletely_captured;
 // a member's resolutions change no copy and give the D-8 limit.
 func TestYarnResolutions(t *testing.T) {
+	parallel(t)
 	for _, name := range []string{"v1-resolutions", "berry-resolutions"} {
 		t.Run(name, func(t *testing.T) {
 			// As written, the parent-path resolution mkdirp/minimist holds the candidates.
@@ -356,6 +358,7 @@ func TestYarnResolutions(t *testing.T) {
 // Lead decision (slice 3 review): a copy no declared root reaches is never planned or cleared
 // by a candidate that cannot reach it. It stays affected and is reported with no route.
 func TestYarnUnreachedCopy(t *testing.T) {
+	parallel(t)
 	for _, name := range []string{"v1-basic", "berry-basic"} {
 		t.Run(name, func(t *testing.T) {
 			target := yarnTarget(t, name)
@@ -424,6 +427,7 @@ func TestYarnUnreachedCopy(t *testing.T) {
 // default limit and the environment changes nothing; a v1 project records none with no limit.
 // The metadata 8 cases keep the berry-basic lockfile from applying Yarn's default (#402).
 func TestYarnReleaseAgeCLI(t *testing.T) {
+	parallel(t)
 	scoped := ".yarnrc.yml sets a release age per scope; the longest is applied to every package"
 	for _, tc := range []struct {
 		name, fixture, settings string
@@ -484,6 +488,7 @@ func TestYarnReleaseAgeCLI(t *testing.T) {
 		{name: "v1 with a Yarn 4 pin", fixture: "v1-basic", state: "none", pin: "yarn@4.19.0"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			parallel(t)
 			target := yarnTarget(t, tc.fixture)
 			if tc.settings != "" {
 				put(t, filepath.Join(target, ".yarnrc.yml"), []byte(tc.settings))
@@ -496,7 +501,7 @@ func TestYarnReleaseAgeCLI(t *testing.T) {
 			}
 			source := cmp.Or(tc.source, ".yarnrc.yml")
 			yarnScanner(t, fixture(t, filepath.Join("yarn", tc.fixture), "all.json"), 1, "")
-			t.Setenv("YARN_NPM_MINIMAL_AGE_GATE", "10d")
+			setenv(t, "YARN_NPM_MINIMAL_AGE_GATE", "10d")
 			out := filepath.Join(t.TempDir(), "out")
 			expect(t, 0, testEnv(), "run", "--target", target, "--out", out, "--remediation-facts", "--offline", "--no-cache", "--min-release-age=0")
 			f := findings(t, out)
@@ -534,6 +539,7 @@ func TestYarnReleaseAgeCLI(t *testing.T) {
 // decides; a pin of another manager is no Yarn pin. A readable pin to an earlier Yarn gives its
 // own limit (review r1).
 func TestYarnDefaultSource(t *testing.T) {
+	parallel(t)
 	const unknown, earlier = yarnReleaseAgeDefaultLimit, yarnReleaseAgeEarlierLimit
 	for _, tc := range []struct {
 		name, pin, yarnPath string
@@ -573,7 +579,8 @@ func TestYarnDefaultSource(t *testing.T) {
 // #402: yarnPath is read from the nearest .yarnrc.yml that sets it in the project or a parent
 // inside the repository, as the gate is.
 func TestYarnDefaultYarnPathNearest(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
+	parallel(t)
+	setenv(t, "HOME", t.TempDir())
 	target := t.TempDir()
 	lock := get(t, filepath.Join("..", "testdata", "yarn", "berry-basic", "yarn-metadata-8.lock"))
 	put(t, filepath.Join(target, ".yarnrc.yml"), []byte("yarnPath: .yarn/releases/yarn-4.19.0.cjs\n"))
@@ -613,6 +620,7 @@ func TestYarnDefaultYarnPathNearest(t *testing.T) {
 // published two hours before the run is held as release_too_new and is no target, and the raw
 // replay reproduces findings.json and the companion byte for byte.
 func TestYarnDefaultReleaseAgeCandidates(t *testing.T) {
+	parallel(t)
 	for _, tc := range []struct {
 		name, pin, source string
 		metadata8         bool
@@ -671,6 +679,7 @@ func TestYarnDefaultReleaseAgeCandidates(t *testing.T) {
 // while OSV-Scanner runs reaches neither the saved policy nor the limits, so both state the
 // same reading, and the replay rebuilds it byte for byte.
 func TestYarnReleaseAgeReadOnce(t *testing.T) {
+	parallel(t)
 	target := yarnTarget(t, "berry-basic")
 	settings := filepath.Join(target, ".yarnrc.yml")
 	put(t, settings, []byte("npmMinimalAgeGate: 3d\n"))
@@ -699,6 +708,7 @@ func TestYarnReleaseAgeReadOnce(t *testing.T) {
 // gate is stated; one that cannot be read (invalid, a value Yarn refuses, too large, not a
 // regular file) is stated apart, as a gate there that is not known.
 func TestYarnReleaseAgeOutside(t *testing.T) {
+	parallel(t)
 	for _, tc := range []struct {
 		name  string
 		write func(file string)
@@ -721,7 +731,7 @@ func TestYarnReleaseAgeOutside(t *testing.T) {
 			// At metadata 8 the lockfile does not apply Yarn's default (#402).
 			put(t, filepath.Join(target, "yarn.lock"), get(t, filepath.Join(target, "yarn-metadata-8.lock")))
 			yarnScanner(t, fixture(t, "yarn/berry-basic", "all.json"), 1, "")
-			tc.write(filepath.Join(os.Getenv("HOME"), ".yarnrc.yml"))
+			tc.write(filepath.Join(getenv(t, "HOME"), ".yarnrc.yml"))
 			out := filepath.Join(t.TempDir(), "out")
 			expect(t, 0, testEnv(), "run", "--target", target, "--out", out, "--remediation-facts", "--offline", "--no-cache", "--min-release-age=0")
 			f := findings(t, out)
@@ -742,6 +752,7 @@ func TestYarnReleaseAgeOutside(t *testing.T) {
 // AC19: a Yarn project has Node lifecycle rows with ecosystem yarn, its locked database drivers
 // are inventoried, package freshness is evaluated, and the limits that said otherwise are gone.
 func TestYarnRuntime(t *testing.T) {
+	parallel(t)
 	target := yarnTarget(t, "berry-basic")
 	put(t, filepath.Join(target, ".nvmrc"), []byte("18.20.0\n"))
 	// The driver inventory reads the lockfile: lock the driver as a direct production dependency.

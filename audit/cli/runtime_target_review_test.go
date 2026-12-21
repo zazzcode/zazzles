@@ -14,6 +14,7 @@ import (
 )
 
 func TestRuntimeTargetLinkedNodeDependency(t *testing.T) {
+	parallel(t)
 	for _, tc := range []struct {
 		name, target, reason string
 		workspace            bool
@@ -62,6 +63,7 @@ func TestRuntimeTargetLinkedNodeDependency(t *testing.T) {
 }
 
 func TestRuntimeTargetNodeManifestImpact(t *testing.T) {
+	parallel(t)
 	for _, tc := range []struct {
 		name, mirror, engines, reason string
 	}{
@@ -72,6 +74,7 @@ func TestRuntimeTargetNodeManifestImpact(t *testing.T) {
 		{"pnpm project minimum", "", ">=27", "requires_newer"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			parallel(t)
 			editManifest := func(target string) {
 				editJSON(t, filepath.Join(target, "package.json"), func(doc map[string]any) {
 					doc["engines"] = map[string]any{"node": tc.engines}
@@ -153,6 +156,7 @@ func TestRuntimeTargetPythonSameLine(t *testing.T) {
 }
 
 func TestRuntimeTargetHistoricalEnrichReplay(t *testing.T) {
+	parallel(t)
 	out := filepath.Join(t.TempDir(), "old")
 	copyTree(t, filepath.Join("..", "testdata", "runtime", "pre-target", "node-ordering"), out)
 	original := findings(t, out).Runtimes
@@ -180,6 +184,7 @@ func TestRuntimeTargetHistoricalEnrichReplay(t *testing.T) {
 }
 
 func TestRuntimeTargetFallbackProjectionViews(t *testing.T) {
+	parallel(t)
 	for _, tc := range []struct {
 		name, pin, query, warning, limit string
 		registryStatus                   map[string]int
@@ -223,6 +228,7 @@ func TestRuntimeTargetFallbackProjectionViews(t *testing.T) {
 }
 
 func TestRuntimeTargetComputesImpactOnce(t *testing.T) {
+	parallel(t)
 	tested := map[string]int{}
 	rules := rangeRules{
 		runtime: "node",

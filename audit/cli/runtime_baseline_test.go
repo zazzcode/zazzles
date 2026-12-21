@@ -247,8 +247,10 @@ func checkOrderingBase(t *testing.T, name, out string) {
 // testdata/runtime/ordering by -update on the slice base, apart from the prerequisite-link fields; the
 // impact equals it apart from line, reason and current-line rows.
 func TestRuntimeOrderingUnchanged(t *testing.T) {
+	parallel(t)
 	check := checkOrderingBase
 	t.Run("node-ordering", func(t *testing.T) {
+		parallel(t)
 		out := nodeFixtureRun(t, "node-ordering", nil)
 		check(t, "node-ordering", out)
 		plan := readRecommendationCompanion(t, out).Candidates[0].Plan
@@ -258,6 +260,7 @@ func TestRuntimeOrderingUnchanged(t *testing.T) {
 		}
 	})
 	t.Run("vuln-nextjs", func(t *testing.T) {
+		parallel(t)
 		fakeTools(t, "pnpm")
 		stubs := newAuditStubs(t)
 		target := cloneFixture(t, t.TempDir(), "pnpm/vuln-nextjs")
@@ -281,6 +284,7 @@ func TestRuntimeOrderingUnchanged(t *testing.T) {
 		}
 	})
 	t.Run("vuln-symfony", func(t *testing.T) {
+		parallel(t)
 		fakeTools(t)
 		target := cloneFixture(t, t.TempDir(), "composer/vuln-symfony")
 		all := composerFakePass{stdout: string(get(t, filepath.Join(target, "all.json"))), exit: 1}
@@ -355,6 +359,7 @@ func baselineOf(t *testing.T, out string) *facts.RuntimeBaseline {
 // TestPHPRuntimeDisabledVisible: config.platform.php false keeps a visible PHP
 // baseline, unbound and not moved, and Composer eligibility stays runtime_incompatible.
 func TestPHPRuntimeDisabledVisible(t *testing.T) {
+	parallel(t)
 	out := phpFixtureRun(t, "php-conflict", withPHPPlatformDisabled(t))
 	checkOrderingBase(t, "php-disabled", out)
 	entry := readRecommendationCompanion(t, out).Candidates[0]
@@ -378,6 +383,7 @@ func TestPHPRuntimeDisabledVisible(t *testing.T) {
 // TestPHPRuntimeConflictImpact: a platform pin, a conflicting lock override, a
 // require.php range and measured server and CLI releases.
 func TestPHPRuntimeConflictImpact(t *testing.T) {
+	parallel(t)
 	evidence := filepath.Join("..", "testdata", "runtime", "php-conflict", "evidence")
 	out := phpFixtureRun(t, "php-conflict", nil, "--php-runtime-evidence", filepath.Join(evidence, "production.json"),
 		"--php-runtime-evidence", filepath.Join(evidence, "cli.json"))
@@ -418,6 +424,7 @@ func TestPHPRuntimeConflictImpact(t *testing.T) {
 // TestRuntimeCurrentBasis: the kind of the bound value and the
 // measured releases, kept apart from the binding.
 func TestRuntimeCurrentBasis(t *testing.T) {
+	parallel(t)
 	for _, tc := range []struct {
 		name, basis, current string
 		run                  func(t *testing.T) string
@@ -471,6 +478,7 @@ func TestRuntimeCurrentBasis(t *testing.T) {
 // TestRuntimeImpactCurrentLine: impact on the current engines floor
 // and on the diagnostic target when a package excludes all maintained lines.
 func TestRuntimeImpactCurrentLine(t *testing.T) {
+	parallel(t)
 	out := nodeFixtureRun(t, "node-floor", nil)
 	checkOrderingBase(t, "node-floor", out)
 	base := baselineOf(t, out)
@@ -516,6 +524,7 @@ func TestRuntimeImpactCurrentLine(t *testing.T) {
 // action admitted on the current line stays independent, one admitted only on the evaluated line
 // links to the runtime action, and an unknown current runtime links every package action.
 func TestRuntimePrerequisiteLinks(t *testing.T) {
+	parallel(t)
 	type link struct{ basis, prerequisite, reason string }
 	for _, tc := range []struct {
 		name, base string

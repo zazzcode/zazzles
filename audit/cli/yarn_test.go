@@ -34,11 +34,11 @@ func yarnTarget(t *testing.T, fixture string) string {
 // yarnScanner installs a fake OSV-Scanner that only scans a yarn.lock and answers with raw.
 func yarnScanner(t *testing.T, raw []byte, exit int, onScan string) string {
 	t.Helper()
-	t.Setenv("PATH", t.TempDir())
+	setenv(t, "PATH", t.TempDir())
 	// The registry settings are read from the home directory too; keep the developer's out.
 	home := t.TempDir()
-	t.Setenv("HOME", home)
-	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
+	setenv(t, "HOME", home)
+	setenv(t, "XDG_CONFIG_HOME", filepath.Join(home, ".config"))
 	return fakeAuditTool(t, fakeTool{tool: "osv-scanner", version: "2.7.1", help: osvYarnHelp, raw: raw, exit: exit,
 		onScan: onScan, lock: "yarn.lock"})
 }
@@ -67,6 +67,7 @@ func projectLimits(f model.Findings, p model.Project) []string {
 // changed during the run, exit 127 and unparseable JSON fail; exit 128 is clean only for an
 // empty lockfile.
 func TestYarnRun(t *testing.T) {
+	parallel(t)
 	for _, name := range yarnFixtures {
 		for _, scope := range []string{"all", "prod"} {
 			t.Run(name+"/"+scope, func(t *testing.T) {
@@ -114,6 +115,7 @@ func TestYarnRun(t *testing.T) {
 }
 
 func TestYarnRunFailures(t *testing.T) {
+	parallel(t)
 	raw := fixture(t, "yarn/v1-basic", "all.json")
 	for _, tc := range []struct {
 		name, lock, onScan string
@@ -153,12 +155,13 @@ func TestYarnRunFailures(t *testing.T) {
 // own path, and both carry tool osv-scanner. Without --all-packages in OSV-Scanner's help the
 // Python project is still audited and the Yarn project fails on its flag check.
 func TestYarnBesidePython(t *testing.T) {
+	parallel(t)
 	for _, help := range []string{osvYarnHelp, osvHelp} {
 		t.Run(fmt.Sprint(help == osvHelp), func(t *testing.T) {
 			target := yarnTarget(t, "v1-basic")
 			put(t, filepath.Join(target, "uv.lock"), fixture(t, "osv-scanner/uv", "uv.lock"))
 			// One fake answers both: the Python lock gets the uv output, yarn.lock the Yarn one.
-			t.Setenv("PATH", t.TempDir())
+			setenv(t, "PATH", t.TempDir())
 			abs, err := filepath.Abs(filepath.Join("..", "testdata", "yarn", "v1-basic", "all.json"))
 			if err != nil {
 				t.Fatal(err)
@@ -204,6 +207,7 @@ func TestYarnBesidePython(t *testing.T) {
 // AC10, preflight: `audit tools` checks OSV-Scanner for Yarn with the check a run uses, so an
 // OSV-Scanner without --all-packages is reported for Yarn while the Python row is unchanged.
 func TestYarnTools(t *testing.T) {
+	parallel(t)
 	for _, tc := range []struct {
 		help, yarn string
 		code       int
@@ -231,6 +235,7 @@ func TestYarnTools(t *testing.T) {
 // The saved declarations hold no URL, path or git reference: v1-sources declares a git and a
 // tarball URL; they are saved as digests and still resolve.
 func TestYarnDeclarationsCanonical(t *testing.T) {
+	parallel(t)
 	target := yarnTarget(t, "v1-sources")
 	yarnScanner(t, fixture(t, "yarn/v1-sources", "all.json"), 1, "")
 	out := filepath.Join(t.TempDir(), "out")
@@ -300,6 +305,7 @@ func TestYarnDeclarationsCanonical(t *testing.T) {
 // member's development root does not make a copy development when another member needs it in
 // production, and a member lockfile gives the Audit 16 limit.
 func TestYarnWorkspaces(t *testing.T) {
+	parallel(t)
 	for _, tc := range []struct {
 		name    string
 		members []string
@@ -350,6 +356,7 @@ func TestYarnWorkspaces(t *testing.T) {
 // A Yarn member lockfile gets what an npm or pnpm one gets: its size and digest, and the
 // member's declarations it does not lock.
 func TestYarnMemberLockDrift(t *testing.T) {
+	parallel(t)
 	target := yarnTarget(t, "v1-workspaces")
 	member := filepath.Join(target, "packages", "b", "package.json")
 	put(t, member, []byte(strings.Replace(string(get(t, member)), `"dependencies": {`, `"dependencies": {`+"\n    \"is-number\": \"^7.0.0\",", 1)))
@@ -366,6 +373,7 @@ func TestYarnMemberLockDrift(t *testing.T) {
 // AC25: a pin of one Yarn major beside the other major's lockfile is stated and the project stays
 // audited. A pin whose major cannot be read is stated without its text.
 func TestYarnPackageManager(t *testing.T) {
+	parallel(t)
 	for _, tc := range []struct{ fixture, pin, limit string }{
 		{"berry-basic", "yarn@1.22.22", "packageManager names Yarn 1 and yarn.lock is in the Berry format"},
 		{"v1-basic", "yarn@4.19.0", "packageManager names Yarn 4 and yarn.lock is in the v1 format"},
@@ -403,6 +411,7 @@ func TestYarnPackageManager(t *testing.T) {
 // AC25: an osv-scanner.toml beside yarn.lock is copied beside the lockfile copy and named in
 // limits; when the output omits a package the failure says the file may exclude it.
 func TestYarnScannerConfig(t *testing.T) {
+	parallel(t)
 	raw := fixture(t, "yarn/v1-basic", "all.json")
 	var output map[string]any
 	if err := json.Unmarshal(raw, &output); err != nil {
@@ -431,7 +440,7 @@ func TestYarnScannerConfig(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			target := yarnTarget(t, "v1-basic")
 			put(t, filepath.Join(target, "osv-scanner.toml"), []byte("[[IgnoredVulns]]\nid = \"GHSA-0000-0000-0000\"\n"))
-			t.Setenv("PATH", t.TempDir())
+			setenv(t, "PATH", t.TempDir())
 			log := fakeAuditTool(t, fakeTool{tool: "osv-scanner", version: "2.7.1", help: osvYarnHelp, raw: tc.raw, exit: 1,
 				lock: "yarn.lock", requireConfig: true})
 			out := filepath.Join(t.TempDir(), "out")
@@ -467,6 +476,7 @@ func TestYarnScannerConfig(t *testing.T) {
 // AC18: the saved registry_public follows the project's Yarn settings and the declarations hold
 // no registry URL. The settings themselves are covered by freshness.TestYarnRegistry.
 func TestYarnRegistrySaved(t *testing.T) {
+	parallel(t)
 	for _, tc := range []struct {
 		rc     string
 		public bool
@@ -495,6 +505,7 @@ func TestYarnRegistrySaved(t *testing.T) {
 // YARN_DEFAULT_PROTOCOL above them all. An unreadable .yarnrc.yml is stated as unknown, not as a
 // change, and the lookup through npm: is still not tried. The project stays audited.
 func TestYarnDefaultProtocol(t *testing.T) {
+	parallel(t)
 	for _, tc := range []struct {
 		name, home, ancestor, project, env string
 		changed, unknown                   bool
@@ -511,13 +522,13 @@ func TestYarnDefaultProtocol(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			target := yarnTarget(t, "berry-basic")
 			yarnScanner(t, fixture(t, "yarn/berry-basic", "all.json"), 1, "")
-			for dir, content := range map[string]string{os.Getenv("HOME"): tc.home, filepath.Dir(target): tc.ancestor, target: tc.project} {
+			for dir, content := range map[string]string{getenv(t, "HOME"): tc.home, filepath.Dir(target): tc.ancestor, target: tc.project} {
 				if content != "" {
 					put(t, filepath.Join(dir, ".yarnrc.yml"), []byte(content))
 				}
 			}
 			if tc.env != "" {
-				t.Setenv("YARN_DEFAULT_PROTOCOL", tc.env)
+				setenv(t, "YARN_DEFAULT_PROTOCOL", tc.env)
 			}
 			out := filepath.Join(t.TempDir(), "out")
 			expect(t, 0, testEnv(), "run", "--target", target, "--out", out)

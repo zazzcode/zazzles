@@ -75,37 +75,20 @@ made, such as `url_prefix=os.environ.get('API_PREFIX')`, is left out of the path
 also takes away the Blueprint's own prefix, so `/own/list` is shown as `/list`. On `include_router` the router's own
 prefix stays. Compare the paths of such routes with your application.
 
-A Blueprint or router mounted twice or more gives one entry for each mount with a literal prefix on an application,
-as in the framework: a Blueprint mounted at `/v1` and at `/v2` gives `/v1/list` and `/v2/list`, and two applications
-that mount it at one path give two entries. An application is an object made with `Flask(...)`, `Quart(...)` or
-`FastAPI(...)`. The name is read where the mount stands: a name that the function around the mount assigns once is what
-that assignment makes, so `def create_app(): app = Flask(__name__)` is known there. A parameter is not known, whatever
-its name is, and neither is a local name that gets its value in another way (assigned twice, from a loop or a `with`
-statement). Any other name is the name of the file or its import.
+A Blueprint or router must be mounted exactly once. When it is mounted twice or more, or no mount is found, each of
+its routes is listed once and has the gap `route_mount_unresolved`. A Blueprint mounted at `/v1` and at `/v2` gives
+`/v2/list` only: the path has the prefix of the last mount that names one. One that is never mounted keeps its own
+prefix: `Blueprint('files', __name__, url_prefix='/files')` gives `/files/list`. Compare such routes with your
+application. One entry for each mount is planned as a step of its own, which follows each chain of mounts that is read.
 
-The mounts that are not literal, and the mounts on any other object, give one more entry with the path that is known
-and the gap `route_mount_unresolved`: the object can be a Blueprint or router whose own prefix is not joined, however
-it is made (a class of your own, a function that returns it, a class attribute, a parameter). So does a mount on an
-application that another object can mount below a path. The scan knows no method for that, so it uses one rule: some
-call that it does not read as a mount has the application together with a second object that holds routes, inside its
-arguments or as the object that the call is made on. `app.mount('/v1', v1)` and
-`DispatcherMiddleware(app.wsgi_app, {'/admin': admin})` are such calls, and both objects of the call then keep the gap,
-since nothing says which is hung on which. The name can stand anywhere in the arguments, behind another name, or be
-the result of a function of your code, as in `DispatcherMiddleware(front, {'/api': create_api()})`. A call that gets
-one such object alone changes nothing: `CORS(app)`, `Migrate(app, db)`, `uvicorn.run(app)`. The rule is wide on
-purpose: `api.init_app(app)` with a Flask-RESTX `Api`, and a function of your own that gets the application and a
-Blueprint, count too, and the routes then keep one entry with the gap, as before this rule.
-
-When no mount is found, or no mount of two or more is read in this way, each route is listed once with the gap
-`route_mount_unresolved`. One that is never mounted keeps its own prefix:
-`Blueprint('files', __name__, url_prefix='/files')` gives `/files/list`. Compare such routes with your application.
 Four prefixes are still left out with nothing that says so: the prefix of a Blueprint mounted once on a Blueprint, the
 path below which an application is mounted when its Blueprint or router is mounted once
 (`sub.include_router(router)` and `app.mount('/v2', sub)` give `/list`, not `/v2/list`), the prefix of a
 router of an unknown framework, `Router(prefix='/v1')` with `/files` gives `/files`, and that of a Django `include` below
 a path that is not text. Routes that a function of your code adds to a Blueprint, `bp.add_url_rule(...)` in a
-function, get one entry for each mount on a name of the file as before, also where a decorated route of the same
-Blueprint keeps the gap.
+function, get one entry for each mount with a literal prefix on a name of the file as before, with nothing that says
+whether that name is the outermost object. A mount of such a Blueprint that is not read gives one more entry with the
+path that is known and the gap.
 
 ### Decorators on a route
 
@@ -405,7 +388,7 @@ time, an unresolved callback or a member from another package leaves a gap.
   message. So an answer that nobody outside sets the values does not close such a record; it stays in Review
   ([issue 328](https://github.com/zazzcode/zazzles/issues/328)).
 - Not followed completely: loops, comprehensions, [custom decorators](#decorators-on-a-route),
-  [mounts](#mounts-and-prefixes) that are not read, exceptions,
+  [mounts](#mounts-and-prefixes) that are not read or not made once, exceptions,
   shared objects, template inheritance, macros and extensions of libraries. A call that could not be
   read and a limit that was reached stay visible as gaps and never count as protection.
 - A [mount prefix](#mounts-and-prefixes) that is not a literal text is left out of the path, with the gap

@@ -187,7 +187,8 @@ then a handler of that route), and a call of a function of the project that only
 it or giving it another name, counts as a call that is not read. An object holds routes when a route is registered on it or a router with
 routes is mounted on it. So does an object that is made by the package of such an object, under any name: an application without a route
 of its own beside a router of its package, as `express()` beside `express.Router()` or two objects made with `new Site()`. The rule names
-no framework. An application without a route of its own whose package differs from the package of its routers, as Koa and
+no framework. It is wide: every object of that package counts, also one that holds no routes, such as `express.json()` beside a
+router, and the package is the text of the import, so `./lib` in two folders is one package. Both can only add the sentence. An application without a route of its own whose package differs from the package of its routers, as Koa and
 `@koa/router`, is not known in this way, and its call shows no sentence. Two objects that are passed for one parameter by
 two calls are never both in the call, so they are no two objects.
 
@@ -207,7 +208,8 @@ Two smaller limits show no sentence either:
 
 A router that a function of the same file gets as a parameter and mounts with a call that the scan reads does not get the prefix yet:
 `function keep(r) { app.use('/v1', r); }` with `keep(orders)` shows `/list` and not `/v1/list`. Its routes say the sentence with the
-place of `app.use('/v1', r)`. A function of another file gives the full path.
+place of `app.use('/v1', r)`. Without a path, `function keep(r) { app.use(r); }`, the call adds no prefix: `/list` is the whole
+path and no sentence is shown. A function of another file gives the full path.
 
 What is **not** read:
 

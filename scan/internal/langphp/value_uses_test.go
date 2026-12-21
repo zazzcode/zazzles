@@ -101,6 +101,11 @@ $bus->before(function ($req) { return $req; });
 $bus->after(fn($req) => $req);
 $all = array_map(fn($x) => $x, [1]);
 `, []string{"inline@3 inline 3 by $bus", "inline@4 inline 4 by $bus"}},
+		{"closure named by a variable", `<?php
+$bus = new Hub\Bus();
+$h = function ($req) { return $req; };
+$bus->before($h);
+`, []string{"function@3 value 4 by $bus"}},
 		{"receivers: bound result, field, class, parameter", `<?php
 function audit($req) {}
 $server = make_server(['interceptors' => ['audit']]);

@@ -91,8 +91,17 @@ func (s *phpSet) noteValue(m *phpModule, n *sitter.Node, kind string) {
 				s.addFunctionValue(m, h, n, true) // $bus->use(limit(10))
 			}
 		}
+	case "variable_name":
+		// $bus->before($h) after $h = function (...) {...}: the function that the one
+		// assignment of the variable gives.
+		if k := phpPartOf(n).Kind(); (k == "argument" || k == "array_element_initializer") && !s.inCallableArray(m, n) && !phpCallbackOf(m, n) {
+			if h := s.functionOf(m, n, 0); h != nil {
+				s.addFunctionValue(m, h, n, false)
+			}
+		}
 	case "anonymous_function", "arrow_function":
-		if !phpCallbackOf(m, n) && phpPartOf(n).Kind() != "function_call_expression" {
+		// A closure that an assignment names is a definition; its uses come by its name.
+		if !phpCallbackOf(m, n) && phpPartOf(n).Kind() != "function_call_expression" && phpValueKind(n) == parse.ValueInline {
 			line, call, _ := phpValuePlace(n)
 			s.addValue(m, phpDefinition{m, n}, parse.SiteInline, line, call, false)
 		}
@@ -304,6 +313,9 @@ func phpValueKind(n *sitter.Node) string {
 	case "function_definition":
 		return parse.ValueFunction
 	case "anonymous_function", "arrow_function":
+		if p := phpPartOf(n); p.Kind() == "assignment_expression" && phpField(p, "right") != nil && phpField(p, "right").Id() == n.Id() {
+			return parse.ValueFunction // $h = function (...) {...}
+		}
 		return parse.ValueInline
 	}
 	return parse.ValueClass

@@ -65,7 +65,8 @@ func (s *pythonSet) noteValue(m *pythonModule, n *sitter.Node, family map[string
 	case "identifier", "attribute":
 		s.noteName(m, n, family, names)
 	case "lambda":
-		if use := useOf(n); use != notAUse && use != isCalled && !(use == isArgument && s.languageCallback(m, enclosingCall(n))) {
+		// A lambda that an assignment names is a definition; its uses come by its name.
+		if use := useOf(n); use != notAUse && use != isCalled && valueKind(n) == parse.ValueInline && !(use == isArgument && s.languageCallback(m, enclosingCall(n))) {
 			line, call := valuePlace(n)
 			s.addValue(m, pythonDefinition{m, n}, parse.SiteInline, line, call, false)
 		}
@@ -342,6 +343,9 @@ func valueKind(n *sitter.Node) string {
 	case "class_definition":
 		return parse.ValueClass
 	case "lambda":
+		if p := n.Parent(); p != nil && p.Kind() == "assignment" && sameNode(p.ChildByFieldName("right"), n) {
+			return parse.ValueFunction // handler = lambda req: req
+		}
 		return parse.ValueInline
 	}
 	p := n.Parent()

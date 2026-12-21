@@ -119,7 +119,8 @@ const all = [1].map((x) => x);
 const named = (req) => req;
 setTimeout(() => {}, 10);
 (() => 1)();
-`, []string{"inline@3 inline 3 by bus", "inline@4 inline 4 by bus"}},
+bus.later(named);
+`, []string{"function@6 value 9 by bus", "inline@3 inline 3 by bus", "inline@4 inline 4 by bus"}},
 		{"receivers: bound result, field, parameter", "app.js", `import { makeServer, Bus } from 'hub';
 function audit(req) {}
 const server = makeServer({ interceptors: [audit] });

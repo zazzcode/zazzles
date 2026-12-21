@@ -121,6 +121,11 @@ bus = Bus()
 bus.before(lambda req: req)
 items = list(map(lambda x: x, [1]))
 `}, []string{"inline@3 inline 3 by bus"}},
+		{"lambda named by an assignment", map[string]string{"app.py": `from hub import Bus
+bus = Bus()
+handler = lambda req: req
+bus.before(handler)
+`}, []string{"function@3 value 4 by bus"}},
 		{"receivers: bound result, field, parameter", map[string]string{"app.py": `from hub import make_server, Bus
 def audit(req):
     pass

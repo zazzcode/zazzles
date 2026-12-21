@@ -1360,3 +1360,28 @@ AC10's install row until the owner's decision to re-record the journey (below):
 - **Pages and tests.** The Yarn commands page says `opaque_declaration` applies to install and
   remove for Yarn; `TestYarnRecommendations` checks the whole command and that an action without
   a target has a reason and no command.
+
+2026-12-21 — Slice 3 started on `audit-yarn-commands-agent`; halt condition 8 holds AC15:
+
+- **Done.** D-11 in `agent/internal/intake/yarn_gate.go`: `InspectCommitted` reads, at the
+  request's revision, each Yarn project's `yarn.lock`, `package.json` pin, the nearest
+  `.yarnrc.yml` `yarnPath` and `.yarnrc` `yarn-path` in the project directory or an ancestor
+  (Yarn reads its settings upward), any `.yarnrc` `yarn-offline-mirror`, `.pnp.cjs` and
+  `.yarn/cache/` files, and gives the two held reasons in that order. The intake's `Inspect`
+  reads no committed file, so it holds every Yarn project with `yarn_line_unconfirmed` (fail
+  closed). D-12 in `validatePlan`. AC12 to AC14 pass (`TestIntakeYarnAdmitted`,
+  `TestIntakeYarnHeld`, `TestYarnGateSettings`, `TestValidatePlan`).
+- **Departure from the strict scope.** The gate needs the committed tree, which the saved
+  bundle does not hold, and no saved field may carry it. `agent/cli/cli.go` gives `inspect` an
+  optional `REPOSITORY` argument, and `inspectBound` in `agent/cli/dependency.go` inspects with
+  the repository, so every signed check (init, verify, finish, outcome, trials) reads it.
+- **Halt condition 8.** `TestSignedYarnJourney` cannot reach `finish` for two reasons outside the
+  gate and `validatePlan`, both in `agent/internal/comparison`: its bundle snapshot
+  (`runManifest` in `snapshot_manifest.go`) does not copy a Yarn project's
+  `yarn_declarations`, so Audit's validation of the copied bundle fails at `init` with
+  `raw/projects/1/yarn-declarations.json` missing; and `scopeHolds` in `snapshot.go` asks every
+  project for an `all` and a `prod` detector pass, while Audit saves one OSV-Scanner pass for a
+  Yarn project, with scope `all` (06 D-6), so `verify` holds
+  `before_scope_pair_unproven:yarn:.` and `after_scope_pair_unproven:yarn:.`. With both
+  changed in a trial (not committed), every row of AC15 reached `finish`. The second is a
+  control check; it waits for a decision. D-13 and the D-14 slice 3 pages wait with it.

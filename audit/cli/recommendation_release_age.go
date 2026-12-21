@@ -2,22 +2,27 @@ package cli
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/run"
+	"github.com/zazzcode/zazzles/internal/yarnlock"
 )
 
 // releaseAgeDeclaration is the package manager's minimum release age for a project, saved so a
 // replay needs no live files. Minutes 0 means no minimum. Source names where it came from:
-// "pnpm-workspace.yaml", ".npmrc", "pnpm-11-default", or "unknown" when the pnpm version that
-// supplies the default could not be determined (no policy is then assumed).
+// "pnpm-workspace.yaml", ".npmrc", "pnpm-11-default", ".yarnrc.yml", or "unknown" when the pnpm
+// version that supplies the default could not be determined, or Yarn's gate could not be read
+// (no policy is then assumed).
 type releaseAgeDeclaration struct {
 	Minutes int      `json:"minutes"`
 	Source  string   `json:"source"`
@@ -31,7 +36,7 @@ func validReleaseAge(d *releaseAgeDeclaration) bool {
 		return true
 	}
 	switch d.Source {
-	case "pnpm-workspace.yaml", ".npmrc", "pnpm-11-default":
+	case "pnpm-workspace.yaml", ".npmrc", "pnpm-11-default", yarnSettings:
 	case "unknown":
 		if d.Minutes != 0 || len(d.Exclude) != 0 {
 			return false
@@ -112,6 +117,84 @@ func (d *copyDeclarations) readReleaseAge(root *os.Root, project model.Project) 
 	}
 }
 
+// yarnSettings is the Berry settings file that holds npmMinimalAgeGate.
+const yarnSettings = ".yarnrc.yml"
+
+// readYarnReleaseAge records a Yarn project's minimum release age (D-9 of Audit 06) and returns
+// the limits it gives. A v1 lockfile has no such setting. For Berry, npmMinimalAgeGate is read
+// from the nearest .yarnrc.yml that sets it in the project directory or an ancestor inside the
+// repository, the locations of Audit 12; a per-scope gate in any of them raises the minimum to the
+// longest. A gate Yarn refuses, or a file that cannot be read, is unknown, never absent. Yarn's
+// own default and YARN_NPM_MINIMAL_AGE_GATE are not read; a gate in a .yarnrc.yml outside the
+// repository is stated, not read.
+func (d *copyDeclarations) readYarnReleaseAge(root *os.Root, target string, project model.Project, lock []byte) []string {
+	d.ReleaseAgeChecked = true
+	if parsed, err := yarnlock.Read(lock); err != nil || parsed.Format != yarnlock.Berry {
+		return nil
+	}
+	var limits []string
+	found, scoped := false, false
+	minutes, longest := 0, 0
+	for _, dir := range run.ReleaseAgeDirs(project.Dir) {
+		name := path.Join(dir, yarnSettings)
+		if _, err := root.Lstat(name); errors.Is(err, os.ErrNotExist) {
+			continue
+		}
+		data, err := readBoundDeclaration(root, name)
+		gate, ok := run.YarnReleaseAge(data)
+		if err != nil || !ok {
+			d.ReleaseAge = &releaseAgeDeclaration{Source: "unknown"}
+			return []string{yarnReleaseAgeInvalidLimit}
+		}
+		if gate.Found && !found {
+			found, minutes = true, gate.Minutes
+		}
+		if gate.Scoped {
+			scoped, longest = true, max(longest, gate.ScopedMinutes)
+		}
+	}
+	if yarnGateOutside(target, project.Dir) {
+		limits = append(limits, yarnReleaseAgeOutsideLimit)
+	}
+	if !found {
+		limits = append(limits, yarnReleaseAgeDefaultLimit)
+	}
+	if scoped {
+		limits = append(limits, yarnReleaseAgeScopeLimit)
+		minutes, found = max(minutes, longest), true
+	}
+	if found {
+		d.setReleaseAge(minutes, yarnSettings, nil)
+	}
+	return limits
+}
+
+// yarnGateOutside reports whether a .yarnrc.yml Yarn reads outside the repository (in the home
+// directory or above the target) sets a release age, so the user is told it was not read.
+func yarnGateOutside(target, dir string) bool {
+	home, err := os.UserHomeDir()
+	if err != nil || !filepath.IsAbs(home) {
+		return false
+	}
+	for _, file := range freshness.YarnSettingsFiles(home, filepath.Join(target, dir)) {
+		if filepath.Base(file) != yarnSettings {
+			continue
+		}
+		if rel, err := filepath.Rel(target, file); err == nil && filepath.IsLocal(rel) {
+			continue
+		}
+		stat, err := os.Lstat(file)
+		if err != nil || !stat.Mode().IsRegular() || stat.Size() > copyFileLimit {
+			continue
+		}
+		data, err := os.ReadFile(file)
+		if gate, ok := run.YarnReleaseAge(data); err == nil && (!ok || gate.Found || gate.Scoped) {
+			return true
+		}
+	}
+	return false
+}
+
 func (d *copyDeclarations) setReleaseAge(minutes int, source string, exclude []string) {
 	d.ReleaseAge = &releaseAgeDeclaration{Minutes: minutes, Source: source, Exclude: exclude}
 }
@@ -165,9 +248,9 @@ func effectiveReleaseAge(manager *releaseAgeDeclaration, floor int) effectiveAge
 	return result
 }
 
-// attachReleaseAge records the effective minimum and its source on an npm or pnpm project.
+// attachReleaseAge records the effective minimum and its source on a Node project.
 func (b bundle) attachReleaseAge(index int, project model.Project, candidates *facts.ProjectCandidates) {
-	if !nodeCopies(project.Ecosystem) {
+	if !model.NodeEcosystem(project.Ecosystem) {
 		return
 	}
 	var declarations copyDeclarations
@@ -179,11 +262,11 @@ func (b bundle) attachReleaseAge(index int, project model.Project, candidates *f
 	}
 }
 
-// releaseAgePolicy is the normalized policy record of an npm or pnpm project, written from the
+// releaseAgePolicy is the normalized policy record of a Node project, written from the
 // saved declaration and the saved floor so a replay reproduces it. It is nil when the
 // declaration was not captured: replay never infers a policy.
 func (b bundle) releaseAgePolicy(index int, project model.Project) *model.ReleaseAgePolicy {
-	if !nodeCopies(project.Ecosystem) || index >= len(b.Manifest.Projects) {
+	if !model.NodeEcosystem(project.Ecosystem) || index >= len(b.Manifest.Projects) {
 		return nil
 	}
 	ref := b.Manifest.Projects[index].CopyDeclarations
@@ -216,7 +299,7 @@ func (b bundle) releaseAgePolicy(index int, project model.Project) *model.Releas
 	return policy
 }
 
-// attachReleaseAgePolicies writes projects[].release_age_policy for every npm or pnpm project.
+// attachReleaseAgePolicies writes projects[].release_age_policy for every Node project.
 func (b bundle) attachReleaseAgePolicies(f *model.Findings) {
 	for i := range f.Projects {
 		f.Projects[i].ReleaseAgePolicy = b.releaseAgePolicy(i, f.Projects[i])

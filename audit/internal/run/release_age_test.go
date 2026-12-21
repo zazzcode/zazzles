@@ -196,3 +196,41 @@ func TestPNPMWorkspaceMembersLineEnds(t *testing.T) {
 		}
 	}
 }
+
+// AC26: npmMinimalAgeGate in the forms Yarn 4.19.0 accepts, converted to minutes and rounded up;
+// the forms Yarn refuses are invalid. A per-scope gate is read beside the top-level one.
+func TestYarnReleaseAge(t *testing.T) {
+	for _, tc := range []struct {
+		value   string
+		minutes int
+		ok      bool
+	}{
+		{"3d", 4320, true}, {`"4320"`, 4320, true}, {"4320", 4320, true}, {"'4320'", 4320, true}, {"1.5d", 2160, true},
+		{"45s", 1, true}, {"1.5", 2, true}, {"1w", 10080, true}, {"90m", 90, true}, {"2h", 120, true}, {"500ms", 1, true},
+		{"0", 0, true}, {"0d", 0, true}, {"0.1h", 6, true}, {"0.00000000001", 1, true}, {"3650d", MaxReleaseAgeMinutes, true},
+		{"-1", 0, false}, {"3D", 0, false}, {`"3 days"`, 0, false}, {"3days", 0, false}, {`"1d 2h"`, 0, false},
+		{"abc", 0, false}, {"true", 0, false}, {"null", 0, false}, {"3651d", 0, false}, {"1e3", 0, false}, {"[1]", 0, false},
+	} {
+		gate, ok := YarnReleaseAge([]byte("npmMinimalAgeGate: " + tc.value + "\n"))
+		if ok != tc.ok || ok && (!gate.Found || gate.Minutes != tc.minutes) {
+			t.Errorf("npmMinimalAgeGate: %s = %+v %v, want %d %v", tc.value, gate, ok, tc.minutes, tc.ok)
+		}
+	}
+	gate, ok := YarnReleaseAge([]byte("npmRegistryServer: \"https://registry.yarnpkg.com\"\n"))
+	if !ok || gate.Found || gate.Scoped {
+		t.Errorf("no gate: %+v %v", gate, ok)
+	}
+	gate, ok = YarnReleaseAge([]byte("npmMinimalAgeGate: 1d\nnpmScopes:\n  acme:\n    npmMinimalAgeGate: 3d\n  other:\n    npmAuthToken: x\n"))
+	if !ok || !gate.Found || gate.Minutes != 1440 || !gate.Scoped || gate.ScopedMinutes != 4320 {
+		t.Errorf("scoped gate: %+v %v", gate, ok)
+	}
+	gate, ok = YarnReleaseAge([]byte("npmScopes:\n  acme:\n    npmMinimalAgeGate: 2h\n"))
+	if !ok || gate.Found || !gate.Scoped || gate.ScopedMinutes != 120 {
+		t.Errorf("scoped gate alone: %+v %v", gate, ok)
+	}
+	for _, data := range []string{"npmScopes:\n  acme:\n    npmMinimalAgeGate: 3D\n", "npmMinimalAgeGate: [\n", "npmMinimalAgeGate: 1d\nnpmMinimalAgeGate: 2d\n"} {
+		if _, ok := YarnReleaseAge([]byte(data)); ok {
+			t.Errorf("%q was read", data)
+		}
+	}
+}

@@ -245,3 +245,75 @@ func ParseReleaseAge(value string, unit int) (int, bool) {
 
 // releaseAgeKey reports whether an .npmrc key, as written, is any manager's release-age key.
 func releaseAgeKey(key string) bool { return slices.Contains(releaseAgeKeys, key) }
+
+// YarnGate is what one .yarnrc.yml says about Yarn's minimum release age (D-9 of Audit 06).
+type YarnGate struct {
+	// Minutes is the top-level npmMinimalAgeGate when Found.
+	Minutes int
+	Found   bool
+	// ScopedMinutes is the longest npmScopes.<scope>.npmMinimalAgeGate when Scoped.
+	ScopedMinutes int
+	Scoped        bool
+}
+
+var yarnDuration = regexp.MustCompile(`^([0-9]+(?:\.[0-9]+)?)(ms|s|m|h|d|w)?$`)
+
+// yarnUnits are the minutes in one unit of a Yarn duration; a bare number is minutes.
+var yarnUnits = map[string]float64{"ms": 1.0 / 60000, "s": 1.0 / 60, "": 1, "m": 1, "h": 60, "d": 24 * 60, "w": 7 * 24 * 60}
+
+// YarnReleaseAge reads npmMinimalAgeGate and every npmScopes.<scope>.npmMinimalAgeGate from a
+// .yarnrc.yml. ok is false when the file is not one YAML mapping or a gate is not a duration
+// Yarn accepts: an invalid value is never read as absent.
+func YarnReleaseAge(data []byte) (YarnGate, bool) {
+	var doc struct {
+		Gate   yaml.Node `yaml:"npmMinimalAgeGate"`
+		Scopes map[string]struct {
+			Gate yaml.Node `yaml:"npmMinimalAgeGate"`
+		} `yaml:"npmScopes"`
+	}
+	var gate YarnGate
+	if yaml.Unmarshal(data, &doc) != nil {
+		return gate, false
+	}
+	if doc.Gate.Kind != 0 {
+		minutes, ok := yarnGateMinutes(doc.Gate)
+		if !ok {
+			return gate, false
+		}
+		gate.Minutes, gate.Found = minutes, true
+	}
+	for _, scope := range doc.Scopes {
+		if scope.Gate.Kind == 0 {
+			continue
+		}
+		minutes, ok := yarnGateMinutes(scope.Gate)
+		if !ok {
+			return gate, false
+		}
+		gate.ScopedMinutes, gate.Scoped = max(gate.ScopedMinutes, minutes), true
+	}
+	return gate, true
+}
+
+// yarnGateMinutes converts one gate value: a non-negative number of minutes, or a number with one
+// of the units ms, s, m, h, d or w, quoted or not, decimals allowed, as Yarn 4.19.0 accepts it.
+// The minutes are rounded up, so the value is never laxer than Yarn's, and at most
+// MaxReleaseAgeMinutes.
+func yarnGateMinutes(node yaml.Node) (int, bool) {
+	match := yarnDuration.FindStringSubmatch(node.Value)
+	if node.Kind != yaml.ScalarNode || len(node.Value) > 32 || match == nil ||
+		!slices.Contains([]string{"!!int", "!!float", "!!str"}, node.Tag) {
+		return 0, false
+	}
+	number, err := strconv.ParseFloat(match[1], 64)
+	// A product such as 0.1h is 6.000000000000001 in floating point; the tolerance keeps it 6.
+	minutes := math.Ceil(number*yarnUnits[match[2]] - 1e-9)
+	if number > 0 {
+		// Any positive gate holds releases, so it is never recorded as disabled.
+		minutes = max(minutes, 1)
+	}
+	if err != nil || minutes > MaxReleaseAgeMinutes {
+		return 0, false
+	}
+	return int(minutes), true
+}

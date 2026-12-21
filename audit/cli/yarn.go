@@ -36,12 +36,13 @@ const (
 	yarnProtocolLimit = ".yarnrc.yml changes defaultProtocol; ranges without a protocol are not resolved"
 	// yarnProtocolUnknownLimit: a .yarnrc.yml that cannot be read; the lookup is not tried either.
 	yarnProtocolUnknownLimit = ".yarnrc.yml could not be read; defaultProtocol is not known"
-	// The three outputs a later slice of Audit 06 adds for Yarn, stated until then. Package
-	// freshness is stated only when it was requested.
-	yarnRuntimeLimit   = "runtime lifecycle is not evaluated for Yarn projects yet"
-	yarnDriversLimit   = "database drivers are not inventoried for Yarn projects yet"
-	yarnFreshnessLimit = "package freshness is not evaluated for Yarn projects yet"
-	yarnMemberLimit    = "resolutions in a workspace member are not applied by Yarn"
+	yarnMemberLimit          = "resolutions in a workspace member are not applied by Yarn"
+	// The release-age limits of D-9: a Berry project without npmMinimalAgeGate, a gate Yarn
+	// refuses or a file that cannot be read, a per-scope gate, and a gate outside the repository.
+	yarnReleaseAgeDefaultLimit = "Yarn's default release age is not applied; the Yarn version is not known from yarn.lock"
+	yarnReleaseAgeInvalidLimit = ".yarnrc.yml npmMinimalAgeGate could not be read; the release age is not known"
+	yarnReleaseAgeScopeLimit   = ".yarnrc.yml sets a release age per scope; the longest is applied to every package"
+	yarnReleaseAgeOutsideLimit = "npmMinimalAgeGate is set in a .yarnrc.yml outside the repository; it is not read"
 	// yarnPinUnknownLimit: a yarn@ pin whose major version cannot be read (D-8).
 	yarnPinUnknownLimit = "packageManager pins Yarn without an exact version; the Yarn line is not known"
 )
@@ -127,6 +128,12 @@ func (b *bundle) prepareYarn(i int, target string) (run.YarnInput, bool) {
 	if err != nil {
 		p.Project.Status, p.Project.Reason = "failed", err.Error()
 		return input, false
+	}
+	// The release age is saved with the copy declarations after the run; its limits are stated
+	// now, with the others the saved files give.
+	if root, err := os.OpenRoot(target); err == nil {
+		limits = append(limits, new(copyDeclarations).readYarnReleaseAge(root, target, p.Project, input.Lock)...)
+		root.Close()
 	}
 	for _, limit := range limits {
 		b.projectLimit(*p, limit)
@@ -308,10 +315,7 @@ func yarnPackageManager(pinned string, lock yarnlock.Lock) string {
 // yarnLibraries reads a Yarn project from its saved lockfile, declarations and OSV-Scanner
 // pass. Records are kept when the cross-check fails, as for Python and PHP (D-12).
 func (b bundle) yarnLibraries(p projectRun) ([]model.Library, []string, error) {
-	limits := []string{yarnRuntimeLimit, yarnDriversLimit}
-	if record := b.Manifest.Run; record != nil && record.Options != nil && record.Options.PackageFreshness {
-		limits = append(limits, yarnFreshnessLimit)
-	}
+	var limits []string
 	if p.Lock == nil || p.YarnDeclarations == nil {
 		return nil, limits, errors.New("lockfile evidence missing")
 	}
@@ -384,12 +388,12 @@ func (b bundle) hasProjectLimit(p projectRun, limit string) bool {
 
 // validYarnRun checks what only a Yarn project's manifest entry has: OSV-Scanner as its tool,
 // the Yarn scope rule, no input of another ecosystem, and the declarations every pass is read
-// with. The lockfile, workspaces and passes are checked with npm's and pnpm's in
-// validDeclaration, keyed by ecosystem (D-3).
+// with. The lockfile, workspaces, passes and copy declarations are checked with npm's and
+// pnpm's in validDeclaration and validateManifest, keyed by ecosystem (D-3).
 func validYarnRun(i int, entry projectRun) bool {
 	p := entry.Project
 	return p.Tool.Name == run.OSVScanner && p.ScopeRule == yarn.ScopeRule && len(entry.Python) == 0 && entry.PythonDeclarations == nil &&
-		entry.CopyDeclarations == nil && entry.Action == "" && entry.Consent == "" && p.Markers == nil && len(p.PythonInputs) == 0 &&
+		entry.Action == "" && entry.Consent == "" && p.Markers == nil && len(p.PythonInputs) == 0 &&
 		(entry.YarnDeclarations == nil || entry.Lock != nil && validEvidence(i, *entry.YarnDeclarations, yarnDeclarationName, "declarations")) &&
 		(len(entry.Passes) == 0 || entry.YarnDeclarations != nil)
 }

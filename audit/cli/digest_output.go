@@ -176,7 +176,7 @@ func (b bundle) trialReplay(f model.Findings, candidates []facts.ProjectCandidat
 			assessment, graph := saved.assessProjectCopies(i, p, f.Scope)
 			if graph != nil {
 				graphV2 := saved.recommendationNodeGraph(i, p, *graph)
-				updated := facts.Assess(graphV2, p, f.Scope, saved.npmExact(i, p, f.Scope, graphV2), npm.MatchRange)
+				updated := facts.Assess(graphV2, p, f.Scope, saved.nodeExact(i, p, f.Scope, graphV2), npm.MatchRange)
 				if !assessment.Complete {
 					updated.Reasons = slices.Compact(slices.Sorted(slices.Values(append(updated.Reasons, assessment.Reasons...))))
 					updated.Complete, updated.Status = false, "partial"

@@ -138,7 +138,7 @@ func evaluateCandidates(graph Graph, project model.Project, copies ProjectCopies
 		}
 		// Reserve the evidence request budget for known direct copies first.
 		for _, copy := range locked {
-			if copy.Status == "affected" && (search.declared(copy.Location) || search.graph.nodes[copy.Location].InventoryOnly) && source != nil {
+			if copy.Status == "affected" && (search.declared(copy.Location) || search.publishedFix(copy.Location)) && source != nil {
 				search.snapshot(search.graph.nodes[copy.Location])
 			}
 		}
@@ -318,7 +318,7 @@ func (s *candidateSearch) planActions(copy Copy) ([]actionPlan, bool) {
 			return nil, true
 		}
 		plans = append(plans, actionPlan{bundleUpgrade, copy.BundleOwner, s.declared(copy.BundleOwner)})
-	} else if s.policy != nil && s.graph.nodes[copy.Location].InventoryOnly {
+	} else if s.policy != nil && s.publishedFix(copy.Location) {
 		return []actionPlan{{"published-fix", copy.Location, false}}, true
 	} else {
 		direct := s.declared(copy.Location)
@@ -353,6 +353,16 @@ func (s *candidateSearch) planActions(copy Copy) ([]actionPlan, bool) {
 		}
 	}
 	return plans, true
+}
+
+// publishedFix reports whether an inventory-only copy is fixed by installing a published
+// release of it: a lock entry with no requirement graph (a Python pin) is its own declaration.
+// In a keyed Node layout an inventory-only copy is one no declared root reaches (an installed
+// peer or a stale entry): nothing selects it, so it keeps the range-refresh plan, whose missing
+// selector leaves it affected and unplanned.
+func (s *candidateSearch) publishedFix(location string) bool {
+	node := s.graph.nodes[location]
+	return node.InventoryOnly && !model.KeyedLayout(node.Ecosystem)
 }
 
 func (s *candidateSearch) selecting(location string) []Edge {
@@ -409,6 +419,11 @@ func (s *candidateSearch) evaluate(copy Copy, plan actionPlan) CandidateResult {
 	}
 	if copy.Override != nil || node.Override != nil {
 		result.Reason = "override_unverified"
+		return result
+	}
+	if s.policy != nil && node.InventoryOnly && !s.publishedFix(plan.location) {
+		// Nothing selects a copy no declared root reaches, so no release is looked up for it.
+		result.Reason = "selectors_unavailable"
 		return result
 	}
 	if plan.location != copy.Location {

@@ -30,8 +30,8 @@ OpenAPI document. Select **Show Not applicable results** to inspect those record
 - **Webhook evidence.** The 70 outbound observations carry source provenance and group
   into one Review row. One more Review row groups 42 contexts that log the configured
   URL. Its role as a credential depends on the integration's deployed configuration.
-- **Answer keys.** Gemini found 41 of 41 existing positives, including one practice
-  finding, and 45 of 75 extended cases. The photo-wall case is assessed separately.
+- **Answer keys.** Gemini found 41 of 41 existing positives, including one Poor practice
+  record, and 45 of 75 extended cases. The photo-wall case is assessed separately.
 - **Usage.** Nine fresh requests completed with 24,596 input tokens and zero failures.
   Another 74 provider decisions were replayed offline.
 

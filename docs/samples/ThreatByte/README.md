@@ -13,7 +13,7 @@ confirmation. [Run record](../../../.zazz/evaluation/gemini-sample-runs-20261127
 
 - 24 entries, 64 analysis records: **6 Vulnerable, 3 Poor practice, 44 Protected and 11 Review**.
 - **Answer key:** all 5 keyed positives are Confirmed vulnerability records, including the dashboard XSS (`TB-XSS-04`) that the previous report
-  had as a practice finding; no keyed control is a finding. The escaped-output control is now Protected.
+  had as Poor practice; no keyed control is a finding. The escaped-output control is now Protected.
 - **New outside the key:** two unrestricted-upload findings. `server/routes.py:264` saves the client's file name with
   no type check and serves it back (`send_from_directory`); it is real. `server/routes.py:217` saves any bytes as
   `<id>.png`, served as an image; it is left undecided. Both were read in this session.

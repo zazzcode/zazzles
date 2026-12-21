@@ -13,7 +13,7 @@ confirmation. [Run record](../../../.zazz/evaluation/gemini-sample-runs-20261127
 
 - 131 entries, 128 analysis records: **25 Vulnerable, 103 Review, 0 Protected**.
 - **Answer key:** 13 of 13 expected positives are Confirmed vulnerability records; no keyed control is a finding.
-- The findings sit at the same 19 locations as the previous report. Its two practice findings
+- The findings sit at the same 19 locations as the previous report. Its two Poor practice records
   are now Confirmed vulnerability records. The open-redirect, SSRF, SQL and client-XSS records of
   that status outside the key were not source-reviewed for this report.
 - **Usage:** 29 completed assessments, 185,844 input tokens, zero failures. 99 records were not
@@ -21,7 +21,11 @@ confirmation. [Run record](../../../.zazz/evaluation/gemini-sample-runs-20261127
   records whose blocker has no question the model could answer.
 
 These records were saved before Code Scan separated Confirmed data exposure from Confirmed
-vulnerability, and they keep the statuses the run saved.
+vulnerability, and they keep the statuses the run saved. The HTML and SARIF views are from the
+build that wrote the report, so the page still shows the earlier columns: one "Findings" column
+where this note counts Vulnerable, and no Exposed, Poor practice or Not applicable column. The
+current build refuses this saved report, because one grouped record fails a check of 2026-12-13 on
+saved groups, so the views are not exported again.
 
 ## Previous report (rebuilt 2026-11-19, gpt-6-luna)
 

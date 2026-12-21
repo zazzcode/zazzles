@@ -28,7 +28,7 @@ Gemini `gemini-decision-1` produced 84 records across 34 entries. The report pre
 **55 Vulnerable, 1 Poor practice, 25 Protected and 3 Review**. [Run record](../../../.zazz/evaluation/gemini-sample-runs-20261127.md#vulnerablesymfony)
 
 - **Answer key:** all 30 required positives are found: 29 Confirmed vulnerability records and one stored XSS in
-  `templates/blog/post.html.twig:37` (`SYM-XSS-03`) as a practice finding. No control is a finding.
+  `templates/blog/post.html.twig:37` (`SYM-XSS-03`) as Poor practice. No control is a finding.
 - **New finding:** `config/packages/security.yaml:5` registers the MD5 password hasher. Correction of
   2026-12-15: nothing selects this hasher for `User`, so it is not in effect. The weakness is the
   direct `md5` writes of `SYM-HASH-01`

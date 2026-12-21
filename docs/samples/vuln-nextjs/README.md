@@ -32,7 +32,7 @@ The published sample uses Gemini.
 | OpenAI `gpt-6-luna` | 13/13 | 1 | 9 | 31 | 27 | 121,218 |
 
 Both runs had zero provider failures, zero retries and zero Not applicable records. Luna's
-practice finding is the redirect labeled as a safe control in the lab key. Gemini kept that claim in Review and
+Poor practice record is the redirect labeled as a safe control in the lab key. Gemini kept that claim in Review and
 classified the same-origin outbound request control as Protected. Source review of the
 redirect agrees with Luna's finding, so the comparison counts zero reviewed false positives
 for each model.

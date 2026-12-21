@@ -96,8 +96,8 @@ func (s *pythonSet) functionUses() *functionGraph {
 	for _, file := range s.files {
 		m := s.modules[file]
 		if m == nil || testCode(file) || m.tree.RootNode().HasError() {
-			if s.values != nil && !testCode(file) {
-				s.values.uses.Unread(file, parse.UnreadSyntax)
+			if s.values != nil {
+				s.values.uses.Unread(file, unreadWhy(m == nil, testCode(file)))
 			}
 			continue
 		}

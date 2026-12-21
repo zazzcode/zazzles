@@ -45,6 +45,19 @@ func RunWithValueUses(inv parse.Inventory, entry string, checks []analysis.Check
 	return r, py.values.uses, nil
 }
 
+// unreadWhy says why the walk of the uses skips a file: the scan leaves a test out by
+// design (testCode, the decision of that walk), a file that did not load could not be
+// opened, and any other skipped file has syntax errors.
+func unreadWhy(notLoaded, test bool) string {
+	switch {
+	case test:
+		return parse.UnreadOutOfScope
+	case notLoaded:
+		return parse.UnreadLoad
+	}
+	return parse.UnreadSyntax
+}
+
 // pythonValues is the collection while the walk fills it.
 type pythonValues struct {
 	uses parse.ValueUses
@@ -74,7 +87,7 @@ func (s *pythonSet) noteValue(m *pythonModule, n *sitter.Node, family map[string
 	case "lambda":
 		// A lambda that an assignment names is a definition; its uses come by its name.
 		if use := useOf(n); use != notAUse && use != isCalled && valueKind(n) == parse.ValueInline && !(use == isArgument && s.languageCallback(m, enclosingCall(n))) {
-			line, call, handed := valuePlace(n)
+			line, call, handed := valuePlace(m, n)
 			s.addValue(m, pythonDefinition{m, n}, parse.SiteInline, line, call, handed, false, false)
 		}
 	}
@@ -134,7 +147,7 @@ func (s *pythonSet) noteName(m *pythonModule, n *sitter.Node, family map[string]
 	case use == isCalled && p.Kind() == "call" && p.Parent() != nil && p.Parent().Kind() == "decorator":
 		line, result = p.Parent(), true // @limit(10)
 	case use == isCalled && p.Kind() == "call":
-		if line, call, handed = valuePlace(p); handed == "" {
+		if line, call, handed = valuePlace(m, p); handed == "" {
 			return // a call of the definition
 		}
 		result = true // bus.use(limit(10))
@@ -143,7 +156,7 @@ func (s *pythonSet) noteName(m *pythonModule, n *sitter.Node, family map[string]
 	case use == isArgument && s.languageCallback(m, enclosingCall(n)):
 		return
 	default:
-		line, call, handed = valuePlace(n)
+		line, call, handed = valuePlace(m, n)
 	}
 	for _, d := range targets {
 		s.addValue(m, d, parse.SiteValue, line, call, handed, result, unclear)
@@ -151,7 +164,8 @@ func (s *pythonSet) noteName(m *pythonModule, n *sitter.Node, family map[string]
 }
 
 // addValue adds one use of a definition at a line, with what gets it and its receiver: the
-// object of the call, or the leftmost name of the mark.
+// object of the call, the leftmost name of the mark, or the field that the value is
+// assigned to. call is what valuePlace returns as holder.
 func (s *pythonSet) addValue(m *pythonModule, d pythonDefinition, site string, line, call *sitter.Node, handed string, result, unclear bool) {
 	u := parse.ValueUse{Definition: parse.Span(d.module.file, d.node), DefinitionKind: valueKind(d.node), Site: site, HandedTo: handed, Line: parse.Span(m.file, line), ResultHanded: result}
 	switch handed {
@@ -159,6 +173,10 @@ func (s *pythonSet) addValue(m *pythonModule, d pythonDefinition, site string, l
 		u.Receiver, u.ReceiverAt = s.callReceiver(m, call)
 	case parse.HandedMark:
 		u.Receiver, u.ReceiverAt = s.leftmostReceiver(m, call)
+	default:
+		if call != nil {
+			u.Receiver = assignedTo(m, call) // bus.on_error = helper
+		}
 	}
 	if unclear {
 		u.Limits = []string{parse.LimitUnclear}
@@ -271,19 +289,33 @@ func (s *pythonSet) bindingOf(m *pythonModule, n *sitter.Node) (value, assignmen
 
 // localAssignment returns the assignment name = value of a function when nothing else in
 // the function binds the name: no parameter, no second assignment, no loop, no other
-// binding of the grammar. A function inside has names of its own.
+// binding of the grammar. Only a target that is the plain name binds it; an assignment to
+// a part of the object does not. A function inside has names of its own.
 func (s *pythonSet) localAssignment(m *pythonModule, fn *sitter.Node, name string) *sitter.Node {
 	key := localKey{fn.Id(), name}
 	if a, ok := s.values.local[key]; ok {
 		return a
 	}
 	binds, plain := 0, (*sitter.Node)(nil)
-	count := func(target *sitter.Node) {
-		pyWalk(target, func(n *sitter.Node) {
-			if n.Kind() == "identifier" && pyText(m, n) == name {
+	// count counts the plain names of a target, also inside a tuple or a list. A subscript
+	// or an attribute on the name (app.config['K'] = 1, app.debug = True) sets a part of the
+	// object and binds no name.
+	var count func(*sitter.Node)
+	count = func(target *sitter.Node) {
+		if target == nil {
+			return
+		}
+		switch target.Kind() {
+		case "attribute", "subscript":
+			return
+		case "identifier":
+			if pyText(m, target) == name {
 				binds++
 			}
-		})
+		}
+		for i := uint(0); i < target.NamedChildCount(); i++ {
+			count(target.NamedChild(i))
+		}
 	}
 	count(fn.ChildByFieldName("parameters"))
 	var look func(*sitter.Node)
@@ -335,7 +367,8 @@ func (s *pythonSet) receiverBinding(m *pythonModule, n *sitter.Node) *analysis.S
 }
 
 // callReceiver returns the object that a call is made on: bus in bus.before(f), self.bus
-// in self.bus.before(f), app in app.route('/x').get(f). For a call of a name that is no
+// in self.bus.before(f), and the object that a chain starts on: app in
+// app.route('/x').get(f), self.bus in self.bus.route('/x').get(f). For a call of a name that is no
 // definition of the project, it is what the result is bound to (boundResult).
 func (s *pythonSet) callReceiver(m *pythonModule, call *sitter.Node) (string, *analysis.Span) {
 	fn := call.ChildByFieldName("function")
@@ -343,7 +376,7 @@ func (s *pythonSet) callReceiver(m *pythonModule, call *sitter.Node) (string, *a
 		return "", nil
 	}
 	if fn.Kind() == "attribute" {
-		object := fn.ChildByFieldName("object")
+		object := chainStart(fn.ChildByFieldName("object"))
 		if dottedNames(object) {
 			return pyText(m, object), s.receiverBinding(m, object)
 		}
@@ -360,12 +393,25 @@ func (s *pythonSet) callReceiver(m *pythonModule, call *sitter.Node) (string, *a
 
 // boundResult returns what the result of a call is bound to: server in
 // server = make_server(f), in server = await make_server(f) and in
-// with make_server(f) as server. The binding is the nearest one around the call whose
-// value holds it, up to the arguments of another call or the next function body. A plain
-// name is a binding of the project; anything else (self.server) is given as its text.
+// with make_server(f) as server. A plain name is a binding of the project; anything else
+// (self.server) is given as its text.
 func boundResult(m *pythonModule, call *sitter.Node) (string, *analysis.Span) {
-	for at, p := call, call.Parent(); p != nil; at, p = p, p.Parent() {
-		var target *sitter.Node
+	target, binding := boundTarget(call)
+	if target == nil {
+		return "", nil
+	}
+	if target.Kind() != "identifier" {
+		return pyText(m, target), nil
+	}
+	bound := parse.Span(m.file, binding)
+	return pyText(m, target), &bound
+}
+
+// boundTarget returns the target that an expression is bound to, with the binding: the
+// nearest one around the expression whose value holds it, up to the arguments of another
+// call or the next function body.
+func boundTarget(value *sitter.Node) (target, binding *sitter.Node) {
+	for at, p := value, value.Parent(); p != nil; at, p = p, p.Parent() {
 		switch kind := p.Kind(); {
 		case kind == "assignment" && sameNode(p.ChildByFieldName("right"), at):
 			target = p.ChildByFieldName("left")
@@ -375,21 +421,28 @@ func boundResult(m *pythonModule, call *sitter.Node) (string, *analysis.Span) {
 			if target = p.ChildByFieldName("alias"); target != nil && target.NamedChildCount() == 1 {
 				target = target.NamedChild(0)
 			}
-		case kind == "argument_list", placeEnds(kind):
-			return "", nil
+		case pyArguments(p), placeEnds(kind):
+			return nil, nil
 		default:
 			continue
 		}
 		if target == nil || sameNode(target, at) {
-			return "", nil
+			return nil, nil
 		}
-		if target.Kind() != "identifier" {
-			return pyText(m, target), nil
-		}
-		bound := parse.Span(m.file, p)
-		return pyText(m, target), &bound
+		return target, p
 	}
-	return "", nil
+	return nil, nil
+}
+
+// assignedTo returns the target of the assignment whose value holds a value that no call
+// and no mark gets, when the target is a field or an element of an object: bus.on_error
+// in bus.on_error = helper, self.hooks in self.hooks = [helper]. The object takes the
+// value as a call on it would. A plain name only names the value and is no receiver.
+func assignedTo(m *pythonModule, value *sitter.Node) string {
+	if target, _ := boundTarget(value); target != nil && (target.Kind() == "attribute" || target.Kind() == "subscript") {
+		return pyText(m, target)
+	}
+	return ""
 }
 
 // leftmostReceiver returns the leftmost name of an expression, with its binding: bus in
@@ -410,6 +463,29 @@ func (s *pythonSet) leftmostReceiver(m *pythonModule, n *sitter.Node) (string, *
 	return "", nil
 }
 
+// chainStart returns the object that a chain of calls starts on: app in
+// app.route('/x').get, self.bus in self.bus.route('/x').sub.get. An expression that is no
+// such chain is returned as it is.
+func chainStart(object *sitter.Node) *sitter.Node {
+	for n := object; n != nil && !dottedNames(n); {
+		switch n.Kind() {
+		case "call":
+			if n = n.ChildByFieldName("function"); n == nil || n.Kind() != "attribute" {
+				return object
+			}
+			n = n.ChildByFieldName("object")
+		case "attribute":
+			n = n.ChildByFieldName("object")
+		default:
+			return object
+		}
+		if dottedNames(n) {
+			return n
+		}
+	}
+	return object
+}
+
 // dottedNames reports a name or a chain of names: bus, self.bus.
 func dottedNames(n *sitter.Node) bool {
 	for n != nil && n.Kind() == "attribute" {
@@ -420,17 +496,31 @@ func dottedNames(n *sitter.Node) bool {
 
 // valuePlace returns the line of a value and what gets it, by one rule: the nearest call
 // around the value that holds it in its arguments, at any depth of expression, up to the
-// next function body. Then handed is parse.HandedCall, and line and call are that call.
+// next function body. Then handed is parse.HandedCall, and line and holder are that call.
 // When the call is a decorator, the mark gets the value: handed is parse.HandedMark, line
-// is the decorator and call its expression. Without such a call the line is the base list
-// of a class, or the statement that holds the value, and handed is empty.
-func valuePlace(n *sitter.Node) (line, call *sitter.Node, handed string) {
-	for p := n.Parent(); p != nil && !placeEnds(p.Kind()); p = p.Parent() {
-		if p.Kind() != "argument_list" {
+// is the decorator and holder its expression. Without such a call the line is the base
+// list of a class, or the statement that holds the value, handed is empty and holder is
+// the value itself.
+//
+// The value itself must be what the call holds. Where the code around takes something
+// from it (takenFrom), the value is handed to nothing: the line is the statement and
+// holder is nil.
+func valuePlace(m *pythonModule, n *sitter.Node) (line, holder *sitter.Node, handed string) {
+	holder = n
+	for at, p := n, n.Parent(); p != nil && !placeEnds(p.Kind()); at, p = p, p.Parent() {
+		if takenFrom(p, at) {
+			if bound := boundFunction(m, p); bound != nil {
+				p = bound // helper.__get__(obj): the bound function is the value
+				continue
+			}
+			holder = nil
+			break
+		}
+		if !pyArguments(p) {
 			continue
 		}
 		c := p.Parent()
-		if c == nil || c.Kind() != "call" {
+		if p.Kind() == "argument_list" && c.Kind() != "call" {
 			return p, nil, "" // class A(Base)
 		}
 		if d := c.Parent(); d != nil && d.Kind() == "decorator" {
@@ -442,7 +532,45 @@ func valuePlace(n *sitter.Node) (line, call *sitter.Node, handed string) {
 	for at.Parent() != nil && at.Kind() != "decorator" && !strings.HasSuffix(at.Kind(), "_statement") && !strings.HasSuffix(at.Kind(), "_definition") {
 		at = at.Parent()
 	}
-	return at, nil, ""
+	return at, holder, ""
+}
+
+// takenFrom reports that p takes something from its child at and does not pass it on: at
+// is the object of an attribute or of a subscript, or what a call runs. In
+// render(Guard.objects.all()), bus.before(Guard().check) and bus.use(limit(10).x) the
+// call gets what is read off the class or the result, not the class or the result.
+func takenFrom(p, at *sitter.Node) bool {
+	switch p.Kind() {
+	case "attribute":
+		return sameNode(p.ChildByFieldName("object"), at)
+	case "subscript":
+		return sameNode(p.ChildByFieldName("value"), at)
+	case "call":
+		return sameNode(p.ChildByFieldName("function"), at)
+	}
+	return false
+}
+
+// boundFunction returns the call f.__get__(obj) when attribute is its f.__get__: the
+// language's own way to bind a function to an object, whose result is that function.
+func boundFunction(m *pythonModule, attribute *sitter.Node) *sitter.Node {
+	if attribute.Kind() != "attribute" || pyText(m, attribute.ChildByFieldName("attribute")) != "__get__" {
+		return nil
+	}
+	if c := attribute.Parent(); c != nil && c.Kind() == "call" && sameNode(c.ChildByFieldName("function"), attribute) {
+		return c
+	}
+	return nil
+}
+
+// pyArguments reports the arguments of a call, or the base list of a class. A generator
+// that is the only argument stands without the brackets of a list: bus.use(h for h in hs).
+func pyArguments(p *sitter.Node) bool {
+	if p.Kind() == "argument_list" {
+		return p.Parent() != nil
+	}
+	c := p.Parent()
+	return p.Kind() == "generator_expression" && c != nil && c.Kind() == "call" && sameNode(c.ChildByFieldName("arguments"), p)
 }
 
 // placeEnds reports where the way up from a value ends: a function body, a class, a

@@ -129,7 +129,7 @@ class Other:
     def check(self, req):
         pass
 bus.before(Auth().check)
-`}, []string{"class@3 value 9 to call by bus result", "method@4 value 9 to call by bus"}},
+`}, []string{"method@4 value 9 to call by bus"}}, // the object is made, not handed over: no line for the class
 		{"lambda", map[string]string{"app.py": `from hub import Bus
 bus = Bus()
 bus.before(lambda req: req)
@@ -213,6 +213,11 @@ def helper(req):
 		{"class App:\n    def setup(self):\n        self.server = make_server(helper)", []string{"function@3 value 7 to call by self.server?"}},
 		{"servers = {}\nservers['a'] = make_server(helper)", []string{"function@3 value 6 to call by servers['a']?"}},
 		{"make_server(helper)", []string{"function@3 value 5 to call"}},
+		{"bus.route('/x').get(helper)", []string{"function@3 value 5 to call by bus"}},
+		{"bus.route('/x').sub.get(helper)", []string{"function@3 value 5 to call by bus"}},
+		{"class App:\n    def setup(self):\n        self.bus.route('/x').get(helper)", []string{"function@3 value 7 to call by self.bus?"}},
+		{"make_server().get(helper)", []string{"function@3 value 5 to call by make_server?"}},
+		{"bus.before(h for h in [helper])", []string{"function@3 value 5 to call by bus"}},
 		{"bus.use(lambda r: helper)", []string{"function@3 value 5", "inline@5 inline 5 to call by bus"}},
 		{"x = helper if bus else None", []string{"function@3 value 5"}},
 		{"x = [helper]", []string{"function@3 value 5"}},
@@ -225,6 +230,79 @@ def helper(req):
 			src := head + strings.ReplaceAll(tc.form, "\\n", "\n") + "\n"
 			if got := renderValueUses(valueUsesOf(t, map[string]string{"app.py": src})); !slices.Equal(got, tc.want) {
 				t.Errorf("uses\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(tc.want, "\n"))
+			}
+		})
+	}
+}
+
+// TestValueUsesNotTheValue checks the one check of the walk up (D4): a call gets a value
+// only when the value itself stands in its arguments. Where the code around takes
+// something from it (an attribute, an element, a call of it), the name keeps its line
+// without a call that gets it, and a call of the definition is only a call.
+func TestValueUsesNotTheValue(t *testing.T) {
+	const head = `from hub import Bus, render
+bus = Bus()
+def helper(req):
+    pass
+class Guard:
+    def check(self, req):
+        pass
+`
+	for _, tc := range []struct {
+		form string
+		want []string
+	}{
+		{"render(1, 't.html', {'users': Guard.objects.all()})", []string{"class@5 value 8"}},
+		{"bus.use(Guard.table['x'])", []string{"class@5 value 8"}},
+		{"bus.use(Guard['x'])", []string{"class@5 value 8"}},
+		{"bus.before(Guard().check)", []string{"method@6 value 8 to call by bus"}},
+		{"bus.before(helper(10).x)", nil},
+		{"bus.before(helper(10)[0])", nil},
+		{"bus.before(helper(10)(1))", nil},
+		{"bus.before(helper.__name__)", []string{"function@3 value 8"}},
+		{"bus.before(helper.__get__(bus))", []string{"function@3 value 8 to call by bus"}},
+		{"bus.before(Guard)", []string{"class@5 value 8 to call by bus"}},
+		{"bus.before(helper(10))", []string{"function@3 value 8 to call by bus result"}},
+		{"bus.before(Guard.check)", []string{"method@6 value 8 to call by bus"}},
+		{"bus.before(render[Guard])", []string{"class@5 value 8 to call by bus"}},
+	} {
+		t.Run(tc.form, func(t *testing.T) {
+			if got := renderValueUses(valueUsesOf(t, map[string]string{"app.py": head + tc.form + "\n"})); !slices.Equal(got, tc.want) {
+				t.Errorf("uses\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(tc.want, "\n"))
+			}
+		})
+	}
+}
+
+// TestValueUsesAssignedToField checks that a value assigned to a field of an object, or to
+// an element of one, has that target as its receiver, without a call that gets it. A
+// plain name only names the value.
+func TestValueUsesAssignedToField(t *testing.T) {
+	const head = `from hub import Bus
+bus = Bus()
+def helper(req):
+    pass
+`
+	for _, tc := range []struct {
+		form string
+		want []string
+	}{
+		{"bus.on_error = helper", []string{"function@3 value 5 by bus.on_error?"}},
+		{"bus.handlers['x'] = helper", []string{"function@3 value 5 by bus.handlers['x']?"}},
+		{"bus.hooks = [helper] if bus else []", []string{"function@3 value 5 by bus.hooks?"}},
+		{"class App:\n    def setup(self):\n        self.on_error = helper", []string{"function@3 value 7 by self.on_error?"}},
+		{"handlers = [helper]", []string{"function@3 value 5"}},
+		{"bus.name = helper.__name__", []string{"function@3 value 5"}},
+		{"bus.hooks = [lambda req: req]", []string{"inline@5 inline 5 by bus.hooks?"}},
+	} {
+		t.Run(tc.form, func(t *testing.T) {
+			if got := renderValueUses(valueUsesOf(t, map[string]string{"app.py": head + tc.form + "\n"})); !slices.Equal(got, tc.want) {
+				t.Errorf("uses\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(tc.want, "\n"))
+			}
+			for _, u := range valueUsesOf(t, map[string]string{"app.py": head + tc.form + "\n"}).Uses {
+				if u.HandedTo != "" {
+					t.Errorf("handed to %q, want nothing: no call and no mark gets the value", u.HandedTo)
+				}
 			}
 		})
 	}
@@ -259,7 +337,9 @@ class Shop:
 }
 
 // TestValueUsesLocalReceiver checks that a receiver bound once in a function has that
-// assignment as its binding; a parameter and a name bound twice have none.
+// assignment as its binding; a parameter and a name bound twice have none. Only a target
+// that is the plain name binds it: setting a part of the object (the usual body of a
+// function that builds an application) leaves the one binding.
 func TestValueUsesLocalReceiver(t *testing.T) {
 	uses := valueUsesOf(t, map[string]string{"app.py": `from hub import Bus
 def helper(req):
@@ -285,14 +365,41 @@ def make():
     g = Auth()
     bus = Bus()
     bus.before(g.check)
+def factory():
+    app = Bus()
+    app.config['KEY'] = 'x'
+    app.secret_key = 'y'
+    app.state.total = 1
+    app.before(helper)
+def configured():
+    g = Auth()
+    g.name = 'x'
+    bus = Bus()
+    bus.before(g.check)
+def unpacked():
+    app, other = Bus(), Bus()
+    app = Bus()
+    app.before(helper)
+def opened():
+    app = Bus()
+    with Bus() as app:
+        app.before(helper)
+def listed(pairs):
+    app = Bus()
+    [app, n] = pairs
+    app.before(helper)
 `})
-	want := []string{"function@2 value 14 to call by app?", "function@2 value 17 to call by app?", "function@2 value 6 to call by app", "function@2 value 9 to call by b?", "method@19 value 24 to call by bus"}
+	want := []string{"function@2 value 14 to call by app?", "function@2 value 17 to call by app?", "function@2 value 30 to call by app",
+		"function@2 value 39 to call by app?", "function@2 value 43 to call by app?", "function@2 value 47 to call by app?",
+		"function@2 value 6 to call by app", "function@2 value 9 to call by b?", "method@19 value 24 to call by bus", "method@19 value 35 to call by bus"}
 	if got := renderValueUses(uses); !slices.Equal(got, want) {
 		t.Fatalf("uses\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 	for _, u := range uses.Uses {
-		if u.Line.StartLine == 6 && (u.ReceiverAt == nil || u.ReceiverAt.StartLine != 5) {
-			t.Errorf("binding of app %+v, want the assignment of line 5", u.ReceiverAt)
+		for line, bound := range map[int]int{6: 5, 30: 26} {
+			if u.Line.StartLine == line && (u.ReceiverAt == nil || u.ReceiverAt.StartLine != bound) {
+				t.Errorf("binding of app at line %d: %+v, want the assignment of line %d", line, u.ReceiverAt, bound)
+			}
 		}
 	}
 }
@@ -326,6 +433,8 @@ func TestValueUsesWithEntry(t *testing.T) {
 		"app.py": "from lib import helper\nfrom hub import bus\nbus.use(helper)\n",
 		"far.py": "from lib import helper\nfrom hub import queue\nqueue.consume('jobs', helper)\n",
 		"bad.py": "def broken(:\n",
+		// A test is out of the scope of the scan: not walked and listed as such, in both modes.
+		"tests/test_bus.py": "from lib import helper\nfrom hub import bus\nbus.use(helper)\n",
 	}))
 	if err != nil {
 		t.Fatal(err)
@@ -342,8 +451,13 @@ func TestValueUsesWithEntry(t *testing.T) {
 	if got := renderValueUses(one); !slices.Equal(got, want) || !slices.Equal(renderValueUses(whole), want) {
 		t.Errorf("uses with the entry %v, whole %v, want %v", got, renderValueUses(whole), want)
 	}
-	if !slices.Equal(one.FilesUnread, []string{"bad.py"}) {
-		t.Errorf("files unread %v, want [bad.py]", one.FilesUnread)
+	for mode, uses := range map[string]parse.ValueUses{"entry": one, "whole": whole} {
+		if !slices.Equal(uses.FilesUnread, []string{"bad.py", "tests/test_bus.py"}) || uses.UnreadWhy["bad.py"] != parse.UnreadSyntax || uses.UnreadWhy["tests/test_bus.py"] != parse.UnreadOutOfScope {
+			t.Errorf("%s: files unread %v %v, want bad.py with a syntax error and the test out of scope", mode, uses.FilesUnread, uses.UnreadWhy)
+		}
+		if got := uses.FilesHidingUses(); !slices.Equal(got, []string{"bad.py"}) {
+			t.Errorf("%s: files hiding uses %v, want [bad.py]", mode, got)
+		}
 	}
 }
 

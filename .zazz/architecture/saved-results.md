@@ -208,7 +208,8 @@ the owner entry), and counted once by its worst `Outcome`. Inside a problem, rec
 and value origin. Every setting group, card and entry with problems of its own gets one rank over the whole report
 (`Homes.Repair`, `RankOf`) by `scanmeaning.RankRepairHomes`, the rule of the Agent's `repair_rank` and `impact_entries`;
 setting groups and cards stand in that order. `Homes.First` is rank 1 when it asks for a repair or an investigation; HTML's
-"Start here" links it by the item's own anchor and text's `start here:` line names it (`startWords`). Cards, setting groups
+"Start here" links it by the item's own anchor and text's `start here:` line names it (`startWords`), with the entries that
+its impact counts (`RankedHome.Affected`, set where the impact is computed, by `scanmeaning.Affects`). Cards, setting groups
 and entry rows carry `data-repair-rank` and `data-impact-entries`, text `rank=` and `impact=`. On a card or settings
 row the report package (`report/homes.go`, `problemBody`) prints by one rule, no record stands for another and what is
 printed once is linked: each record's own reason and repair (`recordReason`, built from its own fields; a saved fold's summary

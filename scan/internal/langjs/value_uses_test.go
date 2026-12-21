@@ -363,11 +363,11 @@ func TestValueUsesWithEntry(t *testing.T) {
 }
 
 // TestValueUsesOutOfScope checks the one rule of the scope: the collection follows the
-// report. A file that the report reads is read, also when its path is that of a test. A
-// file that the configuration of its own project excludes is read by no reader: it is
-// listed as out of scope, is not walked, gives no definition, and is not a file in which
-// a use may be hidden. That is the same in a whole scan and in a scan of one entry. A
-// file that cannot be read keeps its own reason.
+// report. A file of tests in which the report has no entry is not read and is listed with
+// its own reason; the file that --entry names is read, also when its path is that of a
+// test. A file that the configuration of its own project excludes is read by no reader:
+// it is listed as out of scope, is not walked and gives no definition. Neither is a file
+// in which a use may be hidden. A file that cannot be read keeps its own reason.
 func TestValueUsesOutOfScope(t *testing.T) {
 	root := nextRepo(t, map[string]string{
 		"tsconfig.json":      `{"exclude": ["node_modules", "docs", "tests"]}`,
@@ -395,55 +395,69 @@ func TestValueUsesOutOfScope(t *testing.T) {
 		slices.Sort(out)
 		return out
 	}
-	// The files of tests are read. The files that the project excludes give no line and
-	// no definition.
-	want := []string{
-		"lib/hub.test.ts:2 at app/api/a/route.ts:6",
-		"lib/hub.ts:1 at app/api/a/route.ts:4",
-		"lib/hub.ts:1 at lib/__mocks__/m.ts:2",
-		"lib/hub.ts:1 at lib/far.ts:2",
-		"lib/hub.ts:1 at lib/hub.test.ts:3",
-		"unread docs/sample.ts out_of_scope",
-		"unread lib/bad.ts syntax_error",
-		"unread tests/unit.ts out_of_scope",
-	}
-	for _, entry := range []string{"", "app/api/a/route.ts", "lib/hub.test.ts"} {
-		_, uses, err := RunWithValueUses(inv, entry, nil, parse.Options{})
-		if err != nil {
-			t.Fatal(err)
+	// The report has no entry in a file of tests here, so none is read: their lines are
+	// gone and each is listed. A line of the application still names the definition that a
+	// test gives it. The files that the project excludes give no line and no definition; a
+	// file that is both excluded and a test is out of scope.
+	for _, tc := range []struct {
+		entries []string
+		want    []string
+	}{
+		{[]string{"", "app/api/a/route.ts"}, []string{
+			"lib/hub.test.ts:2 at app/api/a/route.ts:6",
+			"lib/hub.ts:1 at app/api/a/route.ts:4",
+			"lib/hub.ts:1 at lib/far.ts:2",
+			"unread docs/sample.ts out_of_scope",
+			"unread lib/__mocks__/m.ts test_without_entry",
+			"unread lib/bad.ts syntax_error",
+			"unread lib/hub.test.ts test_without_entry",
+			"unread tests/unit.ts out_of_scope",
+		}},
+		// The file of tests that --entry names is read by the report, so the collection
+		// reads it. The other file of tests stays unread.
+		{[]string{"lib/hub.test.ts"}, []string{
+			"lib/hub.test.ts:2 at app/api/a/route.ts:6",
+			"lib/hub.ts:1 at app/api/a/route.ts:4",
+			"lib/hub.ts:1 at lib/far.ts:2",
+			"lib/hub.ts:1 at lib/hub.test.ts:3",
+			"unread docs/sample.ts out_of_scope",
+			"unread lib/__mocks__/m.ts test_without_entry",
+			"unread lib/bad.ts syntax_error",
+			"unread tests/unit.ts out_of_scope",
+		}},
+		// The file that --entry names is read by the report, although the project excludes
+		// it: the collection reads it too, with its definitions. Nothing else changes.
+		{[]string{"docs/sample.ts"}, []string{
+			"docs/sample.ts:2 at app/api/a/route.ts:5",
+			"lib/hub.test.ts:2 at app/api/a/route.ts:6",
+			"lib/hub.ts:1 at app/api/a/route.ts:4",
+			"lib/hub.ts:1 at docs/sample.ts:3",
+			"lib/hub.ts:1 at lib/far.ts:2",
+			"unread lib/__mocks__/m.ts test_without_entry",
+			"unread lib/bad.ts syntax_error",
+			"unread lib/hub.test.ts test_without_entry",
+			"unread tests/unit.ts out_of_scope",
+		}},
+	} {
+		for _, entry := range tc.entries {
+			_, uses, err := RunWithValueUses(inv, entry, nil, parse.Options{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := render(uses); !slices.Equal(got, tc.want) {
+				t.Errorf("entry %q:\n%s\nwant\n%s", entry, strings.Join(got, "\n"), strings.Join(tc.want, "\n"))
+			}
+			if got := uses.FilesHidingUses(); !slices.Equal(got, []string{"lib/bad.ts"}) {
+				t.Errorf("entry %q: files hiding uses %v, want [lib/bad.ts]", entry, got)
+			}
 		}
-		if got := render(uses); !slices.Equal(got, want) {
-			t.Errorf("entry %q:\n%s\nwant\n%s", entry, strings.Join(got, "\n"), strings.Join(want, "\n"))
-		}
-		if got := uses.FilesHidingUses(); !slices.Equal(got, []string{"lib/bad.ts"}) {
-			t.Errorf("entry %q: files hiding uses %v, want [lib/bad.ts]", entry, got)
-		}
-	}
-	// The file that --entry names is read by the report, although the project excludes
-	// it: the collection reads it too, with its definitions. Nothing else changes.
-	want = []string{
-		"docs/sample.ts:2 at app/api/a/route.ts:5",
-		"lib/hub.test.ts:2 at app/api/a/route.ts:6",
-		"lib/hub.ts:1 at app/api/a/route.ts:4",
-		"lib/hub.ts:1 at docs/sample.ts:3",
-		"lib/hub.ts:1 at lib/__mocks__/m.ts:2",
-		"lib/hub.ts:1 at lib/far.ts:2",
-		"lib/hub.ts:1 at lib/hub.test.ts:3",
-		"unread lib/bad.ts syntax_error",
-		"unread tests/unit.ts out_of_scope",
-	}
-	_, uses, err := RunWithValueUses(inv, "docs/sample.ts", nil, parse.Options{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := render(uses); !slices.Equal(got, want) {
-		t.Errorf("entry docs/sample.ts:\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }
 
 // TestValueUsesFollowReport checks that a file in which the report has an entry is read
 // by the collection, in a whole scan and in a scan of that file: a file of tests, and a
-// file that the project excludes and --entry names.
+// file that the project excludes and --entry names. The report of a scan of another entry
+// has no entry in the file of tests, so that scan does not read it.
 func TestValueUsesFollowReport(t *testing.T) {
 	app := "import express from 'express';\nconst app = express();\nfunction fake(req, res) {}\napp.get('/y', fake);\n"
 	root := nextRepo(t, map[string]string{
@@ -458,11 +472,11 @@ func TestValueUsesFollowReport(t *testing.T) {
 	}
 	for _, tc := range []struct {
 		entry, file string
-		unread      []string
+		unread, why string
 	}{
-		{"", "lib/hub.test.ts", []string{"docs/sample.ts"}},
-		{"lib/hub.test.ts", "lib/hub.test.ts", []string{"docs/sample.ts"}},
-		{"docs/sample.ts", "docs/sample.ts", nil},
+		{"", "lib/hub.test.ts", "docs/sample.ts", parse.UnreadOutOfScope},
+		{"lib/hub.test.ts", "lib/hub.test.ts", "docs/sample.ts", parse.UnreadOutOfScope},
+		{"docs/sample.ts", "docs/sample.ts", "lib/hub.test.ts", parse.UnreadTestWithoutEntry},
 	} {
 		report, uses, err := RunWithValueUses(inv, tc.entry, nil, parse.Options{})
 		if err != nil {
@@ -478,9 +492,39 @@ func TestValueUsesFollowReport(t *testing.T) {
 		if !found {
 			t.Errorf("entry %q: no use of fake at %s:4 in %s", tc.entry, tc.file, strings.Join(renderValueUses(uses), ", "))
 		}
-		if !slices.Equal(uses.FilesUnread, tc.unread) {
-			t.Errorf("entry %q: files unread %v %v, want %v", tc.entry, uses.FilesUnread, uses.UnreadWhy, tc.unread)
+		if !slices.Equal(uses.FilesUnread, []string{tc.unread}) || uses.UnreadWhy[tc.unread] != tc.why {
+			t.Errorf("entry %q: files unread %v %v, want %s as %s", tc.entry, uses.FilesUnread, uses.UnreadWhy, tc.unread, tc.why)
 		}
+		if got := uses.FilesHidingUses(); len(got) != 0 {
+			t.Errorf("entry %q: files hiding uses %v, want none", tc.entry, got)
+		}
+	}
+}
+
+// TestValueUsesTestWithoutEntry checks the limit of the scope: a route in a file of tests
+// makes that file a part of the application for the report, and no other file of tests.
+// A registration for that route in a second file of tests without an entry is not read.
+// The file is listed with its reason, and it is not a file that hides a use.
+func TestValueUsesTestWithoutEntry(t *testing.T) {
+	inv := valueFixture(t, map[string]string{
+		"tests/app.ts":   "import express from 'express';\nexport const app = express();\nexport function guard(req, res, next) {}\nfunction show(req, res) {}\napp.get('/y', show);\n",
+		"tests/setup.ts": "import { app, guard } from './app';\napp.use(guard);\n",
+	})
+	report, uses, err := RunWithValueUses(inv, "", nil, parse.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(report.Entries) == 0 || slices.ContainsFunc(report.Entries, func(e analysis.EntryPoint) bool { return e.Location.Span.File != "tests/app.ts" }) {
+		t.Fatalf("entries %+v, want those of tests/app.ts only", report.Entries)
+	}
+	if got, want := renderValueUses(uses), []string{"function@4 value 5 to call by app"}; !slices.Equal(got, want) {
+		t.Errorf("uses %v, want %v: the registration of guard is in a test without an entry", got, want)
+	}
+	if !slices.Equal(uses.FilesUnread, []string{"tests/setup.ts"}) || uses.UnreadWhy["tests/setup.ts"] != parse.UnreadTestWithoutEntry {
+		t.Errorf("files unread %v %v, want tests/setup.ts as %s", uses.FilesUnread, uses.UnreadWhy, parse.UnreadTestWithoutEntry)
+	}
+	if got := uses.FilesHidingUses(); len(got) != 0 {
+		t.Errorf("files hiding uses %v, want none", got)
 	}
 }
 

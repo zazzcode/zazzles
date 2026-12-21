@@ -29,11 +29,12 @@ import (
 
 // RunWithValueUses runs the JavaScript and TypeScript scan with the collection of value
 // uses switched on. The report is the one Run gives; the collection is read after it, so
-// that it cannot change the report. It reads every file of the project, also in a scan of
-// one entry: a use in a file that the entry does not reach is a use, and a consumer that
-// closes a record on the uses must have seen all of them. A file that no reader of the
-// scan reads (outOfScope) is listed with its own reason and is not read, in both modes.
-// The search of functionRoots is used again for the files that it walked.
+// that it cannot change the report. It reads the files that the report takes as the
+// application (parse.ValueScope), also in a scan of one entry: a use in a file that the
+// entry does not reach is a use, and a consumer that closes a record on the uses must
+// have seen all of them. A file of tests in which the report has no entry, and a file
+// that no reader of the scan reads (outOfScope), are listed with their own reasons and
+// are not read. The search of functionRoots is used again for the files that it walked.
 func RunWithValueUses(inv parse.Inventory, entry string, checks []analysis.Check, options parse.Options) (*analysis.AnalysisReport, parse.ValueUses, error) {
 	set, selected, err := openJavaScriptSet(inv)
 	if err != nil {
@@ -49,10 +50,15 @@ func RunWithValueUses(inv parse.Inventory, entry string, checks []analysis.Check
 		entry = filepath.ToSlash(filepath.Clean(entry)) // as the report reads it
 	}
 	v := set.valueUses
+	scope := parse.ScopeOfReport(r, entry)
 	var files []*sourceModule
 	for _, file := range selected {
 		if set.outOfScope(file, entry) {
 			v.uses.Unread(file, parse.UnreadOutOfScope)
+			continue
+		}
+		if !scope.Reads(file, testPath(file)) {
+			v.uses.Unread(file, parse.UnreadTestWithoutEntry)
 			continue
 		}
 		m, err := set.load(file)
@@ -65,9 +71,10 @@ func RunWithValueUses(inv parse.Inventory, entry string, checks []analysis.Check
 			files = append(files, m)
 		}
 	}
-	// The search of the report walked a part of these files: all but the tests in a whole
-	// scan, the entry alone in a scan of one entry. It is used again for them, with its
-	// index of names and its resolved places, and a second search walks the others.
+	// The search of the report walked a part of these files: all but the tests with an
+	// entry in a whole scan, the entry alone in a scan of one entry. It is used again for
+	// them, with its index of names and its resolved places, and a second search walks
+	// the others.
 	var searches []*rootSearch
 	rest := files
 	if x := v.search; x != nil && len(x.files) > 0 && !slices.ContainsFunc(x.files, func(m *sourceModule) bool { return !slices.Contains(files, m) }) {
@@ -94,8 +101,8 @@ func RunWithValueUses(inv parse.Inventory, entry string, checks []analysis.Check
 // part of the collection, in a whole scan and in a scan of one entry alike: it is not
 // walked, and no name resolves into it. The report of an entry scan does not apply the
 // exclusion of the project, so the collection applies it here, after the report is built.
-// The path of a file decides nothing: the report can have an entry in a file of tests,
-// so the collection reads it.
+// The path of a file decides nothing here: a file of tests is read or not by the rule of
+// parse.ValueScope.
 func (s *moduleSet) outOfScope(file, entry string) bool {
 	if file == entry || !s.scopeExcluded(file) {
 		return false

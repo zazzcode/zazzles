@@ -28,7 +28,7 @@
   ],
   "limits": [
     "1 locked packages are not read (exec:, a file: tarball, a local path Audit does not follow, another protocol or a patch without its base); they are not in the inventory",
-    "1 locked packages come from git or a URL; they are in the SBOM but not audited as registry releases",
+    "1 locked packages come from git or a URL; their own dependencies are not followed",
     "1 patched copies: advisories are matched on the unpatched version"
   ]
 }

@@ -60,7 +60,7 @@ __metadata:
 
 "zz-file-tar@file:./vendor/zz-file-tar-1.0.0.tgz::locator=berry-local%40workspace%3A.":
   version: 1.0.0
-  resolution: "zz-file-tar@file:./vendor/zz-file-tar-1.0.0.tgz::locator=berry-local%40workspace%3A."
+  resolution: "zz-file-tar@file:./vendor/zz-file-tar-1.0.0.tgz::hash=b7c8d9&locator=berry-local%40workspace%3A."
   dependencies:
     zz-tar-dep: "npm:^1.0.0"
   languageName: node

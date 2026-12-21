@@ -56,7 +56,7 @@ func TestYarnLocalRun(t *testing.T) {
 			limits := projectLimits(f, p)
 			for _, want := range []string{
 				tc.unread + " locked packages are not read (exec:, a file: tarball, a local path Audit does not follow, another protocol or a patch without its base); they are not in the inventory",
-				"2 locked packages come from git or a URL; they are in the SBOM but not audited as registry releases",
+				"2 locked packages come from git or a URL; their own dependencies are not followed",
 				"2 locked packages are reached from no declared root, likely installed peers; their scope is not known and they are reported as production",
 			} {
 				if !slices.Contains(limits, want) {
@@ -100,8 +100,65 @@ func TestYarnLocalRun(t *testing.T) {
 	}
 }
 
+// Audit 23 review r1: Yarn 1 writes a GitHub https dependency as "https://github.com/<o>/<r>#<commit>".
+// It is a git package, so a vulnerable GIT row OSV-Scanner reports by that commit matches it,
+// and the walk places it: production, direct, its own path.
+func TestYarnGitHubCommitRun(t *testing.T) {
+	const commit = "0123456789abcdef0123456789abcdef01234567"
+	target := yarnTarget(t, "v1-local")
+	for file, pairs := range map[string][][2]string{
+		"yarn.lock": {{"git+https://git.example.test/owner/zz-git.git#v1.0.0", "https://github.com/owner/zz-git"},
+			{"git+https://git.example.test/owner/zz-git.git#" + commit, "https://github.com/owner/zz-git#" + commit}},
+		"package.json": {{"git+https://git.example.test/owner/zz-git.git#v1.0.0", "https://github.com/owner/zz-git"}},
+	} {
+		data := string(get(t, filepath.Join(target, file)))
+		for _, pair := range pairs {
+			if !strings.Contains(data, pair[0]) {
+				t.Fatalf("%s lacks %q", file, pair[0])
+			}
+			data = strings.ReplaceAll(data, pair[0], pair[1])
+		}
+		if err := os.WriteFile(filepath.Join(target, file), []byte(data), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	raw := strings.Replace(string(fixture(t, filepath.Join("yarn", "v1-local"), "all.json")), "https://git.example.test/owner/zz-git", "https://github.com/owner/zz-git", 1)
+	var doc map[string]any
+	if err := json.Unmarshal([]byte(raw), &doc); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range doc["results"].([]any)[0].(map[string]any)["packages"].([]any) {
+		if row := p.(map[string]any); row["package"].(map[string]any)["commit"] == commit {
+			row["vulnerabilities"] = []any{map[string]any{"id": "GHSA-zzzz-git0-0000", "summary": "test", "affected": []any{}}}
+			row["groups"] = []any{map[string]any{"ids": []any{"GHSA-zzzz-git0-0000"}, "aliases": []any{"GHSA-zzzz-git0-0000"}, "max_severity": "5.0"}}
+		}
+	}
+	data, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	yarnScanner(t, data, 1, "")
+	out := filepath.Join(t.TempDir(), "out")
+	expect(t, 0, testEnv(), "run", "--target", target, "--out", out, "--offline", "--no-cache")
+	f := findings(t, out)
+	p := yarnProject(t, f)
+	if p.Status != "audited" || len(p.Libraries) != 1 || p.Libraries[0].Name != "zz-git" || p.Libraries[0].Version != "1.0.0" ||
+		p.Libraries[0].Scope != "prod" || !p.Libraries[0].Direct || len(p.Libraries[0].Paths) != 1 ||
+		strings.Join(p.Libraries[0].Paths[0].Chain, ">") != "zz-git" {
+		t.Fatalf("project %+v", p)
+	}
+	if limits := projectLimits(f, p); slices.ContainsFunc(limits, func(l string) bool { return strings.Contains(l, "not registry copies") }) {
+		t.Errorf("limits %q", limits)
+	}
+	if sbom := get(t, filepath.Join(out, "sbom.cdx.json")); !bytes.Contains(sbom, []byte(`"zazzles:commit","value":"`+commit+`"`)) ||
+		bytes.Contains(sbom, []byte("github.com/owner")) {
+		t.Errorf("sbom %s", sbom)
+	}
+}
+
 // AC7 (Audit 23): the yarn.lock reader, the Yarn parser and the SBOM writer cannot make a request
-// or start a process, so listing a git or URL package fetches nothing.
+// or start a process, so listing a git or URL package fetches nothing; the reader and the parser
+// do not open files either.
 func TestYarnSourcesNoNetwork(t *testing.T) {
 	cmd := exec.Command("go", "list", "-deps", "./internal/yarnlock", "./audit/internal/parse/yarn", "./audit/internal/sbom")
 	cmd.Dir = "../.."
@@ -112,6 +169,19 @@ func TestYarnSourcesNoNetwork(t *testing.T) {
 	for _, line := range strings.Fields(string(data)) {
 		if line == "net" || strings.HasPrefix(line, "net/http") || line == "os/exec" || line == "crypto/tls" {
 			t.Errorf("forbidden dependency %s", line)
+		}
+	}
+	cmd = exec.Command("go", "list", "-f", "{{.ImportPath}} {{join .Imports \" \"}}", "./internal/yarnlock", "./audit/internal/parse/yarn")
+	cmd.Dir = "../.."
+	if data, err = cmd.CombinedOutput(); err != nil {
+		t.Fatalf("go list -f: %s: %v", data, err)
+	}
+	for _, line := range strings.Split(strings.TrimSpace(string(data)), "\n") {
+		pkg, imports, _ := strings.Cut(line, " ")
+		for _, imp := range strings.Fields(imports) {
+			if imp == "os" || imp == "io/fs" || imp == "path/filepath" {
+				t.Errorf("%s imports %s", pkg, imp)
+			}
 		}
 	}
 }

@@ -5,7 +5,8 @@
 **Feature:** Dependency Audit (`audit/`) and the shared `yarn.lock` reader (`internal/yarnlock`)
 **Milestone:** [Dependency Audit series](README.md), specification 23; issue #400
 **Deliverable:** A Yarn project's `file:`, `portal:` and `link:` packages read from `yarn.lock` and
-walked for scope and paths; its git and URL packages listed in the SBOM and named as not audited
+walked for scope and paths; its git and URL packages listed in the SBOM, with their own
+dependencies not read
 **Deliverable Owner:** zazzles owner
 **Delivery topology:** one branch, one draft PR
 **Integration branch:** `stage`
@@ -120,15 +121,24 @@ the issue's proposal reads it only for what the lockfile already records.
 ### D-3 — Which local paths are followed
 
 **Decision.** A `file:`, `portal:` or `link:` reference is followed only when its path is relative
-and has no `..` segment, no backslash, colon or control character, does not start with `~`, and
-is not `.` itself. In Berry its declarer, from the `locator=` parameter of the resolution, must be
-a workspace member or another followed local package; the package's directory is the declarer's
-directory joined with the path. In v1 the lockfile does not record the declarer, so the location
-uses the path as written, cleaned. Any other local entry is an unread entry (D-8).
-**Why.** The rule is lexical, so it holds on replay with no checkout. A path with no `..` from a
-directory of the project stays in the project, whoever declares it.
-**Rejected alternative.** Admitting a `..` that stays inside the project: in v1 the declarer's
-directory is not in the lockfile, so the check could not be made.
+and has no backslash, colon or control character, does not start with `~`, and is not `.` itself.
+Yarn 1 reads a bare range starting with `./` as `file:`, and so does Audit.
+
+- **Berry.** The declarer, from the `locator=` parameter of the resolution, must be a workspace
+  entry of the lockfile or another followed local package. The package's directory is the
+  declarer's directory joined lexically with the path, which may climb with `..`; a result that is
+  `.`, `..`, starts with `../` or is absolute leaves the project and is not followed. Owner
+  decision of 2026-12-21 (review r1).
+- **Yarn 1.** The lockfile does not record the declarer, so a path with a `..` segment is not
+  followed, and the location is the path as written, cleaned.
+
+Any other local entry is an unread entry (D-8).
+**Why.** The rule is lexical, so it holds on replay with no checkout. In Berry the declarer's
+directory is known, so a join that stays in the project is in the project; a member that points
+at a sibling folder, `link:../../shared`, is common. In Yarn 1 the declarer is unknown, so only a
+path with no `..` is sure to stay inside.
+**Rejected alternative.** Refusing every `..`, the first draft: it left the common shared-folder
+form of Berry unread with no safety gain, since the join is checked.
 
 ### D-4 — A `file:` tarball stays a gap
 
@@ -161,25 +171,35 @@ paths whose chain names it.
 lockfile records exactly those. The package's own `devDependencies` are not installed and not in
 the lockfile.
 
-### D-7 — Git and URL packages: listed, not audited
+### D-7 — Git and URL packages: listed, their dependencies not read
 
 **Decision.** The reader classes an entry as `git` when its reference uses a git protocol
 (`git:`, `git+…`, `ssh:`, `git@`), a hosted shorthand (`github:`, `gitlab:`, `bitbucket:`), an
-`http(s)` URL whose path ends in `.git`, or a `#commit=` fragment; and as `url` when it is any
-other `http(s)` URL that is not a registry tarball. Such an entry:
+`http(s)` URL whose path ends in `.git`, a `#commit=` fragment, a repository page of GitHub,
+GitLab or Bitbucket (`https://github.com/<owner>/<repo>`), or the codeload tarball Yarn 1 resolves
+a GitHub shorthand to (`https://codeload.github.com/<owner>/<repo>/tar.gz/<commit>`). Its commit
+is the 40-hex fragment or the codeload path's last segment. Any other `http(s)` URL that is not a
+registry tarball is `url`; it keeps a 40-hex fragment, which Yarn 1 writes as the tarball's SHA-1,
+only to match a `GIT` row by it. Such an entry:
 
 - has no node in the copy graph, and each edge to it keeps `unsupported_resolution`; the
   dependencies it records are not walked;
 - takes its scope from its declarers through the same walk (production when none reaches it);
-- adds the limit `N locked packages come from git or a URL; they are in the SBOM but not audited as registry releases`;
+- adds the limit `N locked packages come from git or a URL; their own dependencies are not followed`;
 - is one SBOM component: its name and version, no package URL, and the properties
   `zazzles:origin` (`git` or `url`) and, for a git entry with a known commit, `zazzles:commit`.
+  Its reference includes a digest of the entry's first lockfile key, so two entries of one name
+  and version are two components; the key's URL is not written.
 
-A vulnerable `GIT` row OSV-Scanner matches by commit is still recorded as 06 D-6 says.
+OSV-Scanner matches a URL tarball by name and version and a git entry by commit when it can. A
+vulnerable row it reports for a git, URL or followed local package is recorded as 06 D-6 says,
+with the scope, directness and paths the walk gives the package's node; one no declared root
+reaches stays production with unknown paths and the limit 06 D-6 names.
 **Why.** #400 asks to list them without fetching; a package URL of type `npm` would claim a
 registry release, and the URL can hold a credential, so neither is written. Walking their
-dependencies is not asked for, and the gap keeps the assessment `partial` for a source nothing
-audited.
+dependencies is not asked for, and the gap keeps the assessment `partial`. GitHub Packages and
+GitLab registry tarballs are `url` for now: their layouts are not recognized as registry
+releases (a known limit, filed as a Feature issue by the lead).
 
 ### D-8 — What stays unread, and the limit's new text
 
@@ -222,16 +242,16 @@ through the existing fields. No Agent fixture and no published sample has such a
 
 | AC | Criterion | Verified by |
 | --- | --- | --- |
-| AC1 | Both readers class each fixture entry as `local` (with protocol and path), `git` (with commit when known), `url`, `registry`, `workspace`, `patch` or `other` as D-3, D-4, D-7 and D-8 say; a nested Berry `file:` is located under its parent's directory | `TestLocalKinds` in `internal/yarnlock` |
-| AC2 | A path that is absolute, has a `..` segment, a backslash, a colon, a control character, a leading `~`, is `.` or names a tarball is not followed; a Berry declarer that is a registry entry or unknown is not followed | `TestLocalPathSafety` in `internal/yarnlock` |
+| AC1 | Both readers class each fixture entry as `local` (with protocol and path), `git` (with commit when known), `url`, `registry`, `workspace`, `patch` or `other` as D-3, D-4, D-7 and D-8 say; a nested Berry `file:` is located under its parent's directory; Yarn 1's GitHub forms are `git` with their commit and a bare `./` range is `file:` | `TestLocalKinds`, `TestV1HostedAndBarePaths` in `internal/yarnlock` |
+| AC2 | A path that is absolute, has a backslash, a colon, a control character, a leading `~`, is `.` or names a tarball is not followed; in Yarn 1 neither is one with a `..` segment; in Berry a `..` is followed when the join with the declarer's directory stays in the project, also through a nested local package, and not when it leaves; a Berry declarer that is a registry entry or no entry of the lockfile is not followed | `TestLocalPathSafety`, `TestBerryLocalDeclarers` in `internal/yarnlock`; `TestYarnTwoParentsGraph`, `TestYarnTwoParents` |
 | AC3 | The copy graph of each fixture has a node per followed local package at `<name>@<protocol>:<path>`, not public, with resolved edges from its declarer and to its recorded dependencies, none from a `link:`; git, URL and unread entries have no node and their edges are `unsupported_resolution` | `TestYarnLocalGraph` in `audit/internal/parse/yarn` |
 | AC4 | A registry package reached only through a local package has the declarer's scope and a path through it; one reached only through a local development root is `dev`; one reached only through a git package stays unreached | `TestYarnLocalScope` |
 | AC5 | The limits: the git and URL count, the unread count of D-8 only, and the unreached count without the packages local packages reach; `berry-protocols` gives 1, 1 and none | `TestYarnLocalScope`, `TestYarnProtocols` |
-| AC6 | The SBOM lists each registry copy once with its package URL, each git and URL package once with no package URL, its origin, its commit when known and its scope, and no local package; nothing in it holds a URL or the fixture's hosts | `TestSBOMYarnSources` in `audit/internal/sbom` |
-| AC7 | The reader, the Yarn parser and the SBOM writer import no network or process package | `TestYarnSourcesNoNetwork` in `audit/cli` |
-| AC8 | An audit run of `v1-local` and `berry-local` is `partial` with `unsupported_resolution`, keeps the limits of AC5, and a record reached through a local package is affected with a member; replay gives the same findings | `TestYarnLocalRun` in `audit/cli` |
+| AC6 | The SBOM lists each registry copy once with its package URL, each git and URL package once with no package URL, its origin, a git package's commit when known and its scope, and no local package; two git entries of one name and version are two components; a project with only git or URL packages is `captured`; nothing in it holds a URL or the fixture's hosts | `TestSBOMYarnSources`, `TestSBOMYarnSourcesOnly` in `audit/internal/sbom` |
+| AC7 | The reader, the Yarn parser and the SBOM writer import no network or process package; the reader and the parser import no file package (`os`, `io/fs`, `path/filepath`) | `TestYarnSourcesNoNetwork` in `audit/cli` |
+| AC8 | An audit run of `v1-local` and `berry-local` is `partial` with `unsupported_resolution`, keeps the limits of AC5, and a record reached through a local package is affected with a member; replay gives the same findings; a vulnerable `GIT` row for a Yarn 1 GitHub https entry matches it by commit and is placed by the walk | `TestYarnLocalRun`, `TestYarnGitHubCommitRun` in `audit/cli`; `TestYarnOtherVulnerable` |
 | AC9 | A member's root edge to a local package has an empty range, which the digest's existing rule makes opaque (`opaque_declaration`) | `TestYarnLocalGraph`; the `opaque` row in `TestYarnLocalRun` |
-| AC10 | No npm, pnpm, Python or PHP golden and no published sample changes; the existing Yarn tests pass with only `berry-protocols/expected.json` changed | The full suite; `git diff --stat` |
+| AC10 | No npm, pnpm, Python or PHP golden and no published sample changes; the existing Yarn tests pass with only `berry-protocols/expected.json` changed, and, after review r1, the `berry-two-parents` expectations (one `shared@link:shared` node, assessment `computed`) | The full suite; `git diff --stat` |
 
 ---
 
@@ -265,4 +285,33 @@ state the new behavior; the run log records the evidence.
 
 ## 9. Implementation and review change log
 
-No contract change after drafting.
+### Review r1 (2026-12-21)
+
+1. A Yarn 1 GitHub https entry (`https://github.com/<o>/<r>#<commit>`) is `git` with its commit,
+   so a vulnerable `GIT` row matches; a URL tarball keeps its 40-hex fragment for matching only,
+   and `zazzles:commit` is written for git only (D-7; `TestV1HostedAndBarePaths`,
+   `TestYarnGitHubCommitRun`, `TestSBOMYarnSourcesOnly`).
+2. Yarn 1's codeload tarball for a GitHub shorthand (`owner/repo`, `github:owner/repo`) is `git`
+   with the commit from its last segment (D-7; `TestV1HostedAndBarePaths`).
+3. Owner decision: in Berry a `..` that stays in the project is followed; Yarn 1 stays strict
+   (D-3, AC2; `TestLocalPathSafety`, `TestBerryLocalDeclarers`). `berry-two-parents` now has one `shared@link:shared` node
+   and a `computed` assessment (`TestYarnTwoParentsGraph`, `TestYarnTwoParents`).
+4. The git and URL limit and the pages say what happens instead of "not audited": the limit is
+   `N locked packages come from git or a URL; their own dependencies are not followed` (D-7).
+5. A Berry declarer must be a workspace entry or a followed local package of the lockfile; a
+   `workspace:` locator with no entry is not followed (D-3; `TestBerryLocalDeclarers`).
+6. A git or URL component's reference includes a digest of the entry's first key, so two entries
+   of one name and version stay two components (D-7; `TestSBOMYarnSourcesOnly`, `TestYarnSources`).
+7. A project with only git or URL packages is `captured` in the SBOM, not `no recognized
+   versions` (`TestSBOMYarnSourcesOnly`).
+8. GitHub Packages and GitLab registry tarballs are `url`: a known limit in the rules page; the
+   lead files the Feature issue.
+9. A Yarn 1 bare `./` range is `file:` under D-3's rules (`TestV1HostedAndBarePaths`).
+10. A vulnerable row of a git, URL or followed local package takes its node's scope, directness and
+    paths when a declared root reaches it (D-7; `TestYarnOtherVulnerable`).
+11. `TestYarnSourcesNoNetwork` also refuses `os`, `io/fs` and `path/filepath` among the direct
+    imports of the reader and the Yarn parser (AC7).
+12. The fixture README's table is one table again.
+13. Fixtures match Yarn's output: `uid ""` on the v1 `link:` entry and `::hash=…&locator=` on the
+    Berry `file:` tarball.
+14. The rules page names every D-3 refusal, the control character and `.` included.

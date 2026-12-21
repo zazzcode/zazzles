@@ -43,7 +43,8 @@ conditional dependencies and missing inputs can leave gaps. The export contains 
 dependency graph, license attestations, advisory records or proof of a completed repair.
 A Yarn inventory lists each registry package in `yarn.lock` once. A git or URL package is
 listed with `zazzles:origin` (`git` or `url`) and, for git, `zazzles:commit`, but with no package
-URL, because it is no registry release; Audit does not audit it. `file:`, `portal:` and `link:`
+URL, because it is no registry release. OSV-Scanner matches it by name and version, or by
+commit for git, when it can; its own dependencies are not read. `file:`, `portal:` and `link:`
 packages are the application's own source and are left out, as workspace members are; the
 registry packages they bring in are listed.
 

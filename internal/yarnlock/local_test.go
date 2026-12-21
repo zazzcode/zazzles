@@ -20,10 +20,10 @@ func TestLocalKinds(t *testing.T) {
 		{"v1-local", "zz-file-tar@file:./vendor/zz-file-tar-1.0.0.tgz", Other, "", "", "", "1.0.0"},
 		{"v1-local", "zz-outside@file:../zz-outside", Other, "", "", "", "1.0.0"},
 		{"v1-local", "zz-git@git+https://git.example.test/owner/zz-git.git#v1.0.0", Git, "", "", commitZZ, "1.0.0"},
-		{"v1-local", "zz-url@https://downloads.example.test/zz-url-1.0.0.tgz", URL, "", "", "", "1.0.0"},
+		{"v1-local", "zz-url@https://downloads.example.test/zz-url-1.0.0.tgz", URL, "", "", "8888888888888888888888888888888888888888", "1.0.0"},
 		{"v1-local", "zz-left@^1.0.0", Registry, "", "", "", "1.0.0"},
 		{"v1-sources", "gitdep@git+ssh://git@example.com/owner/gitdep.git#v1.0.0", Git, "", "", commitZZ, "1.0.0"},
-		{"v1-sources", "tarball-dep@https://example.com/downloads/tarball-dep.tgz", URL, "", "", "", "1.0.0"},
+		{"v1-sources", "tarball-dep@https://example.com/downloads/tarball-dep.tgz", URL, "", "", "89abcdef0123456789abcdef0123456789abcdef", "1.0.0"},
 		{"berry-local", "zz-file-dir@file:./vendor/zz-file-dir" + at, Local, "file", "vendor/zz-file-dir", "", "1.2.0"},
 		{"berry-local", nested, Local, "file", "vendor/zz-file-dir/nested", "", "1.0.0"},
 		{"berry-local", "zz-portal@portal:./vendor/zz-portal" + at, Local, "portal", "vendor/zz-portal", "", "0.0.0-use.local"},
@@ -51,41 +51,56 @@ func TestLocalKinds(t *testing.T) {
 	}
 }
 
-// AC2: a local path is followed only when it is relative and stays in the directory that
-// declares it; a tarball is never followed.
+// AC2: a local path is followed only when it stays in the project. Yarn 1 records no declarer,
+// so its path may not climb with ".."; a Berry path may, as long as the join with its declarer's
+// directory stays inside. A tarball is never followed.
 func TestLocalPathSafety(t *testing.T) {
 	for _, test := range []struct {
-		raw, want string
-		ok        bool
+		raw    string
+		parent bool
+		want   string
+		ok     bool
 	}{
-		{"./vendor/zz-lib", "vendor/zz-lib", true},
-		{"vendor/zz-lib", "vendor/zz-lib", true},
-		{"vendor//zz-lib/", "vendor/zz-lib", true},
-		{"./vendor/./zz-lib", "vendor/zz-lib", true},
-		{"", "", false},
-		{".", "", false},
-		{"./", "", false},
-		{"/opt/zz-lib", "", false},
-		{"../zz-lib", "", false},
-		{"vendor/../zz-lib", "", false},
-		{"vendor/..", "", false},
-		{"~/zz-lib", "", false},
-		{`vendor\zz-lib`, "", false},
-		{"C:/zz-lib", "", false},
-		{"vendor/zz\x00lib", "", false},
-		{"vendor/zz\nlib", "", false},
-		{"vendor/zz-lib-1.0.0.tgz", "", false},
-		{"vendor/zz-lib-1.0.0.TAR.GZ", "", false},
-		{"vendor/zz-lib.tar", "", false},
+		{"./vendor/zz-lib", false, "vendor/zz-lib", true},
+		{"vendor/zz-lib", false, "vendor/zz-lib", true},
+		{"vendor//zz-lib/", false, "vendor/zz-lib", true},
+		{"./vendor/./zz-lib", false, "vendor/zz-lib", true},
+		{"", false, "", false},
+		{".", false, "", false},
+		{"./", false, "", false},
+		{"/opt/zz-lib", false, "", false},
+		{"../zz-lib", false, "", false},
+		{"vendor/../zz-lib", false, "", false},
+		{"vendor/..", false, "", false},
+		{"~/zz-lib", false, "", false},
+		{`vendor\zz-lib`, false, "", false},
+		{"C:/zz-lib", false, "", false},
+		{"vendor/zz\x00lib", false, "", false},
+		{"vendor/zz\nlib", false, "", false},
+		{"vendor/zz-lib-1.0.0.tgz", false, "", false},
+		{"vendor/zz-lib-1.0.0.TAR.GZ", false, "", false},
+		{"vendor/zz-lib.tar", false, "", false},
+		// Berry: ".." is kept for the join; the other rules hold.
+		{"../zz-lib", true, "../zz-lib", true},
+		{"vendor/../../zz-lib", true, "../zz-lib", true},
+		{"vendor/..", true, "", false},
+		{"/opt/zz-lib", true, "", false},
+		{"~/zz-lib", true, "", false},
+		{"../zz\nlib", true, "", false},
+		{"../zz-lib.tgz", true, "", false},
 	} {
-		got, ok := localPath(test.raw)
+		got, ok := localPath(test.raw, test.parent)
 		if got != test.want || ok != test.ok {
-			t.Errorf("localPath(%q) = %q %v; want %q %v", test.raw, got, ok, test.want, test.ok)
+			t.Errorf("localPath(%q, %v) = %q %v; want %q %v", test.raw, test.parent, got, ok, test.want, test.ok)
 		}
 	}
+}
 
-	// In Berry the declarer comes from the resolution's locator: a member directory is joined;
-	// a registry entry, an unknown declarer or no locator at all is not followed.
+// AC2 (Audit 23, review r1): in Berry the declarer comes from the resolution's locator: a
+// workspace entry's directory or a followed local package's is joined, and the join may climb
+// with ".." while it stays in the project. A registry entry, a declarer that is no entry of the
+// lockfile, no locator at all, or a join that leaves the project is not followed.
+func TestBerryLocalDeclarers(t *testing.T) {
 	berry := func(entries string) Lock {
 		t.Helper()
 		lock, err := Read([]byte("__metadata:\n  version: 10\n\n" + entries))
@@ -94,6 +109,7 @@ func TestLocalPathSafety(t *testing.T) {
 		}
 		return lock
 	}
+	const lib = "zz-lib%40file%3A.%2Flib%23.%2Flib%3A%3Ahash%3D1%26locator%3Dzz-a%2540workspace%253Apackages%252Fa"
 	lock := berry(`"zz-a@workspace:packages/a":
   version: 0.0.0-use.local
   resolution: "zz-a@workspace:packages/a"
@@ -105,6 +121,22 @@ func TestLocalPathSafety(t *testing.T) {
 "zz-lib@file:./lib::locator=zz-a%40workspace%3Apackages%2Fa":
   version: 1.0.0
   resolution: "zz-lib@file:./lib#./lib::hash=1&locator=zz-a%40workspace%3Apackages%2Fa"
+
+"zz-in@file:../lib-b::locator=zz-a%40workspace%3Apackages%2Fa":
+  version: 1.0.0
+  resolution: "zz-in@file:../lib-b#../lib-b::hash=3&locator=zz-a%40workspace%3Apackages%2Fa"
+
+"zz-out@portal:../../../zz-out::locator=zz-a%40workspace%3Apackages%2Fa":
+  version: 0.0.0-use.local
+  resolution: "zz-out@portal:../../../zz-out::locator=zz-a%40workspace%3Apackages%2Fa"
+
+"zz-sib@file:../sib::locator=` + lib + `":
+  version: 1.0.0
+  resolution: "zz-sib@file:../sib#../sib::hash=4&locator=` + lib + `"
+
+"zz-far@link:../../../../far::locator=` + lib + `":
+  version: 0.0.0-use.local
+  resolution: "zz-far@link:../../../../far::locator=` + lib + `"
 
 "zz-under-reg@file:./lib::locator=zz-reg%40npm%3A1.0.0":
   version: 1.0.0
@@ -128,8 +160,12 @@ func TestLocalPathSafety(t *testing.T) {
 `)
 	for _, test := range []struct{ descriptor, kind, path string }{
 		{"zz-lib@file:./lib::locator=zz-a%40workspace%3Apackages%2Fa", Local, "packages/a/lib"},
+		{"zz-in@file:../lib-b::locator=zz-a%40workspace%3Apackages%2Fa", Local, "packages/lib-b"},
+		{"zz-out@portal:../../../zz-out::locator=zz-a%40workspace%3Apackages%2Fa", Other, ""},
+		{"zz-sib@file:../sib::locator=" + lib, Local, "packages/a/sib"},
+		{"zz-far@link:../../../../far::locator=" + lib, Other, ""},
 		{"zz-under-reg@file:./lib::locator=zz-reg%40npm%3A1.0.0", Other, ""},
-		{"zz-unknown@portal:./lib::locator=zz-gone%40workspace%3Agone", Local, "gone/lib"},
+		{"zz-unknown@portal:./lib::locator=zz-gone%40workspace%3Agone", Other, ""},
 		{"zz-bare@link:./lib", Other, ""},
 		{"zz-escape@link:./lib::locator=zz-up%40workspace%3A..", Other, ""},
 	} {
@@ -144,5 +180,53 @@ func TestLocalPathSafety(t *testing.T) {
 `)
 	if e := orphan.Entries[0]; e.Kind != Other || !strings.HasPrefix(e.Descriptors[0], "zz-x@") {
 		t.Fatalf("orphan %+v", e)
+	}
+}
+
+// Review r1: the forms Yarn 1 writes for hosted git and bare paths. A hosted shorthand resolves
+// to a codeload tarball named by its commit; a GitHub https URL is a repository; a URL tarball
+// keeps the 40-hex fragment Yarn writes, for matching only; a "./" range is a file: path.
+func TestV1HostedAndBarePaths(t *testing.T) {
+	const a, b, c, d = "1111111111111111111111111111111111111111", "2222222222222222222222222222222222222222",
+		"3333333333333333333333333333333333333333", "4444444444444444444444444444444444444444"
+	lock, err := Read([]byte(`# yarn lockfile v1
+
+"zz-gh@github:owner/zz-gh":
+  version "1.0.0"
+  resolved "https://codeload.github.com/owner/zz-gh/tar.gz/` + a + `"
+
+"zz-short@owner/zz-short":
+  version "1.0.0"
+  resolved "https://codeload.github.com/owner/zz-short/tar.gz/` + b + `"
+
+"zz-https@https://github.com/owner/zz-https":
+  version "1.0.0"
+  resolved "https://github.com/owner/zz-https#` + c + `"
+
+"zz-tgz@https://downloads.example.test/zz-tgz-1.0.0.tgz":
+  version "1.0.0"
+  resolved "https://downloads.example.test/zz-tgz-1.0.0.tgz#` + d + `"
+
+"zz-bare@./vendor/zz-bare":
+  version "1.0.0"
+
+"zz-bare-up@../zz-bare-up":
+  version "1.0.0"
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, test := range []struct{ descriptor, kind, protocol, path, commit string }{
+		{"zz-gh@github:owner/zz-gh", Git, "", "", a},
+		{"zz-short@owner/zz-short", Git, "", "", b},
+		{"zz-https@https://github.com/owner/zz-https", Git, "", "", c},
+		{"zz-tgz@https://downloads.example.test/zz-tgz-1.0.0.tgz", URL, "", "", d},
+		{"zz-bare@./vendor/zz-bare", Local, "file", "vendor/zz-bare", ""},
+		{"zz-bare-up@../zz-bare-up", Other, "", "", ""},
+	} {
+		e := entry(t, lock, test.descriptor)
+		if e.Kind != test.kind || e.Protocol != test.protocol || e.Path != test.path || e.Commit != test.commit {
+			t.Errorf("%s: kind %q protocol %q path %q commit %q", test.descriptor, e.Kind, e.Protocol, e.Path, e.Commit)
+		}
 	}
 }

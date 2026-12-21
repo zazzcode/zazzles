@@ -237,28 +237,38 @@ directory and fetches, clones or builds no git or URL source.
   them are walked, so the registry packages they bring in get the scope, paths and members of
   whoever declares the local package. A local package is located `name@protocol:path`, for
   example `zz-lib@file:vendor/zz-lib`. In Yarn 2 or later the path is joined to the directory of
-  the member or local package that declares it; Yarn 1 does not record the declarer, so the path
-  is as written. A local package is not public, gets no candidate and is not in the SBOM, as a
-  workspace member is not.
+  the member or local package that declares it, so `link:../../shared` from `packages/a` is
+  `shared@link:shared`; a path that leaves the project after the join is not followed. Yarn 1
+  does not record the declarer, so the path is as written and may not contain `..`; a bare
+  `./` range counts as `file:`. A local package is not public, gets no candidate and is not in
+  the SBOM, as a workspace member is not.
 - **`link:` packages** are followed with no dependencies, because Yarn installs none for them,
   and have no version.
 - **Git and URL packages** are listed in the SBOM by name and version with their origin and, for
-  git, their commit, but with no package URL and no URL. Their dependencies are not walked, and
-  each edge to one is `unsupported_resolution`. The project gets the limit
-  `N locked packages come from git or a URL; they are in the SBOM but not audited as registry releases`.
-  A vulnerable git row OSV-Scanner matches by commit is still recorded, as production with
-  unknown paths.
+  git, their commit, but with no package URL and no URL. A git package is a git protocol, a
+  hosted shorthand, a `.git` or `#commit=` URL, a GitHub, GitLab or Bitbucket repository URL, or
+  the GitHub codeload tarball Yarn 1 writes for a shorthand; any other URL is a URL package.
+  OSV-Scanner matches a URL tarball by name and version and a git package by commit when it can,
+  and a match is recorded with the scope and paths of whoever declares the package (production
+  with unknown paths when no declared root reaches it). Their own dependencies are not walked,
+  each edge to one is `unsupported_resolution`, and the project gets the limit
+  `N locked packages come from git or a URL; their own dependencies are not followed`.
+  GitHub Packages and GitLab package-registry tarballs are URL packages for now, because their
+  layouts are not recognized as registry releases.
 - **Not read:** `exec:`, a `file:` tarball (`.tgz`, `.tar.gz`, `.tar`), a local path that is
-  absolute or has a `..` segment, a backslash, a colon or a leading `~`, any other protocol, and a
-  patch whose base entry is absent. They have no node, each edge to one is
+  absolute, is `.` itself, or has a backslash, a colon, a control character or a leading `~`; a
+  Yarn 1 path with a `..` segment; a Yarn 2 or later path that leaves the project once joined, or
+  whose declarer is no workspace or followed local package of the lockfile; any other protocol;
+  and a patch whose base entry is absent. They have no node, each edge to one is
   `unsupported_resolution`, and the project gets the limit
   `N locked packages are not read (exec:, a file: tarball, a local path Audit does not follow, another protocol or a patch without its base); they are not in the inventory`.
 
-**What we recommend.** Keep local packages inside the project and reference them without `..`,
-and replace git and URL dependencies of production code with registry releases where you can.
+**What we recommend.** Keep local packages inside the project (in Yarn 1, reference them without
+`..`), and replace git and URL dependencies of production code with registry releases where you
+can.
 
 **Why.** A path Audit can check from the lockfile alone gives the same result on replay, with no
-checkout. A git or URL package has no registry release that an advisory could name.
+checkout. A git or URL package's own dependencies are not in a registry release Audit could read.
 
 ### Yarn cross-check
 

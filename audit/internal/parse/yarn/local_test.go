@@ -116,7 +116,7 @@ func TestYarnLocalScope(t *testing.T) {
 			wantLimits := []string{
 				test.unread + " locked packages are not read (exec:, a file: tarball, a local path Audit does not follow, another protocol or a patch without its base); they are not in the inventory",
 				"2 locked packages are reached from no declared root, likely installed peers; their scope is not known and they are reported as production",
-				"2 locked packages come from git or a URL; they are in the SBOM but not audited as registry releases",
+				"2 locked packages come from git or a URL; their own dependencies are not followed",
 			}
 			if slices.Sort(wantLimits); !slices.Equal(limits, wantLimits) {
 				t.Fatalf("limits %q", limits)
@@ -156,6 +156,17 @@ func TestYarnSources(t *testing.T) {
 		want := []Source{
 			{Name: "zz-git", Version: "1.0.0", Scope: "prod", Origin: "git", Commit: "0123456789abcdef0123456789abcdef01234567"},
 			{Name: "zz-url", Version: "1.0.0", Scope: "prod", Origin: "url"},
+		}
+		if fixture == "v1-local" {
+			// Yarn 1 writes a tarball's SHA-1 as the fragment; it is kept for matching only.
+			want[1].Commit = "8888888888888888888888888888888888888888"
+		}
+		// Each entry has its own identifier, a digest of its first lockfile key with no URL.
+		for i := range got {
+			if len(got[i].ID) != 16 || i > 0 && got[i].ID == got[i-1].ID || strings.Contains(got[i].ID, "example") {
+				t.Errorf("%s: id %q", fixture, got[i].ID)
+			}
+			got[i].ID = ""
 		}
 		if !slices.Equal(got, want) {
 			t.Errorf("%s: sources %+v", fixture, got)

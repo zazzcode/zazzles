@@ -46,7 +46,7 @@ type node struct {
 	member                   bool
 	local, link              bool   // a followed file:, portal: or link: package (Audit 23 D-5)
 	source                   bool   // a git or URL package: reached for its scope, never a copy
-	origin, commit           string // a source's kind and git commit
+	origin, commit, id       string // a source's kind, commit and entry digest
 	public                   bool
 	patched                  bool // a project patch: advisories are matched on the unpatched version
 	platforms, architectures []string
@@ -87,6 +87,8 @@ type graph struct {
 	// unlisted counts entries that are not read: exec:, a file: tarball, a local path that is
 	// not followed, another protocol and a patch whose base entry is absent (Audit 23 D-8).
 	unlisted int
+	// entryNode is the node key of each lockfile entry, "" for an entry with no node.
+	entryNode []string
 }
 
 // copy reports a registry copy: a node that is no member, local package or source.
@@ -103,6 +105,7 @@ func read(lockData, declData []byte) (*graph, error) {
 	}
 	g := &graph{lock: lock, decl: decl, nodes: map[string]*node{}, renamed: map[string]bool{}}
 	nodeOf := g.addCopies()
+	g.entryNode = nodeOf
 	g.addLocals(nodeOf)
 	for _, m := range decl.Members {
 		key := memberPrefix + m.Dir
@@ -418,13 +421,14 @@ func Libraries(raw, lockData, declData []byte, scope string) ([]model.Library, [
 		limits = append(limits, fmt.Sprintf("%d locked packages are not read (exec:, a file: tarball, a local path Audit does not follow, another protocol or a patch without its base); they are not in the inventory", g.unlisted))
 	}
 	if len(g.sources) > 0 {
-		limits = append(limits, fmt.Sprintf("%d locked packages come from git or a URL; they are in the SBOM but not audited as registry releases", len(g.sources)))
+		limits = append(limits, fmt.Sprintf("%d locked packages come from git or a URL; their own dependencies are not followed", len(g.sources)))
 	}
 	if patched := len(slices.DeleteFunc(slices.Clone(g.copies), func(k string) bool { return !g.nodes[k].patched })); patched > 0 {
 		limits = append(limits, fmt.Sprintf("%d patched copies: advisories are matched on the unpatched version", patched))
 	}
 	libraries := []model.Library{}
 	other := 0
+	reached := g.reach(g.roots)
 	for _, row := range rows {
 		if len(row.Advisories) == 0 {
 			continue
@@ -438,13 +442,21 @@ func Libraries(raw, lockData, declData []byte, scope string) ([]model.Library, [
 			libraries = append(libraries, l)
 			continue
 		}
-		e, ok := g.otherEntry(row)
+		i, ok := g.otherEntry(row)
 		if !ok {
 			return nil, nil, fmt.Errorf("OSV-Scanner reported a vulnerable package that yarn.lock does not lock: %s", model.CleanText(row.Name))
 		}
-		other++
-		libraries = append(libraries, model.Library{Name: e.Name, Version: e.Version, Scope: "prod", Paths: []model.Path{},
-			DirectnessUnknown: true, Advisories: row.Advisories})
+		e := g.lock.Entries[i]
+		l := model.Library{Name: e.Name, Version: e.Version, Scope: "prod", Paths: []model.Path{}, DirectnessUnknown: true, Advisories: row.Advisories}
+		// A git, URL or followed local package a declared root reaches is placed by the walk.
+		if key := g.entryNode[i]; key != "" && reached[key] && !g.nodes[key].member {
+			p, count := g.paths(roots, key)
+			l.Scope, l.Direct, l.DirectnessUnknown, l.PathCount = scopes[key], direct[key], false, count
+			l.SetPaths(p)
+		} else {
+			other++
+		}
+		libraries = append(libraries, l)
 	}
 	if other > 0 {
 		limits = append(limits, fmt.Sprintf("%d vulnerable packages are not registry copies; their scope and paths are not known", other))
@@ -460,17 +472,17 @@ func Libraries(raw, lockData, declData []byte, scope string) ([]model.Library, [
 
 // otherEntry finds the lockfile entry of a vulnerable row that is not a registry copy: a git row
 // by its commit, an npm row by name and version.
-func (g *graph) otherEntry(row osvscanner.NPMPackage) (yarnlock.Entry, bool) {
-	for _, e := range g.lock.Entries {
+func (g *graph) otherEntry(row osvscanner.NPMPackage) (int, bool) {
+	for i, e := range g.lock.Entries {
 		if e.Kind == yarnlock.Registry {
 			continue
 		}
 		if row.Ecosystem == "GIT" && e.Commit != "" && e.Commit == row.Commit ||
 			row.Ecosystem == "npm" && e.Name == row.Name && e.Version == row.Version && model.IsVersion(e.Version) {
-			return e, true
+			return i, true
 		}
 	}
-	return yarnlock.Entry{}, false
+	return 0, false
 }
 
 // Inventory lists every registry copy with its scope, for the SBOM, freshness and drivers.

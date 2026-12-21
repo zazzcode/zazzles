@@ -250,3 +250,52 @@ func TestSBOMYarnSources(t *testing.T) {
 		})
 	}
 }
+
+// Audit 23 review r1: two git entries of one name and version with no commit are two components
+// with their own references, and a project with only git or URL packages is captured, not
+// "no recognized versions". A URL tarball's fragment is never written as a commit.
+func TestSBOMYarnSourcesOnly(t *testing.T) {
+	lock := []byte(`# yarn lockfile v1
+
+"zz-dup@git+https://a.example.test/zz-dup.git#main":
+  version "1.0.0"
+  resolved "git+https://a.example.test/zz-dup.git#main"
+
+"zz-dup@git+https://b.example.test/zz-dup.git#main":
+  version "1.0.0"
+  resolved "git+https://b.example.test/zz-dup.git#main"
+
+"zz-tgz@https://downloads.example.test/zz-tgz-1.0.0.tgz":
+  version "1.0.0"
+  resolved "https://downloads.example.test/zz-tgz-1.0.0.tgz#4444444444444444444444444444444444444444"
+`)
+	declarations, err := yarnlock.Declarations{Members: []yarnlock.Member{{Dir: ".", Name: "zz-app"}}, RegistryPublic: true}.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	in := Input{Project: ".", Ecosystem: "yarn", Source: "yarn.lock", Members: []string{"."}, Data: lock, Declarations: declarations}
+	if err := Write(&out, "target", "", "all", []Input{in}); err != nil {
+		t.Fatal(err)
+	}
+	var d document
+	if err := json.Unmarshal(out.Bytes(), &d); err != nil {
+		t.Fatal(err)
+	}
+	refs := map[string]bool{}
+	for _, c := range d.Components {
+		refs[c.Ref] = true
+		if slices.ContainsFunc(c.Properties, func(p property) bool { return p.Name == "zazzles:commit" }) {
+			t.Errorf("commit written for %+v", c)
+		}
+	}
+	if len(d.Components) != 3 || len(refs) != 3 {
+		t.Fatalf("components %+v", d.Components)
+	}
+	if label := d.Metadata.Properties[len(d.Metadata.Properties)-1].Value; !strings.HasPrefix(label, ". · yarn · yarn.lock · captured") {
+		t.Errorf("input label %q", label)
+	}
+	if strings.Contains(out.String(), "example.test") {
+		t.Error("the SBOM holds a URL")
+	}
+}

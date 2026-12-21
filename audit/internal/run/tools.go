@@ -30,9 +30,12 @@ type CheckedTool struct {
 
 	name, dir          string
 	target, searchPath string
-	env                []string
-	timeout            time.Duration
-	generate           bool
+	// ecosystem keys the OSV-Scanner check and invocation: Yarn requires --all-packages, a
+	// Python lockfile does not (D-3).
+	ecosystem string
+	env       []string
+	timeout   time.Duration
+	generate  bool
 }
 
 // CanGenerate reports whether manual consent can be offered for this configuration.
@@ -206,5 +209,9 @@ func InstallHint(tool, goos string) string {
 
 // LockfileHint gives the manual generation command for a trusted checkout.
 func LockfileHint(tool string) string {
+	if tool == model.EcosystemYarn {
+		// Audit never runs Yarn; both commands write the lockfile without running a script.
+		return "in a trusted checkout run yarn install --mode=update-lockfile (Yarn 2 or later) or yarn install --ignore-scripts (Yarn 1); see " + installGuide
+	}
 	return "in a trusted checkout run " + tool + " " + strings.Join(generationArgs(tool), " ") + "; see " + installGuide
 }

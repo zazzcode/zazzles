@@ -36,6 +36,9 @@ func checkPythonTool(ctx context.Context, tool CheckedTool, target string) Check
 		prefix = "osv-scanner version: "
 		helpArgs = []string{"scan", "source", "--help"}
 		required = []string{"--lockfile", "--format", "--no-resolve"}
+		if tool.ecosystem == model.EcosystemYarn {
+			required = append(required, "--all-packages")
+		}
 	}
 	version, matched := strings.CutPrefix(strings.TrimSpace(line), prefix)
 	version = strings.TrimPrefix(version, "v")
@@ -66,7 +69,7 @@ func checkPythonTool(ctx context.Context, tool CheckedTool, target string) Check
 
 // AuditPython invokes one tool with one validated, run-owned snapshot.
 func AuditPython(ctx context.Context, tool CheckedTool, input PythonInput) Result {
-	if !tool.Supports() || input.Status != "" || !input.validated ||
+	if !tool.Supports() || input.Status != "" || !input.validated || tool.ecosystem != "" ||
 		tool.name == PipAudit && PythonLock(input.Name) ||
 		tool.name == OSVScanner && !PythonLock(input.Name) || !PythonTool(tool.name) {
 		return Result{Exit: -1, Reason: "unsupported Python audit invocation"}
@@ -118,6 +121,9 @@ func (tool CheckedTool) pythonInvoke(ctx context.Context, input *PythonInput, ar
 				}
 			}
 			args = []string{"scan", "source", "--lockfile", location, "--format", "json", "--no-resolve"}
+			if tool.ecosystem == model.EcosystemYarn {
+				args = append(args, "--all-packages")
+			}
 		} else {
 			args = []string{"--requirement", location, "--no-deps", "--disable-pip", "--format", "json", "--progress-spinner", "off"}
 		}

@@ -353,7 +353,9 @@ func (b bundle) deriveCopies(f *model.Findings) ([]byte, *evaluationTrace, error
 	available := false
 	for i, p := range f.Projects {
 		assessment, graph := b.assessProjectCopies(i, p, f.Scope)
-		available = available || graph != nil
+		// Until Yarn copies are computed (Audit 06 slice 3), a Yarn project's companion entry is
+		// written so its copies read "unsupported: ecosystem" rather than "no companion".
+		available = available || graph != nil || p.Ecosystem == model.EcosystemYarn && p.Status != "excluded"
 		status := model.RemediationProject{
 			Dir: p.Dir, Ecosystem: p.Ecosystem, Copies: assessment.Status, Reasons: assessment.Reasons,
 		}

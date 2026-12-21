@@ -65,3 +65,53 @@ func TestPinSourcesPublicLineEnds(t *testing.T) {
 		}
 	}
 }
+
+// AC18: Yarn's registry settings hold the project like npm's: .yarnrc.yml with another
+// npmRegistryServer or a scope on another host, a .yarnrc registry on another host, a YARN_
+// variable naming another registry, and an unreadable .yarnrc.yml. Yarn's own name for the
+// public registry is public.
+func TestYarnRegistry(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
+	for _, tc := range []struct {
+		name, file, content, env string
+		public                   bool
+	}{
+		{"no settings", "", "", "", true},
+		{"berry public", ".yarnrc.yml", "npmRegistryServer: \"https://registry.yarnpkg.com\"\nenableScripts: false\n", "", true},
+		{"berry other host", ".yarnrc.yml", "npmRegistryServer: \"https://npm.example.test\"\n", "", false},
+		{"berry scope other host", ".yarnrc.yml", "npmScopes:\n  acme:\n    npmRegistryServer: \"https://npm.example.test\"\n", "", false},
+		{"berry registries", ".yarnrc.yml", "npmRegistries:\n  \"//npm.example.test\":\n    npmAlwaysAuth: true\n", "", false},
+		{"berry unreadable", ".yarnrc.yml", "npmRegistryServer: [\n", "", false},
+		{"v1 public", ".yarnrc", "registry \"https://registry.npmjs.org/\"\nlastUpdateCheck 1\n", "", true},
+		{"v1 other host", ".yarnrc", "registry \"https://npm.example.test/\"\n", "", false},
+		{"v1 scope other host", ".yarnrc", "\"@acme:registry\" \"https://npm.example.test/\"\n", "", false},
+		{"env other host", "", "", "https://npm.example.test", false},
+		{"env public", "", "", "https://registry.yarnpkg.com", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			project := t.TempDir()
+			if tc.file != "" {
+				if err := os.WriteFile(filepath.Join(project, tc.file), []byte(tc.content), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if tc.env != "" {
+				t.Setenv("YARN_NPM_REGISTRY_SERVER", tc.env)
+			}
+			if got := PublicRegistryDefaults(project); got != tc.public {
+				t.Fatalf("PublicRegistryDefaults = %v, want %v", got, tc.public)
+			}
+		})
+	}
+	t.Run("directory in place of .yarnrc.yml", func(t *testing.T) {
+		project := t.TempDir()
+		if err := os.Mkdir(filepath.Join(project, ".yarnrc.yml"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if PublicRegistryDefaults(project) {
+			t.Fatal("an unreadable .yarnrc.yml is public")
+		}
+	})
+}

@@ -2,7 +2,7 @@
 
 [Dependency Audit](README.md)
 
-[Node.js](#nodejs-npm-and-pnpm) · [Python](#python) · [OSV-Scanner](#osv-scanner) · [PHP](#php-and-composer) · [CI setup](guides/ci.md#github-actions)
+[Node.js](#nodejs-npm-and-pnpm) · [Yarn](#yarn) · [Python](#python) · [OSV-Scanner](#osv-scanner) · [PHP](#php-and-composer) · [CI setup](guides/ci.md#github-actions)
 
 ## Every user
 
@@ -64,6 +64,8 @@ Run the matching command in a trusted checkout without a lockfile.
 |---|---|
 | npm | `npm install --package-lock-only --ignore-scripts` |
 | pnpm | `pnpm install --lockfile-only --ignore-scripts --ignore-pnpmfile` |
+| Yarn 2 or later | `yarn install --mode=update-lockfile` |
+| Yarn 1 | `yarn install --ignore-scripts` |
 
 These commands resolve versions available today and may contact configured registries and use
 local caches. pnpm may update `package.json`. Review the generated lockfile and any manifest
@@ -71,6 +73,16 @@ changes before committing. For configurations whose write footprint can be verif
 offers the exact command and project at an interactive terminal. Answer `y` or `yes` to
 approve that project. For other configurations, generate the lockfile manually. CI and
 `--no-input` skip the prompt.
+
+### Yarn
+
+Audit reads a Yarn project's `yarn.lock`, Yarn 1 or Yarn 2 and later, without running Yarn, so
+Yarn need not be installed. [OSV-Scanner](#osv-scanner) is the only tool a Yarn project needs.
+A Yarn project without `yarn.lock` is reported as `no_lockfile`, and Audit does not offer to
+create one: run the [Yarn command](#create-a-lockfile) in a trusted checkout, review the
+lockfile and commit it. `yarn install --mode=update-lockfile` writes only the lockfile and runs
+no install scripts. Yarn 1 has no lockfile-only mode, so `--ignore-scripts` keeps its install
+from running package scripts; it also writes `node_modules`.
 
 ### Run and open a local report
 
@@ -180,8 +192,12 @@ See [Python coverage](how-it-works.md#python-audits) and [how to identify direct
 ### OSV-Scanner
 
 OSV-Scanner reads a lockfile and queries the OSV advisory database. Audit runs it for Python
-lockfiles, one lockfile per invocation with resolution off. Install it if your projects use
-one of the [lockfiles that need it](#which-tool-you-need). The tested version is **2.7.1**.
+lockfiles and for Yarn's `yarn.lock`, one lockfile per invocation with resolution off. Install it
+if your projects use one of the [lockfiles that need it](#which-tool-you-need) or Yarn; it is the
+only tool for a Yarn project. The tested version is **2.7.1**. For a Yarn project Audit also
+passes `--all-packages`, so the output lists every package OSV-Scanner examined and Audit can
+check that none was skipped. A version whose help does not show that flag leaves the Yarn project
+`failed` with `osv-scanner audit flag support is unverified`; Python projects do not need it.
 
 - **macOS**. Run `brew install osv-scanner`, then check `osv-scanner --version`. Homebrew can
   install a newer release than the tested one. `audit tools` marks it `untested`.

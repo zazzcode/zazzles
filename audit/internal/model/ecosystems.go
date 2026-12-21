@@ -62,3 +62,40 @@ func PackageURLType(ecosystem string) string {
 	}
 	return ""
 }
+
+// RangeMatcher reports whether a version satisfies an npm range, and whether the range was
+// understood (parse/npm.MatchRange).
+type RangeMatcher func(version, rng string) (matched, understood bool)
+
+// NodeFix chooses a Node library's fix from its advisories, for npm advisories read by pnpm or
+// OSV-Scanner. Each advisory's patched range gives its lowest fixed version; the target is the
+// highest of them. A patched range is only a lower bound, so the target is checked against
+// every advisory's affected range: an advisory whose affected range holds the target is not
+// fixed by it and is listed as unresolved, as is one without a patched version.
+func NodeFix(l Library, match RangeMatcher) Fix {
+	fix := Fix{Source: "tool", Change: "unknown", Unresolved: []string{}}
+	for _, advisory := range l.Advisories {
+		candidate := ExactMinimum(advisory.Patched)
+		switch {
+		case candidate == "":
+			fix.Unresolved = append(fix.Unresolved, advisory.IDs[0])
+		case CompareVersions(candidate, fix.Target) > 0:
+			fix.Target = candidate
+		}
+	}
+	if fix.Target == "" {
+		return fix
+	}
+	for _, advisory := range l.Advisories {
+		if ExactMinimum(advisory.Patched) == "" || advisory.Affected == "" {
+			continue
+		}
+		if affected, understood := match(fix.Target, advisory.Affected); affected && understood {
+			fix.Unresolved = append(fix.Unresolved, advisory.IDs[0])
+		}
+	}
+	fix.Package = l.Name
+	fix.Available = true
+	fix.Change = VersionChange(l.Version, fix.Target)
+	return fix
+}

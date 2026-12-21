@@ -1232,7 +1232,7 @@
           "type": "string"
         },
         "ecosystem": {
-          "description": "Package ecosystem of the project, such as npm, pnpm, python or php.",
+          "description": "Package ecosystem of the project, such as npm, pnpm, yarn, python or php.",
           "type": "string"
         },
         "workspaces": {
@@ -1993,8 +1993,12 @@
           "description": "The copy declarations of this project run.",
           "$ref": "#/$defs/Input"
         },
+        "yarn_declarations": {
+          "description": "A Yarn project's saved declarations, raw/projects/<n>/yarn-declarations.json: each workspace member's directory, package name and dependency ranges (a range that may hold a URL, path or git reference saved as a SHA-256 digest), the understood root resolutions, whether any resolution was not understood, whether .yarnrc.yml changes defaultProtocol, and whether the registry settings name only the public registry, without the URL. Replay reads it instead of the target. Only a project with the ecosystem yarn carries it.",
+          "$ref": "#/$defs/Input"
+        },
         "manifest_drift": {
-          "description": "Declarations of the project's manifests (dependencies, devDependencies, optionalDependencies) that the saved lock's root or importer entry lacks, captured at run time; written only when there is one. An npm or pnpm importer the lock has no entry for is not checked.",
+          "description": "Declarations of the project's manifests (dependencies, devDependencies, optionalDependencies) that the saved lock's root or importer entry lacks, captured at run time; written only when there is one. An npm or pnpm importer the lock has no entry for is not checked. For a Yarn project, a declaration is listed when no yarn.lock key resolves it.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/manifestDrift"

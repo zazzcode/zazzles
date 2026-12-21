@@ -1,8 +1,8 @@
-# Python and PHP rules
+# Python, PHP and Yarn rules
 
 [Dependency Audit](../../README.md) · [Rules index](../../rules.md)
 
-[Python](#python) · [PHP](#php)
+[Python](#python) · [PHP](#php) · [Yarn](#yarn)
 
 ## Python
 
@@ -167,3 +167,97 @@ Packagist package and affected release can supply a target.
 
 **Why.** Composer's affected range describes vulnerable versions. A fix requires separate evidence of a
 safe release.
+
+## Yarn
+
+See [Yarn setup](../../install-tools.md#yarn) and [OSV-Scanner setup](../../install-tools.md#osv-scanner).
+Audit runs neither Yarn nor any script of the project.
+
+### Yarn lockfiles
+
+Audit reads `yarn.lock` in both formats: Yarn 1 and Yarn 2 or later. A lockfile it cannot read
+fails the project. OSV-Scanner reads a private copy of the lockfile with
+`--all-packages`, and Audit saves the lockfile, the output and the declarations it read, so
+`audit ingest --raw` rebuilds the result without the checkout. A `packageManager` pin whose Yarn
+line writes the other format, for example `yarn@1.22.22` beside a Yarn 2 lockfile, adds a limit
+and does not fail the project, because the lockfile is what is audited.
+
+**What we recommend.** Commit `yarn.lock` with the `package.json` files that produced it, and keep
+the `packageManager` pin on the Yarn line that writes it.
+
+**Why.** The lockfile records the versions Yarn installs; a pin of another line may rewrite it on
+the next install.
+
+### Yarn scope
+
+Neither Yarn format marks development packages, so Audit computes scope. Each workspace member's
+`dependencies` and `optionalDependencies` are production roots and its `devDependencies`
+development roots; a member's own `peerDependencies` are not roots. A package any production
+root reaches is production, also when another member declares it for development. The project
+records `scope_rule` `manifest roots and lockfile graph`. A locked package no declared root
+reaches, usually a peer the package manager installed, stays production with the limit
+`N locked packages are reached from no declared root, likely installed peers; their scope is not known and they are reported as production`.
+
+**What we recommend.** Treat an unreached package as production until you have checked why it is
+locked.
+
+**Why.** Calling it development would hide it from `--scope prod` on no evidence.
+
+### Yarn registries and other entries
+
+Audit reads Yarn's registry settings without saving them: `.yarnrc` (`registry`,
+`@scope:registry`) and `.yarnrc.yml` (`npmRegistryServer`, `npmScopes`) in the project, its parent
+directories and the home directory, and `YARN_` variables that name a registry. A setting that
+names another host, or a file that cannot be read, marks the project's packages as not from the
+public registry; the run saves only that fact, never a URL. A package from a private registry or
+an offline mirror is still examined and counted. A git, file, link or other non-registry entry is
+not a registry copy and adds a limit naming how many there are; a vulnerable one OSV-Scanner
+matches is recorded as production with unknown paths. A Yarn 2 or later `patch:` entry counts as
+the copy it patches, with the limit `N patched copies: advisories are matched on the unpatched version`
+when the project patches it itself. A `.yarnrc.yml` that changes `defaultProtocol` adds a limit,
+because ranges without a protocol are then not resolved.
+
+**What we recommend.** Keep private packages on a registry, and review patched copies by hand.
+
+**Why.** A registry name and version is what an advisory names. A patch can change the code an
+advisory describes.
+
+### Yarn cross-check
+
+Audit compares OSV-Scanner's output with its own reading of `yarn.lock`. If OSV-Scanner lists no
+row for a registry package the lockfile holds, the project is `failed` with
+`OSV-Scanner did not examine N locked packages`, and the vulnerable packages it did report are
+kept. An `osv-scanner.toml` beside `yarn.lock` is used by OSV-Scanner and named in the limits; if
+it removes a package from the output, the reason ends `; osv-scanner.toml may exclude them`.
+OSV-Scanner exit code 128 is a clean result only when the lockfile holds no registry package.
+
+**What we recommend.** Fix the reason and run again before reading a failed Yarn project as clean.
+
+**Why.** A scanner can skip an entry it does not parse and still exit successfully; the
+cross-check turns that into a stated failure.
+
+### Yarn drift and resolutions
+
+A `package.json` declaration that `yarn.lock` does not hold is listed in `manifest_drift` and adds
+the limit `N package.json declarations are not in yarn.lock`; the project stays audited from the
+lockfile. `resolutions` are read from the root `package.json` only, as Yarn reads them. A
+member's `resolutions` add the limit `resolutions in a workspace member are not applied by Yarn`.
+
+**What we recommend.** Run the [Yarn command](../../install-tools.md#create-a-lockfile) and commit the
+updated lockfile when drift is reported.
+
+**Why.** The drifted declaration is not what Yarn installed, so Audit cannot say what it would
+reach.
+
+### Not evaluated for Yarn yet
+
+Yarn projects carry two more limits: `runtime lifecycle is not evaluated for Yarn projects yet`
+and `database drivers are not inventoried for Yarn projects yet`. Affected copies are not
+computed (`unsupported: ecosystem`), candidate coverage is `unsupported (ecosystem)`, and no
+upgrade command is proposed.
+
+**What we recommend.** Use the advisory and fix-target columns, and change versions with Yarn in a
+trusted checkout.
+
+**Why.** These parts are added for Yarn in later releases; until then the report states each one
+instead of leaving it empty.

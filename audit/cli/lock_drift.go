@@ -13,11 +13,13 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
+	"github.com/zazzcode/zazzles/internal/yarnlock"
 )
 
 // captureLockDrift records, from the target and only when present, each excluded member lock
 // with its size, digest and the member declarations it lacks, and each audited npm or pnpm
-// project's manifest declarations its saved lock lacks. Files are read through the bounded,
+// project's manifest declarations its saved lock lacks; a Yarn project's from its saved
+// declarations. Files are read through the bounded,
 // root-confined readers; only names and plain ranges are kept.
 func (b *bundle) captureLockDrift(target string) {
 	root, err := os.OpenRoot(target)
@@ -40,6 +42,15 @@ func (b *bundle) captureLockDrift(target string) {
 	}
 	for i := range b.Manifest.Projects {
 		pr := &b.Manifest.Projects[i]
+		if pr.Lock != nil && pr.YarnDeclarations != nil && pr.Project.Ecosystem == model.EcosystemYarn {
+			// A Yarn project's drift comes from its saved declarations, as its limit does.
+			lock, err := yarnlock.Read(b.Raw[pr.Lock.Path])
+			declarations, declErr := yarnlock.ReadDeclarations(b.Raw[pr.YarnDeclarations.Path])
+			if err == nil && declErr == nil {
+				pr.ManifestDrift = yarnDrift(lock, declarations)
+			}
+			continue
+		}
 		if pr.Lock == nil || !nodeCopies(pr.Project.Ecosystem) {
 			continue
 		}

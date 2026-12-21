@@ -172,4 +172,9 @@ Code Scan reads source. It does not find:
   data in a database.
 - **Weaknesses without a check**, such as committed secrets, cross-site request forgery outside the
   Symfony setting, XML external entities, token verification, rate limits, races and business rules.
+  Checks for cross-site request forgery, XML external entities, token verification and a limit on login
+  attempts are [in development](../technical-approach.md#missing-protections).
   [What the comparison missed](scanner-comparison.md#what-code-scan-misses)
+- **Weaknesses with no general form in source**: a check and an update that can be raced, a CAPTCHA answer
+  that can be used again, a coupon that is an encoding and not a signature, and a YAML upload that expands
+  without a limit.

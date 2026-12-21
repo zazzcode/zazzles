@@ -74,6 +74,35 @@ bound. The order in which a missing detection is solved is in
 [general detection](../.zazz/standards/general-detection.md#when-something-is-not-detected), and what has been learned so far is in the
 [learnings](../.zazz/learnings/detection-generalization/README.md).
 
+<a id="missing-protections"></a>
+
+## Missing protections: facts from the code, meaning from the model
+
+A missing control is the hardest finding for a rule-based scanner. To report that a login has no limit on
+attempts, a rule must know every rate-limiting library and every way to register one. To report that a parser
+loads external entities, it must know every parser and the default of each option. The list never ends, and an
+option that was left out leaves no pattern to match.
+
+Code Scan divides this problem the same way as the value flow above:
+
+1. **The scanner records what is there.** For each route it saves the functions registered before the handler,
+   and for a library call the whole argument list, so an option that was left out is visible as well. It names no
+   framework or library.
+2. **The model answers one closed question for each fact.** Is this registered function a limit on attempts? Is
+   a login check enough for a route that lists every user? Does this parser call leave external entities on? The
+   meaning of each answer is written down before the question is built.
+3. **The scanner sets the result.** A missing control becomes a finding or a poor practice, "cannot tell" becomes
+   Review, and code that the scan did not read is a stated limit, never a protection. A control outside the code,
+   such as a proxy in front of the application, does not change the result: the application's own code should
+   enforce it, as it validates its own input.
+
+**This is in development.** The facts come first and change no result. Each question is then added on its own,
+with a free count of the records it would ask about and a measured check whose pass rule is written before it
+runs. Until then these weaknesses are listed under [coverage boundaries](scan/detection-capabilities.md#coverage-boundaries).
+
+**What it costs.** Each question is a request to a provider. Whether a check is strong enough for a route is the
+most expensive question, so every check counts its requests first.
+
 ## Design choices and their limits
 
 | Choice | Why | Limit today |

@@ -210,5 +210,6 @@ before publishing new results. Limits recorded in the 2026-11-17 run: cross-entr
 `$_SESSION` write ordering and the `bac_log` `NOW()` column keep three stored reads
 origin-unresolved (Review); the four wire-limited stored-XSS render records; captcha's UPDATE
 interpolates `md5`-hashed and session-sourced operands (candidate, not a raw request→SQL path);
-upload's destination is basename-guarded at every level (Protected/Review, not Confirmed).
+upload's destination is basename-guarded at every level (Protected/Review, not a Confirmed
+vulnerability).
 See [PHP support](../../scan/php-support.md) for the adapter's full bounds.

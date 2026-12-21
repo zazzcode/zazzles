@@ -216,6 +216,10 @@ func TestAuditRecommendationsWithoutInstallationDigest(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f, page := samplePage(t, tc.name)
+			// No sample here counts installations, and the page says so.
+			if !strings.Contains(page, "Dependency instances (unavailable)") {
+				t.Error(`missing "Dependency instances (unavailable)"`)
+			}
 			// Publication activity follows the run's own freshness option.
 			activity := "Publication activity · Not assessed"
 			if f.Run.Options.PackageFreshness {
@@ -245,12 +249,23 @@ func TestAuditPythonBesideYarnSample(t *testing.T) {
 			t.Errorf("missing explanation %q", want)
 		}
 	}
-	for _, old := range []string{"limits trust", "Partial candidate coverage", "target unrecorded", "not bound by the project", "Dependency instances (unavailable)"} {
+	for _, old := range []string{"limits trust", "Partial candidate coverage", "target unrecorded", "not bound by the project"} {
 		if strings.Contains(page, old) {
 			t.Errorf("ambiguous condition %q", old)
 		}
 	}
-	doc, _, _ := strings.Cut(page, `id="findings"`)
+	// The frontend's installations are counted, so the page does not call them unavailable.
+	if strings.Contains(page, "Dependency instances (unavailable)") {
+		t.Error("installations of the Yarn frontend reported as unavailable")
+	}
+	if !strings.Contains(page, "<summary>Package maintenance · ") || !strings.Contains(page, "Publication activity · Not assessed") {
+		t.Error("missing package maintenance section or its activity line")
+	}
+	doc, _, ok := strings.Cut(page, `id="findings"`)
+	if !ok || !strings.Contains(doc, `href="#actions"`) || !strings.Contains(doc, `class="phase-zero"`) || !strings.Contains(doc, `class="sequence"`) || strings.Count(doc, `data-filter-plan="`) != 4 ||
+		!strings.Contains(doc, "Package recommendations") || !strings.Contains(doc, "fastapi 0.79.0 → 0.109.1") {
+		t.Fatal("missing plan structure before the findings")
+	}
 	if strings.Count(doc, `data-record="proposal"`) != 2 || strings.Count(doc, `data-record="review"`) != 1 || strings.Count(doc, `data-record="change"`) != 4 || strings.Count(doc, `data-record="decision"`) != 4 {
 		t.Fatal("expected two Python recommendations, one review, and four Yarn changes and decisions")
 	}

@@ -284,6 +284,11 @@ func (b bundle) recommendationNodeGraph(index int, project model.Project, base f
 		}
 		declarations.Reasons = append(declarations.Reasons, reason)
 	}
+	overrides, incomplete := b.nodeOverrides(index, project, declarations)
+	if incomplete {
+		// A Yarn resolution Audit does not apply holds the candidates, as an npm override does (D-8).
+		declarations.Reasons = append(declarations.Reasons, "overrides_incompletely_captured")
+	}
 
 	baseline := b.runtimeBaseline(index, project.Ecosystem)
 	for location, node := range graph.Nodes {
@@ -296,7 +301,7 @@ func (b bundle) recommendationNodeGraph(index int, project model.Project, base f
 		if age := effectiveReleaseAge(declarations.ReleaseAge, b.releaseAgeFloor()); age.Minutes > 0 {
 			node.ReleaseAge = &facts.ReleaseAgePolicy{Minutes: age.Minutes, FloorMinutes: age.Floor, Exclude: age.Exclude, AssessedAt: b.assessedTime()}
 		}
-		if node.Override != nil && node.Override.Range != "" && len(declarations.Reasons) == 0 && node.Override.Range == declarations.Overrides[node.Name] {
+		if node.Override != nil && node.Override.Range != "" && len(declarations.Reasons) == 0 && node.Override.Range == overrides[node.Override.Selector] {
 			override := *node.Override
 			override.Verified, _ = npm.MatchRange(node.Version, override.Range)
 			node.Override = &override

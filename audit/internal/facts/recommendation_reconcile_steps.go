@@ -26,9 +26,10 @@ func (r *reconciler) planSteps() {
 		case !affected || !r.subtree[location] || copy.Bundled != nil && *copy.Bundled ||
 			had && original.Reason == "becomes_locked_copy":
 			continue
-		case r.unjudged[location] || exhausted && !r.reached[location]:
+		case r.unjudged[location] || len(r.picked) == 0 || exhausted && !r.reached[location]:
 			// Rule: a copy no selected change reaches is not held: its individual entry and steps
-			// are already on the right graph, which for it is the locked graph.
+			// are already on the right graph, which for it is the locked graph. With nothing
+			// picked, that is every copy, and the plan has no step allowance of its own.
 			entry = r.individualEntry(location, entry, &marks)
 		case exhausted:
 			entry = r.heldEntry(location, entry, holdLimit)
@@ -83,6 +84,8 @@ func (r *reconciler) individualEntry(location string, entry RecommendationCopy, 
 	defer func() { r.after, r.afterChanged = after, afterChanged }()
 	node, clearing, _, ok := r.clearingReleases(entry, marks)
 	if !ok || len(clearing) == 0 {
+		// Known limit: once the shared marking allowance is spent, a parent or manifest step
+		// keeps no remaining_selectors and can rank as clearing the copy alone.
 		return entry
 	}
 	entry.NextSteps = slices.Clone(entry.NextSteps)

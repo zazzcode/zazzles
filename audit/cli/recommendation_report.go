@@ -18,12 +18,12 @@ func recordCandidateSources(record *facts.ProjectCandidates, project model.Proje
 	case "npm", "pnpm", "composer":
 		record.Tool += " audit"
 	}
-	switch project.Ecosystem {
-	case "npm", "pnpm":
+	switch {
+	case model.NodeEcosystem(project.Ecosystem):
 		record.Registry = "npm registry"
-	case "python":
+	case project.Ecosystem == "python":
 		record.Registry = "PyPI"
-	case "php":
+	case project.Ecosystem == "php":
 		record.Registry = "Packagist"
 	}
 	if run == nil {

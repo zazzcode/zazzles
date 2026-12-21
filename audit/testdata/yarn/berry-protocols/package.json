@@ -1,0 +1,21 @@
+{
+  "name": "berry-protocols",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "debug": "4.3.4",
+    "file-pkg": "file:./local/file-pkg",
+    "is-number": "https://github.com/jonschlinkert/is-number.git#7.0.0",
+    "left-pad": "patch:left-pad@npm%3A1.3.0#./patches/left-pad.patch",
+    "link-pkg": "link:./local/link-pkg",
+    "minimist": "patch:minimist@npm%3A1.2.5#./patches/minimist.patch",
+    "my-ms": "npm:ms@2.0.0",
+    "portal-pkg": "portal:./local/portal-pkg"
+  },
+  "devDependencies": {
+    "inherits": "2.0.3"
+  },
+  "resolutions": {
+    "ms": "2.1.3"
+  }
+}

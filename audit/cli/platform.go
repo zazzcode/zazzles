@@ -90,10 +90,17 @@ type platformWalk struct {
 	sites  platform.RuntimeSites
 }
 
-func assessPlatform(f *model.Findings, target string, runtimes []model.PHPRuntimeEvidence, now time.Time) platformWalk {
+func (b *bundle) assessPlatform(f *model.Findings, target string, runtimes []model.PHPRuntimeEvidence, now time.Time) platformWalk {
 	images, connections, evidenceLimits, sites := platform.DiscoverRuntimes(target)
 	walk := platformWalk{images: images, limits: slices.Clone(evidenceLimits), sites: sites}
-	drivers, driverLimits := platform.Inventory(target, f.Projects)
+	// A Yarn project's drivers are read with the declarations saved for it (D-7).
+	yarnDeclarations := map[string][]byte{}
+	for i, p := range f.Projects {
+		if data := b.yarnDeclarationBytes(i); data != nil {
+			yarnDeclarations[p.Dir] = data
+		}
+	}
+	drivers, driverLimits := platform.Inventory(target, f.Projects, yarnDeclarations)
 	limits := append(evidenceLimits, driverLimits...)
 	if len(images)+len(connections)+len(drivers)+len(runtimes)+len(limits) == 0 {
 		return walk

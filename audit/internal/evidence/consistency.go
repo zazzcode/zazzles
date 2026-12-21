@@ -37,7 +37,7 @@ type lockCheck struct {
 	policy    facts.VersionPolicy
 }
 
-// consistency checks every saved npm and pnpm lock of the selected projects. It reads the
+// consistency checks every saved Node lock of the selected projects. It reads the
 // lock only, never an installed tree, and adds a limit when a project's overrides were not
 // captured.
 func consistency(in Input, views []projectView) (Graph, []string) {
@@ -45,7 +45,7 @@ func consistency(in Input, views []projectView) (Graph, []string) {
 	var limits []string
 	for _, v := range views {
 		p := v.project
-		if !nodeEcosystem(p.Ecosystem) || in.Graph == nil {
+		if !model.NodeEcosystem(p.Ecosystem) || in.Graph == nil {
 			continue
 		}
 		var drift []Drift
@@ -114,9 +114,14 @@ func (c lockCheck) check(g *Graph) {
 	}
 }
 
-// unchecked names the class of an edge the lock cannot check against its declaration.
+// unchecked names the class of an edge the lock cannot check against its declaration. An npm
+// or pnpm override names the package an edge resolves to; a Yarn resolution names the declared
+// name, so it does not bind an alias of the package it names.
 func (c lockCheck) unchecked(edge facts.Edge, spec string, target facts.Node) string {
 	name := cmp.Or(target.Name, edge.Name)
+	if c.project.Ecosystem == model.EcosystemYarn {
+		name = edge.Name
+	}
 	switch {
 	case edge.ExcludedBy != "" || edge.Marker != "" || target.ExcludedBy != "" || edge.To == "" && edge.Kind == "optional":
 		return uncheckedExcluded

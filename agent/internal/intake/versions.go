@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/zazzcode/zazzles/internal/yarnlock"
 	"gopkg.in/yaml.v3"
 )
 
@@ -22,11 +23,7 @@ func BoundVersions(repo string, req Request, base string) (Versions, error) {
 	}
 	v := Versions{}
 	for _, p := range req.Projects {
-		file := npmLock
-		if p.Ecosystem == "pnpm" {
-			file = pnpmLock
-		}
-		b := s.blobs[s.objects[path.Join(p.Dir, file)].id]
+		b := s.blobs[s.objects[path.Join(p.Dir, nodeManagers[p.Ecosystem].lock)].id]
 		if b.sha256 != p.ExpectedLockSHA256 {
 			return nil, fmt.Errorf("unbound lock for %s", p.ID)
 		}
@@ -76,6 +73,18 @@ func lockVersions(manager string, raw []byte) (map[string][]string, error) {
 			}
 			name, version := spec[:index], spec[index+1:]
 			versions[name] = append(versions[name], version)
+		}
+	case "yarn":
+		lock, err := yarnlock.Read(raw)
+		if err != nil {
+			return nil, fmt.Errorf("yarn.lock could not be read: %v", err)
+		}
+		// Each registry entry is one copy under its real package name; a patch is the copy of
+		// its base entry, and any other entry is no registry copy (Audit 06 D-5).
+		for _, e := range lock.Entries {
+			if e.Kind == yarnlock.Registry {
+				versions[e.Name] = append(versions[e.Name], e.Version)
+			}
 		}
 	default:
 		return nil, fmt.Errorf("unsupported lock manager %q", manager)

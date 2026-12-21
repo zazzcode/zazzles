@@ -1,6 +1,6 @@
 # Zazzles documentation
 
-[Project introduction](../README.md) · [Hosted sample reports](https://zazzcode.github.io/zazzles/)
+[Project introduction](../README.md) · [Seven sample apps and project homes](samples/README.md) · [Hosted sample reports](https://zazzcode.github.io/zazzles/)
 
 Start with a dependency audit of your repository, use its saved evidence to
 plan and verify runtime and package fixes, then review Code Scan findings.
@@ -36,8 +36,8 @@ The tools also work independently.
   [Advisory sources](audit/advisory-sources.md) covers OSV, NVD, KEV and EPSS.
 - [How Audit works](audit/how-it-works.md) covers discovery, tools, artifacts and replay.
   See also the [findings schema](audit/findings-schema.md) and [saved-bundle queries](audit/query.md).
-- [Audit sample reports](samples/dependency-audit/README.md) includes paired Code Scan reports
-  with coverage and revision notes.
+- [Audit samples](samples/dependency-audit/README.md) include five reports with recommendations
+  and seven [CycloneDX inventories](audit/guides/sbom.md). Check revision and coverage before comparing products.
 
 <a id="fix-findings"></a>
 

@@ -257,12 +257,12 @@ tests require new scan targets. P leaves saved findings unchanged. Use the [HTML
 
 | Change | Files | What |
 | --- | --- | --- |
-| M | `M/meaning.go`, `M/meaning_test.go` | Complete the remaining callers of A and table-test the answered path group (first Confirmed vulnerability group, else first completed) |
-| M | `C/packet_answers.go` (`answeredPathGroup`), `C/shared_code.go`, `C/intake.go` (:398-410), `C/strategy.go` (:85-87, :108, :130), `C/wire_report.go` (:142-144), `C/wire_protection.go` (:45-51), `C/wire_assessment.go` | Call `M` for status decisions. The Agent keeps its own action words (repair, preserve, context, investigate), chosen from the outcome |
-| M | `R/model_answers.go` (:87), `A/saved.go` (record type check) | The scanner's own copies call the same functions |
-| M | `A/analysis.go`, `A/saved_wire.go`, `A/saved.go`, `C/wire_native.go`, `C/wire_assessment.go` | Saved `uses[].assessment.protection_answer`: `protects`, `does_not_protect` or `not_judged`, written by `scanmeaning.ProtectionAnswer`. Optional for readers. When present it must equal the function's result. Views and the Agent call the function and never trust the field alone |
+| M | `M/meaning.go`, `M/meaning_test.go` | The remaining meanings: the raw assessment words (`AssessmentStatuses`, `AssessmentStatus`), the statuses a practice rule may set (`PracticeRuleStatus`), the answered path group (`AnsweredPathGroup`: first completed group that says Confirmed vulnerability, else first completed), which assessment a final status needs (`FinalSupport`) and when a Protected word may stand (`ProtectedClaimHolds`). `TestMeaningOwners` checks the source of `C` and lists each function with its callers |
+| M | `C/packet_answers.go` (`answeredPathGroup`), `C/strategy.go` (the basis `practice_rule`), `C/wire_report.go` (`validAssessmentStatus`), `C/wire_protection.go` (the pairing of `validSavedResult`), `C/wire_assessment.go` (`validFunctionResult` by outcome) | Call `M` for status decisions. The facts each reader proves (practice basis, a ruled-out basis, the proof of a protection, the blocking gaps) stay in the reader. The Agent keeps its own action words, already chosen from the outcome in A |
+| M | `R/model_answers.go` (`answeredPathGroup`), `R/html_types.go` (the outcomes a type pill names beside its worst: `scanmeaning.Also`), `A/saved.go` (raw words and pairing), `A/strategy.go` (the basis `practice_rule`), `A/function_entries.go` (function result by outcome) | The scanner's own copies call the same functions. Error texts stay, chosen by the same order of tests |
+| M | `A/analysis.go`, `A/saved_wire.go`, `A/saved.go`, `R/findings.go`, `C/wire_native.go`, `C/wire_scan.go`, `C/wire_report.go` | Saved `uses[].assessment.protection_answer`: `protects`, `does_not_protect` or `not_judged`, written once by `scanmeaning.ProtectionAnswer` with the outcome of the use's own finding, in `report.Enrich` after the last status change. Optional for readers. When present it must equal the function's result; `null` and `""` are refused. Views and the Agent call the function and never trust the field alone |
 | M, schemas | `docs/scan/schema/zazzles.scan.findings.v4.schema.json` | The key |
-| M, tests | `M/meaning_test.go`, `C/{inputs,shared_code,strategy,intake}_test.go` as needed, `A/saved_schema_test.go`, `agent/cli` parity test | |
+| M, tests | `M/meaning_test.go`, `A/saved_schema_test.go`, `C/protection_answer_test.go`, `scan/cli` fresh-scan test, `agent/cli/packet_no_loss_test.go`, and tests whose hand-built reports or helper names move | |
 | R, fixtures | The free captures of PR P again (each assessment gains the key) | Regenerated |
 | M, docs | `docs/scan/findings-schema.md`, `docs/scan/glossary.md`, `.zazz/architecture/{decisions,saved-results}.md`, `docs/agent/code-scan-evidence.md` | The saved field and single source of meaning |
 
@@ -717,3 +717,8 @@ with the same `/projects/<id>` as `Self`, and the check that a report is not its
 that differs only in letter case and for a `Self` written with backslashes. Today both pass, which is safe only while a
 trusted publisher supplies the link. No saved byte, request, ID, home, fold, status or version changes. No outcome, key
 or criterion changes meaning.
+
+2026-12-20 · Design check of C · Section 3 names the files of C on its real parent: A and A2 already moved the counts and the
+action words, so `C/shared_code.go` and `C/intake.go` have nothing left; `C/wire_scan.go`, `R/findings.go`, `A/strategy.go`,
+`A/function_entries.go` and `R/html_types.go` are added. The pairing of a final status with its assessment moves to
+`internal/scanmeaning`; the facts each reader proves stay independent. No outcome, key or criterion changes meaning.

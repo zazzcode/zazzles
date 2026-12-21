@@ -1657,7 +1657,7 @@
           "type": "string"
         },
         "hold": {
-          "description": "Set only on a plan remaining entry the consolidated graph could not answer; the entry keeps its individual reason and has no next step.",
+          "description": "Set only on a plan remaining entry the consolidated graph could not answer, or one a plan allowance ran out before it was judged; the entry keeps its individual reason and has no next step.",
           "type": "string",
           "enum": [
             "consolidated_graph_unknown",

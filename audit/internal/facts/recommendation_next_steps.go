@@ -43,20 +43,34 @@ func (s *candidateSearch) vendoredAt(location string) bool {
 }
 
 func (s *coordinatedSearch) copySteps(copy RecommendationCopy, local *int) []RecommendationStep {
-	node, clearing, fallback, ok := s.clearingReleases(copy, local)
-	if !ok || len(clearing) == 0 {
+	node, clearing, fallback, lookup := s.clearingReleases(copy, local)
+	if lookup != lookupDone || len(clearing) == 0 {
 		return fallback
 	}
 	return s.clearingSteps(node, copy, clearing, local)
 }
 
+// releaseLookup is how a search for the releases that clear a copy ended.
+type releaseLookup int
+
+const (
+	// lookupDone scanned every release.
+	lookupDone releaseLookup = iota
+	// lookupNoEvidence had no release evidence to scan: the copy is not a public package or no
+	// version policy applies.
+	lookupNoEvidence
+	// lookupSpent ran out of the allowance before the last release.
+	lookupSpent
+)
+
 // clearingReleases lists the eligible stable releases above the copy that clear it of every
 // captured advisory. With none, fallback is the upgrade-blocked or replace step to name, if any;
-// ok is false when the copy has no release evidence or the allowance ran out.
-func (s *coordinatedSearch) clearingReleases(copy RecommendationCopy, local *int) (Node, []string, []RecommendationStep, bool) {
+// the lookup says whether every release was scanned, the copy had no release evidence, or the
+// allowance ran out first.
+func (s *coordinatedSearch) clearingReleases(copy RecommendationCopy, local *int) (Node, []string, []RecommendationStep, releaseLookup) {
 	node, ok := s.graph.nodes[copy.Location]
 	if !ok || !node.Public || s.policy == nil {
-		return node, nil, nil, false
+		return node, nil, nil, lookupNoEvidence
 	}
 	node.Location = copy.Location
 	snapshot := s.snapshot(node)
@@ -67,7 +81,7 @@ func (s *coordinatedSearch) clearingReleases(copy RecommendationCopy, local *int
 	deprecated := false
 	for _, version := range versions {
 		if !spendVisit(local) {
-			return node, nil, nil, false
+			return node, nil, nil, lookupSpent
 		}
 		if !s.newer(copy.Version, version) || !s.policy.Stable(version) {
 			continue
@@ -97,18 +111,18 @@ func (s *coordinatedSearch) clearingReleases(copy RecommendationCopy, local *int
 		if blocked != nil {
 			// A release clears the copy but cannot be installed as the project stands; replacing
 			// the package would be the wrong advice.
-			return node, nil, []RecommendationStep{*blocked}, true
+			return node, nil, []RecommendationStep{*blocked}, lookupDone
 		}
 		if !snapshot.Complete || len(versions) == 0 {
-			return node, nil, nil, true
+			return node, nil, nil, lookupDone
 		}
 		reason := "no_clearing_release"
 		if newest := snapshot.Releases[versions[len(versions)-1]]; deprecated || newest.Deprecated != nil && *newest.Deprecated {
 			reason = "no_clearing_release_deprecated"
 		}
-		return node, nil, []RecommendationStep{{Action: "replace", Package: copy.Name, Location: copy.Location, Reason: reason}}, true
+		return node, nil, []RecommendationStep{{Action: "replace", Package: copy.Name, Location: copy.Location, Reason: reason}}, lookupDone
 	}
-	return node, clearing, nil, true
+	return node, clearing, nil, lookupDone
 }
 
 // clearingSteps names what would install a clearing release: a refresh when the selectors

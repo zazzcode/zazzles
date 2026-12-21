@@ -188,8 +188,8 @@ func coverageOf(t *testing.T, r Result, id, scope string) Coverage {
 // AC21: the intake binds a v1 and a Berry project, alone and with members, from a saved bundle:
 // its inventory names the ecosystem yarn and the members, coverage qualifies with no unsupported
 // reason for the ecosystem, the committed inputs (.yarnrc.yml among them) match the capture,
-// selectors reconcile and the locked versions come from internal/yarnlock. bun.lock and
-// competing lockfiles are still refused.
+// selectors reconcile and the locked versions come from internal/yarnlock. bun.lock, Bun's
+// binary bun.lockb and competing lockfiles are still refused, each named.
 func TestIntakeYarn(t *testing.T) {
 	repo, request := yarnRequest(t, yarnProjects)
 	members := map[string][]string{
@@ -241,6 +241,7 @@ func TestIntakeYarn(t *testing.T) {
 	t.Run("refused", func(t *testing.T) {
 		lock := string(fixtureFile(t, filepath.Join(yarnFixtures, "v1-basic", "yarn.lock")))
 		manifest := string(fixtureFile(t, filepath.Join(yarnFixtures, "v1-basic", "package.json")))
+		binaryBun := "\x00invented-binary-lockfile\xff"
 		for _, tc := range []struct {
 			name  string
 			files map[string]string
@@ -249,6 +250,11 @@ func TestIntakeYarn(t *testing.T) {
 			{"bun", map[string]string{"package.json": manifest, "bun.lock": "{}"}, "bun.lock"},
 			{"yarn and npm", map[string]string{"package.json": manifest, "yarn.lock": lock, "package-lock.json": "{}"}, "yarn.lock"},
 			{"yarn and bun", map[string]string{"package.json": manifest, "yarn.lock": lock, "bun.lock": "{}"}, "bun.lock"},
+			{"binary bun", map[string]string{"package.json": manifest, "bun.lockb": binaryBun}, "found [bun.lockb]"},
+			{"bun after migration", map[string]string{"package.json": manifest, "bun.lock": "{}", "bun.lockb": binaryBun}, "found [bun.lock bun.lockb]"},
+			{"yarn and binary bun", map[string]string{"package.json": manifest, "yarn.lock": lock, "bun.lockb": binaryBun}, "found [yarn.lock bun.lockb]"},
+			{"member keeps binary bun", map[string]string{"package.json": `{"workspaces":["api"]}`, "package-lock.json": "{}",
+				"api/package.json": `{"dependencies":{"abc":"1.0.0"}}`, "api/bun.lockb": binaryBun}, `independent lockfile "bun.lockb"`},
 			{"pin names pnpm", map[string]string{"package.json": strings.Replace(manifest, `"private": true,`, `"private": true, "packageManager": "pnpm@9.0.0",`, 1), "yarn.lock": lock}, "packageManager"},
 			{"unreadable lock", map[string]string{"package.json": manifest, "yarn.lock": "not a lockfile\n"}, "yarn.lock could not be read"},
 		} {

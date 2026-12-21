@@ -75,7 +75,9 @@ times. `plan.reconciled` lists each such change. The steps of what
 remains are searched on the combined graph, so a parent step for a package the plan moves
 starts from the plan's release and offers only higher ones. A parent or manifest step that
 leaves other selectors excluding every clearing release lists them in
-`remaining_selectors`, because it does not clear the copy alone. Where the combined graph
+`remaining_selectors`, because it does not clear the copy alone. This holds when the plan
+picks nothing too: its combined graph is then the locked graph, and each remaining copy keeps
+its own steps with these selectors marked. Where the combined graph
 cannot be built (an unknown route, two picks moving one location differently, an ambiguous
 dependency route or a spent allowance), the copies it reaches keep their own reason, get no
 step and carry `hold`; nothing is derived from missing evidence. Why: a step judged on one

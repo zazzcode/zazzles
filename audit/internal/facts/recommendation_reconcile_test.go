@@ -685,3 +685,76 @@ func TestConsolidatedResidualComposer(t *testing.T) {
 	}
 	checkNoStaleSteps(t, run.plan)
 }
+
+// pinnedByParentFixture is a project whose manifest pins chip, which kilo, with no newer release,
+// pins too. With lima, an unrelated controller whose upgrade clears its own child, lone, the plan
+// picks one recommendation; without it, nothing is picked.
+func pinnedByParentFixture(lima bool) (Graph, model.Project, *candidateEvidence) {
+	node := func(name string) Node { return Node{Location: name, Name: name, Version: "1.0.0", Public: true} }
+	root := func(name, selector string) Edge {
+		return Edge{Manifest: "package.json", To: name, Name: name, Range: selector, Kind: "prod"}
+	}
+	graph := Graph{Nodes: map[string]Node{"chip": node("chip"), "kilo": node("kilo")},
+		Edges: []Edge{root("chip", "1.0.0"), root("kilo", "^1.0.0"), chipEdge("kilo")}}
+	project := flaggedProject("chip", "1.0.0", "<=1.0.0")
+	evidence := &candidateEvidence{packages: map[string]ReleaseSnapshot{
+		"chip": available(map[string]Release{"1.1.0": release(nil)}),
+		"kilo": available(map[string]Release{}),
+	}}
+	if lima {
+		graph.Nodes["lima"], graph.Nodes["lone"] = node("lima"), node("lone")
+		graph.Edges = append(graph.Edges, root("lima", "1.0.0"),
+			Edge{From: "lima", To: "lone", Name: "lone", Range: "1.0.0", Kind: "prod"})
+		project = round3Project(project, flaggedProject("lone", "1.0.0", "<=1.0.0"))
+		evidence.packages["lima"] = available(map[string]Release{"1.1.0": release(map[string]string{"lone": ">=1.1.0"})})
+		evidence.packages["lone"] = available(map[string]Release{"1.1.0": release(nil)})
+	}
+	return graph, project, evidence
+}
+
+// A manifest-edit step for a copy that a parent still pins carries that parent's selector as
+// remaining, whether or not the plan picks a recommendation: with nothing picked the consolidated
+// graph is the locked graph, and the step alone still does not clear the copy.
+func TestConsolidatedResidualMarksStepsWithNothingPicked(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		lima     bool
+		composer bool
+		picked   int
+	}{
+		{name: "npm, one picked", lima: true, picked: 1},
+		{name: "npm, nothing picked"},
+		{name: "composer, nothing picked", composer: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			graph, project, evidence := pinnedByParentFixture(tc.lima)
+			policy, parent := round3Policy(), chipEdge("kilo")
+			if tc.composer {
+				graph, project, evidence = composerNames(graph, project, evidence)
+				policy, parent.Name = composerPolicy(), "acme/chip"
+			}
+			run := runReconcile(t, graph, project, evidence, policy)
+			if len(run.plan.Recommendations) != tc.picked {
+				t.Fatalf("picked = %v", run.plan.Recommendations)
+			}
+			chip, ok := remainingAt(run.plan, "chip")
+			if !ok {
+				t.Fatalf("chip not remaining: %+v", run.plan)
+			}
+			i := slices.IndexFunc(chip.NextSteps, func(s RecommendationStep) bool { return s.Action == "manifest-edit" })
+			if i < 0 {
+				t.Fatalf("no manifest-edit step: %+v", chip.NextSteps)
+			}
+			step := chip.NextSteps[i]
+			if !reflect.DeepEqual(step.RemainingSelectors, []Edge{parent}) {
+				t.Fatalf("manifest-edit remaining selectors = %+v, want the parent's pin %+v", step.RemainingSelectors, parent)
+			}
+			if rank := StepRank(step, true, false); rank != RankNone {
+				t.Fatalf("manifest-edit step ranks %d as a route that clears the copy", rank)
+			}
+			if !reflect.DeepEqual(run.result.Plan, run.plan) {
+				t.Fatalf("evaluateCandidates plan differs from the fixture run:\n%+v\n%+v", run.result.Plan, run.plan)
+			}
+		})
+	}
+}

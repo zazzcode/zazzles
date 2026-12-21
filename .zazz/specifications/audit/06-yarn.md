@@ -638,12 +638,18 @@ manifest can carry a tokened URL that must not reach a saved file.
   release file name gives the version (`.yarn/releases/yarn-4.19.0.cjs`), source
   `yarn-yarnpath-default`, because Yarn runs that file in place of itself; then the
   `packageManager` pin in the project's `package.json` (`yarn@4.19.0`, with or without
-  Corepack's `+<hash>`), source `yarn-packagemanager-default`; then, with no pin, a lockfile at
-  metadata 10 or later, source `yarn-lockfile-default`. A pin to an earlier Yarn wins over the
-  metadata. A pin whose exact version cannot be read (a range, a prerelease, a URL, a release
-  file such as `yarn-berry.cjs`) is skipped. The key itself, zero included, wins over every
-  pin; a longer per-scope gate replaces the default with source `.yarnrc.yml`. Otherwise the
-  project records `none` with the limit
+  Corepack's `+<hash>`), source `yarn-packagemanager-default`; then, with no readable pin, a
+  lockfile at metadata 10 or later, source `yarn-lockfile-default`. Only the project's own
+  `package.json` is read for the pin; a `packageManager` in an ancestor `package.json` is not.
+  A readable pin to an earlier Yarn wins over the metadata and records `none` with the limit
+  `Yarn's default release age is not applied; the project pins a Yarn earlier than 4.15`
+  (review r1). A pin whose exact version cannot be read (a range, a URL, a release file such as
+  `yarn-berry.cjs`, a prerelease of 4.15.0 or earlier) is skipped; a prerelease of a later line
+  (`4.16.0-rc.1`, `5.0.0-rc.1`) applies the default. A Yarn 1 pin is skipped as well, since
+  Yarn 1 cannot have written a Berry lockfile: the metadata rule decides, and the existing
+  format-mismatch limit stays. The key itself, zero included, wins over every pin; a longer
+  per-scope gate replaces the default with source `.yarnrc.yml`. Otherwise (no readable pin and
+  a lockfile below metadata 10) the project records `none` with the limit
   `Yarn's default release age is not applied; the Yarn version is not known from yarn.lock`.
   Audit's floor still applies. A `yarnPath` outside the repository is not read, as a gate
   there is not; `YARN_YARN_PATH` is not read either.
@@ -1111,7 +1117,8 @@ func CopyGraph(lock, declarations []byte) (facts.Graph, error)
 - [ ] Each draft PR has its independent review and the fixes as comments.
 - [ ] The series index row, the implementation plan and `sca-design.md` state what merged.
 - [ ] Each limit this specification names and does not fix (fix commands and the Agent's hold,
-      Bun, peers, local protocols, `npmPreapprovedPackages`, Yarn's default release age, the
+      Bun, peers, local protocols, `npmPreapprovedPackages`, Yarn's default release age (done
+      by #402, 2026-12-21), the
       environment gate) has a Feature issue linked from its PR.
 
 ## 10. Open questions
@@ -1129,7 +1136,8 @@ but a later install may use another Yarn.
 **Owner decision (2026-12-21): apply Yarn's default** when the project pins Yarn 4.15 or later
 (`packageManager` in the root `package.json`, or `yarnPath` in `.yarnrc.yml`) or the lockfile is
 metadata 10 or later; a pin to an earlier Yarn keeps `none`. The recorded source says which
-evidence applied it. It is never laxer than the Yarn that wrote the file, and an older Yarn at
+evidence applied it. It is never laxer than the Yarn that wrote the file, unless a readable pin
+names an earlier Yarn, and an older Yarn at
 install only makes Audit stricter. This specification ships `none` with the limit; issue #402
 builds the change. Built 2026-12-21 on `audit-yarn-default-age` (D-9).
 
@@ -1773,3 +1781,16 @@ Three source codes join the `release_age_policy` enumeration and the saved decla
 the default (`TestYarnRecommendations` berry-basic, `TestYarnReleaseAgeOutside` and the AC26
 `absent` and per-scope cases) use the fixture's metadata 8 lockfile. No golden changed;
 `candidate_evaluation_version` stays 11. The `capital` sample is Yarn v1 and does not change.
+
+2026-12-21 — #402 review r1 (independent, fable; no blocker), fixed on `audit-yarn-default-age`:
+a readable pin to a Yarn before 4.15 now has its own limit,
+`Yarn's default release age is not applied; the project pins a Yarn earlier than 4.15`, and the
+unknown case keeps its text; a Yarn 1 pin with a Berry lockfile is skipped, so the metadata rule
+decides; a prerelease of a line past 4.15 applies the default, one of 4.15.0 or earlier stays
+unknown; D-9 states that only the project's own `package.json` is read for the pin; the findings
+check ties each default source to its 1,440 minutes (`pnpm-11-default` included). New test
+`TestYarnDefaultReleaseAgeCandidates`: with Audit's floor off, a metadata 10 lockfile and a
+`yarn@4.19.0` pin each make the default the effective minimum of the policy and of
+`candidates[].release_age`, a clearing release two hours old is held as `release_too_new`, and
+the raw replay is byte-identical. It reuses the `berry-basic` fixture and the saved registry of
+the Yarn candidate tests, now with publish times.

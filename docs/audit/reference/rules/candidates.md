@@ -235,15 +235,19 @@ this order:
 
 1. `yarn-yarnpath-default`: `yarnPath` in the nearest `.yarnrc.yml` inside the repository names
    a release file of 4.15 or later, such as `.yarn/releases/yarn-4.19.0.cjs`. Yarn runs that file.
-2. `yarn-packagemanager-default`: `packageManager` in the project's `package.json` pins Yarn 4.15
-   or later, such as `yarn@4.19.0`.
-3. `yarn-lockfile-default`: there is no such pin, and `yarn.lock` is at metadata version 10 or
-   later, which only Yarn 4.15 or later writes.
+2. `yarn-packagemanager-default`: `packageManager` in the project's own `package.json` pins Yarn
+   4.15 or later, such as `yarn@4.19.0`. A pin in a parent directory's `package.json` is not read.
+3. `yarn-lockfile-default`: there is no readable pin, and `yarn.lock` is at metadata version 10
+   or later, which only Yarn 4.15 or later writes.
 
-A pin to an earlier Yarn decides on its own, whatever the lockfile's metadata version: the
-project is `declared none`. A pin with no exact version, such as `yarn@4` or a release file named
-`yarn-berry.cjs`, is skipped and the next evidence decides. Without the default, the project is
-`declared none`, unless a per-scope gate sets it, with the limit
+A readable pin to an earlier Yarn decides on its own, whatever the lockfile's metadata version:
+the project is `declared none`, with the limit
+`Yarn's default release age is not applied; the project pins a Yarn earlier than 4.15`. A pin
+with no exact version, such as `yarn@4` or a release file named `yarn-berry.cjs`, is skipped and
+the next evidence decides. So is a prerelease of 4.15.0 or earlier, such as `yarn@4.15.0-rc.1`;
+a prerelease of a later line, such as `yarn@4.16.0-rc.1`, counts as 4.15 or later. A Yarn 1 pin
+is skipped too, because Yarn 1 cannot write a Berry lockfile. With no readable pin and an older
+lockfile, the project is `declared none`, unless a per-scope gate sets it, with the limit
 `Yarn's default release age is not applied; the Yarn version is not known from yarn.lock`.
 Audit's floor still applies. A longer per-scope gate replaces the default.
 

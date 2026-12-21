@@ -189,7 +189,7 @@ func (c *Client) documentPayload(use analysis.CandidateUse) ([]byte, error) {
 // database query and a request control, or a stored document whose written
 // fields the request chooses. Protected needs the data_only answer at
 // documentProtectedFloor or above and no reading limit left to the model. A
-// stored document is Not Applicable only for a data_only answer with no reading
+// stored document is Not applicable only for a data_only answer with no reading
 // limit; any other answer for it is Review, so that an answer that does not fit
 // "only stores a document" cannot hide a finding.
 // injection_protection is set from the outcome for the report, which reads it.

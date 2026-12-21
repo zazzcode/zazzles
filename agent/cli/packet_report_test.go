@@ -20,7 +20,7 @@ const cardRuleFolder = "rule3"
 // The records of the cards capture that a built report copies, by the last
 // digits of their use ID: one for each saved outcome.
 const (
-	likeConfirmed  = "95bc0c" // judged insufficient, Confirmed
+	likeConfirmed  = "95bc0c" // judged insufficient, Confirmed vulnerability
 	likePoor       = "323cee" // judged sufficient, Poor practice by a scanner rule
 	likeReview     = "7266e2" // not judged, Review
 	likeProtected  = "dc2128" // judged sufficient, Protected

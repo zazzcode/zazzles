@@ -23,7 +23,7 @@ var homeTestDigest = strings.Repeat("c", 64)
 // homePageReport is a saved report with every kind of home: 12 routes, a
 // function entry and two browser entries with one label; notify() reached
 // by 11 routes and the function entry at two lines; a query with a
-// Confirmed and a Protected caller; a place every caller of which is
+// Confirmed vulnerability and a Protected caller; a place every caller of which is
 // Protected; places a route and a browser entry, and two browser entries,
 // reach; four application settings; a record at one route; a hostile path.
 func homePageReport() *analysis.AnalysisReport {
@@ -486,7 +486,7 @@ func TestHomeOutputParity(t *testing.T) {
 	}
 }
 
-// TestHomeProtectedCallerPage (03.18): the query with a Confirmed and a
+// TestHomeProtectedCallerPage (03.18): the query with a Confirmed vulnerability and a
 // Protected caller counts once in Vulnerable, its problem line names both
 // outcomes, each caller keeps its own result; the place whose callers are
 // all Protected counts in Protected only, so the filter can hide it.
@@ -585,7 +585,7 @@ const state = (label) => out.push(label + ' ' + JSON.stringify({ g1: byId(body, 
 // whose test jobs set node up. A filter that hides every record of an origin
 // group line or of a problem block hides that line or block too, the line's
 // count says how many of its records are shown, a problem whose every record
-// is Not Applicable is hidden by default, a group whose records stand on two
+// is Not applicable is hidden by default, a group whose records stand on two
 // lines counts once, shown while one line is, and a link to a hidden record
 // turns its filter off and shows it.
 func TestReportScriptFilters(t *testing.T) {

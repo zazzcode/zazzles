@@ -72,10 +72,10 @@ func TestHTMLHidesOnlyNotApplicableResultsByDefault(t *testing.T) {
 		}
 	}
 	if got := strings.Count(html, "<h4>No remediation for this claim</h4>"); got != 2 {
-		t.Errorf("Not Applicable remediation labels = %d, want 2", got)
+		t.Errorf("Not applicable remediation labels = %d, want 2", got)
 	}
 	if got := strings.Count(html, `data-record-status="not_applicable">`); got != 2 {
-		t.Errorf("native Not Applicable records = %d, want 2", got)
+		t.Errorf("native Not applicable records = %d, want 2", got)
 	}
 	if !strings.Contains(sortSource, "!showNotApplicable && item.dataset.recordStatus") {
 		t.Fatal("the scripted default applicability filter was lost")
@@ -248,7 +248,7 @@ func TestHTMLDefaultsToGroupedCountsThenRoutePath(t *testing.T) {
 	}
 }
 
-func TestConfirmedInjectionKeepsValidationAsReviewCategory(t *testing.T) {
+func TestConfirmedVulnerabilityKeepsValidationAsReviewCategory(t *testing.T) {
 	u := analysis.CandidateUse{ID: "u", EntryID: "r", Kind: "sql_query_candidate", Sink: analysis.Evidence{Text: "query text"}, Dependencies: requestDependency(), Gaps: []analysis.Gap{{Kind: "query_text_interpolated"}, {Kind: "input_validation_absent"}}, APIModel: &analysis.APIModel{ID: "sequelize-raw-query-v1"}, Completeness: &analysis.Completeness{ClaimKind: "injection"}, Assessment: analysis.Assessment{Status: "completed", FindingStatus: "confirmed_vulnerability", Answers: map[string]string{"injection_protection": "vulnerable"}}}
 	f := describe(u)
 	if f.Status != "confirmed_vulnerability" || f.RecordType != "finding" {

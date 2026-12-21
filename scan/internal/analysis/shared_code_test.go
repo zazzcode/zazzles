@@ -295,7 +295,7 @@ var sharedCountEdits = []struct {
 	{"one entry to repair left out", func(c map[string]any) { c["entries_to_repair"] = 1.0 }},
 }
 
-// exposedLookup is the cards capture with the Confirmed record at
+// exposedLookup is the cards capture with the Confirmed vulnerability record at
 // lib/store.php line 8 shown as a confirmed data exposure, and that place.
 func exposedLookup(t *testing.T, edit func(counts map[string]any)) []byte {
 	t.Helper()
@@ -640,7 +640,7 @@ func TestCardRoundTrip(t *testing.T) {
 	if len(h.Pages) != 1 || h.Pages[0].Operation.File != "lib/footer.php" {
 		t.Fatalf("included pages: %+v", h.Pages)
 	}
-	// One line holds Confirmed, Poor practice and Review of three callers.
+	// One line holds Confirmed vulnerability, Poor practice and Review of three callers.
 	statuses := map[string]bool{}
 	for _, c := range h.Cards {
 		for _, p := range c.Problems {

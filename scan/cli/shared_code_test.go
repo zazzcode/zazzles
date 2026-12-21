@@ -378,7 +378,7 @@ var sharedCodeCaptures = []struct {
 }
 
 // sharedCardsCapture is the judged report of the cards fixture: one
-// function's two lines with three callers, Confirmed, Poor practice and
+// function's two lines with three callers, Confirmed vulnerability, Poor practice and
 // Review at one line, a line whose records are all Protected, a line outside
 // a function on three entries and an included page.
 const sharedCardsCapture = "testdata/shared-code-capture/rule3/cards/findings.json"

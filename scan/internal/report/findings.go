@@ -414,7 +414,7 @@ func protectionBlocked(u analysis.CandidateUse) bool {
 
 // namedRuleOutcome applies the answer about a call known by its name to a poor practice
 // that a scanner rule gave. The rule took the call for the operation of its contract, so it
-// stands only when the model answered that it is; otherwise the record is Not Applicable or
+// stands only when the model answered that it is; otherwise the record is Not applicable or
 // Review, as the judge decides for its own statuses.
 func namedRuleOutcome(outcome string, f *analysis.Finding) {
 	switch outcome {

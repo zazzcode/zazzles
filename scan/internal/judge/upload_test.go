@@ -31,9 +31,9 @@ func TestUploadPolicy(t *testing.T) {
 		answers    map[string]string
 		status     string
 	}{
-		{"client extension with no control is Confirmed", "raw.php", answers("none", "served_executable", "incomplete"), "confirmed_vulnerability"},
+		{"client extension with no control is a Confirmed vulnerability", "raw.php", answers("none", "served_executable", "incomplete"), "confirmed_vulnerability"},
 		{"the same record answered unknown stays Review", "raw.php", answers("unknown", "unknown", "unknown"), "needs_evidence"},
-		{"a client-declared type alone is Confirmed", "declared.php", answers("client_declared_only", "served_executable", "incomplete"), "confirmed_vulnerability"},
+		{"a client-declared type alone is a Confirmed vulnerability", "declared.php", answers("client_declared_only", "served_executable", "incomplete"), "confirmed_vulnerability"},
 		{"claiming no control beside a recorded check is inconsistent", "declared.php", answers("none", "served_executable", "incomplete"), "needs_evidence"},
 		{"an extension allow-list stays Review", "allowlist.php", answers("extension_allow_list", "served_static", "complete"), "needs_evidence"},
 		{"an allow-list cannot be served_executable", "allowlist.php", answers("extension_allow_list", "served_executable", "complete"), "needs_evidence"},

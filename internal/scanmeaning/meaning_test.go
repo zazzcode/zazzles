@@ -108,7 +108,7 @@ func TestOutcomeCountsSixColumns(t *testing.T) {
 		t.Errorf("keys %q", keys)
 	}
 	if (Outcome{}) != OutcomeConfirmed {
-		t.Error("the zero value is not Confirmed")
+		t.Error("the zero value is not Vulnerable")
 	}
 	for _, o := range []Outcome{{6}, {255}} {
 		if o.Key() != "" || o.Words() != "" || o.Column() != "" || o.Repair() || o.Active() {
@@ -147,10 +147,10 @@ func TestOutcomePriority(t *testing.T) {
 			t.Errorf("%v is the highest: %v", o, got)
 		}
 	}
-	// The one tie: equal priority, and Confirmed stands for the pair.
+	// The one tie: equal priority, and Vulnerable stands for the pair.
 	if OutcomeConfirmed.Priority() != OutcomeExposed.Priority() || Worst(OutcomeExposed, OutcomeConfirmed) != OutcomeConfirmed ||
 		CompareOutcomes(OutcomeConfirmed, OutcomeExposed) >= 0 {
-		t.Error("Confirmed does not stand for the tie with Exposed")
+		t.Error("Vulnerable does not stand for the tie with Exposed")
 	}
 	members := []Outcome{OutcomePoorPractice, OutcomeExposed, OutcomeReview, OutcomeConfirmed, OutcomeExposed, OutcomeProtected}
 	for seed := range uint64(20) {

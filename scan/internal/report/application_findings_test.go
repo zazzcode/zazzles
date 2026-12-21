@@ -47,7 +47,7 @@ func TestAuthorizationFindingsReport(t *testing.T) {
 	}
 }
 
-// Stubbed Confirmed candidates reach the JSON, SARIF and HTML reports with
+// Stubbed Confirmed vulnerability candidates reach the JSON, SARIF and HTML reports with
 // their type, CWE and guidance.
 func TestApplicationFindingsReport(t *testing.T) {
 	for _, tt := range []struct {

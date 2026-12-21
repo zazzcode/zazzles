@@ -55,3 +55,12 @@ Implement the resolver and parsers first. Keep all application paths and agent s
 unchanged. Stop measurement if client totals disagree. Report the failing fixture and correct
 the accounting before scoring. Roll back by discontinuing the optional helper. No configuration
 restoration is needed.
+
+## Implementation and review change log
+
+2026-12-21 · Added the [offline command and examples](../../../tools/context/README.md).
+The optional `doctor --json --root` argument compares an independently supplied physical root
+with the working directory. The default command reports the verified checkout for manual
+comparison. Version 1 emits only normalized counters for Claude Code and Codex. Live scores
+and the Antigravity usage format remain unverified. Keep each client's B comparison pending
+until its own A records reconcile.

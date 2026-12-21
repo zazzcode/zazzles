@@ -2,11 +2,14 @@ package codescan
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -17,38 +20,84 @@ func savedV2Response(t *testing.T, pick func(work []string) []string) map[string
 	return savedV2Of(t, readTestFile(t, cardCaptureRoot, cardRule, "cards", "findings.json"), pick)
 }
 
+// savedV2 holds what the saved-reader tests ask of a capture again and again:
+// its sorted work IDs, and the bytes of each fresh packet v2 response by
+// capture and selection. A response is built once per test run. Every caller
+// gets its own decoded copy, so one test's edits never reach another.
+var savedV2 struct {
+	sync.Mutex
+	work      map[[sha256.Size]byte][]string
+	responses map[string][]byte
+}
+
 // savedV2Of is savedV2Response for the findings of any capture.
 func savedV2Of(t *testing.T, findings []byte, pick func(work []string) []string) map[string]any {
 	t.Helper()
-	c, _ := loadTestCapture(t, findings)
-	var work []string
-	for _, item := range c.items {
-		work = append(work, item.WorkID)
+	sum := sha256.Sum256(findings)
+	savedV2.Lock()
+	work, ok := savedV2.work[sum]
+	savedV2.Unlock()
+	if !ok {
+		c, _ := loadTestCapture(t, findings)
+		for _, item := range c.items {
+			work = append(work, item.WorkID)
+		}
+		slices.Sort(work)
+		savedV2.Lock()
+		if savedV2.work == nil {
+			savedV2.work = map[[sha256.Size]byte][]string{}
+		}
+		savedV2.work[sum] = work
+		savedV2.Unlock()
 	}
-	slices.Sort(work)
+	work = slices.Clone(work)
 	if pick != nil {
 		work = pick(work)
 	}
-	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "findings.json"), findings, 0o600); err != nil {
-		t.Fatal(err)
-	}
-	request := map[string]any{"schema": packetSchemaV2, "capture": map[string]any{"schema": "zazzles.agent.scan-intake/v1", "mode": "inspect", "bundle_dir": dir},
-		"work_ids": work}
-	raw, err := json.Marshal(request)
-	if err != nil {
-		t.Fatal(err)
-	}
-	path := filepath.Join(dir, "request.json")
-	if err := os.WriteFile(path, raw, 0o600); err != nil {
-		t.Fatal(err)
-	}
-	var out bytes.Buffer
-	if code, err := RunPacket(path, &out); code != 0 || err != nil {
-		t.Fatalf("packet v2: exit %d, %v", code, err)
+	return savedV2By(t, findings, "work_ids", work)
+}
+
+// savedV2By is one fresh packet v2 response for a selection by work_ids,
+// entry_ids or card_ids.
+func savedV2By(t *testing.T, findings []byte, key string, ids []string) map[string]any {
+	t.Helper()
+	sum := sha256.Sum256(findings)
+	name := hex.EncodeToString(sum[:]) + "\x00" + key + "\x00" + strings.Join(ids, "\x00")
+	savedV2.Lock()
+	response, ok := savedV2.responses[name]
+	savedV2.Unlock()
+	if !ok {
+		dir := t.TempDir()
+		if err := os.WriteFile(filepath.Join(dir, "findings.json"), findings, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		request := map[string]any{"schema": packetSchemaV2, "capture": map[string]any{"schema": "zazzles.agent.scan-intake/v1", "mode": "inspect", "bundle_dir": dir},
+			key: ids}
+		raw, err := json.Marshal(request)
+		if err != nil {
+			t.Fatal(err)
+		}
+		path := filepath.Join(dir, "request.json")
+		if err := os.WriteFile(path, raw, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		var out bytes.Buffer
+		if code, err := RunPacket(path, &out); code != 0 || err != nil {
+			t.Fatalf("packet v2: exit %d, %v", code, err)
+		}
+		if bytes.Contains(out.Bytes(), []byte(dir)) {
+			t.Fatal("a packet v2 response names its bundle directory, so it cannot be kept for another test")
+		}
+		response = out.Bytes()
+		savedV2.Lock()
+		if savedV2.responses == nil {
+			savedV2.responses = map[string][]byte{}
+		}
+		savedV2.responses[name] = response
+		savedV2.Unlock()
 	}
 	var doc map[string]any
-	if err := json.Unmarshal(out.Bytes(), &doc); err != nil {
+	if err := json.Unmarshal(response, &doc); err != nil {
 		t.Fatal(err)
 	}
 	return doc
@@ -83,6 +132,7 @@ func repairRows(doc map[string]any) []map[string]any {
 // and a member or item without its row are refused by both readers; a
 // partial response may skip ranks.
 func TestSavedImpactBounds(t *testing.T) {
+	t.Parallel()
 	fresh := savedV2Response(t, nil)
 	rows, err := ReadSavedRepairOrder(saveDoc(t, fresh))
 	if err != nil || len(rows) != len(repairRows(fresh)) {
@@ -248,6 +298,7 @@ func rowOfKind(t *testing.T, doc map[string]any, kind string) map[string]any {
 // entry counts are possible; only a setting has an unrecorded reach. Each
 // refusal has its own words, and both readers give it.
 func TestSavedRepairRows(t *testing.T) {
+	t.Parallel()
 	cards := readTestFile(t, cardCaptureRoot, cardRule, "cards", "findings.json")
 	settings := readTestFile(t, settingCaptureRoot, repairCapture)
 	captures := [][]byte{cards, settings, readTestFile(t, exposureCaptureRoot, "findings.json"), readTestFile(t, settingCaptureRoot, "capture-php.json"),
@@ -255,10 +306,30 @@ func TestSavedRepairRows(t *testing.T) {
 	for _, name := range []string{"js", "js-kind", "js-route", "next", "php", "py"} {
 		captures = append(captures, readTestFile(t, cardCaptureRoot, cardRule, name, "findings.json"))
 	}
+	// A fresh response passes for each selector (review pass 2): every work
+	// ID, every card, one card alone, every entry and one entry alone.
+	// TestPacketV2SelectPages of agent/cli reads each page of a large card.
 	for _, findings := range captures {
 		doc := savedV2Of(t, findings, nil)
-		if rows, err := ReadSavedRepairOrder(saveDoc(t, doc)); err != nil || len(rows) != len(repairRows(doc)) {
-			t.Fatalf("a fresh response gives %d rows, %v", len(rows), err)
+		docs, selections := []map[string]any{doc}, 0
+		for key, from := range map[string][2]string{"card_ids": {"cards", "id"}, "entry_ids": {"entries", "id"}} {
+			var ids []string
+			for _, v := range doc[from[0]].([]any) {
+				ids = append(ids, v.(map[string]any)[from[1]].(string))
+			}
+			slices.Sort(ids)
+			if len(ids) > 0 {
+				docs = append(docs, savedV2By(t, findings, key, ids), savedV2By(t, findings, key, ids[:1]))
+			}
+			selections += len(ids)
+		}
+		if selections == 0 {
+			t.Fatal("a capture has no card and no entry to select by")
+		}
+		for _, doc := range docs {
+			if rows, err := ReadSavedRepairOrder(saveDoc(t, doc)); err != nil || len(rows) != len(repairRows(doc)) {
+				t.Fatalf("a fresh response gives %d rows, %v", len(rows), err)
+			}
 		}
 	}
 	fresh := repairRows(savedV2Of(t, cards, nil))

@@ -103,6 +103,8 @@ one line of why. M means modify and N means new.
   reference**: naming it after its factory would attribute its work to a wrapper. The caller
   audit reports, for each application, how many uses end at a returned function, at an
   argument and at another unnamed place, for the owner at the checkpoint after 05.
+  **Changed by the owner on 2026-12-21:** a returned callable gets a reference of its own,
+  never its factory's. [06](06-middleware.md#4-decisions) builds it.
 - **One rule for every use, settings included.** No branch on the kind of use. Step 03
   places settings before it looks at functions.
 - Resolve only source-backed sinks. For generated, inline or translated coordinates require

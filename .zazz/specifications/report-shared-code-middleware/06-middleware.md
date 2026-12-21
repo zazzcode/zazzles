@@ -287,6 +287,17 @@ inspection of what a function checks. No unrelated cleanup or refresh of publish
   attribute is no miss: the mark is a line of the first case. A function entry
   already covers such a function when it holds a dangerous call, and [08](08-registration-question.md)
   asks about it. Anything beyond that is a Feature issue with a measured example.
+- **A function returned without a name gets its own reference** (owner, 2026-12-21; this changes
+  the [02 rule](02-functions.md)). In `function isAuthorized() { return (req, res, next) => { … } }`
+  the returned callable gets a reference of its own: its own span, labelled as the function
+  returned by `isAuthorized`. Its work is still never credited to the factory. A called factory
+  handed over, `app.use(isAuthorized())`, is then tied through that reference, so the problems
+  inside the middleware that runs belong to its registration and to one card. This is the most
+  common way to write middleware in Node. It is the first commit of 06, before the
+  registrations, with its own free comparison: only the new references and the cards and
+  counts they move may differ, each listed with its reason. Statuses, request bytes and
+  Finding and Use IDs stay equal. A returned callable inside another returned callable takes
+  the nearest one. An argument, an IIFE and top-level code stay without a reference.
 - **Selection.** `SelectEntries` keeps only present entry IDs on objects and rows, and counts
   on each object the entries it removed, `entries_outside_selection`. A row that loses every
   tie stays, as untied in this selection, when it would have been saved untied. Otherwise it
@@ -327,6 +338,7 @@ the affected section and change log before a material change. A cost signal alon
 | 06.7 | The free measurement of section 7 passed before the saved shape was built, and its table is in the pull request. The held-out result passed under the rule of the [held-out check](00-performance.md#held-out-check), or the pull request says “held out: failed” or “not held out”. Neither of the two is a pass: acceptance then needs the owner's recorded word, and no guide calls the design general. | Measurement record and [held-out check](00-performance.md#held-out-check) |
 | 06.8 | The collector in `scan/internal/parse/registrations.go` and the three language files `scan/internal/{langjs,langpy,langphp}/registrations.go` name no framework, queue or library. `registrations_readers.go` is the one bridge to the existing readers. It adds no reading rule, is outside the test and is checked by review. | `TestRegistrationCollectorNamesNothing` and review |
 | 06.9 | A rule 4 report gives the same HTML, text, SARIF, v1 packet and v2 packet as the rule 3 report of the same scan, apart from the printed rule number and independently verified digest-bound IDs, pins and cursors per [350 section 7](350-result-columns.md#comparison-with-the-parent). The readers of 03 to 05 accept rule 4 as known and withhold no card membership. A version check that must change is changed in `A/shared_code_check.go` or `C/shared_code.go`, already listed in section 3. A check found elsewhere is added to section 3 before it changes. | `TestRegistrationsOutputsUnchanged` |
+| 06.R | Each use inside a function returned without a name has a reference to that function, never to its factory. A called factory handed to an object is tied through it. The free comparison of the first commit lists every changed reference, card and count, and shows equal statuses, request bytes and Finding and Use IDs. | `TestReturnedFunctionReference`, the comparison table in the pull request |
 | 06.D | A reader of the JSON reference can find the registrations of one function and tell a tie from a call. | [User guide walkthrough](README.md#user-guide-walkthrough) 06 |
 | 06.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 06.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |

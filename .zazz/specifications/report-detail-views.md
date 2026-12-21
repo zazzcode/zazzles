@@ -15,13 +15,13 @@ version: 1
 logging:
   redaction_marker: "[REDACTED]"
 reports:
-  default_view: cards
+  default_view: rows
 ```
 
 | Value | Label | What opens inside an entry |
 | --- | --- | --- |
-| `cards` (default) | Report cards | All results open. Read the assessment and checks first, then the observed operation. Collapse individual cards to focus. |
-| `rows` | Expandable rows | Compact summaries. Open any number independently to compare operations. Show the operation before the assessment. |
+| `rows` (default) | Expandable rows | Compact summaries. Open any number independently to compare operations. Show the operation before the assessment. |
+| `cards` | Report cards | All results open. Read the assessment and checks first, then the observed operation. Collapse individual cards to focus. |
 | `split` | Split view | Keep a selectable list beside one detail pane. Start at the linked result or the first visible one. Show position, Previous and Next. |
 
 Start with the [four-section comparison](report-shared-code-middleware/mockups/section-layouts.html)
@@ -33,8 +33,8 @@ also starts in rows for review. These fixture choices do not change the project 
 
 ## Switching views
 
-Place one **View** control near the report title above the summary. Offer **Report cards**,
-**Expandable rows** and **Split view** in both products. The same selection applies to all
+Place one **View** control near the report title above the summary. Offer **Expandable rows**,
+**Report cards** and **Split view** in both products. The same selection applies to all
 four Scan sections or all five Audit result lists. Keep the summary, evidence, runtime panels
 and section navigation in place. Static Audit comparison and lookup pages remain script-free.
 
@@ -82,7 +82,7 @@ agent/install/install.sh install --target ./my-application --report-default-view
 3. Preserve existing project settings byte for byte on install, refresh, verify, rollback and removal.
    Accept a matching flag on refresh. If the flag conflicts with the effective value, stop before
    mutation and tell the owner to edit `reports.default_view` in the target. A missing key means
-   `cards` even on refresh. Owners can change that one field and regenerate HTML at any time.
+   `rows` even on refresh. Owners can change that one field and regenerate HTML at any time.
 4. Upgrade the strict [logging policy reader](../../agent/internal/codescan/logging_policy.go)
    before emitting a new key. Older readers reject unknown fields. Document that an owner reverting
    to such a reader must first remove the optional mapping or use a compatible binary. The installer
@@ -98,8 +98,8 @@ consumer. The HTML default must never supply a missing logging policy to Remedia
 | Input at HTML generation | Result |
 | --- | --- |
 | An application root is known | Read only `.zazzles/settings.yaml` below that root once. Embed the resolved starting view in the HTML. |
-| No project root for detached HTML export | Use `cards`. Allow an explicit `--report-project DIR` for detached HTML only, including a saved Scan report with a run manifest. Reject an invalid explicit root. |
-| Target has no `.zazzles` directory, no settings file, no `reports` or no `default_view` | Use `cards` without warning, network access or writes. An empty `reports: {}` also qualifies. |
+| No project root for detached HTML export | Use `rows`. Allow an explicit `--report-project DIR` for detached HTML only, including a saved Scan report with a run manifest. Reject an invalid explicit root. |
+| Target has no `.zazzles` directory, no settings file, no `reports` or no `default_view` | Use `rows` without warning, network access or writes. An empty `reports: {}` also qualifies. |
 | A valid explicit value exists | Open in that view with all three options available. Read the setting again on the next generation. |
 | File exists but is unreadable, unsafe, malformed or wrong version, or key is duplicated, null, empty, unknown or the wrong type | Fail before publishing HTML. Identify the settings path and relevant field, list valid choices for a bad view and omit raw contents. Preserve prior outputs. |
 
@@ -187,7 +187,7 @@ Write failing tests first. Use saved, sanitized fixtures and record the commands
 | ID | Evidence required | Planned verification |
 | --- | --- | --- |
 | V1 | Table-test each valid value, missing cases, malformed input, version, duplicate fields and unsafe paths. Run logging checks with a legacy file and all three layouts. An invalid marker still fails. | `TestProjectDefaultView` and `TestLoggingPolicyWithReports` |
-| V2 | Run one Scan binary from an unrelated working directory against two targets choosing different views. Place a conflicting file beside the binary. Verify each target wins, an unconfigured target uses cards and the binary needs no source checkout or framework install. | `TestScanProjectViewIsolation` |
+| V2 | Run one Scan binary from an unrelated working directory against two targets choosing different views. Place a conflicting file beside the binary. Verify each target wins, an unconfigured target uses rows and the binary needs no source checkout or framework install. | `TestScanProjectViewIsolation` |
 | V3 | Compare fresh, saved and manifest-based HTML for every choice. Check detached defaults, explicit project, rejection before output and regeneration after editing the key. Verify identical underlying counts, IDs, rankings, packet and non-HTML exports. Check the initial view, one selector, one set of records and HTML byte counts for each export. | `TestReportViewExportParity` |
 | V4 | Exercise [all 12 section and layout combinations](report-shared-code-middleware/350-repair-impact.md#compare-all-four-sections), including single-result and multi-result views. Repeat the [middleware walkthrough](report-shared-code-middleware/350-repair-impact.md#middleware-filter-walkthrough) in each layout. Verify six results, eight evidence records and three gaps on the reference route, browser parity, multiline detail, context presence and absence, keyboard, narrow screen, zoom, print and offline reading. Test repeated titles, deep links and an empty filter. Run the [switching checks](#switching-checks). | `TestScanDetailViews` and the [350.24 browser walkthrough](report-shared-code-middleware/350-result-columns.md#6-acceptance-criteria) for each view |
 | V5 | Exercise fresh install, detected target, default, explicit selection, dry run, refresh, conflict, invalid and repeated flags, verify, rollback and removal. Compare existing file bytes including comments. Verify the installed logging check and a standalone report agree on the same file. | `TestReportViewInstallLifecycle` |

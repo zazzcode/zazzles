@@ -32,7 +32,7 @@ use the selection recorded in `raw/run.json`.
 
 ## Tools and advisory data
 
-Audit supports npm, pnpm, Python, and Composer-based PHP projects. Yarn and Bun are planned.
+Audit supports npm, pnpm, Yarn, Python, and Composer-based PHP projects. Bun is planned.
 
 See [detection tools by input](reference/rules/discovery.md#where-findings-come-from) for the tool,
 advisory source and role of OSV in each ecosystem.
@@ -62,6 +62,19 @@ input leaves coverage incomplete. A project with only Python metadata appears as
 `no_lockfile`. Audit keeps findings from completed inputs when another input fails.
 [Python setup](install-tools.md#python) · [Python rules](reference/rules/ecosystems.md#python)
 
+## Yarn audits
+
+Audit discovers each directory with `yarn.lock` as a Yarn project, Yarn 1 or Yarn 2 and later.
+It never runs Yarn. It reads the lockfile and every member's `package.json` itself, and passes a
+private copy of the lockfile to OSV-Scanner with resolution off and `--all-packages`, one pass
+whatever the scope. Scope comes from the members' declarations and the lockfile graph. Audit
+checks that OSV-Scanner examined every registry package the lockfile holds; a skipped one fails
+the project. The run saves the lockfile, the output and the declarations it needs, with ranges
+that could hold a URL or path saved as digests, so a replay reads no checkout file. Drift between
+the manifests and the lockfile is reported. Affected copies, candidate recommendations, runtime
+lifecycle and database drivers are not computed for Yarn yet, and the report says so.
+[Yarn setup](install-tools.md#yarn) · [Yarn rules](reference/rules/ecosystems.md#yarn)
+
 ## PHP audits
 
 Audit discovers each directory with `composer.json` or `composer.lock` and skips `vendor/`
@@ -87,7 +100,8 @@ Packagist range with an explicit fixed event can supply a fix for the affected r
 ## What leaves the machine
 
 During a live audit, npm and pnpm can send dependency information to their configured registry.
-pip-audit queries PyPI and OSV-Scanner queries OSV using package names and versions. Advisory enrichment sends validated identifiers to public advisory sources.
+pip-audit queries PyPI and OSV-Scanner queries OSV using package names and versions, for Python
+lockfiles and Yarn projects. Advisory enrichment sends validated identifiers to public advisory sources.
 Composer sends package names to public Packagist’s advisory endpoint and matches returned ranges
 against locked versions locally. When package freshness is enabled, Audit looks up eligible public package names at the npm registry.
 A manually approved Node lockfile operation can also resolve dependencies using the configured

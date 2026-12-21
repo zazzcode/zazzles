@@ -33,7 +33,8 @@ supersedes the branch examples in the subsequent drafts.
 | 03 | [Python](03-python.md) | `pip-audit` on pinned requirements files, and OSV-Scanner on Poetry, uv, Pipenv, PDM and `pylock.toml` lockfiles, with no resolving or building; development scope from file names and includes, or from `Pipfile.lock` | 01 | Merged into `stage` ([PR #62](https://github.com/zazzcode/zazzles/pull/62)) |
 | 04 | [PHP](04-php.md) | `composer audit` on `composer.lock` with plugins off; development split from the lockfile; abandoned packages | 01, 02, 03 | Merged into `stage` ([PR #63](https://github.com/zazzcode/zazzles/pull/63)) |
 | 05 | Documentation and sample report | The rest of `docs/audit/`, including a CI guide with a tested GitHub Actions workflow, and a published sample report of `vuln-nextjs` | 02, 03, 04 | Not written |
-| 06 | Yarn and Bun | `yarn.lock` and `bun.lock` audited through OSV-Scanner, reusing 03's reader; scope, paths and the lockfile prompt for both; their sections in `rules.md` and `install-tools.md` | 01, 03 | Not written. Its first decision: how to read the lockfiles for scope and paths, chosen by measurement (below) |
+| 06 | [Yarn](06-yarn.md) | `yarn.lock` in the v1 (classic) and the Berry format, read by our own reader and audited through OSV-Scanner; scope, paths and copies from the lockfile and the member manifests; `resolutions` as overrides; candidate recommendations without fix commands; the Agent's intake, which binds a Yarn project and holds its recommendations; its sections in `rules.md` and `install-tools.md` | 01, 03, 08–10, 12, 14, 16 | Specified 2026-12-20. Five stacked branches from `audit-yarn`, each under `warn_files_per_pr`. Slice 1 (readers and helpers, no user-visible change) implemented on `audit-yarn`, not merged |
+| — | Bun | `bun.lock` audited through OSV-Scanner, after the model of 06 | 06 | Not written. Its first decision: how to read `bun.lock` for scope and paths |
 | 07 | [Service, driver and image declarations](07a-service-driver-and-image-declarations.md) and [image OS findings](07b-image-os-findings.md) | Database driver and image evidence for Node.js JavaScript and TypeScript, Python, PHP and Symfony. OS lifecycle and distribution package advisories. | After 08. The OS contract consumes the declaration inventory. | Merged into `stage` (07A [PR #71](https://github.com/zazzcode/zazzles/pull/71), 07B [PR #73](https://github.com/zazzcode/zazzles/pull/73)) |
 | 08 | [Remediation facts plan](08-remediation-facts.md) ([superseded branch draft](08-remediation-facts-draft.md)) | [Run provenance and totals](08a-run-record-and-totals.md), [installed copy evidence](08b-installed-copies.md), and [opt-in candidate evidence](08c-candidate-evidence.md) | 01–04 | Merged into `stage` ([PR #70](https://github.com/zazzcode/zazzles/pull/70)) |
 | 09 | [Candidate recommendations](09-candidate-recommendations.md) | Localized dependency-edge evidence and shared-parent recommendations for npm, pnpm, Python/PyPI and Composer/PHP, including Symfony. | 01–04, 08 | Merged into `stage` ([PR #78](https://github.com/zazzcode/zazzles/pull/78)) |
@@ -69,7 +70,8 @@ PyPI, Packagist's sources and many other ecosystems. `audit` uses it in two ways
 | Python requirements files | 03 | `pip-audit` | PyPI's advisory data (the PyPA advisory database, published through OSV) | Not used | Enrichment; severity, which `pip-audit` does not give |
 | Python lockfiles (`uv.lock`, `poetry.lock`, `Pipfile.lock`, `pdm.lock`, `pylock.toml`) | 03 | OSV-Scanner | OSV | Detection, and fix minimums from the OSV records it returns | Enrichment |
 | PHP | 04 | `composer audit` | Packagist's advisories (GitHub Advisory Database and FriendsOfPHP) | Not used | Enrichment; fix target, which Composer never gives |
-| Yarn and Bun | 06 | OSV-Scanner | OSV | Detection | Enrichment |
+| Yarn (`yarn.lock`, v1 and Berry) | 06 | OSV-Scanner | OSV | Detection, cross-checked against Audit's own reading of the lockfile | Enrichment |
+| Bun | not written | OSV-Scanner (planned) | OSV | Detection | Enrichment |
 
 **Why native tools come first where they exist.** `npm audit` works out fixes across the whole
 dependency tree, npm, pnpm and Composer give an exact production and development split, and
@@ -153,10 +155,11 @@ Shared rules for every specification in the series:
 - Lockfile reading stays on the standard library (owner decision, 2026-11-28). Formats it cannot
   read, the TOML lockfiles in 03, report every package as production with a stated limit. If the
   Python development split turns out to matter, the change is one well-known TOML parser, pinned, as
-  the only exception. Specification 06 decides again for Yarn and Bun by measurement: in a test
-  `go.mod` in the scratchpad, compare the module count and build size of OSV-SCALIBR, OSV-Scanner's
-  lockfile library, with one or two small parsers, and choose OSV-SCALIBR only if it is clearly the
-  safer way to read all those formats.
+  the only exception. [Specification 06](06-yarn.md#d-4--our-own-reader-standard-library-for-v1-yamlv3-for-berry-owner)
+  decided for Yarn (owner, 2026-12-20): our own reader, the standard library for the v1 format and
+  `yaml.v3`, which `audit` already uses, for Berry. OSV-SCALIBR, OSV-Scanner's lockfile library,
+  was considered and not chosen, because it gives no dependency edges. The Bun specification
+  decides again for `bun.lock`.
 - [The Dependency Audit design](../../architecture/sca-design.md) and the user page
   `docs/audit/how-it-works.md` change together with any specification that changes the design.
 - Every rule that decides what `audit` reports is explained to users in `docs/audit/rules.md`,

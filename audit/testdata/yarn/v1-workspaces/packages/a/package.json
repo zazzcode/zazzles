@@ -1,0 +1,8 @@
+{
+  "name": "@ws/a",
+  "version": "1.0.0",
+  "dependencies": {
+    "@ws/b": "1.0.0",
+    "minimist": "1.2.5"
+  }
+}

@@ -11,6 +11,7 @@ below use the same `TARGET` and a fresh output folder for each variation.
 |---|---|---|---|
 | npm | `package.json` and `package-lock.json` | npm | [Package manager pin](../install-tools.md#package-manager-pins) and workspaces |
 | pnpm | `package.json` and `pnpm-lock.yaml` | pnpm | Package manager pin and workspace membership |
+| Yarn | `package.json` and `yarn.lock` (Yarn 1, or Yarn 2 and later) | OSV-Scanner | Every registry package examined, scope from the manifests, and the stated limits |
 | Python with locks | `uv.lock`, `poetry.lock`, `Pipfile.lock`, `pdm.lock` or `pylock.toml` | OSV-Scanner | Each supported lock runs separately. TOML locks count packages as production. |
 | Python without a supported lock | Pinned requirements | pip-audit | Only listed pins active in the captured marker environment |
 | Composer-based PHP | `composer.json` and `composer.lock` | Composer | Public Packagist coverage, both passes where required and abandonment evidence |
@@ -20,7 +21,9 @@ fail discovery. If the lockfile is missing, [create and review one](../install-t
 before a noninteractive run. For Python, a supported lockfile takes precedence over
 requirements in the same directory.
 
-Yarn and Bun support is planned. Audit can discover unsupported or excluded projects.
+A Yarn project needs only [OSV-Scanner](../install-tools.md#osv-scanner) and a committed
+`yarn.lock`; Audit does not run Yarn. Bun support is planned. Audit can discover unsupported or
+excluded projects.
 [Recommendation inputs](../reference/rules/candidates.md#candidate-recommendations) have additional format and evidence requirements.
 
 ## Select projects and scope

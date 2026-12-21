@@ -199,7 +199,8 @@ func patchSources(occurrences []occurrence) ([]template.HTML, fixedVersions) {
 	}
 	// The audit tool's statement, where the advisory database states none, is one line per
 	// package. When a package's locked versions carry different statements for the advisory, as
-	// one npm or pnpm lock's versions can, each statement gets its line naming the versions it is for.
+	// one npm, pnpm or Yarn lock's versions can (OSV-Scanner's patched range is per locked version),
+	// each statement gets its line naming the versions it is for.
 	statements := map[string][]*toolStatement{}
 	var toolPackages []string
 	for _, o := range occurrences {

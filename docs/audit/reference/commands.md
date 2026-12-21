@@ -22,7 +22,7 @@ the original evidence must stay unchanged.
 ## Select inputs and outputs
 
 - `run` — [`--ecosystems`, `--scope` and repeatable `--member`](../guides/running.md), [`--timeout`](rules/execution.md#timeouts-and-cancellation), [`--no-input` and `--fail-on`](../guides/ci.md). Use [`--comparison-context`](compare.md#capture-context) on **both** runs when verifying changes.
-- External `ingest` — [Tool files and `--tool-version`](../guides/saved-audits.md#import-tool-output). For a saved bundle use `--raw` instead. See [`--reevaluate`](../guides/saved-audits.md#evaluator-migration) for evaluator changes.
+- External `ingest` — [Tool files and `--tool-version`](../guides/saved-audits.md#import-tool-output). For a Yarn project, `--osv-yarn [dir=]file` supplies saved output of `osv-scanner scan source --lockfile yarn.lock --format json --no-resolve --all-packages`; the lockfile and manifests are read from `--target`. For a saved bundle use `--raw` instead. See [`--reevaluate`](../guides/saved-audits.md#evaluator-migration) for evaluator changes.
 - `run` and `ingest` — [`--out` and `--replace`](rules/evidence.md#run-folders). With `run`, `ingest` and `enrich`, [`--pretty`](../findings-schema.md#schemas-and-encoding) indents findings and remediation JSON. Replay preserves the recorded encoding.
 - `report` — [`--source-url`](../guides/saved-audits.md#replay-or-render-without-a-network) credits an upstream project. Use `--report-project DIR` to read that project’s opening layout for a saved HTML report.
 

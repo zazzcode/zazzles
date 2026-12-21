@@ -57,11 +57,12 @@
             "type": "string"
           },
           "ecosystem": {
-            "description": "The project's ecosystem: npm, pnpm, python or php.",
+            "description": "The project's ecosystem: npm, pnpm, yarn, python or php.",
             "type": "string",
             "enum": [
               "npm",
               "pnpm",
+              "yarn",
               "python",
               "php"
             ]

@@ -2,7 +2,7 @@
 
 [Dependency Audit](README.md)
 
-[Node.js](#nodejs-npm-and-pnpm) · [Python](#python) · [PHP](#php-and-composer) · [CI setup](guides/ci.md#github-actions)
+[Node.js](#nodejs-npm-and-pnpm) · [Yarn](#yarn) · [Python](#python) · [OSV-Scanner](#osv-scanner) · [PHP](#php-and-composer) · [CI setup](guides/ci.md#github-actions)
 
 ## Every user
 
@@ -64,6 +64,8 @@ Run the matching command in a trusted checkout without a lockfile.
 |---|---|
 | npm | `npm install --package-lock-only --ignore-scripts` |
 | pnpm | `pnpm install --lockfile-only --ignore-scripts --ignore-pnpmfile` |
+| Yarn 2 or later | `yarn install --mode=update-lockfile` |
+| Yarn 1 | `yarn install --ignore-scripts` |
 
 These commands resolve versions available today and may contact configured registries and use
 local caches. pnpm may update `package.json`. Review the generated lockfile and any manifest
@@ -71,6 +73,16 @@ changes before committing. For configurations whose write footprint can be verif
 offers the exact command and project at an interactive terminal. Answer `y` or `yes` to
 approve that project. For other configurations, generate the lockfile manually. CI and
 `--no-input` skip the prompt.
+
+### Yarn
+
+Audit reads a Yarn project's `yarn.lock`, Yarn 1 or Yarn 2 and later, without running Yarn, so
+Yarn need not be installed. [OSV-Scanner](#osv-scanner) is the only tool a Yarn project needs.
+A Yarn project without `yarn.lock` is reported as `no_lockfile`, and Audit does not offer to
+create one: run the [Yarn command](#create-a-lockfile) in a trusted checkout, review the
+lockfile and commit it. `yarn install --mode=update-lockfile` writes only the lockfile and runs
+no install scripts. Yarn 1 has no lockfile-only mode, so `--ignore-scripts` keeps its install
+from running package scripts; it also writes `node_modules`.
 
 ### Run and open a local report
 
@@ -118,22 +130,6 @@ On macOS use `brew install pip-audit` or `pipx install pip-audit==2.10.1`. On Li
 `pipx install pip-audit==2.10.1`. On GitHub Actions, set up Python first, then run
 `python -m pip install 'pip-audit==2.10.1' filelock`. The tested version is **2.10.1** with
 Python 3.12 on Apple Silicon. `filelock` supplies the tool's HTTP cache dependency.
-
-<a id="osv-scanner"></a>
-
-#### Install OSV-Scanner
-
-OSV-Scanner reads Python lockfiles and queries the OSV advisory database. Audit uses one
-lockfile per invocation with resolution off. The tested version is **2.7.1**.
-
-- **macOS**. Run `brew install osv-scanner`.
-- **Linux**. Download the binary for your architecture from the release. Compare its output from
-  `sha256sum` with the SHA-256 digest published for that exact release asset.
-  [OSV-Scanner v2.7.1 release ↗](https://github.com/google/osv-scanner/releases/tag/v2.7.1)
-- **Go and GitHub Actions**. After setting up Go, run
-  `go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.7.1`.
-  Put the installed executable directory on a trusted absolute `PATH` and check
-  `osv-scanner --version`.
 
 #### Get an auditable input
 
@@ -190,6 +186,40 @@ identities to OSV. Audit records adjacent `osv-scanner.toml` because that file c
 
 See [Python coverage](how-it-works.md#python-audits) and [how to identify direct upgrades](guides/recommendations.md#vulnerability-coverage-and-upgrade-guidance).
 [Package freshness](guides/maintenance.md#check-package-freshness) applies to npm and pnpm.
+
+<a id="install-osv-scanner"></a>
+
+### OSV-Scanner
+
+OSV-Scanner reads a lockfile and queries the OSV advisory database. Audit runs it for Python
+lockfiles and for Yarn's `yarn.lock`, one lockfile per invocation with resolution off. Install it
+if your projects use one of the [lockfiles that need it](#which-tool-you-need) or Yarn; it is the
+only tool for a Yarn project. The tested version is **2.7.1**. For a Yarn project Audit also
+passes `--all-packages`, so the output lists every package OSV-Scanner examined and Audit can
+check that none was skipped. A version whose help does not show that flag leaves the Yarn project
+`failed` with `osv-scanner audit flag support is unverified for a Yarn project, which needs
+--all-packages`; Python projects do not need it.
+
+- **macOS**. Run `brew install osv-scanner`, then check `osv-scanner --version`. Homebrew can
+  install a newer release than the tested one. `audit tools` marks it `untested`.
+- **macOS 27**. The Homebrew build can stop at startup with `SIGSEGV` in `go-m1cpu`. Build the
+  tested release without C code instead, and put `$(go env GOPATH)/bin` before Homebrew on
+  `PATH`:
+
+  ```bash
+  CGO_ENABLED=0 go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.7.1
+  ```
+
+- **Linux**. Download the binary for your architecture from the release. Compare its output from
+  `sha256sum` with the SHA-256 digest published for that exact release asset.
+  [OSV-Scanner v2.7.1 release ↗](https://github.com/google/osv-scanner/releases/tag/v2.7.1)
+- **Go and GitHub Actions**. After setting up Go, run
+  `go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.7.1`.
+  Put the installed executable directory on a trusted absolute `PATH` and check
+  `osv-scanner --version`.
+
+Run `./bin/audit tools`. A working install shows `osv-scanner found … 2.7.1 tested`. A second
+row, `osv-scanner (yarn)`, is the check for Yarn projects, which also needs `--all-packages`.
 
 ### PHP and Composer
 

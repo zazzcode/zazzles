@@ -635,7 +635,7 @@ func TestRuntimeReportDisclosureAndCaps(t *testing.T) {
 	})
 	t.Run("30-row rule", func(t *testing.T) {
 		section := reportSection(t, doc.String(), "runtime")
-		shown, rest, ok := strings.Cut(section, "<details><summary>1 more runtime rows</summary>")
+		shown, rest, ok := strings.Cut(section, "<details><summary>1 more runtime row</summary>")
 		if !ok || strings.Count(shown, "data-runtime-row") != 30 || strings.Count(rest, "data-runtime-row") != 1 {
 			t.Errorf("rows are not capped at 30: %d shown", strings.Count(shown, "data-runtime-row"))
 		}

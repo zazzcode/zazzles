@@ -16,6 +16,11 @@ A record has a 4,096-byte budget for fields other than the workspace member list
 whole line to 64 KiB. The file uses this order: per project in directory order, the table rows by `order`, then `package`
 records by ID, then `residual-group` records by ID.
 
+Records describe installed copies, which only npm and pnpm graphs give. A Composer or Python
+project has no copy rows: the digest marks its copies not computed, and its plan is in
+`remediation.json`, as `candidates[].plan` when recommendations were computed and as
+`candidates[].groups` for flat Python requirements.
+
 | Kind | ID | Kind-specific object |
 | --- | --- | --- |
 | `dependency` | `dep:<manifest path>:<name>` | the fields sit at the top level: `name`, `declared`, `declared_in`, `installed`, `installed_deprecated`, `own_copy_affected`, `opaque`, `usage`, `target`, `code_change`, `alternatives`, `residual`, `joint_clears`, `fallback` |

@@ -117,9 +117,10 @@ stays on its recorded environment. See the
 
 A step names the highest compatible clearing release. A `refresh` keeps its target within what
 the current selectors admit. An `upgrade-blocked` step names the lowest clearing release that cannot be installed as the
-project stands and why, such as `runtime_unbound:ext-xml`. A `replace` step means no release
-clears the copy; its reason ends in `_deprecated`
-when the newest release is deprecated. A `parent-upgrade` step names the lowest parent release
+project stands and why, such as `runtime_unbound:ext-xml`. A `replace` step means no installable release
+clears the copy: none clears, or only deprecated releases do, since a deprecated release is never
+named. Its reason ends in `_deprecated` when only deprecated releases clear or the newest release
+is deprecated. See [reason codes](rules/reasons.md). A `parent-upgrade` step names the lowest parent release
 whose declaration admits a clearing version, and its reason names that version. When the bound
 runtime is end-of-life, ending or unbound, a forward Node.js or PHP move evaluates
 recommendations on the target line and starts the plan with a `runtime-upgrade` action.

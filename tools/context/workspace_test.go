@@ -182,6 +182,18 @@ func TestReplacementScope(t *testing.T) {
 	if err := os.Symlink(sibling.root, filepath.Join(f.root, "escape")); err != nil {
 		t.Fatal(err)
 	}
+	// Following link first reaches checkout/other. Go cleans the relative
+	// path first and reaches the sibling checkout instead.
+	deep := filepath.Join(f.root, "a", "b")
+	if err := os.MkdirAll(deep, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(f.root, "other"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(deep, filepath.Join(f.root, "link")); err != nil {
+		t.Fatal(err)
+	}
 	for _, cmd := range []string{moduleCommand, workCommand} {
 		original := f.replies[cmd]
 		for _, tc := range []struct {
@@ -190,6 +202,8 @@ func TestReplacementScope(t *testing.T) {
 		}{
 			{"sibling", "../other", "", false},
 			{"symlink", "./escape", "", false},
+			{"joined-sibling", "./link/../../other", "", false},
+			{"joined-local", "./a/../local", "", true},
 			{"absolute", sibling.root, "", false},
 			{"missing", "./unknown", "", false},
 			{"local", "./local", "", true},

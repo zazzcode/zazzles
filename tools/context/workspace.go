@@ -133,20 +133,28 @@ func localReplacements(root string, rules []replacement) bool {
 		if path == "" {
 			return false
 		}
+		// Match Go's loader, which joins relative replacements before
+		// following symlinks. Also check the original absolute spelling
+		// because a symlink followed by ".." can change its destination.
+		joined := filepath.Clean(path)
 		if !filepath.IsAbs(path) {
+			joined = filepath.Join(root, path)
 			path = root + string(filepath.Separator) + path
 		}
-		// Resolve symlinks before cleaning any ".." following them.
-		physical, err := filepath.EvalSymlinks(path)
-		if err != nil {
-			return false
-		}
-		rel, err := filepath.Rel(root, physical)
-		if err != nil || !filepath.IsLocal(rel) {
+		if !insideRoot(root, joined) || (joined != path && !insideRoot(root, path)) {
 			return false
 		}
 	}
 	return true
+}
+
+func insideRoot(root, path string) bool {
+	physical, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		return false
+	}
+	rel, err := filepath.Rel(root, physical)
+	return err == nil && filepath.IsLocal(rel)
 }
 
 func validModule(root string, query func(string) ([]byte, error)) bool {

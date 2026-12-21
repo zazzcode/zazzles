@@ -14,6 +14,8 @@ type pythonReceiver struct {
 	kind, prefix, templates string
 	evidence                []analysis.Evidence
 	uncertain               bool
+	// prefixOpen: the receiver is made with a prefix that is not literal text.
+	prefixOpen bool
 }
 type pythonRoute struct {
 	selector      *pythonSelectorBinding
@@ -92,23 +94,17 @@ func (s *pythonSet) receiver(m *pythonModule, name string, depth int) pythonRece
 		r.kind = "quart"
 	case "quart.Blueprint":
 		r.kind = "quart"
-		if v := pyKeywordIn(m, n, "url_prefix"); v != nil {
-			r.prefix, _ = pyLiteral(m, v)
-		}
+		r.prefix, r.prefixOpen = pyPrefixPart(m, pyKeywordIn(m, n, "url_prefix"))
 	case "flask.Blueprint":
 		r.kind = "flask"
-		if v := pyKeywordIn(m, n, "url_prefix"); v != nil {
-			r.prefix, _ = pyLiteral(m, v)
-		}
+		r.prefix, r.prefixOpen = pyPrefixPart(m, pyKeywordIn(m, n, "url_prefix"))
 		if v := pyKeywordIn(m, n, "template_folder"); v != nil {
 			r.templates, _ = pyLiteral(m, v)
 			r.templates = filepath.ToSlash(filepath.Join(filepath.Dir(m.file), r.templates))
 		}
 	case "fastapi.FastAPI", "fastapi.APIRouter":
 		r.kind = "fastapi"
-		if v := pyKeywordIn(m, n, "prefix"); v != nil {
-			r.prefix, _ = pyLiteral(m, v)
-		}
+		r.prefix, r.prefixOpen = pyPrefixPart(m, pyKeywordIn(m, n, "prefix"))
 	case "flask_restx.Api":
 		r.kind = "flask_restx"
 		if len(args) > 0 {
@@ -127,7 +123,7 @@ func (s *pythonSet) receiver(m *pythonModule, name string, depth int) pythonRece
 				}
 				r.prefix = "/" + strings.Trim(text, "/")
 				if p := pyKeywordIn(m, n, "path"); p != nil {
-					r.prefix, _ = pyLiteral(m, p)
+					r.prefix, r.prefixOpen = pyPrefixPart(m, p)
 				}
 				r.evidence = append(r.evidence, m.evidence("receiver_binding", n))
 			}
@@ -253,21 +249,47 @@ func (s *pythonSet) routeEntries() []pythonRoute {
 	}
 	return out
 }
-func (s *pythonSet) mountPrefix(m *pythonModule, name string, r pythonReceiver) (string, string) {
+
+// Gap details of a path whose prefix is not known.
+const (
+	mountCountGap = "Blueprint/APIRouter requires exactly one resolved static mount"
+	mountOpenGap  = "The prefix of the router or of its mount is not literal text; the path is shown without it"
+)
+
+// pyPrefixPart reads a prefix argument: its literal text, or "" and open when the
+// argument is there and is not literal text.
+func pyPrefixPart(m *pythonModule, v *sitter.Node) (string, bool) {
+	if v == nil {
+		return "", false
+	}
+	text, ok := pyLiteral(m, v)
+	return text, !ok
+}
+
+// pythonMount is one call that mounts a router on another object.
+type pythonMount struct {
+	owner, kind, prefix string
+	// literal: the prefix arguments of the call are literal text. read: so is every
+	// part of the prefix, the receiver's own included. keyword: the call names a prefix,
+	// so the prefix replaces the one before it (last wins).
+	literal, read, keyword bool
+	evidence               analysis.Evidence
+}
+
+// mountsOf is the one collector of the mounts of a receiver, for decorated and generated
+// routes: every register_blueprint or include_router call whose first argument is the
+// receiver, in file and source order. router is true when the receiver is made as a
+// Blueprint or an APIRouter. A part of a prefix that is not literal text counts as "" and
+// leaves the mount unread; so does the receiver's own prefix when the mount keeps it.
+func (s *pythonSet) mountsOf(m *pythonModule, name string, r pythonReceiver) (mounts []pythonMount, router bool) {
 	target, key := s.resolve(m, name, 0)
 	if target == nil {
-		return r.prefix, ""
+		return nil, false
 	}
-	ctor := target.vars[key]
-	if ctor == nil {
-		return r.prefix, ""
+	if ctor := target.vars[key]; ctor != nil {
+		q := s.qualified(target, pyText(target, pyField(ctor, "function")))
+		router = q == "flask.Blueprint" || q == "fastapi.APIRouter" || q == "quart.Blueprint"
 	}
-	q := s.qualified(target, pyText(target, pyField(ctor, "function")))
-	if q != "flask.Blueprint" && q != "fastapi.APIRouter" && q != "quart.Blueprint" {
-		return r.prefix, ""
-	}
-	count := 0
-	prefix := r.prefix
 	for _, file := range s.files {
 		mod := s.modules[file]
 		if mod == nil {
@@ -277,32 +299,66 @@ func (s *pythonSet) mountPrefix(m *pythonModule, name string, r pythonReceiver) 
 			if n.Kind() != "call" {
 				return
 			}
-			fn := pyText(mod, n.ChildByFieldName("function"))
-			if !strings.HasSuffix(fn, ".register_blueprint") && !strings.HasSuffix(fn, ".include_router") {
+			fn := n.ChildByFieldName("function")
+			if fn == nil || fn.Kind() != "attribute" {
+				return
+			}
+			method := pyText(mod, fn.ChildByFieldName("attribute"))
+			if method != "register_blueprint" && method != "include_router" {
 				return
 			}
 			args := pyArgs(n)
 			if len(args) == 0 {
 				return
 			}
-			tm, tk := s.resolve(mod, pyText(mod, args[0]), 0)
-			if tm != target || tk != key {
+			if tm, tk := s.resolve(mod, pyText(mod, args[0]), 0); tm != target || tk != key {
 				return
 			}
-			count++
-			if p := pyKeywordIn(mod, n, "url_prefix"); p != nil {
-				prefix, _ = pyLiteral(mod, p)
+			receiverName := pyText(mod, fn.ChildByFieldName("object"))
+			mount := pythonMount{owner: mod.file + ":" + mod.hash + ":" + receiverName, kind: s.receiver(mod, receiverName, 0).kind,
+				prefix: r.prefix, literal: true, read: !r.prefixOpen, evidence: mod.evidence("mount_binding", n)}
+			if v := pyKeywordIn(mod, n, "url_prefix"); v != nil {
+				text, open := pyPrefixPart(mod, v)
+				mount.prefix, mount.literal, mount.read, mount.keyword = text, !open, !open, true
 			}
-			if p := pyKeywordIn(mod, n, "prefix"); p != nil {
-				v, _ := pyLiteral(mod, p)
-				prefix = v + r.prefix
+			if v := pyKeywordIn(mod, n, "prefix"); v != nil {
+				text, open := pyPrefixPart(mod, v)
+				mount.prefix, mount.keyword = text+mount.prefix, true
+				mount.literal, mount.read = mount.literal && !open, mount.read && !open
 			}
+			mounts = append(mounts, mount)
 		})
 	}
-	if count != 1 {
-		return prefix, "Blueprint/APIRouter requires exactly one resolved static mount"
+	return mounts, router
+}
+
+// lastPrefix is the prefix of the last mount that names one, or the receiver's own.
+func lastPrefix(r pythonReceiver, mounts []pythonMount) string {
+	prefix := r.prefix
+	for _, mount := range mounts {
+		if mount.keyword {
+			prefix = mount.prefix
+		}
 	}
-	return prefix, ""
+	return prefix
+}
+
+// mountPrefix is the prefix of a receiver's routes when they get one entry, and the gap
+// detail when that prefix is not known: a router mounted not once, or a prefix that is
+// not literal text.
+func (s *pythonSet) mountPrefix(m *pythonModule, name string, r pythonReceiver) (string, string) {
+	mounts, router := s.mountsOf(m, name, r)
+	switch {
+	case !router && r.prefixOpen:
+		return r.prefix, mountOpenGap
+	case !router:
+		return r.prefix, ""
+	case len(mounts) != 1:
+		return lastPrefix(r, mounts), mountCountGap
+	case !mounts[0].read:
+		return lastPrefix(r, mounts), mountOpenGap
+	}
+	return lastPrefix(r, mounts), ""
 }
 
 type pythonRegistration struct {

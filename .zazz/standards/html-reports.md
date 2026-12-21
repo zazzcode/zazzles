@@ -1,5 +1,5 @@
 ---
-last_updated_at: 2026-12-19
+last_updated_at: 2026-12-21
 ---
 
 # HTML report styling and interaction
@@ -78,6 +78,22 @@ defines the counting rule.
 Audit MUST retain its own advisory severity, dependency paths and maintenance terms. Runtime support
 belongs in Audit’s [Runtime lifecycle](../../docs/audit/how-it-works.md#runtime-lifecycle) section.
 A Node.js end-of-life declaration MUST NOT increase a Scan count or an Audit advisory count.
+
+## Flags and notes
+
+A flag is a short label before the text it qualifies. Code Scan and Dependency Audit reports
+MUST draw every flag in the amber flag palette: `#8c401d` text on `#fff1e8`, a contrast of
+6.6 to 1. The palette is shared, so the text label MUST carry the meaning. Audit's
+[`.flag` style](../../audit/internal/report/report.css) is the reference.
+
+| Label | Marks | Effect on counts |
+| --- | --- | --- |
+| **Coverage gap** | A limit on what was checked | Read it before relying on a count |
+| **Note** | How the tool read the project | Changes no count |
+
+Red stays for vulnerabilities. A note MUST sit in the sections it explains, once per project
+in each section, and never in the report header or verdict. For example, a Yarn project's
+sections note that Audit, not the lockfile, separated its production and development packages.
 
 ## Detail views and evidence
 

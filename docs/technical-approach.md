@@ -92,8 +92,9 @@ The design divides this problem the same way as the value flow above:
 1. **The scanner will record what is there.** For a route, the functions registered before the handler, and for
    a library call the whole argument list, so an option that was left out is visible as well. The aim is to
    record both by the grammar of the code, without a list of frameworks or libraries. Today the code before a
-   handler is read for Express, Fastify, Hapi and Next.js routes, and not for other frameworks or in Python and
-   PHP ([entry rows 3, 5 and 8](scan/detection-capabilities.md#supported-scenarios)).
+   handler is read for Express, Fastify, Hapi and Next.js routes. It is not read for other frameworks or in
+   Python and PHP; for a Symfony route the access that the security configuration requires is read
+   ([entry rows 3, 5 and 8](scan/detection-capabilities.md#supported-scenarios)).
 2. **The model will answer one closed question for each fact.** Is this registered function a limit on attempts?
    Is a login check enough for a route that lists every user? Does this parser call leave external entities on?
    The meaning of each answer is written down before the question is built.

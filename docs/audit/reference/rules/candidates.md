@@ -216,6 +216,7 @@ have no floor.
 | pnpm 11 default | 1,440 minutes |
 | npm `min-release-age` in `.npmrc` | Days |
 | Yarn 4.10 or later `npmMinimalAgeGate` in `.yarnrc.yml` | Minutes, or a number with `ms`, `s`, `m`, `h`, `d` or `w` |
+| Yarn 4.15 or later default | 1,440 minutes |
 
 See the [supported configuration locations](execution.md#pinned-package-manager).
 The project's `minimumReleaseAgeExclude` entries can relax its own minimum,
@@ -226,11 +227,32 @@ Audit reads `npmMinimalAgeGate` from the nearest `.yarnrc.yml` that sets it in
 the project or a parent directory inside the repository, and rounds it up to whole minutes. A
 value Yarn refuses, such as `3D` or `-1`, or a file that cannot be read or holds more than one
 YAML document, is `declared unknown` with a limit, never `none`. A positive gate in `npmScopes`
-raises the minimum to the longest gate for every package; any per-scope gate adds a limit. A
-Yarn 2 or later project without a top-level key is `declared none`, unless a per-scope gate sets
-it, with the limit `Yarn's default release age is not applied; the Yarn version is not known from yarn.lock`;
-Audit's floor still applies. A gate in a `.yarnrc.yml` outside the repository, such as in the
-home directory, is not read and is named in a limit; such a file that cannot be read gets the
+raises the minimum to the longest gate for every package; any per-scope gate adds a limit.
+
+A Yarn 2 or later project without a top-level key gets Yarn's default of 1,440 minutes when
+Audit can tell that Yarn 4.15 or later installs it. The source names the evidence, checked in
+this order:
+
+1. `yarn-yarnpath-default`: `yarnPath` in the nearest `.yarnrc.yml` inside the repository names
+   a release file of 4.15 or later, such as `.yarn/releases/yarn-4.19.0.cjs`. Yarn runs that file.
+2. `yarn-packagemanager-default`: `packageManager` in the project's own `package.json` pins Yarn
+   4.15 or later, such as `yarn@4.19.0`. A pin in a parent directory's `package.json` is not read.
+3. `yarn-lockfile-default`: there is no readable pin, and `yarn.lock` is at metadata version 10
+   or later, which only Yarn 4.15 or later writes.
+
+A readable pin to an earlier Yarn decides on its own, whatever the lockfile's metadata version:
+the project is `declared none`, with the limit
+`Yarn's default release age is not applied; the project pins a Yarn earlier than 4.15`. A pin
+with no exact version, such as `yarn@4` or a release file named `yarn-berry.cjs`, is skipped and
+the next evidence decides. So is a prerelease of 4.15.0 or earlier, such as `yarn@4.15.0-rc.1`;
+a prerelease of a later line, such as `yarn@4.16.0-rc.1`, counts as 4.15 or later. A Yarn 1 pin
+is skipped too, because Yarn 1 cannot write a Berry lockfile. With no readable pin and an older
+lockfile, the project is `declared none`, unless a per-scope gate sets it, with the limit
+`Yarn's default release age is not applied; the Yarn version is not known from yarn.lock`.
+Audit's floor still applies. A longer per-scope gate replaces the default.
+
+A gate or `yarnPath` in a `.yarnrc.yml` outside the repository, such as in the home directory,
+is not read; a gate there is named in a limit, and such a file that cannot be read gets the
 limit `a .yarnrc.yml outside the repository could not be read; a release-age gate there is not known`.
 A gate set only in `YARN_NPM_MINIMAL_AGE_GATE` is not seen. Yarn 1 has no such setting.
 

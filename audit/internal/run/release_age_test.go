@@ -228,6 +228,22 @@ func TestYarnReleaseAge(t *testing.T) {
 	if !ok || gate.Found || !gate.Scoped || gate.ScopedMinutes != 120 {
 		t.Errorf("scoped gate alone: %+v %v", gate, ok)
 	}
+	// #402: yarnPath is read with the gate, as written; a value that is not text is set but empty.
+	for _, tc := range []struct {
+		data, path string
+		set        bool
+	}{
+		{"yarnPath: .yarn/releases/yarn-4.19.0.cjs\n", ".yarn/releases/yarn-4.19.0.cjs", true},
+		{"yarnPath: \".yarn/releases/yarn-4.14.0.cjs\"\n", ".yarn/releases/yarn-4.14.0.cjs", true},
+		{"yarnPath: [1]\n", "", true},
+		{"yarnPath: 4\n", "", true},
+		{"enableTelemetry: false\n", "", false},
+	} {
+		gate, ok := YarnReleaseAge([]byte(tc.data))
+		if !ok || gate.YarnPath != tc.path || gate.YarnPathSet != tc.set || gate.Found {
+			t.Errorf("%q: %+v %v, want yarnPath %q set %v", tc.data, gate, ok, tc.path, tc.set)
+		}
+	}
 	// An empty file sets nothing; a second document makes the file invalid, as Yarn refuses it.
 	if gate, ok := YarnReleaseAge(nil); !ok || gate.Found || gate.Scoped {
 		t.Errorf("empty file: %+v %v", gate, ok)
@@ -236,6 +252,26 @@ func TestYarnReleaseAge(t *testing.T) {
 		"npmMinimalAgeGate: 1d\n---\nnpmMinimalAgeGate: 2d\n", "enableTelemetry: false\n---\n"} {
 		if _, ok := YarnReleaseAge([]byte(data)); ok {
 			t.Errorf("%q was read", data)
+		}
+	}
+}
+
+// #402: Yarn's default release age applies from 4.15.0. Only an exact version is read: a range
+// or a partial version is not known. A prerelease is read when its base is past 4.15 (review
+// r1); a prerelease of 4.15.0 or earlier is not known.
+func TestYarnDefaultGate(t *testing.T) {
+	for _, tc := range []struct {
+		version        string
+		applies, known bool
+	}{
+		{"4.15.0", true, true}, {"4.19.0", true, true}, {"5.0.0", true, true}, {"4.14.9", false, true}, {"4.10.0", false, true},
+		{"3.8.7", false, true}, {"1.22.22", false, true}, {"4.15.0-rc.1", false, false},
+		{"4.15.1-rc.1", false, false}, {"4.14.0-rc.1", false, false}, {"4.16.0-rc.1", true, true}, {"5.0.0-rc.1", true, true}, {"4.16.0-", false, false}, {"4", false, false}, {"4.15", false, false},
+		{"^4.15.0", false, false}, {"", false, false}, {"v4.19.0", false, false}, {"4.19.0.1", false, false},
+	} {
+		applies, known := YarnDefaultGate(tc.version)
+		if applies != tc.applies || known != tc.known {
+			t.Errorf("%q: %v %v, want %v %v", tc.version, applies, known, tc.applies, tc.known)
 		}
 	}
 }

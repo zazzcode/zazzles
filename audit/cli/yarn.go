@@ -35,10 +35,13 @@ const (
 	// yarnProtocolUnknownLimit: a .yarnrc.yml that cannot be read; the lookup is not tried either.
 	yarnProtocolUnknownLimit = ".yarnrc.yml could not be read; defaultProtocol is not known"
 	yarnMemberLimit          = "resolutions in a workspace member are not applied by Yarn"
-	// The release-age limits of D-9: a Berry project without npmMinimalAgeGate, a gate Yarn
-	// refuses or a file that cannot be read, a per-scope gate, a gate outside the repository and
-	// a file outside it that cannot be read.
+	// The release-age limits of D-9: a Berry project without npmMinimalAgeGate whose Yarn
+	// version is not known (no readable pin and a lockfile below metadata 10; #402), one with a
+	// readable pin to a Yarn earlier than 4.15 (review r1), a gate Yarn refuses or a file that
+	// cannot be read, a per-scope gate, a gate outside the repository and a file outside it that
+	// cannot be read.
 	yarnReleaseAgeDefaultLimit        = "Yarn's default release age is not applied; the Yarn version is not known from yarn.lock"
+	yarnReleaseAgeEarlierLimit        = "Yarn's default release age is not applied; the project pins a Yarn earlier than 4.15"
 	yarnReleaseAgeInvalidLimit        = ".yarnrc.yml npmMinimalAgeGate could not be read; the release age is not known"
 	yarnReleaseAgeScopeLimit          = ".yarnrc.yml sets a release age per scope; the longest is applied to every package"
 	yarnReleaseAgeOutsideLimit        = "npmMinimalAgeGate is set in a .yarnrc.yml outside the repository; it is not read"

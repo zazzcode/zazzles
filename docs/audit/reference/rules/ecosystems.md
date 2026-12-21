@@ -297,7 +297,8 @@ package can be read, a dependency with no reference is `inconclusive` with `bin_
 A Yarn project gets candidates, recommendations and a plan as an npm project does, from the
 npm registry and only for public copies; with a private registry configured, no package name is
 sent and the candidates are held with `registry_ineligible`. The root `resolutions` act as
-[overrides](candidates.md#yarn-resolutions), and `npmMinimalAgeGate` sets the project's
+[overrides](candidates.md#yarn-resolutions), and `npmMinimalAgeGate`, or Yarn's default when
+Yarn 4.15 or later is known to install the project, sets the project's
 [release age](candidates.md#release-age). Audit writes no command for Yarn: each action has
 `command_reason: template_not_implemented` and the target, as in
 [Yarn commands](planning.md#yarn-commands). A copy no declared root reaches stays affected and

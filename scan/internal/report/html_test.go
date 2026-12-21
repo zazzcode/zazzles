@@ -5,8 +5,10 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	htmlstd "html"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -310,5 +312,30 @@ func TestInconclusiveRenderingNeverUsesProtectedBadge(t *testing.T) {
 	}
 	if strings.Contains(out.String(), `class="badge protection status-needs_evidence"`) {
 		t.Fatal("Inconclusive badge inherits green protection styling")
+	}
+}
+
+// TestClaimAppliesIsOneAnswer: whether a record's claim applies is asked once,
+// of the record's outcome. "What remains" in a reason and in a record, and
+// the guidance heading, read that answer, and the page template compares no
+// status with a word of its own.
+func TestClaimAppliesIsOneAnswer(t *testing.T) {
+	for _, status := range append(scanmeaning.FinalStatuses(), "a_new_status") {
+		for _, kind := range []string{"finding", "protection", "analysis"} {
+			f := analysis.Finding{Status: status, RecordType: kind}
+			want := analysis.OutcomeOf(f) != analysis.OutcomeNotApplicable
+			if got := claimApplies(f); got != want {
+				t.Errorf("%s %s: the claim applies is %t, want %t", kind, status, got, want)
+			}
+			if got := scopedGuidance(analysis.CandidateUse{Kind: "sql_query_candidate"}, f).Title != "No remediation for this claim"; got != want {
+				t.Errorf("%s %s: the guidance heading says the claim applies %t, want %t", kind, status, got, want)
+			}
+		}
+	}
+	if m := regexp.MustCompile(`\{\{[^}]*\b(eq|ne)\b[^}]*Status[^}]*"[^}]*\}\}`).FindAllString(htmlSource, -1); len(m) != 0 {
+		t.Errorf("the page template compares a status with a word of its own: %q", m)
+	}
+	if n := strings.Count(htmlSource, "{{if applies .Finding}}"); n != 2 {
+		t.Errorf("the page template asks whether the claim applies %d times, want 2 (a record and a reason)", n)
 	}
 }

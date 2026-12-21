@@ -28,6 +28,7 @@ var sortSource string
 var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
 	"label":              displayLabel,
 	"assess":             assessmentLabel,
+	"applies":            claimApplies,
 	"score":              score,
 	"strategy":           strategyTitle,
 	"answerMeaningsNote": func() string { return analysispacks.AnswerMeaningsNote },
@@ -438,10 +439,19 @@ func displayLabel(value string) string {
 	return value
 }
 
-// itemPlace is the outcome whose place a record takes in a route's order,
+// claimApplies reports whether the claim of a record applies to its code:
+// its outcome is not Not applicable. Where it does not apply, nothing remains
+// to resolve and nothing is repaired, so the page prints no "what remains"
+// for the record and its guidance proposes no remediation. The template
+// reads it as "applies".
+func claimApplies(f analysis.Finding) bool {
+	return analysis.OutcomeOf(f) != analysis.OutcomeNotApplicable
+}
+
+// itemOutcome is the outcome whose place a record takes in a route's order,
 // which sorts by its priority: a repair or Protected keeps its own, and Not
 // applicable stands with Review.
-func itemPlace(f analysis.Finding) analysis.Outcome {
+func itemOutcome(f analysis.Finding) analysis.Outcome {
 	if o := analysis.OutcomeOf(f); o.Repair() || o == analysis.OutcomeProtected {
 		return o
 	}

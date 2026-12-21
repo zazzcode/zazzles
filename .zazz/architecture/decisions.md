@@ -286,7 +286,7 @@ restates it. The package imports neither tool.
 - The same test holds the number of `Priority` to one use outside the package: an argument of `cmp.Compare`, a sort key. A
   comparison, a `switch` on it and a variable that holds it fail alike, so which outcomes share a place is asked of `Highest`,
   `Worst`, `Also` or `CompareOutcomes`. A function that needs the number otherwise stands in the test's `priorityPlaces` list
-  with the reason. The list is empty: a route's records sort by the priority of the outcome whose place they take (`itemPlace`
+  with the reason. The list is empty: a route's records sort by the priority of the outcome whose place they take (`itemOutcome`
   in `scan/internal/report`), as a `cmp.Compare` key.
 - A change to this page alone runs `TestMeaningOwners` (the documentation lane, `tools/testselect/doclane.go`). So does a
   prose-only change anywhere below `agent/` or `scan/`, because the test reads both trees whole.

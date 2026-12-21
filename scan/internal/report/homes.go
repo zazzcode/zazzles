@@ -672,7 +672,7 @@ func spanWords(s analysis.Span) string { return fmt.Sprintf("%s:%d", s.File, s.S
 // reasonKey is the reason and repair a record gives: its title, the summary
 // given, the two facets, what remains, strategy and recommendations.
 func reasonKey(f *analysis.Finding, summary string) string {
-	raw, _ := json.Marshal([]any{f.RecordType, analysis.OutcomeOf(*f) == analysis.OutcomeNotApplicable, f.Title, summary, f.Validation, f.Protection, f.Uncertainty, f.Strategy, f.Recommendations})
+	raw, _ := json.Marshal([]any{f.RecordType, !claimApplies(*f), f.Title, summary, f.Validation, f.Protection, f.Uncertainty, f.Strategy, f.Recommendations})
 	return string(raw)
 }
 
@@ -1739,7 +1739,7 @@ func (rs *htmlReason) leaveOutGiven(given map[string]string) {
 		{&rs.Same.Summary, "summary", f.Summary, f.Summary != ""},
 		{&rs.Same.Validation, "input validation", f.Validation, true},
 		{&rs.Same.Protection, "protection at this use", f.Protection, true},
-		{&rs.Same.Uncertainty, "what remains", f.RecordType + "\x00" + f.Uncertainty, analysis.OutcomeOf(*f) != analysis.OutcomeNotApplicable},
+		{&rs.Same.Uncertainty, "what remains", f.RecordType + "\x00" + f.Uncertainty, claimApplies(*f)},
 		{&rs.Same.Repair, "repair", string(repair), true},
 	} {
 		if !p.printed {

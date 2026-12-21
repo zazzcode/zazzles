@@ -196,7 +196,7 @@ func TestExposureOnPage(t *testing.T) {
 		"needs_evidence": analysis.OutcomeReview, "supported_potential": analysis.OutcomeReview, "not_applicable": analysis.OutcomeReview,
 		"protected_for_claim": analysis.OutcomeProtected, "a_new_status": analysis.OutcomeReview} {
 		_, kind, _ := scanmeaning.FinalStatus(status)
-		if got := itemPlace(analysis.Finding{Status: status, RecordType: kind}); got != want {
+		if got := itemOutcome(analysis.Finding{Status: status, RecordType: kind}); got != want {
 			t.Errorf("%s takes the place of %s, not %s", status, got.Words(), want.Words())
 		}
 	}

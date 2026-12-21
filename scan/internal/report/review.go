@@ -221,7 +221,7 @@ func buildReview(r *analysis.AnalysisReport, run *analysis.RunManifest, homes *a
 		})
 		sort.SliceStable(row.Items, func(i, j int) bool {
 			a, b := row.Items[i], row.Items[j]
-			if c := cmp.Compare(itemPlace(a.Finding).Priority(), itemPlace(b.Finding).Priority()); c != 0 {
+			if c := cmp.Compare(itemOutcome(a.Finding).Priority(), itemOutcome(b.Finding).Priority()); c != 0 {
 				return c < 0
 			}
 			return a.Finding.ID < b.Finding.ID

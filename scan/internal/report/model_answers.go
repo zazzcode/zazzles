@@ -85,22 +85,17 @@ func scannerWrote(version, question string) bool {
 	return false
 }
 
-// answeredPathGroup names the group whose answers the judge kept: the first
-// confirmed group, otherwise the first completed one.
+// answeredPathGroup names the group whose answers the judge kept
+// (scanmeaning.AnsweredPathGroup), empty when there is none.
 func answeredPathGroup(groups []analysis.PathGroupResult) string {
-	first := ""
-	for _, g := range groups {
-		if g.Status != "completed" {
-			continue
-		}
-		if g.FindingStatus == "confirmed_vulnerability" {
-			return g.Key
-		}
-		if first == "" {
-			first = g.Key
-		}
+	read := make([]scanmeaning.PathGroup, len(groups))
+	for i, g := range groups {
+		read[i] = scanmeaning.PathGroup{State: g.Status, Status: g.FindingStatus}
 	}
-	return first
+	if i := scanmeaning.AnsweredPathGroup(read); i >= 0 {
+		return groups[i].Key
+	}
+	return ""
 }
 
 // ownProbability is the saved probability of the chosen answer, if any.

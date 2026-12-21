@@ -91,22 +91,17 @@ func scannerWrote(version, question string) bool {
 	return false
 }
 
-// answeredPathGroup mirrors the scanner's choice of the group whose answers it
-// saves: the first confirmed group, otherwise the first completed one.
+// answeredPathGroup is the key of the group whose answers the scanner saved
+// (scanmeaning.AnsweredPathGroup), nil when there is none.
 func answeredPathGroup(groups []savedPathGroup) *string {
-	var first *string
-	for _, g := range groups {
-		if g.Status != "completed" {
-			continue
-		}
-		if g.FindingStatus == "confirmed_vulnerability" {
-			return &g.Key
-		}
-		if first == nil {
-			first = &g.Key
-		}
+	read := make([]scanmeaning.PathGroup, len(groups))
+	for i, g := range groups {
+		read[i] = scanmeaning.PathGroup{State: g.Status, Status: g.FindingStatus}
 	}
-	return first
+	if i := scanmeaning.AnsweredPathGroup(read); i >= 0 {
+		return &groups[i].Key
+	}
+	return nil
 }
 
 // ownProbability is the saved probability of the chosen answer, if any.

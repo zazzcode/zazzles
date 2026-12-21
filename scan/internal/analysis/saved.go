@@ -360,17 +360,10 @@ func savedClaimFamily(u CandidateUse) string {
 	}
 }
 
-// savedAssessmentStatusValid accepts the words of a raw assessment. They are
-// not the final statuses of scanmeaning.FinalStatus: an assessment never says
-// confirmed_data_exposure.
-func savedAssessmentStatusValid(status string) bool {
-	switch status {
-	case "needs_review", "needs_evidence", "supported_potential", "poor_practice", "confirmed_vulnerability", "protected_for_claim", "not_applicable":
-		return true
-	default:
-		return false
-	}
-}
+// savedAssessmentStatusValid accepts the words of a raw assessment
+// (scanmeaning.AssessmentStatus). They are not the final statuses: an
+// assessment never says confirmed_data_exposure.
+func savedAssessmentStatusValid(status string) bool { return scanmeaning.AssessmentStatus(status) }
 
 func savedAssessmentStateValid(state string) bool {
 	return state == "not_run" || state == "failed" || state == "completed"
@@ -390,39 +383,25 @@ func validateSavedResult(u CandidateUse, f Finding) error {
 	if !scanmeaning.ValidRecord(f.RecordType, f.Status) {
 		return errors.New("record_type: incompatible presented status")
 	}
-	const protected = "protected_for_claim"
-	supported := SavedProtectionSupported(u)
-	if !supported && (f.Status == protected ||
-		a.FindingStatus == protected && (f.Status != "needs_evidence" || !savedExplicitProtectionDowngrade(u)) ||
-		savedWouldPresentDeterministicProtection(u) && !savedExplicitProtectionDowngrade(u)) {
+	// The rules are scanmeaning's; the facts are this reader's own proofs.
+	// The scanner alone decides which claim is a disclosure: the reader
+	// requires what a repair needs.
+	basis := scanmeaning.Basis{State: a.Status, Status: a.FindingStatus, Blocked: len(a.BlockingGaps) > 0,
+		Practice: savedDeterministicPractice(u), RuledOut: StoredDocumentOnly(u)}
+	downgraded := savedExplicitProtectionDowngrade(u)
+	if !scanmeaning.ProtectedClaimHolds(f.Status, basis, SavedProtectionSupported(u), savedWouldPresentDeterministicProtection(u), downgraded) {
 		return errors.New("status: protection needs supported control evidence without unresolved blockers; if an earlier version wrote this report, scan the project again")
 	}
-	const exposure = "confirmed_data_exposure"
-	settled := func(status string) bool {
-		return a.Status == "completed" && a.FindingStatus == status && len(a.BlockingGaps) == 0
-	}
-	switch f.Status {
-	case "confirmed_vulnerability", "supported_potential":
-		if a.Status != "completed" || a.FindingStatus != f.Status || len(a.BlockingGaps) != 0 && f.Status == "confirmed_vulnerability" {
-			return errors.New("status: presented result is unsupported by its assessment")
-		}
-	case "poor_practice":
-		if !settled(f.Status) && !savedDeterministicPractice(u) {
-			return errors.New("status: poor practice requires a recorded practice basis")
-		}
-	case exposure:
-		// The scanner alone decides which claim is a disclosure. The reader
-		// requires what a repair needs: the basis of a confirmed vulnerability
-		// or of a poor practice.
-		if !scanmeaning.StatusFromAssessment(f.Status, a.Status, a.FindingStatus, len(a.BlockingGaps) > 0) && !savedDeterministicPractice(u) {
-			return errors.New("status: a confirmed data exposure requires a completed confirmation or a recorded practice basis")
-		}
-	case "not_applicable":
-		if a.FindingStatus != f.Status && !StoredDocumentOnly(u) {
-			return errors.New("status: not-applicable result has no recorded basis")
-		}
-	}
-	if settled("confirmed_vulnerability") && f.Status != a.FindingStatus && f.Status != exposure {
+	switch scanmeaning.FinalSupport(f.Status, basis) {
+	case scanmeaning.UnsupportedByAssessment:
+		return errors.New("status: presented result is unsupported by its assessment")
+	case scanmeaning.NoPracticeBasis:
+		return errors.New("status: poor practice requires a recorded practice basis")
+	case scanmeaning.NoExposureBasis:
+		return errors.New("status: a confirmed data exposure requires a completed confirmation or a recorded practice basis")
+	case scanmeaning.NoRuledOutBasis:
+		return errors.New("status: not-applicable result has no recorded basis")
+	case scanmeaning.ConflictsWithConfirmation:
 		return errors.New("status: presented result conflicts with completed confirmation")
 	}
 	return nil

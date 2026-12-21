@@ -14,12 +14,15 @@ import (
 	"testing"
 )
 
-// repoRoot is the repository root seen from this package's directory.
-const repoRoot = "../.."
-
-// agentReader is the Agent's reader of saved reports, the package that 350.13
-// keeps free of status decisions.
-const agentReader = repoRoot + "/agent/internal/codescan"
+// What the test reads, each path whole, so the test selector knows which
+// changes select this package: the Agent's reader of saved reports (the
+// package that 350.13 keeps free of status decisions), the scanner, and the
+// architecture page that names the owners.
+const (
+	agentReader   = "../../agent/internal/codescan"
+	scannerTree   = "../../scan"
+	decisionsPage = "../../.zazz/architecture/decisions.md"
+)
 
 // gatedWords are the words whose meaning this package owns: the eight final
 // statuses, the three check answers and the two saved protection words that
@@ -36,7 +39,7 @@ var owners = map[string]struct {
 	agent, scan bool
 	why         string
 }{
-	"ProtectionAnswer":     {true, true, ""},
+	"ProtectionAnswer":     {true, false, "no scanner code reads a check answer yet"},
 	"AnswerWords":          {true, false, "no view of the scanner shows a check answer; the Agent's rows do"},
 	"OutcomeOf":            {true, true, ""},
 	"Words":                {false, true, "the Agent's reader keeps keys; its owner report (agent/internal/review) prints the words"},
@@ -71,7 +74,7 @@ var owners = map[string]struct {
 func TestMeaningOwners(t *testing.T) {
 	t.Run("agent reader holds no meaning", func(t *testing.T) {
 		gated := gatedWords()
-		files, err := filepath.Glob(agentReader + "/*.go")
+		files, err := filepath.Glob(filepath.Join(agentReader, "*.go"))
 		if err != nil || len(files) < 20 {
 			t.Fatalf("agent reader files: %d %v", len(files), err)
 		}
@@ -125,7 +128,7 @@ func TestMeaningOwners(t *testing.T) {
 
 	t.Run("each owner is defined and called", func(t *testing.T) {
 		funcs, methods := declared(t)
-		agent, scan := sources(t, agentReader), sources(t, repoRoot+"/scan")
+		agent, scan := sources(t, agentReader), sources(t, scannerTree)
 		for name, o := range owners {
 			call := "scanmeaning." + name + "("
 			switch {
@@ -152,7 +155,7 @@ func TestMeaningOwners(t *testing.T) {
 // under "One owner for each meaning" in .zazz/architecture/decisions.md.
 func ownersInDecisions(t *testing.T) []string {
 	t.Helper()
-	raw, err := os.ReadFile(repoRoot + "/.zazz/architecture/decisions.md")
+	raw, err := os.ReadFile(decisionsPage)
 	if err != nil {
 		t.Fatal(err)
 	}

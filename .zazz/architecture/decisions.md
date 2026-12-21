@@ -250,6 +250,11 @@ restates it. The package imports neither tool.
 | The answer of a record's check: protects, does not protect, not judged, and where it comes from | `ProtectionAnswer` |
 | The words of that answer, and whether the status must be shown with them | `AnswerWords` |
 | The outcome of a status, its words and its count key | `OutcomeOf`, `Words`, `Key` |
+| The eight final statuses, the record type of each, and whether the answers of the assessment set one | `FinalStatus`, `ValidRecord`, `StatusFromAssessment` |
+| The seven words of a raw assessment or path group | `AssessmentStatus` |
+| Which assessment a final status needs, and when a Protected word may stand | `FinalSupport`, `ProtectedClaimHolds` |
+| The statuses a practice rule may set | `PracticeRuleStatus` |
+| The path group whose answers the scanner kept | `AnsweredPathGroup` |
 | The primary type of a record and the key of its problem | `PrimaryType`, `ProblemKey`, `Located` |
 | How far a setting reaches, its group and the name of one without a range | `SettingHomeOf`, `SettingGroupKey`, `SettingRecordName` |
 | Which repair strategy a kind, its answers and its codes select, on what basis and with which matched answers | `SelectStrategy`, with the selector table (`StrategySelectors`, `KindDefaultStrategy`, `StrategyNamed`, `StrategyCodesFrom`, `ClosedStrategyCodes`) |
@@ -259,6 +264,13 @@ restates it. The package imports neither tool.
 - `TestProtectionWordsHaveMeaning` in `scan/internal/judge` collects every word that the code writes to the saved field
   `Assessment.Protection`, the choices of a copied model answer included. It fails on a new word without a meaning.
 - The answer is about the operation, for the record's claim. It changes no status.
+- `FinalSupport` and `ProtectedClaimHolds` hold the rules that pair a final status with its assessment. The facts they read are
+  proved by each reader on its own records (`scanmeaning.Basis`: the practice basis, a ruled-out basis, the proof of a protection,
+  the blocking gaps), so the two readers stay independent proofs of one rule. The scanner picks its message by the `Support`
+  answer.
+- `TestMeaningOwners` (`internal/scanmeaning`) parses the Agent's reader and fails on a status, answer or protection word as a
+  string literal outside struct tags, the key tables of `wire_native.go` and the proof check `supportedProtection`. It also
+  requires that every function of this table is called where its test says.
 
 ## Repair strategies
 

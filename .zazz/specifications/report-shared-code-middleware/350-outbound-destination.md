@@ -250,6 +250,7 @@ failures of the same test or contract drift. Record the issue and obtain owner d
 | O.7 | An offline scan differs from its parent only in the records that the fixed-text rule closes, and the pull request lists them by application. | Free comparison, section 7 |
 | O.8 | Both readers accept a record that the answer closed and reject it with the answer, a number or the protocol removed, or with a limit added. | Reader tests |
 | O.9 | The paid check of section 7 passed, with its count of requests and its table in the pull request. | Paid check record |
+| O.10 | Python and PHP record an outbound observation for every origin of the address, as JavaScript does: request, stored or fetched, environment, constant and not established. Each language has a positive fixture per origin, and the free count lists the new records per language. | `TestOutboundOriginsAllLanguages`, free count in the pull request |
 | O.D | A reader knows what Not applicable means here and what it does not say. | [User guide walkthrough](README.md#user-guide-walkthrough) |
 | O.U | The [Supported scenarios](../../../docs/scan/detection-capabilities.md) table and the language pages state what this step supports: an outbound request whose destination no input chooses, and what stays in Review. Each changed cell says supported, partial with its reason, or not covered. | Docs diff in the pull request, [README rule 9](README.md#rules-for-every-implementation) |
 | O.P | Requests, added time and added bytes for each timed application recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
@@ -315,6 +316,12 @@ for the focused run. Names in section 6 are proposed tests.
 ## 10. Open questions
 
 Each is a decision of the owner. The plan above is the first answer in each case.
+
+0. **Languages: decided** (owner, 2026-12-21). Today JavaScript records an outbound observation for
+   every origin of the address, while Python and PHP record one only for a stored or fetched address:
+   an address from the environment, a constant or an origin not established gives no record. This
+   step makes Python and PHP record every outbound call as JavaScript does, so the question settles
+   the same places in all three languages (O.10). The free count lists the new records per language.
 
 1. **What `host_or_whole_address` gives.** Review with the reason, as planned. Or a second slice
    that then sends the three SSRF questions for that place and lets the SSRF policy decide, so

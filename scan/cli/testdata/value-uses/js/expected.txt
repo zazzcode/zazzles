@@ -1,15 +1,16 @@
 class app.ts:13 base app.ts:13
-class app.ts:13 mark app.ts:12 by Module?
-class guards.ts:5 value app.ts:12
+class app.ts:13 mark app.ts:12 to mark by Module?
+class guards.ts:5 value app.ts:12 to mark by Module?
 class guards.ts:5 value app.ts:13
-class guards.ts:5 value app.ts:7 by bus
-function guards.ts:1 value app.ts:6 by bus
-function guards.ts:1 value app.ts:8 by bus
-function guards.ts:11 value app.ts:7 by bus result
-inline app.ts:10 inline app.ts:10 by bus
+class guards.ts:5 value app.ts:7 to call by bus
+class guards.ts:5 value app.ts:9 to call by bus result
+function guards.ts:1 value app.ts:6 to call by bus
+function guards.ts:1 value app.ts:8 to call by bus
+function guards.ts:11 value app.ts:7 to call by bus result
+inline app.ts:10 inline app.ts:10 to call by bus
 inline guards.ts:11 inline guards.ts:11
 method app.ts:15 base app.ts:13
-method app.ts:15 mark app.ts:12 by Module?
-method app.ts:15 mark app.ts:14 by bus
-method guards.ts:6 value app.ts:9 by bus
+method app.ts:15 mark app.ts:12 to mark by Module?
+method app.ts:15 mark app.ts:14 to mark by bus
+method guards.ts:6 value app.ts:9 to call by bus
 unread broken.js

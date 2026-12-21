@@ -66,11 +66,15 @@ func valueInventory(t *testing.T, root string) parse.Inventory {
 }
 
 // renderValueLines writes each use with its files: "<kind> <file>:<line> <site>
-// <file>:<line> [by <receiver>[?]] [result] [unclear]", and "unread <file>".
+// <file>:<line> [to call|to mark] [by <receiver>[?]] [result] [unclear] [text]", and
+// "unread <file>".
 func renderValueLines(uses parse.ValueUses) []string {
 	out := []string{}
 	for _, u := range uses.Uses {
 		s := fmt.Sprintf("%s %s:%d %s %s:%d", u.DefinitionKind, u.Definition.File, u.Definition.StartLine, u.Site, u.Line.File, u.Line.StartLine)
+		if u.HandedTo != "" {
+			s += " to " + u.HandedTo
+		}
 		if u.Receiver != "" {
 			s += " by " + u.Receiver
 			if u.ReceiverAt == nil {
@@ -82,6 +86,9 @@ func renderValueLines(uses parse.ValueUses) []string {
 		}
 		if slices.Contains(u.Limits, parse.LimitUnclear) {
 			s += " unclear"
+		}
+		if slices.Contains(u.Limits, parse.LimitTextName) {
+			s += " text"
 		}
 		out = append(out, s)
 	}
@@ -136,19 +143,13 @@ func TestValueUsesChangeNothing(t *testing.T) {
 	for _, root := range roots {
 		inv := valueInventory(t, root)
 		for _, r := range valueRunners {
-			plain, err := r.plain(inv)
-			if err != nil {
-				t.Fatalf("%s %s: %v", root, r.name, err)
-			}
-			with, uses, err := r.with(inv)
+			uses, different, err := valueReportsDiffer(r, inv)
 			if err != nil {
 				t.Fatalf("%s %s: %v", root, r.name, err)
 			}
 			collected += len(uses.Uses)
-			a, _ := json.Marshal(plain)
-			b, _ := json.Marshal(with)
-			if string(a) != string(b) {
-				t.Errorf("%s %s: the report changed with the collection", root, r.name)
+			if different != "" {
+				t.Errorf("%s %s: the report changed with the collection: %s", root, r.name, different)
 			}
 		}
 	}
@@ -286,9 +287,12 @@ func textsAndComments(t *testing.T, file string) []string {
 
 // TestValueUsesCost measures the collection on one sample directory, given in
 // ZAZZLES_VALUE_USES_COST_DIR. ZAZZLES_VALUE_USES_COST_MODE is "plain" (the scan of each
-// language) or "values" (the same scan with the collection). Run it through guard.py, one
-// mode after the other, and compare the seconds and the peak memory that guard.py prints:
-// the bar is 10% more time and 200 MB more memory (contract section 7).
+// language), "values" (the same scan with the collection) or "equal" (both scans, whose
+// reports must be byte equal as JSON). Run it through guard.py, one mode after the other.
+// For the cost, compare the seconds and the peak memory that guard.py prints for "plain"
+// and "values": the bar is 10% more time and 200 MB more memory (contract section 7).
+// "equal" proves on a whole application that switching the collection on changes no
+// report, which the consumers of the collection depend on.
 func TestValueUsesCost(t *testing.T) {
 	dir, mode := os.Getenv("ZAZZLES_VALUE_USES_COST_DIR"), os.Getenv("ZAZZLES_VALUE_USES_COST_MODE")
 	if dir == "" {
@@ -297,7 +301,7 @@ func TestValueUsesCost(t *testing.T) {
 	inv := valueInventory(t, dir)
 	for _, r := range valueRunners {
 		runtime.GC()
-		start, uses := time.Now(), 0
+		start, uses, unread := time.Now(), 0, 0
 		switch mode {
 		case "plain":
 			if _, err := r.plain(inv); err != nil {
@@ -308,12 +312,79 @@ func TestValueUsesCost(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			uses = len(got.Uses)
+			uses, unread = len(got.Uses), len(got.FilesUnread)
+		case "equal":
+			got, different, err := valueReportsDiffer(r, inv)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if uses, unread = len(got.Uses), len(got.FilesUnread); different != "" {
+				t.Errorf("%s: the report changed with the collection: %s", r.name, different)
+			}
 		default:
-			t.Fatalf("mode %q, want plain or values", mode)
+			t.Fatalf("mode %q, want plain, values or equal", mode)
 		}
 		var mem runtime.MemStats
 		runtime.ReadMemStats(&mem)
-		t.Logf("%s %s: %.2f s, %d uses, heap %d MB", r.name, mode, time.Since(start).Seconds(), uses, mem.HeapAlloc>>20)
+		t.Logf("%s %s: %.2f s, %d uses, %d files unread, heap %d MB", r.name, mode, time.Since(start).Seconds(), uses, unread, mem.HeapAlloc>>20)
+	}
+}
+
+// valueReportsDiffer runs one language without and with the collection and compares the
+// two reports as JSON, byte for byte. different is empty when they are equal; else it
+// gives the sizes and the first byte that differs, with the text around it.
+func valueReportsDiffer(r valueRunner, inv parse.Inventory) (uses parse.ValueUses, different string, err error) {
+	plain, err := r.plain(inv)
+	if err != nil {
+		return uses, "", err
+	}
+	with, uses, err := r.with(inv)
+	if err != nil {
+		return uses, "", err
+	}
+	a, err := json.Marshal(plain)
+	if err != nil {
+		return uses, "", err
+	}
+	b, err := json.Marshal(with)
+	if err != nil {
+		return uses, "", err
+	}
+	if string(a) == string(b) {
+		return uses, "", nil
+	}
+	at := 0
+	for at < len(a) && at < len(b) && a[at] == b[at] {
+		at++
+	}
+	around := func(x []byte) string { return string(x[max(0, at-80):min(len(x), at+80)]) }
+	return uses, fmt.Sprintf("%d and %d bytes, first difference at byte %d: %q against %q", len(a), len(b), at, around(a), around(b)), nil
+}
+
+// TestValueReportsDiffer checks the comparison of the "equal" mode: equal reports give no
+// difference, and a runner whose second report differs is caught.
+func TestValueReportsDiffer(t *testing.T) {
+	inv := valueInventory(t, filepath.Join("testdata", "value-uses"))
+	for _, r := range valueRunners {
+		uses, different, err := valueReportsDiffer(r, inv)
+		if err != nil || different != "" {
+			t.Errorf("%s: %q %v, want equal reports", r.name, different, err)
+		}
+		if len(uses.Uses) == 0 {
+			t.Errorf("%s: no use collected", r.name)
+		}
+		broken := r
+		broken.with = func(inv parse.Inventory) (*analysis.AnalysisReport, parse.ValueUses, error) {
+			report, uses, err := r.with(inv)
+			if report != nil {
+				changed := *report
+				changed.Limitations = append(slices.Clone(changed.Limitations), "changed")
+				report = &changed
+			}
+			return report, uses, err
+		}
+		if _, different, _ := valueReportsDiffer(broken, inv); different == "" {
+			t.Errorf("%s: a changed report was not caught", r.name)
+		}
 	}
 }

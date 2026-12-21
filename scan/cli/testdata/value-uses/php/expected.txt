@@ -1,13 +1,13 @@
 class Guards.php:6 value app.php:16
-class Guards.php:6 value app.php:9 by $bus
+class Guards.php:6 value app.php:9 to call by $bus
 class app.php:15 base app.php:16
-class app.php:15 mark app.php:15 by Route?
-function Guards.php:11 value app.php:9 by $bus result
-function Guards.php:4 value app.php:8 by $bus
+class app.php:15 mark app.php:15 to mark by Route?
+function Guards.php:11 value app.php:9 to call by $bus result
+function Guards.php:4 value app.php:8 to call by $bus text
 inline Guards.php:11 inline Guards.php:11
-inline app.php:13 inline app.php:13 by $bus
-method Guards.php:8 value app.php:10 by $bus
-method Guards.php:8 value app.php:12 by $bus
+inline app.php:13 inline app.php:13 to call by $bus
+method Guards.php:8 value app.php:10 to call by $bus
+method Guards.php:8 value app.php:12 to call by $bus
 method app.php:18 base app.php:16
-method app.php:18 mark app.php:15 by Route?
+method app.php:18 mark app.php:15 to mark by Route?
 unread broken.php

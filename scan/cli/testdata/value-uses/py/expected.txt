@@ -1,12 +1,12 @@
 class app.py:19 base app.py:19
 class guards.py:5 value app.py:19
-class guards.py:5 value app.py:7 by bus
-function app.py:15 mark app.py:14 by bus
-function guards.py:1 value app.py:6 by bus
-function guards.py:1 value app.py:8 by bus
-function guards.py:10 value app.py:7 by bus result
+class guards.py:5 value app.py:7 to call by bus
+function app.py:15 mark app.py:14 to mark by bus
+function guards.py:1 value app.py:6 to call by bus
+function guards.py:1 value app.py:8 to call by bus
+function guards.py:10 value app.py:7 to call by bus result
 method app.py:20 base app.py:19
-method guards.py:6 value app.py:11 by bus
-method guards.py:6 value app.py:21 by bus
-method guards.py:6 value app.py:9 by bus
+method guards.py:6 value app.py:11 to call by bus
+method guards.py:6 value app.py:21 to call by bus
+method guards.py:6 value app.py:9 to call by bus
 unread broken.py

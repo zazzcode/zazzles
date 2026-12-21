@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 )
 
 func TestFunctionEntry(t *testing.T) {
@@ -132,5 +134,30 @@ func TestFunctionResult(t *testing.T) {
 	u.Assessment.Reason = ""
 	if err := validateFunctionResult(u, Finding{Status: "confirmed_vulnerability"}, nil); err != nil {
 		t.Errorf("a closing answer that keeps a weakness, without the uses: %v", err)
+	}
+}
+
+// TestFinalSupportRefusal: the saved reader accepts only the answer Supported
+// of scanmeaning.FinalSupport. Every other value is refused with a message,
+// the zero value and an answer that this build does not name included, so a
+// refusal added to the rule can never pass here unseen.
+func TestFinalSupportRefusal(t *testing.T) {
+	messages := map[string]bool{}
+	for n := range 256 {
+		s := scanmeaning.Support(n)
+		err := finalSupportError(s)
+		if (err == nil) != (s == scanmeaning.Supported) {
+			t.Errorf("answer %d: %v", n, err)
+		}
+		if err != nil {
+			if !strings.HasPrefix(err.Error(), "status: ") {
+				t.Errorf("answer %d: message %q", n, err)
+			}
+			messages[err.Error()] = true
+		}
+	}
+	// The five named refusals and the general one.
+	if len(messages) != 6 {
+		t.Errorf("%d messages, want 6", len(messages))
 	}
 }

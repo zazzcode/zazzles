@@ -1,12 +1,19 @@
 package scanmeaning
 
 import (
+	"errors"
+	"fmt"
 	"go/ast"
+	"go/build"
+	"go/importer"
 	"go/parser"
 	"go/token"
+	"go/types"
 	"io/fs"
 	"os"
+	pathpkg "path"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"slices"
 	"strconv"
@@ -17,22 +24,52 @@ import (
 // What the test reads, each path whole, so the test selector knows which
 // changes select this package: the Agent's reader of saved reports (the
 // package that 350.13 keeps free of status decisions), the scanner, and the
-// architecture page that names the owners.
+// architecture page that names the owners. Other packages of the module are
+// read only for the types that the two trees take from them.
 const (
 	agentReader   = "../../agent/internal/codescan"
+	agentTree     = "../../agent"
 	scannerTree   = "../../scan"
 	decisionsPage = "../../.zazz/architecture/decisions.md"
 )
 
-// gatedWords are the words whose meaning this package owns: the eight final
-// statuses, the three check answers and the two saved protection words that
-// a model writes.
+// gatedWords are the words that no code of the Agent's reader may spell: the
+// eight final statuses, the three check answers, and "sufficient" and
+// "insufficient", the two saved protection words that mean nothing else.
+//
+// Not gated, because each is also a lawful word of something else, so a
+// literal says nothing about a meaning: "protected" and "vulnerable", the
+// other two saved protection words that ProtectionAnswer reads ("protected"
+// is also a remediation state and the answer of several questions), and the
+// count keys "vulnerable", "exposed", "review" and "protected" (Outcome.Key).
+// ProtectionAnswer stays their one reader by review, and
+// TestProtectionWordsHaveMeaning (scan/internal/judge) holds every written
+// protection word to a meaning.
 func gatedWords() []string {
 	return append(FinalStatuses(), answerProtects, answerDoesNotProtect, answerNotJudged, "sufficient", "insufficient")
 }
 
+// allowed is every place of the Agent's reader that may spell a gated word
+// outside a struct tag: one declaration of one file, inside the element with
+// the given key when key is set, and only the listed words. Each entry is
+// used, or the test fails. A tilde or a question mark in front of a word is a
+// mark of the shape tables (wire_shape.go) and hides nothing from the gate.
+var allowed = []struct {
+	file, decl, key string
+	words           []string
+	why             string
+}{
+	{"wire_shape.go", "manifestObjectShapes", `"coverageEvidenceCountsFindingsByStatus"`, FinalStatuses(),
+		"the closed key list of the run manifest's findings_by_status object, a shape check; nothing is decided by a key"},
+	{"wire_native.go", "nativeRequiredFields", "reflect.TypeFor[savedSharedCounts]()", []string{statusPoorPractice, statusNotApplicable},
+		"the required count keys of a shared place (Outcome.Key); two of the six are spelled like a status"},
+	{"wire_protection.go", "supportedProtection", "", []string{statusProtected, "sufficient", statusNotApplicable},
+		"the reader's own paired proof of a protection, which the contract excludes: it is a proof, not a meaning table. " +
+			"Its not_applicable is the answer of the redaction question, no status"},
+}
+
 // owners lists each function that decisions.md names as the owner of a
-// meaning ("One owner for each meaning") with the trees that must call it:
+// meaning ("One owner for each meaning") with the trees that must use it:
 // the Agent's reader (agent/internal/codescan) and the scanner (scan/). A
 // tree that has no use for a meaning says why.
 var owners = map[string]struct {
@@ -64,13 +101,52 @@ var owners = map[string]struct {
 	"StrategyNamed":        {true, true, ""},
 	"StrategyCodesFrom":    {true, true, ""},
 	"ClosedStrategyCodes":  {false, false, "the closed list of codes; only the test of the selector table reads it"},
+	"Column":               {false, true, "the Agent's reader keeps keys; only pages and lists of the scanner have columns"},
+	"Repair":               {true, true, ""},
+	"RepairStatus":         {true, true, ""},
+	"Active":               {true, true, ""},
+	"Priority":             {true, true, ""},
+	"Highest":              {false, false, "the Agent's owner report (agent/internal/review) asks it about a status of its log; the reader and the scanner order by priority and never ask for the first"},
+	"CompareOutcomes":      {false, true, "the Agent's reader ranks its items with RankRepairHomes and reduces outcomes with Worst; it sorts no outcomes"},
+	"Worst":                {true, true, ""},
+	"Also":                 {false, true, "only the scanner names a second outcome beside the worst of a problem"},
+	"SettingTarget":        {true, true, ""},
+	"TierOf":               {false, true, "the Agent's reader takes the tier through CompareRepairHomes; the scanner's page asks for it to word an item"},
+	"ImpactEntries":        {true, true, ""},
+	"Affects":              {false, true, "the Agent's reader counts with ImpactEntries; the scanner also names the counted entries"},
+	"CheckImpact":          {true, false, "impact_entries is a field of the Agent's responses, which its writer and the reader of its saved pages check; the scanner computes the number and reads none back"},
+	"CompareRepairHomes":   {true, false, "the scanner takes its order from RankRepairHomes; the Agent also checks the order of a saved page"},
+	"RankRepairHomes":      {true, true, ""},
 }
 
-// TestMeaningOwners is 350.13. No file of the Agent's reader holds a status,
-// answer or protection word as a string literal, outside struct tags, the
-// key tables of wire_native.go and the paired proof check of a protection
-// (supportedProtection). Every function that decisions.md names as an owner
-// exists here and is called where it says.
+// priorityPlace is a function outside this package that may use the number
+// of Outcome.Priority other than as an argument of cmp.Compare.
+type priorityPlace struct{ file, fn, why string }
+
+// priorityPlaces is every such function, each with the reason. Each entry is
+// used, or the test fails.
+var priorityPlaces = []priorityPlace{
+	{"scan/internal/report/html.go", "itemRank",
+		"the sort rank of a route's records: it returns the priority of the record's outcome, or of the outcome whose place a group of outcomes takes; its callers only order by it"},
+}
+
+// notMeanings is every other exported function of this package, with the
+// reason it owns no meaning of its own. An exported function is in owners,
+// with a row in decisions.md, or here.
+var notMeanings = map[string]string{
+	"Outcomes":           "the six outcomes in column order, for a loop; what one means is asked of the outcome",
+	"FinalStatuses":      "the closed list that FinalStatus reads, for a loop",
+	"AssessmentStatuses": "the closed list that AssessmentStatus reads, for a loop",
+	"OutcomeByKey":       "the inverse of Key, for a reader of a saved key",
+}
+
+// TestMeaningOwners is 350.13. No file of the Agent's reader spells a gated
+// word (gatedWords) as a string literal, outside struct tags and the places
+// that allowed names. Every exported function of this package is an owner
+// that decisions.md names, or is listed as no meaning with the reason; and
+// every owner is used by the trees its entry says. The file holds this one
+// test, which the documentation lane of the test selector runs by name when
+// decisions.md changes alone.
 func TestMeaningOwners(t *testing.T) {
 	t.Run("agent reader holds no meaning", func(t *testing.T) {
 		gated := gatedWords()
@@ -78,9 +154,10 @@ func TestMeaningOwners(t *testing.T) {
 		if err != nil || len(files) < 20 {
 			t.Fatalf("agent reader files: %d %v", len(files), err)
 		}
+		hits := map[string]bool{}
 		for _, name := range files {
 			base := filepath.Base(name)
-			if strings.HasSuffix(base, "_test.go") || base == "wire_native.go" {
+			if strings.HasSuffix(base, "_test.go") {
 				continue
 			}
 			fset := token.NewFileSet()
@@ -95,31 +172,92 @@ func TestMeaningOwners(t *testing.T) {
 				}
 				return true
 			})
-			ast.Inspect(f, func(n ast.Node) bool {
-				switch n := n.(type) {
+			for _, d := range f.Decls {
+				var names []string
+				switch d := d.(type) {
 				case *ast.FuncDecl:
-					return !(n.Recv == nil && n.Name.Name == "supportedProtection")
-				case *ast.BasicLit:
-					if n.Kind != token.STRING || tags[n] {
-						return true
-					}
-					if word, err := strconv.Unquote(n.Value); err == nil && slices.Contains(gated, word) {
-						t.Errorf("%s: literal %q decides a meaning that internal/scanmeaning owns", fset.Position(n.Pos()), word)
+					names = []string{d.Name.Name}
+				case *ast.GenDecl:
+					for _, spec := range d.Specs {
+						if v, ok := spec.(*ast.ValueSpec); ok {
+							for _, id := range v.Names {
+								names = append(names, id.Name)
+							}
+						}
 					}
 				}
-				return true
-			})
+				var keys []string // of the enclosing keyed elements, innermost last
+				var stack []ast.Node
+				ast.Inspect(d, func(n ast.Node) bool {
+					if n == nil {
+						if _, ok := stack[len(stack)-1].(*ast.KeyValueExpr); ok {
+							keys = keys[:len(keys)-1]
+						}
+						stack = stack[:len(stack)-1]
+						return true
+					}
+					stack = append(stack, n)
+					if kv, ok := n.(*ast.KeyValueExpr); ok {
+						keys = append(keys, types.ExprString(kv.Key))
+					}
+					lit, ok := n.(*ast.BasicLit)
+					if !ok || lit.Kind != token.STRING || tags[lit] {
+						return true
+					}
+					raw, err := strconv.Unquote(lit.Value)
+					word := strings.TrimLeft(raw, "~?")
+					if err != nil || !slices.Contains(gated, word) {
+						return true
+					}
+					for i, a := range allowed {
+						if a.file == base && slices.Contains(names, a.decl) && (a.key == "" || slices.Contains(keys, a.key)) && slices.Contains(a.words, word) {
+							hits[fmt.Sprint(i, " ", word)] = true
+							return true
+						}
+					}
+					t.Errorf("%s: literal %q decides a meaning that internal/scanmeaning owns", fset.Position(lit.Pos()), raw)
+					return true
+				})
+			}
+		}
+		for i, a := range allowed {
+			if a.why == "" {
+				t.Errorf("allowed %s %s: no reason", a.file, a.decl)
+			}
+			for _, word := range a.words {
+				if !hits[fmt.Sprint(i, " ", word)] {
+					t.Errorf("allowed %s %s %s: %q is not there any more; remove it from the entry", a.file, a.decl, a.key, word)
+				}
+			}
 		}
 	})
 
 	t.Run("priorities are compared only here", func(t *testing.T) {
 		// Which outcomes share a place is a meaning (Highest, Also, Worst).
-		compare := regexp.MustCompile(`\.Priority\(\)\s*(==|!=|<|>)|(==|!=|<|>)\s*[A-Za-z_.]+\.Priority\(\)`)
-		for _, tree := range []string{"../../agent", scannerTree} {
-			for _, line := range strings.Split(sources(t, tree), "\n") {
-				if compare.MatchString(line) {
-					t.Errorf("%s compares priorities outside internal/scanmeaning: %s", tree, strings.TrimSpace(line))
+		// One rule, not a list of the forms of a comparison: outside this
+		// package the number of Priority goes straight into cmp.Compare, as
+		// a sort key, and nowhere else. A comparison, a switch on it and a
+		// variable that holds it all fail alike.
+		used := map[int]bool{}
+		for _, tree := range []string{agentTree, scannerTree} {
+			for _, at := range priorityUses(t, tree) {
+				if at.sortKey {
+					continue
 				}
+				i := slices.IndexFunc(priorityPlaces, func(p priorityPlace) bool { return p.file == at.file && p.fn == at.fn })
+				if i < 0 {
+					t.Errorf("%s (%s): the priority of an outcome is used outside cmp.Compare; ask internal/scanmeaning (Highest, Worst, Also, CompareOutcomes)", at.pos, at.fn)
+					continue
+				}
+				used[i] = true
+			}
+		}
+		for i, p := range priorityPlaces {
+			if p.why == "" {
+				t.Errorf("priorityPlaces %s %s: no reason", p.file, p.fn)
+			}
+			if !used[i] {
+				t.Errorf("priorityPlaces %s %s: no priority is used there any more; remove the entry", p.file, p.fn)
 			}
 		}
 	})
@@ -138,26 +276,43 @@ func TestMeaningOwners(t *testing.T) {
 		}
 	})
 
-	t.Run("each owner is defined and called", func(t *testing.T) {
-		funcs, methods := declared(t)
-		agent, scan := sources(t, agentReader), sources(t, scannerTree)
-		for name, o := range owners {
-			call := "scanmeaning." + name + "("
+	t.Run("each exported function is an owner or says why not", func(t *testing.T) {
+		exported := declared(t)
+		for name := range exported {
+			_, owner := owners[name]
+			why, not := notMeanings[name]
 			switch {
-			case methods[name]:
-				call = "." + name + "()"
-			case !funcs[name]:
-				t.Errorf("%s is no function or method of internal/scanmeaning", name)
-				continue
+			case owner && not:
+				t.Errorf("%s is in owners and in notMeanings", name)
+			case !owner && !not:
+				t.Errorf("%s is exported: add it to owners with a row in decisions.md, or to notMeanings with the reason", name)
+			case not && why == "":
+				t.Errorf("%s: notMeanings needs a reason", name)
 			}
+		}
+		for name := range owners {
+			if !exported[name] {
+				t.Errorf("owners lists %s, which is no exported function or method of internal/scanmeaning", name)
+			}
+		}
+		for name := range notMeanings {
+			if !exported[name] {
+				t.Errorf("notMeanings lists %s, which is no exported function or method of internal/scanmeaning", name)
+			}
+		}
+	})
+
+	t.Run("each owner is used where its entry says", func(t *testing.T) {
+		agent, scan := usedBy(t, agentReader), usedBy(t, scannerTree)
+		for name, o := range owners {
 			if (!o.agent || !o.scan) && o.why == "" {
-				t.Errorf("%s: a tree that does not call it needs a reason", name)
+				t.Errorf("%s: a tree that does not use it needs a reason", name)
 			}
-			if got := strings.Contains(agent, call); got != o.agent {
-				t.Errorf("%s: called by the Agent's reader %v, want %v", name, got, o.agent)
+			if got := agent[name] != ""; got != o.agent {
+				t.Errorf("%s: used by the Agent's reader %v (%s), want %v", name, got, agent[name], o.agent)
 			}
-			if got := strings.Contains(scan, call); got != o.scan {
-				t.Errorf("%s: called by the scanner %v, want %v", name, got, o.scan)
+			if got := scan[name] != ""; got != o.scan {
+				t.Errorf("%s: used by the scanner %v (%s), want %v", name, got, scan[name], o.scan)
 			}
 		}
 	})
@@ -199,10 +354,11 @@ func ownersInDecisions(t *testing.T) []string {
 	return names
 }
 
-// declared lists the exported functions and methods of this package.
-func declared(t *testing.T) (funcs, methods map[string]bool) {
+// declared lists the exported functions and methods of this package by name.
+// One name is one function: a function and a method that share a name fail.
+func declared(t *testing.T) map[string]bool {
 	t.Helper()
-	funcs, methods = map[string]bool{}, map[string]bool{}
+	names := map[string]bool{}
 	files, _ := filepath.Glob("*.go")
 	for _, name := range files {
 		if strings.HasSuffix(name, "_test.go") {
@@ -214,37 +370,196 @@ func declared(t *testing.T) (funcs, methods map[string]bool) {
 		}
 		for _, d := range f.Decls {
 			if fn, ok := d.(*ast.FuncDecl); ok && fn.Name.IsExported() {
-				if fn.Recv == nil {
-					funcs[fn.Name.Name] = true
-				} else {
-					methods[fn.Name.Name] = true
+				if names[fn.Name.Name] {
+					t.Errorf("%s is declared twice; owners names a function by its bare name", fn.Name.Name)
 				}
+				names[fn.Name.Name] = true
 			}
 		}
 	}
-	return funcs, methods
+	return names
 }
 
-// sources is the text of every non-test Go file below dir, testdata left out.
-func sources(t *testing.T, dir string) string {
+// usedBy type-checks every package below dir, test files and testdata left
+// out, and returns each exported function or method of this package that
+// their code names, with the first place. A name in a comment, and a method
+// of the same name on another type, is no use: the type checker resolves each
+// name to its declaration.
+func usedBy(t *testing.T, dir string) map[string]string {
 	t.Helper()
-	var b strings.Builder
-	err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
+	used := map[string]string{}
+	eachPackage(t, dir, func(fset *token.FileSet, _ []*ast.File, info *types.Info) {
+		for id, obj := range info.Uses {
+			if !ownFunc(obj) {
+				continue
+			}
+			if at := fset.Position(id.Pos()).String(); used[obj.Name()] == "" || at < used[obj.Name()] {
+				used[obj.Name()] = at
+			}
 		}
-		if d.IsDir() && d.Name() == "testdata" {
-			return filepath.SkipDir
-		}
-		if d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
-			return nil
-		}
-		raw, err := os.ReadFile(path)
-		b.Write(raw)
-		return err
 	})
+	return used
+}
+
+// priorityUse is one call of Outcome.Priority: the file from the root of the
+// module, the function it is in, and whether the call is itself an argument
+// of cmp.Compare.
+type priorityUse struct {
+	pos, file, fn string
+	sortKey       bool
+}
+
+// priorityUses lists every call of Outcome.Priority below dir, test files
+// left out. The type checker names the method and cmp.Compare, so another
+// Priority and another Compare are neither.
+func priorityUses(t *testing.T, dir string) []priorityUse {
+	t.Helper()
+	root, err := filepath.Abs(filepath.Dir(scannerTree))
 	if err != nil {
 		t.Fatal(err)
 	}
-	return b.String()
+	var uses []priorityUse
+	eachPackage(t, dir, func(fset *token.FileSet, files []*ast.File, info *types.Info) {
+		for _, f := range files {
+			var stack []ast.Node
+			ast.Inspect(f, func(n ast.Node) bool {
+				if n == nil {
+					stack = stack[:len(stack)-1]
+					return true
+				}
+				stack = append(stack, n)
+				sel, ok := n.(*ast.SelectorExpr)
+				if !ok || sel.Sel.Name != "Priority" || !ownFunc(info.Uses[sel.Sel]) {
+					return true
+				}
+				// stack: ..., the user of the number, the call, sel. A
+				// method value (no call) is a use outside cmp.Compare.
+				use := priorityUse{pos: fset.Position(sel.Pos()).String()}
+				if abs, err := filepath.Abs(fset.Position(sel.Pos()).Filename); err == nil {
+					if rel, err := filepath.Rel(root, abs); err == nil {
+						use.file = filepath.ToSlash(rel)
+					}
+				}
+				for _, outer := range stack {
+					if fn, ok := outer.(*ast.FuncDecl); ok {
+						use.fn = fn.Name.Name
+					}
+				}
+				if len(stack) >= 3 {
+					call, isCall := stack[len(stack)-2].(*ast.CallExpr)
+					user, isUser := stack[len(stack)-3].(*ast.CallExpr)
+					if isCall && call.Fun == sel && isUser && slices.Contains(user.Args, ast.Expr(call)) {
+						if fun, ok := user.Fun.(*ast.SelectorExpr); ok {
+							obj, _ := info.Uses[fun.Sel].(*types.Func)
+							use.sortKey = obj != nil && obj.Pkg() != nil && obj.Pkg().Path() == "cmp" && obj.Name() == "Compare"
+						}
+					}
+				}
+				uses = append(uses, use)
+				return true
+			})
+		}
+	})
+	return uses
+}
+
+// ownFunc reports an exported function or method of this package.
+func ownFunc(obj types.Object) bool {
+	fn, ok := obj.(*types.Func)
+	return ok && fn.Exported() && fn.Pkg() != nil && fn.Pkg().Path() == reflect.TypeFor[Outcome]().PkgPath()
+}
+
+// eachPackage type-checks every package below dir, test files and testdata
+// left out, and hands each to visit with its files and the uses of its names.
+func eachPackage(t *testing.T, dir string, visit func(*token.FileSet, []*ast.File, *types.Info)) {
+	t.Helper()
+	self := reflect.TypeFor[Outcome]().PkgPath()
+	module, ok := strings.CutSuffix(self, "/internal/scanmeaning")
+	if !ok {
+		t.Fatalf("package path %s", self)
+	}
+	fset := token.NewFileSet()
+	l := &loader{fset: fset, module: module, root: filepath.Dir(scannerTree), std: importer.ForCompiler(fset, "source", nil), pkgs: map[string]*types.Package{}}
+	packages := 0
+	err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+		if err != nil || !d.IsDir() {
+			return err
+		}
+		if d.Name() == "testdata" {
+			return filepath.SkipDir
+		}
+		rel, err := filepath.Rel(l.root, path)
+		if err != nil {
+			return err
+		}
+		info := &types.Info{Uses: map[*ast.Ident]types.Object{}}
+		files, err := l.check(module+"/"+filepath.ToSlash(rel), path, info)
+		if err != nil {
+			var none *build.NoGoError
+			if errors.As(err, &none) {
+				return nil
+			}
+			return err
+		}
+		packages++
+		visit(fset, files, info)
+		return nil
+	})
+	if err != nil || packages == 0 {
+		t.Fatalf("%s: %d packages, %v", dir, packages, err)
+	}
+}
+
+// loader type-checks packages of this module from their source. The standard
+// library is imported from source too; a package outside both is an empty
+// stand-in, and what cannot be resolved because of it is no use of this
+// package.
+type loader struct {
+	fset         *token.FileSet
+	module, root string
+	std          types.Importer
+	pkgs         map[string]*types.Package
+}
+
+func (l *loader) Import(path string) (*types.Package, error) {
+	if p := l.pkgs[path]; p != nil {
+		return p, nil
+	}
+	if rel, ok := strings.CutPrefix(path, l.module+"/"); ok {
+		if _, err := l.check(path, filepath.Join(l.root, filepath.FromSlash(rel)), nil); err != nil {
+			return nil, err
+		}
+		return l.pkgs[path], nil
+	}
+	if first, _, _ := strings.Cut(path, "/"); !strings.Contains(first, ".") {
+		if p, err := l.std.Import(path); err == nil {
+			l.pkgs[path] = p
+			return p, nil
+		}
+	}
+	p := types.NewPackage(path, pathpkg.Base(path))
+	p.MarkComplete()
+	l.pkgs[path] = p
+	return p, nil
+}
+
+// check type-checks the package in dir and returns its files. Type errors are
+// passed over: they come from the stand-ins.
+func (l *loader) check(path, dir string, info *types.Info) ([]*ast.File, error) {
+	bp, err := build.ImportDir(dir, 0)
+	if err != nil {
+		return nil, err
+	}
+	var files []*ast.File
+	for _, name := range append(bp.GoFiles, bp.CgoFiles...) {
+		f, err := parser.ParseFile(l.fset, filepath.Join(dir, name), nil, parser.SkipObjectResolution)
+		if err != nil {
+			return nil, err
+		}
+		files = append(files, f)
+	}
+	conf := types.Config{Importer: l, FakeImportC: true, Error: func(error) {}}
+	p, _ := conf.Check(path, l.fset, files, info)
+	l.pkgs[path] = p
+	return files, nil
 }

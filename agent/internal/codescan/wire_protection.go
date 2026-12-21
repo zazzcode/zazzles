@@ -46,12 +46,17 @@ func validSavedResult(u scanUse, f scanFinding, access *entryAccess) bool {
 	// The rules are scanmeaning's; the facts are this reader's own proofs.
 	// The scanner alone decides which claim is a disclosure: the reader
 	// requires what a repair needs.
-	basis := scanmeaning.Basis{State: a.Status, Status: a.FindingStatus, Blocked: len(a.Blocking) > 0, Practice: savedPractice(u),
+	basis := scanmeaning.Basis{SavedStatus: a.Status, SavedFindingStatus: a.FindingStatus, Blocked: len(a.Blocking) > 0, Practice: savedPractice(u),
 		RuledOut: u.Kind == "nosql_query_candidate" && contractMatches(u, "marsdb-collection-v1") &&
 			u.Completeness != nil && len(u.Completeness.Evidence["sink_binding"]) > 0 && len(u.Completeness.Evidence["stored_document_operand"]) > 0}
-	return scanmeaning.ProtectedClaimHolds(f.Status, basis, supportedProtection(u, access), wouldPresentProtection(u), explicitProtectionDowngrade(u)) &&
-		scanmeaning.FinalSupport(f.Status, basis) == scanmeaning.Supported
+	facts := scanmeaning.ProtectionFacts{Supported: supportedProtection(u, access), WouldPresent: wouldPresentProtection(u), Downgraded: explicitProtectionDowngrade(u)}
+	return scanmeaning.ProtectedClaimHolds(f.Status, basis, facts) && finalSupported(scanmeaning.FinalSupport(f.Status, basis))
 }
+
+// finalSupported accepts the one answer of scanmeaning.FinalSupport that
+// says the final status has its assessment. Every other value is a refusal,
+// one that this build does not name included.
+func finalSupported(s scanmeaning.Support) bool { return s == scanmeaning.Supported }
 
 func explicitProtectionDowngrade(u scanUse) bool {
 	c := u.Completeness

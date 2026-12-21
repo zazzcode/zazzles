@@ -78,8 +78,9 @@ survives edits, and no baseline built on one.
 3. **The relations** (`ValidateSaved`, `analysis/saved.go`): unique IDs, one finding for each use, the same entry and invocation
    on both, groups and claim links that point both ways, control indexes in range, spans and file hashes that fit, reuse of an
    answer only from an equal request, and the strategy and shared code rules.
-4. **The meaning of statuses** (`validateSavedResult` in `saved.go`, with `saved_protection.go`): a Confirmed vulnerability needs a matching completed
-   assessment without blockers. A Protected result needs its answers, its recorded controls and its roles.
+4. **The meaning of statuses** (`validateSavedResult` in `saved.go`): a Confirmed vulnerability needs a matching completed
+   assessment without blockers. A Protected result needs its answers, its recorded controls and its roles. The rules are
+   `scanmeaning.FinalSupport` and `scanmeaning.ProtectedClaimHolds`; `saved.go` and `saved_protection.go` prove the facts they read.
 5. **The groups** (`ValidateSavedGroups`, `report/saved.go`): each member fits its group, and a fresh presentation would not show
    a Protected that the evidence does not support.
 
@@ -119,8 +120,9 @@ equal:
   of `findings.json`. It touches the type in `analysis/analysis.go`, `savedFieldRequired` in `saved_wire.go` when it is required, the
   schema `docs/scan/schema/zazzles.scan.findings.v4.schema.json` with `saved_schema_test.go`, the Agent's types in `wire_scan.go`
   with `wire_shape_test.go`, and `docs/scan/findings-schema.md`. Both reject an unknown key in `scan-run.json`.
-- The rule for Protected is in `saved.go` with `saved_protection.go`, and in `wire_protection.go`, besides the policy and the scanner's rules
-  ([what must not break](decisions.md#what-must-not-break)).
+- The rule for Protected is `scanmeaning.ProtectedClaimHolds`. Each reader proves the facts it reads on its own records: the
+  scanner in `saved.go` with `saved_protection.go`, the Agent in `wire_protection.go`. The policy and the scanner's rules are
+  beside it ([what must not break](decisions.md#what-must-not-break), [one owner for each meaning](decisions.md#one-owner-for-each-meaning)).
 - Both accept a well-formed strategy ID that the selector table of their build does not name, and reject a strategy that breaks
   its rules. The selector table is not one of the rules that exist twice: both call `scanmeaning.SelectStrategy` and refuse a
   basis, `matched` answers, or a strategy that the table names, that it does not select for the record

@@ -420,13 +420,23 @@ func validateSavedResult(u CandidateUse, f Finding) error {
 	// The rules are scanmeaning's; the facts are this reader's own proofs.
 	// The scanner alone decides which claim is a disclosure: the reader
 	// requires what a repair needs.
-	basis := scanmeaning.Basis{State: a.Status, Status: a.FindingStatus, Blocked: len(a.BlockingGaps) > 0,
+	basis := scanmeaning.Basis{SavedStatus: a.Status, SavedFindingStatus: a.FindingStatus, Blocked: len(a.BlockingGaps) > 0,
 		Practice: savedDeterministicPractice(u), RuledOut: StoredDocumentOnly(u)}
-	downgraded := savedExplicitProtectionDowngrade(u)
-	if !scanmeaning.ProtectedClaimHolds(f.Status, basis, SavedProtectionSupported(u), savedWouldPresentDeterministicProtection(u), downgraded) {
+	facts := scanmeaning.ProtectionFacts{Supported: SavedProtectionSupported(u), WouldPresent: savedWouldPresentDeterministicProtection(u),
+		Downgraded: savedExplicitProtectionDowngrade(u)}
+	if !scanmeaning.ProtectedClaimHolds(f.Status, basis, facts) {
 		return errors.New("status: protection needs supported control evidence without unresolved blockers; if an earlier version wrote this report, scan the project again")
 	}
-	switch scanmeaning.FinalSupport(f.Status, basis) {
+	return finalSupportError(scanmeaning.FinalSupport(f.Status, basis))
+}
+
+// finalSupportError is the message for an answer of scanmeaning.FinalSupport,
+// nil for Supported alone. An answer that this build does not name is
+// refused too, with the general message.
+func finalSupportError(s scanmeaning.Support) error {
+	switch s {
+	case scanmeaning.Supported:
+		return nil
 	case scanmeaning.UnsupportedByAssessment:
 		return errors.New("status: presented result is unsupported by its assessment")
 	case scanmeaning.NoPracticeBasis:
@@ -437,8 +447,9 @@ func validateSavedResult(u CandidateUse, f Finding) error {
 		return errors.New("status: not-applicable result has no recorded basis")
 	case scanmeaning.ConflictsWithConfirmation:
 		return errors.New("status: presented result conflicts with completed confirmation")
+	default:
+		return errors.New("status: presented result is not supported by its assessment; scan the project again")
 	}
-	return nil
 }
 
 // A protected raw response can remain evidence even when explicit missing

@@ -100,8 +100,8 @@ func FinalStatuses() []string {
 
 // FinalStatus is the outcome of a final status and the record type that
 // belongs to it; ok is false for a status outside the list. A final status is
-// no assessment word: each reader checks the raw finding_status of an
-// assessment against its own list.
+// no assessment word: the raw finding_status of an assessment is one of
+// AssessmentStatuses, which each reader asks of AssessmentStatus.
 func FinalStatus(status string) (o Outcome, recordType string, ok bool) {
 	for _, f := range finalStatuses {
 		if f.status == status {
@@ -151,9 +151,12 @@ func PracticeRuleStatus(final string) bool {
 	return ok && (o == OutcomePoorPractice || o == OutcomeExposed)
 }
 
-// PathGroup is one path group of an assessment as a reader saved it: the
-// state of its request and the raw finding_status it answered.
-type PathGroup struct{ State, Status string }
+// PathGroup is one path group of an assessment as it is saved, each field
+// named after its saved key.
+type PathGroup struct {
+	SavedStatus        string // "status": the state of the group's request, not_run, failed or completed
+	SavedFindingStatus string // "finding_status": the raw word the group answered
+}
 
 // AnsweredPathGroup is the index of the path group whose answers the scanner
 // kept on the assessment: the first completed group that says
@@ -163,10 +166,10 @@ type PathGroup struct{ State, Status string }
 func AnsweredPathGroup(groups []PathGroup) int {
 	first := -1
 	for i, g := range groups {
-		if g.State != stateCompleted {
+		if g.SavedStatus != stateCompleted {
 			continue
 		}
-		if g.Status == statusConfirmed {
+		if g.SavedFindingStatus == statusConfirmed {
 			return i
 		}
 		if first < 0 {
@@ -178,23 +181,26 @@ func AnsweredPathGroup(groups []PathGroup) int {
 
 // Basis is what a reader proved about the assessment of one record, each
 // fact by its own code. The rules that read it are here; the proofs stay in
-// each reader.
+// each reader. The two words are named after their saved keys.
 type Basis struct {
-	State    string // the saved status of the assessment: not_run, failed or completed
-	Status   string // the raw finding_status of the assessment
-	Blocked  bool   // the assessment has a blocking gap
-	Practice bool   // the record carries the recorded basis of a practice rule
-	RuledOut bool   // the record carries a recorded basis for Not applicable other than the assessment's word
+	SavedStatus        string // "status" of the assessment: the state of its request, not_run, failed or completed
+	SavedFindingStatus string // "finding_status" of the assessment: its raw word
+	Blocked            bool   // the assessment has a blocking gap
+	Practice           bool   // the record carries the recorded basis of a practice rule
+	RuledOut           bool   // the record carries a recorded basis for Not applicable other than the assessment's word
 }
 
 // Support says whether a final status has the assessment it needs, and if
-// not, which test failed first. Readers choose their message by it.
+// not, which test failed first. Readers choose their message by it. Only
+// Supported accepts: a reader refuses every other value, the zero value and
+// one it does not name included.
 type Support uint8
 
-// The answers of FinalSupport, in the order of its tests.
+// The answers of FinalSupport, in the order of its tests. The zero value is
+// none of them.
 const (
 	// Supported: the final status has the assessment it needs.
-	Supported Support = iota
+	Supported Support = iota + 1
 	// UnsupportedByAssessment: a Confirmed vulnerability or a Supported
 	// potential without a completed assessment that says it, or a Confirmed
 	// vulnerability beside a blocking gap.
@@ -223,10 +229,12 @@ const (
 // the assessment's own word or a recorded basis. Whatever the status, a
 // settled Confirmed vulnerability is kept, or becomes an exposure.
 func FinalSupport(final string, b Basis) Support {
-	settled := func(status string) bool { return b.State == stateCompleted && b.Status == status && !b.Blocked }
+	settled := func(status string) bool {
+		return b.SavedStatus == stateCompleted && b.SavedFindingStatus == status && !b.Blocked
+	}
 	switch final {
 	case statusConfirmed, statusPotential:
-		if b.State != stateCompleted || b.Status != final || final == statusConfirmed && b.Blocked {
+		if b.SavedStatus != stateCompleted || b.SavedFindingStatus != final || final == statusConfirmed && b.Blocked {
 			return UnsupportedByAssessment
 		}
 	case statusPoorPractice:
@@ -234,31 +242,37 @@ func FinalSupport(final string, b Basis) Support {
 			return NoPracticeBasis
 		}
 	case statusExposure:
-		if !StatusFromAssessment(final, b.State, b.Status, b.Blocked) && !b.Practice {
+		if !StatusFromAssessment(final, b.SavedStatus, b.SavedFindingStatus, b.Blocked) && !b.Practice {
 			return NoExposureBasis
 		}
 	case statusNotApplicable:
-		if b.Status != final && !b.RuledOut {
+		if b.SavedFindingStatus != final && !b.RuledOut {
 			return NoRuledOutBasis
 		}
 	}
-	if settled(statusConfirmed) && final != b.Status && final != statusExposure {
+	if settled(statusConfirmed) && final != b.SavedFindingStatus && final != statusExposure {
 		return ConflictsWithConfirmation
 	}
 	return Supported
 }
 
+// ProtectionFacts is what a reader proved about the protection of one record.
+// The three are named, so a call cannot give one in the place of another.
+type ProtectionFacts struct {
+	Supported    bool // the reader proved the protection for the record's claim
+	WouldPresent bool // a rule of the scanner would present the protection without a model
+	Downgraded   bool // an explicit missing input or blocking gap withheld the protection
+}
+
 // ProtectedClaimHolds reports whether a Protected word may stand on a record.
-// supported says that the reader proved the protection for the claim,
-// wouldPresent that a rule of the scanner would present it without a model,
-// and downgraded that an explicit missing input or blocking gap withheld it.
-// Without that proof, the final status may not be Protected; a raw Protected
-// assessment may stay only beside Needs evidence after a downgrade; and a
-// rule that would present it must have been downgraded.
-func ProtectedClaimHolds(final string, b Basis, supported, wouldPresent, downgraded bool) bool {
-	return supported || final != statusProtected &&
-		(b.Status != statusProtected || final == statusNeedsEvidence && downgraded) &&
-		(!wouldPresent || downgraded)
+// Without the reader's proof (Supported), the final status may not be
+// Protected; a raw Protected assessment may stay only beside Needs evidence
+// after a downgrade; and a rule that would present it must have been
+// downgraded.
+func ProtectedClaimHolds(final string, b Basis, p ProtectionFacts) bool {
+	return p.Supported || final != statusProtected &&
+		(b.SavedFindingStatus != statusProtected || final == statusNeedsEvidence && p.Downgraded) &&
+		(!p.WouldPresent || p.Downgraded)
 }
 
 // StatusFromAssessment reports whether the completed assessment of a record
@@ -272,7 +286,7 @@ func ProtectedClaimHolds(final string, b Basis, supported, wouldPresent, downgra
 // records. assessmentState and assessmentStatus are the saved status and
 // finding_status of the assessment; blocked says that it has a blocking gap.
 func StatusFromAssessment(status, assessmentState, assessmentStatus string, blocked bool) bool {
-	if assessmentState != "completed" {
+	if assessmentState != stateCompleted {
 		return false
 	}
 	if assessmentStatus == status {
@@ -415,7 +429,7 @@ func ProtectionAnswer(assessmentStatus, savedProtection string, outcome Outcome)
 		if outcome == OutcomeProtected {
 			return answerProtects, "without_model_request"
 		}
-	case "completed":
+	case stateCompleted:
 		switch savedProtection {
 		case "sufficient", "protected":
 			return answerProtects, "model"

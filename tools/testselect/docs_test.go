@@ -252,6 +252,13 @@ func TestDocLaneTestsMatchTheirFiles(t *testing.T) {
 		run != "^TestAutomation|^Test(Schema|Rules|Flags)Documented$" {
 		t.Errorf("a change to docs/automation.md and docs/audit/rules.md runs %q with -run %q", tests, run)
 	}
+	// The architecture page that names the owner of each meaning is held to the code by one test.
+	if tests, run := docLaneSelection(root, []string{".zazz/architecture/decisions.md"}); tests != "./internal/scanmeaning" || run != "^TestMeaningOwners$" {
+		t.Errorf("a change to .zazz/architecture/decisions.md runs %q with -run %q", tests, run)
+	}
+	if tests, _ := docLaneSelection(root, []string{".zazz/architecture/saved-results.md"}); tests != "" {
+		t.Errorf("a change to .zazz/architecture/saved-results.md runs %q", tests)
+	}
 	if tests, _ := docLaneSelection(root, []string{"docs/scan/getting-started.md"}); tests != "" {
 		t.Errorf("a change to a page no documentation test reads runs %q", tests)
 	}

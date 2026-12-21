@@ -42,7 +42,7 @@ The project owner controls merge. This contract supersedes earlier five-column p
 | E | `report-columns-exposure` | `report-columns-b` | 27 | B | Only eligible final findings change status, with a per-record comparison |
 | P1 | `report-columns-impact` | `report-columns-exposure` | 40 | E | One global sequence as data: page order, "Start here", text, page pin, index, packet v2 and installed guidance give the same rank 1, rank and impact |
 | P2 | `report-columns-impact2` | `report-columns-impact` | 22 | P1 | The page shows the sequence: tiles, Start here panel, rank labels, shared findings, route filter, mixed indicator, previous report. No Agent, schema or saved change |
-| C1 | `report-columns-c1` | `report-columns-impact2` | 15 | P2 | One owner for the remaining meanings. No saved byte, output or request changes |
+| C1 | `report-columns-c1` | `report-columns-impact2` | 20 | P2 | One owner for the remaining meanings. No saved byte, output or request changes |
 | C2 | `report-columns-c` | `report-columns-c1` | 30 | C1 | Saved `protection_answer`: written once, read and checked by both readers |
 | D1 | `report-columns-d1` | `report-columns-c` | 46 | C | Guides and living design agree |
 | D2 | `report-columns-d2` | `report-columns-d1` | 30 | D1 | Sample views use saved truth and final vocabulary |
@@ -290,7 +290,7 @@ re-exported. Comments and test names in Go that say short "Confirmed" (about 16 
   `docs/samples/*/zazzles/` (removed by 352 PR 3).
 - The content of sample JSON, and making `protection_answer` required: 352 PR 3, built before the one approved sample run.
 - Broader remediation skill and repair planning changes beyond R1–R3 and the P sequencing instructions belong to the [later workflow](../agent/result-outcomes/01-installed-workflow.md).
-- `C/wire_protection.go:198-262`, the proof check of a protection: it is paired validation, not a meaning table.
+- `supportedProtection` in `C/wire_protection.go`, the proof check of a protection: it is paired validation, not a meaning table.
 - Detection, tracing, questions, assessment statuses and folds. Implementation of steps 06 to 09.
 
 ## 4. Decisions
@@ -733,3 +733,10 @@ action words, so `C/shared_code.go` and `C/intake.go` have nothing left; `C/wire
 `protection_answer` (350.15, 350.14 on the regenerated captures). Section 7 names two more owning commands, the architecture
 baseline and the data exposure captures. The one judge test that pins an enriched report leaves the derived key out. Tests that hold "Enrich changes no use or assessment" now allow exactly the one derived
 key, equal to `scanmeaning.ProtectionAnswer`. No outcome, key or criterion changes meaning.
+
+2026-12-20 · Review pass 1 of C1 · Both readers refuse every answer of `FinalSupport` other than `Supported`, one that their
+build does not name included. `TestMeaningOwners` names each place that may spell a gated word, with the reason, resolves each
+use of an owner with the type checker, requires a row in decisions.md or a reason for every exported function, and runs when
+decisions.md changes alone. The three facts of a protection are named fields (`ProtectionFacts`), and the saved words of
+`Basis` and `PathGroup` are named after their keys. Files beyond section 3: `tools/testselect/doclane.go` with its test, and one
+test in each reader. No saved byte, output or request changes. No outcome, key or criterion changes meaning.

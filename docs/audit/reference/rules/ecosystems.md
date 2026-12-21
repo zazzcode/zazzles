@@ -213,9 +213,8 @@ project, its parent directories and the home directory, and `YARN_` variables th
 registry. npm and pnpm projects do not read them. A setting that
 names another host, or a file that cannot be read, marks the project's packages as not from the
 public registry; the run saves only that fact, never a URL. A package from a private registry or
-an offline mirror is still examined and counted. A git, file, link or other non-registry entry is
-not a registry copy and adds a limit naming how many there are; a vulnerable one OSV-Scanner
-matches is recorded as production with unknown paths. A Yarn 2 or later `patch:` entry counts as
+an offline mirror is still examined and counted. Entries that are not registry copies are treated as
+[Yarn local, git and URL packages](#yarn-local-git-and-url-packages) says. A Yarn 2 or later `patch:` entry counts as
 the copy it patches, with the limit `N patched copies: advisories are matched on the unpatched version`
 when the project patches it itself. A `defaultProtocol` other than `npm:` adds a limit, because
 ranges without a protocol are then not resolved. Audit reads it as Yarn does: from
@@ -228,6 +227,38 @@ either.
 
 **Why.** A registry name and version is what an advisory names. A patch can change the code an
 advisory describes.
+
+### Yarn local, git and URL packages
+
+Audit reads these packages from `yarn.lock` only. It opens no file in a local package's
+directory and fetches, clones or builds no git or URL source.
+
+- **`file:` and `portal:` directories** are followed: the dependencies `yarn.lock` records for
+  them are walked, so the registry packages they bring in get the scope, paths and members of
+  whoever declares the local package. A local package is located `name@protocol:path`, for
+  example `zz-lib@file:vendor/zz-lib`. In Yarn 2 or later the path is joined to the directory of
+  the member or local package that declares it; Yarn 1 does not record the declarer, so the path
+  is as written. A local package is not public, gets no candidate and is not in the SBOM, as a
+  workspace member is not.
+- **`link:` packages** are followed with no dependencies, because Yarn installs none for them,
+  and have no version.
+- **Git and URL packages** are listed in the SBOM by name and version with their origin and, for
+  git, their commit, but with no package URL and no URL. Their dependencies are not walked, and
+  each edge to one is `unsupported_resolution`. The project gets the limit
+  `N locked packages come from git or a URL; they are in the SBOM but not audited as registry releases`.
+  A vulnerable git row OSV-Scanner matches by commit is still recorded, as production with
+  unknown paths.
+- **Not read:** `exec:`, a `file:` tarball (`.tgz`, `.tar.gz`, `.tar`), a local path that is
+  absolute or has a `..` segment, a backslash, a colon or a leading `~`, any other protocol, and a
+  patch whose base entry is absent. They have no node, each edge to one is
+  `unsupported_resolution`, and the project gets the limit
+  `N locked packages are not read (exec:, a file: tarball, a local path Audit does not follow, another protocol or a patch without its base); they are not in the inventory`.
+
+**What we recommend.** Keep local packages inside the project and reference them without `..`,
+and replace git and URL dependencies of production code with registry releases where you can.
+
+**Why.** A path Audit can check from the lockfile alone gives the same result on replay, with no
+checkout. A git or URL package has no registry release that an advisory could name.
 
 ### Yarn cross-check
 
@@ -271,16 +302,17 @@ scope. A copy no declared root reaches names no member and is production, as in
 The copy graph follows each member's declarations through `yarn.lock` as Yarn resolves them,
 with the root `resolutions` that name a package. A `file:`, `link:`, `portal:` or relative
 `patch:` range is followed to the entry Yarn wrote for the member or package that declares it,
-so two members that declare the same relative range each reach their own entry. An edge Audit cannot follow is a gap and makes
-the assessment `partial` with its reason: `unsupported_resolution` for a git, file, link or
-portal entry, or a patch whose base entry is absent; `missing_snapshot` for a declaration
+so two members that declare the same relative range each reach their own entry, and a followed
+local package is a node of its own. An edge Audit cannot follow is a gap and makes
+the assessment `partial` with its reason: `unsupported_resolution` for a git or URL package or an
+entry that is not read ([Yarn local, git and URL packages](#yarn-local-git-and-url-packages)); `missing_snapshot` for a declaration
 `yarn.lock` does not resolve, such as drift or a range left unresolved by `defaultProtocol`; and
 `overrides_incompletely_captured` instead when a `resolutions` entry Audit does not apply, such as
 `parent/child`, may be what resolves it. An optional peer that is not installed is not a gap.
 Yarn's built-in patches change nothing.
 
 **What we recommend.** Read a `partial` assessment's reasons before relying on its copy counts,
-and replace git, file and link dependencies of production code with registry releases where you
+and replace git and URL dependencies of production code with registry releases where you
 can.
 
 **Why.** A copy is what is installed and what a fix changes. An entry Audit cannot follow is

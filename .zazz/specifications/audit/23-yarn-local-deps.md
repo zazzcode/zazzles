@@ -230,7 +230,7 @@ through the existing fields. No Agent fixture and no published sample has such a
 | AC6 | The SBOM lists each registry copy once with its package URL, each git and URL package once with no package URL, its origin, its commit when known and its scope, and no local package; nothing in it holds a URL or the fixture's hosts | `TestSBOMYarnSources` in `audit/internal/sbom` |
 | AC7 | The reader, the Yarn parser and the SBOM writer import no network or process package | `TestYarnSourcesNoNetwork` in `audit/cli` |
 | AC8 | An audit run of `v1-local` and `berry-local` is `partial` with `unsupported_resolution`, keeps the limits of AC5, and a record reached through a local package is affected with a member; replay gives the same findings | `TestYarnLocalRun` in `audit/cli` |
-| AC9 | A member's root edge to a local package has an empty range, which the digest's existing rule makes opaque (`opaque_declaration`) | `TestYarnLocalGraph` |
+| AC9 | A member's root edge to a local package has an empty range, which the digest's existing rule makes opaque (`opaque_declaration`) | `TestYarnLocalGraph`; the `opaque` row in `TestYarnLocalRun` |
 | AC10 | No npm, pnpm, Python or PHP golden and no published sample changes; the existing Yarn tests pass with only `berry-protocols/expected.json` changed | The full suite; `git diff --stat` |
 
 ---

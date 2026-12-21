@@ -26,8 +26,16 @@ func (b *projectBuilder) assignCommands() {
 		var names []string
 		var commands []string
 		closing := ""
+		guard := ""
+		if set == setOverride {
+			guard = cc.overrideGroupGuard(memberNames(s))
+		}
 		for _, m := range s.members {
 			if set == setOverride {
+				if guard != "" {
+					m.commands, m.commandReason = nil, guard
+					continue
+				}
 				m.commands, m.commandReason = b.overrideMember(cc, m, s.position, moved)
 				if len(m.commands) > 0 {
 					commands = append(commands, m.commands[:len(m.commands)-1]...)
@@ -49,6 +57,14 @@ func (b *projectBuilder) assignCommands() {
 			s.commandReason = s.members[0].commandReason
 		}
 	}
+}
+
+func memberNames(s *row) []string {
+	var out []string
+	for _, m := range s.members {
+		out = append(out, m.name)
+	}
+	return out
 }
 
 // placedMoves maps each location a row moves to the rows that move it.
@@ -90,7 +106,7 @@ func (b *projectBuilder) installed(name string) map[string]string {
 }
 
 func (b *projectBuilder) overrideMember(cc commandContext, m *row, position int, moved map[string][]placedMove) ([]string, string) {
-	if cc.tool != "npm" && cc.tool != "pnpm" {
+	if !cc.implemented() {
 		return nil, commandNotImpl
 	}
 	targets := map[string]string{}
@@ -114,7 +130,9 @@ func (b *projectBuilder) overrideMember(cc commandContext, m *row, position int,
 		}
 		return false
 	}
-	if cc.confirmations.allows(cc.tool, cc.version, TemplateOverrideScoped) {
+	// Yarn matches a resolutions key against the declared range, not the installed version, so
+	// it has no version-scoped key.
+	if cc.tool != "yarn" && cc.confirmations.allows(cc.tool, cc.version, TemplateOverrideScoped) {
 		var keys []OverrideMove
 		for _, from := range slices.SortedFunc(maps.Keys(targets), b.compare) {
 			if conflicts(from, targets[from]) {

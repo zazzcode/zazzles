@@ -9,7 +9,6 @@ import (
 	"path"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
@@ -276,22 +275,19 @@ func yarnDrift(lock yarnlock.Lock, d yarnlock.Declarations) []manifestDrift {
 // format, or whose major version cannot be read; the pin's text is not repeated. The lockfile is
 // what is audited, so the project is not failed for it (D-8).
 func yarnPackageManager(pinned string, lock yarnlock.Lock) string {
-	version, ok := strings.CutPrefix(pinned, "yarn@")
-	if !ok {
+	if !strings.HasPrefix(pinned, "yarn@") {
 		return ""
 	}
-	major, err := strconv.Atoi(strings.SplitN(version, ".", 2)[0])
-	if err != nil || major < 1 {
-		return yarnPinUnknownLimit
-	}
-	format := ""
+	major, conflict := yarnlock.LineConflict(lock, pinned)
 	switch {
-	case major == 1 && lock.Format == yarnlock.Berry:
-		format = "Berry"
-	case major >= 2 && lock.Format == yarnlock.V1:
-		format = "v1"
-	default:
+	case major == 0:
+		return yarnPinUnknownLimit
+	case !conflict:
 		return ""
+	}
+	format := "v1"
+	if lock.Format == yarnlock.Berry {
+		format = "Berry"
 	}
 	return fmt.Sprintf("packageManager names Yarn %d and yarn.lock is in the %s format", major, format)
 }

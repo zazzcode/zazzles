@@ -191,15 +191,6 @@ func (d *copyDeclarations) readYarnReleaseAge(root *os.Root, target string, proj
 	return limits
 }
 
-var (
-	// yarnPinVersion is the version of a packageManager pin of Yarn: yarn@4.19.0, with or
-	// without Corepack's +<hash> suffix.
-	yarnPinVersion = regexp.MustCompile(`^yarn@([^+]*)(\+.*)?$`)
-	// yarnReleaseVersion is the version in the name of a yarnPath release file, as Yarn writes
-	// it: .yarn/releases/yarn-4.19.0.cjs (or .js).
-	yarnReleaseVersion = regexp.MustCompile(`^yarn-(.*)\.c?js$`)
-)
-
 // yarnDefaultSource returns the source of Yarn's default release age for a Berry project without
 // npmMinimalAgeGate, or "" and the limit that says why the default is not applied (#402). The
 // Yarn that runs decides: yarnPath, which Yarn executes in place of itself, then the project's
@@ -211,17 +202,20 @@ var (
 // pin. Without a readable pin, a lockfile at metadata 10 or later shows that Yarn 4.15 or later
 // wrote it. An older Yarn at install only makes Audit stricter than Yarn.
 func yarnDefaultSource(pin, yarnPath string, metadata int) (source, limit string) {
+	releaseVersion, releaseFound := yarnlock.ReleaseVersion(yarnPath)
+	pinVersion, pinFound := yarnlock.PinVersion(pin)
 	for _, evidence := range []struct {
-		version []string
+		version string
+		found   bool
 		source  string
 	}{
-		{yarnReleaseVersion.FindStringSubmatch(path.Base(yarnPath)), model.YarnDefaultYarnPath},
-		{yarnPinVersion.FindStringSubmatch(pin), model.YarnDefaultPackageManager},
+		{releaseVersion, releaseFound, model.YarnDefaultYarnPath},
+		{pinVersion, pinFound, model.YarnDefaultPackageManager},
 	} {
-		if evidence.version == nil || strings.HasPrefix(evidence.version[1], "1.") {
+		if !evidence.found || strings.HasPrefix(evidence.version, "1.") {
 			continue
 		}
-		applies, known := run.YarnDefaultGate(evidence.version[1])
+		applies, known := run.YarnDefaultGate(evidence.version)
 		if !known {
 			continue
 		}

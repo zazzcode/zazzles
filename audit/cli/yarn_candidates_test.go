@@ -150,8 +150,9 @@ const (
 )
 
 // AC17: with saved candidate inputs a Yarn project's candidate coverage is not unsupported, it
-// has a recommendation with a target, every action has command_reason template_not_implemented
-// and no commands, `audit query release` answers, and the digest, summary and report render it.
+// has a recommendation with a target, every action with a target writes the yarn add command of
+// the project's Yarn line (Audit 22, D-6), `audit query release` answers, and the digest, summary
+// and report render it.
 // With registry_public false no package name reaches the registry and candidates are held as
 // for npm.
 func TestYarnRecommendations(t *testing.T) {
@@ -181,6 +182,7 @@ func TestYarnRecommendations(t *testing.T) {
 			if i < 0 {
 				t.Fatalf("no minimist recommendation with a target: %+v", *c.Recommendations)
 			}
+			add := map[string]string{"v1-basic": "yarn add --ignore-scripts --exact '", "berry-basic": "yarn add --mode=update-lockfile -E '"}[name]
 			actions := 0
 			for _, r := range digestRecords(t, out) {
 				for _, a := range []*depdigest.Action{r.Action, r.Fallback} {
@@ -188,12 +190,15 @@ func TestYarnRecommendations(t *testing.T) {
 						continue
 					}
 					actions++
-					if len(a.Commands) != 0 || a.CommandReason != "template_not_implemented" && a.CommandReason != "no_command_for_class" {
-						t.Errorf("record %s action %+v has a command or another reason", r.ID, a)
-					}
 					// A runtime prerequisite has no command in any ecosystem.
-					if a.Target != "" && a.Class != "runtime-prerequisite" && a.CommandReason != "template_not_implemented" {
-						t.Errorf("record %s action %+v: reason %q", r.ID, a, a.CommandReason)
+					if a.Class == "runtime-prerequisite" {
+						if len(a.Commands) != 0 || a.CommandReason != "no_command_for_class" {
+							t.Errorf("record %s action %+v", r.ID, a)
+						}
+						continue
+					}
+					if a.Target != "" && (len(a.Commands) != 1 || !strings.HasPrefix(a.Commands[0], add) || a.CommandReason != "") {
+						t.Errorf("record %s action %+v: commands %q, reason %q", r.ID, a, a.Commands, a.CommandReason)
 					}
 				}
 			}
@@ -235,24 +240,6 @@ func TestYarnRecommendations(t *testing.T) {
 				}
 			}
 		})
-	}
-}
-
-// The command templates are keyed on the npm and pnpm tools: a Yarn project's tool,
-// osv-scanner, gets template_not_implemented with no new code (D-10).
-func TestYarnNoCommand(t *testing.T) {
-	out, _ := yarnCandidateRun(t, yarnTarget(t, "v1-basic"), "v1-basic")
-	found := false
-	for _, r := range digestRecords(t, out) {
-		if r.Action != nil && r.Action.Target != "" && r.Action.Class != "runtime-prerequisite" {
-			found = true
-			if r.Action.CommandReason != "template_not_implemented" || len(r.Action.Commands) != 0 {
-				t.Errorf("%s: %+v", r.ID, r.Action)
-			}
-		}
-	}
-	if !found {
-		t.Fatal("no action with a target")
 	}
 }
 

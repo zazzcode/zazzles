@@ -24,9 +24,9 @@ const (
 )
 
 // Confirmations records, per tool and template, the tool major versions the hand-run
-// integration check (commands_integration_test.go, build tag pmintegration) passed on. A
-// template is emitted only for a confirmed major; every other row has no command and
-// command_reason template_unverified.
+// integration check (commands_integration_test.go, build tag pmintegration) passed on, and for
+// Yarn the lines the Yarn harness confirmed. A template is emitted only for a confirmed major;
+// an npm or pnpm row on another major has no command and command_reason template_unverified.
 type Confirmations map[string]map[Template][]int
 
 // confirmed is the table the integration check settled, run on 2026-12-08 with npm 12.2.0 and
@@ -45,9 +45,17 @@ type Confirmations map[string]map[Template][]int
 //   - pnpm 12: install passed (pnpm add writes the exact target as the declared range). refresh
 //     is unverified: pnpm update rewrote a declared dependency's range in package.json. override
 //     is unverified: pnpm pkg set rejected the bracket form (ERR_PNPM_PKG_INVALID_PROPERTY_PATH).
+//
+// The yarn row is keyed on the Yarn line, not the tool version, and follows the recorded runs of
+// real Yarn 1.22.22 and Yarn 4.19.0 (audit/testdata/yarn-commands/confirmations.json, written by
+// TestYarnHarness; TestYarnConfirmations checks this row against the records): every install,
+// remove and override case was confirmed on both lines; refresh only on Yarn 4, because yarn
+// upgrade of a transitive package changed nothing and of a declared one also moved its
+// dependencies. Yarn has no version-scoped resolutions key.
 var confirmed = Confirmations{
 	"npm":  {TemplateInstall: {12}, TemplateRefresh: {12}, TemplateOverride: {12}, TemplateOverrideScoped: {12}, TemplateRemove: {12}},
 	"pnpm": {TemplateInstall: {12}, TemplateRemove: {12}},
+	"yarn": {TemplateInstall: {1, 4}, TemplateRemove: {1, 4}, TemplateOverride: {1, 4}, TemplateRefresh: {4}},
 }
 
 func (c Confirmations) allows(tool, version string, t Template) bool {
@@ -66,15 +74,38 @@ type commandContext struct {
 	tool, version string
 	workspace     bool
 	confirmations Confirmations
+	// declared holds the package names any manifest of a Yarn project declares.
+	declared map[string]bool
 }
 
+// commandContext is the project's tool and version. A Yarn project's tool is the scanner that
+// read it, so with its saved lockfile it gets the tool yarn and its Yarn line as the version
+// ("" when the line is not known); without the lockfile it keeps the scanner, which has no
+// template.
 func (b *projectBuilder) commandContext() commandContext {
 	table := confirmed
 	if b.in.Commands != nil {
 		table = *b.in.Commands
 	}
-	return commandContext{tool: b.project.Tool.Name, version: b.project.Tool.Version,
+	cc := commandContext{tool: b.project.Tool.Name, version: b.project.Tool.Version,
 		workspace: len(b.project.Workspaces) > 1, confirmations: table}
+	if b.project.Ecosystem == model.EcosystemYarn && b.index < len(b.in.Projects) && b.in.Projects[b.index].YarnLock {
+		cc.tool, cc.version, cc.declared = "yarn", "", map[string]bool{}
+		if line := b.in.Projects[b.index].YarnLine; line > 0 {
+			cc.version = strconv.Itoa(line)
+		}
+		for _, edges := range b.roots {
+			for _, e := range edges {
+				cc.declared[e.name] = true
+			}
+		}
+	}
+	return cc
+}
+
+// implemented reports whether Audit has command templates for the project's tool.
+func (cc commandContext) implemented() bool {
+	return cc.tool == "npm" || cc.tool == "pnpm" || cc.tool == "yarn"
 }
 
 func validName(name string) bool { return model.IsNPMPackageName(name) }
@@ -85,11 +116,14 @@ func validVersion(version string) bool {
 
 // installCommand is the template for bump, parent-led and major on a declared dependency.
 func (cc commandContext) installCommand(s *subject, target, projectDir string) ([]string, string) {
-	if cc.tool != "npm" && cc.tool != "pnpm" {
+	if !cc.implemented() {
 		return nil, commandNotImpl
 	}
 	if s.opaque != nil {
 		return nil, commandOpaque
+	}
+	if cc.tool == "yarn" {
+		return cc.yarnInstall(s, target, projectDir)
 	}
 	if !cc.confirmations.allows(cc.tool, cc.version, TemplateInstall) || !validName(s.name) || !validVersion(target) {
 		return nil, commandUnverified
@@ -129,8 +163,11 @@ func (cc commandContext) installCommand(s *subject, target, projectDir string) (
 // with --filter for a workspace member. An npm workspace member gets no command, as for
 // install.
 func (cc commandContext) removeCommand(s *subject, projectDir string) ([]string, string) {
-	if cc.tool != "npm" && cc.tool != "pnpm" {
+	if !cc.implemented() {
 		return nil, commandNotImpl
+	}
+	if cc.tool == "yarn" {
+		return cc.yarnRemove(s, projectDir)
 	}
 	if !cc.confirmations.allows(cc.tool, cc.version, TemplateRemove) || !validName(s.name) {
 		return nil, commandUnverified
@@ -151,8 +188,11 @@ func (cc commandContext) removeCommand(s *subject, projectDir string) ([]string,
 
 // refreshCommand is the refresh-set template: every member name once, sorted.
 func (cc commandContext) refreshCommand(names []string) ([]string, string) {
-	if cc.tool != "npm" && cc.tool != "pnpm" {
+	if !cc.implemented() {
 		return nil, commandNotImpl
+	}
+	if cc.tool == "yarn" {
+		return cc.yarnRefresh(names)
 	}
 	if !cc.confirmations.allows(cc.tool, cc.version, TemplateRefresh) {
 		return nil, commandUnverified
@@ -178,8 +218,11 @@ func (cc commandContext) refreshCommand(names []string) ([]string, string) {
 // overrideCommands are the override-set template: one pkg set per member in the bracket form,
 // then one lockfile-only install.
 func (cc commandContext) overrideCommands(members [][2]string) ([]string, string) {
-	if cc.tool != "npm" && cc.tool != "pnpm" {
+	if !cc.implemented() {
 		return nil, commandNotImpl
+	}
+	if cc.tool == "yarn" {
+		return cc.yarnOverride(members)
 	}
 	if !cc.confirmations.allows(cc.tool, cc.version, TemplateOverride) {
 		return nil, commandUnverified
@@ -208,7 +251,7 @@ type OverrideMove struct{ Name, From, To string }
 // scopedOverrideCommands are the version-scoped override template: one pkg set per (name,
 // installed version) with the exact version in the key, then one lockfile-only install.
 func (cc commandContext) scopedOverrideCommands(moves []OverrideMove) ([]string, string) {
-	if cc.tool != "npm" && cc.tool != "pnpm" {
+	if !cc.implemented() {
 		return nil, commandNotImpl
 	}
 	if !cc.confirmations.allows(cc.tool, cc.version, TemplateOverrideScoped) {

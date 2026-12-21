@@ -335,6 +335,9 @@ func conditions(h Header, views []view) []Condition {
 				after += " Commands withheld because they would change a copy an earlier row moves: " + strconv.Itoa(p.Withheld) + "."
 			}
 		}
+		if p.Commands != "" {
+			before += " Commands: " + p.Commands + "."
+		}
 		if p.Selection != nil {
 			after += " Selection: " + strings.Join(spans(p.Selection.Members), ", ") +
 				". Closure: " + strings.Join(spans(p.Selection.Closure), ", ") + "."

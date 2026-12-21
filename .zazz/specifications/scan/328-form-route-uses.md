@@ -251,21 +251,27 @@ Each has a default and one line of why. None needs the owner unless marked.
   adds only "the report has an entry here". A scan of one entry (`--entry`) reads by the same rule, so it
   collects the uses of the whole application and not only of what the entry reaches: a consumer closes a
   record when it saw every use.
-  `out_of_scope` stays what it was: a file that no reader of the scan reads, because the project's own
+  `out_of_scope` stays what it was: a file that the collection does not read, because the project's own
   configuration excludes it and `--entry` does not name it. Such a file is not walked and no name resolves
   into it. Python and PHP have no such file. The collection reuses the one scope decision that the scan
-  has (`scopeExcluded`); it adds no list.
+  has (`scopeExcluded`); it adds no list. A whole scan's report reads no such file either. The report of
+  a scan of one entry does not apply the exclusion, so with `--entry` on an excluded file it reads the
+  excluded files that the entry reaches, and the collection reads the entry alone.
   **One rule says which unread file hides a use, and it depends on whose use is asked for
   (`FilesHidingUsesOf`, the one owner of that meaning).** A consumer gives it the files of its record, the
   file of the entry and the file of the definition, and never reads the length of `files_unread`:
   - `syntax_error`, `not_loaded` and `collection_failed` hide a use of anything.
-  - `out_of_scope` hides none.
-  - `test_without_entry` hides no use of an entry or a definition outside the files of tests. It **does**
-    hide one of an entry or a definition in a file of tests, read or not: of the tests only those with an
-    entry are read, so the rest of that code can be in the unread ones.
+  - A file that is left unread by design (`test_without_entry`, `out_of_scope`) hides no use of an entry
+    or a definition outside the files of its kind. It **does** hide one of an entry or a definition in a
+    file of its kind, read or not: of those files only the ones with an entry are read, so the rest of
+    that code can be in the unread ones. The two kinds are the files of tests, and the files that the
+    project's configuration excludes. A record of a whole scan never lies in an excluded file, so there
+    `out_of_scope` hides none; with `--entry` on an excluded file (`legacy/server.ts` in an excluded
+    `legacy`), the excluded files beside it hide a use of that entry and of a handler defined in them.
 
   The collection keeps which files its reader took as files of tests (`InScope`, the one call of the rule
-  in each reader), so the consumer makes no decision about paths. Nothing more is read for this, and the
+  in each reader) and which files the project excludes, the one that `--entry` names included
+  (`OutOfScope`), so the consumer makes no decision about paths. Nothing more is read for this, and the
   cost does not change.
   **What the rule leaves out, stated as limits:**
   1. **Uses in a test without an entry.** By the report's own rule they say nothing about the
@@ -338,11 +344,13 @@ Each has a default and one line of why. None needs the owner unless marked.
 - **D11 · Three new optional fields on that shape, for function entries too:** `handed_left_out`,
   `mentions_left_out` (counts) and `uses_limit` (`handler_unknown` or `files_unread`). `files_unread` is set
   when `FilesHidingUsesOf`, asked with the file of the record's entry and the file of its handler, gives a
-  file (D9): always for a file that was not read by failure, never for a file out of scope, and for a test
-  without an entry exactly when the entry or the handler lies in a file of tests.
+  file (D9): always for a file that was not read by failure, and for a file that is left unread by design
+  (a test without an entry, a file out of scope) exactly when the entry or the handler lies in a file of
+  that kind.
   `UsesShown` = the block is present, all three counts are zero and there is no limit. *Why:* one rule for
   both kinds of record. **Effect on function entries:** one with more than 8 handing lines or mentions, or
-  in a project with an unread file, no longer closes. Measured in M3 before building.
+  with a file that hides a use of it (`FilesHidingUsesOf`), no longer closes. An unread file alone does
+  not stop it: the unread tests of a project hide nothing from an entry of the application. Measured in M3 before building.
 - **D12 · `handed_over` starts with the route's registration.** Then marks, then the other lines in source
   order. PHP's split of 5 + 3 lines stays and both parts count for `handed_left_out`.
 - **D13 · Unresolved lines go before the mentions**, as for function entries. *Why:* same request field.
@@ -536,8 +544,8 @@ The known limit of `functions-called-from-outside.md` is rewritten to what remai
    only the 24 new ones. *Recommended: 121.* Every form-route request changes its bytes, so the real routes
    should be asked again. The small check is cheaper and proves only the new examples.
 
-**Decided by default, shown in the report:** D11 (function entries with cut lines or an unread file no
-longer close; M3 measures it), D16 (`function-origin-v5`), D18 (`presentation_version` 8).
+**Decided by default, shown in the report:** D11 (function entries with cut lines or a file that hides a
+use of them no longer close; M3 measures it), D16 (`function-origin-v5`), D18 (`presentation_version` 8).
 
 ## 11. Run log protocol
 
@@ -565,3 +573,4 @@ results, counted files, risks and your model."
 | 2026-12-21 | Review pass 3 of A (PR 418). D9: the scope follows the report, not a path. A file in which the report has or can have an entry is read, a file of tests and the file named by `--entry` included; `out_of_scope` is only for a file that no reader reads (a file that the project's configuration excludes and that is not the entry). D4 and D22: where the code takes something from the value, the nearest call or mark gets a part of it, and the line keeps that call and its receiver under the state `part` (a class handed through an inherited factory); the way to bind is not read on the result of a call; a call on anything but a name or a chain gives that object as text in all three readers; a compound assignment to a field gives the receiver; a `lambda` parameter is no binding and a `case` capture is one. D7: JavaScript keeps a method through an unknown object for every method of that name, `unclear`. D1: an export target is `module.exports` or `exports` as the whole object. Section 3 adds `langjs/routes.go`. Open question 3 is decided by the lead: the bar of A is the cost of a whole scan; an entry scan is settled with B's design (stop rule in section 5). |
 | 2026-12-21 | Cost stop after review pass 3 of A (PR 418). The lead measured the whole scan over the bar (JavaScript +15.9%, Python +28.8%) and stopped by section 5. The breakdown put 92.6% and 99.5% of the new uses in files of tests in which the report has no entry. Lead decision, D9 rewritten: one rule shared by the three readers (`parse.ValueScope`). The collection reads the files that this scan's report takes as the application: every file that the walk of the uses reads, and every file in which the report has an entry, the file that `--entry` names included. A test without an entry is not read and is listed as `test_without_entry`, a reason of its own that is no hidden use (`FilesHidingUses`). "Has or can have an entry" is dropped. D9 states five limits; the second (a registration in a sibling test without an entry) is also in "what 06 gets". D7: a line that is `unclear` and `result_handed` is the weakest kind, for B to count apart. PHP reads the files that its walk skipped after the report has its entries. Section 3 adds `langpy/general_entries.go`. |
 | 2026-12-21 | Review pass 4 of A (PR 418). D9: which unread file hides a use is one rule that depends on the record (`FilesHidingUsesOf`, in place of `FilesHidingUses`): a test without an entry hides no use of an entry or a definition outside the tests, and hides one of an entry or a definition in a file of tests. The collection keeps which files its reader took as files of tests (`InScope`). Limit 2, D11, "what 06 gets", B.3 and B.4 state the rule and not one layout. Limit 1 names its exception (a whole scan of a PHP project without a mapped folder reads every test), and section 7 says that this case is not measured. Limit 4 holds for all three readers. Python: the unreachable loop over the unread routes is gone, with `ValueScope.Entry`, which had no other caller. Section 7 has the cost on `03d78205`. Nothing more is read. |
+| 2026-12-21 | Review pass 5 of A (PR 418). D9: a file out of scope follows the rule of a test without an entry and gets no rule of its own. A file that is left unread by design hides no use of a record outside the files of its kind and hides one of a record in such a file; the collection keeps the excluded files (`OutOfScope`), the one that `--entry` names included. It matters only for a scan of one entry in an excluded folder, where the report reads the excluded files beside the entry; a whole scan gives the same collection and the same answers as before. D11 says "a file that hides a use of it" in place of "an unread file". |

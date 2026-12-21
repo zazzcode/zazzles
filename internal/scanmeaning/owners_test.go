@@ -112,6 +112,18 @@ func TestMeaningOwners(t *testing.T) {
 		}
 	})
 
+	t.Run("priorities are compared only here", func(t *testing.T) {
+		// Which outcomes share a place is a meaning (Highest, Also, Worst).
+		compare := regexp.MustCompile(`\.Priority\(\)\s*(==|!=|<|>)|(==|!=|<|>)\s*[A-Za-z_.]+\.Priority\(\)`)
+		for _, tree := range []string{"../../agent", scannerTree} {
+			for _, line := range strings.Split(sources(t, tree), "\n") {
+				if compare.MatchString(line) {
+					t.Errorf("%s compares priorities outside internal/scanmeaning: %s", tree, strings.TrimSpace(line))
+				}
+			}
+		}
+	})
+
 	t.Run("decisions.md names the owners", func(t *testing.T) {
 		named := ownersInDecisions(t)
 		for _, name := range named {

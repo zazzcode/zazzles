@@ -450,3 +450,89 @@ func TestSavedRepairRows(t *testing.T) {
 		t.Errorf("the review log refuses an older response in its older order: %v", err)
 	}
 }
+
+// TestSavedHoldTriggers is 363.6: both saved readers read a response whose
+// holds name rows of hold_triggers, and refuse, each with its own words, a
+// response of an older build without the table (before any other check of
+// its tables), a position that names no row, a row that no hold names, a
+// row that stands twice and a row that is no complete trigger.
+func TestSavedHoldTriggers(t *testing.T) {
+	t.Parallel()
+	trigger := func(name string) map[string]any {
+		return map[string]any{"trigger": name, "row_id": nil, "state": nil, "check_id": nil, "failed": []any{}, "reasons": []any{}, "kind": nil,
+			"ref": nil, "detail": nil, "at": nil, "meaning": "The claim lists no coverage row.", "to_verify": []any{}}
+	}
+	held := func(edit func(doc map[string]any, hold map[string]any)) string {
+		doc := savedV2Response(t, nil)
+		item := doc["packets"].([]any)[0].(map[string]any)
+		hold := map[string]any{"subject": item["work_id"], "reason": "coverage_incomplete", "triggers": []any{0, 0}}
+		item["holds"] = []any{hold}
+		doc["hold_triggers"] = []any{trigger("coverage_missing")}
+		if edit != nil {
+			edit(doc, hold)
+		}
+		return saveDoc(t, doc)
+	}
+	path := held(nil)
+	if _, err := ReadSavedPacket(path, nil); err != nil {
+		t.Errorf("the review log refuses a held response: %v", err)
+	}
+	if _, err := ReadSavedRepairOrder(path); err != nil {
+		t.Errorf("planning refuses a held response: %v", err)
+	}
+	const (
+		older      = "invalid_schema: this saved packet has no hold_triggers; request scan-packet again from its bound capture"
+		dangling   = "invalid_schema: a saved hold names a trigger that the packet does not hold"
+		unused     = "invalid_schema: a saved hold trigger belongs to no hold"
+		twice      = "invalid_schema: a hold trigger stands twice in the saved packet"
+		incomplete = "invalid_schema: a saved hold trigger is incomplete"
+	)
+	position := func(v any) func(doc, hold map[string]any) {
+		return func(_, hold map[string]any) { hold["triggers"] = []any{v} }
+	}
+	for _, tc := range []struct {
+		name string
+		edit func(doc, hold map[string]any)
+		want string
+	}{
+		{"no hold_triggers", func(doc, _ map[string]any) { delete(doc, "hold_triggers") }, older},
+		{"null hold_triggers", func(doc, _ map[string]any) { doc["hold_triggers"] = nil }, older},
+		{"the older form", func(doc, hold map[string]any) {
+			hold["triggers"] = doc["hold_triggers"]
+			delete(doc, "hold_triggers")
+		}, older},
+		{"the older form with a broken table", func(doc, hold map[string]any) {
+			delete(doc, "hold_triggers")
+			doc["packets"].([]any)[0].(map[string]any)["entry_id"] = "entry:v1:missing"
+		}, older},
+		{"a negative position", position(-1), dangling},
+		{"a position past the table", position(1), dangling},
+		{"a fractional position", position(0.5), dangling},
+		{"a position as a string", position("0"), dangling},
+		{"a position as null", position(nil), dangling},
+		{"a row that no hold names", func(doc, _ map[string]any) {
+			doc["hold_triggers"] = append(doc["hold_triggers"].([]any), trigger("row_unmeasured"))
+		}, unused},
+		{"a row that stands twice", func(doc, hold map[string]any) {
+			doc["hold_triggers"] = append(doc["hold_triggers"].([]any), trigger("coverage_missing"))
+			hold["triggers"] = []any{0, 1}
+		}, twice},
+		{"a row that stands twice with its keys in another order", func(doc, hold map[string]any) {
+			doc["hold_triggers"] = append(doc["hold_triggers"].([]any), json.RawMessage(`{"to_verify":[],"meaning":"The claim lists no coverage row.",`+
+				`"at":null,"detail":null,"ref":null,"kind":null,"reasons":[],"failed":[],"check_id":null,"state":null,"row_id":null,"trigger":"coverage_missing"}`))
+			hold["triggers"] = []any{0, 1}
+		}, twice},
+		{"a row that is no object", func(doc, _ map[string]any) { doc["hold_triggers"] = []any{0} }, incomplete},
+		{"a row without trigger", func(doc, _ map[string]any) { delete(doc["hold_triggers"].([]any)[0].(map[string]any), "trigger") }, incomplete},
+		{"a row without meaning", func(doc, _ map[string]any) { delete(doc["hold_triggers"].([]any)[0].(map[string]any), "meaning") }, incomplete},
+		{"a row whose to_verify is no list", func(doc, _ map[string]any) { doc["hold_triggers"].([]any)[0].(map[string]any)["to_verify"] = "Verify." }, incomplete},
+	} {
+		path := held(tc.edit)
+		if _, err := ReadSavedPacket(path, nil); err == nil || err.Error() != tc.want {
+			t.Errorf("%s: the review log gives %v, want %q", tc.name, err, tc.want)
+		}
+		if _, err := ReadSavedRepairOrder(path); err == nil || err.Error() != tc.want {
+			t.Errorf("%s: planning gives %v, want %q", tc.name, err, tc.want)
+		}
+	}
+}

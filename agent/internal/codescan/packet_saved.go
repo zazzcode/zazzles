@@ -163,10 +163,16 @@ type savedPacketV2 struct {
 			Name     *string `json:"name"`
 			Location *int    `json:"location"`
 		} `json:"operation"`
+		Holds []struct {
+			Triggers []json.RawMessage `json:"triggers"`
+		} `json:"holds"`
 	} `json:"packets"`
-	Entries   []descriptorEntry `json:"entries"`
-	Locations []location        `json:"locations"`
-	Members   []struct {
+	// HoldTriggers keeps each row raw: a response of an older build has no
+	// table, and its rows are checked, not read.
+	HoldTriggers *[]json.RawMessage `json:"hold_triggers"`
+	Entries      []descriptorEntry  `json:"entries"`
+	Locations    []location         `json:"locations"`
+	Members      []struct {
 		packetCheckAnswer
 		WorkID   string `json:"work_id"`
 		EntryID  string `json:"entry_id"`
@@ -407,6 +413,9 @@ func readSavedPacketV2(raw []byte) (savedPacketV1, []SavedRepair, bool, error) {
 	if err := decodeSavedPacket(raw, &doc); err != nil {
 		return savedPacketV1{}, nil, false, err
 	}
+	if err := doc.checkHoldTriggers(); err != nil {
+		return savedPacketV1{}, nil, false, err
+	}
 	out, err := doc.items()
 	if err != nil {
 		return out, nil, false, err
@@ -480,6 +489,65 @@ func (doc *savedPacketV2) items() (savedPacketV1, error) {
 }
 
 var errSavedAnswer = errors.New("invalid_schema: a saved check answer differs from its saved word")
+
+// The refusals of a saved hold_triggers table, each with its own words.
+var (
+	errSavedNoHoldTriggers = errors.New("invalid_schema: this saved packet has no hold_triggers; request scan-packet again from its bound capture")
+	errSavedHoldPosition   = errors.New("invalid_schema: a saved hold names a trigger that the packet does not hold")
+	errSavedHoldUnused     = errors.New("invalid_schema: a saved hold trigger belongs to no hold")
+	errSavedHoldTwice      = errors.New("invalid_schema: a hold trigger stands twice in the saved packet")
+	errSavedHoldIncomplete = errors.New("invalid_schema: a saved hold trigger is incomplete")
+)
+
+// checkHoldTriggers checks the one table of hold triggers before any other
+// table: a response without it is of an older build and is not read. Each
+// position of a hold is a whole number that names a row, every row is named,
+// is an object with a trigger, a meaning and a to_verify list, and stands
+// once. Rows are equal when their values are, whatever the order of keys.
+// The review log copies no hold field, so nothing else is read.
+func (doc *savedPacketV2) checkHoldTriggers() error {
+	if doc.HoldTriggers == nil || *doc.HoldTriggers == nil {
+		return errSavedNoHoldTriggers
+	}
+	rows := *doc.HoldTriggers
+	named := make([]bool, len(rows))
+	for _, p := range doc.Packets {
+		for _, h := range p.Holds {
+			for _, raw := range h.Triggers {
+				var at int
+				if json.Unmarshal(raw, &at) != nil || bytes.Equal(bytes.TrimSpace(raw), []byte("null")) || at < 0 || at >= len(rows) {
+					return errSavedHoldPosition
+				}
+				named[at] = true
+			}
+		}
+	}
+	seen := make(map[string]bool, len(rows))
+	for n, raw := range rows {
+		var row struct {
+			Trigger  *string   `json:"trigger"`
+			Meaning  *string   `json:"meaning"`
+			ToVerify *[]string `json:"to_verify"`
+		}
+		var value any
+		if json.Unmarshal(raw, &row) != nil || row.Trigger == nil || row.Meaning == nil || row.ToVerify == nil ||
+			json.Unmarshal(raw, &value) != nil {
+			return errSavedHoldIncomplete
+		}
+		key, err := canonical(value)
+		if err != nil {
+			return errSavedHoldIncomplete
+		}
+		if seen[string(key)] {
+			return errSavedHoldTwice
+		}
+		seen[string(key)] = true
+		if !named[n] {
+			return errSavedHoldUnused
+		}
+	}
+	return nil
+}
 
 // savedOutcome is the outcome of a saved status. A packet holds no record
 // type; the reader of a report requires the one that belongs to the status.

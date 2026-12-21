@@ -110,29 +110,31 @@ the next audit will examine.
 ## Bun projects
 
 Audit does not audit Bun projects yet ([issue 398](https://github.com/zazzcode/zazzles/issues/398)).
-A directory whose only Node lockfile is `bun.lock`, or whose `package.json` declares
-dependencies or workspaces and pins `bun` in `packageManager` with no lockfile, is a `bun` project
+A directory whose only Node lockfile is Bun's `bun.lock` or its older binary `bun.lockb`, or whose
+`package.json` declares dependencies or workspaces and pins `bun` in `packageManager` with no
+lockfile, is a `bun` project
 with status `unsupported` and the reason `Bun is not supported yet`. It has no findings, copies,
 recommendations or SBOM components, and it keeps the run incomplete (exit 3). Leaving `bun` out of
 `--ecosystems` marks it `excluded`, which no longer counts against the run; a run with no audited
 project still exits 3.
 
-- **`bun.lock` beside another lockfile.** `bun.lock` with `package-lock.json`, `pnpm-lock.yaml`
-  or `yarn.lock` in the same directory is a competing lockfile: the project is `failed` with the
-  reason `competing Node lockfiles: ...`, under the ecosystem of the other lockfile, and its
-  Node dependencies are not audited. A `bun` pin beside another manager's lockfile, or another
-  manager's pin beside `bun.lock`, fails as `packageManager conflicts with ...`.
-- **`bun.lock` in a workspace member.** A claimed member that keeps a `bun.lock` is handled like
-  any [member lockfile](#projects-and-workspaces): the owner is audited from its own lockfile (an
-  owner with no lockfile fails instead) and the member's `bun.lock` is named as not audited, which
-  keeps the run incomplete.
-- **`bun.lockb`.** Audit does not read Bun's older binary lockfile. Without `bun.lock` or a `bun`
-  pin, a `package.json` that declares dependencies makes an npm project with `no_lockfile`, and
-  the reason asks for `package-lock.json`.
+- **`bun.lockb`.** Audit recognizes Bun's binary lockfile (Bun before 1.2) by its name only and
+  never parses its content; a member's Bun lockfile is recorded by size and digest only.
+  `bun.lock` and `bun.lockb` together, as a Bun 1.2 migration leaves them, are one Bun project,
+  not competing lockfiles. A Bun project is never offered an npm or pnpm lockfile.
+- **A Bun lockfile beside another lockfile.** `bun.lock` or `bun.lockb` with `package-lock.json`,
+  `pnpm-lock.yaml` or `yarn.lock` in the same directory is a competing lockfile: the project is
+  `failed` with the reason `competing Node lockfiles: ...`, under the ecosystem of the other
+  lockfile, and its Node dependencies are not audited. A `bun` pin beside another manager's
+  lockfile, or another manager's pin beside a Bun lockfile, fails as
+  `packageManager conflicts with ...`.
+- **A Bun lockfile in a workspace member.** A claimed member that keeps a `bun.lock` or `bun.lockb`
+  is handled like any [member lockfile](#projects-and-workspaces): the owner is audited from its own
+  lockfile (an owner with no lockfile fails instead) and the member's Bun lockfile is named as not
+  audited, which keeps the run incomplete.
 
-**What we recommend.** Commit Bun's text `bun.lock`, or pin `bun` in `packageManager`, so the
-project is reported as Bun. Decline the offer to create an npm or pnpm lockfile for a Bun project,
-and keep one manager's lockfile in each directory.
+**What we recommend.** Keep one manager's lockfile in each directory, and do not create an npm or
+pnpm lockfile for a Bun project.
 
 **Why.** A lockfile written by another manager can resolve versions Bun does not install, so its
 findings would not describe the project.

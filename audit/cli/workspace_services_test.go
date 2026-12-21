@@ -213,6 +213,15 @@ func TestMemberTarget(t *testing.T) {
 			t.Fatal(result.stderr)
 		}
 	}
+	// A member that keeps Bun's binary bun.lockb has a lockfile of its own: it is reported as a
+	// Bun project, not sent to the workspace lockfile.
+	put(t, filepath.Join(member, "bun.lockb"), []byte("\x00invented-binary-lockfile\xff"))
+	out := filepath.Join(t.TempDir(), "out")
+	result := expect(t, 3, testEnv(), "run", "--target", member, "--out", out)
+	if p := findings(t, out).Projects[0]; strings.Contains(result.stderr, "workspace lockfile at") ||
+		p.Ecosystem != "bun" || p.Status != "unsupported" || p.Reason != "Bun is not supported yet" {
+		t.Fatalf("project %+v, stderr %s", p, result.stderr)
+	}
 	for _, filename := range []string{log, filepath.Join(member, "pnpm-lock.yaml"), filepath.Join(member, "package-lock.json")} {
 		if _, err := os.Stat(filename); !os.IsNotExist(err) {
 			t.Errorf("unexpected output at %s: %v", filename, err)

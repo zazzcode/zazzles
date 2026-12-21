@@ -107,7 +107,7 @@ func lockEcosystem(lockPath string) string {
 		return "pnpm"
 	case "yarn.lock":
 		return "yarn"
-	case "bun.lock":
+	case "bun.lock", "bun.lockb":
 		return "bun"
 	}
 	return ""

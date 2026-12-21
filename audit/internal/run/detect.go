@@ -242,15 +242,29 @@ func (d *directory) nodeLocks() []string {
 	return locks
 }
 
-var nodeLockNames = []string{"package-lock.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock"}
+// nodeLockNames lists the Node lockfile names in precedence order. bun.lockb is the binary
+// lockfile of Bun before 1.2; it marks a Bun project and its content is never parsed. A member's
+// bun.lockb, like any member lockfile, is recorded by size and digest only.
+var nodeLockNames = []string{"package-lock.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock", "bun.lockb"}
+
+// nodeLockManager names the package manager whose lockfile has this name.
+func nodeLockManager(name string) string {
+	if name == "bun.lock" || name == "bun.lockb" {
+		return "bun"
+	}
+	return model.NodeLockEcosystem(name)
+}
 
 func detectNode(d *directory) (model.Project, bool) {
 	pinsManager, _, _ := strings.Cut(d.manifest.Pin, "@")
-	var locks []string
-	for _, name := range nodeLockNames {
-		if d.files[name] != nil {
-			locks = append(locks, name)
-		}
+	locks := d.nodeLocks()
+	// A Bun 1.2 migration keeps bun.lockb beside bun.lock: lockfiles compete only when they
+	// belong to different managers.
+	managers := map[string]bool{}
+	regular := true
+	for _, name := range locks {
+		managers[nodeLockManager(name)] = true
+		regular = regular && d.regular(name)
 	}
 
 	if len(locks) == 0 && !d.manifest.hasDeps() && d.manifest.Workspaces == nil &&
@@ -269,7 +283,7 @@ func detectNode(d *directory) (model.Project, bool) {
 		manager = "npm"
 	}
 	if len(locks) > 0 {
-		manager = []string{"npm", "pnpm", "yarn", "bun"}[slices.Index(nodeLockNames, locks[0])]
+		manager = nodeLockManager(locks[0])
 	}
 	language := "JavaScript"
 	if d.regular("tsconfig.json") {
@@ -281,11 +295,11 @@ func detectNode(d *directory) (model.Project, bool) {
 	}
 	p.Tool.Pinned = model.CleanText(d.manifest.Pin)
 	switch {
-	case len(locks) > 1:
+	case len(managers) > 1:
 		fail(&p, "competing Node lockfiles: "+strings.Join(locks, ", "))
-	case len(locks) == 1 && pinsManager != "" && pinsManager != manager:
+	case len(managers) == 1 && pinsManager != "" && pinsManager != manager:
 		fail(&p, "packageManager conflicts with "+locks[0])
-	case len(locks) == 1 && !d.regular(locks[0]),
+	case len(managers) == 1 && !regular,
 		d.files["package.json"] != nil && !d.regular("package.json"),
 		d.files["pnpm-workspace.yaml"] != nil && !d.regular("pnpm-workspace.yaml"):
 		p.Status, p.Reason = "unsupported", "symlinked or nonregular project input"

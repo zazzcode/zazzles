@@ -1,11 +1,13 @@
 package report
 
 import (
+	"cmp"
 	"crypto/sha256"
 	_ "embed"
 	"encoding/base64"
 	"html/template"
 	"io"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -30,6 +32,8 @@ var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
 	"settingKind":        settingKindWords,
 	"outcomes":           func() []outcomeCount { return outcomeCounts(analysis.OutcomeCounts{}) },
 	"counts":             outcomeCounts,
+	"cells":              rowCells,
+	"alsoKeys":           alsoKeys,
 	"plural":             plural,
 	"join":               strings.Join,
 	"savedTextHead":      func() string { return savedTextHead },
@@ -89,13 +93,68 @@ type htmlRow struct {
 	// AffectedBy lists the repair ranks of the cards whose repair affects
 	// the entry, for the route filter.
 	AffectedBy string
+	// Mixed are the mixed problems among the counted ones.
+	Mixed []mixedMark
 }
 
 // outcomeCount is one of the six counts of a row or of the whole report: its
-// column word, its key, the name its column sorts by, and the number.
+// column word, its key, the name its column sorts by, and the number. Also
+// names, on a row, the outcomes shown beside the count of a mixed problem
+// ("Exposed" beside Vulnerable), each once; it adds no count.
 type outcomeCount struct {
 	Column, Key, Sort string
 	N                 int
+	Also              []string
+}
+
+// mixedMark is one mixed problem of a row: the outcome it counts in and an
+// outcome shown beside it (analysis.Problem.Also).
+type mixedMark struct {
+	At, Also analysis.Outcome
+}
+
+// mixedMarks are the distinct marks of a row's problems, in column order.
+func mixedMarks(h *analysis.Homes, problems []int) []mixedMark {
+	var out []mixedMark
+	for _, p := range problems {
+		pr := &h.Problems[p]
+		for _, o := range pr.Also {
+			if m := (mixedMark{pr.Worst, o}); !slices.Contains(out, m) {
+				out = append(out, m)
+			}
+		}
+	}
+	slices.SortFunc(out, func(a, b mixedMark) int {
+		return cmp.Or(scanmeaning.CompareOutcomes(a.At, b.At), scanmeaning.CompareOutcomes(a.Also, b.Also))
+	})
+	return out
+}
+
+// rowCells are a row's six counts with the words of its mixed problems
+// beside the count each is counted in.
+func rowCells(c analysis.OutcomeCounts, marks []mixedMark) []outcomeCount {
+	out := outcomeCounts(c)
+	for _, m := range marks {
+		for i := range out {
+			if out[i].Key == m.At.Key() && !slices.Contains(out[i].Also, m.Also.Column()) {
+				out[i].Also = append(out[i].Also, m.Also.Column())
+			}
+		}
+	}
+	return out
+}
+
+// alsoKeys are the keys of the outcomes a row's mixed problems show beside
+// their count, for data-also: the Exposed sort finds a row whose exposure is
+// counted as Vulnerable.
+func alsoKeys(marks []mixedMark) string {
+	var keys []string
+	for _, m := range marks {
+		if k := m.Also.Key(); !slices.Contains(keys, k) {
+			keys = append(keys, k)
+		}
+	}
+	return strings.Join(keys, " ")
 }
 
 // outcomeCounts lists six counts in column order, with the words of the
@@ -110,7 +169,7 @@ func outcomeCounts(c analysis.OutcomeCounts) []outcomeCount {
 		if two {
 			first += strings.ToUpper(second[:1]) + second[1:]
 		}
-		out = append(out, outcomeCount{o.Column(), o.Key(), first, n[o]})
+		out = append(out, outcomeCount{Column: o.Column(), Key: o.Key(), Sort: first, N: n[o]})
 	}
 	return out
 }

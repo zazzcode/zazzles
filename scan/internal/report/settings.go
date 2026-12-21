@@ -49,6 +49,8 @@ type htmlSetting struct {
 	Body              htmlProblemBody
 	Recorded          bool
 	analysis.OutcomeCounts
+	// Mixed are the mixed problems among the counted ones.
+	Mixed []mixedMark
 	// Pills are the status chips of the setting's records, in status order.
 	Pills []settingPill
 	// Behind says how many entries the setting covers: the members of its

@@ -912,3 +912,35 @@ func TestOutcomeCountsAdd(t *testing.T) {
 		t.Errorf("a value outside the six was counted: %+v", c)
 	}
 }
+
+// TestProblemAlso is the mixed problem of contract section 4: entry A
+// Exposed and Poor practice, entry B Vulnerable, one problem. Its worst is
+// Vulnerable, and Exposed stays beside it as Also, in either record order;
+// a Poor practice or a protected member never does, and a problem of one
+// outcome has none.
+func TestProblemAlso(t *testing.T) {
+	for _, seed := range []uint64{1, 2, 3} {
+		x := newHomeFixture()
+		x.function("fn", "send")
+		at := op{"lib/send.js", 5, 100, 140, "fn"}
+		ids := x.routes("r", 3)
+		x.add(ids[0], at, "sqli", "confirmed_data_exposure")
+		x.add(ids[0], at, "sqli", "poor_practice")
+		x.add(ids[1], at, "sqli", "confirmed_vulnerability")
+		x.add(ids[2], at, "sqli", "protected_for_claim")
+		x.add(ids[0], at, "log", "poor_practice")
+		x.add(ids[1], at, "log", "protected_for_claim")
+		h := buildHomes(t, shuffled(x.r, seed))
+		got := map[string]string{}
+		for _, p := range h.Problems {
+			var also []string
+			for _, o := range p.Also {
+				also = append(also, o.Key())
+			}
+			got[p.Type] = p.Worst.Key() + " also " + strings.Join(also, ",")
+		}
+		if got["sqli"] != "vulnerable also exposed" || got["log"] != "poor_practice also " {
+			t.Errorf("seed %d: %v", seed, got)
+		}
+	}
+}

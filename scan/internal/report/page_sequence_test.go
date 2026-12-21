@@ -2,6 +2,7 @@ package report
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"html"
 	"regexp"
@@ -345,5 +346,76 @@ out.push('prevented ' + prevented);
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Fatalf("route filter:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+// mixedReport is contract section 4's mixed example at a shared function:
+// r00 Exposed and Poor practice, r01 Vulnerable, one problem; r02 reaches
+// nothing.
+func mixedReport() *analysis.AnalysisReport {
+	r := impactReport(3)
+	impactRecord(r, "r00", "lib/send.js", 5, "fn-shared", "confirmed_data_exposure")
+	impactRecord(r, "r00", "lib/send.js", 5, "fn-shared", "poor_practice")
+	impactRecord(r, "r01", "lib/send.js", 5, "fn-shared", "confirmed_vulnerability")
+	r.SharedCode = analysis.SharedCode(r)
+	return r
+}
+
+// TestMixedIndicator is the rest of 350.29 and T14: a mixed problem counts
+// once, as Vulnerable, and shows "also Exposed" beside that count and on
+// its head, with data-also on its row, and no number. Without Also the page
+// is the same but for those words and that attribute, so every count, sum
+// and tile stays as P1 made it, and SARIF does not change at all: one
+// result, an error.
+func TestMixedIndicator(t *testing.T) {
+	page, p := renderPrepared(t, mixedReport())
+	card := regexp.MustCompile(`<div class="place" id="[^"]+" data-filter-row data-card-id="[^"]+" data-label="[^"]*" data-also="exposed" data-vulnerable="1" data-exposed="0" data-poor-practice="0" `).FindString(page)
+	if card == "" || strings.Count(page, ` data-also="`) != 1 {
+		t.Errorf("the card lacks data-also, or another row has it: %d", strings.Count(page, ` data-also="`))
+	}
+	for _, want := range []string{`<span class="count">1 <small>Vulnerable</small><span class="also">also Exposed</span></span><span class="count">0 <small>Exposed</small></span>`,
+		`<span class="pill s-confirmed_vulnerability">Confirmed vulnerability</span> <span class="also">also Exposed</span> SQL Injection · affects 2 routes`} {
+		if strings.Count(page, want) != 1 {
+			t.Errorf("the page has %q %d times", want, strings.Count(page, want))
+		}
+	}
+	sarif := func() string {
+		b, err := json.Marshal(SARIFPrepared(p))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	before := sarif()
+	if n := strings.Count(before, `"level":"error"`); n != 1 || strings.Count(before, `"kind":"fail"`) != 1 || strings.Count(before, `"level":`) != 2 {
+		t.Errorf("SARIF has %d errors", n)
+	}
+	for i := range p.Homes.Problems {
+		p.Homes.Problems[i].Also = nil
+	}
+	var plain bytes.Buffer
+	if err := HTMLPrepared(&plain, p, nil); err != nil {
+		t.Fatal(err)
+	}
+	stripped := strings.NewReplacer(`<span class="also">also Exposed</span>`, "", ` <span class="also">also Exposed</span>`, "", `data-also="exposed" `, "").Replace(page)
+	if stripped != plain.String() || sarif() != before {
+		t.Error("the indicator changes more than its words and its attribute")
+	}
+}
+
+// TestMixedSort: under the Exposed sort a row whose mixed problem shows
+// Exposed comes before the other rows of its Exposed count, in either
+// direction; other columns ignore it.
+func TestMixedSort(t *testing.T) {
+	got := runReportScript(t, sortTable+`byId(body, 'poor').setAttribute('data-also', 'exposed');`+sortSource+`
+for (const k of ['exposed', 'exposed', 'vulnerable']) out.push(sortBy(k));
+`)
+	want := []string{
+		"exposed ↓ | Sorted by Exposed (highest first). Equal rows keep the order of the report. | both exposed poor vulnerable review safe gone",
+		"exposed ↑ | Sorted by Exposed (lowest first). Equal rows keep the order of the report. | vulnerable review safe gone poor both exposed",
+		"vulnerable ↓ | Sorted by Vulnerable (highest first). Equal rows keep the order of the report. | both vulnerable exposed poor review safe gone",
+	}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("sorts:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }

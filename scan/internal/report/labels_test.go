@@ -142,7 +142,7 @@ func TestNoShortLabels(t *testing.T) {
 				t.Errorf("the script does not name the column %q", o.Column())
 			}
 		}
-		for _, want := range []string{`<span class="pill s-confirmed_vulnerability">Confirmed vulnerability</span> Sensitive Data Logging · affects`,
+		for _, want := range []string{`<span class="pill s-confirmed_vulnerability">Confirmed vulnerability</span> <span class="also">also Exposed</span> Sensitive Data Logging · affects`,
 			`<span class="pill s-confirmed_vulnerability">Sensitive Data Logging · Vulnerable</span>`,
 			`<span class="badge finding status-confirmed_data_exposure">Confirmed data exposure · static analysis</span>`,
 			`<span class="badge status-confirmed_data_exposure">Confirmed data exposure · static analysis</span>`,

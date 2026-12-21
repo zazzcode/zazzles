@@ -247,6 +247,8 @@ tests require new scan targets. P leaves saved findings unchanged. Use the [HTML
 | Change | Files | Purpose |
 | --- | --- | --- |
 | M | `R/{homes,html,html_types,review}.go`, `R/report.html`, `R/report-sort.js` | Five tiles, the Start here panel, rank labels, the Shared findings column, the route filter, the mixed indicator and the previous report link |
+| M | `M/impact.go`, `M/impact_test.go` | `Also`: the rule of the mixed indicator, a member of the worst's priority that is not the worst (Exposed beside Vulnerable). One owner, never a count |
+| M | `A/homes.go`, `A/homes_test.go` | `Problem.Also`, set where the members are reduced (`finishProblem`); in memory only, not saved and not read by the Agent. P1 had not added it |
 | M | `docs/scan/interpreting-results.md` | Tiles, panel and filter |
 | M, tests | `R/*_test.go`, the HTML golden | The page part of 350.29 and the 350.24 browser walkthrough |
 

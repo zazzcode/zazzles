@@ -165,6 +165,10 @@
   // text, shown only with this script, brings that order back.
   const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0;
   const number = (row, key) => Number(row.element.dataset[key] ?? 0);
+  // A mixed problem counts once, by its worst; a row whose problem also
+  // shows Exposed comes before the other rows of the same count when
+  // sorting by Exposed (data-also), and adds no number.
+  const also = (row, key) => ((row.element.dataset.also ?? '').split(' ').includes(key) ? 1 : 0);
   for (const header of document.querySelectorAll('[data-sort-for]')) {
     const container = document.getElementById(header.dataset.sortFor);
     const status = document.getElementById(header.dataset.sortStatus);
@@ -206,7 +210,7 @@
         direction = next === column ? (direction === 'asc' ? 'desc' : 'asc') : (next in names ? 'desc' : 'asc');
         column = next;
         const order = direction === 'asc' ? 1 : -1;
-        rows.sort((a, b) => (column in names ? (number(a, column) - number(b, column)) * order || a.index - b.index : pathOrder(a, b, order)));
+        rows.sort((a, b) => (column in names ? (number(a, column) - number(b, column)) * order || (also(a, column) - also(b, column)) * order || a.index - b.index : pathOrder(a, b, order)));
         place(column in names
           ? `Sorted by ${names[column]} (${direction === 'desc' ? 'highest' : 'lowest'} first). Equal rows keep the order of the report.`
           : texts[column]());

@@ -177,9 +177,12 @@ type Problem struct {
 	StartByte, EndByte, StartLine int
 	Type                          string
 	Worst                         Outcome
-	Records                       []int
-	Callers                       []ProblemCaller
-	Groups                        []EvidenceGroup
+	// Also are the member outcomes shown beside Worst (scanmeaning.Also):
+	// Exposed beside a Vulnerable worst. Words, never a count.
+	Also    []Outcome
+	Records []int
+	Callers []ProblemCaller
+	Groups  []EvidenceGroup
 	// Operation is the index of the problem's operation in its card's or
 	// page's Operations, -1 elsewhere.
 	Operation int
@@ -704,6 +707,13 @@ func finishProblem(r *AnalysisReport, h *Homes, p *Problem) {
 		return cmp.Or(strings.Compare(r.Findings[a].ID, r.Findings[b].ID), cmp.Compare(a, b))
 	}
 	slices.SortFunc(p.Records, byFinding)
+	p.Also = p.Also[:0]
+	for _, i := range p.Records {
+		if o := OutcomeOf(r.Findings[i]); scanmeaning.Also(p.Worst, o) && !slices.Contains(p.Also, o) {
+			p.Also = append(p.Also, o)
+		}
+	}
+	slices.SortFunc(p.Also, scanmeaning.CompareOutcomes)
 	p.Callers = p.Callers[:0]
 	for _, c := range callers {
 		slices.SortFunc(c.Records, byFinding)

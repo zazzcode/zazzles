@@ -1344,6 +1344,7 @@ func (b *reviewBuilder) settings(entryScoped bool) *htmlSettings {
 			}
 			slices.SortFunc(set.Carriers, func(a, b reviewLink) int { return strings.Compare(a.Label+a.Anchor, b.Label+b.Anchor) })
 			set.Add(pr.Worst)
+			set.Mixed = mixedMarks(h, []int{p})
 			set.Pills = settingPills(b.r, pr.Records)
 			v.Derived = v.Derived || !set.Recorded
 			switch set.Kind {
@@ -1378,8 +1379,8 @@ func (b *reviewBuilder) cards() []*htmlCard {
 		c := &h.Cards[ci]
 		file, lines := cardLines(c)
 		card := &htmlCard{Anchor: cardAnchor(c.ID), ID: c.ID, Kind: cardKind(c), Place: w.cardPlace(c), File: file, Lines: lines,
-			OutcomeCounts: c.Counts,
-			Behind:        w.entriesWords(c.Entries), BehindCount: len(c.Entries), Open: cardOpen(c), ProblemCount: len(c.Problems),
+			OutcomeCounts: c.Counts, Mixed: mixedMarks(h, c.Problems),
+			Behind: w.entriesWords(c.Entries), BehindCount: len(c.Entries), Open: cardOpen(c), ProblemCount: len(c.Problems),
 			Active: c.EntriesActive, Repair: b.homes.RankOf(scanmeaning.HomeCard, c.ID)}
 		card.RankLabel = w.rankLabel(card.Repair)
 		head, rest, _ := strings.Cut(card.Behind, " · ")
@@ -1536,6 +1537,9 @@ func (b *reviewBuilder) problem(p *analysis.Problem, n int, x *excerptIndex, own
 	}
 	hp := &htmlProblem{Anchor: problemAnchor(p, n), Key: p.Key, Type: p.Type, TypeLabel: typeLabel(p.Type), Worst: outcomeStatus(p.Worst),
 		WorstWords: p.Worst.Words(), Affects: "affects " + w.entriesWords(ids), Line: p.StartLine}
+	for _, o := range p.Also {
+		hp.Also = append(hp.Also, o.Column())
+	}
 	chips, overlap := w.problemChips(p)
 	hp.Overlap = overlap
 	for _, c := range chips {
@@ -1567,6 +1571,7 @@ func (b *reviewBuilder) entryLinks() {
 	for id, e := range h.Entries {
 		row := ensureReviewEntry(b.rows, id, b.labels)
 		row.OutcomeCounts = e.Counts
+		row.Mixed = mixedMarks(h, e.Problems)
 		row.Elsewhere = e.ElsewhereCount
 		// Shared findings are the problems elsewhere where this entry's own
 		// result asks for a repair, each once (a problem has one home, so it
@@ -1647,6 +1652,8 @@ type htmlCard struct {
 	// "entries · 43 routes · 1 function entry".
 	BehindUnit                string
 	BehindCount, ProblemCount int
+	// Mixed are the mixed problems among the counted ones.
+	Mixed []mixedMark
 	// Active is the number of entries behind the card with an open result.
 	Active        int
 	Categories    []settingPill
@@ -1679,9 +1686,11 @@ type htmlCardOperation struct {
 
 type htmlProblem struct {
 	Anchor, Key, Type, TypeLabel, Worst, WorstWords, Affects string
-	Line, Overlap                                            int
-	Chips                                                    []htmlChip
-	Body                                                     htmlProblemBody
+	// Also are the outcomes shown beside the worst of a mixed problem.
+	Also          []string
+	Line, Overlap int
+	Chips         []htmlChip
+	Body          htmlProblemBody
 }
 
 // htmlProblemBody is what a problem shows on a card or a settings row: each

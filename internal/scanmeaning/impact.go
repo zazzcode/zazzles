@@ -164,3 +164,11 @@ func CheckImpact(worst Outcome, impact, entriesActive, entriesTotal *int) error 
 	}
 	return nil
 }
+
+// Also reports whether a member outcome of a problem is shown beside its
+// worst outcome: another outcome of the same priority, which Worst passed
+// over only to pick one representative (Exposed beside Vulnerable). It is a
+// word beside the worst, never a count.
+func Also(worst, member Outcome) bool {
+	return member != worst && member.Priority() == worst.Priority()
+}

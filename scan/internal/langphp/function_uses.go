@@ -186,7 +186,7 @@ func (s *phpSet) functionUses() *phpFunctionUses {
 		m := s.modules[file]
 		if m == nil || phpTestFile(file) || m.tree.RootNode().HasError() {
 			if s.values != nil {
-				s.values.uses.Unread(file, phpUnreadWhy(m == nil, phpTestFile(file)))
+				s.valuesOfSkipped(file, m) // the collection reads a test too, or says why not
 			}
 			continue
 		}

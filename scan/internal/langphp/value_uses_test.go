@@ -177,7 +177,10 @@ func TestValueUsesReceivingCall(t *testing.T) {
 		{`class App { function setup() { $this->bus->route('/x')->get(helper(...)); } }`, []string{"function@3 value 4 to call by $this->bus?"}},
 		{`Route::middleware('x')->group(helper(...));`, []string{"function@3 value 4 to call by Route?"}},
 		{`class Pipe {} Pipe::of('x')->then(helper(...));`, []string{"function@3 value 4 to call by Pipe"}},
+		// A call on anything else has that object as its text, without a binding.
 		{`make_server()->get(helper(...));`, []string{"function@3 value 4 to call by make_server()?"}},
+		{`make_server()->route('/x')->get(helper(...));`, []string{"function@3 value 4 to call by make_server()->route('/x')?"}},
+		{`$bus->items[0]->use(helper(...));`, []string{"function@3 value 4 to call by $bus->items[0]?"}},
 		{`foreach ($all as $b) { $b->use(helper(...)); }`, []string{"function@3 value 4 to call by $b?"}},
 		{`$bus->use(fn($r) => helper(...));`, []string{"function@3 value 4", "inline@4 inline 4 to call by $bus"}},
 		{`$x = $c ? helper(...) : null;`, []string{"function@3 value 4"}},
@@ -219,8 +222,18 @@ func TestValueUsesNotTheValue(t *testing.T) {
 		{`$bus->add(helper(10)['x']);`, []string{}},
 		{`$bus->add(helper(10)(1));`, []string{}},
 		{`$bus->add(Auth::make()->x);`, []string{}},
-		{`$bus->add($h->name);`, []string{}},
+		// A part of the value, or the result of a call on it: the call and its receiver stay
+		// on the line, under a state of their own.
+		{`$bus->add($h->name);`, []string{"function@5 value 6 to part by $bus"}},
+		{`$bus->add($h::make());`, []string{"function@5 value 6 to part by $bus"}},
+		{`$bus->add($h::$table);`, []string{"function@5 value 6 to part by $bus"}},
+		{`$bus->add((function ($r) {})->name);`, []string{"inline@6 inline 6 to part by $bus"}},
+		{`$x = $h->name;`, []string{}},
 		{`$bus->add($h->bindTo($bus));`, []string{"function@5 value 6 to call by $bus"}},
+		// The way to bind is read on the closure itself, not on the result of a call.
+		{`$bus->add((new Auth())->bindTo($bus));`, []string{}},
+		{`$bus->add(helper(1)->bindTo($bus));`, []string{}},
+		{`$bus->add(helper(...)->bindTo($bus));`, []string{"function@3 value 6 to call by $bus"}},
 		{`$bus->add($h);`, []string{"function@5 value 6 to call by $bus"}},
 		{`$bus->add(new Auth());`, []string{"class@4 value 6 to call by $bus result"}},
 		{`$bus->add(Auth::make());`, []string{"method@4 value 6 to call by $bus result"}},
@@ -250,6 +263,7 @@ func TestValueUsesAssignedToField(t *testing.T) {
 		{`class App { static $all; function setup() { self::$all = [Guard::class]; } }`, []string{"class@4 value 5 by self::$all?"}},
 		{`$bus->hooks = [fn($r) => $r];`, []string{"inline@5 inline 5 by $bus->hooks?"}},
 		{`$handlers = [helper(...)];`, []string{"function@3 value 5"}},
+		{`$bus->onError ??= helper(...);`, []string{"function@3 value 5 by $bus->onError?"}},
 	} {
 		t.Run(tc.form, func(t *testing.T) {
 			uses := valueUsesOf(t, map[string]string{"app.php": head + tc.form + "\n"})
@@ -359,8 +373,8 @@ func TestValueUsesWithEntry(t *testing.T) {
 		"app.php": "<?php\n$bus->use(helper(...));\n",
 		"far.php": "<?php\n\n$queue->consume('jobs', helper(...));\n",
 		"bad.php": "<?php function (\n",
-		// A test is out of the scope of the scan: not walked and listed as such, in both modes.
-		"tests/BusTest.php": "<?php\n$bus->use(helper(...));\n",
+		// A test is read as any file is, in both modes: the report can have an entry in it.
+		"tests/BusTest.php": "<?php\n\n\n\n$bus->use(helper(...));\n",
 	}))
 	if err != nil {
 		t.Fatal(err)
@@ -373,13 +387,13 @@ func TestValueUsesWithEntry(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"function@2 value 2 to call by $bus?", "function@2 value 3 to call by $queue?"}
+	want := []string{"function@2 value 2 to call by $bus?", "function@2 value 3 to call by $queue?", "function@2 value 5 to call by $bus?"}
 	if got := renderValueUses(one); !slices.Equal(got, want) || !slices.Equal(renderValueUses(whole), want) {
 		t.Errorf("uses with the entry %v, whole %v, want %v", got, renderValueUses(whole), want)
 	}
 	for mode, uses := range map[string]parse.ValueUses{"entry": one, "whole": whole} {
-		if !slices.Equal(uses.FilesUnread, []string{"bad.php", "tests/BusTest.php"}) || uses.UnreadWhy["bad.php"] != parse.UnreadSyntax || uses.UnreadWhy["tests/BusTest.php"] != parse.UnreadOutOfScope {
-			t.Errorf("%s: files unread %v %v, want bad.php with a syntax error and the test out of scope", mode, uses.FilesUnread, uses.UnreadWhy)
+		if !slices.Equal(uses.FilesUnread, []string{"bad.php"}) || uses.UnreadWhy["bad.php"] != parse.UnreadSyntax {
+			t.Errorf("%s: files unread %v %v, want bad.php with a syntax error only", mode, uses.FilesUnread, uses.UnreadWhy)
 		}
 		if got := uses.FilesHidingUses(); !slices.Equal(got, []string{"bad.php"}) {
 			t.Errorf("%s: files hiding uses %v, want [bad.php]", mode, got)
@@ -443,5 +457,33 @@ $bus->later(fn($d) => exec($d));
 	b, _ := json.Marshal(with)
 	if string(a) != string(b) {
 		t.Errorf("the report changed with the collection:\n%s\n---\n%s", a, b)
+	}
+}
+
+// TestValueUsesFollowReport checks the one rule of the scope: a file in which the report
+// has an entry is read by the collection, also when its path is that of a test, in a whole
+// scan and in a scan of that file alike. A function that only a test defines resolves.
+func TestValueUsesFollowReport(t *testing.T) {
+	inv, err := testInventory(phpFixture(t, map[string]string{
+		"tests/app.php": "<?php\nfunction helper($req) {}\nclass Guard { public function check($req) {} }\n$bus->before(helper(...));\n$bus->before([Guard::class, 'check']);\necho $_GET['q'];\n",
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"function@2 value 4 to call by $bus?", "method@3 value 5 to call by $bus?"}
+	for _, entry := range []string{"", "tests/app.php"} {
+		report, uses, err := RunWithValueUses(inv, entry, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(report.Entries) != 1 || report.Entries[0].Location.Span.File != "tests/app.php" {
+			t.Fatalf("entry %q: entries %+v, want the file entry of tests/app.php", entry, report.Entries)
+		}
+		if got := renderValueUses(uses); !slices.Equal(got, want) {
+			t.Errorf("entry %q: uses %v, want %v", entry, got, want)
+		}
+		if len(uses.FilesUnread) != 0 {
+			t.Errorf("entry %q: files unread %v %v, want none: the report reads the file", entry, uses.FilesUnread, uses.UnreadWhy)
+		}
 	}
 }

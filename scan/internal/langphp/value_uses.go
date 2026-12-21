@@ -49,17 +49,20 @@ func RunWithValueUses(inv parse.Inventory, entry string, checks []analysis.Check
 	return r, ph.values.uses, nil
 }
 
-// phpUnreadWhy says why the walk of the uses skips a file: the scan leaves a test out by
-// design (phpTestFile, the decision of that walk), a file that did not load could not be
-// opened, and any other skipped file has syntax errors.
-func phpUnreadWhy(notLoaded, test bool) string {
+// valuesOfSkipped is called for a file that the walk of the uses skips. The collection
+// follows the report, not the path: a file of tests can hold an entry of the report, so
+// it is read here, for the collection alone. A file that did not load, or that has syntax
+// errors, is listed with that reason. No file of this language is out of the scan's scope
+// (parse.UnreadOutOfScope): the readers of entries read each of them.
+func (s *phpSet) valuesOfSkipped(file string, m *phpModule) {
 	switch {
-	case test:
-		return parse.UnreadOutOfScope
-	case notLoaded:
-		return parse.UnreadLoad
+	case m == nil:
+		s.values.uses.Unread(file, parse.UnreadLoad)
+	case m.tree.RootNode().HasError():
+		s.values.uses.Unread(file, parse.UnreadSyntax)
+	default:
+		phpWalk(m.tree.RootNode(), func(n *sitter.Node) { s.noteValue(m, n, n.Kind()) })
 	}
-	return parse.UnreadSyntax
 }
 
 // phpValues is the collection while the walk fills it.
@@ -92,7 +95,7 @@ func (s *phpSet) noteValue(m *phpModule, n *sitter.Node, kind string) {
 			}
 		}
 	case "object_creation_expression":
-		if line, call, handed := phpValuePlace(m, n); handed != "" && !s.inCallableArray(m, n) {
+		if line, call, handed := phpValuePlace(m, n); parse.Handed(handed) && !s.inCallableArray(m, n) {
 			if d := s.classOf(m, n, 0); d != nil {
 				s.addValue(m, phpDefinition{d.module, d.node}, parse.SiteValue, line, call, handed, true, false)
 			}
@@ -102,7 +105,7 @@ func (s *phpSet) noteValue(m *phpModule, n *sitter.Node, kind string) {
 			if h := s.calledFunction(m, n); h != nil && !phpCallbackOf(m, n) {
 				s.addFunctionValue(m, h, n, false, false) // m(...)
 			}
-		} else if _, _, handed := phpValuePlace(m, n); handed != "" {
+		} else if _, _, handed := phpValuePlace(m, n); parse.Handed(handed) {
 			if h := s.calledFunction(m, n); h != nil {
 				s.addFunctionValue(m, h, n, true, false) // $bus->use(limit(10))
 			}
@@ -129,7 +132,7 @@ func (s *phpSet) noteValue(m *phpModule, n *sitter.Node, kind string) {
 }
 
 // standsAsValue reports a text or a variable at a place where it can stand for a function:
-// a call or a mark gets it, or it is a value of an array. It is no part of a callable
+// a call or a mark gets it or a part of it, or it is a value of an array. It is no part of a callable
 // array and no callback of the language.
 func (s *phpSet) standsAsValue(m *phpModule, n *sitter.Node) bool {
 	if _, _, handed := phpValuePlace(m, n); handed == "" && phpPartOf(n).Kind() != "array_element_initializer" {
@@ -246,6 +249,12 @@ func (s *phpSet) addValue(m *phpModule, d phpDefinition, site string, line, call
 		u.Receiver, u.ReceiverAt = s.callReceiver(m, call)
 	case parse.HandedMark:
 		u.Receiver, u.ReceiverAt = s.attributeReceiver(m, call)
+	case parse.HandedPart:
+		if call.Kind() == "attribute" {
+			u.Receiver, u.ReceiverAt = s.attributeReceiver(m, call)
+		} else {
+			u.Receiver, u.ReceiverAt = s.callReceiver(m, call)
+		}
 	default:
 		if call != nil {
 			u.Receiver = phpAssignedTo(m, call) // $bus->onError = run(...)
@@ -441,28 +450,37 @@ func (s *phpSet) variableBinding(m *phpModule, v *sitter.Node) *analysis.Span {
 // holds the value, handed is empty and holder is the value itself.
 //
 // The value itself must be what the call holds. Where the code around takes something
-// from it (phpTakenFrom), the value is handed to nothing: the line is the statement and
-// holder is nil.
+// from it (phpTakenFrom), the nearest call or mark gets a part of it: handed is
+// parse.HandedPart, with the same line and holder. Without such a call the line is the
+// statement and holder is nil.
 func phpValuePlace(m *phpModule, n *sitter.Node) (line, holder *sitter.Node, handed string) {
 	holder = n
 	for at, p := n, n.Parent(); p != nil && !phpPlaceEnds(p); at, p = p, p.Parent() {
-		if phpTakenFrom(p, at) {
-			if phpBoundClosure(m, p) {
-				continue // $f->bindTo($obj): the bound closure is the value
+		if holder != nil && phpTakenFrom(p, at) {
+			// $f->bindTo($obj): the bound closure is the value. The way to bind is read on
+			// the closure itself, not on the result of a call.
+			if phpBoundClosure(m, p) && !phpResultOfCall(n) {
+				continue
 			}
 			holder = nil
-			break
 		}
 		if p.Kind() != "arguments" {
 			continue
 		}
 		switch c := p.Parent(); {
 		case c == nil:
+			continue
 		case c.Kind() == "attribute":
-			return c, c, parse.HandedMark
+			handed = parse.HandedMark
 		case strings.HasSuffix(c.Kind(), "call_expression"), c.Kind() == "object_creation_expression":
-			return c, c, parse.HandedCall
+			handed = parse.HandedCall
+		default:
+			continue
 		}
+		if holder == nil {
+			handed = parse.HandedPart
+		}
+		return p.Parent(), p.Parent(), handed
 	}
 	at := n
 	for at.Parent() != nil && !strings.HasSuffix(at.Kind(), "_statement") && !strings.HasSuffix(at.Kind(), "_declaration") {
@@ -497,6 +515,12 @@ func phpBoundClosure(m *phpModule, call *sitter.Node) bool {
 		return false
 	}
 	return strings.EqualFold(phpText(m, phpField(call, "name")), "bindTo")
+}
+
+// phpResultOfCall reports a value that is the result of a call: new A(), make(). A
+// first-class callable, m(...), is written as a call and is the function itself.
+func phpResultOfCall(n *sitter.Node) bool {
+	return n.Kind() == "object_creation_expression" || strings.HasSuffix(n.Kind(), "call_expression") && !phpCallablePlaceholder(n)
 }
 
 // phpPlaceEnds reports where the way up from a value ends: a function body, a statement,

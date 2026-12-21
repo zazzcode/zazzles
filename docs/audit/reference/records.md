@@ -17,8 +17,9 @@ whole line to 64 KiB. The file uses this order: per project in directory order, 
 records by ID, then `residual-group` records by ID.
 
 Records describe installed copies, which npm, pnpm and Yarn graphs give. A Yarn copy is one
-locked resolution, located as `name@version`; until Yarn candidates are evaluated its records
-have the action `none` and the digest states candidate evaluation `unsupported (ecosystem)`.
+locked resolution, located as `name@version`. A Yarn record has its action, as an npm or pnpm
+record does, with `command_reason: template_not_implemented` and no `commands`: no Yarn command
+has been verified yet, so the next step is prose.
 A Composer or Python project has no copy rows: the digest marks its copies not computed, and its plan is in
 `remediation.json`, as `candidates[].plan` when recommendations were computed and as
 `candidates[].groups` for flat Python requirements.

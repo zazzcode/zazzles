@@ -80,7 +80,7 @@ func lockDrift(ecosystem string, declared, lock []byte, member string) []manifes
 			return nil
 		}
 		d := yarnlock.Declarations{Members: []yarnlock.Member{m}}
-		d.Resolutions, d.ResolutionsIncomplete, _ = yarnResolutions(declared)
+		d.Resolutions, d.ResolutionsIncomplete, _ = yarnlock.ReadResolutions(declared, keepYarnRange)
 		return yarnDrift(l, d)
 	}
 	var manifest struct {

@@ -474,6 +474,34 @@ func TestYarnReleaseAgeCLI(t *testing.T) {
 	}
 }
 
+// Slice 4 review r1, 8b: .yarnrc.yml is read once, when the lockfile is saved. A gate changed
+// while OSV-Scanner runs reaches neither the saved policy nor the limits, so both state the
+// same reading, and the replay rebuilds it byte for byte.
+func TestYarnReleaseAgeReadOnce(t *testing.T) {
+	target := yarnTarget(t, "berry-basic")
+	settings := filepath.Join(target, ".yarnrc.yml")
+	put(t, settings, []byte("npmMinimalAgeGate: 3d\n"))
+	yarnScanner(t, fixture(t, "yarn/berry-basic", "all.json"), 1, "printf 'npmMinimalAgeGate: abc\\n' > "+shellWord(settings))
+	out := filepath.Join(t.TempDir(), "out")
+	expect(t, 0, testEnv(), "run", "--target", target, "--out", out, "--remediation-facts", "--offline", "--no-cache", "--min-release-age=0")
+	if !strings.Contains(string(get(t, settings)), "abc") {
+		t.Fatal("the scan did not change .yarnrc.yml")
+	}
+	f := findings(t, out)
+	p := yarnProject(t, f)
+	if d := p.ReleaseAgePolicy.Declared; d.State != "" || d.Minutes == nil || *d.Minutes != 4320 || d.Source != ".yarnrc.yml" {
+		t.Fatalf("declared %+v, want the gate read before the scan", d)
+	}
+	if limits := projectLimits(f, p); slices.Contains(limits, yarnReleaseAgeInvalidLimit) {
+		t.Fatalf("limits %q state a second reading", limits)
+	}
+	replay := filepath.Join(t.TempDir(), "replay")
+	expect(t, 0, testEnv(), "ingest", "--raw", filepath.Join(out, "raw"), "--out", replay)
+	if !bytes.Equal(get(t, filepath.Join(out, "findings.json")), get(t, filepath.Join(replay, "findings.json"))) {
+		t.Fatal("replay changed findings.json")
+	}
+}
+
 // Review r1: a .yarnrc.yml outside the repository is never read for the policy. One that sets a
 // gate is stated; one that cannot be read (invalid, a value Yarn refuses, too large, not a
 // regular file) is stated apart, as a gate there that is not known.

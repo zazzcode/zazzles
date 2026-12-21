@@ -15,7 +15,7 @@ direct parent. Follow the dependency path to identify that parent.
 
 | Ecosystem | Where to check direct dependencies |
 |---|---|
-| npm and pnpm | Compare `package.json` declarations and allowed ranges with the exact versions in the lockfile. |
+| npm, pnpm and Yarn | Compare `package.json` declarations and allowed ranges with the exact versions in the lockfile. |
 | Python | Check maintained requirements or declared dependency groups. Lockfiles include transitive dependencies. Pinned requirements cover listed pins active in the marker environment, and a flat list may hide which are direct. |
 | Composer | Check `require` and `require-dev` in `composer.json` against `composer.lock`. Review abandonment separately from advisories. |
 
@@ -30,9 +30,9 @@ evidence it captured.
   --remediation-facts --out ./audit-candidates
 ```
 
-By default, Audit waits one day before recommending an npm or pnpm release.
+By default, Audit waits one day before recommending an npm, pnpm or Yarn release.
 This gives registries time to withdraw compromised releases.
-A project's own longer minimum, such as pnpm 11's default or `minimumReleaseAge`, also applies.
+A project's own longer minimum, such as pnpm 11's default, `minimumReleaseAge` or Yarn's `npmMinimalAgeGate`, also applies.
 A fix that is still too new is shown as blocked with its publish time. Use
 `--min-release-age 72h` to wait longer or `--min-release-age 0` to turn the floor off.
 [Release-age rule](../reference/rules/candidates.md#release-age)
@@ -77,7 +77,7 @@ only the packaged manifests and executes nothing. It is off by default.
 Keep the [whole bundle](saved-audits.md), including `findings.json`, `remediation.json`
 when present and `raw/`. Choose the least disruptive way to answer your question.
 
-- **Why was a release rejected?** For npm and pnpm, try
+- **Why was a release rejected?** For npm, pnpm and Yarn, try
   [`audit query release`](../query.md#release-name-version) on saved candidate inputs. For
   Composer and Python, and for a full evaluation trace, add `--evaluation-trace`
   at capture time and read `raw/evaluation-trace.jsonl.gz` with `gunzip -c`.

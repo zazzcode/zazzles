@@ -7,9 +7,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"path"
 	"slices"
 	"strings"
+
+	"gopkg.in/yaml.v3"
 )
 
 // DigestPrefix marks a range saved as the SHA-256 of "name@range" (D-8).
@@ -170,6 +173,49 @@ func ReadDeclarations(data []byte) (Declarations, error) {
 		return Declarations{}, errors.New("yarn declarations are not canonical")
 	}
 	return d, nil
+}
+
+// ReadResolutions reads a manifest's resolutions, for Audit's capture and the Agent's selector
+// check alike. A bare package name or **/name with a plain version or range, npm: allowed, is
+// understood and returned without the protocol; any other key or value marks the resolutions
+// incomplete (D-8). keep decides, as ReadMember's does, which values may be kept as written; nil
+// keeps every value the other rules admit. present reports that the manifest has the field.
+func ReadResolutions(manifest []byte, keep func(string) bool) (resolutions map[string]string, incomplete, present bool) {
+	var raw struct {
+		Resolutions map[string]json.RawMessage `json:"resolutions"`
+	}
+	if json.Unmarshal(manifest, &raw) != nil || raw.Resolutions == nil {
+		return nil, false, false
+	}
+	understood := map[string]string{}
+	for _, key := range slices.Sorted(maps.Keys(raw.Resolutions)) {
+		var value string
+		_ = json.Unmarshal(raw.Resolutions[key], &value)
+		name := strings.TrimPrefix(key, "**/")
+		plain, _ := strings.CutPrefix(value, "npm:")
+		if value == "" || !ValidName(name) || keep != nil && !keep(value) || strings.ContainsAny(plain, "@:/") ||
+			understood[name] != "" && understood[name] != plain {
+			incomplete = true
+			continue
+		}
+		understood[name] = plain
+	}
+	if len(understood) == 0 {
+		understood = nil
+	}
+	return understood, incomplete, true
+}
+
+// DefaultProtocol reads Yarn's defaultProtocol from one .yarnrc.yml: set reports that the file
+// names it, changed that its value is other than npm:. A file that is no YAML mapping is an
+// error, and the caller treats the setting as unknown.
+func DefaultProtocol(settings []byte) (changed, set bool, err error) {
+	var values map[string]any
+	if err := yaml.Unmarshal(settings, &values); err != nil {
+		return false, false, errors.New(".yarnrc.yml is not a YAML mapping")
+	}
+	value, set := values["defaultProtocol"]
+	return set && value != "npm:", set, nil
 }
 
 // Target is what a dependency resolves to: a lockfile entry, or in v1 a workspace member that

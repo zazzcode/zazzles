@@ -1,6 +1,7 @@
 package langjs
 
 import (
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -30,9 +31,9 @@ import (
 // uses switched on. The report is the one Run gives; the collection is read after it, so
 // that it cannot change the report. It reads every file of the project, also in a scan of
 // one entry: a use in a file that the entry does not reach is a use, and a consumer that
-// closes a record on the uses must have seen all of them. A file that the scan leaves out
-// by design (outOfScope) is listed with its own reason and is not read, in both modes. The search of functionRoots is
-// used again when it walked the same files.
+// closes a record on the uses must have seen all of them. A file that no reader of the
+// scan reads (outOfScope) is listed with its own reason and is not read, in both modes.
+// The search of functionRoots is used again for the files that it walked.
 func RunWithValueUses(inv parse.Inventory, entry string, checks []analysis.Check, options parse.Options) (*analysis.AnalysisReport, parse.ValueUses, error) {
 	set, selected, err := openJavaScriptSet(inv)
 	if err != nil {
@@ -44,10 +45,13 @@ func RunWithValueUses(inv parse.Inventory, entry string, checks []analysis.Check
 	if err != nil {
 		return nil, parse.ValueUses{}, err
 	}
+	if entry != "" {
+		entry = filepath.ToSlash(filepath.Clean(entry)) // as the report reads it
+	}
 	v := set.valueUses
 	var files []*sourceModule
 	for _, file := range selected {
-		if set.outOfScope(file) {
+		if set.outOfScope(file, entry) {
 			v.uses.Unread(file, parse.UnreadOutOfScope)
 			continue
 		}
@@ -61,33 +65,43 @@ func RunWithValueUses(inv parse.Inventory, entry string, checks []analysis.Check
 			files = append(files, m)
 		}
 	}
-	x := v.search
-	if x == nil || !slices.Equal(x.files, files) {
-		// The search of the report walked other files (one entry, a part of the project),
-		// or did not run: the collection walks all of them with a search of its own.
+	// The search of the report walked a part of these files: all but the tests in a whole
+	// scan, the entry alone in a scan of one entry. It is used again for them, with its
+	// index of names and its resolved places, and a second search walks the others.
+	var searches []*rootSearch
+	rest := files
+	if x := v.search; x != nil && len(x.files) > 0 && !slices.ContainsFunc(x.files, func(m *sourceModule) bool { return !slices.Contains(files, m) }) {
+		searches = append(searches, x)
+		rest = slices.DeleteFunc(slices.Clone(files), func(m *sourceModule) bool { return slices.Contains(x.files, m) })
+	} else {
+		// The search of the report did not run, or walked a file that the collection does
+		// not read: what it met is dropped.
 		set.valueUses = &jsValueUses{names: map[string]bool{}, uses: v.uses}
 		v = set.valueUses
-		x = &rootSearch{set: set, files: files, uses: map[nodeKey]*functionUse{}, resolved: map[uintptr][]originRef{}, targets: map[string]map[nodeKey][]originRef{}}
+	}
+	if len(rest) > 0 || len(searches) == 0 {
+		searches = append(searches, &rootSearch{set: set, files: rest, uses: map[nodeKey]*functionUse{}, resolved: map[uintptr][]originRef{}, targets: map[string]map[nodeKey][]originRef{}})
 	}
 	defer set.cacheScopes()() // the scopes of the files, as the search of the report keeps them
-	x.collectValues()
+	collectValues(set, searches)
 	v.uses.Sort()
 	return r, v.uses, nil
 }
 
-// outOfScope reports a file that the scan itself leaves out: a test, or a file that the
-// configuration of its own project excludes. These are the scan's two decisions about its
-// scope (testPath, scopeExcluded); the collection adds none. Such a file is no part of
-// the collection, in a whole scan and in a scan of one entry alike: it is not walked, and
-// no name resolves into a file that the project excludes. The report of an entry scan
-// does not apply the exclusion of the project (an entry is never filtered), so the
-// collection applies it here, after the report is built.
-func (s *moduleSet) outOfScope(file string) bool {
-	if s.scopeExcluded(file) {
-		delete(s.allowed, file)
-		return true
+// outOfScope reports a file that no reader of the scan reads: the configuration of its
+// own project excludes it (scopeExcluded, the scan's one decision about its scope), and
+// it is not the file that --entry names, which the report always reads. Such a file is no
+// part of the collection, in a whole scan and in a scan of one entry alike: it is not
+// walked, and no name resolves into it. The report of an entry scan does not apply the
+// exclusion of the project, so the collection applies it here, after the report is built.
+// The path of a file decides nothing: the report can have an entry in a file of tests,
+// so the collection reads it.
+func (s *moduleSet) outOfScope(file, entry string) bool {
+	if file == entry || !s.scopeExcluded(file) {
+		return false
 	}
-	return testPath(file)
+	delete(s.allowed, file)
+	return true
 }
 
 // jsValueUses is the collection while it is filled.
@@ -104,6 +118,9 @@ type jsValueUses struct {
 	methods        []originRef
 	inline         []originRef
 	resolvedMember map[uintptr]bool
+	// family are the methods of the classes of the project by name: what a method of an
+	// object that is not known can be.
+	family map[string][]originRef
 }
 
 // site keeps what the walk of names (named) meets for the collection.
@@ -115,6 +132,14 @@ func (v *jsValueUses) site(m *sourceModule, n *sitter.Node) {
 		if len(decoratorsOf(n)) > 0 {
 			v.methods = append(v.methods, originRef{m: m, n: n})
 		}
+		if p := n.Parent(); p != nil && p.Kind() == "class_body" {
+			if name, constructor := callableName(m, n); name != "" && !constructor {
+				if v.family == nil {
+					v.family = map[string][]originRef{}
+				}
+				v.family[name] = append(v.family[name], originRef{m: m, n: n})
+			}
+		}
 	case "arrow_function", "function_expression", "function", "generator_function":
 		v.inline = append(v.inline, originRef{m: m, n: n})
 	}
@@ -125,15 +150,20 @@ func (v *jsValueUses) site(m *sourceModule, n *sitter.Node) {
 	}
 }
 
-// collectValues fills the collection from the index of names and the sites.
-func (x *rootSearch) collectValues() {
-	v := x.set.valueUses
+// collectValues fills the collection from the index of names and the sites of the
+// searches. Each search walks its own files; together they walk every file that the
+// collection reads. The resolvers are those of the set, so a place resolves alike in
+// each of them.
+func collectValues(set *moduleSet, searches []*rootSearch) {
+	v := set.valueUses
 	v.resolvedMember = map[uintptr]bool{}
-	x.named("") // builds the index and meets the sites
-	for _, m := range x.files {
-		for local, imp := range m.imports {
-			if x.set.importModule(m, imp.module) != nil {
-				v.names[local] = true // a definition of the project under the name of its import
+	for _, x := range searches {
+		x.named("") // builds the index and meets the sites
+		for _, m := range x.files {
+			for local, imp := range m.imports {
+				if set.importModule(m, imp.module) != nil {
+					v.names[local] = true // a definition of the project under the name of its import
+				}
 			}
 		}
 	}
@@ -142,11 +172,14 @@ func (x *rootSearch) collectValues() {
 		names = append(names, name)
 	}
 	slices.Sort(names)
-	for _, name := range names {
-		for _, at := range x.named(name) {
-			x.noteValue(at)
+	for _, x := range searches {
+		for _, name := range names {
+			for _, at := range x.named(name) {
+				x.noteValue(at)
+			}
 		}
 	}
+	x := searches[0]
 	for _, c := range v.classes {
 		x.noteClassMarks(c.m, c.n)
 	}
@@ -193,8 +226,8 @@ func (x *rootSearch) noteValue(at originRef) {
 	case called != nil && called.Parent() != nil && called.Parent().Kind() == "decorator":
 		line = called.Parent() // @register('x')
 	case called != nil:
-		if line, holder, handed = jsValuePlace(m, called); handed == "" {
-			return
+		if line, holder, handed = jsValuePlace(m, called); !parse.Handed(handed) {
+			return // a call of it, also when only a part of its result is handed
 		}
 	case p.Kind() == "decorator":
 		line = p // @guard
@@ -207,9 +240,9 @@ func (x *rootSearch) noteValue(at originRef) {
 	if op := expr.Parent(); op != nil && op.Kind() == "member_expression" && sameNode(op.ChildByFieldName("object"), expr) && x.memberResolves(m, op) {
 		return // Auth in Auth.verify: a part of the name of the method
 	}
-	targets := x.valueTargets(m, expr)
+	targets, unclear := x.valueTargets(m, expr)
 	for _, t := range targets {
-		x.addValue(m, t, parse.SiteValue, line, holder, handed, result)
+		x.addValue(m, t, parse.SiteValue, line, holder, handed, result, unclear)
 	}
 }
 
@@ -219,25 +252,32 @@ func (x *rootSearch) memberResolves(m *sourceModule, n *sitter.Node) bool {
 	if known, ok := v.resolvedMember[n.Id()]; ok {
 		return known
 	}
-	known := len(x.valueTargets(m, n)) > 0
+	targets, unclear := x.valueTargets(m, n)
+	known := len(targets) > 0 && !unclear
 	v.resolvedMember[n.Id()] = known
 	return known
 }
 
 // valueTargets resolves an expression to the functions, methods and classes of the project
-// that it names.
-func (x *rootSearch) valueTargets(m *sourceModule, n *sitter.Node) []originRef {
+// that it names. A method of an object that is not known can be each method of that name:
+// then unclear is set, and nothing is dropped.
+func (x *rootSearch) valueTargets(m *sourceModule, n *sitter.Node) (out []originRef, unclear bool) {
 	if fns := x.functionsAt(m, n); len(fns) > 0 {
-		return fns
+		return fns, false
 	}
-	var out []originRef
 	if n.Kind() == "member_expression" {
-		// Auth.verify: a member of a class of the project, by its class.
-		key := textNode(n.ChildByFieldName("property"), m.src)
-		for _, class := range x.set.resolveRefs(m, n.ChildByFieldName("object"), nil, 0) {
+		// Auth.verify: a member of a class of the project, by its class. Auth.prototype.check
+		// is the language's own name of a method of the class.
+		key, object := textNode(n.ChildByFieldName("property"), m.src), unwrapTS(n.ChildByFieldName("object"))
+		if object != nil && object.Kind() == "member_expression" && textNode(object.ChildByFieldName("property"), m.src) == "prototype" {
+			object = unwrapTS(object.ChildByFieldName("object"))
+		}
+		known := false
+		for _, class := range x.set.resolveRefs(m, object, nil, 0) {
 			if class.n == nil || !classNode(class.n) {
 				continue
 			}
+			known = true
 			for _, r := range classMembers(class.m, class.n.ChildByFieldName("body"), key) {
 				if aFunction(r.n) {
 					out = append(out, r)
@@ -245,7 +285,10 @@ func (x *rootSearch) valueTargets(m *sourceModule, n *sitter.Node) []originRef {
 			}
 		}
 		if len(out) > 0 {
-			return out
+			return out, false
+		}
+		if family := x.set.valueUses.family[key]; !known && object != nil && object.Kind() != "this" && object.Kind() != "super" && len(family) > 0 {
+			return family, true // g.check with a parameter g
 		}
 	}
 	for _, r := range x.set.resolveRefs(m, n, nil, 0) {
@@ -253,7 +296,7 @@ func (x *rootSearch) valueTargets(m *sourceModule, n *sitter.Node) []originRef {
 			out = append(out, r)
 		}
 	}
-	return out
+	return out, false
 }
 
 // noteClassMarks notes the decorators and the heritage of a class, for the class and for
@@ -286,7 +329,7 @@ func (x *rootSearch) noteClassMarks(m *sourceModule, class *sitter.Node) {
 				return
 			}
 			for _, c := range x.classesNamed(m, n) {
-				x.addValue(m, c, parse.SiteValue, heritage, nil, "", false)
+				x.addValue(m, c, parse.SiteValue, heritage, nil, "", false, false)
 			}
 		})
 	}
@@ -341,31 +384,42 @@ func (x *rootSearch) noteInline(m *sourceModule, fn *sitter.Node) {
 		return
 	}
 	line, holder, handed := jsValuePlace(m, fn)
-	x.addValue(m, originRef{m: m, n: fn}, parse.SiteInline, line, holder, handed, false)
+	x.addValue(m, originRef{m: m, n: fn}, parse.SiteInline, line, holder, handed, false, false)
 }
 
 // addValue adds one use of a definition at a line, with what gets it and its receiver: the
 // object of the call, the leftmost name of the decorator, or the field that the value is
 // assigned to. holder is what jsValuePlace returns.
-func (x *rootSearch) addValue(m *sourceModule, d originRef, site string, line, holder *sitter.Node, handed string, result bool) {
+func (x *rootSearch) addValue(m *sourceModule, d originRef, site string, line, holder *sitter.Node, handed string, result, unclear bool) {
 	u := parse.ValueUse{Definition: parse.Span(d.m.file, d.n), DefinitionKind: jsValueKind(d.n), Site: site, HandedTo: handed, Line: parse.Span(m.file, line), ResultHanded: result}
 	switch handed {
 	case parse.HandedCall:
 		u.Receiver, u.ReceiverAt = x.callReceiver(m, holder)
 	case parse.HandedMark:
 		u.Receiver, u.ReceiverAt = x.leftmostReceiver(m, holder)
+	case parse.HandedPart:
+		if d := holder.Parent(); d != nil && d.Kind() == "decorator" {
+			u.Receiver, u.ReceiverAt = x.leftmostReceiver(m, holder)
+		} else {
+			u.Receiver, u.ReceiverAt = x.callReceiver(m, holder)
+		}
 	default:
 		if holder != nil {
 			u.Receiver = jsAssignedTo(m, holder) // bus.onError = helper
 		}
+	}
+	if unclear {
+		u.Limits = []string{parse.LimitUnclear}
 	}
 	x.set.valueUses.uses.Add(u)
 }
 
 // callReceiver returns the object that a call is made on: bus in bus.before(f), this.bus
 // in this.bus.before(f), and the object that a chain starts on: app in
-// app.route('/x').get(f), this.bus in this.bus.route('/x').get(f). For a call of a name that is no
-// definition of the project, it is what the result is bound to (jsBoundResult).
+// app.route('/x').get(f), this.bus in this.bus.route('/x').get(f). A call on anything else
+// (an element, the result of a function) has that object as its text, without a binding:
+// app.items[0] in app.items[0].use(f), make() in make().use(f). For a call of a name that
+// is no definition of the project, it is what the result is bound to (jsBoundResult).
 func (x *rootSearch) callReceiver(m *sourceModule, call *sitter.Node) (string, *analysis.Span) {
 	callee := calleeOf(call)
 	if callee == nil {
@@ -373,15 +427,18 @@ func (x *rootSearch) callReceiver(m *sourceModule, call *sitter.Node) (string, *
 	}
 	if callee.Kind() == "member_expression" {
 		object := jsChainStart(unwrapTS(callee.ChildByFieldName("object")))
-		if namesOnly(object) {
-			if object.Kind() == "identifier" {
-				return textNode(object, m.src), x.binding(m, object)
-			}
-			return textNode(object, m.src), nil
+		if object == nil {
+			return "", nil
 		}
-		return x.leftmostReceiver(m, object)
+		if object.Kind() == "identifier" {
+			return textNode(object, m.src), x.binding(m, object)
+		}
+		return textNode(object, m.src), nil
 	}
-	if callee.Kind() != "identifier" || len(x.valueTargets(m, callee)) > 0 {
+	if callee.Kind() != "identifier" {
+		return "", nil
+	}
+	if targets, _ := x.valueTargets(m, callee); len(targets) > 0 {
 		return "", nil
 	}
 	return jsBoundResult(m, call)
@@ -412,7 +469,7 @@ func jsBoundTarget(value *sitter.Node) (target, bound *sitter.Node) {
 			if target, bound = p.ChildByFieldName("name"), p; p.Parent() != nil {
 				bound = p.Parent()
 			}
-		case p.Kind() == "assignment_expression" && sameNode(p.ChildByFieldName("right"), at):
+		case (p.Kind() == "assignment_expression" || p.Kind() == "augmented_assignment_expression") && sameNode(p.ChildByFieldName("right"), at):
 			target, bound = p.ChildByFieldName("left"), p
 		default:
 			continue
@@ -498,15 +555,17 @@ func (x *rootSearch) binding(m *sourceModule, id *sitter.Node) *analysis.Span {
 // is the value itself.
 //
 // The value itself must be what the call holds. Where the code around takes something
-// from it (jsTakenFrom), the value is handed to nothing: the line is the statement, or the
-// heritage, and holder is nil.
+// from it (jsTakenFrom), the nearest call or mark gets a part of it: handed is
+// parse.HandedPart, with the same line and holder. Without such a call the line is the
+// statement, or the heritage, and holder is nil.
 func jsValuePlace(m *sourceModule, n *sitter.Node) (line, holder *sitter.Node, handed string) {
 	holder = n
-up:
 	for at, p := n, n.Parent(); p != nil && !jsPlaceEnds(p); at, p = p, p.Parent() {
 		if holder != nil && jsTakenFrom(p, at) {
-			if bound := jsBoundFunction(m, p); bound != nil {
-				p = bound // helper.bind(obj): the bound function is the value
+			// helper.bind(obj): the bound function is the value. The way to bind is read on
+			// the definition itself, not on the result of a call.
+			if bound := jsBoundFunction(m, p); bound != nil && n.Kind() != "call_expression" && n.Kind() != "new_expression" {
+				p = bound
 				continue
 			}
 			holder = nil
@@ -517,13 +576,14 @@ up:
 			if c == nil || c.Kind() != "call_expression" && c.Kind() != "new_expression" {
 				continue
 			}
-			if holder == nil {
-				break up
-			}
+			line, handed = c, parse.HandedCall
 			if d := c.Parent(); d != nil && d.Kind() == "decorator" {
-				return d, c, parse.HandedMark
+				line, handed = d, parse.HandedMark
 			}
-			return c, c, parse.HandedCall
+			if holder == nil {
+				handed = parse.HandedPart
+			}
+			return line, c, handed
 		case "class_heritage":
 			return p, nil, ""
 		}
@@ -671,9 +731,15 @@ func exportsIt(m *sourceModule, e *sitter.Node) bool {
 }
 
 // exportTarget reports the target of an assignment that gives a value out of the module:
-// module.exports, exports.f.
+// module.exports or exports as the whole object, alone or with a member or an element
+// (module.exports, exports.f, exports['f']). A name that only starts so is another name.
 func exportTarget(text string) bool {
-	return strings.HasPrefix(text, "module.exports") || strings.HasPrefix(text, "exports")
+	for _, object := range []string{"module.exports", "exports"} {
+		if rest, ok := strings.CutPrefix(text, object); ok && (rest == "" || rest[0] == '.' || rest[0] == '[') {
+			return true
+		}
+	}
+	return false
 }
 
 // jsChainStart returns the object that a chain of calls starts on: app in

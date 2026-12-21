@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -192,6 +193,11 @@ func TestValueUsesReceivingCall(t *testing.T) {
 		{"app.js", `bus.route('/x').get(helper);`, []string{"function@3 value 4 to call by bus"}},
 		{"app.js", `bus.route('/x').sub.get(helper);`, []string{"function@3 value 4 to call by bus"}},
 		{"app.js", `class App { setup() { this.bus.route('/x').get(helper); } }`, []string{"function@3 value 4 to call by this.bus?"}},
+		// A call on anything else has that object as its text, without a binding.
+		{"app.js", `bus.items[0].use(helper);`, []string{"function@3 value 4 to call by bus.items[0]?"}},
+		{"app.js", `(await makeServer()).use(helper);`, []string{"function@3 value 4 to call by await makeServer()?"}},
+		{"app.js", `makeServer().use(helper);`, []string{"function@3 value 4 to call by makeServer()?"}},
+		{"app.js", `makeServer().route('/x').get(helper);`, []string{"function@3 value 4 to call by makeServer().route('/x')?"}},
 		{"app.js", `for (const b of [bus]) b.use(helper);`, []string{"function@3 value 4 to call by b?"}},
 		{"app.js", `const { h = helper } = bus;`, []string{"function@3 value 4"}},
 		{"app.js", `function setup(handler = helper) {}`, []string{"function@3 value 4"}},
@@ -219,17 +225,33 @@ func TestValueUsesNotTheValue(t *testing.T) {
 		form string
 		want []string
 	}{
-		{`bus.use(Guard.prototype.check);`, []string{"class@4 value 5"}},
-		{`render(1, 't.html', { users: Guard.objects.all() });`, []string{"class@4 value 5"}},
-		{`bus.use(Guard['table']);`, []string{"class@4 value 5"}},
+		// A part of the value, or the result of a call on it: the call and its receiver stay
+		// on the line, under a state of their own.
+		{`bus.use(Guard.prototype.check);`, []string{"class@4 value 5 to part by bus", "method@4 value 5 to call by bus"}},
+		{`render(1, 't.html', { users: Guard.objects.all() });`, []string{"class@4 value 5 to part"}},
+		{`bus.use(Guard['table']);`, []string{"class@4 value 5 to part by bus"}},
+		{`bus.add('/u', Guard.asView());`, []string{"class@4 value 5 to part by bus"}},
+		{`bus.use(Guard.forRoot({ a: 1 }));`, []string{"class@4 value 5 to part by bus"}},
+		{`bus.use(wrap(Guard.asView()));`, []string{"class@4 value 5 to part"}},
+		{`const v = Guard.asView();`, []string{"class@4 value 5"}},
+		{`bus.use(new (function () {})());`, []string{"inline@5 inline 5 to part by bus"}},
+		// The way to bind is read on the function itself, not on the result of a call, and
+		// only as a member by its name.
+		{`bus.use(new Guard().bind(bus));`, []string{}},
+		{`bus.use(helper(1).bind(bus));`, []string{}},
+		{`bus.use(helper['bind'](null));`, []string{"function@3 value 5 to part by bus"}},
+		// A method through an object that is not known: each method of that name, unclear.
+		{`function setup(g) { bus.use(g.check); }`, []string{"method@4 value 5 to call by bus unclear"}},
+		{`function setup(g) { bus.use(g.other); }`, []string{}},
+		{`class K { run() { bus.use(this.check); } }`, []string{}},
 		{`bus.use(new Guard().check);`, []string{"method@4 value 5 to call by bus"}},
 		{`bus.use(helper(10).x);`, []string{}},
 		{`bus.use(helper(10)[0]);`, []string{}},
 		{`bus.use(helper(10)(1));`, []string{}},
 		{`bus.use(new Guard()(1));`, []string{}},
-		{`bus.use(helper.name);`, []string{"function@3 value 5"}},
+		{`bus.use(helper.name);`, []string{"function@3 value 5 to part by bus"}},
 		{`bus.use(helper.bind(null));`, []string{"function@3 value 5 to call by bus"}},
-		{`bus.use(helper.bind(null).name);`, []string{"function@3 value 5"}},
+		{`bus.use(helper.bind(null).name);`, []string{"function@3 value 5 to part by bus"}},
 		{`bus.use(Guard);`, []string{"class@4 value 5 to call by bus"}},
 		{`bus.use(new Guard());`, []string{"class@4 value 5 to call by bus result"}},
 		{`bus.use(helper(10));`, []string{"function@3 value 5 to call by bus result"}},
@@ -261,6 +283,9 @@ func TestValueUsesAssignedToField(t *testing.T) {
 		{`const handlers = [helper];`, []string{"function@3 value 4"}},
 		{`const { a } = [helper];`, []string{"function@3 value 4"}},
 		{`bus.name = helper.name;`, []string{"function@3 value 4"}},
+		{`bus.h ||= helper;`, []string{"function@3 value 4 by bus.h?"}},
+		{`bus.h ??= helper;`, []string{"function@3 value 4 by bus.h?"}},
+		{`bus.list += [helper];`, []string{"function@3 value 4 by bus.list?"}},
 	} {
 		t.Run(tc.form, func(t *testing.T) {
 			uses := valueUsesOf(t, map[string]string{"app.js": head + tc.form + "\n"})
@@ -337,11 +362,12 @@ func TestValueUsesWithEntry(t *testing.T) {
 	}
 }
 
-// TestValueUsesOutOfScope checks the one rule for a file that the scan leaves out by
-// design: a test, and a file that the configuration of its own project excludes. In a
-// whole scan and in a scan of one entry alike it is listed as out of scope, is not walked,
-// gives no definition, and is not a file in which a use may be hidden. A file that cannot
-// be read keeps its own reason.
+// TestValueUsesOutOfScope checks the one rule of the scope: the collection follows the
+// report. A file that the report reads is read, also when its path is that of a test. A
+// file that the configuration of its own project excludes is read by no reader: it is
+// listed as out of scope, is not walked, gives no definition, and is not a file in which
+// a use may be hidden. That is the same in a whole scan and in a scan of one entry. A
+// file that cannot be read keeps its own reason.
 func TestValueUsesOutOfScope(t *testing.T) {
 	root := nextRepo(t, map[string]string{
 		"tsconfig.json":      `{"exclude": ["node_modules", "docs", "tests"]}`,
@@ -369,19 +395,19 @@ func TestValueUsesOutOfScope(t *testing.T) {
 		slices.Sort(out)
 		return out
 	}
-	// The test file is in scope of the names (its definition resolves, as in the scan);
-	// the file that the project excludes gives no definition.
+	// The files of tests are read. The files that the project excludes give no line and
+	// no definition.
 	want := []string{
 		"lib/hub.test.ts:2 at app/api/a/route.ts:6",
 		"lib/hub.ts:1 at app/api/a/route.ts:4",
+		"lib/hub.ts:1 at lib/__mocks__/m.ts:2",
 		"lib/hub.ts:1 at lib/far.ts:2",
+		"lib/hub.ts:1 at lib/hub.test.ts:3",
 		"unread docs/sample.ts out_of_scope",
-		"unread lib/__mocks__/m.ts out_of_scope",
 		"unread lib/bad.ts syntax_error",
-		"unread lib/hub.test.ts out_of_scope",
 		"unread tests/unit.ts out_of_scope",
 	}
-	for _, entry := range []string{"", "app/api/a/route.ts"} {
+	for _, entry := range []string{"", "app/api/a/route.ts", "lib/hub.test.ts"} {
 		_, uses, err := RunWithValueUses(inv, entry, nil, parse.Options{})
 		if err != nil {
 			t.Fatal(err)
@@ -391,6 +417,69 @@ func TestValueUsesOutOfScope(t *testing.T) {
 		}
 		if got := uses.FilesHidingUses(); !slices.Equal(got, []string{"lib/bad.ts"}) {
 			t.Errorf("entry %q: files hiding uses %v, want [lib/bad.ts]", entry, got)
+		}
+	}
+	// The file that --entry names is read by the report, although the project excludes
+	// it: the collection reads it too, with its definitions. Nothing else changes.
+	want = []string{
+		"docs/sample.ts:2 at app/api/a/route.ts:5",
+		"lib/hub.test.ts:2 at app/api/a/route.ts:6",
+		"lib/hub.ts:1 at app/api/a/route.ts:4",
+		"lib/hub.ts:1 at docs/sample.ts:3",
+		"lib/hub.ts:1 at lib/__mocks__/m.ts:2",
+		"lib/hub.ts:1 at lib/far.ts:2",
+		"lib/hub.ts:1 at lib/hub.test.ts:3",
+		"unread lib/bad.ts syntax_error",
+		"unread tests/unit.ts out_of_scope",
+	}
+	_, uses, err := RunWithValueUses(inv, "docs/sample.ts", nil, parse.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := render(uses); !slices.Equal(got, want) {
+		t.Errorf("entry docs/sample.ts:\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+// TestValueUsesFollowReport checks that a file in which the report has an entry is read
+// by the collection, in a whole scan and in a scan of that file: a file of tests, and a
+// file that the project excludes and --entry names.
+func TestValueUsesFollowReport(t *testing.T) {
+	app := "import express from 'express';\nconst app = express();\nfunction fake(req, res) {}\napp.get('/y', fake);\n"
+	root := nextRepo(t, map[string]string{
+		"tsconfig.json":      `{"exclude": ["node_modules", "docs"]}`,
+		"app/api/a/route.ts": "export async function GET() { return new Response('x'); }\n",
+		"lib/hub.test.ts":    app,
+		"docs/sample.ts":     app,
+	})
+	inv, err := testInventory(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		entry, file string
+		unread      []string
+	}{
+		{"", "lib/hub.test.ts", []string{"docs/sample.ts"}},
+		{"lib/hub.test.ts", "lib/hub.test.ts", []string{"docs/sample.ts"}},
+		{"docs/sample.ts", "docs/sample.ts", nil},
+	} {
+		report, uses, err := RunWithValueUses(inv, tc.entry, nil, parse.Options{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !slices.ContainsFunc(report.Entries, func(e analysis.EntryPoint) bool { return e.Location.Span.File == tc.file }) {
+			t.Fatalf("entry %q: the report has no entry in %s", tc.entry, tc.file)
+		}
+		found := false
+		for _, u := range uses.Uses {
+			found = found || u.Line.File == tc.file && u.Line.StartLine == 4 && u.Definition.StartLine == 3 && u.Receiver == "app" && u.HandedTo == parse.HandedCall
+		}
+		if !found {
+			t.Errorf("entry %q: no use of fake at %s:4 in %s", tc.entry, tc.file, strings.Join(renderValueUses(uses), ", "))
+		}
+		if !slices.Equal(uses.FilesUnread, tc.unread) {
+			t.Errorf("entry %q: files unread %v %v, want %v", tc.entry, uses.FilesUnread, uses.UnreadWhy, tc.unread)
 		}
 	}
 }
@@ -408,10 +497,15 @@ module.exports = { helper, check: auth };
 module.exports.h = helper;
 exports.a = auth;
 export { helper };
+const exportsTable = {};
+exportsTable.h = helper;
+const moduleXexports = {};
+moduleXexports.h = auth;
+exports['b'] = auth;
 `, "plain.js": `function only(req) {}
 export default only;
 `})
-	want := []string{"function@1 value 3", "function@2 value 4", "function@2 value 5", "inline@5 inline 5"}
+	want := []string{"function@1 value 11 by exportsTable.h?", "function@1 value 3", "function@2 value 13 by moduleXexports.h?", "function@2 value 4", "function@2 value 5", "inline@5 inline 5"}
 	if got := renderValueUses(uses); !slices.Equal(got, want) {
 		t.Errorf("uses\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}

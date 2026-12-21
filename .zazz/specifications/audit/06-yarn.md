@@ -1,7 +1,7 @@
 # Dependency Audit 06: Yarn (classic and Berry) — Deliverable Specification
 
-**Worktree / branch:** `audit-reports-refined`, branch `audit-yarn`. Its base is
-`audit-samples-python` (PR 385) until that pull request merges, then `stage`
+**Worktree / branch:** `audit-reports-refined`; slices 1 to 5 on the stacked branches `audit-yarn`
+to `audit-yarn-agent`, based on `stage`, and AC22 on `audit-yarn-capital-sample`
 **Feature:** Dependency Audit (`audit/`), with the Agent's Audit intake (`agent/internal/intake/`)
 **Milestone:** [Dependency Audit series](README.md), specification 06
 **Deliverable:** Yarn projects audited from `yarn.lock`, in the v1 (classic) and the Berry (v2 and
@@ -1708,11 +1708,11 @@ context, Audit build `ccab346`, OSV-Scanner `2.7.1`, pip-audit `2.10.1`, target 
 | Check | Result | pass |
 | --- | --- | --- |
 | `frontend (yarn)` | `audited`, tool `osv-scanner 2.7.1`, lockfile `frontend/yarn.lock`, 95 libraries (7 production) | pass |
-| Copies | `computed`; the SBOM holds 1,466 `pkg:npm` components, one per locked registry copy, beside the 16 Python ones | pass |
+| Copies | `computed`; `yarn.lock` has 1,502 entries and 1,466 distinct registry copies, which the SBOM lists as 1,466 `pkg:npm` components beside the 16 Python ones; `remediation.json` saves the 102 copies with an advisory record (95 affected, 7 clear) | pass |
 | Limits | `frontend (yarn): 21 locked packages are reached from no declared root, likely installed peers; …` | pass |
 | Candidate coverage | `frontend` is `partial`, not `unsupported (ecosystem)`; 95 assessments (38 candidate found, 54 unknown, 3 none available), 18 recommendations | pass |
 | Commands | No recommendation of `frontend` has a `commands` field | pass |
-| Exit codes | 0 without `--fail-on`; 1 with `--fail-on high` (a second all-scope run; `nanoid 3.3.2` is the first high advisory named) | pass |
+| Exit codes | 0 without `--fail-on`; 1 with `--fail-on high` (a second all-scope run: 165 advisories meet it, in `frontend` first `axios 0.21.4`) | pass |
 | Replay | `audit ingest --raw` gives the same `findings.json` apart from `generated_at`, and a byte-identical `remediation.json` | pass |
 | Agent intake | `inspect` on the run binds `yarn:frontend` (271 associations, 95 strategy libraries) and holds it: `unsupported`, `review_capability`, `yarn_commands_unverified` first, no recommendation | pass |
 
@@ -1720,7 +1720,9 @@ The Agent result is not `qualified`, for two causes outside this specification, 
 worked around: the bundle holds the Python project `.`, which the Node inventory does not expect
 (`inventory` refuses `requirements.txt` as outside automatic npm, pnpm and Yarn discovery), and
 there is no production bundle, since only the `all` scope was run. Python remediation stays
-`unsupported (ecosystem)`, as before.
+`unsupported (ecosystem)`, as before. Both projects are `audited`, so no limit leaves one
+otherwise. The intake and exit-code results are in the local run log; the run folders hold the
+`--fail-on` stderr and the replay.
 
 The sample is refreshed from this run: `findings.json` and `remediation.json` unchanged, the
 report, inventory and JSON views regenerated. `TestSBOMGallery` builds capital's Yarn input
@@ -1731,4 +1733,7 @@ since its frontend's installations are now counted, for `TestAuditPythonBesideYa
 which keeps its Python explanations and adds the Yarn plan. The Python recommendation's runtime
 target is now `3.15.x` (the run's date), and `results.md` says so. The pages that said capital's
 Yarn frontend is not audited (`docs/audit/README.md`, `guides/sbom.md`, the sample README) now
-describe it.
+describe it, as does the hosted index `docs/samples/index.html`. Review r1 (independent,
+fable): the landing page, this record's exit-code row and the moved test's assertions fixed;
+`galleryYarnDeclarations` keeps its single-member, public-registry shape, stated in its comment,
+until a second Yarn sample needs more.

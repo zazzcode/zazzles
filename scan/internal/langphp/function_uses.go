@@ -186,7 +186,7 @@ func (s *phpSet) functionUses() *phpFunctionUses {
 		m := s.modules[file]
 		if m == nil || phpTestFile(file) || m.tree.RootNode().HasError() {
 			if s.values != nil {
-				s.valuesOfSkipped(file, m) // the collection reads a test too, or says why not
+				s.values.skipped = append(s.values.skipped, file) // read once the report has its entries
 			}
 			continue
 		}

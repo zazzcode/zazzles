@@ -366,14 +366,16 @@ func TestValueUsesHookFailure(t *testing.T) {
 }
 
 // TestValueUsesWithEntry checks that a scan of one entry collects the uses of every file
-// of the project, as a whole scan does.
+// of the application, as a whole scan does. A file of tests is read when the report has
+// an entry in it: in a whole scan each file that the server maps is an entry, and in a
+// scan of one entry only that file is. The test without an entry is listed with its own
+// reason and hides no use.
 func TestValueUsesWithEntry(t *testing.T) {
 	inv, err := testInventory(phpFixture(t, map[string]string{
-		"lib.php": "<?php\nfunction helper($req) {}\n",
-		"app.php": "<?php\n$bus->use(helper(...));\n",
-		"far.php": "<?php\n\n$queue->consume('jobs', helper(...));\n",
-		"bad.php": "<?php function (\n",
-		// A test is read as any file is, in both modes: the report can have an entry in it.
+		"lib.php":           "<?php\nfunction helper($req) {}\n",
+		"app.php":           "<?php\n$bus->use(helper(...));\n",
+		"far.php":           "<?php\n\n$queue->consume('jobs', helper(...));\n",
+		"bad.php":           "<?php function (\n",
 		"tests/BusTest.php": "<?php\n\n\n\n$bus->use(helper(...));\n",
 	}))
 	if err != nil {
@@ -387,14 +389,18 @@ func TestValueUsesWithEntry(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"function@2 value 2 to call by $bus?", "function@2 value 3 to call by $queue?", "function@2 value 5 to call by $bus?"}
-	if got := renderValueUses(one); !slices.Equal(got, want) || !slices.Equal(renderValueUses(whole), want) {
-		t.Errorf("uses with the entry %v, whole %v, want %v", got, renderValueUses(whole), want)
+	want := []string{"function@2 value 2 to call by $bus?", "function@2 value 3 to call by $queue?"}
+	inTest := "function@2 value 5 to call by $bus?"
+	if got := renderValueUses(one); !slices.Equal(got, want) || !slices.Equal(renderValueUses(whole), append(slices.Clone(want), inTest)) {
+		t.Errorf("uses with the entry %v, whole %v, want %v and in the whole scan %s too", got, renderValueUses(whole), want, inTest)
+	}
+	if !slices.Equal(whole.FilesUnread, []string{"bad.php"}) || whole.UnreadWhy["bad.php"] != parse.UnreadSyntax {
+		t.Errorf("whole: files unread %v %v, want bad.php with a syntax error only", whole.FilesUnread, whole.UnreadWhy)
+	}
+	if !slices.Equal(one.FilesUnread, []string{"bad.php", "tests/BusTest.php"}) || one.UnreadWhy["bad.php"] != parse.UnreadSyntax || one.UnreadWhy["tests/BusTest.php"] != parse.UnreadTestWithoutEntry {
+		t.Errorf("entry: files unread %v %v, want bad.php with a syntax error and the test without an entry", one.FilesUnread, one.UnreadWhy)
 	}
 	for mode, uses := range map[string]parse.ValueUses{"entry": one, "whole": whole} {
-		if !slices.Equal(uses.FilesUnread, []string{"bad.php"}) || uses.UnreadWhy["bad.php"] != parse.UnreadSyntax {
-			t.Errorf("%s: files unread %v %v, want bad.php with a syntax error only", mode, uses.FilesUnread, uses.UnreadWhy)
-		}
 		if got := uses.FilesHidingUses(); !slices.Equal(got, []string{"bad.php"}) {
 			t.Errorf("%s: files hiding uses %v, want [bad.php]", mode, got)
 		}
@@ -485,5 +491,37 @@ func TestValueUsesFollowReport(t *testing.T) {
 		if len(uses.FilesUnread) != 0 {
 			t.Errorf("entry %q: files unread %v %v, want none: the report reads the file", entry, uses.FilesUnread, uses.UnreadWhy)
 		}
+	}
+}
+
+// TestValueUsesTestWithoutEntry checks the limit of the scope in a whole scan. In a project
+// whose server maps one folder only, a file of tests outside of it is no entry of the
+// report, so the collection does not read it: what it hands over is not read. The file is
+// listed with its reason, and it is not a file that hides a use.
+func TestValueUsesTestWithoutEntry(t *testing.T) {
+	inv, err := testInventory(phpFixture(t, map[string]string{
+		"composer.json":     `{"require":{"symfony/framework-bundle":"7"}}`,
+		"src/lib.php":       "<?php\nfunction helper($req) {}\n",
+		"public/index.php":  "<?php\n\n$bus->use(helper(...));\n",
+		"tests/BusTest.php": "<?php\n\n\n\n$bus->use(helper(...));\n",
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	report, uses, err := RunWithValueUses(inv, "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(report.Entries) != 1 || report.Entries[0].Location.Span.File != "public/index.php" {
+		t.Fatalf("entries %+v, want the file entry of public/index.php", report.Entries)
+	}
+	if got, want := renderValueUses(uses), []string{"function@2 value 3 to call by $bus?"}; !slices.Equal(got, want) {
+		t.Errorf("uses %v, want %v: the test has no entry", got, want)
+	}
+	if !slices.Equal(uses.FilesUnread, []string{"tests/BusTest.php"}) || uses.UnreadWhy["tests/BusTest.php"] != parse.UnreadTestWithoutEntry {
+		t.Errorf("files unread %v %v, want tests/BusTest.php as %s", uses.FilesUnread, uses.UnreadWhy, parse.UnreadTestWithoutEntry)
+	}
+	if got := uses.FilesHidingUses(); len(got) != 0 {
+		t.Errorf("files hiding uses %v, want none", got)
 	}
 }

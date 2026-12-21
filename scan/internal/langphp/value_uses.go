@@ -45,17 +45,25 @@ func RunWithValueUses(inv parse.Inventory, entry string, checks []analysis.Check
 	if !ph.values.read {
 		ph.functionUses() // the scan did not ask for the uses, so the walk did not run
 	}
+	// The walk of the uses can run before the report has its entries, so the files that it
+	// skipped are read here, once the report says which of them the collection reads.
+	ph.values.scope = parse.ScopeOfReport(r, entry)
+	for _, file := range ph.values.skipped {
+		ph.valuesOfSkipped(file, ph.modules[file])
+	}
 	ph.values.uses.Sort()
 	return r, ph.values.uses, nil
 }
 
-// valuesOfSkipped is called for a file that the walk of the uses skips. The collection
-// follows the report, not the path: a file of tests can hold an entry of the report, so
-// it is read here, for the collection alone. A file that did not load, or that has syntax
-// errors, is listed with that reason. No file of this language is out of the scan's scope
-// (parse.UnreadOutOfScope): the readers of entries read each of them.
+// valuesOfSkipped is called for a file that the walk of the uses skipped. The collection
+// follows the report (parse.ValueScope): a file of tests in which the report has an entry
+// is read here, for the collection alone, and one without an entry is listed as such. A
+// file that did not load, or that has syntax errors, is listed with that reason. No file
+// of this language is out of the scan's scope (parse.UnreadOutOfScope).
 func (s *phpSet) valuesOfSkipped(file string, m *phpModule) {
 	switch {
+	case !s.values.scope.Reads(file, phpTestFile(file)):
+		s.values.uses.Unread(file, parse.UnreadTestWithoutEntry)
 	case m == nil:
 		s.values.uses.Unread(file, parse.UnreadLoad)
 	case m.tree.RootNode().HasError():
@@ -69,6 +77,10 @@ func (s *phpSet) valuesOfSkipped(file string, m *phpModule) {
 type phpValues struct {
 	uses parse.ValueUses
 	read bool
+	// skipped are the files that the walk of the uses skipped, and scope says which of
+	// them the collection reads.
+	skipped []string
+	scope   parse.ValueScope
 }
 
 // noteValue reads one node of the walk of functionUses. A failure here leaves the file

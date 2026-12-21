@@ -216,9 +216,9 @@ for the focused run. Names in section 6 are proposed tests.
 
 ## 10. Open questions
 
-- **Where the fact of a missing prefix lives.** This plan saves a field that is shown and not sent.
-  The owner can choose the existing gap instead, which every output already shows, at the price of
-  changed request bytes and a paid check. Or the case stays a documented limit, with no saved fact.
+- **Where the fact of a missing prefix lives: decided** (owner, 2026-12-21). A saved field that is
+  shown and not sent, as planned. Not the existing gap (it would change request bytes and need a
+  paid check) and not a documented limit only.
 - **Two ways in Python.** One entry with a gap today. Whether each way gets its own entry, as in
   Node, is a separate decision: it adds records.
 

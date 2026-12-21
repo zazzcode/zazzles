@@ -12,7 +12,7 @@ and [Go package layout](../../standards/code-structure.md#1-package-layout).
 
 1. Freeze the [task set](../../proposals/agent-context-tools.md#controlled-comparison), revision,
    prompt IDs, expected paths and facts, client versions, model settings and existing tool access
-   before changing either client. Keep the score key outside the searchable corpus. Record any
+   before changing any client. Keep the score key outside the searchable corpus. Record any
    already enabled Go tools. Never silently disable an existing user integration.
 2. Add `tools/context/` with a Go CLI, a root resolver and independent usage decoders. Separate
    command execution from parsing so tests can inject Git, Go and client outputs. Verify real
@@ -28,7 +28,11 @@ and [Go package layout](../../standards/code-structure.md#1-package-layout).
    fields, duplicate totals, invalid numeric ranges and truncated records.
 5. Dry-run the parser with synthetic fixtures. When live usage is authorized, run one fresh
    task in each client and reconcile with its displayed totals before collecting A. Track
-   failures as attempts. Avoid storing transcripts. Document any client unavailable locally.
+   failures as attempts. Avoid storing transcripts. Record Claude Code, Codex and Antigravity separately, including the exact surface.
+   For Antigravity first verify the installed client's usage schema with a sanitized fixture.
+   Until per-task input, cache and output can be reconciled, mark numerical A pending and use
+   only qualitative observations. Never feed an unknown format to another client's decoder.
+   An unavailable client does not block independent checks of the others.
 
 ## Tests and acceptance
 

@@ -1,12 +1,12 @@
 # Agent tooling implementation plan
 
 **Decision requested.** Start with [01 · Baseline and worktree identity](01-baseline.md).
-Measure the current workflow before changing either client. Deliver Go navigation first, then
+Measure the current workflow before changing any client. Deliver Go navigation first, then
 add keyword search and active-spec routing. Use the tools on real feature work for a week
 before deciding whether to try a graph. No step requires a feature team to wait for the next one.
 
 The [proposal](../../proposals/agent-context-tools.md) on the lower `token-optomization-tools`
-branch supplies the rationale and measurement protocol. At planning time both documentation
+branch ([PR #421](https://github.com/zazzcode/zazzles/pull/421)) supplies the rationale and measurement protocol. At planning time both documentation
 layers await integration. The [specification index](../spec-index.md#4-repository-and-release)
 owns status. The human Deliverable Owner decides scope, adoption per client and merge readiness.
 
@@ -29,17 +29,32 @@ earlier layers have landed. The optional last phase starts only after the observ
 | --- | --- | --- | ---: | --- | --- |
 | Proposal | `token-optomization-tools` | `stage` | 2 | Existing workflow | Proposal and summary only |
 | Plan | `token-tools-plan` | `token-optomization-tools` | 9 | Proposal | Six linked contracts, no tooling enabled |
-| [01 · Baseline](01-baseline.md) | `token-tools-baseline` | `token-tools-plan` | 12 | Agreed measurements | Offline identity and usage checks work without either client |
+| [01 · Baseline](01-baseline.md) | `token-tools-baseline` | `token-tools-plan` | 12 | Agreed measurements | Offline identity and usage checks work without any client |
 | [02 · Go](02-gopls.md) | `token-tools-gopls` | `token-tools-baseline` | 5 | A measured per client | Optional Go navigation verified independently of QMD |
 | [03 · Index](03-qmd.md) | `token-tools-qmd` | `token-tools-gopls` | 14 | B frozen, root checks pass | Explicit keyword lookup in one enrolled checkout, automatic refresh |
-| [04 · Active work](04-active-work.md) | `token-tools-active-work` | `token-tools-qmd` | 10 | Fresh, bounded search | Current layer and standards selected in both clients, direct reads preserved |
+| [04 · Active work](04-active-work.md) | `token-tools-active-work` | `token-tools-qmd` | 10 | Fresh, bounded search | Current layer and standards selected in all three clients, direct reads preserved |
 | [05 · Field trial](05-rollout.md) | `token-tools-rollout` | `token-tools-active-work` | 6 | Single-root checks green | Three-root trial, measured C vs B, documented per-client decision |
 | [06 · Graph pilot](06-graphicle.md) | `token-tools-graphicle` | `stage` | 10 | 05 merged and graph trial justified | Isolated, removable graph lookup or record a decision to skip |
+
+### Planned file scope
+
+Each phase modifies its own contract and the [index](../spec-index.md) for evidence and status.
+New Go files below include corresponding new `_test.go` files in `tools/context/`. Keep machine
+configuration outside Git. Record extra files and reasons in the owning contract before expanding.
+
+| Phase | Planned new or modified files | Purpose |
+| --- | --- | --- |
+| 01 | New `tools/context/{main,workspace,usage}.go` and `tools/context/README.md` | CLI, identity, counters and offline examples |
+| 02 | Modify `.zazz/docs/gopls-setup.md` and `.zazz/docs/agent-tool-integrations.md` | Local setup, smoke checks and reversal per client |
+| 03 | New `tools/context/{qmd,refresh}.go` and `.zazz/docs/context-tools.md`. Modify CLI dispatch in `tools/context/main.go`. | Named collections, incremental refresh and pilot setup |
+| 04 | New `tools/context/active.go`. Modify dispatch, `AGENTS.md` and the context tools guide. | Resolve the layer and relevant standards |
+| 05 | New `tools/context/compare.go` and `.zazz/evaluation/context-tools.md`. Modify dispatch and the context tools guide. | Validate trial ledgers and report adoption |
+| 06 | Conditional new `tools/context/graph.go`. Modify dispatch, context tools guide and evaluation. | Compare the optional adapter and record the decision |
 
 ### How the pieces fit
 
 ```text
-Claude Code or Codex
+Claude Code, Codex or Antigravity
     → 01 verify root, record counters for the task
     → 02 Go question → client-specific gopls → inspect source
     → 04 current PR → assigned specification and matched standards
@@ -56,7 +71,7 @@ Treat every command below as planned until its phase passes.
 | Owner | Stable boundary used by later phases |
 | --- | --- |
 | 01 | `doctor --json` returns version 1 with `root`, `key`, `branch`, `head`, `module`. A private workspace key survives branch changes. The usage record is separate. |
-| 02 | Go queries go through Claude LSP or Codex MCP. Neither client needs to run the other client's server. |
+| 02 | Go queries go through Claude LSP or Codex MCP. Nany client needs to run the other client's server. |
 | 03 | `docs COLLECTION QUERY` returns bounded relative paths, headings, line ranges and excerpts. The refresh lock and verified snapshot belong to this phase. |
 | 04 | `active` returns the current layer's parent, contracts, headings and applicable standards. Direct required reading precedes optional search. |
 | 05 | Aggregate comparisons consume the 01 ledger and 03 refresh counters. Raw prompts and returned text stay out of exported summaries. |

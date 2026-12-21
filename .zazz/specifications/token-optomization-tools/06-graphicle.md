@@ -21,7 +21,7 @@ Read [the Graphicle proposal](../../proposals/agent-context-tools.md#d-optional-
    independent off switch. Return one hop first, at most eight cited locations and 4 KiB.
    Verify claims against current source and gopls. An absent edge cannot clear a consumer
    from review. Keep QMD responsible for document discovery.
-4. Compare D versus C on identical tasks in each client. Record setup and refresh time, local
+4. Compare D versus C on identical tasks in each eligible client (Claude Code, Codex and Antigravity). Keep unsupported metrics pending. Record setup and refresh time, local
    storage, memory, intervention count, tokens and quality. Apply the existing decision rule
    and estimate break-even within a worktree's useful lifetime.
 
@@ -38,7 +38,7 @@ Read [the Graphicle proposal](../../proposals/agent-context-tools.md#d-optional-
   be disabled without changing the results of a known Go lookup and an active spec query.
 - Retain only with the [incremental benefit and correctness evidence](../../proposals/agent-context-tools.md#calculate-and-decide).
   A negative result is sufficient to finish. Publish the decision without shipping an unused
-  adapter. If retained, document opt-in setup and removal separately for both clients.
+  adapter. If retained, document opt-in setup and removal separately for all three clients.
 
 ## Implementation prompt and stop rule
 

@@ -12,7 +12,9 @@ Read [the shared contract](README.md#how-the-pieces-fit),
 1. Add a QMD command adapter in `tools/context/`. Pin a tested release in the setup guide.
    Use a fake executable for automated tests. Keep the real binary optional and use keyword
    search only. No embeddings, automatic model downloads, shared Git hooks or auto-pulls.
-2. Generate a private configuration using the verified workspace key. Enumerate eligible tracked
+2. Install the pinned QMD release locally if missing, verify `qmd --version` and each client's
+   ability to invoke it, then enroll the assigned pilot checkout. Initialize the named collections
+   from the approved paths only after validating scope. Generate a private configuration using the verified workspace key. Enumerate eligible tracked
    Markdown present on disk. Verify canonical paths before reading. Exclude secrets, ephemeral
    logs, proposals, sample reports, fixtures, generated files and symlinks. Test the index
    membership against the allowlist before allowing a search. If scope cannot be enforced
@@ -23,7 +25,7 @@ Read [the shared contract](README.md#how-the-pieces-fit),
    publication and reject stale results after a concurrent change. Keep an invalid marker across
    interruptions. Rebuild only a missing, corrupt or incompatible index.
 4. Implement `docs architecture "saved readers"` and other approved collections through the
-   same interface in both clients. Start with three excerpts, up to 20 lines each and 4 KiB
+   same interface in all three clients. Start with three excerpts, up to 20 lines each and 4 KiB
    combined. Include file, heading and line range. Make truncation visible and support explicit
    expansion. Validate every location against disk. Keep required direct reads available.
 
@@ -31,7 +33,7 @@ Read [the shared contract](README.md#how-the-pieces-fit),
 
 | Test | Expected outcome |
 | --- | --- |
-| Start two clients at once | One initial build. Same key, complete results, no duplicate writer. |
+| Start three clients at once | One initial build. Same key, complete results, no duplicate writer. |
 | Switch branches with identical Markdown | Same index, zero QMD updates, refreshed branch metadata. |
 | Edit a tracked spec without committing, rename a guide and remove another | One refresh for the batch. New content is visible and old paths are absent. |
 | Change root, copy a manifest or return an escaping path | Reject the stale identity or invalid hit before returning text. |
@@ -39,8 +41,8 @@ Read [the shared contract](README.md#how-the-pieces-fit),
 | Search for a known current topic and a missing one | Valid bounded citations for the first, an empty success for the second. |
 
 Run the [shared checks](README.md#verification-and-handoff) including race tests. In a live
-single-root trial compare one cold build, a warm no-op and an edited-file lookup with direct
-text. Record time, disk bytes, scanned and changed counts separately. Publish no performance
+single-root trial from Claude Code, Codex and Antigravity compare one cold build, a warm no-op and an edited-file lookup with direct
+text. Mark any unreachable client pending. Record time, disk bytes, scanned and changed counts separately. Publish no performance
 claim from the fake executable. No changes to the baseline parser, client setup or default
 agent reading policy belong here.
 

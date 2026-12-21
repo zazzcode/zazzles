@@ -34,7 +34,7 @@ and [the current startup rules](../../../AGENTS.md#start-here).
 - Test a code-only branch switch, an unstaged path, overlapping standards, an activity-only
   standard and an edited YAML rule. The matched set equals the reviewer-prepared set even
   when Markdown fingerprints stay unchanged. Do not rebuild QMD for a YAML-only change.
-- Two clients on one root get different task-specific results without overwriting one another.
+- Three clients on one root get different task-specific results without overwriting one another.
   A missing contract, detached branch or ambiguous parent returns unresolved scope, no guessed
   assignment and a path back to the direct reading workflow.
 - With QMD absent, active paths still resolve. With the helper absent, startup still works.

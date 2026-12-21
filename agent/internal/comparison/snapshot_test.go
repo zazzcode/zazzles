@@ -1,11 +1,14 @@
 package comparison
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	auditcli "github.com/zazzcode/zazzles/audit/cli"
 )
 
 func TestSnapshotUsesOnlyReferencedRawEvidence(t *testing.T) {
@@ -170,5 +173,54 @@ func TestUnpinnedFrozenComparisonIsDescriptive(t *testing.T) {
 	out, err := Compare(req)
 	if err != nil || out.Qualified || len(out.Cleared) != 1 {
 		t.Fatalf("unpinned comparison: error=%v, qualified=%v, clears=%v", err, out.Qualified, out.Cleared)
+	}
+}
+
+// A Yarn project's bundle references its declarations file, which Audit needs to read the
+// lockfile's copies; the snapshot copies it, so Audit's check of the copied bundle passes.
+func TestSnapshotCopiesYarnDeclarations(t *testing.T) {
+	dir := t.TempDir()
+	target := filepath.Join(dir, "target")
+	journey := filepath.Join(auditTestData, "yarn-commands", "journey")
+	for name, source := range map[string]string{"package.json": "package.json", "yarn.lock": filepath.Join("4", "yarn.lock")} {
+		if err := os.MkdirAll(target, 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(target, name), mustRead(t, filepath.Join(journey, source)), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var packages []string
+	for _, name := range []string{"zz-child", "zz-parent", "zz-tool"} {
+		packages = append(packages, `{"package":{"name":"`+name+`","version":"1.0.0","ecosystem":"npm","purl":"pkg:npm/`+name+`@1.0.0"}}`)
+	}
+	osv := filepath.Join(dir, "all.json")
+	if err := os.WriteFile(osv, []byte(`{"results":[{"source":{"path":"yarn.lock","type":"lockfile"},"packages":[`+strings.Join(packages, ",")+`]}]}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("HOME", dir)
+	t.Setenv("XDG_CONFIG_HOME", dir)
+	t.Setenv("XDG_CACHE_HOME", dir)
+	bundle := filepath.Join(dir, "bundle")
+	var stdout, stderr bytes.Buffer
+	args := []string{"ingest", "--target", target, "--out", bundle, "--offline", "--osv-yarn", ".=" + osv, "--tool-version", "osv-scanner=2.7.1"}
+	if exit := auditcli.Run(args, auditcli.Env{}, &stdout, &stderr); exit != 0 {
+		t.Fatalf("Audit ingest exit %d: %s %s", exit, stdout.String(), stderr.String())
+	}
+	var manifest struct {
+		Projects []struct {
+			YarnDeclarations *fileRef `json:"yarn_declarations"`
+		} `json:"projects"`
+	}
+	if err := json.Unmarshal(mustRead(t, filepath.Join(bundle, "raw", "run.json")), &manifest); err != nil || len(manifest.Projects) != 1 || manifest.Projects[0].YarnDeclarations == nil {
+		t.Fatalf("the bundle references no Yarn declarations: %+v, %v", manifest, err)
+	}
+	ref := manifest.Projects[0].YarnDeclarations
+	s, err := captureBundle(bundle, t.TempDir())
+	if err != nil || s.digests[ref.Path] != ref.SHA256 {
+		t.Fatalf("snapshot of %s: digest %q, want %q, %v", ref.Path, s.digests[ref.Path], ref.SHA256, err)
+	}
+	if before, after, err := Discover(bundle, bundle); err != nil || before != after {
+		t.Fatalf("Audit's check of the copied Yarn bundle: %q %q %v", before, after, err)
 	}
 }

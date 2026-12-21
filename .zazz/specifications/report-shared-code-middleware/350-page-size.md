@@ -286,7 +286,7 @@ Each change is its own commit, with the bytes of the three pages before and afte
   filter after the template could write `"` between tags and nowhere else. It saves 1.5 to 4 percent
   after the changes above. It also puts a second writer behind the one that keeps untrusted text
   safe. This plan leaves it out.
-- **Very large reports.** After this step the largest sample is still 3,456 records of about 4 KB
+- **Very large reports: decided** (owner, 2026-12-21): not now. Only if a page of the re-export after middleware is above 45 MB does the owner decide on a layout change. After this step the largest sample is still 3,456 records of about 4 KB
   and 2,214 entry rows of about 4 KB. A smaller page than that needs fewer lines for each record of
   a group, which is a change of layout and not part of this step.
 

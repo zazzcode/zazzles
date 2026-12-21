@@ -282,7 +282,7 @@ Each change is its own commit, with the bytes of the three pages before and afte
   the size targets for dvwa and juice-shop follow this answer. As first offered: this plan prints an excerpt once for the page. Once for each
   card and each entry keeps every excerpt near its record. It saves almost the same for dvwa
   (24 percent instead of 26) and less for juice-shop (9 instead of 15).
-- **Quotes written as themselves.** `html/template` writes a quote in text as `&#34;`. A small
+- **Quotes written as themselves: decided** (owner, 2026-12-21): left out; the safe template stays the only writer. `html/template` writes a quote in text as `&#34;`. A small
   filter after the template could write `"` between tags and nowhere else. It saves 1.5 to 4 percent
   after the changes above. It also puts a second writer behind the one that keeps untrusted text
   safe. This plan leaves it out.

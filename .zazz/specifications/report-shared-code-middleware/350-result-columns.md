@@ -42,7 +42,8 @@ The project owner controls merge. This contract supersedes earlier five-column p
 | E | `report-columns-exposure` | `report-columns-b` | 27 | B | Only eligible final findings change status, with a per-record comparison |
 | P1 | `report-columns-impact` | `report-columns-exposure` | 40 | E | One global sequence as data: page order, "Start here", text, page pin, index, packet v2 and installed guidance give the same rank 1, rank and impact |
 | P2 | `report-columns-impact2` | `report-columns-impact` | 22 | P1 | The page shows the sequence: tiles, Start here panel, rank labels, shared findings, route filter, mixed indicator, previous report. No Agent, schema or saved change |
-| C | `report-columns-c` | `report-columns-impact2` | 28 | P2 | One owner for remaining meanings and saved `protection_answer` |
+| C1 | `report-columns-c1` | `report-columns-impact2` | 15 | P2 | One owner for the remaining meanings. No saved byte, output or request changes |
+| C2 | `report-columns-c` | `report-columns-c1` | 30 | C1 | Saved `protection_answer`: written once, read and checked by both readers |
 | D1 | `report-columns-d1` | `report-columns-c` | 46 | C | Guides and living design agree |
 | D2 | `report-columns-d2` | `report-columns-d1` | 30 | D1 | Sample views use saved truth and final vocabulary |
 
@@ -465,10 +466,10 @@ Test names below are required coverage. Extend an existing equivalent test where
 | 350.10 | B | No standalone “Confirmed” label, “Not Applicable” or “Findings” column. Keep “Confirmed vulnerability” and “Confirmed data exposure”. Verify the Exposed label without color and its contrast. | `TestNoShortLabels`, `TestGeneratedLists` and visual inspection |
 | 350.11 | B | Combined XSS reasons use “Confirmed vulnerability on path group …”. Existing named prose such as “a confirmed SSRF” remains. | `TestPathGroupCombination` |
 | 350.12 | All | Unedited request goldens and wire tests pass. No detector, parser, guideline, request or model-policy diff except the listed wording and comments, and the one edit of the log policy that section 3 lists, which saves the same blocking gaps. | `go test ./scan/internal/judge` and parent diff |
-| 350.13 | C | No file of `C` holds a status literal in a `switch` or `oneOf` outside the paired validators named in Excluded | `git grep` in the gate. `TestMeaningOwners` (`M`) lists each function |
-| 350.14 | C | Compare P and C readers on identical P captures without `protection_answer`. Require byte-identical responses for all accepted queries. Validate each regenerated C binding independently and compare equivalent queries per section 7. | `TestPacketNoLoss`, the Agent goldens and a stale binding rejection case |
-| 350.15 | C | Every assessment of a fresh scan has `protection_answer` equal to `scanmeaning.ProtectionAnswer`. A report where it differs is refused by both readers. A report without it is read | `TestSavedProtectionAnswer` (`A`, `C`) |
-| 350.16 | A, A2, B, E, P1, P2, C | Free parity on 15 applications as section 7 states | Parity table in the PR |
+| 350.13 | C1 | No file of `C` holds a status literal in a `switch` or `oneOf` outside the paired validators named in Excluded | `git grep` in the gate. `TestMeaningOwners` (`M`) lists each function |
+| 350.14 | C1, C2 | Compare P and C readers on identical P captures without `protection_answer`. Require byte-identical responses for all accepted queries (C1: the readers move with no fixture change). Validate each regenerated C binding independently and compare equivalent queries per section 7 (C2). | `TestPacketNoLoss`, the Agent goldens and a stale binding rejection case |
+| 350.15 | C2 | Every assessment of a fresh scan has `protection_answer` equal to `scanmeaning.ProtectionAnswer`. A report where it differs is refused by both readers. A report without it is read | `TestSavedProtectionAnswer` (`A`, `C`) |
+| 350.16 | A, A2, B, E, P1, P2, C1, C2 | Free parity on 15 applications as section 7 states | Parity table in the PR |
 | 350.17 | D2 | Search for “Confirmed”, “Not Applicable” and “Findings” in live headings, tables and generated labels. Require zero obsolete labels. Exclude historical records and model text. | `git grep -nE 'Confirmed\|Not Applicable\|Findings'` with reviewed matches in the log, plus 350.10 |
 | 350.18 | B, D1 | Name the six outcomes. Distinguish 43 distinct repair findings, 212 grouped results and 358 evidence records in the [mockup](350-repair-impact.md#html-navigation-for-a-shared-fix). Preserve wire names. Explain SARIF errors in CI. | `doc-check`, `mdlint`, `docguard` |
 | 350.19 | E | Every positive and boundary case of section 4 has a paired fixture. Direct credential emission agrees with a settled judgment. Failed, absent or inconclusive judgment alone never promotes a record. | `TestFinalDataExposure` |
@@ -499,6 +500,8 @@ on the parent of A2, the others on the parent of their slice.
 | `setting-scope/**` | `go test ./scan/cli -run 'TestSettingScope\|TestSettingsCompatibility' -update-setting-scope` |
 | `operation-function/**` | `go test ./scan/cli -update-operation-function` on its test |
 | `strategy-capture/**` | `go test ./scan/cli -run TestStrategyCapture -update-strategy-capture` |
+| `scan/cli/testdata/architecture-baseline.json` (report and SARIF hash of every analyzer fixture) | `go test ./scan/cli -run TestArchitectureBaseline -update-architecture-baseline` |
+| `scan/cli/testdata/data-exposure/**` | `go test ./scan/cli -run 'TestExposureRoundTrip\|TestExposureRuleBesideAnswer' -update-data-exposure` |
 | `R/testdata/shared-code-section.html` | `go test ./scan/internal/report -run TestHTMLSharedCodeGolden -update-shared-code-html` |
 | Shared-helper reference pair and `SHA256SUMS` | Follow [Reproduce](../../../scan/testdata/remediation/shared-helper/README.md#reproduce) for the capture environment, `TestSharedHelperBundle` and checksum steps |
 | `agent/cli/testdata/scan-inspect/*` | `go test ./agent/cli -run TestScanInspectGolden -update` |
@@ -528,7 +531,8 @@ or saved-record changes and reuse C's evidence. Keep model request goldens unedi
 | B | The three existing finding-type interpretations and the specified XSS reason wording where present. In SARIF the `level` of each Vulnerable result goes from `warning` to `error`, on every report, and the members in `message.text` have the new words. Nothing else in SARIF changes |
 | E | Eligible `confirmed_vulnerability` or `poor_practice` to `confirmed_data_exposure` only, corresponding count transfers and deterministic ordering. The key of a fold holds the status. So a fold whose members get two statuses splits, and an access defect and a disclosure at one operation no longer share a fold. On records that did not move, `grouped_into`, `grouped_use_ids` and `linked_use_ids` then follow, a folded record can become a representative, and the saved `summary` of a representative names the new status and the new number of records. Nothing else changes on them |
 | P1, P2 | No saved findings change. Only the specified report presentation, Agent projections, guidance and rank order may change. |
-| C | One derived `protection_answer` per assessment |
+| C1 | None. HTML, text, SARIF and every Agent response are identical too |
+| C2 | One derived `protection_answer` per assessment. The pin of an enriched report in `TestOutboundComponentEvidenceParity` (`scan/internal/judge`) moves with it; it is no request golden, and every request stays byte for byte |
 
 On the very same accepted findings bytes and request, require identical work IDs. For regenerated
 reports validate each digest, size, manifest pin, `scan-work/v1` work ID and cursor against its own
@@ -722,3 +726,9 @@ or criterion changes meaning.
 action words, so `C/shared_code.go` and `C/intake.go` have nothing left; `C/wire_scan.go`, `R/findings.go`, `A/strategy.go`,
 `A/function_entries.go` and `R/html_types.go` are added. The pairing of a final status with its assessment moves to
 `internal/scanmeaning`; the facts each reader proves stay independent. No outcome, key or criterion changes meaning.
+
+2026-12-20 · Split of C · C would have held about 38 counted files, so it is split. C1 moves the remaining meanings to
+`internal/scanmeaning` with no saved byte changed (350.13, 350.14 with the readers unchanged on P's captures). C2 writes and reads
+`protection_answer` (350.15, 350.14 on the regenerated captures). Section 7 names two more owning commands, the architecture
+baseline and the data exposure captures. Tests that hold "Enrich changes no use or assessment" now allow exactly the one derived
+key, equal to `scanmeaning.ProtectionAnswer`. No outcome, key or criterion changes meaning.

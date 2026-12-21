@@ -32,7 +32,9 @@ use the selection recorded in `raw/run.json`.
 
 ## Tools and advisory data
 
-Audit supports npm, pnpm, Yarn, Python, and Composer-based PHP projects. Bun is planned.
+Audit supports npm, pnpm, Yarn, Python, and Composer-based PHP projects. A Bun project is listed
+as `unsupported` with no findings until Bun support lands
+([issue 398](https://github.com/zazzcode/zazzles/issues/398)); see [Bun projects](reference/rules/discovery.md#bun-projects).
 
 See [detection tools by input](reference/rules/discovery.md#where-findings-come-from) for the tool,
 advisory source and role of OSV in each ecosystem.

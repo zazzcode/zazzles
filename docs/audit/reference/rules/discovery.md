@@ -2,12 +2,12 @@
 
 [Dependency Audit](../../README.md) · [Rules index](../../rules.md)
 
-[Where findings come from](#where-findings-come-from) · [Repository layout](#repository-layout) · [Projects and workspaces](#projects-and-workspaces) · [Projects and lockfiles](#projects-and-lockfiles) · [Production and development](#production-and-development)
+[Where findings come from](#where-findings-come-from) · [Repository layout](#repository-layout) · [Projects and workspaces](#projects-and-workspaces) · [Projects and lockfiles](#projects-and-lockfiles) · [Bun projects](#bun-projects) · [Production and development](#production-and-development)
 
 ## Where findings come from
 
-Audit uses installed tools for npm, pnpm, Yarn, Python, and Composer-based PHP coverage. Bun is
-planned.
+Audit uses installed tools for npm, pnpm, Yarn, Python, and Composer-based PHP coverage. Bun
+projects are found but [not audited yet](#bun-projects).
 
 | Ecosystem | Detection tool | Advisory source | Role of OSV-Scanner | OSV API role |
 |---|---|---|---|---|
@@ -17,7 +17,7 @@ planned.
 | Python lockfiles | OSV-Scanner | OSV | Detect vulnerabilities and report fix minimums | Enrich advisories |
 | PHP | `composer audit` | Packagist advisories from GitHub and FriendsOfPHP | None | Enrich advisories and supply fix targets |
 | Yarn | OSV-Scanner | OSV | Detect vulnerabilities in every package of `yarn.lock` | Enrich advisories |
-| Bun (planned) | OSV-Scanner | OSV | Detect vulnerabilities | Enrich advisories |
+| Bun | None yet ([issue 398](https://github.com/zazzcode/zazzles/issues/398)) | None | None | None |
 
 Each advisory has a [source and identifiers](../../findings-schema.md#advisories-and-fixes).
 For npm and pnpm, enrichment can add aliases, affected and fixed versions, CVSS and fixing
@@ -95,10 +95,9 @@ A supported project missing an auditable input appears as `no_lockfile`. A direc
 `yarn.lock` is a Yarn project. Without `yarn.lock`, a regular `.yarnrc.yml` file makes a Yarn
 project with `no_lockfile`, and so does a `packageManager` pin such as `yarn@4.19.0` in a
 `package.json` that declares dependencies or workspaces (the rule for any Node project). The
-reason names the command to create the lockfile. A `bun.lock` is `unsupported`. In an
-interactive terminal,
-audit can offer npm and pnpm lockfile generation with verified settings; it does not offer it
-for Yarn, which it never runs. It shows the command and expected writes and
+reason names the command to create the lockfile. A [Bun project](#bun-projects) is
+`unsupported`. In an interactive terminal, audit can offer npm and pnpm lockfile generation with
+verified settings; it does not offer it for Yarn, which it never runs. It shows the command and expected writes and
 requires `y` or `yes` for each project. CI, `--no-input` and nonterminals skip prompts. Failed
 generation advises checking the checkout. [Project status and lockfile](../../findings-schema.md#projects)
 
@@ -107,6 +106,36 @@ the displayed operation, then review and commit the changes.
 
 **Why.** Generation resolves versions available today. A committed lockfile preserves the versions that
 the next audit will examine.
+
+## Bun projects
+
+Audit does not audit Bun projects yet ([issue 398](https://github.com/zazzcode/zazzles/issues/398)).
+A directory whose only Node lockfile is `bun.lock`, or whose `package.json` declares
+dependencies or workspaces and pins `bun` in `packageManager` with no lockfile, is a `bun` project
+with status `unsupported` and the reason `Bun is not supported yet`. It has no findings, copies,
+recommendations or SBOM components, and it keeps the run incomplete (exit 3). Leaving `bun` out of
+`--ecosystems` marks it `excluded`, which no longer counts against the run; a run with no audited
+project still exits 3.
+
+- **`bun.lock` beside another lockfile.** `bun.lock` with `package-lock.json`, `pnpm-lock.yaml`
+  or `yarn.lock` in the same directory is a competing lockfile: the project is `failed` with the
+  reason `competing Node lockfiles: ...`, under the ecosystem of the other lockfile, and its
+  Node dependencies are not audited. A `bun` pin beside another manager's lockfile, or another
+  manager's pin beside `bun.lock`, fails as `packageManager conflicts with ...`.
+- **`bun.lock` in a workspace member.** A claimed member that keeps a `bun.lock` is handled like
+  any [member lockfile](#projects-and-workspaces): the owner is audited from its own lockfile (an
+  owner with no lockfile fails instead) and the member's `bun.lock` is named as not audited, which
+  keeps the run incomplete.
+- **`bun.lockb`.** Audit does not read Bun's older binary lockfile. Without `bun.lock` or a `bun`
+  pin, a `package.json` that declares dependencies makes an npm project with `no_lockfile`, and
+  the reason asks for `package-lock.json`.
+
+**What we recommend.** Commit Bun's text `bun.lock`, or pin `bun` in `packageManager`, so the
+project is reported as Bun. Decline the offer to create an npm or pnpm lockfile for a Bun project,
+and keep one manager's lockfile in each directory.
+
+**Why.** A lockfile written by another manager can resolve versions Bun does not install, so its
+findings would not describe the project.
 
 ## Production and development
 

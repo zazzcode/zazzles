@@ -295,7 +295,17 @@ The comparison cannot advance the signed journal or publish a change.
 
 The local run supports saved Audit evidence for the qualified npm and pnpm
 inventory; a Yarn project is qualified and held. Python and Composer sources, container images, and deployed runtime
-coverage require independent qualification. The controller consumes
+coverage require independent qualification. Bun projects are not supported yet
+([issue 398](https://github.com/zazzcode/zazzles/issues/398)). `inventory`, and every command
+that reads the committed tree again, such as `inspect`, refuses the whole repository when that
+tree holds a `bun.lock`, or a `package.json` outside a claimed workspace that declares dependencies
+or workspaces with no npm, pnpm or Yarn lockfile beside it, as with only `bun.lockb`. It exits 1
+with an error that names the project and the lockfiles it found, for example
+`project "." requires one supported lockfile; found [bun.lock]`; `bun.lock` beside another
+lockfile is refused the same way, and a `bun` pin beside another manager's lockfile is refused as
+`packageManager conflicts with ...`. A workspace member that keeps a `bun.lock` is refused as an
+independent lockfile. This is a command error, not a hold with a reason code, so no npm, pnpm or
+Yarn project in that repository is inventoried either. The controller consumes
 observations from trusted external trial and verification environments. A
 lockfile result alone establishes neither the contents of a deployment nor
 the behavior of a running service. Work that requires an unqualified source,

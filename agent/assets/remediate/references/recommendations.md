@@ -71,6 +71,16 @@ targeted proposals on the same pinned base. Record decisions to adopt, reject
 or defer actions, explain divergence and verify what resolved in the actual
 locks and installs. Follow the [draft PR review checklist](stack.md#draft-pr-review-checklist).
 
+A project with no controller to recommend from, such as flat Python requirements, has an
+empty `recommendations` list and no plan. Its row then carries `groups` from the companion:
+each names the `package`, `current` and `target` release, `change_size`, `basis` and the
+`covered` and `uncovered` locations. Treat each as an independent exact pin change with unknown
+directness. Composer and Python projects have no dependency records or digest decision set, so
+`remediation.json` is the plan source. A package with an `unknown` assessment, such as
+`inconclusive_search`, gets no group; read its `fix.target` and `fix.unresolved` in
+`findings.json` and keep the unresolved advisories open. The Dependency Audit reason-code
+reference says what each code means and what to check next.
+
 ### Read plan layers and runtime fields
 
 - Keep each recommendation's `eligibility` and `runtime_option`, and the plan's

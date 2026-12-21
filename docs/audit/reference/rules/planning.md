@@ -20,7 +20,7 @@ admits, and whether that release is clear. The plan lists only actions that chan
 something, and names each recommendation it leaves out with the reason: a conflicting
 target, no added coverage, or the recommendation's own status. When a clearing release
 exists but cannot be installed, the step is `upgrade-blocked` and names the unbound runtime,
-extension, Composer conflict or parent selector. `replace` means no release clears the copy.
+extension, Composer conflict or parent selector. `replace` means no release clears the copy, or only deprecated releases do.
 A copy that depends on what the package manager resolves (`requires_resolution`), or whose
 release evidence is incomplete, gets no step. When a newer runtime would let the controller clear,
 the recommendation names that release and its `engines`. When the chosen target is above

@@ -34,8 +34,12 @@ values the saved inputs establish. Unknown extras, groups, platform variants, an
 unbound markers hold the affected path. Yanked files are ineligible. Audit can use a
 public portable artifact to establish release availability. Clearance through new
 dependencies needs release metadata tied to the applicable artifact. A pip-audit
-fix list supplies its exact fixed versions. Captured OSV intervals can supply additional
-affected-version evidence.
+fix list supplies its exact fixed versions, unless that advisory's own OSV interval covers the
+listed fix. Any other release clears a pip-audit advisory only through that advisory's own
+captured OSV interval; an advisory without a decidable interval leaves the release unknown. For
+Python, an OSV commit range is dropped only beside a version range: commit ranges with only an
+explicit version list leave the release unknown, because a list taken from repository tags can
+miss a published release. Captured OSV intervals can also supply additional affected-version evidence.
 
 ## How targets are chosen on real graphs
 
@@ -161,7 +165,9 @@ When OSV is a selected source, Audit also asks OSV for every
 advisory published for each package whose releases it looks up, and saves the answer with
 the release evidence for replay. Every target, next step and resolved release is checked
 against those advisories as well as the ones found on installed copies, so Audit never names
-a release that a known advisory covers. Withdrawn advisories are ignored. When the lookup
+a release that a known advisory covers. Withdrawn advisories are ignored. A published Python
+advisory with commit ranges and only an explicit version list leaves a release it does not list
+unknown. When the lookup
 is offline or fails, Audit checks only the advisories found on installed copies.
 
 ## Advisory bounds

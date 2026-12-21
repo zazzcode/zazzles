@@ -292,16 +292,22 @@ stated, so no copy is counted as cleared or safe on a guess.
 `preinstall`, `install` or `postinstall` script adds `has_install_script`. When no installed
 package can be read, a dependency with no reference is `inconclusive` with `bin_unknown`.
 
-### Not evaluated for Yarn yet
+### Yarn candidates and runtime
 
-Yarn projects carry two more limits: `runtime lifecycle is not evaluated for Yarn projects yet`
-and `database drivers are not inventoried for Yarn projects yet`. With `--package-freshness` a
-third, `package freshness is not evaluated for Yarn projects yet`, is added and the project's
-maintenance section says the same. Candidate coverage is `unsupported (ecosystem)`, the digest's
-candidate evaluation says the same, and no upgrade command is proposed.
+A Yarn project gets candidates, recommendations and a plan as an npm project does, from the
+npm registry and only for public copies; with a private registry configured, no package name is
+sent and the candidates are held with `registry_ineligible`. The root `resolutions` act as
+[overrides](candidates.md#yarn-resolutions), and `npmMinimalAgeGate` sets the project's
+[release age](candidates.md#release-age). Audit writes no command for Yarn: each action has
+`command_reason: template_not_implemented` and the target, as in
+[Yarn commands](planning.md#yarn-commands). A copy no declared root reaches stays affected and
+unplanned with `selectors_unavailable`, because no change Audit can name reaches it. Runtime
+lifecycle rows have runtime `node`, locked database drivers are inventoried from `yarn.lock`, and
+`--package-freshness` checks the packages the members declare. `yarn.lock` records no `engines`,
+so a target's Node requirement is read from the registry, not from the lockfile.
 
-**What we recommend.** Use the advisory and fix-target columns, and change versions with Yarn in a
-trusted checkout.
+**What we recommend.** Apply the recommended target with Yarn in a trusted checkout, then run
+Audit again on the new lockfile.
 
-**Why.** These parts are added for Yarn in later releases; until then the report states each one
-instead of leaving it empty.
+**Why.** The targets and routes are the same for every Node package manager; only the command
+differs, and Audit writes a command only for a template it has verified.

@@ -286,7 +286,7 @@ in the target.
   `unknown` severity. The `libraries` count is the number of package-version records.
 - The `libraries` array holds those records in package name and version order. Python uses PEP 440.
 - `release_age_policy` (`declared`, `floor_minutes`, `effective`) is the captured minimum
-  release age of an npm or pnpm project, written from the saved declaration and the saved
+  release age of an npm, pnpm or Yarn project, written from the saved declaration and the saved
   floor, so raw replay and `audit report` reproduce it. It is omitted when the declaration was
   not captured, as in a bundle written before this field whose saved declaration records no
   release age; replay never infers one. The run conditions then name the companion's
@@ -417,8 +417,8 @@ ordering bands and `--fail-on` uses the CVSS band when a score exists. See
 ### Runtime and package maintenance
 
 With `--package-freshness`, the project's optional `maintenance` records the reference date
-(`as_of`), `packages`, `runtime` and any inventory `notice`. npm and pnpm projects get package
-and runtime rows. Python and PHP projects get runtime rows only, with `packages: []` and the
+(`as_of`), `packages`, `runtime` and any inventory `notice`. npm, pnpm and Yarn projects get
+package and runtime rows. Python and PHP projects get runtime rows only, with `packages: []` and the
 notice `Package freshness covers npm and pnpm.`; they send no registry request.
 
 Package rows include direct dependencies and any explicitly selected transitive dependencies.

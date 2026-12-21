@@ -23,7 +23,7 @@ capture and what the remediation Agent reads.
 ## Check package freshness
 
 Pass `--package-freshness` to `audit run` or external-file `audit ingest --target` to check the
-locked versions of dependencies declared in the selected npm or pnpm workspace manifests.
+locked versions of dependencies declared in the selected npm, pnpm or Yarn workspace manifests.
 The report adds a sortable table with locked and latest publication
 dates, deprecation and stable update evidence. The report separately flags a locked version
 at least 365 days old and a package whose last known release was at least 365 days ago.

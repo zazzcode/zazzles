@@ -4,7 +4,7 @@
 
 Start with the [recommendations guide](../../guides/recommendations.md) for the report workflow.
 
-[Candidate recommendations](#candidate-recommendations) · [How targets are chosen on real graphs](#how-targets-are-chosen-on-real-graphs) · [Default registry](#default-registry) · [Evidenced routes first](#evidenced-routes-first) · [Projected trees](#projected-trees) · [Peers](#peers) · [Overrides](#overrides) · [pnpm overrides](#pnpm-overrides) · [Every published advisory](#every-published-advisory) · [Advisory bounds](#advisory-bounds) · [Composer relations](#composer-relations) · [Release age](#release-age) · [Deprecated releases](#deprecated-releases) · [Registry evidence and replay](#registry-evidence-and-replay)
+[Candidate recommendations](#candidate-recommendations) · [How targets are chosen on real graphs](#how-targets-are-chosen-on-real-graphs) · [Default registry](#default-registry) · [Evidenced routes first](#evidenced-routes-first) · [Projected trees](#projected-trees) · [Peers](#peers) · [Overrides](#overrides) · [pnpm overrides](#pnpm-overrides) · [Yarn resolutions](#yarn-resolutions) · [Every published advisory](#every-published-advisory) · [Advisory bounds](#advisory-bounds) · [Composer relations](#composer-relations) · [Release age](#release-age) · [Deprecated releases](#deprecated-releases) · [Registry evidence and replay](#registry-evidence-and-replay)
 
 ## Candidate recommendations
 
@@ -159,6 +159,16 @@ is held as an unverified override (`override_unverified`; Audit names no route f
 and the rest of the project is assessed. A key of another shape, or an unreadable declaration,
 holds the project (`overrides_incompletely_captured`, `declarations_unavailable`).
 
+## Yarn resolutions
+
+Yarn applies `resolutions` only from the root `package.json`. A key that is a
+package name, or `**/name`, is a plain override of that name exactly as an npm one is (above).
+It binds the dependencies declared under that name, so `ms: 2.1.3` does not change an alias such
+as `my-ms: npm:ms@2.0.0`. Any other key (`parent/child`, `name@range`) is not modelled: the
+project's candidates are held with `overrides_incompletely_captured`, and the copies it may
+resolve make the assessment `partial`. A member's `resolutions` change nothing, as in Yarn, and
+add a [limit](ecosystems.md#yarn-drift-and-resolutions).
+
 ## Every published advisory
 
 When OSV is a selected source, Audit also asks OSV for every
@@ -183,7 +193,7 @@ release that changes the packages its installed release provides or replaces sta
 
 ## Release age
 
-By default, Audit waits one day before recommending a new npm or pnpm release,
+By default, Audit waits one day before recommending a new npm, pnpm or Yarn release,
 including a security fix. This waiting period, sometimes called a dependency
 cooldown, gives registries time to withdraw compromised releases. It cannot
 guarantee that a release is safe. Audit measures age from registry publication
@@ -200,11 +210,22 @@ have no floor.
 | pnpm `minimum-release-age` in `.npmrc` before pnpm 11 | Minutes |
 | pnpm 11 default | 1,440 minutes |
 | npm `min-release-age` in `.npmrc` | Days |
+| Yarn 2 or later `npmMinimalAgeGate` in `.yarnrc.yml` | Minutes, or a number with `ms`, `s`, `m`, `h`, `d` or `w` |
 
 See the [supported configuration locations](execution.md#pinned-package-manager).
 The project's `minimumReleaseAgeExclude` entries can relax its own minimum,
 including the pnpm 11 default. Audit's floor still applies. In an exclusion
 pattern, `*` matches any characters.
+
+Audit reads `npmMinimalAgeGate` from the nearest `.yarnrc.yml` that sets it in
+the project or a parent directory inside the repository, and rounds it up to whole minutes. A
+value Yarn refuses, such as `3D` or `-1`, or a file that cannot be read, is `declared unknown`
+with a limit, never `none`. A gate in `npmScopes` raises the minimum to the longest gate for
+every package, with a limit. A Yarn 2 or later project without the key is `declared none` with
+the limit `Yarn's default release age is not applied; the Yarn version is not known from yarn.lock`;
+Audit's floor still applies. A gate in a `.yarnrc.yml` outside the repository, such as in the
+home directory, is not read and is named in a limit. A gate set only in
+`YARN_NPM_MINIMAL_AGE_GATE` is not seen. Yarn 1 has no such setting.
 
 If the lowest release that fixes a finding is too new, Audit marks the step
 `upgrade-blocked` with `release_too_new` and the publish time. Rerun after
@@ -216,7 +237,7 @@ Every run saves the project declaration in
 With `--remediation-facts`, it also records the floor and effective minimum.
 
 The run conditions of the report, `summary.md` and `digest.md`
-state it for each npm and pnpm project before any finding, in the same words: `Release age:
+state it for each npm, pnpm and Yarn project before any finding, in the same words: `Release age:
 declared 60 minutes (pnpm-workspace.yaml); effective 1440 minutes (zazzles-floor).`, with
 `declared none`, `declared disabled (.npmrc)` for an explicit zero, `declared unknown` when the
 pnpm version is unknown, or `effective: not applied (candidate evaluation off)`. A bundle saved
@@ -226,7 +247,8 @@ captured; effective 1440 minutes (zazzles-floor).` from that record, and otherwi
 not captured.` Replay never infers a policy that was not captured.
 
 For pnpm's own settings and defaults, see [pnpm supply-chain security ↗](https://pnpm.io/supply-chain-security)
-and the [pnpm 11 release notes ↗](https://pnpm.io/blog/releases/11.0).
+and the [pnpm 11 release notes ↗](https://pnpm.io/blog/releases/11.0); for Yarn's, see
+[Yarn settings ↗](https://yarnpkg.com/configuration/yarnrc#npmMinimalAgeGate).
 
 ## Deprecated releases
 

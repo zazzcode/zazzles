@@ -7,7 +7,7 @@
 ## Capability
 
 Audit checks exact dependency versions from supported lockfiles or pinned requirements. It labels
-scope, reports coverage and records possible fix targets. Optional npm and pnpm maintenance uses
+scope, reports coverage and records possible fix targets. Optional npm, pnpm and Yarn maintenance uses
 direct declarations and resolved versions to report publication dates and upgrade evidence. [Audit limits](reference/rules/evidence.md#limits)
 
 ## Pipeline
@@ -72,8 +72,8 @@ checks that OSV-Scanner examined every registry package the lockfile holds; a sk
 the project. The run saves the lockfile, the output and the declarations it needs, with ranges
 that could hold a URL or path saved as digests, so a replay reads no checkout file. Drift between
 the manifests and the lockfile is reported. Affected copies are computed from the lockfile, one
-per locked resolution. Candidate recommendations, runtime lifecycle and database drivers are not
-computed for Yarn yet, and the report says so.
+per locked resolution. Candidates, runtime lifecycle, database drivers and package freshness work
+as for npm, and the root `resolutions` act as overrides; Audit writes no Yarn command.
 [Yarn setup](install-tools.md#yarn) · [Yarn rules](reference/rules/ecosystems.md#yarn)
 
 ## PHP audits

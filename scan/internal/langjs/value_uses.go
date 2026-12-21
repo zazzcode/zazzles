@@ -134,9 +134,6 @@ func (x *rootSearch) noteValue(at originRef) {
 		}
 	}()
 	m, expr := at.m, wholeName(at.n)
-	if p := expr.Parent(); p != nil && p.Kind() == "member_expression" && sameNode(p.ChildByFieldName("object"), expr) && x.memberResolves(m, p) {
-		return // Auth in Auth.verify: a part of the name of the method
-	}
 	e, p := expr, expr.Parent()
 	for p != nil && wrapperKind(p.Kind()) {
 		e, p = p, p.Parent()
@@ -160,10 +157,7 @@ func (x *rootSearch) noteValue(at originRef) {
 	case "jsx_opening_element", "jsx_self_closing_element":
 		return // a component that the project shows: a call
 	}
-	targets := x.valueTargets(m, expr)
-	if len(targets) == 0 {
-		return
-	}
+	// The place is read first, and only a place that stands as a value is resolved.
 	var line, handing *sitter.Node
 	switch {
 	case call != nil && call.Parent() != nil && call.Parent().Kind() == "decorator":
@@ -181,6 +175,10 @@ func (x *rootSearch) noteValue(at originRef) {
 		}
 		line, handing, _ = jsValuePlace(e)
 	}
+	if op := expr.Parent(); op != nil && op.Kind() == "member_expression" && sameNode(op.ChildByFieldName("object"), expr) && x.memberResolves(m, op) {
+		return // Auth in Auth.verify: a part of the name of the method
+	}
+	targets := x.valueTargets(m, expr)
 	for _, t := range targets {
 		x.addValue(m, t, parse.SiteValue, line, handing, result)
 	}

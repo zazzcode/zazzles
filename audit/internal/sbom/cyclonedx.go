@@ -18,6 +18,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
 	"github.com/zazzcode/zazzles/audit/internal/parse/python"
+	"github.com/zazzcode/zazzles/audit/internal/parse/yarn"
 )
 
 const Filename = "sbom.cdx.json"
@@ -25,8 +26,10 @@ const Filename = "sbom.cdx.json"
 type Input struct {
 	Project, Ecosystem, Source, Scope string
 	Data                              []byte
-	Members                           []string
-	Markers                           *model.PythonMarkers
+	// Declarations are a Yarn project's saved yarn-declarations.json, which scope the lockfile.
+	Declarations []byte
+	Members      []string
+	Markers      *model.PythonMarkers
 }
 
 type property struct {
@@ -133,7 +136,7 @@ func library(in Input, pkg model.LockedPackage) (component, bool) {
 	if !safeName.MatchString(pkg.Name) || !(safeVersion.MatchString(pkg.Version) || in.Ecosystem == "php" && composerBranch.MatchString(pkg.Version)) {
 		return component{}, false
 	}
-	kind := map[string]string{"npm": "npm", "pnpm": "npm", "php": "composer", "python": "pypi"}[in.Ecosystem]
+	kind := model.PackageURLType(in.Ecosystem)
 	if kind == "" {
 		return component{}, false
 	}
@@ -164,6 +167,9 @@ func inventory(in Input, scope string) ([]model.LockedPackage, []string, error) 
 		return packages, nil, err
 	case "pnpm":
 		packages, err := pnpm.Inventory(in.Data, in.Members, scope)
+		return packages, nil, err
+	case model.EcosystemYarn:
+		packages, err := yarn.Inventory(in.Data, in.Declarations, scope)
 		return packages, nil, err
 	case "php":
 		type entry struct{ Name, Version string }

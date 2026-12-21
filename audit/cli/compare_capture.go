@@ -196,24 +196,29 @@ func captureRoles(root *os.Root, p projectRun) ([]captureRole, error) {
 	dir := p.Project.Dir
 	at := func(name string) string { return path.Join(dir, name) }
 	var roles []captureRole
-	switch p.Project.Ecosystem {
-	case "npm", "pnpm":
+	switch ecosystem := p.Project.Ecosystem; {
+	case model.NodeEcosystem(ecosystem):
 		roles = append(roles, captureRole{at("package.json"), "root_manifest"}, captureRole{at(".npmrc"), "registry_policy"},
 			captureRole{at(".nvmrc"), "runtime_pin"}, captureRole{at(".node-version"), "runtime_pin"})
-		if p.Project.Ecosystem == "npm" {
+		switch ecosystem {
+		case "npm":
 			roles = append(roles, captureRole{at("package-lock.json"), "lock"}, captureRole{at("npm-shrinkwrap.json"), "lock"})
-		} else {
+		case "pnpm":
 			roles = append(roles, captureRole{at("pnpm-lock.yaml"), "lock"}, captureRole{at("pnpm-workspace.yaml"), "workspace_config"},
 				captureRole{at(".pnpmfile.cjs"), "resolver_hook"})
+		default:
+			// Yarn's settings name its registries and defaultProtocol (D-8, D-9).
+			roles = append(roles, captureRole{at("yarn.lock"), "lock"}, captureRole{at(".yarnrc.yml"), "registry_policy"},
+				captureRole{at(".yarnrc"), "registry_policy"})
 		}
 		for _, member := range p.Project.Workspaces {
 			if member != "." {
 				roles = append(roles, captureRole{path.Join(dir, member, "package.json"), "member_manifest"})
 			}
 		}
-	case "php":
+	case ecosystem == "php":
 		roles = append(roles, captureRole{at("composer.json"), "root_manifest"}, captureRole{at("composer.lock"), "lock"})
-	case "python":
+	case ecosystem == "python":
 		roles = append(roles, captureRole{at("pyproject.toml"), "root_manifest"}, captureRole{at(".python-version"), "runtime_pin"},
 			captureRole{at("uv.lock"), "lock"}, captureRole{at("poetry.lock"), "lock"}, captureRole{at("Pipfile.lock"), "lock"})
 		for _, entry := range p.Python {

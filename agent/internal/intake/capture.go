@@ -125,6 +125,9 @@ type capture struct {
 	// verified the detector evidence, older or newer than this build's; the saved companion is
 	// then not recommendation evidence.
 	outdated, newer int
+	// noRegistryCopy holds the projects whose one-pass detector exited 128, extracting nothing,
+	// and whose saved lockfile has no registry copy; only they may pass with that exit.
+	noRegistryCopy map[string]bool
 }
 
 func bundleBase(directory string) string {
@@ -161,6 +164,7 @@ func loadCapture(b Bundle) (*capture, error) {
 	if err := s.decode(run, report); err != nil {
 		return nil, err
 	}
+	s.readEmptyLocks(root)
 	private, err := os.MkdirTemp("", "zazzles-audit-intake-")
 	if err != nil {
 		return nil, err
@@ -195,6 +199,26 @@ func loadCapture(b Bundle) (*capture, error) {
 		}
 	}
 	return s, nil
+}
+
+// readEmptyLocks marks the projects whose one-pass detector exited 128 and whose pinned, saved
+// lockfile has no registry copy, as Audit records such a project audited (Audit 06 D-6). A lock
+// that cannot be read marks nothing, so the pass stays refused.
+func (s *capture) readEmptyLocks(root *os.Root) {
+	s.noRegistryCopy = map[string]bool{}
+	for id, p := range s.projects {
+		manager := nodeManagers[p.Project.Ecosystem]
+		if manager.onePass == "" || p.Lock == nil || !slices.ContainsFunc(p.Passes, func(d detector) bool { return d.Exit != nil && *d.Exit == 128 }) {
+			continue
+		}
+		data, err := readPinned(root, p.Lock.Path, p.Lock.SHA256, largeLimit)
+		if err != nil {
+			continue
+		}
+		if versions, err := lockVersions(p.Project.Ecosystem, data); err == nil && len(versions) == 0 {
+			s.noRegistryCopy[id] = true
+		}
+	}
 }
 
 func (s *capture) decode(run, report []byte) error {

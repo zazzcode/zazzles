@@ -2,7 +2,10 @@
 
 Shared code in Code Scan results · A · 2026-12-21. The project owner is the deliverable owner.
 One tracked contract, one future draft from `report-log-address` to `stage`, human merge only.
-**Proposal: it is built when the owner asks for it.** It sends no request to the decision model.
+**Proposal: it is built when the owner asks for it.** The owner's choices of 2026-12-21 ([section 10](#10-open-questions))
+add one closed model question, a Protected rule for a host-only line and a new strategy. Where sections 0 to 9 say
+otherwise, section 10 and the rows L.10 to L.12 govern; the design check of the build session brings sections 3 to 8
+in line before the implementer starts. Its paid check runs after [07](07-middleware-report.md).
 Lead with bounded contributors, local series log, no tracker.
 
 ## 0. Capability
@@ -81,7 +84,8 @@ the same source. **Every model request keeps its exact bytes,** and no record th
 is sent. The one new saved fact is optional, and both readers validate it in the same pull request
 ([rule 2](README.md#rules-for-every-implementation)).
 
-**What the rule may give.** Poor practice, and nothing else.
+**What the rule may give.** Poor practice, and nothing else. (A separate rule, L.10, gives Protected for a line
+that writes only the host; that line carries no fact of this kind.)
 
 - **Never Protected.** A record with the fact is never Protected, with or without an answer.
 - **Never Vulnerable or Exposed by the rule.** Only a completed assessment that the log policy
@@ -223,7 +227,7 @@ consecutive failures of the same test or contract drift. Record the issue and ob
 | ID | Observable result | Verifier |
 | --- | --- | --- |
 | L.1 | In JavaScript, Python and PHP a route that sends a request to a configured address and logs the whole value gives one Poor practice with the title of section 4, the fact and the strategy `keep-secrets-out-of-output` with the basis `practice_rule`. Each language has two clients and two loggers that the reader follows today, an address used as the fixed start of a destination, and a read with a default. | `TestLoggedAddressRule` in each language package |
-| L.2 | The same routes with the host only, a part of the parsed address, a cut by position, a helper that was not read and a length keep the status that the parent gives them, and have no fact. | `TestLoggedAddressNotWhole` |
+| L.2 | The same routes with a part of the parsed address other than the host, a cut by position and a length keep the status that the parent gives them, and have no fact. The host only is L.10; a helper that was not read is L.11. | `TestLoggedAddressNotWhole` |
 | L.3 | A fixed address in the code, an address from the request and a configured value that is only logged give no record of this kind, as on the parent. | `TestLoggedAddressOrigin` |
 | L.4 | A record with the fact is never Protected, Vulnerable or Not applicable, for every combination of answers that the log questions allow. It is a Confirmed data exposure exactly when the policy accepts the exposure, and a Poor practice otherwise. | `TestLoggedAddressOutcomes`, a table over the answers |
 | L.5 | A record whose only use is a destination is not sent, with the reason it has today. The request of a record with a second use has the bytes of the parent. | `TestLoggedAddressNotSent`, request comparison |
@@ -231,6 +235,9 @@ consecutive failures of the same test or contract drift. Record the issue and ob
 | L.7 | The JavaScript mark changes no slot: for every fixture the dependencies, the gaps and the request body are those of the parent. | `TestConfiguredPartKeepsSlot` |
 | L.8 | On the 15 free applications every entry, use and finding ID and every request body is identical to the parent's. The records whose status differs are the 43 of section 7 and no other, and the pull request lists them. | Free comparison, section 7 |
 | L.9 | New Go code names no framework, client, driver or logger. | Review of the diff by the verifier |
+| L.10 | Owner, 2026-12-21. In JavaScript, Python and PHP, a line that writes only the host, port or scheme of a configured address, taken through the language's own address parser, whose value has no use but the destination of a followed request, is Protected by a scanner rule, for the claim of that log line only. Any other use of the value, any other part, or code that was not read leaves it as on the parent. | `TestLoggedHostOnlyProtected`, positive and negative fixtures per language |
+| L.11 | Owner, 2026-12-21. A configured address that reaches the log through a call that was not read gets one closed question: `whole_address`, `host_only`, `a_part` or `not_shown`. Only `whole_address` gives Poor practice with the fact; every other answer, an unclear answer or none leaves Review with its reason. The answer alone never gives Protected. The request is a new purpose, counted apart; existing requests keep their bytes. The paid check after 07 states its count and labels first. | `TestLoggedAddressUnreadQuestion`, request comparison, paid check table |
+| L.12 | Owner, 2026-12-21. A record with the fact carries the new strategy `log-host-only` (“log the host only”): its closed code, card and the Agent's selector row, in both readers, with a selector fixture. `keep-secrets-out-of-output` is no longer given to these records. | `TestStrategyLogHostOnly`, strategy fixture |
 | L.D | A reader knows why the line is a Poor practice, that no secret is claimed, and what to change. | [User guide walkthrough](README.md#user-guide-walkthrough) |
 | L.U | The [Supported scenarios](../../../docs/scan/detection-capabilities.md) table has the row “a configured address written to a log”, with one cell for each language: supported for the whole value beside a request that the reader follows, partial for a part or an unread helper (Review), not covered for a value without a known use. The [logging guide](../../../docs/scan/analysis/sensitive-data-logging.md) states the rule and its three facts, and row `LOG-R04` of the capability page says what stays in Review. | Docs diff in the pull request, [README rule 9](README.md#rules-for-every-implementation) |
 | L.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) |
@@ -294,7 +301,9 @@ for the focused run. Names in section 6 are proposed tests.
 Each is a decision of the owner. The plan above is the first answer in each case, except where it
 says otherwise.
 
-1. **What counts as an address.** The plan: only a value that is the destination of a request that
+1. **What counts as an address: decided** (owner, 2026-12-21): the plan, a request destination only. A model
+   question for logged configured values without a known use, such as a database address, is a follow-up
+   specification. As first offered: the plan: only a value that is the destination of a request that
    the reader follows. It changes 43 records and sends nothing. A database address is then covered
    only where its use is one that the reader knows, which is nowhere today. Or every logged
    configured value without a known use gets a record and one closed question, “an address, a
@@ -302,18 +311,18 @@ says otherwise.
    requests, and is its own specification. A list of driver calls in Go is not offered: the
    [general rule](../../standards/general-detection.md#frameworks-and-libraries-the-general-rule-first)
    excludes it.
-2. **The line after the repair.** A line that writes only the host of such an address is a Review
+2. **The line after the repair: decided** (owner, 2026-12-21): Protected by a scanner rule (L.10). As first offered: a line that writes only the host of such an address is a Review
    record today, in all three languages, and is not sent. The plan leaves that as it is, because the
    other answer changes the rule for Protected in three places. **Recommended:** a scanner rule
    gives Protected when the only use of the value is a destination and the line writes only its
    host, port or scheme through the address parser of the language. The log policy accepts the same
    facts as Protected for a record that is judged. Then the advised repair closes the record. Or
    such a record is sent to the model.
-3. **A value that passes a call that was not read.** The plan: Review, as today. The sample line
+3. **A value that passes a call that was not read: decided** (owner, 2026-12-21): one closed question (L.11). As first offered: the plan: Review, as today. The sample line
    counts as whole only because the reader already knows the styling calls of one package. Or one
    closed question for such a record, “the whole address, only its host, a part, or not shown”,
    where only “the whole address” gives Poor practice. No application of the 15 has such a record.
-4. **The strategy.** The plan: the existing ID, with the repair in the advice and on the card. Or a
+4. **The strategy: decided** (owner, 2026-12-21): a new strategy, “log the host only” (L.12). As first offered: the plan: the existing ID, with the repair in the advice and on the card. Or a
    new ID for “log the host only”, with a fourth closed code and its own card.
 
 ## 11. Run log protocol

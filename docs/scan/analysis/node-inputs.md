@@ -138,7 +138,7 @@ Path, verb and handler of a route are read wherever they stand. This holds for e
 | Mounted router, in the same or another file, nested, at a list of paths | `app.use('/v1', r)`, `app.use(r.routes())`, `new Router({ prefix: '/v1' })` |
 
 Path, verb and handler of one route always come from the same row. A router with two mounts gives each route twice, and one that is mounted
-nowhere keeps its own path. The sentence is shown, never sent to the decision model. Limits are 128 routes for one call, 128 mounts for one router, 32 levels of mounts, 64 handlers in one argument and 2,000 routes in one scan
+nowhere keeps its own path. Limits are 128 routes for one call, 128 mounts for one router, 32 levels of mounts, 64 handlers in one argument and 2,000 routes in one scan
 beyond the first one of each call, made by rows, lists or mounts. The first 128 such routes of each file do not count toward the 2,000, so a
 file that is read first does not take all the routes of another one; no scan makes more than 3,300 such routes in all, however many files
 make them. A gap tells when one is reached; the mounts that are not followed get one
@@ -165,24 +165,39 @@ not read and that gets two objects of the project that hold routes: the router, 
 a list, a condition, a spread or another call, but not inside a function written there), and a second router or application, inside the
 arguments too or as the object that the call is made on. `mount(app, r)` and `plugins.mount(app, r)` from a package are such calls, and so
 is `app.register('admin', r)`. When no mount of the router is read, each of its routes then says “The path can lack a prefix: the router is
-handed to code that was not read.” with the place of the first such call (`http.prefix_unread`). The routes of a router that is mounted on
-it say the same, and so do the routes of the second object when it stands inside the arguments, because the scan cannot tell which of the
-two is hung on the other.
+handed to code that was not read.” with the place of the first such call (`http.prefix_unread`). The sentence is shown, never sent to the
+decision model. The routes of a router that is mounted on it say the same, and so do the routes of the second object when it stands inside
+the arguments, because the scan cannot tell which of the two is hung on the other.
+
+A name stands for the router however it gets its value, as in a mount that the scan reads. A member counts as a name:
+`mount(this.app, this.router)` in a server written as a class. So does the variable of a loop and the parameter of a function that a list
+calls: `for (const r of routers) { mount(app, r); }` and `routers.forEach((r) => mount(app, r))`. And so does the parameter of a function
+of the same file: with `function keep(r) { plugins.mount(app, r); }` and `keep(orders)`, the routes of `orders` say the sentence with the
+place of `plugins.mount(app, r)`. A call that names the router itself comes before a call that names a parameter.
 
 A call that gets one such object alone says nothing: `new http.Server(app)`, `http.createServer(app)` and `console.log(r)` hang the router
 on nothing of the project. Three more calls do not count: a mount that the scan reads, a call that the scan reads as a route (the router is
 then a handler of that route), and a call of a function of the project that only uses the parameter as the object of a member access, as
 `s` in `s.get(path, handler)`. A function of the project that does anything else with the parameter, passing it on, storing it, returning
 it or giving it another name, counts as a call that is not read. An object holds routes when a route is registered on it or a router with
-routes is mounted on it, or when it is an Express application or router.
+routes is mounted on it, or when it is an Express application or router, under any name. Two objects that are passed for one parameter by
+two calls are never both in the call, so they are no two objects.
 
 **Known limit: a package that owns the application and mounts the router itself.** In `plugins.register(orders)`, where `plugins` comes
 from a package that the scan did not read and the package holds the application, the call gets one object of the project. The route is
 shown as `/orders` while the real address can be `/api/orders`, and no sentence is shown. No finding and no status changes: only the path
 that is printed for the route can lack its prefix. Compare the paths of such routers with your application
-([issue 424](https://github.com/zazzcode/zazzles/issues/424)). Two smaller limits: a router that one call stores in a member and another
-call hands over, and a router that a function of the same file gets alone and hands on together with the application, show no sentence
-either.
+([issue 424](https://github.com/zazzcode/zazzles/issues/424)).
+
+Three smaller limits show no sentence either:
+
+- A router that one call stores in a member and another call hands over: `keep(r)` with `registry.r = r` inside, then
+  `plugins.mount(app, registry.r)`.
+- The object that the call is made on. It is the second object and never gets the sentence itself: after `r.attachTo(app)` the routes of
+  `app` say it and those of `r` do not.
+- A router that a function of the same file gets as a parameter and mounts with a call that the scan reads:
+  `function keep(r) { app.use('/v1', r); }` with `keep(orders)` shows `/list` and not `/v1/list`. A function of another file gives the full
+  path.
 
 What is **not** read:
 

@@ -75,10 +75,14 @@ made, such as `url_prefix=os.environ.get('API_PREFIX')`, is left out of the path
 also takes away the Blueprint's own prefix, so `/own/list` is shown as `/list`. On `include_router` the router's own
 prefix stays. Compare the paths of such routes with your application.
 
-A Blueprint or router mounted twice or more gives one entry for each mount with a literal prefix, as in the
-framework: a Blueprint mounted at `/v1` and at `/v2` gives `/v1/list` and `/v2/list`, and two applications that
-mount it at one path give two entries. The mounts that are not literal, and the mounts on another Blueprint or
-router, whose own prefix is not joined, give one more entry with the path that is known and the gap. When no
+A Blueprint or router mounted twice or more gives one entry for each mount with a literal prefix on an application,
+as in the framework: a Blueprint mounted at `/v1` and at `/v2` gives `/v1/list` and `/v2/list`, and two applications
+that mount it at one path give two entries. An application is a name of a file that is made with `Flask(...)`,
+`Quart(...)` or `FastAPI(...)`. The mounts that are not literal, and the mounts on any other object, give one more
+entry with the path that is known and the gap: the object can be a Blueprint or router whose own prefix is not
+joined, however it is made (a class of your own, a function that returns it, a class attribute, a parameter). An
+application that a function makes, `def create_app(): app = Flask(__name__)`, is not known as one either, so a
+Blueprint that it mounts twice keeps one entry with the gap. When no
 mount is found, or no mount of two or more is read in this way, each route is listed once with the gap
 `route_mount_unresolved`. One that is never mounted keeps its own prefix:
 `Blueprint('files', __name__, url_prefix='/files')` gives `/files/list`. Compare such routes with your application.

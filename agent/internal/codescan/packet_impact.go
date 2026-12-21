@@ -127,13 +127,14 @@ func (p *packetContext) fillRepairOrder() {
 	for _, at := range slices.Sorted(maps.Keys(work)) {
 		it := &p.homes.repair[at]
 		row := packetRepairV2{Kind: it.kind, ID: it.id, Rank: it.rank, Worst: it.worst.Key(), CountSources: []string{}, EntriesBySource: map[string]int{},
-			FunctionID: nonempty(it.functionID), WorkIDs: work[at]}
+			FunctionID: nonempty(it.functionID), WorkIDs: work[at], ImpactEntries: it.impact}
+		row.EntriesActive, row.EntriesTotal = it.reach()
 		if it.known {
-			active, total, source := it.active, len(it.entries), "roster"
+			source := "roster"
 			if it.kind == repairSetting {
 				source = "members"
 			}
-			row.EntriesActive, row.EntriesTotal, row.CountSources, row.EntriesBySource = &active, &total, []string{source}, map[string]int{source: total}
+			row.CountSources, row.EntriesBySource = []string{source}, map[string]int{source: len(it.entries)}
 		}
 		switch it.kind {
 		case repairCard:

@@ -39,20 +39,9 @@ func applyLogPolicy(use analysis.CandidateUse, a *analysis.Assessment) {
 			blockers = append(blockers, g)
 		}
 	}
-	binding := false
-	for _, e := range use.Context {
-		binding = binding || e.Kind == "logger_binding"
-	}
-	if !binding {
-		blockers = append(blockers, analysis.Gap{Kind: "logger_binding_missing", Detail: "verified logger or request-logging binding is required"})
-	}
-	source := false
-	for _, d := range use.Dependencies {
-		source = source || d.Source.Kind == "input_source" || d.Source.Kind == "literal_sensitive_source" || d.Source.Kind == "storage_source"
-	}
-	if !source {
-		blockers = append(blockers, analysis.Gap{Kind: "log_source_missing", Detail: "request, literal personal-data or verified storage source evidence is required"})
-	}
+	// The evidence the claim needs itself has one owner, which the final
+	// classification of a scanner rule reads too.
+	blockers = append(blockers, analysis.LogEvidenceMissing(use)...)
 	a.BlockingGaps = blockers
 	if len(blockers) > 0 {
 		a.FindingStatus = "needs_evidence"

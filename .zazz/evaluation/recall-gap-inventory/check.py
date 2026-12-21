@@ -254,6 +254,14 @@ def is_finding(f):
     return bool(f) and f.get('record_type') == 'finding'
 
 
+# The two final statuses of a confirmed result. A confirmed disclosure has its own.
+CONFIRMED = ('confirmed_vulnerability', 'confirmed_data_exposure')
+
+
+def is_confirmed(f):
+    return is_finding(f) and f.get('status') in CONFIRMED
+
+
 def judged_outcome(row, report):
     entries = {e['id']: e for e in report.get('entries', [])}
     uses = select(row, report, entries)
@@ -269,9 +277,9 @@ def judged_outcome(row, report):
         groups = [[findings.get(u['id'], {}) for u in group] for group in anchor_groups(row, uses)]
         if any(not g for g in groups):
             return 'missed'
-        if all(any(is_finding(f) and f.get('status') == 'confirmed_vulnerability' for f in g) for g in groups):
+        if all(any(is_confirmed(f) for f in g) for g in groups):
             return 'confirmed'
-        if any(is_finding(f) and f.get('status') != 'confirmed_vulnerability' for g in groups for f in g):
+        if any(is_finding(f) and not is_confirmed(f) for g in groups for f in g):
             return 'practice_finding'
         return 'review'
     outcomes = [findings.get(u['id'], {}) for u in uses]
@@ -285,7 +293,7 @@ def judged_outcome(row, report):
         return 'control_review'
     if not outcomes:
         return 'missed'
-    if any(is_finding(f) and f.get('status') == 'confirmed_vulnerability' for f in outcomes):
+    if any(is_confirmed(f) for f in outcomes):
         return 'confirmed'
     if any(is_finding(f) for f in outcomes):
         return 'practice_finding'

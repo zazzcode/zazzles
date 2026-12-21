@@ -47,7 +47,9 @@ func ReadSavedPacket(path string, ids []string) ([]SavedItem, error) {
 	}
 	var doc savedPacketV1
 	if requestSchema(raw) == packetSchemaV2 {
-		doc, err = readSavedPacketV2(raw)
+		// The review log reads an older v2 response too: its rows have no
+		// impact_entries, and only planning needs one.
+		doc, _, _, err = readSavedPacketV2(raw)
 	} else {
 		err = decodeSavedPacket(raw, &doc)
 	}
@@ -154,8 +156,9 @@ type savedPacketV2 struct {
 	Packets []struct {
 		savedPacket
 		packetCheckAnswer
-		EntryID         string `json:"entry_id"`
-		AssessmentState string `json:"assessment_state"`
+		EntryID         string    `json:"entry_id"`
+		AssessmentState string    `json:"assessment_state"`
+		Home            savedHome `json:"home"`
 		Operation       struct {
 			Name     *string `json:"name"`
 			Location *int    `json:"location"`
@@ -171,16 +174,249 @@ type savedPacketV2 struct {
 		Selected bool   `json:"selected"`
 	} `json:"members"`
 	Protections []packetProtection `json:"protections"`
+	RepairOrder *[]savedRepairRow  `json:"repair_order"`
+}
+
+// savedRepairRow is one row of a saved repair_order. ImpactEntries keeps
+// the raw value, so an absent key, null and a number stay apart.
+type savedRepairRow struct {
+	Kind          string          `json:"kind"`
+	ID            string          `json:"id"`
+	Rank          int             `json:"repair_rank"`
+	Worst         string          `json:"worst"`
+	EntriesActive *int            `json:"entries_active"`
+	EntriesTotal  *int            `json:"entries_total"`
+	ImpactEntries json.RawMessage `json:"impact_entries"`
+	EntryID       *string         `json:"entry_id"`
+	WorkIDs       []string        `json:"work_ids"`
+}
+
+// SavedRepair is one row of the repair order of a saved packet v2
+// response, as planning reads it: the whole item's rank, worst outcome and
+// impact, and the work IDs of the item that the response holds.
+type SavedRepair struct {
+	Kind, ID      string
+	Rank          int
+	Worst         string
+	EntriesActive *int
+	EntriesTotal  *int
+	ImpactEntries *int
+	WorkIDs       []string
+}
+
+var errSavedImpact = errors.New("invalid_schema: a saved repair row has an invalid impact_entries")
+
+// ReadSavedRepairOrder reads the repair order of one saved scan-packet v2
+// response for planning. It checks what a standalone response can show
+// (checkRepairOrder: the rows against the one order of repair, their own
+// counts and impacts, and the records they hold) and refuses a response of
+// an older build without impact_entries: no rank or impact is guessed.
+// Omitted members and the exact rank over the whole report need the bound
+// capture. No command calls it yet; the review log applies the same row
+// checks through ReadSavedPacket.
+func ReadSavedRepairOrder(path string) ([]SavedRepair, error) {
+	raw, err := readBoundedRequest(path, maxResponse)
+	if err != nil {
+		return nil, err
+	}
+	if err := uniqueJSON(raw, new(budget)); err != nil {
+		return nil, err
+	}
+	if requestSchema(raw) != packetSchemaV2 {
+		return nil, errors.New("invalid_schema: not a saved scan-packet v2 response")
+	}
+	doc, rows, older, err := readSavedPacketV2(raw)
+	if err != nil {
+		return nil, err
+	}
+	if doc.Kind != "packet" || !isHex(doc.Pins.FindingsSHA256, 64) {
+		return nil, errors.New("invalid_schema: not a saved scan-packet response")
+	}
+	if rows == nil || older {
+		return nil, errors.New("invalid_schema: this saved packet has no impact_entries; request scan-packet again from its bound capture")
+	}
+	return rows, nil
+}
+
+// The refusals of a saved repair_order, each with its own words.
+var (
+	errSavedRowKind    = errors.New("invalid_schema: a saved repair row has an unknown kind")
+	errSavedRowID      = errors.New("invalid_schema: a saved repair row has no ID")
+	errSavedRowRank    = errors.New("invalid_schema: a saved repair row has a rank below 1")
+	errSavedRowOutcome = errors.New("invalid_schema: a saved repair row has an unknown outcome")
+	errSavedRowTwice   = errors.New("invalid_schema: a home stands in two saved repair rows")
+	errSavedRowRanks   = errors.New("invalid_schema: saved repair rows are not in ascending rank order")
+	errSavedRowOrder   = errors.New("invalid_schema: saved repair rows are not in the order of repair")
+	errSavedRowRoute   = errors.New("invalid_schema: a saved route row is not the row of its one entry")
+	errSavedRowCounts  = errors.New("invalid_schema: a saved repair row has invalid entry counts")
+	errSavedRowEmpty   = errors.New("invalid_schema: a saved repair row holds no work ID")
+	errSavedRowWork    = errors.New("invalid_schema: a work ID stands in two saved repair rows")
+	errSavedRowMember  = errors.New("invalid_schema: a saved repair row holds a work ID that is no member")
+	errSavedRowBelow   = errors.New("invalid_schema: a saved repair row's worst outcome is below one of its records")
+	errSavedNoRow      = errors.New("invalid_schema: a saved member stands in no repair row")
+	errSavedHome       = errors.New("invalid_schema: a saved packet item's home is not its repair row")
+)
+
+// checkRepairOrder checks the saved repair_order against itself, the one
+// order of repair and the response. A row carries all the comparator reads
+// (kind, ID, worst outcome and impact), and a partial response keeps the
+// order of the whole report, so neighbouring rows must stand in the order
+// of scanmeaning.CompareRepairHomes, with strictly ascending ranks (a
+// partial response may skip ranks). Each row has possible entry counts and
+// an impact inside its bound (scanmeaning.CheckImpact); only a setting has
+// an unrecorded reach. The rows and the members hold the same work IDs,
+// each once; a row's worst outcome is no lower than a record it holds, and
+// each item's home is its row. older reports a response whose rows all lack
+// impact_entries: its order is that of its build and is not checked. Some
+// rows without it are an error.
+func (doc *savedPacketV2) checkRepairOrder() (rows []SavedRepair, older bool, err error) {
+	if doc.RepairOrder == nil {
+		return nil, false, nil
+	}
+	rowOf := map[string]int{}
+	type home struct{ kind, id string }
+	homes := map[home]bool{}
+	worst := make([]scanmeaning.Outcome, len(*doc.RepairOrder))
+	ranked := make([]scanmeaning.RepairHome, len(*doc.RepairOrder))
+	absent := 0
+	for n, r := range *doc.RepairOrder {
+		o, known := scanmeaning.OutcomeByKey(r.Worst)
+		switch {
+		case !oneOf(r.Kind, repairSetting, repairCard, repairRoute):
+			return nil, false, errSavedRowKind
+		case r.ID == "":
+			return nil, false, errSavedRowID
+		case r.Rank < 1:
+			return nil, false, errSavedRowRank
+		case !known:
+			return nil, false, errSavedRowOutcome
+		case homes[home{r.Kind, r.ID}]:
+			return nil, false, errSavedRowTwice
+		case n > 0 && r.Rank <= (*doc.RepairOrder)[n-1].Rank:
+			return nil, false, errSavedRowRanks
+		case len(r.WorkIDs) == 0:
+			return nil, false, errSavedRowEmpty
+		}
+		if err := checkSavedReach(r); err != nil {
+			return nil, false, err
+		}
+		homes[home{r.Kind, r.ID}], worst[n] = true, o
+		for _, w := range r.WorkIDs {
+			if _, dup := rowOf[w]; dup {
+				return nil, false, errSavedRowWork
+			}
+			rowOf[w] = n
+		}
+		var impact *int
+		switch {
+		case r.ImpactEntries == nil:
+			absent++
+		case string(r.ImpactEntries) == "null":
+		default:
+			var v int
+			if json.Unmarshal(r.ImpactEntries, &v) != nil {
+				return nil, false, errSavedImpact
+			}
+			impact = &v
+		}
+		if r.ImpactEntries != nil && scanmeaning.CheckImpact(o, impact, r.EntriesActive, r.EntriesTotal) != nil {
+			return nil, false, errSavedImpact
+		}
+		ranked[n] = scanmeaning.RepairHome{Kind: r.Kind, ID: r.ID, Worst: o, ImpactKnown: impact != nil}
+		if impact != nil {
+			ranked[n].Impact = *impact
+		}
+		rows = append(rows, SavedRepair{Kind: r.Kind, ID: r.ID, Rank: r.Rank, Worst: r.Worst, EntriesActive: r.EntriesActive,
+			EntriesTotal: r.EntriesTotal, ImpactEntries: impact, WorkIDs: r.WorkIDs})
+	}
+	if absent > 0 && absent < len(rows) {
+		return nil, false, errSavedImpact
+	}
+	for n := 1; n < len(ranked) && absent == 0; n++ {
+		if scanmeaning.CompareRepairHomes(ranked[n-1], ranked[n]) >= 0 {
+			return nil, false, errSavedRowOrder
+		}
+	}
+	for _, m := range doc.Members {
+		n, ok := rowOf[m.WorkID]
+		if !ok {
+			return nil, false, errSavedNoRow
+		}
+		if o := savedOutcome(m.Status); scanmeaning.Worst(worst[n], o) != worst[n] {
+			return nil, false, errSavedRowBelow
+		}
+	}
+	if len(rowOf) != len(doc.Members) {
+		return nil, false, errSavedRowMember
+	}
+	// Every item is a member (items), so it has a row.
+	for _, p := range doc.Packets {
+		r := (*doc.RepairOrder)[rowOf[p.WorkID]]
+		if kind, id := p.Home.item(); kind != r.Kind || id != r.ID {
+			return nil, false, errSavedHome
+		}
+	}
+	if rows == nil {
+		rows = []SavedRepair{}
+	}
+	return rows, absent > 0, nil
+}
+
+// checkSavedReach checks the entry counts of a saved repair row: both or
+// neither, never negative, no more active entries than entries. A reach
+// that is not recorded (neither count) belongs to a setting only, and a
+// route row is the row of its one entry.
+func checkSavedReach(r savedRepairRow) error {
+	active, total := r.EntriesActive, r.EntriesTotal
+	switch {
+	case (active == nil) != (total == nil), active == nil && r.Kind != repairSetting:
+		return errSavedRowCounts
+	case active != nil && (*active < 0 || *active > *total):
+		return errSavedRowCounts
+	case r.Kind == repairRoute && (r.EntryID == nil || *r.EntryID != r.ID || *total != 1):
+		return errSavedRowRoute
+	}
+	return nil
+}
+
+// savedHome is the home of a saved packet item.
+type savedHome struct {
+	Kind      string `json:"kind"`
+	SettingID string `json:"setting_id"`
+	CardID    string `json:"card_id"`
+	EntryID   string `json:"entry_id"`
+}
+
+// item is the kind and ID of the repair row of a home.
+func (h savedHome) item() (string, string) {
+	switch h.Kind {
+	case "settings":
+		return repairSetting, h.SettingID
+	case "shared":
+		return repairCard, h.CardID
+	}
+	return repairRoute, h.EntryID
 }
 
 // readSavedPacketV2 resolves the entry and the operation of each item and
-// returns the items as packet v1 holds them. It refuses a response whose
-// tables and items do not agree.
-func readSavedPacketV2(raw []byte) (savedPacketV1, error) {
+// returns the items as packet v1 holds them, with the checked repair order
+// and whether its rows are of an older build without impact_entries. It
+// refuses a response whose tables and items do not agree.
+func readSavedPacketV2(raw []byte) (savedPacketV1, []SavedRepair, bool, error) {
 	var doc savedPacketV2
 	if err := decodeSavedPacket(raw, &doc); err != nil {
-		return savedPacketV1{}, err
+		return savedPacketV1{}, nil, false, err
 	}
+	out, err := doc.items()
+	if err != nil {
+		return out, nil, false, err
+	}
+	rows, older, err := doc.checkRepairOrder()
+	return out, rows, older, err
+}
+
+// items resolves the items of a saved v2 response.
+func (doc *savedPacketV2) items() (savedPacketV1, error) {
 	out := savedPacketV1{Schema: doc.Schema, Kind: doc.Kind, Pins: doc.Pins}
 	entries := make(map[string]descriptorEntry, len(doc.Entries))
 	for _, e := range doc.Entries {

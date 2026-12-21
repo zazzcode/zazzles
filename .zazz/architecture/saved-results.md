@@ -78,8 +78,9 @@ survives edits, and no baseline built on one.
 3. **The relations** (`ValidateSaved`, `analysis/saved.go`): unique IDs, one finding for each use, the same entry and invocation
    on both, groups and claim links that point both ways, control indexes in range, spans and file hashes that fit, reuse of an
    answer only from an equal request, and the strategy and shared code rules.
-4. **The meaning of statuses** (`validateSavedResult` in `saved.go`, with `saved_protection.go`): a Confirmed result needs a matching completed
-   assessment without blockers. A Protected result needs its answers, its recorded controls and its roles.
+4. **The meaning of statuses** (`validateSavedResult` in `saved.go`): a Confirmed vulnerability needs a matching completed
+   assessment without blockers. A Protected result needs its answers, its recorded controls and its roles. The rules are
+   `scanmeaning.FinalSupport` and `scanmeaning.ProtectedClaimHolds`; `saved.go` and `saved_protection.go` prove the facts they read.
 5. **The groups** (`ValidateSavedGroups`, `report/saved.go`): each member fits its group, and a fresh presentation would not show
    a Protected that the evidence does not support.
 
@@ -106,6 +107,8 @@ with a repeated use ID gets no homes.
 | Shared code | Recomputes a list of rule 3 and compares; another rule version refused first, with the one message (`ValidateSaved`) | Another rule refused with the one message; checks the shape, and each card and included page against the records (`card_index.go`) |
 | Setting scope | `ValidateSettingScopes` in `analysis/setting_scope.go` | `validateSettingScopes` in `wire_setting_scope.go`; same rules, same corpus |
 | Function around an operation | `ValidateFunctions` in `analysis/functions.go` | `validateFunctions` in `wire_functions.go`; same rules, same corpus |
+| Check answer (`assessment.protection_answer`) | `validateProtectionAnswer` in `analysis/saved.go`: derives the answer again with `scanmeaning.ProtectionAnswer` and the record's outcome and compares; optional, never `null` or `""` (the empty word is refused with the message of a wrong answer, which asks for a new scan). Written once by `analysis.SetProtectionAnswers` in `report.Enrich`, after the last status change | The same check after `validSavedResult` in `wire_report.go`; packet rows derive their answer and never read the key alone |
+| Repair strategy | `ValidateStrategy` in `analysis/strategy.go`: selects again with `scanmeaning.SelectStrategy` and compares basis, `matched` and each ID that the table names | `validSavedStrategy` in `strategy.go`; same rules, same table of 17 verdicts |
 
 The Agent reader shares no Go type of the report with the scanner, because the installed tools must read a bundle without the
 scanner. Only module-root packages that import neither tool are shared: `internal/reportversion` for the version marks and the
@@ -117,9 +120,14 @@ equal:
   of `findings.json`. It touches the type in `analysis/analysis.go`, `savedFieldRequired` in `saved_wire.go` when it is required, the
   schema `docs/scan/schema/zazzles.scan.findings.v4.schema.json` with `saved_schema_test.go`, the Agent's types in `wire_scan.go`
   with `wire_shape_test.go`, and `docs/scan/findings-schema.md`. Both reject an unknown key in `scan-run.json`.
-- The rule for Protected is in `saved.go` with `saved_protection.go`, and in `wire_protection.go`, besides the policy and the scanner's rules
-  ([what must not break](decisions.md#what-must-not-break)).
-- Both accept a well-formed strategy ID that they do not know, and reject a strategy that breaks its rules.
+- The rule for Protected is `scanmeaning.ProtectedClaimHolds`. Each reader proves the facts it reads on its own records: the
+  scanner in `saved.go` with `saved_protection.go`, the Agent in `wire_protection.go`. The policy and the scanner's rules are
+  beside it ([what must not break](decisions.md#what-must-not-break), [one owner for each meaning](decisions.md#one-owner-for-each-meaning)).
+- Both accept a well-formed strategy ID that the selector table of their build does not name, and reject a strategy that breaks
+  its rules. The selector table is not one of the rules that exist twice: both call `scanmeaning.SelectStrategy` and refuse a
+  basis, `matched` answers, or a strategy that the table names, that it does not select for the record
+  ([repair strategies](decisions.md#repair-strategies)). Each reader's message asks for a new scan, because a build with
+  another table wrote such a report, or the file was edited.
 - Neither checks the [probability floor](decisions.md#probability-and-confidence) of the two database protocols.
 - Both check a record below a function that the project does not call: `validateFunctionResult` in `function_entries.go`, called from `saved.go`, and
   `validFunctionResult` in `wire_assessment.go`, called from `wire_report.go`. A record closed by the answer about who sets its values needs that answer at or
@@ -201,9 +209,12 @@ without a recorded scope is a group of its own, keyed by its finding ID and occu
 index. A problem is one operation and one primary
 type at one home, keyed by `ProblemKey` (`zazzlesProblem/v1`: SHA-256 of `[file,start,end,type]` and the target of a setting or
 the owner entry), and counted once by its worst `Outcome`. Inside a problem, records form evidence groups by raw status, check
-and value origin. Cards (`CardID`, `card:v1:`) and setting groups follow the repair order of `repair_rank`.
-`Homes.Start` is the worst active problem of the page across the three parts, ties in repair order (settings, cards, entries);
-HTML's "Start here" and text's `start here:` line name it, with the reach of its home (`startWords`). On a card or settings
+and value origin. Every setting group, card and entry with problems of its own gets one rank over the whole report
+(`Homes.Repair`, `RankOf`) by `scanmeaning.RankRepairHomes`, the rule of the Agent's `repair_rank` and `impact_entries`;
+setting groups and cards stand in that order. `Homes.First` is rank 1 when it asks for a repair or an investigation; HTML's
+"Start here" links it by the item's own anchor and text's `start here:` line names it (`startWords`), with the entries that
+its impact counts (`RankedHome.Affected`, set where the impact is computed, by `scanmeaning.Affects`). Cards, setting groups
+and entry rows carry `data-repair-rank` and `data-impact-entries`, text `rank=` and `impact=`. On a card or settings
 row the report package (`report/homes.go`, `problemBody`) prints by one rule, no record stands for another and what is
 printed once is linked: each record's own reason and repair (`recordReason`, built from its own fields; a saved fold's summary
 is never a reason: it stays on its record, labelled, with the note that its counts are not current when they do not hold for
@@ -240,7 +251,7 @@ application rows (`AddApplication`, `AssignApplications` after the merge of lang
   groups by `SettingGroupKey` and the setting order of `repair_rank`, so they count the same rows. Several checks at one place
   are details of one row.
 - HTML and text show settings first. A setting that is not of kind `entry` leaves its carrier's row; a member entry counts it
-  under Shown elsewhere, and a carrier that is no member links to it.
+  under Shared findings when its own result asks for a repair, and a carrier that is no member links to it.
 
 Members are in [settings](../../docs/scan/findings-schema.md#settings).
 
@@ -321,10 +332,27 @@ Labels for users are in the [glossary](../../docs/scan/glossary.md) and in
 - **Three parts.** Settings (`report/settings.go`), then Shared code and middleware (`report/homes.go`, one row for each card),
   then the entries. All four tables share one grid of eleven tracks, `--grid` in `:root`: three identity cells, the six outcomes in
   column order, a reach cell and the categories. The reach cell is "Entries behind it"
-  in the first two and "Shown elsewhere" in the entry tables. Every color is a variable in `:root` (`TestSettingsPalette`).
-- **Figures count problems.** The five figures at the top and every result column count problems, each
-  once, at their home, by worst outcome; they sum per part (`TestHomeTotalsAddUpPage`). An entry row counts its own problems and
-  its "Shown elsewhere" problems apart.
+  in the first two and "Shared findings" in the entry tables. Every color is a variable in `:root` (`TestSettingsPalette`).
+- **Two words for a result.** A column head, a count, a pill and the record line use `Column()` (Vulnerable, Exposed); one result
+  uses `Words()` (Confirmed vulnerability, Confirmed data exposure). Both come from `internal/scanmeaning`; `labels_test.go`
+  refuses "Confirmed" alone in what a person reads.
+- **Order of the page.** Figures, the record line, whole-report totals, coverage and limitations (closed), the note on the
+  six results, Start here, Settings, Shared code and middleware, the entries, Evidence with the run settings (closed). Print shows
+  the content of both closed parts.
+- **Figures count problems.** The five tiles at the top and every result column count problems, each
+  once, at their home, by worst outcome; Findings is the three repair columns and sums per part (`TestHomeTotalsAddUpPage`).
+  An entry row counts its own problems and its shared findings apart. A mixed problem adds "also Exposed" beside its count
+  and `data-also` on its row, never a number (`TestMixedIndicator`).
+- **Start here and the route filter.** The panel and every rank label read `Homes.Repair` (`TestStartHereImpact`). "View N
+  routes" links to the card's Affected list; the script filters by `data-affected-by`, the ranks of the cards whose repair
+  affects the entry, in the same pass as the other filters (`TestRouteFilterMarkup`, `TestRouteFilterScript`). The bar and the
+  head of its table are one sticky block inside the table's own block; on a narrow screen the bar sticks alone. The script
+  sets the page's `scroll-padding-top` to that height while a filter is on. A link's target opens the rows it holds itself
+  (a card's anchor is on the element around its row; a settings group holds one row for each setting) and focus goes to
+  the first row shown (`TestRevealOpensRows`). `RankedHome.Direct` holds, for an entry, the entries that open directly a
+  file whose problem a page of the entry owns: outside `Total` and `Impact`, named apart on the line (`TestHomeDirectPage`).
+- **Previous report.** A renderer input (`HTMLOptions`), shown only for a sibling `.html` name or a host-less project route,
+  never the report itself (`TestPreviousReportLink`).
 - **Callers.** A card's list of callers is a sibling of its `details`, shown by CSS when the card is open or holds the target, so
   a link reaches a caller line without the script; ten lines show, the rest behind one control, and print shows all.
 - **Only results of Code Scan.** Comparisons with other tools belong to `.zazz/evaluation/`.
@@ -335,10 +363,11 @@ The entry labels of all views come from `report/entries.go` ([presentation of en
 
 | In the report | In SARIF |
 | --- | --- |
-| Finding | `fail`, level `warning`, also for poor practice |
+| Confirmed vulnerability, Confirmed data exposure | `fail`, level `error` |
+| Poor practice | `fail`, level `warning` |
 | Review | `review`, level `note` |
 | Protected | `pass`, level `none`. It holds for the named claim only |
-| Not Applicable | `notApplicable`, level `none` |
+| Not applicable | `notApplicable`, level `none` |
 | Kind or check | A rule with ID, CWE and help (`ruleIdentity`) |
 | Problem | One result, represented by its worst record (`OutcomeOf`, then finding ID); every record in `scan.members` with its entry, use, finding, status and rule, and `assessmentStatus` when its assessment did not complete; `scan.home`, and `scan.cardId` or `scan.ownerEntryId` and `scan.directEntryId` |
 | Operation | The primary location; registration, handler, schema, the other members' entries and up to five shared places are related locations |
@@ -354,6 +383,10 @@ homes, of another shared code rule, gets no result and one error notification. A
 callers, statuses and the representative change, not when the file is edited or the problem moves to another home. It is the
 only key: no key of an earlier build is carried. `scan.entry` and `scan.entries` are written
 through `SARIFEntry`, so a new field of an entry is not added to SARIF unannounced.
+
+`scan.assessment` is a copy of the saved assessment of the result's use. It therefore holds `protection_answer`, with the saved
+word, exactly when the report saves it: always in the SARIF of a scan, and never in a SARIF exported from a report without the
+key. SARIF derives no answer and adds nothing else to the property (`TestSARIFAssessmentIsTheSavedOne`, `scan/cli`).
 
 SARIF `fixes` is never used, because no recommendation is a tested patch. Import into a particular product has not been tested.
 

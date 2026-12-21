@@ -121,7 +121,7 @@ For general startup, worktree, spec, and PR tasks, see the
 | Product goals, status, and roadmap | [Implementation plan](../project/implementation-plan.md) |
 | What Code Scan detects in which language | [Detection capabilities](../../docs/scan/detection-capabilities.md) |
 | Architecture & package map | [Architecture README](../architecture/README.md), with [which page explains what](../architecture/README.md#which-page-explains-what) |
-| How a record becomes Confirmed, Protected or Review; confidence, answer meanings, strategies | [How a status is decided](../architecture/decisions.md); for users, [interpreting results](../../docs/scan/interpreting-results.md#how-a-result-is-decided) |
+| How a record becomes a Confirmed vulnerability, a Confirmed data exposure, Protected or Review; confidence, answer meanings, strategies | [How a status is decided](../architecture/decisions.md); for users, [interpreting results](../../docs/scan/interpreting-results.md#how-a-result-is-decided) |
 | Saved reports, run manifest, shared code, HTML and SARIF | [Saved results](../architecture/saved-results.md); fields in [saved findings](../../docs/scan/findings-schema.md) |
 | Rules for detection and for requests to the model | [Scan design](../standards/scan-design.md), [requests to the decision model](../standards/decision-model-requests.md) |
 | Analyzers: which exist, when and how to change or add one | [Analyzer table](../architecture/analysis-packs.md#current-implementation-status), [analyzer standard](../standards/analyzers.md) |

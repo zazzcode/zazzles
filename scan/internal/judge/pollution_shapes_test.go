@@ -117,7 +117,7 @@ func TestPollutionShapePolicy(t *testing.T) {
 // only when absent, reached through two helpers. An inherited slot skips that
 // branch, so the ungated write is complete and a consistent answer can confirm
 // it. The same write behind a lookup on the key, a gate the scanner does not
-// read, can be neither Confirmed nor Protected.
+// read, can be neither a Confirmed vulnerability nor Protected.
 func TestPollutionAbsentSlotPolicy(t *testing.T) {
 	store := `const express = require('express');
 const app = express();

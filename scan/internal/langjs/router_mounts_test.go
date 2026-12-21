@@ -208,6 +208,7 @@ func TestMountLogin(t *testing.T) {
 // TestMountsThatGrow ends in a short time: each router is mounted twice on the one
 // before it, or on every other one.
 func TestMountsThatGrow(t *testing.T) {
+	skipUnderRace(t)
 	var line, mesh strings.Builder
 	for i := 0; i < 30; i++ {
 		fmt.Fprintf(&line, "const r%d = express.Router(); ", i)

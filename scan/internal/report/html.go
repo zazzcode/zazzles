@@ -1,14 +1,20 @@
 package report
 
 import (
+	"cmp"
 	"crypto/sha256"
 	_ "embed"
 	"encoding/base64"
 	"html/template"
 	"io"
+	"path"
+	"regexp"
+	"slices"
 	"sort"
+	"strconv"
 	"strings"
 
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
@@ -22,12 +28,22 @@ var sortSource string
 var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
 	"label":              displayLabel,
 	"assess":             assessmentLabel,
+	"applies":            claimApplies,
 	"score":              score,
 	"strategy":           strategyTitle,
 	"answerMeaningsNote": func() string { return analysispacks.AnswerMeaningsNote },
 	"settingKind":        settingKindWords,
+	"outcomes":           func() []outcomeCount { return outcomeCounts(analysis.OutcomeCounts{}) },
+	"counts":             outcomeCounts,
+	"cells":              rowCells,
+	"alsoKeys":           alsoKeys,
+	"plural":             plural,
+	"join":               strings.Join,
 	"savedTextHead":      func() string { return savedTextHead },
 	"savedTextNote":      func() string { return savedTextNote },
+	"filterBar": func(table, unit, heading string) map[string]string {
+		return map[string]string{"Table": table, "Unit": unit, "Heading": heading}
+	},
 }).Parse(htmlSource))
 
 type htmlItem struct {
@@ -59,23 +75,125 @@ type htmlRow struct {
 	// entry carries without being a member; the entry is not their cause.
 	SettingLinks []reviewLink
 	// ElsewhereLinks lead to the problems this entry reaches whose home is a
-	// card, a page or a setting group; Elsewhere counts them, each once.
-	ElsewhereLinks []htmlElsewhere
-	Elsewhere      int
+	// card, a page or a setting group and where its own result asks for a
+	// repair: its shared findings, which Shared counts, each once.
+	// OtherLinks lead to the other problems elsewhere, with their own
+	// result. Elsewhere counts both, each problem once: a row with either
+	// stays in sight.
+	ElsewhereLinks, OtherLinks []htmlElsewhere
+	Elsewhere, Shared          int
 	// Pages are, on a page's row, the included files that another entry
 	// opens directly.
 	Pages []*htmlPageNote
 	Types []htmlTypePill
 	Gaps  []analysis.Gap
 	analysis.OutcomeCounts
+	// Repair is the repair rank and impact of the entry's own problems, nil
+	// for an entry without any, and RankLabel its rank label
+	// (homeWords.rankLabel).
+	Repair    *analysis.RankedHome
+	RankLabel string
+	// AffectedBy lists the repair ranks of the cards whose repair affects
+	// the entry, for the route filter.
+	AffectedBy string
+	// Mixed are the mixed problems among the counted ones.
+	Mixed []mixedMark
 }
 
-// htmlFigures are the figures at the top of the page: problems to check, each
-// counted once, by part, and the entries and records they stand for.
+// outcomeCount is one of the six counts of a row or of the whole report: its
+// column word, its key, the name its column sorts by, and the number. Also
+// names, on a row, the outcomes shown beside the count of a mixed problem
+// ("Exposed" beside Vulnerable), each once; it adds no count.
+type outcomeCount struct {
+	Column, Key, Sort string
+	N                 int
+	Also              []string
+}
+
+// mixedMark is one mixed problem of a row: the outcome it counts in and an
+// outcome shown beside it (analysis.Problem.Also).
+type mixedMark struct {
+	At, Also analysis.Outcome
+}
+
+// mixedMarks are the distinct marks of a row's problems, in column order.
+func mixedMarks(h *analysis.Homes, problems []int) []mixedMark {
+	var out []mixedMark
+	for _, p := range problems {
+		pr := &h.Problems[p]
+		for _, o := range pr.Also {
+			if m := (mixedMark{pr.Worst, o}); !slices.Contains(out, m) {
+				out = append(out, m)
+			}
+		}
+	}
+	slices.SortFunc(out, func(a, b mixedMark) int {
+		return cmp.Or(scanmeaning.CompareOutcomes(a.At, b.At), scanmeaning.CompareOutcomes(a.Also, b.Also))
+	})
+	return out
+}
+
+// rowCells are a row's six counts with the words of its mixed problems
+// beside the count each is counted in.
+func rowCells(c analysis.OutcomeCounts, marks []mixedMark) []outcomeCount {
+	out := outcomeCounts(c)
+	for _, m := range marks {
+		for i := range out {
+			if out[i].Key == m.At.Key() && !slices.Contains(out[i].Also, m.Also.Column()) {
+				out[i].Also = append(out[i].Also, m.Also.Column())
+			}
+		}
+	}
+	return out
+}
+
+// alsoKeys are the keys of the outcomes a row's mixed problems show beside
+// their count, for data-also: the Exposed sort finds a row whose exposure is
+// counted as Vulnerable.
+func alsoKeys(marks []mixedMark) string {
+	var keys []string
+	for _, m := range marks {
+		if k := m.Also.Key(); !slices.Contains(keys, k) {
+			keys = append(keys, k)
+		}
+	}
+	return strings.Join(keys, " ")
+}
+
+// outcomeCounts lists six counts in column order, with the words of the
+// columns: the headers, the cells and the summary line all read it.
+func outcomeCounts(c analysis.OutcomeCounts) []outcomeCount {
+	n := map[analysis.Outcome]int{analysis.OutcomeConfirmed: c.Vulnerable, analysis.OutcomeExposed: c.Exposed, analysis.OutcomePoorPractice: c.PoorPractice,
+		analysis.OutcomeReview: c.Review, analysis.OutcomeProtected: c.Protected, analysis.OutcomeNotApplicable: c.NotApplicable}
+	out := make([]outcomeCount, 0, len(n))
+	for _, o := range scanmeaning.Outcomes() {
+		// The script reads data-poor-practice as dataset.poorPractice.
+		first, second, two := strings.Cut(o.Key(), "_")
+		if two {
+			first += strings.ToUpper(second[:1]) + second[1:]
+		}
+		out = append(out, outcomeCount{Column: o.Column(), Key: o.Key(), Sort: first, N: n[o]})
+	}
+	return out
+}
+
+// htmlFigures are the figures at the top of the page, read from the totals of
+// the home index: the findings (problems whose worst result asks for a
+// repair, each once) by part and by result, the Review, Protected and Not
+// applicable problems, and the entry points.
 type htmlFigures struct {
-	Problems, Settings, Shared, Places, Cards, Single int
-	Entries, Server, Browser, Records                 int
-	Protected, NotApplicable                          int
+	Findings, Entry, Shared, Settings int
+	Vulnerable, Exposed, PoorPractice int
+	Review, Protected, NotApplicable  int
+	Entries, Server, Browser          int
+}
+
+// figuresOf reads the figures from the totals of a home index.
+func figuresOf(t analysis.HomeTotals) htmlFigures {
+	repair := func(c analysis.OutcomeCounts) int { return c.Vulnerable + c.Exposed + c.PoorPractice }
+	all := t.Settings.Plus(t.Shared).Plus(t.Entries)
+	return htmlFigures{Findings: repair(all), Entry: repair(t.Entries), Shared: repair(t.Shared), Settings: repair(t.Settings),
+		Vulnerable: all.Vulnerable, Exposed: all.Exposed, PoorPractice: all.PoorPractice, Review: all.Review, Protected: all.Protected, NotApplicable: all.NotApplicable}
 }
 
 // htmlShared is the shared code part: its cards in repair order and the
@@ -113,10 +231,16 @@ type htmlView struct {
 	Shared              *htmlShared
 	SensitiveFields     []string
 	EntryCount          int
+	RecordCount         int
 	Figures             htmlFigures
-	// Start leads to the worst active problem of the page
-	// (analysis.Homes.Start), with its location and reach.
-	Start         *reviewLink
+	// Start is the Start here panel: the first repairs in rank order
+	// (analysis.Homes.Repair) and the findings of every other item.
+	Start *htmlStart
+	// ServerUnit names the rows of the server table in the route filter:
+	// "routes" when each is a route, else "entries".
+	ServerUnit string
+	// Previous is the safe link to the previous report, if any.
+	Previous      *PreviousReport
 	NotApplicable int
 	// HasNotApplicable is true when any record is Not applicable, so the page
 	// offers the filter that shows them.
@@ -137,9 +261,53 @@ func HTMLSaved(w io.Writer, r *analysis.AnalysisReport, run *analysis.RunManifes
 	return HTMLPrepared(w, p, run)
 }
 
+// HTMLOptions are inputs of the page that the saved report does not hold.
+type HTMLOptions struct {
+	// Previous is the report of the run before this one, resolved by its
+	// caller from the project's history; nil when none is known.
+	Previous *PreviousReport
+	// Self is this report's own address, never its own predecessor.
+	Self string
+}
+
+// PreviousReport is the link to the report of the run before this one: a
+// sibling file name or a host-less project route, and a title for it.
+type PreviousReport struct {
+	Href, Title string
+}
+
+var (
+	// siblingReport is a file name beside this report: no scheme, slash,
+	// "..", query, fragment or space.
+	siblingReport = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9._-]*\.html$`)
+	// projectReport is a project-scoped route of the application, with no
+	// host, query or fragment.
+	projectReport = regexp.MustCompile(`^/projects(/[A-Za-z0-9_][A-Za-z0-9._-]*)+$`)
+)
+
+// previousLink is the previous report the page links to: only a safe
+// address, never this report itself, with a bounded title. Anything else is
+// dropped, not repaired.
+func previousLink(o HTMLOptions) *PreviousReport {
+	p := o.Previous
+	if p == nil || strings.Contains(p.Href, "..") || !siblingReport.MatchString(p.Href) && !projectReport.MatchString(p.Href) {
+		return nil
+	}
+	if p.Href == o.Self || p.Href == path.Base(o.Self) {
+		return nil
+	}
+	return &PreviousReport{Href: p.Href, Title: boundedReviewText(p.Title)}
+}
+
 // HTMLPrepared renders a prepared report and optional already validated run
 // context. A report of this run is shown as its saved presentation.
 func HTMLPrepared(w io.Writer, p *Prepared, run *analysis.RunManifest) error {
+	return HTMLPreparedWith(w, p, run, HTMLOptions{})
+}
+
+// HTMLPreparedWith is HTMLPrepared with the inputs the saved report does not
+// hold: the link to the previous report.
+func HTMLPreparedWith(w io.Writer, p *Prepared, run *analysis.RunManifest, opts HTMLOptions) error {
 	r := p.Report
 	review, err := buildReview(r, run, p.Homes, p.HomesErr)
 	if err != nil {
@@ -149,6 +317,7 @@ func HTMLPrepared(w io.Writer, p *Prepared, run *analysis.RunManifest) error {
 		RendererProducer: currentRunProducer(), FullLabels: review.FullLabels,
 		Discovery: r.Discovery, CheckMatches: r.CheckMatches, Glossary: r.FindingTypes, Root: r.Root,
 		Gaps: r.Gaps, Limitations: r.Limitations, LimitedRun: analysis.LimitedRunNotice(r), Practice: r.Practice, Skipped: r.SkippedFamilies, Only: r.OnlyFamilies}
+	v.Previous = previousLink(opts)
 	hash := sha256.Sum256([]byte(sortSource))
 	v.ScriptHash = base64.StdEncoding.EncodeToString(hash[:])
 	// Trust only the compiled-in script. Report/source values stay escaped.
@@ -168,11 +337,25 @@ func HTMLPrepared(w io.Writer, p *Prepared, run *analysis.RunManifest) error {
 		v.Shared.Facts = buildSharedFacts(r, h)
 	}
 	v.SensitiveFields = sensitiveFieldLines(r.SensitiveFields)
+	// Each entry row names the ranks of the cards whose repair affects it:
+	// the route filter of "View N routes" reads them. Together they are as
+	// long as the impacts, which the caller lists already print.
+	affectedBy := map[string][]string{}
+	for _, it := range h.Repair {
+		if it.Kind == scanmeaning.HomeCard {
+			for _, id := range it.Affected {
+				affectedBy[id] = append(affectedBy[id], strconv.Itoa(it.Rank))
+			}
+		}
+	}
 	for _, row := range v.Rows {
+		row.AffectedBy = strings.Join(affectedBy[row.ID], " ")
 		attach(row.Items)
+		row.Repair = h.RankOf(scanmeaning.HomeRoute, row.ID)
+		row.RankLabel = review.words.rankLabel(row.Repair)
 	}
 	for i := range r.Findings {
-		if r.Findings[i].Status == "not_applicable" {
+		if analysis.OutcomeOf(r.Findings[i]) == analysis.OutcomeNotApplicable {
 			v.HasNotApplicable = true
 			break
 		}
@@ -208,7 +391,7 @@ func HTMLPrepared(w io.Writer, p *Prepared, run *analysis.RunManifest) error {
 		}
 		return a.ID < b.ID
 	})
-	v.EntryCount = len(v.Rows)
+	v.EntryCount, v.RecordCount = len(v.Rows), len(r.Findings)
 	serverRows := make([]*htmlRow, 0, len(v.Rows))
 	for _, row := range v.Rows {
 		if strings.HasPrefix(row.SourceType, "Browser ") {
@@ -218,20 +401,24 @@ func HTMLPrepared(w io.Writer, p *Prepared, run *analysis.RunManifest) error {
 		}
 	}
 	v.Rows = serverRows
-	v.Figures = htmlFigures{Problems: all.Active(), Settings: t.Settings.Active(), Shared: t.Shared.Active(), Places: t.Places, Cards: t.Cards,
-		Single: t.Entries.Active(), Entries: v.EntryCount, Server: len(serverRows), Browser: len(v.ClientRows), Records: t.Records,
-		Protected: all.Protected, NotApplicable: all.NotApplicable}
+	ids := make([]string, len(serverRows))
+	for n, row := range serverRows {
+		ids[n] = row.ID
+	}
+	_, v.ServerUnit = review.words.unit(ids)
+	v.Figures = figuresOf(t)
+	v.Figures.Entries, v.Figures.Server, v.Figures.Browser = v.EntryCount, len(serverRows), len(v.ClientRows)
 	v.Start = review.Start
 	return htmlReport.Execute(w, v)
 }
 func displayLabel(value string) string {
 	switch value {
 	case "confirmed_vulnerability":
-		return "Confirmed vulnerability · static analysis"
+		return analysis.OutcomeConfirmed.Words() + " · static analysis"
 	case "confirmed_data_exposure":
-		return "Confirmed data exposure · static analysis"
+		return analysis.OutcomeExposed.Words() + " · static analysis"
 	case "poor_practice":
-		return "Poor practice · remediate"
+		return analysis.OutcomePoorPractice.Words() + " · remediate"
 	case "supported_potential":
 		return "Potential vulnerability · review"
 	case "needs_review":
@@ -252,14 +439,21 @@ func displayLabel(value string) string {
 	return value
 }
 
-// itemRank orders a route's records: repairs by urgency, then Review and Not
-// applicable together, then Protected.
-func itemRank(f analysis.Finding) int {
-	switch o := analysis.OutcomeOf(f); {
-	case o.Repair():
-		return o.Priority()
-	case o == analysis.OutcomeProtected:
-		return analysis.OutcomeProtected.Priority()
+// claimApplies reports whether the claim of a record applies to its code:
+// its outcome is not Not applicable. Where it does not apply, nothing remains
+// to resolve and nothing is repaired, so the page prints no "what remains"
+// for the record and its guidance proposes no remediation. The template
+// reads it as "applies".
+func claimApplies(f analysis.Finding) bool {
+	return analysis.OutcomeOf(f) != analysis.OutcomeNotApplicable
+}
+
+// itemOutcome is the outcome whose place a record takes in a route's order,
+// which sorts by its priority: a repair or Protected keeps its own, and Not
+// applicable stands with Review.
+func itemOutcome(f analysis.Finding) analysis.Outcome {
+	if o := analysis.OutcomeOf(f); o.Repair() || o == analysis.OutcomeProtected {
+		return o
 	}
-	return analysis.OutcomeReview.Priority()
+	return analysis.OutcomeReview
 }

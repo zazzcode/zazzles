@@ -50,16 +50,28 @@ Logger-binding evidence retains the original callee text, hash and byte span. De
 
 ## Outcomes
 
-- **Finding / soft orange:** a protocol credential's content reaches a verified logger with no
-  unresolved transformation. Remove it or log a non-revealing fact instead.
-- **Review / soft blue:** a field-name or whole-container hint, or an unresolved transformation.
-  Confirm what the value contains and whether redaction applies before changing behavior.
-- **Protected / soft green:** only non-revealing derived facts of the hinted value are logged.
-- **Finding / soft orange (access log):** request logging registered before the route records the
-  URL, and a query field has credential destination evidence. Review if registration is conditional.
-- **Finding / soft red:** the logging judgment (data class, content, redaction, exposure) is
-  consistent, the logger binding and request source are present, and the answers do not contradict
-  the scanner's own non-content facts.
+| Result | When |
+| --- | --- |
+| Confirmed data exposure, by rule | The content of a protocol credential reaches a verified logger with no unresolved transformation. Or request logging registered before the route records the URL, and a query field has credential destination evidence |
+| Confirmed data exposure, by judgment | The answers on data class, content, redaction and exposure are consistent, the logger binding and a source are present (the request, a literal with personal data or verified storage), and the answers do not contradict the scanner's own non-content facts |
+| Poor practice | The facts of the rule hold, but the evidence that the rule needs is incomplete, the code around the function was not read, the assessment adds a blocking gap, or a completed answer speaks against the disclosure ([when a result is Exposed](../interpreting-results.md#when-a-result-is-exposed)) |
+| Review | A field name or a whole container is the only hint, a mask or redaction helper has an unknown effect, a transformation is unresolved, the access log is registered only under a condition, or a configured URL has an unknown sensitivity |
+| Protected | Only non-revealing facts of the hinted value are logged, such as its length or whether it is present |
+
+A rule needs no model answer. A record that a rule establishes can show `assessment_state` `not_run` and
+the check answer `not_judged`, and it still asks for a repair. For example, a handler that passes
+`req.headers.authorization` to a verified logger writes `Bearer <token>` into the log. Remove it from the log
+entry or log a non-revealing fact instead, such as whether it was present. For a credential in the URL
+query, send it in the request body and keep the query string of that route out of access logs.
+
+A Review record says what to establish: what the value holds, and whether redaction runs before the
+log call on every path. A failed, absent or open judgment never makes it Confirmed data exposure.
+
+### What the result does not say
+
+A Confirmed data exposure says what the code would write or send on that path. It does not say that
+production ran the path, that an unauthorized person read the data, or that a breach occurred. Review
+of logs already written, their retention and credential rotation are separate work.
 
 ## Judgment questions
 

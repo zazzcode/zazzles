@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Zazzles Agent Code Scan index v1",
-  "description": "Resolve sibling schemas locally. The settings and cards of a report in repair order, one line each. A query: it selects nothing and holds no work. Keep it private like findings.json.",
+  "description": "Resolve sibling schemas locally. The settings, cards and routes of a report in repair order, one line each. A query: it selects nothing and holds no work. Keep it private like findings.json.",
   "oneOf": [{"$ref": "#/$defs/request"}, {"$ref": "#/$defs/response"}],
   "$defs": {
     "schema": {"const": "zazzles.agent.scan-index/v1"},
@@ -12,7 +12,7 @@
       "properties": {
         "schema": {"$ref": "#/$defs/schema"},
         "capture": {"$ref": "zazzles.agent.scan-packet.v1.schema.json#/$defs/capture"},
-        "kinds": {"type": "array", "items": {"enum": ["card", "setting"]}, "minItems": 1, "maxItems": 2, "uniqueItems": true, "description": "Bytewise ascending."},
+        "kinds": {"type": "array", "items": {"enum": ["card", "route", "setting"]}, "minItems": 1, "maxItems": 3, "uniqueItems": true, "description": "Bytewise ascending. Ask for all three to read every item; ranks run without a gap only over all three."},
         "cursor": {"$ref": "zazzles.agent.scan-packet.v2.schema.json#/$defs/cursor", "description": "next_cursor of the page before, with the same kinds."}
       }
     },
@@ -36,14 +36,14 @@
     "line": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["kind", "id", "repair_rank", "path", "start_line", "name", "function_id", "worst", "entries_active", "entries_total", "kinds", "types", "vulnerable", "exposed", "poor_practice", "review", "protected", "not_applicable", "records", "work_ids", "problems"],
+      "required": ["kind", "id", "repair_rank", "path", "start_line", "name", "function_id", "worst", "entries_active", "entries_total", "impact_entries", "kinds", "types", "vulnerable", "exposed", "poor_practice", "review", "protected", "not_applicable", "records", "work_ids", "problems"],
       "properties": {
-        "kind": {"enum": ["card", "setting"]},
+        "kind": {"enum": ["card", "route", "setting"]},
         "id": {"type": "string", "minLength": 1},
         "repair_rank": {
           "type": ["integer", "null"],
           "minimum": 1,
-          "description": "The place in the repair order of the whole report, from 1. A line without one follows the ranked lines by ID."
+          "description": "The place in the repair order of the whole report, from 1, the same as repair_rank in packet v2. A line without one follows the ranked lines by ID."
         },
         "path": {"type": ["string", "null"], "minLength": 1, "description": "The function of a card, or the first operation by file and offset."},
         "start_line": {"$ref": "zazzles.agent.scan-packet.v2.schema.json#/$defs/nullableCount"},
@@ -51,7 +51,8 @@
         "function_id": {"$ref": "zazzles.agent.scan-packet.v2.schema.json#/$defs/nullableFunctionID"},
         "worst": {"$ref": "zazzles.agent.scan-packet.v2.schema.json#/$defs/outcome"},
         "entries_active": {"$ref": "zazzles.agent.scan-packet.v2.schema.json#/$defs/nullableCount"},
-        "entries_total": {"$ref": "zazzles.agent.scan-packet.v2.schema.json#/$defs/nullableCount", "description": "Null only for a setting whose reach is not recorded."},
+        "entries_total": {"$ref": "zazzles.agent.scan-packet.v2.schema.json#/$defs/nullableCount", "description": "Null only for a setting whose reach is not recorded. Every caller to verify."},
+        "impact_entries": {"$ref": "zazzles.agent.scan-packet.v2.schema.json#/$defs/impactEntries"},
         "kinds": {"$ref": "zazzles.agent.scan-packet.v2.schema.json#/$defs/kinds"},
         "types": {"type": "array", "items": {"type": "string"}, "minItems": 1, "uniqueItems": true},
         "vulnerable": {"$ref": "zazzles.agent.scan-packet.v2.schema.json#/$defs/count", "description": "Problems by worst outcome, as the next five."},
@@ -62,11 +63,11 @@
         "not_applicable": {"$ref": "zazzles.agent.scan-packet.v2.schema.json#/$defs/count"},
         "records": {"type": "integer", "minimum": 1},
         "work_ids": {
-          "description": "Every record of a setting group, to select with. Null on a card.",
+          "description": "Every record of a setting group or a route, in work ID order, to select with. Null on a card.",
           "anyOf": [{"type": "null"}, {"type": "array", "items": {"$ref": "zazzles.agent.scan-intake.v1.schema.json#/$defs/workID"}, "minItems": 1, "uniqueItems": true}]
         },
         "problems": {
-          "description": "The problems of a card. Null on a setting.",
+          "description": "The problems of a card. Null on a setting and a route.",
           "anyOf": [{"type": "null"}, {"type": "array", "items": {"$ref": "#/$defs/problem"}, "minItems": 1}]
         }
       },
@@ -87,6 +88,19 @@
             "id": {"$ref": "zazzles.agent.scan-packet.v2.schema.json#/$defs/settingID"},
             "name": {"type": "null"},
             "function_id": {"type": "null"},
+            "work_ids": {"type": "array"},
+            "problems": {"type": "null"}
+          }
+        },
+        {
+          "properties": {
+            "kind": {"const": "route"},
+            "id": {"$ref": "zazzles.agent.scan-packet.v2.schema.json#/$defs/opaque512"},
+            "name": {"type": "null"},
+            "function_id": {"type": "null"},
+            "entries_active": {"$ref": "zazzles.agent.scan-packet.v2.schema.json#/$defs/count"},
+            "entries_total": {"const": 1},
+            "kinds": {"type": "null"},
             "work_ids": {"type": "array"},
             "problems": {"type": "null"}
           }

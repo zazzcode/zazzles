@@ -43,40 +43,20 @@ func validSavedResult(u scanUse, f scanFinding, access *entryAccess) bool {
 		a.FindingStatus != "" && !validAssessmentStatus(a.FindingStatus) || !scanmeaning.ValidRecord(f.RecordType, f.Status) {
 		return false
 	}
-	const protected = "protected_for_claim"
-	if f.Status == protected || a.FindingStatus == protected || wouldPresentProtection(u) {
-		if !supportedProtection(u, access) && (f.Status == protected || a.FindingStatus == protected && f.Status != "needs_evidence" || !explicitProtectionDowngrade(u)) {
-			return false
-		}
-	}
-	const exposure = "confirmed_data_exposure"
-	settled := func(status string) bool {
-		return a.Status == "completed" && a.FindingStatus == status && len(a.Blocking) == 0
-	}
-	switch f.Status {
-	case "confirmed_vulnerability", "supported_potential":
-		if a.Status != "completed" || a.FindingStatus != f.Status || f.Status == "confirmed_vulnerability" && len(a.Blocking) > 0 {
-			return false
-		}
-	case "poor_practice":
-		if !settled(f.Status) && !savedPractice(u) {
-			return false
-		}
-	case exposure:
-		// The scanner alone decides which claim is a disclosure. The reader
-		// requires what a repair needs: the basis of a confirmed vulnerability
-		// or of a poor practice.
-		if !scanmeaning.StatusFromAssessment(f.Status, a.Status, a.FindingStatus, len(a.Blocking) > 0) && !savedPractice(u) {
-			return false
-		}
-	case "not_applicable":
-		if a.FindingStatus != f.Status && !(u.Kind == "nosql_query_candidate" && contractMatches(u, "marsdb-collection-v1") &&
-			u.Completeness != nil && len(u.Completeness.Evidence["sink_binding"]) > 0 && len(u.Completeness.Evidence["stored_document_operand"]) > 0) {
-			return false
-		}
-	}
-	return !settled("confirmed_vulnerability") || f.Status == a.FindingStatus || f.Status == exposure
+	// The rules are scanmeaning's; the facts are this reader's own proofs.
+	// The scanner alone decides which claim is a disclosure: the reader
+	// requires what a repair needs.
+	basis := scanmeaning.Basis{SavedStatus: a.Status, SavedFindingStatus: a.FindingStatus, Blocked: len(a.Blocking) > 0, Practice: savedPractice(u),
+		RuledOut: u.Kind == "nosql_query_candidate" && contractMatches(u, "marsdb-collection-v1") &&
+			u.Completeness != nil && len(u.Completeness.Evidence["sink_binding"]) > 0 && len(u.Completeness.Evidence["stored_document_operand"]) > 0}
+	facts := scanmeaning.ProtectionFacts{Supported: supportedProtection(u, access), WouldPresent: wouldPresentProtection(u), Downgraded: explicitProtectionDowngrade(u)}
+	return scanmeaning.ProtectedClaimHolds(f.Status, basis, facts) && finalSupported(scanmeaning.FinalSupport(f.Status, basis))
 }
+
+// finalSupported accepts the one answer of scanmeaning.FinalSupport that
+// says the final status has its assessment. Every other value is a refusal,
+// one that this build does not name included.
+func finalSupported(s scanmeaning.Support) bool { return s == scanmeaning.Supported }
 
 func explicitProtectionDowngrade(u scanUse) bool {
 	c := u.Completeness

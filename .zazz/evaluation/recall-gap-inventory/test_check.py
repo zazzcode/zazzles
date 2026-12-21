@@ -22,7 +22,7 @@ def use(uid, kind, file, line, start=0, entry='e1', deps=(), gaps=(), blockers=(
 
 
 def finding(uid, status='poor_practice'):
-    return {'use_id': uid, 'record_type': 'finding' if status in ('poor_practice', 'confirmed_vulnerability') else 'analysis', 'status': status}
+    return {'use_id': uid, 'record_type': 'finding' if status in ('poor_practice', 'confirmed_vulnerability', 'confirmed_data_exposure') else 'analysis', 'status': status}
 
 
 class FrozenKeyTest(unittest.TestCase):
@@ -34,6 +34,9 @@ class FrozenKeyTest(unittest.TestCase):
                'entry_names': ['GET /page']}
         self.assertEqual(check.judged_outcome(row, reports), 'practice_finding')
         reports['findings'] = [finding('a', 'confirmed_vulnerability')]
+        self.assertEqual(check.judged_outcome(row, reports), 'confirmed')
+        # A confirmed data exposure is confirmed, as a confirmed vulnerability is.
+        reports['findings'] = [finding('a', 'confirmed_data_exposure')]
         self.assertEqual(check.judged_outcome(row, reports), 'confirmed')
         row['entry_names'] = ['POST /page']
         self.assertEqual(check.judged_outcome(row, reports), 'missed')
@@ -204,6 +207,10 @@ class AccountKindsTest(unittest.TestCase):
         self.assertEqual(check.classify(row, report)['outcome'], 'candidate_with_witness')
         report['findings'] = [finding('a', 'confirmed_vulnerability'), finding('b', 'needs_review')]
         self.assertEqual(check.judged_outcome(row, report), 'review')
+        report['findings'][1] = finding('b', 'poor_practice')
+        self.assertEqual(check.judged_outcome(row, report), 'practice_finding')
+        report['findings'][1] = finding('b', 'confirmed_data_exposure')
+        self.assertEqual(check.judged_outcome(row, report), 'confirmed')
         report['findings'][1] = finding('b', 'confirmed_vulnerability')
         self.assertEqual(check.judged_outcome(row, report), 'confirmed')
 

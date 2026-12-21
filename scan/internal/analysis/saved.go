@@ -58,6 +58,9 @@ func ValidateSaved(r *AnalysisReport) error {
 			return err
 		}
 		u := r.Uses[index.uses[f.UseID]]
+		if err := validateProtectionAnswer(u.Assessment, f); err != nil {
+			return fmt.Errorf("uses[%d].assessment.%w", index.uses[f.UseID], err)
+		}
 		m, checked := function[f.EntryID]
 		if formRoutes[f.EntryID] && OriginChecked(u.Assessment) {
 			// Such a record carries no uses of its handler (OriginUses), so one that an
@@ -168,11 +171,7 @@ func (idx savedIndex) validateFinding(r *AnalysisReport, i int, f Finding) error
 	if err := validateSavedResult(u, f); err != nil {
 		return fmt.Errorf("findings[%d].%w", i, err)
 	}
-	answers := map[string]string{}
-	if u.Assessment.Status == "completed" {
-		answers = u.Assessment.Answers
-	}
-	if err := ValidateStrategy(f.Strategy, f.Status, answers); err != nil {
+	if err := ValidateStrategy(f.Strategy, u, f.Status); err != nil {
 		return fmt.Errorf("findings[%d].%w", i, err)
 	}
 	if f.GroupedInto != "" {
@@ -364,17 +363,46 @@ func savedClaimFamily(u CandidateUse) string {
 	}
 }
 
-// savedAssessmentStatusValid accepts the words of a raw assessment. They are
-// not the final statuses of scanmeaning.FinalStatus: an assessment never says
-// confirmed_data_exposure.
-func savedAssessmentStatusValid(status string) bool {
-	switch status {
-	case "needs_review", "needs_evidence", "supported_potential", "poor_practice", "confirmed_vulnerability", "protected_for_claim", "not_applicable":
-		return true
-	default:
-		return false
+// validateProtectionAnswer checks a saved answer of the record's check: it is
+// optional, and when present it is the one that scanmeaning.ProtectionAnswer
+// gives for the assessment and the outcome of the use's own finding. The wire
+// reader refuses null, and an empty string with the same words as a wrong
+// answer.
+func validateProtectionAnswer(a Assessment, f Finding) error {
+	if a.ProtectionAnswer == "" {
+		return nil
+	}
+	if want, _ := scanmeaning.ProtectionAnswer(a.Status, a.Protection, OutcomeOf(f)); a.ProtectionAnswer != want {
+		return errors.New("protection_answer: " + protectionAnswerDiffers)
+	}
+	return nil
+}
+
+// protectionAnswerDiffers is the refusal of a saved answer that is not the
+// one its assessment gives, an empty one included (the wire reader).
+const protectionAnswerDiffers = "differs from the saved assessment; scan the project again"
+
+// SetProtectionAnswers writes the answer of each record's check on its
+// assessment, from the final status of the use's own finding. It runs once
+// the statuses are final and overwrites, so a second run gives the same
+// answers. It is the only writer of Assessment.ProtectionAnswer.
+func SetProtectionAnswers(r *AnalysisReport) {
+	uses := make(map[string]int, len(r.Uses))
+	for i, u := range r.Uses {
+		uses[u.ID] = i
+	}
+	for _, f := range r.Findings {
+		if i, ok := uses[f.UseID]; ok {
+			a := &r.Uses[i].Assessment
+			a.ProtectionAnswer, _ = scanmeaning.ProtectionAnswer(a.Status, a.Protection, OutcomeOf(f))
+		}
 	}
 }
+
+// savedAssessmentStatusValid accepts the words of a raw assessment
+// (scanmeaning.AssessmentStatus). They are not the final statuses: an
+// assessment never says confirmed_data_exposure.
+func savedAssessmentStatusValid(status string) bool { return scanmeaning.AssessmentStatus(status) }
 
 func savedAssessmentStateValid(state string) bool {
 	return state == "not_run" || state == "failed" || state == "completed"
@@ -394,42 +422,39 @@ func validateSavedResult(u CandidateUse, f Finding) error {
 	if !scanmeaning.ValidRecord(f.RecordType, f.Status) {
 		return errors.New("record_type: incompatible presented status")
 	}
-	const protected = "protected_for_claim"
-	supported := SavedProtectionSupported(u)
-	if !supported && (f.Status == protected ||
-		a.FindingStatus == protected && (f.Status != "needs_evidence" || !savedExplicitProtectionDowngrade(u)) ||
-		savedWouldPresentDeterministicProtection(u) && !savedExplicitProtectionDowngrade(u)) {
+	// The rules are scanmeaning's; the facts are this reader's own proofs.
+	// The scanner alone decides which claim is a disclosure: the reader
+	// requires what a repair needs.
+	basis := scanmeaning.Basis{SavedStatus: a.Status, SavedFindingStatus: a.FindingStatus, Blocked: len(a.BlockingGaps) > 0,
+		Practice: savedDeterministicPractice(u), RuledOut: StoredDocumentOnly(u)}
+	facts := scanmeaning.ProtectionFacts{Supported: SavedProtectionSupported(u), WouldPresent: savedWouldPresentDeterministicProtection(u),
+		Downgraded: savedExplicitProtectionDowngrade(u)}
+	if !scanmeaning.ProtectedClaimHolds(f.Status, basis, facts) {
 		return errors.New("status: protection needs supported control evidence without unresolved blockers; if an earlier version wrote this report, scan the project again")
 	}
-	const exposure = "confirmed_data_exposure"
-	settled := func(status string) bool {
-		return a.Status == "completed" && a.FindingStatus == status && len(a.BlockingGaps) == 0
-	}
-	switch f.Status {
-	case "confirmed_vulnerability", "supported_potential":
-		if a.Status != "completed" || a.FindingStatus != f.Status || len(a.BlockingGaps) != 0 && f.Status == "confirmed_vulnerability" {
-			return errors.New("status: presented result is unsupported by its assessment")
-		}
-	case "poor_practice":
-		if !settled(f.Status) && !savedDeterministicPractice(u) {
-			return errors.New("status: poor practice requires a recorded practice basis")
-		}
-	case exposure:
-		// The scanner alone decides which claim is a disclosure. The reader
-		// requires what a repair needs: the basis of a confirmed vulnerability
-		// or of a poor practice.
-		if !scanmeaning.StatusFromAssessment(f.Status, a.Status, a.FindingStatus, len(a.BlockingGaps) > 0) && !savedDeterministicPractice(u) {
-			return errors.New("status: a confirmed data exposure requires a completed confirmation or a recorded practice basis")
-		}
-	case "not_applicable":
-		if a.FindingStatus != f.Status && !StoredDocumentOnly(u) {
-			return errors.New("status: not-applicable result has no recorded basis")
-		}
-	}
-	if settled("confirmed_vulnerability") && f.Status != a.FindingStatus && f.Status != exposure {
+	return finalSupportError(scanmeaning.FinalSupport(f.Status, basis))
+}
+
+// finalSupportError is the message for an answer of scanmeaning.FinalSupport,
+// nil for Supported alone. An answer that this build does not name is
+// refused too, with the general message.
+func finalSupportError(s scanmeaning.Support) error {
+	switch s {
+	case scanmeaning.Supported:
+		return nil
+	case scanmeaning.UnsupportedByAssessment:
+		return errors.New("status: presented result is unsupported by its assessment")
+	case scanmeaning.NoPracticeBasis:
+		return errors.New("status: poor practice requires a recorded practice basis")
+	case scanmeaning.NoExposureBasis:
+		return errors.New("status: a confirmed data exposure requires a completed confirmation or a recorded practice basis")
+	case scanmeaning.NoRuledOutBasis:
+		return errors.New("status: not-applicable result has no recorded basis")
+	case scanmeaning.ConflictsWithConfirmation:
 		return errors.New("status: presented result conflicts with completed confirmation")
+	default:
+		return errors.New("status: presented result is not supported by its assessment; scan the project again")
 	}
-	return nil
 }
 
 // A protected raw response can remain evidence even when explicit missing

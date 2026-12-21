@@ -157,7 +157,7 @@
             {
               "level": "note",
               "message": {
-                "text": "GET /: semantic assessment not_run"
+                "text": "Input Validation at app/main.py:19: semantic assessment not_run on 1 of 1 record"
               }
             }
           ]
@@ -294,7 +294,13 @@
         ],
         "scan.practiceObservations": null,
         "scan.selectedRoute": "",
-        "scan.selectedScope": {}
+        "scan.selectedScope": {},
+        "zazzles_shared_code": {
+          "counts": {
+            "cards": 0,
+            "included_pages": 0
+          }
+        }
       },
       "results": [
         {
@@ -302,6 +308,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:a859302f63383dab4965e3d171100970151f4d1b2b80b54767e27e9ea2fa28cc"
               },
               "threadFlows": [
                 {
@@ -554,6 +563,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:a859302f63383dab4965e3d171100970151f4d1b2b80b54767e27e9ea2fa28cc"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -763,7 +775,7 @@
             }
           ],
           "kind": "fail",
-          "level": "warning",
+          "level": "error",
           "locations": [
             {
               "logicalLocations": [
@@ -789,6 +801,9 @@
           ],
           "message": {
             "text": "GET /: Cross-site scripting supported by source analysis [confirmed_vulnerability]. A complete rendering claim and consistent XSS-specific assessment establish an unsafe source-to-sink path. This is a static judgment; independent runtime confirmation remains separate. Decision XSS exposure: vulnerable. Scanner policy: Complete source-backed rendering claim and consistent XSS-specific answers establish an unsafe supported path; this is static analysis, not runtime confirmation."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "a396eaa5e7172031d424778c5b4302bf7081ec2956e16668ef626d1c36a6e81f"
           },
           "properties": {
             "assessmentState": "completed",
@@ -1026,6 +1041,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -1414,6 +1430,16 @@
             },
             "scan.invocationContextId": "invocation:v1:2f61849769df8a002ec6f573b86ca869af45acde47f7948c7f9c33d8cea0d3f9",
             "scan.kind": "xss_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:05d43dc0cde4de8e325ce48b1dc5f6537bf20fef328bcea04453ff954169babf",
+                "useId": "candidate:v1:a859302f63383dab4965e3d171100970151f4d1b2b80b54767e27e9ea2fa28cc",
+                "findingId": "finding:candidate:v1:a859302f63383dab4965e3d171100970151f4d1b2b80b54767e27e9ea2fa28cc",
+                "status": "confirmed_vulnerability",
+                "ruleId": "scan/xss-output-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:05d43dc0cde4de8e325ce48b1dc5f6537bf20fef328bcea04453ff954169babf",
             "scan.recommendations": {
               "title": "Repair this HTML output",
               "actions": [
@@ -1508,6 +1534,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:5251ed700e640423945bddf2d3658ef90d0146dc09dfb72a86033722c2f4af84"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -1583,6 +1612,9 @@
           ],
           "message": {
             "text": "GET /: Request-field validation needs review [needs_review]. Scan identified a request field used by the handler. Review it against the route's actual business requirements, separately from database protection. Not established from the supplied evidence."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "faf4e3c6048ea60103f0752a5898a732fb9911361ff1ffe52345f35e4cfba09a"
           },
           "properties": {
             "assessmentState": "not_run",
@@ -1812,6 +1844,7 @@
                 }
               ]
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -1950,6 +1983,17 @@
             },
             "scan.invocationContextId": "invocation:v1:2f61849769df8a002ec6f573b86ca869af45acde47f7948c7f9c33d8cea0d3f9",
             "scan.kind": "input_validation_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:05d43dc0cde4de8e325ce48b1dc5f6537bf20fef328bcea04453ff954169babf",
+                "useId": "candidate:v1:5251ed700e640423945bddf2d3658ef90d0146dc09dfb72a86033722c2f4af84",
+                "findingId": "finding:candidate:v1:5251ed700e640423945bddf2d3658ef90d0146dc09dfb72a86033722c2f4af84",
+                "status": "needs_review",
+                "ruleId": "scan/input-validation",
+                "assessmentStatus": "not_run"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:05d43dc0cde4de8e325ce48b1dc5f6537bf20fef328bcea04453ff954169babf",
             "scan.recommendations": {
               "title": "Resolve the specific claim blockers",
               "actions": [

@@ -87,4 +87,4 @@ reports the stored or request value that reaches the compiler.
 
 A judged scan sends each output with the markup around it, so the decision model sees the element
 and attribute the value lands in. The scanner's context and protection facts must agree with the
-model's answers before a record is Confirmed or Protected.
+model's answers before a record is a Confirmed vulnerability or Protected.

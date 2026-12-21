@@ -68,9 +68,9 @@ the `multer` import to the one `multer(...)` call the middleware's receiver is b
 
 ## Outcomes
 
-- **Practice finding without a model:** a client-chosen extension with no server-side type control
+- **Poor practice without a model:** a client-chosen extension with no server-side type control
   and no blocker, like SQL construction.
-- **Confirmed:** the same facts, a served destination and consistent answers (`type_restriction`
+- **Confirmed vulnerability:** the same facts, a served destination and consistent answers (`type_restriction`
   `none` or `client_declared_only`, `execution_exposure` `served_executable`).
 - **Protected:** a generated name with a fixed extension, or a generated name with an allow-listed or
   content-derived extension and a matching restriction answer, or a destination that is not served;

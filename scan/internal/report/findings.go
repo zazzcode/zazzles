@@ -13,6 +13,9 @@ import (
 func Enrich(r *analysis.AnalysisReport) {
 	prepareCounts.enrich.Add(1)
 	enrichFindings(r)
+	// The statuses are final here: the answer of each record's check is
+	// written from them, once.
+	analysis.SetProtectionAnswers(r)
 	// Shared code reads the final statuses, so it runs last and changes
 	// nothing else.
 	r.SharedCode = analysis.SharedCode(r)
@@ -343,6 +346,9 @@ func describe(u analysis.CandidateUse) analysis.Finding {
 		describePollution(&f)
 	}
 	describeFunctionOrigin(u, &f)
+	// The last step that sets the status. The folds, counts and exports read it
+	// later.
+	classifyExposure(u, &f)
 	// The advice is built last, from the final record type and status: a
 	// family step above can still raise a record to a finding.
 	f.Recommendations = scopedGuidance(u, f)
@@ -408,7 +414,7 @@ func protectionBlocked(u analysis.CandidateUse) bool {
 
 // namedRuleOutcome applies the answer about a call known by its name to a poor practice
 // that a scanner rule gave. The rule took the call for the operation of its contract, so it
-// stands only when the model answered that it is; otherwise the record is Not Applicable or
+// stands only when the model answered that it is; otherwise the record is Not applicable or
 // Review, as the judge decides for its own statuses.
 func namedRuleOutcome(outcome string, f *analysis.Finding) {
 	switch outcome {

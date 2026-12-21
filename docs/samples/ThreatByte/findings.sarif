@@ -2851,25 +2851,25 @@
             {
               "level": "note",
               "message": {
-                "text": "POST /api/v1/update-profile: semantic assessment not_run"
+                "text": "SQL Injection at server/api/v1/api_v1.py:207: semantic assessment not_run on 1 of 1 record"
               }
             },
             {
               "level": "note",
               "message": {
-                "text": "POST /update_profile: semantic assessment not_run"
+                "text": "Input Validation at server/routes.py:202: semantic assessment not_run on 1 of 1 record"
               }
             },
             {
               "level": "note",
               "message": {
-                "text": "GET /uploads/profile_pictures/\u003cfilename\u003e: semantic assessment not_run"
+                "text": "Input Validation at server/routes.py:308: semantic assessment not_run on 1 of 1 record"
               }
             },
             {
               "level": "note",
               "message": {
-                "text": "GET /search: semantic assessment not_run"
+                "text": "Input Validation at server/routes.py:376: semantic assessment not_run on 1 of 1 record"
               }
             },
             {
@@ -3316,7 +3316,13 @@
         ],
         "scan.practiceObservations": null,
         "scan.selectedRoute": "",
-        "scan.selectedScope": {}
+        "scan.selectedScope": {},
+        "zazzles_shared_code": {
+          "counts": {
+            "cards": 0,
+            "included_pages": 0
+          }
+        }
       },
       "results": [
         {
@@ -3324,6 +3330,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:3b2559b8bbe39347ed3a5a286b79205df29766688a76d652af360e4cd45aec4e"
               },
               "threadFlows": [
                 {
@@ -3495,6 +3504,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:3b2559b8bbe39347ed3a5a286b79205df29766688a76d652af360e4cd45aec4e"
               },
               "threadFlows": [
                 {
@@ -3692,6 +3704,9 @@
           "message": {
             "text": "POST /api/v1/login: SQL values remain separate from query syntax [protected_for_claim]. The verified driver binding and injection assessment support data/statement separation for this operation. Field validity and authorization are separate claims. Assessed injection/use protection: sufficient. Injection-specific assessment supports syntax protection for the supplied claim; field validation and construction practice remain separate."
           },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "ae49425522e9fa03589a759dbaabe014fd0928d28f4dcc58f25b2576b75d782d"
+          },
           "properties": {
             "assessmentState": "completed",
             "scan.assessment": {
@@ -3879,6 +3894,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -4309,6 +4325,16 @@
             },
             "scan.invocationContextId": "invocation:v1:c5dba26f50aa6d7c922c13a3b265de6d390a2d51a8a2ab181b6b2fbee733401f",
             "scan.kind": "sql_query_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:8ca68e7e3246837af875a8b0eef1e1e96e022aa18715d4abfa7b7ad17f74e086",
+                "useId": "candidate:v1:3b2559b8bbe39347ed3a5a286b79205df29766688a76d652af360e4cd45aec4e",
+                "findingId": "finding:candidate:v1:3b2559b8bbe39347ed3a5a286b79205df29766688a76d652af360e4cd45aec4e",
+                "status": "protected_for_claim",
+                "ruleId": "scan/sql-input-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:8ca68e7e3246837af875a8b0eef1e1e96e022aa18715d4abfa7b7ad17f74e086",
             "scan.recommendations": {
               "title": "Preserve the verified protection",
               "actions": [
@@ -4538,6 +4564,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:c2755cb43936e44018eb41d7ff616cb9155edf5eb4dee5da454e2b589b2ab8c2"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -4734,6 +4763,9 @@
           "message": {
             "text": "POST /api/v1/login: SQL values remain separate from query syntax [protected_for_claim]. The verified driver binding and injection assessment support data/statement separation for this operation. Field validity and authorization are separate claims. Assessed injection/use protection: sufficient. Injection-specific assessment supports syntax protection for the supplied claim; field validation and construction practice remain separate."
           },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "1d537d7d380109fd78200a09a46647fec4fb1eff64ca76482ce61a4c121d6211"
+          },
           "properties": {
             "assessmentState": "completed",
             "scan.assessment": {
@@ -4921,6 +4953,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -5307,6 +5340,16 @@
             },
             "scan.invocationContextId": "invocation:v1:c5dba26f50aa6d7c922c13a3b265de6d390a2d51a8a2ab181b6b2fbee733401f",
             "scan.kind": "sql_query_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:8ca68e7e3246837af875a8b0eef1e1e96e022aa18715d4abfa7b7ad17f74e086",
+                "useId": "candidate:v1:c2755cb43936e44018eb41d7ff616cb9155edf5eb4dee5da454e2b589b2ab8c2",
+                "findingId": "finding:candidate:v1:c2755cb43936e44018eb41d7ff616cb9155edf5eb4dee5da454e2b589b2ab8c2",
+                "status": "protected_for_claim",
+                "ruleId": "scan/sql-input-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:8ca68e7e3246837af875a8b0eef1e1e96e022aa18715d4abfa7b7ad17f74e086",
             "scan.recommendations": {
               "title": "Preserve the verified protection",
               "actions": [
@@ -5581,6 +5624,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:e8515ece6ba9f6eb5797ec8d4f3270db55fed35a8ce78eeec2eeb5eaeb8042a2"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -5676,6 +5722,9 @@
           ],
           "message": {
             "text": "POST /api/v1/update-profile: Whole request data is sent to a logging call [needs_evidence]. The handler passes a whole request container to a verified logging call. This is logging evidence, not an established sensitive-data leak: no credential or personal-data field has been identified in this container. Review which fields are logged and retain only necessary data. Logging evidence: whole request/session container may include sensitive data. Assessed logging exposure: Inconclusive (data class Inconclusive, content Inconclusive, redaction no). Logging exposure assessment is missing or inconclusive."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "78d5c5b83ab29259273fb47e0410af82528c2abd31ede37dfde249470e140470"
           },
           "properties": {
             "assessmentState": "completed",
@@ -5922,6 +5971,7 @@
                 }
               ]
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -6166,6 +6216,16 @@
             },
             "scan.invocationContextId": "invocation:v1:bb32027a7f3098fc0db8fbadd3c55c892f8c32b01348d362be49bb46ba005b0a",
             "scan.kind": "log_sink_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:8fbf6d7febed49f5407d9ea829d00d2e719e58eee45945153aaa3e77e899a83b",
+                "useId": "candidate:v1:e8515ece6ba9f6eb5797ec8d4f3270db55fed35a8ce78eeec2eeb5eaeb8042a2",
+                "findingId": "finding:candidate:v1:e8515ece6ba9f6eb5797ec8d4f3270db55fed35a8ce78eeec2eeb5eaeb8042a2",
+                "status": "needs_evidence",
+                "ruleId": "scan/sensitive-data-logging"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:8fbf6d7febed49f5407d9ea829d00d2e719e58eee45945153aaa3e77e899a83b",
             "scan.recommendations": {
               "title": "Resolve the specific claim blockers",
               "actions": [
@@ -6317,6 +6377,9 @@
           ],
           "message": {
             "text": "POST /api/v1/update-profile: SQL values remain separate from query syntax [protected_for_claim]. The verified driver binding and injection assessment support data/statement separation for this operation. Field validity and authorization are separate claims. Assessed injection/use protection: sufficient. Injection-specific assessment supports syntax protection for the supplied claim; field validation and construction practice remain separate."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "d5dbbaa3600dad2bd9d87a146906c846ffc890074ff9b06e75b1ecf4d46a894d"
           },
           "properties": {
             "assessmentState": "completed",
@@ -6494,6 +6557,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -6826,6 +6890,16 @@
             },
             "scan.invocationContextId": "invocation:v1:bb32027a7f3098fc0db8fbadd3c55c892f8c32b01348d362be49bb46ba005b0a",
             "scan.kind": "sql_query_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:8fbf6d7febed49f5407d9ea829d00d2e719e58eee45945153aaa3e77e899a83b",
+                "useId": "candidate:v1:8023aed6dc703c1ec526cc83a43fdadf1c2b2fed33f278d6df037706efb6d15e",
+                "findingId": "finding:candidate:v1:8023aed6dc703c1ec526cc83a43fdadf1c2b2fed33f278d6df037706efb6d15e",
+                "status": "protected_for_claim",
+                "ruleId": "scan/sql-input-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:8fbf6d7febed49f5407d9ea829d00d2e719e58eee45945153aaa3e77e899a83b",
             "scan.recommendations": {
               "title": "Preserve the verified protection",
               "actions": [
@@ -7077,6 +7151,9 @@
           ],
           "message": {
             "text": "POST /api/v1/update-profile: A value is built into SQL query text [poor_practice]. Refactor the string-built query to keep values separate from SQL structure using the verified driver API. This construction is a poor-practice finding even when an exploitable injection has not been demonstrated. Field validation is a separate concern. Not established from the supplied evidence."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "17230448c95f6b7ddf4b2ab8de95c31d5a6eff976f33b7c2d431fef897560081"
           },
           "properties": {
             "assessmentState": "not_run",
@@ -8013,6 +8090,7 @@
               },
               "assessment_state": "not_run"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -8801,6 +8879,17 @@
             },
             "scan.invocationContextId": "invocation:v1:bb32027a7f3098fc0db8fbadd3c55c892f8c32b01348d362be49bb46ba005b0a",
             "scan.kind": "sql_query_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:8fbf6d7febed49f5407d9ea829d00d2e719e58eee45945153aaa3e77e899a83b",
+                "useId": "candidate:v1:3e3ccce36f60a07146a28727d13181e603e1f0256361c348b0ee03a1f3e367e9",
+                "findingId": "finding:candidate:v1:3e3ccce36f60a07146a28727d13181e603e1f0256361c348b0ee03a1f3e367e9",
+                "status": "poor_practice",
+                "ruleId": "scan/sql-input-protection",
+                "assessmentStatus": "not_run"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:8fbf6d7febed49f5407d9ea829d00d2e719e58eee45945153aaa3e77e899a83b",
             "scan.recommendations": {
               "title": "Bind this sqlite3 statement's values",
               "actions": [
@@ -9032,6 +9121,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:9a7edfb31ee57f21baf01dfdfb011724ac3061247ae9ea6c61ddd193233009e1"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -9147,6 +9239,9 @@
           ],
           "message": {
             "text": "DELETE /api/v1/delete-user/\u003cint:user_id\u003e: SQL values remain separate from query syntax [protected_for_claim]. The verified driver binding and injection assessment support data/statement separation for this operation. Field validity and authorization are separate claims. Assessed injection/use protection: sufficient. Injection-specific assessment supports syntax protection for the supplied claim; field validation and construction practice remain separate."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "a7f60dbc5cf183fa35107b050a8a8c21018533e8a09c8bced02a6a8a435d0f9f"
           },
           "properties": {
             "assessmentState": "completed",
@@ -9324,6 +9419,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -9590,6 +9686,16 @@
             },
             "scan.invocationContextId": "invocation:v1:f1083a93a183ae2d6de42ed0a7de1a14680d41c4840f4af94f47413820567885",
             "scan.kind": "sql_query_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:98b5c9656a53c7d5d846ea445fe8806b703412589fb300e844a11d82c844621d",
+                "useId": "candidate:v1:9a7edfb31ee57f21baf01dfdfb011724ac3061247ae9ea6c61ddd193233009e1",
+                "findingId": "finding:candidate:v1:9a7edfb31ee57f21baf01dfdfb011724ac3061247ae9ea6c61ddd193233009e1",
+                "status": "protected_for_claim",
+                "ruleId": "scan/sql-input-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:98b5c9656a53c7d5d846ea445fe8806b703412589fb300e844a11d82c844621d",
             "scan.recommendations": {
               "title": "Preserve the verified protection",
               "actions": [
@@ -9804,6 +9910,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:dd201b817170b94444fd5fc5852ac5f7dbc805cd7b1ee219655f4b518f910949"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -9919,6 +10028,9 @@
           ],
           "message": {
             "text": "DELETE /api/v1/delete-user/\u003cint:user_id\u003e: SQL values remain separate from query syntax [protected_for_claim]. The verified driver binding and injection assessment support data/statement separation for this operation. Field validity and authorization are separate claims. Assessed injection/use protection: sufficient. Injection-specific assessment supports syntax protection for the supplied claim; field validation and construction practice remain separate."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "b58a07e7524c5a2369816db53f270c1dabe5776da0364d7f5c887240c6b9b4a9"
           },
           "properties": {
             "assessmentState": "completed",
@@ -10096,6 +10208,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -10374,6 +10487,16 @@
             },
             "scan.invocationContextId": "invocation:v1:f1083a93a183ae2d6de42ed0a7de1a14680d41c4840f4af94f47413820567885",
             "scan.kind": "sql_query_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:98b5c9656a53c7d5d846ea445fe8806b703412589fb300e844a11d82c844621d",
+                "useId": "candidate:v1:dd201b817170b94444fd5fc5852ac5f7dbc805cd7b1ee219655f4b518f910949",
+                "findingId": "finding:candidate:v1:dd201b817170b94444fd5fc5852ac5f7dbc805cd7b1ee219655f4b518f910949",
+                "status": "protected_for_claim",
+                "ruleId": "scan/sql-input-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:98b5c9656a53c7d5d846ea445fe8806b703412589fb300e844a11d82c844621d",
             "scan.recommendations": {
               "title": "Preserve the verified protection",
               "actions": [
@@ -10603,6 +10726,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:0e80150030eb9722097edd15a0f419d2d366d04da3d06e3e168deef775ff778f"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -10772,7 +10898,7 @@
             }
           ],
           "kind": "fail",
-          "level": "warning",
+          "level": "error",
           "locations": [
             {
               "logicalLocations": [
@@ -10798,6 +10924,9 @@
           ],
           "message": {
             "text": "POST /api/v1/update_picture: Server-side request forgery supported by source analysis [confirmed_vulnerability]. A request-derived value (api.payload) controls the destination of requests.get with no enforced destination restriction (CWE-918). This is a static source judgment, not runtime network reachability, DNS, redirect or deployment-policy analysis, or independent Findings Review. SSRF assessment: destination control full_url, restriction none, coverage incomplete. Scanner policy: A consistent SSRF answer is supported by an independent request-to-destination path through a verified requests.get binding with no enforced destination restriction. Unresolved sibling paths remain visible. This is a static judgment, not runtime network reachability, DNS or redirect analysis, or independent Findings Review."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "894ed5e45deb01ef8b795da5b8c8e06a34d992af9af0e98acf62b0db94ec5624"
           },
           "properties": {
             "assessmentState": "completed",
@@ -10957,6 +11086,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -11254,6 +11384,16 @@
             },
             "scan.invocationContextId": "invocation:v1:05e448df7b8bdce9dfd66fc025d63ee6bbc205b60806b2ab782fb8c8c436f66b",
             "scan.kind": "ssrf_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:3a46e2aff689abd9caebbb9e65020c837d1f070d59bde0d50910c28fe6ae047e",
+                "useId": "candidate:v1:0e80150030eb9722097edd15a0f419d2d366d04da3d06e3e168deef775ff778f",
+                "findingId": "finding:candidate:v1:0e80150030eb9722097edd15a0f419d2d366d04da3d06e3e168deef775ff778f",
+                "status": "confirmed_vulnerability",
+                "ruleId": "scan/ssrf"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:3a46e2aff689abd9caebbb9e65020c837d1f070d59bde0d50910c28fe6ae047e",
             "scan.recommendations": {
               "title": "Keep request data from choosing the outbound destination",
               "actions": [
@@ -11410,6 +11550,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:109a77549d1221b9c51e4bbfc29ec59ad5516881239b031d740a5f390253bf02"
               },
               "threadFlows": [
                 {
@@ -11607,6 +11750,9 @@
           "message": {
             "text": "POST /api/v1/update_picture: SQL values remain separate from query syntax [protected_for_claim]. The verified driver binding and injection assessment support data/statement separation for this operation. Field validity and authorization are separate claims. Assessed injection/use protection: sufficient. Injection-specific assessment supports syntax protection for the supplied claim; field validation and construction practice remain separate."
           },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "73ce1b8e3d91597877e4a878dc4af69d0696c01f70075527c072543dbf3812bf"
+          },
           "properties": {
             "assessmentState": "completed",
             "scan.assessment": {
@@ -11783,6 +11929,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -12178,6 +12325,16 @@
             },
             "scan.invocationContextId": "invocation:v1:05e448df7b8bdce9dfd66fc025d63ee6bbc205b60806b2ab782fb8c8c436f66b",
             "scan.kind": "sql_query_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:3a46e2aff689abd9caebbb9e65020c837d1f070d59bde0d50910c28fe6ae047e",
+                "useId": "candidate:v1:109a77549d1221b9c51e4bbfc29ec59ad5516881239b031d740a5f390253bf02",
+                "findingId": "finding:candidate:v1:109a77549d1221b9c51e4bbfc29ec59ad5516881239b031d740a5f390253bf02",
+                "status": "protected_for_claim",
+                "ruleId": "scan/sql-input-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:3a46e2aff689abd9caebbb9e65020c837d1f070d59bde0d50910c28fe6ae047e",
             "scan.recommendations": {
               "title": "Preserve the verified protection",
               "actions": [
@@ -12460,6 +12617,9 @@
           "message": {
             "text": "POST /api/v1/update_picture: SQL database call needs binding review [needs_evidence]. Scan identified a database-call pattern. Verify the driver and how it separates query structure from values. Assessed injection/use protection: Inconclusive. claim-relevant evidence is incomplete; model answers and unrelated coverage gaps are retained"
           },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "b9c9680319dc4482f9515bd3fb60d7521eb0b9832a3c7c6f83d9320404ed7d54"
+          },
           "properties": {
             "assessmentState": "completed",
             "scan.assessment": {
@@ -12731,6 +12891,7 @@
                 }
               ]
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -13489,6 +13650,16 @@
             },
             "scan.invocationContextId": "invocation:v1:05e448df7b8bdce9dfd66fc025d63ee6bbc205b60806b2ab782fb8c8c436f66b",
             "scan.kind": "sql_query_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:3a46e2aff689abd9caebbb9e65020c837d1f070d59bde0d50910c28fe6ae047e",
+                "useId": "candidate:v1:54593169c5d97b723afd6a694156768c750eb240d2a023ae4a25bb9ed3c665cf",
+                "findingId": "finding:candidate:v1:54593169c5d97b723afd6a694156768c750eb240d2a023ae4a25bb9ed3c665cf",
+                "status": "needs_evidence",
+                "ruleId": "scan/sql-input-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:3a46e2aff689abd9caebbb9e65020c837d1f070d59bde0d50910c28fe6ae047e",
             "scan.recommendations": {
               "title": "Resolve the specific claim blockers",
               "actions": [
@@ -13795,6 +13966,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:810f075d07ca100bd53f19f97266712ac58f4d5ac3202a6034eb2cb4b0a28a63"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -13925,6 +14099,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:810f075d07ca100bd53f19f97266712ac58f4d5ac3202a6034eb2cb4b0a28a63"
               },
               "threadFlows": [
                 {
@@ -14081,6 +14258,9 @@
           ],
           "message": {
             "text": "POST /login: SQL values remain separate from query syntax [protected_for_claim]. The verified driver binding and injection assessment support data/statement separation for this operation. Field validity and authorization are separate claims. Assessed injection/use protection: sufficient. Injection-specific assessment supports syntax protection for the supplied claim; field validation and construction practice remain separate."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "a30a3aba5728d2678b053e946a611cc9e4d36d0a036e8e24cde88a973ed3059f"
           },
           "properties": {
             "assessmentState": "completed",
@@ -14269,6 +14449,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -14678,6 +14859,16 @@
             },
             "scan.invocationContextId": "invocation:v1:da41e06b94f3a61e40c8295325935243fd94c5d64294eb5d4fc97c8b246af3d3",
             "scan.kind": "sql_query_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:ebee24ec7b2a9cf388cd72118d7a1ad3ee46363ec6020b83baf87790e9f71596",
+                "useId": "candidate:v1:810f075d07ca100bd53f19f97266712ac58f4d5ac3202a6034eb2cb4b0a28a63",
+                "findingId": "finding:candidate:v1:810f075d07ca100bd53f19f97266712ac58f4d5ac3202a6034eb2cb4b0a28a63",
+                "status": "protected_for_claim",
+                "ruleId": "scan/sql-input-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:ebee24ec7b2a9cf388cd72118d7a1ad3ee46363ec6020b83baf87790e9f71596",
             "scan.recommendations": {
               "title": "Preserve the verified protection",
               "actions": [
@@ -14922,6 +15113,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:4bad45a9e01e6d4ff02c953ee72f238d0eaf8fa9ec7b356a4ff965109abff45a"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -15077,6 +15271,9 @@
           ],
           "message": {
             "text": "POST /login: SQL values remain separate from query syntax [protected_for_claim]. The verified driver binding and injection assessment support data/statement separation for this operation. Field validity and authorization are separate claims. Assessed injection/use protection: sufficient. Injection-specific assessment supports syntax protection for the supplied claim; field validation and construction practice remain separate."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "49f8158d1f672c57789e76a792ed6ba5b65d2e4009a3215f65b36111456029cd"
           },
           "properties": {
             "assessmentState": "completed",
@@ -15265,6 +15462,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -15654,6 +15852,16 @@
             },
             "scan.invocationContextId": "invocation:v1:da41e06b94f3a61e40c8295325935243fd94c5d64294eb5d4fc97c8b246af3d3",
             "scan.kind": "sql_query_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:ebee24ec7b2a9cf388cd72118d7a1ad3ee46363ec6020b83baf87790e9f71596",
+                "useId": "candidate:v1:4bad45a9e01e6d4ff02c953ee72f238d0eaf8fa9ec7b356a4ff965109abff45a",
+                "findingId": "finding:candidate:v1:4bad45a9e01e6d4ff02c953ee72f238d0eaf8fa9ec7b356a4ff965109abff45a",
+                "status": "protected_for_claim",
+                "ruleId": "scan/sql-input-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:ebee24ec7b2a9cf388cd72118d7a1ad3ee46363ec6020b83baf87790e9f71596",
             "scan.recommendations": {
               "title": "Preserve the verified protection",
               "actions": [
@@ -15966,6 +16174,9 @@
           "message": {
             "text": "POST /login: Declared field policy is enforced [protected_for_claim]. The supplied implementation and validation assessment support enforcement of the exact named field constraints. Downstream sink protection remains a separate claim. Field-policy enforcement: sufficient. The supplied policy, enforcing guards/helpers and path evidence support this exact field constraint."
           },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "6479a16b62ee7d44b60dff1d952c93d4edfa8ea5382e4512a94f355f871c679d"
+          },
           "properties": {
             "assessmentState": "completed",
             "scan.assessment": {
@@ -16118,6 +16329,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -16387,6 +16599,16 @@
             },
             "scan.invocationContextId": "invocation:v1:da41e06b94f3a61e40c8295325935243fd94c5d64294eb5d4fc97c8b246af3d3",
             "scan.kind": "input_validation_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:ebee24ec7b2a9cf388cd72118d7a1ad3ee46363ec6020b83baf87790e9f71596",
+                "useId": "candidate:v1:074aa6e10472b598dc1299fb90429bcc4b125941f9a5aafbb5b04739078354b5",
+                "findingId": "finding:candidate:v1:074aa6e10472b598dc1299fb90429bcc4b125941f9a5aafbb5b04739078354b5",
+                "status": "protected_for_claim",
+                "ruleId": "scan/unresolved-string-use"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:ebee24ec7b2a9cf388cd72118d7a1ad3ee46363ec6020b83baf87790e9f71596",
             "scan.recommendations": {
               "title": "Preserve the enforced field constraints",
               "actions": [
@@ -16609,6 +16831,9 @@
           "message": {
             "text": "POST /login: Declared field policy is enforced [protected_for_claim]. The supplied implementation and validation assessment support enforcement of the exact named field constraints. Downstream sink protection remains a separate claim. Field-policy enforcement: sufficient. The supplied policy, enforcing guards/helpers and path evidence support this exact field constraint."
           },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "b3b68c096417e2563fdcc1083c926646d522fc4c6277e95d647f64f0f99952e2"
+          },
           "properties": {
             "assessmentState": "completed",
             "scan.assessment": {
@@ -16761,6 +16986,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -17030,6 +17256,16 @@
             },
             "scan.invocationContextId": "invocation:v1:da41e06b94f3a61e40c8295325935243fd94c5d64294eb5d4fc97c8b246af3d3",
             "scan.kind": "input_validation_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:ebee24ec7b2a9cf388cd72118d7a1ad3ee46363ec6020b83baf87790e9f71596",
+                "useId": "candidate:v1:6f7cb66ac3739bec1393f1e884dd63301ac89213c9914b49278a71aeeba6d0ce",
+                "findingId": "finding:candidate:v1:6f7cb66ac3739bec1393f1e884dd63301ac89213c9914b49278a71aeeba6d0ce",
+                "status": "protected_for_claim",
+                "ruleId": "scan/unresolved-string-use"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:ebee24ec7b2a9cf388cd72118d7a1ad3ee46363ec6020b83baf87790e9f71596",
             "scan.recommendations": {
               "title": "Preserve the enforced field constraints",
               "actions": [
@@ -17229,6 +17465,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:394ab27611ecddea47a391d43760362b550ecab540a0bdb6f7a975927676e61f"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -17359,6 +17598,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:394ab27611ecddea47a391d43760362b550ecab540a0bdb6f7a975927676e61f"
               },
               "threadFlows": [
                 {
@@ -17491,6 +17733,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:394ab27611ecddea47a391d43760362b550ecab540a0bdb6f7a975927676e61f"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -17621,6 +17866,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:394ab27611ecddea47a391d43760362b550ecab540a0bdb6f7a975927676e61f"
               },
               "threadFlows": [
                 {
@@ -17938,6 +18186,9 @@
           "message": {
             "text": "POST /signup: SQL values remain separate from query syntax [protected_for_claim]. The verified driver binding and injection assessment support data/statement separation for this operation. Field validity and authorization are separate claims. Assessed injection/use protection: sufficient. Injection-specific assessment supports syntax protection for the supplied claim; field validation and construction practice remain separate."
           },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "226bbd043c94d6f131e9059d04943ebdf8ec10fd9e5e23bd2f24895db511a17c"
+          },
           "properties": {
             "assessmentState": "completed",
             "scan.assessment": {
@@ -18194,6 +18445,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -18969,6 +19221,16 @@
             },
             "scan.invocationContextId": "invocation:v1:df4d2805b6f25ab7d30f4318a53c74aa764d76a6af64e9d0b1d743a379753a4d",
             "scan.kind": "sql_query_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:a66f309545d97d026b77ff787b8db24098339453902d0f8768cd0a3a277210a1",
+                "useId": "candidate:v1:394ab27611ecddea47a391d43760362b550ecab540a0bdb6f7a975927676e61f",
+                "findingId": "finding:candidate:v1:394ab27611ecddea47a391d43760362b550ecab540a0bdb6f7a975927676e61f",
+                "status": "protected_for_claim",
+                "ruleId": "scan/sql-input-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:a66f309545d97d026b77ff787b8db24098339453902d0f8768cd0a3a277210a1",
             "scan.recommendations": {
               "title": "Preserve the verified protection",
               "actions": [
@@ -19303,6 +19565,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:73262174eee355e5e64697d8cbfe52a2ca59520095fdc0a4fc5276d5b4272831"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -19458,6 +19723,9 @@
           ],
           "message": {
             "text": "POST /signup: SQL values remain separate from query syntax [protected_for_claim]. The verified driver binding and injection assessment support data/statement separation for this operation. Field validity and authorization are separate claims. Assessed injection/use protection: sufficient. Injection-specific assessment supports syntax protection for the supplied claim; field validation and construction practice remain separate."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "d798114eb42d0b22042b7cb4cfb3e9870fb68e112144a74314277e7408f9716f"
           },
           "properties": {
             "assessmentState": "completed",
@@ -19635,6 +19903,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -20008,6 +20277,16 @@
             },
             "scan.invocationContextId": "invocation:v1:df4d2805b6f25ab7d30f4318a53c74aa764d76a6af64e9d0b1d743a379753a4d",
             "scan.kind": "sql_query_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:a66f309545d97d026b77ff787b8db24098339453902d0f8768cd0a3a277210a1",
+                "useId": "candidate:v1:73262174eee355e5e64697d8cbfe52a2ca59520095fdc0a4fc5276d5b4272831",
+                "findingId": "finding:candidate:v1:73262174eee355e5e64697d8cbfe52a2ca59520095fdc0a4fc5276d5b4272831",
+                "status": "protected_for_claim",
+                "ruleId": "scan/sql-input-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:a66f309545d97d026b77ff787b8db24098339453902d0f8768cd0a3a277210a1",
             "scan.recommendations": {
               "title": "Preserve the verified protection",
               "actions": [
@@ -20312,6 +20591,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:c41b628ef472eedd1ffaff95504cb547da0042003105b19121db521ae9f408a3"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -20467,6 +20749,9 @@
           ],
           "message": {
             "text": "POST /signup: SQL values remain separate from query syntax [protected_for_claim]. The verified driver binding and injection assessment support data/statement separation for this operation. Field validity and authorization are separate claims. Assessed injection/use protection: sufficient. Injection-specific assessment supports syntax protection for the supplied claim; field validation and construction practice remain separate."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "dd97f8c68ce5e6aa46dd64259201fdd30801d8ae0484aafc747452a7253ab61d"
           },
           "properties": {
             "assessmentState": "completed",
@@ -20655,6 +20940,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -21039,6 +21325,16 @@
             },
             "scan.invocationContextId": "invocation:v1:df4d2805b6f25ab7d30f4318a53c74aa764d76a6af64e9d0b1d743a379753a4d",
             "scan.kind": "sql_query_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:a66f309545d97d026b77ff787b8db24098339453902d0f8768cd0a3a277210a1",
+                "useId": "candidate:v1:c41b628ef472eedd1ffaff95504cb547da0042003105b19121db521ae9f408a3",
+                "findingId": "finding:candidate:v1:c41b628ef472eedd1ffaff95504cb547da0042003105b19121db521ae9f408a3",
+                "status": "protected_for_claim",
+                "ruleId": "scan/sql-input-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:a66f309545d97d026b77ff787b8db24098339453902d0f8768cd0a3a277210a1",
             "scan.recommendations": {
               "title": "Preserve the verified protection",
               "actions": [
@@ -21366,6 +21662,9 @@
           "message": {
             "text": "POST /signup: Declared field policy is enforced [protected_for_claim]. The supplied implementation and validation assessment support enforcement of the exact named field constraints. Downstream sink protection remains a separate claim. Field-policy enforcement: sufficient. The supplied policy, enforcing guards/helpers and path evidence support this exact field constraint."
           },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "af62aec20f93adfb37ebbe6210f92c1d5c4c857ef10cd1b99730423e0f6d94e9"
+          },
           "properties": {
             "assessmentState": "completed",
             "scan.assessment": {
@@ -21518,6 +21817,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -21758,6 +22058,16 @@
             },
             "scan.invocationContextId": "invocation:v1:df4d2805b6f25ab7d30f4318a53c74aa764d76a6af64e9d0b1d743a379753a4d",
             "scan.kind": "input_validation_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:a66f309545d97d026b77ff787b8db24098339453902d0f8768cd0a3a277210a1",
+                "useId": "candidate:v1:3a3a439022f1f7db4c2d27f877aa0b99dae9787f9b0bd84fe55ff6008bab72ae",
+                "findingId": "finding:candidate:v1:3a3a439022f1f7db4c2d27f877aa0b99dae9787f9b0bd84fe55ff6008bab72ae",
+                "status": "protected_for_claim",
+                "ruleId": "scan/unresolved-string-use"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:a66f309545d97d026b77ff787b8db24098339453902d0f8768cd0a3a277210a1",
             "scan.recommendations": {
               "title": "Preserve the enforced field constraints",
               "actions": [
@@ -21965,6 +22275,9 @@
           "message": {
             "text": "POST /signup: Declared field policy is enforced [protected_for_claim]. The supplied implementation and validation assessment support enforcement of the exact named field constraints. Downstream sink protection remains a separate claim. Field-policy enforcement: sufficient. The supplied policy, enforcing guards/helpers and path evidence support this exact field constraint."
           },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "335f27391bc09647b297fbb18ccfe207ec5ab3b0acb934aff6c1c99ff60ecc59"
+          },
           "properties": {
             "assessmentState": "completed",
             "scan.assessment": {
@@ -22117,6 +22430,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -22357,6 +22671,16 @@
             },
             "scan.invocationContextId": "invocation:v1:df4d2805b6f25ab7d30f4318a53c74aa764d76a6af64e9d0b1d743a379753a4d",
             "scan.kind": "input_validation_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:a66f309545d97d026b77ff787b8db24098339453902d0f8768cd0a3a277210a1",
+                "useId": "candidate:v1:ad2828c7cf34f52b75d8f627d505516a1a4789c67b082fe7c092587a5b06e498",
+                "findingId": "finding:candidate:v1:ad2828c7cf34f52b75d8f627d505516a1a4789c67b082fe7c092587a5b06e498",
+                "status": "protected_for_claim",
+                "ruleId": "scan/unresolved-string-use"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:a66f309545d97d026b77ff787b8db24098339453902d0f8768cd0a3a277210a1",
             "scan.recommendations": {
               "title": "Preserve the enforced field constraints",
               "actions": [
@@ -22564,6 +22888,9 @@
           "message": {
             "text": "POST /signup: Request-field validation needs review [needs_evidence]. Scan identified a request field used by the handler. Review it against the route's actual business requirements, separately from database protection. Field-policy enforcement: Inconclusive. The field policy or relevant enforcement implementation is incomplete; supply the named evidence rather than inferring a validation defect."
           },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "eb95a220d12aa96520385b7b64ef51495155e00821d3734aeedb79e0e1aacf9f"
+          },
           "properties": {
             "assessmentState": "completed",
             "scan.assessment": {
@@ -22716,6 +23043,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -22956,6 +23284,16 @@
             },
             "scan.invocationContextId": "invocation:v1:df4d2805b6f25ab7d30f4318a53c74aa764d76a6af64e9d0b1d743a379753a4d",
             "scan.kind": "input_validation_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:a66f309545d97d026b77ff787b8db24098339453902d0f8768cd0a3a277210a1",
+                "useId": "candidate:v1:3830f255723ae7351d8702e5b8081bb3277bfeba7803dd0adb955edb61d114e2",
+                "findingId": "finding:candidate:v1:3830f255723ae7351d8702e5b8081bb3277bfeba7803dd0adb955edb61d114e2",
+                "status": "needs_evidence",
+                "ruleId": "scan/unresolved-string-use"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:a66f309545d97d026b77ff787b8db24098339453902d0f8768cd0a3a277210a1",
             "scan.recommendations": {
               "title": "Resolve the specific claim blockers",
               "actions": [
@@ -23163,6 +23501,9 @@
           "message": {
             "text": "POST /signup: Declared field policy is enforced [protected_for_claim]. The supplied implementation and validation assessment support enforcement of the exact named field constraints. Downstream sink protection remains a separate claim. Field-policy enforcement: sufficient. The supplied policy, enforcing guards/helpers and path evidence support this exact field constraint."
           },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "3a4311cb38b0ff3903ed5726a42f80f59646f9b47d82a2aecaa4d482eb636b8a"
+          },
           "properties": {
             "assessmentState": "completed",
             "scan.assessment": {
@@ -23315,6 +23656,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -23555,6 +23897,16 @@
             },
             "scan.invocationContextId": "invocation:v1:df4d2805b6f25ab7d30f4318a53c74aa764d76a6af64e9d0b1d743a379753a4d",
             "scan.kind": "input_validation_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:a66f309545d97d026b77ff787b8db24098339453902d0f8768cd0a3a277210a1",
+                "useId": "candidate:v1:c7882ef777efd8f67ac2cb1491f3b4dfdbd791624fb4fc17c86856ce7596a035",
+                "findingId": "finding:candidate:v1:c7882ef777efd8f67ac2cb1491f3b4dfdbd791624fb4fc17c86856ce7596a035",
+                "status": "protected_for_claim",
+                "ruleId": "scan/unresolved-string-use"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:a66f309545d97d026b77ff787b8db24098339453902d0f8768cd0a3a277210a1",
             "scan.recommendations": {
               "title": "Preserve the enforced field constraints",
               "actions": [
@@ -23762,6 +24114,9 @@
           "message": {
             "text": "POST /signup: Declared field policy is enforced [protected_for_claim]. The supplied implementation and validation assessment support enforcement of the exact named field constraints. Downstream sink protection remains a separate claim. Field-policy enforcement: sufficient. The supplied policy, enforcing guards/helpers and path evidence support this exact field constraint."
           },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "0c54dc04df703f6974f86665ca13aa00483c3bd72a35e9916546243c51520e0f"
+          },
           "properties": {
             "assessmentState": "completed",
             "scan.assessment": {
@@ -23914,6 +24269,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -24154,6 +24510,16 @@
             },
             "scan.invocationContextId": "invocation:v1:df4d2805b6f25ab7d30f4318a53c74aa764d76a6af64e9d0b1d743a379753a4d",
             "scan.kind": "input_validation_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:a66f309545d97d026b77ff787b8db24098339453902d0f8768cd0a3a277210a1",
+                "useId": "candidate:v1:f7dfc2e4cf2d693218971b293a7fb74a352eb2657b04bd170a2a4a4949fefcab",
+                "findingId": "finding:candidate:v1:f7dfc2e4cf2d693218971b293a7fb74a352eb2657b04bd170a2a4a4949fefcab",
+                "status": "protected_for_claim",
+                "ruleId": "scan/unresolved-string-use"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:a66f309545d97d026b77ff787b8db24098339453902d0f8768cd0a3a277210a1",
             "scan.recommendations": {
               "title": "Preserve the enforced field constraints",
               "actions": [
@@ -24360,6 +24726,9 @@
           ],
           "message": {
             "text": "GET /dashboard: SQL database call needs binding review [needs_evidence]. Scan identified a database-call pattern. Verify the driver and how it separates query structure from values. Assessed injection/use protection: Inconclusive. claim-relevant evidence is incomplete; model answers and unrelated coverage gaps are retained"
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "169a7981204603ea0c9dfc7c0291ea7fb334869e9148862e5c53a3ce5ed85c28"
           },
           "properties": {
             "assessmentState": "completed",
@@ -24579,6 +24948,7 @@
                 }
               ]
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -24876,6 +25246,16 @@
             },
             "scan.invocationContextId": "invocation:v1:cddf95205b29a991776f930368b1fe85d6b9a64a9e3157a96394ed942bda9456",
             "scan.kind": "sql_query_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:aef8b95ef21c1db660ce30f319c2d6697389d15e991bcfe484ef654415d17faf",
+                "useId": "candidate:v1:77d8961f009a54e5ea6a905a1933a720eb73bfa5e157639c027dfac356322eaf",
+                "findingId": "finding:candidate:v1:77d8961f009a54e5ea6a905a1933a720eb73bfa5e157639c027dfac356322eaf",
+                "status": "needs_evidence",
+                "ruleId": "scan/sql-input-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:aef8b95ef21c1db660ce30f319c2d6697389d15e991bcfe484ef654415d17faf",
             "scan.recommendations": {
               "title": "Resolve the specific claim blockers",
               "actions": [
@@ -25075,6 +25455,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:5d9c1ed901a30ce03594e9558e5303d76810d63bef0bedecb4af30107b74f8f2"
               },
               "threadFlows": [
                 {
@@ -25285,7 +25668,7 @@
             }
           ],
           "kind": "fail",
-          "level": "warning",
+          "level": "error",
           "locations": [
             {
               "logicalLocations": [
@@ -25311,6 +25694,9 @@
           ],
           "message": {
             "text": "GET /dashboard: SQL injection supported by source analysis [confirmed_vulnerability]. The supplied source and injection-specific assessment establish that request input can affect query syntax or selector structure in the stated analysis scope. Remediate the injection using the verified database API; the underlying construction-practice concern is included in this one finding. Assessed injection/use protection: insufficient. Source-backed injection claim has required source, binding and path evidence, no declared blockers, and an independent injection-specific insufficient-protection assessment; this is a static judgment, not runtime confirmation."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "61b76b30405a0e987ff2111de16d7280c06bb0f0df2ddab33c67f3fd4c02bae4"
           },
           "properties": {
             "assessmentState": "completed",
@@ -25513,6 +25899,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -26082,6 +26469,16 @@
             },
             "scan.invocationContextId": "invocation:v1:cddf95205b29a991776f930368b1fe85d6b9a64a9e3157a96394ed942bda9456",
             "scan.kind": "sql_query_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:aef8b95ef21c1db660ce30f319c2d6697389d15e991bcfe484ef654415d17faf",
+                "useId": "candidate:v1:5d9c1ed901a30ce03594e9558e5303d76810d63bef0bedecb4af30107b74f8f2",
+                "findingId": "finding:candidate:v1:5d9c1ed901a30ce03594e9558e5303d76810d63bef0bedecb4af30107b74f8f2",
+                "status": "confirmed_vulnerability",
+                "ruleId": "scan/sql-input-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:aef8b95ef21c1db660ce30f319c2d6697389d15e991bcfe484ef654415d17faf",
             "scan.recommendations": {
               "title": "Bind this sqlite3 statement's values",
               "actions": [
@@ -26321,6 +26718,9 @@
           ],
           "message": {
             "text": "GET /dashboard: SQL database call needs binding review [needs_evidence]. Scan identified a database-call pattern. Verify the driver and how it separates query structure from values. Assessed injection/use protection: Inconclusive. claim-relevant evidence is incomplete; model answers and unrelated coverage gaps are retained"
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "a5661784f0bcc13175b22b54c2ac10d2fce2812951f68b1f15a1edee7bfbd849"
           },
           "properties": {
             "assessmentState": "completed",
@@ -26596,6 +26996,7 @@
                 }
               ]
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -27003,6 +27404,16 @@
             },
             "scan.invocationContextId": "invocation:v1:cddf95205b29a991776f930368b1fe85d6b9a64a9e3157a96394ed942bda9456",
             "scan.kind": "sql_query_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:aef8b95ef21c1db660ce30f319c2d6697389d15e991bcfe484ef654415d17faf",
+                "useId": "candidate:v1:277f7b47ec9488bdf5b5ebf60d61c4aed27bf81b0544bc4f53a109e21b84594e",
+                "findingId": "finding:candidate:v1:277f7b47ec9488bdf5b5ebf60d61c4aed27bf81b0544bc4f53a109e21b84594e",
+                "status": "needs_evidence",
+                "ruleId": "scan/sql-input-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:aef8b95ef21c1db660ce30f319c2d6697389d15e991bcfe484ef654415d17faf",
             "scan.recommendations": {
               "title": "Resolve the specific claim blockers",
               "actions": [
@@ -27250,6 +27661,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:9a6be2073345341aa2168c6ca53a5ea051b186993ff3f41235f0ceda943802ca"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -27379,7 +27793,7 @@
             }
           ],
           "kind": "fail",
-          "level": "warning",
+          "level": "error",
           "locations": [
             {
               "logicalLocations": [
@@ -27405,6 +27819,9 @@
           ],
           "message": {
             "text": "GET /dashboard: Cross-site scripting supported by source analysis [confirmed_vulnerability]. A complete rendering claim and consistent XSS-specific assessment establish an unsafe source-to-sink path. This is a static judgment; independent runtime confirmation remains separate. Decision XSS exposure: vulnerable. Scanner policy: Complete source-backed rendering claim and consistent XSS-specific answers establish an unsafe supported path; this is static analysis, not runtime confirmation."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "5f55fcff8937192baa20d063b1b7ac48e31372ff1e15cdb1608c033e50ed017e"
           },
           "properties": {
             "assessmentState": "completed",
@@ -27625,6 +28042,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -27959,6 +28377,16 @@
             },
             "scan.invocationContextId": "invocation:v1:cddf95205b29a991776f930368b1fe85d6b9a64a9e3157a96394ed942bda9456",
             "scan.kind": "xss_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:aef8b95ef21c1db660ce30f319c2d6697389d15e991bcfe484ef654415d17faf",
+                "useId": "candidate:v1:9a6be2073345341aa2168c6ca53a5ea051b186993ff3f41235f0ceda943802ca",
+                "findingId": "finding:candidate:v1:9a6be2073345341aa2168c6ca53a5ea051b186993ff3f41235f0ceda943802ca",
+                "status": "confirmed_vulnerability",
+                "ruleId": "scan/xss-output-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:aef8b95ef21c1db660ce30f319c2d6697389d15e991bcfe484ef654415d17faf",
             "scan.recommendations": {
               "title": "Repair this HTML output",
               "actions": [
@@ -28166,6 +28594,9 @@
           "message": {
             "text": "GET /profile: SQL values remain separate from query syntax [protected_for_claim]. The verified driver binding and injection assessment support data/statement separation for this operation. Field validity and authorization are separate claims. Assessed injection/use protection: sufficient. Injection-specific assessment supports syntax protection for the supplied claim; field validation and construction practice remain separate."
           },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "3bea39b576341006b5a5e3f52f754ed47136e945e1f4b5c55164be59cc4dce2e"
+          },
           "properties": {
             "assessmentState": "completed",
             "scan.assessment": {
@@ -28342,6 +28773,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -28653,6 +29085,16 @@
             },
             "scan.invocationContextId": "invocation:v1:7e6df2fda5422f7ed706bd7d52cb29e7ee0018efc35e5f124db9986e051245a7",
             "scan.kind": "sql_query_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:2360ad9155ce3004d279c887ef0b13d407ec76561b2adf6ff385e4c3dee7ba42",
+                "useId": "candidate:v1:43152738e922aabee71fdc0bcf30f6b95709c186ad3051a2e7abf1242d1b9d98",
+                "findingId": "finding:candidate:v1:43152738e922aabee71fdc0bcf30f6b95709c186ad3051a2e7abf1242d1b9d98",
+                "status": "protected_for_claim",
+                "ruleId": "scan/sql-input-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:2360ad9155ce3004d279c887ef0b13d407ec76561b2adf6ff385e4c3dee7ba42",
             "scan.recommendations": {
               "title": "Preserve the verified protection",
               "actions": [
@@ -28881,6 +29323,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:0b066dfa4d4394b396e5207055c7c0e5d9a7147bf8bd5d3b39af7d00b0cad045"
               },
               "threadFlows": [
                 {
@@ -29112,6 +29557,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:0b066dfa4d4394b396e5207055c7c0e5d9a7147bf8bd5d3b39af7d00b0cad045"
               },
               "threadFlows": [
                 {
@@ -29363,6 +29811,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:0b066dfa4d4394b396e5207055c7c0e5d9a7147bf8bd5d3b39af7d00b0cad045"
               },
               "threadFlows": [
                 {
@@ -29680,6 +30131,9 @@
           "message": {
             "text": "GET /profile: Context-appropriate rendering protection is present [protected_for_claim]. The modeled output uses escaping or a verified sanitizer appropriate to this context. This protects the named rendering claim; other contexts and uses require separate assessment. Decision XSS exposure: protected. Scanner policy: Consistent XSS-specific answers and static protection facts support protection for this rendering claim."
           },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "e52399853a4d92e3ea8b994007a401e1ee3e19335a75f6ca322a8c1ac047c96e"
+          },
           "properties": {
             "assessmentState": "completed",
             "scan.assessment": {
@@ -29898,6 +30352,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -30584,6 +31039,16 @@
             },
             "scan.invocationContextId": "invocation:v1:7e6df2fda5422f7ed706bd7d52cb29e7ee0018efc35e5f124db9986e051245a7",
             "scan.kind": "xss_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:2360ad9155ce3004d279c887ef0b13d407ec76561b2adf6ff385e4c3dee7ba42",
+                "useId": "candidate:v1:0b066dfa4d4394b396e5207055c7c0e5d9a7147bf8bd5d3b39af7d00b0cad045",
+                "findingId": "finding:candidate:v1:0b066dfa4d4394b396e5207055c7c0e5d9a7147bf8bd5d3b39af7d00b0cad045",
+                "status": "protected_for_claim",
+                "ruleId": "scan/xss-output-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:2360ad9155ce3004d279c887ef0b13d407ec76561b2adf6ff385e4c3dee7ba42",
             "scan.recommendations": {
               "title": "Preserve the verified protection",
               "actions": [
@@ -30796,6 +31261,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:e09f51f5cd873c36f7468da82974d86088d653f16fe9486bf30f423762a1fc98"
               },
               "threadFlows": [
                 {
@@ -31027,6 +31495,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:e09f51f5cd873c36f7468da82974d86088d653f16fe9486bf30f423762a1fc98"
               },
               "threadFlows": [
                 {
@@ -31278,6 +31749,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:e09f51f5cd873c36f7468da82974d86088d653f16fe9486bf30f423762a1fc98"
               },
               "threadFlows": [
                 {
@@ -31595,6 +32069,9 @@
           "message": {
             "text": "GET /profile: Context-appropriate rendering protection is present [protected_for_claim]. The modeled output uses escaping or a verified sanitizer appropriate to this context. This protects the named rendering claim; other contexts and uses require separate assessment. Decision XSS exposure: protected. Scanner policy: Consistent XSS-specific answers and static protection facts support protection for this rendering claim."
           },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "12a4d179924aab2b9a97ba72ba085346667ea196ba222ae5a2ca267587439b62"
+          },
           "properties": {
             "assessmentState": "completed",
             "scan.assessment": {
@@ -31813,6 +32290,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -32499,6 +32977,16 @@
             },
             "scan.invocationContextId": "invocation:v1:7e6df2fda5422f7ed706bd7d52cb29e7ee0018efc35e5f124db9986e051245a7",
             "scan.kind": "xss_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:2360ad9155ce3004d279c887ef0b13d407ec76561b2adf6ff385e4c3dee7ba42",
+                "useId": "candidate:v1:e09f51f5cd873c36f7468da82974d86088d653f16fe9486bf30f423762a1fc98",
+                "findingId": "finding:candidate:v1:e09f51f5cd873c36f7468da82974d86088d653f16fe9486bf30f423762a1fc98",
+                "status": "protected_for_claim",
+                "ruleId": "scan/xss-output-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:2360ad9155ce3004d279c887ef0b13d407ec76561b2adf6ff385e4c3dee7ba42",
             "scan.recommendations": {
               "title": "Preserve the verified protection",
               "actions": [
@@ -32711,6 +33199,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:cc5feec8343e8aea534d3d666c7f98fdaae8a6f9b7eac6240fea17894ed7bad0"
               },
               "threadFlows": [
                 {
@@ -32942,6 +33433,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:cc5feec8343e8aea534d3d666c7f98fdaae8a6f9b7eac6240fea17894ed7bad0"
               },
               "threadFlows": [
                 {
@@ -33193,6 +33687,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:cc5feec8343e8aea534d3d666c7f98fdaae8a6f9b7eac6240fea17894ed7bad0"
               },
               "threadFlows": [
                 {
@@ -33483,7 +33980,7 @@
             }
           ],
           "kind": "fail",
-          "level": "warning",
+          "level": "error",
           "locations": [
             {
               "logicalLocations": [
@@ -33509,6 +34006,9 @@
           ],
           "message": {
             "text": "GET /profile: Cross-site scripting supported by source analysis [confirmed_vulnerability]. A complete rendering claim and consistent XSS-specific assessment establish an unsafe source-to-sink path. This is a static judgment; independent runtime confirmation remains separate. Decision XSS exposure: vulnerable. Scanner policy: Complete source-backed rendering claim and consistent XSS-specific answers establish an unsafe supported path; this is static analysis, not runtime confirmation."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "4e92494f5cad55b76808d2734101b5135762660f67779c7ed5a67495d0a248dd"
           },
           "properties": {
             "assessmentState": "completed",
@@ -33729,6 +34229,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -34415,6 +34916,16 @@
             },
             "scan.invocationContextId": "invocation:v1:7e6df2fda5422f7ed706bd7d52cb29e7ee0018efc35e5f124db9986e051245a7",
             "scan.kind": "xss_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:2360ad9155ce3004d279c887ef0b13d407ec76561b2adf6ff385e4c3dee7ba42",
+                "useId": "candidate:v1:cc5feec8343e8aea534d3d666c7f98fdaae8a6f9b7eac6240fea17894ed7bad0",
+                "findingId": "finding:candidate:v1:cc5feec8343e8aea534d3d666c7f98fdaae8a6f9b7eac6240fea17894ed7bad0",
+                "status": "confirmed_vulnerability",
+                "ruleId": "scan/xss-output-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:2360ad9155ce3004d279c887ef0b13d407ec76561b2adf6ff385e4c3dee7ba42",
             "scan.recommendations": {
               "title": "Repair this HTML output",
               "actions": [
@@ -34629,6 +35140,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:acc02dd0313735a7097e550602c5b9a77116dd9281c03c0f155b12c24388928a"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -34804,6 +35318,9 @@
           ],
           "message": {
             "text": "GET /profile: Stored value reaches HTML output; write origin needs review [needs_evidence]. A verified storage read reaches rendering, but no matching request-to-storage write is established. Resolve that origin and storage protections before judging stored XSS. Decision XSS exposure: protected. Scanner policy: The XSS claim has missing or unresolved source-backed evidence."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "5f2418a7fe53bc3d249f6113853e0416e70d7dacc22f0fe0bf739f5e394a6f1d"
           },
           "properties": {
             "assessmentState": "completed",
@@ -35122,6 +35639,7 @@
                 }
               ]
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -35457,6 +35975,16 @@
             },
             "scan.invocationContextId": "invocation:v1:7e6df2fda5422f7ed706bd7d52cb29e7ee0018efc35e5f124db9986e051245a7",
             "scan.kind": "xss_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:2360ad9155ce3004d279c887ef0b13d407ec76561b2adf6ff385e4c3dee7ba42",
+                "useId": "candidate:v1:acc02dd0313735a7097e550602c5b9a77116dd9281c03c0f155b12c24388928a",
+                "findingId": "finding:candidate:v1:acc02dd0313735a7097e550602c5b9a77116dd9281c03c0f155b12c24388928a",
+                "status": "needs_evidence",
+                "ruleId": "scan/xss-output-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:2360ad9155ce3004d279c887ef0b13d407ec76561b2adf6ff385e4c3dee7ba42",
             "scan.recommendations": {
               "title": "Resolve the specific claim blockers",
               "actions": [
@@ -35672,6 +36200,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:6c8b2cdfe1be0f55c8af26a53a67d8f7b21ed2b6c065057b175e0090fe923a63"
               },
               "threadFlows": [
                 {
@@ -35944,6 +36475,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:6c8b2cdfe1be0f55c8af26a53a67d8f7b21ed2b6c065057b175e0090fe923a63"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -36194,6 +36728,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:6c8b2cdfe1be0f55c8af26a53a67d8f7b21ed2b6c065057b175e0090fe923a63"
               },
               "threadFlows": [
                 {
@@ -36511,6 +37048,9 @@
           "message": {
             "text": "GET /profile: Context-appropriate rendering protection is present [protected_for_claim]. The modeled output uses escaping or a verified sanitizer appropriate to this context. This protects the named rendering claim; other contexts and uses require separate assessment. Decision XSS exposure: protected. Scanner policy: Consistent XSS-specific answers and static protection facts support protection for this rendering claim."
           },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "36a1f30ae93e912c618a7173b8bbf8a297330f77d58c881bb61455b4aba09c72"
+          },
           "properties": {
             "assessmentState": "completed",
             "scan.assessment": {
@@ -36729,6 +37269,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -37439,6 +37980,16 @@
             },
             "scan.invocationContextId": "invocation:v1:7e6df2fda5422f7ed706bd7d52cb29e7ee0018efc35e5f124db9986e051245a7",
             "scan.kind": "xss_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:2360ad9155ce3004d279c887ef0b13d407ec76561b2adf6ff385e4c3dee7ba42",
+                "useId": "candidate:v1:6c8b2cdfe1be0f55c8af26a53a67d8f7b21ed2b6c065057b175e0090fe923a63",
+                "findingId": "finding:candidate:v1:6c8b2cdfe1be0f55c8af26a53a67d8f7b21ed2b6c065057b175e0090fe923a63",
+                "status": "protected_for_claim",
+                "ruleId": "scan/xss-output-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:2360ad9155ce3004d279c887ef0b13d407ec76561b2adf6ff385e4c3dee7ba42",
             "scan.recommendations": {
               "title": "Preserve the verified protection",
               "actions": [
@@ -37651,6 +38202,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:c18ecf30ea467c8da5cadc2c46819971637dc96e61e034d5896ccaab3a3ec785"
               },
               "threadFlows": [
                 {
@@ -37923,6 +38477,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:c18ecf30ea467c8da5cadc2c46819971637dc96e61e034d5896ccaab3a3ec785"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -38179,6 +38736,9 @@
           "message": {
             "text": "GET /profile: Context-appropriate rendering protection is present [protected_for_claim]. The modeled output uses escaping or a verified sanitizer appropriate to this context. This protects the named rendering claim; other contexts and uses require separate assessment. Decision XSS exposure: protected. Scanner policy: Consistent XSS-specific answers and static protection facts support protection for this rendering claim."
           },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "d9367d2eebc09993a71a0ce5b0ca0cdc6254b15d985535d80e562c321c0c678e"
+          },
           "properties": {
             "assessmentState": "completed",
             "scan.assessment": {
@@ -38397,6 +38957,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -38979,6 +39540,16 @@
             },
             "scan.invocationContextId": "invocation:v1:7e6df2fda5422f7ed706bd7d52cb29e7ee0018efc35e5f124db9986e051245a7",
             "scan.kind": "xss_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:2360ad9155ce3004d279c887ef0b13d407ec76561b2adf6ff385e4c3dee7ba42",
+                "useId": "candidate:v1:c18ecf30ea467c8da5cadc2c46819971637dc96e61e034d5896ccaab3a3ec785",
+                "findingId": "finding:candidate:v1:c18ecf30ea467c8da5cadc2c46819971637dc96e61e034d5896ccaab3a3ec785",
+                "status": "protected_for_claim",
+                "ruleId": "scan/xss-output-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:2360ad9155ce3004d279c887ef0b13d407ec76561b2adf6ff385e4c3dee7ba42",
             "scan.recommendations": {
               "title": "Preserve the verified protection",
               "actions": [
@@ -39191,6 +39762,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:69eb31c110f87fd28ad0c44654bff2c16c29ed1457a7d034d8536a268d1517d3"
               },
               "threadFlows": [
                 {
@@ -39442,6 +40016,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:69eb31c110f87fd28ad0c44654bff2c16c29ed1457a7d034d8536a268d1517d3"
               },
               "threadFlows": [
                 {
@@ -39759,6 +40336,9 @@
           "message": {
             "text": "GET /profile: Context-appropriate rendering protection is present [protected_for_claim]. The modeled output uses escaping or a verified sanitizer appropriate to this context. This protects the named rendering claim; other contexts and uses require separate assessment. Decision XSS exposure: protected. Scanner policy: Consistent XSS-specific answers and static protection facts support protection for this rendering claim."
           },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "683970968d0526a8817903b3d5786b1a2b0c9384e7af2281dd12ab10e2bc47c3"
+          },
           "properties": {
             "assessmentState": "completed",
             "scan.assessment": {
@@ -39977,6 +40557,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -40679,6 +41260,16 @@
             },
             "scan.invocationContextId": "invocation:v1:7e6df2fda5422f7ed706bd7d52cb29e7ee0018efc35e5f124db9986e051245a7",
             "scan.kind": "xss_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:2360ad9155ce3004d279c887ef0b13d407ec76561b2adf6ff385e4c3dee7ba42",
+                "useId": "candidate:v1:69eb31c110f87fd28ad0c44654bff2c16c29ed1457a7d034d8536a268d1517d3",
+                "findingId": "finding:candidate:v1:69eb31c110f87fd28ad0c44654bff2c16c29ed1457a7d034d8536a268d1517d3",
+                "status": "protected_for_claim",
+                "ruleId": "scan/xss-output-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:2360ad9155ce3004d279c887ef0b13d407ec76561b2adf6ff385e4c3dee7ba42",
             "scan.recommendations": {
               "title": "Preserve the verified protection",
               "actions": [
@@ -40892,6 +41483,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:150a863cac062a33812b93cb92b58c84d1c102430db36b280ae2b665d1d5dfbe"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -41067,6 +41661,9 @@
           ],
           "message": {
             "text": "GET /profile: Stored value reaches HTML output; write origin needs review [needs_evidence]. A verified storage read reaches rendering, but no matching request-to-storage write is established. Resolve that origin and storage protections before judging stored XSS. Decision XSS exposure: protected. Scanner policy: The XSS claim has missing or unresolved source-backed evidence. The decision model found no request write among the listed writes, but a store is not closed, so unlisted writers remain possible."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "1215871e25f1d0ee7f5c8df09be9e53c61cd9f17f8e7136e1d538b1622012926"
           },
           "properties": {
             "assessmentState": "completed",
@@ -41385,6 +41982,7 @@
                 }
               ]
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -41720,6 +42318,16 @@
             },
             "scan.invocationContextId": "invocation:v1:7e6df2fda5422f7ed706bd7d52cb29e7ee0018efc35e5f124db9986e051245a7",
             "scan.kind": "xss_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:2360ad9155ce3004d279c887ef0b13d407ec76561b2adf6ff385e4c3dee7ba42",
+                "useId": "candidate:v1:150a863cac062a33812b93cb92b58c84d1c102430db36b280ae2b665d1d5dfbe",
+                "findingId": "finding:candidate:v1:150a863cac062a33812b93cb92b58c84d1c102430db36b280ae2b665d1d5dfbe",
+                "status": "needs_evidence",
+                "ruleId": "scan/xss-output-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:2360ad9155ce3004d279c887ef0b13d407ec76561b2adf6ff385e4c3dee7ba42",
             "scan.recommendations": {
               "title": "Resolve the specific claim blockers",
               "actions": [
@@ -41959,6 +42567,9 @@
           "message": {
             "text": "GET /edit_profile: SQL values remain separate from query syntax [protected_for_claim]. The verified driver binding and injection assessment support data/statement separation for this operation. Field validity and authorization are separate claims. Assessed injection/use protection: sufficient. Injection-specific assessment supports syntax protection for the supplied claim; field validation and construction practice remain separate."
           },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "8a745c4bd88bd9d0eea8fe4d453123b2400333f544c841966750d9dcd5f43c25"
+          },
           "properties": {
             "assessmentState": "completed",
             "scan.assessment": {
@@ -42135,6 +42746,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -42379,6 +42991,16 @@
             },
             "scan.invocationContextId": "invocation:v1:c9bd4e4d3f9b7e0c244a21488470d50c684f913cc7ed327542964a965c6384b5",
             "scan.kind": "sql_query_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:60cea485da5d99b1f7cce53bc20155100aee7df50ee7683991e533a59dd41983",
+                "useId": "candidate:v1:79fcab435633fd16acca72b27d5ab69eaa1fcfa258628a22b92b44f19e75840a",
+                "findingId": "finding:candidate:v1:79fcab435633fd16acca72b27d5ab69eaa1fcfa258628a22b92b44f19e75840a",
+                "status": "protected_for_claim",
+                "ruleId": "scan/sql-input-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:60cea485da5d99b1f7cce53bc20155100aee7df50ee7683991e533a59dd41983",
             "scan.recommendations": {
               "title": "Preserve the verified protection",
               "actions": [
@@ -42577,6 +43199,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:07d09bdb39775c0dab7dcc9ef0561e4a3ce8dd9d023dbd9fe29af6113606de3b"
               },
               "threadFlows": [
                 {
@@ -42808,6 +43433,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:07d09bdb39775c0dab7dcc9ef0561e4a3ce8dd9d023dbd9fe29af6113606de3b"
               },
               "threadFlows": [
                 {
@@ -43059,6 +43687,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:07d09bdb39775c0dab7dcc9ef0561e4a3ce8dd9d023dbd9fe29af6113606de3b"
               },
               "threadFlows": [
                 {
@@ -43376,6 +44007,9 @@
           "message": {
             "text": "GET /edit_profile: Context-appropriate rendering protection is present [protected_for_claim]. The modeled output uses escaping or a verified sanitizer appropriate to this context. This protects the named rendering claim; other contexts and uses require separate assessment. Decision XSS exposure: protected. Scanner policy: Consistent XSS-specific answers and static protection facts support protection for this rendering claim."
           },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "130455a38e3a442479d7580309d9abbecae13859d7ec5bb7c0f83bba46c95e48"
+          },
           "properties": {
             "assessmentState": "completed",
             "scan.assessment": {
@@ -43594,6 +44228,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -44239,6 +44874,16 @@
             },
             "scan.invocationContextId": "invocation:v1:c9bd4e4d3f9b7e0c244a21488470d50c684f913cc7ed327542964a965c6384b5",
             "scan.kind": "xss_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:60cea485da5d99b1f7cce53bc20155100aee7df50ee7683991e533a59dd41983",
+                "useId": "candidate:v1:07d09bdb39775c0dab7dcc9ef0561e4a3ce8dd9d023dbd9fe29af6113606de3b",
+                "findingId": "finding:candidate:v1:07d09bdb39775c0dab7dcc9ef0561e4a3ce8dd9d023dbd9fe29af6113606de3b",
+                "status": "protected_for_claim",
+                "ruleId": "scan/xss-output-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:60cea485da5d99b1f7cce53bc20155100aee7df50ee7683991e533a59dd41983",
             "scan.recommendations": {
               "title": "Preserve the verified protection",
               "actions": [
@@ -44421,6 +45066,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:6569cfe7b316edc8d16e20285c169f828f355b3591370f30dd031d2f1fb684f8"
               },
               "threadFlows": [
                 {
@@ -44652,6 +45300,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:6569cfe7b316edc8d16e20285c169f828f355b3591370f30dd031d2f1fb684f8"
               },
               "threadFlows": [
                 {
@@ -44903,6 +45554,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:6569cfe7b316edc8d16e20285c169f828f355b3591370f30dd031d2f1fb684f8"
               },
               "threadFlows": [
                 {
@@ -45220,6 +45874,9 @@
           "message": {
             "text": "GET /edit_profile: Context-appropriate rendering protection is present [protected_for_claim]. The modeled output uses escaping or a verified sanitizer appropriate to this context. This protects the named rendering claim; other contexts and uses require separate assessment. Decision XSS exposure: protected. Scanner policy: Consistent XSS-specific answers and static protection facts support protection for this rendering claim."
           },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "be32b1faed0b72840b0922bf3dd4c9389c66487fd635a3a40512ff4f9c40dd1d"
+          },
           "properties": {
             "assessmentState": "completed",
             "scan.assessment": {
@@ -45438,6 +46095,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -46083,6 +46741,16 @@
             },
             "scan.invocationContextId": "invocation:v1:c9bd4e4d3f9b7e0c244a21488470d50c684f913cc7ed327542964a965c6384b5",
             "scan.kind": "xss_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:60cea485da5d99b1f7cce53bc20155100aee7df50ee7683991e533a59dd41983",
+                "useId": "candidate:v1:6569cfe7b316edc8d16e20285c169f828f355b3591370f30dd031d2f1fb684f8",
+                "findingId": "finding:candidate:v1:6569cfe7b316edc8d16e20285c169f828f355b3591370f30dd031d2f1fb684f8",
+                "status": "protected_for_claim",
+                "ruleId": "scan/xss-output-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:60cea485da5d99b1f7cce53bc20155100aee7df50ee7683991e533a59dd41983",
             "scan.recommendations": {
               "title": "Preserve the verified protection",
               "actions": [
@@ -46265,6 +46933,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:d66c06dfd7dc6b98a3ab55a2cf64fe54a45229f6f5f8a8bdd38d5018bb1e794e"
               },
               "threadFlows": [
                 {
@@ -46496,6 +47167,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:d66c06dfd7dc6b98a3ab55a2cf64fe54a45229f6f5f8a8bdd38d5018bb1e794e"
               },
               "threadFlows": [
                 {
@@ -46747,6 +47421,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:d66c06dfd7dc6b98a3ab55a2cf64fe54a45229f6f5f8a8bdd38d5018bb1e794e"
               },
               "threadFlows": [
                 {
@@ -47064,6 +47741,9 @@
           "message": {
             "text": "GET /edit_profile: Context-appropriate rendering protection is present [protected_for_claim]. The modeled output uses escaping or a verified sanitizer appropriate to this context. This protects the named rendering claim; other contexts and uses require separate assessment. Decision XSS exposure: protected. Scanner policy: Consistent XSS-specific answers and static protection facts support protection for this rendering claim."
           },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "afb347579c65d6b00167c1caa5ffb8069024f0c8051d10c91be79e38f361ca6e"
+          },
           "properties": {
             "assessmentState": "completed",
             "scan.assessment": {
@@ -47282,6 +47962,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -47927,6 +48608,16 @@
             },
             "scan.invocationContextId": "invocation:v1:c9bd4e4d3f9b7e0c244a21488470d50c684f913cc7ed327542964a965c6384b5",
             "scan.kind": "xss_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:60cea485da5d99b1f7cce53bc20155100aee7df50ee7683991e533a59dd41983",
+                "useId": "candidate:v1:d66c06dfd7dc6b98a3ab55a2cf64fe54a45229f6f5f8a8bdd38d5018bb1e794e",
+                "findingId": "finding:candidate:v1:d66c06dfd7dc6b98a3ab55a2cf64fe54a45229f6f5f8a8bdd38d5018bb1e794e",
+                "status": "protected_for_claim",
+                "ruleId": "scan/xss-output-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:60cea485da5d99b1f7cce53bc20155100aee7df50ee7683991e533a59dd41983",
             "scan.recommendations": {
               "title": "Preserve the verified protection",
               "actions": [
@@ -48109,6 +48800,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:223c72e542507332b8681ef3dede0a8404b1ba269d8ea88e74517add6626c693"
               },
               "threadFlows": [
                 {
@@ -48381,6 +49075,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:223c72e542507332b8681ef3dede0a8404b1ba269d8ea88e74517add6626c693"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -48631,6 +49328,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:223c72e542507332b8681ef3dede0a8404b1ba269d8ea88e74517add6626c693"
               },
               "threadFlows": [
                 {
@@ -48948,6 +49648,9 @@
           "message": {
             "text": "GET /edit_profile: Context-appropriate rendering protection is present [protected_for_claim]. The modeled output uses escaping or a verified sanitizer appropriate to this context. This protects the named rendering claim; other contexts and uses require separate assessment. Decision XSS exposure: protected. Scanner policy: Consistent XSS-specific answers and static protection facts support protection for this rendering claim."
           },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "dfcbe7cb968888a70dd259770e05908771eeacee8f58ff960e470c71217eda6f"
+          },
           "properties": {
             "assessmentState": "completed",
             "scan.assessment": {
@@ -49166,6 +49869,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -49835,6 +50539,16 @@
             },
             "scan.invocationContextId": "invocation:v1:c9bd4e4d3f9b7e0c244a21488470d50c684f913cc7ed327542964a965c6384b5",
             "scan.kind": "xss_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:60cea485da5d99b1f7cce53bc20155100aee7df50ee7683991e533a59dd41983",
+                "useId": "candidate:v1:223c72e542507332b8681ef3dede0a8404b1ba269d8ea88e74517add6626c693",
+                "findingId": "finding:candidate:v1:223c72e542507332b8681ef3dede0a8404b1ba269d8ea88e74517add6626c693",
+                "status": "protected_for_claim",
+                "ruleId": "scan/xss-output-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:60cea485da5d99b1f7cce53bc20155100aee7df50ee7683991e533a59dd41983",
             "scan.recommendations": {
               "title": "Preserve the verified protection",
               "actions": [
@@ -50017,6 +50731,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:44756c630958ab34312da8cdf4ca7253cf86793ab0f5a99e3b3a8772c5abd962"
               },
               "threadFlows": [
                 {
@@ -50289,6 +51006,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:44756c630958ab34312da8cdf4ca7253cf86793ab0f5a99e3b3a8772c5abd962"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -50545,6 +51265,9 @@
           "message": {
             "text": "GET /edit_profile: Context-appropriate rendering protection is present [protected_for_claim]. The modeled output uses escaping or a verified sanitizer appropriate to this context. This protects the named rendering claim; other contexts and uses require separate assessment. Decision XSS exposure: protected. Scanner policy: Consistent XSS-specific answers and static protection facts support protection for this rendering claim."
           },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "3726f5f6d5c3e74ae785856f094cd6d792aa61e88771f8dc545d1368cf0aa3ec"
+          },
           "properties": {
             "assessmentState": "completed",
             "scan.assessment": {
@@ -50763,6 +51486,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -51304,6 +52028,16 @@
             },
             "scan.invocationContextId": "invocation:v1:c9bd4e4d3f9b7e0c244a21488470d50c684f913cc7ed327542964a965c6384b5",
             "scan.kind": "xss_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:60cea485da5d99b1f7cce53bc20155100aee7df50ee7683991e533a59dd41983",
+                "useId": "candidate:v1:44756c630958ab34312da8cdf4ca7253cf86793ab0f5a99e3b3a8772c5abd962",
+                "findingId": "finding:candidate:v1:44756c630958ab34312da8cdf4ca7253cf86793ab0f5a99e3b3a8772c5abd962",
+                "status": "protected_for_claim",
+                "ruleId": "scan/xss-output-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:60cea485da5d99b1f7cce53bc20155100aee7df50ee7683991e533a59dd41983",
             "scan.recommendations": {
               "title": "Preserve the verified protection",
               "actions": [
@@ -51486,6 +52220,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:1c53f214f0f2008447c1484e5066130729cbd33ad1979f139c24412bdb5d9bc0"
               },
               "threadFlows": [
                 {
@@ -51737,6 +52474,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:1c53f214f0f2008447c1484e5066130729cbd33ad1979f139c24412bdb5d9bc0"
               },
               "threadFlows": [
                 {
@@ -52054,6 +52794,9 @@
           "message": {
             "text": "GET /edit_profile: Context-appropriate rendering protection is present [protected_for_claim]. The modeled output uses escaping or a verified sanitizer appropriate to this context. This protects the named rendering claim; other contexts and uses require separate assessment. Decision XSS exposure: protected. Scanner policy: Consistent XSS-specific answers and static protection facts support protection for this rendering claim."
           },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "9d0e1d11979f5c627bb96ae8914cde0decaa1c4fb6897fdd92484752537ad1f5"
+          },
           "properties": {
             "assessmentState": "completed",
             "scan.assessment": {
@@ -52272,6 +53015,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -52933,6 +53677,16 @@
             },
             "scan.invocationContextId": "invocation:v1:c9bd4e4d3f9b7e0c244a21488470d50c684f913cc7ed327542964a965c6384b5",
             "scan.kind": "xss_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:60cea485da5d99b1f7cce53bc20155100aee7df50ee7683991e533a59dd41983",
+                "useId": "candidate:v1:1c53f214f0f2008447c1484e5066130729cbd33ad1979f139c24412bdb5d9bc0",
+                "findingId": "finding:candidate:v1:1c53f214f0f2008447c1484e5066130729cbd33ad1979f139c24412bdb5d9bc0",
+                "status": "protected_for_claim",
+                "ruleId": "scan/xss-output-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:60cea485da5d99b1f7cce53bc20155100aee7df50ee7683991e533a59dd41983",
             "scan.recommendations": {
               "title": "Preserve the verified protection",
               "actions": [
@@ -53139,6 +53893,9 @@
           "message": {
             "text": "POST /update_profile: SQL values remain separate from query syntax [protected_for_claim]. The verified driver binding and injection assessment support data/statement separation for this operation. Field validity and authorization are separate claims. Assessed injection/use protection: sufficient. Injection-specific assessment supports syntax protection for the supplied claim; field validation and construction practice remain separate."
           },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "50f79e86871c7a912a19e0f767da096ca64c9c8a6c2b6b4def4b891d9e872632"
+          },
           "properties": {
             "assessmentState": "completed",
             "scan.assessment": {
@@ -53315,6 +54072,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -53659,6 +54417,16 @@
             },
             "scan.invocationContextId": "invocation:v1:d23c6da8ca76eb859b0eec87c719f59046a69ef53f205c9c2bb2533edbe42bc2",
             "scan.kind": "sql_query_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:7bafe040e9e6c2604e55fa49a26acaee139d2a918b8b0588b9553608d140e4ae",
+                "useId": "candidate:v1:9931e644ba9425f7a8817f7cec0cdd73cd2fa15bbeab01ccf28971a48123db7b",
+                "findingId": "finding:candidate:v1:9931e644ba9425f7a8817f7cec0cdd73cd2fa15bbeab01ccf28971a48123db7b",
+                "status": "protected_for_claim",
+                "ruleId": "scan/sql-input-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:7bafe040e9e6c2604e55fa49a26acaee139d2a918b8b0588b9553608d140e4ae",
             "scan.recommendations": {
               "title": "Preserve the verified protection",
               "actions": [
@@ -53858,6 +54626,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:0d6a4cb6fe9514d3a6a26e1ba1bf82170845dab4f158dca3f3181cba9ad52ed5"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -53988,6 +54759,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:0d6a4cb6fe9514d3a6a26e1ba1bf82170845dab4f158dca3f3181cba9ad52ed5"
               },
               "threadFlows": [
                 {
@@ -54385,6 +55159,9 @@
           "message": {
             "text": "POST /update_profile: Uploaded file keeps its client-chosen type [poor_practice]. A client upload is stored by werkzeug.FileStorage.save. Stored name: client; extension: client; destination served: unknown. No server-side type control precedes the write. Generate the name and allow-list or verify the type on the server; this practice finding stands even before exploitability is judged. Upload assessment: type restriction none, exposure Inconclusive, coverage incomplete. Scanner policy: The upload assessment is inconclusive: a type control's adequacy, the destination or the coverage is not established."
           },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "bf1f1105e389969e89894f1a22423462b4f81b63fd1f53a35e64d27229e14a00"
+          },
           "properties": {
             "assessmentState": "completed",
             "scan.assessment": {
@@ -54564,6 +55341,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -55263,6 +56041,16 @@
             },
             "scan.invocationContextId": "invocation:v1:d23c6da8ca76eb859b0eec87c719f59046a69ef53f205c9c2bb2533edbe42bc2",
             "scan.kind": "file_upload_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:7bafe040e9e6c2604e55fa49a26acaee139d2a918b8b0588b9553608d140e4ae",
+                "useId": "candidate:v1:0d6a4cb6fe9514d3a6a26e1ba1bf82170845dab4f158dca3f3181cba9ad52ed5",
+                "findingId": "finding:candidate:v1:0d6a4cb6fe9514d3a6a26e1ba1bf82170845dab4f158dca3f3181cba9ad52ed5",
+                "status": "poor_practice",
+                "ruleId": "scan/unrestricted-upload"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:7bafe040e9e6c2604e55fa49a26acaee139d2a918b8b0588b9553608d140e4ae",
             "scan.recommendations": {
               "title": "Resolve the specific claim blockers",
               "actions": [
@@ -55478,6 +56266,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:30010d454c854afee15858ece6f6e139a9d8d6945a89f5cd794c4ef88305f536"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -55628,6 +56419,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:30010d454c854afee15858ece6f6e139a9d8d6945a89f5cd794c4ef88305f536"
               },
               "threadFlows": [
                 {
@@ -55780,6 +56574,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:30010d454c854afee15858ece6f6e139a9d8d6945a89f5cd794c4ef88305f536"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -55931,6 +56728,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:30010d454c854afee15858ece6f6e139a9d8d6945a89f5cd794c4ef88305f536"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -56081,6 +56881,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:30010d454c854afee15858ece6f6e139a9d8d6945a89f5cd794c4ef88305f536"
               },
               "threadFlows": [
                 {
@@ -56212,6 +57015,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:30010d454c854afee15858ece6f6e139a9d8d6945a89f5cd794c4ef88305f536"
               },
               "threadFlows": [
                 {
@@ -56388,6 +57194,9 @@
           ],
           "message": {
             "text": "POST /update_profile: SQL values remain separate from query syntax [protected_for_claim]. The verified driver binding and injection assessment support data/statement separation for this operation. Field validity and authorization are separate claims. Assessed injection/use protection: sufficient. Injection-specific assessment supports syntax protection for the supplied claim; field validation and construction practice remain separate."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "a8531aeacf67f4a83d51d030d820160c8e5169e56ca58ace760572c70d58536c"
           },
           "properties": {
             "assessmentState": "completed",
@@ -56757,6 +57566,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -59286,6 +60096,16 @@
             },
             "scan.invocationContextId": "invocation:v1:d23c6da8ca76eb859b0eec87c719f59046a69ef53f205c9c2bb2533edbe42bc2",
             "scan.kind": "sql_query_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:7bafe040e9e6c2604e55fa49a26acaee139d2a918b8b0588b9553608d140e4ae",
+                "useId": "candidate:v1:30010d454c854afee15858ece6f6e139a9d8d6945a89f5cd794c4ef88305f536",
+                "findingId": "finding:candidate:v1:30010d454c854afee15858ece6f6e139a9d8d6945a89f5cd794c4ef88305f536",
+                "status": "protected_for_claim",
+                "ruleId": "scan/sql-input-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:7bafe040e9e6c2604e55fa49a26acaee139d2a918b8b0588b9553608d140e4ae",
             "scan.recommendations": {
               "title": "Preserve the verified protection",
               "actions": [
@@ -59500,6 +60320,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:2df460db4d40a152b461453461124fa85b9cb9535a61540161cfe5bd5d7a4c6f"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -59595,6 +60418,9 @@
           ],
           "message": {
             "text": "POST /update_profile: Request-field validation needs review [needs_review]. Scan identified a request field used by the handler. Review it against the route's actual business requirements, separately from database protection. Not established from the supplied evidence."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "1538f04a52364514db16e3476fa9b9ebcdee3ab931e8860026d52d878c1c4ee0"
           },
           "properties": {
             "assessmentState": "not_run",
@@ -59824,6 +60650,7 @@
                 }
               ]
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -60120,6 +60947,17 @@
             },
             "scan.invocationContextId": "invocation:v1:d23c6da8ca76eb859b0eec87c719f59046a69ef53f205c9c2bb2533edbe42bc2",
             "scan.kind": "input_validation_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:7bafe040e9e6c2604e55fa49a26acaee139d2a918b8b0588b9553608d140e4ae",
+                "useId": "candidate:v1:2df460db4d40a152b461453461124fa85b9cb9535a61540161cfe5bd5d7a4c6f",
+                "findingId": "finding:candidate:v1:2df460db4d40a152b461453461124fa85b9cb9535a61540161cfe5bd5d7a4c6f",
+                "status": "needs_review",
+                "ruleId": "scan/input-validation",
+                "assessmentStatus": "not_run"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:7bafe040e9e6c2604e55fa49a26acaee139d2a918b8b0588b9553608d140e4ae",
             "scan.recommendations": {
               "title": "Resolve the specific claim blockers",
               "actions": [
@@ -60251,6 +61089,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:f601e93c21c0643a3ef4a16c95913d5d4c134bd7e782186ad62fbea742864420"
               },
               "threadFlows": [
                 {
@@ -60501,7 +61342,7 @@
             }
           ],
           "kind": "fail",
-          "level": "warning",
+          "level": "error",
           "locations": [
             {
               "logicalLocations": [
@@ -60527,6 +61368,9 @@
           ],
           "message": {
             "text": "POST /upload: Path traversal supported by source analysis [confirmed_vulnerability]. A request-derived value reaches the path operand of werkzeug.FileStorage.save (write) with no enforced containment (CWE-22): the value request.files reaches the path operand through join with the base UPLOAD_FOLDER (a join or resolve of a base is not a containment check). This is a static source judgment under the declared posix assumption, not runtime exploitation, symbolic-link or filesystem-state analysis, or independent Findings Review. Path assessment: traversal vulnerable, containment none, coverage incomplete. Scanner policy: A consistent traversal answer is supported by an independent source-to-operand path with a verified werkzeug.FileStorage.save binding under the declared posix assumption; no enforced containment is established. Unresolved sibling paths remain visible. This is a static judgment, not runtime exploitation, symbolic-link or filesystem-state analysis, or independent Findings Review."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "3c2b4b43356e2bb33ea91a4357ea14f04dcc95cfd2727bfe1c50082d4b412cc7"
           },
           "properties": {
             "assessmentState": "completed",
@@ -60708,6 +61552,7 @@
                 "candidate:v1:43ff44da5fe4e7f6e94913a951a51e92732ad4faa01e647a64e29b0fc6250410"
               ]
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -61164,6 +62009,16 @@
             "scan.linkedUseIds": [
               "candidate:v1:43ff44da5fe4e7f6e94913a951a51e92732ad4faa01e647a64e29b0fc6250410"
             ],
+            "scan.members": [
+              {
+                "entryId": "entry:v1:ee8fea0f4b18720b2eb45c4a1ea8e356ed60c7f7fd2b08d8143a89e53478dcbf",
+                "useId": "candidate:v1:f601e93c21c0643a3ef4a16c95913d5d4c134bd7e782186ad62fbea742864420",
+                "findingId": "finding:candidate:v1:f601e93c21c0643a3ef4a16c95913d5d4c134bd7e782186ad62fbea742864420",
+                "status": "confirmed_vulnerability",
+                "ruleId": "scan/path-traversal"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:ee8fea0f4b18720b2eb45c4a1ea8e356ed60c7f7fd2b08d8143a89e53478dcbf",
             "scan.recommendations": {
               "title": "Contain this file operation",
               "actions": [
@@ -61396,6 +62251,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:43ff44da5fe4e7f6e94913a951a51e92732ad4faa01e647a64e29b0fc6250410"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -61526,6 +62384,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:43ff44da5fe4e7f6e94913a951a51e92732ad4faa01e647a64e29b0fc6250410"
               },
               "threadFlows": [
                 {
@@ -61803,6 +62664,9 @@
           "message": {
             "text": "POST /upload: Uploaded file keeps its client-chosen type [poor_practice]. A client upload is stored by werkzeug.FileStorage.save. Stored name: client; extension: client; destination served: unknown. No server-side type control precedes the write. Generate the name and allow-list or verify the type on the server; this practice finding stands even before exploitability is judged. Upload assessment: type restriction none, exposure Inconclusive, coverage incomplete. Scanner policy: The upload assessment is inconclusive: a type control's adequacy, the destination or the coverage is not established."
           },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "ae3a697bb1bb12ae41f710c7f446e13d014541b0ecd314f82330ae172cb05a13"
+          },
           "properties": {
             "assessmentState": "completed",
             "scan.assessment": {
@@ -61985,6 +62849,7 @@
                 "candidate:v1:f601e93c21c0643a3ef4a16c95913d5d4c134bd7e782186ad62fbea742864420"
               ]
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -62509,6 +63374,16 @@
             "scan.linkedUseIds": [
               "candidate:v1:f601e93c21c0643a3ef4a16c95913d5d4c134bd7e782186ad62fbea742864420"
             ],
+            "scan.members": [
+              {
+                "entryId": "entry:v1:ee8fea0f4b18720b2eb45c4a1ea8e356ed60c7f7fd2b08d8143a89e53478dcbf",
+                "useId": "candidate:v1:43ff44da5fe4e7f6e94913a951a51e92732ad4faa01e647a64e29b0fc6250410",
+                "findingId": "finding:candidate:v1:43ff44da5fe4e7f6e94913a951a51e92732ad4faa01e647a64e29b0fc6250410",
+                "status": "poor_practice",
+                "ruleId": "scan/unrestricted-upload"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:ee8fea0f4b18720b2eb45c4a1ea8e356ed60c7f7fd2b08d8143a89e53478dcbf",
             "scan.recommendations": {
               "title": "Resolve the specific claim blockers",
               "actions": [
@@ -62762,6 +63637,9 @@
           "message": {
             "text": "POST /upload: SQL values remain separate from query syntax [protected_for_claim]. The verified driver binding and injection assessment support data/statement separation for this operation. Field validity and authorization are separate claims. Assessed injection/use protection: sufficient. Injection-specific assessment supports syntax protection for the supplied claim; field validation and construction practice remain separate."
           },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "e7600fdf5ca75cf8a10456d3b307631d88d58224ec58f5044fa4f710b1d74518"
+          },
           "properties": {
             "assessmentState": "completed",
             "scan.assessment": {
@@ -62938,6 +63816,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -63307,6 +64186,16 @@
             },
             "scan.invocationContextId": "invocation:v1:f2e6d20727a06482c5547cc079bc53a77ed3cc4400718fbcd183df2633d4414b",
             "scan.kind": "sql_query_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:ee8fea0f4b18720b2eb45c4a1ea8e356ed60c7f7fd2b08d8143a89e53478dcbf",
+                "useId": "candidate:v1:b6b35e63320875baf5b56ff7564003c7ed27596e55f5a6e292bcd4e9a9190e72",
+                "findingId": "finding:candidate:v1:b6b35e63320875baf5b56ff7564003c7ed27596e55f5a6e292bcd4e9a9190e72",
+                "status": "protected_for_claim",
+                "ruleId": "scan/sql-input-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:ee8fea0f4b18720b2eb45c4a1ea8e356ed60c7f7fd2b08d8143a89e53478dcbf",
             "scan.recommendations": {
               "title": "Preserve the verified protection",
               "actions": [
@@ -63596,6 +64485,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:4b8db4eaf8274e0ce3ca0346505a1a097fe2f67c5cfaa4d98c83779ecaef7fde"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -63812,6 +64704,9 @@
           "message": {
             "text": "POST /upload: SQL values remain separate from query syntax [protected_for_claim]. The verified driver binding and injection assessment support data/statement separation for this operation. Field validity and authorization are separate claims. Assessed injection/use protection: sufficient. Injection-specific assessment supports syntax protection for the supplied claim; field validation and construction practice remain separate."
           },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "68654753be443c7726f37b0ceb8fa567db894b66756282852628fb04fb5077c7"
+          },
           "properties": {
             "assessmentState": "completed",
             "scan.assessment": {
@@ -64010,6 +64905,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -64579,6 +65475,16 @@
             },
             "scan.invocationContextId": "invocation:v1:f2e6d20727a06482c5547cc079bc53a77ed3cc4400718fbcd183df2633d4414b",
             "scan.kind": "sql_query_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:ee8fea0f4b18720b2eb45c4a1ea8e356ed60c7f7fd2b08d8143a89e53478dcbf",
+                "useId": "candidate:v1:4b8db4eaf8274e0ce3ca0346505a1a097fe2f67c5cfaa4d98c83779ecaef7fde",
+                "findingId": "finding:candidate:v1:4b8db4eaf8274e0ce3ca0346505a1a097fe2f67c5cfaa4d98c83779ecaef7fde",
+                "status": "protected_for_claim",
+                "ruleId": "scan/sql-input-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:ee8fea0f4b18720b2eb45c4a1ea8e356ed60c7f7fd2b08d8143a89e53478dcbf",
             "scan.recommendations": {
               "title": "Preserve the verified protection",
               "actions": [
@@ -64891,6 +65797,9 @@
           "message": {
             "text": "GET /uploads/\u003cfilename\u003e: SQL values remain separate from query syntax [protected_for_claim]. The verified driver binding and injection assessment support data/statement separation for this operation. Field validity and authorization are separate claims. Assessed injection/use protection: sufficient. Injection-specific assessment supports syntax protection for the supplied claim; field validation and construction practice remain separate."
           },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "df283b55f5b8f6a3b353c586b5089c511c721e1f0c6b0b4b9ea0e25a3681f1b4"
+          },
           "properties": {
             "assessmentState": "completed",
             "scan.assessment": {
@@ -65067,6 +65976,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -65332,6 +66242,16 @@
             },
             "scan.invocationContextId": "invocation:v1:dcf7546741b139180bf02ab9793a00be29de1be985eefd92db4da89ce8916f0c",
             "scan.kind": "sql_query_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:f282f6adbc7aa46d2b46dd0f156e7d62f72d3a4c71f6c37662ebf4299677b486",
+                "useId": "candidate:v1:e4c4ecd2ab99beef00499dc7e85b455c688f8d8ff23e93f0fcd55eb6ae6de224",
+                "findingId": "finding:candidate:v1:e4c4ecd2ab99beef00499dc7e85b455c688f8d8ff23e93f0fcd55eb6ae6de224",
+                "status": "protected_for_claim",
+                "ruleId": "scan/sql-input-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:f282f6adbc7aa46d2b46dd0f156e7d62f72d3a4c71f6c37662ebf4299677b486",
             "scan.recommendations": {
               "title": "Preserve the verified protection",
               "actions": [
@@ -65531,6 +66451,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:2fe8d9f378858596a8831da57154a1749951300b1a28daca0c74e996d770639e"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -65646,6 +66569,9 @@
           ],
           "message": {
             "text": "GET /uploads/\u003cfilename\u003e: SQL values remain separate from query syntax [protected_for_claim]. The verified driver binding and injection assessment support data/statement separation for this operation. Field validity and authorization are separate claims. Assessed injection/use protection: sufficient. Injection-specific assessment supports syntax protection for the supplied claim; field validation and construction practice remain separate."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "c103bee222d52da4e1f71f9c9b9235a402bb18b0a4e7103bc02471b4bccd006f"
           },
           "properties": {
             "assessmentState": "completed",
@@ -65834,6 +66760,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -66228,6 +67155,16 @@
             },
             "scan.invocationContextId": "invocation:v1:dcf7546741b139180bf02ab9793a00be29de1be985eefd92db4da89ce8916f0c",
             "scan.kind": "sql_query_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:f282f6adbc7aa46d2b46dd0f156e7d62f72d3a4c71f6c37662ebf4299677b486",
+                "useId": "candidate:v1:2fe8d9f378858596a8831da57154a1749951300b1a28daca0c74e996d770639e",
+                "findingId": "finding:candidate:v1:2fe8d9f378858596a8831da57154a1749951300b1a28daca0c74e996d770639e",
+                "status": "protected_for_claim",
+                "ruleId": "scan/sql-input-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:f282f6adbc7aa46d2b46dd0f156e7d62f72d3a4c71f6c37662ebf4299677b486",
             "scan.recommendations": {
               "title": "Preserve the verified protection",
               "actions": [
@@ -66442,6 +67379,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:26810db5f75df5e0221eec7bef42214ba061ff93ecebfb584998061f986448de"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -66557,6 +67497,9 @@
           ],
           "message": {
             "text": "GET /uploads/\u003cfilename\u003e: File path is contained [protected_for_claim]. Source-backed containment on the same value and a consistent path assessment support protection of this file operation against traversal for the stated claim. Preserve the control; this does not assess other file operations, symbolic-link or race behavior, or authorization of the selected file. Path assessment: traversal protected, containment lexical_boundary, coverage complete. Scanner policy: Every request-derived path is covered by a source-backed enforcing control on the same value with complete coverage under the declared posix assumption; this applies only to the stated claim and does not address symbolic links created after the check unless a resolved boundary was established."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "58cd0a0cb76b9e6eb5dc8cfab06cd7a2e6bbbd9c95c17565d79fb6debbc6535c"
           },
           "properties": {
             "assessmentState": "completed",
@@ -66721,6 +67664,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -66999,6 +67943,16 @@
             },
             "scan.invocationContextId": "invocation:v1:dcf7546741b139180bf02ab9793a00be29de1be985eefd92db4da89ce8916f0c",
             "scan.kind": "path_traversal_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:f282f6adbc7aa46d2b46dd0f156e7d62f72d3a4c71f6c37662ebf4299677b486",
+                "useId": "candidate:v1:26810db5f75df5e0221eec7bef42214ba061ff93ecebfb584998061f986448de",
+                "findingId": "finding:candidate:v1:26810db5f75df5e0221eec7bef42214ba061ff93ecebfb584998061f986448de",
+                "status": "protected_for_claim",
+                "ruleId": "scan/path-traversal"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:f282f6adbc7aa46d2b46dd0f156e7d62f72d3a4c71f6c37662ebf4299677b486",
             "scan.recommendations": {
               "title": "Preserve the contained file operation",
               "actions": [
@@ -67214,6 +68168,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:4a7a5d9d75a939d871a2eccfd249f02f1b51995d793591daa0dc85d11a55081a"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -67329,6 +68286,9 @@
           ],
           "message": {
             "text": "GET /uploads/profile_pictures/\u003cfilename\u003e: File path is contained [protected_for_claim]. Source-backed containment on the same value and a consistent path assessment support protection of this file operation against traversal for the stated claim. Preserve the control; this does not assess other file operations, symbolic-link or race behavior, or authorization of the selected file. Path assessment: traversal protected, containment lexical_boundary, coverage complete. Scanner policy: Every request-derived path is covered by a source-backed enforcing control on the same value with complete coverage under the declared posix assumption; this applies only to the stated claim and does not address symbolic links created after the check unless a resolved boundary was established."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "3afacbf5a946da3603c0d9f6ec9b959b836c4b2e22126db3cc0e23a5e09d0e76"
           },
           "properties": {
             "assessmentState": "completed",
@@ -67493,6 +68453,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -67678,6 +68639,16 @@
             },
             "scan.invocationContextId": "invocation:v1:0c5aefb2e2e5cfc438703ae06842bbed02259d7fe1c60943e622755398ebfd95",
             "scan.kind": "path_traversal_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:607a7aebb405bf3f245ae26a4ad3a907150105654b97f63cdea3ce0d556923a2",
+                "useId": "candidate:v1:4a7a5d9d75a939d871a2eccfd249f02f1b51995d793591daa0dc85d11a55081a",
+                "findingId": "finding:candidate:v1:4a7a5d9d75a939d871a2eccfd249f02f1b51995d793591daa0dc85d11a55081a",
+                "status": "protected_for_claim",
+                "ruleId": "scan/path-traversal"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:607a7aebb405bf3f245ae26a4ad3a907150105654b97f63cdea3ce0d556923a2",
             "scan.recommendations": {
               "title": "Preserve the contained file operation",
               "actions": [
@@ -67833,6 +68804,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:e79d128519bafe91ffa53cbe68ecb86a5f0c501945ddfe67eb1af66b1170e3e2"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -67908,6 +68882,9 @@
           ],
           "message": {
             "text": "GET /uploads/profile_pictures/\u003cfilename\u003e: Request-field validation needs review [needs_review]. Scan identified a request field used by the handler. Review it against the route's actual business requirements, separately from database protection. Not established from the supplied evidence."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "ad06c2d11ccf72cc52055f71f24bbedb2731ac1f3b1f3017b14cd643b86c0413"
           },
           "properties": {
             "assessmentState": "not_run",
@@ -68137,6 +69114,7 @@
                 }
               ]
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -68273,6 +69251,17 @@
             },
             "scan.invocationContextId": "invocation:v1:0c5aefb2e2e5cfc438703ae06842bbed02259d7fe1c60943e622755398ebfd95",
             "scan.kind": "input_validation_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:607a7aebb405bf3f245ae26a4ad3a907150105654b97f63cdea3ce0d556923a2",
+                "useId": "candidate:v1:e79d128519bafe91ffa53cbe68ecb86a5f0c501945ddfe67eb1af66b1170e3e2",
+                "findingId": "finding:candidate:v1:e79d128519bafe91ffa53cbe68ecb86a5f0c501945ddfe67eb1af66b1170e3e2",
+                "status": "needs_review",
+                "ruleId": "scan/input-validation",
+                "assessmentStatus": "not_run"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:607a7aebb405bf3f245ae26a4ad3a907150105654b97f63cdea3ce0d556923a2",
             "scan.recommendations": {
               "title": "Resolve the specific claim blockers",
               "actions": [
@@ -68382,6 +69371,9 @@
           ],
           "message": {
             "text": "GET /download/\u003cfilename\u003e: SQL values remain separate from query syntax [protected_for_claim]. The verified driver binding and injection assessment support data/statement separation for this operation. Field validity and authorization are separate claims. Assessed injection/use protection: sufficient. Injection-specific assessment supports syntax protection for the supplied claim; field validation and construction practice remain separate."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "67c1fc7f8220269e0a35b993ade6f74f2c41836fff21c4ce729857c071556a04"
           },
           "properties": {
             "assessmentState": "completed",
@@ -68559,6 +69551,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -68850,6 +69843,16 @@
             },
             "scan.invocationContextId": "invocation:v1:a291dd68a776bac5b7922f8b341795eb1d34815502ee03fd02a8ded1a9fe8f3b",
             "scan.kind": "sql_query_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:76a053fde56daa8eeead2dd4df31290a01c24a98390f67d276f803008b7c9a4b",
+                "useId": "candidate:v1:e9f631f391d2655dd65d0477b700019bd579b0fd03120116a67346cec472ce72",
+                "findingId": "finding:candidate:v1:e9f631f391d2655dd65d0477b700019bd579b0fd03120116a67346cec472ce72",
+                "status": "protected_for_claim",
+                "ruleId": "scan/sql-input-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:76a053fde56daa8eeead2dd4df31290a01c24a98390f67d276f803008b7c9a4b",
             "scan.recommendations": {
               "title": "Preserve the verified protection",
               "actions": [
@@ -69049,6 +70052,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:567a02f7239d075912015cda451f0a0a26dbf25c4fa6095df098e51893c928ca"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -69164,6 +70170,9 @@
           ],
           "message": {
             "text": "GET /download/\u003cfilename\u003e: SQL values remain separate from query syntax [protected_for_claim]. The verified driver binding and injection assessment support data/statement separation for this operation. Field validity and authorization are separate claims. Assessed injection/use protection: sufficient. Injection-specific assessment supports syntax protection for the supplied claim; field validation and construction practice remain separate."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "727e79f4e7d704ab3e73b89a654ea91e1724660a8a23dcb21824426e4333da1a"
           },
           "properties": {
             "assessmentState": "completed",
@@ -69352,6 +70361,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -69746,6 +70756,16 @@
             },
             "scan.invocationContextId": "invocation:v1:a291dd68a776bac5b7922f8b341795eb1d34815502ee03fd02a8ded1a9fe8f3b",
             "scan.kind": "sql_query_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:76a053fde56daa8eeead2dd4df31290a01c24a98390f67d276f803008b7c9a4b",
+                "useId": "candidate:v1:567a02f7239d075912015cda451f0a0a26dbf25c4fa6095df098e51893c928ca",
+                "findingId": "finding:candidate:v1:567a02f7239d075912015cda451f0a0a26dbf25c4fa6095df098e51893c928ca",
+                "status": "protected_for_claim",
+                "ruleId": "scan/sql-input-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:76a053fde56daa8eeead2dd4df31290a01c24a98390f67d276f803008b7c9a4b",
             "scan.recommendations": {
               "title": "Preserve the verified protection",
               "actions": [
@@ -69960,6 +70980,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:d703b53d75ddd89bab20caca2daa6af1512b41045272fb426915803d13c922f0"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -70075,6 +71098,9 @@
           ],
           "message": {
             "text": "GET /download/\u003cfilename\u003e: File path is contained [protected_for_claim]. Source-backed containment on the same value and a consistent path assessment support protection of this file operation against traversal for the stated claim. Preserve the control; this does not assess other file operations, symbolic-link or race behavior, or authorization of the selected file. Path assessment: traversal protected, containment lexical_boundary, coverage complete. Scanner policy: Every request-derived path is covered by a source-backed enforcing control on the same value with complete coverage under the declared posix assumption; this applies only to the stated claim and does not address symbolic links created after the check unless a resolved boundary was established."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "d0e438a9edfe44737bbe0197e01362f1a26d8c86d5f2bfe928f090d2d93593d1"
           },
           "properties": {
             "assessmentState": "completed",
@@ -70239,6 +71265,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -70517,6 +71544,16 @@
             },
             "scan.invocationContextId": "invocation:v1:a291dd68a776bac5b7922f8b341795eb1d34815502ee03fd02a8ded1a9fe8f3b",
             "scan.kind": "path_traversal_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:76a053fde56daa8eeead2dd4df31290a01c24a98390f67d276f803008b7c9a4b",
+                "useId": "candidate:v1:d703b53d75ddd89bab20caca2daa6af1512b41045272fb426915803d13c922f0",
+                "findingId": "finding:candidate:v1:d703b53d75ddd89bab20caca2daa6af1512b41045272fb426915803d13c922f0",
+                "status": "protected_for_claim",
+                "ruleId": "scan/path-traversal"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:76a053fde56daa8eeead2dd4df31290a01c24a98390f67d276f803008b7c9a4b",
             "scan.recommendations": {
               "title": "Preserve the contained file operation",
               "actions": [
@@ -70755,6 +71792,9 @@
           "message": {
             "text": "POST /delete/\u003cfilename\u003e: SQL values remain separate from query syntax [protected_for_claim]. The verified driver binding and injection assessment support data/statement separation for this operation. Field validity and authorization are separate claims. Assessed injection/use protection: sufficient. Injection-specific assessment supports syntax protection for the supplied claim; field validation and construction practice remain separate."
           },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "d51e08ebd5c63533e4d88b60997c38271c425c77716577be59981e3e9cc8421e"
+          },
           "properties": {
             "assessmentState": "completed",
             "scan.assessment": {
@@ -70931,6 +71971,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -71212,6 +72253,16 @@
             },
             "scan.invocationContextId": "invocation:v1:f2d9c04464e340c250bea53b19ed4bdc71329b9f02f7a5b064599539e44f874c",
             "scan.kind": "sql_query_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:f56ccd84aa87f4293248eea5a78cbd8a39ef5b3f4584387636b6e06d0a987517",
+                "useId": "candidate:v1:d40f7ac261328110edd023bfd86add3c5c226ec588a91135ea711bc7e0aba4d4",
+                "findingId": "finding:candidate:v1:d40f7ac261328110edd023bfd86add3c5c226ec588a91135ea711bc7e0aba4d4",
+                "status": "protected_for_claim",
+                "ruleId": "scan/sql-input-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:f56ccd84aa87f4293248eea5a78cbd8a39ef5b3f4584387636b6e06d0a987517",
             "scan.recommendations": {
               "title": "Preserve the verified protection",
               "actions": [
@@ -71411,6 +72462,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:037875c965e1c1895edef4b010826a73c79e2a6357afda953fc696ec418eb01b"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -71526,6 +72580,9 @@
           ],
           "message": {
             "text": "POST /delete/\u003cfilename\u003e: SQL values remain separate from query syntax [protected_for_claim]. The verified driver binding and injection assessment support data/statement separation for this operation. Field validity and authorization are separate claims. Assessed injection/use protection: sufficient. Injection-specific assessment supports syntax protection for the supplied claim; field validation and construction practice remain separate."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "66a65decce547c4c80c706477845335735b91f7a5b5da13200e6a57a2e13434a"
           },
           "properties": {
             "assessmentState": "completed",
@@ -71714,6 +72771,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -72124,6 +73182,16 @@
             },
             "scan.invocationContextId": "invocation:v1:f2d9c04464e340c250bea53b19ed4bdc71329b9f02f7a5b064599539e44f874c",
             "scan.kind": "sql_query_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:f56ccd84aa87f4293248eea5a78cbd8a39ef5b3f4584387636b6e06d0a987517",
+                "useId": "candidate:v1:037875c965e1c1895edef4b010826a73c79e2a6357afda953fc696ec418eb01b",
+                "findingId": "finding:candidate:v1:037875c965e1c1895edef4b010826a73c79e2a6357afda953fc696ec418eb01b",
+                "status": "protected_for_claim",
+                "ruleId": "scan/sql-input-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:f56ccd84aa87f4293248eea5a78cbd8a39ef5b3f4584387636b6e06d0a987517",
             "scan.recommendations": {
               "title": "Preserve the verified protection",
               "actions": [
@@ -72338,6 +73406,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:90df8b59eea993738db58563f1c0028a8bfc1674450d083a06c0eedab7d54ded"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -72513,6 +73584,9 @@
           ],
           "message": {
             "text": "POST /delete/\u003cfilename\u003e: File path needs review [needs_evidence]. Scan identified a request-derived value reaching the path operand of os.remove (delete) under the declared posix assumption. Traversal, containment control and coverage are assessed as separate facets; write content and options are not path sources. Path assessment: traversal vulnerable, containment none, coverage incomplete. Scanner policy: Path answers contradict the source-backed facts; raw answers are retained and no status is claimed from them."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "f5c470dcceb98e1fcbcfadeeda6969ce3f9a420936b7163eefd88e89c90129aa"
           },
           "properties": {
             "assessmentState": "completed",
@@ -72783,6 +73857,7 @@
                 }
               ]
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -73161,6 +74236,16 @@
             },
             "scan.invocationContextId": "invocation:v1:f2d9c04464e340c250bea53b19ed4bdc71329b9f02f7a5b064599539e44f874c",
             "scan.kind": "path_traversal_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:f56ccd84aa87f4293248eea5a78cbd8a39ef5b3f4584387636b6e06d0a987517",
+                "useId": "candidate:v1:90df8b59eea993738db58563f1c0028a8bfc1674450d083a06c0eedab7d54ded",
+                "findingId": "finding:candidate:v1:90df8b59eea993738db58563f1c0028a8bfc1674450d083a06c0eedab7d54ded",
+                "status": "needs_evidence",
+                "ruleId": "scan/path-traversal"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:f56ccd84aa87f4293248eea5a78cbd8a39ef5b3f4584387636b6e06d0a987517",
             "scan.recommendations": {
               "title": "Resolve the specific claim blockers",
               "actions": [
@@ -73377,6 +74462,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:560f4f5b2d309180f1bf9cc41d2074d4d2ad4f6ec0c37b3ad25968a6f5f810bc"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -73492,6 +74580,9 @@
           ],
           "message": {
             "text": "POST /delete/\u003cfilename\u003e: SQL values remain separate from query syntax [protected_for_claim]. The verified driver binding and injection assessment support data/statement separation for this operation. Field validity and authorization are separate claims. Assessed injection/use protection: sufficient. Injection-specific assessment supports syntax protection for the supplied claim; field validation and construction practice remain separate."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "4009173f8b9ba4210856c9d7d0c6a2ab1ff597d15b4a36dae8a40dd16c563db9"
           },
           "properties": {
             "assessmentState": "completed",
@@ -73691,6 +74782,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -74148,6 +75240,16 @@
             },
             "scan.invocationContextId": "invocation:v1:f2d9c04464e340c250bea53b19ed4bdc71329b9f02f7a5b064599539e44f874c",
             "scan.kind": "sql_query_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:f56ccd84aa87f4293248eea5a78cbd8a39ef5b3f4584387636b6e06d0a987517",
+                "useId": "candidate:v1:560f4f5b2d309180f1bf9cc41d2074d4d2ad4f6ec0c37b3ad25968a6f5f810bc",
+                "findingId": "finding:candidate:v1:560f4f5b2d309180f1bf9cc41d2074d4d2ad4f6ec0c37b3ad25968a6f5f810bc",
+                "status": "protected_for_claim",
+                "ruleId": "scan/sql-input-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:f56ccd84aa87f4293248eea5a78cbd8a39ef5b3f4584387636b6e06d0a987517",
             "scan.recommendations": {
               "title": "Preserve the verified protection",
               "actions": [
@@ -74407,6 +75509,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:5c19f51799e1b157e1b4041823930ff8a13e9aac7e4c15892d1c4f7d489893d2"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -74502,6 +75607,9 @@
           ],
           "message": {
             "text": "GET /search: Request-field validation needs review [needs_review]. Scan identified a request field used by the handler. Review it against the route's actual business requirements, separately from database protection. Not established from the supplied evidence."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "ce747ce0cc333fb4e98f3cd34f3659d705763935aaf6f03411256d6410ec4149"
           },
           "properties": {
             "assessmentState": "not_run",
@@ -74731,6 +75839,7 @@
                 }
               ]
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -74928,6 +76037,17 @@
             },
             "scan.invocationContextId": "invocation:v1:59d50b25759826a83b84e9b870ba79bd0255b4b1bfcacacae188f83c47994bb4",
             "scan.kind": "input_validation_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:9e993844d6d690fca755b0bacb08cef6ac31bef378db4e9f9e407c39852f6ba8",
+                "useId": "candidate:v1:5c19f51799e1b157e1b4041823930ff8a13e9aac7e4c15892d1c4f7d489893d2",
+                "findingId": "finding:candidate:v1:5c19f51799e1b157e1b4041823930ff8a13e9aac7e4c15892d1c4f7d489893d2",
+                "status": "needs_review",
+                "ruleId": "scan/input-validation",
+                "assessmentStatus": "not_run"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:9e993844d6d690fca755b0bacb08cef6ac31bef378db4e9f9e407c39852f6ba8",
             "scan.recommendations": {
               "title": "Resolve the specific claim blockers",
               "actions": [
@@ -75029,6 +76149,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:4cbaad2d0b09e69be998ce20b1ec3b9d7a19369cee9ca47c623066ad17f20780"
               },
               "threadFlows": [
                 {
@@ -75139,7 +76262,7 @@
             }
           ],
           "kind": "fail",
-          "level": "warning",
+          "level": "error",
           "locations": [
             {
               "logicalLocations": [
@@ -75165,6 +76288,9 @@
           ],
           "message": {
             "text": "client/templates/dashboard.html: Cross-site scripting supported by source analysis [confirmed_vulnerability]. A complete rendering claim and consistent XSS-specific assessment establish an unsafe source-to-sink path. This is a static judgment; independent runtime confirmation remains separate. Decision XSS exposure: vulnerable. Scanner policy: Complete source-backed rendering claim and consistent XSS-specific answers establish an unsafe supported path; this is static analysis, not runtime confirmation."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "24829639d6ab4477e1e25379367ae95ae62efc25497b640b561f41d8811d15be"
           },
           "properties": {
             "assessmentState": "completed",
@@ -75408,6 +76534,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.invocationContext": {
               "id": "invocation:v1:28536a06dd92b4a1877a7bb9bcae2e861eb4cc2e69b9858e2a357825a7cff6da",
               "entry_id": "entry:v1:90e2577217dd30da4173d4284fe88a60dc95f73a4fc30649e9f8e0b30bde60db",
@@ -75428,6 +76555,16 @@
             },
             "scan.invocationContextId": "invocation:v1:28536a06dd92b4a1877a7bb9bcae2e861eb4cc2e69b9858e2a357825a7cff6da",
             "scan.kind": "xss_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:90e2577217dd30da4173d4284fe88a60dc95f73a4fc30649e9f8e0b30bde60db",
+                "useId": "candidate:v1:4cbaad2d0b09e69be998ce20b1ec3b9d7a19369cee9ca47c623066ad17f20780",
+                "findingId": "finding:candidate:v1:4cbaad2d0b09e69be998ce20b1ec3b9d7a19369cee9ca47c623066ad17f20780",
+                "status": "confirmed_vulnerability",
+                "ruleId": "scan/xss-output-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:90e2577217dd30da4173d4284fe88a60dc95f73a4fc30649e9f8e0b30bde60db",
             "scan.recommendations": {
               "title": "Repair this HTML output",
               "actions": [

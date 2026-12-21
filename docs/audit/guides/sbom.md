@@ -9,9 +9,10 @@ Audit writes this software bill of materials beside the Zazzles files in a full 
 No extra switch, registry request or decision model is required.
 
 Use the inventory to exchange package versions with other tools. It includes packages
-without reported advisories. For example, Capital's Python inventory contains 16 component
-records. Its saved audit reports three affected packages, two individual recommendations
-and one unresolved assessment. These quantities answer different questions.
+without reported advisories. For example, Capital's inventory contains 1,482 component
+records: 16 from its Python requirements and 1,466 from its Yarn lockfile. Its saved audit
+reports 98 affected package versions, 95 of them in the Yarn frontend. These quantities
+answer different questions.
 
 | Question | File to use |
 | --- | --- |
@@ -40,7 +41,8 @@ inventories. The composition is marked unknown. A lock or requirement lists vers
 proving which packages are installed or deployed. Unsupported sources, local packages,
 conditional dependencies and missing inputs can leave gaps. The export contains no inferred
 dependency graph, license attestations, advisory records or proof of a completed repair.
-A Python-only inventory such as Capital's excludes the separate Yarn frontend.
+A Yarn inventory lists each registry package in `yarn.lock` once; git, file and link packages
+are left out.
 
 ## Regeneration and sharing
 

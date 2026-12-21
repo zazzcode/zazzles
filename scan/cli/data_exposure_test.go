@@ -206,7 +206,7 @@ func checkExposureViews(t *testing.T, saved *analysis.AnalysisReport) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := "start here: Confirmed data exposure · Sensitive Data Logging in trace() at trace.js:2 · 2 routes behind it\n"; !strings.Contains(text.String(), want) {
+	if want := "start here: Repair 1 · 1 Exposed, 1 Review · 2 affected routes · trace() at trace.js:2\n"; !strings.Contains(text.String(), want) {
 		t.Errorf("the text lacks %q", want)
 	}
 	if want := `data-record-type="finding" data-record-status="confirmed_data_exposure"`; !strings.Contains(page.String(), want) {

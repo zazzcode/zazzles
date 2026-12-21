@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
@@ -36,8 +37,10 @@ func TextPrepared(w io.Writer, p *Prepared) {
 	t := h.Totals
 	fmt.Fprintf(w, "problems to check: %d (settings %d, shared code %d at %s, single entries %d) records %d\n",
 		t.Settings.Active()+t.Shared.Active()+t.Entries.Active(), t.Settings.Active(), t.Shared.Active(), plural(t.Places, "place"), t.Entries.Active(), t.Records)
-	if p := h.Start(); p >= 0 {
-		fmt.Fprintf(w, "start here: %s\n", words.startWords(&h.Problems[p]))
+	all := t.Settings.Plus(t.Shared).Plus(t.Entries)
+	fmt.Fprintf(w, "repair problems: %d (%s)\n", all.Vulnerable+all.Exposed+all.PoorPractice, repairCounts(all))
+	if it := h.First(); it != nil {
+		fmt.Fprintf(w, "start here: %s\n", words.startWords(it))
 	}
 	tw := &textWriter{w: w, r: r, h: h, words: words}
 	tw.settings()
@@ -227,8 +230,8 @@ func (t *textWriter) settings() {
 		if g.MembersKnown {
 			members = applicationMembers(len(g.Members), scoped, "")
 		}
-		t.printf("settings group %s members=%q problems=%d %s review=%d protected=%d\n", t.words.settingGroupWords(g), members, len(g.Problems),
-			repairCounts(g.Counts), g.Counts.Review, g.Counts.Protected)
+		t.printf("settings group %s members=%q problems=%d %s review=%d protected=%d%s\n", t.words.settingGroupWords(g), members, len(g.Problems),
+			repairCounts(g.Counts), g.Counts.Review, g.Counts.Protected, rankWords(t.h.RankOf(scanmeaning.HomeSetting, g.Key)))
 		for _, p := range g.Problems {
 			pr := &t.h.Problems[p]
 			first := t.r.Uses[t.h.Use[pr.Records[0]]]
@@ -278,8 +281,8 @@ func (t *textWriter) shared() {
 		if o := cardOpen(c); o != "" {
 			open = fmt.Sprintf(" open=%q", o)
 		}
-		t.printf("place %s %q card=%s %s:%s %s review=%d protected=%d behind=%q%s\n", cardKind(c), w.cardPlace(c), c.ID, file, lines,
-			repairCounts(c.Counts), c.Counts.Review, c.Counts.Protected, w.entriesWords(c.Entries), open)
+		t.printf("place %s %q card=%s %s:%s %s review=%d protected=%d behind=%q%s%s\n", cardKind(c), w.cardPlace(c), c.ID, file, lines,
+			repairCounts(c.Counts), c.Counts.Review, c.Counts.Protected, w.entriesWords(c.Entries), open, rankWords(h.RankOf(scanmeaning.HomeCard, c.ID)))
 		for _, p := range c.Problems {
 			pr := &h.Problems[p]
 			var ids []string
@@ -314,7 +317,8 @@ func (t *textWriter) entryHomes(id string) {
 	if e == nil {
 		return
 	}
-	t.printf("  own: %s review=%d protected=%d not-applicable=%d\n", repairCounts(e.Counts), e.Counts.Review, e.Counts.Protected, e.Counts.NotApplicable)
+	t.printf("  own: %s review=%d protected=%d not-applicable=%d%s\n", repairCounts(e.Counts), e.Counts.Review, e.Counts.Protected, e.Counts.NotApplicable,
+		rankWords(t.h.RankOf(scanmeaning.HomeRoute, id)))
 	t.printf("  elsewhere: %d\n", e.ElsewhereCount)
 	for _, l := range e.Elsewhere {
 		var items []string
@@ -324,6 +328,21 @@ func (t *textWriter) entryHomes(id string) {
 		}
 		t.printf("  elsewhere %s %s: %s\n", l.Home.Kind, t.words.elsewhereHead(l), strings.Join(items, " · "))
 	}
+}
+
+// rankWords are the repair rank and impact of an item in text: " rank=1
+// impact=10"; the impact is "unknown" for a repair whose reach is not
+// recorded and "none" without repair work. An unranked item has none.
+func rankWords(it *analysis.RankedHome) string {
+	switch {
+	case it == nil:
+		return ""
+	case it.Impact != nil:
+		return fmt.Sprintf(" rank=%d impact=%d", it.Rank, *it.Impact)
+	case it.Worst.Repair():
+		return fmt.Sprintf(" rank=%d impact=unknown", it.Rank)
+	}
+	return fmt.Sprintf(" rank=%d impact=none", it.Rank)
 }
 
 // textRecord writes the lines of one record, all its own: its title line

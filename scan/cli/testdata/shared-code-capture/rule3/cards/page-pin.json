@@ -14,6 +14,9 @@
           null
         ]
       ],
+      "rank": 4,
+      "worst": "review",
+      "impact_entries": null,
       "vulnerable": 0,
       "exposed": 0,
       "poor_practice": 0,
@@ -34,6 +37,9 @@
     {
       "id": "card:v1:562742c6a84a5619d82ce6eecce34fe94985c9265f832299e3642ed3903fa9e7",
       "row": 1,
+      "rank": 1,
+      "worst": "vulnerable",
+      "impact_entries": 1,
       "vulnerable": 1,
       "exposed": 0,
       "poor_practice": 1,
@@ -50,6 +56,9 @@
     {
       "id": "card:v1:8d5a3f79d8055c0c5a9a8edb3d02a1dbbb8789b46b85328fffbf6f5d84eb5b81",
       "row": 2,
+      "rank": 2,
+      "worst": "poor_practice",
+      "impact_entries": 3,
       "vulnerable": 0,
       "exposed": 0,
       "poor_practice": 1,
@@ -65,6 +74,9 @@
     {
       "id": "card:v1:162821d0bdfe618b6d42a6e1f7f2e8c208f8b8cec9a94937b6a8f546b5eb5d32",
       "row": 3,
+      "rank": 5,
+      "worst": "protected",
+      "impact_entries": null,
       "vulnerable": 0,
       "exposed": 0,
       "poor_practice": 0,
@@ -76,6 +88,14 @@
       "problems": [
         "5b0143adad3659f64ca385df2ee6bdcb5b17270bfa8896ed41de8eb5bfee07ed"
       ]
+    }
+  ],
+  "routes": [
+    {
+      "id": "entry:v1:95575496295f755f1ac2328c8f1e8f80da53f705bfe0f4b6a45e49d6cdbacd36",
+      "rank": 3,
+      "worst": "poor_practice",
+      "impact_entries": 1
     }
   ]
 }

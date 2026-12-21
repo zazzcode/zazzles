@@ -263,6 +263,21 @@ type HomeNote struct {
 	Records []int
 }
 
+// RankedHome is one home item in the repair order of the whole report
+// (scanmeaning.RankRepairHomes): a setting group, a card, or an entry with
+// problems of its own. Impact is impact_entries, nil when the item asks for
+// no repair or its reach is not recorded; Total is the entries behind it,
+// nil when not recorded. Affected are the entries the impact counts
+// (scanmeaning.Affects) and Others the further entries behind the item,
+// both in the order of the item's entries and both empty without an impact.
+type RankedHome struct {
+	Kind, ID         string
+	Rank             int
+	Worst            Outcome
+	Impact, Total    *int
+	Affected, Others []string
+}
+
 // Homes is the index of one report: the home of each record, its problems,
 // the settings groups, cards and pages in their order, and each entry's
 // own and linked problems. A record is a finding index.
@@ -273,19 +288,21 @@ type Homes struct {
 	Of        []Home
 	ProblemOf []int
 	Problems  []Problem
-	// Settings are in the setting order of repair_rank; Cards in the card
-	// order of repair_rank.
+	// Settings and Cards are in the order of repair_rank.
 	Settings []SettingsGroup
 	Cards    []Card
-	Pages    []IncludedPage
-	Entries  map[string]*EntryHomes
-	Totals   HomeTotals
-	Notes    []HomeNote
+	// Repair is every home item in the order of repair_rank, from 1.
+	Repair  []RankedHome
+	Pages   []IncludedPage
+	Entries map[string]*EntryHomes
+	Totals  HomeTotals
+	Notes   []HomeNote
 	// Functions is false for a report written before the functions table:
 	// every card is then one line.
 	Functions bool
 
 	cardIndex, settingIndex map[string]int
+	rankIndex               map[[2]string]int
 }
 
 // CardOf returns the card with an ID.
@@ -314,44 +331,22 @@ func (h *Homes) NoteOf(record int) string {
 	return ""
 }
 
-// Start is the problem the report leads with ("Start here"): the worst
-// active problem on the page, across the settings, the shared code and the
-// entries. Ties follow repair_rank: setting groups, then cards, each in the
-// order of its part, then entries by ID; within one home, the home's own
-// order of problems. It is -1 when no problem is active.
-func (h *Homes) Start() int {
-	best := -1
-	var bestRank [4]int
-	consider := func(problems []int, kind, place int) {
-		for within, p := range problems {
-			w := h.Problems[p].Worst
-			if !w.Active() {
-				continue
-			}
-			rank := [4]int{w.Priority(), kind, place, within}
-			if best < 0 || slices.Compare(rank[:], bestRank[:]) < 0 {
-				best, bestRank = p, rank
-			}
-		}
+// First is the item the report leads with ("Start here"): the item of
+// rank 1 when it asks for a repair or an investigation, nil otherwise.
+func (h *Homes) First() *RankedHome {
+	if len(h.Repair) == 0 || scanmeaning.TierOf(h.Repair[0].Worst) == scanmeaning.TierContext {
+		return nil
 	}
-	for g := range h.Settings {
-		consider(h.Settings[g].Problems, 0, g)
-	}
-	for c := range h.Cards {
-		consider(h.Cards[c].Problems, 1, c)
-	}
-	for n, id := range sortedKeys(entryKeys(h.Entries)) {
-		consider(h.Entries[id].Problems, 2, n)
-	}
-	return best
+	return &h.Repair[0]
 }
 
-func entryKeys(m map[string]*EntryHomes) map[string]bool {
-	out := make(map[string]bool, len(m))
-	for k := range m {
-		out[k] = true
+// RankOf returns the ranked item of a kind (scanmeaning.HomeSetting,
+// HomeCard or HomeRoute) and ID, nil for none.
+func (h *Homes) RankOf(kind, id string) *RankedHome {
+	if i, ok := h.rankIndex[[2]string{kind, id}]; ok {
+		return &h.Repair[i]
 	}
-	return out
+	return nil
 }
 
 // CallerOf returns an entry's caller row of a problem.
@@ -370,7 +365,8 @@ func BuildHomes(r *AnalysisReport) (*Homes, error) {
 	if err := CheckSharedCodeRule(r); err != nil {
 		return nil, err
 	}
-	h := &Homes{Functions: r.Functions != nil, Entries: map[string]*EntryHomes{}, cardIndex: map[string]int{}, settingIndex: map[string]int{}}
+	h := &Homes{Functions: r.Functions != nil, Entries: map[string]*EntryHomes{}, cardIndex: map[string]int{}, settingIndex: map[string]int{},
+		rankIndex: map[[2]string]int{}}
 	if err := joinFindings(r, h); err != nil {
 		return nil, err
 	}
@@ -555,9 +551,6 @@ func BuildHomes(r *AnalysisReport) (*Homes, error) {
 		c.EntriesActive = len(active)
 		h.Cards = append(h.Cards, *c)
 	}
-	slices.SortFunc(h.Cards, func(a, b Card) int {
-		return cmp.Or(cmp.Compare(b.EntriesActive, a.EntriesActive), cmp.Compare(len(b.Entries), len(a.Entries)), cmp.Compare(a.Worst.Priority(), b.Worst.Priority()), strings.Compare(a.ID, b.ID))
-	})
 	for _, g := range groups {
 		slices.SortStableFunc(g.Problems, func(a, b int) int {
 			x, y := &h.Problems[a], &h.Problems[b]
@@ -573,7 +566,9 @@ func BuildHomes(r *AnalysisReport) (*Homes, error) {
 		}
 		h.Settings = append(h.Settings, *g)
 	}
-	slices.SortFunc(h.Settings, compareSettingGroups)
+	if err := rankHomes(h); err != nil {
+		return nil, err
+	}
 	slices.SortFunc(h.Pages, func(a, b IncludedPage) int {
 		return cmp.Or(strings.Compare(a.Owner, b.Owner), compareOperations(a.Operation, b.Operation))
 	})
@@ -582,6 +577,9 @@ func BuildHomes(r *AnalysisReport) (*Homes, error) {
 	}
 	for i, g := range h.Settings {
 		h.settingIndex[g.Key] = i
+	}
+	for i, it := range h.Repair {
+		h.rankIndex[[2]string{it.Kind, it.ID}] = i
 	}
 
 	// 5. Entries: own problems, and links to what is shown elsewhere.
@@ -773,17 +771,114 @@ func operationIndex(ops []Operation, p *Problem) int {
 	return -1
 }
 
-// compareSettingGroups is the setting order of repair_rank: a group whose
-// reach is recorded first, then entries with an active outcome and all
-// entries, each descending, then the worst outcome and the key.
-func compareSettingGroups(a, b SettingsGroup) int {
-	if a.MembersKnown != b.MembersKnown {
-		if a.MembersKnown {
-			return -1
+// rankHomes ranks every setting group, card and entry with problems of its
+// own over the whole report (scanmeaning.RankRepairHomes), the same items
+// and the same rule as the Agent's repair_order, and puts the settings and
+// the cards in that order. An entry's own problems are those of its entry
+// home and of the pages it owns.
+func rankHomes(h *Homes) error {
+	var items []RankedHome
+	// add ranks one item. entries are the entries behind it (not recorded
+	// when known is false) and own gives each its worst outcome there.
+	add := func(kind, id string, worst Outcome, entries []string, known bool, own func(entry string) (Outcome, bool)) error {
+		it := RankedHome{Kind: kind, ID: id, Worst: worst}
+		if !known {
+			items = append(items, it)
+			return nil
 		}
-		return 1
+		total := len(entries)
+		it.Total = &total
+		outcomes := make([]Outcome, len(entries))
+		for n, entry := range entries {
+			o, ok := own(entry)
+			if !ok {
+				return errors.New("an entry behind a " + kind + " has no outcome there")
+			}
+			outcomes[n] = o
+		}
+		if n, ok := scanmeaning.ImpactEntries(worst, true, slices.Values(outcomes)); ok {
+			it.Impact = &n
+			for k, entry := range entries {
+				if scanmeaning.Affects(worst, outcomes[k]) {
+					it.Affected = append(it.Affected, entry)
+				} else {
+					it.Others = append(it.Others, entry)
+				}
+			}
+		}
+		items = append(items, it)
+		return nil
 	}
-	return cmp.Or(cmp.Compare(b.EntriesActive, a.EntriesActive), cmp.Compare(len(b.Members), len(a.Members)), cmp.Compare(a.Worst.Priority(), b.Worst.Priority()), strings.Compare(a.Key, b.Key))
+	for _, g := range h.Settings {
+		// A setting holds for all of its members alike.
+		if err := add(scanmeaning.HomeSetting, g.Key, g.Worst, g.Members, g.MembersKnown, func(string) (Outcome, bool) { return g.Worst, true }); err != nil {
+			return err
+		}
+	}
+	for _, c := range h.Cards {
+		worst := map[string]Outcome{}
+		for _, p := range c.Problems {
+			for _, caller := range h.Problems[p].Callers {
+				if o, ok := worst[caller.EntryID]; ok {
+					caller.Worst = scanmeaning.Worst(o, caller.Worst)
+				}
+				worst[caller.EntryID] = caller.Worst
+			}
+		}
+		if err := add(scanmeaning.HomeCard, c.ID, c.Worst, c.Entries, true, func(entry string) (Outcome, bool) { o, ok := worst[entry]; return o, ok }); err != nil {
+			return err
+		}
+	}
+	own := map[string]Outcome{}
+	for _, p := range h.Problems {
+		if p.Home.Kind == HomeEntry || p.Home.Kind == HomePage {
+			o, ok := own[p.Home.ID]
+			if !ok {
+				o = OutcomeNotApplicable
+			}
+			own[p.Home.ID] = scanmeaning.Worst(o, p.Worst)
+		}
+	}
+	for id, worst := range own {
+		if err := add(scanmeaning.HomeRoute, id, worst, []string{id}, true, func(string) (Outcome, bool) { return worst, true }); err != nil {
+			return err
+		}
+	}
+	homes := make([]scanmeaning.RepairHome, len(items))
+	for n, it := range items {
+		homes[n] = scanmeaning.RepairHome{Kind: it.Kind, ID: it.ID, Worst: it.Worst, ImpactKnown: it.Impact != nil}
+		if it.Impact != nil {
+			homes[n].Impact = *it.Impact
+		}
+	}
+	ranks, err := scanmeaning.RankRepairHomes(homes)
+	if err != nil {
+		return err
+	}
+	for n := range items {
+		items[n].Rank = ranks[n]
+	}
+	slices.SortFunc(items, func(a, b RankedHome) int { return cmp.Compare(a.Rank, b.Rank) })
+	h.Repair = items
+	// The settings and the cards take the order of their ranks; no second
+	// comparator decides it.
+	settings, cards := map[string]SettingsGroup{}, map[string]Card{}
+	for _, g := range h.Settings {
+		settings[g.Key] = g
+	}
+	for _, c := range h.Cards {
+		cards[c.ID] = c
+	}
+	h.Settings, h.Cards = h.Settings[:0], h.Cards[:0]
+	for _, it := range items {
+		switch it.Kind {
+		case scanmeaning.HomeSetting:
+			h.Settings = append(h.Settings, settings[it.ID])
+		case scanmeaning.HomeCard:
+			h.Cards = append(h.Cards, cards[it.ID])
+		}
+	}
+	return nil
 }
 
 // settingMembers lists the entries a setting group holds for: the members of

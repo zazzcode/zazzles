@@ -749,6 +749,42 @@
     "stdout_sha256": "1fa7641a8db4b2215ebe925db1fd9a55cdbfcd6cac478a4cc280a597e961fed5",
     "stderr": ""
   },
+  "setting-scope/capture-php-repair inspect": {
+    "exit": 0,
+    "stdout_bytes": 29787,
+    "stdout_sha256": "f98d82fb881d4e87a8c97c19f28232fef037e22b9be646438dce08f962e8390d",
+    "stderr": ""
+  },
+  "setting-scope/capture-php-repair inspect evidence": {
+    "exit": 0,
+    "stdout_bytes": 29787,
+    "stdout_sha256": "f98d82fb881d4e87a8c97c19f28232fef037e22b9be646438dce08f962e8390d",
+    "stderr": ""
+  },
+  "setting-scope/capture-php-repair packet all entries": {
+    "exit": 0,
+    "stdout_bytes": 153300,
+    "stdout_sha256": "c1221635625840281e2dc6a74b6da71cac8cbbd9532f72a4319fd9e634e8bbd5",
+    "stderr": ""
+  },
+  "setting-scope/capture-php-repair packet all work": {
+    "exit": 0,
+    "stdout_bytes": 153149,
+    "stdout_sha256": "b2ea6af9549784baa5eebe0f52206e7792757aa1a154b1e39c3261d5d58c67af",
+    "stderr": ""
+  },
+  "setting-scope/capture-php-repair packet one entry": {
+    "exit": 0,
+    "stdout_bytes": 15148,
+    "stdout_sha256": "303c548059201d2480f82c6dd01989846a22364947e3046c13339488053b2b8f",
+    "stderr": ""
+  },
+  "setting-scope/capture-php-repair packet one work": {
+    "exit": 0,
+    "stdout_bytes": 14777,
+    "stdout_sha256": "c060d9496637a84ff9096fdc73263bd2639312e3818e1eeff4165014264f436b",
+    "stderr": ""
+  },
   "setting-scope/capture-php-unknown inspect": {
     "exit": 0,
     "stdout_bytes": 29719,

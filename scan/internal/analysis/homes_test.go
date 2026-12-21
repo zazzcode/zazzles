@@ -271,10 +271,20 @@ func TestHomePartition(t *testing.T) {
 	}
 }
 
-// TestHomeStart: "Start here" is the worst active problem of the page across
-// the settings, the shared code and the entries; ties follow repair_rank
-// (settings, cards, entries, each in its part's order); a problem at an
-// including page has the page as its home; a page without an active problem
+// TestRankedEntryOutcome: an entry listed behind a card that is no caller of
+// its problems has no outcome there. It is an error, never counted as
+// affected by the zero outcome, which is Confirmed.
+func TestRankedEntryOutcome(t *testing.T) {
+	h := &Homes{Cards: []Card{{ID: "card", Entries: []string{"ghost"}, Worst: OutcomeConfirmed}}}
+	if err := rankHomes(h); err == nil || err.Error() != "an entry behind a card has no outcome there" {
+		t.Fatalf("an entry without an outcome at its card gives %v, %+v", err, h.Repair)
+	}
+}
+
+// TestHomeStart: "Start here" is the item of repair rank 1 across the
+// settings, the shared code and the entries: the highest priority, then the
+// most affected entries, then setting, card and entry; the problems of an
+// including page belong to its owner entry; a page without an active problem
 // has none.
 func TestHomeStart(t *testing.T) {
 	x := newHomeFixture()
@@ -291,40 +301,49 @@ func TestHomeStart(t *testing.T) {
 			r = shuffled(x.r, seed)
 		}
 		h := buildHomes(t, r)
-		p := h.Start()
-		if p < 0 || h.Problems[p].Home.Kind != HomeEntry || h.Problems[p].Worst != OutcomeConfirmed || h.Problems[p].File != "routes/r03.js" {
-			t.Fatalf("seed %d: the worst problem, Confirmed at one entry, does not lead: %+v", seed, h.Problems[max(p, 0)])
+		if f := h.First(); f == nil || f.Kind != scanmeaning.HomeRoute || f.ID != "r03" || f.Rank != 1 || f.Worst != OutcomeConfirmed || *f.Impact != 1 ||
+			!slices.Equal(f.Affected, []string{"r03"}) || len(f.Others) != 0 {
+			t.Fatalf("seed %d: the Confirmed entry does not lead before a broader Poor practice setting: %+v", seed, f)
 		}
 	}
-	// Equal outcomes: the setting comes before the card and the entry.
+	// Equal outcomes: the setting reaches four entries, the card two, the
+	// entry one.
 	x.r.Findings[local].Status, x.r.Findings[local].RecordType = "poor_practice", "finding"
 	for _, i := range []int{0, 1} {
 		x.r.Findings[i].Status, x.r.Findings[i].RecordType = "poor_practice", "finding"
 	}
 	h := buildHomes(t, x.r)
-	if p := h.Start(); p < 0 || h.Problems[p].Home.Kind != HomeSetting {
-		t.Fatalf("a setting of the same outcome does not lead: %d", p)
+	var order []string
+	for _, it := range h.Repair {
+		order = append(order, fmt.Sprintf("%s %d %d %v %v", it.Kind, it.Rank, *it.Impact, it.Affected, it.Others))
+		// The entries that are named are the entries that are counted.
+		if len(it.Affected) != *it.Impact || len(it.Affected)+len(it.Others) != *it.Total {
+			t.Errorf("%s: impact %d of %d, affected %v, others %v", it.Kind, *it.Impact, *it.Total, it.Affected, it.Others)
+		}
 	}
-	// Without the setting the card leads the entry.
+	if !slices.Equal(order[:3], []string{"setting 1 4 [r00 r01 r02 r03] []", "card 2 2 [r00 r01] [r02 r03]", "route 3 1 [r03] []"}) {
+		t.Fatalf("items of the same outcome are in the order %q", order)
+	}
+	// Two Review items: the card leads the entry.
 	y := newHomeFixture()
 	y.routes("r", 2)
 	y.add("r00", op{"lib/wide.js", 1, 0, 10, ""}, "sql-injection", "needs_review")
 	y.add("r01", op{"lib/wide.js", 1, 0, 10, ""}, "sql-injection", "needs_review")
 	y.add("r01", op{"routes/r01.js", 7, 70, 80, ""}, "sql-injection", "needs_review")
-	if h := buildHomes(t, y.r); h.Start() < 0 || h.Problems[h.Start()].Home.Kind != HomeCard {
-		t.Fatal("a card of the same outcome does not lead an entry")
+	if h := buildHomes(t, y.r); h.First() == nil || h.First().Kind != scanmeaning.HomeCard || h.First().Impact != nil || h.First().Affected != nil || h.First().Others != nil {
+		t.Fatal("a Review card does not lead a Review entry, or has an impact or affected entries")
 	}
-	// A problem at a page that includes its file leads with the page as its
-	// home and both entries as its callers, the page's first.
+	// A problem at a page that includes its file belongs to the page's
+	// owner entry.
 	pg := pageFixture()
-	if h := buildHomes(t, pg.r); h.Start() < 0 || h.Problems[h.Start()].Home != (Home{HomePage, "page"}) || len(h.Problems[h.Start()].Callers) != 2 {
-		t.Fatal("a problem at an including page does not lead with the page as its home")
+	if h := buildHomes(t, pg.r); h.First() == nil || h.First().Kind != scanmeaning.HomeRoute || h.First().ID != "page" {
+		t.Fatal("a problem at an including page does not lead with its owner entry")
 	}
 	// Nothing active: no start.
 	z := newHomeFixture()
 	z.routes("r", 1)
 	z.add("r00", op{"routes/r00.js", 7, 70, 80, ""}, "sql-injection", "protected_for_claim")
-	if h := buildHomes(t, z.r); h.Start() != -1 {
+	if h := buildHomes(t, z.r); h.First() != nil || len(h.Repair) != 1 {
 		t.Fatal("a page without an active problem has a start")
 	}
 }
@@ -371,8 +390,9 @@ func TestHomeMixedStatuses(t *testing.T) {
 		h := buildHomes(t, r)
 		checkPartition(t, r, h)
 		c, p := h.Cards[0], &h.Problems[h.Cards[0].Problems[0]]
-		if len(h.Problems) != 1 || c.Counts != (OutcomeCounts{Vulnerable: 1}) || c.EntriesActive != 2 || c.Worst != OutcomeConfirmed || p.Worst != OutcomeConfirmed || h.Start() != 0 {
-			t.Fatalf("seed %d: %d problems, card %+v, worst %s, start %d", seed, len(h.Problems), c.Counts, p.Worst.Words(), h.Start())
+		if f := h.First(); len(h.Problems) != 1 || c.Counts != (OutcomeCounts{Vulnerable: 1}) || c.EntriesActive != 2 || c.Worst != OutcomeConfirmed || p.Worst != OutcomeConfirmed ||
+			f == nil || f.ID != c.ID || *f.Impact != 2 {
+			t.Fatalf("seed %d: %d problems, card %+v, worst %s, start %+v", seed, len(h.Problems), c.Counts, p.Worst.Words(), f)
 		}
 		a, _ := p.CallerOf(entries[0])
 		b, _ := p.CallerOf(entries[1])
@@ -416,8 +436,8 @@ func TestHomeExposurePriority(t *testing.T) {
 		for _, p := range h.Settings[0].Problems {
 			order = append(order, h.Problems[p].StartLine)
 		}
-		if !slices.Equal(order, []int{2, 3, 1}) || h.Problems[h.Start()].StartLine != 2 {
-			t.Errorf("%s first: the settings stand by line %v and the report starts at line %d", first, order, h.Problems[h.Start()].StartLine)
+		if f := h.First(); !slices.Equal(order, []int{2, 3, 1}) || f.Kind != scanmeaning.HomeSetting || *f.Impact != 2 {
+			t.Errorf("%s first: the settings stand by line %v and the report starts at %+v", first, order, f)
 		}
 	}
 }
@@ -450,10 +470,12 @@ func TestHomeExposureTie(t *testing.T) {
 		}
 
 		worst := map[string]Outcome{"confirmed_vulnerability": OutcomeConfirmed, "confirmed_data_exposure": OutcomeExposed}
-		a := SettingsGroup{Key: "setting:a", MembersKnown: true, Worst: worst[early]}
-		b := SettingsGroup{Key: "setting:b", MembersKnown: true, Worst: worst[late]}
-		poor := SettingsGroup{Key: "setting:0", MembersKnown: true, Worst: OutcomePoorPractice}
-		if compareSettingGroups(a, b) >= 0 || compareSettingGroups(b, a) <= 0 || compareSettingGroups(b, poor) >= 0 || compareSettingGroups(poor, a) <= 0 {
+		group := func(key string, o Outcome) scanmeaning.RepairHome {
+			return scanmeaning.RepairHome{Kind: scanmeaning.HomeSetting, ID: key, Worst: o, Impact: 3, ImpactKnown: true}
+		}
+		a, b, poor := group("setting:a", worst[early]), group("setting:b", worst[late]), group("setting:0", OutcomePoorPractice)
+		compare := scanmeaning.CompareRepairHomes
+		if compare(a, b) >= 0 || compare(b, a) <= 0 || compare(b, poor) >= 0 || compare(poor, a) <= 0 {
 			t.Errorf("%s in the first group: the setting groups do not tie on urgency before a poor practice", early)
 		}
 	}
@@ -724,8 +746,9 @@ func TestHomeEntryKinds(t *testing.T) {
 	}
 }
 
-// TestHomeImpact: cards follow repair order, settings groups the setting
-// order and their rows worst outcome, file and offset, also on shuffled
+// TestHomeImpact: cards follow the repair rank (350 P1: the vulnerability
+// of two routes before the Review of five, then the protected place),
+// settings groups the rank and their rows worst outcome, file and offset, also on shuffled
 // input; two checks of different statuses at one place of one application
 // are one problem counted by its worst.
 func TestHomeImpact(t *testing.T) {
@@ -758,7 +781,7 @@ func TestHomeImpact(t *testing.T) {
 		for _, c := range h.Cards {
 			cards = append(cards, h.Problems[c.Problems[0]].File)
 		}
-		if !slices.Equal(cards, []string{"lib/wide.js", "lib/small.js", "lib/quiet.js"}) {
+		if !slices.Equal(cards, []string{"lib/small.js", "lib/wide.js", "lib/quiet.js"}) {
 			t.Fatalf("card order: %v", cards)
 		}
 		if len(h.Settings) != 2 || h.Settings[0].Home.ApplicationID != "app1" || len(h.Settings[0].Problems) != 2 {

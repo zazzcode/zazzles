@@ -199,6 +199,7 @@ func checkSharedResponse(t *testing.T, report, result map[string]any, ids map[st
 // lists callers outside the selection with their work IDs, says when the
 // report records no list and carries the fixed sentences of the rule.
 func TestScanPacketSharedPlaces(t *testing.T) {
+	t.Parallel()
 	known := []string{"operation", "value_step", "wrapper"}
 	for _, name := range []string{"js", "py", "php", "next", "hostile"} {
 		t.Run(name, func(t *testing.T) {
@@ -409,6 +410,7 @@ func TestScanPacketSharedPlaces(t *testing.T) {
 // a vulnerability at one place. The packet of one record of A counts all three
 // uses and both entries to repair, and lists B, which the request left out.
 func TestMixedExposureCounts(t *testing.T) {
+	t.Parallel()
 	shared := builtFunction{"shared", 10, 20}
 	report := buildReport(t, []builtFunction{shared}, [][]builtRecord{{{line: 12, like: likePoor, change: exposed}, {line: 12, like: likePoor}}, {{line: 12, like: likeConfirmed}}})
 	var one string

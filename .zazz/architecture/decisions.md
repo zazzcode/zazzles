@@ -27,8 +27,9 @@ It does not repeat what other pages own:
 | 6. Finding | The assessment and the scanner's own rules give the status that people see, `findings[].status` | `describe` in `report/findings.go` |
 | 7. Strategy | The repair pattern is chosen from the final status and the answers | `StrategyFor` in `report/strategy.go` |
 | 8. Saved check | A saved Protected result is checked again when it is read | [The two readers](saved-results.md#the-two-readers) |
+| 9. Repair order | Each setting group, card and entry with problems gets one rank over the whole report and its `impact_entries`, the same on the page, in text and in the Agent | `RankRepairHomes` and `ImpactEntries` in `internal/scanmeaning/impact.go` |
 
-Paths are below `scan/internal/`. The policy is pure Go code. The model never names a status: it answers closed questions, and
+Paths are below `scan/internal/` unless named. The policy is pure Go code. The model never names a status: it answers closed questions, and
 steps 5 and 6 decide.
 
 ## The statuses

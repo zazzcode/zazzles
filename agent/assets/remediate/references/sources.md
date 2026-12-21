@@ -23,18 +23,37 @@ finding exists. It cannot add work to the scan.
 
 ### Plan and select
 
-1. List the settings and shared places with `scan-index`, schema
-   `zazzles.agent.scan-index/v1`, `capture` and `kinds: ["card","setting"]`.
-   Read every page before planning. Each page holds up to 256 lines. Repeat
-   `scan-index` with the same `capture` and `kinds`, passing `next_cursor` as
-   `cursor` until `next_cursor` is null. The lines are in repair order.
-   The order helps to plan; it decides and closes nothing.
-2. Take a work ID: one of a card's `problems`, one of a setting's
-   `work_ids`, or an item of the intake for a route's own problem.
-3. Request `scan-packet` with the schema `zazzles.agent.scan-packet/v2`,
-   the same `capture` and `work_ids`, `entry_ids` or `card_ids`. Use v2 by
+1. List every home with `scan-index`, schema `zazzles.agent.scan-index/v1`,
+   `capture` and `kinds: ["card","route","setting"]`: settings groups,
+   shared places and the routes with problems of their own. Read every page
+   before planning. Each page holds up to 256 lines. Repeat `scan-index`
+   with the same `capture` and `kinds`, passing `next_cursor` as `cursor`
+   until `next_cursor` is null. Check that you read `lines_total` lines and
+   that the ranks run from 1 without a gap. A report with
+   `cards_recorded: false` still lists every route.
+2. The lines are in repair order over the whole report. `repair_rank` is
+   the place in that order, `worst` the top result, `impact_entries` the
+   distinct entries affected at that priority (null when there is no
+   repair work or the reach is not recorded, never zero) and
+   `entries_total` the callers to verify. The order helps to plan; it
+   decides and closes nothing. Do not score items yourself; a new capture
+   needs a new index.
+3. Work the lowest rank inside your selection that is not held. Keep every
+   other item pending. Report ranks outside the selection as skipped, never
+   as done. A held item stays pending while the next one proceeds.
+4. Take the item's work IDs: a card by `card_ids`, paged until
+   `next_cursor` is null; a route's or a setting's `work_ids` in sorted
+   batches of at most 256. Request `scan-packet` with the schema
+   `zazzles.agent.scan-packet/v2` and the same `capture`. Use v2 by
    default. Use v1 when the tool refuses v2, for a tool that reads v1, or
    to compare with an earlier v1 packet.
+5. Save each response. Read `repair_order` from the files and check rank,
+   `worst` and `impact_entries` against the index. Do not plan from a saved
+   packet that has no `impact_entries` or that disagrees with the index:
+   request it again from the same capture and never guess a rank. If it
+   still disagrees, read the index again. Each work ID of the intake must
+   stand in exactly one row; if one does not, the inventory is incomplete:
+   read the index again and resume.
 
 Select by work ID. Save the response and read it with `jq`; never load the
 packet of a whole card into your context. `card_ids` comes in pages: repeat

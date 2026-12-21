@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -760,6 +761,11 @@ const (
 	rangelessCaptureFile = "testdata/setting-scope/capture-php-rangeless.json"
 	rangelessPagePinFile = "testdata/setting-scope/page-pin-php-rangeless.json"
 	rangelessFile        = "config/packages/framework.yaml"
+	// repairPagePinFile pins the capture with settings to repair, and
+	// exposurePagePinFile the judged data exposure capture, whose card is
+	// Exposed and whose routes tie between Vulnerable and Exposed.
+	repairPagePinFile   = "testdata/setting-scope/page-pin-php-repair.json"
+	exposurePagePinFile = "testdata/data-exposure/judged/page-pin.json"
 )
 
 type pagePin struct {
@@ -767,6 +773,29 @@ type pagePin struct {
 	FindingsSHA256 string           `json:"findings_sha256"`
 	Settings       []pagePinSetting `json:"settings"`
 	Cards          []pagePinCard    `json:"cards"`
+	// Routes are the entries with problems of their own, in rank order.
+	Routes []pagePinRoute `json:"routes"`
+}
+
+// pagePinRank is the repair rank of a home item over the whole report, its
+// worst outcome and its impact_entries (null without repair work or a
+// recorded reach), as the page and the Agent give them.
+type pagePinRank struct {
+	Rank   int    `json:"rank"`
+	Worst  string `json:"worst"`
+	Impact *int   `json:"impact_entries"`
+}
+
+// pagePinRoute is one entry with problems of its own.
+type pagePinRoute struct {
+	ID string `json:"id"`
+	pagePinRank
+}
+
+// pinRank is the rank of an item of the home index.
+func pinRank(h *analysis.Homes, kind, id string) pagePinRank {
+	it := h.RankOf(kind, id)
+	return pagePinRank{Rank: it.Rank, Worst: it.Worst.Key(), Impact: it.Impact}
 }
 
 // pagePinSetting is one setting group in page order, keyed by its
@@ -779,6 +808,7 @@ type pagePinSetting struct {
 	Key     string  `json:"key"`
 	Kind    string  `json:"kind"`
 	Targets [][]any `json:"targets"`
+	pagePinRank
 	pagePinCounts
 	UseIDs   []string `json:"use_ids"`
 	Problems []string `json:"problems"`
@@ -809,6 +839,7 @@ func pagePinColumns(values []string) pagePinCounts {
 type pagePinCard struct {
 	ID  string `json:"id"`
 	Row int    `json:"row"`
+	pagePinRank
 	pagePinCounts
 	EntriesTotal  int            `json:"entries_total"`
 	EntriesActive int            `json:"entries_active"`
@@ -825,7 +856,8 @@ func pagePinFromHomes(t *testing.T, r *analysis.AnalysisReport, raw []byte) page
 		t.Fatalf("homes: %v", err)
 	}
 	sum := sha256.Sum256(raw)
-	pin := pagePin{Schema: "zazzles.test.page-pin/v1", FindingsSHA256: hex.EncodeToString(sum[:]), Settings: []pagePinSetting{}, Cards: []pagePinCard{}}
+	pin := pagePin{Schema: "zazzles.test.page-pin/v1", FindingsSHA256: hex.EncodeToString(sum[:]), Settings: []pagePinSetting{}, Cards: []pagePinCard{},
+		Routes: []pagePinRoute{}}
 	keys := func(problems []int) []string {
 		out := []string{}
 		for _, p := range problems {
@@ -840,7 +872,7 @@ func pagePinFromHomes(t *testing.T, r *analysis.AnalysisReport, raw []byte) page
 		}
 	}
 	for n, g := range h.Settings {
-		s := pagePinSetting{Row: n + 1, Key: g.Key, Kind: g.Home.Kind, pagePinCounts: pagePinCounts(g.Counts),
+		s := pagePinSetting{Row: n + 1, Key: g.Key, Kind: g.Home.Kind, pagePinRank: pinRank(h, scanmeaning.HomeSetting, g.Key), pagePinCounts: pagePinCounts(g.Counts),
 			Problems: keys(g.Problems), UseIDs: []string{}, Targets: [][]any{}}
 		seen := map[string]bool{}
 		for _, p := range g.Problems {
@@ -866,7 +898,7 @@ func pagePinFromHomes(t *testing.T, r *analysis.AnalysisReport, raw []byte) page
 		kindOf[e.ID] = e.Kind
 	}
 	for n, c := range h.Cards {
-		card := pagePinCard{ID: c.ID, Row: n + 1, pagePinCounts: pagePinCounts(c.Counts),
+		card := pagePinCard{ID: c.ID, Row: n + 1, pagePinRank: pinRank(h, scanmeaning.HomeCard, c.ID), pagePinCounts: pagePinCounts(c.Counts),
 			EntriesTotal: len(c.Entries), EntriesActive: c.EntriesActive, Problems: keys(c.Problems)}
 		kinds := map[string]int{}
 		for _, e := range c.Entries {
@@ -878,15 +910,38 @@ func pagePinFromHomes(t *testing.T, r *analysis.AnalysisReport, raw []byte) page
 		slices.Sort(card.Problems)
 		pin.Cards = append(pin.Cards, card)
 	}
+	for _, it := range h.Repair {
+		if it.Kind == scanmeaning.HomeRoute {
+			pin.Routes = append(pin.Routes, pagePinRoute{ID: it.ID, pagePinRank: pinRank(h, it.Kind, it.ID)})
+		}
+	}
 	return pin
 }
 
 var (
-	pinSettingGroup = regexp.MustCompile(`<div class="settings-group" id="[^"]*" data-setting-group="([^"]*)">`)
-	pinCardRow      = regexp.MustCompile(`<div class="place" id="[^"]*" data-filter-row data-card-id="([^"]*)" data-label="[^"]*" data-vulnerable="(\d+)" data-exposed="(\d+)" data-poor-practice="(\d+)" data-review="(\d+)" data-protected="(\d+)" data-not-applicable="(\d+)" data-behind="(\d+)" data-active="(\d+)"`)
+	pinSettingGroup = regexp.MustCompile(`<div class="settings-group" id="[^"]*" data-setting-group="([^"]*)" data-repair-rank="(\d+)"(?: data-impact-entries="(\d+)")?>`)
+	pinCardRow      = regexp.MustCompile(`<div class="place" id="[^"]*" data-filter-row data-card-id="([^"]*)" data-label="[^"]*" data-vulnerable="(\d+)" data-exposed="(\d+)" data-poor-practice="(\d+)" data-review="(\d+)" data-protected="(\d+)" data-not-applicable="(\d+)" data-behind="(\d+)" data-active="(\d+)" data-gaps="0" data-elsewhere="0" data-repair-rank="(\d+)"(?: data-impact-entries="(\d+)")?>`)
+	pinEntryRow     = regexp.MustCompile(`<details class="entry" id="[^"]*" data-entry-id="([^"]*)"[^>]*>`)
+	pinRepairData   = regexp.MustCompile(` data-repair-rank="(\d+)"(?: data-impact-entries="(\d+)")?>$`)
 	pinProblem      = regexp.MustCompile(` data-problem="([^"]*)"`)
 	pinSettingRow   = regexp.MustCompile(`<details class="entry setting"[^>]* data-vulnerable="(\d+)" data-exposed="(\d+)" data-poor-practice="(\d+)" data-review="(\d+)" data-protected="(\d+)" data-not-applicable="(\d+)"`)
 )
+
+// pinImpact is an optional captured impact of a page attribute, "null"
+// when the attribute is absent.
+func pinImpact(html string, start, end int) string {
+	if start < 0 {
+		return "null"
+	}
+	return html[start:end]
+}
+
+func pinImpactWords(n *int) string {
+	if n == nil {
+		return "null"
+	}
+	return fmt.Sprint(*n)
+}
 
 // TestCardPagePin (04.7) holds each page pin equal to three readings of
 // its capture: BuildHomes, the rendered page and the SARIF export: the
@@ -907,6 +962,8 @@ func TestCardPagePin(t *testing.T) {
 		{"testdata/shared-code-capture/rule3/cards/findings.json", cardPagePinFile},
 		{"testdata/setting-scope/capture-php.json", settingPagePinFile},
 		{rangelessCaptureFile, rangelessPagePinFile},
+		{"testdata/setting-scope/" + settingRepairCapture, repairPagePinFile},
+		{"testdata/data-exposure/judged/findings.json", exposurePagePinFile},
 	} {
 		t.Run(filepath.Base(c.pin), func(t *testing.T) { checkPagePin(t, c.capture, c.pin) })
 	}
@@ -1089,6 +1146,29 @@ func TestCardOtherRuleValidateRun(t *testing.T) {
 	}
 }
 
+// sectionEnd is the end of the section that starts at start, past the
+// sections inside it: a card of a function holds one for each line.
+func sectionEnd(html string, start int) int {
+	depth := 0
+	for at := start; at < len(html); {
+		open, end := strings.Index(html[at:], "<section"), strings.Index(html[at:], "</section>")
+		switch {
+		case end < 0:
+			return len(html)
+		case open >= 0 && open < end:
+			depth++
+			at += open + len("<section")
+		default:
+			depth--
+			at += end + len("</section>")
+			if depth == 0 {
+				return at
+			}
+		}
+	}
+	return len(html)
+}
+
 func checkPagePin(t *testing.T, capture, pinFile string) {
 	raw, err := os.ReadFile(capture)
 	if err != nil {
@@ -1116,7 +1196,7 @@ func checkPagePin(t *testing.T, capture, pinFile string) {
 	if want, _ := json.Marshal(pin); !bytes.Equal(must(json.Marshal(homes)), want) {
 		t.Fatalf("%s differs from BuildHomes; run go test ./scan/cli -run 'TestSharedCodeCapture|TestCardPagePin' -update-shared-code-capture", pinFile)
 	}
-	if len(pin.Settings) == 0 || (pinFile == cardPagePinFile && len(pin.Cards) < 2) {
+	if (len(pin.Settings) == 0 && pinFile != exposurePagePinFile) || (pinFile == cardPagePinFile && len(pin.Cards) < 2) {
 		t.Fatalf("the pin holds %d setting groups and %d cards", len(pin.Settings), len(pin.Cards))
 	}
 
@@ -1152,8 +1232,8 @@ func checkPagePin(t *testing.T, capture, pinFile string) {
 		}
 		counts := pagePinCounts(sum)
 		s := pin.Settings[n]
-		if html[m[2]:m[3]] != s.Kind || !slices.Equal(got, s.Problems) || counts != s.pagePinCounts {
-			t.Errorf("setting group %d: page %s %v %v, pin %s %v %+v", n+1, html[m[2]:m[3]], got, counts, s.Kind, s.Problems, s)
+		if html[m[2]:m[3]] != s.Kind || !slices.Equal(got, s.Problems) || counts != s.pagePinCounts || html[m[4]:m[5]] != fmt.Sprint(s.Rank) || pinImpact(html, m[6], m[7]) != pinImpactWords(s.Impact) {
+			t.Errorf("setting group %d: page %s %v %v rank %s, pin %s %v %+v", n+1, html[m[2]:m[3]], got, counts, html[m[4]:m[5]], s.Kind, s.Problems, s)
 		}
 	}
 	cards := pinCardRow.FindAllStringSubmatchIndex(html, -1)
@@ -1165,8 +1245,8 @@ func checkPagePin(t *testing.T, capture, pinFile string) {
 		end := len(html)
 		if n+1 < len(cards) {
 			end = cards[n+1][0]
-		} else if part := strings.Index(html[m[1]:], "</section>"); part >= 0 {
-			end = m[1] + part
+		} else {
+			end = sectionEnd(html, shared)
 		}
 		var got []string
 		for _, k := range pinProblem.FindAllStringSubmatch(html[m[1]:end], -1) {
@@ -1175,15 +1255,34 @@ func checkPagePin(t *testing.T, capture, pinFile string) {
 		slices.Sort(got)
 		got = slices.Compact(got)
 		attr := func(k int) string { return html[m[2*k]:m[2*k+1]] }
-		want := []string{c.ID, fmt.Sprint(c.Vulnerable), fmt.Sprint(c.Exposed), fmt.Sprint(c.PoorPractice), fmt.Sprint(c.Review), fmt.Sprint(c.Protected), fmt.Sprint(c.NotApplicable), fmt.Sprint(c.EntriesTotal), fmt.Sprint(c.EntriesActive)}
+		want := []string{c.ID, fmt.Sprint(c.Vulnerable), fmt.Sprint(c.Exposed), fmt.Sprint(c.PoorPractice), fmt.Sprint(c.Review), fmt.Sprint(c.Protected), fmt.Sprint(c.NotApplicable), fmt.Sprint(c.EntriesTotal), fmt.Sprint(c.EntriesActive), fmt.Sprint(c.Rank)}
 		for k, w := range want {
 			if attr(k+1) != w {
 				t.Errorf("card row %d: attribute %d is %s, pin %s", n+1, k+1, attr(k+1), w)
 			}
 		}
+		if got := pinImpact(html, m[22], m[23]); got != pinImpactWords(c.Impact) {
+			t.Errorf("card row %d: impact %s, pin %s", n+1, got, pinImpactWords(c.Impact))
+		}
 		if !slices.Equal(got, c.Problems) {
 			t.Errorf("card row %d: page problems %v, pin %v", n+1, got, c.Problems)
 		}
+	}
+
+	// Entry rows: every entry with problems of its own has its rank and
+	// impact, and no other entry has one.
+	routes := map[string]string{}
+	for _, m := range pinEntryRow.FindAllStringSubmatch(html, -1) {
+		if r := pinRepairData.FindStringSubmatchIndex(m[0]); r != nil {
+			routes[m[1]] = m[0][r[2]:r[3]] + " " + pinImpact(m[0], r[4], r[5])
+		}
+	}
+	want := map[string]string{}
+	for _, r := range pin.Routes {
+		want[r.ID] = fmt.Sprint(r.Rank) + " " + pinImpactWords(r.Impact)
+	}
+	if !maps.Equal(routes, want) {
+		t.Errorf("entry rows have the ranks %v, pin %v", routes, want)
 	}
 
 	// SARIF: the results of each card and of the settings, by problem key.
@@ -1226,6 +1325,95 @@ func checkPagePin(t *testing.T, capture, pinFile string) {
 	slices.Sort(wantSettings)
 	if len(byCard) != len(pin.Cards) || !slices.Equal(settingKeys, wantSettings) {
 		t.Errorf("SARIF: %d cards, settings %v; pin %d cards, settings %v", len(byCard), settingKeys, len(pin.Cards), wantSettings)
+	}
+}
+
+// TestPagePinRepairOrder reads the two pins that hold what no other capture
+// does. Settings to repair: a group counts the members of its application
+// as its impact, the wider one first; a setting to repair whose reach is
+// not recorded has no impact and comes after them, yet before a Poor
+// practice route and every Review. The page's "Start here" leads to the
+// first group by its own anchor, and text says impact=unknown. Data
+// exposure: the Exposed card of two entries is first, and Vulnerable and
+// Exposed routes tie, so their IDs decide.
+func TestPagePinRepairOrder(t *testing.T) {
+	capture := "testdata/setting-scope/" + settingRepairCapture
+	var pin pagePin
+	if err := json.Unmarshal(must(os.ReadFile(repairPagePinFile)), &pin); err != nil {
+		t.Fatal(err)
+	}
+	r, err := analysis.ReadSaved(must(os.ReadFile(capture)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	members := []int{}
+	for _, a := range r.Applications {
+		members = append(members, len(a.EntryIDs))
+	}
+	slices.Sort(members)
+	slices.Reverse(members)
+	if len(members) != 2 || members[0] <= members[1] || members[1] < 2 {
+		t.Fatalf("applications of %v members", members)
+	}
+	unrecorded, lastRepair := 0, 0
+	for n, s := range pin.Settings {
+		if s.Worst != "vulnerable" {
+			continue
+		}
+		lastRepair = s.Rank
+		switch {
+		case n < 2:
+			if s.Kind != analysis.SettingApplication || s.Rank != n+1 || s.Impact == nil || *s.Impact != members[n] {
+				t.Errorf("setting group %d is %s rank %d impact %s, want the application of %d members", n+1, s.Kind, s.Rank, pinImpactWords(s.Impact), members[n])
+			}
+		case s.Impact != nil || s.Rank != n+1:
+			t.Errorf("setting group %d of unrecorded reach has rank %d impact %s", n+1, s.Rank, pinImpactWords(s.Impact))
+		default:
+			unrecorded++
+		}
+	}
+	if unrecorded < 2 {
+		t.Fatalf("%d settings to repair of unrecorded reach", unrecorded)
+	}
+	review := pin.Settings[len(pin.Settings)-1]
+	if len(pin.Routes) < 3 || pin.Routes[0].Worst != "poor_practice" || pin.Routes[0].Rank != lastRepair+1 || pin.Routes[0].Impact == nil || *pin.Routes[0].Impact != 1 ||
+		review.Worst != "review" || review.Rank != lastRepair+3 || pin.Routes[2].Worst != "review" || pin.Routes[2].Rank != review.Rank+1 {
+		t.Errorf("after the settings to repair (last rank %d): routes %+v, Review setting %+v", lastRepair, pin.Routes, review.pagePinRank)
+	}
+	var page, text bytes.Buffer
+	if err := reportpkg.HTML(&page, r); err != nil {
+		t.Fatal(err)
+	}
+	reportpkg.Text(&text, r)
+	words := fmt.Sprintf("Repair 1 · 5 Vulnerable · %d affected routes · App-wide settings · application at the scan root", members[0])
+	group := pinSettingGroup.FindStringSubmatch(page.String())
+	id := regexp.MustCompile(` id="([^"]*)"`).FindStringSubmatch(group[0])
+	if !strings.Contains(page.String(), `<strong>Start here:</strong> <a data-review-link href="#`+id[1]+`">`+words+`</a>`) || group[2] != "1" {
+		t.Errorf("Start here does not lead to the first setting group %s with %q", group[0], words)
+	}
+	for _, want := range []string{"\nstart here: " + words + "\n", fmt.Sprintf(" rank=1 impact=%d\n", members[0]), fmt.Sprintf(" rank=2 impact=%d\n", members[1]),
+		" rank=3 impact=unknown\n", fmt.Sprintf(" rank=%d impact=none\n", review.Rank)} {
+		if !strings.Contains(text.String(), want) {
+			t.Errorf("text lacks %q", want)
+		}
+	}
+
+	var exposure pagePin
+	if err := json.Unmarshal(must(os.ReadFile(exposurePagePinFile)), &exposure); err != nil {
+		t.Fatal(err)
+	}
+	if c := exposure.Cards; len(c) != 1 || c[0].Rank != 1 || c[0].Worst != "exposed" || c[0].Impact == nil || *c[0].Impact != 2 || c[0].Exposed != 1 {
+		t.Fatalf("the data exposure card is %+v", c)
+	}
+	var worst []string
+	for n, route := range exposure.Routes[:4] {
+		worst = append(worst, route.Worst)
+		if route.Rank != n+2 || route.Impact == nil || *route.Impact != 1 || n > 0 && route.ID <= exposure.Routes[n-1].ID {
+			t.Errorf("route %d is %+v", n+1, route)
+		}
+	}
+	if !slices.Equal(worst, []string{"exposed", "vulnerable", "exposed", "exposed"}) {
+		t.Errorf("the routes to repair are %v: Vulnerable and Exposed tie, the ID decides", worst)
 	}
 }
 

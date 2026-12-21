@@ -40,14 +40,15 @@ The project owner controls merge. This contract supersedes earlier five-column p
 | A2 | `report-columns-a2` | `report-columns-a` | 48 | A | Rule 3, six counters, schemas, six columns, zero fresh exposures until E |
 | B | `report-columns-b` | `report-columns-a2` | 32 | A2 | Labels, summary, SARIF and CI agree for all six fixture outcomes |
 | E | `report-columns-exposure` | `report-columns-b` | 27 | B | Only eligible final findings change status, with a per-record comparison |
-| P | `report-columns-impact` | `report-columns-exposure` | 37 | E | One global sequence, deduplicated impact, report and Agent agreement |
-| C | `report-columns-c` | `report-columns-impact` | 28 | P | One owner for remaining meanings and saved `protection_answer` |
+| P1 | `report-columns-impact` | `report-columns-exposure` | 40 | E | One global sequence as data: page order, "Start here", text, page pin, index, packet v2 and installed guidance give the same rank 1, rank and impact |
+| P2 | `report-columns-impact2` | `report-columns-impact` | 22 | P1 | The page shows the sequence: tiles, Start here panel, rank labels, shared findings, route filter, mixed indicator, previous report. No Agent, schema or saved change |
+| C | `report-columns-c` | `report-columns-impact2` | 28 | P2 | One owner for remaining meanings and saved `protection_answer` |
 | D1 | `report-columns-d1` | `report-columns-c` | 46 | C | Guides and living design agree |
 | D2 | `report-columns-d2` | `report-columns-d1` | 30 | D1 | Sample views use saved truth and final vocabulary |
 
 A admits the new status in both readers and A2 owns the wire change of the counts.
 B completes presentation before E emits the new status. E isolates
-classification from reporting so reviewers can account for every changed record. P orders the complete repair list by impact. C adds the check answer.
+classification from reporting so reviewers can account for every changed record. P1 orders the complete repair list by impact as data in both readers, and P2 shows that order on the page. C adds the check answer.
 Each intermediate build reads its own output. D1 and D2 change no saved records. Run the checkpoint on C
 while finishing the guides. Do not start the paid sample refresh here.
 
@@ -177,7 +178,7 @@ Rule 2 stays. The combined `findings` count and `entries_with_finding` include a
 | M, docs | `.zazz/architecture/saved-results.md` (SARIF table), `docs/scan/how-it-works.md` | Found by the design check: they state the SARIF levels and the old words, and no other slice names them |
 | R, fixtures | Every findings capture, its digest and what is bound to that digest: `shared-code-capture/rule3/**`, `setting-scope/**`, `operation-function/**`, `strategy-capture/**`, the shared-helper reference, `agent/cli/testdata/scan-inspect/*` and the pins | The three interpretations are in the type list of every report. Regenerated with the commands of section 7. `R/testdata/shared-code-section.html` holds none of the changed words and does not change. A script proves that only these sentences and the digests that follow from them differ |
 
-The five stat tiles wait for P. The sticky header, the green mark, the favicon and the section navigation wait for the
+The five stat tiles wait for P2. The sticky header, the green mark, the favicon and the section navigation wait for the
 [detail views](../report-detail-views.md) (V3), and with them the favicon check of 350.24. A Not applicable badge and type pill keep the
 Review colours beside the grey chip until the shared styles of V3.
 
@@ -220,16 +221,34 @@ Follow-up to E, its own pull request: both readers check the strategy basis agai
 
 ### PR P · show the order of repair
 
-Use a shared helper with ten recorded callers in P. Step 07 replays the same case with registered
+P is two drafts: P1 makes one sequence as data, P2 shows it on the page. The design check counted about 62 files for one
+draft, and the two halves are different review concerns. Use a shared helper with ten recorded callers in P. Step 07 replays the same case with registered
 middleware and adds registration-only callers. Step 08 adds a model-selected group. None of these
 tests require new scan targets. P leaves saved findings unchanged. Use the [HTML example](350-repair-impact.md#html-navigation-for-a-shared-fix).
 
+#### P1 · one sequence as data
+
 | Change | Files | Purpose |
 | --- | --- | --- |
-| M | `M/meaning.go`, `A/homes.go`, `R/{homes,html,html_types,review,text}.go`, `R/report.html`, `R/report-sort.js` | One shared priority comparator, “Start here”, rank and affected-entry wording, separate problem and record totals |
-| M | `C/{packet_homes,packet_index,packet_impact,packet_saved,packet_tables,packet_v2,wire_shape}.go`, `docs/agent/schema/zazzles.agent.scan-{packet.v2,index.v1}.schema.json` | Add opt-in route lines and rank before selection. Validate [writer and saved response](350-repair-impact.md#validation-boundary) separately. |
-| M | `agent/assets/remediate/references/{sources,shared-code}.md`, `docs/agent/code-scan-evidence.md`, `docs/scan/interpreting-results.md` | Use rank to choose the next repair. Keep every other item and explain verification scope. |
-| M | Matching tests beside the above files, `agent/cli/{scan_index,scan_packet_v2}_test.go`, `agent/install/{source_navigation,shared_code_guide}_test.go`, `scan/cli` page pins | Assert 350.26–30 using a common synthetic case and the installed copies. No new sample inputs. |
+| N | `M/impact.go`, `M/impact_test.go` | The one owner of tier, `impact_entries`, the comparator, the rank and the bounds of an impact. Never `CompareOutcomes`: Vulnerable and Exposed tie. `Affects` is the rule of the count for one entry, for the reader that names the counted entries |
+| M | `M/meaning.go` | `OutcomeByKey`, the one lookup of a saved outcome key |
+| M | `A/homes.go` | Every setting group, card and entry with a problem gets its rank and impact (`Homes.Repair`). Settings and cards stand in rank order. `Homes.First` replaces `Homes.Start` |
+| M | `R/{homes,html,review,settings,text}.go`, `R/report.html` | The one-line “Start here” names the rank 1 item. Rank and impact on card, setting and entry rows and in text, the repair problems by outcome, the sort sentences |
+| M | `C/{packet_homes,packet_impact,packet_index,packet_saved,packet_tables,packet_v2}.go`, `docs/agent/schema/zazzles.agent.scan-{packet.v2,index.v1}.schema.json` | Rank from `M`, opt-in route lines, cursor `i2`, `impact_entries` on every row and line. Validate [writer and saved response](350-repair-impact.md#validation-boundary) separately |
+| M | `agent/assets/remediate/references/{sources,shared-code}.md` | Use rank to choose the next repair. Keep every other item and explain verification scope |
+| M, docs | `docs/agent/code-scan-evidence.md`, `docs/scan/interpreting-results.md`, `.zazz/architecture/{decisions,saved-results}.md` | The sequence, the three kinds, null impact and where the rank is decided |
+| N, tests | `C/packet_saved_test.go`, `R/start_here_test.go`, `agent/cli/scan_impact_test.go`, `agent/install/impact_inventory_test.go` | 350.26–30 on synthetic cases built in memory (page) and by the Agent's report builder, and both installed copies |
+| M, tests | Tests beside the files above, `A/homes_test.go`, `C/{packet_homes,packet_index,packet_v2}_test.go`, `R/{data_exposure,homes,html}_test.go`, `agent/cli/{scan_index,scan_packet_v2_impact}_test.go`, `agent/install/{source_navigation,shared_code_guide}_test.go`, `scan/cli/{data_exposure,shared_code,setting_scope}_test.go` | The page pin gains rank, worst, impact and the routes. 05.16 compares with the pin, not with “settings before cards” |
+| R, fixtures | Page pins of `shared-code-capture/rule3/cards` and `setting-scope`, `R/testdata/shared-code-section.html`, page hashes of `operation-function/parity-*.json` | Regenerated (section 7) |
+| N, fixtures | `scan/cli/testdata/setting-scope/{capture-php-repair,page-pin-php-repair}.json`, `scan/cli/testdata/data-exposure/judged/page-pin.json`; six added answers in `agent/cli/testdata/no-loss/pins.json` | The scanner's report of the PHP setting application with a stub that confirms every setting (`TestSettingScopeRepair`, `-update-setting-scope`): the only capture with a setting to repair, of recorded and of unrecorded reach. Its page pin and the pin of the judged exposure capture (`TestCardPagePin`, `-update-shared-code-capture`) are read by both Agent parity tests |
+
+#### P2 · the page shows it
+
+| Change | Files | Purpose |
+| --- | --- | --- |
+| M | `R/{homes,html,html_types,review}.go`, `R/report.html`, `R/report-sort.js` | Five tiles, the Start here panel, rank labels, the Shared findings column, the route filter, the mixed indicator and the previous report link |
+| M | `docs/scan/interpreting-results.md` | Tiles, panel and filter |
+| M, tests | `R/*_test.go`, the HTML golden | The page part of 350.29 and the 350.24 browser walkthrough |
 
 ### PR C · one owner of each meaning
 
@@ -446,7 +465,7 @@ Test names below are required coverage. Extend an existing equivalent test where
 | 350.13 | C | No file of `C` holds a status literal in a `switch` or `oneOf` outside the paired validators named in Excluded | `git grep` in the gate. `TestMeaningOwners` (`M`) lists each function |
 | 350.14 | C | Compare P and C readers on identical P captures without `protection_answer`. Require byte-identical responses for all accepted queries. Validate each regenerated C binding independently and compare equivalent queries per section 7. | `TestPacketNoLoss`, the Agent goldens and a stale binding rejection case |
 | 350.15 | C | Every assessment of a fresh scan has `protection_answer` equal to `scanmeaning.ProtectionAnswer`. A report where it differs is refused by both readers. A report without it is read | `TestSavedProtectionAnswer` (`A`, `C`) |
-| 350.16 | A, A2, B, E, P, C | Free parity on 15 applications as section 7 states | Parity table in the PR |
+| 350.16 | A, A2, B, E, P1, P2, C | Free parity on 15 applications as section 7 states | Parity table in the PR |
 | 350.17 | D2 | Search for “Confirmed”, “Not Applicable” and “Findings” in live headings, tables and generated labels. Require zero obsolete labels. Exclude historical records and model text. | `git grep -nE 'Confirmed\|Not Applicable\|Findings'` with reviewed matches in the log, plus 350.10 |
 | 350.18 | B, D1 | Name the six outcomes. Distinguish 43 distinct repair findings, 212 grouped results and 358 evidence records in the [mockup](350-repair-impact.md#html-navigation-for-a-shared-fix). Preserve wire names. Explain SARIF errors in CI. | `doc-check`, `mdlint`, `docguard` |
 | 350.19 | E | Every positive and boundary case of section 4 has a paired fixture. Direct credential emission agrees with a settled judgment. Failed, absent or inconclusive judgment alone never promotes a record. | `TestFinalDataExposure` |
@@ -456,11 +475,11 @@ Test names below are required coverage. Extend an existing equivalent test where
 | 350.23 | A, B, E | Review decisions, owner output and both installed skill copies handle exposure before first emission. | [R1–R3](../agent/result-outcomes/01-installed-workflow.md#6-acceptance-criteria) |
 | 350.24 | A2, B | The example row, an exposure-only row, a mixed group and long labels pass the [layout checks](#html-layout-and-interaction) at 1440, 1101, 1100, 768 and 390 CSS pixels, 200% zoom and print preview. | `TestHTMLSixColumns`, `TestExposureSortAndFilters` and rendered inspection with recorded widths, screenshots and contrast in the local log |
 | 350.25 | B, D2 | Verify an export with scripts disabled, keyboard sort announcements with scripts enabled, hash navigation and parity of record totals with saved JSON. Review a fresh fixture and an older sample using their own saved statuses. | `TestExposureExport`, HTML golden and offline browser walkthrough |
-| 350.26 | P | The ten-route example gives three unique problems, twelve records, three SARIF errors, one shared link per route, correct local counts and two ranked items. Repeat with opposite top outcomes and two problems at different sites in the same function. | `TestSharedImpactOnce` and `TestPacketImpactOrder` |
-| 350.27 | P | More distinct entries at equal priority win over more records on one entry. A broad Review never outranks a repair. Test unknown reach, a mixed group, shuffled records, overlapping selectors, omitted callers and a filtered packet retaining rank 2. | `TestRepairImpactRank`, `TestImpactPageAndIndex` and `TestInstalledImpactOrder` |
-| 350.28 | P | Validate `impact_entries` on packet and index rows, including null, missing, negative and inflated cases. Every work ID remains bound to one item. The installed skill plans both repairs in sequence. | `TestImpactWire`, `TestInstalledImpactOrder` and [Agent R4](../agent/result-outcomes/01-installed-workflow.md#6-acceptance-criteria) on the later workflow |
-| 350.29 | P | “Start here”, HTML, text and Agent agree on rank 1. A mixed problem retains a visible secondary status without a second count. Test empty work, investigation only and the independent table sorts and the [middleware filter round trip](350-repair-impact.md#middleware-filter-walkthrough) and [individual result disclosures](350-repair-impact.md#expand-individual-results). | `TestStartHereImpact`, [previous report tests](350-repair-impact.md#previous-report) and the 350.24 browser walkthrough repeated on P |
-| 350.30 | P | [Discover every home](350-repair-impact.md#installed-acceptance-for-35030) from intake and the paged index without preselection. Test route-only, full and filtered scopes, partial responses, saved validation, hold and resume. | `TestIndexRouteHomes`, `TestSavedImpactBounds` and `TestInstalledRepairInventory` |
+| 350.26 | P1 | The ten-route example gives three unique problems, twelve records, three SARIF errors, one shared link per route, correct local counts and two ranked items. Repeat with opposite top outcomes and two problems at different sites in the same function. | `TestSharedImpactOnce`, `TestRepairImpactOrder` and `TestPacketImpactOrder` |
+| 350.27 | P1 | More distinct entries at equal priority win over more records on one entry. A broad Review never outranks a repair. Test unknown reach, a mixed group, shuffled records, overlapping selectors, omitted callers and a filtered packet retaining rank 2. | `TestRepairImpactRank`, `TestImpactPageAndIndex` and `TestInstalledImpactOrder` |
+| 350.28 | P1 | Validate `impact_entries` on packet and index rows, including null, missing, negative and inflated cases. Every work ID remains bound to one item. The installed skill plans both repairs in sequence. | `TestImpactWire`, `TestInstalledImpactOrder` and [Agent R4](../agent/result-outcomes/01-installed-workflow.md#6-acceptance-criteria) on the later workflow |
+| 350.29 | P1 rank agreement, P2 page | “Start here”, HTML, text and Agent agree on rank 1. A mixed problem retains a visible secondary status without a second count. Test empty work, investigation only and the independent table sorts and the [middleware filter round trip](350-repair-impact.md#middleware-filter-walkthrough) and [individual result disclosures](350-repair-impact.md#expand-individual-results). | `TestStartHereImpact`, [previous report tests](350-repair-impact.md#previous-report) and the 350.24 browser walkthrough repeated on P |
+| 350.30 | P1 | [Discover every home](350-repair-impact.md#installed-acceptance-for-35030) from intake and the paged index without preselection. Test route-only, full and filtered scopes, partial responses, saved validation, hold and resume. | `TestIndexRouteHomes`, `TestSavedImpactBounds`, `TestSavedRepairRows`, `TestWriterImpactBounds` and `TestInstalledRepairInventory`; [what P1 tests where](350-repair-impact.md#what-p1-tests-where) |
 
 ## 7. Test strategy
 
@@ -495,7 +514,7 @@ Each regenerated file is reviewed in the diff and declared in the `pr-size` bloc
 ### Comparison with the parent
 
 Use the same pinned sources, options and guard as [the series gates](README.md#implementation-gates).
-For A, A2, B, E, P and C compare all 15 free applications against each immediate parent and cumulatively against
+For A, A2, B, E, P1, P2 and C compare all 15 free applications against each immediate parent and cumulatively against
 step 05. Keep a test-only comparison script and the original outputs. For D1 and D2 verify no executable
 or saved-record changes and reuse C's evidence. Keep model request goldens unedited.
 
@@ -505,7 +524,7 @@ or saved-record changes and reuse C's evidence. Keep model request goldens unedi
 | A2 | Rule 2 to 3, three counters summing to the removed count, `exposed=0` on fresh scans, same distinct entries under the renamed key, place order per section 4 |
 | B | The three existing finding-type interpretations and the specified XSS reason wording where present. In SARIF the `level` of each Vulnerable result goes from `warning` to `error`, on every report, and the members in `message.text` have the new words. Nothing else in SARIF changes |
 | E | Eligible `confirmed_vulnerability` or `poor_practice` to `confirmed_data_exposure` only, corresponding count transfers and deterministic ordering. The key of a fold holds the status. So a fold whose members get two statuses splits, and an access defect and a disclosure at one operation no longer share a fold. On records that did not move, `grouped_into`, `grouped_use_ids` and `linked_use_ids` then follow, a folded record can become a representative, and the saved `summary` of a representative names the new status and the new number of records. Nothing else changes on them |
-| P | No saved findings change. Only the specified report presentation, Agent projections, guidance and rank order may change. |
+| P1, P2 | No saved findings change. Only the specified report presentation, Agent projections, guidance and rank order may change. |
 | C | One derived `protection_answer` per assessment |
 
 On the very same accepted findings bytes and request, require identical work IDs. For regenerated
@@ -559,13 +578,14 @@ review before the one full sample refresh with the build of 352 PR 3.
    derive existing strategies, summaries and exports from final
    ```
 
-5. P starts with the failing 350.26 example. Aggregate distinct IDs per tier, call one shared comparator
+5. P1 starts with the failing 350.26 example. Aggregate distinct IDs per tier, call one shared comparator
    for the page and Agent, then project `repair_rank` and `impact_entries`. Update the installed source
-   handoff, schemas and ordered pins together. Repeat the browser and installation checks.
-6. C first proves query parity against P, then writes and validates the single protection answer.
-7. D1 and D2 update the remaining guides and views alongside the checkpoint. Record the distinction
+   handoff, schemas and ordered pins together. Repeat the installation checks.
+6. P2 builds the page parts of 350.29 on P1's ranks and repeats the browser walkthrough. No Agent, schema or saved change.
+7. C first proves query parity against P, then writes and validates the single protection answer.
+8. D1 and D2 update the remaining guides and views alongside the checkpoint. Record the distinction
    between pre-refresh examples and new output. Stop and prepare the next handoff.
-8. At each layer apply [the series gates](README.md#implementation-gates), `git diff --check`,
+9. At each layer apply [the series gates](README.md#implementation-gates), `git diff --check`,
    `go run ./tools/mdlint -base <parent> -head HEAD`, `go test ./tools/docguard` and
    `go run ./tools/prsize -base <parent> -head HEAD`. Repeat the size command with `-body <pr-body-file>`.
    Include the planned estimate, pinned base and counter summary in each draft. Record each result and complete independent
@@ -639,6 +659,14 @@ has the same result with and without a model that confirms it. Sections 2 and 7 
 gives the one rule of the basis `practice_rule` that both readers check in both directions. Section 3 names the added tests
 and the evaluation scripts. No outcome, key or criterion changes meaning.
 
+2026-12-20 · Design check of P · Sections 0, 3, 6, 7 and 8 split P into P1, one sequence as data, and P2, the page that
+shows it; C's base becomes P2. 350.29 is P1 for the rank agreement and P2 for the page. The step 05 contract still
+describes the kind-first rank; D1 updates it with the living plan. No outcome, key or criterion changes meaning.
+
+2026-12-20 · P1 implemented · Section 3 lists P1's actual files. The synthetic cases are built in memory on the page
+side and by the Agent's report builder; the `repair-impact` fixtures were dropped, because the saved readers refuse
+statuses without the matching assessment. Agent and page agree on the captures' page pins, which now hold the routes.
+
 2026-12-20 · Fix after review pass 2 of E · A rule's log record without source evidence was Exposed without a model and
 Poor practice with a model that confirmed it. Section 4 now requires for the rule the evidence that the log policy requires,
 from one owner, `analysis.LogEvidenceMissing`; the record is Poor practice in both runs. Section 3 names the owner and the one
@@ -650,6 +678,14 @@ status, because it did not have the selector table. Section 3 lists the pull req
 `internal/scanmeaning`, where the writer and both readers call it. Section 4 adds the rule of the basis without a practice
 rule. The strategy index is amended in 4.3 to 4.5. No saved byte, request, ID, home, fold, status or version changes. No outcome,
 key or criterion changes meaning.
+
+2026-12-20 · Fix after review pass 1 of P1 · Section 3 lists the capture with settings to repair, its page pin and the pin of
+the judged exposure capture, `scanmeaning.Affects` and `OutcomeByKey`. The saved packet reader holds a saved `repair_order` to
+the one order of repair (`CompareRepairHomes` on neighbouring rows), to possible entry counts and to the records of each row,
+each refusal with its own words. "Start here" prints the entries that the impact counts from the place that computes it. The
+impact chapter says which part of the installed acceptance of 350.30 P1 tests at the command line. For P2: "Start here" for a
+problem in an included file names the owner entry only; the entry that opens the file directly is still to verify there. No
+saved byte, request, ID, home, fold, status or version changes. No outcome, key or criterion changes meaning.
 
 2026-12-20 · Review pass 1 of the strategy basis · A known strategy that the record does not select passed both readers:
 they checked the basis and `matched` and not the ID that these explain. Section 4 and D-6 of the strategy index now hold a

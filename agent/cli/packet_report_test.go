@@ -31,6 +31,20 @@ const (
 	builtLineBytes = 1000
 )
 
+// skipUnderRace skips a test that only builds and measures a large built report when
+// the race detector is on. Such a test starts no goroutines, and neither does the
+// code it reaches: a request for a saved Code Scan report is read, checked and
+// answered on the calling goroutine. The same commands are raced on small reports by
+// the tests of this package that run in parallel, so the detector only multiplies the
+// cost of decoding a large report. CI runs every test that calls this again without
+// -race; see tools/testselect. A test that calls it must be a top-level TestXxx function.
+func skipUnderRace(t *testing.T) {
+	t.Helper()
+	if raceDetector {
+		t.Skip("builds and measures a large report with no goroutines; CI runs it without -race")
+	}
+}
+
 // builtRecord is one record of a built report: the line of its operation in
 // lib/store.php, the captured record it copies, and an optional change.
 type builtRecord struct {

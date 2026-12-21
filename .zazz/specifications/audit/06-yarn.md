@@ -1700,3 +1700,35 @@ Also: `TestIntakeYarnProductionCapture` (a `--scope prod` capture serves the pro
 its one OSV-Scanner pass has scope `all`, the row qualifies with `capture_scope` `prod`, and the
 hold is intact). No golden or saved-bundle replay of npm, pnpm, Python or PHP changed; no new
 saved field, enumeration value or reason code.
+
+2026-12-21 — AC22, `capital`, on `audit-yarn-capital-sample` (stacked on `audit-yarn-agent`).
+`audit run --scope all --remediation-facts --inspect-artifacts --no-input` with a comparison
+context, Audit build `ccab346`, OSV-Scanner `2.7.1`, pip-audit `2.10.1`, target `70c0bfd9`:
+
+| Check | Result | pass |
+| --- | --- | --- |
+| `frontend (yarn)` | `audited`, tool `osv-scanner 2.7.1`, lockfile `frontend/yarn.lock`, 95 libraries (7 production) | pass |
+| Copies | `computed`; the SBOM holds 1,466 `pkg:npm` components, one per locked registry copy, beside the 16 Python ones | pass |
+| Limits | `frontend (yarn): 21 locked packages are reached from no declared root, likely installed peers; …` | pass |
+| Candidate coverage | `frontend` is `partial`, not `unsupported (ecosystem)`; 95 assessments (38 candidate found, 54 unknown, 3 none available), 18 recommendations | pass |
+| Commands | No recommendation of `frontend` has a `commands` field | pass |
+| Exit codes | 0 without `--fail-on`; 1 with `--fail-on high` (a second all-scope run; `nanoid 3.3.2` is the first high advisory named) | pass |
+| Replay | `audit ingest --raw` gives the same `findings.json` apart from `generated_at`, and a byte-identical `remediation.json` | pass |
+| Agent intake | `inspect` on the run binds `yarn:frontend` (271 associations, 95 strategy libraries) and holds it: `unsupported`, `review_capability`, `yarn_commands_unverified` first, no recommendation | pass |
+
+The Agent result is not `qualified`, for two causes outside this specification, recorded and not
+worked around: the bundle holds the Python project `.`, which the Node inventory does not expect
+(`inventory` refuses `requirements.txt` as outside automatic npm, pnpm and Yarn discovery), and
+there is no production bundle, since only the `all` scope was run. Python remediation stays
+`unsupported (ecosystem)`, as before.
+
+The sample is refreshed from this run: `findings.json` and `remediation.json` unchanged, the
+report, inventory and JSON views regenerated. `TestSBOMGallery` builds capital's Yarn input
+from the pinned `frontend/package.json` as a run on the public registry saves it, and its 1,482
+components equal the run's SBOM. `TestAuditPlanningGallery` counts change to 98 records, 236
+advisory sets and 287 occurrences. capital leaves `TestAuditRecommendationsWithoutInstallationDigest`,
+since its frontend's installations are now counted, for `TestAuditPythonBesideYarnSample`,
+which keeps its Python explanations and adds the Yarn plan. The Python recommendation's runtime
+target is now `3.15.x` (the run's date), and `results.md` says so. The pages that said capital's
+Yarn frontend is not audited (`docs/audit/README.md`, `guides/sbom.md`, the sample README) now
+describe it.

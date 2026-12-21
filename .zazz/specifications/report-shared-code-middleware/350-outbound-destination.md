@@ -332,7 +332,7 @@ Each is a decision of the owner. The plan above is the first answer in each case
    candidate goes to the model, and an offline scan changes nothing.
 3. **The SSRF record under the function's own entry: decided** (owner, 2026-12-21): it stays Review in this step; revisit it with the SSRF slice. As first offered: it stays Review. Or a clear
    `no_input` for the place also closes an SSRF record at the same operand that was not judged.
-4. **The log line that writes a configured address.** It stays Review, as planned: the source
+4. **The log line that writes a configured address: decided** (owner, 2026-12-21): a scanner rule gives Poor practice when the whole configured address is written, with the repair “log the host only”, in its own specification [350 L](350-log-configured-address.md). This step leaves those records as they are. As first offered: it stays Review: the source
    cannot say whether the address holds a secret. Or a scanner rule gives Poor practice when the
    whole address is written, with the repair “log the host only”. Or the model is asked with the
    existing log questions. Each of the last two is its own specification.

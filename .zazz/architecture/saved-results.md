@@ -289,8 +289,14 @@ Members are in [function around an operation](../../docs/scan/findings-schema.md
 
 `entries[].http.prefix_unread` (`analysis.HTTPEntryMetadata.PrefixUnread`) is one `router_handover` evidence: the call that
 hands a route's router to code that was not read, when no way to the router is read. `langjs/router_mounts.go`
-(`findHandovers`) sets it for a router with routes; a read mount of the router, a call that registers a route and a
-function that the scanner follows with the router (`passReceivers`) do not count. Python and PHP do not write it yet.
+(`findHandovers`) sets it by two closed rules. The call names two objects of the project that hold routes: the router
+anywhere inside its arguments (`objectsIn`), and a second one there or as the object the call is made on (owner,
+2026-12-21: one object alone, as in `new http.Server(app)`, gives no fact). A function of the project reads the router
+only when every use of the parameter is the object of a member access (`followed`, `onlyMemberObject`). A mount that is
+read, and a call that the mount reader reads as a route (`routeReceiver`), do not count. `wayHandover` gives the fact to
+each way whose outermost object is handed over, so a router mounted on such a router has it too. Python and PHP do not
+write it yet. Known limit: a package that holds the application and gets the router alone
+([issue 424](https://github.com/zazzcode/zazzles/issues/424)).
 
 - It changes no ID, status or request. The judge builds the request from a copy of `http` without it
   (`judge/entry_context.go`); `judge/entry_prefix_unread_test.go` holds the bytes.

@@ -138,10 +138,7 @@ Path, verb and handler of a route are read wherever they stand. This holds for e
 | Mounted router, in the same or another file, nested, at a list of paths | `app.use('/v1', r)`, `app.use(r.routes())`, `new Router({ prefix: '/v1' })` |
 
 Path, verb and handler of one route always come from the same row. A router with two mounts gives each route twice, and one that is mounted
-nowhere keeps its own path. When no mount of a router is read and the router is handed to code that was not read, `mount(app, r)` from a
-package, `new http.Server(app)` or `console.log(r)`, each of its routes says “The path can lack a prefix: the router is handed to code that
-was not read.” with the place of the first such call (`http.prefix_unread`). A call that registers a route and a function of the project
-that the scan follows with the router, or that hands it to no call of its own, do not count. The sentence is shown, never sent to the decision model. Limits are 128 routes for one call, 128 mounts for one router, 32 levels of mounts, 64 handlers in one argument and 2,000 routes in one scan
+nowhere keeps its own path. The sentence is shown, never sent to the decision model. Limits are 128 routes for one call, 128 mounts for one router, 32 levels of mounts, 64 handlers in one argument and 2,000 routes in one scan
 beyond the first one of each call, made by rows, lists or mounts. The first 128 such routes of each file do not count toward the 2,000, so a
 file that is read first does not take all the routes of another one; no scan makes more than 3,300 such routes in all, however many files
 make them. A gap tells when one is reached; the mounts that are not followed get one
@@ -163,6 +160,30 @@ anything else perhaps as a pattern: `/admin/?x` also matches `/adminx`. The cost
 credited either. The access is then `unresolved`
 with the gap `access_guard_uncertain`.
 
+**A path that can lack a prefix.** A prefix exists only where a router is hung on another object. So the scan looks for a call that it does
+not read and that gets two objects of the project that hold routes: the router, wherever its name stands inside the arguments (in an object,
+a list, a condition, a spread or another call, but not inside a function written there), and a second router or application, inside the
+arguments too or as the object that the call is made on. `mount(app, r)` and `plugins.mount(app, r)` from a package are such calls, and so
+is `app.register('admin', r)`. When no mount of the router is read, each of its routes then says “The path can lack a prefix: the router is
+handed to code that was not read.” with the place of the first such call (`http.prefix_unread`). The routes of a router that is mounted on
+it say the same, and so do the routes of the second object when it stands inside the arguments, because the scan cannot tell which of the
+two is hung on the other.
+
+A call that gets one such object alone says nothing: `new http.Server(app)`, `http.createServer(app)` and `console.log(r)` hang the router
+on nothing of the project. Three more calls do not count: a mount that the scan reads, a call that the scan reads as a route (the router is
+then a handler of that route), and a call of a function of the project that only uses the parameter as the object of a member access, as
+`s` in `s.get(path, handler)`. A function of the project that does anything else with the parameter, passing it on, storing it, returning
+it or giving it another name, counts as a call that is not read. An object holds routes when a route is registered on it or a router with
+routes is mounted on it, or when it is an Express application or router.
+
+**Known limit: a package that owns the application and mounts the router itself.** In `plugins.register(orders)`, where `plugins` comes
+from a package that the scan did not read and the package holds the application, the call gets one object of the project. The route is
+shown as `/orders` while the real address can be `/api/orders`, and no sentence is shown. No finding and no status changes: only the path
+that is printed for the route can lack its prefix. Compare the paths of such routers with your application
+([issue 424](https://github.com/zazzcode/zazzles/issues/424)). Two smaller limits: a router that one call stores in a member and another
+call hands over, and a router that a function of the same file gets alone and hands on together with the application, show no sentence
+either.
+
 What is **not** read:
 
 | Form | In the report |
@@ -170,8 +191,8 @@ What is **not** read:
 | A list or constant that the code changes, such as `LIST.push(x)`; a path from the environment | gap `dynamic_path`, `dynamic_registration_unresolved` or `node_route_unresolved` |
 | A list that is changed under another name, `const k = LIST; k.pop()`, or by a function that gets it; a loop with `break` | **nothing:** each element counts as registered. A login in such a list is never credited |
 | A table as an object, `Object.entries(ROUTES)`; a default value in the pattern of a loop; a row by its index, `ROWS[i].path` | a gap at the call |
-| A router given to a function of the same file, or to `require('./mount')(app, r)`, that mounts it there; for a framework other than Express, to any function | the path without the prefix, with the sentence that it can lack one |
-| A router mounted on a router that is handed to code that was not read | **nothing:** the path is shown without the outer prefixes |
+| A router given, together with the application or another router, to a function of the same file or to `require('./mount')(app, r)` that mounts it there; for a framework other than Express, to any function | the path without the prefix, with the sentence that it can lack one. The routes of a router mounted on it say the same |
+| A router given alone to a package that holds the application and mounts it, `plugins.register(r)` | **nothing:** the path is shown without the prefix ([known limit](https://github.com/zazzcode/zazzles/issues/424)) |
 | A group with a function, `app.group('/v1', (g) => { g.get('/x', h) })` | **nothing:** the path is shown without the prefix |
 | `app.on('GET', '/x', h)`, a name before the path, an object as the path, Hapi `options` as a function | Hapi `options`: a gap. The others: **nothing** |
 

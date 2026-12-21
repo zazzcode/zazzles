@@ -741,13 +741,21 @@ The entry claims no path and no method. `entries[].function` describes the entry
 ### A route whose path can lack a prefix
 
 `entries[].http.prefix_unread` is present on a JavaScript or TypeScript route whose router is handed
-to code that the scanner did not read, while no way to the router is read: `mount(app, router)` with
-`mount` from a package, `console.log(router)` or `new http.Server(app)`. The route keeps its own path,
-which can lack a prefix. The value is one source evidence of the kind `router_handover`: the first such
-call, in file order and then source order. A call that mounts the router in a way the scanner reads, a
-call that registers a route, and a function of the project that the scanner follows with the router or
-that hands it to no call of its own do not count. Routes that such a function writes on its parameter get
-the field of the router that the call passes. A route with a read mount never has the field.
+to code that the scanner did not read, together with a second object of the project that holds
+routes, while no way to the router is read: `mount(app, router)` with `mount` from a package, or
+`app.register('admin', router)`. The router counts wherever its name stands inside the arguments of
+the call. The second object stands inside the arguments too, or is the object that the call is made
+on. The route keeps its own path, which can lack a prefix. The value is one source evidence of the
+kind `router_handover`: the first such call, in file order and then source order.
+
+A call that gets one such object alone gives no field: `new http.Server(app)`, `console.log(router)`,
+and `plugins.register(router)` of a package that holds the application
+([known limit](analysis/node-inputs.md#values-of-a-route)). A mount that the scanner reads, a call that
+it reads as a route, and a call of a function of the project that only uses its parameter as the
+object of a member access do not count. Routes that a function of the project writes on its parameter
+get the field of the router that the call passes, and the routes of a router mounted on a router with
+the field get it too. A route whose way starts at a read mount on an object that is not handed over
+never has the field.
 
 - The reports show “The path can lack a prefix: the router is handed to code that was not read.” beside
   the entry, with the place of the call. The Agent's packet v2 shows the same sentence in the entry's

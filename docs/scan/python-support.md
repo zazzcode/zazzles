@@ -70,17 +70,19 @@ Django `include` adds the prefix of the including file.
 
 The prefix must be a literal text. A prefix that is not literal, at the mount or where the Blueprint or router is
 made, such as `url_prefix=os.environ.get('API_PREFIX')`, is left out of the path, and the route has the gap
-`route_mount_unresolved`: the prefix is not literal text and the path is shown without it. On a Blueprint mount it
+`route_mount_unresolved`: a part of the prefix is not read and the path is shown without it. Options passed as
+`**options`, at the mount or where the Blueprint or router is made, can hold a prefix and count the same. On a Blueprint mount it
 also takes away the Blueprint's own prefix, so `/own/list` is shown as `/list`. On `include_router` the router's own
 prefix stays. Compare the paths of such routes with your application.
 
 A Blueprint or router mounted twice or more gives one entry for each mount with a literal prefix, as in the
 framework: a Blueprint mounted at `/v1` and at `/v2` gives `/v1/list` and `/v2/list`, and two applications that
-mount it at one path give two entries. The mounts that are not literal give one more entry with the path that is
-known and the gap. When no mount is found, or no mount of two or more has a literal prefix, each route is listed
-once with the gap `route_mount_unresolved`. One that is never mounted keeps its own prefix:
+mount it at one path give two entries. The mounts that are not literal, and the mounts on another Blueprint or
+router, whose own prefix is not joined, give one more entry with the path that is known and the gap. When no
+mount is found, or no mount of two or more is read in this way, each route is listed once with the gap
+`route_mount_unresolved`. One that is never mounted keeps its own prefix:
 `Blueprint('files', __name__, url_prefix='/files')` gives `/files/list`. Compare such routes with your application.
-Three prefixes are still left out with nothing that says so: the prefix of a Blueprint mounted on a Blueprint, of a
+Three prefixes are still left out with nothing that says so: the prefix of a Blueprint mounted once, on a Blueprint, of a
 router of an unknown framework, `Router(prefix='/v1')` with `/files` gives `/files`, and of a Django `include` below
 a path that is not text.
 

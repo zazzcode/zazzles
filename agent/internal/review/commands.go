@@ -216,7 +216,7 @@ func (st *state) recheck(it *itemState, since *line, status string, app *applica
 // that this build does not know, in an older log, has none.
 func topStatus(status string) bool {
 	o, _, ok := scanmeaning.FinalStatus(status)
-	return ok && o.Priority() == 0
+	return ok && o.Highest()
 }
 
 // failingPins are the tests that pin the item's latest outcome and fail now.

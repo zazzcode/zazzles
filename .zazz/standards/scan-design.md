@@ -85,11 +85,11 @@ a number or JSON placed in JavaScript text, closed schema output (filter and upd
 ## Recall first; confidence informs
 
 A potential weakness MUST stay visible, at least as Review. The remediation agent decides whether code needs a change.
-A false finding shown as Review or Confirmed is acceptable; a real one cleared or pushed toward Protected is not
-(owner direction, 2026-12-14). Reduce a false finding with better evidence or a better question, never by hiding,
-suppressing or downgrading it. Model confidence MUST NOT hide, skip, close, downgrade or reorder an item, and no
-cut-off is added: wrong answers reach 0.98. The existing floor for a Protected answer in two operation policies is not
-changed by this rule
+A false finding shown as Review, Confirmed vulnerability or Confirmed data exposure is acceptable; a real one cleared
+or pushed toward Protected is not (owner direction, 2026-12-14). Reduce a false finding with better evidence or a
+better question, never by hiding, suppressing or downgrading it. Model confidence MUST NOT hide, skip, close,
+downgrade or reorder an item, and no cut-off is added: wrong answers reach 0.98. The existing floor for a Protected
+answer in two operation policies is not changed by this rule
 ([confidence in the packet](../../docs/agent/code-scan-evidence.md#hand-one-item-to-an-implementer);
 [round 5](../specifications/scan/sql-nosql-judgment.md#2026-12-14--round-5-recall-first-observations-only);
 [remediation strategies, rule 7](../specifications/scan/remediation-strategies/README.md#rules-for-every-specification-here);

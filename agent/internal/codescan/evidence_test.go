@@ -8,6 +8,7 @@ import (
 )
 
 func TestIntakeSavedEvidenceAndDispatch(t *testing.T) {
+	t.Parallel()
 	fixture := filepath.Join("..", "..", "..", "scan", "testdata", "remediation", "shared-helper", "reference")
 	for _, tc := range []struct {
 		name, label string

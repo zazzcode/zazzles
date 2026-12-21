@@ -9,7 +9,7 @@ In a judged scan, select this family with `--only-family xss`.
 
 | Form | Example | What the scanner can establish |
 | --- | --- | --- |
-| Reflected HTML | An Express HTML response or a PHP template emits a request field | Raw text can produce a construction finding. A complete supported path and consistent assessment can be Confirmed |
+| Reflected HTML | An Express HTML response or a PHP template emits a request field | Raw text can produce a construction finding. A complete supported path and consistent assessment can be a Confirmed vulnerability |
 | Verified templates and browser sinks | An EJS raw interpolation or a browser assignment to `innerHTML` | Assess the effective HTML, attribute, URL or script context |
 | Context-appropriate encoding or sanitization | HTML encoding before rendering into HTML text | May be Protected when the relevant context and every input path are covered |
 | Linked stored rendering | A supported model-field request write reaches a later rendered read | Use the linked writer to establish origin and see what controls the stored value |

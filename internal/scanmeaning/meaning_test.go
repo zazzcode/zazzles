@@ -50,17 +50,17 @@ func TestOutcomeCountsSixColumns(t *testing.T) {
 	statuses := []struct {
 		status, recordType string
 		want               Outcome
-		words, key         string
+		words, column, key string
 		repair, active     bool
 	}{
-		{"confirmed_vulnerability", "finding", OutcomeConfirmed, "Confirmed", "vulnerable", true, true},
-		{"confirmed_data_exposure", "finding", OutcomeExposed, "Exposed", "exposed", true, true},
-		{"poor_practice", "finding", OutcomePoorPractice, "Poor practice", "poor_practice", true, true},
-		{"needs_review", "analysis", OutcomeReview, "Review", "review", false, true},
-		{"needs_evidence", "analysis", OutcomeReview, "Review", "review", false, true},
-		{"supported_potential", "analysis", OutcomeReview, "Review", "review", false, true},
-		{"protected_for_claim", "protection", OutcomeProtected, "Protected", "protected", false, false},
-		{"not_applicable", "analysis", OutcomeNotApplicable, "Not applicable", "not_applicable", false, false},
+		{"confirmed_vulnerability", "finding", OutcomeConfirmed, "Confirmed vulnerability", "Vulnerable", "vulnerable", true, true},
+		{"confirmed_data_exposure", "finding", OutcomeExposed, "Confirmed data exposure", "Exposed", "exposed", true, true},
+		{"poor_practice", "finding", OutcomePoorPractice, "Poor practice", "Poor practice", "poor_practice", true, true},
+		{"needs_review", "analysis", OutcomeReview, "Review", "Review", "review", false, true},
+		{"needs_evidence", "analysis", OutcomeReview, "Review", "Review", "review", false, true},
+		{"supported_potential", "analysis", OutcomeReview, "Review", "Review", "review", false, true},
+		{"protected_for_claim", "protection", OutcomeProtected, "Protected", "Protected", "protected", false, false},
+		{"not_applicable", "analysis", OutcomeNotApplicable, "Not applicable", "Not applicable", "not_applicable", false, false},
 	}
 	var names []string
 	for _, tc := range statuses {
@@ -69,8 +69,8 @@ func TestOutcomeCountsSixColumns(t *testing.T) {
 		if o != tc.want || recordType != tc.recordType || !ok || OutcomeOf(tc.recordType, tc.status) != tc.want {
 			t.Errorf("%s: outcome %q beside %q, listed %v", tc.status, o.Words(), recordType, ok)
 		}
-		if o.Words() != tc.words || o.Key() != tc.key || o.Repair() != tc.repair || o.Active() != tc.active || RepairStatus(tc.status) != tc.repair {
-			t.Errorf("%s: %q %q repair %v active %v", tc.status, o.Words(), o.Key(), o.Repair(), o.Active())
+		if o.Words() != tc.words || o.Column() != tc.column || o.Key() != tc.key || o.Repair() != tc.repair || o.Active() != tc.active || RepairStatus(tc.status) != tc.repair {
+			t.Errorf("%s: %q %q %q repair %v active %v", tc.status, o.Words(), o.Column(), o.Key(), o.Repair(), o.Active())
 		}
 		for _, recordType := range []string{"finding", "analysis", "protection", "candidate", ""} {
 			want := OutcomeReview
@@ -108,11 +108,11 @@ func TestOutcomeCountsSixColumns(t *testing.T) {
 		t.Errorf("keys %q", keys)
 	}
 	if (Outcome{}) != OutcomeConfirmed {
-		t.Error("the zero value is not Confirmed")
+		t.Error("the zero value is not Vulnerable")
 	}
 	for _, o := range []Outcome{{6}, {255}} {
-		if o.Key() != "" || o.Words() != "" || o.Repair() || o.Active() {
-			t.Errorf("outcome %v has the key %q and the words %q", o, o.Key(), o.Words())
+		if o.Key() != "" || o.Words() != "" || o.Column() != "" || o.Repair() || o.Active() {
+			t.Errorf("outcome %v has the key %q and the words %q and %q", o, o.Key(), o.Words(), o.Column())
 		}
 	}
 }
@@ -141,10 +141,16 @@ func TestOutcomePriority(t *testing.T) {
 			t.Errorf("Not applicable changes %s, or an unknown outcome comes before it", a.Words())
 		}
 	}
-	// The one tie: equal priority, and Confirmed stands for the pair.
+	// Only the two outcomes of the first place are the highest.
+	for n, o := range append(Outcomes(), Outcome{6}) {
+		if got := o.Highest(); got != (n < 2) {
+			t.Errorf("%v is the highest: %v", o, got)
+		}
+	}
+	// The one tie: equal priority, and Vulnerable stands for the pair.
 	if OutcomeConfirmed.Priority() != OutcomeExposed.Priority() || Worst(OutcomeExposed, OutcomeConfirmed) != OutcomeConfirmed ||
 		CompareOutcomes(OutcomeConfirmed, OutcomeExposed) >= 0 {
-		t.Error("Confirmed does not stand for the tie with Exposed")
+		t.Error("Vulnerable does not stand for the tie with Exposed")
 	}
 	members := []Outcome{OutcomePoorPractice, OutcomeExposed, OutcomeReview, OutcomeConfirmed, OutcomeExposed, OutcomeProtected}
 	for seed := range uint64(20) {
@@ -199,6 +205,35 @@ func TestStatusFromAssessment(t *testing.T) {
 	} {
 		if got := StatusFromAssessment(tc.status, tc.state, tc.said, tc.blocked); got != tc.want {
 			t.Errorf("%q beside a %q assessment that says %q, blocked %v: %v", tc.status, tc.state, tc.said, tc.blocked, got)
+		}
+	}
+}
+
+// TestValidationSetsStatus: the settled answer of a validation question sets
+// Protected (sufficient) or Poor practice (insufficient), and nothing else. A
+// request that was not answered, a blocking gap, another answer or another
+// final status leaves the validation open.
+func TestValidationSetsStatus(t *testing.T) {
+	for _, tc := range []struct {
+		final, state, answer string
+		blocked, want        bool
+	}{
+		{"protected_for_claim", "completed", "sufficient", false, true},
+		{"poor_practice", "completed", "insufficient", false, true},
+		{"protected_for_claim", "completed", "insufficient", false, false},
+		{"poor_practice", "completed", "sufficient", false, false},
+		{"protected_for_claim", "completed", "sufficient", true, false},
+		{"poor_practice", "completed", "insufficient", true, false},
+		{"protected_for_claim", "not_run", "sufficient", false, false},
+		{"poor_practice", "failed", "insufficient", false, false},
+		{"confirmed_vulnerability", "completed", "insufficient", false, false},
+		{"confirmed_data_exposure", "completed", "insufficient", false, false},
+		{"needs_evidence", "completed", "sufficient", false, false},
+		{"protected_for_claim", "completed", "uncertain", false, false},
+		{"protected_for_claim", "completed", "", false, false},
+	} {
+		if got := ValidationSetsStatus(tc.final, tc.state, tc.answer, tc.blocked); got != tc.want {
+			t.Errorf("%q beside a %q validation answer %q, blocked %v: %v", tc.final, tc.state, tc.answer, tc.blocked, got)
 		}
 	}
 }
@@ -375,5 +410,192 @@ func TestAnswerWords(t *testing.T) {
 				t.Errorf("%s beside %s: %q with status %v", tc.answer, o.Words(), words, withStatus)
 			}
 		}
+	}
+}
+
+// TestAssessmentStatuses: the raw words are the final statuses without the
+// exposure, which no assessment says, in the same order.
+func TestAssessmentStatuses(t *testing.T) {
+	want := slices.DeleteFunc(FinalStatuses(), func(s string) bool { return s == "confirmed_data_exposure" })
+	if got := AssessmentStatuses(); !slices.Equal(got, want) || len(got) != 7 {
+		t.Fatalf("AssessmentStatuses() = %q, want %q", got, want)
+	}
+	for _, s := range append(FinalStatuses(), "", "confirmed", "Needs_review", "protected", "completed") {
+		if got := AssessmentStatus(s); got != slices.Contains(want, s) {
+			t.Errorf("AssessmentStatus(%q) = %v", s, got)
+		}
+	}
+}
+
+// TestPracticeRuleStatus: a practice rule sets only Poor practice or a
+// Confirmed data exposure.
+func TestPracticeRuleStatus(t *testing.T) {
+	for _, s := range append(FinalStatuses(), "", "practice_rule", "Poor_practice") {
+		want := s == "poor_practice" || s == "confirmed_data_exposure"
+		if got := PracticeRuleStatus(s); got != want {
+			t.Errorf("PracticeRuleStatus(%q) = %v", s, got)
+		}
+	}
+}
+
+// TestAnsweredPathGroup: the first completed group that says
+// confirmed_vulnerability, else the first completed one, else none. The raw
+// word decides, not the outcome: a poor_practice group does not win.
+func TestAnsweredPathGroup(t *testing.T) {
+	c := func(word string) PathGroup { return PathGroup{SavedStatus: "completed", SavedFindingStatus: word} }
+	g := func(state, word string) PathGroup { return PathGroup{SavedStatus: state, SavedFindingStatus: word} }
+	for _, tc := range []struct {
+		name   string
+		groups []PathGroup
+		want   int
+	}{
+		{"no group", nil, -1},
+		{"none completed", []PathGroup{g("failed", "confirmed_vulnerability"), g("not_run", "")}, -1},
+		{"first completed", []PathGroup{g("failed", ""), c("needs_review"), c("protected_for_claim")}, 1},
+		{"a later confirmed group wins", []PathGroup{c("needs_review"), c("poor_practice"), c("confirmed_vulnerability")}, 2},
+		{"two confirmed: the first", []PathGroup{c("needs_evidence"), c("confirmed_vulnerability"), c("confirmed_vulnerability")}, 1},
+		{"a failed confirmed group is skipped", []PathGroup{g("failed", "confirmed_vulnerability"), c("needs_review")}, 1},
+		{"poor practice is no confirmation", []PathGroup{c("needs_review"), c("poor_practice")}, 0},
+		{"the two saved words are not interchangeable", []PathGroup{g("confirmed_vulnerability", "completed")}, -1},
+	} {
+		if got := AnsweredPathGroup(tc.groups); got != tc.want {
+			t.Errorf("%s: %d, want %d", tc.name, got, tc.want)
+		}
+	}
+}
+
+// basisCases is every combination of the inputs of the pairing rules: each
+// final status and one unknown, each assessment state, each raw word and
+// none, and each fact. Both readers refuse a raw word outside
+// AssessmentStatuses before they ask a rule, so three such words stand in
+// for the rest: the rules are the same function of them too, and no report
+// reaches them.
+func basisCases() (finals []string, bases []Basis) {
+	finals = append(FinalStatuses(), "a_new_status")
+	for _, state := range []string{"not_run", "failed", "completed"} {
+		for _, word := range append(AssessmentStatuses(), "", "confirmed_data_exposure", "a_new_word", "completed") {
+			for n := range 8 {
+				bases = append(bases, Basis{SavedStatus: state, SavedFindingStatus: word, Blocked: n&1 != 0, Practice: n&2 != 0, RuledOut: n&4 != 0})
+			}
+		}
+	}
+	return finals, bases
+}
+
+// TestFinalSupport holds the pairing rule against the two readers' own
+// copies as they stood before 350 C moved them here: the scanner's test
+// order with its messages (analysis.validateSavedResult) and the Agent's
+// (codescan.validSavedResult).
+func TestFinalSupport(t *testing.T) {
+	scanner := func(final string, b Basis) Support {
+		settled := func(status string) bool {
+			return b.SavedStatus == "completed" && b.SavedFindingStatus == status && !b.Blocked
+		}
+		switch final {
+		case "confirmed_vulnerability", "supported_potential":
+			if b.SavedStatus != "completed" || b.SavedFindingStatus != final || b.Blocked && final == "confirmed_vulnerability" {
+				return UnsupportedByAssessment
+			}
+		case "poor_practice":
+			if !settled(final) && !b.Practice {
+				return NoPracticeBasis
+			}
+		case "confirmed_data_exposure":
+			if !StatusFromAssessment(final, b.SavedStatus, b.SavedFindingStatus, b.Blocked) && !b.Practice {
+				return NoExposureBasis
+			}
+		case "not_applicable":
+			if b.SavedFindingStatus != final && !b.RuledOut {
+				return NoRuledOutBasis
+			}
+		}
+		if settled("confirmed_vulnerability") && final != b.SavedFindingStatus && final != "confirmed_data_exposure" {
+			return ConflictsWithConfirmation
+		}
+		return Supported
+	}
+	agent := func(final string, b Basis) bool {
+		settled := func(status string) bool {
+			return b.SavedStatus == "completed" && b.SavedFindingStatus == status && !b.Blocked
+		}
+		switch final {
+		case "confirmed_vulnerability", "supported_potential":
+			if b.SavedStatus != "completed" || b.SavedFindingStatus != final || final == "confirmed_vulnerability" && b.Blocked {
+				return false
+			}
+		case "poor_practice":
+			if !settled(final) && !b.Practice {
+				return false
+			}
+		case "confirmed_data_exposure":
+			if !StatusFromAssessment(final, b.SavedStatus, b.SavedFindingStatus, b.Blocked) && !b.Practice {
+				return false
+			}
+		case "not_applicable":
+			if b.SavedFindingStatus != final && !b.RuledOut {
+				return false
+			}
+		}
+		return !settled("confirmed_vulnerability") || final == b.SavedFindingStatus || final == "confirmed_data_exposure"
+	}
+	finals, bases := basisCases()
+	seen := map[Support]bool{}
+	for _, final := range finals {
+		for _, b := range bases {
+			got := FinalSupport(final, b)
+			seen[got] = true
+			if want := scanner(final, b); got != want {
+				t.Errorf("%q %+v: %d, scanner %d", final, b, got, want)
+			}
+			if want := agent(final, b); (got == Supported) != want {
+				t.Errorf("%q %+v: %d, Agent %v", final, b, got, want)
+			}
+		}
+	}
+	if len(seen) != 6 || seen[Support(0)] {
+		t.Errorf("the cases reach %d of the six answers; the zero value is none of them: %v", len(seen), seen)
+	}
+}
+
+// TestProtectedClaimHolds holds the rule of a Protected word against the two
+// readers' own copies as they stood before 350 C moved them here.
+func TestProtectedClaimHolds(t *testing.T) {
+	const protected = "protected_for_claim"
+	scanner := func(final string, b Basis, supported, wouldPresent, downgraded bool) bool {
+		return !(!supported && (final == protected ||
+			b.SavedFindingStatus == protected && (final != "needs_evidence" || !downgraded) ||
+			wouldPresent && !downgraded))
+	}
+	agent := func(final string, b Basis, supported, wouldPresent, downgraded bool) bool {
+		if final == protected || b.SavedFindingStatus == protected || wouldPresent {
+			if !supported && (final == protected || b.SavedFindingStatus == protected && final != "needs_evidence" || !downgraded) {
+				return false
+			}
+		}
+		return true
+	}
+	finals, bases := basisCases()
+	held, refused := 0, 0
+	for _, final := range finals {
+		for _, b := range bases {
+			for n := range 8 {
+				supported, wouldPresent, downgraded := n&1 != 0, n&2 != 0, n&4 != 0
+				got := ProtectedClaimHolds(final, b, ProtectionFacts{Supported: supported, WouldPresent: wouldPresent, Downgraded: downgraded})
+				if want := scanner(final, b, supported, wouldPresent, downgraded); got != want {
+					t.Errorf("%q %+v supported %v would present %v downgraded %v: %v, scanner %v", final, b, supported, wouldPresent, downgraded, got, want)
+				}
+				if want := agent(final, b, supported, wouldPresent, downgraded); got != want {
+					t.Errorf("%q %+v supported %v would present %v downgraded %v: %v, Agent %v", final, b, supported, wouldPresent, downgraded, got, want)
+				}
+				if got {
+					held++
+				} else {
+					refused++
+				}
+			}
+		}
+	}
+	if held == 0 || refused == 0 {
+		t.Errorf("held %d, refused %d", held, refused)
 	}
 }

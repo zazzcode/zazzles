@@ -19,7 +19,7 @@ Ask for `zazzles.agent.scan-packet/v2` ([how to select](sources.md#plan-and-sele
   packet of any other caller and read it before you change the place.
 - **`context_complete: false`** means a list was cut. Get [the rest of that list](sources.md#read-packet-v2) before you
   say that you know every caller: `card_ids` brings a card's callers only. `entries_total` and `outcomes` always cover
-  the whole report.
+  the whole report. `impact_entries` counts the affected entries, not the caller list: start with those.
 - **`places[].entries`** can hold an entry without a member, and `siblings_without` names every entry in the same folders
   without a listed wrapper. They may bypass it: read and prove them like any other caller. Both can be IDs without a row
   in `entries`: find the route by `id` in `findings.json`, as for v1 below.

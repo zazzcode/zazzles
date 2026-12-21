@@ -98,691 +98,727 @@
   "operation-function/capture-py inspect": {
     "exit": 0,
     "stdout_bytes": 18477,
-    "stdout_sha256": "065a7b91f5ca58356ab8d73973eab6ac3627dd115b9a33da306ebf13168e6a04",
+    "stdout_sha256": "878af5495c152e6eeef14d4d3ad1355f03427d716ceb6228a695af009ff3342a",
     "stderr": ""
   },
   "operation-function/capture-py inspect evidence": {
     "exit": 0,
     "stdout_bytes": 18477,
-    "stdout_sha256": "065a7b91f5ca58356ab8d73973eab6ac3627dd115b9a33da306ebf13168e6a04",
+    "stdout_sha256": "878af5495c152e6eeef14d4d3ad1355f03427d716ceb6228a695af009ff3342a",
     "stderr": ""
   },
   "operation-function/capture-py packet all entries": {
     "exit": 0,
     "stdout_bytes": 114218,
-    "stdout_sha256": "3cc21fae4a488e5dd02f0ff0408dbffcb44fc32a48fa6a43beefb4d859ed02b8",
+    "stdout_sha256": "721fee041e865d8f2aa4f21771f305b044dd8d92de3f3c7375481aaf898aa82a",
     "stderr": ""
   },
   "operation-function/capture-py packet all work": {
     "exit": 0,
     "stdout_bytes": 114067,
-    "stdout_sha256": "2c73264d9165eeefd9054596c548b82720d98af8aecc2cd60b05c90c52c1326a",
+    "stdout_sha256": "45cb245060cdc7703d445265f409ef346b77ee8494f3b87160cff0cdbf209c0e",
     "stderr": ""
   },
   "operation-function/capture-py packet one entry": {
     "exit": 0,
     "stdout_bytes": 1581,
-    "stdout_sha256": "62595b2f84ae368cb7856ab56e0841d3c59c25ca7dae103316bf7a48d4814fc9",
+    "stdout_sha256": "b97b2f604d489e33f30f3a16936961d11d4224abaa141379d0bb6ef7c12ad12c",
     "stderr": ""
   },
   "operation-function/capture-py packet one work": {
     "exit": 0,
-    "stdout_bytes": 18126,
-    "stdout_sha256": "1482034aad2b6934e043b5b82d80b6b8ac0e104476e94ed73bfa6846b4f4c89e",
+    "stdout_bytes": 9222,
+    "stdout_sha256": "b124d0f7ae5b76faa2b3990cab69f46d6a25a19ad6e5d883b45a5441be4d70ba",
     "stderr": ""
   },
   "operation-function/capture-ts inspect": {
     "exit": 0,
     "stdout_bytes": 24638,
-    "stdout_sha256": "abc7a6c0fa1f2a1a96e02db7eff992d5f94a5a95ad8455c6dac80a756bb0bac8",
+    "stdout_sha256": "19457c976f683334abf49ac020640fc6b21c3afca7d4ccdb20f504fdf9386cdd",
     "stderr": ""
   },
   "operation-function/capture-ts inspect evidence": {
     "exit": 0,
     "stdout_bytes": 24638,
-    "stdout_sha256": "abc7a6c0fa1f2a1a96e02db7eff992d5f94a5a95ad8455c6dac80a756bb0bac8",
+    "stdout_sha256": "19457c976f683334abf49ac020640fc6b21c3afca7d4ccdb20f504fdf9386cdd",
     "stderr": ""
   },
   "operation-function/capture-ts packet all entries": {
     "exit": 0,
     "stdout_bytes": 158212,
-    "stdout_sha256": "ce5785d31bab5c76e3a993fbd8617f527a2f9cdb9547e709ec05d2e761a2227f",
+    "stdout_sha256": "8c9caa0f4bc092491212d04bfbd974b22b4695970d1916f63e63432c5491c521",
     "stderr": ""
   },
   "operation-function/capture-ts packet all work": {
     "exit": 0,
     "stdout_bytes": 158137,
-    "stdout_sha256": "65df13ba106495fdcecbab96d206eb1c5a0cefc095107905874eb83a8145d186",
+    "stdout_sha256": "12a4d1f491d74b8e04a6f29305ecd08f7eb78543009ca545c6e25ee32fe3a6ac",
     "stderr": ""
   },
   "operation-function/capture-ts packet one entry": {
     "exit": 0,
     "stdout_bytes": 23669,
-    "stdout_sha256": "e78142009acc70c5c5fbf91fddf68e355769df4350c03cb09cdfc7a6aadc88bc",
+    "stdout_sha256": "306d0896d50c971d32264be71dc6426a59d179c0221ba20f3421db4d46957c92",
     "stderr": ""
   },
   "operation-function/capture-ts packet one work": {
     "exit": 0,
     "stdout_bytes": 8755,
-    "stdout_sha256": "0ac7818351f5d4af3e46a81ca19f3bb3a819439253283c11ef56f05fb59cdae3",
+    "stdout_sha256": "ba4b6e5715bd757fc88b7470c86dc6c531a497f9d3e57198020fccd94030f802",
     "stderr": ""
   },
   "pair compare": {
     "exit": 2,
     "stdout_bytes": 7511,
-    "stdout_sha256": "96a615e99bc1ee4098f6d6120b28d61a78bfb5790ba7f9e62a120ce549fc96ed",
+    "stdout_sha256": "116dffd9e2c8a2b2a691ebe95295d4c0ba3f77a39c7d78c8554fafe3d98e2a54",
     "stderr": ""
   },
   "pair inspect bound": {
     "exit": 0,
     "stdout_bytes": 4661,
-    "stdout_sha256": "d219bcc75cb854a35800b9d9cb23da4adfd1e8088480b3319ec07ba693b3dd2d",
+    "stdout_sha256": "b99e7adcea280306b9a9b41e18c0f8e3fb790005e2724dc7c3c6e48924fe6fc6",
     "stderr": ""
   },
   "pair locate": {
     "exit": 0,
     "stdout_bytes": 2021,
-    "stdout_sha256": "87c7a3c95e14f27f8eaa064b8a3f24a0acbd5e33a3aa77923258f1eb75128794",
+    "stdout_sha256": "07bbdf4b2c0121eef1bafbe6f46e19a5d95a6c4c54413afcbb73b60217916bf4",
     "stderr": ""
   },
   "pair packet bound": {
     "exit": 0,
     "stdout_bytes": 34898,
-    "stdout_sha256": "78e1ee9c8353b5086ffcfe001d07c8b3595b751cf3f765b166fb745f35e5d48e",
+    "stdout_sha256": "b59952d6ba515caf0db94e3cceaf864b0387adb91719edf5cea8a993c9677915",
     "stderr": ""
   },
   "pair packet held": {
     "exit": 2,
     "stdout_bytes": 34992,
-    "stdout_sha256": "8fc19285a8da5b32cf37874cfff973d67725387a73072166108c4678fb41078d",
+    "stdout_sha256": "12d1fb64aad9f1531784aee949aaa4bbb6944ccc801927d8e0a0a797b4c2ca1d",
     "stderr": ""
   },
   "pair verify batch": {
     "exit": 2,
-    "stdout_bytes": 10885,
-    "stdout_sha256": "562da1b9e957a79ff2f035c4ae07c6e9bd680bc78b92056fa82d3159936f29bf",
+    "stdout_bytes": 12151,
+    "stdout_sha256": "09f3e72a01a136c64985dd4ac74c966d51e93671fdcd58e2cff927a7ecdae079",
     "stderr": ""
   },
   "pair verify change": {
     "exit": 0,
     "stdout_bytes": 9698,
-    "stdout_sha256": "4c630f0dfba0c8e2ec1891d38eeae97af1271295e431321ef91b39c183c22061",
+    "stdout_sha256": "1bddfae65bfdc84827d694d8814d360e0951b7bd2968fb4010452d8f014ef4f0",
     "stderr": ""
   },
   "reference/after inspect": {
     "exit": 0,
     "stdout_bytes": 2993,
-    "stdout_sha256": "df928a2e99446522adc34209e914debdddacfeeb252aa64b1fecfceb9a595bbf",
+    "stdout_sha256": "a0998a0dc9a9ad520f39cbee68e59a6b78f5e84790ecbcf57d9d40670fc86f40",
     "stderr": ""
   },
   "reference/after inspect evidence": {
     "exit": 0,
     "stdout_bytes": 3280,
-    "stdout_sha256": "7efaf1a983fa9eb7c5a8f5050996d4c1368b162d9f5b2910fb8f9b456efc3a5f",
+    "stdout_sha256": "724b64b94f9f30687b7bfd718555266a6fedddd71708962e911f76d3c96cfd6e",
     "stderr": ""
   },
   "reference/after packet all entries": {
     "exit": 0,
     "stdout_bytes": 15843,
-    "stdout_sha256": "c7e6cda96d11a6435cb2ba18c8702524b5d6dd688e267088c4856e888c07f675",
+    "stdout_sha256": "cfddc71617bd73bf0bbb5dad287fddbc07c6b300755932e9e35183a6d7f236f5",
     "stderr": ""
   },
   "reference/after packet all work": {
     "exit": 0,
     "stdout_bytes": 15843,
-    "stdout_sha256": "c7e6cda96d11a6435cb2ba18c8702524b5d6dd688e267088c4856e888c07f675",
+    "stdout_sha256": "cfddc71617bd73bf0bbb5dad287fddbc07c6b300755932e9e35183a6d7f236f5",
     "stderr": ""
   },
   "reference/after packet one entry": {
     "exit": 0,
     "stdout_bytes": 15843,
-    "stdout_sha256": "c7e6cda96d11a6435cb2ba18c8702524b5d6dd688e267088c4856e888c07f675",
+    "stdout_sha256": "cfddc71617bd73bf0bbb5dad287fddbc07c6b300755932e9e35183a6d7f236f5",
     "stderr": ""
   },
   "reference/after packet one work": {
     "exit": 0,
     "stdout_bytes": 15843,
-    "stdout_sha256": "c7e6cda96d11a6435cb2ba18c8702524b5d6dd688e267088c4856e888c07f675",
+    "stdout_sha256": "cfddc71617bd73bf0bbb5dad287fddbc07c6b300755932e9e35183a6d7f236f5",
     "stderr": ""
   },
   "reference/before inspect": {
     "exit": 0,
     "stdout_bytes": 4590,
-    "stdout_sha256": "7bfbfdb4c882f7ea13a63c1389f1f6c9e4aae67ddbe86b238c116bc28a957635",
+    "stdout_sha256": "9c82fc080ea74f6ba1fb493016c9f41fa9b0addb78b15b4c60c8eed0c0b2edf6",
     "stderr": ""
   },
   "reference/before inspect evidence": {
     "exit": 0,
     "stdout_bytes": 5150,
-    "stdout_sha256": "a4a6f9a207b5eac622cbf867b6bc22aa1b330d7c485ab37b22c8f3f11e29161b",
+    "stdout_sha256": "cdcbf8d27a3614f8c06269b497a3bc7d8d96c06f8bd4789e357d5962874be555",
     "stderr": ""
   },
   "reference/before packet all entries": {
     "exit": 0,
     "stdout_bytes": 34826,
-    "stdout_sha256": "b8b35da3caff7913af54e7294e727682a1c29ef93785ea39474ee3ae8263d31d",
+    "stdout_sha256": "bc883e17c3c1210cc4b524137f5fe80517753ff745540d410fa601fea2ec9e6b",
     "stderr": ""
   },
   "reference/before packet all work": {
     "exit": 0,
     "stdout_bytes": 34826,
-    "stdout_sha256": "b8b35da3caff7913af54e7294e727682a1c29ef93785ea39474ee3ae8263d31d",
+    "stdout_sha256": "bc883e17c3c1210cc4b524137f5fe80517753ff745540d410fa601fea2ec9e6b",
     "stderr": ""
   },
   "reference/before packet one entry": {
     "exit": 0,
     "stdout_bytes": 19634,
-    "stdout_sha256": "4e6220936caac9bb97f8b5abfb12ca316bceb46ac582615e994578b0081de9b5",
+    "stdout_sha256": "8c3d1dc58c7ad724dcd42ef4df025cc747726c5518373e64404344d6689643e4",
     "stderr": ""
   },
   "reference/before packet one work": {
     "exit": 0,
-    "stdout_bytes": 19634,
-    "stdout_sha256": "4e6220936caac9bb97f8b5abfb12ca316bceb46ac582615e994578b0081de9b5",
+    "stdout_bytes": 18942,
+    "stdout_sha256": "a998b14597849fd025f5b67dda3f41d8e56cd0069acfb11bd71be87e2a5a636d",
     "stderr": ""
   },
   "rule3/cards inspect": {
     "exit": 0,
     "stdout_bytes": 25341,
-    "stdout_sha256": "0e44d63a9f7907fb0d92f58fcc886c22c3e0e2ddee31221b18ca26297fbc7e5e",
+    "stdout_sha256": "ec7f849a1fba730c97781b065d144b912b9bf5ffd58457f9673d96ec84637253",
     "stderr": ""
   },
   "rule3/cards inspect evidence": {
     "exit": 0,
     "stdout_bytes": 25341,
-    "stdout_sha256": "0e44d63a9f7907fb0d92f58fcc886c22c3e0e2ddee31221b18ca26297fbc7e5e",
+    "stdout_sha256": "ec7f849a1fba730c97781b065d144b912b9bf5ffd58457f9673d96ec84637253",
     "stderr": ""
   },
   "rule3/cards packet all entries": {
     "exit": 0,
     "stdout_bytes": 194196,
-    "stdout_sha256": "2715dab566f2a80eac3f7b130a5f3260d696482e84c4a74589cc9db122e002b3",
+    "stdout_sha256": "a6486a9cf9a7576ba45acf499df6011d793a39b7ec9254ede527beee37c0c00d",
     "stderr": ""
   },
   "rule3/cards packet all work": {
     "exit": 0,
     "stdout_bytes": 194045,
-    "stdout_sha256": "c409ab75738fc03a489d9c4d1c3e22eab6a2290cb7ba8b7d6c28780c260e1f88",
+    "stdout_sha256": "9085f75dddc3284b3992eede2d85055e72fc70ad0cc444a8d4163e742e3fd04b",
     "stderr": ""
   },
   "rule3/cards packet one entry": {
     "exit": 0,
     "stdout_bytes": 49499,
-    "stdout_sha256": "de775d6e0d860319281e8a0b88defbb7b96091a9f88a3f7fd7a49f564717f0d0",
+    "stdout_sha256": "75c730ed72c091b5e4b8a770cfe0be67944b651732d40dafb701770512cee348",
     "stderr": ""
   },
   "rule3/cards packet one work": {
     "exit": 0,
-    "stdout_bytes": 19559,
-    "stdout_sha256": "ca2808bde115cee3e72a39a69db4c5d28ad22a5b4a14691c5b7bcfaa51500952",
+    "stdout_bytes": 19521,
+    "stdout_sha256": "59e67ab6a7a317dbd73ed98ecc438cf67402865f373ebb294401a33c9772dd29",
     "stderr": ""
   },
   "rule3/hostile inspect": {
     "exit": 0,
     "stdout_bytes": 10982,
-    "stdout_sha256": "87181acf8d0fede4626e851dbea2262a2b8a4de1fba6e49869c2efd2823fc321",
+    "stdout_sha256": "484ecbdfe07ee90a9c0a7421898b0c1f5d2385fb45d93c00153b63ea79e4c8b2",
     "stderr": ""
   },
   "rule3/hostile inspect evidence": {
     "exit": 0,
     "stdout_bytes": 10982,
-    "stdout_sha256": "87181acf8d0fede4626e851dbea2262a2b8a4de1fba6e49869c2efd2823fc321",
+    "stdout_sha256": "484ecbdfe07ee90a9c0a7421898b0c1f5d2385fb45d93c00153b63ea79e4c8b2",
     "stderr": ""
   },
   "rule3/hostile packet all entries": {
     "exit": 0,
     "stdout_bytes": 77841,
-    "stdout_sha256": "a1ba15c3c74e1e03b651856681b45c622657259c8b0467fa0d645c1df4fa2cd5",
+    "stdout_sha256": "8626f3eb6a530e894719b202e4beca824226114a865400c0a926c15a79d21486",
     "stderr": ""
   },
   "rule3/hostile packet all work": {
     "exit": 0,
     "stdout_bytes": 77841,
-    "stdout_sha256": "a1ba15c3c74e1e03b651856681b45c622657259c8b0467fa0d645c1df4fa2cd5",
+    "stdout_sha256": "8626f3eb6a530e894719b202e4beca824226114a865400c0a926c15a79d21486",
     "stderr": ""
   },
   "rule3/hostile packet one entry": {
     "exit": 0,
     "stdout_bytes": 43126,
-    "stdout_sha256": "b4d1a66334d989d8033cb1fc23615151ee47f09d05c0c761d49e15e42b3c47be",
+    "stdout_sha256": "2349bd3af6e51f30c931f6fdbf5f508f684c2f12e10597f7d2b2d4ef1a6d2fe7",
     "stderr": ""
   },
   "rule3/hostile packet one work": {
     "exit": 0,
-    "stdout_bytes": 14963,
-    "stdout_sha256": "d0ad240d789d60d7b4bc2858c3240e03d27bb60a28d106af216deed640bcda06",
+    "stdout_bytes": 19503,
+    "stdout_sha256": "dd475500572e4ed7182933767d1d2f83182ac6fb8b562d23cb7b570daeac92cb",
     "stderr": ""
   },
   "rule3/js inspect": {
     "exit": 0,
     "stdout_bytes": 12627,
-    "stdout_sha256": "d1b62e1dac1d19527e5a0d23addc3d2fe02c9ed9a474679f87ffc69f34e80ba9",
+    "stdout_sha256": "7d155e30122b4e95282bcfca1852ab659f2f0ebda7c03b2bbfb32af98b775d25",
     "stderr": ""
   },
   "rule3/js inspect evidence": {
     "exit": 0,
     "stdout_bytes": 12627,
-    "stdout_sha256": "d1b62e1dac1d19527e5a0d23addc3d2fe02c9ed9a474679f87ffc69f34e80ba9",
+    "stdout_sha256": "7d155e30122b4e95282bcfca1852ab659f2f0ebda7c03b2bbfb32af98b775d25",
     "stderr": ""
   },
   "rule3/js packet all entries": {
     "exit": 0,
     "stdout_bytes": 94857,
-    "stdout_sha256": "e98fadbcb7d20422c0a3c269a654bded0425c82a823738f7279866a2113386f8",
+    "stdout_sha256": "19f54f5b035b69d20e146ecb5525a66edbc2224626cc51f96cfc2b7b58464811",
     "stderr": ""
   },
   "rule3/js packet all work": {
     "exit": 0,
     "stdout_bytes": 94857,
-    "stdout_sha256": "e98fadbcb7d20422c0a3c269a654bded0425c82a823738f7279866a2113386f8",
+    "stdout_sha256": "19f54f5b035b69d20e146ecb5525a66edbc2224626cc51f96cfc2b7b58464811",
     "stderr": ""
   },
   "rule3/js packet one entry": {
     "exit": 0,
     "stdout_bytes": 19451,
-    "stdout_sha256": "80ce7fd3854cbf943e70a50cd01588e0c9c7298b99ae5897cbaa54d4a1b23732",
+    "stdout_sha256": "5a28630187be4757bdfa84f5f5cb513da03c5e373f865e94404d4864991ebe9c",
     "stderr": ""
   },
   "rule3/js packet one work": {
     "exit": 0,
-    "stdout_bytes": 19451,
-    "stdout_sha256": "80ce7fd3854cbf943e70a50cd01588e0c9c7298b99ae5897cbaa54d4a1b23732",
+    "stdout_bytes": 14976,
+    "stdout_sha256": "db9ca9f5be2cd8d312b06653ab2b2162b4bde16f3ea2d875d2d7f7308316453e",
     "stderr": ""
   },
   "rule3/js-kind inspect": {
     "exit": 0,
     "stdout_bytes": 12627,
-    "stdout_sha256": "3bbe5771f59328633805a6a71ec1c7c7d082e8b7934ea1616d18592f4d13ff3c",
+    "stdout_sha256": "62f40acec5053acdf614e135fc06de67bf96db060a1c77a697d4bd4057b9b059",
     "stderr": ""
   },
   "rule3/js-kind inspect evidence": {
     "exit": 0,
     "stdout_bytes": 12627,
-    "stdout_sha256": "3bbe5771f59328633805a6a71ec1c7c7d082e8b7934ea1616d18592f4d13ff3c",
+    "stdout_sha256": "62f40acec5053acdf614e135fc06de67bf96db060a1c77a697d4bd4057b9b059",
     "stderr": ""
   },
   "rule3/js-kind packet all entries": {
     "exit": 0,
     "stdout_bytes": 95004,
-    "stdout_sha256": "3b0ecba31b01497335b7f043983315bb14d22b45298fd384501255a243d3a6a3",
+    "stdout_sha256": "f76c3d7eae1ec534f21cd6272348c04a5e50b59856071e9fff9e2443f82ab984",
     "stderr": ""
   },
   "rule3/js-kind packet all work": {
     "exit": 0,
     "stdout_bytes": 95004,
-    "stdout_sha256": "3b0ecba31b01497335b7f043983315bb14d22b45298fd384501255a243d3a6a3",
+    "stdout_sha256": "f76c3d7eae1ec534f21cd6272348c04a5e50b59856071e9fff9e2443f82ab984",
     "stderr": ""
   },
   "rule3/js-kind packet one entry": {
     "exit": 0,
     "stdout_bytes": 19598,
-    "stdout_sha256": "794608646c320da2da43a0bf6bc0fa57f54377e1b9176f25c72a8f4c0581ce40",
+    "stdout_sha256": "7c5b9f5b9208bac9ade228d4a25aeb43fce5bb6d2b322f8456c8b1f03cf1bba8",
     "stderr": ""
   },
   "rule3/js-kind packet one work": {
     "exit": 0,
-    "stdout_bytes": 15123,
-    "stdout_sha256": "5b781a03084c3ffbefa8ecc18a9a2159e893677ca434845a92cc977f19572a49",
+    "stdout_bytes": 20599,
+    "stdout_sha256": "9993d096b50b7b767307947ff6bcbe653e9fe9377b59e21586df5dfebafe7497",
     "stderr": ""
   },
   "rule3/js-route inspect": {
     "exit": 0,
     "stdout_bytes": 5785,
-    "stdout_sha256": "d2d943b7cc97a80dbbe6bdb081e1fd87816034d8ba531d02b5b3fff49831154d",
+    "stdout_sha256": "7608784d780e5109733f93117d20568a5be04d14e91b066910c36a3403fee61c",
     "stderr": ""
   },
   "rule3/js-route inspect evidence": {
     "exit": 0,
     "stdout_bytes": 5785,
-    "stdout_sha256": "d2d943b7cc97a80dbbe6bdb081e1fd87816034d8ba531d02b5b3fff49831154d",
+    "stdout_sha256": "7608784d780e5109733f93117d20568a5be04d14e91b066910c36a3403fee61c",
     "stderr": ""
   },
   "rule3/js-route packet all entries": {
     "exit": 0,
     "stdout_bytes": 35657,
-    "stdout_sha256": "249268e48ffe177e977e0f939a2ac99c56dece429b1beaaed9899929c3226f0b",
+    "stdout_sha256": "270a9ca5e32043add35fb7ee75fc79edede5fc6dc7c6156af2f6c35d7f04b42b",
     "stderr": ""
   },
   "rule3/js-route packet all work": {
     "exit": 0,
     "stdout_bytes": 35657,
-    "stdout_sha256": "249268e48ffe177e977e0f939a2ac99c56dece429b1beaaed9899929c3226f0b",
+    "stdout_sha256": "270a9ca5e32043add35fb7ee75fc79edede5fc6dc7c6156af2f6c35d7f04b42b",
     "stderr": ""
   },
   "rule3/js-route packet one entry": {
     "exit": 0,
     "stdout_bytes": 35657,
-    "stdout_sha256": "249268e48ffe177e977e0f939a2ac99c56dece429b1beaaed9899929c3226f0b",
+    "stdout_sha256": "270a9ca5e32043add35fb7ee75fc79edede5fc6dc7c6156af2f6c35d7f04b42b",
     "stderr": ""
   },
   "rule3/js-route packet one work": {
     "exit": 0,
     "stdout_bytes": 17218,
-    "stdout_sha256": "e5cb60a491ba91e71c5533d7f4649c5317a02fbf6b8adb1cf468943204be46ab",
+    "stdout_sha256": "f9b0689b8124170fa1ad57693b4d8382c3e0096765c7696dec3e5f3f1d769126",
     "stderr": ""
   },
   "rule3/next inspect": {
     "exit": 0,
     "stdout_bytes": 7372,
-    "stdout_sha256": "1d465b93e30e7b671c6d6a930373846ca77b6cf95ce956a9a3ce2a5dbe6b69e6",
+    "stdout_sha256": "b55564a52bd7e8def5abb32970b7d26c7286fd0d4e9e72735b6faa6d27285ec2",
     "stderr": ""
   },
   "rule3/next inspect evidence": {
     "exit": 0,
     "stdout_bytes": 7372,
-    "stdout_sha256": "1d465b93e30e7b671c6d6a930373846ca77b6cf95ce956a9a3ce2a5dbe6b69e6",
+    "stdout_sha256": "b55564a52bd7e8def5abb32970b7d26c7286fd0d4e9e72735b6faa6d27285ec2",
     "stderr": ""
   },
   "rule3/next packet all entries": {
     "exit": 0,
     "stdout_bytes": 45149,
-    "stdout_sha256": "17c96996c84163fd737004568310d2b6c1d068e5021ef05076e56da3f6262f83",
+    "stdout_sha256": "4c1c238557b58058dada0ffc6b5e301a62db3fcb661bec269abd12e29d5e3c25",
     "stderr": ""
   },
   "rule3/next packet all work": {
     "exit": 0,
     "stdout_bytes": 44846,
-    "stdout_sha256": "27e307d4d92126322e2ae1059924c85463ce6e5a37b850428a955c99eeb16e61",
+    "stdout_sha256": "40ee06ca1667f448bc09561f1ee22f7e413b959e13c47fc5339d4853b9098b62",
     "stderr": ""
   },
   "rule3/next packet one entry": {
     "exit": 0,
     "stdout_bytes": 22444,
-    "stdout_sha256": "6761124d6fc9f886d2fbd43e3961167eddb7f8f2dde534ebe3e09d9d4464329d",
+    "stdout_sha256": "cfd06e3edc19c263b64a07d85c7ec75e22ce0328eee663ff7aaeadbcef7ae56b",
     "stderr": ""
   },
   "rule3/next packet one work": {
     "exit": 0,
-    "stdout_bytes": 18335,
-    "stdout_sha256": "99e53525d60c309df9f44938eb82c6602b22f7755e0319709727c7ab38959346",
+    "stdout_bytes": 16400,
+    "stdout_sha256": "d5d98eb68914ffba9503a3216c5413f46a2267fc315c0b05edceec95799a50b4",
     "stderr": ""
   },
   "rule3/php inspect": {
     "exit": 0,
     "stdout_bytes": 8950,
-    "stdout_sha256": "fecdf27f68bda1fc177d23b035fca184e6c7b5daf23e367228c9569e8ad56ba0",
+    "stdout_sha256": "06a643d8694ed5d188ac4cacc6771db364f27f938ee53da6b5243872222f79d8",
     "stderr": ""
   },
   "rule3/php inspect evidence": {
     "exit": 0,
     "stdout_bytes": 8950,
-    "stdout_sha256": "fecdf27f68bda1fc177d23b035fca184e6c7b5daf23e367228c9569e8ad56ba0",
+    "stdout_sha256": "06a643d8694ed5d188ac4cacc6771db364f27f938ee53da6b5243872222f79d8",
     "stderr": ""
   },
   "rule3/php packet all entries": {
     "exit": 0,
     "stdout_bytes": 75282,
-    "stdout_sha256": "44da017cb6d44ed7ca97b88af2028fc0a0a4351831a2d9ac9ae3027fd7389b59",
+    "stdout_sha256": "4b4abf2a7a96e9a793781d97948751d919b96ec0494742cde9c0de5fbf257b3f",
     "stderr": ""
   },
   "rule3/php packet all work": {
     "exit": 0,
     "stdout_bytes": 75207,
-    "stdout_sha256": "d8101698cbcf6a7b9b75213c18d47dfb1ebe77f0f734b18e2978368f7dee215c",
+    "stdout_sha256": "6ee00694eb2faa219a557805df443cb254b188d0b5e56a7b6eb5b47397f4bba9",
     "stderr": ""
   },
   "rule3/php packet one entry": {
     "exit": 0,
     "stdout_bytes": 33630,
-    "stdout_sha256": "99c7ca98fc0a27a53e0592ea60042444487f94accf1d2ec049b798f4d31d786b",
+    "stdout_sha256": "8e0c7be96b0b236bfac288562cf2dcae04829a74bbc424bf861f66c4016d996c",
     "stderr": ""
   },
   "rule3/php packet one work": {
     "exit": 0,
-    "stdout_bytes": 15433,
-    "stdout_sha256": "2c967ba8085206fce0649fad376c182d8d8a78ffbca179b98225859d3126ef11",
+    "stdout_bytes": 15429,
+    "stdout_sha256": "70a21fd1c25346f063b14f5099078ed1748cee8e0577a55e00a2f8c8567fed39",
     "stderr": ""
   },
   "rule3/py inspect": {
     "exit": 0,
     "stdout_bytes": 12507,
-    "stdout_sha256": "ebcbddab0fdb298dbcef1970f3f48d34c428077133ea53c7ac04dae2c9a58bba",
+    "stdout_sha256": "ca33b1f3d19c17a08387f737c8ab3535c6a67aab8993765756556e3e861cfbc6",
     "stderr": ""
   },
   "rule3/py inspect evidence": {
     "exit": 0,
     "stdout_bytes": 12507,
-    "stdout_sha256": "ebcbddab0fdb298dbcef1970f3f48d34c428077133ea53c7ac04dae2c9a58bba",
+    "stdout_sha256": "ca33b1f3d19c17a08387f737c8ab3535c6a67aab8993765756556e3e861cfbc6",
     "stderr": ""
   },
   "rule3/py packet all entries": {
     "exit": 0,
     "stdout_bytes": 103619,
-    "stdout_sha256": "dc9ff1a5e6b01c5d551ee468d5abc97277dbc849a876a31c5e44c68369f67622",
+    "stdout_sha256": "ec6f8058f82c94b3f4e08d52f3e85b1526fd4cc87e63f95f812c74e793a3c569",
     "stderr": ""
   },
   "rule3/py packet all work": {
     "exit": 0,
     "stdout_bytes": 103619,
-    "stdout_sha256": "dc9ff1a5e6b01c5d551ee468d5abc97277dbc849a876a31c5e44c68369f67622",
+    "stdout_sha256": "ec6f8058f82c94b3f4e08d52f3e85b1526fd4cc87e63f95f812c74e793a3c569",
     "stderr": ""
   },
   "rule3/py packet one entry": {
     "exit": 0,
     "stdout_bytes": 48074,
-    "stdout_sha256": "0a5b8d7ad2ed0ab7a53493aa96b6636c311817355ba7efbcefd6b508564645fe",
+    "stdout_sha256": "6ea21e98145655d9c16cf4be67fa0985bad634c858fdc61681fe1f7f23aa762b",
     "stderr": ""
   },
   "rule3/py packet one work": {
     "exit": 0,
-    "stdout_bytes": 16917,
-    "stdout_sha256": "ef7411f565894de9fe516b0c7a644a505ab4aabeccfb294689fb82993ef5b3a3",
+    "stdout_bytes": 21076,
+    "stdout_sha256": "58445e5eaa333c3bc598e0325c7a349aad8ab4ba090f343adc2320db56850126",
     "stderr": ""
   },
   "setting-scope/capture-express inspect": {
     "exit": 0,
     "stdout_bytes": 6437,
-    "stdout_sha256": "21e4e00f293efa45a3e4b8411915377882065a3bf2703c665408fee59f5ecb5a",
+    "stdout_sha256": "f0a06de6438579bf09d8166ea9d4437549797c5a827667de62030aa313451705",
     "stderr": ""
   },
   "setting-scope/capture-express inspect evidence": {
     "exit": 0,
     "stdout_bytes": 6437,
-    "stdout_sha256": "21e4e00f293efa45a3e4b8411915377882065a3bf2703c665408fee59f5ecb5a",
+    "stdout_sha256": "f0a06de6438579bf09d8166ea9d4437549797c5a827667de62030aa313451705",
     "stderr": ""
   },
   "setting-scope/capture-express packet all entries": {
     "exit": 0,
     "stdout_bytes": 27639,
-    "stdout_sha256": "248542d1158c566c2bb49c7ff801848d0f0da343a4c5c5f55a657aa1853a53a3",
+    "stdout_sha256": "c9d079a215b4f98fb07f048cf3709f1026bcaf651bff522430b50a80667326b7",
     "stderr": ""
   },
   "setting-scope/capture-express packet all work": {
     "exit": 0,
     "stdout_bytes": 27412,
-    "stdout_sha256": "5e56afadd0fc655a1960bcd291b4bc037541ce2277193c79bb8a05551fa488c3",
+    "stdout_sha256": "39747af65911e900f09405ecc0fc15bd8f0993356e02b26cc98397233a343e2a",
     "stderr": ""
   },
   "setting-scope/capture-express packet one entry": {
     "exit": 0,
     "stdout_bytes": 7810,
-    "stdout_sha256": "0be4aca1a9080720fd48e93d16acd18cb68a98669402538bac84570329ebc89a",
+    "stdout_sha256": "091e6dfc5e1a0b4deccd9529a45271a43b75eb3c495be8b6b1eaf7ddc5d9d297",
     "stderr": ""
   },
   "setting-scope/capture-express packet one work": {
     "exit": 0,
-    "stdout_bytes": 7810,
-    "stdout_sha256": "0be4aca1a9080720fd48e93d16acd18cb68a98669402538bac84570329ebc89a",
+    "stdout_bytes": 7828,
+    "stdout_sha256": "4a148063293c795c590da07d82d601b1f90b984ab929d69cbdda898783622469",
     "stderr": ""
   },
   "setting-scope/capture-php inspect": {
     "exit": 0,
     "stdout_bytes": 28044,
-    "stdout_sha256": "a7f268af08838729912755532aba11e32343539c055ad3f45a23e83bd7b4560f",
+    "stdout_sha256": "1f6f94d9b570edda8d42450ca5802bc59ee406f8be0b9193bc2479158fd47229",
     "stderr": ""
   },
   "setting-scope/capture-php inspect evidence": {
     "exit": 0,
     "stdout_bytes": 28044,
-    "stdout_sha256": "a7f268af08838729912755532aba11e32343539c055ad3f45a23e83bd7b4560f",
+    "stdout_sha256": "1f6f94d9b570edda8d42450ca5802bc59ee406f8be0b9193bc2479158fd47229",
     "stderr": ""
   },
   "setting-scope/capture-php packet all entries": {
     "exit": 0,
     "stdout_bytes": 145631,
-    "stdout_sha256": "72ffb22a20810abe72d99c78a48777fbaf8cbd0aabb1e6c9fec1aedf2642df3b",
+    "stdout_sha256": "6773d221b104ec5c5ea70f327a1d14e2924a34b6e362225fc0655db1937c4ea3",
     "stderr": ""
   },
   "setting-scope/capture-php packet all work": {
     "exit": 0,
     "stdout_bytes": 145480,
-    "stdout_sha256": "dca997b6e65941fa773c656a8e782b94d1618c75bb100a65694ccf1db72006bd",
+    "stdout_sha256": "8b69a391e198b8b1a51984083dab65064b1613fc91205b2fb57e307c5c01d158",
     "stderr": ""
   },
   "setting-scope/capture-php packet one entry": {
     "exit": 0,
     "stdout_bytes": 15148,
-    "stdout_sha256": "8bfd894d000cc5db6e8afd69f4d2421200a35e35c4494f5c344048f87a541268",
+    "stdout_sha256": "b2039969aa9ef93f0c5d926afeeb023963103c6d51352d91418151df42609d01",
     "stderr": ""
   },
   "setting-scope/capture-php packet one work": {
     "exit": 0,
-    "stdout_bytes": 14777,
-    "stdout_sha256": "29ed0c1840414b72c8ca38dcf78e19d06642caaf46131d0f87b3120354525ed3",
+    "stdout_bytes": 8370,
+    "stdout_sha256": "c2530c167bb8bd3f019bd182e885b78576529d93b6c8c0e67b2e7c5985ac4637",
     "stderr": ""
   },
   "setting-scope/capture-php-carrier-only inspect": {
     "exit": 0,
     "stdout_bytes": 18198,
-    "stdout_sha256": "60d836390e6902fabf11b50d3def88b01a15274827d875dce5d6be327df35a15",
+    "stdout_sha256": "7652ed0eec970d7f65355563679147a82625bc2efb34db59dbc1acc756e366b3",
     "stderr": ""
   },
   "setting-scope/capture-php-carrier-only inspect evidence": {
     "exit": 0,
     "stdout_bytes": 18198,
-    "stdout_sha256": "60d836390e6902fabf11b50d3def88b01a15274827d875dce5d6be327df35a15",
+    "stdout_sha256": "7652ed0eec970d7f65355563679147a82625bc2efb34db59dbc1acc756e366b3",
     "stderr": ""
   },
   "setting-scope/capture-php-carrier-only packet all entries": {
     "exit": 0,
     "stdout_bytes": 73307,
-    "stdout_sha256": "d8a8c6905a7069cc68eb70cb3ac11a6b4a49facd4cb0a45c5503ba989fee1450",
+    "stdout_sha256": "df22c78516ace84511e5edfce7f63a285d583f36db700863671f41e14c0580f5",
     "stderr": ""
   },
   "setting-scope/capture-php-carrier-only packet all work": {
     "exit": 0,
     "stdout_bytes": 73307,
-    "stdout_sha256": "d8a8c6905a7069cc68eb70cb3ac11a6b4a49facd4cb0a45c5503ba989fee1450",
+    "stdout_sha256": "df22c78516ace84511e5edfce7f63a285d583f36db700863671f41e14c0580f5",
     "stderr": ""
   },
   "setting-scope/capture-php-carrier-only packet one entry": {
     "exit": 0,
     "stdout_bytes": 73307,
-    "stdout_sha256": "d8a8c6905a7069cc68eb70cb3ac11a6b4a49facd4cb0a45c5503ba989fee1450",
+    "stdout_sha256": "df22c78516ace84511e5edfce7f63a285d583f36db700863671f41e14c0580f5",
     "stderr": ""
   },
   "setting-scope/capture-php-carrier-only packet one work": {
     "exit": 0,
-    "stdout_bytes": 8507,
-    "stdout_sha256": "5929bd8aba24a2a1e42d066aaf1e2521c5a3752fc0571aefda95e378cde0fd8d",
+    "stdout_bytes": 8492,
+    "stdout_sha256": "9135c3ca254d3c99ba4d22f89ecdcd38ba9ef9c56c0ab6211249c40543247aba",
     "stderr": ""
   },
   "setting-scope/capture-php-other-only inspect": {
     "exit": 0,
     "stdout_bytes": 4131,
-    "stdout_sha256": "b942c6a1ec269a27512c15aeda1a833b5486de51df51c0af85864223c7fb1469",
+    "stdout_sha256": "f4006c007e9b078966a9a859c5b7a632773c5efd22aaa707589bb5c82053a540",
     "stderr": ""
   },
   "setting-scope/capture-php-other-only inspect evidence": {
     "exit": 0,
     "stdout_bytes": 4131,
-    "stdout_sha256": "b942c6a1ec269a27512c15aeda1a833b5486de51df51c0af85864223c7fb1469",
+    "stdout_sha256": "f4006c007e9b078966a9a859c5b7a632773c5efd22aaa707589bb5c82053a540",
     "stderr": ""
   },
   "setting-scope/capture-php-other-only packet all entries": {
     "exit": 0,
     "stdout_bytes": 25879,
-    "stdout_sha256": "fde604ec887bb9301d8c659b7641660826cef63285a8f71f6f1b502035cdbc27",
+    "stdout_sha256": "8fd139f59e00777e8359fbbaf7fc9f18190ac67db8701b9b26ec71573cec1f6b",
     "stderr": ""
   },
   "setting-scope/capture-php-other-only packet all work": {
     "exit": 0,
     "stdout_bytes": 25879,
-    "stdout_sha256": "fde604ec887bb9301d8c659b7641660826cef63285a8f71f6f1b502035cdbc27",
+    "stdout_sha256": "8fd139f59e00777e8359fbbaf7fc9f18190ac67db8701b9b26ec71573cec1f6b",
     "stderr": ""
   },
   "setting-scope/capture-php-other-only packet one entry": {
     "exit": 0,
     "stdout_bytes": 25879,
-    "stdout_sha256": "fde604ec887bb9301d8c659b7641660826cef63285a8f71f6f1b502035cdbc27",
+    "stdout_sha256": "8fd139f59e00777e8359fbbaf7fc9f18190ac67db8701b9b26ec71573cec1f6b",
     "stderr": ""
   },
   "setting-scope/capture-php-other-only packet one work": {
     "exit": 0,
-    "stdout_bytes": 12811,
-    "stdout_sha256": "29aaa375f2c3d4de5cf7d67cb549fef13749c74c82df07eb13e2190bb325d0a7",
+    "stdout_bytes": 14924,
+    "stdout_sha256": "ef87701df5a6cb50e85d53d92a5c9bcd27ddc5b94739d0512aa5295ede59ef8f",
     "stderr": ""
   },
   "setting-scope/capture-php-rangeless inspect": {
     "exit": 0,
     "stdout_bytes": 29711,
-    "stdout_sha256": "e735bb0e76f216bc8fa74168a6367a3ff27d5a520a98ca8f0571665b94ca830d",
+    "stdout_sha256": "29f84f38f00dc9ec131d16ab0a93f05483ddb34bfb6af2413a048be07ff80e28",
     "stderr": ""
   },
   "setting-scope/capture-php-rangeless inspect evidence": {
     "exit": 0,
     "stdout_bytes": 29711,
-    "stdout_sha256": "e735bb0e76f216bc8fa74168a6367a3ff27d5a520a98ca8f0571665b94ca830d",
+    "stdout_sha256": "29f84f38f00dc9ec131d16ab0a93f05483ddb34bfb6af2413a048be07ff80e28",
     "stderr": ""
   },
   "setting-scope/capture-php-rangeless packet all entries": {
     "exit": 0,
     "stdout_bytes": 153645,
-    "stdout_sha256": "bc42020a27abd61264d383c55a29b827acbda485c7b98a675092e938cfd16579",
+    "stdout_sha256": "00cb3ada8e2760c138a2bcb32f6d4017b0f852a80f1d9247e2813704e144bc0c",
     "stderr": ""
   },
   "setting-scope/capture-php-rangeless packet all work": {
     "exit": 0,
     "stdout_bytes": 153494,
-    "stdout_sha256": "ff7885780539d2f2bbd577a0e72a84d0cf780a437dc9aeca72b89686d9b33b85",
+    "stdout_sha256": "8548eea35b3bfafb26a41362ba09bec4849953a76169e292a27e17077ab54c12",
     "stderr": ""
   },
   "setting-scope/capture-php-rangeless packet one entry": {
     "exit": 0,
     "stdout_bytes": 15148,
-    "stdout_sha256": "e9bbdba97746ec3da1279b062c33293a95125362f81e207c1662d9d7bed7d441",
+    "stdout_sha256": "2851bc80d7c7a52a70483071661ecb423c05604cbb077b1534d053be9ff4b930",
     "stderr": ""
   },
   "setting-scope/capture-php-rangeless packet one work": {
     "exit": 0,
-    "stdout_bytes": 10304,
-    "stdout_sha256": "3fc8e884ea2d726138f1fb60219fb235b5826f962f6ee8671b32ab1465fbf09b",
+    "stdout_bytes": 8345,
+    "stdout_sha256": "5a3eb1182116f98e11ddeab866dcdcc755e1665f1eba26062fb5259804419ffa",
+    "stderr": ""
+  },
+  "setting-scope/capture-php-repair inspect": {
+    "exit": 0,
+    "stdout_bytes": 29787,
+    "stdout_sha256": "5a81d8fe72c05ee708f0cfa9e0c9cb274584a9afccc4769f31adae911f1a43ca",
+    "stderr": ""
+  },
+  "setting-scope/capture-php-repair inspect evidence": {
+    "exit": 0,
+    "stdout_bytes": 29787,
+    "stdout_sha256": "5a81d8fe72c05ee708f0cfa9e0c9cb274584a9afccc4769f31adae911f1a43ca",
+    "stderr": ""
+  },
+  "setting-scope/capture-php-repair packet all entries": {
+    "exit": 0,
+    "stdout_bytes": 153300,
+    "stdout_sha256": "8910fc5ef5be3c465d72a17fbd296de8229a3175dd3e8e1fd4eef585dad9cb00",
+    "stderr": ""
+  },
+  "setting-scope/capture-php-repair packet all work": {
+    "exit": 0,
+    "stdout_bytes": 153149,
+    "stdout_sha256": "959ccc16aae8d043c3179b207c2237e53dd3ad457d39a71038e32d97aa537da1",
+    "stderr": ""
+  },
+  "setting-scope/capture-php-repair packet one entry": {
+    "exit": 0,
+    "stdout_bytes": 15148,
+    "stdout_sha256": "208fa49e27d6a43d12e767f9f9f62f0f3ea71e69365af34710ab404cd6c92eec",
+    "stderr": ""
+  },
+  "setting-scope/capture-php-repair packet one work": {
+    "exit": 0,
+    "stdout_bytes": 12664,
+    "stdout_sha256": "7d8d3ee2990d8b0f5046ca1c25b7eb74fab52acb9e11daad75973c7d8084d733",
     "stderr": ""
   },
   "setting-scope/capture-php-unknown inspect": {
     "exit": 0,
     "stdout_bytes": 29719,
-    "stdout_sha256": "582663d9b16ec341b811c14a0734ed063a30857ea6839d30379b5a3740e9e21e",
+    "stdout_sha256": "a777ed983005e1d30c804280b8539c772100901860a6f7733b2a41d095bff3a3",
     "stderr": ""
   },
   "setting-scope/capture-php-unknown inspect evidence": {
     "exit": 0,
     "stdout_bytes": 29719,
-    "stdout_sha256": "582663d9b16ec341b811c14a0734ed063a30857ea6839d30379b5a3740e9e21e",
+    "stdout_sha256": "a777ed983005e1d30c804280b8539c772100901860a6f7733b2a41d095bff3a3",
     "stderr": ""
   },
   "setting-scope/capture-php-unknown packet all entries": {
     "exit": 0,
     "stdout_bytes": 152413,
-    "stdout_sha256": "6386c269547642e9b22f1347e9e3511bc0da0c9e3c92ba4fa5c9acc304d7a19f",
+    "stdout_sha256": "bebb2c65d8bcc5b3dd8a17112ff3ea88460afc152dd9b3c24d871a9dda76435d",
     "stderr": ""
   },
   "setting-scope/capture-php-unknown packet all work": {
     "exit": 0,
     "stdout_bytes": 152262,
-    "stdout_sha256": "141f56b941b1923711f4b04273b5238e07b3de5cf8a358b665208bad2c415627",
+    "stdout_sha256": "6de5cb4bf2174c9305563ffe61896084e6573e29cc69315b4bf03dacd858bb53",
     "stderr": ""
   },
   "setting-scope/capture-php-unknown packet one entry": {
     "exit": 0,
     "stdout_bytes": 15148,
-    "stdout_sha256": "b3d4f9be98752cf3e64d1f895fb500399e47c73799f7a58ca9cda70b9853c5d9",
+    "stdout_sha256": "dc73d41337b7c917e4d5e51332d1cc9e478b00d005fb9b293ac0fd593007d449",
     "stderr": ""
   },
   "setting-scope/capture-php-unknown packet one work": {
     "exit": 0,
-    "stdout_bytes": 8265,
-    "stdout_sha256": "ceac2c96b209e1f07042b0f869123e264189fc44c6715e0358d7681867f61074",
+    "stdout_bytes": 15148,
+    "stdout_sha256": "dc73d41337b7c917e4d5e51332d1cc9e478b00d005fb9b293ac0fd593007d449",
     "stderr": ""
   }
 }

@@ -3013,145 +3013,145 @@
             {
               "level": "note",
               "message": {
-                "text": "GET /login: semantic assessment not_run"
+                "text": "Input Validation at routes/index.js:84: semantic assessment not_run on 1 of 1 record"
               }
             },
             {
               "level": "note",
               "message": {
-                "text": "POST /login: semantic assessment not_run"
+                "text": "Input Validation at routes/index.js:54: semantic assessment not_run on 1 of 1 record"
               }
             },
             {
               "level": "note",
               "message": {
-                "text": "POST /account_details: semantic assessment not_run"
+                "text": "Reflected XSS at views/account.hbs:6: semantic assessment not_run on 1 of 1 record"
               }
             },
             {
               "level": "note",
               "message": {
-                "text": "POST /account_details: semantic assessment not_run"
+                "text": "Reflected XSS at views/account.hbs:18: semantic assessment not_run on 1 of 1 record"
               }
             },
             {
               "level": "note",
               "message": {
-                "text": "POST /account_details: semantic assessment not_run"
+                "text": "Reflected XSS at views/account.hbs:22: semantic assessment not_run on 1 of 1 record"
               }
             },
             {
               "level": "note",
               "message": {
-                "text": "POST /account_details: semantic assessment not_run"
+                "text": "Reflected XSS at views/account.hbs:26: semantic assessment not_run on 1 of 1 record"
               }
             },
             {
               "level": "note",
               "message": {
-                "text": "POST /account_details: semantic assessment not_run"
+                "text": "Reflected XSS at views/account.hbs:30: semantic assessment not_run on 1 of 1 record"
               }
             },
             {
               "level": "note",
               "message": {
-                "text": "POST /account_details: semantic assessment not_run"
+                "text": "Reflected XSS at views/account.hbs:34: semantic assessment not_run on 1 of 1 record"
               }
             },
             {
               "level": "note",
               "message": {
-                "text": "POST /account_details: semantic assessment not_run"
+                "text": "Input Validation at routes/index.js:104: semantic assessment not_run on 1 of 1 record"
               }
             },
             {
               "level": "note",
               "message": {
-                "text": "POST /create: semantic assessment not_run"
+                "text": "Reflected XSS at routes/index.js:197: semantic assessment not_run on 1 of 1 record"
               }
             },
             {
               "level": "note",
               "message": {
-                "text": "POST /create: semantic assessment not_run"
+                "text": "Input Validation at routes/index.js:168: semantic assessment not_run on 1 of 1 record"
               }
             },
             {
               "level": "note",
               "message": {
-                "text": "GET /edit/:id: semantic assessment not_run"
+                "text": "Input Validation at routes/index.js:226: semantic assessment not_run on 1 of 1 record"
               }
             },
             {
               "level": "note",
               "message": {
-                "text": "POST /update/:id: semantic assessment not_run"
+                "text": "Input Validation at routes/index.js:234: semantic assessment not_run on 1 of 1 record"
               }
             },
             {
               "level": "note",
               "message": {
-                "text": "POST /import: semantic assessment not_run"
+                "text": "Input Validation at routes/index.js:255: semantic assessment not_run on 1 of 1 record"
               }
             },
             {
               "level": "note",
               "message": {
-                "text": "POST /import: semantic assessment not_run"
+                "text": "Input Validation at routes/index.js:260: semantic assessment not_run on 1 of 1 record"
               }
             },
             {
               "level": "note",
               "message": {
-                "text": "GET /about_new: semantic assessment not_run"
+                "text": "Reflected XSS at routes/index.js:313: semantic assessment not_run on 1 of 1 record"
               }
             },
             {
               "level": "note",
               "message": {
-                "text": "GET /about_new: semantic assessment not_run"
+                "text": "Input Validation at routes/index.js:312: semantic assessment not_run on 1 of 1 record"
               }
             },
             {
               "level": "note",
               "message": {
-                "text": "GET /about_new: semantic assessment not_run"
+                "text": "Input Validation at routes/index.js:317: semantic assessment not_run on 1 of 1 record"
               }
             },
             {
               "level": "note",
               "message": {
-                "text": "PUT /chat: semantic assessment not_run"
+                "text": "Input Validation at routes/index.js:348: semantic assessment not_run on 1 of 1 record"
               }
             },
             {
               "level": "note",
               "message": {
-                "text": "PUT /chat: semantic assessment not_run"
+                "text": "Input Validation at routes/index.js:360: semantic assessment not_run on 1 of 1 record"
               }
             },
             {
               "level": "note",
               "message": {
-                "text": "DELETE /chat: semantic assessment not_run"
+                "text": "Input Validation at routes/index.js:370: semantic assessment not_run on 1 of 1 record"
               }
             },
             {
               "level": "note",
               "message": {
-                "text": "POST /users: semantic assessment not_run"
+                "text": "Input Validation at routes/users.js:33: semantic assessment not_run on 1 of 1 record"
               }
             },
             {
               "level": "note",
               "message": {
-                "text": "POST /users: semantic assessment not_run"
+                "text": "Input Validation at routes/users.js:32: semantic assessment not_run on 1 of 1 record"
               }
             },
             {
               "level": "note",
               "message": {
-                "text": "POST /users: semantic assessment not_run"
+                "text": "Input Validation at routes/users.js:34: semantic assessment not_run on 1 of 1 record"
               }
             },
             {
@@ -3742,7 +3742,13 @@
         ],
         "scan.practiceObservations": null,
         "scan.selectedRoute": "",
-        "scan.selectedScope": {}
+        "scan.selectedScope": {},
+        "zazzles_shared_code": {
+          "counts": {
+            "cards": 0,
+            "included_pages": 0
+          }
+        }
       },
       "results": [
         {
@@ -3750,6 +3756,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:e497c3c91861aa1558d85a80ec0b203d16a35d584bc7b16c6c4b550fc6b886f3"
               },
               "threadFlows": [
                 {
@@ -3981,6 +3990,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:e497c3c91861aa1558d85a80ec0b203d16a35d584bc7b16c6c4b550fc6b886f3"
               },
               "threadFlows": [
                 {
@@ -4453,6 +4465,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:e497c3c91861aa1558d85a80ec0b203d16a35d584bc7b16c6c4b550fc6b886f3"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -4642,7 +4657,7 @@
             }
           ],
           "kind": "fail",
-          "level": "warning",
+          "level": "error",
           "locations": [
             {
               "logicalLocations": [
@@ -4668,6 +4683,9 @@
           ],
           "message": {
             "text": "GET /: Cross-site scripting supported by source analysis [confirmed_vulnerability]. A complete rendering claim and consistent XSS-specific assessment establish an unsafe source-to-sink path. This is a static judgment; independent runtime confirmation remains separate. Decision XSS exposure: vulnerable. Scanner policy: Complete source-backed rendering claim and consistent XSS-specific answers establish an unsafe supported path; this is static analysis, not runtime confirmation."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "657a8a28c4720a29758d2c4301ff27239bc2ebc7c39833f0aaf6033a7fa846b9"
           },
           "properties": {
             "assessmentState": "completed",
@@ -4942,6 +4960,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -5482,6 +5501,16 @@
             },
             "scan.invocationContextId": "invocation:v1:967235d8e824c80269835e568cbbe065099e2641ec936836b561ba7ed5e57b56",
             "scan.kind": "xss_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:03864e3ea00fd979495cdeca43ba7fd087c34830f575ee90f90ddc59e81433e0",
+                "useId": "candidate:v1:e497c3c91861aa1558d85a80ec0b203d16a35d584bc7b16c6c4b550fc6b886f3",
+                "findingId": "finding:candidate:v1:e497c3c91861aa1558d85a80ec0b203d16a35d584bc7b16c6c4b550fc6b886f3",
+                "status": "confirmed_vulnerability",
+                "ruleId": "scan/xss-output-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:03864e3ea00fd979495cdeca43ba7fd087c34830f575ee90f90ddc59e81433e0",
             "scan.recommendations": {
               "title": "Repair this HTML output",
               "actions": [
@@ -5696,6 +5725,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:428afeb279d495be83fad7a3e837cfb378832723caebe104ceae678e40cfc176"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -5765,7 +5797,7 @@
             }
           ],
           "kind": "fail",
-          "level": "warning",
+          "level": "error",
           "locations": [
             {
               "logicalLocations": [
@@ -5791,6 +5823,9 @@
           ],
           "message": {
             "text": "GET /login: Cross-site scripting supported by source analysis [confirmed_vulnerability]. A complete rendering claim and consistent XSS-specific assessment establish an unsafe source-to-sink path. This is a static judgment; independent runtime confirmation remains separate. Decision XSS exposure: vulnerable. Scanner policy: Complete source-backed rendering claim and consistent XSS-specific answers establish an unsafe supported path; this is static analysis, not runtime confirmation."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "c9660be2679932c8af5bb8c6c9e3ba468d4e169512b7f4af5d0f11c1f03dcc74"
           },
           "properties": {
             "assessmentState": "completed",
@@ -6037,6 +6072,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -6125,6 +6161,16 @@
             },
             "scan.invocationContextId": "invocation:v1:68780dde79dc1bd8d07a09e8a71bc090d0549dc9e08432a298fad4f234295729",
             "scan.kind": "xss_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:c6b380df2c052005aff8e2e0d36a5da2c7ddde0d470a380d5ec54df321e8519f",
+                "useId": "candidate:v1:428afeb279d495be83fad7a3e837cfb378832723caebe104ceae678e40cfc176",
+                "findingId": "finding:candidate:v1:428afeb279d495be83fad7a3e837cfb378832723caebe104ceae678e40cfc176",
+                "status": "confirmed_vulnerability",
+                "ruleId": "scan/xss-output-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:c6b380df2c052005aff8e2e0d36a5da2c7ddde0d470a380d5ec54df321e8519f",
             "scan.recommendations": {
               "title": "Repair this HTML output",
               "actions": [
@@ -6279,6 +6325,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:771f726bdf0dd57619ddca25b6b6e0da79e8c9269ca3fa350d96e236b72bceed"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -6354,6 +6403,9 @@
           ],
           "message": {
             "text": "GET /login: Request-field validation evidence is incomplete [needs_review]. Scan identified a request field used by the handler. Review it against the route's actual business requirements, separately from database protection. Not established from the supplied evidence."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "2c9acbadbcf5078798a257dbde52dc6772bacea4d901f2ef583c062ab765b9ea"
           },
           "properties": {
             "assessmentState": "not_run",
@@ -6609,6 +6661,7 @@
                 }
               ]
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -6697,6 +6750,17 @@
             },
             "scan.invocationContextId": "invocation:v1:68780dde79dc1bd8d07a09e8a71bc090d0549dc9e08432a298fad4f234295729",
             "scan.kind": "input_validation_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:c6b380df2c052005aff8e2e0d36a5da2c7ddde0d470a380d5ec54df321e8519f",
+                "useId": "candidate:v1:771f726bdf0dd57619ddca25b6b6e0da79e8c9269ca3fa350d96e236b72bceed",
+                "findingId": "finding:candidate:v1:771f726bdf0dd57619ddca25b6b6e0da79e8c9269ca3fa350d96e236b72bceed",
+                "status": "needs_review",
+                "ruleId": "scan/input-validation",
+                "assessmentStatus": "not_run"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:c6b380df2c052005aff8e2e0d36a5da2c7ddde0d470a380d5ec54df321e8519f",
             "scan.recommendations": {
               "title": "Resolve the specific claim blockers",
               "actions": [
@@ -6753,6 +6817,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:e808aea2edeb9715ad0ff9abf50625b5a27ecccc27fdf8c272e5611b2ff3f172"
               },
               "threadFlows": [
                 {
@@ -6863,7 +6930,7 @@
             }
           ],
           "kind": "fail",
-          "level": "warning",
+          "level": "error",
           "locations": [
             {
               "logicalLocations": [
@@ -6889,6 +6956,9 @@
           ],
           "message": {
             "text": "POST /login: Open redirect supported by source analysis [confirmed_vulnerability]. Request-derived data reaches a verified redirect operand. Review the independent paths and enforcing restrictions. A complete raw operand path and consistent family assessment support the static claim. A request-derived operand reaches a verified redirect operation on a complete raw path without an effective restriction."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "d9feb206f3c1be3dbe72fea3cec27eb82dda69ce33d5e0ccc86e0758ef81375b"
           },
           "properties": {
             "assessmentState": "completed",
@@ -7132,6 +7202,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -7264,6 +7335,16 @@
             },
             "scan.invocationContextId": "invocation:v1:edfa860cd73cbfc636749b9407f3ebad5f64a6726dba4c9fa28a752fae4f01ae",
             "scan.kind": "open_redirect_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:8acc070835b155bfa4def56b55eb50ca0fac671ad73e1d9fe710459d8fc519a1",
+                "useId": "candidate:v1:e808aea2edeb9715ad0ff9abf50625b5a27ecccc27fdf8c272e5611b2ff3f172",
+                "findingId": "finding:candidate:v1:e808aea2edeb9715ad0ff9abf50625b5a27ecccc27fdf8c272e5611b2ff3f172",
+                "status": "confirmed_vulnerability",
+                "ruleId": "scan/open-redirect"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:8acc070835b155bfa4def56b55eb50ca0fac671ad73e1d9fe710459d8fc519a1",
             "scan.recommendations": {
               "title": "Resolve the specific claim blockers",
               "actions": [
@@ -7674,6 +7755,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:b4f151bb03d3db9a3e7f9e39704b4485bfd169add8985c037ad712d6992b9428"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -7765,6 +7849,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:b4f151bb03d3db9a3e7f9e39704b4485bfd169add8985c037ad712d6992b9428"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -7854,7 +7941,7 @@
             }
           ],
           "kind": "fail",
-          "level": "warning",
+          "level": "error",
           "locations": [
             {
               "logicalLocations": [
@@ -7880,6 +7967,9 @@
           ],
           "message": {
             "text": "POST /login: NoSQL injection supported by source analysis [confirmed_vulnerability]. The supplied source and injection-specific assessment establish that request input can affect query syntax or selector structure in the stated analysis scope. Remediate the injection using the verified database API; the underlying construction-practice concern is included in this one finding. Assessed injection/use protection: insufficient. Source-backed injection claim has required source, binding and path evidence, no declared blockers, and an independent injection-specific insufficient-protection assessment; this is a static judgment, not runtime confirmation."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "72a5c09c89da197ae8ab06dbbc1c2cabb9048a806bcac8813ecfa19813e8e020"
           },
           "properties": {
             "assessmentState": "completed",
@@ -8267,6 +8357,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -8419,6 +8510,16 @@
             },
             "scan.invocationContextId": "invocation:v1:edfa860cd73cbfc636749b9407f3ebad5f64a6726dba4c9fa28a752fae4f01ae",
             "scan.kind": "nosql_query_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:8acc070835b155bfa4def56b55eb50ca0fac671ad73e1d9fe710459d8fc519a1",
+                "useId": "candidate:v1:b4f151bb03d3db9a3e7f9e39704b4485bfd169add8985c037ad712d6992b9428",
+                "findingId": "finding:candidate:v1:b4f151bb03d3db9a3e7f9e39704b4485bfd169add8985c037ad712d6992b9428",
+                "status": "confirmed_vulnerability",
+                "ruleId": "scan/nosql-input-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:8acc070835b155bfa4def56b55eb50ca0fac671ad73e1d9fe710459d8fc519a1",
             "scan.recommendations": {
               "title": "Keep request data out of NoSQL query structure",
               "actions": [
@@ -8953,6 +9054,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:531b832d535bda4871685c9d80fbebb3aae3a9b1304cbc599d5776a5d42a9870"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -9028,6 +9132,9 @@
           ],
           "message": {
             "text": "POST /login: Request-field validation needs review [needs_review]. Scan identified a request field used by the handler. Review it against the route's actual business requirements, separately from database protection. Not established from the supplied evidence."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "ad8017b5e71f25db002327fc97d562ec9fa38400aef4f947c0ae52152c0a9374"
           },
           "properties": {
             "assessmentState": "not_run",
@@ -9283,6 +9390,7 @@
                 }
               ]
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -9389,6 +9497,17 @@
             },
             "scan.invocationContextId": "invocation:v1:edfa860cd73cbfc636749b9407f3ebad5f64a6726dba4c9fa28a752fae4f01ae",
             "scan.kind": "input_validation_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:8acc070835b155bfa4def56b55eb50ca0fac671ad73e1d9fe710459d8fc519a1",
+                "useId": "candidate:v1:531b832d535bda4871685c9d80fbebb3aae3a9b1304cbc599d5776a5d42a9870",
+                "findingId": "finding:candidate:v1:531b832d535bda4871685c9d80fbebb3aae3a9b1304cbc599d5776a5d42a9870",
+                "status": "needs_review",
+                "ruleId": "scan/input-validation",
+                "assessmentStatus": "not_run"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:8acc070835b155bfa4def56b55eb50ca0fac671ad73e1d9fe710459d8fc519a1",
             "scan.recommendations": {
               "title": "Resolve the specific claim blockers",
               "actions": [
@@ -9491,6 +9610,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:a7392b2eea5d2237d1a753b58aba5d243040f7ccc2b0f96f004edcc9a541a3e5"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -9581,6 +9703,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:a7392b2eea5d2237d1a753b58aba5d243040f7ccc2b0f96f004edcc9a541a3e5"
               },
               "threadFlows": [
                 {
@@ -9733,6 +9858,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:a7392b2eea5d2237d1a753b58aba5d243040f7ccc2b0f96f004edcc9a541a3e5"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -9883,6 +10011,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:a7392b2eea5d2237d1a753b58aba5d243040f7ccc2b0f96f004edcc9a541a3e5"
               },
               "threadFlows": [
                 {
@@ -10119,6 +10250,9 @@
           ],
           "message": {
             "text": "POST /account_details: Escaped fields observed; request-controlled rendering options need review [needs_review]. The template escapes these field expressions, but the handler also forwards request-derived data as the complete rendering options object. That can affect template selection or engine options. Field escaping alone does not establish protection for this rendering flow. Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "00df0ea8bc389f36025bd7e82a2cd551478ae24d4afe700e76158c5a29fe92b0"
           },
           "properties": {
             "assessmentState": "not_run",
@@ -10347,6 +10481,7 @@
                 }
               ]
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -10702,6 +10837,17 @@
             },
             "scan.invocationContextId": "invocation:v1:45c4a2961fe68974e520920900aaea441765889b9823a5cf3d3808093660c979",
             "scan.kind": "xss_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:f4ef2c7d98662e6915e7c984865679d8281655e7ad2ddc6f50e1a509344e44d0",
+                "useId": "candidate:v1:a7392b2eea5d2237d1a753b58aba5d243040f7ccc2b0f96f004edcc9a541a3e5",
+                "findingId": "finding:candidate:v1:a7392b2eea5d2237d1a753b58aba5d243040f7ccc2b0f96f004edcc9a541a3e5",
+                "status": "needs_review",
+                "ruleId": "scan/xss-output-protection",
+                "assessmentStatus": "not_run"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:f4ef2c7d98662e6915e7c984865679d8281655e7ad2ddc6f50e1a509344e44d0",
             "scan.recommendations": {
               "title": "Resolve the specific claim blockers",
               "actions": [
@@ -10870,6 +11016,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:6542cdecc6ed29e70fec5c2fcdced4121ce67ac431650f7159a88963c621137a"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -10960,6 +11109,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:6542cdecc6ed29e70fec5c2fcdced4121ce67ac431650f7159a88963c621137a"
               },
               "threadFlows": [
                 {
@@ -11112,6 +11264,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:6542cdecc6ed29e70fec5c2fcdced4121ce67ac431650f7159a88963c621137a"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -11262,6 +11417,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:6542cdecc6ed29e70fec5c2fcdced4121ce67ac431650f7159a88963c621137a"
               },
               "threadFlows": [
                 {
@@ -11498,6 +11656,9 @@
           ],
           "message": {
             "text": "POST /account_details: Escaped fields observed; request-controlled rendering options need review [needs_review]. The template escapes these field expressions, but the handler also forwards request-derived data as the complete rendering options object. That can affect template selection or engine options. Field escaping alone does not establish protection for this rendering flow. Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "9e95967d4170624bdfc08a8d063f9ced6388ee1353aa8ea746424d1706916c51"
           },
           "properties": {
             "assessmentState": "not_run",
@@ -11726,6 +11887,7 @@
                 }
               ]
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -12081,6 +12243,17 @@
             },
             "scan.invocationContextId": "invocation:v1:45c4a2961fe68974e520920900aaea441765889b9823a5cf3d3808093660c979",
             "scan.kind": "xss_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:f4ef2c7d98662e6915e7c984865679d8281655e7ad2ddc6f50e1a509344e44d0",
+                "useId": "candidate:v1:6542cdecc6ed29e70fec5c2fcdced4121ce67ac431650f7159a88963c621137a",
+                "findingId": "finding:candidate:v1:6542cdecc6ed29e70fec5c2fcdced4121ce67ac431650f7159a88963c621137a",
+                "status": "needs_review",
+                "ruleId": "scan/xss-output-protection",
+                "assessmentStatus": "not_run"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:f4ef2c7d98662e6915e7c984865679d8281655e7ad2ddc6f50e1a509344e44d0",
             "scan.recommendations": {
               "title": "Resolve the specific claim blockers",
               "actions": [
@@ -12249,6 +12422,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:f52486022625fad082e0df1eb046e48abd929962b72facb17d5bf484382ccc87"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -12339,6 +12515,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:f52486022625fad082e0df1eb046e48abd929962b72facb17d5bf484382ccc87"
               },
               "threadFlows": [
                 {
@@ -12491,6 +12670,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:f52486022625fad082e0df1eb046e48abd929962b72facb17d5bf484382ccc87"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -12641,6 +12823,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:f52486022625fad082e0df1eb046e48abd929962b72facb17d5bf484382ccc87"
               },
               "threadFlows": [
                 {
@@ -12877,6 +13062,9 @@
           ],
           "message": {
             "text": "POST /account_details: Escaped fields observed; request-controlled rendering options need review [needs_review]. The template escapes these field expressions, but the handler also forwards request-derived data as the complete rendering options object. That can affect template selection or engine options. Field escaping alone does not establish protection for this rendering flow. Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "b8d8e4cb98e91d444c325c2271b06ba292dc9b2c5ba2d1b640c3e30e0d1cd1f4"
           },
           "properties": {
             "assessmentState": "not_run",
@@ -13105,6 +13293,7 @@
                 }
               ]
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -13460,6 +13649,17 @@
             },
             "scan.invocationContextId": "invocation:v1:45c4a2961fe68974e520920900aaea441765889b9823a5cf3d3808093660c979",
             "scan.kind": "xss_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:f4ef2c7d98662e6915e7c984865679d8281655e7ad2ddc6f50e1a509344e44d0",
+                "useId": "candidate:v1:f52486022625fad082e0df1eb046e48abd929962b72facb17d5bf484382ccc87",
+                "findingId": "finding:candidate:v1:f52486022625fad082e0df1eb046e48abd929962b72facb17d5bf484382ccc87",
+                "status": "needs_review",
+                "ruleId": "scan/xss-output-protection",
+                "assessmentStatus": "not_run"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:f4ef2c7d98662e6915e7c984865679d8281655e7ad2ddc6f50e1a509344e44d0",
             "scan.recommendations": {
               "title": "Resolve the specific claim blockers",
               "actions": [
@@ -13628,6 +13828,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:6e36637bd335659b232cf7c6518101afd2e90ae4debd2aa70fe6d143a8cfd111"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -13718,6 +13921,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:6e36637bd335659b232cf7c6518101afd2e90ae4debd2aa70fe6d143a8cfd111"
               },
               "threadFlows": [
                 {
@@ -13870,6 +14076,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:6e36637bd335659b232cf7c6518101afd2e90ae4debd2aa70fe6d143a8cfd111"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -14020,6 +14229,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:6e36637bd335659b232cf7c6518101afd2e90ae4debd2aa70fe6d143a8cfd111"
               },
               "threadFlows": [
                 {
@@ -14256,6 +14468,9 @@
           ],
           "message": {
             "text": "POST /account_details: Escaped fields observed; request-controlled rendering options need review [needs_review]. The template escapes these field expressions, but the handler also forwards request-derived data as the complete rendering options object. That can affect template selection or engine options. Field escaping alone does not establish protection for this rendering flow. Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "2cec18662cf9dd65a2b6cbfc9920565217c67ffc0cf4cdd05c2c10f48ef4241f"
           },
           "properties": {
             "assessmentState": "not_run",
@@ -14484,6 +14699,7 @@
                 }
               ]
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -14839,6 +15055,17 @@
             },
             "scan.invocationContextId": "invocation:v1:45c4a2961fe68974e520920900aaea441765889b9823a5cf3d3808093660c979",
             "scan.kind": "xss_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:f4ef2c7d98662e6915e7c984865679d8281655e7ad2ddc6f50e1a509344e44d0",
+                "useId": "candidate:v1:6e36637bd335659b232cf7c6518101afd2e90ae4debd2aa70fe6d143a8cfd111",
+                "findingId": "finding:candidate:v1:6e36637bd335659b232cf7c6518101afd2e90ae4debd2aa70fe6d143a8cfd111",
+                "status": "needs_review",
+                "ruleId": "scan/xss-output-protection",
+                "assessmentStatus": "not_run"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:f4ef2c7d98662e6915e7c984865679d8281655e7ad2ddc6f50e1a509344e44d0",
             "scan.recommendations": {
               "title": "Resolve the specific claim blockers",
               "actions": [
@@ -15007,6 +15234,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:ef603ae05abe2326ea4b9c2675ee6596698a2843e8d1730358b7db2cca38d578"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -15097,6 +15327,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:ef603ae05abe2326ea4b9c2675ee6596698a2843e8d1730358b7db2cca38d578"
               },
               "threadFlows": [
                 {
@@ -15249,6 +15482,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:ef603ae05abe2326ea4b9c2675ee6596698a2843e8d1730358b7db2cca38d578"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -15399,6 +15635,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:ef603ae05abe2326ea4b9c2675ee6596698a2843e8d1730358b7db2cca38d578"
               },
               "threadFlows": [
                 {
@@ -15635,6 +15874,9 @@
           ],
           "message": {
             "text": "POST /account_details: Escaped fields observed; request-controlled rendering options need review [needs_review]. The template escapes these field expressions, but the handler also forwards request-derived data as the complete rendering options object. That can affect template selection or engine options. Field escaping alone does not establish protection for this rendering flow. Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "42d616d2c102fc621f9c571d00d3331447592dd6614a8a4c84c344f586c9522a"
           },
           "properties": {
             "assessmentState": "not_run",
@@ -15863,6 +16105,7 @@
                 }
               ]
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -16218,6 +16461,17 @@
             },
             "scan.invocationContextId": "invocation:v1:45c4a2961fe68974e520920900aaea441765889b9823a5cf3d3808093660c979",
             "scan.kind": "xss_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:f4ef2c7d98662e6915e7c984865679d8281655e7ad2ddc6f50e1a509344e44d0",
+                "useId": "candidate:v1:ef603ae05abe2326ea4b9c2675ee6596698a2843e8d1730358b7db2cca38d578",
+                "findingId": "finding:candidate:v1:ef603ae05abe2326ea4b9c2675ee6596698a2843e8d1730358b7db2cca38d578",
+                "status": "needs_review",
+                "ruleId": "scan/xss-output-protection",
+                "assessmentStatus": "not_run"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:f4ef2c7d98662e6915e7c984865679d8281655e7ad2ddc6f50e1a509344e44d0",
             "scan.recommendations": {
               "title": "Resolve the specific claim blockers",
               "actions": [
@@ -16386,6 +16640,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:96d83858fcc699e3fe435cf77e4a784920dcb31b642a40765c3ede3a9fb4272f"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -16476,6 +16733,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:96d83858fcc699e3fe435cf77e4a784920dcb31b642a40765c3ede3a9fb4272f"
               },
               "threadFlows": [
                 {
@@ -16628,6 +16888,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:96d83858fcc699e3fe435cf77e4a784920dcb31b642a40765c3ede3a9fb4272f"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -16778,6 +17041,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:96d83858fcc699e3fe435cf77e4a784920dcb31b642a40765c3ede3a9fb4272f"
               },
               "threadFlows": [
                 {
@@ -17015,6 +17281,9 @@
           "message": {
             "text": "POST /account_details: Escaped fields observed; request-controlled rendering options need review [needs_review]. The template escapes these field expressions, but the handler also forwards request-derived data as the complete rendering options object. That can affect template selection or engine options. Field escaping alone does not establish protection for this rendering flow. Escaped field syntax is observed, but the complete request object also controls render locals/options. Template selection and option effects are unresolved."
           },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "178ed7fc24c26e727a52dd5afd665a5ed1a4c0b5234ff06557d63acc8fc66ae8"
+          },
           "properties": {
             "assessmentState": "not_run",
             "scan.assessment": {
@@ -17242,6 +17511,7 @@
                 }
               ]
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -17597,6 +17867,17 @@
             },
             "scan.invocationContextId": "invocation:v1:45c4a2961fe68974e520920900aaea441765889b9823a5cf3d3808093660c979",
             "scan.kind": "xss_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:f4ef2c7d98662e6915e7c984865679d8281655e7ad2ddc6f50e1a509344e44d0",
+                "useId": "candidate:v1:96d83858fcc699e3fe435cf77e4a784920dcb31b642a40765c3ede3a9fb4272f",
+                "findingId": "finding:candidate:v1:96d83858fcc699e3fe435cf77e4a784920dcb31b642a40765c3ede3a9fb4272f",
+                "status": "needs_review",
+                "ruleId": "scan/xss-output-protection",
+                "assessmentStatus": "not_run"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:f4ef2c7d98662e6915e7c984865679d8281655e7ad2ddc6f50e1a509344e44d0",
             "scan.recommendations": {
               "title": "Resolve the specific claim blockers",
               "actions": [
@@ -17765,6 +18046,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:2614ae1a4ba9d9877b57c4c8d2aa9db943cf80118ddf61ee101704b6eaf1f855"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -17840,6 +18124,9 @@
           ],
           "message": {
             "text": "POST /account_details: Request-field validation needs review [needs_review]. Scan identified a request field used by the handler. Review it against the route's actual business requirements, separately from database protection. Not established from the supplied evidence."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "c32a01f459812f42365d753f8d2f0cc468dfb592098c07554426c1de0ce904ba"
           },
           "properties": {
             "assessmentState": "not_run",
@@ -18095,6 +18382,7 @@
                 }
               ]
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -18183,6 +18471,17 @@
             },
             "scan.invocationContextId": "invocation:v1:45c4a2961fe68974e520920900aaea441765889b9823a5cf3d3808093660c979",
             "scan.kind": "input_validation_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:f4ef2c7d98662e6915e7c984865679d8281655e7ad2ddc6f50e1a509344e44d0",
+                "useId": "candidate:v1:2614ae1a4ba9d9877b57c4c8d2aa9db943cf80118ddf61ee101704b6eaf1f855",
+                "findingId": "finding:candidate:v1:2614ae1a4ba9d9877b57c4c8d2aa9db943cf80118ddf61ee101704b6eaf1f855",
+                "status": "needs_review",
+                "ruleId": "scan/input-validation",
+                "assessmentStatus": "not_run"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:f4ef2c7d98662e6915e7c984865679d8281655e7ad2ddc6f50e1a509344e44d0",
             "scan.recommendations": {
               "title": "Resolve the specific claim blockers",
               "actions": [
@@ -18239,6 +18538,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:4f09356959b1893d4f20c168dc167214275c7d8478a06311d4f45fb78acbe586"
               },
               "threadFlows": [
                 {
@@ -18409,7 +18711,7 @@
             }
           ],
           "kind": "fail",
-          "level": "warning",
+          "level": "error",
           "locations": [
             {
               "logicalLocations": [
@@ -18435,6 +18737,9 @@
           ],
           "message": {
             "text": "POST /create: Command injection supported by source analysis [confirmed_vulnerability]. A request-derived value reaches shell command text of child_process.exec with no established constraint. This is a static source judgment under the declared posix assumption, not runtime exploitation or independent Findings Review. Remediate the process operand named by the evidence; shell syntax, executable and arguments are separate facets. Command assessment: shell syntax vulnerable, executable Not applicable to this claim, arguments Not applicable to this claim, guard bypass bypass_identified, coverage incomplete. Scanner policy: A consistent shell syntax (CWE-78) answer is supported by an independent source-to-operand path with a verified child_process.exec binding under the declared posix assumption. Unresolved sibling paths remain visible. This is a static judgment, not runtime exploitation or independent Findings Review."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "9b18e275a4b28ad0f06f31fa99f83bee1595570cf7e62db3f8eee893dd7ed50f"
           },
           "properties": {
             "assessmentState": "completed",
@@ -18908,6 +19213,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -19058,6 +19364,16 @@
             },
             "scan.invocationContextId": "invocation:v1:2d434700b8d74627b29941f68d02077e926bc81968e8165db7cb4204885ac35c",
             "scan.kind": "command_execution_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:369696f90aeb500a8407a8e109aee3c7bfe7be8b62cd09d422c3f1aa48aa29be",
+                "useId": "candidate:v1:4f09356959b1893d4f20c168dc167214275c7d8478a06311d4f45fb78acbe586",
+                "findingId": "finding:candidate:v1:4f09356959b1893d4f20c168dc167214275c7d8478a06311d4f45fb78acbe586",
+                "status": "confirmed_vulnerability",
+                "ruleId": "scan/command-injection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:369696f90aeb500a8407a8e109aee3c7bfe7be8b62cd09d422c3f1aa48aa29be",
             "scan.recommendations": {
               "title": "Repair this process invocation",
               "actions": [
@@ -19426,6 +19742,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:38acffbd730637729ae0191fdd6e71bb8001bca2da068c3f6e5cf615b074685f"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -19576,6 +19895,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:38acffbd730637729ae0191fdd6e71bb8001bca2da068c3f6e5cf615b074685f"
               },
               "threadFlows": [
                 {
@@ -19968,6 +20290,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:38acffbd730637729ae0191fdd6e71bb8001bca2da068c3f6e5cf615b074685f"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -20298,6 +20623,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:38acffbd730637729ae0191fdd6e71bb8001bca2da068c3f6e5cf615b074685f"
               },
               "threadFlows": [
                 {
@@ -20850,6 +21178,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:38acffbd730637729ae0191fdd6e71bb8001bca2da068c3f6e5cf615b074685f"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -21321,6 +21652,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:38acffbd730637729ae0191fdd6e71bb8001bca2da068c3f6e5cf615b074685f"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -21692,6 +22026,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:38acffbd730637729ae0191fdd6e71bb8001bca2da068c3f6e5cf615b074685f"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -22003,6 +22340,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:38acffbd730637729ae0191fdd6e71bb8001bca2da068c3f6e5cf615b074685f"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -22279,6 +22619,9 @@
           "message": {
             "text": "POST /create: HTML rendering protection needs review [needs_review]. A source value reaches a rendering operation. Resolve its output context and every transformation before judging XSS. Output context: unknown. Rendering context is not established for every value."
           },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "bd797f08f5e78b7417f1a6e71c2a38f33db0a642a68a84268db3de2b4d91b281"
+          },
           "properties": {
             "assessmentState": "not_run",
             "scan.assessment": {
@@ -22506,6 +22849,7 @@
                 }
               ]
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -24105,6 +24449,17 @@
             },
             "scan.invocationContextId": "invocation:v1:2d434700b8d74627b29941f68d02077e926bc81968e8165db7cb4204885ac35c",
             "scan.kind": "xss_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:369696f90aeb500a8407a8e109aee3c7bfe7be8b62cd09d422c3f1aa48aa29be",
+                "useId": "candidate:v1:38acffbd730637729ae0191fdd6e71bb8001bca2da068c3f6e5cf615b074685f",
+                "findingId": "finding:candidate:v1:38acffbd730637729ae0191fdd6e71bb8001bca2da068c3f6e5cf615b074685f",
+                "status": "needs_review",
+                "ruleId": "scan/xss-output-protection",
+                "assessmentStatus": "not_run"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:369696f90aeb500a8407a8e109aee3c7bfe7be8b62cd09d422c3f1aa48aa29be",
             "scan.recommendations": {
               "title": "Resolve the specific claim blockers",
               "actions": [
@@ -24258,6 +24613,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:505503b509a6d89eb5683f48496f7b96b0da084a28bfa245ea2e28bad118d934"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -24333,6 +24691,9 @@
           ],
           "message": {
             "text": "POST /create: Request-field validation needs review [needs_review]. Scan identified a request field used by the handler. Review it against the route's actual business requirements, separately from database protection. Not established from the supplied evidence."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "475ab15693da785e77047c55eac285d92130739c7ea96c9c7ea198a697a4779b"
           },
           "properties": {
             "assessmentState": "not_run",
@@ -24588,6 +24949,7 @@
                 }
               ]
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -24676,6 +25038,17 @@
             },
             "scan.invocationContextId": "invocation:v1:2d434700b8d74627b29941f68d02077e926bc81968e8165db7cb4204885ac35c",
             "scan.kind": "input_validation_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:369696f90aeb500a8407a8e109aee3c7bfe7be8b62cd09d422c3f1aa48aa29be",
+                "useId": "candidate:v1:505503b509a6d89eb5683f48496f7b96b0da084a28bfa245ea2e28bad118d934",
+                "findingId": "finding:candidate:v1:505503b509a6d89eb5683f48496f7b96b0da084a28bfa245ea2e28bad118d934",
+                "status": "needs_review",
+                "ruleId": "scan/input-validation",
+                "assessmentStatus": "not_run"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:369696f90aeb500a8407a8e109aee3c7bfe7be8b62cd09d422c3f1aa48aa29be",
             "scan.recommendations": {
               "title": "Resolve the specific claim blockers",
               "actions": [
@@ -24778,6 +25151,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:87fed316f3c646ea705d8b543a5ecf0c7ccfd409378ca22f1c7d00bc21f63b9a"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -24873,6 +25249,9 @@
           ],
           "message": {
             "text": "GET /destroy/:id: ObjectId lookup keeps the constrained identifier as data [protected_for_claim]. The source, transformations and supplied controls support a constrained identifier at findById. The pinned default-ObjectId contract and consistent judgment support protection of this NoSQL-injection claim. Input acquisition is separate from sink semantics. Assessed injection/use protection: sufficient. Injection-specific assessment supports syntax protection for the supplied claim; field validation and construction practice remain separate."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "2cad8122e9781d1d1534001445bb94725c078a09d722a457186d25575ab6f8cf"
           },
           "properties": {
             "assessmentState": "completed",
@@ -25181,6 +25560,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -25287,6 +25667,16 @@
             },
             "scan.invocationContextId": "invocation:v1:cb4ed3efa715c7379930bf0ea1386e110eb7be4613621f2cd96313dc82b05294",
             "scan.kind": "nosql_query_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:5e5278ad1d5fc3dd313e67510beb3906dd6442b549cd8bc6550917b70240bb9b",
+                "useId": "candidate:v1:87fed316f3c646ea705d8b543a5ecf0c7ccfd409378ca22f1c7d00bc21f63b9a",
+                "findingId": "finding:candidate:v1:87fed316f3c646ea705d8b543a5ecf0c7ccfd409378ca22f1c7d00bc21f63b9a",
+                "status": "protected_for_claim",
+                "ruleId": "scan/nosql-input-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:5e5278ad1d5fc3dd313e67510beb3906dd6442b549cd8bc6550917b70240bb9b",
             "scan.recommendations": {
               "title": "Preserve the verified protection",
               "actions": [
@@ -25758,6 +26148,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:81d715f75253c2161a5a8d2871e69dbec282e45c210d036db5b97b34ea3936b7"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -25948,6 +26341,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:81d715f75253c2161a5a8d2871e69dbec282e45c210d036db5b97b34ea3936b7"
               },
               "threadFlows": [
                 {
@@ -26380,6 +26776,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:81d715f75253c2161a5a8d2871e69dbec282e45c210d036db5b97b34ea3936b7"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -26750,6 +27149,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:81d715f75253c2161a5a8d2871e69dbec282e45c210d036db5b97b34ea3936b7"
               },
               "threadFlows": [
                 {
@@ -27342,6 +27744,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:81d715f75253c2161a5a8d2871e69dbec282e45c210d036db5b97b34ea3936b7"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -27853,6 +28258,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:81d715f75253c2161a5a8d2871e69dbec282e45c210d036db5b97b34ea3936b7"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -28264,6 +28672,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:81d715f75253c2161a5a8d2871e69dbec282e45c210d036db5b97b34ea3936b7"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -28615,6 +29026,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:81d715f75253c2161a5a8d2871e69dbec282e45c210d036db5b97b34ea3936b7"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -28906,6 +29320,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:81d715f75253c2161a5a8d2871e69dbec282e45c210d036db5b97b34ea3936b7"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -29081,6 +29498,9 @@
           ],
           "message": {
             "text": "GET /edit/:id: Protection evidence is inconclusive [needs_evidence]. Some protective behavior was observed, but the complete claim remains unresolved. Review the named source, path and assessment gaps before relying on this output. Decision XSS exposure: vulnerable. Scanner policy: XSS exposure, encoding, sanitization and per-path answers contradict each other or the source facts."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "cfb9b42b1c3be8aa7dbcf4424eedb991bc3e9f4369cb498b964cb99a676df2d4"
           },
           "properties": {
             "assessmentState": "completed",
@@ -29354,6 +29774,7 @@
                 }
               ]
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -31208,6 +31629,16 @@
             },
             "scan.invocationContextId": "invocation:v1:fc0d51a7a3b67ef21ed75c920ffb52eb4c8df97c2038469da316b2ac7658f43d",
             "scan.kind": "xss_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:1bdea7214ad06d53d0dd9a245aa6bdb0e94e77a9fbff665a03296c2e2f8bf6c2",
+                "useId": "candidate:v1:81d715f75253c2161a5a8d2871e69dbec282e45c210d036db5b97b34ea3936b7",
+                "findingId": "finding:candidate:v1:81d715f75253c2161a5a8d2871e69dbec282e45c210d036db5b97b34ea3936b7",
+                "status": "needs_evidence",
+                "ruleId": "scan/xss-output-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:1bdea7214ad06d53d0dd9a245aa6bdb0e94e77a9fbff665a03296c2e2f8bf6c2",
             "scan.recommendations": {
               "title": "Resolve the specific claim blockers",
               "actions": [
@@ -31421,6 +31852,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:11efb60d5eaec026d4f7c70f9d51fd25e6011792e3771b19428b13752478e945"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -31611,6 +32045,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:11efb60d5eaec026d4f7c70f9d51fd25e6011792e3771b19428b13752478e945"
               },
               "threadFlows": [
                 {
@@ -32043,6 +32480,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:11efb60d5eaec026d4f7c70f9d51fd25e6011792e3771b19428b13752478e945"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -32413,6 +32853,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:11efb60d5eaec026d4f7c70f9d51fd25e6011792e3771b19428b13752478e945"
               },
               "threadFlows": [
                 {
@@ -33005,6 +33448,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:11efb60d5eaec026d4f7c70f9d51fd25e6011792e3771b19428b13752478e945"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -33516,6 +33962,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:11efb60d5eaec026d4f7c70f9d51fd25e6011792e3771b19428b13752478e945"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -33927,6 +34376,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:11efb60d5eaec026d4f7c70f9d51fd25e6011792e3771b19428b13752478e945"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -34278,6 +34730,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:11efb60d5eaec026d4f7c70f9d51fd25e6011792e3771b19428b13752478e945"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -34569,6 +35024,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:11efb60d5eaec026d4f7c70f9d51fd25e6011792e3771b19428b13752478e945"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -34744,6 +35202,9 @@
           ],
           "message": {
             "text": "GET /edit/:id: Protection evidence is inconclusive [needs_evidence]. Some protective behavior was observed, but the complete claim remains unresolved. Review the named source, path and assessment gaps before relying on this output. Decision XSS exposure: vulnerable. Scanner policy: XSS exposure, encoding, sanitization and per-path answers contradict each other or the source facts."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "b687d12e6331ac8dd3c2f3254810e191e8cc79cef8429c418fb33b03ff3aef78"
           },
           "properties": {
             "assessmentState": "completed",
@@ -35017,6 +35478,7 @@
                 }
               ]
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -36871,6 +37333,16 @@
             },
             "scan.invocationContextId": "invocation:v1:fc0d51a7a3b67ef21ed75c920ffb52eb4c8df97c2038469da316b2ac7658f43d",
             "scan.kind": "xss_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:1bdea7214ad06d53d0dd9a245aa6bdb0e94e77a9fbff665a03296c2e2f8bf6c2",
+                "useId": "candidate:v1:11efb60d5eaec026d4f7c70f9d51fd25e6011792e3771b19428b13752478e945",
+                "findingId": "finding:candidate:v1:11efb60d5eaec026d4f7c70f9d51fd25e6011792e3771b19428b13752478e945",
+                "status": "needs_evidence",
+                "ruleId": "scan/xss-output-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:1bdea7214ad06d53d0dd9a245aa6bdb0e94e77a9fbff665a03296c2e2f8bf6c2",
             "scan.recommendations": {
               "title": "Resolve the specific claim blockers",
               "actions": [
@@ -37084,6 +37556,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:a440aba6794023947cc2cf1de7c5f180f7facf3484f2c833406b47f0c2cc3f1a"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -37159,6 +37634,9 @@
           ],
           "message": {
             "text": "GET /edit/:id: Request-field validation evidence is incomplete [needs_review]. Scan identified a request field used by the handler. Review it against the route's actual business requirements, separately from database protection. Not established from the supplied evidence."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "0b07e6946545e1a8df1ba03bad89f1f170bd6e6f082c234bf5548b820288dc05"
           },
           "properties": {
             "assessmentState": "not_run",
@@ -37414,6 +37892,7 @@
                 }
               ]
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -37502,6 +37981,17 @@
             },
             "scan.invocationContextId": "invocation:v1:fc0d51a7a3b67ef21ed75c920ffb52eb4c8df97c2038469da316b2ac7658f43d",
             "scan.kind": "input_validation_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:1bdea7214ad06d53d0dd9a245aa6bdb0e94e77a9fbff665a03296c2e2f8bf6c2",
+                "useId": "candidate:v1:a440aba6794023947cc2cf1de7c5f180f7facf3484f2c833406b47f0c2cc3f1a",
+                "findingId": "finding:candidate:v1:a440aba6794023947cc2cf1de7c5f180f7facf3484f2c833406b47f0c2cc3f1a",
+                "status": "needs_review",
+                "ruleId": "scan/input-validation",
+                "assessmentStatus": "not_run"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:1bdea7214ad06d53d0dd9a245aa6bdb0e94e77a9fbff665a03296c2e2f8bf6c2",
             "scan.recommendations": {
               "title": "Resolve the specific claim blockers",
               "actions": [
@@ -37588,6 +38078,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:436d52031ec3c93d5c3177fade283b8fb176ca4f175d082eb78f0c448b906642"
               },
               "threadFlows": [
                 {
@@ -37684,6 +38177,9 @@
           ],
           "message": {
             "text": "POST /update/:id: ObjectId lookup keeps the constrained identifier as data [protected_for_claim]. The source, transformations and supplied controls support a constrained identifier at findById. The pinned default-ObjectId contract and consistent judgment support protection of this NoSQL-injection claim. Input acquisition is separate from sink semantics. Assessed injection/use protection: sufficient. Injection-specific assessment supports syntax protection for the supplied claim; field validation and construction practice remain separate."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "9bbf905d23e8a572728e9a1cf346e6a2416f529bea43f31b983f1837fddac1f0"
           },
           "properties": {
             "assessmentState": "completed",
@@ -37992,6 +38488,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -38098,6 +38595,16 @@
             },
             "scan.invocationContextId": "invocation:v1:45b2cba3c3f0cf4ce0211864de31598484ff230155c3d167f7a2ed671cf2362f",
             "scan.kind": "nosql_query_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:f54d064a9985f3f0ef4fad0403e99b6541da415537eae1a317ef5836f1db3f46",
+                "useId": "candidate:v1:436d52031ec3c93d5c3177fade283b8fb176ca4f175d082eb78f0c448b906642",
+                "findingId": "finding:candidate:v1:436d52031ec3c93d5c3177fade283b8fb176ca4f175d082eb78f0c448b906642",
+                "status": "protected_for_claim",
+                "ruleId": "scan/nosql-input-protection"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:f54d064a9985f3f0ef4fad0403e99b6541da415537eae1a317ef5836f1db3f46",
             "scan.recommendations": {
               "title": "Preserve the verified protection",
               "actions": [
@@ -38569,6 +39076,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:6d8b342b371864685f70e54e50c90cab9595fb8f92d54ba73eff930c3f3a5778"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -38644,6 +39154,9 @@
           ],
           "message": {
             "text": "POST /update/:id: Request-field validation evidence is incomplete [needs_review]. Scan identified a request field used by the handler. Review it against the route's actual business requirements, separately from database protection. Not established from the supplied evidence."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "1945b5e4a43077b44208bc962ba3b4211dafae139e1f2f1d46b1066b20f310b1"
           },
           "properties": {
             "assessmentState": "not_run",
@@ -38899,6 +39412,7 @@
                 }
               ]
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -39005,6 +39519,17 @@
             },
             "scan.invocationContextId": "invocation:v1:45b2cba3c3f0cf4ce0211864de31598484ff230155c3d167f7a2ed671cf2362f",
             "scan.kind": "input_validation_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:f54d064a9985f3f0ef4fad0403e99b6541da415537eae1a317ef5836f1db3f46",
+                "useId": "candidate:v1:6d8b342b371864685f70e54e50c90cab9595fb8f92d54ba73eff930c3f3a5778",
+                "findingId": "finding:candidate:v1:6d8b342b371864685f70e54e50c90cab9595fb8f92d54ba73eff930c3f3a5778",
+                "status": "needs_review",
+                "ruleId": "scan/input-validation",
+                "assessmentStatus": "not_run"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:f54d064a9985f3f0ef4fad0403e99b6541da415537eae1a317ef5836f1db3f46",
             "scan.recommendations": {
               "title": "Resolve the specific claim blockers",
               "actions": [
@@ -39091,6 +39616,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:b2827d794a5746c98226560fae7900bece84b4166788085b53dfd797642f24ea"
               },
               "threadFlows": [
                 {
@@ -39201,7 +39729,7 @@
             }
           ],
           "kind": "fail",
-          "level": "warning",
+          "level": "error",
           "locations": [
             {
               "logicalLocations": [
@@ -39227,6 +39755,9 @@
           ],
           "message": {
             "text": "POST /import: Path traversal through archive extraction (Zip Slip) supported by source analysis [confirmed_vulnerability]. A request-derived value reaches the path operand of adm-zip.extractAllTo (write) with no enforced containment (CWE-22): the request-supplied archive req.files.importFile supplies entry names that are written under the destination by adm-zip (vulnerable version, declared 0.4.7). This is a static source judgment under the declared posix assumption, not runtime exploitation, symbolic-link or filesystem-state analysis, or independent Findings Review. Path assessment: traversal vulnerable, containment none, coverage incomplete. Scanner policy: A consistent traversal answer is supported by an independent source-to-operand path with a verified adm-zip.extractAllTo binding under the declared posix assumption; no enforced containment is established. Unresolved sibling paths remain visible. This is a static judgment, not runtime exploitation, symbolic-link or filesystem-state analysis, or independent Findings Review."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "d735a79345e3615e791fc1e49a88ac7f29a4cfee717d743bc1cd3433fe85354f"
           },
           "properties": {
             "assessmentState": "completed",
@@ -40017,6 +40548,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -40131,6 +40663,16 @@
             },
             "scan.invocationContextId": "invocation:v1:7c3b3582d69215dab659697b897e7fbb5e78313a5ef18099cc6f30c7e44d5e72",
             "scan.kind": "path_traversal_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:b3c7ee6a88bbb3742c436dc65d50ce079515e9ffbb62c202d766156185b7a4ad",
+                "useId": "candidate:v1:b2827d794a5746c98226560fae7900bece84b4166788085b53dfd797642f24ea",
+                "findingId": "finding:candidate:v1:b2827d794a5746c98226560fae7900bece84b4166788085b53dfd797642f24ea",
+                "status": "confirmed_vulnerability",
+                "ruleId": "scan/path-traversal-archive-extraction"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:b3c7ee6a88bbb3742c436dc65d50ce079515e9ffbb62c202d766156185b7a4ad",
             "scan.recommendations": {
               "title": "Validate archive entry names before extraction",
               "actions": [
@@ -40497,6 +41039,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:c93a4e2a07ba5f02a1d65154f4706fedef25d06c76db5a4ca9e274f0db91b0e4"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -40572,6 +41117,9 @@
           ],
           "message": {
             "text": "POST /import: Request-field validation evidence is incomplete [needs_review]. Scan identified a request field used by the handler. Review it against the route's actual business requirements, separately from database protection. Not established from the supplied evidence."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "5a55ebe0f4048826bf3039d503d35100eedc151694883fcb74c78b40e4907dfe"
           },
           "properties": {
             "assessmentState": "not_run",
@@ -40827,6 +41375,7 @@
                 }
               ]
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -40915,6 +41464,17 @@
             },
             "scan.invocationContextId": "invocation:v1:7c3b3582d69215dab659697b897e7fbb5e78313a5ef18099cc6f30c7e44d5e72",
             "scan.kind": "input_validation_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:b3c7ee6a88bbb3742c436dc65d50ce079515e9ffbb62c202d766156185b7a4ad",
+                "useId": "candidate:v1:c93a4e2a07ba5f02a1d65154f4706fedef25d06c76db5a4ca9e274f0db91b0e4",
+                "findingId": "finding:candidate:v1:c93a4e2a07ba5f02a1d65154f4706fedef25d06c76db5a4ca9e274f0db91b0e4",
+                "status": "needs_review",
+                "ruleId": "scan/input-validation",
+                "assessmentStatus": "not_run"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:b3c7ee6a88bbb3742c436dc65d50ce079515e9ffbb62c202d766156185b7a4ad",
             "scan.recommendations": {
               "title": "Resolve the specific claim blockers",
               "actions": [
@@ -40986,6 +41546,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:6bd8d36c905e89b23898d1e5a901ba6fc90b06021f77951ae93964cb40c3bab2"
               },
               "threadFlows": [
                 {
@@ -41062,6 +41625,9 @@
           ],
           "message": {
             "text": "POST /import: Request-field validation needs review [needs_review]. Scan identified a request field used by the handler. Review it against the route's actual business requirements, separately from database protection. Not established from the supplied evidence."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "48dbbfffab1918a5d8828dde0710dee36b5b0a2f8bf5654d39ba45a8add3aff8"
           },
           "properties": {
             "assessmentState": "not_run",
@@ -41317,6 +41883,7 @@
                 }
               ]
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -41405,6 +41972,17 @@
             },
             "scan.invocationContextId": "invocation:v1:7c3b3582d69215dab659697b897e7fbb5e78313a5ef18099cc6f30c7e44d5e72",
             "scan.kind": "input_validation_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:b3c7ee6a88bbb3742c436dc65d50ce079515e9ffbb62c202d766156185b7a4ad",
+                "useId": "candidate:v1:6bd8d36c905e89b23898d1e5a901ba6fc90b06021f77951ae93964cb40c3bab2",
+                "findingId": "finding:candidate:v1:6bd8d36c905e89b23898d1e5a901ba6fc90b06021f77951ae93964cb40c3bab2",
+                "status": "needs_review",
+                "ruleId": "scan/input-validation",
+                "assessmentStatus": "not_run"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:b3c7ee6a88bbb3742c436dc65d50ce079515e9ffbb62c202d766156185b7a4ad",
             "scan.recommendations": {
               "title": "Resolve the specific claim blockers",
               "actions": [
@@ -41476,6 +42054,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:26a70f624fb08fa2b9c3353627a48ca9da1e4decf02d4e58a83931c9a6171c6c"
               },
               "threadFlows": [
                 {
@@ -41592,6 +42173,9 @@
           ],
           "message": {
             "text": "GET /about_new: Whole request query is sent to a logging call [needs_evidence]. The handler passes a whole request container to a verified logging call. This is logging evidence, not an established sensitive-data leak: no credential or personal-data field has been identified in this container. Review which fields are logged and retain only necessary data. Logging evidence: the whole request query is written to the log and may include credentials or personal data. Assessed logging exposure: Inconclusive (data class Inconclusive, content Inconclusive, redaction no). Logging exposure assessment is missing or inconclusive."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "1c8ba5f6d275e8e359698653f7afe23d2fa173d3460aeca1065bf728c9c18f57"
           },
           "properties": {
             "assessmentState": "completed",
@@ -41957,6 +42541,7 @@
                 }
               ]
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -42059,6 +42644,16 @@
             },
             "scan.invocationContextId": "invocation:v1:20aaf5648bd4c0406130e4e9477a3a53744f27b41d3ea9a2e2ce6407891369db",
             "scan.kind": "log_sink_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:e67359345088a4f38854b798888e394ff1544d0689c33449970789082f7c841d",
+                "useId": "candidate:v1:26a70f624fb08fa2b9c3353627a48ca9da1e4decf02d4e58a83931c9a6171c6c",
+                "findingId": "finding:candidate:v1:26a70f624fb08fa2b9c3353627a48ca9da1e4decf02d4e58a83931c9a6171c6c",
+                "status": "needs_evidence",
+                "ruleId": "scan/sensitive-data-logging"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:e67359345088a4f38854b798888e394ff1544d0689c33449970789082f7c841d",
             "scan.recommendations": {
               "title": "Resolve the specific claim blockers",
               "actions": [
@@ -42127,6 +42722,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:980e531ab65c71c5f7c00628a138e006dbfdcf995e10a0cd86a590dc98a4eb8c"
               },
               "threadFlows": [
                 {
@@ -42243,6 +42841,9 @@
           ],
           "message": {
             "text": "GET /about_new: HTML rendering protection needs review [needs_review]. A source value reaches a rendering operation. Resolve its output context and every transformation before judging XSS. Output context: unknown. Rendering context is not established for every value."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "2f0dbcfc88d385f23da367665f25c19381f63dd5a49d31da1645494f5425052d"
           },
           "properties": {
             "assessmentState": "not_run",
@@ -42394,6 +42995,7 @@
                 }
               ]
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -42509,6 +43111,17 @@
             },
             "scan.invocationContextId": "invocation:v1:20aaf5648bd4c0406130e4e9477a3a53744f27b41d3ea9a2e2ce6407891369db",
             "scan.kind": "xss_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:e67359345088a4f38854b798888e394ff1544d0689c33449970789082f7c841d",
+                "useId": "candidate:v1:980e531ab65c71c5f7c00628a138e006dbfdcf995e10a0cd86a590dc98a4eb8c",
+                "findingId": "finding:candidate:v1:980e531ab65c71c5f7c00628a138e006dbfdcf995e10a0cd86a590dc98a4eb8c",
+                "status": "needs_review",
+                "ruleId": "scan/xss-output-protection",
+                "assessmentStatus": "not_run"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:e67359345088a4f38854b798888e394ff1544d0689c33449970789082f7c841d",
             "scan.recommendations": {
               "title": "Resolve the specific claim blockers",
               "actions": [
@@ -42617,6 +43230,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:b20f8b032b750984a996fd9158e8be5e46712941399019d636dec393e7c031bd"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -42692,6 +43308,9 @@
           ],
           "message": {
             "text": "GET /about_new: Request-field validation needs review [needs_review]. Scan identified a request field used by the handler. Review it against the route's actual business requirements, separately from database protection. Not established from the supplied evidence."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "c1899874da2784a0de982139373543d55155d687b9bf083366ad31cd6e28dc29"
           },
           "properties": {
             "assessmentState": "not_run",
@@ -42947,6 +43566,7 @@
                 }
               ]
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -43035,6 +43655,17 @@
             },
             "scan.invocationContextId": "invocation:v1:20aaf5648bd4c0406130e4e9477a3a53744f27b41d3ea9a2e2ce6407891369db",
             "scan.kind": "input_validation_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:e67359345088a4f38854b798888e394ff1544d0689c33449970789082f7c841d",
+                "useId": "candidate:v1:b20f8b032b750984a996fd9158e8be5e46712941399019d636dec393e7c031bd",
+                "findingId": "finding:candidate:v1:b20f8b032b750984a996fd9158e8be5e46712941399019d636dec393e7c031bd",
+                "status": "needs_review",
+                "ruleId": "scan/input-validation",
+                "assessmentStatus": "not_run"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:e67359345088a4f38854b798888e394ff1544d0689c33449970789082f7c841d",
             "scan.recommendations": {
               "title": "Resolve the specific claim blockers",
               "actions": [
@@ -43091,6 +43722,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:fd316c1527207f7c2a2c5be34e56fab0eff3aa53484a45900abbe2ef50050fe8"
               },
               "threadFlows": [
                 {
@@ -43167,6 +43801,9 @@
           ],
           "message": {
             "text": "GET /about_new: Request-field validation evidence is incomplete [needs_review]. Scan identified a request field used by the handler. Review it against the route's actual business requirements, separately from database protection. Not established from the supplied evidence."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "fd51b15d09038fc2a6b8283ce10657066d44446c3d15a72109095843667c2cf9"
           },
           "properties": {
             "assessmentState": "not_run",
@@ -43422,6 +44059,7 @@
                 }
               ]
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -43510,6 +44148,17 @@
             },
             "scan.invocationContextId": "invocation:v1:20aaf5648bd4c0406130e4e9477a3a53744f27b41d3ea9a2e2ce6407891369db",
             "scan.kind": "input_validation_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:e67359345088a4f38854b798888e394ff1544d0689c33449970789082f7c841d",
+                "useId": "candidate:v1:fd316c1527207f7c2a2c5be34e56fab0eff3aa53484a45900abbe2ef50050fe8",
+                "findingId": "finding:candidate:v1:fd316c1527207f7c2a2c5be34e56fab0eff3aa53484a45900abbe2ef50050fe8",
+                "status": "needs_review",
+                "ruleId": "scan/input-validation",
+                "assessmentStatus": "not_run"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:e67359345088a4f38854b798888e394ff1544d0689c33449970789082f7c841d",
             "scan.recommendations": {
               "title": "Resolve the specific claim blockers",
               "actions": [
@@ -43566,6 +44215,9 @@
             {
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+              },
+              "properties": {
+                "scan.useId": "candidate:v1:e15bbd9854928af536c4635246215c367490d61ab3ada47ef03fff3d73d48465"
               },
               "threadFlows": [
                 {
@@ -43636,7 +44288,7 @@
             }
           ],
           "kind": "fail",
-          "level": "warning",
+          "level": "error",
           "locations": [
             {
               "logicalLocations": [
@@ -43662,6 +44314,9 @@
           ],
           "message": {
             "text": "PUT /chat: Request-controlled prototype pollution [confirmed_vulnerability]. The request-derived key operand can make this write pollute Object.prototype. Its effect depends on what reads the polluted property. Assessed injection/use protection: insufficient. Request-derived keys reach a complete write path that can pollute Object.prototype."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "d182284d9ff86ba902f53e5ba594282f5416cbb79afe08969db092ffafdf7e90"
           },
           "properties": {
             "assessmentState": "completed",
@@ -44058,6 +44713,7 @@
               },
               "assessment_state": "completed"
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -44146,6 +44802,16 @@
             },
             "scan.invocationContextId": "invocation:v1:9f4492f30bc664bb119aa0143c9007c3bf65ac12ea7163db44dcf3febcd20f55",
             "scan.kind": "prototype_write_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:ef769d4d95d8cec55a3e4e1bedf55b41c1c5dc96a34896342a40754db3ccb97d",
+                "useId": "candidate:v1:e15bbd9854928af536c4635246215c367490d61ab3ada47ef03fff3d73d48465",
+                "findingId": "finding:candidate:v1:e15bbd9854928af536c4635246215c367490d61ab3ada47ef03fff3d73d48465",
+                "status": "confirmed_vulnerability",
+                "ruleId": "scan/prototype-pollution"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:ef769d4d95d8cec55a3e4e1bedf55b41c1c5dc96a34896342a40754db3ccb97d",
             "scan.recommendations": {
               "title": "Restrict prototype traversal before writing keys",
               "actions": [
@@ -44513,6 +45179,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:35ea61c502c174fa7c113d44f42628afba6a94455b1a250956e33bd2cc2866ac"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -44588,6 +45257,9 @@
           ],
           "message": {
             "text": "PUT /chat: Request-field validation evidence is incomplete [needs_review]. Scan identified a request field used by the handler. Review it against the route's actual business requirements, separately from database protection. Not established from the supplied evidence."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "c3e2b4b953d843763f4df39f9685bfa782df3bcefb901e6a504c7d80287e6697"
           },
           "properties": {
             "assessmentState": "not_run",
@@ -44843,6 +45515,7 @@
                 }
               ]
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -44931,6 +45604,17 @@
             },
             "scan.invocationContextId": "invocation:v1:9f4492f30bc664bb119aa0143c9007c3bf65ac12ea7163db44dcf3febcd20f55",
             "scan.kind": "input_validation_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:ef769d4d95d8cec55a3e4e1bedf55b41c1c5dc96a34896342a40754db3ccb97d",
+                "useId": "candidate:v1:35ea61c502c174fa7c113d44f42628afba6a94455b1a250956e33bd2cc2866ac",
+                "findingId": "finding:candidate:v1:35ea61c502c174fa7c113d44f42628afba6a94455b1a250956e33bd2cc2866ac",
+                "status": "needs_review",
+                "ruleId": "scan/input-validation",
+                "assessmentStatus": "not_run"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:ef769d4d95d8cec55a3e4e1bedf55b41c1c5dc96a34896342a40754db3ccb97d",
             "scan.recommendations": {
               "title": "Resolve the specific claim blockers",
               "actions": [
@@ -45018,6 +45702,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:ab61f8b327a1adc65421c28c5189f162575105d011a766ae1c7ab626be350dc7"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -45093,6 +45780,9 @@
           ],
           "message": {
             "text": "PUT /chat: Request-field validation needs review [needs_review]. Scan identified a request field used by the handler. Review it against the route's actual business requirements, separately from database protection. Not established from the supplied evidence."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "6e4dc3921adae56b0901deba666e8cf5a0ce3c2bde5c26d9ad06c70962e18a95"
           },
           "properties": {
             "assessmentState": "not_run",
@@ -45348,6 +46038,7 @@
                 }
               ]
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -45436,6 +46127,17 @@
             },
             "scan.invocationContextId": "invocation:v1:9f4492f30bc664bb119aa0143c9007c3bf65ac12ea7163db44dcf3febcd20f55",
             "scan.kind": "input_validation_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:ef769d4d95d8cec55a3e4e1bedf55b41c1c5dc96a34896342a40754db3ccb97d",
+                "useId": "candidate:v1:ab61f8b327a1adc65421c28c5189f162575105d011a766ae1c7ab626be350dc7",
+                "findingId": "finding:candidate:v1:ab61f8b327a1adc65421c28c5189f162575105d011a766ae1c7ab626be350dc7",
+                "status": "needs_review",
+                "ruleId": "scan/input-validation",
+                "assessmentStatus": "not_run"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:ef769d4d95d8cec55a3e4e1bedf55b41c1c5dc96a34896342a40754db3ccb97d",
             "scan.recommendations": {
               "title": "Resolve the specific claim blockers",
               "actions": [
@@ -45523,6 +46225,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:25b762f116e354bef9f40f472e470bd8799ce7e697167faae216492f19c950de"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -45598,6 +46303,9 @@
           ],
           "message": {
             "text": "DELETE /chat: Request-field validation evidence is incomplete [needs_review]. Scan identified a request field used by the handler. Review it against the route's actual business requirements, separately from database protection. Not established from the supplied evidence."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "41bde880e3bd2656c4c4f9847ed7d995bcbc2edd5bdf04e250222f3fb561f4ce"
           },
           "properties": {
             "assessmentState": "not_run",
@@ -45853,6 +46561,7 @@
                 }
               ]
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -45941,6 +46650,17 @@
             },
             "scan.invocationContextId": "invocation:v1:6abc1a12e8755ee98d6bbd71ea04310fe1026f2c1937e9c5e9cc1a648638d2b6",
             "scan.kind": "input_validation_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:80dcf3a41b2384af6212d1f639ee793316d6f7ab822bf03509f70227d2886486",
+                "useId": "candidate:v1:25b762f116e354bef9f40f472e470bd8799ce7e697167faae216492f19c950de",
+                "findingId": "finding:candidate:v1:25b762f116e354bef9f40f472e470bd8799ce7e697167faae216492f19c950de",
+                "status": "needs_review",
+                "ruleId": "scan/input-validation",
+                "assessmentStatus": "not_run"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:80dcf3a41b2384af6212d1f639ee793316d6f7ab822bf03509f70227d2886486",
             "scan.recommendations": {
               "title": "Resolve the specific claim blockers",
               "actions": [
@@ -46028,6 +46748,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:4c1ff210929ccc3e07d66a6f221eb0c97d869261b21743a566932dbfc1a55ca2"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -46103,6 +46826,9 @@
           ],
           "message": {
             "text": "POST /users: Request-field validation needs review [needs_review]. Scan identified a request field used by the handler. Review it against the route's actual business requirements, separately from database protection. Not established from the supplied evidence."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "558033e90e4ac4cc4ffb3b706ea42dfe1501ba32f4c3f5c6c0ff0336247c98b8"
           },
           "properties": {
             "assessmentState": "not_run",
@@ -46403,6 +47129,7 @@
                 }
               ]
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -46491,6 +47218,17 @@
             },
             "scan.invocationContextId": "invocation:v1:828b6f61f6bb41760dd4b8468f2da9457dbc024858a7c336f1348cad74e6f821",
             "scan.kind": "input_validation_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:3e1348f86a29dc969a5714b13318a8aeec3047e9886699e7890739fcb7db2e94",
+                "useId": "candidate:v1:4c1ff210929ccc3e07d66a6f221eb0c97d869261b21743a566932dbfc1a55ca2",
+                "findingId": "finding:candidate:v1:4c1ff210929ccc3e07d66a6f221eb0c97d869261b21743a566932dbfc1a55ca2",
+                "status": "needs_review",
+                "ruleId": "scan/input-validation",
+                "assessmentStatus": "not_run"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:3e1348f86a29dc969a5714b13318a8aeec3047e9886699e7890739fcb7db2e94",
             "scan.recommendations": {
               "title": "Resolve the specific claim blockers",
               "actions": [
@@ -46593,6 +47331,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:50821035e6d832b1aa9ba02a2d97081836c194dae46028f0bb214cf8f83f7c33"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -46668,6 +47409,9 @@
           ],
           "message": {
             "text": "POST /users: Request-field validation needs review [needs_review]. Scan identified a request field used by the handler. Review it against the route's actual business requirements, separately from database protection. Not established from the supplied evidence."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "3fea4101dbfc532466ecae190a6eabb8cd935ebc5f253ea84afbbfa7d5f8aff9"
           },
           "properties": {
             "assessmentState": "not_run",
@@ -46968,6 +47712,7 @@
                 }
               ]
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -47056,6 +47801,17 @@
             },
             "scan.invocationContextId": "invocation:v1:828b6f61f6bb41760dd4b8468f2da9457dbc024858a7c336f1348cad74e6f821",
             "scan.kind": "input_validation_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:3e1348f86a29dc969a5714b13318a8aeec3047e9886699e7890739fcb7db2e94",
+                "useId": "candidate:v1:50821035e6d832b1aa9ba02a2d97081836c194dae46028f0bb214cf8f83f7c33",
+                "findingId": "finding:candidate:v1:50821035e6d832b1aa9ba02a2d97081836c194dae46028f0bb214cf8f83f7c33",
+                "status": "needs_review",
+                "ruleId": "scan/input-validation",
+                "assessmentStatus": "not_run"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:3e1348f86a29dc969a5714b13318a8aeec3047e9886699e7890739fcb7db2e94",
             "scan.recommendations": {
               "title": "Resolve the specific claim blockers",
               "actions": [
@@ -47158,6 +47914,9 @@
               "message": {
                 "text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
               },
+              "properties": {
+                "scan.useId": "candidate:v1:7f7c002d3cacaef5d379be7b309f11869b76c4a77304041d15de0d9dbb9fd30b"
+              },
               "threadFlows": [
                 {
                   "locations": [
@@ -47233,6 +47992,9 @@
           ],
           "message": {
             "text": "POST /users: Request-field validation needs review [needs_review]. Scan identified a request field used by the handler. Review it against the route's actual business requirements, separately from database protection. Not established from the supplied evidence."
+          },
+          "partialFingerprints": {
+            "zazzlesProblem/v1": "12e10bbd0bbcaea08ca5a576bdfc2271e5ebd16786298ee2056924b19d998435"
           },
           "properties": {
             "assessmentState": "not_run",
@@ -47533,6 +48295,7 @@
                 }
               ]
             },
+            "scan.home": "route",
             "scan.inputFacts": {
               "version": 1,
               "acquisition": "http",
@@ -47621,6 +48384,17 @@
             },
             "scan.invocationContextId": "invocation:v1:828b6f61f6bb41760dd4b8468f2da9457dbc024858a7c336f1348cad74e6f821",
             "scan.kind": "input_validation_candidate",
+            "scan.members": [
+              {
+                "entryId": "entry:v1:3e1348f86a29dc969a5714b13318a8aeec3047e9886699e7890739fcb7db2e94",
+                "useId": "candidate:v1:7f7c002d3cacaef5d379be7b309f11869b76c4a77304041d15de0d9dbb9fd30b",
+                "findingId": "finding:candidate:v1:7f7c002d3cacaef5d379be7b309f11869b76c4a77304041d15de0d9dbb9fd30b",
+                "status": "needs_review",
+                "ruleId": "scan/input-validation",
+                "assessmentStatus": "not_run"
+              }
+            ],
+            "scan.ownerEntryId": "entry:v1:3e1348f86a29dc969a5714b13318a8aeec3047e9886699e7890739fcb7db2e94",
             "scan.recommendations": {
               "title": "Resolve the specific claim blockers",
               "actions": [

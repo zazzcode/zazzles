@@ -12,7 +12,7 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
-// One stubbed Confirmed candidate of each account kind reaches the JSON,
+// One stubbed Confirmed vulnerability candidate of each account kind reaches the JSON,
 // SARIF and HTML reports with its type, CWE and guidance. A password-hash
 // record anchored at a YAML line renders with that file and line.
 func TestAccountFindingsReport(t *testing.T) {

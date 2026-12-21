@@ -8,6 +8,8 @@ This page is the start for the question "what does Code Scan find in my language
    of each weakness lists what is recorded, what stays in Review, and what is not recorded.
 2. Check that your framework is in [languages and entry points](#languages-and-entry-points). Code
    that no supported entry reaches is not checked.
+3. Check how your application is built in [supported scenarios](#supported-scenarios), such as
+   middleware, mounted routers or message handlers.
 
 A clean report says nothing about a weakness, language, framework or form that is not listed.
 [What the statuses mean](interpreting-results.md#result-statuses)
@@ -67,7 +69,7 @@ only for the libraries that the page of the weakness names.
 | Check or observation | Selector | Coverage |
 |---|---|---|
 | Input validation | `input-validation` | [A declared rule for a field and its enforcement](detection-capabilities/input-validation.md) |
-| Outbound calls | `outbound` | [Where the address of a call comes from](interpreting-results.md#outbound-observations-and-ssrf). A request-controlled address also gives an `ssrf` record in the calls that the [SSRF page](detection-capabilities/server-side-request-forgery.md) lists |
+| Outbound calls | `outbound` | [Where the address of a call comes from](interpreting-results.md#outbound-observations-and-ssrf). JavaScript and TypeScript record every origin; Python and PHP only an address from stored or fetched data. A request-controlled address also gives an `ssrf` record in the calls that the [SSRF page](detection-capabilities/server-side-request-forgery.md) lists |
 | Next.js practice checks | None. They need no model | [NX-BP checks](nextjs-support.md#framework-practice-observations) |
 
 <a id="languages-frameworks-and-entries"></a>
@@ -76,7 +78,7 @@ only for the libraries that the page of the weakness names.
 
 | Language | Entries | Pages |
 |---|---|---|
-| JavaScript and TypeScript | HTTP handlers in Express, Fastify and Hapi, and in [other frameworks](analysis/node-inputs.md#routes-of-other-frameworks) in which a route is a call, such as Koa, Hono and Restify; Next.js routes, pages and Server Actions; browser code; Apollo GraphQL resolvers; unary gRPC methods | [Node.js servers, GraphQL and gRPC](analysis/node-inputs.md) · [Next.js](nextjs-support.md) · [Browser code](analysis/xss.md#stored-and-browser-analysis) |
+| JavaScript and TypeScript | HTTP handlers in Express, Fastify and Hapi, and in [other frameworks](analysis/node-inputs.md#routes-of-other-frameworks) in which a route is a call, such as Koa, Hono and Restify; Next.js routes, pages and Server Actions; browser code; Apollo GraphQL resolvers; unary gRPC methods; [functions that the project does not call](analysis/node-inputs.md#functions-without-a-route) | [Node.js servers, GraphQL and gRPC](analysis/node-inputs.md) · [Next.js](nextjs-support.md) · [Browser code](analysis/xss.md#stored-and-browser-analysis) |
 | Python | Flask, Flask-RESTX, FastAPI, Quart, Django, Falcon, Bottle, Pyramid, aiohttp and WSGI. Routes of any other framework by the form of the code, and functions that the project does not call | [Python](python-support.md#entries-and-request-values) |
 | PHP | Each `.php` and `.phtml` file that the server can serve; Symfony routes from attributes, annotations and YAML; routes of any other framework by the form of the code, and functions that the project does not call | [PHP](php-support.md) · [Symfony](symfony-support.md), with [every form](detection-capabilities/symfony.md) · [Twig templates](detection-capabilities/twig.md) |
 
@@ -99,6 +101,41 @@ MongoDB-like methods
 
 Go and Java files are listed by `--list` and not analyzed.
 
+<a id="supported-scenarios"></a>
+
+## Supported scenarios
+
+This table shows how Code Scan handles common ways to build an application, by language. Each cell
+gives one of three labels:
+
+- **Supported:** Code Scan reads the form, and the result can be decided.
+- **Partial:** Code Scan finds the problem, but part of the code is not read or no question is asked, so
+  some results stay in Review or are never Protected. The cell says why.
+- **Not covered:** Code Scan gives no record for this form.
+
+When the answer depends on the framework, the cell gives a label for each group. Frameworks are named
+only as examples. Follow the link in a cell for the details.
+
+| # | Scenario | JavaScript and TypeScript | Python | PHP |
+|---|---|---|---|---|
+| 1 | **One helper that many entries reach** | **Supported.** One row under Shared code and middleware lists every caller with its own result ([shared code](interpreting-results.md#shared-code)) | **Supported.** Same ([shared code](interpreting-results.md#shared-code)) | **Supported.** Same ([shared code](interpreting-results.md#shared-code)) |
+| 2 | **A function that the project never calls**, such as a hook or a handler that a package calls | **Partial.** Found as a `function` entry. The decision model is asked who sets its values. Never Protected (`function_origin_unread`). Not linked to the routes it runs for ([details](analysis/node-inputs.md#functions-without-a-route)) | **Partial.** Same ([details](python-support.md#functions-without-a-route)) | **Partial.** Same ([details](php-support.md#functions-without-a-route)) |
+| 3 | **A route of a framework without its own reader**, such as Koa, Hono, NestJS, Laravel or Slim | **Partial.** Found by its form. Code that runs before the handler is not read, so the result is never Protected (`framework_unknown`). Login, authorization and field checks are not made for it ([details](analysis/node-inputs.md#routes-of-other-frameworks)) | **Partial.** Same for the route. The field check is made, for parameters of the handler only. Python has no login or authorization check ([details](python-support.md#routes-of-any-framework)) | **Partial.** Same ([details](php-support.md#routes-of-any-framework)) |
+| 4 | **A mounted router or a route prefix** | **Partial.** Express mounts, the Fastify `prefix` and a router's `prefix` are read. A router handed to a function that mounts it, or a group callback, keeps its own path, and nothing says so ([details](analysis/node-inputs.md#values-of-a-route)) | **Partial.** A Blueprint or `APIRouter` mounted once with a literal prefix, and Django `include`, are read. A Blueprint or `APIRouter` mounted twice or not at all gives one route with the gap `route_mount_unresolved`. A prefix that is not literal, and the `prefix` of a router of an unknown framework, are left out, and nothing says so ([details](python-support.md#mounts-and-prefixes)) | **Partial.** A Symfony class route, `Route::prefix(...)->group(...)` and `$app->group(...)` are read. `Route::controller(...)->group(...)` is found under the function. A prefix that the framework adds itself, such as `/wp-json`, is not shown ([details](php-support.md#routes-of-any-framework)) |
+| 5 | **Middleware handed to the server**, such as `app.use(check)`, `@app.before_request` or `$app->add($check)` | **Partial.** A problem inside it is found under a `function` entry, not on the routes that it runs for. A record on an Express route also shows the code of the middleware before it, and `app.use('/path', check)` is an entry of its own. A Next.js `middleware.ts` is read as a step of the routes that its literal matcher covers ([Express](analysis/node-inputs.md#supported-http-boundary), [Next.js](nextjs-support.md#entries)) | **Partial.** Found under a `function` entry, not on its routes ([details](python-support.md#functions-without-a-route)) | **Partial.** Found under a `function` entry, not on its routes ([details](php-support.md#functions-without-a-route)) |
+| 6 | **A middleware factory**, such as `app.use(isAuthorized())` | **Partial.** The function that the factory returns is a `function` entry with no name, shown as `(no name)` with its file and line. It is not linked to `app.use(...)` or to its routes ([details](analysis/node-inputs.md#functions-without-a-route)) | **Partial.** The inner function has a name and is a `function` entry. Not linked to its routes ([details](python-support.md#functions-without-a-route)) | **Partial.** A closure returned by the factory, as in `$app->add(auth())`, is a `function` entry with no name, shown as `(no name)` with its file and line. Not linked to `$app->add(...)` or to its routes ([details](php-support.md#functions-without-a-route)) |
+| 7 | **A middleware list in settings**, such as Django's `MIDDLEWARE` texts, a NestJS provider list or a list of `Foo::class` | **Partial.** A problem in a listed class is found under a `function` entry for its method. The list is not read as a link to routes ([details](analysis/node-inputs.md#functions-without-a-route)) | **Partial.** A full dotted name in a text hands the class over: a problem inside is found under a `function` entry. A log line in such middleware is read. Not linked to its routes ([details](python-support.md#functions-without-a-route)) | **Partial.** A problem in a class named as `Foo::class` in a list is found under a `function` entry for its method. The list is not read as a link to routes ([details](php-support.md#functions-without-a-route)) |
+| 8 | **A login or check in the chain of a route**, such as `app.get('/a', login, show)` or `app.use(login)` before it | **Supported** in Express: the entry records its login, and one that perhaps runs gives `access_guard_uncertain`. **Partial** in other frameworks: see row 3 ([details](analysis/node-inputs.md#supported-http-boundary)) | **Not covered.** The authorization check does not read Python. For a guard written as a decorator, see row 9 ([details](python-support.md#families-without-python-support)) | **Supported** in Symfony: the route records the access that the security configuration requires. **Partial** in other frameworks: middleware is not read, see row 3 ([Symfony](detection-capabilities/symfony.md#entries)) |
+| 9 | **A guard written as a mark**, such as `@UseGuards(AuthGuard)`, `@login_required` or `#[IsGranted]` | **Partial.** The route is found by its mark, but the guard is not read: never Protected, and no login or authorization check ([details](analysis/node-inputs.md#routes-of-other-frameworks)) | **Partial.** Another decorator on a route gives the gap `python_decorator_unresolved`: what it checks is not read. No authorization check in Python ([details](python-support.md#decorators-on-a-route)) | **Supported** for Symfony `#[IsGranted]`, read as the route's access. **Partial** for the marks of other frameworks: not read ([Symfony](detection-capabilities/symfony.md#entries)) |
+| 10 | **GraphQL resolvers and gRPC methods** | **Supported** for Apollo GraphQL and unary gRPC: the schema gives the entry its name and its arguments. **Partial** for other libraries: a `function` entry, as in row 2 ([GraphQL](analysis/node-inputs.md#bounded-apollo-graphql-analysis), [gRPC](analysis/node-inputs.md#bounded-nodejs-unary-grpc-analysis)) | **Partial.** A `function` entry, as in row 2 ([details](how-it-works.md#what-is-no-web-route)) | **Partial.** A `function` entry, as in row 2 ([details](php-support.md#functions-without-a-route)) |
+| 11 | **Message and queue handlers, jobs, console commands and tools for AI models** | **Partial.** A `function` entry, as in row 2. A queue counts as outside unless the source shows that only fixed values are queued ([details](how-it-works.md#messages-and-jobs)) | **Partial.** Same ([details](how-it-works.md#messages-and-jobs)) | **Partial.** Same, also in a Symfony project ([details](how-it-works.md#messages-and-jobs)) |
+| 12 | **An outbound request whose address no request value chooses**, such as an address from the environment | **Partial.** Recorded as an outbound observation with the origin of the address, also an address from the environment or a constant. It stays in Review as "not run": no question is asked ([details](interpreting-results.md#outbound-observations-and-ssrf)) | **Partial** for an address from stored or fetched data: same as JavaScript. **Not covered** for an address from the environment or a constant: no record ([details](interpreting-results.md#outbound-observations-and-ssrf)) | **Partial** for an address from stored or fetched data: same as JavaScript. **Not covered** for an address from the environment or a constant: no record ([details](interpreting-results.md#outbound-observations-and-ssrf)) |
+| 13 | **A log line that writes a configured address or secret** | **Partial.** A secret that the same route also uses as a credential is decided. An address whose only use is as the destination of a request stays in Review without a model request (`LOG-R04`) ([details](detection-capabilities/sensitive-data-logging.md#configured-uses)) | **Partial.** Same. A value read at the top of a file is not followed (`LOG-N08`) ([details](detection-capabilities/sensitive-data-logging.md#configured-uses)) | **Partial.** Same. An `Authorization` header counts only with the HTTP client of Symfony ([details](detection-capabilities/sensitive-data-logging.md#configured-uses)) |
+| 14 | **A value that one request stores and another reads** | **Partial.** Linked for Mongoose, Sequelize, sql.js and stores inside a module. With no writer found, the record stays in Review (`storage_origin_unresolved`) ([details](analysis/xss.md#stored-and-browser-analysis)) | **Partial.** Linked for a page that shows a value from SQLite, when the statements that write and read it are literal. Otherwise Review, as in JavaScript ([details](python-support.md#stored-values)) | **Partial.** Linked for `$_SESSION`, and for database columns when the statements are literal. Otherwise Review ([details](php-support.md#entries-and-request-values)) |
+
+An address that a request chooses is a [server-side request forgery](detection-capabilities/server-side-request-forgery.md)
+record and is judged; see the [class table](#vulnerability-families).
+
 <a id="which-rules-are-generic"></a>
 
 <a id="second-order-and-stored-values"></a>
@@ -110,6 +147,10 @@ write and the read. When no writer is found, the record can stay in Review with
 `storage_origin_unresolved`. A request value that only selects a stored record does not say where
 the content of the record comes from. [Stored and browser
 analysis](analysis/xss.md#stored-and-browser-analysis)
+
+Which stores are linked depends on the language: [JavaScript and
+TypeScript](analysis/xss.md#stored-and-browser-analysis), [Python](python-support.md#stored-values) and
+[PHP](php-support.md#entries-and-request-values).
 
 In a Symfony project, Code Scan also finds out which stored fields hold a credential, the login name
 or the source of a user's roles. It reads this from the security configuration and interfaces, never

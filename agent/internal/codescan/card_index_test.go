@@ -105,6 +105,7 @@ func readCardReport(raw []byte) (reportIndex, error) {
 // report of another rule, gets the rescan message: every other invalid case
 // is malformed.
 func TestCardMutationCorpus(t *testing.T) {
+	t.Parallel()
 	valid, invalid := readCardCorpus(t)
 	for _, c := range valid {
 		if _, err := readCardReport(applyCardCase(t, c)); err != nil {

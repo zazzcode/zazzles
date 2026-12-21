@@ -214,6 +214,7 @@
           "enum": ["", "confirmed_vulnerability", "poor_practice", "needs_review", "needs_evidence", "protected_for_claim", "not_applicable", "supported_potential"]
         },
         "protection": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "protection_answer": {"enum": ["protects", "does_not_protect", "not_judged"]},
         "reason": {"anyOf": [{"type": "string"}, {"type": "null"}]},
         "provider": {"anyOf": [{"type": "string"}, {"type": "null"}]},
         "model": {"anyOf": [{"type": "string"}, {"type": "null"}]},

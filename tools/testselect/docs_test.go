@@ -252,6 +252,19 @@ func TestDocLaneTestsMatchTheirFiles(t *testing.T) {
 		run != "^TestAutomation|^Test(Schema|Rules|Flags)Documented$" {
 		t.Errorf("a change to docs/automation.md and docs/audit/rules.md runs %q with -run %q", tests, run)
 	}
+	// The architecture page that names the owner of each meaning is held to the code by one test.
+	if tests, run := docLaneSelection(root, []string{".zazz/architecture/decisions.md"}); tests != "./internal/scanmeaning" || run != "^TestMeaningOwners$" {
+		t.Errorf("a change to .zazz/architecture/decisions.md runs %q with -run %q", tests, run)
+	}
+	// That test reads the Agent's and the scanner's tree whole, so prose below agent/ or scan/ runs it too. It takes about a second.
+	for _, page := range []string{"scan/README.md", "agent/README.md"} {
+		if tests, run := docLaneSelection(root, []string{page}); tests != "./internal/scanmeaning" || run != "^TestMeaningOwners$" {
+			t.Errorf("a change to %s runs %q with -run %q", page, tests, run)
+		}
+	}
+	if tests, _ := docLaneSelection(root, []string{".zazz/architecture/saved-results.md"}); tests != "" {
+		t.Errorf("a change to .zazz/architecture/saved-results.md runs %q", tests)
+	}
 	if tests, _ := docLaneSelection(root, []string{"docs/scan/getting-started.md"}); tests != "" {
 		t.Errorf("a change to a page no documentation test reads runs %q", tests)
 	}
@@ -271,6 +284,30 @@ func TestDocumentationLaneRunsToolTests(t *testing.T) {
 		"RUN: ${{ steps.select.outputs.doc_tests_run }}", `run: go test -count=1 -run "$RUN" $PACKAGES`} {
 		if !ok || !strings.Contains(step, line) {
 			t.Fatalf("the check job does not run the documentation tests (%q):\n%s", line, step)
+		}
+	}
+}
+
+// TestTestJobRunsReadingTestsUnderRace: each area job runs its whole packages
+// and, with the same race detector, only the reading tests of narrowed packages.
+func TestTestJobRunsReadingTestsUnderRace(t *testing.T) {
+	data, err := os.ReadFile("../../.github/workflows/ci.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, job, _ := strings.Cut(string(data), "\n  test:\n")
+	job, _, _ = strings.Cut(job, "\n  size:")
+	for name, lines := range map[string][]string{
+		"Test with the race detector": {"if: matrix.packages != ''", "PACKAGES: ${{ matrix.packages }}", "run: go test -race $PACKAGES"},
+		"Test only the tests that read changed files, with the race detector": {"if: matrix.run_packages != ''",
+			"PACKAGES: ${{ matrix.run_packages }}", "RUN: ${{ matrix.run }}", `run: go test -race -run "$RUN" $PACKAGES`},
+	} {
+		_, step, ok := strings.Cut(job, "- name: "+name+"\n")
+		step, _, _ = strings.Cut(step, "- name:")
+		for _, line := range lines {
+			if !ok || !strings.Contains(step, line) {
+				t.Errorf("the test job's %q step lacks %q:\n%s", name, line, step)
+			}
 		}
 	}
 }

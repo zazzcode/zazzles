@@ -17,6 +17,7 @@ import (
 )
 
 func TestScanInspectCorpus(t *testing.T) {
+	t.Parallel()
 	bundle := scanReference(t, "before")
 	result := runScanInspect(t, map[string]any{
 		"schema": "zazzles.agent.scan-intake/v1", "mode": "inspect", "bundle_dir": bundle,
@@ -87,6 +88,7 @@ func TestScanInspectCorpus(t *testing.T) {
 }
 
 func TestScanInspectClaimCoverage(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, label, status, action string
 		held                        bool
@@ -335,6 +337,7 @@ func TestScanIntakeAtomic(t *testing.T) {
 }
 
 func TestScanBind(t *testing.T) {
+	t.Parallel()
 	for _, which := range []string{"before", "after"} {
 		t.Run(which, func(t *testing.T) {
 			req := scanFixtureBinding(t, which)

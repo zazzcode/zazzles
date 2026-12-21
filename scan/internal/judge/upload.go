@@ -9,8 +9,9 @@ import (
 )
 
 // applyUploadPolicy classifies an unrestricted-upload claim (CWE-434,
-// close-findings-gaps D-21). Confirmed needs a client-chosen extension, no
-// server-side type control, a served destination and consistent answers.
+// close-findings-gaps D-21). A Confirmed vulnerability needs a client-chosen
+// extension, no server-side type control, a served destination and
+// consistent answers.
 // Protected needs a generated name with a fixed, allow-listed or
 // content-derived extension, or a destination that is not served, with
 // complete coverage. Anything else is Review.

@@ -110,10 +110,10 @@ evidence validation checks those answers against the source facts before classif
 - Unknown utility options are Review: no CWE-88 finding is made without established option or
   interpreter semantics (for example a literal `sh -c`).
 - An unsafe witness needs only its own source-to-operand path; unresolved sibling paths remain
-  visible blockers and never become protection. All-not-applicable is not green.
+  visible blockers and never become protection. All-not-applicable is not Protected.
 
 Status follows the shared vocabulary: `confirmed_vulnerability` (finding), `protected_for_claim`
-(protection), or `needs_evidence` (Review). Only a final protected record is green. CWE-78 applies to
+(protection), or `needs_evidence` (Review). Only a final protected record is Protected. CWE-78 applies to
 shell-command defects and arbitrary executable selection; CWE-88 only to demonstrated option or
 interpreter injection.
 

@@ -9,17 +9,22 @@ at `b81885e` with scanner `81d4731` (`stage` through PR #56) and Google Gemini
 `gemini-decision-1`. The reference checkout stayed clean. These are static source judgments,
 not executed exploits. [Run record](../../../.zazz/evaluation/gemini-sample-runs-20261127.md#vulnpy)
 
-- 2,214 entries, 3,470 analysis records: **576 Confirmed, 2,894 Review, 0 Protected**.
-- Confirmed by family: 196 path, 120 unsafe deserialization, 90 code execution, 78 SQL,
+- 2,214 entries, 3,470 analysis records: **576 Vulnerable, 2,894 Review, 0 Protected**.
+- Confirmed vulnerability records by family: 196 path, 120 unsafe deserialization, 90 code execution, 78 SQL,
   61 command and 31 XSS.
-- **Answer key:** all 10 source-reviewed positives are Confirmed, including the four Pickle and
+- **Answer key:** all 10 source-reviewed positives are Confirmed vulnerability records, including the four Pickle and
   PyYAML deserialization sinks in `src/vulnpy/trigger/deserialization.py`. The previous report
-  predates the deserialization analyzer and found 6 of them. Confirmed records outside the key are
+  predates the deserialization analyzer and found 6 of them. Confirmed vulnerability records outside the key are
   unreviewed; repeated contexts share sinks across adapters and are not distinct defects.
 - 64 path records with flow-gap questions were sent without their resolution questions and stay
   in Review, as before. The 2,830 input-validation records are undecidable and are not sent.
 - **Usage:** 640 completed assessments from 656 attempts (16 transient retries), 4,176,758
   input tokens, zero failures.
+
+These records were saved before Code Scan separated Confirmed data exposure from Confirmed
+vulnerability, and they keep the statuses the run saved. The HTML and SARIF views are from the
+build that wrote the report; exported with the current build the page would grow from 39 MB to
+63 MB, so it is not exported again.
 
 ## Previous report (rebuilt 2026-11-19, gpt-6-luna)
 

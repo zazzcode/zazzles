@@ -76,7 +76,7 @@ whether a recorded mitigation removes it.
 
 Code Scan joins a literal listed directory with up to 48 visible source entries, supported
 visibility filters, content formats, and verified HTTP log writers. The model assesses
-sensitivity and audience. A public advisory inventory stays out of Confirmed findings
+sensitivity and audience. A public advisory inventory stays out of Confirmed vulnerability records
 without evidence of a sensitive listed artifact. Runtime additions, dynamic filters, and
 unsupported visibility rules can leave the claim in Review.
 [Directory listing analysis](../analysis/configuration.md#javascript-and-typescript)

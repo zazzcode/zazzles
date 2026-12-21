@@ -129,7 +129,12 @@ type Assessment struct {
 	Model             string                  `json:"model,omitempty"`
 	QuestionVersion   string                  `json:"question_version,omitempty"`
 	Protection        string                  `json:"protection,omitempty"`
-	Reason            string                  `json:"reason,omitempty"`
+	// ProtectionAnswer is the answer of the record's check that
+	// scanmeaning.ProtectionAnswer gives for this assessment and the outcome
+	// of the use's own finding. Only SetProtectionAnswers writes it, after the
+	// last status change; readers refuse a value that differs.
+	ProtectionAnswer string `json:"protection_answer,omitempty"`
+	Reason           string `json:"reason,omitempty"`
 	// Resolutions are the record's model-resolved facts and their citation
 	// verification; see Resolution.
 	Resolutions []Resolution `json:"resolutions,omitempty"`

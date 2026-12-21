@@ -221,6 +221,7 @@ func TestRunWritesMatrix(t *testing.T) {
 	saved := readOverrides
 	readOverrides = append(slices.Clone(saved), readOverride{"cli", "..", nil, "test", false})
 	t.Cleanup(func() { readOverrides = saved })
+	reviewNarrowing(t, narrowing{"example.com/m/cli", []string{"lex/testdata"}, "test"})
 	dir := writeFixture(t)
 	gitIn(t, dir, "init", "-q")
 	gitIn(t, dir, "add", ".")
@@ -257,14 +258,17 @@ func TestRunWritesMatrix(t *testing.T) {
 	if err := json.Unmarshal([]byte(strings.TrimPrefix(lines[0], "matrix=")), &matrix); err != nil {
 		t.Fatal(err)
 	}
+	// Only TestReads reads lex/testdata from cli, so cli runs it alone; the
+	// race-skipped TestBig is not among them. lex owns the files: all of it.
 	want := []matrixEntry{
-		{Area: "cli", Packages: "example.com/m/cli", NoRacePackages: "example.com/m/cli", NoRaceRun: "^(TestBig)$"},
+		{Area: "cli", RunPackages: "example.com/m/cli", Run: "^(TestReads)$"},
 		{Area: "lex", Packages: "example.com/m/lex"},
 	}
 	if !slices.Equal(matrix.Include, want) {
 		t.Errorf("matrix %+v, want %+v", matrix.Include, want)
 	}
-	if !strings.Contains(stdout.String(), "no tests: docs/new.md") {
+	if !strings.Contains(stdout.String(), "no tests: docs/new.md") ||
+		!strings.Contains(stdout.String(), "with -race, only the tests that read changed files [cli]: example.com/m/cli -run ^(TestReads)$") {
 		t.Errorf("stdout:\n%s", stdout.String())
 	}
 
@@ -315,6 +319,58 @@ func TestRepositoryReads(t *testing.T) {
 		selected := choose(m, []string{tc.file}).selected()
 		if !slices.ContainsFunc(selected, func(p *pkg) bool { return p.Dir == tc.reader }) {
 			t.Errorf("%s must select %s", tc.file, tc.reader)
+		}
+	}
+	// A pull request that changes code and the root README runs only the tests of
+	// audit/cli that read it: those the documentation lane runs for that page.
+	s := choose(m, []string{"README.md", "scan/cli/changed.go"})
+	found := false
+	for _, p := range s.selected() {
+		if p.Dir != "audit/cli" {
+			continue
+		}
+		found = true
+		tests := s.narrow[p.Path]
+		if len(tests) == 0 || slices.ContainsFunc(tests, func(t string) bool { return !strings.HasPrefix(t, "TestAutomation") }) {
+			t.Errorf("README.md must run only audit/cli's TestAutomation tests, runs %q", tests)
+		}
+	}
+	if !found {
+		t.Error("README.md must select audit/cli")
+	}
+	// Every reviewed entry says why and names a package of this module and paths
+	// its tests read.
+	for _, n := range reviewedNarrowing {
+		i := slices.IndexFunc(m.Pkgs, func(p *pkg) bool { return p.Path == n.pkg })
+		if i < 0 || len(n.under) == 0 || n.why == "" {
+			t.Errorf("reviewedNarrowing entry %+v: unknown package, no paths or no reason", n)
+			continue
+		}
+		for _, u := range n.under {
+			if !slices.ContainsFunc(m.Pkgs[i].Reads, func(r string) bool { return within(r, u) }) {
+				t.Errorf("reviewedNarrowing entry for %s: its tests read nothing under %s", n.pkg, u)
+			}
+		}
+	}
+	// tools/docguard is not on the reviewed list. TestAutomationGuideLinksResolve
+	// opens every page the automation pages link to, and no literal names those
+	// pages, so a linked guide changed beside code runs all of tools/docguard. A
+	// change under audit/testdata, which the audit/cli entry does not cover, runs
+	// all of audit/cli.
+	s = choose(m, []string{"docs/scan/decision-models.md", "scan/cli/changed.go", "audit/testdata/changed.json"})
+	for _, dir := range []string{"tools/docguard", "audit/cli"} {
+		i := slices.IndexFunc(s.selected(), func(p *pkg) bool { return p.Dir == dir })
+		if i < 0 {
+			t.Errorf("the change must select %s", dir)
+			continue
+		}
+		if tests, narrowed := s.narrow[s.selected()[i].Path]; narrowed {
+			t.Errorf("%s must run whole, runs only %q", dir, tests)
+		}
+	}
+	for _, e := range s.matrix() {
+		if strings.Contains(e.RunPackages, "tools/docguard") || (e.Area == "tools" && !slices.Contains(strings.Fields(e.Packages), "github.com/zazzcode/zazzles/tools/docguard")) {
+			t.Errorf("the tools job must run all of tools/docguard: %+v", e)
 		}
 	}
 }

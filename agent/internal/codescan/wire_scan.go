@@ -186,6 +186,7 @@ type scanUse struct {
 		Guards []struct {
 			Evidence evidence `json:"evidence"`
 		} `json:"guards"`
+		Facets             []string          `json:"facets"`
 		ServerSideRequests []string          `json:"server_side_requests"`
 		ResponseFields     []json.RawMessage `json:"response_fields"`
 	} `json:"authorization"`
@@ -233,6 +234,7 @@ type assessment struct {
 	Provider         string                       `json:"provider"`
 	Model            string                       `json:"model"`
 	Protection       string                       `json:"protection"`
+	ProtectionAnswer *string                      `json:"protection_answer"`
 	Reason           string                       `json:"reason"`
 	Answers          map[string]string            `json:"answers"`
 	AnswerDetails    map[string]savedAnswerDetail `json:"answer_details"`

@@ -158,7 +158,7 @@ app.listen(3000);
 
 // TestStoredDocumentContradictionIsTriage: when the model answers that a
 // MongoDB insert only stores a document and also that the request adds an
-// operator, the scanner saves Review, not Not Applicable, and the agent reader
+// operator, the scanner saves Review, not Not applicable, and the agent reader
 // turns the record into an item to investigate and a packet for it.
 func TestStoredDocumentContradictionIsTriage(t *testing.T) {
 	dir, report := documentJudgedScan(t, `const express = require("express");

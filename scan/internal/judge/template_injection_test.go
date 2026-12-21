@@ -100,7 +100,7 @@ func TestTemplateOriginScoping(t *testing.T) {
 		use    analysis.CandidateUse
 		status string
 	}{
-		{"request path beside a remote path is Confirmed", both, "confirmed_vulnerability"},
+		{"request path beside a remote path is a Confirmed vulnerability", both, "confirmed_vulnerability"},
 		{"a remote path alone stays blocked", only, "needs_evidence"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

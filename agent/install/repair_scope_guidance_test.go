@@ -98,7 +98,7 @@ func TestInstallRepairBehaviorAndProof(t *testing.T) {
 				"only for a poor-practice item or a value already converted, where no harmless input shows the weakness",
 				"structural test that the dangerous construct is gone",
 				"behavior test of the ordinary result is enough",
-				"a confirmed vulnerability needs a behavior test that fails before")
+				"a confirmed vulnerability or a confirmed data exposure needs a behavior test that fails before")
 			requirePhrases(t, "negative control", proof,
 				"stash nothing", "leave saved copies alone", "copy the working file just before",
 				"see the named test fail", "restore the working file from that copy", "record the result",

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/report"
 )
@@ -43,7 +44,11 @@ func TestComponentsOfEarlierQuestionVersions(t *testing.T) {
 				t.Fatalf("an earlier question version confirmed the record: %+v", saved.Findings)
 			}
 			report.SARIF(&saved)
-			if !bytes.Equal(data, original) || saved.SchemaVersion != analysis.ReportSchemaVersion || !reflect.DeepEqual(saved.Uses[0].Assessment, earlier.Assessment) {
+			// The report is prepared as one of this run: the one derived key
+			// is the answer of its check (350 C2). Nothing else changes.
+			want := earlier.Assessment
+			want.ProtectionAnswer, _ = scanmeaning.ProtectionAnswer(want.Status, want.Protection, analysis.OutcomeOf(saved.Findings[0]))
+			if !bytes.Equal(data, original) || saved.SchemaVersion != analysis.ReportSchemaVersion || !reflect.DeepEqual(saved.Uses[0].Assessment, want) {
 				t.Fatal("export changed earlier source/answer bytes")
 			}
 		})

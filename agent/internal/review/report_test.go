@@ -46,6 +46,11 @@ func TestExposureReviewReport(t *testing.T) {
 		if got := statusText(status); got != words[n] {
 			t.Errorf("%s reads %q, want %q", status, got, words[n])
 		}
+		// The words are the result words of the outcome. Review is the one
+		// outcome with three statuses, each with its own precise words.
+		if o, _, ok := scanmeaning.FinalStatus(status); ok && o != scanmeaning.OutcomeReview && statusText(status) != strings.ToLower(o.Words()) {
+			t.Errorf("%s reads %q, its outcome %q", status, statusText(status), o.Words())
+		}
 		if got := statusRank(status); got != n {
 			t.Errorf("%s has the rank %d, want %d", status, got, n)
 		}

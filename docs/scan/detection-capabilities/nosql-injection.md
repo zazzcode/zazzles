@@ -18,11 +18,11 @@ whether an input can change it. Any call on a value from the driver is covered t
 
 | Form | Example | What the scanner can establish |
 | --- | --- | --- |
-| Operator-bearing selectors | A request object is used as a value in a supported Mongoose selector | A supported path can be Confirmed when it permits operator interpretation |
+| Operator-bearing selectors | A request object is used as a value in a supported Mongoose selector | A supported path can be a Confirmed vulnerability when it permits operator interpretation |
 | Constrained selector values | An enforced scalar check or verified ObjectId conversion before a selector | May be Protected when the constraint applies to the same value on every path |
-| Native driver: operator object or whole filter | `collection.findOne({ name: req.body.name })`, `find(req.body)`, `deleteOne({ owner, ...req.body })` | Confirmed when a request value can arrive as an object, or supplies a key or the whole filter |
-| Native driver: server-side JavaScript and expressions | Request text in `$where`, `$function`, a `mapReduce` function, or as a `$`-string in `$expr` or an update pipeline | Confirmed when the text is not a number, one complete literal or a fixed alternative |
-| Native driver: patterns, names and written fields | Request text in `$regex`; a request-chosen sort, projection, field or collection name; a request object under `$set` | Confirmed when not escaped or limited to alternatives the code lists |
+| Native driver: operator object or whole filter | `collection.findOne({ name: req.body.name })`, `find(req.body)`, `deleteOne({ owner, ...req.body })` | Confirmed vulnerability when a request value can arrive as an object, or supplies a key or the whole filter |
+| Native driver: server-side JavaScript and expressions | Request text in `$where`, `$function`, a `mapReduce` function, or as a `$`-string in `$expr` or an update pipeline | Confirmed vulnerability when the text is not a number, one complete literal or a fixed alternative |
+| Native driver: patterns, names and written fields | Request text in `$regex`; a request-chosen sort, projection, field or collection name; a request object under `$set` | Confirmed vulnerability when not escaped or limited to alternatives the code lists |
 | Native driver through application code | The client kept in a global promise, a repository class, a helper module, a bound method, a `for await` loop over a cursor | The same record: the definition path from the import to the call is the binding evidence |
 | Typed MarsDB equality and update operands | An unchanged named route parameter in a fixed selector and primitive values under a fixed `$set` | Can support Protected for injection when the model assessment agrees with the verified operand evidence |
 | Executable MarsDB selectors | A request string reaches a verified MarsDB `$where` expression | The expression operand is assessed separately from ordinary selector and update data |
@@ -37,7 +37,7 @@ native driver answers and the probability Protected needs.
 | --- | --- | --- | --- | --- |
 | `NOSQL-R02` | Native driver, code the scanner did not follow itself | A value passes through a callback or a helper the flow cannot model before a `mongodb` call | The model reads that code and may report a finding. It is never Protected: protection needs evidence the scanner read | Model the construct in the flow |
 | `NOSQL-R03` | Native driver, weak "data only" answer | The model answers that the call is a database query and finds no way to change it, below the strength Protected requires | Review, not Protected | A stronger answer, or scanner evidence of the control |
-| `NOSQL-R04` | Native driver, unsure stored document | The model answers that an insert only stores a document but cannot tell what the request controls, or also answers an operator, an expression, a pattern or a name; or it answers that the request can only supply a value while the scanner did not follow all the code on the way | The answers do not fit together or rest on code the scanner did not read. Not Applicable needs a `data_only` answer and no reading limit | A consistent answer, or scanner evidence of the code on the way |
+| `NOSQL-R04` | Native driver, unsure stored document | The model answers that an insert only stores a document but cannot tell what the request controls, or also answers an operator, an expression, a pattern or a name; or it answers that the request can only supply a value while the scanner did not follow all the code on the way | The answers do not fit together or rest on code the scanner did not read. Not applicable needs a `data_only` answer and no reading limit | A consistent answer, or scanner evidence of the code on the way |
 | `NOSQL-R01` | Unresolved selector constraint | A helper checks a selector object before the query, but its effect is unknown | Review when the relevant value or guard is unresolved | Follow the input through the helper and verify its constraint |
 
 ## Not recorded
@@ -59,6 +59,6 @@ before you repair. How often this happened, by decision model, is in the
 Python and PHP drivers are not covered (`NOSQL-N02`): a PyMongo `find_one` or a PHP `MongoDB\Client`
 query gives no NoSQL record.
 
-A verified MarsDB insert with one stored-document operand appears as Not Applicable for
+A verified MarsDB insert with one stored-document operand appears as Not applicable for
 NoSQL injection at the insert. Later uses of the stored values in selectors or executable
 expressions are assessed at those operations.

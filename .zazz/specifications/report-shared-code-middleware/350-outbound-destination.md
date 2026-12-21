@@ -330,7 +330,7 @@ Each is a decision of the owner. The plan above is the first answer in each case
    Protected. That slice adds the strategy `restrict-destination` for the kind and its own paid check.
 2. **The fixed-text rule: decided** (owner, 2026-12-21): the scanner rule, as planned, only when the whole address is one literal text in the call. As first offered: a scanner rule that also changes offline scans. Or every
    candidate goes to the model, and an offline scan changes nothing.
-3. **The SSRF record under the function's own entry.** It stays Review, as planned. Or a clear
+3. **The SSRF record under the function's own entry: decided** (owner, 2026-12-21): it stays Review in this step; revisit it with the SSRF slice. As first offered: it stays Review. Or a clear
    `no_input` for the place also closes an SSRF record at the same operand that was not judged.
 4. **The log line that writes a configured address.** It stays Review, as planned: the source
    cannot say whether the address holds a secret. Or a scanner rule gives Poor practice when the

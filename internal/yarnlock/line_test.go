@@ -26,6 +26,8 @@ func TestLine(t *testing.T) {
 		{"Yarn 2 pin, metadata 4", berry(4), "yarn@2.4.3", 2, 2, false},
 		{"Yarn 4 pin, v1", v1, "yarn@4.19.0", 0, 4, true},
 		{"Yarn 1 pin, Berry", berry(10), "yarn@1.22.22", 0, 1, true},
+		// A Yarn 1 pin conflicts with any Berry lockfile, metadata 6 included: the format test
+		// yarnPackageManager has always made.
 		{"Yarn 1 pin, metadata 6", berry(6), "yarn@1.22.22", 0, 1, true},
 		{"Yarn 4 pin, metadata 6", berry(6), "yarn@4.19.0", 0, 4, false},
 		{"Yarn 5 pin, metadata 10", berry(10), "yarn@5.0.0", 0, 5, false},

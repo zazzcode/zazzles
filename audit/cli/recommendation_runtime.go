@@ -142,12 +142,12 @@ func (b bundle) runtimeBaseline(index int, ecosystem string) *facts.RuntimeBasel
 		}
 	}
 	var base *facts.RuntimeBaseline
-	switch ecosystem {
-	case "npm", "pnpm":
+	switch {
+	case model.NodeEcosystem(ecosystem):
 		base = b.nodeBaseline(index)
-	case "php":
+	case ecosystem == "php":
 		base = b.phpBaseline(index)
-	case "python":
+	case ecosystem == "python":
 		base = b.pythonBaseline(index)
 	}
 	if b.candidates != nil {
@@ -405,12 +405,16 @@ func (b bundle) attachRuntime(index int, p model.Project, candidates *facts.Proj
 }
 
 // nodeLockRequirements extracts the declared engines once for all versions tested by a baseline.
+// yarn.lock records no engines in either format, so a Yarn project's impact is not readable.
 func nodeLockRequirements(lock []byte, ecosystem string) ([]facts.RuntimeImpact, bool) {
 	type entry struct {
 		name, version string
 		engines       any
 	}
 	rows := map[string]entry{}
+	if ecosystem == model.EcosystemYarn {
+		return nil, false
+	}
 	if ecosystem == "pnpm" {
 		engines, err := pnpm.LockEngines(lock)
 		if err != nil {

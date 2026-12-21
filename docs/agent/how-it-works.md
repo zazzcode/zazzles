@@ -91,8 +91,11 @@ registry. The authorized agent owns any collection or recovery.
 ## Qualify the baseline
 
 The intake adapter inventories the committed Git tree and reconciles locked
-npm and pnpm projects, workspace members, and lock digests against a combined
-saved Audit bundle. It validates bound file digests in a private snapshot and
+npm, pnpm and Yarn projects, workspace members, and lock digests against a combined
+saved Audit bundle. A Yarn project is bound but its recommendations are held
+(`yarn_commands_unverified`) until Yarn commands are verified: its strategy row
+omits candidate details, as during evaluator recovery, while its affected
+copies stay in the signed objective. It validates bound file digests in a private snapshot and
 uses the public Audit CLI to replay the detector evidence. It checks both the
 all-dependency and production passes. The signed workflow additionally binds the
 capture's observed, stable inputs to Git and the declared baseline, checks the
@@ -291,7 +294,7 @@ The comparison cannot advance the signed journal or publish a change.
 ## Coverage limits
 
 The local run supports saved Audit evidence for the qualified npm and pnpm
-inventory. Python and Composer sources, container images, and deployed runtime
+inventory; a Yarn project is qualified and held. Python and Composer sources, container images, and deployed runtime
 coverage require independent qualification. The controller consumes
 observations from trusted external trial and verification environments. A
 lockfile result alone establishes neither the contents of a deployment nor

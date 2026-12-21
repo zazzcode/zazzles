@@ -90,6 +90,9 @@ type projectRun struct {
 	Composer           *model.Input  `json:"composer_manifest,omitempty"`
 	PythonDeclarations *model.Input  `json:"python_declarations,omitempty"`
 	CopyDeclarations   *model.Input  `json:"copy_declarations,omitempty"`
+	// YarnDeclarations is a Yarn project's raw/projects/<n>/yarn-declarations.json: its members'
+	// declarations, root resolutions and registry setting, read by replay instead of the target.
+	YarnDeclarations *model.Input `json:"yarn_declarations,omitempty"`
 	// ManifestDrift lists the manifest declarations the saved lock has no root or importer
 	// entry for; written only when there is one.
 	ManifestDrift []manifestDrift `json:"manifest_drift,omitempty"`
@@ -162,6 +165,10 @@ type bundle struct {
 	usageExclude []string
 	// memberLocks are the member lockfiles discovery excluded, captured by captureLockDrift.
 	memberLocks []run.MemberLock
+	// yarnReleaseAge is the release age prepareYarn read from .yarnrc.yml, by project index, so
+	// captureCopyDeclarations saves the policy whose limits the findings state without reading
+	// the settings again. It is not saved.
+	yarnReleaseAge map[int]*copyDeclarations
 	// lifecycleSchedule is the snapshot the runtime lifecycle object is read against;
 	// lifecycleFrom is a saved lifecycle algorithm --reevaluate derived again.
 	lifecycleSchedule *freshness.Snapshot
@@ -185,7 +192,7 @@ func newBundle(target string, options commonFlags, d run.Discovery, now time.Tim
 			p.Status, p.Reason = "excluded", "excluded by --ecosystems"
 		}
 		entry := projectRun{Project: p, Passes: []passRun{}}
-		if p.Status == "" && run.PythonTool(p.Tool.Name) {
+		if p.Status == "" && p.Ecosystem == "python" && run.PythonTool(p.Tool.Name) {
 			entry.Python = planPython(d.Python[p.Dir], p, options.scope)
 		}
 		m.Projects = append(m.Projects, entry)
@@ -253,7 +260,11 @@ func (b *bundle) normalize() model.Findings {
 			var libraries []model.Library
 			var limits []string
 			var err error
+			// The path is chosen by ecosystem before tool name: a Yarn project's OSV-Scanner
+			// evidence never reaches the Python reader (D-3).
 			switch {
+			case computed.Ecosystem == model.EcosystemYarn:
+				libraries, limits, err = b.yarnLibraries(*p)
 			case run.PythonTool(computed.Tool.Name):
 				libraries, computed.PythonInputs, computed.Inputs, limits, err = b.pythonLibraries(*p)
 			case computed.Tool.Name == run.Composer:

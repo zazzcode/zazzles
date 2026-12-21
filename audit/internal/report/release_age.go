@@ -17,13 +17,13 @@ type releaseAgeLine struct {
 
 type releaseAgeLabel struct{ Dir, Ecosystem string }
 
-// releaseAgeLines lists one line per npm or pnpm project, or one line naming them all when
+// releaseAgeLines lists one line per Node project, or one line naming them all when
 // every project has the same policy. A project without a captured policy names the minimum its
 // candidates applied (candidates[].release_age), when the companion records one.
 func releaseAgeLines(projects []model.Project, candidates *model.CandidateOverview) []releaseAgeLine {
 	var lines []releaseAgeLine
 	for _, p := range projects {
-		if p.Ecosystem != "npm" && p.Ecosystem != "pnpm" {
+		if !model.NodeEcosystem(p.Ecosystem) {
 			continue
 		}
 		applied := appliedReleaseAge(p, candidates)

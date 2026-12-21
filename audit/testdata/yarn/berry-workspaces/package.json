@@ -1,0 +1,12 @@
+{
+  "name": "berry-workspaces",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "packages/a/sub"
+  ],
+  "devDependencies": {
+    "minimist": "1.2.5"
+  }
+}

@@ -9,20 +9,20 @@ For a specific decision, choose the question below.
 
 | Question | Rules |
 |---|---|
-| Which inputs count? | [Discovery and scope](reference/rules/discovery.md) · [Python and PHP](reference/rules/ecosystems.md) |
+| Which inputs count? | [Discovery and scope](reference/rules/discovery.md) · [Python, PHP and Yarn](reference/rules/ecosystems.md) |
 | Why do the totals differ? | [Counting](reference/rules/findings.md) · [Evidence](reference/rules/evidence.md) |
 | Why did a job fail? | [Execution](reference/rules/execution.md) · [Advisories](reference/rules/advisories.md) |
-| Why this recommendation? | [Release age](reference/rules/candidates.md#release-age) · [Overrides](reference/rules/candidates.md#overrides) · [Vendored copies](reference/rules/planning.md#vendored-copies) · [Action classes](reference/rules/planning.md#action-classes) |
+| Why this recommendation? | [Release age](reference/rules/candidates.md#release-age) · [Overrides](reference/rules/candidates.md#overrides) · [Yarn resolutions](reference/rules/candidates.md#yarn-resolutions) · [Vendored copies](reference/rules/planning.md#vendored-copies) · [Action classes](reference/rules/planning.md#action-classes) |
 | How do runtime and usage affect a decision? | [Lifecycle](reference/rules/lifecycle.md) · [Runtime constraints](reference/rules/runtime.md) · [Usage and maintenance](reference/rules/maintenance.md) |
 
 ## All rules
 
 | Rule | In short |
 |---|---|
-| <a id="where-findings-come-from"></a>[Where findings come from](reference/rules/discovery.md#where-findings-come-from) | Audit uses installed npm, pnpm, Python and Composer tools; Yarn and Bun are planned. |
+| <a id="where-findings-come-from"></a>[Where findings come from](reference/rules/discovery.md#where-findings-come-from) | Audit uses installed npm, pnpm, Python and Composer tools, and OSV-Scanner for Yarn; Bun is planned. |
 | <a id="repository-layout"></a>[Repository layout](reference/rules/discovery.md#repository-layout) | Discovery lists projects by directory and ecosystem, including unsupported and excluded ones, and classifies the layout. |
 | <a id="projects-and-workspaces"></a>[Projects and workspaces](reference/rules/discovery.md#projects-and-workspaces) | Each lockfile owns one project and its workspace members; competing Node lockfiles in one directory or ambiguous membership fail the project, and a lockfile a claimed member keeps for itself is named as not audited. |
-| <a id="projects-and-lockfiles"></a>[Projects and lockfiles](reference/rules/discovery.md#projects-and-lockfiles) | A project missing an auditable input appears as `no_lockfile`; Node lockfile generation needs explicit approval. |
+| <a id="projects-and-lockfiles"></a>[Projects and lockfiles](reference/rules/discovery.md#projects-and-lockfiles) | A project missing an auditable input appears as `no_lockfile`; npm and pnpm lockfile generation needs explicit approval, and Yarn's is never offered. |
 | <a id="production-and-development"></a>[Production and development](reference/rules/discovery.md#production-and-development) | The `all` and `dev` scopes compare an all-dependencies pass against a production pass on the same lockfile. |
 | <a id="one-record-per-version"></a>[One record per version](reference/rules/findings.md#one-record-per-version) | Audit shows one record per installed version, with advisories attached by affected range. |
 | <a id="dependency-paths"></a>[Dependency paths](reference/rules/findings.md#dependency-paths) | npm paths come from a breadth-first lockfile walk; missing entries use a fallback path. |
@@ -74,3 +74,11 @@ For a specific decision, choose the question below.
 | <a id="abandoned-packages"></a>[Abandoned packages](reference/rules/ecosystems.md#abandoned-packages) | Shows publisher abandonment status and replacement separately from advisory counts and the CI gate. |
 | <a id="composer-severity"></a>[Composer severity](reference/rules/ecosystems.md#composer-severity) | Keeps the Composer-supplied severity or uses `unknown`. |
 | <a id="composer-fix-targets"></a>[Composer fix targets](reference/rules/ecosystems.md#composer-fix-targets) | Records each Composer advisory as unresolved unless a precise OSV fixed event supplies a target. |
+| <a id="yarn"></a>[Yarn](reference/rules/ecosystems.md#yarn) | How audit handles Yarn projects; see the linked rules. |
+| <a id="yarn-lockfiles"></a>[Yarn lockfiles](reference/rules/ecosystems.md#yarn-lockfiles) | Reads `yarn.lock` of Yarn 1 and of Yarn 2 or later without running Yarn; OSV-Scanner examines a private copy. |
+| <a id="yarn-scope"></a>[Yarn scope](reference/rules/ecosystems.md#yarn-scope) | Scope comes from the members' `package.json` roots and the lockfile graph; an unreached package stays production. |
+| <a id="yarn-registries-and-other-entries"></a>[Yarn registries and other entries](reference/rules/ecosystems.md#yarn-registries-and-other-entries) | Reads registry settings without saving a URL; private, git, file, link and patched entries are stated. |
+| <a id="yarn-cross-check"></a>[Yarn cross-check](reference/rules/ecosystems.md#yarn-cross-check) | A registry package OSV-Scanner did not examine fails the project and keeps the records found. |
+| <a id="yarn-drift-and-resolutions"></a>[Yarn drift and resolutions](reference/rules/ecosystems.md#yarn-drift-and-resolutions) | Declarations missing from `yarn.lock` are listed as drift; only the root `resolutions` apply. |
+| <a id="yarn-copies"></a>[Yarn copies](reference/rules/ecosystems.md#yarn-copies) | One copy per locked resolution, `name@version`; an entry Audit cannot follow makes the assessment `partial`. |
+| <a id="yarn-candidates-and-runtime"></a>[Yarn candidates and runtime](reference/rules/ecosystems.md#yarn-candidates-and-runtime) | Candidates, runtime lifecycle, drivers and freshness as for npm; no command; an unreached copy stays unplanned. |

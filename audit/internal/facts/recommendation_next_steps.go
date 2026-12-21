@@ -114,6 +114,15 @@ func (s *coordinatedSearch) clearingReleases(copy RecommendationCopy, local *int
 // clearingSteps names what would install a clearing release: a refresh when the selectors
 // already admit one, else the manifest edits, parent upgrades and overrides that would.
 func (s *coordinatedSearch) clearingSteps(node Node, copy RecommendationCopy, clearing []string, local *int) []RecommendationStep {
+	// Rule: a verified override that admits no clearing release keeps the copy whatever its
+	// declarations say, so no edit or upgrade clears it until the override changes.
+	if override := node.Override; override != nil && override.Verified && !slices.ContainsFunc(clearing, func(version string) bool {
+		admitted, known := s.match(version, override.Range)
+		return admitted || !known
+	}) {
+		return []RecommendationStep{{Action: "upgrade-blocked", Package: copy.Name, Location: copy.Location, Target: clearing[0],
+			Reason: "override_removal_requires_resolution"}}
+	}
 	// Rule: a step names the highest compatible clearing release (same major as the lowest fix),
 	// since it needs no rework and carries later fixes. A refresh stays a refresh: its target is
 	// the highest compatible clearing release the current selectors already admit.
@@ -163,7 +172,26 @@ func (s *coordinatedSearch) clearingSteps(node Node, copy RecommendationCopy, cl
 		parentSteps := s.parentSteps(node, parents, clearing, local)
 		steps = append(steps, parentSteps...)
 		if s.policy.NPM {
-			steps = append(steps, RecommendationStep{Action: "override", Package: copy.Name, Location: copy.Location, Target: target, Selectors: parents})
+			// Rule: an override that binds a declared name reaches only the parent selectors of the
+			// copy's own name. An alias selector that no parent release admits holds the copy, so
+			// only its blocked upgrade is named, as for Composer.
+			bound, unbound := parents, []Edge(nil)
+			if node.OverridesByEdgeName {
+				bound = nil
+				for _, edge := range parents {
+					if edge.Name == copy.Name {
+						bound = append(bound, edge)
+					} else {
+						unbound = append(unbound, edge)
+					}
+				}
+			}
+			if blocked := s.blockedParents(copy, target, unbound, parentSteps); len(blocked) != 0 {
+				return blocked
+			}
+			if len(bound) != 0 {
+				steps = append(steps, RecommendationStep{Action: "override", Package: copy.Name, Location: copy.Location, Target: target, Selectors: bound})
+			}
 		} else {
 			// Rule: Composer has no override, so a parent selector that no parent release admits is a blocked upgrade.
 			steps = append(steps, s.blockedParents(copy, target, parents, parentSteps)...)

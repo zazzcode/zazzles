@@ -16,6 +16,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
+	"github.com/zazzcode/zazzles/audit/internal/parse/yarn"
 )
 
 type freshnessFlags struct {
@@ -45,7 +46,8 @@ func (o freshnessFlags) validate() error {
 // checkMaintenance adds the maintenance table of every recognized project at the assessment
 // instant. npm and pnpm projects get package rows and Node rows read against the bundle's
 // schedule snapshot; Python and PHP projects get runtime rows from their saved lifecycle
-// declarations and no package rows, so they send no request. It runs after captureRuntimes.
+// declarations and no package rows, so they send no request; a Yarn project gets a notice
+// that it is not evaluated yet. It runs after captureRuntimes.
 func (b *bundle) checkMaintenance(f *model.Findings, target string, detail enrichmentFlags, packages freshnessFlags, env Env, rc *runContext, now time.Time) {
 	start := rc.now()
 	defer func() { rc.add("freshness", rc.now().Sub(start)) }()
@@ -63,7 +65,7 @@ func (b *bundle) checkMaintenance(f *model.Findings, target string, detail enric
 				Runtime: lifecycleMaintenanceRows(b.Manifest.RuntimeLifecycle, *p, schedule, now), Notice: "Package freshness covers npm and pnpm."}
 			continue
 		}
-		if p.Ecosystem != "npm" && p.Ecosystem != "pnpm" {
+		if !model.NodeEcosystem(p.Ecosystem) {
 			continue
 		}
 		dir := filepath.Join(target, p.Dir)
@@ -76,10 +78,14 @@ func (b *bundle) checkMaintenance(f *model.Findings, target string, detail enric
 			continue
 		}
 		var err error
-		if p.Ecosystem == "npm" {
+		switch p.Ecosystem {
+		case "npm":
 			inventories[i], err = npm.Inventory(b.Raw[e.Path], p.Workspaces, f.Scope)
-		} else {
+		case "pnpm":
 			inventories[i], err = pnpm.Inventory(b.Raw[e.Path], p.Workspaces, f.Scope)
+		default:
+			// Each Yarn copy is public only as its source and the saved registry settings say (D-9).
+			inventories[i], err = yarn.Inventory(b.Raw[e.Path], b.yarnDeclarationBytes(i), f.Scope)
 		}
 		if err != nil {
 			m.Notice = err.Error()
@@ -88,7 +94,7 @@ func (b *bundle) checkMaintenance(f *model.Findings, target string, detail enric
 		inventories[i] = slices.DeleteFunc(inventories[i], func(p model.LockedPackage) bool {
 			return !p.Direct && !packages.include[p.Name]
 		})
-		if !freshness.PublicRegistryDefaults(dir) {
+		if !freshness.PublicRegistryFor(dir, p.Ecosystem) {
 			m.Notice = "Public npm registry provenance could not be established."
 			for j := range inventories[i] {
 				inventories[i][j].Public = false

@@ -87,6 +87,13 @@ func TestRouteIdentity(t *testing.T) {
 		// with the gap (TestPythonRouterTwoMounts, mounted on two routers).
 		{"PIN: a generated route of a Blueprint mounted on two routers", map[string]string{"bp.py": identityGenerated, "app.py": identityFlask + "p1 = Blueprint('p1', __name__)\np2 = Blueprint('p2', __name__)\np1.register_blueprint(bp, url_prefix='/c')\np2.register_blueprint(bp, url_prefix='/d')\napp.register_blueprint(p1, url_prefix='/p1')\napp.register_blueprint(p2, url_prefix='/p2')\n"},
 			[]string{"GET /c/g 5", "GET /d/g 5"}},
+		// PIN, for the same follow-up (review pass 3): the path below which an application is
+		// mounted is not joined. A router mounted once on it keeps its path with nothing that
+		// says so, and generated routes get a copy for each mount on it.
+		{"PIN: a router included once on an application that another one mounts", map[string]string{"routes.py": identityRouter, "main.py": "from fastapi import FastAPI\nfrom routes import router\napp = FastAPI()\nsub = FastAPI()\nsub.include_router(router, prefix='/a')\napp.mount('/v2', sub)\n"},
+			[]string{"GET /a/r/x 6"}},
+		{"PIN: a generated route of a Blueprint mounted twice on an application that another one mounts", map[string]string{"bp.py": identityGenerated, "app.py": identityFlask + "from werkzeug.middleware.dispatcher import DispatcherMiddleware\nfront = Flask(__name__)\napp.register_blueprint(bp, url_prefix='/c')\napp.register_blueprint(bp, url_prefix='/d')\nboth = DispatcherMiddleware(front, {'/in': app})\n"},
+			[]string{"GET /c/g 5", "GET /d/g 5"}},
 		{"PIN: an include below a path that is not text", map[string]string{
 			"site/__init__.py": "", "shop/__init__.py": "",
 			"site/urls.py":  "import os\nfrom django.urls import include, path\nurlpatterns = [path(os.environ['P'], include('shop.urls'))]\n",

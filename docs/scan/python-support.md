@@ -77,18 +77,35 @@ prefix stays. Compare the paths of such routes with your application.
 
 A Blueprint or router mounted twice or more gives one entry for each mount with a literal prefix on an application,
 as in the framework: a Blueprint mounted at `/v1` and at `/v2` gives `/v1/list` and `/v2/list`, and two applications
-that mount it at one path give two entries. An application is a name of a file that is made with `Flask(...)`,
-`Quart(...)` or `FastAPI(...)`. The mounts that are not literal, and the mounts on any other object, give one more
-entry with the path that is known and the gap: the object can be a Blueprint or router whose own prefix is not
-joined, however it is made (a class of your own, a function that returns it, a class attribute, a parameter). An
-application that a function makes, `def create_app(): app = Flask(__name__)`, is not known as one either, so a
-Blueprint that it mounts twice keeps one entry with the gap. When no
-mount is found, or no mount of two or more is read in this way, each route is listed once with the gap
+that mount it at one path give two entries. An application is an object made with `Flask(...)`, `Quart(...)` or
+`FastAPI(...)`. The name is read where the mount stands: a name that the function around the mount assigns once is what
+that assignment makes, so `def create_app(): app = Flask(__name__)` is known there. A parameter is not known, whatever
+its name is, and neither is a local name that gets its value in another way (assigned twice, from a loop or a `with`
+statement). Any other name is the name of the file or its import.
+
+The mounts that are not literal, and the mounts on any other object, give one more entry with the path that is known
+and the gap `route_mount_unresolved`: the object can be a Blueprint or router whose own prefix is not joined, however
+it is made (a class of your own, a function that returns it, a class attribute, a parameter). So does a mount on an
+application that another object can mount below a path. The scan knows no method for that, so it uses one rule: some
+call that it does not read as a mount has the application together with a second object that holds routes, inside its
+arguments or as the object that the call is made on. `app.mount('/v1', v1)` and
+`DispatcherMiddleware(app.wsgi_app, {'/admin': admin})` are such calls, and both objects of the call then keep the gap,
+since nothing says which is hung on which. The name can stand anywhere in the arguments, behind another name, or be
+the result of a function of your code, as in `DispatcherMiddleware(front, {'/api': create_api()})`. A call that gets
+one such object alone changes nothing: `CORS(app)`, `Migrate(app, db)`, `uvicorn.run(app)`. The rule is wide on
+purpose: `api.init_app(app)` with a Flask-RESTX `Api`, and a function of your own that gets the application and a
+Blueprint, count too, and the routes then keep one entry with the gap, as before this rule.
+
+When no mount is found, or no mount of two or more is read in this way, each route is listed once with the gap
 `route_mount_unresolved`. One that is never mounted keeps its own prefix:
 `Blueprint('files', __name__, url_prefix='/files')` gives `/files/list`. Compare such routes with your application.
-Three prefixes are still left out with nothing that says so: the prefix of a Blueprint mounted once, on a Blueprint, of a
-router of an unknown framework, `Router(prefix='/v1')` with `/files` gives `/files`, and of a Django `include` below
-a path that is not text.
+Four prefixes are still left out with nothing that says so: the prefix of a Blueprint mounted once on a Blueprint, the
+path below which an application is mounted when its Blueprint or router is mounted once
+(`sub.include_router(router)` and `app.mount('/v2', sub)` give `/list`, not `/v2/list`), the prefix of a
+router of an unknown framework, `Router(prefix='/v1')` with `/files` gives `/files`, and that of a Django `include` below
+a path that is not text. Routes that a function of your code adds to a Blueprint, `bp.add_url_rule(...)` in a
+function, get one entry for each mount on a name of the file as before, also where a decorated route of the same
+Blueprint keeps the gap.
 
 ### Decorators on a route
 

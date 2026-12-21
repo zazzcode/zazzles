@@ -287,7 +287,7 @@ Details that apply to Python only:
 
 A package that the scanner does not know can still send a request or redirect. These calls are recorded when the
 name says what they do, and the record then has the gap `operation_from_name` and is never Protected. The model is asked
-whether the call is that operation; a sure "no" makes the record Not Applicable
+whether the call is that operation; a sure "no" makes the record Not applicable
 ([SSRF](analysis/ssrf.md#verified-clients)):
 
 - **Requests to other servers:** `get`, `post`, `request`, `stream` and the like on an object whose class or module

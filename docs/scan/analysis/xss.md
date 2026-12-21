@@ -200,12 +200,12 @@ server producer. GET and POST at the same path cannot exchange origins or protec
 
 ## Outcomes and limits
 
-- **Finding / orange:** a supported source path reaches verified raw output without appropriate
+- **Poor practice:** a supported source path reaches verified raw output without appropriate
   protection. Other uncertain paths remain in the evidence.
-- **Review / blue:** unknown source, context, origin, options, sanitizer or transformation.
-- **Protected / green:** verified output binding, exact context and appropriate protection on every
+- **Review:** unknown source, context, origin, options, sanitizer or transformation.
+- **Protected:** verified output binding, exact context and appropriate protection on every
   modeled path, without relevant unresolved options/transformations. This applies only to that output.
-- **Red:** complete consistent `xss-components-v1` answers and source evidence establish a static XSS claim.
+- **Confirmed vulnerability:** complete consistent `xss-components-v1` answers and source evidence establish a static XSS claim.
   Runtime confirmation and independent review remain separate.
 
 A rendering record whose evidence is over the request limit is judged in path groups: one ordinary

@@ -93,9 +93,12 @@ bcrypt, bcryptjs, or otplib establishes the credential role. The record also req
 `response_emission`, `response_binding` and `credential_role` evidence.
 
 The decision model weighs whether the recorded guards and entry access limit who receives
-the specific fields. Confirmed requires inadequate access and an absent or inadequate guard.
-A supported projection that removes the field produces no disclosure candidate. An unresolved
-projection or serializer keeps the remaining potential field in Review. The existing
+the specific fields. Confirmed data exposure requires inadequate access and an absent or inadequate
+guard. A supported projection that removes the field produces no disclosure candidate. An unresolved
+projection or serializer keeps the remaining potential field in Review. For example, a response that
+holds the stored password hash of a related record, sent to callers the guards do not limit, is
+Confirmed data exposure; when what the serializer leaves out was not read, the field stays in Review.
+See [what the result does not say](sensitive-data-logging.md#what-the-result-does-not-say). The existing
 `authorization-components-v9` protocol continues to assess other authorization candidates.
 
 

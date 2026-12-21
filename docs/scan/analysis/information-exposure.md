@@ -32,7 +32,11 @@ Protocol `exposure-components-v1` asks two questions.
 | Review (inconsistent) | `restricted` with no recorded guard, or `reachable` with `entry_served: no` |
 | Review (blocked) | Gap `diagnostic_output_environment_dependent` |
 | Protected | `benign`, or `restricted` with at least one recorded guard |
-| Confirmed | `internal_state` and `reachable` |
+| Confirmed data exposure | `internal_state` and `reachable` |
+
+For example, a route with no restriction that returns the memory figures of the process or a stack
+trace is Confirmed data exposure. When the answers leave open what the output holds, the record is
+Review. See [what the result does not say](sensitive-data-logging.md#what-the-result-does-not-say).
 
 Required evidence roles are `diagnostic_operation`, `entry` and `control_flow`.
 

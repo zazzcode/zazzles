@@ -69,8 +69,8 @@ dominates the operation is recorded as a guard, never as a filter. Contract:
 
 
 For static documentation, Code Scan can trace an unchanged inline object or a verified local
-JSON or YAML read into the client initializer. A Confirmed result requires a sensitive
-content witness. A resolved public API description may be Not applicable for internal-state
+JSON or YAML read into the client initializer. A Confirmed data exposure requires a
+sensitive content witness. A resolved public API description may be Not applicable for internal-state
 disclosure. Dynamic content or an unresolved shared initializer stays in Review.
 [Rendered-document analysis](../analysis/information-exposure.md#rendered-api-documentation)
 
@@ -83,6 +83,7 @@ The scanner follows a verified relationship read into a JSON body emitted by Exp
 `NextResponse.json`). A model-bound digest setter or the field's use in a verified
 credential verifier establishes its role. The finding cites the field path in the body
 along with the entry's access evidence ([CWE-201](https://cwe.mitre.org/data/definitions/201.html)).
+Its result is a Confirmed data exposure.
 
 | ORM | Relationship forms | Field controls |
 | --- | --- | --- |

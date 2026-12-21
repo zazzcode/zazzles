@@ -154,11 +154,11 @@ The `Authorization`, `Proxy-Authorization` and `Cookie` headers and all cookies 
 
 | Form | Example | What the scanner can establish |
 | --- | --- | --- |
-| Protocol credentials | A verified logger writes the contents of an Authorization or Cookie credential | Can produce a practice finding. A complete consistent assessment can Confirm the exposure |
-| Access logging of credentials in URLs | A verified morgan format includes a query value with credential-use evidence | Can produce a finding when access logging is registered on the path |
+| Protocol credentials | A verified logger writes the contents of an Authorization or Cookie credential | Can produce a Confirmed data exposure by the scanner's rule, without a model answer. A complete consistent assessment gives the same result |
+| Access logging of credentials in URLs | A verified morgan format includes a query value with credential-use evidence | Can produce a Confirmed data exposure when access logging is registered on the path |
 | Content-derived facts | A verified logger records the length or presence of a credential | May be Protected for content exposure |
 | Symfony PSR-3 logging | A typed PSR-3 logger emits a credential sourced from a request argument or context item | Separate emission of credential content from logs of operational values |
-| Configured credentials | A configured value reaches a verified logger and one of the [uses above](#configured-uses) that carries a credential | The scanner links the configuration read to both operands. A consistent assessment can Confirm when credential content is logged |
+| Configured credentials | A configured value reaches a verified logger and one of the [uses above](#configured-uses) that carries a credential | The scanner links the configuration read to both operands. A consistent assessment can give a Confirmed data exposure when credential content is logged |
 
 ## Recorded in Review
 

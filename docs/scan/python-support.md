@@ -61,6 +61,31 @@ keeps its status, with `cannot_tell` it is Review. A route of a framework with i
 shows the registration only, not other lines that hand the handler over ([Limits](#limits)), so `operator` and
 `project_code_only` do not close the record: an injection stays in Review.
 
+### Mounts and prefixes
+
+A route of a Flask or Quart Blueprint, or of a FastAPI `APIRouter`, gets the prefix of the line that mounts it:
+`app.register_blueprint(files, url_prefix='/v1')` or `app.include_router(router, prefix='/v1')`. As in the
+frameworks, `url_prefix` takes the place of the Blueprint's own prefix, and `prefix` comes before the router's own.
+Django `include` adds the prefix of the including file.
+
+The prefix must be a literal text. A prefix that is not literal, such as `url_prefix=os.environ.get('API_PREFIX')`,
+is left out, and nothing says so: the route has no gap for it. On a Blueprint mount it also takes away the
+Blueprint's own prefix, so `/own/list` is shown as `/list`. On `include_router` the router's own prefix stays. Compare
+the paths of such routes with your application.
+
+A Blueprint or router must be mounted exactly once. When it is mounted twice, or no mount is found, each of its
+routes is listed once and has the gap `route_mount_unresolved`. A Blueprint mounted at `/v1` and at `/v2` gives
+`/v2/list` only. One that is never mounted keeps its own prefix: `Blueprint('files', __name__, url_prefix='/files')`
+gives `/files/list`. Compare such routes with your application. The prefix of a router of an unknown framework is
+left out, and nothing says so: `Router(prefix='/v1')` with `/files` gives `/files`.
+
+### Decorators on a route
+
+Each other decorator on the handler of a route that a decorator registers gives the gap
+`python_decorator_unresolved`, with the text of the decorator: `@login_required`, `@cache.cached()`. What it checks
+or changes is not read, so it never counts as protection, and HTML and log records of the route are not Protected.
+A second decorator of the same application or Blueprint, such as another `@app.route`, gives no gap.
+
 ### Functions without a route
 
 A dangerous call that no route reaches is recorded under the nearest function that the project does not call
@@ -120,7 +145,7 @@ call that was not read (the gap `log_transform_unresolved`).
 **Not right or not found:**
 
 - Bottle: a method written as a string (`"POST"`) instead of a list (`["POST"]`) gives a `GET` entry.
-- The prefix of a router in an unknown framework: `Router(prefix='/v1')` with `/files` gives `/files`.
+- The prefix of a router in an unknown framework, see [mounts and prefixes](#mounts-and-prefixes).
 - A function that the project calls only with constants gives no record, also when a text names it without its
   module (`globals()['job']`).
 - A dangerous call whose value a root reads itself from a package, with no helper in between, gives no record:
@@ -326,10 +351,14 @@ conditions, direct helper calls and imports of local modules. A loop variable ca
 goes over, in a `for` statement and in a comprehension: `for c in request.args.getlist('c')`. A check of the request
 method removes the branches that cannot run. The text of an HTTP response is a separate kind of source.
 
-A value that one entry writes to a SQLite table is linked to an entry that reads the same table and
-column, when the statements are literal. The link shows that the value can flow there, not that a
-row exists. Joins, ORM calls, and the other database drivers are not linked; such a value stays in
-Review.
+<a id="stored-values"></a>
+
+**Stored values.** A value that one entry writes to a SQLite table with `sqlite3` is linked to an entry
+that reads the same table and column and shows it on a page. The statements must be literal: an
+`INSERT INTO t (col) VALUES (?)` or an `UPDATE t SET col = ? WHERE ...` with the values as parameters,
+and a `SELECT ... FROM t`. The link is made for cross-site scripting records. It shows that the value
+can flow there, not that a row exists. Joins, ORM calls and the other database drivers are not linked;
+such a value stays in Review.
 
 <a id="finite-generated-http-routes"></a>
 
@@ -347,9 +376,11 @@ time, an unresolved callback or a member from another package leaves a gap.
   '/data/in.csv')` beside `channel.basic_consume('jobs', process)`, the model sees the fixed path and not the
   message. So an answer that nobody outside sets the values does not close such a record; it stays in Review
   ([issue 328](https://github.com/zazzcode/zazzles/issues/328)).
-- Not followed completely: loops, comprehensions, custom decorators, dynamic mounts, exceptions,
+- Not followed completely: loops, comprehensions, [custom decorators](#decorators-on-a-route),
+  [mounts](#mounts-and-prefixes) that are not mounted once, exceptions,
   shared objects, template inheritance, macros and extensions of libraries. A call that could not be
   read and a limit that was reached stay visible as gaps and never count as protection.
+- A [mount prefix](#mounts-and-prefixes) that is not a literal text is left out of the path, and no gap says so.
 - Helper calls are followed to depth 3 and 24 calls per route. A source file can have 2 MiB, a value
   64 paths with 48 steps each. At most 2,000 functions without a route are read, each once. Generated routes: 128 for each registration site, loops of 128
   members, 8 factory levels and 10,000 steps per module.

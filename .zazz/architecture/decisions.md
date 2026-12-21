@@ -249,14 +249,17 @@ restates it. The package imports neither tool.
 | --- | --- |
 | The answer of a record's check: protects, does not protect, not judged, and where it comes from | `ProtectionAnswer` |
 | The words of that answer, and whether the status must be shown with them | `AnswerWords` |
-| The outcome of a status, its words and its count key | `OutcomeOf`, `Words`, `Key` |
+| The outcome of a status, its words, its column name and its count key | `OutcomeOf`, `Words`, `Column`, `Key` |
+| Whether an outcome or a final status asks for a repair, and whether an outcome still asks for work | `Repair`, `RepairStatus`, `Active` |
+| The urgency of an outcome, the order of two, the worst of several, and which other outcome is named beside the worst | `Priority`, `CompareOutcomes`, `Worst`, `Also` |
 | The eight final statuses, the record type of each, and whether the answers of the assessment set one | `FinalStatus`, `ValidRecord`, `StatusFromAssessment` |
 | The seven words of a raw assessment or path group | `AssessmentStatus` |
 | Which assessment a final status needs, and when a Protected word may stand | `FinalSupport`, `ProtectedClaimHolds` |
 | The statuses a practice rule may set | `PracticeRuleStatus` |
 | The path group whose answers the scanner kept | `AnsweredPathGroup` |
 | The primary type of a record and the key of its problem | `PrimaryType`, `ProblemKey`, `Located` |
-| How far a setting reaches, its group and the name of one without a range | `SettingHomeOf`, `SettingGroupKey`, `SettingRecordName` |
+| How far a setting reaches, what it holds for in its problem key, its group and the name of one without a range | `SettingHomeOf`, `SettingTarget`, `SettingGroupKey`, `SettingRecordName` |
+| The order of repair work: the tier of a home item, the entries its repair affects, the one order and the rank of each item | `TierOf`, `ImpactEntries`, `Affects`, `CheckImpact`, `CompareRepairHomes`, `RankRepairHomes` |
 | Which repair strategy a kind, its answers and its codes select, on what basis and with which matched answers | `SelectStrategy`, with the selector table (`StrategySelectors`, `KindDefaultStrategy`, `StrategyNamed`, `StrategyCodesFrom`, `ClosedStrategyCodes`) |
 
 - `ProtectionAnswer` reads the assessment status first, then the saved word. It never refuses a word: one that it does not know
@@ -267,10 +270,18 @@ restates it. The package imports neither tool.
 - `FinalSupport` and `ProtectedClaimHolds` hold the rules that pair a final status with its assessment. The facts they read are
   proved by each reader on its own records (`scanmeaning.Basis`: the practice basis, a ruled-out basis, the proof of a protection,
   the blocking gaps), so the two readers stay independent proofs of one rule. The scanner picks its message by the `Support`
-  answer.
-- `TestMeaningOwners` (`internal/scanmeaning`) parses the Agent's reader and fails on a status, answer or protection word as a
-  string literal outside struct tags, the key tables of `wire_native.go` and the proof check `supportedProtection`. It also
-  requires that every function of this table is called where its test says.
+  answer. Both accept `Supported` alone and refuse every other answer, one that their build does not name included
+  (`TestFinalSupportRefusal` in each reader). The three facts of a protection are named fields (`scanmeaning.ProtectionFacts`).
+- `TestMeaningOwners` (`internal/scanmeaning`) parses the Agent's reader and fails on a final status, a check answer, or
+  `sufficient` or `insufficient` as a string literal. It passes struct tags and three places that its `allowed` list names with
+  a reason: the key list of `findings_by_status` in `wire_shape.go`, the count keys of a shared place in `wire_native.go` and the
+  proof check `supportedProtection`. `protected`, `vulnerable` and the other count keys are not gated, because each is also a
+  lawful word of something else.
+- The same test type-checks the Agent's reader and the scanner and requires that each function of this table is used by the trees
+  its entry says. A name in a comment, or a method of the same name on another type, is no use. Every exported function of the
+  package has a row here, or stands in the test's `notMeanings` list with the reason: the lists of the closed sets (`Outcomes`,
+  `FinalStatuses`, `AssessmentStatuses`) and `OutcomeByKey`, the inverse of `Key`.
+- A change to this page alone runs `TestMeaningOwners` (the documentation lane, `tools/testselect/doclane.go`).
 
 ## Repair strategies
 

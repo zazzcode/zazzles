@@ -15,7 +15,7 @@
 <section class="scope" id="verdict">
 
 <h2>Remediation overview</h2>
-<a href="#actions">Proposed remediation plan</a> · Partial evaluation · Package assessment only. Installation counts are unavailable.
+<a href="#actions">Proposed remediation plan</a> · Some upgrade options could not be verified. Package assessment only. Installation counts are unavailable.
 
 <div class="metrics">
 <a href="#packages">Affected packages<b>3</b><small>Package versions by project</small></a>
@@ -28,9 +28,9 @@
 <details><summary>How instances are counted</summary>Each affected installation at a location in a project counts once, at its highest recorded severity. A package version can have multiple installations. Advisory IDs can affect multiple projects.</details>
 <details class="no-print"><summary>Saved verdict</summary><section data-section="verdict">
 <p>Installation coverage is unavailable. See the <a href="#actions">package assessment</a> for the recorded recommendations and limitations.</p></section></details></section>
-<section class="scope" id="run-conditions" data-section="run-conditions"><details class="disclosure" id="coverage"><summary>Coverage &amp; limitations<small>Partial candidate coverage · Usage and test coverage require verification. Deployment unverified.</small></summary>
+<section class="scope" id="run-conditions" data-section="run-conditions"><details class="disclosure" id="coverage"><summary>Coverage &amp; limitations<small>Some upgrade options could not be verified · Usage and test coverage require verification. Deployment unverified.</small></summary>
 <a href="#run-settings">Run settings</a> · <a href="#limits">Project status and limits</a><h3>Run conditions</h3>
-<dl class="conditions"><dt>Scope</dt><dd><code>all</code>.</dd><dt>Project <code>.</code> (python)</dt><dd><span class="flag">limits trust</span> tool <code>pip-audit 2.10.1</code>; copies not computed (unsupported: ecosystem). Runtime: <code>python</code> not bound by the project; images declare <code>python:3.9.10-slim</code>; targets assume <code>3.12.x</code>.</dd><dt>Project <code>frontend</code> (yarn)</dt><dd>tool <code></code>; copies not computed (not_requested).</dd><dt>Advisory sources</dt><dd><code>FIRST EPSS</code> <code>fetched, not_applicable</code>, <code>CISA KEV</code> <code>fetched, not_applicable</code>, <code>OSV</code> <code>fetched</code>.</dd><dt>Usage scan</dt><dd><span class="flag">limits trust</span> not assessed.</dd><dt>Vendored contents</dt><dd><span class="flag">limits trust</span> not inspected (<code>--inspect-artifacts</code> off).</dd><dt>Limits</dt><dd><span class="flag">limits trust</span> <code>. (python): only listed packages were audited; transitive dependencies not listed are outside coverage</code>; <code>. (python): directness is unknown from flattened requirements pins</code>.</dd><dt>Other units, not used below</dt><dd>3 affected package versions; 16 advisories; 16 advisory ID sets; 16 occurrences.</dd></dl>
+<dl class="conditions"><dt>Scope</dt><dd><code>all</code>.</dd><dt>Project root (python)</dt><dd><span class="flag">Coverage gap</span> tool <code>pip-audit 2.10.1</code>. Audit can report package versions for this ecosystem, but cannot count individual installations or predict how many a change would clear. The project does not specify a Python version. Declared container images include <code>python:3.9.10-slim</code>. Recommendations assume Python <code>3.12.x</code>. Verify the deployed version before applying changes.</dd><dt>Project <code>frontend</code> (yarn)</dt><dd>This project was outside the requested scope.</dd><dt>Advisory sources</dt><dd><code>FIRST EPSS</code> <code>fetched, not_applicable</code>, <code>CISA KEV</code> <code>fetched, not_applicable</code>, <code>OSV</code> <code>fetched</code>.</dd><dt>Usage scan</dt><dd><span class="flag">Coverage gap</span> not assessed.</dd><dt>Vendored contents</dt><dd><span class="flag">Coverage gap</span> not inspected (<code>--inspect-artifacts</code> off).</dd><dt>Limits</dt><dd><span class="flag">Coverage gap</span> <code>. (python): only listed packages were audited; transitive dependencies not listed are outside coverage</code>; <code>. (python): directness is unknown from flattened requirements pins</code>.</dd><dt>Other units, not used below</dt><dd>3 affected package versions; 16 advisories; 16 advisory ID sets; 16 occurrences.</dd></dl>
 
 <div class="runtime-block" data-block="runtime"><h3>Runtime lifecycle</h3><ul><li>Not available: lifecycle not recorded (older bundle); package freshness not requested.</li><li>Full lifecycle: <a href="#runtime">Runtime lifecycle</a>, <code>findings.runtimes</code> and <code>audit query runtime</code>.</li></ul></div></details></section>
 <details class="ledger no-print" id="ledger"><summary>Installation records unavailable</summary>
@@ -267,9 +267,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p>Package recommendations are individual candidates. Verify direct dependencies and compatibility together before applying changes.</p>
 <details class="phase-zero"><summary><strong>Phase <b>0</b> — Runtime prerequisites</strong>
 <span>Python version <b class="badge unknown">● Verification required</b></span><span>Deployed version <b class="badge unknown">● Verification required</b></span>
-<strong>Check runtime</strong></summary>
+<span>Recommended Python 3.12.x</span><strong>Check runtime</strong></summary>
 <p>Verify development, CI and production before dependent changes. Upgrade an unsupported runtime first. If a measured supported version already meets the target, review the declared minimum separately.</p>
-<p id="baseline-04bd866347"><b>Root</b> · Python  · unbound · target unrecorded · <a href="#maintenance"><code>Runtime baseline</code></a></p>
+<p id="baseline-04bd866347"><b>Root</b> · Python version unconfirmed · Recommended Python 3.12.x · <a href="#maintenance"><code>Runtime baseline</code></a></p>
 <a href="#runtime">Runtime lifecycle and sources</a></details>
 <h3>Suggested remediation sequence</h3>
 <div class="sequence"><ol><li><a href="#phase-1" data-filter-plan="1"><b>1</b> Requirements refresh<strong>None proposed</strong>No saved action</a></li><li><a href="#phase-2" data-filter-plan="2"><b>2</b> Package upgrades<strong>2 changes</strong>Verify compatibility</a></li><li><a href="#phase-3" data-filter-plan="3"><b>3</b> Constraint changes<strong>None proposed</strong>No saved action</a></li></ol>
@@ -295,14 +295,14 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section class="scope dataset" id="decisions" data-list="decision"><h2>Needs a decision · 1</h2>
 <div class="tools" hidden></div><div class="status" role="status"></div>
 <div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div>
-<details data-record="review" id="review-0-1" data-reason="Verification required">
-<summary><strong>pyjwt 2.4.0</strong> <span>Root</span> <small>prod</small> <b>Verification required</b></summary>
-<h4>Why it remains</h4><p>candidate evidence incomplete · No verified upgrade was recorded for this package. Check the requirements, compatibility and resolved versions.</p>
+<details data-record="review" id="review-0-1" data-reason="Needs investigation">
+<summary><strong>pyjwt 2.4.0</strong> <span>Root</span> <small>prod</small> <b>Needs investigation</b></summary>
+<h4>Why it remains</h4><p>candidate evidence incomplete · The saved search was inconclusive. A suitable fix may still exist. Check the project&#39;s version constraints and test compatible releases.</p>
 <h4>Next decision</h4><p>Can this version be upgraded safely, or should the dependency be removed or replaced? Verify how it is used before choosing.</p>
 
 <pre>requirements.txt#pyjwt@2.4.0</pre><p><a href="#lib-0-pyjwt_402.4.0_40prod">Affected package and advisories</a> · <a href="#coverage">Coverage &amp; limitations</a></p></details></section>
 <h2 id="findings">All findings</h2>
-<nav class="indexes"><a href="#instances">Dependency instances (0)</a> <a href="#packages">Affected packages (3)</a> <a href="#advisories">Security advisories (16)</a></nav>
+<nav class="indexes"><a href="#instances">Dependency instances (unavailable)</a> <a href="#packages">Affected packages (3)</a> <a href="#advisories">Security advisories (16)</a></nav>
 <section class="scope dataset" id="instances" data-list="instance"><h2>Dependency instances</h2><div class="tools" hidden></div><div class="status" role="status"></div>
 <div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div>
 <p>No installation records available. See <a href="#packages">affected packages</a>.</p></section>

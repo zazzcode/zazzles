@@ -52,6 +52,7 @@ func (c *CandidateOverview) RuntimeBaseline(project, runtime string) *CandidateR
 // CandidateAssessmentSummary preserves the recorded reason for an unresolved package.
 type CandidateAssessmentSummary struct {
 	Project, Ecosystem, Package, Version, Location, Reason, Status string
+	ResultReasons                                                  []string
 }
 
 type CandidateGroupSummary struct {

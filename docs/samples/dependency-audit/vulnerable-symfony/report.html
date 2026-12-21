@@ -15,7 +15,7 @@
 <section class="scope" id="verdict">
 
 <h2>Remediation overview</h2>
-<a href="#actions">Proposed remediation plan</a> · Partial evaluation · Package assessment only. Installation counts are unavailable.
+<a href="#actions">Proposed remediation plan</a> · Some upgrade options could not be verified. Package assessment only. Installation counts are unavailable.
 
 <div class="metrics">
 <a href="#packages">Affected packages<b>24</b><small>Package versions by project</small></a>
@@ -28,9 +28,9 @@
 <details><summary>How instances are counted</summary>Each affected installation at a location in a project counts once, at its highest recorded severity. A package version can have multiple installations. Advisory IDs can affect multiple projects.</details>
 <details class="no-print"><summary>Saved verdict</summary><section data-section="verdict">
 <p>Installation coverage is unavailable. See the <a href="#actions">package assessment</a> for the recorded recommendations and limitations.</p></section></details></section>
-<section class="scope" id="run-conditions" data-section="run-conditions"><details class="disclosure" id="coverage"><summary>Coverage &amp; limitations<small>Partial candidate coverage · Usage and test coverage require verification. Deployment unverified.</small></summary>
+<section class="scope" id="run-conditions" data-section="run-conditions"><details class="disclosure" id="coverage"><summary>Coverage &amp; limitations<small>Some upgrade options could not be verified · Usage and test coverage require verification. Deployment unverified.</small></summary>
 <a href="#run-settings">Run settings</a> · <a href="#limits">Project status and limits</a><h3>Run conditions</h3>
-<dl class="conditions"><dt>Scope</dt><dd><code>all</code>.</dd><dt>Project <code>.</code> (php)</dt><dd><span class="flag">limits trust</span> tool <code>composer 2.11.3</code>, lockfile <code>composer.lock</code> <code>sha256:dd91aab5</code>; copies not computed (unsupported: ecosystem). Runtime: <code>php</code> <code>8.1.0</code> (eol); targets assume <code>8.3.x</code>.</dd><dt>Advisory sources</dt><dd><code>FIRST EPSS</code> <code>fetched, unavailable (not_found)</code>, <code>CISA KEV</code> <code>fetched</code>, <code>NVD</code> <code>fetched, unavailable (not_found)</code>, <code>OSV</code> <code>fetched, unavailable (not_found)</code>.</dd><dt>Usage scan</dt><dd><span class="flag">limits trust</span> not assessed.</dd><dt>Vendored contents</dt><dd><span class="flag">limits trust</span> not inspected (<code>--inspect-artifacts</code> off).</dd><dt>Limits</dt><dd>none.</dd><dt>Other units, not used below</dt><dd>24 affected package versions; 75 advisories; 75 advisory ID sets; 75 occurrences.</dd></dl>
+<dl class="conditions"><dt>Scope</dt><dd><code>all</code>.</dd><dt>Project root (php)</dt><dd><span class="flag">Coverage gap</span> tool <code>composer 2.11.3</code>, lockfile <code>composer.lock</code> <code>sha256:dd91aab5</code>. Audit can report package versions for this ecosystem, but cannot count individual installations or predict how many a change would clear. Runtime: <code>php</code> <code>8.1.0</code> (eol); targets assume <code>8.3.x</code>.</dd><dt>Advisory sources</dt><dd><code>FIRST EPSS</code> <code>fetched, unavailable (not_found)</code>, <code>CISA KEV</code> <code>fetched</code>, <code>NVD</code> <code>fetched, unavailable (not_found)</code>, <code>OSV</code> <code>fetched, unavailable (not_found)</code>.</dd><dt>Usage scan</dt><dd><span class="flag">Coverage gap</span> not assessed.</dd><dt>Vendored contents</dt><dd><span class="flag">Coverage gap</span> not inspected (<code>--inspect-artifacts</code> off).</dd><dt>Limits</dt><dd>none.</dd><dt>Other units, not used below</dt><dd>24 affected package versions; 75 advisories; 75 advisory ID sets; 75 occurrences.</dd></dl>
 
 <div class="runtime-block" data-block="runtime"><h3>Runtime lifecycle</h3><ul><li>Not available: lifecycle not recorded (older bundle); package freshness not requested.</li><li>Full lifecycle: <a href="#runtime">Runtime lifecycle</a>, <code>findings.runtimes</code> and <code>audit query runtime</code>.</li></ul></div></details></section>
 <details class="ledger no-print" id="ledger"><summary>Installation records unavailable</summary>
@@ -380,21 +380,21 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <details data-record="review" id="review-0-1" data-reason="Still affected">
 <summary><strong>symfony/doctrine-bridge v6.4.22</strong> <span>Root</span> <small>prod</small> <b>Still affected</b></summary>
 <h4>Why it remains</h4><p>affected release · The proposed changes leave this package affected. Review the recorded constraints before choosing another release.</p>
-<h4>Next decision</h4><p>Can the recorded constraint be changed safely to allow the proposed release, or should the package be replaced?</p>
+<h4>Next decision</h4><p>Can the blocking dependencies be upgraded together, or does the project need another compatible release?</p>
 <h4>Recorded options and blockers</h4><ul><li>symfony/doctrine-bridge at symfony/doctrine-bridge → v6.4.51 clears it but is blocked: conflicting dependency:symfony/validator v6.4.22 (&lt;6.4.44|&gt;=7.0,&lt;7.4.17|&gt;=8.0,&lt;8.1.5)</li></ul>
 <pre>symfony/doctrine-bridge</pre><p><a href="#lib-0-symfony_2fdoctrine-bridge_40v6.4.22_40prod">Affected package and advisories</a> · <a href="#plan-b5bcb3c844">Saved assessment</a></p></details><details data-record="review" id="review-0-2" data-reason="Still affected">
 <summary><strong>symfony/framework-bundle v6.4.22</strong> <span>Root</span> <small>prod</small> <b>Still affected</b></summary>
 <h4>Why it remains</h4><p>affected release · The proposed changes leave this package affected. Review the recorded constraints before choosing another release.</p>
-<h4>Next decision</h4><p>Can the recorded constraint be changed safely to allow the proposed release, or should the package be replaced?</p>
+<h4>Next decision</h4><p>Can the blocking dependencies be upgraded together, or does the project need another compatible release?</p>
 <h4>Recorded options and blockers</h4><ul><li>symfony/framework-bundle at symfony/framework-bundle → v6.4.51 clears it but is blocked: conflicting dependency:symfony/console v6.4.22 (&lt;6.4.43|&gt;=7.0)</li></ul>
 <pre>symfony/framework-bundle</pre><p><a href="#lib-0-symfony_2fframework-bundle_40v6.4.22_40prod">Affected package and advisories</a> · <a href="#plan-b5bcb3c844">Saved assessment</a></p></details><details data-record="review" id="review-0-3" data-reason="Still affected">
 <summary><strong>symfony/serializer v6.4.22</strong> <span>Root</span> <small>prod</small> <b>Still affected</b></summary>
 <h4>Why it remains</h4><p>affected release · The proposed changes leave this package affected. Review the recorded constraints before choosing another release.</p>
-<h4>Next decision</h4><p>Can the recorded constraint be changed safely to allow the proposed release, or should the package be replaced?</p>
+<h4>Next decision</h4><p>Can the blocking dependencies be upgraded together, or does the project need another compatible release?</p>
 <h4>Recorded options and blockers</h4><ul><li>symfony/serializer at symfony/serializer → v6.4.51 clears it but is blocked: conflicting dependency:symfony/property-info v6.4.18 (&lt;6.4.43)</li></ul>
 <pre>symfony/serializer</pre><p><a href="#lib-0-symfony_2fserializer_40v6.4.22_40prod">Affected package and advisories</a> · <a href="#plan-b5bcb3c844">Saved assessment</a></p></details></section>
 <h2 id="findings">All findings</h2>
-<nav class="indexes"><a href="#instances">Dependency instances (0)</a> <a href="#packages">Affected packages (24)</a> <a href="#advisories">Security advisories (75)</a></nav>
+<nav class="indexes"><a href="#instances">Dependency instances (unavailable)</a> <a href="#packages">Affected packages (24)</a> <a href="#advisories">Security advisories (75)</a></nav>
 <section class="scope dataset" id="instances" data-list="instance"><h2>Dependency instances</h2><div class="tools" hidden></div><div class="status" role="status"></div>
 <div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div>
 <p>No installation records available. See <a href="#packages">affected packages</a>.</p></section>

@@ -420,8 +420,15 @@ func displayCandidates(f *model.Findings, candidates []facts.ProjectCandidates) 
 		byProject[identity{entry.Dir, entry.Ecosystem}] = entry.Reasons
 		for _, a := range entry.Assessments {
 			if a.Status == "unknown" || a.Status == "none-available" {
+				var reasons []string
+				for _, result := range a.Results {
+					if result.Status == "unknown" && result.Reason != "" && !slices.Contains(reasons, result.Reason) {
+						reasons = append(reasons, result.Reason)
+					}
+				}
 				overview.Unresolved = append(overview.Unresolved, model.CandidateAssessmentSummary{
-					Project: entry.Dir, Ecosystem: entry.Ecosystem, Package: a.Record.Name, Version: a.Record.Version,
+					ResultReasons: reasons,
+					Project:       entry.Dir, Ecosystem: entry.Ecosystem, Package: a.Record.Name, Version: a.Record.Version,
 					Location: a.Location, Reason: a.Reason, Status: a.Status,
 				})
 			}

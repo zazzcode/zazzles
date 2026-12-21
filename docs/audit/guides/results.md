@@ -9,6 +9,18 @@ If you want to explore first, [choose a sample report](../README.md#explore-samp
 
 ## Check coverage before counting
 
+**Coverage gap** flags what Audit could not establish. For example, Capital has package
+versions from pinned Python requirements, but no count of separate installations. Its image
+declares `python:3.9.10-slim`. The recommendations assume Python `3.12.x`. Confirm which
+version actually runs before testing a change.
+
+**Some upgrade options could not be verified** means the search was incomplete for part
+of the project. Open **Needs a decision** and read the individual cards. **Needs investigation**
+means more evidence is needed to choose a fix. A recorded dependency conflict calls for a
+choice about the blocking constraint. A likely refactor describes the work a proposed
+change may require. These are separate questions.
+[Read the corresponding JSON fields](../agents/README.md#when-a-fix-needs-investigation).
+
 Compare the project list and scope with what you meant to audit. Check **Run conditions**
 and the coverage and limits section for missing inputs. Use the [project status](../findings-schema.md#projects)
 to decide what the result supports.

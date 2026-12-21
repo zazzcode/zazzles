@@ -104,3 +104,15 @@ func TestPackageReviewsAcrossProjects(t *testing.T) {
 		}
 	}
 }
+
+func TestInvestigationRetainsEveryRecordedReason(t *testing.T) {
+	f := model.Findings{Projects: []model.Project{{Dir: ".", Ecosystem: "python"}}, CandidateReport: &model.CandidateOverview{
+		Unresolved: []model.CandidateAssessmentSummary{{Project: ".", Ecosystem: "python", Status: "unknown", Reason: "action_evidence_incomplete", ResultReasons: []string{"metadata_missing", "release_limit", "additional_gap"}}},
+	}}
+	r := newResults(f, nil, nil).PackagePlan.Reviews[0]
+	for _, want := range []string{"Release metadata is missing", "release limit", "additional gap", "saved assessment"} {
+		if !strings.Contains(r.Detail, want) {
+			t.Errorf("omitted %q from investigation guidance %q", want, r.Detail)
+		}
+	}
+}

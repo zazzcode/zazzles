@@ -528,3 +528,16 @@ projections. Expose the specific question, options and recorded blockers on deci
 **Verification impact.** Exercise Composer actions and pinned Python recommendations,
 including a controlled run with remediation enabled and byte-identical offline rendering.
 Preserve saved version values for the public pairs when an exact controller action provides them.
+
+## Owner walkthrough — investigation and decisions
+
+Keep **Needs a decision** as the inclusive list. Label an unresolved unknown package
+assessment **Needs investigation**. Preserve its specific search reason and identify the
+next check. Keep a completed search with no eligible release distinct. A blocked plan
+shows the recorded constraints and available options. Neither case implies a refactor.
+Explain installation and runtime gaps in everyday language, including declared images,
+recommendations and unverified deployments. Preserve machine fields and digest text.
+
+The Capital fixture test initially failed on the unclear coverage labels and missing
+search reason. The revised renderer uses the existing companion result and passes
+with the original findings and companion. The agent guide maps these labels to JSON.

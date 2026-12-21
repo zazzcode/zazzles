@@ -81,6 +81,12 @@ func TestRouteIdentity(t *testing.T) {
 		// Pins of today's behavior, for the follow-up.
 		{"PIN: a Blueprint mounted on a Blueprint", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "parent = Blueprint('p', __name__)\nparent.register_blueprint(bp, url_prefix='/c')\napp.register_blueprint(parent, url_prefix='/p')\n"},
 			[]string{"GET /c/x 6"}},
+		// PIN, for the follow-up of the silent prefixes: generated routes of a router that is
+		// mounted on routers get a copy for each of them, with nothing that says that the
+		// outer prefix is not joined. A decorated route of the same Blueprint keeps one entry
+		// with the gap (TestPythonRouterTwoMounts, mounted on two routers).
+		{"PIN: a generated route of a Blueprint mounted on two routers", map[string]string{"bp.py": identityGenerated, "app.py": identityFlask + "p1 = Blueprint('p1', __name__)\np2 = Blueprint('p2', __name__)\np1.register_blueprint(bp, url_prefix='/c')\np2.register_blueprint(bp, url_prefix='/d')\napp.register_blueprint(p1, url_prefix='/p1')\napp.register_blueprint(p2, url_prefix='/p2')\n"},
+			[]string{"GET /c/g 5", "GET /d/g 5"}},
 		{"PIN: an include below a path that is not text", map[string]string{
 			"site/__init__.py": "", "shop/__init__.py": "",
 			"site/urls.py":  "import os\nfrom django.urls import include, path\nurlpatterns = [path(os.environ['P'], include('shop.urls'))]\n",
@@ -139,6 +145,28 @@ func TestPythonRouterTwoMounts(t *testing.T) {
 			[]string{"GET /d/x 6", "GET /d/x route_mount_unresolved"}},
 		{"mounted on a router and on the application", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "p1 = Blueprint('p1', __name__)\np1.register_blueprint(bp, url_prefix='/c')\napp.register_blueprint(bp, url_prefix='/v1')\napp.register_blueprint(p1, url_prefix='/p1')\n"},
 			[]string{"GET /c/x 6", "GET /c/x route_mount_unresolved", "GET /v1/x 6"}},
+		// Only a mount on an object that is known as an application gives a copy without the
+		// gap. Any other object can be a router with a prefix of its own, however it is made.
+		{"mounted on a router of a class of the project and on the application", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "class Mine(Blueprint):\n    pass\nparent = Mine('p', __name__)\nparent.register_blueprint(bp, url_prefix='/c')\napp.register_blueprint(bp, url_prefix='/v1')\napp.register_blueprint(parent, url_prefix='/p')\n"},
+			[]string{"GET /c/x 6", "GET /c/x route_mount_unresolved", "GET /v1/x 6"}},
+		{"mounted on a router that a function returns and on the application", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "def make():\n    return Blueprint('p', __name__)\nparent = make()\nparent.register_blueprint(bp, url_prefix='/c')\napp.register_blueprint(bp, url_prefix='/v1')\napp.register_blueprint(parent, url_prefix='/p')\n"},
+			[]string{"GET /c/x 6", "GET /c/x route_mount_unresolved", "GET /v1/x 6"}},
+		{"mounted on a router that a class holds and on the application", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "class Site:\n    parent = Blueprint('p', __name__)\nSite.parent.register_blueprint(bp, url_prefix='/c')\napp.register_blueprint(bp, url_prefix='/v1')\napp.register_blueprint(Site.parent, url_prefix='/p')\n"},
+			[]string{"GET /c/x 6", "GET /c/x route_mount_unresolved", "GET /v1/x 6"}},
+		{"mounted on a router that an object of another package holds and on the application", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "from other import site\nsite.register_blueprint(bp, url_prefix='/c')\napp.register_blueprint(bp, url_prefix='/v1')\n"},
+			[]string{"GET /c/x 6", "GET /c/x route_mount_unresolved", "GET /v1/x 6"}},
+		{"mounted twice on a parameter", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "def attach(parent):\n    parent.register_blueprint(bp, url_prefix='/c')\n    parent.register_blueprint(bp, url_prefix='/d')\nattach(app)\n"},
+			[]string{"GET /d/x 6", "GET /d/x route_mount_unresolved"}},
+		{"a router included on a router and on the application", map[string]string{"routes.py": identityRouter, "main.py": "from fastapi import APIRouter, FastAPI\nfrom routes import router\napp = FastAPI()\nouter = APIRouter(prefix='/o')\nouter.include_router(router, prefix='/c')\napp.include_router(router, prefix='/v1')\napp.include_router(outer)\n"},
+			[]string{"GET /c/r/x 6", "GET /c/r/x route_mount_unresolved", "GET /v1/r/x 6"}},
+		{"a Blueprint of another kind of application mounted twice", map[string]string{"bp.py": strings.ReplaceAll(identityBlueprint, "flask", "quart"), "app.py": "from quart import Quart\nfrom bp import bp\napp = Quart(__name__)\napp.register_blueprint(bp, url_prefix='/v1')\napp.register_blueprint(bp, url_prefix='/v2')\n"},
+			[]string{"GET /v1/x 6", "GET /v2/x 6"}},
+		// LIMIT: only a name of a file is known as an application. One that a function makes
+		// keeps the one entry with the gap, as before 350 M.
+		{"LIMIT: mounted twice in a function that makes the application", map[string]string{"bp.py": identityBlueprint, "app.py": "import os\nfrom flask import Flask\nfrom bp import bp\ndef create():\n    app = Flask(__name__)\n    app.register_blueprint(bp, url_prefix='/v1')\n    app.register_blueprint(bp, url_prefix='/v2')\n    return app\n"},
+			[]string{"GET /v2/x 6", "GET /v2/x route_mount_unresolved"}},
+		{"mounted twice on another name of the application", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "second = app\nsecond.register_blueprint(bp, url_prefix='/v1')\napp.register_blueprint(bp, url_prefix='/v2')\n"},
+			[]string{"GET /v1/x 6", "GET /v2/x 6"}},
 		{"a mount that is read and one with options that are not read", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "opts = {}\napp.register_blueprint(bp, url_prefix='/v1')\napp.register_blueprint(bp, **opts)\n"},
 			[]string{"GET /v1/x 6", "GET /x 6", "GET /x route_mount_unresolved"}},
 		{"made with a prefix that is not text, mounted on two applications", map[string]string{"bp.py": identityOpen, "app.py": strings.ReplaceAll(twoApps, ", url_prefix='/v1'", "")},

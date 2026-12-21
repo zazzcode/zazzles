@@ -18,6 +18,9 @@ type pythonReceiver struct {
 	// prefixOpen: the receiver is made with a prefix that is not literal text, or with
 	// options (**kw) that can hold one.
 	prefixOpen bool
+	// application: the receiver is made as an application, the object that routers are
+	// mounted on and that is mounted on nothing itself.
+	application bool
 }
 type pythonRoute struct {
 	selector      *pythonSelectorBinding
@@ -82,7 +85,7 @@ func (s *pythonSet) receiver(m *pythonModule, name string, depth int) pythonRece
 	r := pythonReceiver{evidence: []analysis.Evidence{m.evidence("receiver_binding", n)}}
 	switch q {
 	case "flask.Flask":
-		r.kind = "flask"
+		r.kind, r.application = "flask", true
 		r.templates = filepath.ToSlash(filepath.Join(filepath.Dir(m.file), "templates"))
 		if v := pyKeywordIn(m, n, "template_folder"); v != nil {
 			if text, ok := pyLiteral(m, v); ok {
@@ -93,7 +96,7 @@ func (s *pythonSet) receiver(m *pythonModule, name string, depth int) pythonRece
 			}
 		}
 	case "quart.Quart":
-		r.kind = "quart"
+		r.kind, r.application = "quart", true
 	case "quart.Blueprint":
 		r.kind = "quart"
 		r.prefix, r.prefixOpen = pyPrefixArg(m, n, "url_prefix")
@@ -105,7 +108,7 @@ func (s *pythonSet) receiver(m *pythonModule, name string, depth int) pythonRece
 			r.templates = filepath.ToSlash(filepath.Join(filepath.Dir(m.file), r.templates))
 		}
 	case "fastapi.FastAPI", "fastapi.APIRouter":
-		r.kind = "fastapi"
+		r.kind, r.application = "fastapi", q == "fastapi.FastAPI"
 		r.prefix, r.prefixOpen = pyPrefixArg(m, n, "prefix")
 	case "flask_restx.Api":
 		r.kind = "flask_restx"
@@ -305,10 +308,11 @@ type pythonMount struct {
 	owner, kind, prefix string
 	// literal: the prefix arguments of the call are literal text. read: so is every
 	// part of the prefix, the receiver's own included. keyword: the call names a prefix,
-	// so the prefix replaces the one before it (last wins). nested: the object it mounts
-	// on is itself a router, whose own mounts are not joined: the way is not wholly read.
-	literal, read, keyword, nested bool
-	evidence                       analysis.Evidence
+	// so the prefix replaces the one before it (last wins). application: the object it
+	// mounts on is known as an application. Any other object can be a router with a prefix
+	// and mounts of its own, which are not joined: the way is then not wholly read.
+	literal, read, keyword, application bool
+	evidence                            analysis.Evidence
 }
 
 // mountsOf is the one collector of the mounts of a receiver, for decorated and generated
@@ -348,7 +352,8 @@ func (s *pythonSet) mountsOf(m *pythonModule, name string, r pythonReceiver) (mo
 				return
 			}
 			receiverName := pyText(mod, fn.ChildByFieldName("object"))
-			mount := pythonMount{owner: mod.file + ":" + mod.hash + ":" + receiverName, kind: s.receiver(mod, receiverName, 0).kind,
+			on := s.receiver(mod, receiverName, 0)
+			mount := pythonMount{owner: mod.file + ":" + mod.hash + ":" + receiverName, kind: on.kind, application: on.application,
 				prefix: r.prefix, literal: true, read: !r.prefixOpen, evidence: mod.evidence("mount_binding", n)}
 			if v := pyKeywordIn(mod, n, "url_prefix"); v != nil {
 				text, open := pyPrefixPart(mod, v)
@@ -361,9 +366,6 @@ func (s *pythonSet) mountsOf(m *pythonModule, name string, r pythonReceiver) (mo
 			}
 			if pySplat(n) {
 				mount.read = false // the options can hold a prefix
-			}
-			if om, ok := s.resolve(mod, receiverName, 0); om != nil {
-				mount.nested = s.madeRouter(om, ok)
 			}
 			mounts = append(mounts, mount)
 		})
@@ -398,10 +400,10 @@ func joinRoutePath(prefix, path string) string {
 }
 
 // mountCopies gives a router with two or more mounts, one of whose prefix arguments are
-// literal text, one entry per such mount on an object that is no router (M.8): copies, one
-// per owner and prefix. rest are the other mounts, whose routes get one more entry with the
-// gap: a prefix argument that is not text, and a mount on a router, whose outer prefix is
-// not joined. mounted is false when the
+// literal text, one entry per such mount on an object that is known as an application
+// (M.8): copies, one per owner and prefix. rest are the other mounts, whose routes get one
+// more entry with the gap: a prefix argument that is not text, and a mount on any other
+// object, which can be a router whose outer prefix is not joined. mounted is false when the
 // router keeps one entry, the case of mountPrefix.
 func (s *pythonSet) mountCopies(m *pythonModule, name string, r pythonReceiver) (copies, rest []pythonMount, mounted bool) {
 	mounts, router := s.mountsOf(m, name, r)
@@ -413,7 +415,7 @@ func (s *pythonSet) mountCopies(m *pythonModule, name string, r pythonReceiver) 
 		key := [2]string{mount.owner, mount.prefix}
 		at, twice := seen[key]
 		switch {
-		case !mount.literal || mount.nested:
+		case !mount.literal || !mount.application:
 			rest = append(rest, mount)
 		case twice:
 			// One object and one path give one entry; it says so when one of the mounts is not read.

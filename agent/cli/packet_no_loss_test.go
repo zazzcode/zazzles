@@ -30,7 +30,7 @@ func noLossCaptures(t *testing.T) map[string]string {
 	t.Helper()
 	dirs := map[string]string{"reference/before": scanReference(t, "before"), "reference/after": scanReference(t, "after")}
 	for _, name := range []string{"cards", "hostile", "js", "js-kind", "js-route", "next", "php", "py"} {
-		dirs["rule2/"+name] = writeScanPair(t, sharedCodeCaptureBytes(t, "rule2/"+name), nil)
+		dirs["rule3/"+name] = writeScanPair(t, sharedCodeCaptureBytes(t, "rule3/"+name), nil)
 	}
 	for _, folder := range []string{"setting-scope", "operation-function"} {
 		files, err := filepath.Glob(filepath.Join("..", "..", "scan", "cli", "testdata", folder, "capture-*.json"))

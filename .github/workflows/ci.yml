@@ -1,8 +1,13 @@
 name: CI
 
+# Every pull request runs CI against its own base. A stacked pull request is
+# tested against its parent branch, so its head already carries a result when
+# GitHub points it at stage after the parent merges. stage requires that result.
+# `edited` stays out on purpose: a title or body edit would cancel the run in
+# progress, and a skipped result counts as passed for a required check.
 on:
   pull_request:
-    branches: [stage]
+    types: [opened, synchronize, reopened]
   push:
     branches: [stage, main]
 

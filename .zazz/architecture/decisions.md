@@ -39,6 +39,7 @@ is what is shown. They can differ, because a scanner rule can give a status with
 | Shown as | `findings[].status` | `record_type` | Given when |
 | --- | --- | --- | --- |
 | Confirmed | `confirmed_vulnerability` | `finding` | The policy concluded it, no blocking gap is left and, for most kinds, the report knows the protocol |
+| Exposed | `confirmed_data_exposure` | `finding` | Not given yet. The readers accept it with the basis of a Confirmed or a Poor practice record |
 | Poor practice | `poor_practice` | `finding` | A scanner rule or a policy established a weak construction |
 | Review | `needs_review` | `analysis` | No assessment was completed and no scanner rule applies. Records that were not sent are here, except a verified insert of a stored document |
 | Review | `needs_evidence` | `analysis` | The record was judged and neither a problem nor a protection is established, or a protection was withheld |
@@ -252,9 +253,10 @@ A finding names the pattern that repairs it, in `findings[].strategy`.
   reads no language, package, file, contract, source text or confidence.
 - **Order.** Selectors are tried by kind and order. The first match is the primary; up to two other strategies that match are
   listed in `also`. Without a match the kind's default applies.
-- **Basis.** `answer`, `fact` (a code), `kind` (the default) or `practice_rule` (a scanner rule set the poor practice).
-- **Established.** True for Confirmed and Poor practice. For a Review record the strategy is the pattern to check. Protected, Not
-  Applicable and observations get no strategy, and `reason` says why.
+- **Basis.** `answer`, `fact` (a code), `kind` (the default) or `practice_rule` (a scanner rule set the poor practice; both
+  readers admit it for a confirmed data exposure too).
+- **Established.** True for Confirmed, Exposed and Poor practice (`scanmeaning.RepairStatus`). For a Review record the strategy
+  is the pattern to check. Protected, Not Applicable and observations get no strategy, and `reason` says why.
 - **It changes nothing.** The strategy is chosen last. It sets no status, ID, order or request. The recommendation text is built
   separately; for a Confirmed MongoDB or SQL text record it follows `request_control` (`report/answer_guidance.go`).
 - **IDs are permanent.** A published ID is never removed or given another meaning. Readers accept a well-formed ID that they do

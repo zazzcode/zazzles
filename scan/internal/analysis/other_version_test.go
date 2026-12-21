@@ -198,7 +198,7 @@ func TestDuplicateUseRefused(t *testing.T) {
 // them names an earlier version used, are unknown keys, which the reader
 // accepts (decision 6 of issue 352). The Agent's reader has the same row.
 func TestReadSavedUnknownKeys(t *testing.T) {
-	raw := editSharedCode(t, sharedCodeCapture(t, "rule2/js"), func(r map[string]any) {
+	raw := editSharedCode(t, sharedCodeCapture(t, "rule3/js"), func(r map[string]any) {
 		r["practice"], r["client_entries"] = []any{}, nil
 		use := r["uses"].([]any)[0].(map[string]any)
 		use["route_id"], use["client_id"] = "r", "c"

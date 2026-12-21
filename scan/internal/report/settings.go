@@ -3,6 +3,7 @@ package report
 import (
 	"fmt"
 
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
@@ -11,11 +12,10 @@ import (
 // setting written for one entry stays with that entry. Its groups follow the
 // setting order of repair_rank; one row is one setting problem.
 type htmlSettings struct {
-	Total                                      int
-	Groups                                     []*htmlSettingGroup
-	AppCount, ScopedCount, UnrecordedCount     int
-	EntryScoped, Derived                       bool
-	Findings, Review, Protected, NotApplicable int
+	Total                                  int
+	Groups                                 []*htmlSettingGroup
+	AppCount, ScopedCount, UnrecordedCount int
+	EntryScoped, Derived                   bool
 }
 
 // htmlSettingGroup is one application, one scope, or one setting whose reach
@@ -41,10 +41,10 @@ type htmlSetting struct {
 	Location  reviewLocation
 	// Carriers are the entries the records were attached to; Members are the
 	// exact entries of a group, when the producer could list them.
-	Carriers, Members                          []reviewLink
-	Body                                       htmlProblemBody
-	Recorded                                   bool
-	Findings, Review, Protected, NotApplicable int
+	Carriers, Members []reviewLink
+	Body              htmlProblemBody
+	Recorded          bool
+	analysis.OutcomeCounts
 	// Pills are the status chips of the setting's records, in status order.
 	Pills []settingPill
 	// Behind says how many entries the setting covers: the members of its
@@ -56,28 +56,16 @@ type htmlSetting struct {
 // chip counts records, folded checks included; the columns count rows.
 type settingPill struct{ Status, Label string }
 
-// settingPills counts the records of a setting by status, in the mock-up's
-// order: Confirmed, Poor practice, Review, Protected, Not applicable.
+// settingPills counts the records of a setting by outcome, in column order.
 func settingPills(r *analysis.AnalysisReport, records []int) []settingPill {
-	order := []struct{ status, label string }{{"confirmed_vulnerability", "Confirmed"}, {"poor_practice", "Poor practice"},
-		{"review", "Review"}, {"protected_for_claim", "Protected"}, {"not_applicable", "Not applicable"}}
-	counts := map[string]int{}
+	counts := map[analysis.Outcome]int{}
 	for _, i := range records {
-		const n = 1
-		f := r.Findings[i]
-		switch {
-		case f.Status == "confirmed_vulnerability" || f.Status == "poor_practice" || f.Status == "not_applicable":
-			counts[f.Status] += n
-		case f.RecordType == "protection":
-			counts["protected_for_claim"] += n
-		default:
-			counts["review"] += n
-		}
+		counts[analysis.OutcomeOf(r.Findings[i])]++
 	}
 	var out []settingPill
-	for _, o := range order {
-		if counts[o.status] > 0 {
-			out = append(out, settingPill{o.status, o.label + ": " + plural(counts[o.status], "record")})
+	for _, o := range scanmeaning.Outcomes() {
+		if counts[o] > 0 {
+			out = append(out, settingPill{outcomeStatus(o), o.Words() + ": " + plural(counts[o], "record")})
 		}
 	}
 	return out

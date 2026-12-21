@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/zazzcode/zazzles/internal/reportversion"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
@@ -99,14 +100,15 @@ func validateRunBytes(manifestBytes, findings []byte) (RunSummary, error) {
 
 func checkedRunBytes(manifestBytes, findings []byte) (validatedRun, error) {
 	var pair validatedRun
-	// The version comes first: a report of another version gets the one
-	// message, not a failure on a detail that hides the reason.
+	// The version comes first: a report of another version or of another
+	// shared code rule gets the one message, not a failure on a detail, such
+	// as a key the other rule did not write, that hides the reason.
 	// Any other header error is kept and returned where the decode of the
 	// findings stands, so codes and their order stay; the bytes are read
 	// once.
 	header := analysis.CheckSavedVersion(findings)
-	if other := (*analysis.OtherVersionError)(nil); errors.As(header, &other) {
-		return pair, other
+	if reportversion.IsRescan(header) {
+		return pair, header
 	}
 	mCode, mErr := analysis.CheckRunJSON(manifestBytes, false)
 	if mErr != nil && mCode != "invalid_schema" {

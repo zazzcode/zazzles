@@ -29,22 +29,24 @@ no assertion that production ran the path, an unauthorized person read the data,
 
 ### Review model
 
-This specification is the documentation layer `report-columns-spec` over `report-packet`
-([PR 361](https://github.com/zazzcode/zazzles/pull/361), step 05, pending integration).
+This specification ([PR 362](https://github.com/zazzcode/zazzles/pull/362)) and step 05
+([PR 361](https://github.com/zazzcode/zazzles/pull/361)) are integrated in `stage`, the base of A.
 Use the immediate parent while open and `stage` after integration. Keep the same worktree throughout.
 The project owner controls merge. This contract supersedes earlier five-column planning for work after 05.
 
 | Slice | Branch | Base | Est. Counted files | Prerequisite | Boundary check |
 | --- | --- | --- | ---: | --- | --- |
-| A | `report-columns-a` | `report-columns-spec` | 55 | Reviewed contract and step 05 | Rule 3, six counters, status readers, schemas, zero fresh exposures until E |
-| B | `report-columns-b` | `report-columns-a` | 32 | A | Labels, summary, SARIF and CI agree for all six fixture outcomes |
+| A | `report-columns-a` | `stage` | 57 | Reviewed contract and step 05 | Both readers accept, type, order and route the eighth status. Saved output and scanner views stay byte-identical |
+| A2 | `report-columns-a2` | `report-columns-a` | 48 | A | Rule 3, six counters, schemas, six columns, zero fresh exposures until E |
+| B | `report-columns-b` | `report-columns-a2` | 32 | A2 | Labels, summary, SARIF and CI agree for all six fixture outcomes |
 | E | `report-columns-exposure` | `report-columns-b` | 27 | B | Only eligible final findings change status, with a per-record comparison |
 | P | `report-columns-impact` | `report-columns-exposure` | 37 | E | One global sequence, deduplicated impact, report and Agent agreement |
 | C | `report-columns-c` | `report-columns-impact` | 28 | P | One owner for remaining meanings and saved `protection_answer` |
 | D1 | `report-columns-d1` | `report-columns-c` | 46 | C | Guides and living design agree |
 | D2 | `report-columns-d2` | `report-columns-d1` | 30 | D1 | Sample views use saved truth and final vocabulary |
 
-A owns the wire change for both readers. B completes presentation before E emits the new status. E isolates
+A admits the new status in both readers and A2 owns the wire change of the counts.
+B completes presentation before E emits the new status. E isolates
 classification from reporting so reviewers can account for every changed record. P orders the complete repair list by impact. C adds the check answer.
 Each intermediate build reads its own output. D1 and D2 change no saved records. Run the checkpoint on C
 while finishing the guides. Do not start the paid sample refresh here.
@@ -56,7 +58,7 @@ sequenceDiagram
     participant R as Report and exports
     participant A as Agent reader
     S->>S: E assigns one final status per existing claim
-    S->>M: A obtains outcome and counts, C derives check answer
+    S->>M: A obtains outcome, A2 counts, C derives check answer
     S->>R: Save findings and rule 3 counts
     S->>A: Read the same saved data
     R->>M: Validate and render with B labels and P priority
@@ -106,27 +108,49 @@ sequenceDiagram
 
 The [Agent contract](../agent/result-outcomes/01-installed-workflow.md#3-scope-and-review-shape) supplies
 additional required files and tests for A (review decisions), B (owner report labels) and E (minimum
-installed instructions). Include these paths in the inventory. A is forecast in the warning band. At the first green boundary,
-plan to separate status and review primitives before count migration if the refreshed estimate still warrants it.
-Update this table and the checks before starting that split. Keep both readers and the matching schemas together in each change.
+installed instructions). Include these paths in the inventory. The refreshed inventory put one combined slice at about 75 counted
+files, so the status and review primitives (A) come before the count migration (A2).
+Keep both readers and the matching schemas together in each change.
 
-### PR A · one count becomes three
+### PR A · the eighth status and the sixth outcome
+
+Rule 2 stays. The combined `findings` count and `entries_with_finding` include an exposure through
+`Outcome.Repair`. No scanner code assigns the new status and no file under `scan/**/testdata` changes.
 
 | Change | Files | What |
 | --- | --- | --- |
-| M | `M/meaning.go`, `M/meaning_test.go` | The six column keys, in order: `vulnerable`, `exposed`, `poor_practice`, `review`, `protected`, `not_applicable`. One function from an outcome to its key |
+| M | `M/meaning.go`, `M/meaning_test.go` | The closed final status map, the six keys in column order, `Outcomes`, `Repair`, `Active`, `Priority`, `Worst`, `CompareOutcomes`. `Outcome` is a struct with package values, so the compiler refuses to order, convert or index one in any package. `StatusFromAssessment` says whether the answers set a status (section 4) |
+| M | `A/{homes,saved,saved_evidence,strategy,shared_code}.go` | Final status and record type from M, reader pairing and strategy basis (section 4), explicit order and reduction. `saved_evidence.go` holds the raw status check of a path group |
+| M | `R/{homes,html,settings,shared_code,sarif}.go` | Explicit order, `Outcomes` for each loop, the repair predicate. An exposure is never counted as Review. `displayLabel` names the status, because the generated status table lists every schema status |
+| M | `C/{wire_report,wire_protection,wire_assessment,intake,strategy,wire_shape,shared_code}.go` | The same validation, pairing, record type, strategy and repair predicates, and the closed status map |
+| M | `C/{packet_index,packet_homes,packet_context,packet_saved}.go` | `exposed` in index counts and `worst`. Preserve selection, membership, stable IDs and limits |
+| M | `R/model_answers.go`, `C/packet_answers.go` | The note "The status comes from a scanner rule" and `status_from_assessment` call `M`, so a judged exposure reads as set by its assessment. The answered path group in the same files stays with C |
+| M | `agent/internal/review/{commands,report,report_render}.go` | [R1 and R2](../agent/result-outcomes/01-installed-workflow.md#6-acceptance-criteria). An item of the owner's report names the status its latest outcome was recorded under when the scanner says another one now |
+| M, schemas | `docs/scan/schema/zazzles.scan.{findings.v4,run.v1}.schema.json`, `docs/agent/schema/zazzles.agent.scan-{intake.v1,packet.v1,packet.v2,index.v1}.schema.json` | Final status enums and maps, `exposed` in outcomes, `worst` and index lines. packet.v1 only describes `established`. Keep raw assessment enums unchanged |
+| M, tests | Tests beside the files above, `agent/cli/{scan_index,scan_packet_v2_impact,packet_report,review_check,scan_model_answers}_test.go` | New expectations |
+| R, fixtures | None | `agent/cli/testdata/scan-inspect/*` holds no index line. Its update command changes nothing |
+| M, docs | `docs/scan/findings-schema.md` (status rows), `docs/scan/interpreting-results.md` (generated status table), `docs/agent/code-scan-evidence.md` (index example, repair list), `.zazz/architecture/decisions.md`, the `recheck` row of the [review log contract](../scan/remediation-strategies/04-attempt-limit-and-review-log.md), the `status_from_assessment` rule of the [model confidence contract](../scan/remediation-strategies/00-model-confidence.md), the R2 row of the Agent contract | The status and the key |
+
+### PR A2 · one count becomes three
+
+| Change | Files | What |
+| --- | --- | --- |
 | M | `A/homes.go` | `OutcomeCounts{Vulnerable, Exposed, PoorPractice, Review, Protected, NotApplicable}`. `Add`, `Active`, `Plus` |
 | M | `internal/reportversion/{reportversion,reportversion_test}.go` | Set `SharedCodeRule` to 3 and pin the rescan text. Retain the scanner alias and the shared version checks. |
-| M | `A/shared_code.go`, `A/shared_code_check.go`, `A/saved_wire.go` | Saved `counts`: `vulnerable`, `exposed` and `poor_practice` replace `findings`. `entries_to_repair` replaces `entries_with_finding`. `SharedCodeRuleVersion` 3. Counted by the outcome of `M`, no `SharedStatusGroup`. Sort by section 4 |
-| M | `R/html.go`, `R/homes.go`, `R/settings.go`, `R/shared_code.go`, `R/text.go` | Rows, cards, settings and totals carry all three repair counts. Entry sort. Text `vulnerable=%d exposed=%d poor-practice=%d`. Console line. SARIF place text |
+| M | `A/shared_code.go`, `A/shared_code_check.go`, `A/saved_wire.go` | Saved `counts`: `vulnerable`, `exposed` and `poor_practice` replace `findings`. `entries_to_repair` replaces `entries_with_finding`. `SharedCodeRuleVersion` 3. Counted by the outcome of `M`, no `SharedStatusGroup`. Sort by section 4. The card index message names no rule number |
+| M | `R/html.go`, `R/homes.go`, `R/settings.go`, `R/shared_code.go`, `R/text.go` | Rows, cards, settings and totals carry all three repair counts. Entry sort. Text, console line and SARIF place text `vulnerable=%d exposed=%d poor-practice=%d` |
 | M | `R/report.html`, `R/report-sort.js` | Six column headers. Three repair cells and data attributes (`data-vulnerable`, `data-exposed`, `data-poor-practice`), sortable individually. Hide protected tests all active columns |
-| M | `C/shared_code.go`, `C/card_index.go`, `C/wire_native.go` | The same counts, sort and rule version 3 |
-| M | `C/packet_v2*.go`, `C/packet_index*.go`, `C/packet*.go` | Add `exposed` to v2 impact and index counts and admit it in `worst`. Preserve selection, membership, stable IDs and limits. |
-| M | `A/saved.go`, `C/{wire_report,intake,strategy}.go`, `C/wire_shape.go` (closed status map), `R/{findings,strategy}.go`, `A/strategy.go` | Move final status validation, record type and repair predicates to M now. Include exposure in repair, established strategy and coverage status totals. |
-| M, schemas | `docs/scan/schema/zazzles.scan.findings.v4.schema.json`, `docs/scan/schema/zazzles.scan.run.v1.schema.json`, `docs/agent/schema/zazzles.agent.scan-{intake.v1,packet.v1,packet.v2,index.v1}.schema.json` | Final status enums and maps, counts and worst keys. Keep raw assessment enums unchanged. |
-| M, tests | `A/{homes,shared_code}_test.go`, `R/{homes,html,model_answers,shared_code,docs_lists,homes_rebuild}_test.go`, `scan/cli/{shared_code,shared_code_reports,card_corpus,setting_scope,operation_function,analysis}_test.go`, `C/{shared_code,card_index}_test.go`, `agent/cli/{scan_index,scan_packet_v2,scan_card_corpus}_test.go` | New expectations. Pin key names |
+| M | `C/shared_code.go`, `C/card_index.go`, `C/wire_native.go` | The same counts, sort, message and rule version 3 |
+| M, schemas | `docs/scan/schema/zazzles.scan.findings.v4.schema.json`, `docs/agent/schema/zazzles.agent.scan-packet.v1.schema.json` | Place counts and the rule text |
+| M, tests | `A/{homes,shared_code,other_version}_test.go`, `R/{homes,html,model_answers,shared_code,docs_lists,sarif_homes}_test.go`, `scan/cli/{shared_code,shared_code_reports,card_corpus}_test.go`, `C/{shared_code,card_index,packet_homes,function_result_form_route_index}_test.go`, `agent/cli/{packet_no_loss,packet_report,scan_card_corpus,scan_model_answers,scan_other_version,scan_packet_shared,scan_index}_test.go` | New expectations and the `rule3/` path. Pin key names |
 | R, fixtures | `scan/cli/testdata/shared-code-capture/rule2/` to `rule3/`. `setting-scope/*`, `operation-function/*`, `strategy-capture/*`, `R/testdata/shared-code-section.html`, `scan/testdata/remediation/shared-helper/reference/*`, `agent/cli/testdata/scan-inspect/*` | Regenerated (section 7) |
 | M, docs | `docs/scan/findings-schema.md`, `docs/scan/interpreting-results.md` (columns, figures, generated column table), `docs/scan/running-scans.md` (console line, text output), `docs/agent/code-scan-evidence.md`, `.zazz/architecture/saved-results.md` | The columns and the keys |
+| M, tests | `A/{saved_schema,functions_readers}_test.go`, `R/{settings,xss_client}_test.go`, `C/{exposure,functions_readers}_test.go`, `agent/cli/{review_packet_versions,scan_function}_test.go` | Found while building: they hold the old columns, the old counts or the number of the rule, or pick a work ID by its position |
+| R, fixtures | `scan/cli/testdata/architecture-baseline.json` (only `shared_code_sha256`), `agent/cli/testdata/no-loss/pins.json`, the page of the shared-helper reference | Regenerated with their owning commands |
+| M | `R/run.go`, `C/wire_scan.go` | Review pass 1: both readers take the rescan message from the header (`reportversion.ReadHeader` reads `shared_code.version`), before the keys of a record are checked. The counts of a place are a closed key list |
+| M, fixtures | `scan/cli/testdata/operation-function/parity-*.json` (only `html_sha256`) | Review pass 1: the page gains the Report order button and the card row loses `data-worst` |
+
+`R/{findings,strategy}.go` and `R/homes_rebuild_test.go` do not change in A or A2. PR E owns both `R` files.
 
 ### PR B · the words
 
@@ -146,6 +170,7 @@ Update this table and the checks before starting that split. Keep both readers a
 | Change | Files | What |
 | --- | --- | --- |
 | M | `R/{findings,log_findings,application_findings}.go` and the existing response disclosure presentation | Apply section 4 once at finalization, before summaries, strategies and serialization. Keep model policies and observations intact. |
+| M | `R/strategy.go` (`StrategyFor`) | `PracticeRule` is set for `poor_practice` only today. Set it for a rule-proven exposure too, through `scanmeaning.StatusFromAssessment`, so it keeps the basis `practice_rule` (section 4). A judged exposure keeps the basis of its answers |
 | N | `R/data_exposure_test.go` | Paired final-record fixtures, including unchanged controls and mixed claims |
 | M | `A/{saved,shared_code}_test.go`, `C/{wire_shape,shared_code}_test.go`, `scan/cli` and `agent/cli` capture tests and owned fixtures | Exercise exports, coverage, intake and query parity using the same records. |
 | M | `docs/scan/{interpreting-results,findings-schema}.md`, `.zazz/architecture/decisions.md` | Explain the final status, independent check answer and unchanged assessment. |
@@ -247,7 +272,8 @@ colors for the rest. Use the same priority in the Agent. Never derive urgency fr
    page and index problem totals. Packet card and setting `outcomes` count distinct entries by their worst outcome over
    the complete roster in scope. Keep omissions, paging, overlapping selectors and home assignment as in 05.
 3. For default tables replacing the combined Findings sort, compare descending Vulnerable plus Exposed,
-   then Poor practice, Review, existing reach and stable ID tie breaks. Never save the combined number.
+   then Poor practice, Review, existing reach and stable ID tie breaks. Every tie break that a table has after
+   Review today stays, in today's order. Saved places compare entries, then ID. Never save the combined number.
    User-selected column sorts use that column alone. After P, use [impact order](350-repair-impact.md#sequence-repairs-by-impact)
    for repair work. A user's table sort never changes the saved outcomes or global rank.
 4. For example, one shared problem has entry A with Exposed and Poor practice uses and entry B with a
@@ -297,6 +323,20 @@ Example of the count area on a shared card, with three distinct problems and fou
 - `internal/scanmeaning` owns the closed status map, `OutcomeOf`, `Key`, `Words`, repair and active predicates,
   priority, worst tie breaks and `ProtectionAnswer`. Keep wire validation independent in the two readers.
   Fail closed on mismatched record type and status. A new finding status must never silently become Poor practice.
+  `OutcomeOf` reads an unknown status, or one beside another record type, as Review. `not_applicable` stays Not applicable.
+- The eight final statuses are not assessment words. Each reader checks raw `finding_status`, on an assessment
+  and on a path group, against its seven values and refuses `confirmed_data_exposure` there.
+- Both readers accept `confirmed_data_exposure` only with a repair basis: a completed assessment that says
+  `confirmed_vulnerability` or `poor_practice` without a blocking gap, or the recorded practice basis that
+  `poor_practice` may have. Only this status is exempt from the check that a final status must repeat a completed
+  confirmation. Readers do not check the claim type. The scanner alone classifies.
+- A rule-proven exposure keeps the strategy basis `practice_rule`. Both readers admit that basis for
+  `poor_practice` and `confirmed_data_exposure`. No new basis word.
+- One function says whether the answers of a completed assessment set a final status, `scanmeaning.StatusFromAssessment`:
+  the assessment says the same status, or the status is `confirmed_data_exposure` and the assessment established
+  `confirmed_vulnerability` or `poor_practice` without a blocking gap. The page note, the packet's
+  `status_from_assessment` and the exposure case of both pairing rules call it. A rule-proven exposure reads as set
+  by a scanner rule.
 - Write all six count keys including zeros where a complete outcome vector is required. Replace
   `shared_code.places[].counts.findings` with `vulnerable`, `exposed` and `poor_practice` and rename
   `entries_with_finding` to `entries_to_repair`. Change packet v1 in place. Extend packet v2, index v1,
@@ -330,13 +370,13 @@ Test names below are required coverage. Extend an existing equivalent test where
 
 | ID | Slice | Observable result | Verification |
 | --- | --- | --- | --- |
-| 350.1 | A | All eight final statuses map to six keys. Only the first three columns need repair. Active also includes Review. Invalid closed values and wrong record types fail validation. | `TestOutcomeCountsSixColumns` |
-| 350.2 | A | Both readers recompute each place count and distinct repair entries. Reject missing, negative, swapped, inflated or old counters even when the sum is correct. | `TestSharedCountsSplit` and the paired card corpus |
-| 350.3 | A | Rule 2 prompts a rescan before export, validation or Agent output. Rule 3 passes both readers and all affected schemas. | `TestCardOtherRuleValidateRun`, `TestScanInspectOtherVersion`, `TestCardCorpusPinned` |
-| 350.4 | A | Every table has six columns. Exposed-only, Poor-practice-only and Review-only rows remain visible under Hide protected. Each repair column sorts independently. | `TestHTMLSixColumns`, `TestSortExposureVisible` |
-| 350.5 | A | Two exposures outrank one vulnerability at equal scope in default count sorts. One of each ties on urgency. Mixed members reduce deterministically as in section 4. | `TestSharedPlacesOrder`, `TestOutcomePriority` |
-| 350.6 | A | Text and console totals include `vulnerable=`, `exposed=` and `poor-practice=` for each existing count display. | `TestTextSixColumns`, `TestSharedCodeCapture` |
-| 350.7 | A | Section 4's mixed example agrees by unit across page, settings, cards, index, intake, v1 and v2 queries, including an omitted caller. Every established exposure remains repairable. | `TestScanIndexMatchesPage`, `TestPacketV2Impact`, `TestMixedExposureCounts` |
+| 350.1 | A | All eight final statuses map to six keys. Only the first three columns need repair. Active also includes Review. Invalid closed values and wrong record types fail validation. A judged exposure reads as set by its assessment in both readers, a rule-proven one as set by a scanner rule. | `TestOutcomeCountsSixColumns`, `TestStatusFromAssessment` with `TestScanPacketModelAnswers`, `TestHTMLModelAnswers` and `TestModelAnswersAgreeWithHTML` |
+| 350.2 | A2 | Both readers recompute each place count and distinct repair entries. Reject missing, negative, swapped, inflated or old counters even when the sum is correct. | `TestSharedCountsSplit` and the paired card corpus |
+| 350.3 | A2 | Rule 2 prompts a rescan before export, validation or Agent output, also in the form rule 2 wrote, with its own count names. Rule 3 passes both readers and all affected schemas. | `TestCardOtherRuleExport`, `TestCardOtherRuleValidateRun`, `TestCardNoRuleNumber`, `TestScanInspectOtherVersion`, `TestCardCorpusPinned` |
+| 350.4 | A2 | Every table has six columns. Exposed-only, Poor-practice-only and Review-only rows remain visible under Hide protected. Each repair column sorts independently. | `TestHTMLSixColumns`, `TestSortExposureVisible` |
+| 350.5 | A, A2 | Two exposures outrank one vulnerability at equal scope in default count sorts. One of each ties on urgency. Mixed members reduce deterministically as in section 4. | A: `TestOutcomePriority`, `TestOutcomeNotOrdinal`, and one Vulnerable and one Exposed member in both orders at every place that orders or reduces, `TestHomeExposurePriority`, `TestHomeExposureTie`, `TestExposureCardCallers`, `TestExposureProblemOrder`, `TestPacketV2ExposureReduction`. A2: `TestSharedPlacesOrder` |
+| 350.6 | A2 | Text and console totals include `vulnerable=`, `exposed=` and `poor-practice=` for each existing count display. | `TestTextSixColumns`, `TestSharedCodeCapture` |
+| 350.7 | A, A2 | Section 4's mixed example agrees by unit across page, settings, cards, index, intake, v1 and v2 queries, including an omitted caller. Every established exposure remains repairable. | A: index, v2, intake and the repair action, `TestScanIndexMatchesPage`, `TestPacketV2Exposure`. A2: place counts, page, settings, cards and v1, `TestMixedExposureCounts` |
 | 350.8 | B | The example summary in section 0 sums to 47. Separate record and group totals use full labels, including zero counts. | `TestSummaryLine` |
 | 350.9 | B | SARIF levels match section 4 for each top outcome and their union. Poor practice is fail/warning, Review review/note, Protected pass/none and Not applicable notApplicable/none. | `TestSARIFLevels` and mixed member pin |
 | 350.10 | B | No standalone “Confirmed” label, “Not Applicable” or “Findings” column. Keep “Confirmed vulnerability” and “Confirmed data exposure”. Verify the Exposed label without color and its contrast. | `TestNoShortLabels`, `TestGeneratedLists` and visual inspection |
@@ -345,7 +385,7 @@ Test names below are required coverage. Extend an existing equivalent test where
 | 350.13 | C | No file of `C` holds a status literal in a `switch` or `oneOf` outside the paired validators named in Excluded | `git grep` in the gate. `TestMeaningOwners` (`M`) lists each function |
 | 350.14 | C | Compare P and C readers on identical P captures without `protection_answer`. Require byte-identical responses for all accepted queries. Validate each regenerated C binding independently and compare equivalent queries per section 7. | `TestPacketNoLoss`, the Agent goldens and a stale binding rejection case |
 | 350.15 | C | Every assessment of a fresh scan has `protection_answer` equal to `scanmeaning.ProtectionAnswer`. A report where it differs is refused by both readers. A report without it is read | `TestSavedProtectionAnswer` (`A`, `C`) |
-| 350.16 | A, B, E, P, C | Free parity on 15 applications as section 7 states | Parity table in the PR |
+| 350.16 | A, A2, B, E, P, C | Free parity on 15 applications as section 7 states | Parity table in the PR |
 | 350.17 | D2 | Search for “Confirmed”, “Not Applicable” and “Findings” in live headings, tables and generated labels. Require zero obsolete labels. Exclude historical records and model text. | `git grep -nE 'Confirmed\|Not Applicable\|Findings'` with reviewed matches in the log, plus 350.10 |
 | 350.18 | B, D1 | Name the six outcomes. Distinguish 43 distinct repair findings, 212 grouped results and 358 evidence records in the [mockup](350-repair-impact.md#html-navigation-for-a-shared-fix). Preserve wire names. Explain SARIF errors in CI. | `doc-check`, `mdlint`, `docguard` |
 | 350.19 | E | Every positive and boundary case of section 4 has a paired fixture. Direct credential emission agrees with a settled judgment. Failed, absent or inconclusive judgment alone never promotes a record. | `TestFinalDataExposure` |
@@ -353,7 +393,7 @@ Test names below are required coverage. Extend an existing equivalent test where
 | 350.21 | E | Manifest and intake totals move exactly once per changed status. Both validators reject stale totals. The Agent returns repair for exposures and unchanged actions elsewhere. | `TestExposureCoverage` and `TestExposureIntake` |
 | 350.22 | D1, D2 | Guides show an established exposure, an uncertain case and the limits of source evidence. Existing sample JSON stays byte-identical. Re-exported views report the saved statuses without promotion. | `docguard`, `mdlint`, sample diff and export comparison |
 | 350.23 | A, B, E | Review decisions, owner output and both installed skill copies handle exposure before first emission. | [R1–R3](../agent/result-outcomes/01-installed-workflow.md#6-acceptance-criteria) |
-| 350.24 | A, B | The example row, an exposure-only row, a mixed group and long labels pass the [layout checks](#html-layout-and-interaction) at 1440, 1101, 1100, 768 and 390 CSS pixels, 200% zoom and print preview. | `TestHTMLSixColumns`, `TestExposureSortAndFilters` and rendered inspection with recorded widths, screenshots and contrast in the local log |
+| 350.24 | A2, B | The example row, an exposure-only row, a mixed group and long labels pass the [layout checks](#html-layout-and-interaction) at 1440, 1101, 1100, 768 and 390 CSS pixels, 200% zoom and print preview. | `TestHTMLSixColumns`, `TestExposureSortAndFilters` and rendered inspection with recorded widths, screenshots and contrast in the local log |
 | 350.25 | B, D2 | Verify an export with scripts disabled, keyboard sort announcements with scripts enabled, hash navigation and parity of record totals with saved JSON. Review a fresh fixture and an older sample using their own saved statuses. | `TestExposureExport`, HTML golden and offline browser walkthrough |
 | 350.26 | P | The ten-route example gives three unique problems, twelve records, three SARIF errors, one shared link per route, correct local counts and two ranked items. Repeat with opposite top outcomes and two problems at different sites in the same function. | `TestSharedImpactOnce` and `TestPacketImpactOrder` |
 | 350.27 | P | More distinct entries at equal priority win over more records on one entry. A broad Review never outranks a repair. Test unknown reach, a mixed group, shuffled records, overlapping selectors, omitted callers and a filtered packet retaining rank 2. | `TestRepairImpactRank`, `TestImpactPageAndIndex` and `TestInstalledImpactOrder` |
@@ -363,7 +403,8 @@ Test names below are required coverage. Extend an existing equivalent test where
 
 ## 7. Test strategy
 
-Tests first for 350.1, 350.3, 350.4, 350.9, 350.19 and 350.15: they fail on the parent.
+Tests first for 350.1, 350.3, 350.4, 350.9, 350.19 and 350.15. 350.1 fails on the parent of A, 350.3 and 350.4
+on the parent of A2, the others on the parent of their slice.
 
 **Generated outputs and their commands.**
 
@@ -393,13 +434,14 @@ Each regenerated file is reviewed in the diff and declared in the `pr-size` bloc
 ### Comparison with the parent
 
 Use the same pinned sources, options and guard as [the series gates](README.md#implementation-gates).
-For A, B, E, P and C compare all 15 free applications against each immediate parent and cumulatively against
+For A, A2, B, E, P and C compare all 15 free applications against each immediate parent and cumulatively against
 step 05. Keep a test-only comparison script and the original outputs. For D1 and D2 verify no executable
 or saved-record changes and reuse C's evidence. Keep model request goldens unedited.
 
 | Slice | Only permitted differences in saved findings |
 | --- | --- |
-| A | Rule 2 to 3, three counters summing to the removed count, `exposed=0` on fresh scans, same distinct entries under the renamed key, place order per section 4 |
+| A | None. HTML, text and SARIF are identical too. Agent index lines gain `"exposed": 0` |
+| A2 | Rule 2 to 3, three counters summing to the removed count, `exposed=0` on fresh scans, same distinct entries under the renamed key, place order per section 4 |
 | B | The three existing finding-type interpretations and the specified XSS reason wording where present |
 | E | Eligible `confirmed_vulnerability` or `poor_practice` to `confirmed_data_exposure` only, corresponding count transfers and deterministic ordering |
 | P | No saved findings change. Only the specified report presentation, Agent projections, guidance and rank order may change. |
@@ -433,7 +475,7 @@ review before the one full sample refresh with the build of 352 PR 3.
    schema mirrors, tests and fixtures in `scan/`, `internal/scanmeaning/`, `agent/` and `docs/`. Record
    the changed file estimate and reconcile the inventory with section 3 before edits.
 2. A starts with the failing 350.1 and paired reader tests. Extend `OutcomeOf`, `Key` and `Words`,
-   replace ordinal comparisons with explicit predicates, and wire counts and schemas together.
+   replace ordinal comparisons with explicit predicates, and wire statuses and schemas together. A2 wires the counts.
    Test synthetic final outcomes before changing fresh scans. The shared contract has this shape.
 
    ```text
@@ -501,3 +543,20 @@ paired evidence and explicit transition accounting. Keep the original single che
 routing at first emission, fixture regeneration and the views-only sample refresh.
 
 2026-12-19 · Owner direction and counting review · Sections 0, 3, 4 and 6–8 add P, the full repair sequence, distinct impact in both projections and a ten-route regression case.
+
+2026-12-20 · Design check of A and refreshed inventory (about 75 counted files in one slice) · Sections 0, 3, 4, 6, 7 and 8 split A into
+A (about 42) and A2 (about 48), name the files the inventory added, and add the reader pairing, the strategy basis,
+the separate raw assessment words and the remaining tie breaks. No outcome, key or criterion changes meaning.
+
+2026-12-20 · Review pass 1 of A · Sections 0, 3, 4 and 6 give `R/strategy.go` to E, name the real tests of 350.5 and 350.7,
+add the one owner of "the answers set the status" and the unordered outcome type, and record 57 counted files for A.
+The R2 row of the Agent contract says which part is A's and which is B's.
+
+2026-12-20 · Build of A2 · Section 3 names eight test files and two fixtures that the inventory missed. Each result column
+sorts by itself with ties in report order, so the script no longer reads `data-worst`. The Settings part stays without a sort.
+No outcome, key or criterion changes meaning.
+
+2026-12-20 · Review pass 1 of A2 · Sections 3 and 6 name the two reader files and the page hashes that the fixes touch and the tests
+of 350.3 with rule 2's own count names. The rule of `shared_code` is read with the version marks: without `version` it is another
+rule, and a `version` that is not an integer, `null` included, is malformed. The counts of a place are a closed key list. Each
+table that sorts has a Report order button, as the approved mockup. No outcome, key or criterion changes meaning.

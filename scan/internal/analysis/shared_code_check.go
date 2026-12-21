@@ -87,7 +87,7 @@ func validateSharedCodeShape(r *AnalysisReport, s *SharedCodeReport) error {
 // entry that are two listed entries of the place.
 func validateSharedIndexShape(r *AnalysisReport, s *SharedCodeReport, places map[string]*SharedPlace, entries map[string]bool) error {
 	if s.Cards == nil || s.IncludedPages == nil {
-		return errors.New("shared_code.cards: non-null cards and included_pages arrays are required under rule 2")
+		return errors.New("shared_code.cards: non-null cards and included_pages arrays are required")
 	}
 	functions := make(map[string]bool, len(r.Functions))
 	for _, f := range r.Functions {

@@ -200,7 +200,7 @@ func TestHTMLSharedCodeGolden(t *testing.T) {
 		end := strings.Index(html, `<div class="note"><label>`)
 		return html[start:end]
 	}
-	section := sectionOf("../../cli/testdata/shared-code-capture/rule2/js/findings.json")
+	section := sectionOf("../../cli/testdata/shared-code-capture/rule3/js/findings.json")
 	const golden = "testdata/shared-code-section.html"
 	if *updateSharedCodeHTML {
 		if err := os.MkdirAll("testdata", 0o755); err != nil {
@@ -223,7 +223,7 @@ func TestHTMLSharedCodeGolden(t *testing.T) {
 // bytes are pinned by the architecture baseline, which hashes reports and
 // SARIF without the list.
 func TestSharedCodeChangesNothingElse(t *testing.T) {
-	raw, err := os.ReadFile("../../cli/testdata/shared-code-capture/rule2/js/findings.json")
+	raw, err := os.ReadFile("../../cli/testdata/shared-code-capture/rule3/js/findings.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -265,7 +265,7 @@ func TestHTMLSharedCodeWrapperSiblings(t *testing.T) {
 		// named by that function.
 		{"js", []string{`<span class="source">Function</span><span class="signature">findByName()</span><span class="location">lib/store.js:9</span>`}},
 	} {
-		raw, err := os.ReadFile("../../cli/testdata/shared-code-capture/rule2/" + tc.capture + "/findings.json")
+		raw, err := os.ReadFile("../../cli/testdata/shared-code-capture/rule3/" + tc.capture + "/findings.json")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -285,9 +285,9 @@ func TestHTMLSharedCodeWrapperSiblings(t *testing.T) {
 	}
 }
 
-// TestCardOtherRule: a rule 2 report with an empty index is read as written.
-// A report of another shared code rule, the cards capture under rule 1 or
-// 99, is refused by the saved report's reader
+// TestCardOtherRule: a rule 3 report with an empty index is read as written.
+// A report of another shared code rule, the cards capture under rule 1, 2
+// or 99, is refused by the saved report's reader
 // with the one message that names the rule and asks for a rescan. Decoded
 // without that reader, the page, the text and SARIF derive nothing from it:
 // each gives the same message, and no card, notice or problem key.
@@ -322,7 +322,7 @@ func TestCardOtherRule(t *testing.T) {
 		}
 		return r
 	}
-	empty, err := PrepareSaved(read("rule2/js-route", 0))
+	empty, err := PrepareSaved(read("rule3/js-route", 0))
 	if err != nil || len(empty.Homes.Cards) > 0 || len(empty.Homes.Pages) > 0 {
 		t.Fatalf("empty index: %v", err)
 	}
@@ -334,8 +334,9 @@ func TestCardOtherRule(t *testing.T) {
 		name, capture string
 		version, want int
 	}{
-		{"cards capture under rule 1", "rule2/cards", 1, 1},
-		{"cards capture under rule 99", "rule2/cards", 99, 99},
+		{"cards capture under rule 1", "rule3/cards", 1, 1},
+		{"cards capture under rule 2", "rule3/cards", 2, 2},
+		{"cards capture under rule 99", "rule3/cards", 99, 99},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			p, err := PrepareSaved(read(tc.capture, tc.version))

@@ -52,8 +52,9 @@ const fileMappingMechanism = "server_file_mapping"
 // (internal/scanmeaning).
 type Outcome = scanmeaning.Outcome
 
-const (
+var (
 	OutcomeConfirmed     = scanmeaning.OutcomeConfirmed
+	OutcomeExposed       = scanmeaning.OutcomeExposed
 	OutcomePoorPractice  = scanmeaning.OutcomePoorPractice
 	OutcomeReview        = scanmeaning.OutcomeReview
 	OutcomeProtected     = scanmeaning.OutcomeProtected
@@ -66,29 +67,37 @@ func OutcomeOf(f Finding) Outcome { return scanmeaning.OutcomeOf(f.RecordType, f
 
 // OutcomeCounts counts problems by the column of their worst outcome.
 type OutcomeCounts struct {
-	Findings, Review, Protected, NotApplicable int
+	Vulnerable, Exposed, PoorPractice, Review, Protected, NotApplicable int
 }
 
-// Add counts one problem in the column of its outcome.
+// Add counts one problem in the column of its outcome. A value outside the
+// six adds to no column, as it has no key and no name (internal/scanmeaning):
+// it is never counted as Not applicable, which the page hides until asked.
 func (c *OutcomeCounts) Add(o Outcome) {
-	switch {
-	case o <= OutcomePoorPractice:
-		c.Findings++
-	case o == OutcomeReview:
+	switch o {
+	case OutcomeConfirmed:
+		c.Vulnerable++
+	case OutcomeExposed:
+		c.Exposed++
+	case OutcomePoorPractice:
+		c.PoorPractice++
+	case OutcomeReview:
 		c.Review++
-	case o == OutcomeProtected:
+	case OutcomeProtected:
 		c.Protected++
-	default:
+	case OutcomeNotApplicable:
 		c.NotApplicable++
 	}
 }
 
-// Active is the number of problems to check: Findings and Review.
-func (c OutcomeCounts) Active() int { return c.Findings + c.Review }
+// Active is the number of problems to check: the three repair outcomes and
+// Review.
+func (c OutcomeCounts) Active() int { return c.Vulnerable + c.Exposed + c.PoorPractice + c.Review }
 
 // Plus adds two counts.
 func (c OutcomeCounts) Plus(o OutcomeCounts) OutcomeCounts {
-	return OutcomeCounts{c.Findings + o.Findings, c.Review + o.Review, c.Protected + o.Protected, c.NotApplicable + o.NotApplicable}
+	return OutcomeCounts{c.Vulnerable + o.Vulnerable, c.Exposed + o.Exposed, c.PoorPractice + o.PoorPractice,
+		c.Review + o.Review, c.Protected + o.Protected, c.NotApplicable + o.NotApplicable}
 }
 
 // CardEligible is the one rule of a card: two or more distinct entries stand
@@ -319,7 +328,7 @@ func (h *Homes) Start() int {
 			if !w.Active() {
 				continue
 			}
-			rank := [4]int{int(w), kind, place, within}
+			rank := [4]int{w.Priority(), kind, place, within}
 			if best < 0 || slices.Compare(rank[:], bestRank[:]) < 0 {
 				best, bestRank = p, rank
 			}
@@ -529,14 +538,14 @@ func BuildHomes(r *AnalysisReport) (*Homes, error) {
 	for _, c := range cards {
 		slices.SortStableFunc(c.Problems, func(a, b int) int {
 			x, y := &h.Problems[a], &h.Problems[b]
-			return cmp.Or(cmp.Compare(x.Operation, y.Operation), cmp.Compare(x.Worst, y.Worst), strings.Compare(x.Type, y.Type), strings.Compare(x.Key, y.Key))
+			return cmp.Or(cmp.Compare(x.Operation, y.Operation), cmp.Compare(x.Worst.Priority(), y.Worst.Priority()), strings.Compare(x.Type, y.Type), strings.Compare(x.Key, y.Key))
 		})
 		c.Worst = OutcomeNotApplicable
 		active := map[string]bool{}
 		for _, p := range c.Problems {
 			pr := &h.Problems[p]
 			c.Counts.Add(pr.Worst)
-			c.Worst = min(c.Worst, pr.Worst)
+			c.Worst = scanmeaning.Worst(c.Worst, pr.Worst)
 			for _, caller := range pr.Callers {
 				if caller.Worst.Active() {
 					active[caller.EntryID] = true
@@ -547,17 +556,17 @@ func BuildHomes(r *AnalysisReport) (*Homes, error) {
 		h.Cards = append(h.Cards, *c)
 	}
 	slices.SortFunc(h.Cards, func(a, b Card) int {
-		return cmp.Or(cmp.Compare(b.EntriesActive, a.EntriesActive), cmp.Compare(len(b.Entries), len(a.Entries)), cmp.Compare(a.Worst, b.Worst), strings.Compare(a.ID, b.ID))
+		return cmp.Or(cmp.Compare(b.EntriesActive, a.EntriesActive), cmp.Compare(len(b.Entries), len(a.Entries)), cmp.Compare(a.Worst.Priority(), b.Worst.Priority()), strings.Compare(a.ID, b.ID))
 	})
 	for _, g := range groups {
 		slices.SortStableFunc(g.Problems, func(a, b int) int {
 			x, y := &h.Problems[a], &h.Problems[b]
-			return cmp.Or(cmp.Compare(x.Worst, y.Worst), strings.Compare(x.File, y.File), cmp.Compare(x.StartByte, y.StartByte), cmp.Compare(x.EndByte, y.EndByte), strings.Compare(x.Type, y.Type), strings.Compare(x.Key, y.Key))
+			return cmp.Or(cmp.Compare(x.Worst.Priority(), y.Worst.Priority()), strings.Compare(x.File, y.File), cmp.Compare(x.StartByte, y.StartByte), cmp.Compare(x.EndByte, y.EndByte), strings.Compare(x.Type, y.Type), strings.Compare(x.Key, y.Key))
 		})
 		g.Worst = OutcomeNotApplicable
 		for _, p := range g.Problems {
 			g.Counts.Add(h.Problems[p].Worst)
-			g.Worst = min(g.Worst, h.Problems[p].Worst)
+			g.Worst = scanmeaning.Worst(g.Worst, h.Problems[p].Worst)
 		}
 		if g.Counts.Active() > 0 {
 			g.EntriesActive = len(g.Members)
@@ -677,13 +686,13 @@ func finishProblem(r *AnalysisReport, h *Homes, p *Problem) {
 	for _, i := range p.Records {
 		f, u := r.Findings[i], &r.Uses[h.Use[i]]
 		o := OutcomeOf(f)
-		p.Worst = min(p.Worst, o)
+		p.Worst = scanmeaning.Worst(p.Worst, o)
 		c := callers[u.EntryID]
 		if c == nil {
 			c = &ProblemCaller{EntryID: u.EntryID, Worst: o}
 			callers[u.EntryID] = c
 		}
-		c.Worst = min(c.Worst, o)
+		c.Worst = scanmeaning.Worst(c.Worst, o)
 		c.Records = append(c.Records, i)
 		k := groupKey{f.Status, recordCheck(u), originKey(u)}
 		g := groups[k]
@@ -709,7 +718,7 @@ func finishProblem(r *AnalysisReport, h *Homes, p *Problem) {
 		p.Groups = append(p.Groups, *g)
 	}
 	slices.SortFunc(p.Groups, func(a, b EvidenceGroup) int {
-		return cmp.Or(cmp.Compare(OutcomeOf(r.Findings[a.Records[0]]), OutcomeOf(r.Findings[b.Records[0]])), strings.Compare(a.Status, b.Status),
+		return cmp.Or(scanmeaning.CompareOutcomes(OutcomeOf(r.Findings[a.Records[0]]), OutcomeOf(r.Findings[b.Records[0]])), strings.Compare(a.Status, b.Status),
 			strings.Compare(a.Check, b.Check), strings.Compare(a.Origin, b.Origin), byFinding(a.Records[0], b.Records[0]))
 	})
 }
@@ -774,7 +783,7 @@ func compareSettingGroups(a, b SettingsGroup) int {
 		}
 		return 1
 	}
-	return cmp.Or(cmp.Compare(b.EntriesActive, a.EntriesActive), cmp.Compare(len(b.Members), len(a.Members)), cmp.Compare(a.Worst, b.Worst), strings.Compare(a.Key, b.Key))
+	return cmp.Or(cmp.Compare(b.EntriesActive, a.EntriesActive), cmp.Compare(len(b.Members), len(a.Members)), cmp.Compare(a.Worst.Priority(), b.Worst.Priority()), strings.Compare(a.Key, b.Key))
 }
 
 // settingMembers lists the entries a setting group holds for: the members of
@@ -1025,10 +1034,10 @@ func savedRelations(s *SharedCodeReport) map[string]operationRelation {
 	return out
 }
 
-// sharedRelationSet is the rule 2 index of a report: its relations by place.
+// sharedRelationSet is the card index of a report: its relations by place.
 type sharedRelationSet map[string]operationRelation
 
-// sharedRelations computes the rule 2 index of a report from its records.
+// sharedRelations computes the card index of a report from its records.
 func sharedRelations(r *AnalysisReport) sharedRelationSet {
 	h := &Homes{}
 	if r == nil || joinFindings(r, h) != nil {

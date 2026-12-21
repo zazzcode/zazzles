@@ -9032,7 +9032,7 @@
     }
   ],
   "shared_code": {
-    "version": 2,
+    "version": 3,
     "places": [
       {
         "id": "place:v1:426202054a1947fb89da479ba09803ed34627ec2494b89cc353feab39896d2cd",
@@ -9049,8 +9049,10 @@
         "title": "async (target: string, note: string): Promise\u003cvoid\u003e =\u003e {",
         "counts": {
           "entries": 2,
-          "entries_with_finding": 0,
-          "findings": 0,
+          "entries_to_repair": 0,
+          "vulnerable": 0,
+          "exposed": 0,
+          "poor_practice": 0,
           "review": 2,
           "protected": 0,
           "not_applicable": 0
@@ -9094,8 +9096,10 @@
         "title": "async (target: string, note: string): Promise\u003cvoid\u003e =\u003e {",
         "counts": {
           "entries": 2,
-          "entries_with_finding": 0,
-          "findings": 0,
+          "entries_to_repair": 0,
+          "vulnerable": 0,
+          "exposed": 0,
+          "poor_practice": 0,
           "review": 2,
           "protected": 0,
           "not_applicable": 0

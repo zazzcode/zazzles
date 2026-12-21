@@ -4961,7 +4961,7 @@
     "xss"
   ],
   "shared_code": {
-    "version": 2,
+    "version": 3,
     "places": [
       {
         "id": "place:v1:250e05bb5856d5fc9af7df48d615da3ce86d0fa6d8984a2f67d0aa13b86b9534",
@@ -4978,8 +4978,10 @@
         "title": "function themeName(req) {",
         "counts": {
           "entries": 2,
-          "entries_with_finding": 2,
-          "findings": 2,
+          "entries_to_repair": 2,
+          "vulnerable": 0,
+          "exposed": 0,
+          "poor_practice": 2,
           "review": 0,
           "protected": 0,
           "not_applicable": 0
@@ -5023,8 +5025,10 @@
         "title": "function findByName(name) {",
         "counts": {
           "entries": 3,
-          "entries_with_finding": 0,
-          "findings": 0,
+          "entries_to_repair": 0,
+          "vulnerable": 0,
+          "exposed": 0,
+          "poor_practice": 0,
           "review": 2,
           "protected": 1,
           "not_applicable": 0
@@ -5078,8 +5082,10 @@
         "title": "function themeName(req) {",
         "counts": {
           "entries": 2,
-          "entries_with_finding": 0,
-          "findings": 0,
+          "entries_to_repair": 0,
+          "vulnerable": 0,
+          "exposed": 0,
+          "poor_practice": 0,
           "review": 2,
           "protected": 0,
           "not_applicable": 0

@@ -45,6 +45,7 @@ type indexLine struct {
 	Kinds         map[string]int `json:"kinds"`
 	Types         []string       `json:"types"`
 	Vulnerable    int            `json:"vulnerable"`
+	Exposed       int            `json:"exposed"`
 	PoorPractice  int            `json:"poor_practice"`
 	Review        int            `json:"review"`
 	Protected     int            `json:"protected"`
@@ -219,13 +220,15 @@ func (l *indexLine) count(o scanmeaning.Outcome) {
 	switch o {
 	case scanmeaning.OutcomeConfirmed:
 		l.Vulnerable++
+	case scanmeaning.OutcomeExposed:
+		l.Exposed++
 	case scanmeaning.OutcomePoorPractice:
 		l.PoorPractice++
 	case scanmeaning.OutcomeReview:
 		l.Review++
 	case scanmeaning.OutcomeProtected:
 		l.Protected++
-	default:
+	case scanmeaning.OutcomeNotApplicable:
 		l.NotApplicable++
 	}
 }

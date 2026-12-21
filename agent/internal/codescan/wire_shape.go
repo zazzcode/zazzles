@@ -75,8 +75,8 @@ var manifestObjectShapes = map[string]map[string]string{
 	},
 	"coverageEvidenceCountsFindingsByStatus": {
 		"~needs_review": "integer", "~needs_evidence": "integer", "~supported_potential": "integer",
-		"~poor_practice": "integer", "~confirmed_vulnerability": "integer", "~protected_for_claim": "integer",
-		"~not_applicable": "integer",
+		"~poor_practice": "integer", "~confirmed_vulnerability": "integer", "~confirmed_data_exposure": "integer",
+		"~protected_for_claim": "integer", "~not_applicable": "integer",
 	},
 	"coverageGap": {
 		"ledger": "string", "use_id": "?string", "dispatch_binding_id": "?string", "index": "integer",

@@ -9,10 +9,12 @@ import (
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"unicode/utf8"
 
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
@@ -242,6 +244,173 @@ func TestSavedReportSchema(t *testing.T) {
 				t.Fatal(err)
 			}
 		})
+	}
+}
+
+// exposeRecord gives the record whose use ID ends in like the final status
+// confirmed_data_exposure, and the places that list it the same status.
+func exposeRecord(t *testing.T, report map[string]any, like string) (use, finding map[string]any) {
+	t.Helper()
+	for i, v := range report["uses"].([]any) {
+		if u := v.(map[string]any); strings.HasSuffix(u["id"].(string), like) {
+			use, finding = u, report["findings"].([]any)[i].(map[string]any)
+		}
+	}
+	if use == nil || finding["use_id"] != use["id"] {
+		t.Fatalf("the capture has no record %s", like)
+	}
+	presentAs(t, report, finding, "confirmed_data_exposure", "finding")
+	return use, finding
+}
+
+// presentAs changes the final status of one record wherever the report holds
+// it.
+func presentAs(t *testing.T, report, finding map[string]any, status, recordType string) {
+	t.Helper()
+	finding["status"], finding["record_type"] = status, recordType
+	statuses := map[string]string{}
+	for _, v := range report["findings"].([]any) {
+		f := v.(map[string]any)
+		statuses[f["use_id"].(string)] = f["status"].(string)
+	}
+	restateSharedPlaces(t, report, statuses)
+}
+
+// The records of the cards capture by the last digits of their use ID.
+const (
+	savedConfirmed = "95bc0c" // completed, confirmed_vulnerability
+	savedPractice  = "323cee" // completed, protected_for_claim, with a recorded practice basis
+	savedReview    = "7266e2" // not judged
+	savedProtected = "dc2128" // completed, protected_for_claim
+)
+
+// TestSavedExposure is 350.1 for the scanner's reader: the eighth final status
+// is read with each basis of a repair, as a finding only, and never as the
+// word of an assessment. The Agent's TestReadExposure applies the same edits.
+func TestSavedExposure(t *testing.T) {
+	raw := sharedCodeCapture(t, "rule3/cards")
+	schema := readSchemaJSON(t, "../../../docs/scan/schema/zazzles.scan.findings.v4.schema.json").(map[string]any)
+	defs := schema["$defs"].(map[string]any)
+	read := func(change func(r map[string]any)) (*analysis.AnalysisReport, error, error) {
+		data := editSharedCode(t, raw, change)
+		var value any
+		if err := json.Unmarshal(data, &value); err != nil {
+			t.Fatal(err)
+		}
+		report, err := analysis.ReadSaved(data)
+		return report, err, checkSchemaValue(schema, value, defs, "$")
+	}
+	assessment := func(use map[string]any) map[string]any { return use["assessment"].(map[string]any) }
+	// A record without the fact that makes its SQL text a poor practice, and
+	// without a saved strategy, which is optional.
+	judgedOnly := func(use, finding map[string]any) {
+		delete(finding, "strategy")
+		use["gaps"] = slices.DeleteFunc(use["gaps"].([]any), func(g any) bool { return g.(map[string]any)["kind"] == "query_text_interpolated" })
+	}
+	before, err := analysis.ReadSaved(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	was, err := analysis.BuildHomes(before)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, change := range map[string]func(r map[string]any){
+		"completed confirmation":                   func(r map[string]any) { judgedOnly(exposeRecord(t, r, savedConfirmed)) },
+		"completed confirmation with its strategy": func(r map[string]any) { exposeRecord(t, r, savedConfirmed) },
+		"completed poor practice": func(r map[string]any) {
+			use, finding := exposeRecord(t, r, savedConfirmed)
+			judgedOnly(use, finding)
+			assessment(use)["finding_status"] = "poor_practice"
+		},
+		"recorded practice beside another answer": func(r map[string]any) { exposeRecord(t, r, savedPractice) },
+		"recorded practice without a request": func(r map[string]any) {
+			use, finding := exposeRecord(t, r, savedPractice)
+			use["assessment"], finding["assessment_state"] = map[string]any{"status": "not_run"}, "not_run"
+		},
+		"recorded practice after a failed request": func(r map[string]any) {
+			use, finding := exposeRecord(t, r, savedPractice)
+			use["assessment"], finding["assessment_state"] = map[string]any{"status": "failed", "reason": "The request failed."}, "failed"
+		},
+	} {
+		report, err, schemaErr := read(change)
+		if err != nil || schemaErr != nil {
+			t.Errorf("%s: %v, schema %v", name, err, schemaErr)
+			continue
+		}
+		h, err := analysis.BuildHomes(report)
+		// The one vulnerability moves its problem to Exposed. The practice
+		// record stands beside that vulnerability in one problem, which the
+		// vulnerability still represents. No other total changes.
+		want := was.Totals
+		if strings.HasPrefix(name, "completed") {
+			want.Shared.Vulnerable, want.Shared.Exposed = want.Shared.Vulnerable-1, want.Shared.Exposed+1
+		}
+		if err != nil || h.Totals != want {
+			t.Errorf("%s: totals %+v (%v), want %+v", name, h.Totals, err, want)
+		}
+	}
+	for _, tc := range []struct {
+		name, message string
+		schema        bool
+		change        func(r map[string]any)
+	}{
+		{"no basis", "confirmed data exposure requires", false, func(r map[string]any) { judgedOnly(exposeRecord(t, r, savedReview)) }},
+		{"a protected claim", "confirmed data exposure requires", false, func(r map[string]any) { exposeRecord(t, r, savedProtected) }},
+		{"a confirmation with a blocking gap", "confirmed data exposure requires", false, func(r map[string]any) {
+			use, finding := exposeRecord(t, r, savedConfirmed)
+			judgedOnly(use, finding)
+			assessment(use)["blocking_gaps"] = []any{map[string]any{"kind": "work_limit", "detail": "limit", "at": use["sink"].(map[string]any)["span"]}}
+		}},
+		{"a failed confirmation", "confirmed data exposure requires", false, func(r map[string]any) {
+			use, finding := exposeRecord(t, r, savedConfirmed)
+			judgedOnly(use, finding)
+			assessment(use)["status"], finding["assessment_state"] = "failed", "failed"
+		}},
+		{"another record type", "record_type", false, func(r map[string]any) {
+			_, finding := exposeRecord(t, r, savedConfirmed)
+			finding["record_type"] = "analysis"
+		}},
+		{"a raw assessment word", "incompatible raw assessment state", true, func(r map[string]any) {
+			use, _ := exposeRecord(t, r, savedConfirmed)
+			assessment(use)["finding_status"] = "confirmed_data_exposure"
+		}},
+		{"a raw word of a path group", "finding_status", true, func(r map[string]any) {
+			use, _ := exposeRecord(t, r, savedConfirmed)
+			assessment(use)["path_groups"] = []any{map[string]any{"group": 0.0, "key": "example", "dependencies": []any{0.0}, "status": "completed", "finding_status": "confirmed_data_exposure"}}
+		}},
+		{"a misspelt status", "status", true, func(r map[string]any) {
+			_, finding := exposeRecord(t, r, savedConfirmed)
+			finding["status"] = "confirmed_exposure"
+		}},
+		{"another status beside a completed confirmation", "conflicts with completed confirmation", false, func(r map[string]any) {
+			_, finding := exposeRecord(t, r, savedConfirmed)
+			presentAs(t, r, finding, "needs_review", "analysis")
+			finding["strategy"].(map[string]any)["established"] = false
+		}},
+	} {
+		if _, err, schemaErr := read(tc.change); err == nil || !strings.Contains(err.Error(), tc.message) || (schemaErr != nil) != tc.schema {
+			t.Errorf("%s: %v, want %q; schema %v", tc.name, err, tc.message, schemaErr)
+		}
+	}
+}
+
+// TestStrategyStatus holds the strategy of each final status: a repair is an
+// established defect, Review a pattern to check, the rest get none, and only
+// a poor practice or an exposure can come from a practice rule.
+func TestStrategyStatus(t *testing.T) {
+	for _, status := range append(scanmeaning.FinalStatuses(), "a_new_status") {
+		repair := slices.Contains([]string{"confirmed_vulnerability", "confirmed_data_exposure", "poor_practice"}, status)
+		none := status == "protected_for_claim" || status == "not_applicable"
+		if analysis.StrategyEstablished(status) != repair || analysis.StrategyNoRepair(status) != none {
+			t.Errorf("%s: established %v, no repair %v", status, analysis.StrategyEstablished(status), analysis.StrategyNoRepair(status))
+		}
+		primary, basis := "keep-secrets-out-of-output", analysis.StrategyBasisPracticeRule
+		choice := &analysis.StrategyChoice{Primary: &primary, Also: []string{}, Matched: map[string]string{}, Established: repair, Basis: &basis}
+		want := status == "poor_practice" || status == "confirmed_data_exposure"
+		if err := analysis.ValidateStrategy(choice, status, nil); (err == nil) != want {
+			t.Errorf("a practice rule beside %s: %v", status, err)
+		}
 	}
 }
 

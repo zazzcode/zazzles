@@ -1,10 +1,12 @@
 package scanmeaning
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"fmt"
 	"go/parser"
 	"go/token"
+	"math/rand/v2"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -41,26 +43,162 @@ func TestImportsNeitherTool(t *testing.T) {
 	}
 }
 
-func TestOutcomeOf(t *testing.T) {
-	for _, tc := range []struct {
-		recordType, status string
+// TestOutcomeCountsSixColumns is 350.1: each of the eight final statuses has
+// one outcome, one record type and one of six keys, only the first three
+// columns ask for a repair, and no other value reads as a repair.
+func TestOutcomeCountsSixColumns(t *testing.T) {
+	statuses := []struct {
+		status, recordType string
 		want               Outcome
 		words, key         string
-		active             bool
+		repair, active     bool
 	}{
-		{"finding", "confirmed_vulnerability", OutcomeConfirmed, "Confirmed", "vulnerable", true},
-		{"finding", "poor_practice", OutcomePoorPractice, "Poor practice", "poor_practice", true},
-		{"candidate", "needs_review", OutcomeReview, "Review", "review", true},
-		{"candidate", "needs_evidence", OutcomeReview, "Review", "review", true},
-		{"candidate", "supported_potential", OutcomeReview, "Review", "review", true},
-		{"candidate", "a_new_status", OutcomeReview, "Review", "review", true},
-		{"protection", "protected_for_claim", OutcomeProtected, "Protected", "protected", false},
-		{"candidate", "not_applicable", OutcomeNotApplicable, "Not applicable", "not_applicable", false},
-		{"finding", "not_applicable", OutcomeNotApplicable, "Not applicable", "not_applicable", false},
+		{"confirmed_vulnerability", "finding", OutcomeConfirmed, "Confirmed", "vulnerable", true, true},
+		{"confirmed_data_exposure", "finding", OutcomeExposed, "Exposed", "exposed", true, true},
+		{"poor_practice", "finding", OutcomePoorPractice, "Poor practice", "poor_practice", true, true},
+		{"needs_review", "analysis", OutcomeReview, "Review", "review", false, true},
+		{"needs_evidence", "analysis", OutcomeReview, "Review", "review", false, true},
+		{"supported_potential", "analysis", OutcomeReview, "Review", "review", false, true},
+		{"protected_for_claim", "protection", OutcomeProtected, "Protected", "protected", false, false},
+		{"not_applicable", "analysis", OutcomeNotApplicable, "Not applicable", "not_applicable", false, false},
+	}
+	var names []string
+	for _, tc := range statuses {
+		names = append(names, tc.status)
+		o, recordType, ok := FinalStatus(tc.status)
+		if o != tc.want || recordType != tc.recordType || !ok || OutcomeOf(tc.recordType, tc.status) != tc.want {
+			t.Errorf("%s: outcome %q beside %q, listed %v", tc.status, o.Words(), recordType, ok)
+		}
+		if o.Words() != tc.words || o.Key() != tc.key || o.Repair() != tc.repair || o.Active() != tc.active || RepairStatus(tc.status) != tc.repair {
+			t.Errorf("%s: %q %q repair %v active %v", tc.status, o.Words(), o.Key(), o.Repair(), o.Active())
+		}
+		for _, recordType := range []string{"finding", "analysis", "protection", "candidate", ""} {
+			want := OutcomeReview
+			if recordType == tc.recordType || tc.want == OutcomeNotApplicable {
+				want = tc.want
+			}
+			if got := OutcomeOf(recordType, tc.status); got != want || ValidRecord(recordType, tc.status) != (recordType == tc.recordType) {
+				t.Errorf("%s beside %q: outcome %q, valid %v", tc.status, recordType, got.Words(), ValidRecord(recordType, tc.status))
+			}
+		}
+	}
+	if !slices.Equal(FinalStatuses(), names) {
+		t.Errorf("final statuses %q", FinalStatuses())
+	}
+	for _, status := range []string{"", "vulnerable", "exposed", "confirmed", "completed", "Confirmed_data_exposure", "a_new_status"} {
+		if _, _, ok := FinalStatus(status); ok || RepairStatus(status) {
+			t.Errorf("%q is a final status", status)
+		}
+		for _, recordType := range []string{"finding", "analysis", "protection", ""} {
+			if got := OutcomeOf(recordType, status); got != OutcomeReview || ValidRecord(recordType, status) {
+				t.Errorf("%q beside %q: outcome %q, valid %v", status, recordType, got.Words(), ValidRecord(recordType, status))
+			}
+		}
+	}
+
+	columns := []Outcome{OutcomeConfirmed, OutcomeExposed, OutcomePoorPractice, OutcomeReview, OutcomeProtected, OutcomeNotApplicable}
+	if !slices.Equal(Outcomes(), columns) {
+		t.Errorf("the columns are %v", Outcomes())
+	}
+	var keys []string
+	for _, o := range Outcomes() {
+		keys = append(keys, o.Key())
+	}
+	if !slices.Equal(keys, []string{"vulnerable", "exposed", "poor_practice", "review", "protected", "not_applicable"}) {
+		t.Errorf("keys %q", keys)
+	}
+	if (Outcome{}) != OutcomeConfirmed {
+		t.Error("the zero value is not Confirmed")
+	}
+	for _, o := range []Outcome{{6}, {255}} {
+		if o.Key() != "" || o.Words() != "" || o.Repair() || o.Active() {
+			t.Errorf("outcome %v has the key %q and the words %q", o, o.Key(), o.Words())
+		}
+	}
+}
+
+// TestOutcomePriority is 350.5: Vulnerable and Exposed share the first place,
+// and members reduce to one outcome whatever their order.
+func TestOutcomePriority(t *testing.T) {
+	for n, want := range []int{0, 0, 1, 2, 3, 4} {
+		if got := Outcomes()[n].Priority(); got != want {
+			t.Errorf("%s has the priority %d, not %d", Outcomes()[n].Words(), got, want)
+		}
+	}
+	// One total order: the columns, then every value outside the six.
+	all := append(Outcomes(), Outcome{6}, Outcome{7})
+	for i, a := range all {
+		for j, b := range all {
+			got, first := Worst(a, b), all[min(i, j)]
+			if got != first || got != Worst(b, a) {
+				t.Errorf("worst of %v and %v is %v", a, b, got)
+			}
+			if order := CompareOutcomes(a, b); order != cmp.Compare(i, j) || order != -CompareOutcomes(b, a) {
+				t.Errorf("%v and %v compare as %d", a, b, order)
+			}
+		}
+		if i < 6 && (Worst(OutcomeNotApplicable, a) != a || Outcome{6}.Priority() <= a.Priority()) {
+			t.Errorf("Not applicable changes %s, or an unknown outcome comes before it", a.Words())
+		}
+	}
+	// The one tie: equal priority, and Confirmed stands for the pair.
+	if OutcomeConfirmed.Priority() != OutcomeExposed.Priority() || Worst(OutcomeExposed, OutcomeConfirmed) != OutcomeConfirmed ||
+		CompareOutcomes(OutcomeConfirmed, OutcomeExposed) >= 0 {
+		t.Error("Confirmed does not stand for the tie with Exposed")
+	}
+	members := []Outcome{OutcomePoorPractice, OutcomeExposed, OutcomeReview, OutcomeConfirmed, OutcomeExposed, OutcomeProtected}
+	for seed := range uint64(20) {
+		rand.New(rand.NewPCG(seed, seed)).Shuffle(len(members), func(i, j int) { members[i], members[j] = members[j], members[i] })
+		worst := OutcomeNotApplicable
+		for _, o := range members {
+			worst = Worst(worst, o)
+		}
+		if worst != OutcomeConfirmed {
+			t.Fatalf("%v reduce to %s", members, worst.Words())
+		}
+	}
+}
+
+// TestOutcomeNotOrdinal: an outcome is a struct, so the compiler refuses an
+// order operator, min, max, a sort, a conversion to a number and an index on
+// one, in every package and in every form. Nobody orders or reduces outcomes
+// by their place in the columns; Priority, Worst and CompareOutcomes do that.
+func TestOutcomeNotOrdinal(t *testing.T) {
+	if kind := reflect.TypeFor[Outcome]().Kind(); kind != reflect.Struct {
+		t.Fatalf("Outcome is a %s: the compiler would accept an ordered use", kind)
+	}
+}
+
+// TestStatusFromAssessment: the answers of a completed assessment set a
+// status that the assessment says itself, and a confirmed data exposure when
+// the assessment established a confirmed vulnerability or a poor practice
+// without a blocking gap. A scanner rule set every other status.
+func TestStatusFromAssessment(t *testing.T) {
+	const exposure = "confirmed_data_exposure"
+	for _, tc := range []struct {
+		status, state, said string
+		blocked, want       bool
+	}{
+		{exposure, "completed", "confirmed_vulnerability", false, true},
+		{exposure, "completed", "poor_practice", false, true},
+		{exposure, "completed", "confirmed_vulnerability", true, false},
+		{exposure, "completed", "poor_practice", true, false},
+		// Only the recorded support of a scanner rule can hold these.
+		{exposure, "completed", "needs_evidence", false, false},
+		{exposure, "completed", "supported_potential", false, false},
+		{exposure, "completed", "protected_for_claim", false, false},
+		{exposure, "not_run", "", false, false},
+		{exposure, "failed", "confirmed_vulnerability", false, false},
+		// Equal words, as before the sixth outcome; a blocking gap does not
+		// change who set the status.
+		{"confirmed_vulnerability", "completed", "confirmed_vulnerability", false, true},
+		{"needs_evidence", "completed", "needs_evidence", true, true},
+		{"poor_practice", "completed", "needs_evidence", false, false},
+		{"poor_practice", "completed", "confirmed_vulnerability", false, false},
+		{"needs_evidence", "failed", "needs_evidence", false, false},
 	} {
-		got := OutcomeOf(tc.recordType, tc.status)
-		if got != tc.want || got.Words() != tc.words || got.Key() != tc.key || got.Active() != tc.active {
-			t.Errorf("%s %s: %d %q %q active %v", tc.recordType, tc.status, got, got.Words(), got.Key(), got.Active())
+		if got := StatusFromAssessment(tc.status, tc.state, tc.said, tc.blocked); got != tc.want {
+			t.Errorf("%q beside a %q assessment that says %q, blocked %v: %v", tc.status, tc.state, tc.said, tc.blocked, got)
 		}
 	}
 }
@@ -192,7 +330,7 @@ func TestSettingRecordName(t *testing.T) {
 // TestProtectionAnswer is the reference of what a saved check answer means:
 // the assessment status first, then the saved word.
 func TestProtectionAnswer(t *testing.T) {
-	outcomes := []Outcome{OutcomeConfirmed, OutcomePoorPractice, OutcomeReview, OutcomeProtected, OutcomeNotApplicable}
+	outcomes := Outcomes()
 	words := []string{"sufficient", "protected", "insufficient", "vulnerable", "uncertain", "not_applicable", "", "unsafe", "partial", "needs_evidence", "partly"}
 	for _, tc := range []struct {
 		status         string
@@ -201,7 +339,7 @@ func TestProtectionAnswer(t *testing.T) {
 		answer, source string
 	}{
 		{"not_run", words, []Outcome{OutcomeProtected}, "protects", "without_model_request"},
-		{"not_run", words, []Outcome{OutcomeConfirmed, OutcomePoorPractice, OutcomeReview, OutcomeNotApplicable}, "not_judged", ""},
+		{"not_run", words, []Outcome{OutcomeConfirmed, OutcomeExposed, OutcomePoorPractice, OutcomeReview, OutcomeNotApplicable}, "not_judged", ""},
 		{"completed", []string{"sufficient", "protected"}, outcomes, "protects", "model"},
 		{"completed", []string{"insufficient", "vulnerable"}, outcomes, "does_not_protect", "model"},
 		{"completed", []string{"uncertain", "not_applicable", "", "unsafe", "partial", "needs_evidence", "partly"}, outcomes, "not_judged", "model"},
@@ -225,10 +363,13 @@ func TestAnswerWords(t *testing.T) {
 		answer, words string
 		withStatus    map[Outcome]bool
 	}{
-		{"protects", "protects", map[Outcome]bool{OutcomeConfirmed: true, OutcomePoorPractice: true, OutcomeReview: true, OutcomeProtected: false, OutcomeNotApplicable: true}},
-		{"does_not_protect", "does not protect", map[Outcome]bool{OutcomeConfirmed: false, OutcomePoorPractice: false, OutcomeReview: false, OutcomeProtected: true, OutcomeNotApplicable: true}},
-		{"not_judged", "not judged", map[Outcome]bool{OutcomeConfirmed: false, OutcomePoorPractice: false, OutcomeReview: false, OutcomeProtected: false, OutcomeNotApplicable: false}},
+		{"protects", "protects", map[Outcome]bool{OutcomeConfirmed: true, OutcomeExposed: true, OutcomePoorPractice: true, OutcomeReview: true, OutcomeProtected: false, OutcomeNotApplicable: true}},
+		{"does_not_protect", "does not protect", map[Outcome]bool{OutcomeConfirmed: false, OutcomeExposed: false, OutcomePoorPractice: false, OutcomeReview: false, OutcomeProtected: true, OutcomeNotApplicable: true}},
+		{"not_judged", "not judged", map[Outcome]bool{OutcomeConfirmed: false, OutcomeExposed: false, OutcomePoorPractice: false, OutcomeReview: false, OutcomeProtected: false, OutcomeNotApplicable: false}},
 	} {
+		if len(tc.withStatus) != len(Outcomes()) {
+			t.Errorf("%s is held beside %d outcomes", tc.answer, len(tc.withStatus))
+		}
 		for o, want := range tc.withStatus {
 			if words, withStatus := AnswerWords(tc.answer, o); words != tc.words || withStatus != want {
 				t.Errorf("%s beside %s: %q with status %v", tc.answer, o.Words(), words, withStatus)

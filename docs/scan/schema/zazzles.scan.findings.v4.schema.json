@@ -589,7 +589,7 @@
         "invocation_context_id": {"type": "string", "minLength": 1},
         "record_type": {"enum": ["analysis", "finding", "protection"]},
         "status": {
-          "enum": ["confirmed_vulnerability", "poor_practice", "needs_review", "needs_evidence", "protected_for_claim", "not_applicable", "supported_potential"]
+          "enum": ["confirmed_vulnerability", "confirmed_data_exposure", "poor_practice", "needs_review", "needs_evidence", "protected_for_claim", "not_applicable", "supported_potential"]
         },
         "assessment_state": {"enum": ["not_run", "completed", "failed"]},
         "grouped_into": {"type": "string"},
@@ -690,7 +690,7 @@
       }
     },
     "sharedCode": {
-      "description": "Places in the code that two or more entries reach, computed from the final statuses by rule 2. Sharing is a fact; it does not show that one repair is enough. Absent in a report from a build before shared code. Rule 2 lists operation places, value steps and wrappers, an operation place whose records are all quiet included, and saves the cards of the shared code part and the included pages; a reader derives problems, keys, counts and order from them. A report of another version asks for a rescan.",
+      "description": "Places in the code that two or more entries reach, computed from the final statuses by rule 3. Sharing is a fact; it does not show that one repair is enough. Absent in a report from a build before shared code. Rule 3 lists operation places, value steps and wrappers, an operation place whose records are all quiet included, and saves the cards of the shared code part and the included pages, and counts each repair outcome on its own; a reader derives problems, keys, counts and order from them. A report of another version asks for a rescan.",
       "type": "object",
       "required": ["version", "places"],
       "properties": {
@@ -699,7 +699,7 @@
         "cards": {"description": "One card for each function whose operation places two or more entries reach with a record that is no setting, or for one such place without a function. Sorted by ID.", "type": "array", "items": {"$ref": "#/$defs/sharedCard"}},
         "included_pages": {"description": "An operation place in a file that one page includes and one other entry opens directly, instead of a card. Sorted by place ID.", "type": "array", "items": {"$ref": "#/$defs/sharedIncludedPage"}}
       },
-      "if": {"properties": {"version": {"const": 2}}}, "then": {"required": ["cards", "included_pages"]}
+      "if": {"properties": {"version": {"const": 3}}}, "then": {"required": ["cards", "included_pages"]}
     },
     "sharedCard": {
       "description": "card:v1: and the SHA-256 of the compact JSON array [\"card\", function ID], or [\"operation\", place ID] for a card without a function, which holds one place.",
@@ -737,11 +737,14 @@
     },
     "sharedCounts": {
       "type": "object",
-      "required": ["entries", "entries_with_finding", "findings", "review", "protected", "not_applicable"],
+      "additionalProperties": false,
+      "required": ["entries", "entries_to_repair", "vulnerable", "exposed", "poor_practice", "review", "protected", "not_applicable"],
       "properties": {
         "entries": {"type": "integer", "minimum": 2},
-        "entries_with_finding": {"type": "integer", "minimum": 0},
-        "findings": {"type": "integer", "minimum": 0},
+        "entries_to_repair": {"type": "integer", "minimum": 0},
+        "vulnerable": {"type": "integer", "minimum": 0},
+        "exposed": {"type": "integer", "minimum": 0},
+        "poor_practice": {"type": "integer", "minimum": 0},
         "review": {"type": "integer", "minimum": 0},
         "protected": {"type": "integer", "minimum": 0},
         "not_applicable": {"type": "integer", "minimum": 0}
@@ -753,7 +756,7 @@
       "properties": {
         "entry_id": {"type": "string"},
         "use_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
-        "statuses": {"type": "array", "uniqueItems": true, "items": {"enum": ["confirmed_vulnerability", "poor_practice", "needs_review", "needs_evidence", "supported_potential", "protected_for_claim", "not_applicable"]}},
+        "statuses": {"type": "array", "uniqueItems": true, "items": {"enum": ["confirmed_vulnerability", "confirmed_data_exposure", "poor_practice", "needs_review", "needs_evidence", "supported_potential", "protected_for_claim", "not_applicable"]}},
         "input_source_here": {"enum": [null, "inside", "outside", "mixed"]}
       }
     }

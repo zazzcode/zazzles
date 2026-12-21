@@ -52,6 +52,10 @@ func TestScanPacketModelAnswers(t *testing.T) {
 	failed.Status = "failed"
 	practice := assessment{Status: "completed", FindingStatus: "needs_evidence", QuestionVersion: "contract-v1",
 		Answers: map[string]string{"validation": "uncertain"}}
+	practiceJudged := practice
+	practiceJudged.FindingStatus = "poor_practice"
+	blocked := judged
+	blocked.Blocking = []gap{{Kind: "unresolved_call"}}
 	document := judged
 	document.QuestionVersion = "document-operation-v3"
 	documentV2 := judged
@@ -96,6 +100,23 @@ func TestScanPacketModelAnswers(t *testing.T) {
 		{"scanner rule with a completed assessment", "poor_practice",
 			`[{"question":"validation","answer":"uncertain","meaning":null,"probability":null,"confidence":null,"runner_up":null}]`, recordFrom, false},
 		{"scanner rule without an assessment", "poor_practice", `[]`, recordFrom, false},
+		// An assessment never says confirmed_data_exposure: the completed
+		// confirmation or poor practice without a blocking gap is its basis.
+		{"judged exposure", "confirmed_data_exposure",
+			`[{"question":"injection_protection","answer":"vulnerable","meaning":null,"probability":null,"confidence":null,"runner_up":null},` +
+				`{"question":"operation","answer":"read","meaning":null,"probability":null,"confidence":null,"runner_up":null},` +
+				`{"question":"request_control","answer":"operator","meaning":null,"probability":0.47,"confidence":0.45,"runner_up":{"answer":"data_only","meaning":null,"probability":0.41}}]`,
+			recordFrom, true},
+		{"exposure judged as poor practice", "confirmed_data_exposure",
+			`[{"question":"validation","answer":"uncertain","meaning":null,"probability":null,"confidence":null,"runner_up":null}]`, recordFrom, true},
+		{"exposure with a blocking gap", "confirmed_data_exposure",
+			`[{"question":"injection_protection","answer":"vulnerable","meaning":null,"probability":null,"confidence":null,"runner_up":null},` +
+				`{"question":"operation","answer":"read","meaning":null,"probability":null,"confidence":null,"runner_up":null},` +
+				`{"question":"request_control","answer":"operator","meaning":null,"probability":0.47,"confidence":0.45,"runner_up":{"answer":"data_only","meaning":null,"probability":0.41}}]`,
+			recordFrom, false},
+		{"exposure by a scanner rule with a completed assessment", "confirmed_data_exposure",
+			`[{"question":"validation","answer":"uncertain","meaning":null,"probability":null,"confidence":null,"runner_up":null}]`, recordFrom, false},
+		{"exposure by a scanner rule without an assessment", "confirmed_data_exposure", `[]`, recordFrom, false},
 		{"document operation", "confirmed_vulnerability",
 			`[{"question":"operation","answer":"read","meaning":null,"probability":null,"confidence":null,"runner_up":null},` +
 				`{"question":"request_control","answer":"operator","meaning":OPERATOR,"probability":0.47,"confidence":0.45,"runner_up":{"answer":"data_only","meaning":DATA_ONLY,"probability":0.41}}]`,
@@ -125,6 +146,8 @@ func TestScanPacketModelAnswers(t *testing.T) {
 				"failed with answers": failed, "scanner rule with a completed assessment": practice,
 				"scanner rule without an assessment": {Status: "not_run"}, "document operation": document,
 				"older document operation": documentV2, "sql text operation": sqlText, "detail shapes": shapes,
+				"judged exposure": judged, "exposure judged as poor practice": practiceJudged, "exposure with a blocking gap": blocked,
+				"exposure by a scanner rule with a completed assessment": practice, "exposure by a scanner rule without an assessment": {Status: "not_run"},
 			}[tc.name]
 			answers := packetAnswers(a, tc.status)
 			meaning := func(version, answer string) string {

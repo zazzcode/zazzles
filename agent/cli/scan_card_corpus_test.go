@@ -9,7 +9,7 @@ import (
 )
 
 // cardCase is one case of the scanner's card corpus,
-// scan/cli/testdata/shared-code-capture/rule2/cards/mutations.json.
+// scan/cli/testdata/shared-code-capture/rule3/cards/mutations.json.
 type cardCase struct {
 	Name    string         `json:"name"`
 	Capture string         `json:"capture"`
@@ -48,7 +48,7 @@ func cardCaseBytes(t *testing.T, c cardCase) []byte {
 // scan-packet: a valid case is read and its responses carry no card, an
 // invalid one fails with empty output, as both readers decide.
 func TestCardMutationCorpus(t *testing.T) {
-	raw, err := os.ReadFile(filepath.Join("..", "..", "scan", "cli", "testdata", "shared-code-capture", "rule2", "cards", "mutations.json"))
+	raw, err := os.ReadFile(filepath.Join("..", "..", "scan", "cli", "testdata", "shared-code-capture", "rule3", "cards", "mutations.json"))
 	var corpus struct{ Valid, Invalid []cardCase }
 	if err != nil || json.Unmarshal(raw, &corpus) != nil || len(corpus.Valid) == 0 || len(corpus.Invalid) == 0 {
 		t.Fatalf("card corpus: %v", err)

@@ -41,6 +41,10 @@ func (st *state) block(w *writer, x selected) {
 		w.line("  - Not matched to a result of this scan; the facts are from the item's last log entry (section 10).")
 	}
 	if it := x.it; it != nil {
+		// The history keeps the status that an outcome was recorded under.
+		if o := it.Outcome; o != nil && o.Status != e.Status {
+			w.line("  - Scanner status when its latest outcome was recorded: %s.", statusText(o.Status))
+		}
 		left := st.remaining(it)
 		w.line("  - Failed attempts: %d in total, %d more allowed now", it.TotalFailed, left)
 		if it.Unknown {

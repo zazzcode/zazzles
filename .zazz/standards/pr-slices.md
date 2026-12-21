@@ -95,9 +95,9 @@ matching row wins, and anything undeclared or unproven stays in the main count.
 | `fixtures` | Any path inside a directory named in `fixture_dirs` | Separate count, with its own warning. |
 | `counted` | Everything else: product code, hand-written tests, docs, skills, standards, specifications and schema sources | The main count. |
 
-On pull requests into `stage`, the `size` job in CI runs the same count against the current
+On every pull request, the `size` job in CI runs the same count against the current
 pull request description and puts its summary and signal lines in the job summary. A slice that
-targets a parent branch is counted locally until it targets `stage`.
+targets a parent branch is counted against that parent.
 
 The command fails when the base is not an ancestor of the head. Bring the slice up to date
 with its parent or pin its actual base; do not count against a parent that has moved.

@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"github.com/zazzcode/zazzles/agent/internal/codescan"
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 )
 
 type candidate struct {
@@ -183,8 +184,12 @@ func (st *state) recheck(it *itemState, since *line, status string, app *applica
 			}
 		}
 	}
-	if status == "confirmed_vulnerability" && before != "confirmed_vulnerability" {
-		why = append(why, "the status rose to confirmed_vulnerability")
+	if topStatus(status) && status != before {
+		reason := "the status rose to " + status
+		if topStatus(before) {
+			reason = "the claim changed from " + before + " to " + status
+		}
+		why = append(why, reason)
 	}
 	o := it.Outcome
 	if o == nil || o.Rec.Evidence == nil {
@@ -205,6 +210,13 @@ func (st *state) recheck(it *itemState, since *line, status string, app *applica
 		why = append(why, "the pinning test "+test+" fails")
 	}
 	return why
+}
+
+// topStatus says whether a status has the highest repair priority. A word
+// that this build does not know, in an older log, has none.
+func topStatus(status string) bool {
+	o, _, ok := scanmeaning.FinalStatus(status)
+	return ok && o.Priority() == 0
 }
 
 // failingPins are the tests that pin the item's latest outcome and fail now.

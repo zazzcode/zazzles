@@ -36,7 +36,7 @@
     "line": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["kind", "id", "repair_rank", "path", "start_line", "name", "function_id", "worst", "entries_active", "entries_total", "kinds", "types", "vulnerable", "poor_practice", "review", "protected", "not_applicable", "records", "work_ids", "problems"],
+      "required": ["kind", "id", "repair_rank", "path", "start_line", "name", "function_id", "worst", "entries_active", "entries_total", "kinds", "types", "vulnerable", "exposed", "poor_practice", "review", "protected", "not_applicable", "records", "work_ids", "problems"],
       "properties": {
         "kind": {"enum": ["card", "setting"]},
         "id": {"type": "string", "minLength": 1},
@@ -54,7 +54,8 @@
         "entries_total": {"$ref": "zazzles.agent.scan-packet.v2.schema.json#/$defs/nullableCount", "description": "Null only for a setting whose reach is not recorded."},
         "kinds": {"$ref": "zazzles.agent.scan-packet.v2.schema.json#/$defs/kinds"},
         "types": {"type": "array", "items": {"type": "string"}, "minItems": 1, "uniqueItems": true},
-        "vulnerable": {"$ref": "zazzles.agent.scan-packet.v2.schema.json#/$defs/count", "description": "Problems by worst outcome, as the next four."},
+        "vulnerable": {"$ref": "zazzles.agent.scan-packet.v2.schema.json#/$defs/count", "description": "Problems by worst outcome, as the next five."},
+        "exposed": {"$ref": "zazzles.agent.scan-packet.v2.schema.json#/$defs/count"},
         "poor_practice": {"$ref": "zazzles.agent.scan-packet.v2.schema.json#/$defs/count"},
         "review": {"$ref": "zazzles.agent.scan-packet.v2.schema.json#/$defs/count"},
         "protected": {"$ref": "zazzles.agent.scan-packet.v2.schema.json#/$defs/count"},

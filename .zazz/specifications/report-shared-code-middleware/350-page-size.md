@@ -270,7 +270,7 @@ Each change is its own commit, with the bytes of the three pages before and afte
 
 ## 10. Open questions
 
-- **The raw saved record in the page.** This plan keeps each invocation record in the page and
+- **The raw saved record in the page: decided** (owner, 2026-12-21): keep it and print its repeated parts once, as planned. This plan keeps each invocation record in the page and
   prints its repeated parts once (vulnpy about 34 MB). The owner can choose instead that the page
   shows only the record's ID and says that the record is in the saved report, by that ID (vulnpy
   about 25 MB, dvwa and juice-shop 5 to 9 percent smaller again). That is the one choice here that

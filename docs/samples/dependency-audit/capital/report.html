@@ -268,8 +268,10 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <details class="phase-zero"><summary><strong>Phase <b>0</b> — Runtime prerequisites</strong>
 <span>Python version <b class="badge unknown">● Verification required</b></span><span>Deployed version <b class="badge unknown">● Verification required</b></span>
 <span>Recommended Python 3.12.x</span><strong>Check runtime</strong></summary>
-<p>Verify development, CI and production before dependent changes. Upgrade an unsupported runtime first. If a measured supported version already meets the target, review the declared minimum separately.</p>
+<p>Verify development, CI and production before dependent changes. Upgrade an unsupported runtime first. If a measured supported version already meets the target, review the declared minimum separately. <b>Verification required</b> means Audit could not establish support from the evidence: check the version that actually runs.</p>
 <p id="baseline-04bd866347"><b>Root</b> · Python version unconfirmed · Recommended Python 3.12.x · <a href="#maintenance"><code>Runtime baseline</code></a></p>
+
+
 <a href="#runtime">Runtime lifecycle and sources</a></details>
 <h3>Suggested remediation sequence</h3>
 <div class="sequence"><ol><li><a href="#phase-1" data-filter-plan="1"><b>1</b> Requirements refresh<strong>None proposed</strong>No saved action</a></li><li><a href="#phase-2" data-filter-plan="2"><b>2</b> Package upgrades<strong>2 changes</strong>Verify compatibility</a></li><li><a href="#phase-3" data-filter-plan="3"><b>3</b> Constraint changes<strong>None proposed</strong>No saved action</a></li></ol>
@@ -297,7 +299,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div>
 <details data-record="review" id="review-0-1" data-reason="Needs investigation">
 <summary><strong>pyjwt 2.4.0</strong> <span>Root</span> <small>prod</small> <b>Needs investigation</b></summary>
-<h4>Why it remains</h4><p>candidate evidence incomplete · The saved search was inconclusive. A suitable fix may still exist. Check the project&#39;s version constraints and test compatible releases.</p>
+<h4>Why it remains</h4><p>candidate evidence incomplete · The audit tool names 2.15.0 as its fix. That release leaves CVE-2025-45768 open. The saved search was inconclusive. A suitable fix may still exist. Check the project&#39;s version constraints and test compatible releases.</p>
 <h4>Next decision</h4><p>Can this version be upgraded safely, or should the dependency be removed or replaced? Verify how it is used before choosing.</p>
 
 <pre>requirements.txt#pyjwt@2.4.0</pre><p><a href="#lib-0-pyjwt_402.4.0_40prod">Affected package and advisories</a> · <a href="#coverage">Coverage &amp; limitations</a></p></details></section>
@@ -371,9 +373,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-1" hidden>1 advisories · 0 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-1" hidden>1 advisory · 0 paths</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-1"><summary>1 advisories · 0 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-1"><summary>1 advisory · 0 paths</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-qf9m-vfgh-m389">GHSA-qf9m-vfgh-m389</a> · <span class="advisory-severity">high</span></li></ul>
 
@@ -391,9 +393,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-2" hidden>1 advisories · 0 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-2" hidden>1 advisory · 0 paths</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-2"><summary>1 advisories · 0 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-2"><summary>1 advisory · 0 paths</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-mr82-8j83-vxmv">GHSA-mr82-8j83-vxmv</a> · <span class="advisory-severity">moderate</span></li></ul>
 
@@ -738,7 +740,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong>capital</strong> · <a href="https://github.com/Checkmarx/capital">Source repository</a> · <time>2026-12-11T11:33:02.069607Z</time> · Scope: all</p>
 <p>Audit dev · pip-audit 2.10.1</p>
 
-<p><a href="remediation.json">Installed copy evidence</a></p>
+<p><a href="remediation.json">Recommendation evidence</a> · <code>remediation.json</code></p>
 <p>. (python) · pip-audit · release source PyPI · FIRST EPSS fetched, not_applicable · CISA KEV fetched, not_applicable · OSV fetched</p>
 </section>
 <footer>Generated by Zazzles Dependency Audit</footer>

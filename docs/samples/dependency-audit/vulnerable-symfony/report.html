@@ -268,8 +268,10 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <details class="phase-zero"><summary><strong>Phase <b>0</b> — Runtime prerequisites</strong>
 <span>Declared PHP 8.1.0 <b class="badge eol">● End of life</b></span><span>Deployed version <b class="badge unknown">● Verification required</b></span>
 <span>Plan assumes PHP 8.3.x</span><strong>Check runtime</strong></summary>
-<p>Verify development, CI and production before dependent changes. Upgrade an unsupported runtime first. If a measured supported version already meets the target, review the declared minimum separately.</p>
+<p>Verify development, CI and production before dependent changes. Upgrade an unsupported runtime first. If a measured supported version already meets the target, review the declared minimum separately. <b>Verification required</b> means Audit could not establish support from the evidence: check the version that actually runs.</p>
 <p id="baseline-ab3a7d5aa0"><b>Root</b> · PHP 8.1.0 · composer.json · require.php · support ends 2025-12-31 · target 8.3.x · <a href="#maintenance"><code>Runtime baseline</code></a></p>
+
+
 <a href="#runtime">Runtime lifecycle and sources</a></details>
 <h3>Suggested remediation sequence</h3>
 <div class="sequence"><ol><li><a href="#phase-1" data-filter-plan="1"><b>1</b> Composer lock refresh<strong>18 changes</strong>Verify compatibility</a></li><li><a href="#phase-2" data-filter-plan="2"><b>2</b> Package upgrades<strong>3 changes</strong>Verify compatibility</a></li><li><a href="#phase-3" data-filter-plan="3"><b>3</b> Constraint changes<strong>None proposed</strong>No saved action</a></li></ol>
@@ -278,7 +280,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <details class="no-print"><summary>Change groups and saved steps</summary>
 <p id="phase-1">Composer lock refresh · <a href="#proposal-0-2">Root step 2</a> <a href="#proposal-0-3">Root step 3</a> <a href="#proposal-0-4">Root step 4</a> <a href="#proposal-0-5">Root step 5</a> <a href="#proposal-0-6">Root step 6</a> <a href="#proposal-0-7">Root step 7</a> <a href="#proposal-0-8">Root step 8</a> <a href="#proposal-0-9">Root step 9</a> <a href="#proposal-0-10">Root step 10</a> <a href="#proposal-0-11">Root step 11</a> <a href="#proposal-0-14">Root step 14</a> <a href="#proposal-0-15">Root step 15</a> <a href="#proposal-0-16">Root step 16</a> <a href="#proposal-0-17">Root step 17</a> <a href="#proposal-0-18">Root step 18</a> <a href="#proposal-0-20">Root step 20</a> <a href="#proposal-0-21">Root step 21</a> <a href="#proposal-0-22">Root step 22</a> </p><p id="phase-2">Package upgrades · <a href="#proposal-0-12">Root step 12</a> <a href="#proposal-0-13">Root step 13</a> <a href="#proposal-0-19">Root step 19</a> </p><p id="phase-3">Constraint changes · </p>
 </details></section>
-<details class="scope"><summary>Package maintenance · 1 installed-version deprecation notices</summary>
+<details class="scope"><summary>Package maintenance · 1 installed-version deprecation notice</summary>
 <p>Publication activity · Not assessed</p>
 <p data-deprecated>. · sensio/framework-extra-bundle · prod · Installed release deprecated</p></details>
 
@@ -482,9 +484,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <span class="fix-note">Plan: <code>v6.4.50</code></span>
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-2" hidden>1 advisories · 0 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-2" hidden>1 advisory · 0 paths</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-2"><summary>1 advisories · 0 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-2"><summary>1 advisory · 0 paths</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-CVE-2026-135803">CVE-2026-135803</a> · <span class="advisory-severity">critical</span> · CVE-2026-135803: Filesystem Path Treats Any Prefix Before &#34;://&#34; as a Root, Letting Paths Escape Their Base Directory</li></ul>
 
@@ -584,9 +586,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <span class="fix-note">Plan: <code>v6.4.48</code></span>
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-7" hidden>1 advisories · 0 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-7" hidden>1 advisory · 0 paths</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-7"><summary>1 advisories · 0 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-7"><summary>1 advisory · 0 paths</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-CVE-2026-109449">CVE-2026-109449</a> · <span class="advisory-severity">high</span> · CVE-2026-109449: Unbounded Nesting in the Expression Parser Lets Untrusted Expressions Crash the Process</li></ul>
 
@@ -605,9 +607,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <span class="fix-note">Plan: <code>v6.4.40</code></span>
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-8" hidden>1 advisories · 0 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-8" hidden>1 advisory · 0 paths</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-8"><summary>1 advisories · 0 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-8"><summary>1 advisory · 0 paths</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-m7v2-7gxm-vc2v">GHSA-m7v2-7gxm-vc2v</a> · <span class="advisory-severity">high</span> · CVE-2026-45077: Unauthenticated PHP Object Deserialization in MonologBridge server:log Listener</li></ul>
 
@@ -647,9 +649,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <span class="fix-note">Plan: <code>v6.4.40</code></span>
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-10" hidden>1 advisories · 0 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-10" hidden>1 advisory · 0 paths</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-10"><summary>1 advisories · 0 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-10"><summary>1 advisory · 0 paths</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-xx3c-qf5g-hc39">GHSA-xx3c-qf5g-hc39</a> · <span class="advisory-severity">high</span> · CVE-2026-45068: Argument Injection in SendmailTransport via Dash-Prefixed Recipient Address</li></ul>
 
@@ -668,9 +670,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <span class="fix-note">Plan: <code>v6.4.40</code></span>
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-11" hidden>1 advisories · 0 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-11" hidden>1 advisory · 0 paths</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-11"><summary>1 advisories · 0 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-11"><summary>1 advisory · 0 paths</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-6qh9-h6wf-jgqc">GHSA-6qh9-h6wf-jgqc</a> · <span class="advisory-severity">high</span> · CVE-2026-45073: SQL Injection in PdoAdapter::doClear() via Unsanitized $prefix</li></ul>
 
@@ -710,9 +712,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <span class="fix-note">Plan: <code>v1.38.1</code></span>
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-13" hidden>1 advisories · 0 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-13" hidden>1 advisory · 0 paths</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-13"><summary>1 advisories · 0 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-13"><summary>1 advisory · 0 paths</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-2xf4-cg6j-vhgq">GHSA-2xf4-cg6j-vhgq</a> · <span class="advisory-severity">moderate</span> · CVE-2026-46644: symfony/polyfill-intl-idn accepts xn-- labels whose Punycode payload decodes to ASCII-only: insecure equivalence</li></ul>
 
@@ -752,9 +754,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <span class="fix-note">Plan: <code>v6.4.50</code></span>
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-15" hidden>1 advisories · 0 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-15" hidden>1 advisory · 0 paths</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-15"><summary>1 advisories · 0 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-15"><summary>1 advisory · 0 paths</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-4qpf-57w4-m3wc">GHSA-4qpf-57w4-m3wc</a> · <span class="advisory-severity">moderate</span> · Ip Constraint public/private Modes Accept IPv4-Mapped and IPv4-Compatible IPv6 Addresses: SSRF Filter Bypass</li></ul>
 
@@ -770,9 +772,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <span class="fix-note">1 unresolved</span>
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-16" hidden>1 advisories · 0 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-16" hidden>1 advisory · 0 paths</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-16"><summary>1 advisories · 0 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-16"><summary>1 advisory · 0 paths</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-CVE-2026-133759">CVE-2026-133759</a> · <span class="advisory-severity">moderate</span> · CVE-2026-133759: Doctrine Remember-Me Token Provider Accepts Outdated Tokens Under the Series of Their Copy, Also After Logout</li></ul>
 
@@ -812,9 +814,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <span class="fix-note">Plan: <code>v6.4.50</code></span>
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-18" hidden>1 advisories · 0 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-18" hidden>1 advisory · 0 paths</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-18"><summary>1 advisories · 0 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-18"><summary>1 advisory · 0 paths</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-5jff-8h8q-r5qx">GHSA-5jff-8h8q-r5qx</a> · <span class="advisory-severity">moderate</span> · XXE (Local File Read) in Config XmlUtils::parse() via validateOnParse = true</li></ul>
 
@@ -831,9 +833,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <span class="fix-note">Plan: <code>v6.4.33</code></span>
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-19" hidden>1 advisories · 0 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-19" hidden>1 advisory · 0 paths</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-19"><summary>1 advisories · 0 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-19"><summary>1 advisory · 0 paths</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-r39x-jcww-82v6">GHSA-r39x-jcww-82v6</a> · <span class="advisory-severity">moderate</span> · Symfony&#39;s incorrect argument escaping under MSYS2/Git Bash can lead to destructive file operations on Windows</li></ul>
 
@@ -849,9 +851,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <span class="fix-note">1 unresolved</span>
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-20" hidden>1 advisories · 0 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-20" hidden>1 advisory · 0 paths</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-20"><summary>1 advisories · 0 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-20"><summary>1 advisory · 0 paths</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-CVE-2026-133745">CVE-2026-133745</a> · <span class="advisory-severity">moderate</span> · CVE-2026-133745: Trailing-Slash and Scheme Redirects Send Paths Starting With // to Another Host</li></ul>
 
@@ -868,9 +870,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <span class="fix-note">Plan: <code>v6.4.51</code></span>
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-21" hidden>1 advisories · 0 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-21" hidden>1 advisory · 0 paths</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-21"><summary>1 advisories · 0 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-21"><summary>1 advisory · 0 paths</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-CVE-2026-133753">CVE-2026-133753</a> · <span class="advisory-severity">moderate</span> · CVE-2026-133753: The Unanimous Strategy Grants access_control Rules When Only One of Their Roles Matches: Regression of CVE-2020-5275</li></ul>
 
@@ -907,9 +909,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-dev-detail-0" hidden>1 advisories · 0 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-dev-detail-0" hidden>1 advisory · 0 paths</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-dev-detail-0"><summary>1 advisories · 0 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-dev-detail-0"><summary>1 advisory · 0 paths</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-vvj3-c3rp-c85p">GHSA-vvj3-c3rp-c85p</a> · <span class="advisory-severity">high</span> · Unsafe Deserialization in PHPT Code Coverage Handling</li></ul>
 
@@ -928,9 +930,9 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <span class="fix-note">Plan: <code>v6.4.40</code></span>
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-dev-detail-1" hidden>1 advisories · 0 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-dev-detail-1" hidden>1 advisory · 0 paths</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-dev-detail-1"><summary>1 advisories · 0 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-dev-detail-1"><summary>1 advisory · 0 paths</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-x6g4-fwcc-jj8w">GHSA-x6g4-fwcc-jj8w</a> · <span class="advisory-severity">high</span> · CVE-2026-45071: XXE (Local File Disclosure) in DomCrawler::addXmlContent() via validateOnParse = true</li></ul>
 
@@ -2319,7 +2321,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p><strong>vulnerable-symfony</strong> · <a href="https://github.com/Secureaks/VulnerableSymfony">Source repository</a> · <time>2026-12-11T11:32:16.417837Z</time> · Scope: all</p>
 <p>Audit dev · composer 2.11.3</p>
 
-<p><a href="remediation.json">Installed copy evidence</a></p>
+<p><a href="remediation.json">Recommendation evidence</a> · <code>remediation.json</code></p>
 <p>. (php) · composer audit · release source Packagist · FIRST EPSS fetched, unavailable (not_found) · CISA KEV fetched · NVD fetched, unavailable (not_found) · OSV fetched, unavailable (not_found)</p>
 </section>
 <footer>Generated by Zazzles Dependency Audit</footer>

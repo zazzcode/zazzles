@@ -171,12 +171,20 @@ with exactly these six members:
 | `primary` | Strategy ID, lowercase words joined by hyphens and at most 64 characters, or null. |
 | `also` | Up to two other strategy IDs that also fit, in order. Never the primary or a repeat. |
 | `established` | True for `confirmed_vulnerability`, `confirmed_data_exposure` and `poor_practice`. Otherwise the strategy is the pattern to check. |
-| `basis` | `answer`, `fact` (a scanner code), `kind` (the kind's default) or `practice_rule` (a scanner rule, not an answer, established the `poor_practice` or `confirmed_data_exposure` status). It is the basis exactly when the status asks for a repair and the assessment did not set it; readers refuse a report that names it otherwise or names another basis there. Null without a primary. |
-| `matched` | The saved answers the choice named, with their values. Each equals the use's saved answer. Empty for `fact` and `kind`. |
+| `basis` | `answer`, `fact` (a scanner code), `kind` (the kind's default) or `practice_rule` (a scanner rule, not an answer, established the `poor_practice` or `confirmed_data_exposure` status). It is the basis exactly when the status asks for a repair and the assessment did not set it; readers refuse a report that names it otherwise or names another basis there. Without a practice rule it is `answer` when the first matching selector of the kind names an answer, `fact` when it names only a code, and `kind` when none matches. Null without a primary. |
+| `matched` | The saved answers of a completed assessment that the first matching selector names, with their values, also under `practice_rule`. Empty when that selector names only a code or none matches. |
 | `reason` | Null with a primary. Otherwise `no_repair_for_status` for `protected_for_claim` and `not_applicable`, or `no_strategy_for_kind` for an observation kind. |
 
-Readers accept a well-formed ID they do not know, so a report from a later
-build stays readable, and reject a strategy that breaks these rules.
+Readers accept a well-formed ID that their selector table does not name, so a
+report from a build with a new strategy stays readable, and reject a strategy
+that breaks these rules. Both readers select again from the use's kind, its
+answers and its codes, with the same selector table as the scanner. They
+refuse a `basis` or `matched` that the table does not select, a primary for a
+kind without a strategy, and `no_strategy_for_kind` for a kind that has one.
+A strategy that the table names must be the one it selects for the record:
+the primary as `primary`, another as one of `also`. A report that another
+selector table wrote is refused where the two differ. Each reader says so and
+asks for a new scan.
 
 <a id="settings"></a>
 

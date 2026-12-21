@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"errors"
+	"maps"
 	"slices"
 
 	"github.com/zazzcode/zazzles/internal/scanmeaning"
@@ -37,7 +38,8 @@ var strategyCatalog = func() map[string]strategyEntry {
 }()
 
 // savedStrategy is the scanner's saved choice of a repair strategy. The
-// scanner's analysis.ValidateStrategy applies the same rules.
+// scanner's analysis.ValidateStrategy applies the same rules, and both
+// compare the choice with the selector table of scanmeaning.
 type savedStrategy struct {
 	Primary     *string           `json:"primary"`
 	Also        []string          `json:"also"`
@@ -69,7 +71,7 @@ func (s *savedStrategy) UnmarshalJSON(data []byte) error {
 	return json.Unmarshal(data, (*plain)(s))
 }
 
-const strategyMaxAlso = 2
+const strategyMaxAlso = scanmeaning.StrategyMaxAlso
 
 func validStrategyID(id string) bool {
 	if id == "" || len(id) > 64 || id[0] == '-' || id[len(id)-1] == '-' {
@@ -89,12 +91,15 @@ func strategyEstablished(status string) bool {
 }
 
 // validSavedStrategy checks a finding's saved strategy against its final
-// status and the saved assessment, whose answers count only when it completed. An absent strategy
-// is an older report. A well-formed ID this build does not know is accepted.
-func validSavedStrategy(s *savedStrategy, status string, a assessment) bool {
+// status and its use: the kind, the closed codes and the saved assessment,
+// whose answers count only when it completed. An absent strategy is an older
+// report. A well-formed ID that this build's selector table does not name is
+// accepted; one that it names must be the one the selection gives.
+func validSavedStrategy(s *savedStrategy, u scanUse, status string) bool {
 	if s == nil {
 		return true
 	}
+	a := u.Assessment
 	if s.Also == nil || s.Matched == nil || s.Established != strategyEstablished(status) {
 		return false
 	}
@@ -102,11 +107,7 @@ func validSavedStrategy(s *savedStrategy, status string, a assessment) bool {
 	if a.Status == "completed" {
 		answers = a.Answers
 	}
-	for k, v := range s.Matched {
-		if answers[k] == "" || answers[k] != v {
-			return false
-		}
-	}
+	selected, hasStrategy := scanmeaning.SelectStrategy(u.Kind, answers, strategyCodes(u))
 	outcome, _, ok := scanmeaning.FinalStatus(status)
 	noRepair := ok && !outcome.Active()
 	if s.Primary == nil {
@@ -114,7 +115,7 @@ func validSavedStrategy(s *savedStrategy, status string, a assessment) bool {
 		if noRepair {
 			reason = "no_repair_for_status"
 		}
-		return s.Reason != nil && *s.Reason == reason && s.Basis == nil && len(s.Also) == 0 && len(s.Matched) == 0
+		return s.Reason != nil && *s.Reason == reason && s.Basis == nil && len(s.Also) == 0 && len(s.Matched) == 0 && (noRepair || !hasStrategy)
 	}
 	if s.Reason != nil || noRepair || !validStrategyID(*s.Primary) || len(s.Also) > strategyMaxAlso || s.Basis == nil {
 		return false
@@ -124,18 +125,36 @@ func validSavedStrategy(s *savedStrategy, status string, a assessment) bool {
 			return false
 		}
 	}
+	// The matched answers are the saved answers that the primary's selector
+	// names, under every basis.
+	if !hasStrategy || !maps.Equal(s.Matched, selected.Matched) {
+		return false
+	}
+	// A strategy that this build's table names is the one the selection
+	// gives: the primary as primary, another as one of also.
+	if scanmeaning.StrategyNamed(*s.Primary) && *s.Primary != selected.Primary {
+		return false
+	}
+	for _, id := range s.Also {
+		if scanmeaning.StrategyNamed(id) && !slices.Contains(selected.Also, id) {
+			return false
+		}
+	}
 	// The writer names a practice rule exactly when the status asks for a
 	// repair and the assessment did not set it. Both directions are checked.
+	// Otherwise the basis is the selected one.
 	byRule := scanmeaning.RepairStatus(status) && !scanmeaning.StatusFromAssessment(status, a.Status, a.FindingStatus, len(a.Blocking) > 0)
-	switch *s.Basis {
-	case "answer":
-		return len(s.Matched) > 0 && !byRule
-	case "fact", "kind":
-		return len(s.Matched) == 0 && !byRule
-	case "practice_rule":
+	if *s.Basis == scanmeaning.StrategyBasisPracticeRule {
 		return oneOf(status, "poor_practice", "confirmed_data_exposure") && byRule
 	}
-	return false
+	return !byRule && *s.Basis == selected.Basis
+}
+
+// strategyCodes builds the closed codes of a use from facts already saved on
+// it, as the Agent's own wire types read them.
+func strategyCodes(u scanUse) []string {
+	f := u.Authorization
+	return scanmeaning.StrategyCodesFrom(hasGap(u, "query_text_interpolated"), f != nil && len(f.ResponseFields) > 0, f != nil && slices.Contains(f.Facets, "data_exposure"))
 }
 
 // packetStrategy is the saved strategy with the installed card of the

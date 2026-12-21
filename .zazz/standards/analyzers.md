@@ -29,7 +29,7 @@ that share a pack and a policy. `--only-family` accepts its CLI name from `Famil
 | Request | Questions for the kind, the family's instruction, the facts on the wire | `scan/internal/judge/injection.go`, `client.go`, `bundle.go`, `wire_facts.go`, `validation.go` (protocol per record) |
 | Policy | Turns answers and evidence into a status | `judge/<weakness>.go`, called from `applyPolicy` in `judge/policy.go` |
 | Finding | Finding type, title and text, advice, SARIF rule and CWE | `scan/internal/report/finding_types.go`, `findings.go`, `guidance.go`, `sarif.go` |
-| Strategy and answer meanings | The repair pattern for each answer; what each answer claims | `analysispacks/strategies.go`, `answer_meaning_texts.go` |
+| Strategy and answer meanings | The repair pattern for each answer; what each answer claims | Which answer, code or kind selects which strategy: the selector table and the kind defaults in `internal/scanmeaning/strategy.go`, with the literal copy of the specification's table in `strategy_spec_test.go` beside it. Titles and patterns: `analysispacks/strategies.go`. Answer meanings: `analysispacks/answer_meaning_texts.go` |
 | Saved-report readers | Check a saved record again | `scan/internal/analysis/saved.go`, `saved_protection.go`; `agent/internal/codescan/wire_*.go` |
 | Documents | How it judges; what it covers | `docs/scan/analysis/<weakness>.md`; `docs/scan/detection-capabilities/<weakness>.md` |
 
@@ -175,7 +175,10 @@ called supported ([experiments](scan-design.md#experiments-and-measurement);
     `ExposureProtocolFor` and `ConfigurationProtocolFor`.
 - [ ] **Policy.** Add a row to the policy test. When the Protected rule changes, change `saved_protection.go` and
   `agent/internal/codescan/wire_protection.go` with it.
-- [ ] **Strategy.** Check the selectors when an answer is added or renamed.
+- [ ] **Strategy.** Check the selectors when an answer is added or renamed: the table and the kind defaults in
+  `internal/scanmeaning/strategy.go`, the copy in `strategy_spec_test.go` beside it, and section 4.2 of the
+  [strategy index](../specifications/scan/remediation-strategies/01-strategy-index.md). A new strategy gets its title and
+  pattern in `analysispacks/strategies.go`.
 - [ ] **Documents.** The analysis guide and the coverage page.
 
 ## Bind another language

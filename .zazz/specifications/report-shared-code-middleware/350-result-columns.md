@@ -201,6 +201,23 @@ Review colours beside the grey chip until the shared styles of V3.
 | R, fixtures | `scan/cli/testdata/architecture-baseline.json` | Two digests of the one fixture that logs an `Authorization` header |
 | M, docs | `docs/scan/{interpreting-results,findings-schema,how-it-works}.md`, `.zazz/architecture/decisions.md` | When a result is Exposed, its basis, the unchanged assessment, the pill |
 
+Follow-up to E, its own pull request: both readers check the strategy basis against the selector table
+([strategy index](../scan/remediation-strategies/01-strategy-index.md), 4.4 and 4.5).
+
+| Change | Files | What |
+| --- | --- | --- |
+| N | `M/strategy.go` | The selector table, the kind defaults, the three codes and `SelectStrategy`: the selection without the status and the practice rule. Moved from `scan/internal/analysispacks/strategies.go`, same behavior |
+| M | `scan/internal/analysispacks/strategies.go`, `R/strategy.go` | The writer calls `M.SelectStrategy` and adds the status and the practice rule. `M.FinalStatus` says which statuses get a strategy; the writer has no list. The codes of a use come from `analysis.StrategyCodes`, which the scanner's reader shares |
+| M | `A/{strategy,saved}.go`, `C/{strategy,wire_report,wire_scan}.go` | Each reader selects again from its own record and refuses `matched` answers, or a basis other than `practice_rule`, that the table does not select, a primary for a kind without a strategy and `no_strategy_for_kind` for a kind that has one. The Agent's wire type reads `authorization.facets` for the third code. An ID that the table names must be the one the selection gives (the primary as primary, another as one of `also`); an ID that the table does not name is checked for form only. The scanner's refusals name the cause and ask for a new scan, as the Agent's does |
+| N, tests | `M/strategy_test.go`, `A/strategy_table_test.go`, `C/strategy_table_test.go` | `TestSelectStrategy`, `TestStrategyTable`, `TestStrategyNamed`, `TestStrategyCodes`, `TestStrategyVerdictTable`; `TestStrategyBasisFitsTheTable` and `TestSavedStrategyFitsTheTable` read one table of 17 records |
+| N, tests | `scan/cli/data_exposure_rule_test.go`, `agent/cli/exposure_rule_test.go`; M `scan/cli/{data_exposure,strategy}_test.go`, `agent/cli/scan_strategy_test.go` | Review pass 1. `TestExposureRuleBesideAnswer` in both modules: the real scanner with a stub model writes a rule's exposure beside the answer that selects its strategy, and both readers read it. `TestSavedStrategy` refuses a known strategy that the record does not select |
+| R, tests | `scan/internal/analysispacks/strategies_spec_test.go` to `M/strategy_spec_test.go` | The literal copy of the specification's table moves with the table |
+| M, tests | `scan/internal/analysispacks/{strategies,strategy_select}_test.go`, `A/saved_schema_test.go`, `C/exposure_test.go`, `R/strategy_test.go`, `scan/cli/shared_helper_test.go` | `TestWriterUsesTheSharedSelection`, `TestWriterAsksTheStatusOwner`, the new argument of `ValidateStrategy`, and in the two paired reader tables the basis and `matched` that the table selects |
+| N, fixtures | `M/testdata/strategy-verdicts.json` | The 17 records and the verdict of both readers |
+| N, fixtures | `scan/cli/testdata/data-exposure/rule-beside-answer/` | Review pass 1. A one-route application and the pinned report with its receipt of `TestExposureRuleBesideAnswer`. Written by `go test ./scan/cli -run TestExposureRuleBesideAnswer -update-data-exposure` |
+| M, fixtures | `scan/cli/testdata/data-exposure/mutations.json` | Four more refused changes: a judged exposure saved by its kind, a rule's exposure without the completed answer that selects its strategy, and a judged exposure saved with another strategy of the table as primary or in `also`. The Agent's message names the kind and asks for a new scan |
+| M, docs | The strategy index (4.3 to 4.5, D-6), `.zazz/architecture/{decisions,saved-results}.md`, `docs/scan/findings-schema.md`, `.zazz/standards/analyzers.md` | The one owner of the table, what the readers refuse, and where an analyzer's author finds the selectors |
+
 ### PR P · show the order of repair
 
 Use a shared helper with ten recorded callers in P. Step 07 replays the same case with registered
@@ -370,6 +387,12 @@ Example of the count area on a shared card, with three distinct problems and fou
   `poor_practice` and `confirmed_data_exposure`. No new basis word. The basis is `practice_rule` exactly when the
   status asks for a repair and `scanmeaning.StatusFromAssessment` says that the assessment did not set it, a
   blocking gap included. Both readers check both directions and refuse another basis there.
+- Without a practice rule the basis is the one the selector table selects for the record: `answer`, `fact` or `kind`.
+  `matched` holds the answers of that selection under every basis. The table and the selection have one owner,
+  `scanmeaning.SelectStrategy`; the writer and both readers call it, and each reader compares with its own wire values.
+  A strategy ID that the selector table of the reader's build names must be the one the selection gives for the record:
+  the primary as primary, another as one of `also`. An ID that the table does not name is checked for form only, so a
+  reader still accepts one that it does not know (D-6 of the strategy index, which records the rule).
 - One function says whether the answers of a completed assessment set a final status, `scanmeaning.StatusFromAssessment`:
   the assessment says the same status, or the status is `confirmed_data_exposure` and the assessment established
   `confirmed_vulnerability` or `poor_practice` without a blocking gap. The page note, the packet's
@@ -621,3 +644,16 @@ Poor practice with a model that confirmed it. Section 4 now requires for the rul
 from one owner, `analysis.LogEvidenceMissing`; the record is Poor practice in both runs. Section 3 names the owner and the one
 edit of the policy file, which saves the same blocking gaps. For 350.12 this is the one listed policy diff: no status of an
 assessment, request byte or golden changes. No outcome, key or criterion changes meaning.
+
+2026-12-20 · Follow-up to E, the strategy basis · A reader accepted `kind` or `fact` with no matched answer beside any judged
+status, because it did not have the selector table. Section 3 lists the pull request that moves the table and the selection to
+`internal/scanmeaning`, where the writer and both readers call it. Section 4 adds the rule of the basis without a practice
+rule. The strategy index is amended in 4.3 to 4.5. No saved byte, request, ID, home, fold, status or version changes. No outcome,
+key or criterion changes meaning.
+
+2026-12-20 · Review pass 1 of the strategy basis · A known strategy that the record does not select passed both readers:
+they checked the basis and `matched` and not the ID that these explain. Section 4 and D-6 of the strategy index now hold a
+saved ID that the table names to the selection; an ID that it does not name stays accepted. Section 3 lists the added
+tests and the one new capture, which the real scanner writes with a stub model. The scanner's refusals name the cause and
+the remedy, and the writer asks `scanmeaning` which statuses get a strategy. No saved byte, request, ID, home, fold, status
+or version changes.

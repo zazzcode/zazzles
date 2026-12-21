@@ -88,14 +88,14 @@ func TestSizeSignalBoundaries(t *testing.T) {
 }
 
 func TestLockfilesAreDetectedByName(t *testing.T) {
-	for _, name := range []string{"package-lock.json", "web/pnpm-lock.yaml", "uv.lock", "poetry.lock",
+	for _, name := range []string{"package-lock.json", "web/pnpm-lock.yaml", "web/yarn.lock", "uv.lock", "poetry.lock",
 		"Pipfile.lock", "pdm.lock", "pylock.toml", "composer.lock"} {
 		if !isLockfile(name) {
 			t.Errorf("%s is not detected as a lockfile", name)
 		}
 	}
 	// Unsupported ecosystems stay ordinary counted files.
-	for _, name := range []string{"package.json", "go.mod", "docs/yarn.lock.md", "lock", "yarn.lock", "symfony.lock", "go.sum", "Gemfile.lock"} {
+	for _, name := range []string{"package.json", "go.mod", "docs/yarn.lock.md", "lock", "bun.lock", "symfony.lock", "go.sum", "Gemfile.lock"} {
 		if isLockfile(name) {
 			t.Errorf("%s is detected as a lockfile", name)
 		}

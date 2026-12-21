@@ -20,8 +20,16 @@ func toolsCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	}
 	neutral := filepath.VolumeName(dir) + string(os.PathSeparator)
 	exit := exitOK
-	for _, tool := range []string{"npm", "pnpm", run.PipAudit, run.OSVScanner, run.Composer} {
-		checked := run.CheckTool(env.Context, tool, "", neutral, "", defaultTimeout)
+	reported := map[string]bool{}
+	// OSV-Scanner is checked twice, as a run checks it: for Python lockfiles and, with
+	// --all-packages required, for Yarn (D-3).
+	for _, tool := range []string{"npm", "pnpm", run.PipAudit, run.OSVScanner, run.OSVScanner + " (yarn)", run.Composer} {
+		var checked run.CheckedTool
+		if tool == run.OSVScanner+" (yarn)" {
+			checked = run.CheckYarnTool(env.Context, "", neutral, defaultTimeout)
+		} else {
+			checked = run.CheckTool(env.Context, tool, "", neutral, "", defaultTimeout)
+		}
 		found, tested, capability := "missing", "—", "unverified"
 		if checked.Path != "" {
 			found = "found"
@@ -38,8 +46,11 @@ func toolsCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stdout, "%s\t%s\t%s\t%s\t%s\taudit flags: %s\n", tool, found, checked.Path, checked.Version, tested, capability)
 		if !checked.Supports() {
 			exit = exitNotClean
-			fmt.Fprintln(stderr, checked.Reason)
-			toolDiagnostic(stderr, checked.Diagnostic)
+			if !reported[checked.Reason] {
+				fmt.Fprintln(stderr, checked.Reason)
+				toolDiagnostic(stderr, checked.Diagnostic)
+			}
+			reported[checked.Reason] = true
 		}
 	}
 	fmt.Fprintln(stdout, "Versions shown are defaults. A project may pin a different version.")

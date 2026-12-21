@@ -13,3 +13,6 @@ They replace the local absolute source path and omit long advisory details, refe
 and credits. The pylock JSON retains only the requests result. The rejected fixture uses a malformed lockfile and an empty JSON result
 to exercise failure precedence. The no-fix variant retains one captured advisory and an
 open affected interval.
+
+Node lockfile captures for Yarn live beside their lockfiles in [`../yarn/`](../yarn/README.md).
+They add `--all-packages`, so every extracted package is a row, and are trimmed the same way.

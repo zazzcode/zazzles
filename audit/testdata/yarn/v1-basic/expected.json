@@ -1,0 +1,130 @@
+{
+  "comment": "Scope, directness and shortest paths of every registry copy for --scope all, from package.json roots; paths are member>chain. unreached copies are reported as production with no path.",
+  "unreached": 2,
+  "copies": {
+    "@types/ms@0.7.31": {
+      "scope": "prod",
+      "direct": true,
+      "public": true,
+      "paths": [
+        ".>@my/ms-types"
+      ]
+    },
+    "debug@4.3.4": {
+      "scope": "prod",
+      "direct": true,
+      "public": true,
+      "paths": [
+        ".>debug"
+      ]
+    },
+    "graceful-fs@4.2.12": {
+      "scope": "prod",
+      "direct": false,
+      "public": true,
+      "paths": [
+        ".>jsonfile>graceful-fs"
+      ]
+    },
+    "has-flag@4.0.0": {
+      "scope": "prod",
+      "direct": false,
+      "public": true,
+      "paths": []
+    },
+    "inherits@2.0.3": {
+      "scope": "dev",
+      "direct": true,
+      "public": true,
+      "paths": [
+        ".>inherits"
+      ]
+    },
+    "is-number@7.0.0": {
+      "scope": "prod",
+      "direct": true,
+      "public": true,
+      "paths": [
+        ".>is-number"
+      ]
+    },
+    "jsonfile@6.1.0": {
+      "scope": "prod",
+      "direct": true,
+      "public": true,
+      "paths": [
+        ".>jsonfile"
+      ]
+    },
+    "minimist@0.0.8": {
+      "scope": "prod",
+      "direct": false,
+      "public": true,
+      "paths": [
+        ".>mkdirp>minimist"
+      ]
+    },
+    "minimist@1.2.5": {
+      "scope": "prod",
+      "direct": true,
+      "public": true,
+      "paths": [
+        ".>minimist"
+      ]
+    },
+    "mkdirp@0.5.1": {
+      "scope": "prod",
+      "direct": true,
+      "public": true,
+      "paths": [
+        ".>mkdirp"
+      ]
+    },
+    "ms@2.0.0": {
+      "scope": "prod",
+      "direct": true,
+      "public": true,
+      "paths": [
+        ".>my-ms"
+      ]
+    },
+    "ms@2.1.2": {
+      "scope": "prod",
+      "direct": true,
+      "public": true,
+      "paths": [
+        ".>ms"
+      ]
+    },
+    "once@1.4.0": {
+      "scope": "dev",
+      "direct": true,
+      "public": true,
+      "paths": [
+        ".>once"
+      ]
+    },
+    "supports-color@7.2.0": {
+      "scope": "prod",
+      "direct": false,
+      "public": true,
+      "paths": []
+    },
+    "universalify@2.0.1": {
+      "scope": "prod",
+      "direct": false,
+      "public": true,
+      "paths": [
+        ".>jsonfile>universalify"
+      ]
+    },
+    "wrappy@1.0.2": {
+      "scope": "prod",
+      "direct": true,
+      "public": true,
+      "paths": [
+        ".>wrappy"
+      ]
+    }
+  }
+}

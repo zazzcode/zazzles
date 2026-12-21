@@ -51,12 +51,8 @@ func targets(f *model.Findings) []*advisoryTarget {
 	for i := range f.Projects {
 		p := &f.Projects[i]
 		ecosystem := p.Ecosystem
-		if ecosystem == "pnpm" {
-			ecosystem = "npm"
-		} else if ecosystem == "python" {
-			ecosystem = "PyPI"
-		} else if ecosystem == "php" {
-			ecosystem = "Packagist"
+		if osv := model.OSVEcosystem(ecosystem); osv != "" {
+			ecosystem = osv
 		}
 		for j := range p.Libraries {
 			l := &p.Libraries[j]

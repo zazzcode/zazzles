@@ -9,9 +9,11 @@ Lead with bounded contributors, local series log, no tracker.
 
 ### Why we need this
 
-The HTML page of a large report is too big to publish. The page of the largest sample is 63.1 MB.
-GitHub recommends less than 50 MB for one file and refuses more than 100 MB. Every committed page
-stays in the history.
+**Most reports are real scans that are never committed** (owner, 2026-12-21). They are opened
+locally, and a large page opens and scrolls slowly: the page of the largest sample is 63.1 MB.
+A smaller page is faster for every reader. For the published samples only, size has a second
+cost: GitHub recommends less than 50 MB for one file and refuses more than 100 MB, and every
+committed page stays in the history.
 
 **No detail is removed.** Every text that a person or the remediation Agent can read in the page
 today is still in the page afterwards, in the same section. Only repetition and markup are reduced:

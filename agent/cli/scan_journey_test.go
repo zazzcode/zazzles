@@ -63,7 +63,6 @@ func runScanVerify(t *testing.T, request map[string]any, want int, assertion str
 }
 
 func TestScanDependencyFirst(t *testing.T) {
-	t.Parallel()
 	a, b := scanFixtureBinding(t, "before"), scanFixtureBinding(t, "before")
 	b["run_id"] = "synthetic-fresh-final"
 	for _, tc := range []struct {
@@ -267,7 +266,6 @@ func TestScanVerificationTerminalPurposeAndActions(t *testing.T) {
 }
 
 func TestScanVerificationResidualCheckpoint(t *testing.T) {
-	t.Parallel()
 	const first = "2026-12-13T00:00:00.123456780Z"
 	const equivalent = "2026-12-12T19:00:00.123456780-05:00"
 	const later = "2026-12-14T00:00:00.123456780Z"

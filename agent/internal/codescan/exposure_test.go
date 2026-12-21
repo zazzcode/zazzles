@@ -52,7 +52,6 @@ func presentAs(r, finding map[string]any, status, recordType string) {
 // read with each basis of a repair, as a finding only, and never as the word
 // of an assessment. The scanner's TestSavedExposure applies the same edits.
 func TestReadExposure(t *testing.T) {
-	t.Parallel()
 	raw := sharedCodeCapture(t, "cards")
 	assessment := func(use map[string]any) map[string]any { return use["assessment"].(map[string]any) }
 	// A record without the fact that makes its SQL text a poor practice, and

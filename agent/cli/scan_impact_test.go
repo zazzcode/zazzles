@@ -44,7 +44,6 @@ func homeLines(rows []map[string]any) []string {
 // own problems rank 2 with impact 1, both ways round. Vulnerable and
 // Exposed share one priority, so the more entries decide.
 func TestPacketImpactOrder(t *testing.T) {
-	t.Parallel()
 	for _, tc := range []struct {
 		name          string
 		shared, local func(use, finding map[string]any)
@@ -71,7 +70,6 @@ func TestPacketImpactOrder(t *testing.T) {
 // selects only the route keeps its rank 2 (T5); selectors that overlap give
 // each item once.
 func TestImpactPageAndIndex(t *testing.T) {
-	t.Parallel()
 	dir := tenRouteReport(t, exposed, nil)
 	lines := tableRows(runScanIndex(t, indexRequestOf(intakeRequest(dir), "card", "route", "setting"), 0), "lines")
 	if got := homeLines(lines); !slices.Equal(got, []string{"1 card exposed 10", "2 route vulnerable 1"}) {
@@ -102,7 +100,6 @@ func TestImpactPageAndIndex(t *testing.T) {
 // writer's and the saved reader's bounds are TestWriterImpactBounds and
 // TestSavedImpactBounds.
 func TestImpactWire(t *testing.T) {
-	t.Parallel()
 	dir := tenRouteReport(t, exposed, nil)
 	schemas := agentSchemas(t)
 	packet := askPacketV2(t, dir, "work_ids", sortedValues(intakeWorkIDs(t, dir))...)

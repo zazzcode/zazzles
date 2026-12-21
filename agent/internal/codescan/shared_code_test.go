@@ -173,7 +173,6 @@ var sharedCodeMalformed = []struct {
 // rejects each shape case, and a report of another rule gets the scanner's
 // message.
 func TestReadSharedCode(t *testing.T) {
-	t.Parallel()
 	raw := sharedCodeCapture(t, "js")
 	r, err := readSharedCodeReport(raw)
 	if err != nil || r.SharedCode == nil || len(r.SharedCode.Places) == 0 {

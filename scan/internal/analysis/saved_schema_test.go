@@ -665,3 +665,94 @@ func schemaTypeMatches(kind string, value any) bool {
 		return false
 	}
 }
+
+// TestSavedProtectionAnswer is 350.15 for the scanner's reader: the saved
+// answer of a record's check is optional, and when present it is the answer
+// of scanmeaning.ProtectionAnswer for the assessment and the outcome of the
+// use's own finding. Null, an empty string, another answer and an unknown
+// word are refused with their path; the schema holds the three words. The
+// Agent's TestSavedProtectionAnswer applies the same edits.
+func TestSavedProtectionAnswer(t *testing.T) {
+	raw := sharedCodeCapture(t, "rule3/cards")
+	schema := readSchemaJSON(t, "../../../docs/scan/schema/zazzles.scan.findings.v4.schema.json").(map[string]any)
+	defs := schema["$defs"].(map[string]any)
+	read := func(change func(r map[string]any)) (*analysis.AnalysisReport, error, error) {
+		data := editSharedCode(t, raw, change)
+		var value any
+		if err := json.Unmarshal(data, &value); err != nil {
+			t.Fatal(err)
+		}
+		report, err := analysis.ReadSaved(data)
+		return report, err, checkSchemaValue(schema, value, defs, "$")
+	}
+	// record finds a use by the last digits of its ID, with its index.
+	record := func(r map[string]any, like string) (int, map[string]any) {
+		for i, v := range r["uses"].([]any) {
+			if u := v.(map[string]any); strings.HasSuffix(u["id"].(string), like) {
+				return i, u["assessment"].(map[string]any)
+			}
+		}
+		t.Fatalf("the capture has no record %s", like)
+		return 0, nil
+	}
+	answers := map[string]string{
+		savedConfirmed: "does_not_protect", // completed, insufficient
+		savedPractice:  "protects",         // completed, sufficient, beside a Poor practice
+		savedProtected: "protects",         // completed, sufficient
+		savedReview:    "not_judged",       // not run
+	}
+	// right writes the function's answer on every assessment.
+	right := func(r map[string]any) {
+		findings := map[string]map[string]any{}
+		for _, v := range r["findings"].([]any) {
+			f := v.(map[string]any)
+			findings[f["use_id"].(string)] = f
+		}
+		for _, v := range r["uses"].([]any) {
+			u := v.(map[string]any)
+			a, f := u["assessment"].(map[string]any), findings[u["id"].(string)]
+			protection, _ := a["protection"].(string)
+			a["protection_answer"], _ = scanmeaning.ProtectionAnswer(a["status"].(string), protection, scanmeaning.OutcomeOf(f["record_type"].(string), f["status"].(string)))
+		}
+	}
+	for name, change := range map[string]func(r map[string]any){
+		"without the key": func(map[string]any) {},
+		"with the key":    right,
+	} {
+		report, err, schemaErr := read(change)
+		if err != nil || schemaErr != nil {
+			t.Fatalf("%s: %v, schema %v", name, err, schemaErr)
+		}
+		for like, want := range answers {
+			for _, u := range report.Uses {
+				if strings.HasSuffix(u.ID, like) && name == "with the key" && u.Assessment.ProtectionAnswer != want {
+					t.Errorf("%s: %s reads %q, want %q", name, like, u.Assessment.ProtectionAnswer, want)
+				}
+			}
+		}
+	}
+	for like, own := range answers {
+		for _, word := range []any{nil, "", "protects", "does_not_protect", "not_judged", "maybe", "Protects"} {
+			if word == own {
+				continue
+			}
+			var at int
+			_, err, schemaErr := read(func(r map[string]any) {
+				right(r)
+				var a map[string]any
+				at, a = record(r, like)
+				a["protection_answer"] = word
+			})
+			path := fmt.Sprintf("uses[%d].assessment.protection_answer:", at)
+			if word == nil || word == "" {
+				path = "$." + path // the wire reader
+			}
+			if err == nil || !strings.HasPrefix(err.Error(), path) {
+				t.Errorf("%s with %#v: %v, want %s", like, word, err, path)
+			}
+			if inEnum := word == "protects" || word == "does_not_protect" || word == "not_judged"; (schemaErr == nil) != inEnum {
+				t.Errorf("%s with %#v: schema %v", like, word, schemaErr)
+			}
+		}
+	}
+}

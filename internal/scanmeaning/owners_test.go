@@ -39,7 +39,7 @@ var owners = map[string]struct {
 	agent, scan bool
 	why         string
 }{
-	"ProtectionAnswer":     {true, false, "no scanner code reads a check answer yet"},
+	"ProtectionAnswer":     {true, true, ""},
 	"AnswerWords":          {true, false, "no view of the scanner shows a check answer; the Agent's rows do"},
 	"OutcomeOf":            {true, true, ""},
 	"Words":                {false, true, "the Agent's reader keeps keys; its owner report (agent/internal/review) prints the words"},

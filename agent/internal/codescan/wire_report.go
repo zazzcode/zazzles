@@ -120,6 +120,13 @@ func index(r report) (i reportIndex, err error) {
 			formRoute(i.entries[u.EntryID]) && originChecked(u) && !validFunctionResult(u, f, nil) {
 			return i, referenceError("presented finding status lacks saved support; if an earlier version wrote this report, scan the project again")
 		}
+		if a := u.Assessment; a.ProtectionAnswer != nil {
+			// Optional; when saved, it is the answer that the function gives
+			// for this assessment and the outcome of the use's own finding.
+			if want, _ := scanmeaning.ProtectionAnswer(a.Status, a.Protection, scanmeaning.OutcomeOf(f.RecordType, f.Status)); *a.ProtectionAnswer != want {
+				return i, errors.New("invalid_schema: a saved protection_answer differs from its assessment; scan the project again")
+			}
+		}
 		if !validSavedStrategy(f.Strategy, u, f.Status) {
 			return i, errors.New("invalid_schema: finding strategy does not fit its status, answers and kind; if another build wrote this report, scan the project again")
 		}

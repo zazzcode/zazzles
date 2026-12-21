@@ -216,8 +216,9 @@ func (r *savedWireReader) object(path string, ty reflect.Type, depth int) error 
 		if r.runManifest && runCoverageWirePath(path) {
 			required = required || known && field.kind.Kind() != reflect.Pointer || ty == reflect.TypeFor[map[string]int]()
 		}
-		if !r.wireOnly && (ty == reflect.TypeFor[CandidateUse]() || ty == reflect.TypeFor[SharedCard]()) && key == "function_id" {
-			// A writer leaves the reference out when there is none.
+		if !r.wireOnly && ((ty == reflect.TypeFor[CandidateUse]() || ty == reflect.TypeFor[SharedCard]()) && key == "function_id" ||
+			ty == reflect.TypeFor[Assessment]() && key == "protection_answer") {
+			// A writer leaves the reference, or the answer, out when there is none.
 			token, err := r.decoder.Token()
 			if err == nil && token == nil {
 				return fmt.Errorf("%s: non-null field is required", child)

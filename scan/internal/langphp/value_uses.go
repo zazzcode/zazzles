@@ -11,14 +11,20 @@ import (
 
 // This file is what PHP's grammar gives to the collection of value uses
 // (parse/value_uses.go): the walk of functionUses fills it when it is asked for. In PHP a
-// function stands as a value as a text that names it ('run', 'A::m'), a callable array
-// ([$this, 'm'], [A::class, 'm']) or a first-class callable (m(...)); a class as A::class.
-// A call of the project or new A stands as a value when it is handed over: inside the
-// arguments of a call or of an attribute, also in an array there. Marks are the attributes
-// of a function or a class and the base class and interfaces of a class. A class gets its
-// own line: it is never read as one of its methods (phpInvokeMethods). The resolvers and
-// the exclusion of the language (phpLanguageCallback) are those of the uses; nothing here
-// names a framework.
+// function stands as a value as a callable array ([$this, 'm'], [A::class, 'm']), a
+// first-class callable (m(...)), a text that names it ('A::m') or a variable that one
+// assignment gives one of these or a closure; a class as A::class. A text that only
+// equals the name of a function ('run') is kept with the limit text_name: nothing says
+// that it is used as a function. A call of the project or new A stands as a value when
+// its result is handed over. Marks are the attributes of a function or a class and the
+// base class and interfaces of a class. A class gets its own line: an object or a class
+// is never read as one of its methods (phpInvokeMethods).
+//
+// What gets a value is read by one rule (phpValuePlace): the nearest call around the
+// value that holds it in its arguments, at any depth of expression, up to the next
+// function body. When an attribute holds it, the mark gets the value. Nothing lists the
+// expressions that may lie between. The resolvers and the exclusion of the language
+// (phpLanguageCallback) are those of the uses; nothing here names a framework.
 
 // RunWithValueUses runs the PHP scan with the collection of value uses switched on. The
 // report is the one Run gives.
@@ -52,64 +58,95 @@ type phpValues struct {
 // noteValue reads one node of the walk of functionUses. A failure here leaves the file
 // unread for the collection and never stops the walk of the uses.
 func (s *phpSet) noteValue(m *phpModule, n *sitter.Node, kind string) {
-	defer func() {
-		if recover() != nil {
-			s.values.uses.Unread(m.file)
-		}
-	}()
+	defer s.values.uses.Recover(m.file)
 	switch kind {
 	case "array_creation_expression":
 		if h := s.callableArray(m, n); h != nil && !phpCallbackOf(m, n) {
-			s.addFunctionValue(m, h, n, false)
+			s.addFunctionValue(m, h, n, false, false)
 		}
 	case "string", "encapsed_string":
-		if k := phpPartOf(n).Kind(); (k == "argument" || k == "array_element_initializer" && !phpArrayKey(n)) && !s.inCallableArray(m, n) && !phpCallbackOf(m, n) {
-			if h := s.textFunction(m, n); h != nil {
-				s.addFunctionValue(m, h, n, false)
-			}
+		if phpNamesElement(n) || phpPartOf(n).Kind() == "binary_expression" || !s.standsAsValue(m, n) {
+			return // a key, a part of a longer text, or a text that nothing gets
+		}
+		if h, bare := s.textFunction(m, n); h != nil {
+			s.addFunctionValue(m, h, n, false, bare)
 		}
 	case "class_constant_access_expression":
 		if phpText(m, n.NamedChild(1)) == "class" && !s.inCallableArray(m, n) && !phpCallbackOf(m, n) {
 			if d := s.classNamed(m, phpText(m, n.NamedChild(0)), n.NamedChild(0), false); d != nil {
-				line, call, _ := phpValuePlace(n)
-				s.addValue(m, phpDefinition{d.module, d.node}, parse.SiteValue, line, call, false)
+				line, call, handed := phpValuePlace(n)
+				s.addValue(m, phpDefinition{d.module, d.node}, parse.SiteValue, line, call, handed, false, false)
 			}
 		}
 	case "object_creation_expression":
-		if line, call, handed := phpValuePlace(n); handed {
+		if line, call, handed := phpValuePlace(n); handed != "" {
 			if d := s.classOf(m, n, 0); d != nil {
-				s.addValue(m, phpDefinition{d.module, d.node}, parse.SiteValue, line, call, true)
+				s.addValue(m, phpDefinition{d.module, d.node}, parse.SiteValue, line, call, handed, true, false)
 			}
 		}
 	case "function_call_expression", "member_call_expression", "nullsafe_member_call_expression", "scoped_call_expression":
 		if phpCallablePlaceholder(n) {
 			if h := s.calledFunction(m, n); h != nil && !phpCallbackOf(m, n) {
-				s.addFunctionValue(m, h, n, false) // m(...)
+				s.addFunctionValue(m, h, n, false, false) // m(...)
 			}
-		} else if _, _, handed := phpValuePlace(n); handed {
+		} else if _, _, handed := phpValuePlace(n); handed != "" {
 			if h := s.calledFunction(m, n); h != nil {
-				s.addFunctionValue(m, h, n, true) // $bus->use(limit(10))
+				s.addFunctionValue(m, h, n, true, false) // $bus->use(limit(10))
 			}
 		}
 	case "variable_name":
 		// $bus->before($h) after $h = function (...) {...}: the function that the one
 		// assignment of the variable gives.
-		if k := phpPartOf(n).Kind(); (k == "argument" || k == "array_element_initializer") && !s.inCallableArray(m, n) && !phpCallbackOf(m, n) {
-			if h := s.functionOf(m, n, 0); h != nil {
-				s.addFunctionValue(m, h, n, false)
+		if !phpNamesElement(n) && s.standsAsValue(m, n) {
+			if h, bare := s.variableFunction(m, n); h != nil {
+				s.addFunctionValue(m, h, n, false, bare)
 			}
 		}
 	case "anonymous_function", "arrow_function":
 		// A closure that an assignment names is a definition; its uses come by its name.
 		if !phpCallbackOf(m, n) && phpPartOf(n).Kind() != "function_call_expression" && phpValueKind(n) == parse.ValueInline {
-			line, call, _ := phpValuePlace(n)
-			s.addValue(m, phpDefinition{m, n}, parse.SiteInline, line, call, false)
+			line, call, handed := phpValuePlace(n)
+			s.addValue(m, phpDefinition{m, n}, parse.SiteInline, line, call, handed, false, false)
 		}
 	case "method_declaration", "function_definition":
 		s.noteAttributes(m, []phpDefinition{{m, n}}, phpField(n, "attributes"))
 	case "class_declaration", "interface_declaration", "trait_declaration", "enum_declaration":
 		s.noteClassHeader(m, n)
 	}
+}
+
+// standsAsValue reports a text or a variable at a place where it can stand for a function:
+// a call or a mark gets it, or it is a value of an array. It is no part of a callable
+// array and no callback of the language.
+func (s *phpSet) standsAsValue(m *phpModule, n *sitter.Node) bool {
+	if _, _, handed := phpValuePlace(n); handed == "" && phpPartOf(n).Kind() != "array_element_initializer" {
+		return false
+	}
+	return !s.inCallableArray(m, n) && !phpCallbackOf(m, n)
+}
+
+// variableFunction returns the function that a variable stands for: its one assignment
+// gives a closure, a callable array, a first-class callable or a text that names one. A
+// variable that holds an object or the name of a class stands for no function. bare says
+// that only a text equal to the name of a function names it.
+func (s *phpSet) variableFunction(m *phpModule, n *sitter.Node) (h *phpFunction, bare bool) {
+	value := s.soleValue(m, n)
+	if value == nil {
+		return nil, false
+	}
+	switch value.Kind() {
+	case "anonymous_function", "arrow_function":
+		return &phpFunction{m, value, s.classAt(m, value)}, false
+	case "array_creation_expression":
+		return s.callableArray(m, value), false
+	case "function_call_expression", "member_call_expression", "nullsafe_member_call_expression", "scoped_call_expression":
+		if phpCallablePlaceholder(value) {
+			return s.calledFunction(m, value), false
+		}
+	case "string", "encapsed_string":
+		return s.textFunction(m, value)
+	}
+	return nil, false
 }
 
 // phpDefinition is a function, method, closure or class of the project.
@@ -141,7 +178,7 @@ func (s *phpSet) noteClassHeader(m *phpModule, class *sitter.Node) {
 		}
 		for i := uint(0); i < clause.NamedChildCount(); i++ {
 			if above, _ := s.classIndex().resolve(m, phpText(m, clause.NamedChild(i)), clause.StartByte()); above != nil {
-				s.addValue(m, phpDefinition{above.module, above.node}, parse.SiteValue, clause, nil, false)
+				s.addValue(m, phpDefinition{above.module, above.node}, parse.SiteValue, clause, nil, "", false, false)
 			}
 		}
 	}
@@ -157,31 +194,47 @@ func (s *phpSet) noteAttributes(m *phpModule, targets []phpDefinition, list *sit
 		if a.Kind() != "attribute" || a.NamedChildCount() == 0 {
 			return
 		}
-		name := a.NamedChild(0)
-		var at *analysis.Span
-		if d := s.classNamed(m, phpText(m, name), name, false); d != nil {
-			span := parse.Span(d.module.file, d.node)
-			at = &span
-		}
+		receiver, at := s.attributeReceiver(m, a)
 		for _, t := range targets {
 			s.values.uses.Add(parse.ValueUse{Definition: parse.Span(t.module.file, t.node), DefinitionKind: phpValueKind(t.node), Site: parse.SiteMark,
-				Line: parse.Span(m.file, a), Receiver: phpText(m, name), ReceiverAt: at})
+				HandedTo: parse.HandedMark, Line: parse.Span(m.file, a), Receiver: receiver, ReceiverAt: at})
 		}
 	})
 }
 
-// addFunctionValue adds a use of a function or method at the place of the value n.
-func (s *phpSet) addFunctionValue(m *phpModule, h *phpFunction, n *sitter.Node, result bool) {
-	line, call, _ := phpValuePlace(n)
-	s.addValue(m, phpDefinition{h.module, h.fn}, parse.SiteValue, line, call, result)
+// attributeReceiver returns the name of an attribute, with the class of the project that
+// it names.
+func (s *phpSet) attributeReceiver(m *phpModule, a *sitter.Node) (string, *analysis.Span) {
+	if a.NamedChildCount() == 0 {
+		return "", nil
+	}
+	name := a.NamedChild(0)
+	if d := s.classNamed(m, phpText(m, name), name, false); d != nil {
+		at := parse.Span(d.module.file, d.node)
+		return phpText(m, name), &at
+	}
+	return phpText(m, name), nil
 }
 
-// addValue adds one use of a definition at a line, with the receiver of the call that gets
-// it.
-func (s *phpSet) addValue(m *phpModule, d phpDefinition, site string, line, call *sitter.Node, result bool) {
-	u := parse.ValueUse{Definition: parse.Span(d.module.file, d.node), DefinitionKind: phpValueKind(d.node), Site: site, Line: parse.Span(m.file, line), ResultHanded: result}
-	if call != nil {
+// addFunctionValue adds a use of a function or method at the place of the value n. bare
+// says that only a text equal to its name names it.
+func (s *phpSet) addFunctionValue(m *phpModule, h *phpFunction, n *sitter.Node, result, bare bool) {
+	line, call, handed := phpValuePlace(n)
+	s.addValue(m, phpDefinition{h.module, h.fn}, parse.SiteValue, line, call, handed, result, bare)
+}
+
+// addValue adds one use of a definition at a line, with what gets it and its receiver: the
+// object of the call, or the name of the attribute.
+func (s *phpSet) addValue(m *phpModule, d phpDefinition, site string, line, call *sitter.Node, handed string, result, bare bool) {
+	u := parse.ValueUse{Definition: parse.Span(d.module.file, d.node), DefinitionKind: phpValueKind(d.node), Site: site, HandedTo: handed, Line: parse.Span(m.file, line), ResultHanded: result}
+	switch handed {
+	case parse.HandedCall:
 		u.Receiver, u.ReceiverAt = s.callReceiver(m, call)
+	case parse.HandedMark:
+		u.Receiver, u.ReceiverAt = s.attributeReceiver(m, call)
+	}
+	if bare {
+		u.Limits = []string{parse.LimitTextName}
 	}
 	s.values.uses.Add(u)
 }
@@ -202,36 +255,42 @@ func (s *phpSet) inCallableArray(m *phpModule, n *sitter.Node) bool {
 	return p.Kind() == "array_element_initializer" && p.Parent() != nil && s.callableArray(m, p.Parent()) != nil
 }
 
-// textFunction resolves a text that names a function or a method: 'run', 'A::m', 'A@m'. A
-// text that names only a class is no value of this collection.
-func (s *phpSet) textFunction(m *phpModule, n *sitter.Node) *phpFunction {
+// textFunction resolves a text that names a method ('A::m', and the other forms of
+// phpCallableText) or a function ('run'). bare says that the text only equals the name of
+// a function: nothing in it says that it is one. A text that names only a class is no
+// value of this collection.
+func (s *phpSet) textFunction(m *phpModule, n *sitter.Node) (h *phpFunction, bare bool) {
 	text, ok := s.textOf(m, n, 0)
 	if !ok || text == "" || strings.ContainsAny(text, " \t\n()$") {
-		return nil
+		return nil, false
 	}
-	for _, sep := range []string{"::", "->", "@", ":"} {
-		if class, method, found := strings.Cut(text, sep); found {
-			return s.methodOf(s.classNamed(m, class, n, true), strings.Split(method, "/")[0])
-		}
+	if class, method := phpCallableText(text); method != "" {
+		return s.methodOf(s.classNamed(m, class, n, true), method), false
 	}
 	// A function by its name, as a call names it: 'App\run' is run (calledFunctionAt).
 	if target := s.resolveFunction(m, text[strings.LastIndex(text, `\`)+1:]); target != nil {
-		return &phpFunction{target.module, target.fn, nil}
+		return &phpFunction{target.module, target.fn, nil}, true
 	}
-	return nil
+	return nil, false
 }
 
-// phpArrayKey reports the key of an element of an array: it names the element, and the
-// value is what is handed over.
-func phpArrayKey(n *sitter.Node) bool {
+// phpNamesElement reports the key of an element of an array, or the index of a subscript:
+// it names the element, and the value is what is handed over.
+func phpNamesElement(n *sitter.Node) bool {
 	p := phpPartOf(n)
-	return p.Kind() == "array_element_initializer" && p.NamedChildCount() > 1 && p.NamedChild(0).Id() == n.Id()
+	switch p.Kind() {
+	case "array_element_initializer":
+		return p.NamedChildCount() > 1 && p.NamedChild(0).Id() == n.Id()
+	case "subscript_expression":
+		return p.NamedChildCount() > 1 && p.NamedChild(1).Id() == n.Id()
+	}
+	return false
 }
 
 // callReceiver returns the object that a call is made on: $bus in $bus->before(f),
 // $this->bus in $this->bus->before(f), Pipeline in Pipeline::guard(f). For a call of a
-// function or a class that is no definition of the project, it is the variable that the
-// result is assigned to: $server = make_server([...]).
+// function or a class that is no definition of the project, it is what the result is
+// bound to (phpBoundResult).
 func (s *phpSet) callReceiver(m *phpModule, call *sitter.Node) (string, *analysis.Span) {
 	switch call.Kind() {
 	case "member_call_expression", "nullsafe_member_call_expression":
@@ -268,11 +327,27 @@ func (s *phpSet) callReceiver(m *phpModule, call *sitter.Node) (string, *analysi
 	default:
 		return "", nil
 	}
-	if p := phpPartOf(call); p.Kind() == "assignment_expression" {
-		if left := phpField(p, "left"); left != nil && left.Kind() == "variable_name" && phpField(p, "right") != nil && phpField(p, "right").Id() != left.Id() {
-			at := parse.Span(m.file, p)
-			return phpText(m, left), &at
+	return phpBoundResult(m, call)
+}
+
+// phpBoundResult returns what the result of a call is bound to: $server in
+// $server = make_server(f). The binding is the nearest assignment around the call whose
+// value holds it, up to the arguments of another call or the next function body. A plain
+// variable is a binding of the project; anything else ($this->server) is given as its text.
+func phpBoundResult(m *phpModule, call *sitter.Node) (string, *analysis.Span) {
+	for at, p := call, call.Parent(); p != nil && p.Kind() != "arguments" && !phpPlaceEnds(p); at, p = p, p.Parent() {
+		if !strings.HasSuffix(p.Kind(), "assignment_expression") {
+			continue
 		}
+		left, right := phpField(p, "left"), phpField(p, "right")
+		if left == nil || right == nil || right.Id() != at.Id() {
+			return "", nil
+		}
+		if left.Kind() != "variable_name" {
+			return phpText(m, left), nil
+		}
+		bound := parse.Span(m.file, p)
+		return phpText(m, left), &bound
 	}
 	return "", nil
 }
@@ -287,30 +362,36 @@ func (s *phpSet) variableBinding(m *phpModule, v *sitter.Node) *analysis.Span {
 	return &at
 }
 
-// phpValuePlace returns the line of a value: the call or the attribute that gets it, also
-// through an array in its arguments; else the statement that holds it. call is the call
-// that gets it, and handed says that a call or an attribute gets it.
-func phpValuePlace(n *sitter.Node) (line, call *sitter.Node, handed bool) {
-	at := n
-	for p := n.Parent(); p != nil; at, p = p, p.Parent() {
-		switch p.Kind() {
-		case "arguments":
-			switch c := p.Parent(); {
-			case c == nil:
-			case c.Kind() == "attribute":
-				return c, nil, true
-			case strings.HasSuffix(c.Kind(), "call_expression"), c.Kind() == "object_creation_expression":
-				return c, c, true
-			}
-		case "argument", "array_element_initializer", "array_creation_expression", "parenthesized_expression":
+// phpValuePlace returns the line of a value and what gets it, by one rule: the nearest
+// call around the value that holds it in its arguments, at any depth of expression, up to
+// the next function body. Then handed is parse.HandedCall, and line and call are that
+// call. When an attribute holds it, the mark gets the value: handed is parse.HandedMark,
+// and line and call are the attribute. Without either the line is the statement that
+// holds the value, and handed is empty.
+func phpValuePlace(n *sitter.Node) (line, call *sitter.Node, handed string) {
+	for p := n.Parent(); p != nil && !phpPlaceEnds(p); p = p.Parent() {
+		if p.Kind() != "arguments" {
 			continue
 		}
-		break
+		switch c := p.Parent(); {
+		case c == nil:
+		case c.Kind() == "attribute":
+			return c, c, parse.HandedMark
+		case strings.HasSuffix(c.Kind(), "call_expression"), c.Kind() == "object_creation_expression":
+			return c, c, parse.HandedCall
+		}
 	}
+	at := n
 	for at.Parent() != nil && !strings.HasSuffix(at.Kind(), "_statement") && !strings.HasSuffix(at.Kind(), "_declaration") {
 		at = at.Parent()
 	}
-	return at, nil, false
+	return at, nil, ""
+}
+
+// phpPlaceEnds reports where the way up from a value ends: a function body, a statement,
+// a declaration.
+func phpPlaceEnds(p *sitter.Node) bool {
+	return phpIsFunction(p) || strings.HasSuffix(p.Kind(), "_statement") || strings.HasSuffix(p.Kind(), "_declaration")
 }
 
 // phpValueKind says what a definition is.

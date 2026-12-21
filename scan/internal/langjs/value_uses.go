@@ -47,7 +47,7 @@ func RunWithValueUses(inv parse.Inventory, entry string, checks []analysis.Check
 	}
 	for _, file := range selected {
 		if m := set.modules[file]; m != nil && !testPath(file) && m.tree.RootNode().HasError() {
-			v.uses.Unread(file)
+			v.uses.Unread(file, parse.UnreadSyntax)
 		}
 	}
 	x.collectValues()
@@ -130,7 +130,7 @@ func (x *rootSearch) collectValues() {
 func (x *rootSearch) noteValue(at originRef) {
 	defer func() {
 		if recover() != nil {
-			x.set.valueUses.uses.Unread(at.m.file)
+			x.set.valueUses.uses.Unread(at.m.file, parse.UnreadFailed)
 		}
 	}()
 	m, expr := at.m, wholeName(at.n)
@@ -232,7 +232,7 @@ func (x *rootSearch) valueTargets(m *sourceModule, n *sitter.Node) []originRef {
 func (x *rootSearch) noteClassMarks(m *sourceModule, class *sitter.Node) {
 	defer func() {
 		if recover() != nil {
-			x.set.valueUses.uses.Unread(m.file)
+			x.set.valueUses.uses.Unread(m.file, parse.UnreadFailed)
 		}
 	}()
 	targets := []*sitter.Node{class}
@@ -303,7 +303,7 @@ func (x *rootSearch) addMark(m *sourceModule, target, d *sitter.Node) {
 func (x *rootSearch) noteInline(m *sourceModule, fn *sitter.Node) {
 	defer func() {
 		if recover() != nil {
-			x.set.valueUses.uses.Unread(m.file)
+			x.set.valueUses.uses.Unread(m.file, parse.UnreadFailed)
 		}
 	}()
 	if jsValueKind(fn) != parse.ValueInline || exported(m, fn) {

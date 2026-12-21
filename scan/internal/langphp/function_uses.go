@@ -5,6 +5,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 // phpFunctionUse is where the project calls a function and where it hands it over, marks
@@ -186,7 +187,7 @@ func (s *phpSet) functionUses() *phpFunctionUses {
 		m := s.modules[file]
 		if m == nil || phpTestFile(file) || m.tree.RootNode().HasError() {
 			if s.values != nil && !phpTestFile(file) {
-				s.values.uses.Unread(file)
+				s.values.uses.Unread(file, parse.UnreadSyntax)
 			}
 			continue
 		}

@@ -34,12 +34,16 @@ func valueUsesOf(t *testing.T, files map[string]string) parse.ValueUses {
 	return uses
 }
 
-// renderValueUses writes each use as "<kind>@<line> <site> <line> [by <receiver>[?]] [result]
-// [unclear]": a receiver with "?" has no binding that the reader resolves.
+// renderValueUses writes each use as "<kind>@<line> <site> <line> [to call|to mark]
+// [by <receiver>[?]] [result] [unclear]": a receiver with "?" has no binding that the reader
+// resolves.
 func renderValueUses(uses parse.ValueUses) []string {
 	out := []string{}
 	for _, u := range uses.Uses {
 		s := fmt.Sprintf("%s@%d %s %d", u.DefinitionKind, u.Definition.StartLine, u.Site, u.Line.StartLine)
+		if u.HandedTo != "" {
+			s += " to " + u.HandedTo
+		}
 		if u.Receiver != "" {
 			s += " by " + u.Receiver
 			if u.ReceiverAt == nil {
@@ -71,7 +75,7 @@ def show(req):
     pass
 bus.before(show)
 bus.attach([show], {'h': show})
-`}, []string{"function@3 value 5 by bus", "function@3 value 6 by bus"}},
+`}, []string{"function@3 value 5 to call by bus", "function@3 value 6 to call by bus"}},
 		{"method through its class, self and an instance", map[string]string{"app.py": `from hub import Bus
 bus = Bus()
 class Auth:
@@ -82,7 +86,7 @@ class Auth:
 g = Auth()
 bus.before(Auth.check)
 bus.before(g.check)
-`}, []string{"method@4 value 10 by bus", "method@4 value 7 by bus", "method@4 value 9 by bus"}},
+`}, []string{"method@4 value 10 to call by bus", "method@4 value 7 to call by bus", "method@4 value 9 to call by bus"}},
 		{"method through an object that is not known", map[string]string{"app.py": `from hub import Bus, find
 bus = Bus()
 class Auth:
@@ -92,7 +96,7 @@ class Other:
     def check(self, req):
         pass
 bus.before(find().check)
-`}, []string{"method@4 value 9 by bus unclear", "method@7 value 9 by bus unclear"}},
+`}, []string{"method@4 value 9 to call by bus unclear", "method@7 value 9 to call by bus unclear"}},
 		{"class in a list, a decorator and a base list", map[string]string{"app.py": `from hub import Bus, Module
 bus = Bus()
 class Guard:
@@ -104,7 +108,7 @@ class Admin(Guard):
 def view(req):
     pass
 bus.attach([Guard])
-`}, []string{"class@3 value 11 by bus", "class@3 value 5", "class@3 value 8", "class@5 base 5", "function@9 mark 8 by Module?", "method@6 base 5"}},
+`}, []string{"class@3 value 11 to call by bus", "class@3 value 5", "class@3 value 8 to mark by Module?", "class@5 base 5", "function@9 mark 8 to mark by Module?", "method@6 base 5"}},
 		{"called factory and a new object handed over", map[string]string{"app.py": `from hub import Bus
 bus = Bus()
 def limit(n):
@@ -115,17 +119,27 @@ bus.use(limit(10))
 bus.attach([Guard()])
 x = limit(5)
 limit(3)
-`}, []string{"class@5 value 8 by bus result", "function@3 value 7 by bus result"}},
+`}, []string{"class@5 value 8 to call by bus result", "function@3 value 7 to call by bus result"}},
+		{"method through an object made on the spot", map[string]string{"app.py": `from hub import Bus
+bus = Bus()
+class Auth:
+    def check(self, req):
+        pass
+class Other:
+    def check(self, req):
+        pass
+bus.before(Auth().check)
+`}, []string{"class@3 value 9 to call by bus result", "method@4 value 9 to call by bus"}},
 		{"lambda", map[string]string{"app.py": `from hub import Bus
 bus = Bus()
 bus.before(lambda req: req)
 items = list(map(lambda x: x, [1]))
-`}, []string{"inline@3 inline 3 by bus"}},
+`}, []string{"inline@3 inline 3 to call by bus"}},
 		{"lambda named by an assignment", map[string]string{"app.py": `from hub import Bus
 bus = Bus()
 handler = lambda req: req
 bus.before(handler)
-`}, []string{"function@3 value 4 by bus"}},
+`}, []string{"function@3 value 4 to call by bus"}},
 		{"receivers: bound result, field, parameter", map[string]string{"app.py": `from hub import make_server, Bus
 def audit(req):
     pass
@@ -137,13 +151,13 @@ class App:
         self.bus.before(audit)
 def wire(b):
     b.before(audit)
-`}, []string{"function@2 value 11 by b?", "function@2 value 4 by server", "function@2 value 9 by self.bus?"}},
+`}, []string{"function@2 value 11 to call by b?", "function@2 value 4 to call by server", "function@2 value 9 to call by self.bus?"}},
 		{"mark through an object", map[string]string{"app.py": `from hub import Bus
 bus = Bus()
 @bus.before
 def check_token(req):
     pass
-`}, []string{"function@4 mark 3 by bus"}},
+`}, []string{"function@4 mark 3 to mark by bus"}},
 		{"function of the project named in a mark", map[string]string{"app.py": `REG = []
 def register(f):
     REG.append(f)
@@ -151,7 +165,7 @@ def register(f):
 @register
 def task(x):
     pass
-`}, []string{"function@2 value 5", "function@6 mark 5 by register"}},
+`}, []string{"function@2 value 5", "function@6 mark 5 to mark by register"}},
 		{"value in a statement", map[string]string{"app.py": `def show(req):
     pass
 HANDLERS = [show]
@@ -164,6 +178,143 @@ def pick():
 				t.Errorf("uses\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(tc.want, "\n"))
 			}
 		})
+	}
+}
+
+// TestValueUsesReceivingCall checks the one rule of the place: the nearest call around the
+// value that holds it in its arguments gets it, whatever expression lies between, up to
+// the next function body; a decorator that holds it is the mark that gets it. Each row is
+// one form, appended to the same four lines; nothing in the reader names these forms.
+func TestValueUsesReceivingCall(t *testing.T) {
+	const head = `from hub import Bus, make_server, wrap, ext
+bus = Bus()
+def helper(req):
+    pass
+`
+	for _, tc := range []struct {
+		form string
+		want []string
+	}{
+		{"bus.use(helper)", []string{"function@3 value 5 to call by bus"}},
+		{"bus.use(helper if bus else None)", []string{"function@3 value 5 to call by bus"}},
+		{"bus.use(bus or helper)", []string{"function@3 value 5 to call by bus"}},
+		{"bus.before(*[helper])", []string{"function@3 value 5 to call by bus"}},
+		{"bus.before(**{'h': helper})", []string{"function@3 value 5 to call by bus"}},
+		{"bus.on(helper.__get__(bus))", []string{"function@3 value 5 to call by bus"}},
+		{"bus.on([h for h in (helper,)])", []string{"function@3 value 5 to call by bus"}},
+		{"bus.get('/w', wrap(helper))", []string{"function@3 value 5 to call"}},
+		{"bus.use(helper(1))", []string{"function@3 value 5 to call by bus result"}},
+		{"bus.use(helper(1) + 1)", []string{"function@3 value 5 to call by bus result"}},
+		{"server = make_server(helper)", []string{"function@3 value 5 to call by server"}},
+		{"server = (make_server(interceptors=[helper]))", []string{"function@3 value 5 to call by server"}},
+		{"async def main():\n    server = await make_server(helper)", []string{"function@3 value 6 to call by server"}},
+		{"with make_server(helper) as srv:\n    pass", []string{"function@3 value 5 to call by srv"}},
+		{"if (srv := make_server(helper)):\n    pass", []string{"function@3 value 5 to call by srv"}},
+		{"class App:\n    def setup(self):\n        self.server = make_server(helper)", []string{"function@3 value 7 to call by self.server?"}},
+		{"servers = {}\nservers['a'] = make_server(helper)", []string{"function@3 value 6 to call by servers['a']?"}},
+		{"make_server(helper)", []string{"function@3 value 5 to call"}},
+		{"bus.use(lambda r: helper)", []string{"function@3 value 5", "inline@5 inline 5 to call by bus"}},
+		{"x = helper if bus else None", []string{"function@3 value 5"}},
+		{"x = [helper]", []string{"function@3 value 5"}},
+		{"@ext(helper)\ndef view(req):\n    pass", []string{"function@3 value 5 to mark by ext?", "function@6 mark 5 to mark by ext?"}},
+		{"@ext(guards=[helper] if bus else [])\nclass Shop:\n    def run(self):\n        pass",
+			[]string{"class@6 mark 5 to mark by ext?", "function@3 value 5 to mark by ext?", "method@7 mark 5 to mark by ext?"}},
+		{"@bus.guard(wrap(helper))\ndef view(req):\n    pass", []string{"function@3 value 5 to call", "function@6 mark 5 to mark by bus"}},
+	} {
+		t.Run(tc.form, func(t *testing.T) {
+			src := head + strings.ReplaceAll(tc.form, "\\n", "\n") + "\n"
+			if got := renderValueUses(valueUsesOf(t, map[string]string{"app.py": src})); !slices.Equal(got, tc.want) {
+				t.Errorf("uses\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(tc.want, "\n"))
+			}
+		})
+	}
+}
+
+// TestValueUsesMarkHoldsValue checks that a class in the arguments of a mark has the line
+// and the receiver of the mark of the marked definition, so that a consumer ties the two
+// by equal lines.
+func TestValueUsesMarkHoldsValue(t *testing.T) {
+	uses := valueUsesOf(t, map[string]string{"app.py": `from hub import ext_guards
+class Guard:
+    pass
+@ext_guards(Guard)
+class Shop:
+    pass
+`})
+	var value, mark *parse.ValueUse
+	for i, u := range uses.Uses {
+		switch {
+		case u.Definition.StartLine == 2 && u.Site == parse.SiteValue:
+			value = &uses.Uses[i]
+		case u.Definition.StartLine == 5 && u.Site == parse.SiteMark:
+			mark = &uses.Uses[i]
+		}
+	}
+	if value == nil || mark == nil {
+		t.Fatalf("uses %v", renderValueUses(uses))
+	}
+	if value.Line != mark.Line || value.Receiver != "ext_guards" || mark.Receiver != "ext_guards" || value.HandedTo != parse.HandedMark || mark.HandedTo != parse.HandedMark {
+		t.Errorf("value %+v\nmark %+v\nwant the same line, the receiver ext_guards and a mark that gets both", *value, *mark)
+	}
+}
+
+// TestValueUsesLocalReceiver checks that a receiver bound once in a function has that
+// assignment as its binding; a parameter and a name bound twice have none.
+func TestValueUsesLocalReceiver(t *testing.T) {
+	uses := valueUsesOf(t, map[string]string{"app.py": `from hub import Bus
+def helper(req):
+    pass
+def create_app():
+    app = Bus()
+    app.before(helper)
+    return app
+def wire(b):
+    b.before(helper)
+def twice(flag):
+    app = Bus()
+    if flag:
+        app = Bus()
+    app.before(helper)
+def looped(items):
+    for app in items:
+        app.before(helper)
+class Auth:
+    def check(self, req):
+        pass
+def make():
+    g = Auth()
+    bus = Bus()
+    bus.before(g.check)
+`})
+	want := []string{"function@2 value 14 to call by app?", "function@2 value 17 to call by app?", "function@2 value 6 to call by app", "function@2 value 9 to call by b?", "method@19 value 24 to call by bus"}
+	if got := renderValueUses(uses); !slices.Equal(got, want) {
+		t.Fatalf("uses\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+	for _, u := range uses.Uses {
+		if u.Line.StartLine == 6 && (u.ReceiverAt == nil || u.ReceiverAt.StartLine != 5) {
+			t.Errorf("binding of app %+v, want the assignment of line 5", u.ReceiverAt)
+		}
+	}
+}
+
+// TestValueUsesHookFailure checks that a failure of the collection in a file leaves that
+// file unread and does not stop the walk that the hook runs in.
+func TestValueUsesHookFailure(t *testing.T) {
+	inv, err := testInventory(pythonFixture(t, map[string]string{"app.py": "class Auth:\n    def check(self, req):\n        pass\nbus.before(Auth.check)\n"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	py, err := openPythonSet(inv)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer py.close()
+	py.values = &pythonValues{} // no table of resolved names: the collection fails at a dotted name
+	if py.functionUses() == nil {
+		t.Fatal("the walk of the uses gave nothing")
+	}
+	if !slices.Equal(py.values.uses.FilesUnread, []string{"app.py"}) || py.values.uses.UnreadWhy["app.py"] != parse.UnreadFailed {
+		t.Errorf("unread %v %v, want app.py as %s", py.values.uses.FilesUnread, py.values.uses.UnreadWhy, parse.UnreadFailed)
 	}
 }
 

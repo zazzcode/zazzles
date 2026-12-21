@@ -354,13 +354,7 @@ func (s *phpSet) functionOf(m *phpModule, n *sitter.Node, depth int) *phpFunctio
 	if !ok || text == "" || strings.ContainsAny(text, " \t\n()$") {
 		return nil
 	}
-	class, method := text, ""
-	for _, sep := range []string{"::", "->", "@", ":"} {
-		if before, after, found := strings.Cut(text, sep); found {
-			class, method = before, strings.Split(after, "/")[0] // CodeIgniter: 'A::m/$1'
-			break
-		}
-	}
+	class, method := phpCallableText(text)
 	if method != "" {
 		return s.methodOf(s.classNamed(m, class, n, true), method)
 	}
@@ -368,6 +362,19 @@ func (s *phpSet) functionOf(m *phpModule, n *sitter.Node, depth int) *phpFunctio
 		return &phpFunction{target.module, target.fn, nil}
 	}
 	return s.invoked(s.classNamed(m, class, n, true))
+}
+
+// phpCallableText splits a text that names a method into its class and its method: 'A::m',
+// 'A->m', 'A@m' and 'A:m'. A text without such a part is returned whole, with no method.
+// It is the one owner of these forms: functionOf and the collection of value uses read
+// them here.
+func phpCallableText(text string) (class, method string) {
+	for _, sep := range []string{"::", "->", "@", ":"} {
+		if before, after, found := strings.Cut(text, sep); found {
+			return before, strings.Split(after, "/")[0] // CodeIgniter: 'A::m/$1'
+		}
+	}
+	return text, ""
 }
 
 func (s *phpSet) methodOf(d *phpClassDecl, name string) *phpFunction {

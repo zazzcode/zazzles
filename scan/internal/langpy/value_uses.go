@@ -12,11 +12,15 @@ import (
 // This file is what Python's grammar gives to the collection of value uses
 // (parse/value_uses.go): the walk of functionUses fills it when it is asked for. A name
 // of a definition of the project stands as a value everywhere but at its definition, in an
-// import and as the function of a call (useOf). A call stands as a value when it is
-// handed over: inside the arguments of a call, also in a list or a dictionary there. Marks
-// are the decorators of a function or a class and the bases of a class. The resolvers
-// and the exclusions of the language are those of the root search; nothing here names a
-// framework.
+// import and as the function of a call (useOf). A call stands as a value when its result
+// is handed over. Marks are the decorators of a function or a class and the bases of a
+// class.
+//
+// What gets a value is read by one rule (valuePlace): the nearest call around the value
+// that holds it in its arguments, at any depth of expression, up to the next function
+// body. When that call is a decorator, the mark gets the value. Nothing lists the
+// expressions that may lie between. The resolvers and the exclusions of the language are
+// those of the root search; nothing here names a framework.
 
 // RunWithValueUses runs the Python scan with the collection of value uses switched on. The
 // report is the one Run gives.
@@ -29,7 +33,7 @@ func RunWithValueUses(inv parse.Inventory, entry string, checks []analysis.Check
 		return nil, parse.ValueUses{}, err
 	}
 	defer py.close()
-	py.values = &pythonValues{resolved: map[uintptr]bool{}}
+	py.values = &pythonValues{resolved: map[uintptr]bool{}, local: map[localKey]*sitter.Node{}}
 	r, err := py.report(entry, checks)
 	if err != nil {
 		return nil, parse.ValueUses{}, err
@@ -49,16 +53,19 @@ type pythonValues struct {
 	// resolved are the dotted names that name a definition: their first part is no use of
 	// its own (Auth in Auth.check).
 	resolved map[uintptr]bool
+	// local holds the one assignment of a name in a function, read once (localAssignment).
+	local map[localKey]*sitter.Node
+}
+
+type localKey struct {
+	fn   uintptr
+	name string
 }
 
 // noteValue reads one node of the walk of functionUses. A failure here leaves the file
 // unread for the collection and never stops the walk of the uses.
 func (s *pythonSet) noteValue(m *pythonModule, n *sitter.Node, family map[string][]*pythonOwner, names *nameIndex) {
-	defer func() {
-		if recover() != nil {
-			s.values.uses.Unread(m.file)
-		}
-	}()
+	defer s.values.uses.Recover(m.file)
 	switch n.Kind() {
 	case "function_definition", "class_definition":
 		s.noteMarksOf(m, n)
@@ -67,8 +74,8 @@ func (s *pythonSet) noteValue(m *pythonModule, n *sitter.Node, family map[string
 	case "lambda":
 		// A lambda that an assignment names is a definition; its uses come by its name.
 		if use := useOf(n); use != notAUse && use != isCalled && valueKind(n) == parse.ValueInline && !(use == isArgument && s.languageCallback(m, enclosingCall(n))) {
-			line, call := valuePlace(n)
-			s.addValue(m, pythonDefinition{m, n}, parse.SiteInline, line, call, false)
+			line, call, handed := valuePlace(n)
+			s.addValue(m, pythonDefinition{m, n}, parse.SiteInline, line, call, handed, false, false)
 		}
 	}
 }
@@ -90,7 +97,7 @@ func (s *pythonSet) noteMarksOf(m *pythonModule, def *sitter.Node) {
 		receiver, at := s.leftmostReceiver(m, d)
 		for _, t := range targets {
 			s.values.uses.Add(parse.ValueUse{Definition: parse.Span(t.module.file, t.node), DefinitionKind: valueKind(t.node), Site: parse.SiteMark,
-				Line: parse.Span(m.file, d.Parent()), Receiver: receiver, ReceiverAt: at})
+				HandedTo: parse.HandedMark, Line: parse.Span(m.file, d.Parent()), Receiver: receiver, ReceiverAt: at})
 		}
 	}
 	if bases := def.ChildByFieldName("superclasses"); def.Kind() == "class_definition" && bases != nil && bases.NamedChildCount() > 0 {
@@ -117,7 +124,7 @@ func (s *pythonSet) noteName(m *pythonModule, n *sitter.Node, family map[string]
 	if len(targets) == 0 {
 		return
 	}
-	use, result := useOf(n), false
+	use, result, handed := useOf(n), false, ""
 	line, call := (*sitter.Node)(nil), (*sitter.Node)(nil)
 	switch {
 	case use == notAUse:
@@ -127,7 +134,7 @@ func (s *pythonSet) noteName(m *pythonModule, n *sitter.Node, family map[string]
 	case use == isCalled && p.Kind() == "call" && p.Parent() != nil && p.Parent().Kind() == "decorator":
 		line, result = p.Parent(), true // @limit(10)
 	case use == isCalled && p.Kind() == "call":
-		if line, call = valuePlace(p); call == nil {
+		if line, call, handed = valuePlace(p); handed == "" {
 			return // a call of the definition
 		}
 		result = true // bus.use(limit(10))
@@ -136,21 +143,24 @@ func (s *pythonSet) noteName(m *pythonModule, n *sitter.Node, family map[string]
 	case use == isArgument && s.languageCallback(m, enclosingCall(n)):
 		return
 	default:
-		line, call = valuePlace(n)
+		line, call, handed = valuePlace(n)
 	}
 	for _, d := range targets {
-		s.addValue(m, d, parse.SiteValue, line, call, result, unclear)
+		s.addValue(m, d, parse.SiteValue, line, call, handed, result, unclear)
 	}
 }
 
-// addValue adds one use of a definition at a line, with the receiver of the call that gets
-// it.
-func (s *pythonSet) addValue(m *pythonModule, d pythonDefinition, site string, line, call *sitter.Node, result bool, unclear ...bool) {
-	u := parse.ValueUse{Definition: parse.Span(d.module.file, d.node), DefinitionKind: valueKind(d.node), Site: site, Line: parse.Span(m.file, line), ResultHanded: result}
-	if call != nil {
+// addValue adds one use of a definition at a line, with what gets it and its receiver: the
+// object of the call, or the leftmost name of the mark.
+func (s *pythonSet) addValue(m *pythonModule, d pythonDefinition, site string, line, call *sitter.Node, handed string, result, unclear bool) {
+	u := parse.ValueUse{Definition: parse.Span(d.module.file, d.node), DefinitionKind: valueKind(d.node), Site: site, HandedTo: handed, Line: parse.Span(m.file, line), ResultHanded: result}
+	switch handed {
+	case parse.HandedCall:
 		u.Receiver, u.ReceiverAt = s.callReceiver(m, call)
+	case parse.HandedMark:
+		u.Receiver, u.ReceiverAt = s.leftmostReceiver(m, call)
 	}
-	if len(unclear) > 0 && unclear[0] {
+	if unclear {
 		u.Limits = []string{parse.LimitUnclear}
 	}
 	s.values.uses.Add(u)
@@ -192,18 +202,25 @@ func (s *pythonSet) valueTargets(m *pythonModule, n *sitter.Node, family map[str
 }
 
 // classBehind returns the class of the project that a name stands for, or of which the
-// one assignment of the name makes an object (g = Auth()).
+// one assignment of the name, or a call on the spot, makes an object (g = Auth(), Auth()).
 func (s *pythonSet) classBehind(m *pythonModule, object *sitter.Node) *pythonDefinition {
-	if object == nil || object.Kind() != "identifier" && object.Kind() != "attribute" {
+	if object == nil {
 		return nil
 	}
-	if d, ok := s.definition(m, object); ok {
-		if d.node.Kind() == "class_definition" {
-			return &d
+	value := object
+	switch object.Kind() {
+	case "call":
+	case "identifier", "attribute":
+		if d, ok := s.definition(m, object); ok {
+			if d.node.Kind() == "class_definition" {
+				return &d
+			}
+			return nil
 		}
+		value, _, _ = s.bindingOf(m, object)
+	default:
 		return nil
 	}
-	value := s.moduleBinding(m, object)
 	if value == nil || value.Kind() != "call" {
 		return nil
 	}
@@ -213,30 +230,94 @@ func (s *pythonSet) classBehind(m *pythonModule, object *sitter.Node) *pythonDef
 	return nil
 }
 
-// moduleBinding returns the value that a name of the module, or of a module of the
-// project it comes from, is assigned. A name that a function around binds has none.
-func (s *pythonSet) moduleBinding(m *pythonModule, n *sitter.Node) *sitter.Node {
+// bindingOf returns the value that a name is assigned, with the assignment and its file.
+// A name that a function around binds has the one assignment of that function, and none
+// when it is a parameter or bound more than once. Any other name has the assignment of
+// its module, also of a module of the project that it comes from.
+func (s *pythonSet) bindingOf(m *pythonModule, n *sitter.Node) (value, assignment *sitter.Node, file string) {
 	if n.Kind() != "identifier" {
-		return nil
+		return nil, nil, ""
 	}
 	name := pyText(m, n)
 	for p := n.Parent(); p != nil; p = p.Parent() {
-		if p.Kind() == "function_definition" {
-			if names := m.localNamesOf(p); names.others[name] || names.functions[name] != nil {
-				return nil
+		if p.Kind() != "function_definition" {
+			continue
+		}
+		names := m.localNamesOf(p)
+		if names.functions[name] != nil {
+			return nil, nil, ""
+		}
+		if names.others[name] {
+			if a := s.localAssignment(m, p, name); a != nil {
+				return a.ChildByFieldName("right"), a, m.file
 			}
+			return nil, nil, ""
 		}
 	}
 	target, key := s.resolve(m, name, 0)
 	if target == nil || key == "" {
-		return nil
+		return nil, nil, ""
 	}
-	return target.vars[key]
+	value = target.vars[key]
+	if value == nil {
+		return nil, nil, ""
+	}
+	assignment = value
+	if p := value.Parent(); p != nil && p.Kind() == "assignment" {
+		assignment = p
+	}
+	return value, assignment, target.file
+}
+
+// localAssignment returns the assignment name = value of a function when nothing else in
+// the function binds the name: no parameter, no second assignment, no loop, no other
+// binding of the grammar. A function inside has names of its own.
+func (s *pythonSet) localAssignment(m *pythonModule, fn *sitter.Node, name string) *sitter.Node {
+	key := localKey{fn.Id(), name}
+	if a, ok := s.values.local[key]; ok {
+		return a
+	}
+	binds, plain := 0, (*sitter.Node)(nil)
+	count := func(target *sitter.Node) {
+		pyWalk(target, func(n *sitter.Node) {
+			if n.Kind() == "identifier" && pyText(m, n) == name {
+				binds++
+			}
+		})
+	}
+	count(fn.ChildByFieldName("parameters"))
+	var look func(*sitter.Node)
+	look = func(n *sitter.Node) {
+		for i := uint(0); n != nil && i < n.NamedChildCount(); i++ {
+			c := n.NamedChild(i)
+			switch c.Kind() {
+			case "function_definition", "class_definition", "lambda":
+				continue
+			case "assignment", "augmented_assignment", "for_statement", "for_in_clause":
+				left := c.ChildByFieldName("left")
+				count(left)
+				if c.Kind() == "assignment" && left != nil && left.Kind() == "identifier" && pyText(m, left) == name && c.ChildByFieldName("right") != nil {
+					plain = c
+				}
+			case "named_expression":
+				count(c.ChildByFieldName("name"))
+			case "as_pattern_target", "global_statement", "nonlocal_statement", "aliased_import":
+				count(c)
+			}
+			look(c)
+		}
+	}
+	look(pyBody(fn))
+	if binds != 1 {
+		plain = nil
+	}
+	s.values.local[key] = plain
+	return plain
 }
 
 // receiverBinding returns the place that binds a receiver: a definition of the project, or
-// the assignment of a name of a module. A parameter, a local name and an import of a
-// package have none.
+// the one assignment of the name in its function or in its module. A parameter and an
+// import of a package have none.
 func (s *pythonSet) receiverBinding(m *pythonModule, n *sitter.Node) *analysis.Span {
 	if n == nil || n.Kind() != "identifier" {
 		return nil
@@ -245,22 +326,17 @@ func (s *pythonSet) receiverBinding(m *pythonModule, n *sitter.Node) *analysis.S
 		at := parse.Span(d.module.file, d.node)
 		return &at
 	}
-	value := s.moduleBinding(m, n)
-	if value == nil {
+	_, assignment, file := s.bindingOf(m, n)
+	if assignment == nil {
 		return nil
 	}
-	if p := value.Parent(); p != nil && p.Kind() == "assignment" {
-		value = p
-	}
-	target, _ := s.resolve(m, pyText(m, n), 0)
-	at := parse.Span(target.file, value)
+	at := parse.Span(file, assignment)
 	return &at
 }
 
 // callReceiver returns the object that a call is made on: bus in bus.before(f), self.bus
 // in self.bus.before(f), app in app.route('/x').get(f). For a call of a name that is no
-// definition of the project, it is the name that the result is assigned to:
-// server = make_server(interceptors=[audit]).
+// definition of the project, it is what the result is bound to (boundResult).
 func (s *pythonSet) callReceiver(m *pythonModule, call *sitter.Node) (string, *analysis.Span) {
 	fn := call.ChildByFieldName("function")
 	if fn == nil {
@@ -279,11 +355,39 @@ func (s *pythonSet) callReceiver(m *pythonModule, call *sitter.Node) (string, *a
 	if _, ok := s.definition(m, fn); ok {
 		return "", nil
 	}
-	if p := call.Parent(); p != nil && p.Kind() == "assignment" && sameNode(p.ChildByFieldName("right"), call) {
-		if left := p.ChildByFieldName("left"); left != nil && left.Kind() == "identifier" {
-			at := parse.Span(m.file, p)
-			return pyText(m, left), &at
+	return boundResult(m, call)
+}
+
+// boundResult returns what the result of a call is bound to: server in
+// server = make_server(f), in server = await make_server(f) and in
+// with make_server(f) as server. The binding is the nearest one around the call whose
+// value holds it, up to the arguments of another call or the next function body. A plain
+// name is a binding of the project; anything else (self.server) is given as its text.
+func boundResult(m *pythonModule, call *sitter.Node) (string, *analysis.Span) {
+	for at, p := call, call.Parent(); p != nil; at, p = p, p.Parent() {
+		var target *sitter.Node
+		switch kind := p.Kind(); {
+		case kind == "assignment" && sameNode(p.ChildByFieldName("right"), at):
+			target = p.ChildByFieldName("left")
+		case kind == "named_expression" && sameNode(p.ChildByFieldName("value"), at):
+			target = p.ChildByFieldName("name")
+		case kind == "as_pattern":
+			if target = p.ChildByFieldName("alias"); target != nil && target.NamedChildCount() == 1 {
+				target = target.NamedChild(0)
+			}
+		case kind == "argument_list", placeEnds(kind):
+			return "", nil
+		default:
+			continue
 		}
+		if target == nil || sameNode(target, at) {
+			return "", nil
+		}
+		if target.Kind() != "identifier" {
+			return pyText(m, target), nil
+		}
+		bound := parse.Span(m.file, p)
+		return pyText(m, target), &bound
 	}
 	return "", nil
 }
@@ -314,27 +418,41 @@ func dottedNames(n *sitter.Node) bool {
 	return n != nil && n.Kind() == "identifier"
 }
 
-// valuePlace returns the line of a value: the call that gets it, also through a list, a
-// tuple, a set or a dictionary in its arguments; the base list of a class; else the
-// statement that holds it. call is the call that gets it, or nil.
-func valuePlace(n *sitter.Node) (line, call *sitter.Node) {
-	at := n
-	for p := n.Parent(); p != nil; at, p = p, p.Parent() {
-		switch p.Kind() {
-		case "argument_list":
-			if c := p.Parent(); c != nil && c.Kind() == "call" {
-				return c, c
-			}
-			return p, nil // class A(Base)
-		case "keyword_argument", "list", "tuple", "set", "dictionary", "pair", "parenthesized_expression":
+// valuePlace returns the line of a value and what gets it, by one rule: the nearest call
+// around the value that holds it in its arguments, at any depth of expression, up to the
+// next function body. Then handed is parse.HandedCall, and line and call are that call.
+// When the call is a decorator, the mark gets the value: handed is parse.HandedMark, line
+// is the decorator and call its expression. Without such a call the line is the base list
+// of a class, or the statement that holds the value, and handed is empty.
+func valuePlace(n *sitter.Node) (line, call *sitter.Node, handed string) {
+	for p := n.Parent(); p != nil && !placeEnds(p.Kind()); p = p.Parent() {
+		if p.Kind() != "argument_list" {
 			continue
 		}
-		break
+		c := p.Parent()
+		if c == nil || c.Kind() != "call" {
+			return p, nil, "" // class A(Base)
+		}
+		if d := c.Parent(); d != nil && d.Kind() == "decorator" {
+			return d, c, parse.HandedMark
+		}
+		return c, c, parse.HandedCall
 	}
-	for at.Parent() != nil && at.Kind() != "decorator" && !strings.HasSuffix(at.Kind(), "_statement") {
+	at := n
+	for at.Parent() != nil && at.Kind() != "decorator" && !strings.HasSuffix(at.Kind(), "_statement") && !strings.HasSuffix(at.Kind(), "_definition") {
 		at = at.Parent()
 	}
-	return at, nil
+	return at, nil, ""
+}
+
+// placeEnds reports where the way up from a value ends: a function body, a class, a
+// decorator, a statement.
+func placeEnds(kind string) bool {
+	switch kind {
+	case "lambda", "function_definition", "class_definition", "decorator":
+		return true
+	}
+	return strings.HasSuffix(kind, "_statement")
 }
 
 // valueKind says what a definition is.

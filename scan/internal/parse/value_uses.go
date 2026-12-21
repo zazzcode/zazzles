@@ -35,6 +35,16 @@ const (
 	SiteInline = "inline"
 )
 
+// What gets a value at its line.
+const (
+	// HandedCall: the nearest call around the value holds it in its arguments, at any depth
+	// of expression up to the next function body. Line is that call.
+	HandedCall = "call"
+	// HandedMark: a decorator or attribute holds the value in its arguments, or the
+	// definition carries it (SiteMark). Line is that mark.
+	HandedMark = "mark"
+)
+
 // The limits of one use.
 const (
 	// LimitReceiverUnresolved: the use has a receiver that the reader does not resolve to a
@@ -43,6 +53,19 @@ const (
 	// LimitUnclear: the object of a method is not known, so the place is kept for every
 	// method of that name.
 	LimitUnclear = "unclear"
+	// LimitTextName: the place is a text that equals the name of a function. Nothing in the
+	// code says that the text is used as a function.
+	LimitTextName = "text_name"
+)
+
+// Why a file was not read.
+const (
+	// UnreadSyntax: the file has syntax errors, so the walk skips it.
+	UnreadSyntax = "syntax_error"
+	// UnreadFailed: the collection failed in the file. The scan itself read it.
+	UnreadFailed = "collection_failed"
+	// UnreadLoad: the file could not be opened.
+	UnreadLoad = "not_loaded"
 )
 
 // ValueUse is one place where a definition stands as a value or carries a mark.
@@ -53,8 +76,12 @@ type ValueUse struct {
 	DefinitionKind string
 	// Site says how the definition stands at Line (SiteValue, SiteMark, SiteBase, SiteInline).
 	Site string
-	// Line is the call that gets the value, also through a list or object there; else the
-	// statement that holds it; the mark; or the class header.
+	// HandedTo says what gets the value: a call (HandedCall), a mark (HandedMark), or nothing
+	// (empty: the name stands in a statement or in a class header). A consumer that looks
+	// for the lines that hand a definition to other code selects by it and reads no code.
+	HandedTo string
+	// Line is the call or the mark that gets the value (HandedTo); else the statement that
+	// holds it, or the class header.
 	Line analysis.Span
 	// ResultHanded says that the value is the result of a call of the definition, as in
 	// app.use(limit(10)).
@@ -64,7 +91,7 @@ type ValueUse struct {
 	// to. Empty when there is none. ReceiverAt is the binding the reader resolves it to.
 	Receiver   string
 	ReceiverAt *analysis.Span
-	// Limits are the limits of this use (LimitReceiverUnresolved, LimitUnclear).
+	// Limits are the limits of this use (LimitReceiverUnresolved, LimitUnclear, LimitTextName).
 	Limits []string
 }
 
@@ -74,7 +101,9 @@ type ValueUses struct {
 	// FilesUnread are the files of the project that the walk did not read, such as one with
 	// syntax errors. A use in them is not seen.
 	FilesUnread []string
-	seen        map[valueKey]bool
+	// UnreadWhy says why, by file (UnreadSyntax, UnreadFailed, UnreadLoad).
+	UnreadWhy map[string]string
+	seen      map[valueKey]int
 }
 
 type valueKey struct {
@@ -84,26 +113,45 @@ type valueKey struct {
 }
 
 // Add keeps a use once. A use with a receiver that has no binding gets
-// LimitReceiverUnresolved.
+// LimitReceiverUnresolved. When one place is found twice, a limit stays only when both
+// readings have it, so that the result does not depend on the order of the walk.
 func (v *ValueUses) Add(u ValueUse) {
 	key := valueKey{u.Definition, u.Line, u.Site, u.ResultHanded}
 	if v.seen == nil {
-		v.seen = map[valueKey]bool{}
+		v.seen = map[valueKey]int{}
 	}
-	if v.seen[key] {
-		return
-	}
-	v.seen[key] = true
 	if u.Receiver != "" && u.ReceiverAt == nil && !slices.Contains(u.Limits, LimitReceiverUnresolved) {
 		u.Limits = append(slices.Clone(u.Limits), LimitReceiverUnresolved)
 	}
+	if i, ok := v.seen[key]; ok {
+		kept := &v.Uses[i]
+		kept.Limits = slices.DeleteFunc(slices.Clone(kept.Limits), func(l string) bool { return !slices.Contains(u.Limits, l) })
+		if len(kept.Limits) == 0 {
+			kept.Limits = nil
+		}
+		return
+	}
+	v.seen[key] = len(v.Uses)
 	v.Uses = append(v.Uses, u)
 }
 
-// Unread notes a file that the walk did not read, once.
-func (v *ValueUses) Unread(file string) {
-	if !slices.Contains(v.FilesUnread, file) {
-		v.FilesUnread = append(v.FilesUnread, file)
+// Unread notes a file that the walk did not read, once, with the first reason.
+func (v *ValueUses) Unread(file, why string) {
+	if slices.Contains(v.FilesUnread, file) {
+		return
+	}
+	v.FilesUnread = append(v.FilesUnread, file)
+	if v.UnreadWhy == nil {
+		v.UnreadWhy = map[string]string{}
+	}
+	v.UnreadWhy[file] = why
+}
+
+// Recover is deferred by the hooks of the collection in the walks of the readers: a
+// failure of the collection leaves the file unread and never stops the walk it runs in.
+func (v *ValueUses) Recover(file string) {
+	if recover() != nil {
+		v.Unread(file, UnreadFailed)
 	}
 }
 
@@ -114,6 +162,10 @@ func (v *ValueUses) Sort() {
 		return cmp.Or(compareSpan(a.Definition, b.Definition), compareSpan(a.Line, b.Line), cmp.Compare(a.Site, b.Site), compareBool(a.ResultHanded, b.ResultHanded))
 	})
 	slices.Sort(v.FilesUnread)
+	v.seen = make(map[valueKey]int, len(v.Uses))
+	for i, u := range v.Uses {
+		v.seen[valueKey{u.Definition, u.Line, u.Site, u.ResultHanded}] = i
+	}
 }
 
 // Of returns the uses of one definition, in the order of the collection.

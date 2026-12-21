@@ -419,3 +419,102 @@ for (const k of ['exposed', 'exposed', 'vulnerable']) out.push(sortBy(k));
 		t.Fatalf("sorts:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }
+
+// previousPattern is the Previous report link of a page.
+var previousPattern = regexp.MustCompile(`<a class="previous-report" target="_blank" rel="noopener" href="([^"]*)"(?: title="([^"]*)")?>Previous report ↗<span class="vh"> \(opens in a new tab\)</span></a>`)
+
+// renderWith renders a report with renderer options.
+func renderWith(t *testing.T, r *analysis.AnalysisReport, opts HTMLOptions) string {
+	t.Helper()
+	p, err := PrepareSaved(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var page bytes.Buffer
+	if err := HTMLPreparedWith(&page, p, nil, opts); err != nil {
+		t.Fatal(err)
+	}
+	return page.String()
+}
+
+// TestPreviousReportLink is 350.29's previous report, a renderer input: a
+// page shows "Previous report ↗" in a new tab only for a safe link, a
+// relative sibling .html file or a host-less project-scoped route, and
+// never to itself. Anything else is dropped, not repaired. With A, B and C
+// of one project, B opens A, C opens B, and A has no link; two runs of one
+// day keep distinct names, and a sibling name survives a moved folder.
+func TestPreviousReportLink(t *testing.T) {
+	r := mixedReport()
+	link := func(opts HTMLOptions) string {
+		m := previousPattern.FindAllStringSubmatch(renderWith(t, r, opts), -1)
+		if len(m) > 1 {
+			t.Fatalf("%d links", len(m))
+		}
+		if len(m) == 0 {
+			return ""
+		}
+		return html.UnescapeString(m[0][1] + " | " + m[0][2])
+	}
+	title := "Juice Shop · 3 December 2026 · run 9d49263c"
+	for _, c := range []struct{ href, self, want string }{
+		{"juice-shop-20261203-9d49263ca79a.html", "juice-shop-20261203-b0c1d2e3f4a5.html", "juice-shop-20261203-9d49263ca79a.html | " + title},
+		{"/projects/juice-shop/runs/9d49263ca79a/report", "", "/projects/juice-shop/runs/9d49263ca79a/report | " + title},
+		{"same.html", "same.html", ""},
+		{"same.html", "reports/same.html", ""},
+		{"/projects/p/runs/a/report", "/projects/p/runs/a/report", ""},
+		{"https://reports.example.com/a.html", "", ""},
+		{"//reports.example.com/a.html", "", ""},
+		{"javascript:alert(1)//.html", "", ""},
+		{"../other-project/a.html", "", ""},
+		{"reports/a.html", "", ""},
+		{"a.html?x=1", "", ""},
+		{"a.html#top", "", ""},
+		{"a.htm", "", ""},
+		{".html", "", ""},
+		{"a b.html", "", ""},
+		{`a".html`, "", ""},
+		{`a\b.html`, "", ""},
+		{"/projects/../admin/report", "", ""},
+		{"/projects//runs/a", "", ""},
+		{"/other/runs/a/report", "", ""},
+		{"/projects/p/runs/a/report?token=x", "", ""},
+		{"", "", ""},
+	} {
+		if got := link(HTMLOptions{Previous: &PreviousReport{Href: c.href, Title: title}, Self: c.self}); got != c.want {
+			t.Errorf("%q from %q: %q, want %q", c.href, c.self, got, c.want)
+		}
+	}
+	// A, B and C of one project, two of them on one day.
+	history := []string{"app-20261203-aaaaaaaa.html", "app-20261203-bbbbbbbb.html", "app-20261204-cccccccc.html"}
+	for i, self := range history {
+		opts := HTMLOptions{Self: self}
+		want := ""
+		if i > 0 {
+			opts.Previous = &PreviousReport{Href: history[i-1]}
+			want = history[i-1] + " | "
+		}
+		if got := link(opts); got != want {
+			t.Errorf("%s opens %q, want %q", self, got, want)
+		}
+	}
+	if page := renderWith(t, r, HTMLOptions{Previous: &PreviousReport{Href: history[0], Title: strings.Repeat("t", 5000)}}); len(previousPattern.FindStringSubmatch(page)[2]) > reviewLabelLimit+4 {
+		t.Error("an unbounded title")
+	}
+}
+
+// TestReportWithoutHistory: a page rendered without history, by every
+// entry point that takes no options, has no Previous report link and no
+// word of it, and is the page of empty options byte for byte.
+func TestReportWithoutHistory(t *testing.T) {
+	page, _ := renderPrepared(t, mixedReport())
+	if strings.Contains(page, "Previous report") || strings.Contains(page, "previous-report") {
+		t.Error("a page without history names a previous report")
+	}
+	if page != renderWith(t, mixedReport(), HTMLOptions{}) || page != renderWith(t, mixedReport(), HTMLOptions{Previous: &PreviousReport{}}) {
+		t.Error("empty options change the page")
+	}
+	var plain bytes.Buffer
+	if err := HTML(&plain, mixedReport()); err != nil || strings.Contains(plain.String(), "Previous report") {
+		t.Errorf("HTML: %v", err)
+	}
+}

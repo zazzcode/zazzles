@@ -7,6 +7,8 @@ import (
 	"encoding/base64"
 	"html/template"
 	"io"
+	"path"
+	"regexp"
 	"slices"
 	"sort"
 	"strconv"
@@ -235,7 +237,9 @@ type htmlView struct {
 	Start *htmlStart
 	// ServerUnit names the rows of the server table in the route filter:
 	// "routes" when each is a route, else "entries".
-	ServerUnit    string
+	ServerUnit string
+	// Previous is the safe link to the previous report, if any.
+	Previous      *PreviousReport
 	NotApplicable int
 	// HasNotApplicable is true when any record is Not applicable, so the page
 	// offers the filter that shows them.
@@ -256,9 +260,53 @@ func HTMLSaved(w io.Writer, r *analysis.AnalysisReport, run *analysis.RunManifes
 	return HTMLPrepared(w, p, run)
 }
 
+// HTMLOptions are inputs of the page that the saved report does not hold.
+type HTMLOptions struct {
+	// Previous is the report of the run before this one, resolved by its
+	// caller from the project's history; nil when none is known.
+	Previous *PreviousReport
+	// Self is this report's own address, never its own predecessor.
+	Self string
+}
+
+// PreviousReport is the link to the report of the run before this one: a
+// sibling file name or a host-less project route, and a title for it.
+type PreviousReport struct {
+	Href, Title string
+}
+
+var (
+	// siblingReport is a file name beside this report: no scheme, slash,
+	// "..", query, fragment or space.
+	siblingReport = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9._-]*\.html$`)
+	// projectReport is a project-scoped route of the application, with no
+	// host, query or fragment.
+	projectReport = regexp.MustCompile(`^/projects(/[A-Za-z0-9_][A-Za-z0-9._-]*)+$`)
+)
+
+// previousLink is the previous report the page links to: only a safe
+// address, never this report itself, with a bounded title. Anything else is
+// dropped, not repaired.
+func previousLink(o HTMLOptions) *PreviousReport {
+	p := o.Previous
+	if p == nil || strings.Contains(p.Href, "..") || !siblingReport.MatchString(p.Href) && !projectReport.MatchString(p.Href) {
+		return nil
+	}
+	if p.Href == o.Self || p.Href == path.Base(o.Self) {
+		return nil
+	}
+	return &PreviousReport{Href: p.Href, Title: boundedReviewText(p.Title)}
+}
+
 // HTMLPrepared renders a prepared report and optional already validated run
 // context. A report of this run is shown as its saved presentation.
 func HTMLPrepared(w io.Writer, p *Prepared, run *analysis.RunManifest) error {
+	return HTMLPreparedWith(w, p, run, HTMLOptions{})
+}
+
+// HTMLPreparedWith is HTMLPrepared with the inputs the saved report does not
+// hold: the link to the previous report.
+func HTMLPreparedWith(w io.Writer, p *Prepared, run *analysis.RunManifest, opts HTMLOptions) error {
 	r := p.Report
 	review, err := buildReview(r, run, p.Homes, p.HomesErr)
 	if err != nil {
@@ -268,6 +316,7 @@ func HTMLPrepared(w io.Writer, p *Prepared, run *analysis.RunManifest) error {
 		RendererProducer: currentRunProducer(), FullLabels: review.FullLabels,
 		Discovery: r.Discovery, CheckMatches: r.CheckMatches, Glossary: r.FindingTypes, Root: r.Root,
 		Gaps: r.Gaps, Limitations: r.Limitations, LimitedRun: analysis.LimitedRunNotice(r), Practice: r.Practice, Skipped: r.SkippedFamilies, Only: r.OnlyFamilies}
+	v.Previous = previousLink(opts)
 	hash := sha256.Sum256([]byte(sortSource))
 	v.ScriptHash = base64.StdEncoding.EncodeToString(hash[:])
 	// Trust only the compiled-in script. Report/source values stay escaped.

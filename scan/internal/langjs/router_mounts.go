@@ -85,8 +85,9 @@ type routerWays struct {
 
 // routerMounts is what is known about the routers of one scan.
 type routerMounts struct {
-	routes     map[routerID]bool // routers with a route
-	made       []routerOrigin    // where each of them is made
+	routes     map[routerID]bool   // routers with a route
+	made       []routerOrigin      // where each of them is made
+	makers     map[routerID]string // madeBy, for each object
 	of         map[routerID][]*routerMount
 	calls      map[uintptr][]*sitter.Node // the arguments of a call that are routers with routes
 	prefixes   map[routerID][]routeValue  // what router.prefix(path) gets
@@ -202,7 +203,7 @@ func (s *moduleSet) findMounts(selected []string) {
 // makes it makes such an object (madeBy): an application without a route of its own.
 func (s *moduleSet) findHandovers() {
 	s.mounts.unread, s.mounts.names, s.mounts.unreadOn = map[routerID]analysis.Evidence{}, map[nameKey]namedObjects{}, map[*routerMount]analysis.Evidence{}
-	s.mounts.members = map[nameKey][]routerOrigin{}
+	s.mounts.members, s.mounts.makers = map[nameKey][]routerOrigin{}, map[routerID]string{}
 	type pass struct{ arg, param routerOrigin }
 	type candidate struct {
 		m     *sourceModule
@@ -407,7 +408,12 @@ func (s *moduleSet) findHandovers() {
 // that its call or new expression starts with, as third in third.Router() and in
 // new Router() after import { Router } from 'third', also through another name for it.
 // It is "" for any other object.
-func (s *moduleSet) madeBy(o routerOrigin) string {
+func (s *moduleSet) madeBy(o routerOrigin) (path string) {
+	// Read once for each object: the same few stand in many calls.
+	if known, ok := s.mounts.makers[o.id()]; ok {
+		return known
+	}
+	defer func() { s.mounts.makers[o.id()] = path }()
 	n := registrationReceiver(o.m.src, o.n)
 	for depth := 0; n != nil && depth < maxValueDepth; depth++ {
 		switch n = unwrapTS(n); n.Kind() {

@@ -41,7 +41,8 @@ Those jobs leave semantic assessments unrun. [Provider setup](decision-models.md
 
 Download the artifact to open the HTML locally and retain JSON for agent analysis. Uploading an
 artifact does not automatically import SARIF into a code-scanning service; use that service's SARIF
-ingestion step separately when enabled. Review artifact access/retention because reports contain
+ingestion step separately when enabled. A job that fails on SARIF errors now fails on confirmed
+vulnerabilities and confirmed data exposures ([levels](running-scans.md#sarif-output)). Review artifact access/retention because reports contain
 source excerpts. Exit codes distinguish a completed run from a stopped judge. Finding severity
 does not currently gate CI. See GitHub's
 [artifact guide](https://docs.github.com/en/actions/tutorials/store-and-share-data) and

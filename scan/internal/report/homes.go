@@ -447,9 +447,7 @@ func (b *reviewBuilder) item(list []int) htmlItem {
 	}
 	item.SavedText = savedText(b.r, b.homes, list[0], list)
 	b.counts.DisplayedGroups++
-	if rep.Finding.Status == "confirmed_vulnerability" {
-		b.counts.ConfirmedGroups++
-	}
+	b.counts.Groups.Add(analysis.OutcomeOf(*rep.Finding))
 	return item
 }
 
@@ -640,9 +638,7 @@ func (b *reviewBuilder) problemBody(p *analysis.Problem, n int, x *excerptIndex,
 			if first == nil {
 				first, line.Anchor = rec, anchor
 				b.counts.DisplayedGroups++
-				if c.Finding.Status == "confirmed_vulnerability" {
-					b.counts.ConfirmedGroups++
-				}
+				b.counts.Groups.Add(analysis.OutcomeOf(*c.Finding))
 			} else {
 				rec.first = first
 			}
@@ -1259,7 +1255,7 @@ func (b *reviewBuilder) cards() []*htmlCard {
 			card.Operations = append(card.Operations, hop)
 		}
 		for _, t := range types {
-			card.Categories = append(card.Categories, settingPill{Status: outcomeStatus(worst[t]), Label: typeLabel(t) + " · " + worst[t].Words()})
+			card.Categories = append(card.Categories, settingPill{Status: outcomeStatus(worst[t]), Label: typeLabel(t) + " · " + worst[t].Column()})
 		}
 		kinds := map[string]bool{}
 		for _, id := range c.Entries {

@@ -3,8 +3,8 @@
 [Architecture overview](README.md#overview) · [Evidence and claims](evidence-and-claims.md) · [Trace judgment](trace-judgment.md)
 · [Saved results](saved-results.md)
 
-This page explains how Code Scan turns evidence and the answers of the decision model into Confirmed, Poor practice, Review,
-Protected or Not Applicable, and which code does each step. It is for whoever changes a policy, a question, a status or a
+This page explains how Code Scan turns evidence and the answers of the decision model into Confirmed vulnerability, Confirmed data exposure,
+Poor practice, Review, Protected or Not applicable, and which code does each step. It is for whoever changes a policy, a question, a status or a
 strategy.
 
 It does not repeat what other pages own:
@@ -38,14 +38,18 @@ is what is shown. They can differ, because a scanner rule can give a status with
 
 | Shown as | `findings[].status` | `record_type` | Given when |
 | --- | --- | --- | --- |
-| Confirmed | `confirmed_vulnerability` | `finding` | The policy concluded it, no blocking gap is left and, for most kinds, the report knows the protocol |
-| Exposed | `confirmed_data_exposure` | `finding` | Not given yet. The readers accept it with the basis of a Confirmed or a Poor practice record |
+| Confirmed vulnerability | `confirmed_vulnerability` | `finding` | The policy concluded it, no blocking gap is left and, for most kinds, the report knows the protocol |
+| Confirmed data exposure | `confirmed_data_exposure` | `finding` | Not given yet. The readers accept it with the basis of a Confirmed vulnerability or a Poor practice record |
 | Poor practice | `poor_practice` | `finding` | A scanner rule or a policy established a weak construction |
 | Review | `needs_review` | `analysis` | No assessment was completed and no scanner rule applies. Records that were not sent are here, except a verified insert of a stored document |
 | Review | `needs_evidence` | `analysis` | The record was judged and neither a problem nor a protection is established, or a protection was withheld |
 | Review | `supported_potential` | `analysis` | A record outside every family, such as `account_creation_candidate`, was answered `insufficient` |
 | Protected | `protected_for_claim` | `protection` | The policy concluded it, or a scanner rule established it for a record that was not judged |
-| Not Applicable | `not_applicable` | `analysis` | The claim does not apply to this operation |
+| Not applicable | `not_applicable` | `analysis` | The claim does not apply to this operation |
+
+A status has two words, both from `internal/scanmeaning`. `Words()` names one result, as in the table above: on the head of a
+problem, on chips, in text, in SARIF and in the Agent's report. `Column()` names the column that counts it: Vulnerable and
+Exposed, and the same word as the result for the other four.
 
 `assessment.status` is something else: `not_run`, `completed` or `failed`. A failed or missing assessment is never a safe result.
 
@@ -62,7 +66,7 @@ These records are settled without a request, and each saves its reason:
 | Check | Record | Result |
 | --- | --- | --- |
 | `familyExclusion` | The run excludes its family | Not run |
-| `analysis.StoredDocumentOnly` | A verified MarsDB insert, which has no selector | Not Applicable |
+| `analysis.StoredDocumentOnly` | A verified MarsDB insert, which has no selector | Not applicable |
 | `validationGate` | A field-validation record without a field policy or another required role, unless `--checks` names it or `--only-family` names `input-validation` | Not run, `validation_evidence_missing` |
 | `configuredDestinationOnly` | A logged configuration value whose only known role is an outbound destination | Not run, `configured_destination_credential_role_unresolved` |
 | `resolutionGate` | A scanner blocker fixes the outcome, and no [resolution question](trace-judgment.md#model-assisted-evidence-resolution) can remove it | Review, `blocker_unresolvable` |
@@ -78,14 +82,14 @@ starts in Review. It stays there unless a rule for another status holds, and the
 
 Four gaps say that something around the dangerous call was not read: `framework_unknown`, `unresolved_wrapper`, `function_origin_unread`
 and `operation_from_name`, an operation of a package that is known by its name only. `judgeUnreadAround` takes them out of the
-blockers, so the record is sent and an unsafe answer can be Confirmed. `applyPolicy` then turns Protected into Review.
+blockers, so the record is sent and an unsafe answer can be a Confirmed vulnerability. `applyPolicy` then turns Protected into Review.
 
 `operation_from_name` and `framework_unknown` can also mean that the dangerous call itself is known by a name or a form only.
 A record of the contracts `package-http-client-v1`, `named-redirect-v1` and `unknown-framework-html-v1` (`analysispacks.NamedOperation`)
 gets one more question in its request: is this code the operation of its contract (`named_operation.go`, question `resolve_named_operation`,
 `named-operation-v1`)? `applyNamedOperation` runs after the policy of the family. The answer that it is the operation keeps the family's
-status. `not_this_operation` with a probability of at least 0.95 (`documentProtectedFloor`) gives Not Applicable, "the named call is not this
-operation". Every other answer, a weaker one or a response without this answer turns Confirmed, Poor practice and Protected into Review. A poor practice that a scanner rule
+status. `not_this_operation` with a probability of at least 0.95 (`documentProtectedFloor`) gives Not applicable, "the named call is not this
+operation". Every other answer, a weaker one or a response without this answer turns Confirmed vulnerability, Poor practice and Protected into Review. A poor practice that a scanner rule
 gave follows the same outcome in `describe` when the record was judged: the rule took the code for the operation, so it stands only when the answer says it is
 (`analysispacks.NamedOperationOutcome`, which `applyNamedOperation` reads too). A record that was not judged, or whose assessment failed, has no outcome
 and keeps the rule's poor practice, as every record without a model does. Other records keep their requests.
@@ -93,8 +97,8 @@ and keeps the rule's poor practice, as every record without a model does. Other 
 `function_origin_unread` marks the records below a function that the project does not call (entry kind `function`). The request of
 such a record gets one more question: who can set the values of the function (`function_origin.go`). The request shows the values, the lines that hand the function over, its calls
 and the lines that name it elsewhere (`function_mentions.go`, filled by the pipeline for every language), with comments masked. `applyFunctionOrigin` runs after the policy of the family: `outside` keeps the
-status. `operator` and `project_code_only` give Not Applicable only when the family's harm needs a value from outside (`HarmNeedsOutsideValues` in `analysispacks/families.go`) and the request showed
-the values; the family's reason and gaps stay. Otherwise they keep the status as `outside` does. Every other answer turns Confirmed and Poor practice into Review.
+status. `operator` and `project_code_only` give Not applicable only when the family's harm needs a value from outside (`HarmNeedsOutsideValues` in `analysispacks/families.go`) and the request showed
+the values; the family's reason and gaps stay. Otherwise they keep the status as `outside` does. Every other answer turns Confirmed vulnerability and Poor practice into Review.
 An answer with a probability below 0.50 counts as `cannot_tell`, and so does a closing answer when `outside` has more than 0.25. After the last record, `reopenFunctionRecords` gives
 Review to a closed record when another record of the same function has the same value as `outside` or `cannot_tell`, whatever its entry: a value is known by
 its place. Nothing is Protected ([specification](../specifications/scan/functions-called-from-outside.md)).
@@ -109,19 +113,19 @@ close the record, it is saved as given and the status stays. A route known only 
 
 | Records | Policy | Statuses it can give besides Review |
 | --- | --- | --- |
-| SQL and NoSQL with a driver contract | `applyPolicy` | Confirmed, Protected, Not Applicable |
-| Native MongoDB calls | `applyDocumentPolicy`, `document_operation.go` | Confirmed, Protected, Not Applicable |
-| SQL text with no driver contract | `applySQLTextPolicy`, `sql_text_operation.go` | Confirmed, Protected, Not Applicable |
-| XSS | `applyXSSPolicy`, `xss.go` | Confirmed, Protected |
-| Command | `applyCommandPolicy`, `command.go` | Confirmed, Protected |
-| Path, SSRF | `applyPathPolicy`, `applySSRFPolicy` | Confirmed, Poor practice, Protected |
-| A call known by its name (`package-http-client-v1`, `named-redirect-v1`, `unknown-framework-html-v1`) | the family's policy, then `applyNamedOperation`, `named_operation.go` | those of the family except Protected, and Not Applicable |
-| Code, template, redirect | `applyInterpreterPolicy`, `code_redirect.go` | Confirmed, Poor practice, Protected |
-| Upload, deserialization, pollution | `upload.go`, `deserialization.go`, `pollution.go` | Confirmed, Protected |
-| Logging | `applyLogPolicy`, `logging.go` | Confirmed, Protected, Not Applicable |
-| Exposure | `applyExposurePolicy`, `exposure.go` | Confirmed, Protected; Not Applicable for a benign rendered document |
-| Authorization | `applyAuthorizationPolicy`, `authorization.go` | Confirmed, Protected; Not Applicable for a participant's own update |
-| Mass assignment, account, configuration | `mass_assignment.go`, `account.go`, `configuration.go` | Confirmed, Protected; a password hash only Confirmed |
+| SQL and NoSQL with a driver contract | `applyPolicy` | Confirmed vulnerability, Protected, Not applicable |
+| Native MongoDB calls | `applyDocumentPolicy`, `document_operation.go` | Confirmed vulnerability, Protected, Not applicable |
+| SQL text with no driver contract | `applySQLTextPolicy`, `sql_text_operation.go` | Confirmed vulnerability, Protected, Not applicable |
+| XSS | `applyXSSPolicy`, `xss.go` | Confirmed vulnerability, Protected |
+| Command | `applyCommandPolicy`, `command.go` | Confirmed vulnerability, Protected |
+| Path, SSRF | `applyPathPolicy`, `applySSRFPolicy` | Confirmed vulnerability, Poor practice, Protected |
+| A call known by its name (`package-http-client-v1`, `named-redirect-v1`, `unknown-framework-html-v1`) | the family's policy, then `applyNamedOperation`, `named_operation.go` | those of the family except Protected, and Not applicable |
+| Code, template, redirect | `applyInterpreterPolicy`, `code_redirect.go` | Confirmed vulnerability, Poor practice, Protected |
+| Upload, deserialization, pollution | `upload.go`, `deserialization.go`, `pollution.go` | Confirmed vulnerability, Protected |
+| Logging | `applyLogPolicy`, `logging.go` | Confirmed vulnerability, Protected, Not applicable |
+| Exposure | `applyExposurePolicy`, `exposure.go` | Confirmed vulnerability, Protected; Not applicable for a benign rendered document |
+| Authorization | `applyAuthorizationPolicy`, `authorization.go` | Confirmed vulnerability, Protected; Not applicable for a participant's own update |
+| Mass assignment, account, configuration | `mass_assignment.go`, `account.go`, `configuration.go` | Confirmed vulnerability, Protected; a password hash only Confirmed vulnerability |
 | Field validation | `applyValidationPolicy`, `validation.go` | Poor practice, Protected |
 
 What a policy compares:
@@ -130,14 +134,14 @@ What a policy compares:
   is a blocking gap.
 - **Answers against facts.** An answer that contradicts a recorded fact gives Review with a gap whose kind ends in
   `answers_inconsistent` or that names the conflict, such as `bound_parameters_only`.
-- **One unsafe path is enough for Confirmed; Protected needs all paths.** Command, path, SSRF, code and redirect judge each path
+- **One unsafe path is enough for Confirmed vulnerability; Protected needs all paths.** Command, path, SSRF, code and redirect judge each path
   apart. A gap on a sibling path does not void a raw path, and a gap that touches no path blocks every status.
 - **Limits of the scanner.** `completeness.judged_limits` lists code that the scanner did not follow and that the model was shown.
-  Such a limit does not prevent Confirmed and always prevents Protected.
-- **Model-resolved facts.** A checked citation can remove a blocker and lead to Confirmed. It leads to Protected only when the
+  Such a limit does not prevent Confirmed vulnerability and always prevents Protected.
+- **Model-resolved facts.** A checked citation can remove a blocker and lead to Confirmed vulnerability. It leads to Protected only when the
   scanner itself knows that every store is closed ([rules](trace-judgment.md#model-assisted-evidence-resolution)).
-- **Path groups.** An XSS record that is too large is judged in several requests. `combinePathGroups` (`xss.go`) gives Confirmed
-  when one group is Confirmed, Protected when every group was judged and is Protected, otherwise Review.
+- **Path groups.** An XSS record that is too large is judged in several requests. `combinePathGroups` (`xss.go`) gives Confirmed vulnerability
+  when one group is a Confirmed vulnerability, Protected when every group was judged and is Protected, otherwise Review.
 
 ## From the assessment to the finding
 
@@ -151,13 +155,13 @@ What a policy compares:
 
 How the two sources combine:
 
-- An assessment that concludes Review, Protected or Not Applicable does not remove a poor practice. It answers another claim.
+- An assessment that concludes Review, Protected or Not applicable does not remove a poor practice. It answers another claim.
   The exception is a judged record of a call known by its name: unless the model answered that the code is the operation, the poor practice
-  becomes Review, or Not Applicable after an accepted `not_this_operation`. A record that was not judged, or whose assessment failed, keeps the
+  becomes Review, or Not applicable after an accepted `not_this_operation`. A record that was not judged, or whose assessment failed, keeps the
   poor practice ([without a model](../../docs/scan/interpreting-results.md#how-a-result-is-decided) a rule's poor practice stands).
-- An assessment that concludes Confirmed replaces the poor practice. The record stays one finding.
+- An assessment that concludes Confirmed vulnerability replaces the poor practice. The record stays one finding.
 - A protection whose assessment failed, or that still has a blocker or a missing role, is shown as Review (`protectionBlocked`).
-- For most kinds `describe` and its helpers show Confirmed only for a protocol that they know. SQL, NoSQL and logging have no such
+- For most kinds `describe` and its helpers show Confirmed vulnerability only for a protocol that they know. SQL, NoSQL and logging have no such
   check. A new protocol that the report does not know leaves its records in Review without an error.
 
 `explainOutcomes` (`report/p5_explain.go`) then adds the reasons of a Review record (`blocking_evidence`), the links between
@@ -190,20 +194,20 @@ reads this table from the top and stops at the first row that fits.
 | Evidence and answers | Status |
 | --- | --- |
 | A blocker in the completeness record | Review, whatever the model answered |
-| `not_database_operation` | Not Applicable |
-| `stores_document` and `data_only`, and no limit of the scanner | Not Applicable |
+| `not_database_operation` | Not applicable |
+| `stores_document` and `data_only`, and no limit of the scanner | Not applicable |
 | `stores_document` and `data_only`, with a limit of the scanner | Review |
 | `stores_document` and `operator`, `expression_text`, `pattern` or `name` | Review: the two answers do not fit together |
 | `cannot_tell` for either question | Review |
-| `operator`, `expression_text`, `pattern`, `name` or `written_fields` for a query; `written_fields` for a stored document | Confirmed |
+| `operator`, `expression_text`, `pattern`, `name` or `written_fields` for a query; `written_fields` for a stored document | Confirmed vulnerability |
 | `data_only` with a limit of the scanner, or with a probability below 0.95 | Review |
 | `data_only` | Protected |
 
 **An unsure answer on a stored document stays in Review.** A call that only stores a document has no query that a request could
-change, so Not Applicable looks obvious. But the request can still choose the names of the stored fields, and a model that cannot
-tell, or code that the scanner did not follow, leaves that open. Not Applicable would hide it.
+change, so Not applicable looks obvious. But the request can still choose the names of the stored fields, and a model that cannot
+tell, or code that the scanner did not follow, leaves that open. Not applicable would hide it.
 
-SQL text with no driver contract (`applySQLTextPolicy`) differs in four points. A blocker does not prevent Confirmed, because the
+SQL text with no driver contract (`applySQLTextPolicy`) differs in four points. A blocker does not prevent Confirmed vulnerability, because the
 request shows the code. Only stored values at the call give Review. A finding answer gives Review when every request value is a
 separate argument (`bound_parameters_only`) or when the tag function of a tagged template is not in the source
 (`template_tag_unresolved`).
@@ -255,10 +259,10 @@ A finding names the pattern that repairs it, in `findings[].strategy`.
   listed in `also`. Without a match the kind's default applies.
 - **Basis.** `answer`, `fact` (a code), `kind` (the default) or `practice_rule` (a scanner rule set the poor practice; both
   readers admit it for a confirmed data exposure too).
-- **Established.** True for Confirmed, Exposed and Poor practice (`scanmeaning.RepairStatus`). For a Review record the strategy
-  is the pattern to check. Protected, Not Applicable and observations get no strategy, and `reason` says why.
+- **Established.** True for Confirmed vulnerability, Confirmed data exposure and Poor practice (`scanmeaning.RepairStatus`). For a Review record the strategy
+  is the pattern to check. Protected, Not applicable and observations get no strategy, and `reason` says why.
 - **It changes nothing.** The strategy is chosen last. It sets no status, ID, order or request. The recommendation text is built
-  separately; for a Confirmed MongoDB or SQL text record it follows `request_control` (`report/answer_guidance.go`).
+  separately; for a MongoDB or SQL text record that is a Confirmed vulnerability it follows `request_control` (`report/answer_guidance.go`).
 - **IDs are permanent.** A published ID is never removed or given another meaning. Readers accept a well-formed ID that they do
   not know.
 
@@ -275,7 +279,7 @@ table. The Agent has a copy, `strategies.json`. Its packet also names a card fil
   supported, disputed or needs more evidence, and is then compared with the judge. It needs its own schema, size limits, model and
   evaluation. No report may suggest that it ran. Review as a status does not mean that a person or a second model looked at the
   record.
-- **Runtime confirmation.** Confirmed is a conclusion from source.
+- **Runtime confirmation.** Confirmed vulnerability and Confirmed data exposure are conclusions from source.
 - **Counting by claim.** One record can touch several concerns, and shared code repeats under several entries. Counts are records,
   not unique vulnerabilities.
 - **Severity, and a severity gate in CI.**

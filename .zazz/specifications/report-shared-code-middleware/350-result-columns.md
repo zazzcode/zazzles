@@ -156,14 +156,28 @@ Rule 2 stays. The combined `findings` count and `entries_with_finding` include a
 
 | Change | Files | What |
 | --- | --- | --- |
-| M | `M/meaning.go`, `M/meaning_test.go`, `A/homes.go` | Outcome words: status word "Confirmed vulnerability", column word "Vulnerable", and the matching exposure pair from section 0. "Not applicable" |
-| M | `R/shared_code.go` (:169, :330), `R/settings.go` (:62), `R/html_types.go`, `R/review.go`, `R/html.go`, `R/homes.go`, `R/report.html`, `R/report-sort.js` | No short "Confirmed". The summary line "N evidence records · …". The note under the title explains six columns. "Confirmed vulnerability records" and "groups". "Not applicable" |
-| M | `R/sarif.go` | `confirmed_vulnerability` and `confirmed_data_exposure` both `fail`, `error`. `poor_practice`: `fail`, `warning`. Other levels unchanged. Message words from `M` |
+| M | `M/meaning.go`, `M/meaning_test.go` | Two words for each outcome with one owner. `Words` is the result word ("Confirmed vulnerability", "Confirmed data exposure"), for a record, a problem, a caller and a SARIF member. `Column` is the column word of section 0 ("Vulnerable", "Exposed"), for counts, headers, categories, sorting and filters. "Not applicable" |
+| M | `R/settings.go`, `R/html_types.go`, `R/review.go`, `R/html.go`, `R/homes.go`, `R/report.html`, `R/report-sort.js` | No short "Confirmed". The summary line "N evidence records · …". The note under the title explains six columns. "Confirmed vulnerability records" and "groups", and the same for data exposure. "Not applicable". **Coverage & limitations** after the summary, **Run settings** under **Evidence** |
+| M | `R/sarif.go` | `confirmed_vulnerability` and `confirmed_data_exposure` both `fail`, `error`. `poor_practice`: `fail`, `warning`. Other levels unchanged. Words of the members from `M`. The bracket of a one-record message keeps the raw status, a wire name |
 | M | `R/finding_types.go` | Three interpretations: "A Confirmed vulnerability record is…" |
 | M | `scan/internal/judge/xss.go`, comments in `judge/{policy,upload}.go` | "Confirmed vulnerability on path group %s…". "no group is a Confirmed vulnerability" |
 | M | `scan/internal/analysispacks/protection_forms_other.go`, `docs/scan/protection-forms.md` (generated) | The `Limit` sentence |
-| M, tests | `R/{homes,html,html_types,review,sarif_homes,shared_code,docs_lists}_test.go`, `A/homes_test.go`, `scan/internal/judge/path_groups_test.go`, `scan/cli/{shared_code,limited_run}_test.go` | Pinned words and levels |
+| M | `A/saved_wire.go` | From review pass 2 of A2: the message for an unknown count key names the key, as the other messages about the shape of a file do |
+| M | `V/report.go` | Found while building: the owner's report had its own list of status words. It takes the word of the outcome from `M`; only its three precise words for Review stay. `REPORT.md` is byte-identical |
+| M, tests | `R/{homes,html_types,sarif_homes,docs_lists}_test.go`, `A/shared_code_test.go`, `V/report_test.go`, `scan/internal/judge/path_groups_test.go`, `scan/cli/shared_code_test.go` | Pinned words, levels and the wire message. `TestExposureExport` (350.25) |
+| M, tests | `scan/internal/judge/outbound_components_test.go` | Found while building: it pins the digest of a whole report, which holds the type list |
+| M, tests | `agent/cli/review_packet_versions_test.go` | Found while building: it took its item by the order of the work IDs, which follow the digest of the findings. It now takes the first item with a judged answer, so that "changed answer" changes something. Same cases and messages |
+| M | `R/html_types.go`, `R/report.html`, `R/{labels,html_types,finding_types}_test.go`, `A/shared_code_test.go`, `docs/agent/code-scan-evidence.md` | Review pass 1. A type pill takes its words from `Column` and, over several results, the word and tone of its worst outcome with the number of records that have another result ("exposed (1) +2 other results"); Vulnerable stands for Vulnerable and Exposed together. Print opens the lists nested in the two closed parts. The closed Coverage line names uses with gaps. One name, "evidence records", for the number of records. Tests for each change that none noticed |
+| M | `R/report.html` | Two faults older than this slice, fixed in review pass 1: `.scope` and `.technical` wrap a long digest or ID, so the page is not wider than 390; the small words of a type pill lose their opacity and reach 4.5 to 1 in every tone |
+| M, fixtures | `scan/cli/testdata/operation-function/parity-*.json` (only `html_sha256`) | Review pass 1: the page changes as the two rows above say |
+| A, tests | `R/labels_test.go` | What a person reads on a page with six results: no "Confirmed" alone, the note, the record line, the exposure's style, the disclosures, print and a page without scripts |
 | M, docs | `README.md` ("Read the result"), `docs/scan/glossary.md` (Finding and the six columns), `docs/scan/interpreting-results.md`, `docs/scan/running-scans.md` (SARIF), `docs/scan/ci.md` (one line: a job that fails on SARIF errors now fails on confirmed vulnerabilities and confirmed data exposures), `docs/scan/findings-schema.md`, `.zazz/architecture/decisions.md` | |
+| M, docs | `.zazz/architecture/saved-results.md` (SARIF table), `docs/scan/how-it-works.md` | Found by the design check: they state the SARIF levels and the old words, and no other slice names them |
+| R, fixtures | Every findings capture, its digest and what is bound to that digest: `shared-code-capture/rule3/**`, `setting-scope/**`, `operation-function/**`, `strategy-capture/**`, the shared-helper reference, `agent/cli/testdata/scan-inspect/*` and the pins | The three interpretations are in the type list of every report. Regenerated with the commands of section 7. `R/testdata/shared-code-section.html` holds none of the changed words and does not change. A script proves that only these sentences and the digests that follow from them differ |
+
+The five stat tiles wait for P. The sticky header, the green mark, the favicon and the section navigation wait for the
+[detail views](../report-detail-views.md) (V3), and with them the favicon check of 350.24. A Not applicable badge and type pill keep the
+Review colours beside the grey chip until the shared styles of V3.
 
 ### PR E · classify established exposure
 
@@ -442,7 +456,7 @@ or saved-record changes and reuse C's evidence. Keep model request goldens unedi
 | --- | --- |
 | A | None. HTML, text and SARIF are identical too. Agent index lines gain `"exposed": 0` |
 | A2 | Rule 2 to 3, three counters summing to the removed count, `exposed=0` on fresh scans, same distinct entries under the renamed key, place order per section 4 |
-| B | The three existing finding-type interpretations and the specified XSS reason wording where present |
+| B | The three existing finding-type interpretations and the specified XSS reason wording where present. In SARIF the `level` of each Vulnerable result goes from `warning` to `error`, on every report, and the members in `message.text` have the new words. Nothing else in SARIF changes |
 | E | Eligible `confirmed_vulnerability` or `poor_practice` to `confirmed_data_exposure` only, corresponding count transfers and deterministic ordering |
 | P | No saved findings change. Only the specified report presentation, Agent projections, guidance and rank order may change. |
 | C | One derived `protection_answer` per assessment |
@@ -560,3 +574,8 @@ No outcome, key or criterion changes meaning.
 of 350.3 with rule 2's own count names. The rule of `shared_code` is read with the version marks: without `version` it is another
 rule, and a `version` that is not an integer, `null` included, is malformed. The counts of a place are a closed key list. Each
 table that sorts has a Report order button, as the approved mockup. No outcome, key or criterion changes meaning.
+
+2026-12-20 · Design check of B · Section 3 names the two words of an outcome, the captures that the saved sentences change, two
+documents no slice named and the message of an unknown count key. Section 7 says that a Vulnerable result becomes a SARIF error on
+every report. The two disclosures of section 4 are built in B, the tiles in P, and the favicon is checked with the detail views.
+No outcome, key or criterion changes meaning.

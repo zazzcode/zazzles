@@ -200,8 +200,9 @@ func (r *savedWireReader) object(path string, ty reflect.Type, depth int) error 
 		}
 		if !known && !r.wireOnly && ty == reflect.TypeFor[SharedPlaceCounts]() {
 			// The counts are a closed list: a rule 3 report never holds the
-			// combined numbers of an earlier rule beside its own.
-			return fmt.Errorf("%s: unknown member", path)
+			// combined numbers of an earlier rule beside its own. The key is
+			// input, so it is quoted and cut.
+			return fmt.Errorf("%s: unknown member %.64q", path, key)
 		}
 		if seen[key] {
 			return fmt.Errorf("%s: duplicate object member", child)

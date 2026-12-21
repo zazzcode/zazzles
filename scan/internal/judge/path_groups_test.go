@@ -98,11 +98,21 @@ func TestPathGroupReasonCountsEveryGroup(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			status, reason := combinePathGroups(tt.groups)
-			if status != "confirmed_vulnerability" || !strings.Contains(reason, "Confirmed on path group "+tt.key+":") ||
+			if status != "confirmed_vulnerability" || !strings.Contains(reason, "Confirmed vulnerability on path group "+tt.key+":") ||
 				!strings.Contains(reason, tt.judged+" groups were judged.") {
 				t.Fatalf("%s: %s", status, reason)
 			}
 		})
+	}
+}
+
+// TestPathGroupReasonNamesResult (350.11): the reason of a record without a
+// vulnerable group names the result no group has in full, and the state of
+// each group.
+func TestPathGroupReasonNamesResult(t *testing.T) {
+	_, reason := combinePathGroups([]analysis.PathGroupResult{{Key: "a", Status: "completed", FindingStatus: "protected_for_claim"}, {Key: "b", Status: "failed"}})
+	if want := "The record was judged in path groups and no group is a Confirmed vulnerability; Protected needs every group judged and Protected (a: protected_for_claim; b: failed)."; reason != want {
+		t.Fatalf("the reason reads %q", reason)
 	}
 }
 

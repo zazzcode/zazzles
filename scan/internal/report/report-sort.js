@@ -52,7 +52,7 @@
     }
     const hidden = [];
     if (hideProtected) hidden.push('Protected');
-    if (applicabilityFilter && !showNotApplicable) hidden.push('Not Applicable');
+    if (applicabilityFilter && !showNotApplicable) hidden.push('Not applicable');
     const focusNote = hideProtected && !showNotApplicable ? 'Showing open Vulnerable, Exposed, Poor practice and Review items. ' : '';
     filterStatus.textContent = `Showing ${shown} of ${total} displayed groups.`
       + (hidden.length ? ` ${focusNote}${hidden.join(' and ')} results are hidden. Whole-report totals include hidden results.` : '');
@@ -67,7 +67,7 @@
   // once. Only the target's own ancestors open; an old anchor before an item
   // leads to that item; a caller line shows through CSS (:has(:target)).
   const reveal = (id) => {
-    if (!id.startsWith('review-')) return;
+    if (!id.startsWith('review-') && id !== 'coverage' && id !== 'run-settings') return;
     let target = document.getElementById(id);
     if (!target) return;
     if (target.classList.contains('alias')) {
@@ -108,6 +108,9 @@
   });
   window.addEventListener('hashchange', () => schedule(window.location.hash.slice(1)));
   reveal(window.location.hash.slice(1));
+  // The sentences about sorting are true only with this script.
+  const sortHelp = document.getElementById('sort-help');
+  if (sortHelp) sortHelp.hidden = false;
   // Sorting: each table header sorts its own rows. A table starts in the
   // order of the report. A column sorts by its own value alone, and equal rows
   // keep the order of the report. The Report order button beside the live

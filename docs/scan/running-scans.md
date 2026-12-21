@@ -291,6 +291,16 @@ SARIF holds the route, the status, the source evidence, the gaps and example rep
 are suggestions that nobody tested, so the SARIF field `fixes` is never used. [How a result looks in
 SARIF](interpreting-results.md#why-sarif-has-fewer-results)
 
+The level follows the result, so a host that lists or gates on errors sees what is confirmed:
+
+| Result | `kind` | `level` |
+|---|---|---|
+| Confirmed vulnerability, Confirmed data exposure | `fail` | `error` |
+| Poor practice | `fail` | `warning` |
+| Review | `review` | `note` |
+| Protected | `pass` | `none` |
+| Not applicable | `notApplicable` | `none` |
+
 SARIF has one result for each problem, as the page shows it: one operation, one type, one home.
 Its worst record represents it and gives its rule, level and location. `properties.scan.members`
 lists every record of the problem with its own entry, use, finding, status and rule, so each caller
@@ -328,10 +338,13 @@ one status at one operation had `zazzlesSinkGroup/v1` and listed the others in
 
 - A result has one key, `zazzlesProblem/v1`. Keys of an earlier build are not carried, so a
   host that tracks alerts by fingerprint sees each alert as new once.
+- A confirmed vulnerability has the level `error`. Builds before 2026-12-20 wrote `warning`, so a
+  host that gates on errors can fail on a report that passed before. The message names the result in
+  full, such as "Confirmed vulnerability on /a.php".
 - `scan.groupedUseIds` is gone: read `scan.members`. `grouped_use_ids` and `grouped_into` stay in
   the saved JSON.
 - A host that keys alerts by rule, file and line can close and reopen an alert once, such as
-  where a Confirmed and a Review record at one line were two results and are now one. A problem
+  where a Confirmed vulnerability and a Review record at one line were two results and are now one. A problem
   whose records have two rules shows the worst record's rule. No code scanning host was tested.
 
 <a id="analysis-naming-and-saved-report-compatibility"></a>

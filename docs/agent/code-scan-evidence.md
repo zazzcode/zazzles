@@ -66,7 +66,7 @@ A valid inspection of historical native evidence remains unbound. One
 original report in the measured nine-report corpus fails
 strict validation because two outbound folds lack supporting proof. The
 separately named corrected test derivative removes those folds
-and preserves all 772 contextual records across the corpus.
+and preserves all 772 evidence records across the corpus.
 
 ### Triage investigation items
 

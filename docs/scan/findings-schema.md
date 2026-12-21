@@ -357,10 +357,10 @@ An assessment outcome of `needs_evidence` can present as Review or as a
 source-backed `poor_practice`. Deterministic practice needs recorded support,
 such as an interpolated query construction, a credential-bearing logging
 surface, an ineffective rendering control or client-controlled upload type.
-Confirmed and supported-potential results require a matching completed
+Confirmed vulnerability and supported-potential results require a matching completed
 assessment. Confirmation also requires no assessment blockers. A completed,
 unblocked confirmation retains that status or becomes
-`confirmed_data_exposure`. Not Applicable requires a
+`confirmed_data_exposure`. Not applicable requires a
 recorded basis, such as a stored-document-only operation.
 
 `confirmed_data_exposure` is a final status for a confirmed disclosure of
@@ -695,7 +695,7 @@ The entry claims no path and no method. `entries[].function` describes the entry
 
 - The entry and its records carry the gap `function_origin_unread`, so none of them is Protected.
 - A judged record has one more item in `assessment.resolutions`, with the question `resolve_function_origin`: who can set the values that the
-  dangerous call receives. `outside` keeps the status of the weakness. `operator` and `project_code_only` give Not Applicable with the reason, when the weakness needs a value from outside
+  dangerous call receives. `outside` keeps the status of the weakness. `operator` and `project_code_only` give Not applicable with the reason, when the weakness needs a value from outside
   (an injection, for example) and the request showed the values; the reason of the weakness follows the closing sentence. For another weakness, such as an exposed page or a password hash, they keep its status as `outside` does.
   `cannot_tell` and a missing answer give Review. A poor practice that the scanner itself established stays. The answer cites no evidence, so `verified` is false.
 - `probability` is the one that the provider reported for the answer, and `outside_probability`, with `operator` and `project_code_only`, the one for `outside`. Below 0.50 the answer is saved as

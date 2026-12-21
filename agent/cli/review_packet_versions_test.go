@@ -69,17 +69,22 @@ func TestReviewPacketVersions(t *testing.T) {
 
 	// Two callers of one operation: the second is context, and no request of
 	// the log takes it. The order of the work IDs follows the bytes of the
-	// capture, so the item is the first one with such a caller.
+	// capture, so the item is the first one with such a caller and with a
+	// judged answer of its own, which the cases below take away.
 	var saved []byte
 	var context string
 	for _, id := range work {
 		saved = ask(capture, "v2", id)
+		caller, judged := "", false
 		for _, m := range tableRows(decodeSaved(t, saved), "members") {
 			if m["selected"] == false {
-				context = m["work_id"].(string)
+				caller = m["work_id"].(string)
+			} else {
+				judged = m["protection_answer"] != "not_judged"
 			}
 		}
-		if context != "" {
+		if caller != "" && judged {
+			context = caller
 			break
 		}
 	}

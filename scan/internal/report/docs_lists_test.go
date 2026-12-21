@@ -325,12 +325,10 @@ func findingStatuses(t *testing.T) []findingStatus {
 }
 
 func renderStatuses(statuses []findingStatus) string {
-	columns := map[analysis.Outcome]string{analysis.OutcomeConfirmed: "Vulnerable", analysis.OutcomeExposed: "Exposed", analysis.OutcomePoorPractice: "Poor practice",
-		analysis.OutcomeReview: "Review", analysis.OutcomeProtected: "Protected", analysis.OutcomeNotApplicable: "Not applicable"}
 	var b strings.Builder
 	b.WriteString("| Saved value | Label | Column |\n|---|---|---|\n")
 	for _, status := range statuses {
-		fmt.Fprintf(&b, "| `%s` | %s | %s |\n", status.value, docblock.Cell(displayLabel(status.value)), columns[status.outcome])
+		fmt.Fprintf(&b, "| `%s` | %s | %s |\n", status.value, docblock.Cell(displayLabel(status.value)), status.outcome.Column())
 	}
 	return b.String()
 }

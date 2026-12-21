@@ -20,6 +20,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/judge"
 	reportpkg "github.com/zazzcode/zazzles/scan/internal/report"
@@ -1354,4 +1355,67 @@ func must(data []byte, err error) []byte {
 		panic(err)
 	}
 	return data
+}
+
+// TestExposureExport is 350.25: the exported page of a saved report counts
+// its records as the file does, read without a script. A published sample
+// keeps its own statuses and its own saved words; the same report with two of
+// its confirmed records saved as exposures shows six results.
+func TestExposureExport(t *testing.T) {
+	older := must(os.ReadFile("../../docs/samples/juice-shop/findings.json"))
+	var doc map[string]any
+	if err := json.Unmarshal(older, &doc); err != nil {
+		t.Fatal(err)
+	}
+	exposed := 0
+	for _, v := range doc["findings"].([]any) {
+		if f := v.(map[string]any); f["status"] == "confirmed_vulnerability" && exposed < 2 {
+			f["status"] = "confirmed_data_exposure"
+			exposed++
+		}
+	}
+	path := filepath.Join(t.TempDir(), "six.json")
+	if err := os.WriteFile(path, must(json.Marshal(doc)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	count := regexp.MustCompile(`data-record-count="([a-z_]+)">(\d+) ([A-Za-z ]+)</span>`)
+	for name, tc := range map[string]struct {
+		path    string
+		exposed int
+	}{"published sample": {"../../docs/samples/juice-shop/findings.json", 0}, "six results": {path, 2}} {
+		var saved struct {
+			Findings []struct {
+				RecordType string `json:"record_type"`
+				Status     string `json:"status"`
+			} `json:"findings"`
+		}
+		if err := json.Unmarshal(must(os.ReadFile(tc.path)), &saved); err != nil {
+			t.Fatal(err)
+		}
+		want := map[string]int{}
+		for _, f := range saved.Findings {
+			want[scanmeaning.OutcomeOf(f.RecordType, f.Status).Key()]++
+		}
+		var out, errOut bytes.Buffer
+		if code := run([]string{"--export-html", tc.path}, &out, &errOut); code != exitOK {
+			t.Fatalf("%s: exit %d: %s", name, code, errOut.String())
+		}
+		page := regexp.MustCompile(`(?s)<script>.*?</script>`).ReplaceAllString(out.String(), "")
+		if !strings.Contains(page, fmt.Sprintf(`data-record-total="%d"`, len(saved.Findings))) {
+			t.Errorf("%s: the page does not count %d records", name, len(saved.Findings))
+		}
+		counts := count.FindAllStringSubmatch(page, -1)
+		if len(counts) != 6 || want["exposed"] != tc.exposed {
+			t.Fatalf("%s: %d counts, saved %v", name, len(counts), want)
+		}
+		for i, o := range scanmeaning.Outcomes() {
+			if c := counts[i]; c[1] != o.Key() || c[2] != fmt.Sprint(want[o.Key()]) || c[3] != o.Column() {
+				t.Errorf("%s: the page counts %q, the file has %d %s", name, c, want[o.Key()], o.Column())
+			}
+		}
+		// The type list is saved text: a report of an earlier build keeps it.
+		if !strings.Contains(page, "A confirmed record is a static source judgment") {
+			t.Errorf("%s: the saved words of a type were rewritten", name)
+		}
+	}
 }

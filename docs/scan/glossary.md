@@ -47,6 +47,8 @@ the same definitions.
   answer never fills a gap in the evidence.
 - **Family:** a group of checks that you can select together, such as `sql`.
   [Families](running-scans.md#analyzer-families)
+- **Finding:** a record whose result asks for a repair: a Confirmed vulnerability, a Confirmed data
+  exposure or a Poor practice. A record in Review is not a finding yet.
 - **Home:** the one place in the report where a problem is shown with all its records: the Settings
   part for a setting that holds beyond one entry, a page for a file it includes that one other entry
   opens directly, a row of shared code and middleware for an operation that two or more entries
@@ -63,6 +65,9 @@ the same definitions.
   shown](interpreting-results.md#where-each-problem-is-shown)
 - **Poor practice:** an established weak construction that is worth a repair without a demonstrated
   exploit.
+- **Result columns:** Vulnerable, Exposed, Poor practice, Review, Protected and Not applicable. They
+  count problems. A single result in Vulnerable reads Confirmed vulnerability, and one in Exposed
+  reads Confirmed data exposure. [The six results](interpreting-results.md#result-statuses)
 - **Shown elsewhere:** the column of an entry row that counts, each once, the problems the entry
   reaches whose home is elsewhere: a shared place, an including page or a settings group.
 - **Source, transfer, sink:** where a value comes from, how it is carried, and the operation that uses

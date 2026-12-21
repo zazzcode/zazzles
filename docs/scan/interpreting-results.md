@@ -25,6 +25,10 @@ This page explains what a result means, why it got its status, and what to do wi
 Each record answers one security question about one operation. The question is called a claim. A
 vulnerability is one possible answer.
 
+The columns of the report count the problems with each result. Where one result is named, on a
+problem, a record or a caller, **Vulnerable** reads **Confirmed vulnerability** and **Exposed** reads
+**Confirmed data exposure**; the other four words stay the same.
+
 | Column | What it says | What to do |
 |---|---|---|
 | **Vulnerable** | The evidence establishes a weakness that an attacker can use. Nobody has to have run an exploit | Repair it and verify the repair |
@@ -35,7 +39,7 @@ vulnerability is one possible answer.
 | **Not applicable** | The evidence shows that the claim does not apply here | Skip it when you repair. Read it when you want to know why the claim was ruled out |
 
 A status holds for one claim at one operation, not for the whole entry or application. The same
-operation can be Not Applicable for an ownership claim and still have a NoSQL injection finding on how
+operation can be Not applicable for an ownership claim and still have a NoSQL injection finding on how
 the record is selected. The pages of the [weaknesses](detection-capabilities.md#vulnerability-families)
 say what each status needs.
 
@@ -110,14 +114,16 @@ The Remediation Framework reads exactly these words from Code Scan and has no li
 
 ### Status colors
 
-- **Soft red:** a vulnerability. Only a Confirmed status is red.
+- **Soft red:** a Confirmed vulnerability, and nothing else.
+- **Soft magenta:** a Confirmed data exposure.
 - **Soft orange:** a poor practice to repair.
 - **Soft blue:** Review.
 - **Soft green:** protection for the named claim.
 - **Plain muted text, "None reported":** no record of the category for this entry. It is not a safe verdict.
 
-Not Applicable has its own label. The label is always written out, so you never need the color.
-Confirmed is a conclusion from source. Nobody ran the application to prove it.
+Not applicable has its own label. The label is always written out, so you never need the color.
+Both confirmed results are conclusions from source. Nobody ran the application to prove them, and a
+Confirmed data exposure does not say that anyone read the data.
 
 <a id="how-a-result-is-decided"></a>
 
@@ -131,10 +137,11 @@ answers into a result.
 | Result | What it takes |
 |---|---|
 | **Vulnerable** | The model's answers name a problem, agree with each other and with the source, and the rule has the evidence it needs for a finding |
+| **Exposed** | The record shows that sensitive data reaches a place or a person that should not get it. This build reads this result and does not give it yet |
 | **Poor practice** | An established weak construction, from a scanner rule or from the answers |
 | **Review** | Anything that settles neither a problem nor a protection |
 | **Protected** | The answers name a protection and the scanner has the evidence the rule requires for it. For rendering and log lines a scanner rule can also establish it without the model |
-| **Not Applicable** | The evidence or the answers show that the claim does not apply, for example the call runs no database operation |
+| **Not applicable** | The evidence or the answers show that the claim does not apply, for example the call runs no database operation |
 
 A record usually stays in Review for one of these reasons:
 
@@ -176,9 +183,9 @@ query:
 | The request can only supply a value, with a probability below 0.95 | **Review** |
 | The request can only supply a value, with a probability of 0.95 or more, and the scanner followed the code | **Protected** |
 
-- When the call is **not a database operation**, the record is Not Applicable.
+- When the call is **not a database operation**, the record is Not applicable.
 - When a MongoDB call **only stores a document**, such as an insert, it is a finding if the request
-  chooses the field names (`written_fields`), and Not Applicable if the request can only supply a value
+  chooses the field names (`written_fields`), and Not applicable if the request can only supply a value
   and the scanner followed the code. Everything else is Review.
 - An SQL call with no driver rules also stays in Review when only stored values reach it.
 - An answer that the request changes the SQL statement gives Review and not a finding in two cases:
@@ -283,7 +290,7 @@ scanner itself knows every writer of the stored value. Every answer, accepted or
   order of the middleware, or define the rule for the field.
 - **Protected:** keep the control. After a change, test normal input, malformed input and the security
   property of the operation.
-- **Not Applicable:** skip it. To audit it, select **Show Not Applicable results** in HTML.
+- **Not applicable:** skip it. To audit it, select **Show Not applicable results** in HTML.
 
 The `recommendations` of a record follow its status: repair steps for a finding, open points for
 Review, the control to keep for Protected. Examples are illustrations, not tested patches. The text is
@@ -305,7 +312,7 @@ confidence. It changes no status, count or order.
 
 - In a Review record it reads "pattern to check": what to look for, not an established defect.
 - "also" names up to two other strategies that fit the same record.
-- A Protected or Not Applicable record, and an observation such as an outbound request, has none.
+- A Protected or Not applicable record, and an observation such as an outbound request, has none.
 - A strategy that this build does not know, from a report of another build, is shown as written.
 
 The strategies and the families whose findings can name them:
@@ -357,7 +364,7 @@ it links there. The rule asks four questions in this order:
 3. **Do two or more entries reach the operation?** Then its home is a row of
    [Shared code and middleware](#shared-code): the function that holds the operation, or the code line
    when the report records no function around it. Every entry counts as a caller, a route, a browser
-   entry or a function entry alike, and a caller whose result is Protected or Not Applicable counts too.
+   entry or a function entry alike, and a caller whose result is Protected or Not applicable counts too.
 4. **Otherwise** its home is its entry.
 
 Two entries make a shared place, never one entry reaching the same line twice. A wrapper that only
@@ -452,8 +459,8 @@ A row has the columns of the entry rows. The six result columns count the proble
 place, each once, by the worst result among its callers. **Entries behind it** counts the distinct
 entries that reach it, by kind when the kinds differ: "44 entries · 43 routes · 1 function entry".
 Open the row to see each line of the place with its problems. Each problem names how many entries it
-affects and how many have each result, such as "Confirmed · 1 route" and "Protected · 1 route". Its
-records form groups by result, check and value origin:
+affects and how many have each result, such as "Confirmed vulnerability · 1 route" and
+"Protected · 1 route". Its records form groups by result, check and value origin:
 
 - Every record gives its own reason and repair. Each distinct reason and repair is shown once, with
   the records that give it under it, group by group; a group whose records give two reasons has a
@@ -462,8 +469,8 @@ records form groups by result, check and value origin:
   same words, and links to it: "Given above, the same text: repair".
 - Each group is one line: its result, its origin, such as "Value from request query at
   routes/a.js:3", or "Origin not recorded", and the number of records. Open the line to see them.
-  A group is counted once in **Displayed groups** and **Confirmed groups**, also when it has a line
-  under two reasons.
+  A group is counted once in **Displayed groups**, and in **Confirmed vulnerability groups** or
+  **Confirmed data exposure groups** when that is its result, also when it has a line under two reasons.
 - No record stands for another. Every record keeps its ID, its link to its entry and its result.
 - Lists, such as the controls and values of the input evidence, the inputs with their transfers, the
   conditional value paths and the additional source context: a line of two or more records first
@@ -525,10 +532,19 @@ evidence does not hold the name. In SARIF each problem of a row is one result wi
 
 ## Use the HTML report
 
-- The page has three parts, in this order: Settings, Shared code and middleware, and the entries.
-  The figures at the top count the problems to check, each once (Vulnerable, Exposed, Poor practice and Review): in settings, in
+- The page reads from the whole to the detail: the figures, the record line, the totals of the whole
+  report, **Coverage & limitations**, the note on the six results, **Start here**, then the three
+  parts with the problems, Settings, Shared code and middleware, and the entries. **Evidence** closes
+  the page with the settings of the run.
+- **Coverage & limitations** and **Run settings** are closed. The closed line names the entry points,
+  a limited test run, the uses with gaps, the gaps of the report and the analyzers that were selected
+  or not used; open it for the details. Print shows the content of both, the lists inside them
+  included.
+- The record line counts every record by its own result: "54 evidence records · 5 Vulnerable, 7
+  Exposed, 3 Poor practice, 32 Review, 5 Protected, 2 Not applicable".
+- The figures at the top count the problems to check, each once (Vulnerable, Exposed, Poor practice and Review): in settings, in
   shared code and middleware with the number of places, and at single entries. The line below says
-  how many records they stand for and counts the Protected and Not Applicable problems apart.
+  how many records they stand for and counts the Protected and Not applicable problems apart.
   **Start here** leads to the worst active problem on the page, across the three parts: the worst
   result first, then the [repair order](#where-each-problem-is-shown) (settings, then shared places,
   then entries). It names the problem, its location and its reach: "1 function entry behind it" for
@@ -543,9 +559,12 @@ evidence does not hold the name. In SARIF each problem of a row is one result wi
   sort line of a table to get its first order back; the filters stay as they are. The Settings part
   has no sort. On a narrow screen each number stands above its label.
 - Select a category to open its definition, coverage and repair approach. All definitions are also
-  in the glossary below the rows.
+  in the glossary below the rows. A category has the colour and the word of the worst result among
+  its records, with their number: "SQL Injection · exposed (2)". When other records of the category
+  have another result, it says how many: "SQL Injection · exposed (1) +2 other results". Vulnerable
+  stands before Exposed.
 - **Hide protected results** leaves Vulnerable, Exposed, Poor practice and Review. It also hides rows that have only protected
-  results, no coverage gap and nothing shown elsewhere. **Show Not Applicable results** adds those.
+  results, no coverage gap and nothing shown elsewhere. **Show Not applicable results** adds those.
   Neither changes the totals or the saved files.
 - A filter that hides every record of a group line, a reason or a problem hides that line or block
   too; a group line then says "1 of 2 records shown". A group stays one shown group while one of its
@@ -562,8 +581,9 @@ The report contains excerpts of your source. Protect it like the source.
 
 - **Categories overlap.** One record about a query can carry SQL Injection and Input Validation and is
   still one record. Do not add the counts of categories. A category is not a verdict.
-- **The columns count problems**, each once, in its home, by its worst result: a problem with a
-  Confirmed and a Protected caller counts once in Vulnerable and not in Protected. A problem whose every
+- **The columns count problems**, each once, in its home, by its worst result: a problem with one
+  caller that is a Confirmed vulnerability and one that is Protected counts once in Vulnerable and not
+  in Protected. A problem whose every
   caller is Protected counts in Protected only. The Vulnerable, Exposed, Poor practice and Review columns of a part sum to its
   figure at the top, and the three figures to the total.
 - **Records keep their own lines.** Inside a problem the records form groups by raw status, check and
@@ -591,15 +611,15 @@ runs a query at line 8 for three pages:
 
 | Where | What it shows |
 | --- | --- |
-| HTML | One row of shared code, `lookup()`. Its problem at line 8 says "Confirmed · 1 route", "Poor practice · 1 route" and "Review · 1 route"; the callers' list gives each page its own result. |
+| HTML | One row of shared code, `lookup()`. Its problem at line 8 says "Confirmed vulnerability · 1 route", "Poor practice · 1 route" and "Review · 1 route"; the callers' list gives each page its own result. |
 | Text | Each of the three records on its own lines, under the problem. |
 | JSON | Three records with their own `status`: `confirmed_vulnerability` for `/a.php`, `poor_practice` for `/b.php`, `needs_review` for `/c.php`. |
-| SARIF | One result, `kind` `fail`, level `warning`, at `lib/store.php` line 8, with the message "SQL Injection at lib/store.php:8: 3 records from 3 entries: Confirmed on /a.php; Poor practice on /b.php; Review on /c.php." `scan.members` holds the three records. |
+| SARIF | One result, `kind` `fail`, level `error`, at `lib/store.php` line 8, with the message "SQL Injection at lib/store.php:8: 3 records from 3 entries: Confirmed vulnerability on /a.php; Poor practice on /b.php; Review on /c.php." `scan.members` holds the three records. |
 
-The result takes the rule, level and evidence of its worst record, here the Confirmed one. The
+The result takes the rule, level and evidence of its worst record, here the Confirmed vulnerability. The
 others keep their own status and rule in `scan.members` and their entries as related locations.
-A result never claims a protection that a member lacks: a problem with one Protected and one
-Confirmed caller is a failing result.
+A result never claims a protection that a member lacks: a problem with one Protected caller and one
+that is a Confirmed vulnerability is a failing result.
 
 An export from an earlier build of the same report has three results at line 8, one for each
 status. At line 9 it has two: the Review record of `/a.php`, and a saved fold of the

@@ -25,11 +25,11 @@ report schema is 4, presentation version is 7, the shared code rule is
 The checked-in pairs are reports of this build: each finding carries a
 repair strategy, and each report lists its shared code. They were
 generated offline from scanner source parent
-`b0067552862b4e4562390a458464cfbf408776ab` with the changes of issue 350
-PR A2, plus the fixture test. The fixture runner used Go 1.27.3 on Darwin
+`07cdea2739dbd1315b56e52f36741aa3d71cbb7f` with the changes of issue 350
+PR B, plus the fixture test. The fixture runner used Go 1.27.3 on Darwin
 arm64 with `-trimpath -buildvcs=false`. Both receipts record the actual
 executable SHA-256
-`8a26971786a45bf41cc77b82dc3d359d29e0e63b39985d374092f359007bba99`.
+`29a8be2bf1ffb2c85f45e4542c3b98cec7a10bfa42366d07d194444142705db3`.
 The Go test executable supplied neither a scanner version nor a VCS
 revision, so both manifest values are null. The separately pinned source
 parent describes the recipe.

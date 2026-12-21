@@ -144,10 +144,13 @@ are two real ways to one route. No refresh of published samples.
   one moves on the same source.
 - **The silent case in Node gets a saved fact, not a gap.** The condition is one rule of the
   grammar, with no list of callees: the entry's place has no mount, and a name that resolves to its
-  router stands in the arguments of a call or `new` that is not read as a mount of it. That is a call
-  that the mount reader looked at and did not take, in any file it reads and for any provider, or a
-  call that stands alone as a statement. When there are several, the first in file order and then
-  source order counts. The entry then carries `http.prefix_unread`: one evidence of the kind
+  router stands in the arguments of a call or `new` that is not read as a mount of it, in any file
+  that the mount reader reads and for any provider. Three calls do not count: a read mount of the
+  router, a call that registers a route (it hands over handlers, which the route reader reads), and a
+  call of a function of the project that the scanner reads with the router, because it follows the
+  parameter (the Express application passed to another file) or because the function hands the
+  parameter to no call of its own. When there are several, the first in file order and then source
+  order counts. The entry then carries `http.prefix_unread`: one evidence of the kind
   `router_handover`, the place of that call. The words in the report are “The path can lack a
   prefix: the router is handed to code that was not read.” A call such as `console.log(router)`
   counts too: a list of harmless callees would be the warning sign of section 2. A router with one

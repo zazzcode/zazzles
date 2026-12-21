@@ -237,25 +237,46 @@ func (s *moduleSet) mountedBy(id routerID, m *sourceModule, call *sitter.Node) b
 	return slices.ContainsFunc(s.mounts.of[id], func(mount *routerMount) bool { return mount.m == m && sameNode(mount.call, call) })
 }
 
-// followed reports that the scanner reads the function that a call hands its argument i to,
-// with that argument: the parameter stands for what the call passes (passReceivers).
+// followed reports that the scanner reads what the function that a call hands its argument
+// i to does with it: the parameter stands for what the call passes (passReceivers), or the
+// function is one of the project and hands the parameter to no call or new expression of
+// its own. Then the router is not handed to code that was not read.
 func (s *moduleSet) followed(m *sourceModule, call *sitter.Node, i int) bool {
 	fn := unwrapTS(call.ChildByFieldName("function"))
 	if call.Kind() != "call_expression" || fn == nil {
 		return false
 	}
-	for _, t := range s.functionsOf(m, fn) {
+	targets := s.functionsOf(m, fn)
+	for _, t := range targets {
 		params := parameterPatterns(t.n)
 		if i >= len(params) || params[i] == nil || params[i].Kind() != "identifier" {
+			return false
+		}
+		name := params[i].Utf8Text(t.m.src)
+		if slices.ContainsFunc(t.m.passedReceivers[t.n.Id()][name], func(p receiverPlace) bool { return p.in == m && sameNode(p.at, call) }) {
 			continue
 		}
-		for _, p := range t.m.passedReceivers[t.n.Id()][params[i].Utf8Text(t.m.src)] {
-			if p.in == m && sameNode(p.at, call) {
-				return true
+		body := t.n.ChildByFieldName("body")
+		if body == nil {
+			body = t.n
+		}
+		handed := false
+		walkHandovers(body, func(c *sitter.Node) {
+			args := c.ChildByFieldName("arguments")
+			if args == nil {
+				return
 			}
+			for _, arg := range namedArgs(args) {
+				if arg = unwrapTS(arg); arg != nil && arg.Kind() == "identifier" && arg.Utf8Text(t.m.src) == name {
+					handed = true
+				}
+			}
+		})
+		if handed {
+			return false
 		}
 	}
-	return false
+	return len(targets) > 0
 }
 
 // holdsRouters reports a file that registers routes. Such a file can mount a router, and so

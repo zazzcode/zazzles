@@ -154,6 +154,7 @@ func TestRouteIdentityPrefixUnread(t *testing.T) {
 			map[string]string{"add.js": "module.exports = (server, r) => { server.use('/a', r); };"}, "GET /a/b"},
 		{"NO: routes that a function of another file writes on the application", "const routes = require('./routes.js'); routes(app);",
 			map[string]string{"routes.js": "const { exec } = require('child_process');\nmodule.exports = (server) => { server.get('/d', (req, res) => { exec(req.query.f); }); };"}, "GET /d"},
+		{"NO: a function of the same file that only uses it", "function configure(s) { s.get('/e', show); s.use(mark); } app.get('/d', show); configure(app);", nil, "GET /d, GET /e"},
 		{"NO: a router mounted on one that is handed over", "c.get('/c', show); b.use('/b', c); mount(app, b);", nil, "GET /b/c"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

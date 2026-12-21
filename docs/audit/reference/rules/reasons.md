@@ -96,7 +96,7 @@ page that left something unknown, and these project codes:
 | `route_limit` | Describing a copy's routes, or walking its ancestors, exceeded the route allowance. | Use `audit query why` for the copy; treat its controllers as incomplete. |
 | `recommendation_incomplete` | A recommendation is not complete and recorded no reason of its own. | Read that recommendation's `remaining` and `gap_ids`. |
 | `joint_limit` | More than 32 joint sets existed; the first 32 were tried. | See [plan and joint reasons](#plan-and-joint-reasons). |
-| `consolidated_limit` | The combined plan graph ran out of its allowance. | See [plan and joint reasons](#plan-and-joint-reasons). |
+| `consolidated_limit` | The combined plan graph or one of its step allowances ran out. | See [plan and joint reasons](#plan-and-joint-reasons). |
 
 `candidates[].limits` adds `projection_lookups` (the projection lookup allowance was spent) and
 `projection_time` (the projection fetch time ran out). Targets that needed a projection stay
@@ -273,7 +273,7 @@ code. A `manifest-edit` and an `override` step carry no reason.
 | `no_trial_release` | `joint[].reason` | A member controller has no release to try. | None. |
 | `consolidated_graph_unknown` | `plan.remaining[].hold` | The combined graph of all picked changes could not be built for this copy. | Preview the whole plan and audit the result. |
 | `consolidated_conflict` | `plan.remaining[].hold` | Picked recommendations want different releases at one location. | Resolve the conflicting targets, then preview. |
-| `consolidated_limit` | `plan.remaining[].hold`, project reasons | The combined plan graph or its step search spent its allowance. | Preview the plan; see [bounds](planning.md#bounds). |
+| `consolidated_limit` | `plan.remaining[].hold`, project reasons | The combined plan graph, its step search or the marking of a copy's own steps spent its allowance. | Preview the plan; see [bounds](planning.md#bounds). |
 | `consolidated_identity_ambiguous` | `plan.remaining[].hold` | A changed dependency may resolve to several copies, so the copy cannot be identified. | Preview the plan. |
 
 A joint set's `reason` can also be `introduces_affected`, `peer_incompatible` or

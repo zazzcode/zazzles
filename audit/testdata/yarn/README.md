@@ -24,6 +24,9 @@ Yarn 4.19.0 with `--mode=update-lockfile`, which skips the link step.
 | `berry-protocols` | Yarn 4.19.0, metadata 10, with the same `.yarnrc.yml`, root `resolutions` for `ms`, a `file:`, a `link:` and a `portal:` dependency on local folders, and project patches of `left-pad` and `minimist`. The local folders and patch files stayed in the scratch directory; `portal-pkg` depends on `once` | The base entry `left-pad@npm:1.3.0` removed, so its patch has no base; `debug`'s resolution given `::__archiveUrl=` on a private host; a git entry for `is-number` (`#commit=`, illustrative checksum) added to the lockfile, the root workspace entry and `package.json`, so Yarn did not clone a repository or run its scripts |
 | `berry-two-parents` | Yarn 4.19.0, metadata 10, scripts and telemetry off, with members `packages/a` (`a`) and `packages/b` (`@scope/b`) that each declare `shared: link:../../shared` and a project patch of `minimist`; Yarn wrote one key per member, bound by its locator. The `shared` folder and the patch file stayed in the scratch directory | None to `yarn.lock`; the manifests were reformatted |
 
+| `v1-local` | Written by hand in the form Yarn 1.22 writes, for [Audit 23](../../../.zazz/specifications/audit/23-yarn-local-deps.md) | Invented `zz-` names and `.test` hosts: `file:` directories in `vendor/` and `tools/` (the second a development root), a `link:`, a `file:` tarball, a `file:../` path, a `git+https` entry with a commit and a URL tarball, each with the registry packages it records |
+| `berry-local` | Written by hand in the form Yarn 4.19 writes (metadata 10), for Audit 23 | The same names, with `portal:`, a `file:` nested in the `file:` package and bound to its locator, an absolute `link:`, a `portal:../` path, `exec:`, and an `https` git entry with `#commit=` |
+
 `berry-basic` holds an alias and a scoped alias, an optional dependency in `dependenciesMeta`, an
 optional peer, `conditions` with `libc=`, and the built-in `resolve` patch.
 
@@ -41,5 +44,7 @@ Each new capture was compared with the reader before it was kept: every registry
 row. The `v1-sources` output lists the git dependency as a `GIT` row named by its repository URL with its
 commit, and the non-registry tarball as an `npm` row. The `berry-protocols` output has a row for
 each registry copy, for the git entry (`GIT`) and for the `file:`, `link:` and `portal:` packages;
-its `expected.json` also holds the copy graph's edges and limits. The `berry-two-parents` output
+its `expected.json` also holds the copy graph's edges and limits. The `all.json` of `v1-local`
+and `berry-local` was written by hand in the same trimmed form, with no advisory: one `npm` row per
+registry copy and per local, `file:` tarball or URL package, and a `GIT` row for the git entry. The `berry-two-parents` output
 lists `minimist` and one row for `shared`, though `yarn.lock` holds two `shared` keys.

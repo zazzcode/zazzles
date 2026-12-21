@@ -1,0 +1,20 @@
+{
+  "name": "berry-local",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "zz-abs": "link:/opt/zz-abs",
+    "zz-exec": "exec:./scripts/zz-exec.js",
+    "zz-file-dir": "file:./vendor/zz-file-dir",
+    "zz-file-tar": "file:./vendor/zz-file-tar-1.0.0.tgz",
+    "zz-git": "https://git.example.test/owner/zz-git.git#v1.0.0",
+    "zz-left": "^1.0.0",
+    "zz-link": "link:./vendor/zz-link",
+    "zz-outside": "portal:../zz-outside",
+    "zz-portal": "portal:./vendor/zz-portal",
+    "zz-url": "https://downloads.example.test/zz-url-1.0.0.tgz"
+  },
+  "devDependencies": {
+    "zz-dev-dir": "file:./tools/zz-dev-dir"
+  }
+}

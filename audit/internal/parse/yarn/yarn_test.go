@@ -248,12 +248,13 @@ func TestYarnUnlisted(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "2 locked packages are not registry copies (git, file, link, a patch without its base or an unrecognized URL); they are not in the inventory"
-	if !slices.Contains(limits, want) {
+	// The git and the URL entry are listed, not unread (Audit 23 D-7, D-8).
+	want := "2 locked packages come from git or a URL; they are in the SBOM but not audited as registry releases"
+	if !slices.Contains(limits, want) || slices.ContainsFunc(limits, func(l string) bool { return strings.Contains(l, "are not read") }) {
 		t.Fatalf("limits %q, want %q", limits, want)
 	}
 	_, limits, err = Libraries(load(t, "v1-basic", "all.json"), load(t, "v1-basic", "yarn.lock"), declarations(t, "v1-basic", true), "all")
-	if err != nil || slices.ContainsFunc(limits, func(l string) bool { return strings.Contains(l, "not registry copies (git") }) {
+	if err != nil || slices.ContainsFunc(limits, func(l string) bool { return strings.Contains(l, "are not read") || strings.Contains(l, "git or a URL") }) {
 		t.Fatalf("v1-basic: %v %q", err, limits)
 	}
 }

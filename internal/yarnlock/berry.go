@@ -139,7 +139,7 @@ func berry(key string, raw berryEntry) (Entry, error) {
 		path, _, _ = strings.Cut(path, "::")
 		e.Kind, e.Base, e.BuiltinPatch = Patch, base, strings.Contains(path, "builtin<")
 	default:
-		e.Kind, e.Commit = Other, commit(reference)
+		e.berrySource(reference)
 	}
 	for dep, rng := range raw.Dependencies {
 		if raw.DependenciesMeta[dep].Optional {

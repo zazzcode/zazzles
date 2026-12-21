@@ -23,6 +23,7 @@ var packetVersionRules = map[string][]string{
 		"can have no row: find its route by that `id` in the `entries` records of `findings.json`",
 		"say it only with the record's status and its reason or limit. It closes nothing.",
 		"Say “runs here”, never that the line protects or that a route is protected.",
+		"A hold names its triggers by position in `hold_triggers`, where each trigger stands once, whole; the command above resolves them.",
 	},
 	"references/shared-code.md": {
 		"Only `selected: true` is your work.",

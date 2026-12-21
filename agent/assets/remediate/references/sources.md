@@ -153,7 +153,8 @@ names: its entry, its locations, and the callers of its place when you plan
 the repair.
 
 ```sh
-jq '. as $r | .packets[] | . as $p | {item: $p,
+jq '. as $r | .packets[] | . as $p | {
+  item: ($p | .holds |= map(.triggers |= map($r.hold_triggers[.]))),
   entry: ($r.entries[] | select(.id == $p.entry_id)),
   locations: ([$p.evidence[].location, $p.blockers[].at, $p.operation.location,
     $p.caller.definition, $p.caller.registration] | map(values) | unique
@@ -165,7 +166,8 @@ jq '. as $r | .packets[] | . as $p | {item: $p,
 - **Positions.** `location`, `definition`, `registration` and `at` are
   positions in `locations`; `linked`, `members` and `other_members` are
   positions in `members`; `site` and `group.roster` are positions in `sites`
-  and `groups`. An item's own row is also in its site: leave it out when
+  and `groups`. A hold names its triggers by position in `hold_triggers`,
+  where each trigger stands once, whole; the command above resolves them. An item's own row is also in its site: leave it out when
   you read the others. An item's or a member's `entry_id` names a row of
   `entries`. An entry of a place without a record there, and an ID in
   `siblings_without`, can have no row: find its route by that `id` in the

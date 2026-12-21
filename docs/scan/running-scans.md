@@ -42,6 +42,10 @@ the working directory. The folder `app` is the name of the scanned directory, so
 the same name share it. Keep the root outside the target, and protect it like the source: reports
 contain excerpts of it.
 
+**Keep scan results out of repositories.** Keep the whole bundle in a local folder or in a shared
+folder that only your team can open. Do not store scan results in a repository, and never in a public
+one: a report lists known vulnerabilities that are not fixed yet, with the exact file and line.
+
 **Output on the terminal.** `--json` or `--sarif` prints that format to stdout, and the files are written as
 well when an output root is set. You can use one of the two.
 

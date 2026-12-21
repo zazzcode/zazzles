@@ -155,13 +155,14 @@ func validateFunctionResult(u CandidateUse, f Finding, m *FunctionEntryMetadata)
 		}
 	}
 	a := u.Assessment
-	judgedExposure := f.Status == "confirmed_data_exposure" && scanmeaning.StatusFromAssessment(f.Status, a.Status, a.FindingStatus, len(a.BlockingGaps) > 0)
-	closed := f.Status == "not_applicable" && strings.HasPrefix(u.Assessment.Reason, NotFromOutside)
+	o, _, _ := scanmeaning.FinalStatus(f.Status)
+	judgedExposure := o == scanmeaning.OutcomeExposed && scanmeaning.StatusFromAssessment(f.Status, a.Status, a.FindingStatus, len(a.BlockingGaps) > 0)
+	closed := o == scanmeaning.OutcomeNotApplicable && strings.HasPrefix(u.Assessment.Reason, NotFromOutside)
 	valid := true
 	switch {
-	case f.Status == "protected_for_claim":
+	case o == scanmeaning.OutcomeProtected:
 		valid = false
-	case f.Status == "confirmed_vulnerability" || judgedExposure:
+	case o == scanmeaning.OutcomeConfirmed || judgedExposure:
 		valid = len(answers) == 1 && (answers[0].Answer == "outside" || ClosingOriginAnswer(answers[0].Answer))
 	case closed:
 		valid = len(answers) == 1 && ClosingOriginAnswer(answers[0].Answer) && UsesShown(m) &&

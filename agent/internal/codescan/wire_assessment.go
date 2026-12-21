@@ -126,14 +126,13 @@ func validFunctionResult(u scanUse, f scanFinding, m *savedFunction) bool {
 			}
 		}
 	}
-	judgedExposure := f.Status == "confirmed_data_exposure" &&
-		scanmeaning.StatusFromAssessment(f.Status, u.Assessment.Status, u.Assessment.FindingStatus, len(u.Assessment.Blocking) > 0)
-	switch {
-	case f.Status == "protected_for_claim":
+	switch o, _, _ := scanmeaning.FinalStatus(f.Status); {
+	case o == scanmeaning.OutcomeProtected:
 		return false
-	case f.Status == "confirmed_vulnerability" || judgedExposure:
+	case o == scanmeaning.OutcomeConfirmed || o == scanmeaning.OutcomeExposed &&
+		scanmeaning.StatusFromAssessment(f.Status, u.Assessment.Status, u.Assessment.FindingStatus, len(u.Assessment.Blocking) > 0):
 		return len(answers) == 1 && oneOf(answers[0].Answer, "outside", "operator", "project_code_only")
-	case f.Status == "not_applicable" && strings.HasPrefix(u.Assessment.Reason, "Not reachable from outside"):
+	case o == scanmeaning.OutcomeNotApplicable && strings.HasPrefix(u.Assessment.Reason, "Not reachable from outside"):
 		a := answers
 		hasValue := false
 		for _, d := range u.Dependencies {

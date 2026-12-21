@@ -78,7 +78,7 @@ func rowTypePills(items []htmlItem) []htmlTypePill {
 		p.Others = p.Count
 		var named []string
 		for n, o := range scanmeaning.Outcomes() {
-			if counts[n].N > 0 && o.Priority() == worst.Priority() {
+			if counts[n].N > 0 && (o == worst || scanmeaning.Also(worst, o)) {
 				named = append(named, fmt.Sprintf("%s (%d)", strings.ToLower(o.Column()), counts[n].N))
 				p.Others -= counts[n].N
 			}

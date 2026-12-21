@@ -145,7 +145,7 @@ func validSavedStrategy(s *savedStrategy, u scanUse, status string) bool {
 	// Otherwise the basis is the selected one.
 	byRule := scanmeaning.RepairStatus(status) && !scanmeaning.StatusFromAssessment(status, a.Status, a.FindingStatus, len(a.Blocking) > 0)
 	if *s.Basis == scanmeaning.StrategyBasisPracticeRule {
-		return oneOf(status, "poor_practice", "confirmed_data_exposure") && byRule
+		return scanmeaning.PracticeRuleStatus(status) && byRule
 	}
 	return !byRule && *s.Basis == selected.Basis
 }

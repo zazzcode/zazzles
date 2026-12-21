@@ -142,12 +142,10 @@ func index(r report) (i reportIndex, err error) {
 
 func oneOf(v string, options ...string) bool { return slices.Contains(options, v) }
 
-// validAssessmentStatus accepts the words of a raw assessment. They are not
-// the final statuses of scanmeaning.FinalStatus: an assessment never says
-// confirmed_data_exposure.
-func validAssessmentStatus(v string) bool {
-	return oneOf(v, "confirmed_vulnerability", "poor_practice", "needs_review", "needs_evidence", "protected_for_claim", "not_applicable", "supported_potential")
-}
+// validAssessmentStatus accepts the words of a raw assessment
+// (scanmeaning.AssessmentStatus). They are not the final statuses: an
+// assessment never says confirmed_data_exposure.
+func validAssessmentStatus(v string) bool { return scanmeaning.AssessmentStatus(v) }
 func validSpan(s span) bool {
 	return safePath(s.File) && s.StartLine >= 0 && s.EndLine >= s.StartLine && s.StartByte >= 0 && s.EndByte >= s.StartByte
 }

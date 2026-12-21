@@ -90,7 +90,7 @@ func scannerWrote(version, question string) bool {
 func answeredPathGroup(groups []analysis.PathGroupResult) string {
 	read := make([]scanmeaning.PathGroup, len(groups))
 	for i, g := range groups {
-		read[i] = scanmeaning.PathGroup{State: g.Status, Status: g.FindingStatus}
+		read[i] = scanmeaning.PathGroup{SavedStatus: g.Status, SavedFindingStatus: g.FindingStatus}
 	}
 	if i := scanmeaning.AnsweredPathGroup(read); i >= 0 {
 		return groups[i].Key

@@ -201,6 +201,7 @@ Such a record carries no uses of its handler, so one that an answer closed is re
 | 5 | `scan-how-it-works` | The user page |
 | 6 | `scan-unreached-calls` | Rule 8. Later |
 | 7 | `scan-form-route-records` | Issue 328, step 1: a record closes only when it shows every use of its function. A record of a route known only by its form does not close |
+| 8 | `scan-value-uses`, then `scan-form-route-uses` | Issue 328, step 2 ([contract](328-form-route-uses.md)): every use of a function as a value, then a record of a route known only by its form that shows every use of its handler |
 
 ## User page "How Code Scan works"
 

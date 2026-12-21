@@ -118,6 +118,7 @@ Specifications live in [`scan/`](scan/).
 | 78.12 | [Functions that are called from outside the project](scan/functions-called-from-outside.md) | A dangerous call is found although the registration of its function was not read, in every language | 2026-12-16 | In work |
 | 78.13 | [Operations that are known by their name](scan/operations-known-by-name.md) | A dangerous call of a package is found although no list names the package | 2026-12-16 | In work |
 | 78.14 | [Common forms of Python web code](scan/python-common-forms.md) | Templates, SQL and logs are found in the forms of real Python applications | 2026-12-17 | In work |
+| 78.15 | [A form-route record shows every use of its handler](scan/328-form-route-uses.md) | Every use of a function as a value (A), then the record of a route known only by its form with all uses of its handler (B) | 2026-12-21 | In work. A first; B a draft until its paid check |
 
 ### Planned
 

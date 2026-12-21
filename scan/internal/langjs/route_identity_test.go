@@ -139,6 +139,8 @@ func TestRouteIdentityIDs(t *testing.T) {
 func TestRouteIdentityPrefixUnread(t *testing.T) {
 	const head = "import http from 'node:http';\nimport mount from 'mounting';\nimport pkg from 'pkg';\n"
 	const configure = "function configure(s) { s.get('/e', show); } "
+	const twoRouters = "a.get('/b', show); b.get('/own', show); "
+	const inClass = "class Site { constructor() { this.app = express(); this.app.get('/d', show); this.r = express.Router(); this.r.get('/b', show); "
 	for _, tt := range []struct {
 		name, source string
 		files        map[string]string
@@ -175,6 +177,29 @@ func TestRouteIdentityPrefixUnread(t *testing.T) {
 		{"a function of the project that uses the parameter as a key", "const reg = {}; function keep(s, r) { reg[r] = s.name; } a.get('/b', show); keep(app, a);", nil, "GET /b at keep(app, a)"},
 		{"a function of the project that takes the parameter apart", "function keep(s, { stack }) { pkg.mount(s, stack); } a.get('/b', show); keep(app, a);", nil, "GET /b at keep(app, a)"},
 		{"a function of the project that gets the router inside an object", "function keep(o) { pkg.mount(o.app, o.r); } a.get('/b', show); keep({ app, r: a });", nil, "GET /b at keep({ app, r: a })"},
+		// A member counts as a name does: a server written as a class.
+		{"members of this, a function of a package", inClass + "mount(this.app, this.r); } }", nil, "GET /b at mount(this.app, this.r), GET /d at mount(this.app, this.r)"},
+		{"members of this, a method of a package", inClass + "pkg.mount(this.app, this.r); } }", nil, "GET /b at pkg.mount(this.app, this.r), GET /d at pkg.mount(this.app, this.r)"},
+		{"members of this, the object that the call is made on", inClass + "this.app.register('x', this.r); } }", nil, "GET /b at this.app.register('x', this.r), GET /d"},
+		{"members of this, in another method, an application without routes of its own", "class Site { constructor() { this.app = express(); this.r = express.Router(); this.r.get('/b', show); } start() { mount(this.app, this.r); } }", nil, "GET /b at mount(this.app, this.r)"},
+		{"an application without routes of its own, by another name", "a.get('/b', show); const t = app; mount(t, a);", nil, "GET /b at mount(t, a)"},
+		// A name that a loop or a call gives its value stands for the router, as in a mount.
+		{"the variable of a loop that stands for the application", "a.get('/b', show); for (const s of [app]) { mount(s, a); }", nil, "GET /b at mount(s, a)"},
+		{"the variable of a loop", twoRouters + "for (const r of [a, b]) { mount(app, r); }", nil, "GET /b at mount(app, r), GET /own at mount(app, r)"},
+		{"a name taken out of the element of a loop", twoRouters + "for (const [p, r] of [['/a', a], ['/b', b]]) { mount(app, r); }", nil, "GET /b at mount(app, r), GET /own at mount(app, r)"},
+		{"the parameter of a function that a list calls", twoRouters + "[a, b].forEach((r) => { mount(app, r); });", nil, "GET /b at mount(app, r), GET /own at mount(app, r)"},
+		{"the parameter of a function that a list calls, a method of a package", twoRouters + "[a, b].forEach((r) => { pkg.mount(app, r); });", nil, "GET /b at pkg.mount(app, r), GET /own at pkg.mount(app, r)"},
+		{"the parameter of a function that a list calls, the object that the call is made on", twoRouters + "[a, b].forEach((r) => { app.register('x', r); });", nil, "GET /b at app.register('x', r), GET /own at app.register('x', r)"},
+		{"a member of the element of a loop", twoRouters + "for (const o of [{ r: a }, { r: b }]) { mount(app, o.r); }", nil, "GET /b at mount(app, o.r), GET /own at mount(app, o.r)"},
+		{"a parameter that stands for the application", "function keep(s) { s.register('x', a); } a.get('/b', show); keep(app);", nil, "GET /b at s.register('x', a)"},
+		{"the parameter of a function of the project that gets it alone", "function keep(r) { pkg.mount(app, r); } a.get('/b', show); keep(a);", nil, "GET /b at pkg.mount(app, r)"},
+		{"the parameter of a function of the project that gets it alone, a function of a package", "function keep(r) { mount(app, r); } a.get('/b', show); keep(a);", nil, "GET /b at mount(app, r)"},
+		{"the parameter of a function written as an arrow", "const keep = (r) => app.register('x', r); a.get('/b', show); keep(a);", nil, "GET /b at app.register('x', r)"},
+		{"the parameter of a function in a function", "function inner(r) { pkg.mount(app, r); } function keep(r) { inner(r); } a.get('/b', show); keep(a);", nil, "GET /b at pkg.mount(app, r)"},
+		{"the parameter of a function that a list calls with each router", "function keep(r) { pkg.mount(app, r); } " + twoRouters + "[a, b].forEach((r) => keep(r));", nil, "GET /b at pkg.mount(app, r), GET /own at pkg.mount(app, r)"},
+		{"the parameter of a function that a loop calls with each router", "function keep(r) { pkg.mount(app, r); } " + twoRouters + "for (const r of [a, b]) { keep(r); }", nil, "GET /b at pkg.mount(app, r), GET /own at pkg.mount(app, r)"},
+		{"both parameters of a function of the project, with routes written on them", "function setup(s, r) { s.get('/e', show); r.get('/f', show); mount(s, r); } a.get('/b', show); setup(app, a);", nil, "GET /b at setup(app, a), GET /e at mount(s, r), GET /f at mount(s, r)"},
+		{"routes of a function of the project only, a method of a package", configure + "configure(a); pkg.mount(app, a);", nil, "GET /e at pkg.mount(app, a)"},
 		// A router mounted on a router that is handed over lacks the same prefix (rule M.3).
 		{"a router mounted on one that is handed over", "c.get('/c', show); b.get('/own', show); b.use('/b', c); mount(app, b);", nil, "GET /b/c at mount(app, b), GET /own at mount(app, b)"},
 		// Inside a function that the scanner reads, the parameter is the router that the call passes.
@@ -205,9 +230,17 @@ func TestRouteIdentityPrefixUnread(t *testing.T) {
 		{"NO: routes that a function of another file writes on the application", "const routes = require('./routes.js'); routes(app);",
 			map[string]string{"routes.js": "const { exec } = require('child_process');\nmodule.exports = (server) => { server.get('/d', (req, res) => { exec(req.query.f); }); };"}, "GET /d"},
 		{"NO: a function of the same file that only uses it", "function configure(s, r) { s.get('/e', show); s.use(mark); r['get']('/f', show); } app.get('/d', show); configure(app, a);", nil, "GET /d, GET /e, GET /f"},
-		// Limits that the binding of a parameter in its own file closes (follow-up of the
-		// skipped test below): inside the function the parameter is not yet the router.
-		{"NO, LIMIT: handed on inside a function of the project that gets it alone", "function keep(r) { pkg.mount(app, r); } a.get('/b', show); keep(a);", nil, "GET /b"},
+		{"NO: a sibling of a router whose parameter gets the fact", configure + "configure(a); configure(b); b.get('/own', show); mount(app, a);", nil, "GET /e at mount(app, a), GET /own"},
+		{"NO: a function of the project that hands its parameter on alone", "function keep(r) { pkg.register(r); } a.get('/b', show); keep(a);", nil, "GET /b"},
+		{"NO: a router that the function does not get", "function keep(r) { pkg.mount(app, r); } a.get('/b', show); b.get('/own', show); keep(a);", nil, "GET /b at pkg.mount(app, r), GET /own"},
+		{"NO: another object that is passed for the same parameter holds no routes", "const db = pkg.connect(); function keep(r) { pkg.log(r); } a.get('/b', show); c.get('/c', show); keep(a); keep(db); mount(db, c);", nil, "GET /b, GET /c"},
+		{"NO: a read mount and a function that hands its parameter on", "function keep(r) { pkg.mount(app, r); } a.get('/b', show); app.use('/a', a); keep(a);", nil, "GET /a/b"},
+		{"NO: the application passed for a parameter is no second object beside itself", "function keep(r) { pkg.mount(app, r); } app.get('/d', show); keep(app);", nil, "GET /d"},
+		{"NO: two routers that are passed for one parameter are not both in the call", "function keep(r) { pkg.register(r); } a.get('/b', show); b.get('/own', show); keep(a); keep(b);", nil, "GET /b, GET /own"},
+		{"NO: a parameter with routes and the router that it stands for are one object", "function keep(r) { r.get('/f', show); pkg.register(r); } a.get('/b', show); keep(a);", nil, "GET /b, GET /f"},
+		// The binding of a parameter in its own file gives this route its path (the skipped test below).
+		{"NO, LIMIT: a read mount of the parameter of a function of the same file", "function keep(r) { app.use('/v', r); } a.get('/b', show); keep(a);", nil, "GET /b"},
+		{"NO: a loop of read mounts", "a.get('/b', show); b.get('/own', show); for (const r of [a, b]) { app.use('/v', r); }", nil, "GET /v/b, GET /v/own"},
 		// A value stored in a member is not followed.
 		{"NO, LIMIT: stored by one call and handed over by another", "const reg = {}; function keep(r) { reg.r = r; } a.get('/b', show); keep(a); pkg.mount(app, reg.r);", nil, "GET /b"},
 	} {

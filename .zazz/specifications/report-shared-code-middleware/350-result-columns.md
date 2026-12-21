@@ -283,7 +283,9 @@ steps: a completed step gets a pointer in its opening note, and a dated note kee
 `docs/samples/README.md`, `docs/samples/index.html`, each application's `README.md`, `reference.md` and
 `metadata.json` where they hold "Confirmed", "Practice", "Findings" as a column or "Not Applicable". The views
 `findings.html` and `findings.sarif(.gz)` of 11 applications and `vuln-nextjs/reports/prototype-pollution`,
-re-exported. Comments and test names in Go that say short "Confirmed" (about 16 files).
+re-exported. Comments and test names in Go that say short "Confirmed" (about 16 files). The status literals that C1
+left in the report views (`R/html_types.go`, `R/html.go`, `R/homes.go`, `R/review.go`) ask `M` where they decide a meaning,
+with `M/meaning.go`, `M/meaning_test.go`, `M/owners_test.go` and `.zazz/architecture/decisions.md` for the one new owner.
 
 ### Excluded
 
@@ -763,3 +765,12 @@ in the command-injection and path-traversal guides become outcome words, and "ca
 pages names the Confirmed vulnerability. The sketch of a registered function in step 07 shows the six count words. The
 logging outcomes table names every accepted source and every reason that stops the rule. The merge of C2's review fixes
 sets C2's counted files to 36. No saved byte, output or request changes. No outcome, key or criterion changes meaning.
+
+2026-12-21 · D2, samples, comments, final grep · The views of ten applications and the scoped prototype-pollution report are
+exported again from their saved JSON, which stays byte-identical; each shows the statuses its run saved and Exposed 0. This
+build refuses the saved report of oss-oopssec-store (`findings[13].grouped_use_ids`, a fold check of 2026-12-13), so its
+view is not exported again and stays as published. The current-report sections of the sample notes use the outcome words
+and say that their records predate Confirmed data exposure. Section 3 adds the report views and `scanmeaning` files: the
+validation pill asks `ValidationSetsStatus`, and a route's records sort by the priority of `itemPlace` as a `cmp.Compare`
+key, so no priority exception remains. Three test names and the Go comments use the final words. No saved byte, output or
+request changes. No outcome, key or criterion changes meaning.

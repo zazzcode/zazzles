@@ -187,3 +187,13 @@ func TestEvidenceLink(t *testing.T) {
 		})
 	}
 }
+
+// A member's Bun lockfile, text or binary, names the bun ecosystem a linked Bun project matches.
+func TestLockEcosystem(t *testing.T) {
+	for lock, want := range map[string]string{"apps/a/package-lock.json": "npm", "apps/a/pnpm-lock.yaml": "pnpm",
+		"apps/a/yarn.lock": "yarn", "apps/a/bun.lock": "bun", "apps/a/bun.lockb": "bun", "apps/a/lock": ""} {
+		if got := lockEcosystem(lock); got != want {
+			t.Errorf("lockEcosystem(%q) = %q, want %q", lock, got, want)
+		}
+	}
+}

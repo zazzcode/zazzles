@@ -367,6 +367,32 @@ func TestLockfilePrompt(t *testing.T) {
 	}
 }
 
+// A project whose only lockfile is Bun's binary bun.lockb is a Bun project: an interactive run
+// offers no package-lock.json, runs no tool and saves it unsupported.
+func TestBunLockbNoLockfileOffer(t *testing.T) {
+	nonInteractive(t)
+	log := fakeTools(t, "npm")
+	dir := t.TempDir()
+	target := filepath.Join(dir, "app")
+	put(t, filepath.Join(target, "package.json"), []byte(`{"dependencies":{"a":"1.0.0"}}`))
+	put(t, filepath.Join(target, "bun.lockb"), []byte("\x00invented-binary-lockfile\xff"))
+	out := filepath.Join(dir, "out")
+	env := testEnv()
+	env.Stdin = forbiddenInput{}
+	env.IsTerminal = func() bool { return true }
+	result := expect(t, 3, env, "run", "--target", target, "--out", out)
+	p := findings(t, out).Projects[0]
+	if p.Ecosystem != "bun" || p.Status != "unsupported" || p.Reason != "Bun is not supported yet" ||
+		strings.Contains(result.stderr, "package-lock") || strings.Contains(result.stderr, "Generate the lockfile") {
+		t.Fatalf("project %+v, stderr %s", p, result.stderr)
+	}
+	for _, filename := range []string{log, filepath.Join(target, "package-lock.json")} {
+		if _, err := os.Stat(filename); !errors.Is(err, os.ErrNotExist) {
+			t.Errorf("unexpected output at %s: %v", filename, err)
+		}
+	}
+}
+
 func TestRunLeavesTargetUnchanged(t *testing.T) {
 	nonInteractive(t)
 	fakeTools(t, "npm")

@@ -47,9 +47,7 @@ func ReadSavedPacket(path string, ids []string) ([]SavedItem, error) {
 	}
 	var doc savedPacketV1
 	if requestSchema(raw) == packetSchemaV2 {
-		// The review log reads an older v2 response too: its rows have no
-		// impact_entries, and only planning needs one.
-		doc, _, _, err = readSavedPacketV2(raw)
+		doc, _, err = readSavedPacketV2(raw)
 	} else {
 		err = decodeSavedPacket(raw, &doc)
 	}
@@ -163,8 +161,10 @@ type savedPacketV2 struct {
 			Name     *string `json:"name"`
 			Location *int    `json:"location"`
 		} `json:"operation"`
-		Holds []struct {
-			Triggers []json.RawMessage `json:"triggers"`
+		// Holds and Triggers are pointers, so a missing or null list stays
+		// apart from an empty one: the writer always writes both.
+		Holds *[]struct {
+			Triggers *[]json.RawMessage `json:"triggers"`
 		} `json:"holds"`
 	} `json:"packets"`
 	// HoldTriggers keeps each row raw: a response of an older build has no
@@ -215,9 +215,9 @@ var errSavedImpact = errors.New("invalid_schema: a saved repair row has an inval
 // ReadSavedRepairOrder reads the repair order of one saved scan-packet v2
 // response for planning. It checks what a standalone response can show
 // (checkRepairOrder: the rows against the one order of repair, their own
-// counts and impacts, and the records they hold) and refuses a response of
-// an older build without impact_entries: no rank or impact is guessed.
-// Omitted members and the exact rank over the whole report need the bound
+// counts and impacts, and the records they hold): no rank or impact is
+// guessed. A response of an older build is refused before that, for its
+// missing hold_triggers (checkHoldTriggers). Omitted members and the exact rank over the whole report need the bound
 // capture. No command calls it yet; the review log applies the same row
 // checks through ReadSavedPacket.
 func ReadSavedRepairOrder(path string) ([]SavedRepair, error) {
@@ -231,15 +231,12 @@ func ReadSavedRepairOrder(path string) ([]SavedRepair, error) {
 	if requestSchema(raw) != packetSchemaV2 {
 		return nil, errors.New("invalid_schema: not a saved scan-packet v2 response")
 	}
-	doc, rows, older, err := readSavedPacketV2(raw)
+	doc, rows, err := readSavedPacketV2(raw)
 	if err != nil {
 		return nil, err
 	}
 	if doc.Kind != "packet" || !isHex(doc.Pins.FindingsSHA256, 64) {
 		return nil, errors.New("invalid_schema: not a saved scan-packet response")
-	}
-	if rows == nil || older {
-		return nil, errors.New("invalid_schema: this saved packet has no impact_entries; request scan-packet again from its bound capture")
 	}
 	return rows, nil
 }
@@ -272,61 +269,61 @@ var (
 // an impact inside its bound (scanmeaning.CheckImpact); only a setting has
 // an unrecorded reach. The rows and the members hold the same work IDs,
 // each once; a row's worst outcome is no lower than a record it holds, and
-// each item's home is its row. older reports a response whose rows all lack
-// impact_entries: its order is that of its build and is not checked. Some
-// rows without it are an error.
-func (doc *savedPacketV2) checkRepairOrder() (rows []SavedRepair, older bool, err error) {
-	if doc.RepairOrder == nil {
-		return nil, false, nil
+// each item's home is its row. A response without repair_order and a row
+// without impact_entries are refused: the writer always writes both, and
+// an older build's response never comes this far (checkHoldTriggers).
+func (doc *savedPacketV2) checkRepairOrder() ([]SavedRepair, error) {
+	if doc.RepairOrder == nil || *doc.RepairOrder == nil {
+		return nil, errSavedNoRepairOrder
 	}
+	rows := []SavedRepair{}
 	rowOf := map[string]int{}
 	type home struct{ kind, id string }
 	homes := map[home]bool{}
 	worst := make([]scanmeaning.Outcome, len(*doc.RepairOrder))
 	ranked := make([]scanmeaning.RepairHome, len(*doc.RepairOrder))
-	absent := 0
 	for n, r := range *doc.RepairOrder {
 		o, known := scanmeaning.OutcomeByKey(r.Worst)
 		switch {
 		case !oneOf(r.Kind, repairSetting, repairCard, repairRoute):
-			return nil, false, errSavedRowKind
+			return nil, errSavedRowKind
 		case r.ID == "":
-			return nil, false, errSavedRowID
+			return nil, errSavedRowID
 		case r.Rank < 1:
-			return nil, false, errSavedRowRank
+			return nil, errSavedRowRank
 		case !known:
-			return nil, false, errSavedRowOutcome
+			return nil, errSavedRowOutcome
 		case homes[home{r.Kind, r.ID}]:
-			return nil, false, errSavedRowTwice
+			return nil, errSavedRowTwice
 		case n > 0 && r.Rank <= (*doc.RepairOrder)[n-1].Rank:
-			return nil, false, errSavedRowRanks
+			return nil, errSavedRowRanks
 		case len(r.WorkIDs) == 0:
-			return nil, false, errSavedRowEmpty
+			return nil, errSavedRowEmpty
 		}
 		if err := checkSavedReach(r); err != nil {
-			return nil, false, err
+			return nil, err
 		}
 		homes[home{r.Kind, r.ID}], worst[n] = true, o
 		for _, w := range r.WorkIDs {
 			if _, dup := rowOf[w]; dup {
-				return nil, false, errSavedRowWork
+				return nil, errSavedRowWork
 			}
 			rowOf[w] = n
 		}
 		var impact *int
 		switch {
 		case r.ImpactEntries == nil:
-			absent++
+			return nil, errSavedImpact
 		case string(r.ImpactEntries) == "null":
 		default:
 			var v int
 			if json.Unmarshal(r.ImpactEntries, &v) != nil {
-				return nil, false, errSavedImpact
+				return nil, errSavedImpact
 			}
 			impact = &v
 		}
-		if r.ImpactEntries != nil && scanmeaning.CheckImpact(o, impact, r.EntriesActive, r.EntriesTotal) != nil {
-			return nil, false, errSavedImpact
+		if scanmeaning.CheckImpact(o, impact, r.EntriesActive, r.EntriesTotal) != nil {
+			return nil, errSavedImpact
 		}
 		ranked[n] = scanmeaning.RepairHome{Kind: r.Kind, ID: r.ID, Worst: o, ImpactKnown: impact != nil}
 		if impact != nil {
@@ -335,37 +332,31 @@ func (doc *savedPacketV2) checkRepairOrder() (rows []SavedRepair, older bool, er
 		rows = append(rows, SavedRepair{Kind: r.Kind, ID: r.ID, Rank: r.Rank, Worst: r.Worst, EntriesActive: r.EntriesActive,
 			EntriesTotal: r.EntriesTotal, ImpactEntries: impact, WorkIDs: r.WorkIDs})
 	}
-	if absent > 0 && absent < len(rows) {
-		return nil, false, errSavedImpact
-	}
-	for n := 1; n < len(ranked) && absent == 0; n++ {
+	for n := 1; n < len(ranked); n++ {
 		if scanmeaning.CompareRepairHomes(ranked[n-1], ranked[n]) >= 0 {
-			return nil, false, errSavedRowOrder
+			return nil, errSavedRowOrder
 		}
 	}
 	for _, m := range doc.Members {
 		n, ok := rowOf[m.WorkID]
 		if !ok {
-			return nil, false, errSavedNoRow
+			return nil, errSavedNoRow
 		}
 		if o := savedOutcome(m.Status); scanmeaning.Worst(worst[n], o) != worst[n] {
-			return nil, false, errSavedRowBelow
+			return nil, errSavedRowBelow
 		}
 	}
 	if len(rowOf) != len(doc.Members) {
-		return nil, false, errSavedRowMember
+		return nil, errSavedRowMember
 	}
 	// Every item is a member (items), so it has a row.
 	for _, p := range doc.Packets {
 		r := (*doc.RepairOrder)[rowOf[p.WorkID]]
 		if kind, id := p.Home.item(); kind != r.Kind || id != r.ID {
-			return nil, false, errSavedHome
+			return nil, errSavedHome
 		}
 	}
-	if rows == nil {
-		rows = []SavedRepair{}
-	}
-	return rows, absent > 0, nil
+	return rows, nil
 }
 
 // checkSavedReach checks the entry counts of a saved repair row: both or
@@ -405,23 +396,23 @@ func (h savedHome) item() (string, string) {
 }
 
 // readSavedPacketV2 resolves the entry and the operation of each item and
-// returns the items as packet v1 holds them, with the checked repair order
-// and whether its rows are of an older build without impact_entries. It
-// refuses a response whose tables and items do not agree.
-func readSavedPacketV2(raw []byte) (savedPacketV1, []SavedRepair, bool, error) {
+// returns the items as packet v1 holds them, with the checked repair
+// order. It refuses a response of an older build (checkHoldTriggers, first)
+// and one whose tables and items do not agree.
+func readSavedPacketV2(raw []byte) (savedPacketV1, []SavedRepair, error) {
 	var doc savedPacketV2
 	if err := decodeSavedPacket(raw, &doc); err != nil {
-		return savedPacketV1{}, nil, false, err
+		return savedPacketV1{}, nil, err
 	}
 	if err := doc.checkHoldTriggers(); err != nil {
-		return savedPacketV1{}, nil, false, err
+		return savedPacketV1{}, nil, err
 	}
 	out, err := doc.items()
 	if err != nil {
-		return out, nil, false, err
+		return out, nil, err
 	}
-	rows, older, err := doc.checkRepairOrder()
-	return out, rows, older, err
+	rows, err := doc.checkRepairOrder()
+	return out, rows, err
 }
 
 // items resolves the items of a saved v2 response.
@@ -492,7 +483,9 @@ var errSavedAnswer = errors.New("invalid_schema: a saved check answer differs fr
 
 // The refusals of a saved hold_triggers table, each with its own words.
 var (
+	errSavedNoRepairOrder  = errors.New("invalid_schema: a saved packet has no repair_order")
 	errSavedNoHoldTriggers = errors.New("invalid_schema: this saved packet has no hold_triggers; request scan-packet again from its bound capture")
+	errSavedHoldList       = errors.New("invalid_schema: a saved packet item has no list of holds, or a hold no list of triggers")
 	errSavedHoldPosition   = errors.New("invalid_schema: a saved hold names a trigger that the packet does not hold")
 	errSavedHoldUnused     = errors.New("invalid_schema: a saved hold trigger belongs to no hold")
 	errSavedHoldTwice      = errors.New("invalid_schema: a hold trigger stands twice in the saved packet")
@@ -501,6 +494,7 @@ var (
 
 // checkHoldTriggers checks the one table of hold triggers before any other
 // table: a response without it is of an older build and is not read. Each
+// item has its list of holds and each hold its list of triggers. Each
 // position of a hold is a whole number that names a row, every row is named,
 // is an object with a trigger, a meaning and a to_verify list, and stands
 // once. Rows are equal when their values are, whatever the order of keys.
@@ -512,8 +506,14 @@ func (doc *savedPacketV2) checkHoldTriggers() error {
 	rows := *doc.HoldTriggers
 	named := make([]bool, len(rows))
 	for _, p := range doc.Packets {
-		for _, h := range p.Holds {
-			for _, raw := range h.Triggers {
+		if p.Holds == nil || *p.Holds == nil {
+			return errSavedHoldList
+		}
+		for _, h := range *p.Holds {
+			if h.Triggers == nil || *h.Triggers == nil {
+				return errSavedHoldList
+			}
+			for _, raw := range *h.Triggers {
 				var at int
 				if json.Unmarshal(raw, &at) != nil || bytes.Equal(bytes.TrimSpace(raw), []byte("null")) || at < 0 || at >= len(rows) {
 					return errSavedHoldPosition

@@ -126,11 +126,12 @@ func repairRows(doc map[string]any) []map[string]any {
 }
 
 // TestSavedImpactBounds is 350.30 on a saved packet v2 response. Planning
-// reads rank, worst and impact of every row and refuses an older response
-// without impact_entries, which the review log still reads. Some rows
-// without it, each bad value, rows out of rank order, a work ID in two rows
-// and a member or item without its row are refused by both readers; a
-// partial response may skip ranks.
+// reads rank, worst and impact of every row. A response without
+// repair_order, a row without impact_entries (one or every row), each bad
+// value, rows out of rank order, a work ID in two rows and a member or item
+// without its row are refused by both readers; a partial response may skip
+// ranks. No build wrote hold_triggers without impact_entries, so no older
+// form of the rows is read (363).
 func TestSavedImpactBounds(t *testing.T) {
 	t.Parallel()
 	fresh := savedV2Response(t, nil)
@@ -159,18 +160,6 @@ func TestSavedImpactBounds(t *testing.T) {
 		edit(doc)
 		return saveDoc(t, doc)
 	}
-	older := change(func(doc map[string]any) {
-		for _, r := range repairRows(doc) {
-			delete(r, "impact_entries")
-		}
-	})
-	if items, err := ReadSavedPacket(older, nil); err != nil || len(items) != len(fresh["packets"].([]any)) {
-		t.Errorf("the review log cannot read an older response: %d items, %v", len(items), err)
-	}
-	if _, err := ReadSavedRepairOrder(older); err == nil || !strings.Contains(err.Error(), "this saved packet has no impact_entries; request scan-packet again from its bound capture") {
-		t.Errorf("planning reads an older response: %v", err)
-	}
-
 	set := func(row int, v any) func(doc map[string]any) {
 		return func(doc map[string]any) { repairRows(doc)[row]["impact_entries"] = v }
 	}
@@ -181,6 +170,13 @@ func TestSavedImpactBounds(t *testing.T) {
 		want string
 	}{
 		{"absent on one row", func(doc map[string]any) { delete(repairRows(doc)[repair], "impact_entries") }, errSavedImpact.Error()},
+		{"absent on every row", func(doc map[string]any) {
+			for _, r := range repairRows(doc) {
+				delete(r, "impact_entries")
+			}
+		}, "invalid_schema: a saved repair row has an invalid impact_entries"},
+		{"no repair_order", func(doc map[string]any) { delete(doc, "repair_order") }, "invalid_schema: a saved packet has no repair_order"},
+		{"a null repair_order", func(doc map[string]any) { doc["repair_order"] = nil }, "invalid_schema: a saved packet has no repair_order"},
 		{"a string", set(repair, "2"), errSavedImpact.Error()},
 		{"a fraction", set(repair, 1.5), errSavedImpact.Error()},
 		{"negative", set(repair, -1), errSavedImpact.Error()},
@@ -433,22 +429,6 @@ func TestSavedRepairRows(t *testing.T) {
 			t.Errorf("%s: the review log gives %v, want %s", tc.name, err, tc.want)
 		}
 	}
-
-	// An older response, whose rows have no impact, keeps its older order:
-	// the review log reads it, and no order is checked without the impact.
-	older := savedV2Of(t, settings, nil)
-	list := repairRows(older)
-	for _, r := range list {
-		delete(r, "impact_entries")
-	}
-	older["repair_order"] = []any{list[1], list[0]}
-	list[1]["repair_rank"], list[0]["repair_rank"] = 1, 2
-	for _, r := range list[2:] {
-		older["repair_order"] = append(older["repair_order"].([]any), r)
-	}
-	if _, err := ReadSavedPacket(saveDoc(t, older), nil); err != nil {
-		t.Errorf("the review log refuses an older response in its older order: %v", err)
-	}
 }
 
 // TestSavedHoldTriggers is 363.6: both saved readers read a response whose
@@ -486,6 +466,7 @@ func TestSavedHoldTriggers(t *testing.T) {
 		unused     = "invalid_schema: a saved hold trigger belongs to no hold"
 		twice      = "invalid_schema: a hold trigger stands twice in the saved packet"
 		incomplete = "invalid_schema: a saved hold trigger is incomplete"
+		noList     = "invalid_schema: a saved packet item has no list of holds, or a hold no list of triggers"
 	)
 	position := func(v any) func(doc, hold map[string]any) {
 		return func(_, hold map[string]any) { hold["triggers"] = []any{v} }
@@ -526,6 +507,18 @@ func TestSavedHoldTriggers(t *testing.T) {
 		{"a row without trigger", func(doc, _ map[string]any) { delete(doc["hold_triggers"].([]any)[0].(map[string]any), "trigger") }, incomplete},
 		{"a row without meaning", func(doc, _ map[string]any) { delete(doc["hold_triggers"].([]any)[0].(map[string]any), "meaning") }, incomplete},
 		{"a row whose to_verify is no list", func(doc, _ map[string]any) { doc["hold_triggers"].([]any)[0].(map[string]any)["to_verify"] = "Verify." }, incomplete},
+		{"a row without to_verify", func(doc, _ map[string]any) { delete(doc["hold_triggers"].([]any)[0].(map[string]any), "to_verify") }, incomplete},
+		{"a row whose to_verify is null", func(doc, _ map[string]any) { doc["hold_triggers"].([]any)[0].(map[string]any)["to_verify"] = nil }, incomplete},
+		{"a hold without triggers", func(doc, hold map[string]any) { delete(hold, "triggers"); doc["hold_triggers"] = []any{} }, noList},
+		{"a hold whose triggers is null", func(doc, hold map[string]any) { hold["triggers"] = nil; doc["hold_triggers"] = []any{} }, noList},
+		{"an item without holds", func(doc, _ map[string]any) {
+			delete(doc["packets"].([]any)[0].(map[string]any), "holds")
+			doc["hold_triggers"] = []any{}
+		}, noList},
+		{"an item whose holds is null", func(doc, _ map[string]any) {
+			doc["packets"].([]any)[0].(map[string]any)["holds"] = nil
+			doc["hold_triggers"] = []any{}
+		}, noList},
 	} {
 		path := held(tc.edit)
 		if _, err := ReadSavedPacket(path, nil); err == nil || err.Error() != tc.want {

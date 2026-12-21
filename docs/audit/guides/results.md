@@ -9,8 +9,8 @@ If you want to explore first, [choose a sample report](../README.md#explore-samp
 
 ## Check coverage before counting
 
-**Coverage gap** flags what Audit could not establish. For example, Capital has package
-versions from pinned Python requirements, but no count of separate installations. Its image
+**Coverage gap** flags what Audit could not establish. For example, Capital's Python project
+has package versions from pinned requirements, but no count of separate installations. Its image
 declares `python:3.9.10-slim`. The recommendations assume Python `3.15.x`. Confirm which
 version actually runs before testing a change.
 

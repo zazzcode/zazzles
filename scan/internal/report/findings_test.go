@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"slices"
 	"strings"
 	"testing"
 
@@ -77,7 +76,7 @@ func TestSinkGroups(t *testing.T) {
 			for _, id := range []string{"e1", "e2", "e3", "e4"} {
 				r.Entries = append(r.Entries, entry(id))
 			}
-			uses := slices.Clone(r.Uses)
+			uses := snapshot(t, r.Uses...)
 			Enrich(r)
 			before, _ := json.Marshal(withAnswers(uses, r.Findings))
 			if len(r.Findings) != len(r.Uses) {
@@ -209,20 +208,40 @@ func sarifRecords(results []any) int {
 	return n
 }
 
-// withAnswers is uses as Enrich leaves them beside their findings: unchanged
-// but for the answer of each record's check, which scanmeaning gives for the
-// assessment and the outcome of the use's own finding (350 C2). Every test
-// that holds "Enrich changes no use" compares with it, so it allows that one
+// snapshot is a deep copy of uses, taken before the code under test runs:
+// encoded, then decoded into fresh values, so it shares no slice and no map
+// with the report. An edit in place, of a gap or of a model answer, then
+// shows as a difference.
+func snapshot(t *testing.T, uses ...analysis.CandidateUse) []analysis.CandidateUse {
+	t.Helper()
+	raw, err := json.Marshal(uses)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out []analysis.CandidateUse
+	if err := json.Unmarshal(raw, &out); err != nil {
+		t.Fatal(err)
+	}
+	if again, _ := json.Marshal(out); !bytes.Equal(raw, again) {
+		t.Fatal("a use does not survive encoding and decoding; the snapshot would differ by itself")
+	}
+	return out
+}
+
+// withAnswers is a snapshot of the uses as Enrich must leave them beside
+// their findings: unchanged but for the answer of each record's check, which
+// scanmeaning gives for the assessment and the outcome of the use's own
+// finding (350 C2). It sets that one key on the snapshot. Every test that
+// holds "Enrich changes no use" compares with it, so it allows that one
 // derived key and nothing else.
-func withAnswers(uses []analysis.CandidateUse, findings []analysis.Finding) []analysis.CandidateUse {
-	out := slices.Clone(uses)
-	for i := range out {
+func withAnswers(before []analysis.CandidateUse, findings []analysis.Finding) []analysis.CandidateUse {
+	for i := range before {
 		for _, f := range findings {
-			if f.UseID == out[i].ID {
-				a := &out[i].Assessment
+			if f.UseID == before[i].ID {
+				a := &before[i].Assessment
 				a.ProtectionAnswer, _ = scanmeaning.ProtectionAnswer(a.Status, a.Protection, analysis.OutcomeOf(f))
 			}
 		}
 	}
-	return out
+	return before
 }

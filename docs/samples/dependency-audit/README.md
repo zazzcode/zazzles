@@ -48,8 +48,12 @@ which reads its Yarn frontend. vuln-symfony is the zazzcode fork of
 revision. The DVWA audit covers the API Composer project only. capital's Yarn frontend has
 recommendations but no fix commands. The upstream Damn-Vulnerable-GraphQL-Application
 requirements include an unpinned Git dependency that Audit cannot audit. Its report covers a projection at `e6210a6` that keeps the 46 PyPI pins
-from upstream `a961308` and drops that one line. Each folder publishes the run's
-`findings.json` and `remediation.json` unchanged. The raw run folder, trials and dependency
+from upstream `a961308` and drops that one line. On December 21, 2026, each sample was
+re-evaluated from its saved run with `ingest --raw --reevaluate` by the evaluator version 12
+build at
+[`3b4e28b`](https://github.com/zazzcode/zazzles/commit/3b4e28b2062c397e74651b10e0f12bbfdd1697b7).
+`remediation.json` was identical apart from `candidate_evaluation_version`, and `findings.json`
+changed only in its remediation digest. Each run keeps its original `generated_at`. The raw run folder, trials and dependency
 stream are not published. For actual remediation, run Audit on the application.
 
 **Findings** and **Recommendations** open indented, searchable JSON views. Use their

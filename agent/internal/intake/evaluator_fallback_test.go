@@ -56,6 +56,7 @@ func TestInspectEvaluatorFallbackEvidence(t *testing.T) {
 	wantKeys := []string{"copy|npm:.|c-86c04d14a7|npm-advisory:9101", "copy|npm:.|c-dcf37e76d8|npm-advisory:9100"}
 	for _, c := range []struct{ version, reason, recovery string }{
 		{"10", "candidate_evaluator_outdated:10", "reevaluate_copy"},
+		{"11", "candidate_evaluator_outdated:11", "reevaluate_copy"},
 		{"13", "candidate_evaluator_newer:13", "recapture"},
 	} {
 		t.Run(c.version, func(t *testing.T) {

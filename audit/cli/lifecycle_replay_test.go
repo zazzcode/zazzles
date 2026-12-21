@@ -228,14 +228,17 @@ func TestLifecycleLegacyBundles(t *testing.T) {
 				}
 				return
 			}
+			saved := findings(t, bundle).Runtimes
 			if len(args) != 0 {
-				// A bundle frozen by an older evaluator is re-evaluated: its rows follow this build.
-				if replayed.Runtimes == nil {
-					t.Fatal("a re-evaluated bundle with a lifecycle object replayed without runtimes")
+				// A bundle frozen by an older evaluator is re-evaluated: its rows follow this build,
+				// on the saved lifecycle assessment and snapshot.
+				if replayed.Runtimes == nil || saved == nil || replayed.Runtimes.AssessedAt != saved.AssessedAt ||
+					!reflect.DeepEqual(replayed.Runtimes.Schedule, saved.Schedule) {
+					t.Fatalf("a re-evaluated bundle changed its lifecycle assessment or snapshot: %+v", replayed.Runtimes)
 				}
 				return
 			}
-			if saved := findings(t, bundle).Runtimes; !reflect.DeepEqual(replayed.Runtimes, saved) {
+			if !reflect.DeepEqual(replayed.Runtimes, saved) {
 				t.Fatal("replay changed the saved runtimes")
 			}
 		})

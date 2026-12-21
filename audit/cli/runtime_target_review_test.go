@@ -154,7 +154,9 @@ func TestRuntimeTargetPythonSameLine(t *testing.T) {
 }
 
 // TestRuntimeTargetHistoricalEnrichReplay: enrich refuses a bundle frozen by evaluator 11 before
-// 19H, names --reevaluate and leaves the bundle unchanged.
+// 19H, names --reevaluate and leaves the bundle unchanged. Re-evaluated into a new folder, the
+// bundle enriches to adaptive rows on its original lifecycle assessment and snapshot, and a
+// plain replay reproduces them.
 func TestRuntimeTargetHistoricalEnrichReplay(t *testing.T) {
 	out := filepath.Join(t.TempDir(), "old")
 	copyTree(t, filepath.Join("..", "testdata", "runtime", "pre-target", "node-ordering"), out)
@@ -170,6 +172,26 @@ func TestRuntimeTargetHistoricalEnrichReplay(t *testing.T) {
 	}
 	if after := treeDigests(t, out); !maps.Equal(before, after) {
 		t.Error("a refused enrich changed the bundle")
+	}
+
+	migrated := filepath.Join(t.TempDir(), "migrated")
+	expect(t, 0, env, "ingest", "--raw", filepath.Join(out, "raw"), "--reevaluate", "--out", migrated)
+	expect(t, 0, env, "enrich", "--out", migrated, "--offline", "--remediation-facts")
+	m := runManifest(t, migrated)
+	if m.AdvisoryEvidence != nil || m.CandidateAssessedAt != lifecycleTime.Add(time.Hour).Format(time.RFC3339Nano) ||
+		m.LifecycleReplayedBy != lifecycleReplayEnrich {
+		t.Fatalf("enrich must publish a new assessment without advisory evidence, got evidence %v time %s marker %s",
+			m.AdvisoryEvidence, m.CandidateAssessedAt, m.LifecycleReplayedBy)
+	}
+	refreshed := findings(t, migrated).Runtimes
+	if refreshed == nil || refreshed.AssessedAt != original.AssessedAt || !reflect.DeepEqual(refreshed.Schedule, original.Schedule) ||
+		!slices.ContainsFunc(refreshed.Summary, func(row model.RuntimeRow) bool { return row.SuggestedReason == "stepped_down:lts_unrecorded" }) {
+		t.Errorf("enrich should publish adaptive rows on the original assessment and snapshot: %+v", refreshed)
+	}
+	replay := filepath.Join(t.TempDir(), "replay")
+	expect(t, 0, env, "ingest", "--raw", filepath.Join(migrated, "raw"), "--out", replay)
+	if replayed := findings(t, replay).Runtimes; !reflect.DeepEqual(refreshed, replayed) {
+		t.Errorf("plain replay changed enriched lifecycle rows\nenriched: %+v\nreplayed: %+v", refreshed, replayed)
 	}
 }
 

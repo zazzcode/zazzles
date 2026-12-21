@@ -135,6 +135,9 @@ action fields `basis`, `prerequisite` and `prerequisite_reason`, the Python curr
 the Python `projections`.
 [Schedule rules](rules/runtime.md#runtime-schedule-boundary)
 
+Evaluator version 12 adds no field. It covers the output changes made since version 11, so a
+version 11 bundle needs `ingest --raw --reevaluate`.
+
 ## Planned graph
 
 Evaluator version 5 judges next steps on the graph each recommendation's plan produces and
@@ -251,9 +254,7 @@ and no user information, query or fragment, at most 200 bytes, with `git+` and `
 
 Versions 2 to 5 capture `candidate_evaluation_version` and `candidate_assessed_at`, and
 versions 3 to 5 also record `candidate_evaluation_version` in the companion. `ingest --raw`
-reads only its own evaluator version. Version 12 adds no field; it covers the output changes
-made since version 11, so a version 11 bundle also needs `--reevaluate`.
-`ingest --raw <dir> --reevaluate --out <new>` accepts a
+reads only its own evaluator version. `ingest --raw <dir> --reevaluate --out <new>` accepts a
 saved bundle of another evaluator, runs the current evaluator on its saved inputs with the saved
 assessment time and options, makes no request, answers a package the inputs lack as
 `metadata_limit` and records that answer in the new inputs, and stamps `reevaluated_from` with

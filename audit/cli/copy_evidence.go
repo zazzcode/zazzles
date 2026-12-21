@@ -86,9 +86,11 @@ func (b *bundle) captureCopyDeclarations(target string, candidates bool) {
 		}
 		// Rule: the release-age policy is captured in every run, with or without remediation facts.
 		if p.Ecosystem == model.EcosystemYarn {
-			// Its limits were stated when the lockfile was saved (prepareYarn); Yarn's resolutions
-			// are saved with its declarations (D-8).
-			declarations.readYarnReleaseAge(root, target, p, b.Raw[pr.Lock.Path])
+			// prepareYarn read it when the lockfile was saved and stated its limits; Yarn's
+			// resolutions are saved with its declarations (D-8).
+			if age := b.yarnReleaseAge[i]; age != nil {
+				declarations.ReleaseAge, declarations.ReleaseAgeChecked = age.ReleaseAge, age.ReleaseAgeChecked
+			}
 		} else {
 			declarations.readReleaseAge(root, p)
 		}

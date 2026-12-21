@@ -126,17 +126,25 @@ func (b *bundle) prepareYarn(i int, target string) (run.YarnInput, bool) {
 	if input.Config != nil {
 		b.projectLimit(*p, yarnConfigLimit)
 	}
+	// The release age is read once, here, for every project whose lockfile is saved: its limits
+	// are stated now, with the others the saved files give, and captureCopyDeclarations saves the
+	// same reading after the run.
+	var ageLimits []string
+	if root, err := os.OpenRoot(target); err == nil {
+		age := new(copyDeclarations)
+		ageLimits = age.readYarnReleaseAge(root, target, p.Project, input.Lock)
+		root.Close()
+		if b.yarnReleaseAge == nil {
+			b.yarnReleaseAge = map[int]*copyDeclarations{}
+		}
+		b.yarnReleaseAge[i] = age
+	}
 	declarations, limits, err := captureYarnDeclarations(target, p.Project)
 	if err != nil {
 		p.Project.Status, p.Project.Reason = "failed", err.Error()
 		return input, false
 	}
-	// The release age is saved with the copy declarations after the run; its limits are stated
-	// now, with the others the saved files give.
-	if root, err := os.OpenRoot(target); err == nil {
-		limits = append(limits, new(copyDeclarations).readYarnReleaseAge(root, target, p.Project, input.Lock)...)
-		root.Close()
-	}
+	limits = append(limits, ageLimits...)
 	for _, limit := range limits {
 		b.projectLimit(*p, limit)
 	}

@@ -45,7 +45,8 @@ func (o freshnessFlags) validate() error {
 // checkMaintenance adds the maintenance table of every recognized project at the assessment
 // instant. npm and pnpm projects get package rows and Node rows read against the bundle's
 // schedule snapshot; Python and PHP projects get runtime rows from their saved lifecycle
-// declarations and no package rows, so they send no request. It runs after captureRuntimes.
+// declarations and no package rows, so they send no request; a Yarn project gets a notice
+// that it is not evaluated yet. It runs after captureRuntimes.
 func (b *bundle) checkMaintenance(f *model.Findings, target string, detail enrichmentFlags, packages freshnessFlags, env Env, rc *runContext, now time.Time) {
 	start := rc.now()
 	defer func() { rc.add("freshness", rc.now().Sub(start)) }()
@@ -61,6 +62,12 @@ func (b *bundle) checkMaintenance(f *model.Findings, target string, detail enric
 		if p.Ecosystem == "python" || p.Ecosystem == "php" {
 			p.Maintenance = &model.Maintenance{AsOf: now.Format(time.DateOnly), Packages: []model.PackageHealth{},
 				Runtime: lifecycleMaintenanceRows(b.Manifest.RuntimeLifecycle, *p, schedule, now), Notice: "Package freshness covers npm and pnpm."}
+			continue
+		}
+		if p.Ecosystem == model.EcosystemYarn {
+			// Stated beside the project limit until Yarn freshness is evaluated (Audit 06 slice 4).
+			p.Maintenance = &model.Maintenance{AsOf: now.Format(time.DateOnly), Packages: []model.PackageHealth{},
+				Runtime: []model.RuntimeHealth{}, Notice: "Package freshness is not evaluated for Yarn projects yet."}
 			continue
 		}
 		if p.Ecosystem != "npm" && p.Ecosystem != "pnpm" {

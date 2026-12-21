@@ -326,6 +326,17 @@ The `php` ecosystem uses the `composer` tool. The `lockfile` identifies `compose
 the lockfile supplies each package's exact installed version and scope. A failed project can
 retain supported findings from either pass. Exit 3 indicates incomplete coverage.
 
+### Yarn inputs
+
+The `yarn` ecosystem uses the `osv-scanner` tool, and the `lockfile` identifies `yarn.lock`.
+`scope_rule` is `manifest roots and lockfile graph`: each record's scope comes from the members'
+`package.json` declarations and the lockfile, and `inputs` holds one pass with scope `all`. Advisory
+`source` is `osv-scanner`, and each advisory's `affected` and `patched` are npm ranges built from
+the OSV record. A failed Yarn project keeps the records found, as Python and PHP do. Records with
+no path (a package no declared root reaches, or a vulnerable entry that is not a registry copy)
+are production. The SBOM lists every registry package of `yarn.lock` once with a `pkg:npm/`
+package URL. [Yarn rules](reference/rules/ecosystems.md#yarn)
+
 ### Libraries and paths
 
 Each entry has a `name`, installed `version`, `scope` (`prod` or `dev`), `direct` flag,

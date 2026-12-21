@@ -569,13 +569,22 @@ and `audit ingest --raw` read only this file and the saved lockfile.
   override does. Any other form (a parent path, a descriptor with a range, a `patch:`, alias or
   URL value) holds the project's candidates with the existing reason
   `overrides_incompletely_captured`.
-- **`defaultProtocol`.** When `.yarnrc.yml` sets a `defaultProtocol` other than `npm:`,
-  `default_protocol_changed` is true. The Berry lookup `name@npm:range` for a range without a
-  protocol is then not tried, an edge it would have resolved is `missing_snapshot`, and the
-  project has the limit `.yarnrc.yml changes defaultProtocol; ranges without a protocol are not resolved`.
+- **`defaultProtocol`.** Read as Yarn reads it: `YARN_DEFAULT_PROTOCOL`, else the nearest
+  `.yarnrc.yml` that sets it among the files D-9 reads (project, ancestors, home). When it is
+  other than `npm:`, `default_protocol_changed` is true. The Berry lookup `name@npm:range` for a
+  range without a protocol is then not tried, an edge it would have resolved is
+  `missing_snapshot`, and the project has the limit
+  `.yarnrc.yml changes defaultProtocol; ranges without a protocol are not resolved`. A
+  `.yarnrc.yml` that cannot be read also sets `default_protocol_changed` (the lookup is not
+  tried), with the limit `.yarnrc.yml could not be read; defaultProtocol is not known` instead.
+- **Names.** A dependency key that is not a package name (it may be a URL or a path) is not
+  saved and adds the limit `N package.json dependency names are not package names; they are not read`;
+  a member `name` that is not a package name is omitted. A saved file holding either is invalid.
 - **`packageManager`.** A `yarn@1` pin with a Berry lockfile, or a pin of 2 or later with a v1
   lockfile, adds the limit `packageManager names Yarn N and yarn.lock is in the <format> format`.
-  It does not fail the project: the lockfile is what is audited.
+  A `yarn@` pin whose major cannot be read adds
+  `packageManager pins Yarn without an exact version; the Yarn line is not known`, without the
+  pin's text. Neither fails the project: the lockfile is what is audited.
 
 **Why.** Scope needs the declarations in every run, replay must not read the target, and a
 manifest can carry a tokened URL that must not reach a saved file.
@@ -584,8 +593,9 @@ manifest can carry a tokened URL that must not reach a saved file.
 
 **Decision.**
 
-- **Public registry.** `PublicRegistryDefaults`, which already decides for npm and pnpm whether a
-  package name may be sent to the public registry, also reads Yarn's settings: `.yarnrc`
+- **Public registry.** The check that decides for npm and pnpm whether a package name may be
+  sent to the public registry (`PublicRegistryDefaults`, now `PublicRegistryFor` with the
+  ecosystem) also reads, for a Yarn project only, Yarn's settings: `.yarnrc`
   (`registry`, `@scope:registry`) and `.yarnrc.yml` (`npmRegistryServer`, `npmScopes`), in the
   project, its ancestors and the user's home; any `YARN_*` variable that names a registry, such
   as `YARN_NPM_REGISTRY_SERVER`; and the `.npmrc` rules that exist. A setting that names another
@@ -1212,3 +1222,115 @@ blocker. Four should-fix findings and six nits, all addressed:
 - **One commit check.** `yarnlock.ValidCommit` serves the reader and the npm reader.
 - **Not changed:** `Inventory` marks a copy direct only from the requested scope's roots, as
   pnpm's `Inventory` does.
+
+2026-12-20 — Slice 2 (detect, run, replay and render), on `audit-yarn-run`. A directory with
+`yarn.lock` is now a `yarn` project read by OSV-Scanner with `--all-packages`; the run saves the
+lockfile, one pass with scope `all` and `yarn-declarations.json`; replay, `ingest --raw` and
+`ingest --osv-yarn` rebuild the records from those files; the SBOM, enrichment, schemas, report
+and user pages know Yarn. Four new fixtures (`v1-resolutions`, `v1-workspaces`,
+`berry-workspaces`, `berry-resolutions`) were written by real Yarn and captured with OSV-Scanner
+2.7.1; every registry copy has a row (no halt 2). No golden of another ecosystem changed.
+Departures and choices, with reasons:
+
+- **Shared fix helper.** pnpm's `fixFor` moved to `model.NodeFix` (a D-2 helper), which picks the
+  highest exact `patched` minimum and leaves unresolved any advisory whose `affected` range still
+  holds that target. pnpm calls it with the same matcher; its goldens did not change.
+- **Files outside the table:** `audit/internal/model/ecosystems.go` and its test (`NodeFix`);
+  `audit/internal/parse/pnpm/pnpm.go` (calls it) and `copies.go` (`CopySelector` exported, the
+  rule D-8 applies to saved ranges); `audit/cli/copy_evidence.go`, which writes the companion
+  entry of a Yarn project so its copies read `unsupported: ecosystem` instead of
+  `no companion`. That one replaces `audit/internal/digest/header.go`, which needed no change:
+  the digest already names `package.json` and states no release age outside npm and pnpm.
+  `audit/cli/replay.go` needed no change either; replay goes through `normalize` in
+  `manifest.go`.
+- **The affected-copies unit text.** The run evidence defines the unit `affected_copies` as
+  copies `(npm, pnpm)` for the whole bundle. It is not about the Yarn project and changing it
+  would change every npm and pnpm golden (invariant 5), so it stays; `TestYarnBundleRenders`
+  ignores that one definition and finds no other npm or pnpm word.
+- **Pin-only manifests.** A `package.json` holding only a `yarn@` pin and no dependency field is
+  not a Node project, as for npm and pnpm today; a `.yarnrc.yml` alone is one. AC4's pin case
+  is tested with a manifest that declares a dependency.
+- **Limits computed in slice 2.** D-8's `resolutions in a workspace member are not applied by Yarn`
+  and `.yarnrc.yml changes defaultProtocol; ranges without a protocol are not resolved` are
+  stated now, from the saved declarations, as are drift and the `packageManager` limit. A
+  `.yarnrc.yml` that cannot be read counts as a changed protocol and a non-public registry.
+- **Registry settings.** The public registry for Yarn's own settings is `registry.npmjs.org` or
+  `registry.yarnpkg.com`; any other key whose name mentions a registry, and `YARN_RC_FILENAME`,
+  is not public. npm's rules are unchanged. AC18 is tested twice: the settings in
+  `freshness.TestYarnRegistry`, the saved field in `TestYarnRegistrySaved`.
+- **Bun.** A `bun@` pin or `bun.lock` keeps `unsupported`, with the reason
+  `Bun is not supported yet` instead of naming specification 06.
+- **Counted files:** 43 (32 code and schema files, 9 user pages, the architecture page and this
+  specification); the schema copies in `docs/audit/schema/` are mirrors and the fixtures count
+  apart.
+
+Acceptance record, slice 2 (2026-12-20):
+
+| AC | Evidence | Result |
+| --- | --- | --- |
+| AC4 | `TestDetectProjects`, `TestDetectYarn`, `TestYarnMembersFailClosed`, `TestPrepareYarn` | pass |
+| AC5 | `TestYarnRun` (eight fixtures, `--scope all` and `prod`), `TestYarnRunFailures` | pass |
+| AC9 | `TestYarnReplay`, `TestYarnIngest`, `TestYarnDeclarationsCanonical` | pass |
+| AC10 | `TestYarnBesidePython`, `TestOSVScannerCheckByEcosystem` | pass |
+| AC11 | `TestYarnWorkspaces` | pass |
+| AC12 | `TestSBOMYarn`, `TestEnrichYarn` | pass |
+| AC18 | `TestYarnRegistry` (freshness), `TestYarnRegistrySaved` | pass |
+| AC23 | `TestYarnBundleRenders`, `TestSafeYarnProject` | pass |
+| AC25 | `TestYarnPackageManager`, `TestYarnScannerConfig` | pass |
+| AC30 | `TestYarnDrift` (v1 and Berry) | pass |
+| AC13 | `go test -race ./internal/... ./audit/... ./agent/...`, `go vet ./...`, `go build ./...`, `CGO_ENABLED=0 go build ./audit/...`, `go test ./tools/docguard ./tools/mdlint`; no golden changed | pass |
+| — | `TestNodeFix`, `TestYarnDefaultProtocol` | pass |
+
+2026-12-20 — Slice 2 review r1 (Fable verifier, fresh context). Sixteen findings; fifteen fixed,
+one deferred. Each fix has a regression test written first:
+
+- **1. Raw names in `yarn-declarations.json`.** A dependency key that is not a package name is
+  not saved and is counted in the limit
+  `N package.json dependency names are not package names; they are not read`; a member name that
+  is not one is omitted; a saved file holding either, or such a `resolutions` key, is invalid
+  (D-8; `TestYarnDeclarationsCanonical`).
+- **2. `--package-freshness` was silent for Yarn.** The project gets the limit
+  `package freshness is not evaluated for Yarn projects yet` (from the saved run options, so
+  replay rebuilds it) and a maintenance entry whose notice says the same in the Runtime &
+  platform tab (`TestYarnPackageFreshness`). Slice 4 removes it with the runtime and driver limits.
+- **3. "Version to patch" per package name.** A record whose `patched` is per locked version
+  (OSV-Scanner's, `model.PerVersionPatched`) adds its own audit-tool statement, and when one
+  name's copies differ each statement names its versions (`TestYarnBundleRenders`). Departure:
+  the review assumed pnpm's values are advisory-wide; `pnpm/vuln-nextjs` shows `next 13.4.19` and
+  `15.0.4` with different ranges, so splitting for every record would change that golden
+  (invariant 5). pnpm records keep the first-occurrence line.
+- **4. Yarn settings gated npm and pnpm.** `freshness.PublicRegistryFor(project, ecosystem)`
+  reads `.yarnrc`, `.yarnrc.yml` and `YARN_*` only for a Yarn project; `PublicRegistryDefaults`
+  is the npm and pnpm check as before slice 2 (`TestYarnSettingsIgnoredForNPM`, D-9).
+- **5. `NodeFix` never raised the target.** For per-version records, a target inside an
+  advisory's affected interval is raised to that interval's exclusive end and checked again,
+  bounded by the number of affected intervals (at least the number of advisories); `<=X`, an
+  open end or an unparsable interval leaves the advisory unresolved. pnpm records get exactly
+  the old `fixFor` result (`TestNodeFix`, `TestNodeFixPNPMUnchanged`).
+- **6. Pin-only wording.** `discovery.md` says a `yarn@` pin without `yarn.lock` is a
+  `no_lockfile` project only in a `package.json` that declares dependencies or workspaces.
+- **7. `audit tools`.** A second row, `osv-scanner (yarn)`, uses the run's Yarn check; its flag
+  failure names `--all-packages` (`TestYarnTools`). The Python row is unchanged; the fake
+  OSV-Scanner's default help gains `--all-packages` (2.7.1 has it) and `TestToolsOSVScanner`
+  counts the extra check. No golden changed.
+- **8. Parallel validator.** `validDeclaration` keys the lockfile name by `NodeLockName` and checks
+  a Yarn project's lockfile, workspaces and passes with npm's and pnpm's; `validYarnRun` keeps
+  the tool, scope rule and declarations input. `safeProject` keys the lockfile and tool by
+  ecosystem (`TestYarnManifestValidation`, `TestSafeYarnProject`).
+- **9. Python words in Yarn reasons.** The shared invocation names Yarn for a Yarn project;
+  Python's text is unchanged (`TestYarnScratchWording`).
+- **10. Unreadable `.yarnrc.yml`.** `defaultProtocol` is read from the same files as the registry
+  check and `YARN_DEFAULT_PROTOCOL`, nearest winning; an unreadable file keeps the lookup off with
+  the limit `.yarnrc.yml could not be read; defaultProtocol is not known`. No new saved field
+  (D-8; `TestYarnDefaultProtocol`).
+- **11. Non-numeric pins.** `yarn@^4`, `yarn@berry` and `yarn@` add
+  `packageManager pins Yarn without an exact version; the Yarn line is not known`
+  (`TestYarnPackageManager`).
+- **12. Yarn member lockfile.** `model.NodeLockEcosystem` names the manager of a member lockfile,
+  and a member `yarn.lock` lists the member's declarations it does not resolve in
+  `declared_not_locked` (`TestYarnMemberLockDrift`, `TestNodeEcosystems`).
+- **13. Stale link text** in `reasons.md`.
+- **14. Deferred to slice 3:** the bundle-wide affected-copies unit `(npm, pnpm)`.
+- **15. Members not cross-checked on replay.** A declarations file whose members are not the
+  project's `workspaces` fails the replay as other tampering does (`TestYarnReplayMembers`).
+- **16. `.yarnrc.yml` presence.** Only a regular file marks a Yarn project (`TestDetectYarn`).

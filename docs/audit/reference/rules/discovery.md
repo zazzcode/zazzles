@@ -6,8 +6,8 @@
 
 ## Where findings come from
 
-Audit uses installed tools for npm, pnpm, Python, and Composer-based PHP coverage. Yarn and Bun
-are planned.
+Audit uses installed tools for npm, pnpm, Yarn, Python, and Composer-based PHP coverage. Bun is
+planned.
 
 | Ecosystem | Detection tool | Advisory source | Role of OSV-Scanner | OSV API role |
 |---|---|---|---|---|
@@ -16,12 +16,15 @@ are planned.
 | Python requirements | `pip-audit` | PyPA advisory data through the PyPI JSON API | None | Enrich advisories and supply severity |
 | Python lockfiles | OSV-Scanner | OSV | Detect vulnerabilities and report fix minimums | Enrich advisories |
 | PHP | `composer audit` | Packagist advisories from GitHub and FriendsOfPHP | None | Enrich advisories and supply fix targets |
-| Yarn and Bun (planned) | OSV-Scanner | OSV | Detect vulnerabilities | Enrich advisories |
+| Yarn | OSV-Scanner | OSV | Detect vulnerabilities in every package of `yarn.lock` | Enrich advisories |
+| Bun (planned) | OSV-Scanner | OSV | Detect vulnerabilities | Enrich advisories |
 
 Each advisory has a [source and identifiers](../../findings-schema.md#advisories-and-fixes).
 For npm and pnpm, enrichment can add aliases, affected and fixed versions, CVSS and fixing
 commits when OSV provides applicable evidence. OSV-Scanner reads supported Python lockfiles
-for vulnerability detection.
+and `yarn.lock` for vulnerability detection. For Yarn, Audit also reads `yarn.lock` itself and
+checks that OSV-Scanner examined every registry package it holds; see the
+[Yarn rules](ecosystems.md#yarn).
 
 **What we recommend.** Check which system supplied the advisories before comparing results with another scanner.
 
@@ -41,7 +44,8 @@ scope exclusions.
 ## Projects and workspaces
 
 Each lockfile owns one project and its workspace members. Workspace claims come from npm's
-`workspaces` or pnpm's lockfile importers. Nested independently locked projects can be separate.
+`workspaces`, pnpm's lockfile importers, the `workspaces` of a Yarn 1 project's root
+`package.json`, or the `@workspace:` entries of a Yarn 2 or later `yarn.lock`. Nested independently locked projects can be separate.
 Competing Node lockfiles in one directory or ambiguous membership fail the project. A claimed
 member that keeps a lockfile of its own is audited through its owner's lockfile, the one the
 package manager resolves it from; the member's own lockfile is not audited and the run
@@ -87,8 +91,14 @@ member's root edges, the run conditions explain why member attribution is unavai
 
 ## Projects and lockfiles
 
-A supported project missing an auditable input appears as `no_lockfile`. In an interactive terminal,
-audit can offer Node lockfile generation with verified settings. It shows the command and expected writes and
+A supported project missing an auditable input appears as `no_lockfile`. A directory with
+`yarn.lock` is a Yarn project. Without `yarn.lock`, a regular `.yarnrc.yml` file makes a Yarn
+project with `no_lockfile`, and so does a `packageManager` pin such as `yarn@4.19.0` in a
+`package.json` that declares dependencies or workspaces (the rule for any Node project). The
+reason names the command to create the lockfile. A `bun.lock` is `unsupported`. In an
+interactive terminal,
+audit can offer npm and pnpm lockfile generation with verified settings; it does not offer it
+for Yarn, which it never runs. It shows the command and expected writes and
 requires `y` or `yes` for each project. CI, `--no-input` and nonterminals skip prompts. Failed
 generation advises checking the checkout. [Project status and lockfile](../../findings-schema.md#projects)
 
@@ -106,7 +116,10 @@ A version installed at both production and development locations is labeled prod
 A production result missing from all, a scope flag contradiction, or a match prevented by
 missing evidence fails coverage. `prod` uses only the production pass. Effective settings that
 could change scope are rejected when audit cannot neutralize them. Counts and the gate follow
-the selected [scope](../../findings-schema.md#libraries-and-paths).
+the selected [scope](../../findings-schema.md#libraries-and-paths). A Yarn project has one
+OSV-Scanner pass over every package whatever the scope, and Audit computes each package's scope
+from the members' `package.json` declarations and the lockfile graph
+([Yarn scope](ecosystems.md#yarn-scope)).
 
 **What we recommend.** Fix production exposures first. Track development-only flaws alongside build and developer tooling.
 

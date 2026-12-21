@@ -17,6 +17,10 @@ Yarn 4.19.0 with `--mode=update-lockfile`, which skips the link step.
 | `berry-basic` | Yarn 4.19.0, which writes `__metadata.version: 10` | `supports-color` removed from `package.json` and from the workspace entry, as in `v1-basic`; `is-number`'s resolution given `::__archiveUrl=` on a private host |
 | `berry-basic/yarn-metadata-8.lock` | Yarn 4.19.0 with `YARN_LOCKFILE_VERSION_OVERRIDE=8`; the body is byte-identical to the metadata 10 file | The same two edits |
 | `berry-basic/yarn-metadata-6.lock` | The metadata 10 file edited to the form Yarn 3 writes | `cacheKey: 8`, checksums without the `10c0/` prefix, dependency ranges without the default `npm:` protocol (aliases keep it), and the built-in patch written `~builtin<compat/resolve>` with Yarn 3's descriptor |
+| `v1-resolutions` | Yarn 1.22.22, with root `resolutions` for `ms` and `mkdirp/minimist` | `node-fetch` removed from `package.json` after install, and `is-number` added without installing, so one declaration is drift and `node-fetch` stays locked with no root |
+| `v1-workspaces` | Yarn 1.22.22 at the root with `workspaces: ["packages/*"]`; `packages/b/yarn.lock` by Yarn 1.22.22 in a scratch copy of `packages/b` alone | None. `packages/b` declares `resolutions`, which Yarn ignores in a member |
+| `berry-workspaces` | Yarn 4.19.0, metadata 10, with members `packages/*` and `packages/a/sub` and a `.yarnrc.yml` that turns scripts and telemetry off | None |
+| `berry-resolutions` | Yarn 4.19.0 from the `v1-resolutions` manifest, with the same `.yarnrc.yml` | The same two edits as `v1-resolutions`; the root workspace entry still lists `node-fetch` |
 
 `berry-basic` holds an alias and a scoped alias, an optional dependency in `dependenciesMeta`, an
 optional peer, `conditions` with `libc=`, and the built-in `resolve` patch.
@@ -30,6 +34,7 @@ osv-scanner scan source --no-resolve --all-packages --format json --lockfile yar
 on a scratch copy of each lockfile, and trimmed as
 [the OSV-Scanner fixtures](../osv-scanner/README.md) are: the absolute source path becomes
 `yarn.lock`, and advisory details, references, credits, dates and `database_specific` are
-omitted. The three Berry lockfiles give the same rows, so `berry-basic` has one `all.json`. The
-`v1-sources` output lists the git dependency as a `GIT` row named by its repository URL with its
+omitted. The three Berry lockfiles give the same rows, so `berry-basic` has one `all.json`.
+Each new capture was compared with the reader before it was kept: every registry copy has a
+row. The `v1-sources` output lists the git dependency as a `GIT` row named by its repository URL with its
 commit, and the non-registry tarball as an `npm` row.

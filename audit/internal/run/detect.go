@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/parse/yarn"
 )
 
 var skippedDirs = []string{".zazzles", "node_modules", "vendor", ".git", ".venv", "venv", "site-packages", ".next", ".nuxt", ".svelte-kit", ".turbo", ".cache", "dist", "build", "out", "coverage"}
@@ -166,7 +167,7 @@ func collect(root string, dirs map[string]*directory, order []string, result *Di
 			if owner, member := owners[rel]; member {
 				memberLockfile(result, &projectList[owner], rel, d)
 			} else {
-				members, err := workspaceMembers(root, d, candidates, node.Tool.Name)
+				members, err := workspaceMembers(root, d, candidates, node.Ecosystem)
 				if err != nil {
 					members = []string{"."}
 					if node.Status != "unsupported" {
@@ -253,13 +254,16 @@ func detectNode(d *directory) (model.Project, bool) {
 	}
 
 	if len(locks) == 0 && !d.manifest.hasDeps() && d.manifest.Workspaces == nil &&
-		d.files["pnpm-workspace.yaml"] == nil && !d.badJSON &&
+		d.files["pnpm-workspace.yaml"] == nil && !d.regular(".yarnrc.yml") && !d.badJSON &&
 		(d.files["package.json"] == nil || d.regular("package.json")) {
 		return model.Project{}, false
 	}
 	manager := pinsManager
 	if manager == "" && d.files["pnpm-workspace.yaml"] != nil {
 		manager = "pnpm"
+	}
+	if manager == "" && d.regular(".yarnrc.yml") {
+		manager = model.EcosystemYarn
 	}
 	if manager == "" {
 		manager = "npm"
@@ -287,12 +291,12 @@ func detectNode(d *directory) (model.Project, bool) {
 		p.Status, p.Reason = "unsupported", "symlinked or nonregular project input"
 	case d.badJSON:
 		fail(&p, "package.json is unreadable or malformed")
-	case manager == "yarn" || manager == "bun":
-		p.Status, p.Reason = "unsupported", "Yarn and Bun are supported from specification 06"
-	case LockName(manager) == "":
+	case manager == "bun":
+		p.Status, p.Reason = "unsupported", "Bun is not supported yet"
+	case model.NodeLockName(manager) == "":
 		p.Status, p.Reason = "unsupported", "unsupported pinned package manager"
 	case len(locks) == 0:
-		p.Status, p.Reason = "no_lockfile", "missing "+LockName(manager)+"; "+LockfileHint(manager)
+		p.Status, p.Reason = "no_lockfile", "missing "+model.NodeLockName(manager)+"; "+LockfileHint(manager)
 	default:
 		p.Lockfile = &model.File{Path: path.Join(d.relative, locks[0])}
 	}
@@ -307,11 +311,19 @@ func fail(p *model.Project, reason string) {
 
 func project(dir, ecosystem, language string) model.Project {
 	var tool model.Tool
-	if LockName(ecosystem) != "" {
+	switch {
+	case LockName(ecosystem) != "":
 		tool.Name = ecosystem
+	case ecosystem == model.EcosystemYarn:
+		// Yarn is never run: OSV-Scanner reads its lockfile (D-3).
+		tool.Name = OSVScanner
 	}
-	return model.Project{Dir: dir, Name: dir, Language: language, Ecosystem: ecosystem,
+	p := model.Project{Dir: dir, Name: dir, Language: language, Ecosystem: ecosystem,
 		Workspaces: []string{"."}, Tool: tool, Inputs: []model.Input{}, Libraries: []model.Library{}}
+	if ecosystem == model.EcosystemYarn {
+		p.ScopeRule = yarn.ScopeRule
+	}
+	return p
 }
 
 func otherProjects(d *directory) []model.Project {

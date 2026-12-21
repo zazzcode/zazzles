@@ -36,6 +36,9 @@ func checkPythonTool(ctx context.Context, tool CheckedTool, target string) Check
 		prefix = "osv-scanner version: "
 		helpArgs = []string{"scan", "source", "--help"}
 		required = []string{"--lockfile", "--format", "--no-resolve"}
+		if tool.ecosystem == model.EcosystemYarn {
+			required = append(required, "--all-packages")
+		}
 	}
 	version, matched := strings.CutPrefix(strings.TrimSpace(line), prefix)
 	version = strings.TrimPrefix(version, "v")
@@ -57,6 +60,9 @@ func checkPythonTool(ctx context.Context, tool CheckedTool, target string) Check
 	})
 	if !tool.HasFlags && tool.Reason == "" {
 		tool.Reason = tool.name + " audit flag support is unverified; " + hint
+		if tool.ecosystem == model.EcosystemYarn {
+			tool.Reason = tool.name + " audit flag support is unverified for a Yarn project, which needs --all-packages; " + hint
+		}
 	}
 	if tool.name == PipAudit && tool.Supports() {
 		tool.Markers = pythonMarkers(tool.Path, tool.searchPath)
@@ -66,7 +72,7 @@ func checkPythonTool(ctx context.Context, tool CheckedTool, target string) Check
 
 // AuditPython invokes one tool with one validated, run-owned snapshot.
 func AuditPython(ctx context.Context, tool CheckedTool, input PythonInput) Result {
-	if !tool.Supports() || input.Status != "" || !input.validated ||
+	if !tool.Supports() || input.Status != "" || !input.validated || tool.ecosystem != "" ||
 		tool.name == PipAudit && PythonLock(input.Name) ||
 		tool.name == OSVScanner && !PythonLock(input.Name) || !PythonTool(tool.name) {
 		return Result{Exit: -1, Reason: "unsupported Python audit invocation"}
@@ -74,15 +80,21 @@ func AuditPython(ctx context.Context, tool CheckedTool, input PythonInput) Resul
 	return tool.pythonInvoke(ctx, &input, nil)
 }
 
+// pythonInvoke runs one tool in a run-owned scratch directory with a confined environment. It
+// serves a Python input and a Yarn lockfile (D-3); its failure reasons name the ecosystem.
 func (tool CheckedTool) pythonInvoke(ctx context.Context, input *PythonInput, args []string) Result {
 	fail := func(reason string) Result { return Result{Exit: -1, Reason: reason} }
+	kind := "Python"
+	if tool.ecosystem == model.EcosystemYarn {
+		kind = "Yarn"
+	}
 	parent, err := filepath.EvalSymlinks(os.TempDir())
 	if err != nil || tool.target != "" && within(tool.target, parent) {
-		return fail("Python audit scratch directory must be outside the target")
+		return fail(kind + " audit scratch directory must be outside the target")
 	}
-	scratch, err := os.MkdirTemp(parent, "zazzles-python-audit-")
+	scratch, err := os.MkdirTemp(parent, "zazzles-"+strings.ToLower(kind)+"-audit-")
 	if err != nil {
-		return fail("could not create Python audit scratch directory")
+		return fail("could not create " + kind + " audit scratch directory")
 	}
 	defer os.RemoveAll(scratch)
 	tool.env = []string{
@@ -101,7 +113,7 @@ func (tool CheckedTool) pythonInvoke(ctx context.Context, input *PythonInput, ar
 	}
 	if input != nil {
 		if err := os.Mkdir(filepath.Join(scratch, "input"), 0700); err != nil {
-			return fail("could not create Python audit input directory")
+			return fail("could not create " + kind + " audit input directory")
 		}
 		filename := "requirements.txt"
 		if tool.name == OSVScanner {
@@ -109,7 +121,7 @@ func (tool CheckedTool) pythonInvoke(ctx context.Context, input *PythonInput, ar
 		}
 		location := filepath.Join(scratch, "input", filename)
 		if err := os.WriteFile(location, input.Snapshot, 0600); err != nil {
-			return fail("could not write Python audit input snapshot")
+			return fail("could not write " + kind + " audit input snapshot")
 		}
 		if tool.name == OSVScanner {
 			for _, file := range input.Files {
@@ -118,6 +130,9 @@ func (tool CheckedTool) pythonInvoke(ctx context.Context, input *PythonInput, ar
 				}
 			}
 			args = []string{"scan", "source", "--lockfile", location, "--format", "json", "--no-resolve"}
+			if tool.ecosystem == model.EcosystemYarn {
+				args = append(args, "--all-packages")
+			}
 		} else {
 			args = []string{"--requirement", location, "--no-deps", "--disable-pip", "--format", "json", "--progress-spinner", "off"}
 		}

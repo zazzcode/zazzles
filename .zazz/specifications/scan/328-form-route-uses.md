@@ -66,7 +66,8 @@ never chooses which uses count.
 
 **Warning sign.** When a change needs a list of all the ways to hand a function over, and a review finds one
 more way, stop. A is closed by three exclusions of the grammar (section 4), not by positions. PR 315 failed
-on exactly such a list (`usedBeyond`).
+on exactly such a list (`usedBeyond`). Review pass 1 of A found the same sign in the reading of the receiver
+(a list of containers between the value and its call); D4 now has one rule instead.
 
 - **A changes no output.** Entries, uses, findings, IDs, statuses, gaps, evidence and every request are byte
   equal to the parent on the 15 applications. The new list never feeds the root search: no function becomes a
@@ -87,24 +88,26 @@ on exactly such a list (`usedBeyond`).
 
 **What 06 gets from A** (its section 2), per language: any function, method, class or inline function as a
 value; a method through its class, `self`/`$this` or an instance; a class in a decorator, attribute, base
-list or `implements`; a called factory handed over; the receiver of the call; all lines uncut in memory, so
-that a consumer can count what its budget cuts. A full name in text stays in 06 (its third case).
+list or `implements`; a called factory handed over; the receiver of the call; whether a call or a mark gets
+the value (`handed_to`, D22), so that 06 selects registrations without parsing; all lines uncut in memory,
+so that a consumer can count what its budget cuts. A full name in text stays in 06 (its third case).
 
 ## 3. Scope
 
 Paths are relative to the repository root. `A` = `scan/internal/analysis`, `C` = `agent/internal/codescan`,
 `L` = `scan/internal/{langjs,langpy,langphp}`. M modify, N new. Fixtures under `testdata` are not counted.
 
-**Pull request A · `scan-value-uses` · about 19 counted files**
+**Pull request A · `scan-value-uses` · about 20 counted files**
 
 | Change | Files | Purpose |
 | --- | --- | --- |
-| N | `scan/internal/parse/{value_uses,value_uses_test}.go` | The neutral shape: definition, line, site, receiver, `result_handed`, limits, files not read. |
+| N | `scan/internal/parse/{value_uses,value_uses_test}.go` | The neutral shape: definition, line, site, `handed_to`, receiver, `result_handed`, limits, files not read with the reason. |
 | N | `L/{value_uses,value_uses_test}.go` (6) | What each grammar supplies, with the resolvers that exist, and `RunWithValueUses` (D21). |
 | M | `langjs/function_roots.go`, `langpy/function_uses.go`, `langphp/function_uses.go` | The walks also fill the new list when it is asked for. Resolvers and exclusions are used, not changed. |
 | M | `langjs/function_uses.go` | The walk of names records the places of the names of definitions while the list is asked for (D6). Added by the implementer: the walk of names, not the root search, sees each name once. |
 | M | `langjs/modules.go`, `langpy/modules.go`, `langphp/modules.go` | The set of modules holds the list while it is asked for, as it holds the other state of one scan. Added by the implementer: the walks reach the list only through the set. |
-| N | `scan/cli/value_uses_test.go`, `scan/cli/testdata/value-uses/{js,py,php}/` | Fixtures of section 7, the unchanged-output test, the cost test. |
+| M | `langphp/function_refs.go` | The forms of a text that names a method get one owner (`phpCallableText`), which `functionOf` and the collection both call. Added in review pass 1: the list was copied before. No behaviour changes. |
+| N | `scan/cli/value_uses_test.go`, `scan/cli/testdata/value-uses/{js,py,php}/` | Fixtures of section 7, the unchanged-output test, the cost test with its mode `equal`. |
 | N/M | this contract, `functions-called-from-outside.md` (slice table), `.zazz/specifications/spec-index.md` | Slice 8 and its row. |
 
 **Pull request B · `scan-form-route-uses` · about 46 counted files** (warning at 50)
@@ -140,23 +143,42 @@ Each has a default and one line of why. None needs the owner unless marked.
   and a call of it. Qualified names count (`Auth.check`, `self.handle`, `$this->handle`, `Cls::check`,
   `[A::class, 'm']`). Plus every decorator or attribute on the definition or its class, and every base class
   or interface in a class header. *Why:* 06 section 4 uses the same sentence; a position found in review is
-  inside it or one of the three exclusions.
-- **D2 · A call is collected when the whole call is handed over:** inside the arguments of another call,
-  also inside a list or object literal there, or in a mark: the place where D4 reads a receiver.
+  inside it or one of the three exclusions. The exclusions are read from the grammar of each language:
+  - *A call.* JavaScript has four readings: `f(x)`, `new F(x)`, `f.call(x)` with `f.apply(x)`, and `<F />`
+    in JSX. They are facts of the language, each with a test row.
+  - *An import.* In JavaScript also `const f = require('./m').f`. A `require` anywhere else is a value
+    (`bus.use(require('./m').f)`).
+  - *An export.* The name that the module gives out: `export { f }`, `export default f`,
+    `module.exports = f`, `exports.f = f`, and a direct member of the exported object
+    (`module.exports = { f }`). A function deeper in an exported value, such as
+    `export default { handlers: [f] }`, is handed over with that value and is a line.
+- **D2 · A call is collected when the whole call is handed over:** a call or a mark gets its result by the
+  one rule of D4.
   `app.use(limit(10))`, `providers: [new Guard()]` in a mark. The line says `result_handed`. A call anywhere
   else (`make();`, `x = make()`, `return make()`) is a call of the function. *Why:* one grammar rule, no list
   of factories. Read as "wherever a name would be collected", the rule makes every call a line, and the
   exclusion of a call would mean nothing.
 - **D3 · A class is a definition like a function.** `[Guard]`, `@UseGuards(AuthGuard)`, `A::class`, `new A`
   as a value, a base list, `implements`. PHP gives the line to the class, never through the method names of
-  `phpInvokeMethods`. *Why:* that list names a library standard; new files must not inherit it.
-- **D4 · The receiver is read from the grammar.** For a value inside the arguments of a call (also inside a
-  list or object literal there): the object the call is made on (`bus` in `bus.before(f)`, `this.bus` in
-  `this.bus.on(f)`, `Pipeline` in `Pipeline::guard(f)`). For a mark: the leftmost name of its expression.
-  For a call on a name that is no definition of the project, such as an import: the name its result is bound
-  to (`server` in `server = make_server(interceptors=[audit])`). The receiver is a project binding only when
-  the reader already resolves it to one; else the use carries the limit `receiver_unresolved`. *Why:* no new
-  resolver.
+  `phpInvokeMethods`. A PHP variable stands for a function only when its one assignment gives a closure, a
+  callable array, a first-class callable or a text that names one; a variable that holds an object or the
+  name of a class gives no line, as in JavaScript and Python. *Why:* that list names a library standard; new
+  files must not inherit it.
+- **D4 · One rule says what gets a value.** The receiving call is the nearest call around the value that
+  holds it in its arguments, at any depth of expression, up to the next function body. Nothing lists the
+  expressions that may lie between: `bus.use(cond ? f : null)`, `bus.on(this.h.bind(this))`,
+  `bus.before(*[f])` and `app.get('/w', wrap(f))` (nearest call: `wrap`) are read by the same walk. When a
+  decorator or attribute holds the value, the mark gets it: the line is the mark and the receiver its
+  leftmost name, equal to the mark line of the marked definition (`@UseGuards(Guard) class Shop`). The
+  receiver of a call is the object it is made on (`bus` in `bus.before(f)`, `this.bus`, `Pipeline` in
+  `Pipeline::guard(f)`). For a call on a name that is no definition of the project, it is what the result is
+  bound to: the nearest binding of the grammar around the call whose value holds it (`server = make(f)`,
+  `server = await make(f)`, `with make(f) as server`), up to the arguments of another call or the next
+  function body. A target that is no plain name (`self.server`) is given as its text. The receiver is a
+  project binding only when the reader resolves it to one; else the use carries `receiver_unresolved`.
+  Python resolves a name that a function binds by exactly one assignment, as JavaScript and PHP do; a
+  parameter stays unresolved. *Why:* review pass 1 found five forms that a list of containers missed, which
+  is the warning sign of section 2. One table test per language proves the rule on those forms.
 - **D5 · One walk, two lists.** The existing walks fill a new list beside `functionUse`. `functionUse.handed`
   and `calls` keep their content, so roots and function entries stay byte equal. *Why:* an invariant wins
   over tidier code; PR 315 showed what one more `handed` line does (7 records became 12).
@@ -165,14 +187,30 @@ Each has a default and one line of why. None needs the owner unless marked.
   demand for roots. *Why:* resolving every name tripled the largest scan.
 - **D7 · Python: a method through an instance** is resolved when the object has one binding that the reader
   already records as a construction of a project class. Otherwise the line is kept for every method of that
-  name, marked `unclear`, as today. *Why:* nothing is dropped, and no list of ways to make an instance.
+  name, marked `unclear`, as today. The one binding may be in the function around (D4), and a construction
+  on the spot counts (`Auth().check`). *Why:* nothing is dropped, and no list of ways to make an instance.
 - **D8 · Nothing is cut in memory.** Budgets belong to the consumer, which counts what it cuts.
-- **D9 · A file the walk skips is counted.** Python skips a file with syntax errors; a use in it is not
-  seen. The collection reports `files_unread`. *Why:* code that was not read is a limit.
+- **D9 · The collection reads every file of the project, and a file the walk skips is counted.** A scan of
+  one entry (`--entry`) collects the uses of all files too, in all three languages: a consumer closes a
+  record when it saw every use, and listing the rest of the project as unread would keep every record of
+  such a scan open. A file with syntax errors is skipped; a use in it is not seen. The collection reports
+  `files_unread` with the reason of each file (`syntax_error`, `not_loaded`, `collection_failed`).
+  *Why:* code that was not read is a limit.
 - **D21 · The collection runs when a consumer asks for it.** Each language offers `RunWithValueUses`, the
   scan of that language with the walks filling the list. A has no consumer in the scan, so the scan runs as
   today; B and 06 switch the collection on. *Why:* no cost and no risk for a list that nobody reads yet, and
   the cost bar of section 7 measures the same walk that B and 06 will run.
+
+- **D22 · A use says what gets it.** `handed_to` is `call` (the receiving call of D4; the line is that
+  call), `mark` (a decorator or attribute holds the value, or the definition carries it; the line is the
+  mark) or empty (the name stands in a statement or a class header). *Why:* 06 defines a registration as a
+  line that hands a function to other code; without the field it would parse every line again. The field
+  also keeps the volume harmless: a Python `unclear` line from an attribute read is no handing line.
+- **D23 · A PHP text that only equals a function name is a guess.** `$request->get('search')` beside a
+  function `search` is kept, with the limit `text_name`. A callable array, `A::class`, `m(...)` and a text
+  that names a class and its method stay firm. A key of an array, an index and a part of a longer text name
+  no function. *Why:* nothing in the code says that such a text is used as a function, and Python's
+  `unclear` marks the same kind of guess.
 
 **The record (B)**
 
@@ -261,6 +299,8 @@ the fixtures and in 06. That is known, and the owner ordered the step with it.
 | Called factory handed over; `new C()` handed over | x | x | x |
 | Inline function | x | `lambda` | closure, `fn` |
 | Receiver: variable, field, bound result, unresolved | x | x | x |
+| What gets the value (D4): one table of forms, with the forms of review pass 1 | x | x | x |
+| A value in the arguments of a mark has the line and receiver of the mark | decorator | x | attribute |
 | Mark through an object (`@bus.before`) | decorator | x | attribute |
 | Not a line: definition, import, export, plain call, language callback | x | x | x |
 
@@ -273,7 +313,10 @@ alone, `store.get('/data/in.csv', job)`, `cfg.get('/etc/app.conf', fallback)`); 
 entries (`http.handler`), the version marks and the listed request bytes differ.
 
 **Cost of A.** An environment-gated test runs the new list over a sample directory, through `guard.py`. Bar:
-at most 10% more than that sample's free scan and 200 MB, on the largest sample of each language.
+at most 10% more than that sample's free scan and 200 MB, on the largest sample of each language. Its mode
+`equal` scans the directory without and with the collection and compares the two reports as JSON, byte for
+byte. The lead runs it over the 15 applications: the fixtures alone do not prove that switching the
+collection on changes no report.
 
 **Paid check of B** (owner's word needed; `gemini-decision-1`, guarded, one scan at a time, no fallback).
 Pass rule, written now:
@@ -345,3 +388,4 @@ results, counted files, risks and your model."
 | 2026-12-21 | Contract. Owner decisions of the day: issue 328 part 2 is built before step 06; it is split into A (the collection 06 needs: no saved field, no request change, no paid check) and B (the form-route record and the request change, built on A, a draft until the owner approves its paid check); 06 starts on A. |
 | 2026-12-21 | Implementer (A): D2 reads the place of a handed call as D4 does (a call anywhere else is a call); D4 names the receiver of a call on a name that is no project definition; D21 added (the collection runs when asked). Section 3 of A lists the files the walks need. |
 | 2026-12-21 | Implementer (A): section 3 adds `langjs/function_uses.go` and the three `modules.go` (the set holds the list while it is asked for). A function written in place that an assignment names (`h = lambda`, `$h = function`, `const h = () =>`) is a function definition; its uses come by its name. A PHP text names a function as a call names it. Cost on the largest JavaScript sample: about 7% of the scan time, under 30 MB more peak memory. |
+| 2026-12-21 | Review pass 1 of A (PR 418). D4 is one rule (the nearest call that holds the value, at any depth, up to the next function body; a mark that holds it gets it) instead of a list of containers, and D2 follows it. New: D22 (`handed_to`), D23 (`text_name`). D1 names the readings of a call, an import and an export in JavaScript. D3: a PHP variable that holds an object gives no method. D7 and D4: Python reads the one assignment of a name in its function. D9: the collection reads every file also with `--entry`, and an unread file has its reason. Section 3 adds `langphp/function_refs.go`. The cost test got the mode `equal`. Cost on the largest JavaScript sample after the changes: about 7% of the scan time, about 25 MB more peak memory. |

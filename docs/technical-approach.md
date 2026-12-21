@@ -154,6 +154,28 @@ no protection, and the report must say so. An entry whose function cannot be res
 shown as safe. Reports and the selection of entries work the same for every kind of entry.
 [Records, supported forms and limits](../.zazz/architecture/common-entry-dispatch.md)
 
+<a id="mount-chains"></a>
+
+### Mounted routers: one entry for each chain of read mounts (planned)
+
+This is planned, not built ([issue 444](https://github.com/zazzcode/zazzles/issues/444)). A router can be mounted on an
+application, and that application can be mounted again under another prefix. The full path of a route is known only from
+the whole chain. Proving that nothing else mounts an object would mean following every way its name can travel, a list
+that has no end. So Code Scan will build from what is written and never try to prove that a mount is absent:
+
+1. **Entries come from mounts that the scanner reads.** A route, its router, the call that mounts the router, the owner,
+   and the call that mounts the owner form one chain, and each chain is one entry. A router mounted at `/v1` and at `/v2`
+   gives two entries.
+2. **The path joins the literal prefixes of the chain.** A prefix that is not literal stays a gap of that chain.
+3. **One rule at the top of the chain.** The path may lack a prefix only when the project puts the top object together
+   with another object that holds routes somewhere the scanner does not read as a mount, such as a call, a list or a
+   wrapper. Otherwise the top is taken as the top. A mount done entirely in code that was not read is a stated limit.
+4. **Protections follow the chain.** Each owner on the chain adds the functions registered on it. A level above the chain
+   that was not read is a limit and never a protection.
+
+Today Node.js routes already get one entry for each way to the route and this rule for the top. A Python router mounted
+more than once gives one entry with the gap `route_mount_unresolved`.
+
 ## An index instead of a graph
 
 A general graph of the program was built, measured and dropped. It made nothing faster, because the time went into

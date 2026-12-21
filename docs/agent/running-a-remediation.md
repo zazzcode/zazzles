@@ -67,8 +67,8 @@ reported no advisories. For eligible, authorized captures include
 permitted. Use only authorized registries and advisory sources. The
 offline walkthrough can return a partial plan without registry data.
 
-Use `inspect --require-recommendations REQUEST` for the combined npm or
-pnpm inventory. For Python and Composer run
+Use `inspect --require-recommendations REQUEST` for the combined npm, pnpm
+and Yarn inventory. For Python and Composer run
 `coverage --require-recommendations REPO REVISION BUNDLE` on each scope.
 Exit 2 returns diagnostic JSON with a planning hold. Preserve this evidence
 and follow each project's recovery step within the grant. An offline hold can
@@ -87,6 +87,16 @@ an older candidate evaluator), run
 works offline, leaves the original unchanged and needs a re-pin of `NEW`.
 Recapture on the pinned revision when inputs are absent. Never infer
 clearance from missing recommendations.
+
+A Yarn project is bound and held. The intake reads its `yarn.lock` and
+checks its inputs, so the other projects of the repository can proceed, but
+its recommendation evidence is `unsupported` with recovery
+`review_capability` and the first reason `yarn_commands_unverified`. It
+carries no recommendation and no plan, and a change to `yarn.lock` needs a
+reviewed design. No Yarn command has been verified yet; the hold lifts when a
+later Dependency Audit specification verifies them. Until then, record the
+project as a capability hold and use Audit's prose next steps in `digest.md`
+by hand.
 
 ## Capture and inspect the baseline
 

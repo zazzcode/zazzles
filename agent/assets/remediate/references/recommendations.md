@@ -33,7 +33,7 @@
 
 ## Read the results before choosing changes
 
-Use the strict check at each required checkpoint. For npm and pnpm use
+Use the strict check at each required checkpoint. For npm, pnpm and Yarn use
 the request from `inventory`. For Python and Composer check each scope
 separately against the same full Git revision.
 
@@ -54,7 +54,7 @@ or signed qualification. A combined capture reports `capture_scope` as
 A computed list can be empty.
 
 Read `recommendation_evidence.status`, `recommendation_evidence.reasons` and
-`recommendation_evidence.recovery` in each npm or pnpm `inspect.coverage[]`
+`recommendation_evidence.recovery` in each npm, pnpm or Yarn `inspect.coverage[]`
 row and each Python or Composer `coverage.projects[]` row. Distinguish
 `available`, `partial`, `missing` and `unsupported`. Use available actions in
 planning. Use evidence from a partial result for the paths it covers and keep
@@ -62,6 +62,14 @@ the remaining gaps open. Recover missing evidence when authorized and retain
 unsupported paths as coverage gaps. Absent evidence cannot establish a zero
 result. Record an empty assessed result only when replay confirms the evaluator
 ran for the expected project and scope.
+
+A Yarn project is bound and held. Its evidence is `unsupported` with recovery
+`review_capability` and the first reason `yarn_commands_unverified`, followed
+by the assessment's own reasons. It carries no recommendation and no plan, and
+a plan that changes `yarn.lock` without a reviewed design is refused as a
+source change. Record it as a capability hold and plan the other projects. No
+Yarn command has been verified; the hold lifts only when a later Dependency
+Audit specification verifies Yarn commands.
 
 Read the actual plan in `digest.md` and bound `remediation.json`. Trace the
 controller, ordered actions, target releases and alternatives, selectors, runtime

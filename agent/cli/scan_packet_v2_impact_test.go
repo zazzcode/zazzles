@@ -435,6 +435,11 @@ func TestPacketV2ProtectionPerClaim(t *testing.T) {
 				if tc.status == "not_applicable" {
 					f["strategy"] = noRepair()
 				}
+				for _, v := range report["uses"].([]any) {
+					if use := v.(map[string]any); use["id"] == id {
+						restateProtectionAnswer(use, f)
+					}
+				}
 			}
 		}
 		dir := writeScanPair(t, scanJSON(t, report), nil)
@@ -466,6 +471,10 @@ func TestPacketV2ProtectionPerClaim(t *testing.T) {
 			answer, source := scanmeaning.ProtectionAnswer(textOf(a["status"]), textOf(a["protection"]), scanmeaning.OutcomeOf(records[id], m["status"].(string)))
 			if m["protection_answer"] != answer || textOf(m["answer_source"]) != source || textOf(m["saved_protection"]) != textOf(a["protection"]) {
 				t.Errorf("%s %s: %v from %v, saved %v; want %s from %s", name, id, m["protection_answer"], m["answer_source"], m["saved_protection"], answer, source)
+			}
+			// The row derives its answer and agrees with the one the capture saves.
+			if saved, ok := a["protection_answer"]; !ok || m["protection_answer"] != saved {
+				t.Errorf("%s %s: row answer %v, saved %v (present %v)", name, id, m["protection_answer"], saved, ok)
 			}
 		}
 	}

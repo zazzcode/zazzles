@@ -58,6 +58,9 @@ func ValidateSaved(r *AnalysisReport) error {
 			return err
 		}
 		u := r.Uses[index.uses[f.UseID]]
+		if err := validateProtectionAnswer(u.Assessment, f); err != nil {
+			return fmt.Errorf("uses[%d].assessment.%w", index.uses[f.UseID], err)
+		}
 		m, checked := function[f.EntryID]
 		if formRoutes[f.EntryID] && OriginChecked(u.Assessment) {
 			// Such a record carries no uses of its handler (OriginUses), so one that an
@@ -357,6 +360,42 @@ func savedClaimFamily(u CandidateUse) string {
 		return "outbound"
 	default:
 		return u.Kind
+	}
+}
+
+// validateProtectionAnswer checks a saved answer of the record's check: it is
+// optional, and when present it is the one that scanmeaning.ProtectionAnswer
+// gives for the assessment and the outcome of the use's own finding. The wire
+// reader refuses null, and an empty string with the same words as a wrong
+// answer.
+func validateProtectionAnswer(a Assessment, f Finding) error {
+	if a.ProtectionAnswer == "" {
+		return nil
+	}
+	if want, _ := scanmeaning.ProtectionAnswer(a.Status, a.Protection, OutcomeOf(f)); a.ProtectionAnswer != want {
+		return errors.New("protection_answer: " + protectionAnswerDiffers)
+	}
+	return nil
+}
+
+// protectionAnswerDiffers is the refusal of a saved answer that is not the
+// one its assessment gives, an empty one included (the wire reader).
+const protectionAnswerDiffers = "differs from the saved assessment; scan the project again"
+
+// SetProtectionAnswers writes the answer of each record's check on its
+// assessment, from the final status of the use's own finding. It runs once
+// the statuses are final and overwrites, so a second run gives the same
+// answers. It is the only writer of Assessment.ProtectionAnswer.
+func SetProtectionAnswers(r *AnalysisReport) {
+	uses := make(map[string]int, len(r.Uses))
+	for i, u := range r.Uses {
+		uses[u.ID] = i
+	}
+	for _, f := range r.Findings {
+		if i, ok := uses[f.UseID]; ok {
+			a := &r.Uses[i].Assessment
+			a.ProtectionAnswer, _ = scanmeaning.ProtectionAnswer(a.Status, a.Protection, OutcomeOf(f))
+		}
 	}
 }
 

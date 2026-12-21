@@ -251,7 +251,7 @@ restates it. The package imports neither tool.
 | The words of that answer, and whether the status must be shown with them | `AnswerWords` |
 | The outcome of a status, its words, its column name, its count key and the outcome of a saved key | `OutcomeOf`, `Words`, `Column`, `Key`, `OutcomeByKey` |
 | Whether an outcome or a final status asks for a repair, and whether an outcome still asks for work | `Repair`, `RepairStatus`, `Active` |
-| The urgency of an outcome, the order of two, the worst of several, and which other outcome is named beside the worst | `Priority`, `CompareOutcomes`, `Worst`, `Also` |
+| The urgency of an outcome, whether it is the highest, the order of two, the worst of several, and which other outcome is named beside the worst | `Priority`, `Highest`, `CompareOutcomes`, `Worst`, `Also` |
 | The eight final statuses, the record type of each, and whether the answers of the assessment set one | `FinalStatus`, `ValidRecord`, `StatusFromAssessment` |
 | The seven words of a raw assessment or path group | `AssessmentStatus` |
 | Which assessment a final status needs, and when a Protected word may stand | `FinalSupport`, `ProtectedClaimHolds` |
@@ -282,8 +282,12 @@ restates it. The package imports neither tool.
   package has a row here, or stands in the test's `notMeanings` list with the reason: the lists of the closed sets (`Outcomes`,
   `FinalStatuses`, `AssessmentStatuses`). A type error fails the test, so "not used" never means "not resolved": errors are
   passed over only in a scanner package that imports a package from outside the module.
+- The same test holds the number of `Priority` to one use outside the package: an argument of `cmp.Compare`, a sort key. A
+  comparison, a `switch` on it and a variable that holds it fail alike, so which outcomes share a place is asked of `Highest`,
+  `Worst`, `Also` or `CompareOutcomes`. A function that needs the number otherwise stands in the test's `priorityPlaces` list
+  with the reason (`itemRank`, the sort rank of a route's records).
 - A change to this page alone runs `TestMeaningOwners` (the documentation lane, `tools/testselect/doclane.go`). So does a
-  prose-only change below `scan/` or in the Agent's reader, because the test reads both trees.
+  prose-only change anywhere below `agent/` or `scan/`, because the test reads both trees whole.
 
 ## Repair strategies
 

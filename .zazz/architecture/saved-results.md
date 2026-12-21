@@ -107,6 +107,7 @@ with a repeated use ID gets no homes.
 | Shared code | Recomputes a list of rule 3 and compares; another rule version refused first, with the one message (`ValidateSaved`) | Another rule refused with the one message; checks the shape, and each card and included page against the records (`card_index.go`) |
 | Setting scope | `ValidateSettingScopes` in `analysis/setting_scope.go` | `validateSettingScopes` in `wire_setting_scope.go`; same rules, same corpus |
 | Function around an operation | `ValidateFunctions` in `analysis/functions.go` | `validateFunctions` in `wire_functions.go`; same rules, same corpus |
+| Check answer (`assessment.protection_answer`) | `validateProtectionAnswer` in `analysis/saved.go`: derives the answer again with `scanmeaning.ProtectionAnswer` and the record's outcome and compares; optional, never `null` or `""` (the empty word is refused with the message of a wrong answer, which asks for a new scan). Written once by `analysis.SetProtectionAnswers` in `report.Enrich`, after the last status change | The same check after `validSavedResult` in `wire_report.go`; packet rows derive their answer and never read the key alone |
 | Repair strategy | `ValidateStrategy` in `analysis/strategy.go`: selects again with `scanmeaning.SelectStrategy` and compares basis, `matched` and each ID that the table names | `validSavedStrategy` in `strategy.go`; same rules, same table of 17 verdicts |
 
 The Agent reader shares no Go type of the report with the scanner, because the installed tools must read a bundle without the
@@ -382,6 +383,10 @@ homes, of another shared code rule, gets no result and one error notification. A
 callers, statuses and the representative change, not when the file is edited or the problem moves to another home. It is the
 only key: no key of an earlier build is carried. `scan.entry` and `scan.entries` are written
 through `SARIFEntry`, so a new field of an entry is not added to SARIF unannounced.
+
+`scan.assessment` is a copy of the saved assessment of the result's use. It therefore holds `protection_answer`, with the saved
+word, exactly when the report saves it: always in the SARIF of a scan, and never in a SARIF exported from a report without the
+key. SARIF derives no answer and adds nothing else to the property (`TestSARIFAssessmentIsTheSavedOne`, `scan/cli`).
 
 SARIF `fixes` is never used, because no recommendation is a tested patch. Import into a particular product has not been tested.
 

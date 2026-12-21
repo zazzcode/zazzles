@@ -82,6 +82,14 @@ func scanExposureFixture(t *testing.T, run string) (findings, manifest []byte) {
 // scanExposureApp scans the application app of a folder with a stub model.
 func scanExposureApp(t *testing.T, folder string, stub func(string, string, string) (*judge.Client, error), args ...string) (findings, manifest []byte) {
 	t.Helper()
+	findings, manifest, _ = scanExposureBundle(t, folder, stub, args...)
+	return findings, manifest
+}
+
+// scanExposureBundle is scanExposureApp with the folder of the published
+// bundle, for a test that reads another file of it.
+func scanExposureBundle(t *testing.T, folder string, stub func(string, string, string) (*judge.Client, error), args ...string) (findings, manifest []byte, bundle string) {
+	t.Helper()
 	for _, name := range []string{"SCAN_FINDINGS_DIR", "JUDGE_SKIP_FAMILY", "JUDGE_ONLY_FAMILY"} {
 		t.Setenv(name, "")
 	}
@@ -90,7 +98,7 @@ func scanExposureApp(t *testing.T, folder string, stub func(string, string, stri
 	old := newJudgeClient
 	newJudgeClient = stub
 	defer func() { newJudgeClient = old }()
-	raw, findings, _ := buildCoverageTestRun(t, "app", args...)
+	raw, findings, bundle := buildCoverageTestRun(t, "app", args...)
 	var m analysis.RunManifest
 	decodeCoverageFixture(t, raw, &m)
 	m.Producer = analysis.RunProducer{}
@@ -100,7 +108,7 @@ func scanExposureApp(t *testing.T, folder string, stub func(string, string, stri
 	if err != nil {
 		t.Fatal(err)
 	}
-	return findings, manifest
+	return findings, manifest, bundle
 }
 
 func exposureCapture(t *testing.T, run, name string) []byte {

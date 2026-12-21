@@ -335,6 +335,9 @@ func (o Outcome) Priority() int {
 	return 5
 }
 
+// Highest reports an outcome of the first priority: Confirmed or Exposed.
+func (o Outcome) Highest() bool { return o.Priority() == 0 }
+
 // Worst is the outcome of the two that comes first by CompareOutcomes, so a
 // reduction does not depend on the order of its members. Not applicable is
 // its neutral start.

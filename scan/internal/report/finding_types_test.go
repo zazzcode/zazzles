@@ -28,8 +28,9 @@ func TestFindingTypesPreserveImplementedScope(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			u := analysis.CandidateUse{Kind: tt.kind, Gaps: []analysis.Gap{{Kind: tt.gap}}, Assessment: analysis.Assessment{Status: "not_run"}}
 			r := &analysis.AnalysisReport{Uses: []analysis.CandidateUse{u}}
-			before, _ := json.Marshal(r.Uses)
+			uses := snapshot(t, u)
 			Enrich(r)
+			before, _ := json.Marshal(withAnswers(uses, r.Findings))
 			if !reflect.DeepEqual(r.Findings[0].TypeIDs, tt.want) {
 				t.Fatalf("types=%v", r.Findings[0].TypeIDs)
 			}

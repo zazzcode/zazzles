@@ -256,9 +256,11 @@ func TestDocLaneTestsMatchTheirFiles(t *testing.T) {
 	if tests, run := docLaneSelection(root, []string{".zazz/architecture/decisions.md"}); tests != "./internal/scanmeaning" || run != "^TestMeaningOwners$" {
 		t.Errorf("a change to .zazz/architecture/decisions.md runs %q with -run %q", tests, run)
 	}
-	// That test reads the scanner's tree whole, so prose below scan/ runs it too. It takes about a second.
-	if tests, run := docLaneSelection(root, []string{"scan/README.md"}); tests != "./internal/scanmeaning" || run != "^TestMeaningOwners$" {
-		t.Errorf("a change to scan/README.md runs %q with -run %q", tests, run)
+	// That test reads the Agent's and the scanner's tree whole, so prose below agent/ or scan/ runs it too. It takes about a second.
+	for _, page := range []string{"scan/README.md", "agent/README.md"} {
+		if tests, run := docLaneSelection(root, []string{page}); tests != "./internal/scanmeaning" || run != "^TestMeaningOwners$" {
+			t.Errorf("a change to %s runs %q with -run %q", page, tests, run)
+		}
 	}
 	if tests, _ := docLaneSelection(root, []string{".zazz/architecture/saved-results.md"}); tests != "" {
 		t.Errorf("a change to .zazz/architecture/saved-results.md runs %q", tests)

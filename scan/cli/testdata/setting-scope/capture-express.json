@@ -1413,7 +1413,8 @@
         "provider": "openai",
         "model": "fixture-model",
         "question_version": "configuration-components-v7",
-        "protection": "uncertain"
+        "protection": "uncertain",
+        "protection_answer": "not_judged"
       }
     },
     {
@@ -1730,6 +1731,7 @@
         "model": "fixture-model",
         "question_version": "configuration-listing-disclosure-v1",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "The listed names alone establish no sensitive artifact. Unverified runtime contents remain in Review."
       }
     },
@@ -1963,7 +1965,8 @@
         "provider": "openai",
         "model": "fixture-model",
         "question_version": "configuration-components-v7",
-        "protection": "uncertain"
+        "protection": "uncertain",
+        "protection_answer": "not_judged"
       }
     },
     {
@@ -2278,6 +2281,7 @@
         "model": "fixture-model",
         "question_version": "configuration-listing-disclosure-v1",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "The listed names alone establish no sensitive artifact. Unverified runtime contents remain in Review."
       }
     }

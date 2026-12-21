@@ -28,6 +28,7 @@ import (
 // read only for the types that the two trees take from them.
 const (
 	agentReader   = "../../agent/internal/codescan"
+	agentTree     = "../../agent"
 	scannerTree   = "../../scan"
 	decisionsPage = "../../.zazz/architecture/decisions.md"
 )
@@ -75,7 +76,7 @@ var owners = map[string]struct {
 	agent, scan bool
 	why         string
 }{
-	"ProtectionAnswer":     {true, false, "no scanner code reads a check answer yet"},
+	"ProtectionAnswer":     {true, true, ""},
 	"AnswerWords":          {true, false, "no view of the scanner shows a check answer; the Agent's rows do"},
 	"OutcomeOf":            {true, true, ""},
 	"Words":                {false, true, "the Agent's reader keeps keys; its owner report (agent/internal/review) prints the words"},
@@ -106,6 +107,7 @@ var owners = map[string]struct {
 	"RepairStatus":         {true, true, ""},
 	"Active":               {true, true, ""},
 	"Priority":             {true, true, ""},
+	"Highest":              {false, false, "the Agent's owner report (agent/internal/review) asks it about a status of its log; the reader and the scanner order by priority and never ask for the first"},
 	"CompareOutcomes":      {false, true, "the Agent's reader ranks its items with RankRepairHomes and reduces outcomes with Worst; it sorts no outcomes"},
 	"Worst":                {true, true, ""},
 	"Also":                 {false, true, "only the scanner names a second outcome beside the worst of a problem"},
@@ -116,6 +118,17 @@ var owners = map[string]struct {
 	"CheckImpact":          {true, false, "impact_entries is a field of the Agent's responses, which its writer and the reader of its saved pages check; the scanner computes the number and reads none back"},
 	"CompareRepairHomes":   {true, false, "the scanner takes its order from RankRepairHomes; the Agent also checks the order of a saved page"},
 	"RankRepairHomes":      {true, true, ""},
+}
+
+// priorityPlace is a function outside this package that may use the number
+// of Outcome.Priority other than as an argument of cmp.Compare.
+type priorityPlace struct{ file, fn, why string }
+
+// priorityPlaces is every such function, each with the reason. Each entry is
+// used, or the test fails.
+var priorityPlaces = []priorityPlace{
+	{"scan/internal/report/html.go", "itemRank",
+		"the sort rank of a route's records: it returns the priority of the record's outcome, or of the outcome whose place a group of outcomes takes; its callers only order by it"},
 }
 
 // notMeanings is every other exported function of this package, with the
@@ -219,6 +232,36 @@ func TestMeaningOwners(t *testing.T) {
 		}
 	})
 
+	t.Run("priorities are compared only here", func(t *testing.T) {
+		// Which outcomes share a place is a meaning (Highest, Also, Worst).
+		// One rule, not a list of the forms of a comparison: outside this
+		// package the number of Priority goes straight into cmp.Compare, as
+		// a sort key, and nowhere else. A comparison, a switch on it and a
+		// variable that holds it all fail alike.
+		used := map[int]bool{}
+		for _, tree := range []string{agentTree, scannerTree} {
+			for _, at := range priorityUses(t, tree) {
+				if at.sortKey {
+					continue
+				}
+				i := slices.IndexFunc(priorityPlaces, func(p priorityPlace) bool { return p.file == at.file && p.fn == at.fn })
+				if i < 0 {
+					t.Errorf("%s (%s): the priority of an outcome is used outside cmp.Compare; ask internal/scanmeaning (Highest, Worst, Also, CompareOutcomes)", at.pos, at.fn)
+					continue
+				}
+				used[i] = true
+			}
+		}
+		for i, p := range priorityPlaces {
+			if p.why == "" {
+				t.Errorf("priorityPlaces %s %s: no reason", p.file, p.fn)
+			}
+			if !used[i] {
+				t.Errorf("priorityPlaces %s %s: no priority is used there any more; remove the entry", p.file, p.fn)
+			}
+		}
+	})
+
 	t.Run("decisions.md names the owners", func(t *testing.T) {
 		named := ownersInDecisions(t)
 		for _, name := range named {
@@ -282,12 +325,20 @@ func TestMeaningOwners(t *testing.T) {
 		l := &loader{fset: token.NewFileSet(), module: "example.test/m", root: root, pkgs: map[string]*types.Package{}}
 		for _, name := range []string{"a", "b", "c", "d"} {
 			info := &types.Info{Uses: map[*ast.Ident]types.Object{}}
-			p, err := l.check("example.test/m/"+name, filepath.Join(root, name), info)
+			files, err := l.check("example.test/m/"+name, filepath.Join(root, name), info)
 			if err != nil {
 				t.Fatalf("%s: %v", name, err)
 			}
-			if p != l.pkgs["example.test/m/"+name] || len(info.Uses) == 0 {
-				t.Errorf("%s: the walk gets another package than its importers, or no uses (%d)", name, len(info.Uses))
+			// The walk gets the files of the one check, and the uses are
+			// of names in those files.
+			inFiles := 0
+			for id := range info.Uses {
+				if len(files) == 1 && files[0].Pos() <= id.Pos() && id.Pos() < files[0].End() {
+					inFiles++
+				}
+			}
+			if l.pkgs["example.test/m/"+name] == nil || inFiles == 0 || inFiles != len(info.Uses) {
+				t.Errorf("%s: %d files, %d uses, %d of them in the files", name, len(files), len(info.Uses), inFiles)
 			}
 		}
 	})
@@ -377,6 +428,92 @@ func declared(t *testing.T) map[string]bool {
 // name to its declaration.
 func usedBy(t *testing.T, dir string) map[string]string {
 	t.Helper()
+	used := map[string]string{}
+	eachPackage(t, dir, func(fset *token.FileSet, _ []*ast.File, info *types.Info) {
+		for id, obj := range info.Uses {
+			if !ownFunc(obj) {
+				continue
+			}
+			if at := fset.Position(id.Pos()).String(); used[obj.Name()] == "" || at < used[obj.Name()] {
+				used[obj.Name()] = at
+			}
+		}
+	})
+	return used
+}
+
+// priorityUse is one call of Outcome.Priority: the file from the root of the
+// module, the function it is in, and whether the call is itself an argument
+// of cmp.Compare.
+type priorityUse struct {
+	pos, file, fn string
+	sortKey       bool
+}
+
+// priorityUses lists every call of Outcome.Priority below dir, test files
+// left out. The type checker names the method and cmp.Compare, so another
+// Priority and another Compare are neither.
+func priorityUses(t *testing.T, dir string) []priorityUse {
+	t.Helper()
+	root, err := filepath.Abs(filepath.Dir(scannerTree))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var uses []priorityUse
+	eachPackage(t, dir, func(fset *token.FileSet, files []*ast.File, info *types.Info) {
+		for _, f := range files {
+			var stack []ast.Node
+			ast.Inspect(f, func(n ast.Node) bool {
+				if n == nil {
+					stack = stack[:len(stack)-1]
+					return true
+				}
+				stack = append(stack, n)
+				sel, ok := n.(*ast.SelectorExpr)
+				if !ok || sel.Sel.Name != "Priority" || !ownFunc(info.Uses[sel.Sel]) {
+					return true
+				}
+				// stack: ..., the user of the number, the call, sel. A
+				// method value (no call) is a use outside cmp.Compare.
+				use := priorityUse{pos: fset.Position(sel.Pos()).String()}
+				if abs, err := filepath.Abs(fset.Position(sel.Pos()).Filename); err == nil {
+					if rel, err := filepath.Rel(root, abs); err == nil {
+						use.file = filepath.ToSlash(rel)
+					}
+				}
+				for _, outer := range stack {
+					if fn, ok := outer.(*ast.FuncDecl); ok {
+						use.fn = fn.Name.Name
+					}
+				}
+				if len(stack) >= 3 {
+					call, isCall := stack[len(stack)-2].(*ast.CallExpr)
+					user, isUser := stack[len(stack)-3].(*ast.CallExpr)
+					if isCall && call.Fun == sel && isUser && slices.Contains(user.Args, ast.Expr(call)) {
+						if fun, ok := user.Fun.(*ast.SelectorExpr); ok {
+							obj, _ := info.Uses[fun.Sel].(*types.Func)
+							use.sortKey = obj != nil && obj.Pkg() != nil && obj.Pkg().Path() == "cmp" && obj.Name() == "Compare"
+						}
+					}
+				}
+				uses = append(uses, use)
+				return true
+			})
+		}
+	})
+	return uses
+}
+
+// ownFunc reports an exported function or method of this package.
+func ownFunc(obj types.Object) bool {
+	fn, ok := obj.(*types.Func)
+	return ok && fn.Exported() && fn.Pkg() != nil && fn.Pkg().Path() == reflect.TypeFor[Outcome]().PkgPath()
+}
+
+// eachPackage type-checks every package below dir, test files and testdata
+// left out, and hands each to visit with its files and the uses of its names.
+func eachPackage(t *testing.T, dir string, visit func(*token.FileSet, []*ast.File, *types.Info)) {
+	t.Helper()
 	self := reflect.TypeFor[Outcome]().PkgPath()
 	module, ok := strings.CutSuffix(self, "/internal/scanmeaning")
 	if !ok {
@@ -384,7 +521,6 @@ func usedBy(t *testing.T, dir string) map[string]string {
 	}
 	fset := token.NewFileSet()
 	l := &loader{fset: fset, module: module, root: filepath.Dir(scannerTree), std: importer.ForCompiler(fset, "source", nil), pkgs: map[string]*types.Package{}}
-	used := map[string]string{}
 	packages := 0
 	err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
 		if err != nil || !d.IsDir() {
@@ -398,7 +534,8 @@ func usedBy(t *testing.T, dir string) map[string]string {
 			return err
 		}
 		info := &types.Info{Uses: map[*ast.Ident]types.Object{}}
-		if _, err := l.check(module+"/"+filepath.ToSlash(rel), path, info); err != nil {
+		files, err := l.check(module+"/"+filepath.ToSlash(rel), path, info)
+		if err != nil {
 			var none *build.NoGoError
 			if errors.As(err, &none) {
 				return nil
@@ -406,21 +543,12 @@ func usedBy(t *testing.T, dir string) map[string]string {
 			return err
 		}
 		packages++
-		for id, obj := range info.Uses {
-			fn, ok := obj.(*types.Func)
-			if !ok || !fn.Exported() || fn.Pkg() == nil || fn.Pkg().Path() != self {
-				continue
-			}
-			if at := fset.Position(id.Pos()).String(); used[fn.Name()] == "" || at < used[fn.Name()] {
-				used[fn.Name()] = at
-			}
-		}
+		visit(fset, files, info)
 		return nil
 	})
 	if err != nil || packages == 0 {
 		t.Fatalf("%s: %d packages, %v", dir, packages, err)
 	}
-	return used
 }
 
 // loader type-checks packages of this module from their source. The standard
@@ -440,6 +568,7 @@ type loader struct {
 	softImports  int                    // imports of a soft package so far
 	failed       []string               // what makes the check untrustworthy
 	infos        map[string]*types.Info // of each package of the module, from its one check
+	files        map[string][]*ast.File // and its files, whose names the info is about
 }
 
 // strict is the packages that must type-check whole, from the root of the
@@ -454,7 +583,10 @@ func (l *loader) Import(path string) (*types.Package, error) {
 		return p, nil
 	}
 	if rel, ok := strings.CutPrefix(path, l.module+"/"); ok {
-		return l.check(path, filepath.Join(l.root, filepath.FromSlash(rel)), nil)
+		if _, err := l.check(path, filepath.Join(l.root, filepath.FromSlash(rel)), nil); err != nil {
+			return nil, err
+		}
+		return l.pkgs[path], nil
 	}
 	if first, _, _ := strings.Cut(path, "/"); !strings.Contains(first, ".") {
 		p, err := l.std.Import(path)
@@ -475,18 +607,19 @@ func (l *loader) Import(path string) (*types.Package, error) {
 	return p, nil
 }
 
-// check type-checks the package in dir. Type errors are passed over: they
-// come from the stand-ins.
-func (l *loader) check(path, dir string, info *types.Info) (*types.Package, error) {
+// check type-checks the package in dir and returns its files. A type error
+// fails the check, unless the package imports a stand-in and is not strict
+// (see loader); the first failure is returned by every later check.
+func (l *loader) check(path, dir string, info *types.Info) ([]*ast.File, error) {
 	// Each package is checked once. A second check would make a second
 	// types.Package, and a package checked before would hold the first: one
 	// type would then be two. A package that the walk reaches after another
-	// imported it gets the uses of that first check.
+	// imported it gets the files and the uses of that first check.
 	if first := l.infos[path]; first != nil {
 		if info != nil {
 			*info = *first
 		}
-		return l.pkgs[path], nil
+		return l.files[path], nil
 	}
 	if info == nil {
 		info = &types.Info{Uses: map[*ast.Ident]types.Object{}}
@@ -515,13 +648,13 @@ func (l *loader) check(path, dir string, info *types.Info) (*types.Package, erro
 		l.failed = append(l.failed, fmt.Sprintf("%s does not type-check: %s", rel, typeErrors[0]))
 	}
 	if l.infos == nil {
-		l.infos = map[string]*types.Info{}
+		l.infos, l.files = map[string]*types.Info{}, map[string][]*ast.File{}
 	}
-	l.infos[path] = info
+	l.infos[path], l.files[path] = info, files
 	if len(l.failed) > 0 {
 		l.pkgs[path] = p // checked once, whatever comes of it
 		return nil, errors.New(strings.Join(l.failed, "; "))
 	}
 	l.pkgs[path] = p
-	return p, nil
+	return files, nil
 }

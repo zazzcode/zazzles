@@ -1305,6 +1305,7 @@
         "model": "fixture-model",
         "question_version": "command-components-v5",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "A consistent shell syntax (CWE-78) answer is supported by an independent source-to-operand path with a verified child_process.exec binding under the declared posix assumption. Unresolved sibling paths remain visible. This is a static judgment, not runtime exploitation or independent Findings Review."
       }
     },
@@ -1481,6 +1482,7 @@
       ],
       "assessment": {
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "input-validation analyzer not used for this run (--only-family command,sql)"
       }
     },
@@ -2077,6 +2079,7 @@
         "model": "fixture-model",
         "question_version": "sql-text-operation-v1",
         "protection": "insufficient",
+        "protection_answer": "does_not_protect",
         "reason": "Source-backed injection claim: request data reaches the statement text of a database call (statement_text); this is a static judgment, not runtime confirmation."
       }
     }

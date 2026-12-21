@@ -2276,7 +2276,8 @@
         }
       ],
       "assessment": {
-        "status": "not_run"
+        "status": "not_run",
+        "protection_answer": "not_judged"
       }
     },
     {
@@ -2464,7 +2465,8 @@
         }
       ],
       "assessment": {
-        "status": "not_run"
+        "status": "not_run",
+        "protection_answer": "not_judged"
       }
     },
     {
@@ -2681,7 +2683,8 @@
         }
       ],
       "assessment": {
-        "status": "not_run"
+        "status": "not_run",
+        "protection_answer": "not_judged"
       }
     },
     {
@@ -2869,7 +2872,8 @@
         }
       ],
       "assessment": {
-        "status": "not_run"
+        "status": "not_run",
+        "protection_answer": "not_judged"
       }
     },
     {
@@ -3099,7 +3103,8 @@
         }
       ],
       "assessment": {
-        "status": "not_run"
+        "status": "not_run",
+        "protection_answer": "protects"
       }
     },
     {
@@ -3274,7 +3279,8 @@
         }
       ],
       "assessment": {
-        "status": "not_run"
+        "status": "not_run",
+        "protection_answer": "not_judged"
       }
     },
     {
@@ -3466,7 +3472,8 @@
         }
       ],
       "assessment": {
-        "status": "not_run"
+        "status": "not_run",
+        "protection_answer": "not_judged"
       }
     },
     {
@@ -3641,7 +3648,8 @@
         }
       ],
       "assessment": {
-        "status": "not_run"
+        "status": "not_run",
+        "protection_answer": "not_judged"
       }
     },
     {
@@ -4217,7 +4225,8 @@
         }
       ],
       "assessment": {
-        "status": "not_run"
+        "status": "not_run",
+        "protection_answer": "not_judged"
       }
     },
     {
@@ -4392,7 +4401,8 @@
         }
       ],
       "assessment": {
-        "status": "not_run"
+        "status": "not_run",
+        "protection_answer": "not_judged"
       }
     },
     {
@@ -4611,7 +4621,8 @@
       "context": null,
       "gaps": null,
       "assessment": {
-        "status": "not_run"
+        "status": "not_run",
+        "protection_answer": "not_judged"
       }
     }
   ],

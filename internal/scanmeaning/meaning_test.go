@@ -141,6 +141,12 @@ func TestOutcomePriority(t *testing.T) {
 			t.Errorf("Not applicable changes %s, or an unknown outcome comes before it", a.Words())
 		}
 	}
+	// Only the two outcomes of the first place are the highest.
+	for n, o := range append(Outcomes(), Outcome{6}) {
+		if got := o.Highest(); got != (n < 2) {
+			t.Errorf("%v is the highest: %v", o, got)
+		}
+	}
 	// The one tie: equal priority, and Confirmed stands for the pair.
 	if OutcomeConfirmed.Priority() != OutcomeExposed.Priority() || Worst(OutcomeExposed, OutcomeConfirmed) != OutcomeConfirmed ||
 		CompareOutcomes(OutcomeConfirmed, OutcomeExposed) >= 0 {

@@ -2879,6 +2879,7 @@
         "model": "fixture-model",
         "question_version": "command-components-v5",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
       }
     },
@@ -3277,6 +3278,7 @@
           }
         ],
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "validation_evidence_missing: the policy gate needs input_source, field_policy, invoked_callable, control_flow; no model answer could change this outcome, so no request was sent"
       }
     },
@@ -4256,6 +4258,7 @@
         "model": "fixture-model",
         "question_version": "command-components-v5",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
       }
     },
@@ -4654,6 +4657,7 @@
           }
         ],
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "validation_evidence_missing: the policy gate needs input_source, field_policy, invoked_callable, control_flow; no model answer could change this outcome, so no request was sent"
       }
     },
@@ -5004,6 +5008,7 @@
           }
         ],
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "validation_evidence_missing: the policy gate needs input_source, field_policy, invoked_callable, control_flow; no model answer could change this outcome, so no request was sent"
       }
     },
@@ -5983,6 +5988,7 @@
         "model": "fixture-model",
         "question_version": "command-components-v5",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
       }
     },
@@ -6381,6 +6387,7 @@
           }
         ],
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "validation_evidence_missing: the policy gate needs input_source, field_policy, invoked_callable, control_flow; no model answer could change this outcome, so no request was sent"
       }
     },
@@ -6910,6 +6917,7 @@
         "model": "fixture-model",
         "question_version": "command-components-v5",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
         "resolutions": [
           {
@@ -7404,6 +7412,7 @@
         ],
         "status": "not_run",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "blocker_unresolvable: work_limit fixes this record's outcome and has no resolution question; no model answer could change it, so no request was sent"
       }
     },
@@ -7730,6 +7739,7 @@
         ],
         "status": "not_run",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "blocker_unresolvable: render_protection_unresolved fixes this record's outcome and has no resolution question; no model answer could change it, so no request was sent"
       }
     }

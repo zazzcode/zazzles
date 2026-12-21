@@ -93,11 +93,12 @@ func TestInconclusiveDisplayPreservesRawAssessment(t *testing.T) {
 				Answers: map[string]string{"validation": value},
 			}}
 			r := &analysis.AnalysisReport{Uses: []analysis.CandidateUse{u}}
-			before, _ := json.Marshal(r.Uses)
+			uses := snapshot(t, u)
 			var b bytes.Buffer
 			if err := HTML(&b, r); err != nil {
 				t.Fatal(err)
 			}
+			before, _ := json.Marshal(withAnswers(uses, r.Findings))
 			if !strings.Contains(b.String(), "Assessed injection/use protection: Inconclusive.") || !strings.Contains(b.String(), "Model validation answer: Inconclusive.") {
 				t.Fatal("human-facing judgment was not translated")
 			}
@@ -124,9 +125,10 @@ func TestHumanFindingsPreserveEvidenceAndSeparateUncertainty(t *testing.T) {
 	for _, tt := range cases {
 		t.Run(tt.name, func(t *testing.T) {
 			u := analysis.CandidateUse{ID: "u", EntryID: "r", Kind: tt.kind, Sink: analysis.Evidence{Text: tt.text}, Dependencies: requestDependency(), Gaps: []analysis.Gap{{Kind: tt.gap}}, Assessment: analysis.Assessment{Status: "not_run"}}
-			before, _ := json.Marshal(u)
 			r := &analysis.AnalysisReport{Uses: []analysis.CandidateUse{u}}
+			uses := snapshot(t, u)
 			Enrich(r)
+			before, _ := json.Marshal(withAnswers(uses, r.Findings)[0])
 			f := r.Findings[0]
 			if f.RecordType != tt.record || !strings.Contains(f.Title, tt.title) || len(f.Recommendations.Actions) == 0 || !strings.Contains(f.Uncertainty, "not run") {
 				t.Fatalf("finding=%+v", f)
@@ -201,9 +203,10 @@ func TestPoorPracticeRemainsActionableAcrossModelOutcomes(t *testing.T) {
 		{"not_run", "", ""}, {"failed", "", ""}, {"completed", "needs_evidence", "uncertain"}, {"completed", "supported_potential", "insufficient"}, {"completed", "protected_for_claim", "sufficient"},
 	} {
 		u := analysis.CandidateUse{ID: "u", Kind: "sql_query_candidate", Sink: analysis.Evidence{Text: "db.query(`SELECT ${value}`)"}, Dependencies: requestDependency(), Gaps: []analysis.Gap{{Kind: "query_text_interpolated"}}, Assessment: analysis.Assessment{Status: tt.status, FindingStatus: tt.finding, Protection: tt.protection}}
-		original, _ := json.Marshal(u.Assessment)
 		r := &analysis.AnalysisReport{Uses: []analysis.CandidateUse{u}}
+		uses := snapshot(t, u)
 		Enrich(r)
+		original, _ := json.Marshal(withAnswers(uses, r.Findings)[0].Assessment)
 		f := r.Findings[0]
 		if f.RecordType != "finding" || f.Status != "poor_practice" {
 			t.Fatalf("%+v -> %+v", tt, f)

@@ -2472,6 +2472,7 @@
       "gaps": [],
       "assessment": {
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "xss analyzer not used for this run (--only-family configuration)"
       }
     },
@@ -3090,6 +3091,7 @@
       "gaps": [],
       "assessment": {
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "authorization analyzer not used for this run (--only-family configuration)"
       }
     },
@@ -3708,6 +3710,7 @@
       "gaps": [],
       "assessment": {
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "authorization analyzer not used for this run (--only-family configuration)"
       }
     },
@@ -4329,6 +4332,7 @@
       "gaps": [],
       "assessment": {
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "authorization analyzer not used for this run (--only-family configuration)"
       }
     },
@@ -4829,6 +4833,7 @@
       "gaps": [],
       "assessment": {
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "path analyzer not used for this run (--only-family configuration)"
       }
     },
@@ -5455,6 +5460,7 @@
       "gaps": [],
       "assessment": {
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "upload analyzer not used for this run (--only-family configuration)"
       }
     },
@@ -6126,6 +6132,7 @@
       "gaps": [],
       "assessment": {
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "authorization analyzer not used for this run (--only-family configuration)"
       }
     },
@@ -6364,7 +6371,8 @@
         "provider": "openai",
         "model": "fixture-model",
         "question_version": "configuration-components-v7",
-        "protection": "uncertain"
+        "protection": "uncertain",
+        "protection_answer": "not_judged"
       }
     },
     {
@@ -6641,7 +6649,8 @@
         "provider": "openai",
         "model": "fixture-model",
         "question_version": "configuration-components-v7",
-        "protection": "uncertain"
+        "protection": "uncertain",
+        "protection_answer": "not_judged"
       }
     },
     {
@@ -6891,7 +6900,8 @@
         "provider": "openai",
         "model": "fixture-model",
         "question_version": "configuration-components-v7",
-        "protection": "uncertain"
+        "protection": "uncertain",
+        "protection_answer": "not_judged"
       }
     },
     {
@@ -7141,7 +7151,8 @@
         "provider": "openai",
         "model": "fixture-model",
         "question_version": "configuration-components-v7",
-        "protection": "uncertain"
+        "protection": "uncertain",
+        "protection_answer": "not_judged"
       }
     },
     {
@@ -7379,7 +7390,8 @@
         "provider": "openai",
         "model": "fixture-model",
         "question_version": "configuration-components-v7",
-        "protection": "uncertain"
+        "protection": "uncertain",
+        "protection_answer": "not_judged"
       }
     },
     {
@@ -7642,7 +7654,8 @@
         "provider": "openai",
         "model": "fixture-model",
         "question_version": "configuration-components-v7",
-        "protection": "uncertain"
+        "protection": "uncertain",
+        "protection_answer": "not_judged"
       }
     },
     {
@@ -7892,7 +7905,8 @@
         "provider": "openai",
         "model": "fixture-model",
         "question_version": "configuration-components-v7",
-        "protection": "uncertain"
+        "protection": "uncertain",
+        "protection_answer": "not_judged"
       }
     },
     {
@@ -8167,6 +8181,7 @@
         "model": "fixture-model",
         "question_version": "configuration-components-v7",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "A blocking configuration gap is recorded."
       }
     },
@@ -8392,7 +8407,8 @@
         "provider": "openai",
         "model": "fixture-model",
         "question_version": "configuration-components-v7",
-        "protection": "uncertain"
+        "protection": "uncertain",
+        "protection_answer": "not_judged"
       }
     },
     {
@@ -8617,7 +8633,8 @@
         "provider": "openai",
         "model": "fixture-model",
         "question_version": "configuration-components-v7",
-        "protection": "uncertain"
+        "protection": "uncertain",
+        "protection_answer": "not_judged"
       }
     },
     {
@@ -8881,7 +8898,8 @@
         "provider": "openai",
         "model": "fixture-model",
         "question_version": "configuration-components-v7",
-        "protection": "uncertain"
+        "protection": "uncertain",
+        "protection_answer": "not_judged"
       }
     }
   ],

@@ -676,6 +676,7 @@
         "model": "fixture-model",
         "question_version": "log-components-v2",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "Exposure answer is not supported by consistent data-class, content and redaction answers, or contradicts the scanner's non-content facts."
       }
     },
@@ -852,6 +853,7 @@
       ],
       "assessment": {
         "status": "not_run",
+        "protection_answer": "not_judged",
         "reason": "input-validation analyzer not used for this run (--only-family logging)"
       }
     }

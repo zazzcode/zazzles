@@ -13,6 +13,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 	scancli "github.com/zazzcode/zazzles/scan/cli"
 )
 
@@ -185,6 +186,13 @@ func TestModelAnswersAgreeWithHTML(t *testing.T) {
 				findings = append(findings, v.(map[string]any))
 			}
 			tc.edit(assessments(report), findings)
+			for _, u := range report["uses"].([]any) {
+				for _, f := range findings {
+					if f["use_id"] == u.(map[string]any)["id"] {
+						restateProtectionAnswer(u.(map[string]any), f)
+					}
+				}
+			}
 			restateSharedPlaces(report)
 			raw := scanJSON(t, report)
 			dir := writeScanPair(t, raw, nil)
@@ -217,6 +225,16 @@ func TestModelAnswersAgreeWithHTML(t *testing.T) {
 			}
 		})
 	}
+}
+
+// restateProtectionAnswer writes the answer of a record's check after a test
+// changed its assessment or status, as the scanner's writer does
+// (analysis.SetProtectionAnswers).
+func restateProtectionAnswer(use, finding map[string]any) {
+	a := use["assessment"].(map[string]any)
+	status, _ := a["status"].(string)
+	protection, _ := a["protection"].(string)
+	a["protection_answer"], _ = scanmeaning.ProtectionAnswer(status, protection, scanmeaning.OutcomeOf(finding["record_type"].(string), finding["status"].(string)))
 }
 
 // restateSharedPlaces gives each saved shared place the final statuses and

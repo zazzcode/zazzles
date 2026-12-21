@@ -128,6 +128,13 @@ type selection struct {
 	docTests, docTestsRun string
 	affected              map[string]bool // packages to vet, with or without tests
 	changed               []string        // the changed files, when the selection came from a diff
+	// whole holds the packages selected for a reason other than a non-Go file their
+	// tests read; reads lists the read paths that selected the others.
+	whole map[string]bool
+	reads map[string][]string
+	// narrow maps a package selected only through reads its tests trace to the only
+	// tests it runs: those that read the changed files (see pkg.ReadTests).
+	narrow map[string][]string
 }
 
 func (s *selection) add(p *pkg, reason string) {
@@ -135,6 +142,28 @@ func (s *selection) add(p *pkg, reason string) {
 	if !p.HasTests {
 		return
 	}
+	if s.whole != nil {
+		s.whole[p.Path] = true
+	}
+	s.reason(p, reason)
+}
+
+// addRead selects p because file is under r, a path its tests read. A Go file can
+// change what the tests build, so it runs the whole package like any other reason.
+func (s *selection) addRead(p *pkg, file, r string) {
+	if strings.HasSuffix(file, ".go") || compiled(file) {
+		s.add(p, file+" is under "+r+", which its tests read")
+		return
+	}
+	s.affected[p.Path] = true
+	if !p.HasTests {
+		return
+	}
+	s.reads[p.Path] = append(s.reads[p.Path], r)
+	s.reason(p, file+" is under "+r+", which its tests read")
+}
+
+func (s *selection) reason(p *pkg, reason string) {
 	for _, r := range s.reasons[p.Path] {
 		if r == reason {
 			return
@@ -199,8 +228,13 @@ func within(file, target string) bool {
 //     package;
 //   - a file under a path some package's tests read selects that package;
 //   - documentation selects nothing, and any other unclaimed file selects everything.
+//
+// A package selected only by non-Go files its tests read runs only the tests that
+// read them, when reviewedNarrowing lists every such read, each is traced to
+// particular tests and those are not all of the package's tests.
 func choose(m *module, changed []string) selection {
-	s := selection{m: m, reasons: map[string][]string{}, affected: map[string]bool{}, changed: changed}
+	s := selection{m: m, reasons: map[string][]string{}, affected: map[string]bool{}, changed: changed,
+		whole: map[string]bool{}, reads: map[string][]string{}}
 	dirs := map[string]*pkg{}
 	for _, p := range m.Pkgs {
 		dirs[p.Dir] = p
@@ -248,7 +282,7 @@ func choose(m *module, changed []string) selection {
 			for _, r := range p.Reads {
 				if within(file, r) {
 					claimed = true
-					s.add(p, file+" is under "+r+", which its tests read")
+					s.addRead(p, file, r)
 				}
 			}
 		}
@@ -261,7 +295,69 @@ func choose(m *module, changed []string) selection {
 		}
 		return selectAll(m, file+" belongs to no package and is not known to be documentation")
 	}
+	s.narrow = map[string][]string{}
+	for _, p := range m.Pkgs {
+		if s.whole[p.Path] || len(s.reads[p.Path]) == 0 {
+			continue
+		}
+		var tests []string
+		for _, r := range s.reads[p.Path] {
+			traced := p.ReadTests[r]
+			if !narrowingReviewed(p.Path, r) {
+				traced = nil
+			}
+			if traced == nil {
+				tests = nil // missing or untraced: the whole package
+				break
+			}
+			tests = append(tests, traced...)
+		}
+		sort.Strings(tests)
+		if tests = compactStrings(tests); len(tests) > 0 && len(tests) < len(p.Tests) {
+			s.narrow[p.Path] = tests
+		}
+	}
 	return s
+}
+
+// narrowing names one package that may run only the tests reading a changed file,
+// and the read paths that holds under.
+type narrowing struct {
+	pkg   string   // import path
+	under []string // module-relative paths: a read at or below one may be narrowed
+	why   string
+}
+
+// reviewedNarrowing lists the only reads choose narrows a package for. A package
+// that is not listed, or a read outside an entry's paths, runs the whole package.
+//
+// The trace in scanTests knows which tests hold a path literal. It cannot know
+// that those are the only tests a file affects: a test can open a file another
+// file names (a link checker), call a reader in another package or a non-test
+// file, build a path at run time, or use what an earlier test stored. Running the
+// whole package hid all of that. So an entry is added only after reading the
+// package's tests, and says why the tests holding the literals are every test
+// those files can affect. Add one only when the whole package is slow enough to
+// matter. The full suite on every push to stage is the backstop.
+var reviewedNarrowing = []narrowing{
+	{"github.com/zazzcode/zazzles/audit/cli", []string{"README.md", "docs"},
+		"its tests open README.md, docs/README.md, docs/automation.md and the files under docs/audit by literal alone, read their text and never open a file a page links to; no non-test file, init or TestMain reads documentation. The whole package takes about 10 minutes under the race detector"},
+}
+
+// narrowingReviewed reports whether pkg may be narrowed for a change under read.
+func narrowingReviewed(pkg, read string) bool {
+	for _, n := range reviewedNarrowing {
+		if n.pkg == pkg && slices.ContainsFunc(n.under, func(u string) bool { return within(read, u) }) {
+			return true
+		}
+	}
+	return false
+}
+
+// runPattern is a go test -run pattern that matches exactly the named top-level tests.
+func runPattern(names []string) string {
+	names = compactStrings(slices.Sorted(slices.Values(names)))
+	return "^(" + strings.Join(names, "|") + ")$"
 }
 
 // areaOf groups packages into CI test jobs by top-level directory. The scan command's
@@ -335,9 +431,24 @@ func (s selection) matrix() []matrixEntry {
 	entries := []matrixEntry{}
 	for _, a := range areas {
 		e := matrixEntry{Area: a}
-		var pkgs, norace, names []string
+		var pkgs, norace, names, run, runNames []string
 		all := false
 		for _, p := range byArea[a] {
+			// One pattern serves every narrowed package of the area: a test name
+			// two of them share only adds a test.
+			if tests := s.narrow[p.Path]; tests != nil {
+				run = append(run, p.Path)
+				runNames = append(runNames, tests...)
+				skipped := tests
+				if !p.RaceSkipAll {
+					skipped = slices.DeleteFunc(slices.Clone(tests), func(t string) bool { return !slices.Contains(p.RaceSkipped, t) })
+				}
+				if len(skipped) > 0 {
+					norace = append(norace, p.Path)
+					names = append(names, skipped...)
+				}
+				continue
+			}
 			pkgs = append(pkgs, p.Path)
 			if p.RaceSkipAll || len(p.RaceSkipped) > 0 {
 				norace = append(norace, p.Path)
@@ -347,13 +458,15 @@ func (s selection) matrix() []matrixEntry {
 		}
 		e.Packages = strings.Join(pkgs, " ")
 		e.NoRacePackages = strings.Join(norace, " ")
+		if len(run) > 0 {
+			e.RunPackages = strings.Join(run, " ")
+			e.Run = runPattern(runNames)
+		}
 		switch {
 		case all:
 			e.NoRaceRun = "."
 		case len(names) > 0:
-			sort.Strings(names)
-			names = compactStrings(names)
-			e.NoRaceRun = "^(" + strings.Join(names, "|") + ")$"
+			e.NoRaceRun = runPattern(names)
 		}
 		entries = append(entries, e)
 	}
@@ -396,8 +509,14 @@ func (s selection) print(w io.Writer) {
 		for _, r := range s.reasons[p.Path] {
 			fmt.Fprintf(w, "    %s\n", r)
 		}
+		if tests := s.narrow[p.Path]; tests != nil {
+			fmt.Fprintf(w, "    only the tests that read these files: -run %s\n", runPattern(tests))
+		}
 	}
 	for _, e := range s.matrix() {
+		if e.RunPackages != "" {
+			fmt.Fprintf(w, "with -race, only the tests that read changed files [%s]: %s -run %s\n", e.Area, e.RunPackages, e.Run)
+		}
 		if e.NoRacePackages != "" {
 			fmt.Fprintf(w, "without -race [%s]: %s -run %s\n", e.Area, e.NoRacePackages, e.NoRaceRun)
 		}

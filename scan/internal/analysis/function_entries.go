@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 )
 
 // FunctionEntryKind is the entry of a function that the project itself never calls:
@@ -135,11 +137,13 @@ func UsesShown(m *FunctionEntryMetadata) bool {
 }
 
 // validateFunctionResult checks a saved result below a function entry. It is never
-// Protected. A confirmed one has one answer about the origin of its values, and it is not
-// cannot_tell: a closing answer leaves the status of a weakness whose harm does not depend
-// on who sets a value. A record that the origin closed has the closing answer, at or above
-// the floor, with "outside" at or below its ceiling, every use of the function shown
-// (UsesShown: m is nil when the record carries no uses), and at least one value.
+// Protected. A confirmed one, and an exposure that its assessment established, has one answer
+// about the origin of its values: outside, operator or project_code_only, and no other word. A
+// closing answer leaves the status of a weakness whose harm does not depend on who sets a
+// value. An exposure that a scanner rule established was not asked. A record that the origin
+// closed has the closing answer, at or above the floor, with "outside" at or below its
+// ceiling, every use of the function shown (UsesShown: m is nil when the record carries no
+// uses), and at least one value.
 func validateFunctionResult(u CandidateUse, f Finding, m *FunctionEntryMetadata) error {
 	var answers []Resolution
 	for _, r := range u.Assessment.Resolutions {
@@ -150,13 +154,16 @@ func validateFunctionResult(u CandidateUse, f Finding, m *FunctionEntryMetadata)
 			}
 		}
 	}
-	closed := f.Status == "not_applicable" && strings.HasPrefix(u.Assessment.Reason, NotFromOutside)
+	a := u.Assessment
+	o, _, _ := scanmeaning.FinalStatus(f.Status)
+	judgedExposure := o == scanmeaning.OutcomeExposed && scanmeaning.StatusFromAssessment(f.Status, a.Status, a.FindingStatus, len(a.BlockingGaps) > 0)
+	closed := o == scanmeaning.OutcomeNotApplicable && strings.HasPrefix(u.Assessment.Reason, NotFromOutside)
 	valid := true
 	switch {
-	case f.Status == "protected_for_claim":
+	case o == scanmeaning.OutcomeProtected:
 		valid = false
-	case f.Status == "confirmed_vulnerability":
-		valid = len(answers) == 1 && answers[0].Answer != "cannot_tell" && answers[0].Answer != ""
+	case o == scanmeaning.OutcomeConfirmed || judgedExposure:
+		valid = len(answers) == 1 && (answers[0].Answer == "outside" || ClosingOriginAnswer(answers[0].Answer))
 	case closed:
 		valid = len(answers) == 1 && ClosingOriginAnswer(answers[0].Answer) && UsesShown(m) &&
 			(answers[0].Probability == nil || *answers[0].Probability >= OriginFloor) &&

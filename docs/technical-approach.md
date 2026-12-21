@@ -38,7 +38,8 @@ no model, for example SQL text built from a request value, which is a poor pract
 
 A **security claim** is one question about one operation, such as: can this caller change the structure of this query?
 The same operation can have a second claim, for example about the rules of an input field, with its own evidence and
-result. The possible results are a finding, Review, Protected and Not Applicable.
+result. The possible results are Confirmed vulnerability, Confirmed data exposure, Poor practice, Review, Protected and
+Not applicable. The first three are findings.
 [How Code Scan decides a result](scan/interpreting-results.md#how-a-result-is-decided) ·
 [The steps and their code](../.zazz/architecture/decisions.md#the-steps-and-their-code)
 

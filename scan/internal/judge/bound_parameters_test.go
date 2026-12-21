@@ -6,7 +6,7 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
-func TestBoundParametersOnlyIsNotConfirmed(t *testing.T) {
+func TestBoundParametersOnlyIsNotConfirmedVulnerability(t *testing.T) {
 	for _, tt := range []struct {
 		name string
 		slot string

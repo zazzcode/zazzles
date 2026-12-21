@@ -145,7 +145,7 @@ Details that apply to PHP only:
 A package that the scanner does not know can still redirect, send a request, use a file, write HTML or a log. These
 calls are recorded in every framework when the words of the name say what they do, and the record has the gap
 `operation_from_name` and is never Protected. The decision model sees the code. For a redirect, a request, a file or HTML it
-is also asked whether the call is that operation; a sure "no" makes the record Not Applicable
+is also asked whether the call is that operation; a sure "no" makes the record Not applicable
 ([SSRF](analysis/ssrf.md#verified-clients)). A function of the project is read instead, and so is a function or class of
 PHP itself (`syslog`, `SplFileObject`): its meaning is fixed. Such calls are also found in a function that the project
 does not call. The words below are a list for now; asking the model what an unread call does is

@@ -20,7 +20,7 @@ const cardRuleFolder = "rule3"
 // The records of the cards capture that a built report copies, by the last
 // digits of their use ID: one for each saved outcome.
 const (
-	likeConfirmed  = "95bc0c" // judged insufficient, Confirmed
+	likeConfirmed  = "95bc0c" // judged insufficient, Confirmed vulnerability
 	likePoor       = "323cee" // judged sufficient, Poor practice by a scanner rule
 	likeReview     = "7266e2" // not judged, Review
 	likeProtected  = "dc2128" // judged sufficient, Protected
@@ -30,6 +30,20 @@ const (
 	builtPageSHA   = "a821761088c7de2168f282f336c5bea80fceb131f424c62cff02cc2debe89210"
 	builtLineBytes = 1000
 )
+
+// skipUnderRace skips a test that only builds and measures a large built report when
+// the race detector is on. Such a test starts no goroutines, and neither does the
+// code it reaches: a request for a saved Code Scan report is read, checked and
+// answered on the calling goroutine. The same commands are raced on small reports by
+// the tests of this package that run in parallel, so the detector only multiplies the
+// cost of decoding a large report. CI runs every test that calls this again without
+// -race; see tools/testselect. A test that calls it must be a top-level TestXxx function.
+func skipUnderRace(t *testing.T) {
+	t.Helper()
+	if raceDetector {
+		t.Skip("builds and measures a large report with no goroutines; CI runs it without -race")
+	}
+}
 
 // builtRecord is one record of a built report: the line of its operation in
 // lib/store.php, the captured record it copies, and an optional change.
@@ -124,6 +138,7 @@ func buildReport(t *testing.T, functions []builtFunction, entries [][]builtRecor
 			if r.change != nil {
 				r.change(use, finding)
 			}
+			restateProtectionAnswer(use, finding)
 			tables["uses"], tables["findings"] = append(tables["uses"], use), append(tables["findings"], finding)
 			if use["configuration"] == nil {
 				if place[r.line] == nil {

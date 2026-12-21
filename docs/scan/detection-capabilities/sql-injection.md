@@ -11,7 +11,7 @@ Driver contracts cover Sequelize, Prisma raw queries, sql.js, better-sqlite3 and
 
 | Form | Example | What the scanner can establish |
 | --- | --- | --- |
-| Interpolated SQL text | An application builds a `SELECT` string with a request field and passes it to a verified query API | Supported raw paths can be Confirmed. Executable-string construction can also produce a practice finding |
+| Interpolated SQL text | An application builds a `SELECT` string with a request field and passes it to a verified query API | Supported raw paths can be a Confirmed vulnerability. Executable-string construction can also produce a practice finding |
 | Bound values | A literal statement with placeholders and a separate parameter argument | May be Protected for the bound values. Any interpolated identifier or raw clause is assessed separately |
 | Structured Sequelize finders | A verified model finder with values in `where` | Ordinary finder values are bound. Raw SQL literal escapes are evaluated separately |
 | Provider-specific literal escaping | Prisma raw SQL with quote doubling inside a single-quoted value | Recognized per operand for SQLite, PostgreSQL and CockroachDB |

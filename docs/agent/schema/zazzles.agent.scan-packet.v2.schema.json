@@ -12,6 +12,11 @@
     "label": {"type": ["string", "null"], "minLength": 1},
     "count": {"type": "integer", "minimum": 0},
     "nullableCount": {"type": ["integer", "null"], "minimum": 0},
+    "impactEntries": {
+      "type": ["integer", "null"],
+      "minimum": 1,
+      "description": "The distinct entries affected at the item's top repair priority, each once. Null when the item asks for no repair or its reach is not recorded or empty; never zero. A repair item of recorded reach has 1 through entries_active."
+    },
     "index": {"type": ["integer", "null"], "minimum": 0, "description": "A position in another table of this response: locations, members, sites or groups."},
     "memberIndexes": {"type": "array", "items": {"type": "integer", "minimum": 0}, "uniqueItems": true, "description": "Positions in members, ascending."},
     "workIDs": {"type": "array", "items": {"$ref": "#/$defs/workID"}, "uniqueItems": true},
@@ -476,16 +481,17 @@
     "repairItem": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["kind", "id", "repair_rank", "place_kind", "worst", "entries_active", "entries_total", "count_sources", "entries_by_source", "entry_id", "function_id", "work_ids"],
-      "description": "One thing to repair. Each referenced work ID is in exactly one row. The order helps to plan; every selected item is still verified alone.",
+      "required": ["kind", "id", "repair_rank", "place_kind", "worst", "entries_active", "entries_total", "impact_entries", "count_sources", "entries_by_source", "entry_id", "function_id", "work_ids"],
+      "description": "One thing to repair. Each referenced work ID is in exactly one row. The rank and impact belong to the whole item and the whole report, whatever this response selects. The order helps to plan; every selected item is still verified alone.",
       "properties": {
         "kind": {"enum": ["setting", "card", "route"]},
         "id": {"type": "string", "minLength": 1},
-        "repair_rank": {"type": "integer", "minimum": 1, "description": "The place in the repair order of the whole report, from 1."},
+        "repair_rank": {"type": "integer", "minimum": 1, "description": "The place in the repair order of the whole report, from 1: repairs by priority (Vulnerable and Exposed tie) and impact_entries, then investigation, then context."},
         "place_kind": {"enum": [null, "shared_function"]},
         "worst": {"$ref": "#/$defs/outcome"},
         "entries_active": {"$ref": "#/$defs/nullableCount", "description": "Entries behind the item with an active outcome."},
         "entries_total": {"$ref": "#/$defs/nullableCount"},
+        "impact_entries": {"$ref": "#/$defs/impactEntries"},
         "count_sources": {"type": "array", "items": {"enum": ["roster", "members"]}, "maxItems": 1, "uniqueItems": true},
         "entries_by_source": {
           "type": "object",

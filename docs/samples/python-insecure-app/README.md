@@ -8,10 +8,15 @@ Fresh full scan at the same pin with OpenAI `gpt-6-luna` on the model-assisted e
 scanner (`df540c3`, [results](../../../.zazz/evaluation/model-resolution-results.md)). The reference checkout stayed clean. These are static
 source judgments, not runtime exploit confirmation.
 
-- 1 entries, 2 analysis records: **1 Confirmed, 1 Review, 0 Protected**.
+- 1 entries, 2 analysis records: **1 Vulnerable, 1 Review, 0 Protected**.
 - 1 requests, 1 completed assessments, 4,520 input tokens. No provider failures.
 - **Answer key:** 1 of 2 expected positives found, 1 Review; no keyed control is a finding.
-- The HTML construction is Confirmed. The name-field validation defect is not sent: undecidable validation records stay Review.
+- The HTML construction is a Confirmed vulnerability. The name-field validation defect is not sent: undecidable validation records stay Review.
+
+These records were saved before Code Scan separated Confirmed data exposure from Confirmed
+vulnerability. The HTML and SARIF views are exported again from the saved JSON with the statuses
+it holds, so the Exposed column is 0. A scan with the current build can report a logging or
+disclosure record as Confirmed data exposure.
 
 ## Previous report (rebuilt 2026-11-15)
 

@@ -169,7 +169,9 @@ var savedStrategyMalformed = []savedStrategyCase{
 	{"reason outside the list", func(s map[string]any) {
 		s["primary"], s["basis"], s["matched"], s["reason"] = nil, nil, map[string]any{}, "because"
 	}},
-	{"three also", func(s map[string]any) { s["also"] = []any{"bind-values", "contain-file-paths", "parse-plain-data"} }},
+	{"three also", func(s map[string]any) { s["also"] = []any{"a-first-strategy", "a-second-strategy", "a-third-strategy"} }},
+	{"another strategy of the table as primary", func(s map[string]any) { s["primary"] = "bind-values" }},
+	{"another strategy of the table in also", func(s map[string]any) { s["also"] = []any{"bind-values"} }},
 	{"also repeats the primary", func(s map[string]any) { s["also"] = []any{"constrain-the-process-call"} }},
 	{"matched differs from the saved answer", func(s map[string]any) {
 		s["matched"] = map[string]any{"shell_syntax_protection": "protected"}

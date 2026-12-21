@@ -9,7 +9,7 @@ import (
 )
 
 func scopedGuidance(u analysis.CandidateUse, f analysis.Finding) Guidance {
-	if f.Status == "not_applicable" {
+	if !claimApplies(f) {
 		return Guidance{Title: "No remediation for this claim"}
 	}
 	at := fmt.Sprintf("%s:%d", u.Sink.Span.File, u.Sink.Span.StartLine)

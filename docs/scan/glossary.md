@@ -38,6 +38,9 @@ the same definitions.
   - **protects:** the check is enough for this claim. The finding can still be Review.
   - **does not protect:** the check is not enough for this claim.
   - **not judged:** there is no answer, or its word is not known. It says nothing about the code.
+
+  The report saves it as `protection_answer` beside each assessment
+  ([findings schema](findings-schema.md)).
 - **Claim:** one security question about one operation, field or control, such as whether an input can
   change a database query.
 - **Decision model, judge:** a model that picks one answer for each question from a fixed list and
@@ -47,6 +50,8 @@ the same definitions.
   answer never fills a gap in the evidence.
 - **Family:** a group of checks that you can select together, such as `sql`.
   [Families](running-scans.md#analyzer-families)
+- **Finding:** a record whose result asks for a repair: a Confirmed vulnerability, a Confirmed data
+  exposure or a Poor practice. A record in Review is not a finding yet.
 - **Home:** the one place in the report where a problem is shown with all its records: the Settings
   part for a setting that holds beyond one entry, a page for a file it includes that one other entry
   opens directly, a row of shared code and middleware for an operation that two or more entries
@@ -63,8 +68,12 @@ the same definitions.
   shown](interpreting-results.md#where-each-problem-is-shown)
 - **Poor practice:** an established weak construction that is worth a repair without a demonstrated
   exploit.
-- **Shown elsewhere:** the column of an entry row that counts, each once, the problems the entry
-  reaches whose home is elsewhere: a shared place, an including page or a settings group.
+- **Result columns:** Vulnerable, Exposed, Poor practice, Review, Protected and Not applicable. They
+  count problems. A single result in Vulnerable reads Confirmed vulnerability, and one in Exposed
+  reads Confirmed data exposure. [The six results](interpreting-results.md#result-statuses)
+- **Shared findings:** the column of an entry row that counts, each once, the problems the entry
+  reaches whose home is elsewhere, a shared place, an including page or a settings group, where its
+  own result there asks for a repair. The entry's own problems are its entry-specific findings.
 - **Source, transfer, sink:** where a value comes from, how it is carried, and the operation that uses
   it. They are relations in the source, not a trace of a running program.
 - **True positive:** the named finding is right about its own claim. A poor practice that is right does

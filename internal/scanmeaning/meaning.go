@@ -1,7 +1,8 @@
 // Package scanmeaning owns what the saved values of a Code Scan report mean
 // to a reader: the outcome of a record, its primary type and problem key, how
-// far a setting reaches and which group it stands in, and what the saved
-// answer of one check says. Code Scan defines each meaning here once, on the
+// far a setting reaches and which group it stands in, what the saved answer
+// of one check says, and which repair strategy a record's kind, answers and
+// codes select (strategy.go). Code Scan defines each meaning here once, on the
 // values as they are saved. Code Scan's reports and the remediation Agent
 // both call it and neither restates it, so it imports neither of them.
 package scanmeaning
@@ -19,7 +20,7 @@ import (
 // Outcome is the result of one record as people read it. It is a struct, so
 // the compiler refuses to order, convert or index one: Priority orders
 // outcomes, Worst reduces them, CompareOutcomes sorts them, and two outcomes
-// are only ever compared for equality. The zero value is Confirmed.
+// are only ever compared for equality. The zero value is Vulnerable.
 type Outcome struct{ n uint8 }
 
 // The six outcomes, in the order of the report's columns, which is no
@@ -38,6 +39,17 @@ func Outcomes() []Outcome {
 	return []Outcome{OutcomeConfirmed, OutcomeExposed, OutcomePoorPractice, OutcomeReview, OutcomeProtected, OutcomeNotApplicable}
 }
 
+// OutcomeByKey is the outcome of a key (Outcome.Key); ok is false for a
+// word that is no key. Every reader of a saved key asks here.
+func OutcomeByKey(key string) (o Outcome, ok bool) {
+	for _, o := range Outcomes() {
+		if o.Key() == key {
+			return o, true
+		}
+	}
+	return OutcomeNotApplicable, false
+}
+
 // Saved record types.
 const (
 	recordFinding    = "finding"
@@ -45,12 +57,20 @@ const (
 	recordProtection = "protection"
 )
 
-// The final statuses that ask for a repair.
+// The final statuses, by name where a rule below reads one.
 const (
-	statusConfirmed    = "confirmed_vulnerability"
-	statusExposure     = "confirmed_data_exposure"
-	statusPoorPractice = "poor_practice"
+	statusConfirmed     = "confirmed_vulnerability"
+	statusExposure      = "confirmed_data_exposure"
+	statusPoorPractice  = "poor_practice"
+	statusNeedsEvidence = "needs_evidence"
+	statusPotential     = "supported_potential"
+	statusProtected     = "protected_for_claim"
+	statusNotApplicable = "not_applicable"
 )
+
+// stateCompleted is the state of an assessment or path group whose request
+// was answered.
+const stateCompleted = "completed"
 
 // finalStatuses is the closed list of final statuses, in the order a review
 // lists them, each with its outcome and the record type that belongs to it.
@@ -63,10 +83,10 @@ var finalStatuses = []struct {
 	{statusExposure, OutcomeExposed, recordFinding},
 	{statusPoorPractice, OutcomePoorPractice, recordFinding},
 	{"needs_review", OutcomeReview, recordAnalysis},
-	{"needs_evidence", OutcomeReview, recordAnalysis},
-	{"supported_potential", OutcomeReview, recordAnalysis},
-	{"protected_for_claim", OutcomeProtected, recordProtection},
-	{"not_applicable", OutcomeNotApplicable, recordAnalysis},
+	{statusNeedsEvidence, OutcomeReview, recordAnalysis},
+	{statusPotential, OutcomeReview, recordAnalysis},
+	{statusProtected, OutcomeProtected, recordProtection},
+	{statusNotApplicable, OutcomeNotApplicable, recordAnalysis},
 }
 
 // FinalStatuses lists the eight final statuses in review order.
@@ -80,8 +100,8 @@ func FinalStatuses() []string {
 
 // FinalStatus is the outcome of a final status and the record type that
 // belongs to it; ok is false for a status outside the list. A final status is
-// no assessment word: each reader checks the raw finding_status of an
-// assessment against its own list.
+// no assessment word: the raw finding_status of an assessment is one of
+// AssessmentStatuses, which each reader asks of AssessmentStatus.
 func FinalStatus(status string) (o Outcome, recordType string, ok bool) {
 	for _, f := range finalStatuses {
 		if f.status == status {
@@ -103,6 +123,158 @@ func RepairStatus(status string) bool {
 	return ok && o.Repair()
 }
 
+// AssessmentStatuses lists the seven words that a raw assessment or one of
+// its path groups may say as finding_status: the final statuses without
+// confirmed_data_exposure, in the same order. Only the scanner decides that
+// a claim is a disclosure, so no assessment says it.
+func AssessmentStatuses() []string {
+	out := make([]string, 0, len(finalStatuses)-1)
+	for _, f := range finalStatuses {
+		if f.status != statusExposure {
+			out = append(out, f.status)
+		}
+	}
+	return out
+}
+
+// AssessmentStatus reports one of the seven words of AssessmentStatuses.
+func AssessmentStatus(word string) bool {
+	_, _, ok := FinalStatus(word)
+	return ok && word != statusExposure
+}
+
+// PracticeRuleStatus reports a final status that a scanner rule may set,
+// with the strategy basis practice_rule: Poor practice, or a Confirmed data
+// exposure that a rule proved.
+func PracticeRuleStatus(final string) bool {
+	o, _, ok := FinalStatus(final)
+	return ok && (o == OutcomePoorPractice || o == OutcomeExposed)
+}
+
+// PathGroup is one path group of an assessment as it is saved, each field
+// named after its saved key.
+type PathGroup struct {
+	SavedStatus        string // "status": the state of the group's request, not_run, failed or completed
+	SavedFindingStatus string // "finding_status": the raw word the group answered
+}
+
+// AnsweredPathGroup is the index of the path group whose answers the scanner
+// kept on the assessment: the first completed group that says
+// confirmed_vulnerability, else the first completed group, else -1. It reads
+// the raw word, not the outcome, so a group that says poor_practice never
+// wins over the first completed one.
+func AnsweredPathGroup(groups []PathGroup) int {
+	first := -1
+	for i, g := range groups {
+		if g.SavedStatus != stateCompleted {
+			continue
+		}
+		if g.SavedFindingStatus == statusConfirmed {
+			return i
+		}
+		if first < 0 {
+			first = i
+		}
+	}
+	return first
+}
+
+// Basis is what a reader proved about the assessment of one record, each
+// fact by its own code. The rules that read it are here; the proofs stay in
+// each reader. The two words are named after their saved keys.
+type Basis struct {
+	SavedStatus        string // "status" of the assessment: the state of its request, not_run, failed or completed
+	SavedFindingStatus string // "finding_status" of the assessment: its raw word
+	Blocked            bool   // the assessment has a blocking gap
+	Practice           bool   // the record carries the recorded basis of a practice rule
+	RuledOut           bool   // the record carries a recorded basis for Not applicable other than the assessment's word
+}
+
+// Support says whether a final status has the assessment it needs, and if
+// not, which test failed first. Readers choose their message by it. Only
+// Supported accepts: a reader refuses every other value, the zero value and
+// one it does not name included.
+type Support uint8
+
+// The answers of FinalSupport, in the order of its tests. The zero value is
+// none of them.
+const (
+	// Supported: the final status has the assessment it needs.
+	Supported Support = iota + 1
+	// UnsupportedByAssessment: a Confirmed vulnerability or a Supported
+	// potential without a completed assessment that says it, or a Confirmed
+	// vulnerability beside a blocking gap.
+	UnsupportedByAssessment
+	// NoPracticeBasis: a Poor practice without a settled assessment that says
+	// it and without the basis of a practice rule.
+	NoPracticeBasis
+	// NoExposureBasis: a Confirmed data exposure that its assessment did not
+	// set (StatusFromAssessment) and no practice rule proved.
+	NoExposureBasis
+	// NoRuledOutBasis: Not applicable that neither the assessment says nor a
+	// recorded basis rules out.
+	NoRuledOutBasis
+	// ConflictsWithConfirmation: a settled assessment says
+	// confirmed_vulnerability and the final status is another, which only an
+	// exposure may be.
+	ConflictsWithConfirmation
+)
+
+// FinalSupport is the rule that pairs a final status with its assessment.
+// Settled means completed, saying that word, without a blocking gap. A
+// Confirmed vulnerability needs a completed assessment that says it without a
+// blocking gap, a Supported potential a completed one that says it. Poor
+// practice needs a settled one or the basis of a practice rule. A Confirmed
+// data exposure needs StatusFromAssessment or that basis. Not applicable needs
+// the assessment's own word or a recorded basis. Whatever the status, a
+// settled Confirmed vulnerability is kept, or becomes an exposure.
+func FinalSupport(final string, b Basis) Support {
+	settled := func(status string) bool {
+		return b.SavedStatus == stateCompleted && b.SavedFindingStatus == status && !b.Blocked
+	}
+	switch final {
+	case statusConfirmed, statusPotential:
+		if b.SavedStatus != stateCompleted || b.SavedFindingStatus != final || final == statusConfirmed && b.Blocked {
+			return UnsupportedByAssessment
+		}
+	case statusPoorPractice:
+		if !settled(final) && !b.Practice {
+			return NoPracticeBasis
+		}
+	case statusExposure:
+		if !StatusFromAssessment(final, b.SavedStatus, b.SavedFindingStatus, b.Blocked) && !b.Practice {
+			return NoExposureBasis
+		}
+	case statusNotApplicable:
+		if b.SavedFindingStatus != final && !b.RuledOut {
+			return NoRuledOutBasis
+		}
+	}
+	if settled(statusConfirmed) && final != b.SavedFindingStatus && final != statusExposure {
+		return ConflictsWithConfirmation
+	}
+	return Supported
+}
+
+// ProtectionFacts is what a reader proved about the protection of one record.
+// The three are named, so a call cannot give one in the place of another.
+type ProtectionFacts struct {
+	Supported    bool // the reader proved the protection for the record's claim
+	WouldPresent bool // a rule of the scanner would present the protection without a model
+	Downgraded   bool // an explicit missing input or blocking gap withheld the protection
+}
+
+// ProtectedClaimHolds reports whether a Protected word may stand on a record.
+// Without the reader's proof (Supported), the final status may not be
+// Protected; a raw Protected assessment may stay only beside Needs evidence
+// after a downgrade; and a rule that would present it must have been
+// downgraded.
+func ProtectedClaimHolds(final string, b Basis, p ProtectionFacts) bool {
+	return p.Supported || final != statusProtected &&
+		(b.SavedFindingStatus != statusProtected || final == statusNeedsEvidence && p.Downgraded) &&
+		(!p.WouldPresent || p.Downgraded)
+}
+
 // StatusFromAssessment reports whether the completed assessment of a record
 // is the basis of its final status, so the model's answers set it. That
 // holds when the assessment says the same status. A confirmed data exposure
@@ -114,13 +286,27 @@ func RepairStatus(status string) bool {
 // records. assessmentState and assessmentStatus are the saved status and
 // finding_status of the assessment; blocked says that it has a blocking gap.
 func StatusFromAssessment(status, assessmentState, assessmentStatus string, blocked bool) bool {
-	if assessmentState != "completed" {
+	if assessmentState != stateCompleted {
 		return false
 	}
 	if assessmentStatus == status {
 		return true
 	}
 	return status == statusExposure && !blocked && (assessmentStatus == statusConfirmed || assessmentStatus == statusPoorPractice)
+}
+
+// ValidationSetsStatus reports whether the answer of a record's validation
+// question set its final status, so its validation is decided: sufficient
+// sets Protected, insufficient sets Poor practice, each only from a completed
+// assessment without a blocking gap. Otherwise the validation stays open, as
+// Review, whatever the record's own status. The reader proves that the
+// question is the record's own validation claim. assessmentState is the saved
+// status of the assessment, answer its saved validation answer.
+func ValidationSetsStatus(final, assessmentState, answer string, blocked bool) bool {
+	if assessmentState != stateCompleted || blocked {
+		return false
+	}
+	return answer == "sufficient" && final == statusProtected || answer == "insufficient" && final == statusPoorPractice
 }
 
 // OutcomeOf is the outcome of a record by its saved record_type and status.
@@ -135,7 +321,7 @@ func OutcomeOf(recordType, status string) Outcome {
 	return OutcomeReview
 }
 
-// Repair reports an outcome that asks for a repair: Confirmed, Exposed or
+// Repair reports an outcome that asks for a repair: Vulnerable, Exposed or
 // Poor practice.
 func (o Outcome) Repair() bool {
 	return o == OutcomeConfirmed || o == OutcomeExposed || o == OutcomePoorPractice
@@ -144,7 +330,7 @@ func (o Outcome) Repair() bool {
 // Active reports an outcome that still asks for work: a repair or Review.
 func (o Outcome) Active() bool { return o.Repair() || o == OutcomeReview }
 
-// Priority is the urgency of an outcome, 0 first: Confirmed and Exposed
+// Priority is the urgency of an outcome, 0 first: Vulnerable and Exposed
 // alike, then Poor practice, Review, Protected and Not applicable. A value
 // outside the six comes last.
 func (o Outcome) Priority() int {
@@ -163,6 +349,9 @@ func (o Outcome) Priority() int {
 	return 5
 }
 
+// Highest reports an outcome of the first priority: Vulnerable or Exposed.
+func (o Outcome) Highest() bool { return o.Priority() == 0 }
+
 // Worst is the outcome of the two that comes first by CompareOutcomes, so a
 // reduction does not depend on the order of its members. Not applicable is
 // its neutral start.
@@ -173,20 +362,22 @@ func Worst(a, b Outcome) Outcome {
 	return a
 }
 
-// CompareOutcomes orders outcomes by Priority. Confirmed and Exposed share a
-// priority; where one of the two must stand first, it is Confirmed, the
+// CompareOutcomes orders outcomes by Priority. Vulnerable and Exposed share a
+// priority; where one of the two must stand first, it is Vulnerable, the
 // first column.
 func CompareOutcomes(a, b Outcome) int {
 	return cmp.Or(cmp.Compare(a.Priority(), b.Priority()), cmp.Compare(a.n, b.n))
 }
 
-// Words names an outcome for people. A value outside the six has no name.
+// Words names an outcome as the result of something: of a record, a problem,
+// a caller or a member of a SARIF result. Column names the same outcome where
+// records or problems are counted. A value outside the six has no name.
 func (o Outcome) Words() string {
 	switch o {
 	case OutcomeConfirmed:
-		return "Confirmed"
+		return "Confirmed vulnerability"
 	case OutcomeExposed:
-		return "Exposed"
+		return "Confirmed data exposure"
 	case OutcomePoorPractice:
 		return "Poor practice"
 	case OutcomeReview:
@@ -197,6 +388,19 @@ func (o Outcome) Words() string {
 		return "Not applicable"
 	}
 	return ""
+}
+
+// Column names an outcome as a column: in a table header, a count, a
+// category, a sort or a filter. Only the two highest outcomes have a column
+// word of their own. A value outside the six has no name.
+func (o Outcome) Column() string {
+	switch o {
+	case OutcomeConfirmed:
+		return "Vulnerable"
+	case OutcomeExposed:
+		return "Exposed"
+	}
+	return o.Words()
 }
 
 // Key is the count key of an outcome: the name of its column in the results of
@@ -239,7 +443,7 @@ func ProtectionAnswer(assessmentStatus, savedProtection string, outcome Outcome)
 		if outcome == OutcomeProtected {
 			return answerProtects, "without_model_request"
 		}
-	case "completed":
+	case stateCompleted:
 		switch savedProtection {
 		case "sufficient", "protected":
 			return answerProtects, "model"

@@ -28,6 +28,8 @@ var docLaneTests = []docLaneTest{
 	{"scan/internal/report/docs_lists_test.go", "^TestGeneratedLists"},
 	{"scan/cli/flags_docs_test.go", "^TestGeneratedFlags"},
 	{"scan/cli/how_it_works_doc_test.go", "^TestHowItWorks"},
+	// The owner table of .zazz/architecture/decisions.md, held to the code.
+	{"internal/scanmeaning/owners_test.go", "^TestMeaningOwners$"},
 }
 
 // docLaneSelection returns the packages and the -run pattern of the

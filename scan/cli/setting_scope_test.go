@@ -32,6 +32,8 @@ var settingScopeRoot, _ = filepath.Abs("testdata/setting-scope")
 type settingStub struct {
 	mu     sync.Mutex
 	bodies [][]byte
+	// answers replaces the choice of the questions it names.
+	answers map[string]string
 }
 
 func (s *settingStub) client(t *testing.T) func(string, string, string) (*judge.Client, error) {
@@ -56,6 +58,9 @@ func (s *settingStub) client(t *testing.T) func(string, string, string) (*judge.
 			choice := "unknown"
 			if strings.HasPrefix(q.Name, "resolve_") {
 				choice = "cite_none"
+			}
+			if a, ok := s.answers[q.Name]; ok {
+				choice = a
 			}
 			if len(q.Choices) > 0 && !slices.ContainsFunc(q.Choices, func(c struct {
 				Value string `json:"value"`
@@ -84,7 +89,14 @@ func (s *settingStub) client(t *testing.T) func(string, string, string) (*judge.
 // findings bytes and the request bodies the stub received.
 func scanSettingFixture(t *testing.T, fixture string, extra ...string) ([]byte, [][]byte) {
 	t.Helper()
-	stub := &settingStub{}
+	return scanSettingAnswers(t, nil, fixture, extra...)
+}
+
+// scanSettingAnswers is scanSettingFixture with a stub that gives the named
+// questions the given answers.
+func scanSettingAnswers(t *testing.T, answers map[string]string, fixture string, extra ...string) ([]byte, [][]byte) {
+	t.Helper()
+	stub := &settingStub{answers: answers}
 	old := newJudgeClient
 	t.Cleanup(func() { newJudgeClient = old })
 	raw := scanWithClient(t, fixture, stub.client(t), extra...)
@@ -312,14 +324,15 @@ func TestSettingScopeJourney(t *testing.T) {
 			if shared := strings.Index(html, `class="shared-code"`); shared >= 0 && shared < settings {
 				t.Fatal("shared code comes before settings")
 			}
-			// The header (counts, sensitive fields, totals, start here) comes
-			// first, then the settings part.
-			first := strings.SplitN(text.String(), "\n", 6)
+			// The header (counts, sensitive fields, totals, repair problems,
+			// start here) comes first, then the settings part.
+			first := strings.SplitN(text.String(), "\n", 7)
 			for _, line := range first {
 				if strings.HasPrefix(line, "settings: ") {
 					break
 				}
-				if !strings.HasPrefix(line, "entries: ") && !strings.HasPrefix(line, "sensitive fields: ") && !strings.HasPrefix(line, "problems to check: ") && !strings.HasPrefix(line, "start here: ") {
+				if !strings.HasPrefix(line, "entries: ") && !strings.HasPrefix(line, "sensitive fields: ") && !strings.HasPrefix(line, "problems to check: ") &&
+					!strings.HasPrefix(line, "repair problems: ") && !strings.HasPrefix(line, "start here: ") {
 					t.Fatalf("text does not start with settings: %q", first)
 				}
 			}
@@ -370,6 +383,18 @@ func settingFixtureWith(t *testing.T, fixture string, files map[string]string) s
 	return dir
 }
 
+// unsaveableFixture is the PHP application with three settings whose reach
+// the scanner cannot save.
+func unsaveableFixture(t *testing.T) string {
+	t.Helper()
+	long := "when@" + strings.Repeat("a", 130)
+	return settingFixtureWith(t, "php", map[string]string{
+		"config/packages/framework.yaml": "framework:\n  csrf_protection: false\n" + long + ":\n  framework:\n    session:\n      cookie_secure: false\n" +
+			"\"when@a\\tb\":\n  framework:\n    session:\n      cookie_httponly: false\n",
+		"docker/extra.conf": "<Directory /var/www/shared>\n    Options Indexes\n</Directory>\n",
+	})
+}
+
 // TestSettingScopeUnsaveable scans settings whose reach the scanner cannot
 // save: an environment block whose key is 130 letters long, one whose key
 // holds a control character, and a web server directory that matches no
@@ -377,13 +402,7 @@ func settingFixtureWith(t *testing.T, fixture string, files map[string]string) s
 // the scanner reads its own report back. The report with the unresolved
 // directory is pinned for the Agent's reader.
 func TestSettingScopeUnsaveable(t *testing.T) {
-	long := "when@" + strings.Repeat("a", 130)
-	dir := settingFixtureWith(t, "php", map[string]string{
-		"config/packages/framework.yaml": "framework:\n  csrf_protection: false\n" + long + ":\n  framework:\n    session:\n      cookie_secure: false\n" +
-			"\"when@a\\tb\":\n  framework:\n    session:\n      cookie_httponly: false\n",
-		"docker/extra.conf": "<Directory /var/www/shared>\n    Options Indexes\n</Directory>\n",
-	})
-	raw, _ := scanSettingFixture(t, dir)
+	raw, _ := scanSettingFixture(t, unsaveableFixture(t))
 	saved, err := analysis.ReadSaved(raw)
 	if err != nil {
 		t.Fatalf("the scanner cannot read its own report: %v", err)
@@ -493,5 +512,54 @@ func TestSettingsCompatibility(t *testing.T) {
 				t.Fatalf("%s differs from the scanner's output; run go test ./scan/cli -run TestSettings -update-setting-scope", pin)
 			}
 		})
+	}
+}
+
+// settingRepairCapture is the saved report of TestSettingScopeRepair.
+const settingRepairCapture = "capture-php-repair.json"
+
+// TestSettingScopeRepair scans the application of TestSettingScopeUnsaveable
+// with a stub that answers every setting as in effect, weakening and not
+// mitigated. The policy then confirms each setting that no rule holds back,
+// so the report has settings to repair of recorded reach (an application
+// with its members) and of unrecorded reach. It is pinned for the page pin
+// and the Agent's readers: no other capture holds a setting to repair.
+func TestSettingScopeRepair(t *testing.T) {
+	raw, _ := scanSettingAnswers(t, map[string]string{"setting_effect": "in_effect", "weakness": "weakens", "mitigation": "none"}, unsaveableFixture(t))
+	saved, err := analysis.ReadSaved(raw)
+	if err != nil {
+		t.Fatalf("the scanner cannot read its own report: %v", err)
+	}
+	recorded, unrecorded := 0, 0
+	status := map[string]string{}
+	for _, f := range saved.Findings {
+		status[f.UseID] = f.Status
+	}
+	members := map[string]int{}
+	for _, a := range saved.Applications {
+		members[a.ID] = len(a.EntryIDs)
+	}
+	for _, u := range saved.Uses {
+		if u.Configuration == nil || status[u.ID] != "confirmed_vulnerability" {
+			continue
+		}
+		if s := u.SettingScope; s.Kind == analysis.SettingApplication && members[s.ApplicationID] > 1 {
+			recorded++
+		} else if s.Kind == analysis.SettingUnknown {
+			unrecorded++
+		}
+	}
+	if recorded == 0 || unrecorded == 0 {
+		t.Fatalf("confirmed settings: %d of an application with members, %d of unrecorded reach", recorded, unrecorded)
+	}
+	pin := filepath.Join(settingScopeRoot, settingRepairCapture)
+	if *updateSettingScope {
+		if err := os.WriteFile(pin, raw, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	if want, err := os.ReadFile(pin); err != nil || !bytes.Equal(want, raw) {
+		t.Fatalf("%s differs from the scanner's output; run go test ./scan/cli -run TestSettingScope -update-setting-scope", pin)
 	}
 }

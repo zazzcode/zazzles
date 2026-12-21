@@ -96,7 +96,7 @@ in Review with `storage_origin_unresolved`.
 
 | Form | Example | Boundary |
 | --- | --- | --- |
-| Other route sources | XML or PHP route files, API Platform resources, console commands, Messenger handlers, event subscribers | Not discovered as entries |
+| Other route sources | XML or PHP route files, API Platform resources | Not discovered as routes. Console commands, Messenger handlers and event subscribers are found under a `function` entry ([functions without a route](../php-support.md#functions-without-a-route)) |
 | Forms and validation | Symfony Form types and Validator constraints | Not modeled as inputs or as controls |
 | Filesystem component | `Filesystem::remove($path)` | Not a recorded path operation |
 | Session attributes | `$request->getSession()->set()` and `->get()` | Not linked as a store |

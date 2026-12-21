@@ -21,7 +21,17 @@ func TestInstallSourceNavigation(t *testing.T) {
 		selection = strings.Join(strings.Fields(selection), " ")
 		for _, phrase := range []string{"`scan-packet` output for the selected `work_id`", "adds no work",
 			"`to_verify` text names evidence for the operator to obtain and is not proof",
-			"`same_operation` lists only callers the saved report has a use for"} {
+			"`same_operation` lists only callers the saved report has a use for",
+			// 350.27 and 350.30: every home in rank order, the rank as plan.
+			"`kinds: [\"card\",\"route\",\"setting\"]`", "the ranks run from 1 without a gap",
+			"`cards_recorded: false` still lists every route", "never zero",
+			"Work the lowest rank inside your selection that is not held.",
+			"Report ranks outside the selection as skipped, never as done.",
+			"A held item stays pending while the next one proceeds.",
+			"Each work ID of the intake must stand in exactly one row",
+			"Do not plan from a saved packet that has no `impact_entries` or that disagrees with the index:",
+			"request it again from the same capture and never guess a rank.",
+			"Do not score items yourself; a new capture needs a new index."} {
 			if !strings.Contains(selection, phrase) {
 				t.Errorf("%s work selection omits %q", dir, phrase)
 			}

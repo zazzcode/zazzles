@@ -149,6 +149,7 @@ type packetRepairV2 struct {
 	Worst           string         `json:"worst"`
 	EntriesActive   *int           `json:"entries_active"`
 	EntriesTotal    *int           `json:"entries_total"`
+	ImpactEntries   *int           `json:"impact_entries"`
 	CountSources    []string       `json:"count_sources"`
 	EntriesBySource map[string]int `json:"entries_by_source"`
 	EntryID         *string        `json:"entry_id"`

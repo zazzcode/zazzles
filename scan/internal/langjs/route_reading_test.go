@@ -572,6 +572,7 @@ func TestLoginBeforeEveryMount(t *testing.T) {
 // TestManyMountsAfterALogin: whether a use call runs before every mount of a router is
 // answered once for each file and router, not again for each route and mount.
 func TestManyMountsAfterALogin(t *testing.T) {
+	skipUnderRace(t)
 	source := "app.use(signedIn);\nconst r = express.Router(); r.post('/x', readFirst);\n"
 	for i := range 200 {
 		source += fmt.Sprintf("app.use('/b%d', r);\n", i)
@@ -654,6 +655,7 @@ func TestDeepMountKeepsTheLostWay(t *testing.T) {
 // TestHandlerLimit: a list of handlers that is too long is one that is not read. A list
 // that holds another one twice, and so on, ends there too.
 func TestHandlerLimit(t *testing.T) {
+	skipUnderRace(t)
 	doubled := "const a0 = [mark, mark];\n"
 	for i := 1; i < 30; i++ {
 		doubled += fmt.Sprintf("const a%d = [...a%d, ...a%[2]d];\n", i, i-1)
@@ -670,6 +672,7 @@ func TestHandlerLimit(t *testing.T) {
 
 // TestManyFunctions: the time for a name does not grow with the number of functions around it.
 func TestManyFunctions(t *testing.T) {
+	skipUnderRace(t)
 	source := chainHeader + "const other = require('./other.js');\n"
 	for i := range 3000 {
 		source += fmt.Sprintf("function f%d(e, t) { var r = e.x; t.a = r; e.get(t, function () { return r; }); return g.use(e, t); }\n", i)

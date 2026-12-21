@@ -11,7 +11,7 @@ See [code injection](code-injection.md) and [cross-site scripting](cross-site-sc
 
 | Form | Example | What the scanner can establish |
 | --- | --- | --- |
-| Python template source | A request string reaches Jinja2 `Template`, Flask `render_template_string` or Mako `Template` | A complete raw source path can be Confirmed |
+| Python template source | A request string reaches Jinja2 `Template`, Flask `render_template_string` or Mako `Template` | A complete raw source path can be a Confirmed vulnerability |
 | Node and PHP template source | A verified Node compile/render operation or Twig `createTemplate` receives request-dependent source text | Assess the template source operand with its engine contract |
 | Enforced restriction on source | A complete, verified grammar or type control constrains what reaches compilation | May be Protected when the assessed restriction covers every path |
 | Symfony Twig extensions | A resolved project Twig function compiles supplied template source | Follow the context value to the compilation operand |

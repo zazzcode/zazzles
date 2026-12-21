@@ -200,8 +200,9 @@ func (r *savedWireReader) object(path string, ty reflect.Type, depth int) error 
 		}
 		if !known && !r.wireOnly && ty == reflect.TypeFor[SharedPlaceCounts]() {
 			// The counts are a closed list: a rule 3 report never holds the
-			// combined numbers of an earlier rule beside its own.
-			return fmt.Errorf("%s: unknown member", path)
+			// combined numbers of an earlier rule beside its own. The key is
+			// input, so it is quoted and cut.
+			return fmt.Errorf("%s: unknown member %.64q", path, key)
 		}
 		if seen[key] {
 			return fmt.Errorf("%s: duplicate object member", child)
@@ -215,13 +216,19 @@ func (r *savedWireReader) object(path string, ty reflect.Type, depth int) error 
 		if r.runManifest && runCoverageWirePath(path) {
 			required = required || known && field.kind.Kind() != reflect.Pointer || ty == reflect.TypeFor[map[string]int]()
 		}
-		if !r.wireOnly && (ty == reflect.TypeFor[CandidateUse]() || ty == reflect.TypeFor[SharedCard]()) && key == "function_id" {
-			// A writer leaves the reference out when there is none.
+		if !r.wireOnly && ((ty == reflect.TypeFor[CandidateUse]() || ty == reflect.TypeFor[SharedCard]()) && key == "function_id" ||
+			ty == reflect.TypeFor[Assessment]() && key == "protection_answer") {
+			// A writer leaves the reference, or the answer, out when there is none.
 			token, err := r.decoder.Token()
 			if err == nil && token == nil {
 				return fmt.Errorf("%s: non-null field is required", child)
 			}
 			if text, ok := token.(string); err != nil || !ok || text == "" {
+				if key == "protection_answer" && err == nil && ok {
+					// No answer is the empty word, so it differs from the
+					// one the assessment gives, like any other wrong word.
+					return fmt.Errorf("%s: %s", child, protectionAnswerDiffers)
+				}
 				return fmt.Errorf("%s: non-empty string is required", child)
 			}
 			continue

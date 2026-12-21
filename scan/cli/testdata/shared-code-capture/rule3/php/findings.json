@@ -36,7 +36,7 @@
       "id": "command-injection",
       "label": "Command Injection",
       "description": "Request-controlled values reach an operating-system process: shell command text, the executable, a separate argument or process shell configuration.",
-      "interpretation": "One record per process use, with separate shell-syntax, executable-selection and argument facets under a declared POSIX assumption. A confirmed record is a static source judgment, not runtime exploitation or independent Findings Review. Shell-disabled argument arrays do not by themselves establish protection; an unknown utility's options and unmodeled platform behavior remain Review.",
+      "interpretation": "One record per process use, with separate shell-syntax, executable-selection and argument facets under a declared POSIX assumption. A Confirmed vulnerability record is a static source judgment, not runtime exploitation or independent Findings Review. Shell-disabled argument arrays do not by themselves establish protection; an unknown utility's options and unmodeled platform behavior remain Review.",
       "remediation": "Prefer eliminating process execution. Otherwise use a fixed trusted absolute executable, pass values as separate arguments with the shell disabled, and enforce utility-specific constraints such as a finite set of permitted values. Do not rely on stripping punctuation or on `--` as a universal option terminator.",
       "coverage": "bounded Node child_process and Python os/subprocess analysis"
     },
@@ -44,7 +44,7 @@
       "id": "path-traversal",
       "label": "Path Traversal",
       "description": "A request-controlled value selects the file a read or write operation opens, so '..' segments, an absolute path or an unconstrained name can reach files outside the intended directory.",
-      "interpretation": "One record per filesystem use, with separate traversal, containment-control and coverage assessments under a declared POSIX assumption. A confirmed record is a static source judgment (CWE-22), not runtime exploitation or independent Findings Review. Normalization, join or resolve calls, a '..' blacklist, a prefix check without a separator and error handling do not establish containment. Framework file-serving wrappers, uploads, deletes, archives and symbolic-link or race behavior are not modeled and stay Review or uncovered.",
+      "interpretation": "One record per filesystem use, with separate traversal, containment-control and coverage assessments under a declared POSIX assumption. A Confirmed vulnerability record is a static source judgment (CWE-22), not runtime exploitation or independent Findings Review. Normalization, join or resolve calls, a '..' blacklist, a prefix check without a separator and error handling do not establish containment. Framework file-serving wrappers, uploads, deletes, archives and symbolic-link or race behavior are not modeled and stay Review or uncovered.",
       "remediation": "Select files by a trusted identifier or a finite allow-list. Otherwise resolve the final path and enforce a path-component-boundary containment check against the trusted directory before the operation, and decide deliberately how symbolic links are treated.",
       "coverage": "bounded Node fs and Python open/io.open/pathlib read and write analysis"
     },
@@ -68,7 +68,7 @@
       "id": "server-side-request-forgery",
       "label": "Server-Side Request Forgery",
       "description": "A request-controlled value chooses the destination of an outbound HTTP request the server makes, so it can reach hosts the requester cannot reach directly.",
-      "interpretation": "One record per outbound call whose destination operand a request value reaches through a verified client, with separate destination-control, restriction and coverage assessments. A confirmed record is a static source judgment (CWE-918), not network reachability, DNS, redirect or deployment-policy analysis. A string prefix test is poor practice, not a restriction. Second-order destinations and unverified clients stay outbound observations.",
+      "interpretation": "One record per outbound call whose destination operand a request value reaches through a verified client, with separate destination-control, restriction and coverage assessments. A Confirmed vulnerability record is a static source judgment (CWE-918), not network reachability, DNS, redirect or deployment-policy analysis. A string prefix test is poor practice, not a restriction. Second-order destinations and unverified clients stay outbound observations.",
       "remediation": "Select destinations from a fixed table of trusted URLs. Otherwise parse the URL, allow-list scheme and host before the request, and disable or re-check redirects.",
       "coverage": "bounded global fetch, axios and Python requests/httpx/urllib destination analysis"
     },
@@ -1422,6 +1422,7 @@
         "model": "fixture-model",
         "question_version": "sql-text-operation-v1",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "The answer that the request changes the statement has no request value in the statement text; the record stays Review."
       }
     },
@@ -2079,6 +2080,7 @@
         "model": "fixture-model",
         "question_version": "xss-components-v4",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "The XSS claim has missing or unresolved source-backed evidence."
       }
     },
@@ -2829,6 +2831,7 @@
         "model": "fixture-model",
         "question_version": "sql-text-operation-v1",
         "protection": "sufficient",
+        "protection_answer": "protects",
         "reason": "The request can only supply a value to the database call."
       }
     },
@@ -3568,6 +3571,7 @@
         "model": "fixture-model",
         "question_version": "sql-text-operation-v1",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "The answer that the request changes the statement has no request value in the statement text; the record stays Review."
       }
     },
@@ -4225,6 +4229,7 @@
         "model": "fixture-model",
         "question_version": "xss-components-v4",
         "protection": "uncertain",
+        "protection_answer": "not_judged",
         "reason": "The XSS claim has missing or unresolved source-backed evidence."
       }
     }

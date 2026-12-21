@@ -7,6 +7,10 @@ The packet built in step 05 has five outcomes. [Issue 350](350-result-columns.md
 extends it with `exposed` after this step. [350 P](350-repair-impact.md#sequence-repairs-by-impact)
 supersedes the kind-first rank and page-offset assertions of 05.12 and 05.16. Keep them as step 05
 baseline checks. P also [adds route lines](350-repair-impact.md#discover-every-repair-from-the-package) to the paged index. Use full-report impact ranks for later projections. References to future registration and card rules below use the post-350 numbering.
+Since this step, [350 A2](350-result-columns.md#pr-a2--one-count-becomes-three) split the page's count Findings that
+section 4 names into Vulnerable, Exposed and Poor practice, and issue 350 added Confirmed data exposure to the words
+of a finding's status that section 4 lists. Section 4's `repair_rank` by kind and the five outcome words of the index
+stay as the record of this step; [350 P](350-repair-impact.md#sequence-repairs-by-impact) orders repairs by impact.
 
 ## 0. Capability
 

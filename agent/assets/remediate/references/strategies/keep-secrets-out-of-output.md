@@ -19,6 +19,8 @@ Start here for every item, also a confirmed one. Look hardest when the model's c
 | No input shows it, the item is confirmed or in Review, and no protection covers every path | `needs_owner`, with what was tried and what prevented a result |
 
 Failing to reproduce alone never supports `no_change`.
+In this table a confirmed data exposure counts as confirmed. Show with a harmless marker, before and after, that the
+output no longer holds it, for each caller, and that the event or response still serves its purpose.
 
 **Harmless input.** A unique marker such as `zq-secret-7f3` as the submitted password or token, or seeded into the
 stored field the item names. Capture every log argument and the serialized response, and search them for the marker.
@@ -68,6 +70,8 @@ of an environment setting the deployment does not set do not count.
   still emitted once per attempt.
 - Unaffected control: a sibling route that returns or logs the same record behaves as before.
 - Check each caller on its own. Restore the old output once and see the attack test fail.
+- Report the source correction apart from any review of logs already written, their retention and credential rotation.
+  Never state that those happened.
 - **Last step.** Before you choose the disposition, reread your own notes on this item. If the
   [reach question](../sources.md#check-what-a-plain-value-reaches) is open or answered yes for any caller, or a note
   names a doubt you did not resolve, it is not `repaired`. Repair further, or set `needs_owner` with the question.

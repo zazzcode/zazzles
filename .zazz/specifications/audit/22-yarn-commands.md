@@ -814,6 +814,22 @@ digest had no install row. The owner chose to re-record the journey: `zz-tool` i
 `~1.0.0`, so 1.1.0 is outside the range and the row is an install, written as the ordinary
 caret range `'zz-tool@^1.1.0'`. The journey keeps one install and one refresh.
 
+**Owner decision, 2026-12-21 (halt condition 8), option A.** The Agent's signed comparison asks
+every project for an `all` and a `prod` detector pass (`scopeHolds` in
+`agent/internal/comparison/snapshot.go`), while Audit saves one OSV-Scanner pass for a Yarn
+project, with scope `all`, and assigns each copy's scope from the manifests and the lockfile
+graph (06 D-6). The comparison now treats one successful `all` pass as covering both scopes for a
+manager whose detector saves one pass for every scope, read from intake's manager table
+(`intake.OnePassScope`, today Yarn only), never by naming Yarn. npm and pnpm still need both
+passes; a Yarn project whose `all` pass failed, has a reason or is missing still holds, and its
+`prod` pass is not required.
+
+**Departure accepted pending review (lead, 2026-12-21).** The gate of D-11 reads committed files
+the saved bundle does not hold, and no saved field may carry them. `inspect` takes an optional
+`REPOSITORY` (`agent/cli/cli.go`), and every signed check inspects with the repository
+(`inspectBound` in `agent/cli/dependency.go`); `inspect` without it holds every Yarn project with
+`yarn_line_unconfirmed`. This departs from the strict scope's "`agent/cli/` tests only".
+
 ---
 
 ## 5. Agent implementation rules
@@ -1385,3 +1401,26 @@ AC10's install row until the owner's decision to re-record the journey (below):
   `before_scope_pair_unproven:yarn:.` and `after_scope_pair_unproven:yarn:.`. With both
   changed in a trial (not committed), every row of AC15 reached `finish`. The second is a
   control check; it waits for a decision. D-13 and the D-14 slice 3 pages wait with it.
+
+2026-12-21 — Slice 3 complete after the owner's decision on halt condition 8 (option A,
+[D-15](#d-15--decided-in-review-r1)):
+
+- **The comparison.** `runManifest` in `agent/internal/comparison/snapshot_manifest.go` copies a
+  Yarn project's `yarn_declarations` into the snapshot, which Audit needs to validate the copied
+  bundle (a copy bug, `TestSnapshotCopiesYarnDeclarations`). `scopeHolds` accepts one successful
+  `all` pass for a manager whose intake one-pass scope is `all` (`TestScopeHoldsOnePass`: Yarn
+  with one `all` pass passes; a failed, flagged or missing one, or a `prod` pass alone, holds;
+  npm and pnpm with only `all` hold).
+- **AC15 passes.** `TestSignedYarnJourney` reaches `finish` on all four rows with the recorded
+  lockfiles; `inspect` with the repository admits the project and without it holds it with
+  `yarn_line_unconfirmed`.
+- **D-13 and D-14.** The Agent's `recommendations.md` (Yarn projects: the admission rule and the
+  two held reasons), `dependencies.md` (Apply and verify Yarn work: D-13's five steps) and
+  `control.md` (`inspect … [REPO]`); `docs/agent/running-a-remediation.md` and
+  `how-it-works.md`, including the one-pass scope rule; 06 D-10 and D-11 marked superseded; the
+  series index and the implementation plan. AC16: `yarn_commands_unverified` appears in `docs`
+  and `agent/assets` only in held-case text.
+- **Files beyond the slice 3 list:** `agent/internal/intake/yarn_gate.go`, `inventory.go`
+  (`OnePassScope`), `intake.go`, `intake_test.go`, `agent/internal/comparison/snapshot.go`,
+  `snapshot_manifest.go`, `snapshot_test.go`, `agent/cli/cli.go`, `dependency.go` and the
+  Agent's `control.md`. The slice stays under `warn_files_per_pr`.

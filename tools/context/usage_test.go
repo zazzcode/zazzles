@@ -34,6 +34,13 @@ func TestUsage(t *testing.T) {
 		{"impossible", "codex", strings.Replace(codex, "700", "1001", 1), ""},
 		{"duplicate counter", "codex", strings.Replace(codex, "700", `700,"cached_input_tokens":5`, 1), ""},
 		{"unknown schema", "codex", `{"type":"usage.v2","usage":{}}`, ""},
+		{"negative reasoning", "codex", strings.Replace(codex, "tokens\":4", "tokens\":-3", 1), ""},
+		{"excess reasoning", "codex", strings.Replace(codex, "tokens\":4", "tokens\":99", 1), ""},
+		{"unknown codex count", "codex", strings.Replace(codex, "1000", `1000,"additional_input_tokens":30`, 1), ""},
+		{"unknown claude count", "claude", strings.Replace(claude, "200", `200,"new_input_tokens":501`, 1), ""},
+		{"negative web calls", "claude", strings.Replace(claude, "200", `200,"server_tool_use":{"web_search_requests":-1}`, 1), ""},
+		{"bad cache breakdown", "claude", strings.Replace(claude, "200", `200,"cache_creation":{"ephemeral_5m_input_tokens":101,"ephemeral_1h_input_tokens":0}`, 1), ""},
+		{"known claude details", "claude", strings.Replace(claude, "200", `200,"service_tier":"standard","cache_creation":{"ephemeral_5m_input_tokens":90,"ephemeral_1h_input_tokens":10},"server_tool_use":{"web_search_requests":1,"web_fetch_requests":0}`, 1), `{"version":1,"client":"claude","total_input":1000,"cache_reads":700,"non_read_input":300,"output":11,"cache_writes":100}`},
 		{"unknown client", "antigravity", codex, ""},
 		{"wrong format", "claude", codex, ""},
 	} {

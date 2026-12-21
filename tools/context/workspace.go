@@ -118,6 +118,37 @@ func registeredBranch(list, root, head string) string {
 	return ""
 }
 
+type replacement struct {
+	New struct{ Path, Version string }
+}
+
+// A module can redirect dependencies even when go.work only lists this root.
+// Both accepted Go files live at the root, so relative paths start there.
+func localReplacements(root string, rules []replacement) bool {
+	for _, rule := range rules {
+		if rule.New.Version != "" {
+			continue
+		}
+		path := rule.New.Path
+		if path == "" {
+			return false
+		}
+		if !filepath.IsAbs(path) {
+			path = root + string(filepath.Separator) + path
+		}
+		// Resolve symlinks before cleaning any ".." following them.
+		physical, err := filepath.EvalSymlinks(path)
+		if err != nil {
+			return false
+		}
+		rel, err := filepath.Rel(root, physical)
+		if err != nil || !filepath.IsLocal(rel) {
+			return false
+		}
+	}
+	return true
+}
+
 func validModule(root string, query func(string) ([]byte, error)) bool {
 	var env struct{ GOMOD, GOWORK string }
 	data, err := query(envCommand)
@@ -128,9 +159,12 @@ func validModule(root string, query func(string) ([]byte, error)) bool {
 		if env.GOWORK != filepath.Join(root, "go.work") || !canonical(env.GOWORK) {
 			return false
 		}
-		var work struct{ Use []struct{ DiskPath string } }
+		var work struct {
+			Use     []struct{ DiskPath string }
+			Replace []replacement
+		}
 		data, err = query(workCommand)
-		if err != nil || json.Unmarshal(data, &work) != nil || len(work.Use) != 1 {
+		if err != nil || json.Unmarshal(data, &work) != nil || len(work.Use) != 1 || !localReplacements(root, work.Replace) {
 			return false
 		}
 		path := work.Use[0].DiskPath
@@ -138,7 +172,10 @@ func validModule(root string, query func(string) ([]byte, error)) bool {
 			return false
 		}
 	}
-	var mod struct{ Module struct{ Path string } }
+	var mod struct {
+		Module  struct{ Path string }
+		Replace []replacement
+	}
 	data, err = query(moduleCommand)
-	return err == nil && json.Unmarshal(data, &mod) == nil && mod.Module.Path == modulePath
+	return err == nil && json.Unmarshal(data, &mod) == nil && mod.Module.Path == modulePath && localReplacements(root, mod.Replace)
 }

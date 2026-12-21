@@ -162,3 +162,46 @@ func TestAssignedRoot(t *testing.T) {
 		t.Fatalf("code %d output %q error %q", code, out.String(), diag.String())
 	}
 }
+
+func TestReplacementScope(t *testing.T) {
+	parent, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := makeCheckout(t, parent, "checkout")
+	sibling := makeCheckout(t, parent, "other")
+	work := filepath.Join(f.root, "go.work")
+	if err := os.WriteFile(work, []byte("use .\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	f.replies[envCommand] = fmt.Sprintf(`{"GOMOD":%q,"GOWORK":%q}`, filepath.Join(f.root, "go.mod"), work)
+	f.replies[workCommand] = `{"Use":[{"DiskPath":"."}]}`
+	if err := os.Mkdir(filepath.Join(f.root, "local"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(sibling.root, filepath.Join(f.root, "escape")); err != nil {
+		t.Fatal(err)
+	}
+	for _, cmd := range []string{moduleCommand, workCommand} {
+		original := f.replies[cmd]
+		for _, tc := range []struct {
+			name, path, version string
+			ok                  bool
+		}{
+			{"sibling", "../other", "", false},
+			{"symlink", "./escape", "", false},
+			{"absolute", sibling.root, "", false},
+			{"missing", "./unknown", "", false},
+			{"local", "./local", "", true},
+			{"versioned", "example.org/dep", "v1.2.3", true},
+		} {
+			t.Run(cmd+"/"+tc.name, func(t *testing.T) {
+				f.replies[cmd] = strings.TrimSuffix(original, "}") + fmt.Sprintf(`,"Replace":[{"New":{"Path":%q,"Version":%q}}]}`, tc.path, tc.version)
+				if _, err := inspect(f.root, f.command); (err == nil) != tc.ok {
+					t.Fatalf("unexpected scope result: %v", err)
+				}
+			})
+		}
+		f.replies[cmd] = original
+	}
+}

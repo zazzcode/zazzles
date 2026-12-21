@@ -894,8 +894,9 @@ As [06 §5](06-yarn.md#5-agent-implementation-rules), with these changes:
   `yarn@3.6.4` with metadata 6 gives 3; `yarn@4.19.0` with v1, `yarn@1.22.22` with Berry and
   `yarn@4.19.0` with metadata 6 give 0; `yarn@4`, `yarn@^4.0.0` and a URL give 0; an npm or empty
   pin is ignored. A second column gives `LineConflict`: true (with the pin's major) only for
-  `yarn@4.19.0` with v1 and `yarn@1.22.22` with Berry; false for every metadata-6 row,
-  `yarn@4.19.0` with metadata 6 included. The existing `yarnPackageManager` tests keep their
+  `yarn@4.19.0` with v1 and `yarn@1.22.22` with Berry, a Berry metadata-6 lockfile included (the
+  format test `yarnPackageManager` makes today); false for every metadata-6 row with a pin of 2
+  or later, `yarn@4.19.0` with metadata 6 included. The existing `yarnPackageManager` tests keep their
   limit texts, and `PinVersion` and `ReleaseVersion` keep the `yarnDefaultSource` tests green.
 - **AC7 — Printed exactly as confirmed.** `TestYarnCommandsMatchConfirmations`: for every
   `template` record that is `confirmed`, the digest's template function, given the case's
@@ -1291,3 +1292,33 @@ from the Corepack cache, Node 24.21.0, npm 12.2.0, on macOS under `sandbox-exec`
 - **Wrong line.** Every `wrong-line` record starts with its command's exit status, 0 included,
   and `TestYarnConfirmations` checks it; `wrong-line-1-on-berry` was re-recorded with
   `run: command 1 exited with status 0`. A compare run then reproduced every record and lockfile.
+
+2026-12-21 — Slice 2 implemented on `audit-yarn-commands-audit` except the AC10 install row
+(halt condition 10, below):
+
+- **Done.** D-5 in `internal/yarnlock/line.go` (`Line`, `LineConflict`, `PinVersion`,
+  `ReleaseVersion`, `CommandLines`); `yarnPackageManager` and `yarnDefaultSource` read through
+  them with their limit texts and sources unchanged. D-6 to D-9 in `digest/commands_yarn.go`,
+  keyed on the tool `yarn` and the line, which `commandContext` sets only when the saved lockfile
+  is in the input; the `yarn` row of the template table is checked against the records in both
+  directions by `TestYarnConfirmations`. D-10's `Commands:` sentence in the project's run
+  condition; the schema descriptions; the D-14 slice 2 pages. AC6 to AC9 and AC11 pass; the
+  `capital` gallery and every npm, pnpm, Python and PHP golden keep their bytes, and no Yarn
+  golden under `audit/testdata/` holds a digest. `TestYarnRecommendations` now expects the
+  `yarn add` command, and `TestYarnNoCommand`, whose premise is gone, is removed.
+- **Interpretations.** Remove follows the D-7 rows in order too: an opaque declaration gives
+  `opaque_declaration` and an `npm:` or `workspace:` declaration `template_unverified`, because
+  no remove case ran on them (invariant 1); npm's remove is unchanged. The peer row is checked for
+  install only, as D-7 states it. `-W` is written after the section and exact flags; only the
+  bare `-W` form is recorded, so that combination is not confirmed. A member directory that a
+  shell would split or that starts with `-` gives `template_unverified`. The Yarn 1 override
+  guard applies to the whole override group, every member included. AC6's wording now states that
+  a Yarn 1 pin conflicts with a metadata-6 lockfile, as `yarnPackageManager` always reported.
+  `TestYarnBundleRenders` allows the recorded `npm pkg set 'resolutions[…]'` text in Yarn pages.
+- **Halt condition 10.** On the `journey` fixture Audit plans zz-tool as refresh-in-range, not
+  an install: its declared `^1.0.0` admits the fixing 1.1.0. Yarn 4 prints
+  `yarn up -R --mode=update-lockfile 'zz-child' 'zz-tool'` on the refresh set; Yarn 1 has
+  `template_not_implemented`; a metadata-6 lockfile `template_unverified`. AC10's
+  `TestYarnDigestCommands` checks every row but the install row, which waits for the owner's
+  decision on how the journey gets one; AC15's `journey-install` row depends on the same
+  decision.

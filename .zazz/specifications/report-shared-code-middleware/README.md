@@ -245,6 +245,13 @@ projection before persisting it. This separates navigation review from compatibi
 05 consumes that index. [Issue 350](350-result-columns.md#review-model) adds six outcomes and a
 single check answer. 06 adds registrations to the saved facts. 07 presents them. Optional 08 follows 07.
 
+**Two proposals from the checkpoint** (2026-12-21, not yet approved for building).
+[350 M · One entry for each way to a route](350-router-mount-identity.md) pins how a mounted route is
+identified and sends no request. [350 O · Who chooses the destination of an outbound request](350-outbound-destination.md)
+adds one closed question for outbound records, such as the `notify()` example above. Like 08 it is an
+exception to [rule 1](#rules-for-every-implementation). Middleware (06 and 07) is completed before any
+paid run, so the paid check of 350 O runs after 07.
+
 **Checkpoint on 350 C.** Keep 06–08 on hold pending the owner's decision.
 
 1. Apply [350 section 7](350-result-columns.md#comparison-with-the-parent) to the build of C.

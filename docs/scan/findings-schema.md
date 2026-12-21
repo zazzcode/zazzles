@@ -171,7 +171,7 @@ with exactly these six members:
 | `primary` | Strategy ID, lowercase words joined by hyphens and at most 64 characters, or null. |
 | `also` | Up to two other strategy IDs that also fit, in order. Never the primary or a repeat. |
 | `established` | True for `confirmed_vulnerability`, `confirmed_data_exposure` and `poor_practice`. Otherwise the strategy is the pattern to check. |
-| `basis` | `answer`, `fact` (a scanner code), `kind` (the kind's default) or `practice_rule` (a scanner rule, not an answer, established the `poor_practice` or `confirmed_data_exposure` status). Null without a primary. |
+| `basis` | `answer`, `fact` (a scanner code), `kind` (the kind's default) or `practice_rule` (a scanner rule, not an answer, established the `poor_practice` or `confirmed_data_exposure` status). It is the basis exactly when the status asks for a repair and the assessment did not set it; readers refuse a report that names it otherwise or names another basis there. Null without a primary. |
 | `matched` | The saved answers the choice named, with their values. Each equals the use's saved answer. Empty for `fact` and `kind`. |
 | `reason` | Null with a primary. Otherwise `no_repair_for_status` for `protected_for_claim` and `not_applicable`, or `no_strategy_for_kind` for an observation kind. |
 
@@ -363,14 +363,22 @@ unblocked confirmation retains that status or becomes
 `confirmed_data_exposure`. Not applicable requires a
 recorded basis, such as a stored-document-only operation.
 
-`confirmed_data_exposure` is a final status for a confirmed disclosure of
-sensitive data. This build reads it and does not write it yet. Its
+`confirmed_data_exposure` is a final status for an established disclosure of
+sensitive data ([when a result is Exposed](interpreting-results.md#confirmed-data-exposure)).
+The scanner writes it where a logging, information exposure or credential
+response record would otherwise be `confirmed_vulnerability`, and where a
+scanner rule proves that a credential of the request reaches a log. Its
 `record_type` is `finding`. It requires what one of the other two repair
 statuses requires: a completed, unblocked `confirmed_vulnerability` or
 `poor_practice` assessment, or the recorded support of a deterministic
 practice. The readers do not decide which claim is a disclosure. An
 assessment never has this value: `finding_status` keeps its own seven words,
-also for a path group, and the readers refuse it there.
+also for a path group, and the readers refuse it there. Below
+[a function that the project does not call](#a-function-that-the-project-does-not-call),
+an exposure that its assessment established needs one answer about the origin
+of its values, `outside`, `operator` or `project_code_only`, as
+`confirmed_vulnerability` does. One that a scanner rule established was not
+asked and needs none.
 
 A judged Protected result requires a completed `protected_for_claim`
 outcome with effective `protection` of `sufficient` (or `protected` for

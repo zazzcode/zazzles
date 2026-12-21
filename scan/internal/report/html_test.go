@@ -256,7 +256,7 @@ func TestConfirmedInjectionKeepsValidationAsReviewCategory(t *testing.T) {
 		if p.ID == "sql-injection" && p.Tone != "confirmed-vulnerability" {
 			t.Fatal(p)
 		}
-		if p.ID == "input-validation" && p.Status != "review" {
+		if p.ID == "input-validation" && p.Named != "review (1)" {
 			t.Fatal("injection confirmation leaked into validation", p)
 		}
 	}

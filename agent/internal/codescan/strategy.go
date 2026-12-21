@@ -89,7 +89,7 @@ func strategyEstablished(status string) bool {
 }
 
 // validSavedStrategy checks a finding's saved strategy against its final
-// status and the saved answers of a completed assessment. An absent strategy
+// status and the saved assessment, whose answers count only when it completed. An absent strategy
 // is an older report. A well-formed ID this build does not know is accepted.
 func validSavedStrategy(s *savedStrategy, status string, a assessment) bool {
 	if s == nil {
@@ -124,13 +124,16 @@ func validSavedStrategy(s *savedStrategy, status string, a assessment) bool {
 			return false
 		}
 	}
+	// The writer names a practice rule exactly when the status asks for a
+	// repair and the assessment did not set it. Both directions are checked.
+	byRule := scanmeaning.RepairStatus(status) && !scanmeaning.StatusFromAssessment(status, a.Status, a.FindingStatus, len(a.Blocking) > 0)
 	switch *s.Basis {
 	case "answer":
-		return len(s.Matched) > 0
+		return len(s.Matched) > 0 && !byRule
 	case "fact", "kind":
-		return len(s.Matched) == 0
+		return len(s.Matched) == 0 && !byRule
 	case "practice_rule":
-		return oneOf(status, "poor_practice", "confirmed_data_exposure")
+		return oneOf(status, "poor_practice", "confirmed_data_exposure") && byRule
 	}
 	return false
 }

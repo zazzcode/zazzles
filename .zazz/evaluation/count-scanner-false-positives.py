@@ -21,7 +21,7 @@ def code_scan(path):
     uses = {u['id']: u for u in d['uses']}
     out = set()
     for f in d['findings']:
-        if f['status'] == 'confirmed_vulnerability':
+        if f['status'] in ('confirmed_vulnerability', 'confirmed_data_exposure'):
             s = uses[f['use_id']]['sink'].get('span') or {}
             out.add(f"{s.get('file')}:{s.get('start_line')}")
     return out

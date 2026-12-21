@@ -68,7 +68,8 @@ Each saved status, the label the HTML report shows and the column it counts in.
 <!-- end generated finding-statuses -->
 
 - `confirmed_vulnerability` needs judgment specific to the weakness and the claim's evidence.
-- `confirmed_data_exposure` is a confirmed disclosure of sensitive data. This build reads it and does not write it yet.
+- `confirmed_data_exposure` is an established disclosure of sensitive data: a secret or personal data in a log, internal
+  state in an output, or a credential field in a response ([what makes a result Exposed](#confirmed-data-exposure)).
 - `poor_practice` is an established weak construction, for example SQL text built from a value with an
   outside origin. It stays when no model ran, when the assessment failed, and when the injection
   claim on the same operation is protected: these are two different questions.
@@ -137,7 +138,7 @@ answers into a result.
 | Result | What it takes |
 |---|---|
 | **Vulnerable** | The model's answers name a problem, agree with each other and with the source, and the rule has the evidence it needs for a finding |
-| **Exposed** | The record shows that sensitive data reaches a place or a person that should not get it. This build reads this result and does not give it yet |
+| **Exposed** | The claim is that sensitive data reaches a log, an output or a response that should not have it, and the model's answers establish it as they do for Vulnerable. For a credential of the request in a log a scanner rule can establish it without the model |
 | **Poor practice** | An established weak construction, from a scanner rule or from the answers |
 | **Review** | Anything that settles neither a problem nor a protection |
 | **Protected** | The answers name a protection and the scanner has the evidence the rule requires for it. For rendering and log lines a scanner rule can also establish it without the model |
@@ -157,6 +158,36 @@ A record usually stays in Review for one of these reasons:
 The reason is in the record: in JSON, the assessment's `reason` and `blocking_evidence`. A scan with
 `--run-manifest` also saves an `outcome` and a `reason` for every use in `scan-run.json`
 ([what each reason means](findings-schema.md#coverage-and-judgment-evidence)).
+
+<a id="confirmed-data-exposure"></a>
+
+#### When a result is Exposed
+
+Three claims are about a disclosure. When one of them is established, the result is Confirmed data
+exposure and not Confirmed vulnerability or Poor practice:
+
+| Claim | Exposed | Not Exposed |
+|---|---|---|
+| Sensitive data in a log | A route logs the `Authorization` header, or the answers say that a password reaches the log unmasked | The line logs only whether the header was present: Protected. It logs a whole request body and no model ran: Review |
+| Internal state in an output | The answers say that a route without a restriction returns the memory figures of the process or a stack trace | A recorded guard restricts the route: Protected. What the output holds stays open: Review |
+| A credential field in a response | The answers say that a response holds the stored password hash of a related record | What the serializer leaves out was not read: Review |
+
+- **A scanner rule can establish it without a model.** This holds for a credential of the request that
+  reaches a logger the scanner verified, as in the first row. The record then reads "Not judged" or shows a
+  failed or open assessment, and `strategy.basis` is `practice_rule`. The rule's result stays Poor practice
+  when the logger is known only by its name, when the record names no source of the value (a request, a
+  literal with personal data or storage), or when the scanner did not read what runs around the function.
+  It also stays Poor practice when a completed answer of the model speaks against the disclosure: the line
+  is protected or not applicable, the data is not sensitive, no content is written, or the content is
+  redacted. Such an answer counts even when the assessment as a whole stays open. A blocking gap of the
+  assessment stops the rule too, unless it only repeats a limit that the record already lists. So a
+  record gets the same result without a model and with a model that confirms it.
+- **The saved assessment does not change.** `assessment.finding_status` keeps the word that the answers
+  gave, such as `confirmed_vulnerability`, beside the result `confirmed_data_exposure`.
+- **Every other claim keeps its result.** An injection or a missing access check stays Vulnerable, also when
+  it lets someone read data. When one operation has both an access defect and a disclosure, the report has
+  two records with two results.
+- A record in Review never becomes Exposed because a model was absent or failed.
 
 #### Example: a database call
 
@@ -560,9 +591,12 @@ evidence does not hold the name. In SARIF each problem of a row is one result wi
   has no sort. On a narrow screen each number stands above its label.
 - Select a category to open its definition, coverage and repair approach. All definitions are also
   in the glossary below the rows. A category has the colour and the word of the worst result among
-  its records, with their number: "SQL Injection · exposed (2)". When other records of the category
-  have another result, it says how many: "SQL Injection · exposed (1) +2 other results". Vulnerable
-  stands before Exposed.
+  its records. The number in brackets counts only the records with that result: "Sensitive Data
+  Logging · exposed (2)". The number after the plus counts the records with any other result:
+  "Sensitive Data Logging · exposed (2) +1 other record". Vulnerable and Exposed are equally urgent,
+  and a category with both would name both, with the colour of Vulnerable. A scan of this version
+  gives a category one of the two: a record of the three disclosure categories is never Vulnerable,
+  and no other record is Exposed.
 - **Hide protected results** leaves Vulnerable, Exposed, Poor practice and Review. It also hides rows that have only protected
   results, no coverage gap and nothing shown elsewhere. **Show Not applicable results** adds those.
   Neither changes the totals or the saved files.

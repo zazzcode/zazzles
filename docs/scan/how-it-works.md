@@ -489,7 +489,7 @@ page keeps its result whoever calls it ([saved fields](findings-schema.md#a-func
 | Result | When |
 |---|---|
 | Confirmed vulnerability | A value from outside reaches the dangerous call, the answers say that nothing stops it, and they agree with the code |
-| Confirmed data exposure | Sensitive data reaches a place or a person that should not get it. This build reads this result and does not give it yet |
+| Confirmed data exposure | Sensitive data reaches a log, an output or a response that should not have it, from the answers or, for a credential of the request in a log, from a scanner rule ([when a result is Exposed](interpreting-results.md#confirmed-data-exposure)) |
 | Poor practice | A weak construction, from a scanner rule or from the answers, such as SQL text built from a request value |
 | Review | Something stays open: the model could not tell, the answers contradict each other or the code, the evidence was too large, or no model ran |
 | Protected | The answers name a protection, the scanner has the evidence for it, and everything between the entry and the call was read |

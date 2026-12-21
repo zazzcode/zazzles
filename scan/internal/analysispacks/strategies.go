@@ -34,7 +34,7 @@ type StrategyInput struct {
 	Kind, Status string
 	Answers      map[string]string // empty unless the assessment is completed
 	Codes        []string
-	PracticeRule bool // poor_practice set by a scanner rule, not by the assessment
+	PracticeRule bool // the repair status comes from a scanner rule, not from the assessment
 }
 
 // Closed scanner codes. They tell repairs apart where the kind and the answers

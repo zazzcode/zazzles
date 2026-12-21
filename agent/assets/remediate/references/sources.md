@@ -358,10 +358,11 @@ with a test for each distinct ordinary form.
   triage: a test that pins the protection, a negative control and one
   paragraph citing the protective lines. The item stays open until
   independent verification.
-- Only for a poor-practice item or a value already converted, where no
-  harmless input shows the weakness, a structural test that the dangerous
-  construct is gone plus a behavior test of the ordinary result is enough.
-  A confirmed vulnerability needs a behavior test that fails before.
+- Only for a poor-practice item or a value already converted, where no harmless
+  input shows the weakness, a structural test that the dangerous construct is
+  gone plus a behavior test of the ordinary result is enough. A confirmed
+  vulnerability or a confirmed data exposure needs a behavior test that fails
+  before. The structural proof never settles a confirmed data exposure.
 - Before the disposition, reread your notes on the item. If the reach
   question is open or answered yes for any caller, or a note names a doubt
   you did not resolve, it is never `repaired`: repair further, or set
@@ -427,7 +428,9 @@ the missing evidence and continue unaffected work.
    members, linked work, checks, exclusions and prior decisions. Look for
    `coverage_incomplete` with the exact `work_id` (`sc-…`) as its subject.
    A subject beginning with `row:` identifies an inventory coverage row.
-   `confirmed_vulnerability` and `poor_practice` enter repair.
+   `confirmed_vulnerability`, `confirmed_data_exposure` and `poor_practice`
+   enter repair. An exposure enters repair also when its `protection_answer`
+   is `not_judged`: a scanner rule can establish it without a model answer.
    `needs_review`, `needs_evidence` and `supported_potential` enter
    investigation. [Triage](#triage-investigation-items) the eligible
    items. Preserve protected claims as controls. A focused assessment

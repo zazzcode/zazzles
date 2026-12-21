@@ -62,6 +62,8 @@ func TestFunctionEntry(t *testing.T) {
 // The reader of the Agent has the same table (TestFunctionResult).
 func TestFunctionResult(t *testing.T) {
 	const closed = NotFromOutside + ": only code of the project sets the values of this function."
+	// The reason of a record whose assessment confirmed the disclosure.
+	const judged = "The content reaches the output."
 	p := func(v float64) *float64 { return &v }
 	type answer struct {
 		value           string
@@ -79,6 +81,14 @@ func TestFunctionResult(t *testing.T) {
 		{"cannot_tell does not confirm", "confirmed_vulnerability", "", []answer{{value: "cannot_tell"}}, 0, false, false},
 		{"no answer does not confirm", "confirmed_vulnerability", "", nil, 0, false, false},
 		{"two answers", "confirmed_vulnerability", "", []answer{{value: "outside"}, {value: "operator"}}, 0, false, false},
+		{"an unknown word does not confirm", "confirmed_vulnerability", "", []answer{{value: "somebody"}}, 0, false, false},
+		{"an exposure by a scanner rule needs no answer", "confirmed_data_exposure", "", nil, 0, false, true},
+		{"a judged exposure with outside", "confirmed_data_exposure", judged, []answer{{value: "outside"}}, 0, false, true},
+		{"a judged exposure with a closing answer", "confirmed_data_exposure", judged, []answer{{value: "project_code_only"}}, 0, false, true},
+		{"a judged exposure without an answer", "confirmed_data_exposure", judged, nil, 0, false, false},
+		{"a judged exposure with cannot_tell", "confirmed_data_exposure", judged, []answer{{value: "cannot_tell"}}, 0, false, false},
+		{"a judged exposure with an unknown word", "confirmed_data_exposure", judged, []answer{{value: "somebody"}}, 0, false, false},
+		{"a judged exposure with two answers", "confirmed_data_exposure", judged, []answer{{value: "outside"}, {value: "outside"}}, 0, false, false},
 		{"protected with outside", "protected_for_claim", "", []answer{{value: "outside"}}, 0, false, false},
 		{"protected without an answer", "protected_for_claim", "", nil, 0, false, false},
 		{"closed by operator", "not_applicable", closed, []answer{{value: "operator"}}, 0, false, true},
@@ -104,6 +114,9 @@ func TestFunctionResult(t *testing.T) {
 		}
 		for _, a := range tc.answers {
 			u.Assessment.Resolutions = append(u.Assessment.Resolutions, Resolution{Question: FunctionOriginQuestion, Answer: a.value, Probability: a.chosen, OutsideProbability: a.outside})
+		}
+		if tc.reason == judged {
+			u.Assessment.FindingStatus = "confirmed_vulnerability"
 		}
 		if err := validateFunctionResult(u, Finding{Status: tc.status}, &FunctionEntryMetadata{Name: "f", CallsLeftOut: tc.left}); (err == nil) != tc.valid {
 			t.Errorf("%s: %v", tc.name, err)

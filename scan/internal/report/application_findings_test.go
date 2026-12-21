@@ -85,7 +85,12 @@ func TestApplicationFindingsReport(t *testing.T) {
 			r := &analysis.AnalysisReport{Uses: []analysis.CandidateUse{u}}
 			Enrich(r)
 			f := r.Findings[0]
-			if !slices.Equal(f.TypeIDs, []string{tt.typeID}) || f.Status != "confirmed_vulnerability" || f.RecordType != "finding" {
+			// Only the disclosure has its own result.
+			status := "confirmed_vulnerability"
+			if tt.kind == analysis.ExposureKind {
+				status = "confirmed_data_exposure"
+			}
+			if !slices.Equal(f.TypeIDs, []string{tt.typeID}) || f.Status != status || f.RecordType != "finding" {
 				t.Fatalf("finding %+v", f)
 			}
 			if !slices.ContainsFunc(r.FindingTypes, func(ft analysis.FindingType) bool { return ft.ID == tt.typeID }) {

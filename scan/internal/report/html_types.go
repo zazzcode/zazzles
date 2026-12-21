@@ -1,6 +1,7 @@
 package report
 
 import (
+	"fmt"
 	"sort"
 	"strings"
 
@@ -9,11 +10,13 @@ import (
 )
 
 type htmlTypePill struct {
-	ID, Label, Status, Tone                                                              string
+	ID, Label, Tone                                                                      string
 	Count, PoorPractice, Review, Potential, Protected, Confirmed, Exposed, NotApplicable int
-	// Worst counts the records of the pill's worst outcome, which gives it
-	// its word and tone; Others counts the records with another result.
-	Worst, Others int
+	// Named is the worst outcome, which gives the tone, with the number of its
+	// records. Vulnerable and Exposed have one priority, so a pill with both
+	// names both. Others counts the records whose outcome is not named.
+	Named  string
+	Others int
 }
 
 func rowTypePills(items []htmlItem) []htmlTypePill {
@@ -69,11 +72,18 @@ func rowTypePills(items []htmlItem) []htmlTypePill {
 		worst := analysis.OutcomeNotApplicable
 		for n, o := range scanmeaning.Outcomes() {
 			if counts[n].N > 0 && scanmeaning.Worst(worst, o) == o {
-				worst, p.Worst = o, counts[n].N
+				worst = o
 			}
 		}
-		p.Others = p.Count - p.Worst
-		p.Status, p.Tone = strings.ToLower(worst.Column()), pillTone(worst)
+		p.Others = p.Count
+		var named []string
+		for n, o := range scanmeaning.Outcomes() {
+			if counts[n].N > 0 && o.Priority() == worst.Priority() {
+				named = append(named, fmt.Sprintf("%s (%d)", strings.ToLower(o.Column()), counts[n].N))
+				p.Others -= counts[n].N
+			}
+		}
+		p.Named, p.Tone = strings.Join(named, " · "), pillTone(worst)
 	}
 	sort.Slice(pills, func(i, j int) bool { return pills[i].Label < pills[j].Label })
 	return pills

@@ -80,6 +80,7 @@ var owners = map[string]struct {
 	"OutcomeOf":            {true, true, ""},
 	"Words":                {false, true, "the Agent's reader keeps keys; its owner report (agent/internal/review) prints the words"},
 	"Key":                  {true, true, ""},
+	"OutcomeByKey":         {true, false, "only the Agent reads a saved outcome key back (the rows of its saved pages); the scanner writes keys and reads statuses"},
 	"FinalStatus":          {true, true, ""},
 	"ValidRecord":          {true, true, ""},
 	"StatusFromAssessment": {true, true, ""},
@@ -124,7 +125,6 @@ var notMeanings = map[string]string{
 	"Outcomes":           "the six outcomes in column order, for a loop; what one means is asked of the outcome",
 	"FinalStatuses":      "the closed list that FinalStatus reads, for a loop",
 	"AssessmentStatuses": "the closed list that AssessmentStatus reads, for a loop",
-	"OutcomeByKey":       "the inverse of Key, for a reader of a saved key",
 }
 
 // TestMeaningOwners is 350.13. No file of the Agent's reader spells a gated
@@ -393,30 +393,51 @@ func usedBy(t *testing.T, dir string) map[string]string {
 // loader type-checks packages of this module from their source. The standard
 // library is imported from source too; a package outside both is an empty
 // stand-in, and what cannot be resolved because of it is no use of this
-// package.
+// package. So that "not used" never means "not resolved", a type error is
+// passed over only in a package that imports a stand-in, itself or through
+// another package of the module, and never in a strict package. Any other
+// type error fails, as does a standard-library package that cannot be
+// imported.
 type loader struct {
 	fset         *token.FileSet
 	module, root string
 	std          types.Importer
 	pkgs         map[string]*types.Package
+	soft         map[string]bool // stand-ins, and the packages checked with one
+	softImports  int             // imports of a soft package so far
+	failed       []string        // what makes the check untrustworthy
 }
+
+// strict is the packages that must type-check whole, from the root of the
+// module: the reader that the test is about, and the owner itself.
+var strict = []string{"agent/internal/codescan", "internal/scanmeaning"}
 
 func (l *loader) Import(path string) (*types.Package, error) {
 	if p := l.pkgs[path]; p != nil {
+		if l.soft[path] {
+			l.softImports++
+		}
 		return p, nil
 	}
 	if rel, ok := strings.CutPrefix(path, l.module+"/"); ok {
 		return l.check(path, filepath.Join(l.root, filepath.FromSlash(rel)), nil)
 	}
 	if first, _, _ := strings.Cut(path, "/"); !strings.Contains(first, ".") {
-		if p, err := l.std.Import(path); err == nil {
+		p, err := l.std.Import(path)
+		if err == nil {
 			l.pkgs[path] = p
 			return p, nil
 		}
+		l.failed = append(l.failed, fmt.Sprintf("standard-library package %s is not imported: %v", path, err))
 	}
 	p := types.NewPackage(path, pathpkg.Base(path))
 	p.MarkComplete()
 	l.pkgs[path] = p
+	if l.soft == nil {
+		l.soft = map[string]bool{}
+	}
+	l.soft[path] = true
+	l.softImports++
 	return p, nil
 }
 
@@ -435,8 +456,21 @@ func (l *loader) check(path, dir string, info *types.Info) (*types.Package, erro
 		}
 		files = append(files, f)
 	}
-	conf := types.Config{Importer: l, FakeImportC: true, Error: func(error) {}}
+	var typeErrors []string
+	before := l.softImports
+	conf := types.Config{Importer: l, FakeImportC: true, Error: func(err error) { typeErrors = append(typeErrors, err.Error()) }}
 	p, _ := conf.Check(path, l.fset, files, info)
+	withSoft := l.softImports > before
+	if withSoft {
+		l.soft[path] = true
+	}
+	if rel := strings.TrimPrefix(path, l.module+"/"); len(typeErrors) > 0 && (!withSoft || slices.Contains(strict, rel)) {
+		l.failed = append(l.failed, fmt.Sprintf("%s does not type-check: %s", rel, typeErrors[0]))
+	}
+	if len(l.failed) > 0 {
+		l.pkgs[path] = p // checked once, whatever comes of it
+		return nil, errors.New(strings.Join(l.failed, "; "))
+	}
 	l.pkgs[path] = p
 	return p, nil
 }

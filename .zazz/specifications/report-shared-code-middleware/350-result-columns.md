@@ -42,7 +42,7 @@ The project owner controls merge. This contract supersedes earlier five-column p
 | E | `report-columns-exposure` | `report-columns-b` | 27 | B | Only eligible final findings change status, with a per-record comparison |
 | P1 | `report-columns-impact` | `report-columns-exposure` | 40 | E | One global sequence as data: page order, "Start here", text, page pin, index, packet v2 and installed guidance give the same rank 1, rank and impact |
 | P2 | `report-columns-impact2` | `report-columns-impact` | 22 | P1 | The page shows the sequence: tiles, Start here panel, rank labels, shared findings, route filter, mixed indicator, previous report. No Agent, schema or saved change |
-| C1 | `report-columns-c1` | `report-columns-impact2` | 15 | P2 | One owner for the remaining meanings. No saved byte, output or request changes |
+| C1 | `report-columns-c1` | `report-columns-impact2` | 20 | P2 | One owner for the remaining meanings. No saved byte, output or request changes |
 | C2 | `report-columns-c` | `report-columns-c1` | 30 | C1 | Saved `protection_answer`: written once, read and checked by both readers |
 | D1 | `report-columns-d1` | `report-columns-c` | 46 | C | Guides and living design agree |
 | D2 | `report-columns-d2` | `report-columns-d1` | 30 | D1 | Sample views use saved truth and final vocabulary |

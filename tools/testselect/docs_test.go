@@ -256,6 +256,10 @@ func TestDocLaneTestsMatchTheirFiles(t *testing.T) {
 	if tests, run := docLaneSelection(root, []string{".zazz/architecture/decisions.md"}); tests != "./internal/scanmeaning" || run != "^TestMeaningOwners$" {
 		t.Errorf("a change to .zazz/architecture/decisions.md runs %q with -run %q", tests, run)
 	}
+	// That test reads the scanner's tree whole, so prose below scan/ runs it too. It takes about a second.
+	if tests, run := docLaneSelection(root, []string{"scan/README.md"}); tests != "./internal/scanmeaning" || run != "^TestMeaningOwners$" {
+		t.Errorf("a change to scan/README.md runs %q with -run %q", tests, run)
+	}
 	if tests, _ := docLaneSelection(root, []string{".zazz/architecture/saved-results.md"}); tests != "" {
 		t.Errorf("a change to .zazz/architecture/saved-results.md runs %q", tests)
 	}

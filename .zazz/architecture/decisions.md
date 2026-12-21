@@ -249,7 +249,7 @@ restates it. The package imports neither tool.
 | --- | --- |
 | The answer of a record's check: protects, does not protect, not judged, and where it comes from | `ProtectionAnswer` |
 | The words of that answer, and whether the status must be shown with them | `AnswerWords` |
-| The outcome of a status, its words, its column name and its count key | `OutcomeOf`, `Words`, `Column`, `Key` |
+| The outcome of a status, its words, its column name, its count key and the outcome of a saved key | `OutcomeOf`, `Words`, `Column`, `Key`, `OutcomeByKey` |
 | Whether an outcome or a final status asks for a repair, and whether an outcome still asks for work | `Repair`, `RepairStatus`, `Active` |
 | The urgency of an outcome, the order of two, the worst of several, and which other outcome is named beside the worst | `Priority`, `CompareOutcomes`, `Worst`, `Also` |
 | The eight final statuses, the record type of each, and whether the answers of the assessment set one | `FinalStatus`, `ValidRecord`, `StatusFromAssessment` |
@@ -280,8 +280,10 @@ restates it. The package imports neither tool.
 - The same test type-checks the Agent's reader and the scanner and requires that each function of this table is used by the trees
   its entry says. A name in a comment, or a method of the same name on another type, is no use. Every exported function of the
   package has a row here, or stands in the test's `notMeanings` list with the reason: the lists of the closed sets (`Outcomes`,
-  `FinalStatuses`, `AssessmentStatuses`) and `OutcomeByKey`, the inverse of `Key`.
-- A change to this page alone runs `TestMeaningOwners` (the documentation lane, `tools/testselect/doclane.go`).
+  `FinalStatuses`, `AssessmentStatuses`). A type error fails the test, so "not used" never means "not resolved": errors are
+  passed over only in a scanner package that imports a package from outside the module.
+- A change to this page alone runs `TestMeaningOwners` (the documentation lane, `tools/testselect/doclane.go`). So does a
+  prose-only change below `scan/` or in the Agent's reader, because the test reads both trees.
 
 ## Repair strategies
 

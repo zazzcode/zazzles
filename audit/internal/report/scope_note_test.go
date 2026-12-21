@@ -1,6 +1,7 @@
 package report
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 
@@ -11,68 +12,93 @@ import (
 
 const scopeNote = `<span class="flag">Note</span> Yarn’s lockfile does not mark development packages.`
 
-// scopeNoteFindings is a report with one Yarn, one npm and one pnpm project, each with one
-// affected production package.
+// scopeNoteProject is one project of the note fixture and whether its sections carry the note.
+type scopeNoteProject struct {
+	dir, eco, rule string
+	audited, note  bool
+}
+
+// Only an audited Yarn project whose scope rule is the manifest-root rule carries the note: not
+// npm or pnpm, not a Yarn project without the rule, not another ecosystem that records the rule
+// string, and not a Yarn project that was never audited.
+var scopeNoteProjects = []scopeNoteProject{
+	{dir: "browser", eco: "yarn", rule: yarn.ScopeRule, audited: true, note: true},
+	{dir: "api", eco: "npm", audited: true},
+	{dir: "admin", eco: "pnpm", audited: true},
+	{dir: "bare", eco: "yarn", audited: true},
+	{dir: "tools", eco: "npm", rule: yarn.ScopeRule, audited: true},
+	{dir: "legacy", eco: "yarn", rule: yarn.ScopeRule},
+}
+
+// scopeNoteFindings gives each audited project one affected production package; the unaudited
+// project has no lockfile and no packages.
 func scopeNoteFindings() model.Findings {
 	f := model.Findings{Target: "shop", GeneratedAt: "2026-12-21T12:00:00Z", Scope: "all", Layout: "monorepo"}
-	for _, eco := range []string{"yarn", "npm", "pnpm"} {
-		library := model.Library{Name: "left-pad", Version: "1.0.0", Scope: "prod",
-			Advisories: []model.Advisory{{Title: "Example", IDs: []string{"GHSA-" + eco}, Severity: "high"}}}
-		p := model.Project{Dir: scopeNoteDir(eco), Name: scopeNoteDir(eco), Ecosystem: eco, Language: "JavaScript", Status: "audited",
-			Workspaces: []string{"."}, Libraries: []model.Library{library}, Counts: model.Count([]model.Library{library})}
-		if eco == "yarn" {
-			p.ScopeRule = yarn.ScopeRule
+	for _, sp := range scopeNoteProjects {
+		p := model.Project{Dir: sp.dir, Name: sp.dir, Ecosystem: sp.eco, Language: "JavaScript", Status: "no_lockfile",
+			Reason: "no lockfile", Workspaces: []string{"."}, ScopeRule: sp.rule}
+		if sp.audited {
+			library := model.Library{Name: "left-pad", Version: "1.0.0", Scope: "prod",
+				Advisories: []model.Advisory{{Title: "Example", IDs: []string{"GHSA-" + sp.dir}, Severity: "high"}}}
+			p.Status, p.Reason, p.Libraries, p.Counts = "audited", "", []model.Library{library}, model.Count([]model.Library{library})
 		}
 		f.Projects = append(f.Projects, p)
 	}
 	return f
 }
 
-func scopeNoteDir(eco string) string {
-	return map[string]string{"yarn": "browser", "npm": "api", "pnpm": "admin"}[eco]
-}
-
-// scopeNoteDigest plans every project and records a workspace member and a selected copy for each.
+// scopeNoteDigest plans every audited project and records a workspace member and a selected
+// copy for each.
 func scopeNoteDigest() *Digest {
 	d := &Digest{Header: digest.Header{GeneratedAt: "2026-12-21T12:00:00Z", AuditVersion: "dev", Evaluator: "9", Scope: "all"}}
-	for _, eco := range []string{"yarn", "npm", "pnpm"} {
-		dir := scopeNoteDir(eco)
-		d.Header.Projects = append(d.Header.Projects, digest.ProjectHeader{Dir: dir, Ecosystem: eco, Manifest: "package.json", State: 1,
+	for _, sp := range scopeNoteProjects {
+		if !sp.audited {
+			continue
+		}
+		d.Header.Projects = append(d.Header.Projects, digest.ProjectHeader{Dir: sp.dir, Ecosystem: sp.eco, Manifest: "package.json", State: 1,
 			Candidates: "on", CopiesComputed: true, Affected: 1, ByScope: map[string]int{"prod": 1},
 			Table:          map[string]map[string]int{"prod": {"high": 1}},
-			Members:        []digest.MemberTotals{{Dir: dir + "/member", Prod: map[string]int{"high": 1}, Dev: map[string]int{}}},
+			Members:        []digest.MemberTotals{{Dir: sp.dir + "/member", Prod: map[string]int{"high": 1}, Dev: map[string]int{}}},
 			SelectedCopies: []digest.SelectedCopy{{ID: "c-1", Name: "left-pad", Version: "1.0.0", Scope: "prod", Disposition: "selected"}}})
 		order, zero, open := 1, 0, 1
 		d.Records = append(d.Records, digest.Record{Schema: digest.Schema, Kind: digest.KindDependency, ID: "dep:package.json:left-pad", Order: &order,
-			Project: digest.ProjectRef{Dir: dir, Ecosystem: eco, Manifest: "package.json"}, Name: "left-pad", Declared: "^1.0.0", Installed: "1.0.0",
+			Project: digest.ProjectRef{Dir: sp.dir, Ecosystem: sp.eco, Manifest: "package.json"}, Name: "left-pad", Declared: "^1.0.0", Installed: "1.0.0",
 			Scope: "prod", Affected: digest.Counts{Copies: 1, ByBand: map[string]int{"high": 1}},
 			Action: &digest.Action{Class: "none", CommandReason: "no_command_for_class"}, StandaloneClears: &zero,
 			Clears: &digest.Cleared{ByBand: map[string]int{}}, OpenAfter: &open,
 			Leaves:     &digest.Left{Copies: 1, ByBand: map[string]int{"high": 1}, ByReason: map[string]int{"no_clearing_release": 1}},
-			Advisories: &digest.AdvisoryRefs{IDs: []string{"GHSA-" + eco}}})
+			Advisories: &digest.AdvisoryRefs{IDs: []string{"GHSA-" + sp.dir}}})
 	}
 	return d
 }
 
-// between is the text from start up to the next end after it, or "" when start is absent.
-func between(doc, start, end string) (string, bool) {
+// between is the text from start up to the next end after it; the test fails when either is absent.
+func between(t *testing.T, doc, start, end string) string {
+	t.Helper()
 	_, rest, ok := strings.Cut(doc, start)
 	if !ok {
-		return "", false
+		t.Fatalf("no text %q", start)
 	}
-	part, _, _ := strings.Cut(rest, end)
-	return part, true
+	part, _, ok := strings.Cut(rest, end)
+	if !ok {
+		t.Fatalf("no text %q after %q", end, start)
+	}
+	return part
 }
 
-// A Yarn project's sections carry the scope note once each; an npm or pnpm project in the same
-// report never does, and the header and verdict hold no note.
+// A Yarn project's sections carry the scope note once each; the other projects in the same
+// report never do, and the header and verdict hold no note.
 func TestYarnScopeNoteInYarnProjectSectionsOnly(t *testing.T) {
 	packagePlan := scopeNoteFindings()
 	packagePlan.CandidateReport = &model.CandidateOverview{}
-	for _, eco := range []string{"yarn", "npm", "pnpm"} {
-		packagePlan.CandidateReport.Groups = append(packagePlan.CandidateReport.Groups, model.CandidateGroupSummary{Project: scopeNoteDir(eco),
-			Ecosystem: eco, Action: "upgrade", Package: "left-pad", Current: "1.0.0", Target: "1.0.1", ChangeSize: "patch", Scope: "prod"})
+	for _, sp := range scopeNoteProjects {
+		if sp.audited {
+			packagePlan.CandidateReport.Groups = append(packagePlan.CandidateReport.Groups, model.CandidateGroupSummary{Project: sp.dir,
+				Ecosystem: sp.eco, Action: "upgrade", Package: "left-pad", Current: "1.0.0", Target: "1.0.1", ChangeSize: "patch", Scope: "prod"})
+		}
 	}
+	// packages is the one section every project has, audited or not.
+	const packages = "packages"
 	for _, tc := range []struct {
 		name   string
 		f      model.Findings
@@ -84,24 +110,24 @@ func TestYarnScopeNoteInYarnProjectSectionsOnly(t *testing.T) {
 			"workspace members": {`Workspace members of <code>{dir}</code> ({eco})</h2>`, `<table>`},
 			"selected copies":   {`Selected copies of <code>{dir}</code> ({eco})</h2>`, `<table>`},
 			"saved actions":     {`Actions in order: <code>{dir}</code> ({eco}, `, `<table`},
-			"packages":          {`id="project-{i}-{eco}">`, `<section class="dependency-group`},
+			packages:            {`id="project-{i}-{eco}">`, `<section class="dependency-group`},
 		}},
 		{"package plan", packagePlan, nil, map[string][2]string{
 			"plan line": {`<p class="project-effect"><strong>{dir}</strong>`, `</p>`},
-			"packages":  {`id="project-{i}-{eco}">`, `<section class="dependency-group`},
+			packages:    {`id="project-{i}-{eco}">`, `<section class="dependency-group`},
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			doc := pageOf(t, tc.f, tc.d)
-			for i, eco := range []string{"yarn", "npm", "pnpm"} {
+			for i, sp := range scopeNoteProjects {
+				r := strings.NewReplacer("{dir}", sp.dir, "{eco}", sp.eco, "{i}", strconv.Itoa(i))
 				for place, bounds := range tc.places {
-					r := strings.NewReplacer("{dir}", scopeNoteDir(eco), "{eco}", eco, "{i}", string(rune('0'+i)))
-					part, ok := between(doc, r.Replace(bounds[0]), bounds[1])
-					if !ok {
-						t.Fatalf("%s %s: no section starting %q", eco, place, r.Replace(bounds[0]))
+					if !sp.audited && place != packages {
+						continue
 					}
-					if got := strings.Count(part, scopeNote); got != map[bool]int{true: 1}[eco == "yarn"] {
-						t.Errorf("%s %s: %d scope notes", eco, place, got)
+					part := between(t, doc, r.Replace(bounds[0]), bounds[1])
+					if got, want := strings.Count(part, scopeNote), map[bool]int{true: 1}[sp.note]; got != want {
+						t.Errorf("%s (%s) %s: %d scope notes, want %d", sp.dir, sp.eco, place, got, want)
 					}
 				}
 			}
@@ -109,7 +135,7 @@ func TestYarnScopeNoteInYarnProjectSectionsOnly(t *testing.T) {
 				t.Errorf("%d notes in the report, want one in each of the Yarn project's %d sections", got, len(tc.places))
 			}
 			header, _, _ := strings.Cut(doc, "<main>")
-			verdict, _ := between(doc, `id="verdict"`, `id="run-conditions"`)
+			verdict := between(t, doc, `id="verdict"`, `id="run-conditions"`)
 			if strings.Contains(header+verdict, "Note</span>") || strings.Contains(header+verdict, "lockfile does not mark") {
 				t.Error("the header or verdict carries the scope note")
 			}

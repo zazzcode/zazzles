@@ -7,9 +7,11 @@ import (
 
 // yarnScope reports whether a project's sections carry the note that Audit, not the lockfile,
 // split its packages into production and development. The ecosystem names the lockfile the note
-// speaks of, and the saved scope rule records that Audit applied the manifest-root rule.
+// speaks of, the saved scope rule records that Audit applied the manifest-root rule, and an
+// audited project, or one with packages, is one whose packages the rule actually split.
 func yarnScope(p model.Project) bool {
-	return p.Ecosystem == model.EcosystemYarn && p.ScopeRule == yarn.ScopeRule
+	return p.Ecosystem == model.EcosystemYarn && p.ScopeRule == yarn.ScopeRule &&
+		(p.Status == "audited" || len(p.Libraries) > 0)
 }
 
 // yarnScoped holds the directory and ecosystem of every project whose sections carry the note.

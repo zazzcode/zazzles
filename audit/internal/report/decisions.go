@@ -109,19 +109,9 @@ type leftRow struct {
 	Fallback         template.HTML
 }
 
-// Rule: the first screen renders digest.md's own sections, so its rows, order, classes,
-// targets and counts equal the digest's; per-copy lines come from the in-memory placement and
-// give way to the record's capped list when the placement's clears differ from the records.
-func newScreen(f model.Findings, d *Digest) screen {
-	if d == nil {
-		return screen{}
-	}
-	sections := digest.RenderSections(d.Header, d.Records, digest.CollapseDigest)
-	s := screen{Present: true, Order: inline(strings.TrimSpace(sections.Order)), Mismatch: d.Mismatch}
-	verdictLines(&s, sections.Verdict)
-	s.Conditions = conditions(f, d.Header, sections)
-	scoped := yarnScoped(f)
-	for _, project := range d.Header.Projects {
+// memberTables adds each project's selected copies and workspace member totals.
+func memberTables(s *screen, projects []digest.ProjectHeader, scoped map[projectKey]bool) {
+	for _, project := range projects {
 		yarnScope := scoped[projectKey{project.Dir, project.Ecosystem}]
 		if len(project.SelectedCopies) > 0 {
 			s.Selected = append(s.Selected, selectedTable{project.Dir, project.Ecosystem, project.SelectedCopies, yarnScope})
@@ -136,6 +126,21 @@ func newScreen(f model.Findings, d *Digest) screen {
 		}
 		s.Members = append(s.Members, table)
 	}
+}
+
+// Rule: the first screen renders digest.md's own sections, so its rows, order, classes,
+// targets and counts equal the digest's; per-copy lines come from the in-memory placement and
+// give way to the record's capped list when the placement's clears differ from the records.
+func newScreen(f model.Findings, d *Digest) screen {
+	if d == nil {
+		return screen{}
+	}
+	sections := digest.RenderSections(d.Header, d.Records, digest.CollapseDigest)
+	s := screen{Present: true, Order: inline(strings.TrimSpace(sections.Order)), Mismatch: d.Mismatch}
+	verdictLines(&s, sections.Verdict)
+	s.Conditions = conditions(f, d.Header, sections)
+	scoped := yarnScoped(f)
+	memberTables(&s, d.Header.Projects, scoped)
 	byID := map[string]digest.Record{}
 	for _, r := range d.Records {
 		byID[r.Project.Dir+"\x00"+r.ID] = r

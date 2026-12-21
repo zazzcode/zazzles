@@ -81,19 +81,25 @@ A Node.js end-of-life declaration MUST NOT increase a Scan count or an Audit adv
 
 ## Flags and notes
 
-A flag is a short label before the text it qualifies. Code Scan and Dependency Audit reports
-MUST draw every flag in the amber flag palette: `#8c401d` text on `#fff1e8`, a contrast of
-6.6 to 1. The palette is shared, so the text label MUST carry the meaning. Audit's
-[`.flag` style](../../audit/internal/report/report.css) is the reference.
+A flag is a short label that qualifies the line, row or term beside it. Every Dependency Audit
+flag MUST use the amber flag palette: `#8c401d` text on `#fff1e8`, a contrast of 6.6 to 1.
+Audit's [`.flag` style](../../audit/internal/report/report.css) is the reference, and its
+`.maintenance-flag` labels, such as **Update overdue** and **Deprecated**, share the palette.
+Code Scan has no flag today; the rule binds it when it adds a flag. Scan's outcome labels, such
+as **Poor practice**, are badges, not flags. The palette is shared, so the text label MUST
+carry the meaning.
 
 | Label | Marks | Effect on counts |
 | --- | --- | --- |
-| **Coverage gap** | A limit on what was checked | Read it before relying on a count |
+| **Coverage gap** | A limit on what was checked | May make a count incomplete |
+| **known exploited** | An advisory listed in CISA's Known Exploited Vulnerabilities catalog | Changes no count or severity |
+| **binding_not_bound** | A comparison clear on a pair that is not bound | Changes no count |
 | **Note** | How the tool read the project | Changes no count |
 
-Red stays for vulnerabilities. A note MUST sit in the sections it explains, once per project
-in each section, and never in the report header or verdict. For example, a Yarn project's
-sections note that Audit, not the lockfile, separated its production and development packages.
+A flag never replaces or recolours a severity band or an outcome badge; those keep their own
+colours. A note MUST sit in the sections it explains, once per project in each section, and
+never in the report header or verdict. For example, a Yarn project's sections note that Audit,
+not the lockfile, separated its production and development packages.
 
 ## Detail views and evidence
 

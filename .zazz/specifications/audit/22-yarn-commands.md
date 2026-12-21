@@ -158,7 +158,9 @@ non-interactivity from the environment alone; that Yarn 4's `add`, `up -R` and `
 under `CI=true`, which turns on immutable installs; that `yarn install --mode=update-lockfile
 --no-immutable` applies a new `resolutions` entry under `CI=true`; the remove of a root
 dependency in a Yarn 1 workspace project; the override in a workspace project; what a Yarn 4 run
-does to a v1 lockfile when it reaches the registry.
+does to a v1 lockfile when it reaches the registry; that Yarn 4 and npm, with a proxy set, send
+their plain-HTTP requests for the stub in proxy form (an absolute URI) and accept the stub's
+answer to it.
 
 ---
 
@@ -201,7 +203,7 @@ later slice has one review concern: what Yarn does (data), what Audit prints, wh
 | --- | --- | --- | ---: | --- | --- |
 | 0. Specification | `audit-yarn-commands-spec` | `audit-yarn-default-age` (PR #410) until it merges, then `stage` | 2 | none | `mdlint` and the docguard tests pass; reviewed before slice 1 starts |
 | 1. Harness and recorded confirmations | `audit-yarn-commands-harness` | `audit-yarn-commands-spec` | 5 | Slice 0 reviewed | `TestYarnConfirmations` passes offline without Yarn; the records cover every case of the [case table](#7-test-strategy) for both lines; no Audit output changes |
-| 2. Audit templates | `audit-yarn-commands-audit` | `audit-yarn-commands-harness` | 18 | The records of slice 1 | Every confirmed case's command is printed byte for byte; every other Yarn case has its reason; npm, pnpm and sample outputs unchanged |
+| 2. Audit templates | `audit-yarn-commands-audit` | `audit-yarn-commands-harness` | 19 | The records of slice 1 | Every confirmed case's command is printed byte for byte; every other Yarn case has its reason; npm, pnpm and sample outputs unchanged |
 | 3. Agent gate, plans and journey | `audit-yarn-commands-agent` | `audit-yarn-commands-audit` | 15 | The commands of slice 2 | A Yarn project on a confirmed line is admitted; `TestSignedYarnJourney` reaches `finish` on both lines; held cases keep `yarn_commands_unverified` |
 
 Counts follow `tools/prsize` and `.zazz/settings.yaml`: files under a `testdata` directory are
@@ -248,11 +250,12 @@ Code under `internal/yarnlock/`, `audit/internal/digest/`, `audit/cli/`,
 | This specification's change log; the series index state | Modified | 2 | State |
 | `audit/testdata/yarn-commands/` (`README.md`, `confirmations.json`, one folder per fixture of D-3) | New | fixtures | The recorded data |
 
-**Slice 2 — Audit templates (18 counted)**
+**Slice 2 — Audit templates (19 counted)**
 
 | Path | New / Modified | Counted | Reason |
 | --- | --- | ---: | --- |
-| `internal/yarnlock/line.go`, test | New | 2 | `Line`, `LineConflict` and `CommandLines` (D-5), shared by Audit and the Agent |
+| `internal/yarnlock/line.go`, test | New | 2 | `Line`, `LineConflict`, `CommandLines`, `PinVersion` and `ReleaseVersion` (D-5), shared by Audit and the Agent |
+| `audit/cli/recommendation_release_age.go` | Modified | 1 | `yarnDefaultSource` reads the pin and the release name through `internal/yarnlock`; its patterns move there unchanged |
 | `audit/internal/digest/commands.go`, `commands_plan.go`, `input.go`, `header.go` | Modified | 4 | The Yarn templates, keyed on the tool `yarn` and the line (D-6 to D-10) |
 | `audit/internal/digest/commands_yarn_test.go` | New | 1 | `TestYarnCommandsMatchConfirmations`, `TestYarnCommandReasons` |
 | `audit/cli/digest_output.go`, `audit/cli/yarn.go`, `audit/cli/yarn_test.go` | Modified | 3 | `ProjectInput.YarnLine` from the saved lockfile and pin; `yarnPackageManager` uses `LineConflict`; `TestYarnDigestCommands` |
@@ -310,7 +313,9 @@ ZAZZLES_YARN_HARNESS=1 ZAZZLES_UPDATE_YARN_CONFIRMATIONS=1 go test -count=1 -run
 ```
 
 With the first variable it runs every case of the [case table](#7-test-strategy) on both lines
-and compares each outcome with the committed record. The comparison ignores `date`,
+and compares each outcome with the committed record. In both modes every case runs on a
+before-lockfile built in the same run (phase one of [D-3](#d-3--fixtures)), never on a committed
+one: the committed v1 lockfiles name the public registry, and the stub's port changes per run. The comparison ignores `date`,
 `yarn_version`, `node_version` and `npm_version`, and logs any version that differs from the
 record so a run on another release is visible; any other difference fails the test. With the
 second variable it rewrites `audit/testdata/yarn-commands/confirmations.json` and the recorded
@@ -344,12 +349,17 @@ fresh copy of its fixture in `t.TempDir()`.
 | Setting | Yarn 1 | Yarn 4 | npm |
 | --- | --- | --- | --- |
 | Home, caches, global folder | `HOME`, `XDG_*`, `YARN_CACHE_FOLDER` in the temporary home | `HOME`, `YARN_GLOBAL_FOLDER`, `YARN_CACHE_FOLDER`, `YARN_ENABLE_GLOBAL_CACHE=0` in the temporary home | As `isolated` in `commands_integration_test.go`: empty user and global configs, scratch cache |
+| Temporary files | `TMPDIR`, `TMP` and `TEMP` in the temporary home | The same | The same |
 | Registry | `registry` in `$HOME/.yarnrc`, and `npm_config_registry` | `YARN_NPM_REGISTRY_SERVER` (it wins over any file) and `YARN_UNSAFE_HTTP_WHITELIST=127.0.0.1` | `npm_config_registry` |
-| Proxy (the guard) | `https-proxy` and `proxy` in `$HOME/.yarnrc` | `YARN_HTTPS_PROXY`, `YARN_HTTP_PROXY` | `npm_config_https_proxy`, `HTTPS_PROXY` |
+| Proxy (the guard) | `https-proxy` and `proxy` in `$HOME/.yarnrc` | `YARN_HTTPS_PROXY`, `YARN_HTTP_PROXY` | `npm_config_https_proxy`, `npm_config_proxy`, `HTTPS_PROXY` |
 | npm configuration | `npm_config_userconfig` and `npm_config_globalconfig` set to empty files | The same | The same |
 | Scripts | `--ignore-scripts` in the command | `YARN_ENABLE_SCRIPTS=0`; `--mode=update-lockfile` in the command, which links nothing | `pkg set` runs none |
 | Unattended | `CI=true`, stdin closed (to confirm in the harness that Yarn 1 then never prompts); `disable-self-update-check true` in `$HOME/.yarnrc` | `CI=true`, `YARN_ENABLE_TELEMETRY=0`, stdin closed | `npm_config_update_notifier=false`, stdin closed |
-| Corepack | `COREPACK_ENABLE_NETWORK=0`, `COREPACK_ENABLE_DOWNLOAD_PROMPT=0`, `COREPACK_ENABLE_AUTO_PIN=0`, `COREPACK_ENABLE_STRICT=0`, `COREPACK_DEFAULT_TO_LATEST=0` | The same, and `COREPACK_HOME` inside the temporary home | The same |
+| Corepack | `COREPACK_ENABLE_NETWORK=0`, `COREPACK_ENABLE_DOWNLOAD_PROMPT=0`, `COREPACK_ENABLE_AUTO_PIN=0`, `COREPACK_ENABLE_STRICT=0`, `COREPACK_DEFAULT_TO_LATEST=0`, and the private `COREPACK_HOME` | The same | The same |
+
+`yarnEnv` takes from `isolated` only its npm settings and never its `COREPACK_HOME`, which
+points at the user's cache (`commands_integration_test.go`, line 182): every process of both
+lines and every npm process gets the private `COREPACK_HOME` below.
 
 **Yarn 4 from a private Corepack home.** The harness copies the newest cached `4.x` release from
 the user's Corepack cache (`COREPACK_HOME` when set, else Corepack's default folder) into a
@@ -359,7 +369,9 @@ cache is only read: AC2 lists it before and after. No release is ever downloaded
 **Preconditions, in order, before the first canary of a line:**
 
 1. No ancestor of the scratch directory holds `.yarnrc`, `.yarnrc.yml`, `.npmrc`,
-   `package.json` or `yarn.lock`; one that does fails the run, because Yarn and npm read upward.
+   `package.json` or `yarn.lock`, and neither `/etc/yarnrc` nor `/etc/yarn/config` exists; one
+   that does fails the run before the canary, because Yarn and npm read upward and Yarn 1 reads
+   both system files.
 2. `yarn --version` through the shim starts with `1.` for Yarn 1, and with `4.` for Yarn 4;
    otherwise the harness halts (halt condition 3).
 
@@ -373,8 +385,11 @@ discarded and the line fails (halt condition 1).
 **The stub.** `httptest.NewServer` on `127.0.0.1`, serving packuments with publish times in 2020
 and tarballs packed in the test. Archives are reproducible: entries in a fixed order with a fixed
 modification time, mode and owner, and a gzip header with no name, a zero time and a fixed
-operating-system byte, so integrity hashes and Yarn 4 checksums are the same on every run. Any
-request for another host, a `CONNECT` included, is refused and recorded; a recorded one other
+operating-system byte, so integrity hashes and Yarn 4 checksums are the same on every run. The
+stub answers a proxy-form request (an absolute URI) for its own origin as it answers the plain
+one, because the proxy settings above also send the stub's own plain-HTTP requests through it
+(to confirm in the harness, §1.c). Any request for another host, a `CONNECT` included, is
+refused and recorded; a recorded one other
 than a canary fails the line. Yarn's own release-age gate stays at its default, so the runs show
 the commands work under it.
 
@@ -386,7 +401,9 @@ with a guard the canary did not prove; the last canary proves the guard still he
 ### D-3 — Fixtures
 
 **Decision.** `audit/testdata/yarn-commands/` holds, per fixture, the input manifests and the
-before lockfile of each line, and per case the after lockfile, all written by real Yarn:
+before lockfile of each line, and per case the after lockfile, all written by real Yarn.
+The committed before lockfile is a record, not an input: in both modes the harness rebuilds it
+each run (phase one, below) and runs the cases on that fresh file.
 
 | Fixture | Holds | Used by |
 | --- | --- | --- |
@@ -395,14 +412,18 @@ before lockfile of each line, and per case the after lockfile, all written by re
 | `journey` | One package with one vulnerable transitive copy (`zz-child@1.0.0` through `zz-parent@^1.0.0`) that a refresh clears and one vulnerable direct copy (`zz-tool@1.0.0`) that an install clears | AC15 |
 
 So `zz-child` has two locked versions in `app` (0.9.0 and 1.0.0), and `zz-leaf` and `zz-dot.js`
-one each. Two registry phases, as measured: the 1.0.0 releases (and `zz-child` 0.9.0) for the
-before lockfile, then 1.0.1, 1.1.0 and 2.0.0 releases for the cases. Manifests are written
+one each. Two registry phases, as measured: in phase one the stub serves the 1.0.0 releases (and
+`zz-child` 0.9.0), and the line's Yarn writes each fixture's before lockfile from its manifests
+(`yarn install`, scripts off); in phase two it adds the 1.0.1, 1.1.0 and 2.0.0 releases and the
+cases run on copies of the phase-one project. Manifests are written
 indented, two spaces, so a manifest check compares parsed JSON and an unchanged file stays
 byte-equal.
 
-In a recorded v1 lockfile the stub's origin (`http://127.0.0.1:<port>`) is replaced with
-`https://registry.yarnpkg.com`, so the journey's copies are public to Audit. The README says so,
-as the [06 fixtures rule](06-yarn.md#5-agent-implementation-rules) asks for any hand edit, and
+Only what is written to `audit/testdata/` or compared with it has the stub's origin
+(`http://127.0.0.1:<port>`) replaced: in a v1 lockfile it becomes
+`https://registry.yarnpkg.com`, both in the files the update mode writes and in the fresh files
+the compare mode compares; no Yarn ever runs on a rewritten file. This keeps the journey's copies
+public to Audit. The README says so, as the [06 fixtures rule](06-yarn.md#5-agent-implementation-rules) asks for any hand edit, and
 warns that these lockfiles must never be installed: their integrity hashes belong to the stub's
 archives, not to anything that registry serves. A Berry lockfile names no registry and is
 recorded as written.
@@ -446,6 +467,11 @@ the stub the only place they exist.
   for; expected to fail, so the guard is justified), `procedure` (a method the Agent follows and
   the digest never prints: `refresh-entry-delete`) or `wrong-line` (an observation of the other
   line's Yarn on a project; never a confirmation).
+- `line` is the major of the Yarn that ran. For a `wrong-line` record that is not the line of the
+  project's lockfile; the case name says which lockfile it ran on.
+- `result` is one of `confirmed` (every rule of the template held), `failed` (a rule broke;
+  `failures` lists each in words) or `observed` (a `wrong-line` record only: what Yarn did, its
+  exit code and lockfile delta, judged by no rule).
 - `npm_version` is set only on a case that runs npm. `member` is the member directory, empty at
   the root. `target` is empty for a refresh, whose target is each range's highest release.
 - `manifest_delta` lists each changed declaration by file, section, name, from and to, and a
@@ -456,19 +482,34 @@ the stub the only place they exist.
 A template is **confirmed for a line** when every `template` case of it on that line is
 `confirmed`. Guard, procedure and wrong-line records do not count for or against a template.
 
-**The delta** is computed by reading both lockfiles with `internal/yarnlock`: for every
-dependency edge (a member's declaration or an entry's dependency), the locked `name@version` it
-resolves to, before and after; and the set of locked `name@version` pairs. A case is confirmed
-when every command exits 0, no foreign request was seen, and:
+**The delta** is computed by reading both lockfiles with `internal/yarnlock`, and the
+declarations before and after. The after declarations are derived, not recorded: they are the
+before manifests with the record's `manifest_delta` applied (a `reformatted` entry changes no
+declaration), so the offline check of AC3 needs only the committed before manifests, the before
+lockfile and the after lockfile.
 
-- **install**: the named package's edge from the subject manifest moves to the target; no other
-  edge changes; the manifest changes only in that declaration, in its own section, to the range
+- An **edge** is a dependency from a source to a dependency name. A source is a manifest, by its
+  directory, or a locked package, by its name; the edge's identity is the source and the
+  dependency name, so an edge keeps its identity when its source moves to another version and
+  when Yarn regroups or rewrites lockfile keys. When a source name is locked at several versions,
+  its edges to one dependency name are compared as the set of pairs they resolve to.
+- A **pair** is a locked `name@version`. A pair is added only when an edge resolves to it, and
+  is removed only when no remaining edge resolves to it.
+- An edge of a named package's new version may resolve only to a pair that was locked before or
+  to an added pair listed in `lockfile_delta`.
+
+A case is confirmed when every command exits 0, no foreign request was seen, and:
+
+- **install**: the named package's edge from the subject manifest moves to the target; the edges
+  of its new version follow the rule above; no other edge changes, and a pair is removed only
+  when no remaining edge resolves to it; the manifest changes only in that declaration, in its own section, to the range
   the template wrote (a recorded reformat is allowed and stated);
 - **refresh**: every edge of the named packages moves to the highest published version inside its
   own range; no other edge changes; no manifest changes;
-- **remove**: the declaration is gone from the subject manifest (an empty section left behind is
-  allowed); the locked pairs removed are the package and pairs reachable only through it; no
-  other edge changes;
+- **remove**: the declaration and its edge are gone from the subject manifest (an empty section
+  left behind is allowed); exactly the pairs no remaining edge resolves to are removed, so a
+  package another manifest still declares keeps its pair (`remove-workspace-root`: `zz-b` keeps
+  `zz-tool`); no other edge changes;
 - **override**: every edge of the named packages resolves to its target; no other edge changes;
   the root manifest gains exactly those `resolutions` keys.
 
@@ -490,9 +531,16 @@ date.
 // and its lockfile, or 0 when they disagree or neither tells it.
 func Line(l Lock, packageManager string) int
 
-// LineConflict reports a packageManager pin of Yarn whose major the lockfile's format rules out,
-// and the pin's major; yarnPackageManager in audit/cli writes its limit from it.
+// LineConflict reports a packageManager pin of Yarn whose major the lockfile's format rules out
+// (a v1 lockfile and a pin of 2 or later, a Berry lockfile and a pin of 1), and the pin's major;
+// yarnPackageManager in audit/cli writes its limit from it.
 func LineConflict(l Lock, packageManager string) (major int, conflict bool)
+
+// PinVersion is the version of a packageManager pin of Yarn (yarn@4.19.0, with or without
+// Corepack's +hash); ReleaseVersion is the version in a yarnPath release file name
+// (yarn-4.19.0.cjs). Both are the patterns of yarnDefaultSource (#410), moved here.
+func PinVersion(packageManager string) (string, bool)
+func ReleaseVersion(yarnPath string) (string, bool)
 
 // CommandLines are the Yarn majors with confirmed command templates.
 var CommandLines = []int{1, 4}
@@ -501,17 +549,21 @@ var CommandLines = []int{1, 4}
 The lockfile gives 1 for the v1 format and 4 for Berry at metadata 8 to 10, which only Yarn 4
 writes ([06 §1.c](06-yarn.md#1c-measured-before-drafting-2026-12-20)); Berry below 8 gives
 nothing (Yarn 2 or 3). A `packageManager` of the form `yarn@X.Y.Z`, with or without Corepack's
-`+<hash>` and read by the same pattern as `yarnDefaultSource` of #410, gives X. When both give a
+`+<hash>` and read by `PinVersion`, gives X. When both give a
 major and they differ, or the pin names Yarn without an exact version, `Line` is 0. A pin alone
 (Berry below 8) gives its own major, which is then 2 or 3 and has no command.
-`yarnPackageManager` keeps its limit texts byte for byte and takes the disagreement test from
-`LineConflict`, so there is one rule.
+`LineConflict` is only the format test that `yarnPackageManager` makes today, and
+`yarnPackageManager` keeps its limit texts byte for byte, its unreadable-pin limit included. A
+metadata-6 Berry lockfile is no format conflict for any pin of 2 or later (today `yarn@4.19.0`
+with metadata 6 gives no limit): `Line` is 0 for that pair, through the metadata rule, while
+`LineConflict` reports none.
 
 **`yarnPath` and #410.** `yarnDefaultSource` ranks `yarnPath` first because Yarn runs that file.
 Audit reads `yarnPath` at capture time only and does not save its version, so the digest's line
 comes from the pin and the lockfile. The Agent reads the committed `.yarnrc.yml` it already binds:
-a readable `yarnPath` whose release file names a major other than `Line` holds the project
-(D-11). The two rules agree whenever `yarnPath`, the pin and the lockfile agree; where they do
+a `yarnPath` whose release file names a major other than `Line`, or whose file name gives no
+version, holds the project (D-11). Yarn 1's `yarn-path` in a committed `.yarnrc` counts as a
+`yarnPath`. The two rules agree whenever `yarnPath`, the pin and the lockfile agree; where they do
 not, Audit may print commands for `Line` and the Agent holds. That gap is a known limit with a
 Feature issue (§9).
 
@@ -631,14 +683,15 @@ another registry). One header line says it without a field.
 
 **Decision.** `heldEcosystem` becomes a per-project decision. A Yarn project is admitted, and its
 recommendations are read as an npm project's are, when all of these hold for its committed files:
-`yarnlock.Line` of `yarn.lock` and `package.json` is in `CommandLines`; a readable `yarnPath` in
-the project's `.yarnrc.yml` names a release of the same major, or there is none; and it is not a
-zero-install or offline-mirror project. Otherwise it stays held as today (status `unsupported`,
+`yarnlock.Line` of `yarn.lock` and `package.json` is in `CommandLines`; there is no `yarnPath`
+in the project's `.yarnrc.yml` and no `yarn-path` in its `.yarnrc`, or the one there is names,
+through `yarnlock.ReleaseVersion`, a release of the same major; and it is not a zero-install or
+offline-mirror project. Otherwise it stays held as today (status `unsupported`,
 recovery `review_capability`, first reason `yarn_commands_unverified`), with a second reason:
 
 | Second reason | When |
 | --- | --- |
-| `yarn_line_unconfirmed` | `Line` is 0 or not in `CommandLines`, or a readable `yarnPath` names another major |
+| `yarn_line_unconfirmed` | `Line` is 0 or not in `CommandLines`; or a `yarnPath` (or Yarn 1 `yarn-path`) names another major, or its file name gives no version, so the Yarn that runs is not known (fail closed) |
 | `yarn_zero_installs` | The committed tree has `.pnp.cjs` or any file under `.yarn/cache/` in the project directory, or the committed `.yarnrc` sets `yarn-offline-mirror` |
 
 The assessment's own reasons follow, as today. An admitted project's recommendations whose rows
@@ -757,7 +810,7 @@ As [06 §5](06-yarn.md#5-agent-implementation-rules), with these changes:
 3. Yarn 4 is not in the user's Corepack cache, Yarn 1 is not on the path, or a `--version` does
    not start with the line's major. Report it; download nothing.
 4. An ancestor of the scratch directory holds a Yarn or npm settings file, a `package.json` or a
-   `yarn.lock` (D-2).
+   `yarn.lock`, or `/etc/yarnrc` or `/etc/yarn/config` exists (D-2).
 5. The install template fails a `template` case on either line. Every other decision depends on
    it; report the failure and the measured behavior.
 6. A Yarn 4 case fails only because `CI=true` made the install immutable, and no flag or setting
@@ -780,8 +833,9 @@ As [06 §5](06-yarn.md#5-agent-implementation-rules), with these changes:
   Yarn, npm or Corepack process and passes with a `PATH` that has none of them. With it, a
   missing line fails the test with the line's name. (`TestYarnHarness`, run both ways; the
   always-on part also runs in CI.)
-- **AC2 — Isolation.** With the variable set: the ancestor check and both `--version` checks run
-  before the first canary; each line's first and last canary are recorded at the stub as refused
+- **AC2 — Isolation.** With the variable set: the ancestor and system-file check and both
+  `--version` checks run before the first canary; every process's environment has `HOME`,
+  `TMPDIR`, `TMP`, `TEMP` and `COREPACK_HOME` inside the temporary home; each line's first and last canary are recorded at the stub as refused
   `CONNECT`s to `registry.example.invalid`; a forced request for another host in a case fails the
   line; the listing of the user's Corepack cache (names, sizes, modification times) is the same
   before and after; and `git status --short` before and after shows changes only under
@@ -790,8 +844,10 @@ As [06 §5](06-yarn.md#5-agent-implementation-rules), with these changes:
 - **AC3 — Recorded data checked offline.** `TestYarnConfirmations` reads `confirmations.json` and
   fails when: a case of the case table is missing for a line; a field of D-4 is missing; a name is
   not invented (`zz-` or `@zz-scope/`); a path is absolute or a URL names the stub's port; a date
-  is not `YYYY-MM-DD`; a record's `result` disagrees with the delta rule recomputed from its
-  fixture's before lockfile and its recorded after lockfile; a line in `yarnlock.CommandLines`
+  is not `YYYY-MM-DD`; a `result` is not one of D-4's three values, or `observed` is on a record
+  that is not `wrong-line`; a record's `result` disagrees with the delta rule recomputed from its
+  fixture's before manifests and lockfile, its recorded after lockfile and the after declarations
+  derived from `manifest_delta` (D-4; `wrong-line` records are exempt from the recompute); a line in `yarnlock.CommandLines`
   (slice 2 on) lacks a confirmed install; or a template the digest implements for a line has a
   failed `template` case there.
 - **AC4 — The delta and entry-delete rules.** `TestYarnLockDelta`, a table over small
@@ -816,8 +872,10 @@ As [06 §5](06-yarn.md#5-agent-implementation-rules), with these changes:
   `yarn@1.22.22` with v1 gives 1; `yarn@4.19.0+sha512.<hex>` with metadata 10 gives 4;
   `yarn@3.6.4` with metadata 6 gives 3; `yarn@4.19.0` with v1, `yarn@1.22.22` with Berry and
   `yarn@4.19.0` with metadata 6 give 0; `yarn@4`, `yarn@^4.0.0` and a URL give 0; an npm or empty
-  pin is ignored. `LineConflict` agrees with every row, and the existing `yarnPackageManager`
-  tests keep their limit texts.
+  pin is ignored. A second column gives `LineConflict`: true (with the pin's major) only for
+  `yarn@4.19.0` with v1 and `yarn@1.22.22` with Berry; false for every metadata-6 row,
+  `yarn@4.19.0` with metadata 6 included. The existing `yarnPackageManager` tests keep their
+  limit texts, and `PinVersion` and `ReleaseVersion` keep the `yarnDefaultSource` tests green.
 - **AC7 — Printed exactly as confirmed.** `TestYarnCommandsMatchConfirmations`: for every
   `template` record that is `confirmed`, the digest's template function, given the case's
   subject, target, member and line, returns the record's `commands` byte for byte, quotes
@@ -836,8 +894,10 @@ As [06 §5](06-yarn.md#5-agent-implementation-rules), with these changes:
   exact subjects get their flags; refresh lists each name once, sorted; every package spec is
   single-quoted.
 - **AC10 — End to end.** `TestYarnDigestCommands` in `audit/cli`: `audit run --remediation-facts`
-  (offline, fake OSV-Scanner) on the `journey` fixture in both lines writes a digest whose header
-  says `Commands: Yarn 1` or `Commands: Yarn 4`, whose rows carry the D-6 commands, and whose
+  (offline, with a fake OSV-Scanner output of its own that flags both `zz-child` and `zz-tool`,
+  so the digest has a refresh row and an install row) on the `journey` fixture in both lines
+  writes a digest whose header says `Commands: Yarn 1` or `Commands: Yarn 4`, whose rows carry the
+  D-6 commands (except the Yarn 1 refresh row, which has `template_not_implemented`), and whose
   `dependencies.jsonl` validates against its schema; the same bundle replayed with
   `audit ingest --raw` gives the same bytes; a Berry metadata 6 project gets
   `Commands: none; the Yarn version is not known` and no command.
@@ -854,8 +914,9 @@ As [06 §5](06-yarn.md#5-agent-implementation-rules), with these changes:
   `yarn_commands_unverified`, carries the bundle's recommendations and plan, and the strategy has
   the project's candidates; the npm project of the same bundle is unchanged.
 - **AC13 — Still held.** `TestIntakeYarnHeld` becomes a table: Berry metadata 6 with no pin, a pin
-  that disagrees with the lockfile, and a `yarnPath` naming a Yarn 3 release each give
-  `yarn_line_unconfirmed`; a committed `.pnp.cjs`, a committed `.yarn/cache/` file and a committed
+  that disagrees with the lockfile, a `yarnPath` naming a Yarn 3 release, a `yarnPath` whose file
+  name gives no version (`.yarn/releases/yarn.cjs`) and a Yarn 1 `.yarnrc` whose `yarn-path`
+  names a Yarn 4 release each give `yarn_line_unconfirmed`; a committed `.pnp.cjs`, a committed `.yarn/cache/` file and a committed
   `.yarnrc` with `yarn-offline-mirror` each give `yarn_zero_installs`. Every row has `unsupported`,
   `review_capability`, first reason `yarn_commands_unverified`, the second reason, then the
   assessment's own, and passes no recommendation on.
@@ -864,8 +925,10 @@ As [06 §5](06-yarn.md#5-agent-implementation-rules), with these changes:
   `.yarn/install-state.gz` give `source changes require design`.
 - **AC15 — The journey (#397).** `TestSignedYarnJourney` in `agent/cli`, a table on the `journey`
   fixture: Yarn 4 refresh (`journey-refresh`), Yarn 1 refresh by the procedure
-  (`journey-refresh-entry-delete`), and the install on both lines (`journey-install`). In each
-  row the baseline capture has an affected copy; inspect admits the project; a plan with the
+  (`journey-refresh-entry-delete`), and the install on both lines (`journey-install`). Each row's
+  fake OSV-Scanner output flags only that row's package (`zz-child` for a refresh, `zz-tool` for
+  the install), unlike AC10's, so one plan clears the objective. In each row the baseline capture
+  has an affected copy; inspect admits the project; a plan with the
   row's route and the paths `yarn.lock` (and `package.json` for the install) is proposed,
   reviewed, dispatched and observed; the trial commit holds the after lockfile the harness
   recorded for that case; `verify` accepts the fresh capture; `finish` succeeds with
@@ -913,11 +976,18 @@ As [06 §5](06-yarn.md#5-agent-implementation-rules), with these changes:
 | `override` | override | `app`, `zz-leaf` and the dotted `zz-dot.js` to 1.0.1, each with one locked version |
 | `override-workspaces` | override | `workspaces`, `zz-child` to 1.0.1, written to the root manifest |
 | `override-declared` | override | `app`, `@zz-scope/pkg` (declared) to 1.0.1; kind `guard` on Yarn 1, `template` on Yarn 4 |
-| `wrong-line-1-on-berry` | install | Kind `wrong-line`: Yarn 1 runs the Yarn 4 install text on the Berry `app`; the record keeps exit code and lockfile delta |
-| `wrong-line-4-on-v1` | install | Kind `wrong-line`: Yarn 4 runs the Yarn 1 install text (without `-W`) on the v1 `app`, with the stub as registry; the record keeps what Yarn did to the lockfile format |
+| `wrong-line-1-on-berry` | install | Kind `wrong-line`, `line` 1: Yarn 1 runs the Yarn 4 install text, unchanged, on the Berry `app` built in the same run |
+| `wrong-line-4-on-v1` | install | Kind `wrong-line`, `line` 4: Yarn 4 runs the Yarn 1 install text, unchanged, on the v1 `app` built in the same run, with the stub as registry |
 | `journey-refresh` | refresh | Yarn 4 only: `journey`, `zz-child` |
 | `journey-refresh-entry-delete` | refresh | Yarn 1 only, kind `procedure`: `journey`, `zz-child` |
 | `journey-install` | install | `journey`, `zz-tool` to 1.1.0 |
+
+A `wrong-line` case runs the other line's recorded text unchanged, flags included, because that
+is what a user pasting a command into the wrong project does. Whatever follows is the
+observation: a usage refusal of an unknown flag, a failure, or a changed lockfile. The record is
+`observed` with its exit code, `failures` holding Yarn's error codes, and the lockfile delta.
+Both lines' phase-one projects are built before any `wrong-line` case runs; each runs in the
+line of the Yarn that runs it, before that line's last canary.
 
 On Yarn 1 the refresh `template` cases run `yarn upgrade --ignore-scripts '<name>'…`, the nearest
 Yarn 1 command, and are expected to fail ([§1.c](#1c-measured-before-drafting-2026-12-21)); the
@@ -935,7 +1005,7 @@ record keeps what it did.
 | --- | --- | --- | --- |
 | 1 | 1 | Move the stub helpers; reproducible archives; the delta and entry-delete rules | AC4; `pmintegration` still builds (`go vet -tags pmintegration ./audit/internal/digest/`) |
 | 2 | 1 | `yarnEnv`, preconditions, canaries, fixtures; one run with both variables | AC1, AC2, AC3, AC5; review; draft PR |
-| 3 | 2 | `yarnlock.Line` and `LineConflict`; `YarnLine` in the input; templates and reasons | AC6 to AC9 |
+| 3 | 2 | `yarnlock.Line`, `LineConflict`, `PinVersion` and `ReleaseVersion`; `YarnLine` in the input; templates and reasons | AC6 to AC9 |
 | 4 | 2 | Header line, CLI test, schema descriptions, pages | AC10, AC11; review; draft PR |
 | 5 | 3 | Gate, `yarnPath` and layout checks, held reasons, strategy, `validatePlan` | AC12 to AC14 |
 | 6 | 3 | Journey; reference and user pages; 06 status | AC15 to AC17; review; draft PR |
@@ -1110,3 +1180,25 @@ has its case or halt condition:
 - **Decided (D-15).** Q1 to Q3 recorded as decided; §10 has no open question.
 - **Counts (§3).** The schema copy is a mirror under `.zazz/settings.yaml`; slice 2 is 18 with
   `audit/cli/yarn.go` and without the gallery page; slice 3 is 15 with `intake/binding.go`.
+
+2026-12-21 — Review r2 (Fable): every r1 finding resolved, no blocker; N1 to N10 fixed, again with
+no Yarn, npm or network run:
+
+- **Fresh before-lockfiles (D-1, D-3).** Both modes rebuild each before-lockfile in phase one and
+  run cases on it; the registry rewrite applies only to what is written or compared.
+- **Isolation (D-2).** `TMPDIR`, `TMP` and `TEMP` in the temporary home; the private
+  `COREPACK_HOME` on every process, never `isolated`'s; `npm_config_proxy`; the stub answers
+  proxy-form requests for its own origin (to confirm, §1.c); `/etc/yarnrc` and
+  `/etc/yarn/config` checked before the canary (halt condition 4, AC2).
+- **The delta (D-4, AC3).** After declarations derived from `manifest_delta`; edges keyed by
+  source and dependency name; pairs added or removed only by edges; `remove-workspace-root`
+  keeps `zz-b`'s pair; `result` is `confirmed`, `failed` or `observed`, and `line` is the Yarn
+  that ran.
+- **Wrong line (§7).** The other line's text runs unchanged and any outcome, a usage refusal
+  included, is the `observed` record; exempt from AC3's recompute.
+- **The line (D-5, AC6).** `LineConflict` is the format test only, false for metadata-6 rows;
+  `PinVersion` and `ReleaseVersion` move to `internal/yarnlock` in slice 2, which is now 19.
+- **The gate (D-11, AC13).** A `yarnPath` without a version in its name, and Yarn 1's
+  `yarn-path`, hold with `yarn_line_unconfirmed`.
+- **Fake scanner outputs (AC10, AC15).** AC10 flags both packages and excepts the Yarn 1 refresh
+  row from carrying commands; each AC15 row flags only its own package.

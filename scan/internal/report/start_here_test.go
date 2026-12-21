@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"html"
 	"html/template"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -181,12 +183,32 @@ func impactCases() []struct {
 	}
 }
 
-var startHereLink = regexp.MustCompile(`<strong>Start here:</strong> <a data-review-link href="#([^"]+)">([^<]+)</a>`)
+var startRowPattern = regexp.MustCompile(`<a class="start-row" data-review-link href="#([^"]+)" data-start-rank="(\d+)" title="([^"]+)">`)
 
-// TestStartHereImpact is the rank part of 350.29 (T10, T13): on every case
-// the page's "Start here" link, its anchor and the text's line name the item
-// of rank 1, by the item's own anchor, never a row's position; the rank and
-// impact on the row of that item agree. A browser caller makes "entries".
+// startRow is one row of the Start here panel: its anchor, rank and words.
+type startRow struct {
+	Anchor string
+	Rank   int
+	Words  string
+}
+
+// startRowsOf reads the rows of the Start here panel of a page.
+func startRowsOf(page string) []startRow {
+	var out []startRow
+	for _, m := range startRowPattern.FindAllStringSubmatch(page, -1) {
+		n, _ := strconv.Atoi(m[2])
+		out = append(out, startRow{m[1], n, html.UnescapeString(m[3])})
+	}
+	return out
+}
+
+// TestStartHereImpact is 350.29 (T10, T13), the rank part of P1 and the
+// page part of P2: on every case the first row of the Start here panel, its
+// anchor and the text's line name the item of rank 1, by the item's own
+// anchor, never a row's position; the rank and impact on the row of that
+// item agree, and a repair's row carries its rank label. The panel lists the
+// first two repairs in rank order, or with no repair the investigation of
+// rank 1 alone. A browser caller makes "entries".
 func TestStartHereImpact(t *testing.T) {
 	for _, tc := range impactCases() {
 		t.Run(tc.name, func(t *testing.T) {
@@ -204,12 +226,26 @@ func TestStartHereImpact(t *testing.T) {
 				t.Fatal(err)
 			}
 			TextPrepared(&text, p)
-			link := startHereLink.FindStringSubmatch(page.String())
+			rows := startRowsOf(page.String())
 			if tc.kind == "" {
-				if first != nil || link != nil || strings.Contains(text.String(), "\nstart here:") {
-					t.Fatalf("nothing to repair or investigate, yet Start here is %v %v", first, link)
+				if first != nil || len(rows) != 0 || strings.Contains(page.String(), `id="start-here"`) || strings.Contains(text.String(), "\nstart here:") {
+					t.Fatalf("nothing to repair or investigate, yet Start here is %v %v", first, rows)
 				}
 				return
+			}
+			repairs := 0
+			for _, it := range h.Repair {
+				if scanmeaning.TierOf(it.Worst) == scanmeaning.TierRepair {
+					repairs++
+				}
+			}
+			if want := min(repairs, 2); len(rows) != max(want, 1) {
+				t.Errorf("the panel has %d rows, want %d", len(rows), max(want, 1))
+			}
+			for n, row := range rows {
+				if row.Rank != n+1 || row.Words != newHomeWords(tc.r, h).startWords(&h.Repair[n]) {
+					t.Errorf("row %d is %+v", n, row)
+				}
 			}
 			if first == nil || first.Rank != 1 || first.Kind != tc.kind || tc.id != "" && first.ID != tc.id {
 				t.Fatalf("rank 1 is %+v, want a %s %s", first, tc.kind, tc.id)
@@ -224,8 +260,14 @@ func TestStartHereImpact(t *testing.T) {
 			case scanmeaning.HomeSetting:
 				anchor = settingGroupAnchor(h.SettingOf(first.ID))
 			}
-			if link == nil || link[1] != anchor || link[2] != template.HTMLEscapeString(tc.words) || !strings.Contains(page.String(), ` id="`+anchor+`"`) {
-				t.Errorf("start here %v, want #%s %q", link, anchor, tc.words)
+			if len(rows) == 0 || rows[0].Anchor != anchor || rows[0].Words != tc.words || !strings.Contains(page.String(), ` id="`+anchor+`"`) {
+				t.Errorf("start here %v, want #%s %q", rows, anchor, tc.words)
+			}
+			// A repair's row says its rank and reach, without its place.
+			label := strings.TrimSuffix(tc.words, " · "+newHomeWords(tc.r, h).itemPlace(first))
+			if has := strings.Contains(page.String(), `<small class="rank-label">`+template.HTMLEscapeString(label)+`</small>`) ||
+				strings.Contains(page.String(), `<p class="repair-line">`+template.HTMLEscapeString(label)+`</p>`); has != strings.HasPrefix(tc.words, "Repair ") {
+				t.Errorf("rank label %q shown %v", label, has)
 			}
 			if !strings.Contains(text.String(), "\nstart here: "+tc.words+"\n") {
 				t.Errorf("the text does not start with %q", tc.words)

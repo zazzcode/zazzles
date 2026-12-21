@@ -251,36 +251,86 @@ func (w *homeWords) settingGroupWords(g *analysis.SettingsGroup) string {
 	return "Setting whose scope is not recorded"
 }
 
+// startItem is what the page shows of one ranked item: on a row of the
+// Start here panel, as the rank label of its card, setting group or entry
+// row, and joined (Words) as the one line of text. Head is "Repair 1" for a
+// repair, or "Investigate · rank 1"; Counts are its problems by worst
+// outcome; Reach names the entries its repair affects and those still to
+// verify, or that its reach is not recorded.
+type startItem struct {
+	Rank          int
+	Repair        bool
+	Head, Part    string
+	Counts        []startCount
+	Reach         []string
+	Place, Anchor string
+}
+
+// startCount is the problems of an item with one worst outcome: "1 Exposed".
+type startCount struct{ Status, Words string }
+
+// Words is the line of the item: head, counts, reach and place.
+func (s startItem) Words() string { return strings.Join(append(s.parts(), s.Place), " · ") }
+
+// Prefix is the head without its rank number: "Repair " or "Investigate ·
+// rank ", read before the number on the panel.
+func (s startItem) Prefix() string { return strings.TrimSuffix(s.Head, strconv.Itoa(s.Rank)) }
+
+// Label is the rank label of the item's row: the line without its place.
+func (s startItem) Label() string { return strings.Join(s.parts(), " · ") }
+
+func (s startItem) parts() []string {
+	counts := make([]string, len(s.Counts))
+	for i, c := range s.Counts {
+		counts[i] = c.Words
+	}
+	return append([]string{s.Head, strings.Join(counts, ", ")}, s.Reach...)
+}
+
 // startWords name the item of "Start here" (analysis.Homes.First), the
-// same in HTML and text: "Repair 1" for a repair (an investigation names
-// its rank), its problems by worst outcome, the entries its repair affects
-// and the further entries to verify, and its place.
-func (w *homeWords) startWords(it *analysis.RankedHome) string {
-	head := "Repair " + strconv.Itoa(it.Rank)
-	if scanmeaning.TierOf(it.Worst) != scanmeaning.TierRepair {
-		head = "Investigate · rank " + strconv.Itoa(it.Rank)
+// same in HTML and text.
+func (w *homeWords) startWords(it *analysis.RankedHome) string { return w.startItem(it).Words() }
+
+// startItem reads one ranked item: its rank, its problems by worst outcome,
+// the entries its repair affects (RankedHome.Affected) and the further
+// entries to verify (RankedHome.Others). An entry's problem in a file that
+// a page includes counts the page's entry only; the entries that open the
+// file directly (RankedHome.Direct) are named apart, still to verify.
+func (w *homeWords) startItem(it *analysis.RankedHome) startItem {
+	s := startItem{Rank: it.Rank, Repair: scanmeaning.TierOf(it.Worst) == scanmeaning.TierRepair, Head: "Repair " + strconv.Itoa(it.Rank), Place: w.itemPlace(it)}
+	if !s.Repair {
+		s.Head = "Investigate · rank " + strconv.Itoa(it.Rank)
+	}
+	switch it.Kind {
+	case scanmeaning.HomeSetting:
+		s.Part = "Settings"
+	case scanmeaning.HomeCard:
+		s.Part = "Shared findings"
+	default:
+		s.Part = "Entry-specific findings"
 	}
 	counts := map[analysis.Outcome]int{}
 	for _, p := range w.itemProblems(it) {
 		counts[w.h.Problems[p].Worst]++
 	}
-	var parts []string
 	for _, o := range scanmeaning.Outcomes() {
 		if n := counts[o]; n > 0 && o.Active() {
-			parts = append(parts, fmt.Sprintf("%d %s", n, o.Column()))
+			s.Counts = append(s.Counts, startCount{outcomeStatus(o), fmt.Sprintf("%d %s", n, o.Column())})
 		}
 	}
-	words := []string{head, strings.Join(parts, ", ")}
 	switch {
 	case it.Impact != nil:
-		words = append(words, w.affectedWords(it.Affected, "affected"))
+		s.Reach = append(s.Reach, w.affectedWords(it.Affected, "affected"))
 		if len(it.Others) > 0 {
-			words = append(words, w.affectedWords(it.Others, "additional")+" to verify")
+			s.Reach = append(s.Reach, w.affectedWords(it.Others, "additional")+" to verify")
 		}
-	case scanmeaning.TierOf(it.Worst) == scanmeaning.TierRepair:
-		words = append(words, "reach not recorded")
+		if len(it.Direct) > 0 {
+			s.Reach = append(s.Reach, w.affectedWords(it.Direct, "")+" opening the file directly to verify")
+		}
+	case s.Repair:
+		s.Reach = append(s.Reach, "reach not recorded")
 	}
-	return strings.Join(append(words, w.itemPlace(it)), " · ")
+	return s
 }
 
 // itemProblems are the problems of a ranked item: of its setting group, its
@@ -298,17 +348,24 @@ func (w *homeWords) itemProblems(it *analysis.RankedHome) []int {
 	return nil
 }
 
-// affectedWords counts entries with an adjective: "10 affected routes" when
-// every one is a route, else "3 affected entries".
+// affectedWords counts entries with an adjective, if any: "10 affected
+// routes" when every one is a route, else "3 affected entries".
 func (w *homeWords) affectedWords(ids []string, adjective string) string {
-	one, many := "entry", "entries"
-	if !slices.ContainsFunc(ids, func(id string) bool { return w.kinds[id] != "http" }) {
-		one, many = "route", "routes"
-	}
+	one, many := w.unit(ids)
 	if len(ids) == 1 {
-		return "1 " + adjective + " " + one
+		many = one
 	}
-	return fmt.Sprintf("%d %s %s", len(ids), adjective, many)
+	return strings.Join(slices.DeleteFunc([]string{strconv.Itoa(len(ids)), adjective, many}, func(s string) bool { return s == "" }), " ")
+}
+
+// unit is the word for entries counted together: "route" and "routes" when
+// every one is an HTTP entry, else "entry" and "entries". "View N routes"
+// and the count of the filter bar both read it.
+func (w *homeWords) unit(ids []string) (one, many string) {
+	if slices.ContainsFunc(ids, func(id string) bool { return w.kinds[id] != "http" }) {
+		return "entry", "entries"
+	}
+	return "route", "routes"
 }
 
 // itemPlace names the place of a ranked item: the card's function and its
@@ -479,23 +536,93 @@ func (b *reviewBuilder) item(list []int) htmlItem {
 	return item
 }
 
-// start is the link "Start here": the item of repair rank 1 when it asks
-// for a repair or an investigation (analysis.Homes.First). It leads by a
-// stable anchor to its card, its setting group or its entry row, never by
-// the position of a row.
-func (b *reviewBuilder) start() *reviewLink {
-	it := b.homes.First()
-	if it == nil {
+// startRows is the number of repairs the Start here panel lists.
+const startRows = 2
+
+// htmlStart is the Start here panel: the first repairs in rank order, each
+// linked by the stable anchor of its card, setting group or entry row, never
+// by the position of a row, and one line with the findings of every other
+// item by result. With no repair it shows the item of rank 1, an
+// investigation; with neither the page has no panel.
+type htmlStart struct {
+	Items  []startItem
+	Rest   string
+	Repair bool
+}
+
+// start builds the Start here panel from the ranked items
+// (analysis.Homes.First and Homes.Repair).
+func (b *reviewBuilder) start() *htmlStart {
+	h := b.homes
+	first := h.First()
+	if first == nil {
 		return nil
 	}
-	anchor := reviewAnchor("entry", it.ID)
+	v := &htmlStart{Repair: scanmeaning.TierOf(first.Worst) == scanmeaning.TierRepair}
+	if !v.Repair {
+		v.Items = []startItem{b.startRow(first)}
+		return v
+	}
+	var shown analysis.OutcomeCounts
+	for i := range h.Repair {
+		it := &h.Repair[i]
+		if len(v.Items) == startRows || scanmeaning.TierOf(it.Worst) != scanmeaning.TierRepair {
+			break
+		}
+		v.Items = append(v.Items, b.startRow(it))
+		for _, p := range b.words.itemProblems(it) {
+			shown.Add(h.Problems[p].Worst)
+		}
+	}
+	t := h.Totals
+	all := t.Settings.Plus(t.Shared).Plus(t.Entries)
+	v.Rest = restWords(all.Vulnerable-shown.Vulnerable, all.Exposed-shown.Exposed, all.PoorPractice-shown.PoorPractice)
+	return v
+}
+
+// startRow is one row of the panel, with the anchor of its item.
+func (b *reviewBuilder) startRow(it *analysis.RankedHome) startItem {
+	s := b.words.startItem(it)
+	s.Anchor = reviewAnchor("entry", it.ID)
 	switch it.Kind {
 	case scanmeaning.HomeCard:
-		anchor = cardAnchor(it.ID)
+		s.Anchor = cardAnchor(it.ID)
 	case scanmeaning.HomeSetting:
-		anchor = settingGroupAnchor(b.homes.SettingOf(it.ID))
+		s.Anchor = settingGroupAnchor(b.homes.SettingOf(it.ID))
 	}
-	return &reviewLink{Anchor: anchor, Label: b.words.startWords(it)}
+	return s
+}
+
+// restWords count the findings the panel does not list, by result: "3 more
+// findings · 2 Vulnerable and 1 Poor practice"; "" for none.
+func restWords(vulnerable, exposed, poor int) string {
+	var parts []string
+	for _, c := range []struct {
+		n int
+		o analysis.Outcome
+	}{{vulnerable, analysis.OutcomeConfirmed}, {exposed, analysis.OutcomeExposed}, {poor, analysis.OutcomePoorPractice}} {
+		if c.n > 0 {
+			parts = append(parts, fmt.Sprintf("%d %s", c.n, c.o.Column()))
+		}
+	}
+	n := vulnerable + exposed + poor
+	if n == 0 {
+		return ""
+	}
+	list := parts[len(parts)-1]
+	if len(parts) > 1 {
+		list = strings.Join(parts[:len(parts)-1], ", ") + " and " + list
+	}
+	return plural(n, "more finding") + " · " + list
+}
+
+// rankLabel is the rank label of a card, setting group or entry row: the
+// item's line without its place, for a repair only; "" otherwise.
+func (w *homeWords) rankLabel(it *analysis.RankedHome) string {
+	if it == nil || scanmeaning.TierOf(it.Worst) != scanmeaning.TierRepair {
+		return ""
+	}
+	return w.startItem(it).Label()
 }
 
 // excerptIndex prints each excerpt of one card or one settings row once:
@@ -1160,6 +1287,7 @@ func (b *reviewBuilder) settings(entryScoped bool) *htmlSettings {
 		g := &h.Settings[gi]
 		group := &htmlSettingGroup{Anchor: settingGroupAnchor(g), Kind: g.Home.Kind, Head: b.words.settingGroupWords(g),
 			Repair: b.homes.RankOf(scanmeaning.HomeSetting, g.Key)}
+		group.RankLabel = b.words.rankLabel(group.Repair)
 		if g.Home.Kind == analysis.SettingApplication {
 			if a, ok := apps[g.Home.ApplicationID]; ok && g.Home.ApplicationID != "" {
 				group.Identified, group.Root, group.Members = true, b.labels.label(a.Root), applicationMembers(len(a.EntryIDs), entryScoped, "")
@@ -1198,13 +1326,14 @@ func (b *reviewBuilder) settings(entryScoped bool) *htmlSettings {
 					set.Carriers = append(set.Carriers, link)
 				}
 				// A carrier that is not a member links to the setting; a member
-				// reaches it through "Shown elsewhere".
+				// reaches it through its links to problems elsewhere.
 				if row := b.rows[c.Use.EntryID]; row != nil && !members[c.Use.EntryID] && !slices.ContainsFunc(row.SettingLinks, func(l reviewLink) bool { return l.Anchor == set.Anchor }) {
 					row.SettingLinks = append(row.SettingLinks, reviewLink{Anchor: set.Anchor, Label: boundedReviewText(fmt.Sprintf("%s at %s:%d", set.Check, first.Sink.Span.File, first.Sink.Span.StartLine))})
 				}
 			}
 			slices.SortFunc(set.Carriers, func(a, b reviewLink) int { return strings.Compare(a.Label+a.Anchor, b.Label+b.Anchor) })
 			set.Add(pr.Worst)
+			set.Mixed = mixedMarks(h, []int{p})
 			set.Pills = settingPills(b.r, pr.Records)
 			v.Derived = v.Derived || !set.Recorded
 			switch set.Kind {
@@ -1239,9 +1368,10 @@ func (b *reviewBuilder) cards() []*htmlCard {
 		c := &h.Cards[ci]
 		file, lines := cardLines(c)
 		card := &htmlCard{Anchor: cardAnchor(c.ID), ID: c.ID, Kind: cardKind(c), Place: w.cardPlace(c), File: file, Lines: lines,
-			OutcomeCounts: c.Counts,
-			Behind:        w.entriesWords(c.Entries), BehindCount: len(c.Entries), Open: cardOpen(c), ProblemCount: len(c.Problems),
+			OutcomeCounts: c.Counts, Mixed: mixedMarks(h, c.Problems),
+			Behind: w.entriesWords(c.Entries), BehindCount: len(c.Entries), Open: cardOpen(c), ProblemCount: len(c.Problems),
 			Active: c.EntriesActive, Repair: b.homes.RankOf(scanmeaning.HomeCard, c.ID)}
+		card.RankLabel = w.rankLabel(card.Repair)
 		head, rest, _ := strings.Cut(card.Behind, " · ")
 		card.CallerHeading = "All " + head + " behind this place"
 		if rest != "" {
@@ -1284,7 +1414,7 @@ func (b *reviewBuilder) cards() []*htmlCard {
 		}
 		mixed := len(kinds) > 1
 		for _, id := range c.Entries {
-			line := &htmlCardCaller{Anchor: callerAnchor(c.ID, id), Label: w.label(id), EntryAnchor: reviewAnchor("entry", id), worst: analysis.OutcomeNotApplicable}
+			line := &htmlCardCaller{Anchor: callerAnchor(c.ID, id), Label: w.label(id), EntryAnchor: reviewAnchor("entry", id), worst: analysis.OutcomeNotApplicable, id: id}
 			if row := b.rows[id]; row != nil {
 				line.EntryAnchor = row.Anchor
 			}
@@ -1306,13 +1436,93 @@ func (b *reviewBuilder) cards() []*htmlCard {
 		slices.SortStableFunc(card.Callers, func(a, b *htmlCardCaller) int {
 			return cmp.Or(cmp.Compare(a.worst.Priority(), b.worst.Priority()), strings.Compare(a.Label, b.Label))
 		})
-		if len(card.Callers) > cardCallerLimit {
-			card.CallersMore = len(card.Callers) - cardCallerLimit
+		card.Lists = callerLists(card, w)
+		card.AffectedAnchor = affectedAnchor(c.ID)
+		card.Views, card.FilterDetail = w.routeViews(c, card.Repair)
+		for _, l := range card.Lists {
+			card.CallersMore += max(len(l.Callers)-cardCallerLimit, 0)
 		}
 		out = append(out, card)
 	}
 	return out
 }
+
+// callerLists splits a card's callers in two lists when its impact is
+// known: Affected, the entries its repair affects (RankedHome.Affected),
+// and Additional entries to verify (RankedHome.Others); no entry stands in
+// both. Without an impact one list holds every caller. Each list keeps the
+// order of the callers.
+func callerLists(card *htmlCard, w *homeWords) []htmlCallerList {
+	it := card.Repair
+	if it == nil || it.Impact == nil {
+		return []htmlCallerList{{Callers: card.Callers}}
+	}
+	affected := htmlCallerList{Anchor: affectedAnchor(card.ID), Head: "Affected · " + w.entriesWords(it.Affected)}
+	verify := htmlCallerList{Anchor: reviewAnchor("verify", card.ID), Head: "Additional entries to verify · " + w.entriesWords(it.Others)}
+	for _, c := range card.Callers {
+		if slices.Contains(it.Affected, c.id) {
+			affected.Callers = append(affected.Callers, c)
+		} else {
+			verify.Callers = append(verify.Callers, c)
+		}
+	}
+	if len(verify.Callers) == 0 {
+		return []htmlCallerList{affected}
+	}
+	return []htmlCallerList{affected, verify}
+}
+
+// htmlRouteView is a "View N routes" control of a card: the entries its
+// repair affects in one entry table (source-rows, or client-source-rows for
+// browser entries), counted apart.
+type htmlRouteView struct {
+	Table, Words string
+}
+
+// routeViews are the "View N routes" controls of a card with a known
+// impact, one for each entry table that holds affected entries, and the
+// words the filter bar says of it: the types of its problems at its top
+// priority, each with the result of its problems.
+func (w *homeWords) routeViews(c *analysis.Card, it *analysis.RankedHome) ([]htmlRouteView, string) {
+	if it == nil || it.Impact == nil {
+		return nil, ""
+	}
+	var server, browser []string
+	for _, id := range it.Affected {
+		if w.kinds[id] == "browser" {
+			browser = append(browser, id)
+		} else {
+			server = append(server, id)
+		}
+	}
+	var views []htmlRouteView
+	if len(server) > 0 {
+		views = append(views, htmlRouteView{"source-rows", w.affectedWords(server, "")})
+	}
+	if len(browser) > 0 {
+		views = append(views, htmlRouteView{"client-source-rows", kindWords("browser", len(browser), false)})
+	}
+	// Vulnerable and Exposed are one priority and two results: each type
+	// stands with its own.
+	types := map[analysis.Outcome][]string{}
+	for _, p := range c.Problems {
+		pr := &w.h.Problems[p]
+		if l := typeLabel(pr.Type); scanmeaning.Affects(it.Worst, pr.Worst) && !slices.Contains(types[pr.Worst], l) {
+			types[pr.Worst] = append(types[pr.Worst], l)
+		}
+	}
+	var detail []string
+	for _, o := range scanmeaning.Outcomes() {
+		if len(types[o]) > 0 {
+			detail = append(detail, strings.Join(types[o], ", ")+" · "+o.Column())
+		}
+	}
+	return views, strings.Join(detail, "; ")
+}
+
+// affectedAnchor is the anchor of a card's Affected list: "View N routes"
+// leads there without a script.
+func affectedAnchor(card string) string { return reviewAnchor("affected", card) }
 
 // problem builds one problem line of a card: worst outcome, type, the
 // entries it affects, one chip for each outcome, and its evidence groups.
@@ -1324,6 +1534,9 @@ func (b *reviewBuilder) problem(p *analysis.Problem, n int, x *excerptIndex, own
 	}
 	hp := &htmlProblem{Anchor: problemAnchor(p, n), Key: p.Key, Type: p.Type, TypeLabel: typeLabel(p.Type), Worst: outcomeStatus(p.Worst),
 		WorstWords: p.Worst.Words(), Affects: "affects " + w.entriesWords(ids), Line: p.StartLine}
+	for _, o := range p.Also {
+		hp.Also = append(hp.Also, o.Column())
+	}
 	chips, overlap := w.problemChips(p)
 	hp.Overlap = overlap
 	for _, c := range chips {
@@ -1355,7 +1568,12 @@ func (b *reviewBuilder) entryLinks() {
 	for id, e := range h.Entries {
 		row := ensureReviewEntry(b.rows, id, b.labels)
 		row.OutcomeCounts = e.Counts
+		row.Mixed = mixedMarks(h, e.Problems)
 		row.Elsewhere = e.ElsewhereCount
+		// Shared findings are the problems elsewhere where this entry's own
+		// result asks for a repair, each once (a problem has one home, so it
+		// is one item of one line); the other links keep their own result
+		// apart, outside that count.
 		for _, l := range e.Elsewhere {
 			line := htmlElsewhere{Head: w.elsewhereHead(l)}
 			switch l.Home.Kind {
@@ -1378,9 +1596,19 @@ func (b *reviewBuilder) entryLinks() {
 				case analysis.HomeCard:
 					item.Anchor = problemAnchor(pr, p)
 				}
-				line.Items = append(line.Items, item)
+				if o.Repair() {
+					line.Items = append(line.Items, item)
+					row.Shared++
+				} else {
+					line.Others = append(line.Others, item)
+				}
 			}
-			row.ElsewhereLinks = append(row.ElsewhereLinks, line)
+			if len(line.Items) > 0 {
+				row.ElsewhereLinks = append(row.ElsewhereLinks, htmlElsewhere{Anchor: line.Anchor, Head: line.Head, Items: line.Items})
+			}
+			if len(line.Others) > 0 {
+				row.OtherLinks = append(row.OtherLinks, htmlElsewhere{Anchor: line.Anchor, Head: line.Head, Items: line.Others})
+			}
 		}
 	}
 	// A page's row says which of its included files another entry opens
@@ -1421,15 +1649,29 @@ type htmlCard struct {
 	// "entries · 43 routes · 1 function entry".
 	BehindUnit                string
 	BehindCount, ProblemCount int
+	// Mixed are the mixed problems among the counted ones.
+	Mixed []mixedMark
 	// Active is the number of entries behind the card with an open result.
 	Active        int
 	Categories    []settingPill
 	Operations    []*htmlCardOperation
 	Callers       []*htmlCardCaller
 	CallerHeading string
-	CallersMore   int
-	// Repair is the card's repair rank and impact.
-	Repair *analysis.RankedHome
+	// Lists are the callers in one list, or split into Affected and
+	// Additional entries to verify (callerLists); CallersMore counts the
+	// lines each list hides until "Show more".
+	Lists       []htmlCallerList
+	CallersMore int
+	// AffectedAnchor is the anchor of the Affected list; Views lead there
+	// and, with the script, filter an entry table to the affected entries,
+	// which the bar names with FilterDetail.
+	AffectedAnchor string
+	Views          []htmlRouteView
+	FilterDetail   string
+	// Repair is the card's repair rank and impact, and RankLabel its rank
+	// label (homeWords.rankLabel).
+	Repair    *analysis.RankedHome
+	RankLabel string
 }
 
 type htmlCardOperation struct {
@@ -1441,9 +1683,11 @@ type htmlCardOperation struct {
 
 type htmlProblem struct {
 	Anchor, Key, Type, TypeLabel, Worst, WorstWords, Affects string
-	Line, Overlap                                            int
-	Chips                                                    []htmlChip
-	Body                                                     htmlProblemBody
+	// Also are the outcomes shown beside the worst of a mixed problem.
+	Also          []string
+	Line, Overlap int
+	Chips         []htmlChip
+	Body          htmlProblemBody
 }
 
 // htmlProblemBody is what a problem shows on a card or a settings row: each
@@ -1600,6 +1844,14 @@ type htmlCardCaller struct {
 	Anchor, Label, Kind, EntryAnchor string
 	Results                          []htmlCallerResult
 	worst                            analysis.Outcome
+	id                               string
+}
+
+// htmlCallerList is one list of a card's callers, with its anchor and head
+// when the card's callers stand in two lists.
+type htmlCallerList struct {
+	Anchor, Head string
+	Callers      []*htmlCardCaller
 }
 
 type htmlCallerResult struct {
@@ -1610,6 +1862,9 @@ type htmlCallerResult struct {
 type htmlElsewhere struct {
 	Anchor, Head string
 	Items        []htmlElsewhereItem
+	// Others are, while a line is built, its items whose result asks for
+	// no repair; they move to a line of their own.
+	Others []htmlElsewhereItem
 }
 
 type htmlElsewhereItem struct {

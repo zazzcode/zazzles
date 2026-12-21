@@ -96,7 +96,7 @@ func TestHTMLSharedCode(t *testing.T) {
 	}
 	r.SkippedFamilies = []string{"xss"}
 	html := renderSharedHTML(t, r)
-	figures, section, servers := strings.Index(html, `aria-label="Problems to check"`), strings.Index(html, `<section class="part shared-code"`), strings.Index(html, "<h2>Server / API entries</h2>")
+	figures, section, servers := strings.Index(html, `<div class="stats"`), strings.Index(html, `<section class="part shared-code"`), strings.Index(html, `<h2 id="server-entries">`)
 	if figures < 0 || section < figures || servers < section {
 		t.Fatalf("section order: figures %d, shared %d, servers %d", figures, section, servers)
 	}
@@ -106,8 +106,10 @@ func TestHTMLSharedCode(t *testing.T) {
 		"Repair once, check each caller: one repair does not have to be enough for all. Recorded callers only: others may exist. Registered functions and middleware are not recorded in this report.",
 		"This report does not record the function around each line: each shared line is a row of its own.",
 		"This run did not judge these analyzer families: <code>xss</code>.",
-		`<span class="signature">db.query(text)</span><span class="location">lib/db.js:2</span>`,
-		"<h4>All 32 routes behind this place</h4>", `<label for="more-`, ">Show 22 more</label>",
+		`<span class="signature">db.query(text)<small class="rank-label">Repair 1 · 1 Vulnerable · 30 affected routes · 2 additional routes to verify</small></span><span class="location">lib/db.js:2</span>`,
+		`<p class="repair-line">Repair 1 · 1 Vulnerable · 30 affected routes · 2 additional routes to verify</p>`,
+		"<h4>All 32 routes behind this place</h4>", `<label for="more-`, ">Show 20 more</label>", `tabindex="-1">Affected · 30 routes</h5>`,
+		`tabindex="-1">Additional entries to verify · 2 routes</h5>`,
 		"<summary>Functions an input passes through, wrappers and other shared lines · 7</summary>",
 		`<span class="role">Function the input passes through</span> at <code>lib/steps.js:10</code>: <code>function step0(value) {</code>`,
 	} {

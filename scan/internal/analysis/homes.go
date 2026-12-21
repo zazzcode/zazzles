@@ -177,9 +177,12 @@ type Problem struct {
 	StartByte, EndByte, StartLine int
 	Type                          string
 	Worst                         Outcome
-	Records                       []int
-	Callers                       []ProblemCaller
-	Groups                        []EvidenceGroup
+	// Also are the member outcomes shown beside Worst (scanmeaning.Also):
+	// Exposed beside a Vulnerable worst. Words, never a count.
+	Also    []Outcome
+	Records []int
+	Callers []ProblemCaller
+	Groups  []EvidenceGroup
 	// Operation is the index of the problem's operation in its card's or
 	// page's Operations, -1 elsewhere.
 	Operation int
@@ -269,13 +272,18 @@ type HomeNote struct {
 // no repair or its reach is not recorded; Total is the entries behind it,
 // nil when not recorded. Affected are the entries the impact counts
 // (scanmeaning.Affects) and Others the further entries behind the item,
-// both in the order of the item's entries and both empty without an impact.
+// both in the order of the item's entries and both empty without an impact:
+// together they are Total. Direct, of an entry only, are the entries that
+// open directly a file whose problem at the item's top priority a page of
+// the entry owns. They are no entry behind the item and outside Total and
+// Impact; the repair is still to verify through them.
 type RankedHome struct {
 	Kind, ID         string
 	Rank             int
 	Worst            Outcome
 	Impact, Total    *int
 	Affected, Others []string
+	Direct           []string
 }
 
 // Homes is the index of one report: the home of each record, its problems,
@@ -704,6 +712,13 @@ func finishProblem(r *AnalysisReport, h *Homes, p *Problem) {
 		return cmp.Or(strings.Compare(r.Findings[a].ID, r.Findings[b].ID), cmp.Compare(a, b))
 	}
 	slices.SortFunc(p.Records, byFinding)
+	p.Also = p.Also[:0]
+	for _, i := range p.Records {
+		if o := OutcomeOf(r.Findings[i]); scanmeaning.Also(p.Worst, o) && !slices.Contains(p.Also, o) {
+			p.Also = append(p.Also, o)
+		}
+	}
+	slices.SortFunc(p.Also, scanmeaning.CompareOutcomes)
 	p.Callers = p.Callers[:0]
 	for _, c := range callers {
 		slices.SortFunc(c.Records, byFinding)
@@ -842,6 +857,15 @@ func rankHomes(h *Homes) error {
 	for id, worst := range own {
 		if err := add(scanmeaning.HomeRoute, id, worst, []string{id}, true, func(string) (Outcome, bool) { return worst, true }); err != nil {
 			return err
+		}
+		if it := &items[len(items)-1]; it.Impact != nil {
+			for _, pg := range h.Pages {
+				if pg.Owner == id && !slices.Contains(it.Direct, pg.Direct) &&
+					slices.ContainsFunc(pg.Problems, func(p int) bool { return scanmeaning.Affects(worst, h.Problems[p].Worst) }) {
+					it.Direct = append(it.Direct, pg.Direct)
+				}
+			}
+			slices.Sort(it.Direct)
 		}
 	}
 	homes := make([]scanmeaning.RepairHome, len(items))

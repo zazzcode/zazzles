@@ -142,7 +142,7 @@ func TestNoShortLabels(t *testing.T) {
 				t.Errorf("the script does not name the column %q", o.Column())
 			}
 		}
-		for _, want := range []string{`<span class="pill s-confirmed_vulnerability">Confirmed vulnerability</span> Sensitive Data Logging · affects`,
+		for _, want := range []string{`<span class="pill s-confirmed_vulnerability">Confirmed vulnerability</span> <span class="also">also Exposed</span> Sensitive Data Logging · affects`,
 			`<span class="pill s-confirmed_vulnerability">Sensitive Data Logging · Vulnerable</span>`,
 			`<span class="badge finding status-confirmed_data_exposure">Confirmed data exposure · static analysis</span>`,
 			`<span class="badge status-confirmed_data_exposure">Confirmed data exposure · static analysis</span>`,
@@ -639,7 +639,7 @@ func TestCoverageAndRunSettings(t *testing.T) {
 	page := renderSharedHTML(t, r)
 	last := 0
 	for _, mark := range []string{`<h1>`, `<div class="stats"`, `<p class="record-totals"`, `<section class="review-counts"`, `<details class="scope" id="coverage">`,
-		`<li>Dynamic imports are not followed.</li>`, `href="#run-settings"`, `id="results-note"`, `<strong>Start here:</strong>`, `id="settings"`, `id="shared-code"`, `id="source-rows"`, `id="client-source-rows"`,
+		`<li>Dynamic imports are not followed.</li>`, `href="#run-settings"`, `id="results-note"`, `<section class="start-here" id="start-here"`, `id="settings"`, `id="shared-code"`, `id="source-rows"`, `id="client-source-rows"`,
 		`<section id="evidence">`, `<h2>Evidence</h2>`, `<details class="scope" id="run-settings"`, `data-review-run-profile="unavailable"`, `href="#coverage"`, `id="finding-glossary"`, `<footer>`} {
 		at := strings.Index(page, mark)
 		if at < last || strings.Count(page, mark) != 1 {

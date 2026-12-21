@@ -1388,7 +1388,7 @@ func TestPagePinRepairOrder(t *testing.T) {
 	words := fmt.Sprintf("Repair 1 · 5 Vulnerable · %d affected routes · App-wide settings · application at the scan root", members[0])
 	group := pinSettingGroup.FindStringSubmatch(page.String())
 	id := regexp.MustCompile(` id="([^"]*)"`).FindStringSubmatch(group[0])
-	if !strings.Contains(page.String(), `<strong>Start here:</strong> <a data-review-link href="#`+id[1]+`">`+words+`</a>`) || group[2] != "1" {
+	if !strings.Contains(page.String(), `<a class="start-row" data-review-link href="#`+id[1]+`" data-start-rank="1" title="`+words+`">`) || group[2] != "1" {
 		t.Errorf("Start here does not lead to the first setting group %s with %q", group[0], words)
 	}
 	for _, want := range []string{"\nstart here: " + words + "\n", fmt.Sprintf(" rank=1 impact=%d\n", members[0]), fmt.Sprintf(" rank=2 impact=%d\n", members[1]),

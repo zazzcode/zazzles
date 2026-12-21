@@ -63,7 +63,7 @@ func TestHTMLHidesOnlyNotApplicableResultsByDefault(t *testing.T) {
 	html := out.String()
 	for _, want := range []string{
 		`id="show-not-applicable" disabled`,
-		`Also 0 protected and 2 not applicable problems, not counted above.`,
+		`<strong data-figure="protected">0</strong>`, `<strong data-figure="not-applicable">2</strong>`,
 		`data-gaps="0" data-path="/only" data-method="POST" data-vulnerable="0" data-exposed="0" data-poor-practice="0" data-review="0" data-protected="0" data-not-applicable="1" data-repair-rank="2">`,
 		`data-gaps="0" data-path="/mixed" data-method="POST" data-vulnerable="0" data-exposed="0" data-poor-practice="0" data-review="1" data-protected="0" data-not-applicable="1" data-repair-rank="1">`,
 	} {

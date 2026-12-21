@@ -221,3 +221,18 @@ func TestHomeListsSortByRank(t *testing.T) {
 		t.Errorf("%d sorts of home lists found, want the page's items, the Agent's items and the index lines", sorts)
 	}
 }
+
+// TestAlso is the mixed problem: a member is shown beside the worst outcome
+// when it is another outcome of the same priority, so only Exposed beside
+// Vulnerable and Vulnerable beside Exposed; never a lower outcome, never the
+// worst itself.
+func TestAlso(t *testing.T) {
+	for _, worst := range Outcomes() {
+		for _, member := range Outcomes() {
+			want := worst != member && worst.Repair() && member.Repair() && worst != OutcomePoorPractice && member != OutcomePoorPractice
+			if got := Also(worst, member); got != want {
+				t.Errorf("Also(%s, %s) = %v", worst.Key(), member.Key(), got)
+			}
+		}
+	}
+}

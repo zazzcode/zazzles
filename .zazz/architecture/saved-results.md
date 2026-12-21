@@ -248,7 +248,7 @@ application rows (`AddApplication`, `AssignApplications` after the merge of lang
   groups by `SettingGroupKey` and the setting order of `repair_rank`, so they count the same rows. Several checks at one place
   are details of one row.
 - HTML and text show settings first. A setting that is not of kind `entry` leaves its carrier's row; a member entry counts it
-  under Shown elsewhere, and a carrier that is no member links to it.
+  under Shared findings when its own result asks for a repair, and a carrier that is no member links to it.
 
 Members are in [settings](../../docs/scan/findings-schema.md#settings).
 
@@ -329,16 +329,27 @@ Labels for users are in the [glossary](../../docs/scan/glossary.md) and in
 - **Three parts.** Settings (`report/settings.go`), then Shared code and middleware (`report/homes.go`, one row for each card),
   then the entries. All four tables share one grid of eleven tracks, `--grid` in `:root`: three identity cells, the six outcomes in
   column order, a reach cell and the categories. The reach cell is "Entries behind it"
-  in the first two and "Shown elsewhere" in the entry tables. Every color is a variable in `:root` (`TestSettingsPalette`).
+  in the first two and "Shared findings" in the entry tables. Every color is a variable in `:root` (`TestSettingsPalette`).
 - **Two words for a result.** A column head, a count, a pill and the record line use `Column()` (Vulnerable, Exposed); one result
   uses `Words()` (Confirmed vulnerability, Confirmed data exposure). Both come from `internal/scanmeaning`; `labels_test.go`
   refuses "Confirmed" alone in what a person reads.
 - **Order of the page.** Figures, the record line, whole-report totals, coverage and limitations (closed), the note on the
   six results, Start here, Settings, Shared code and middleware, the entries, Evidence with the run settings (closed). Print shows
   the content of both closed parts.
-- **Figures count problems.** The five figures at the top and every result column count problems, each
-  once, at their home, by worst outcome; they sum per part (`TestHomeTotalsAddUpPage`). An entry row counts its own problems and
-  its "Shown elsewhere" problems apart.
+- **Figures count problems.** The five tiles at the top and every result column count problems, each
+  once, at their home, by worst outcome; Findings is the three repair columns and sums per part (`TestHomeTotalsAddUpPage`).
+  An entry row counts its own problems and its shared findings apart. A mixed problem adds "also Exposed" beside its count
+  and `data-also` on its row, never a number (`TestMixedIndicator`).
+- **Start here and the route filter.** The panel and every rank label read `Homes.Repair` (`TestStartHereImpact`). "View N
+  routes" links to the card's Affected list; the script filters by `data-affected-by`, the ranks of the cards whose repair
+  affects the entry, in the same pass as the other filters (`TestRouteFilterMarkup`, `TestRouteFilterScript`). The bar and the
+  head of its table are one sticky block inside the table's own block; on a narrow screen the bar sticks alone. The script
+  sets the page's `scroll-padding-top` to that height while a filter is on. A link's target opens the rows it holds itself
+  (a card's anchor is on the element around its row; a settings group holds one row for each setting) and focus goes to
+  the first row shown (`TestRevealOpensRows`). `RankedHome.Direct` holds, for an entry, the entries that open directly a
+  file whose problem a page of the entry owns: outside `Total` and `Impact`, named apart on the line (`TestHomeDirectPage`).
+- **Previous report.** A renderer input (`HTMLOptions`), shown only for a sibling `.html` name or a host-less project route,
+  never the report itself (`TestPreviousReportLink`).
 - **Callers.** A card's list of callers is a sibling of its `details`, shown by CSS when the card is open or holds the target, so
   a link reaches a caller line without the script; ten lines show, the rest behind one control, and print shows all.
 - **Only results of Code Scan.** Comparisons with other tools belong to `.zazz/evaluation/`.

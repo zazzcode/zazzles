@@ -19,10 +19,11 @@ For a specific decision, choose the question below.
 
 | Rule | In short |
 |---|---|
-| <a id="where-findings-come-from"></a>[Where findings come from](reference/rules/discovery.md#where-findings-come-from) | Audit uses installed npm, pnpm, Python and Composer tools, and OSV-Scanner for Yarn; Bun is planned. |
+| <a id="where-findings-come-from"></a>[Where findings come from](reference/rules/discovery.md#where-findings-come-from) | Audit uses installed npm, pnpm, Python and Composer tools, and OSV-Scanner for Yarn; Bun projects are found but not audited. |
 | <a id="repository-layout"></a>[Repository layout](reference/rules/discovery.md#repository-layout) | Discovery lists projects by directory and ecosystem, including unsupported and excluded ones, and classifies the layout. |
 | <a id="projects-and-workspaces"></a>[Projects and workspaces](reference/rules/discovery.md#projects-and-workspaces) | Each lockfile owns one project and its workspace members; competing Node lockfiles in one directory or ambiguous membership fail the project, and a lockfile a claimed member keeps for itself is named as not audited. |
 | <a id="projects-and-lockfiles"></a>[Projects and lockfiles](reference/rules/discovery.md#projects-and-lockfiles) | A project missing an auditable input appears as `no_lockfile`; npm and pnpm lockfile generation needs explicit approval, and Yarn's is never offered. |
+| <a id="bun-projects"></a>[Bun projects](reference/rules/discovery.md#bun-projects) | A Bun project is `unsupported` with no findings; `bun.lock` beside another lockfile fails as competing lockfiles, and `bun.lockb` is not read. |
 | <a id="production-and-development"></a>[Production and development](reference/rules/discovery.md#production-and-development) | The `all` and `dev` scopes compare an all-dependencies pass against a production pass on the same lockfile. |
 | <a id="one-record-per-version"></a>[One record per version](reference/rules/findings.md#one-record-per-version) | Audit shows one record per installed version, with advisories attached by affected range. |
 | <a id="dependency-paths"></a>[Dependency paths](reference/rules/findings.md#dependency-paths) | npm paths come from a breadth-first lockfile walk; missing entries use a fallback path. |

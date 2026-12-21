@@ -22,7 +22,9 @@ before a noninteractive run. For Python, a supported lockfile takes precedence o
 requirements in the same directory.
 
 A Yarn project needs only [OSV-Scanner](../install-tools.md#osv-scanner) and a committed
-`yarn.lock`; Audit does not run Yarn. Bun support is planned. Audit can discover unsupported or
+`yarn.lock`; Audit does not run Yarn. A Bun project is listed as `unsupported` and not audited
+([issue 398](https://github.com/zazzcode/zazzles/issues/398)); see
+[Bun projects](../reference/rules/discovery.md#bun-projects). Audit can discover unsupported or
 excluded projects.
 [Recommendation inputs](../reference/rules/candidates.md#candidate-recommendations) have additional format and evidence requirements.
 

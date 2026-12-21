@@ -20,6 +20,17 @@ type contextTables struct {
 	SettingGroups     []packetSettingGroupV2
 	RepairOrder       []packetRepairV2
 	Protections       []packetProtection
+	// HoldTriggers holds each distinct trigger of the items' holds once, in
+	// order of first use; a hold names its triggers by position.
+	HoldTriggers []HoldTrigger
+}
+
+// packetHoldV2 is a hold of a packet v2 item: packet v1's hold, with each
+// trigger as its position in hold_triggers, in the same order.
+type packetHoldV2 struct {
+	Subject  string `json:"subject"`
+	Reason   string `json:"reason"`
+	Triggers []int  `json:"triggers"`
 }
 
 type packetMemberV2 struct {

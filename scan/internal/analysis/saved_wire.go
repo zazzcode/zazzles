@@ -224,6 +224,11 @@ func (r *savedWireReader) object(path string, ty reflect.Type, depth int) error 
 				return fmt.Errorf("%s: non-null field is required", child)
 			}
 			if text, ok := token.(string); err != nil || !ok || text == "" {
+				if key == "protection_answer" && err == nil && ok {
+					// No answer is the empty word, so it differs from the
+					// one the assessment gives, like any other wrong word.
+					return fmt.Errorf("%s: %s", child, protectionAnswerDiffers)
+				}
 				return fmt.Errorf("%s: non-empty string is required", child)
 			}
 			continue

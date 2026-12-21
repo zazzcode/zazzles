@@ -759,6 +759,11 @@ func TestSavedProtectionAnswer(t *testing.T) {
 			if err == nil || !strings.HasPrefix(err.Error(), path) {
 				t.Errorf("%s with %#v: %v, want %s", like, word, err, path)
 			}
+			// A word that is not the answer, the empty one included, asks
+			// for a new scan, as the Agent's reader does.
+			if word != nil && (err == nil || !strings.HasSuffix(err.Error(), "differs from the saved assessment; scan the project again")) {
+				t.Errorf("%s with %#v: %v does not ask for a new scan", like, word, err)
+			}
 			if inEnum := word == "protects" || word == "does_not_protect" || word == "not_judged"; (schemaErr == nil) != inEnum {
 				t.Errorf("%s with %#v: schema %v", like, word, schemaErr)
 			}

@@ -366,16 +366,21 @@ func savedClaimFamily(u CandidateUse) string {
 // validateProtectionAnswer checks a saved answer of the record's check: it is
 // optional, and when present it is the one that scanmeaning.ProtectionAnswer
 // gives for the assessment and the outcome of the use's own finding. The wire
-// reader refuses null and an empty string.
+// reader refuses null, and an empty string with the same words as a wrong
+// answer.
 func validateProtectionAnswer(a Assessment, f Finding) error {
 	if a.ProtectionAnswer == "" {
 		return nil
 	}
 	if want, _ := scanmeaning.ProtectionAnswer(a.Status, a.Protection, OutcomeOf(f)); a.ProtectionAnswer != want {
-		return errors.New("protection_answer: differs from the saved assessment; scan the project again")
+		return errors.New("protection_answer: " + protectionAnswerDiffers)
 	}
 	return nil
 }
+
+// protectionAnswerDiffers is the refusal of a saved answer that is not the
+// one its assessment gives, an empty one included (the wire reader).
+const protectionAnswerDiffers = "differs from the saved assessment; scan the project again"
 
 // SetProtectionAnswers writes the answer of each record's check on its
 // assessment, from the final status of the use's own finding. It runs once

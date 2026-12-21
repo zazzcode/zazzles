@@ -96,7 +96,7 @@ func TestHTMLSharedCode(t *testing.T) {
 	}
 	r.SkippedFamilies = []string{"xss"}
 	html := renderSharedHTML(t, r)
-	figures, section, servers := strings.Index(html, `aria-label="Problems to check"`), strings.Index(html, `<section class="part shared-code"`), strings.Index(html, "<h2>Server / API entries</h2>")
+	figures, section, servers := strings.Index(html, `<div class="stats"`), strings.Index(html, `<section class="part shared-code"`), strings.Index(html, `<h2 id="server-entries">`)
 	if figures < 0 || section < figures || servers < section {
 		t.Fatalf("section order: figures %d, shared %d, servers %d", figures, section, servers)
 	}

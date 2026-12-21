@@ -102,12 +102,23 @@ func outcomeCounts(c analysis.OutcomeCounts) []outcomeCount {
 	return out
 }
 
-// htmlFigures are the figures at the top of the page: problems to check, each
-// counted once, by part, and the entries and records they stand for.
+// htmlFigures are the figures at the top of the page, read from the totals of
+// the home index: the findings (problems whose worst result asks for a
+// repair, each once) by part and by result, the Review, Protected and Not
+// applicable problems, and the entry points.
 type htmlFigures struct {
-	Problems, Settings, Shared, Places, Cards, Single int
-	Entries, Server, Browser, Records                 int
-	Protected, NotApplicable                          int
+	Findings, Entry, Shared, Settings int
+	Vulnerable, Exposed, PoorPractice int
+	Review, Protected, NotApplicable  int
+	Entries, Server, Browser          int
+}
+
+// figuresOf reads the figures from the totals of a home index.
+func figuresOf(t analysis.HomeTotals) htmlFigures {
+	repair := func(c analysis.OutcomeCounts) int { return c.Vulnerable + c.Exposed + c.PoorPractice }
+	all := t.Settings.Plus(t.Shared).Plus(t.Entries)
+	return htmlFigures{Findings: repair(all), Entry: repair(t.Entries), Shared: repair(t.Shared), Settings: repair(t.Settings),
+		Vulnerable: all.Vulnerable, Exposed: all.Exposed, PoorPractice: all.PoorPractice, Review: all.Review, Protected: all.Protected, NotApplicable: all.NotApplicable}
 }
 
 // htmlShared is the shared code part: its cards in repair order and the
@@ -252,9 +263,8 @@ func HTMLPrepared(w io.Writer, p *Prepared, run *analysis.RunManifest) error {
 		}
 	}
 	v.Rows = serverRows
-	v.Figures = htmlFigures{Problems: all.Active(), Settings: t.Settings.Active(), Shared: t.Shared.Active(), Places: t.Places, Cards: t.Cards,
-		Single: t.Entries.Active(), Entries: v.EntryCount, Server: len(serverRows), Browser: len(v.ClientRows), Records: t.Records,
-		Protected: all.Protected, NotApplicable: all.NotApplicable}
+	v.Figures = figuresOf(t)
+	v.Figures.Entries, v.Figures.Server, v.Figures.Browser = v.EntryCount, len(serverRows), len(v.ClientRows)
 	v.Start = review.Start
 	return htmlReport.Execute(w, v)
 }

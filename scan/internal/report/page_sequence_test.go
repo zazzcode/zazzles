@@ -1,0 +1,124 @@
+package report
+
+import (
+	"bytes"
+	"regexp"
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
+)
+
+// The page part of 350.29: the five tiles and the problem chips, the
+// divider of the entry-specific findings, the Start here panel, the rank
+// labels, the Shared findings column, the route filter, the mixed indicator
+// and the previous report. Every number on them is read from the home index
+// (analysis.Homes): its totals and its ranked items.
+
+var (
+	tilePattern     = regexp.MustCompile(`data-figure="([a-z-]+)">(\d+)<`)
+	tileHeadPattern = regexp.MustCompile(`<div class="stat"><strong data-figure="([a-z-]+)">\d+</strong><span>([^<]+)</span>`)
+	chipPattern     = regexp.MustCompile(`<span class="pill s-[a-z_]+" data-figure-outcome="([a-z_]+)">(\d+) ([A-Za-z ]+)</span>`)
+	dividerPattern  = regexp.MustCompile(`<p class="divider" id="entry-findings"><strong>Entry-specific findings</strong> · (\d+) across (\d+) entry points</p>`)
+)
+
+func renderPrepared(t *testing.T, r *analysis.AnalysisReport) (string, *Prepared) {
+	t.Helper()
+	p, err := PrepareSaved(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var page bytes.Buffer
+	if err := HTMLPrepared(&page, p, nil); err != nil {
+		t.Fatal(err)
+	}
+	return page.String(), p
+}
+
+// TestHTMLStatTiles: five tiles, Findings (problems whose worst result asks
+// for a repair, each once, split by part), Review, Protected, Not
+// applicable and Entry points, in this order; the chips split the findings
+// by result, zero included; the divider counts the entry-specific findings
+// and the entry points. Review never adds to Findings, and the record line
+// stays apart.
+func TestHTMLStatTiles(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		r    *analysis.AnalysisReport
+		want map[string]int
+	}{
+		// 350.26: three findings, one shared and two at route r00.
+		{"ten routes", tenRoutes("confirmed_data_exposure", "confirmed_vulnerability"), map[string]int{"findings": 3, "entry-specific": 2, "shared": 1, "setting": 0,
+			"review": 0, "protected": 0, "not-applicable": 0, "entries": 10, "server": 10, "browser": 0, "vulnerable": 2, "exposed": 1, "poor_practice": 0}},
+		// A setting of unknown reach and a route repair; the Review card is no finding.
+		{"unknown reach", impactCases()[4].r, map[string]int{"findings": 2, "entry-specific": 1, "shared": 0, "setting": 1,
+			"review": 1, "protected": 0, "not-applicable": 0, "entries": 3, "server": 3, "browser": 0, "vulnerable": 0, "exposed": 0, "poor_practice": 2}},
+		{"one affected", impactCases()[6].r, map[string]int{"findings": 2, "entry-specific": 0, "shared": 2, "setting": 0,
+			"review": 0, "protected": 0, "not-applicable": 0, "entries": 14, "server": 13, "browser": 1, "vulnerable": 1, "exposed": 1, "poor_practice": 0}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			page, _ := renderPrepared(t, tc.r)
+			got := map[string]int{}
+			for _, m := range tilePattern.FindAllStringSubmatch(page, -1) {
+				n, _ := strconv.Atoi(m[2])
+				got[m[1]] = n
+			}
+			for _, m := range chipPattern.FindAllStringSubmatch(page, -1) {
+				n, _ := strconv.Atoi(m[2])
+				got[m[1]] = n
+			}
+			for k, v := range tc.want {
+				if g, ok := got[k]; !ok || g != v {
+					t.Errorf("%s is %d (shown %v), want %d", k, g, ok, v)
+				}
+			}
+			d := dividerPattern.FindStringSubmatch(page)
+			if d == nil || d[1] != strconv.Itoa(tc.want["entry-specific"]) || d[2] != strconv.Itoa(tc.want["entries"]) {
+				t.Errorf("divider %v", d)
+			}
+		})
+	}
+	// Every outcome in every part: the tiles are the totals of the home
+	// index, Findings is its three repair columns, and the parts sum to it.
+	page, p := renderPrepared(t, sixOutcomeReport())
+	tot := p.Homes.Totals
+	all := tot.Settings.Plus(tot.Shared).Plus(tot.Entries)
+	repair := func(c analysis.OutcomeCounts) int { return c.Vulnerable + c.Exposed + c.PoorPractice }
+	want := map[string]int{"findings": repair(all), "entry-specific": repair(tot.Entries), "shared": repair(tot.Shared), "setting": repair(tot.Settings),
+		"review": all.Review, "protected": all.Protected, "not-applicable": all.NotApplicable, "vulnerable": all.Vulnerable, "exposed": all.Exposed, "poor_practice": all.PoorPractice}
+	got := map[string]int{}
+	for _, m := range append(tilePattern.FindAllStringSubmatch(page, -1), chipPattern.FindAllStringSubmatch(page, -1)...) {
+		n, _ := strconv.Atoi(m[2])
+		got[m[1]] = n
+	}
+	for k, v := range want {
+		if got[k] != v {
+			t.Errorf("six outcomes: %s is %d, want %d", k, got[k], v)
+		}
+	}
+	if got["entry-specific"]+got["shared"]+got["setting"] != got["findings"] || got["vulnerable"]+got["exposed"]+got["poor_practice"] != got["findings"] || all.Review == 0 {
+		t.Errorf("the parts or the chips do not sum to the findings: %v", got)
+	}
+	var heads []string
+	for _, m := range tileHeadPattern.FindAllStringSubmatch(page, -1) {
+		heads = append(heads, m[1]+"="+m[2])
+	}
+	if strings.Join(heads, " ") != "findings=Findings review=Review protected=Protected not-applicable=Not applicable entries=Entry points" {
+		t.Errorf("tiles %q", heads)
+	}
+	// The chips stand before the record line, which keeps its six results.
+	chips, records := strings.Index(page, `<p class="meters"`), strings.Index(page, `<p class="record-totals"`)
+	if chips < 0 || records < chips || strings.Count(page, `data-figure-outcome=`) != 3 {
+		t.Errorf("chips at %d, record line at %d", chips, records)
+	}
+	// The entry point tile leads to both tables.
+	for _, id := range []string{"server-entries", "browser-entries"} {
+		if !strings.Contains(page, `href="#`+id+`"`) || strings.Count(page, ` id="`+id+`"`) != 1 {
+			t.Errorf("no link to #%s", id)
+		}
+	}
+	if strings.Contains(page, "problems to check") {
+		t.Error("the page still counts problems to check")
+	}
+}

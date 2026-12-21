@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"maps"
 	"path/filepath"
 	"reflect"
 	"slices"
@@ -152,6 +153,8 @@ func TestRuntimeTargetPythonSameLine(t *testing.T) {
 	}
 }
 
+// TestRuntimeTargetHistoricalEnrichReplay: enrich refuses a bundle frozen by evaluator 11 before
+// 19H, names --reevaluate and leaves the bundle unchanged.
 func TestRuntimeTargetHistoricalEnrichReplay(t *testing.T) {
 	out := filepath.Join(t.TempDir(), "old")
 	copyTree(t, filepath.Join("..", "testdata", "runtime", "pre-target", "node-ordering"), out)
@@ -159,23 +162,14 @@ func TestRuntimeTargetHistoricalEnrichReplay(t *testing.T) {
 	if original == nil || slices.ContainsFunc(original.Summary, func(row model.RuntimeRow) bool { return row.SuggestedReason != "" }) {
 		t.Fatalf("want historical lifecycle rows, got %+v", original)
 	}
-	later := lifecycleTime.Add(time.Hour)
-	env := replayEnv(t, later)
-	expect(t, 0, env, "enrich", "--out", out, "--offline", "--remediation-facts")
-	m := runManifest(t, out)
-	if m.AdvisoryEvidence != nil || m.CandidateAssessedAt != later.Format(time.RFC3339Nano) || m.LifecycleReplayedBy != lifecycleReplayEnrich {
-		t.Fatalf("enrich must publish a new assessment without advisory evidence, got evidence %v time %s marker %s",
-			m.AdvisoryEvidence, m.CandidateAssessedAt, m.LifecycleReplayedBy)
+	before := treeDigests(t, out)
+	env := replayEnv(t, lifecycleTime.Add(time.Hour))
+	got := expect(t, 3, env, "enrich", "--out", out, "--offline", "--remediation-facts")
+	if !strings.Contains(got.stderr, "saved candidate evaluator 11 differs") || !strings.Contains(got.stderr, "--reevaluate") {
+		t.Errorf("enrich of an evaluator-11 bundle: %s", got.stderr)
 	}
-	refreshed := findings(t, out).Runtimes
-	if refreshed == nil || refreshed.AssessedAt != original.AssessedAt || !reflect.DeepEqual(refreshed.Schedule, original.Schedule) ||
-		!slices.ContainsFunc(refreshed.Summary, func(row model.RuntimeRow) bool { return row.SuggestedReason == "stepped_down:lts_unrecorded" }) {
-		t.Errorf("enrich should publish adaptive rows on the original assessment and snapshot: %+v", refreshed)
-	}
-	replay := filepath.Join(t.TempDir(), "replay")
-	expect(t, 0, env, "ingest", "--raw", filepath.Join(out, "raw"), "--out", replay)
-	if replayed := findings(t, replay).Runtimes; !reflect.DeepEqual(refreshed, replayed) {
-		t.Errorf("plain replay changed enriched lifecycle rows\nenriched: %+v\nreplayed: %+v", refreshed, replayed)
+	if after := treeDigests(t, out); !maps.Equal(before, after) {
+		t.Error("a refused enrich changed the bundle")
 	}
 }
 

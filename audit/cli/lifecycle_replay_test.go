@@ -190,7 +190,7 @@ func TestFreshAssessmentOneClockRead(t *testing.T) {
 
 // TestLifecycleLegacyBundles: every saved bundle under audit/testdata validates, replays and
 // queries as at the slice base: a bundle without a lifecycle object replays with no runtimes,
-// and one with an object reproduces it.
+// and one with an object reproduces it, unless an older evaluator froze it and it is re-evaluated.
 func TestLifecycleLegacyBundles(t *testing.T) {
 	var bundles []string
 	err := filepath.WalkDir("../testdata", func(name string, entry fs.DirEntry, err error) error {
@@ -225,6 +225,13 @@ func TestLifecycleLegacyBundles(t *testing.T) {
 			if m.RuntimeLifecycle == nil {
 				if replayed.Runtimes != nil || runManifest(t, dest).RuntimeLifecycle != nil {
 					t.Fatal("a bundle without a lifecycle object replayed with one")
+				}
+				return
+			}
+			if len(args) != 0 {
+				// A bundle frozen by an older evaluator is re-evaluated: its rows follow this build.
+				if replayed.Runtimes == nil {
+					t.Fatal("a re-evaluated bundle with a lifecycle object replayed without runtimes")
 				}
 				return
 			}

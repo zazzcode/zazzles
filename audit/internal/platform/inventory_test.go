@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/internal/yarnlock"
 )
 
 func TestDriverCoverageByStack(t *testing.T) {
@@ -34,6 +35,11 @@ func TestDriverCoverageByStack(t *testing.T) {
 			"lockfileVersion: '9.0'\nimporters:\n  .:\n    devDependencies:\n      wrapper:\n        specifier: 1.0.0\n        version: 1.0.0\npackages:\n  wrapper@1.0.0: {}\n  mongodb@6.5.0: {}\nsnapshots:\n  wrapper@1.0.0:\n    dependencies:\n      mongodb: 6.5.0\n  mongodb@6.5.0: {}\n",
 			"mongodb", "6.5.0", "dev",
 		},
+		{
+			"Yarn v1", "yarn", "yarn.lock",
+			"# yarn lockfile v1\n\n\nwrapper@1.0.0:\n  version \"1.0.0\"\n  resolved \"https://registry.yarnpkg.com/wrapper/-/wrapper-1.0.0.tgz\"\n  dependencies:\n    mongodb \"6.5.0\"\n\nmongodb@6.5.0:\n  version \"6.5.0\"\n  resolved \"https://registry.yarnpkg.com/mongodb/-/mongodb-6.5.0.tgz\"\n",
+			"mongodb", "6.5.0", "dev",
+		},
 		{"uv", "python", "uv.lock", "[[package]]\n" + pyTOML, "pymongo", "4.6.3", "unknown"},
 		{"Poetry", "python", "poetry.lock", "[[package]]\n" + pyTOML + "category = 'dev'\n", "pymongo", "4.6.3", "dev"},
 		{"PDM", "python", "pdm.lock", "[[package]]\n" + pyTOML + "groups = ['default']\n", "pymongo", "4.6.3", "prod"},
@@ -51,9 +57,16 @@ func TestDriverCoverageByStack(t *testing.T) {
 			if tc.ecosystem == "npm" || tc.ecosystem == "pnpm" {
 				writeDriverFixture(t, dir, "package.json", "{}")
 			}
+			// A Yarn project is read with its saved declarations: the wrapper is a development root.
+			declarations, err := yarnlock.Declarations{RegistryPublic: true,
+				Members: []yarnlock.Member{{Dir: ".", Development: map[string]string{"wrapper": "1.0.0"}}}}.Encode()
+			if err != nil {
+				t.Fatal(err)
+			}
+			yarn := map[string][]byte{".": declarations}
 			rows, _ := Inventory(dir, []model.Project{{
 				Dir: ".", Ecosystem: tc.ecosystem, Status: "failed", Reason: "tool unavailable", Workspaces: []string{"."},
-			}})
+			}}, yarn)
 			i := slices.IndexFunc(rows, func(row model.PlatformDriver) bool { return row.Package == tc.packageName })
 			if i < 0 {
 				t.Fatalf("driver %q absent from %v", tc.packageName, rows)
@@ -91,7 +104,7 @@ version = "4.7.0"
 groups = ["main"]
 markers = "sys_platform == 'darwin'"
 `)
-	rows, limits := Inventory(dir, []model.Project{{Dir: ".", Ecosystem: "python"}})
+	rows, limits := Inventory(dir, []model.Project{{Dir: ".", Ecosystem: "python"}}, nil)
 	if len(limits) != 0 || len(rows) != 3 || rows[0].Marker == rows[1].Marker || rows[0].Scope == rows[1].Scope {
 		t.Fatalf("multiple lock marker alternatives collapsed: %+v, %v", rows, limits)
 	}
@@ -100,7 +113,7 @@ markers = "sys_platform == 'darwin'"
 func TestDriverInventoryOmitsUnverifiedMarkerLiteral(t *testing.T) {
 	dir := t.TempDir()
 	writeDriverFixture(t, dir, "requirements.txt", "pymongo==4.6.3; sys_platform == 'private-config-value'\n")
-	rows, _ := Inventory(dir, []model.Project{{Dir: ".", Ecosystem: "python"}})
+	rows, _ := Inventory(dir, []model.Project{{Dir: ".", Ecosystem: "python"}}, nil)
 	if len(rows) != 1 || !strings.HasPrefix(rows[0].Marker, "marker-sha256-") ||
 		strings.Contains(rows[0].Marker, "private-config-value") {
 		t.Fatalf("unexpected requirement marker projection: %+v", rows)
@@ -116,11 +129,11 @@ func TestDriverInventoryRejectsChangedLock(t *testing.T) {
 	dir := t.TempDir()
 	writeDriverFixture(t, dir, "package-lock.json", `{"lockfileVersion":3,"packages":{"":{"dependencies":{"mongodb":"1.0.0"}},"node_modules/mongodb":{"version":"1.0.0"}}}`)
 	project := model.Project{Dir: ".", Ecosystem: "npm"}
-	if rows, _ := Inventory(dir, []model.Project{project}); len(rows) != 1 {
+	if rows, _ := Inventory(dir, []model.Project{project}, nil); len(rows) != 1 {
 		t.Fatalf("expected a locked driver fixture: %+v", rows)
 	}
 	project.Lockfile = &model.File{Path: "package-lock.json", SHA256: strings.Repeat("0", 64)}
-	if rows, limits := Inventory(dir, []model.Project{project}); len(rows) != 0 || len(limits) != 1 {
+	if rows, limits := Inventory(dir, []model.Project{project}, nil); len(rows) != 0 || len(limits) != 1 {
 		t.Fatalf("changed lock yielded driver evidence: %+v, %v", rows, limits)
 	}
 }
@@ -138,7 +151,7 @@ func TestDriverInventoryRejectsSymlinkedInputs(t *testing.T) {
 		{Dir: ".", Ecosystem: "python"},
 		{Dir: "alias", Ecosystem: "python", PythonInputs: []model.PythonInput{{Source: "source.txt"}}},
 		{Dir: "../elsewhere", Ecosystem: "python", PythonInputs: []model.PythonInput{{Source: "requirements.txt"}}},
-	})
+	}, nil)
 	if len(rows) != 0 || len(limits) == 0 || strings.Contains(strings.Join(limits, " "), "elsewhere") {
 		t.Fatalf("unsafe inventory: %+v, %v", rows, limits)
 	}

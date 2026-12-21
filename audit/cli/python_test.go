@@ -25,6 +25,23 @@ func pythonTool(t *testing.T, tool, version, help string, raw []byte, exit int) 
 // onScan runs after the fake detector reads its snapshot, never during preflight.
 func pythonToolOnScan(t *testing.T, tool, version, help string, raw []byte, exit int, onScan string) string {
 	t.Helper()
+	return fakeAuditTool(t, fakeTool{tool: tool, version: version, help: help, raw: raw, exit: exit, onScan: onScan,
+		requireConfig: tool == "osv-scanner"})
+}
+
+// fakeTool is a pip-audit or OSV-Scanner stand-in. lock, when set, is the only lockfile name
+// the fake scans; requireConfig makes a scan without osv-scanner.toml beside the lockfile copy
+// exit 90. The fake appends "config" to the file config beside the log when that copy exists.
+type fakeTool struct {
+	tool, version, help, onScan, lock string
+	raw                               []byte
+	exit                              int
+	requireConfig                     bool
+}
+
+// fakeAuditTool installs the fake on PATH and returns the path of its argument log.
+func fakeAuditTool(t *testing.T, f fakeTool) string {
+	t.Helper()
 	exeDir := os.Getenv("PATH")
 	if exeDir == "" || strings.ContainsRune(exeDir, os.PathListSeparator) {
 		exeDir = t.TempDir()
@@ -33,15 +50,25 @@ func pythonToolOnScan(t *testing.T, tool, version, help string, raw []byte, exit
 	work := t.TempDir()
 	log := filepath.Join(work, "argv")
 	response := filepath.Join(work, "response.json")
-	put(t, response, raw)
-	helpArgs, scanArgs, versionLine, pathPosition := "--help", "--requirement", "pip-audit "+version, "2"
-	if tool == "osv-scanner" {
-		helpArgs, scanArgs, versionLine, pathPosition = "scan source --help", "scan source --lockfile", "osv-scanner version: "+version, "4"
+	put(t, response, f.raw)
+	help := f.help
+	helpArgs, scanArgs, versionLine, pathPosition := "--help", "--requirement", "pip-audit "+f.version, "2"
+	if f.tool == "osv-scanner" {
+		helpArgs, scanArgs, versionLine, pathPosition = "scan source --help", "scan source --lockfile", "osv-scanner version: "+f.version, "4"
 		if help == "" {
-			help = osvHelp
+			// OSV-Scanner 2.7.1's help, with the Yarn flag; a test of a help without it says so.
+			help = osvYarnHelp
 		}
 	} else if help == "" {
 		help = pipHelp
+	}
+	lockCheck := ""
+	if f.lock != "" {
+		lockCheck = fmt.Sprintf(`test "${%s##*/}" = %s || exit 91`, pathPosition, shellWord(f.lock))
+	}
+	configCheck := ""
+	if f.requireConfig {
+		configCheck = `if [ ! -f "${4%/*}/osv-scanner.toml" ]; then exit 90; fi`
 	}
 	script := fmt.Sprintf(`#!/bin/sh
 set -eu
@@ -58,17 +85,20 @@ case "$*" in
   %s*)
     test -f "$%s"
     test "${%s#"$HOME"/input/}" != "$%s"
+    %s
     /bin/cat "$%s" >> %s
+    if [ %s = osv-scanner ] && [ -f "${4%%/*}/osv-scanner.toml" ]; then echo config >> %s; fi
     %s
     /bin/cat %s
-    if [ %s = osv-scanner ] && [ ! -f "${4%%/*}/osv-scanner.toml" ]; then exit 90; fi
+    %s
     printf 'sample diagnostic\n' >&2
     exit %d ;;
   *) exit 79 ;;
 esac
 `, shellWord(log), shellWord(versionLine), shellWord(helpArgs), shellWord(help), shellWord(scanArgs),
-		pathPosition, pathPosition, pathPosition, pathPosition, shellWord(filepath.Join(work, "snapshot")), onScan, shellWord(response), shellWord(tool), exit)
-	if err := os.WriteFile(filepath.Join(exeDir, tool), []byte(script), 0755); err != nil {
+		pathPosition, pathPosition, pathPosition, lockCheck, pathPosition, shellWord(filepath.Join(work, "snapshot")),
+		shellWord(f.tool), shellWord(filepath.Join(work, "config")), f.onScan, shellWord(response), configCheck, f.exit)
+	if err := os.WriteFile(filepath.Join(exeDir, f.tool), []byte(script), 0755); err != nil {
 		t.Fatal(err)
 	}
 	return log
@@ -218,7 +248,12 @@ func testPythonToolPreflight(t *testing.T, name, version, help string, required 
 			out := filepath.Join(t.TempDir(), "out")
 			expect(t, 3, testEnv(), "run", "--target", target, "--out", out)
 			rows := strings.Split(strings.TrimSpace(string(get(t, log))), "\n")
-			if len(rows) != 4 || slices.ContainsFunc(rows, func(row string) bool {
+			// audit tools checks OSV-Scanner twice, for Python and for Yarn; the run checks once.
+			checks := 2
+			if name == "osv-scanner" {
+				checks = 3
+			}
+			if len(rows) != 2*checks || slices.ContainsFunc(rows, func(row string) bool {
 				return !strings.HasSuffix(row, "--version") && !strings.HasSuffix(row, "--help")
 			}) {
 				t.Fatalf("attempted scan after preflight: %q", rows)

@@ -11,6 +11,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/evidence"
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/schema"
+	"github.com/zazzcode/zazzles/internal/yarnlock"
 )
 
 // evidenceQuerySection is one section audit query evidence --section prints, and the part of the
@@ -124,7 +125,14 @@ func (q *queryBundle) evidence(project string) (evidence.Evidence, error) {
 			if err != nil {
 				return nil
 			}
-			return nodeLockGraph(data, f.Projects[i])
+			var declarations []byte
+			if input := q.m.Projects[i].YarnDeclarations; input != nil {
+				if declarations, err = q.load(input.Path, input.SHA256, copyFileLimit); err != nil {
+					fail(err)
+					return nil
+				}
+			}
+			return nodeLockGraph(f.Projects[i], data, declarations)
 		},
 		Overrides: func(i int) ([]string, bool) {
 			names, captured, err := q.overrides(i)
@@ -163,8 +171,21 @@ func (q *queryBundle) evidence(project string) (evidence.Evidence, error) {
 }
 
 // overrides names the packages project i's saved declarations pin by an override, captured or
-// not, and reports false when the bundle holds no declarations file for it.
+// not, and reports false when the bundle holds no declarations file for it. A Yarn project's
+// understood resolutions are its overrides.
 func (q *queryBundle) overrides(i int) ([]string, bool, error) {
+	if q.hasRun && i < len(q.m.Projects) && q.m.Projects[i].YarnDeclarations != nil {
+		input := q.m.Projects[i].YarnDeclarations
+		data, err := q.load(input.Path, input.SHA256, copyFileLimit)
+		if err != nil {
+			return nil, false, err
+		}
+		declarations, err := yarnlock.ReadDeclarations(data)
+		if err != nil {
+			return nil, true, nil
+		}
+		return slices.Sorted(maps.Keys(declarations.Resolutions)), true, nil
+	}
 	if !q.hasRun || i >= len(q.m.Projects) || q.m.Projects[i].CopyDeclarations == nil {
 		return nil, false, nil
 	}

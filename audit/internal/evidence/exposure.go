@@ -17,7 +17,7 @@ const (
 )
 
 var unitDefinitions = []UnitDefinition{
-	{unitCopies, "Distinct affected installed locations: remediation.json copies with status affected (npm, pnpm)"},
+	{unitCopies, copiesDefinition},
 	{unitAssociations, "Advisory x affected copy pairs at copy precision; advisory x affected record pairs at record precision; labelled per project"},
 	{unitRecords, "Distinct package name and version with an advisory, per project"},
 	{unitAdvisories, "Distinct primary advisory IDs"},
@@ -50,11 +50,26 @@ type projectView struct {
 	copies  *facts.ProjectCopies
 }
 
-func nodeEcosystem(ecosystem string) bool { return ecosystem == "npm" || ecosystem == "pnpm" }
+// The affected-copies unit names the managers whose copies it counts. A Yarn copy is one locked
+// resolution, so a bundle with a Yarn project names Yarn too; any other bundle keeps the text
+// it had before Yarn copies were computed.
+const (
+	copiesDefinition     = "Distinct affected installed locations: remediation.json copies with status affected (npm, pnpm)"
+	copiesDefinitionYarn = "Distinct affected installed locations: remediation.json copies with status affected (npm, pnpm, yarn)"
+)
+
+// units are the unit definitions of a bundle with these projects.
+func units(projects []model.Project) []UnitDefinition {
+	out := slices.Clone(unitDefinitions)
+	if slices.ContainsFunc(projects, func(p model.Project) bool { return p.Ecosystem == model.EcosystemYarn }) {
+		out[slices.IndexFunc(out, func(u UnitDefinition) bool { return u.Unit == unitCopies })].Definition = copiesDefinitionYarn
+	}
+	return out
+}
 
 // computedCopies returns project i's copies when the companion computed them.
 func computedCopies(in Input, i int, p model.Project) *facts.ProjectCopies {
-	if !nodeEcosystem(p.Ecosystem) || i >= len(in.Copies) {
+	if !model.NodeEcosystem(p.Ecosystem) || i >= len(in.Copies) {
 		return nil
 	}
 	c := &in.Copies[i]

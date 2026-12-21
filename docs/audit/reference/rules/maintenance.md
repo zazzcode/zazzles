@@ -90,7 +90,7 @@ still verified twice outside the audit, by a usage pass and by the build and tes
 
 Vulnerability auditing checks resolved direct and transitive versions in the selected lockfile
 scope. With `--package-freshness`, Audit uses the direct declarations recorded in the npm or pnpm
-lockfile to select maintenance rows. The exact locked version is the baseline for release age,
+lockfile, or in a Yarn project's `package.json` files, to select maintenance rows. The exact locked version is the baseline for release age,
 publisher deprecation and stable updates. An explicit `--package-freshness-include NAME` adds
 a locked transitive package when present in scope. Audit flags a locked version at least
 365 days old even when no newer stable version is available. It separately flags a package with
@@ -100,12 +100,12 @@ non-deprecated release has been available for at least 365 days. Audit evaluates
 ranges for direct dependencies. The table shows the locked publication date and lists the
 latest package publication under maintenance evidence.
 It checks runtime declarations against the pinned release schedule saved with the bundle:
-Node.js minima, version files, `Dockerfile` stages and workflow setup steps of npm and pnpm
+Node.js minima, version files, `Dockerfile` stages and workflow setup steps of npm, pnpm and Yarn
 projects, and the same files of Python and PHP projects (`requires-python`, `require.php`,
 `config.platform.php`, `.python-version`, `.php-version`, `setup-python`, `setup-php`). It
 records missing minima, unknown evidence, lines whose support ends within twelve months
 (`ending`) and EOL release lines. Python and PHP projects get runtime rows only; package rows
-stay npm and pnpm, so they send no request.
+stay npm, pnpm and Yarn, so they send no request.
 
 **What we recommend.** Review deprecation and EOL findings first. For an overdue update, check the range and the
 package's other compatibility requirements before selecting a target. For a transitive advisory,
@@ -133,6 +133,6 @@ Package dates and version comparisons use the source registry's metadata and eco
 
 A yanked PyPI file is evidence about the affected release. The package's support status needs
 separate evidence. An old locked version can coexist with recent upstream releases.
-Package freshness currently covers npm and pnpm. Composer package abandonment uses these labels
+Package freshness currently covers npm, pnpm and Yarn. Composer package abandonment uses these labels
 today ([abandoned packages](ecosystems.md#abandoned-packages)); PyPI maintenance will use them where it has
 equivalent evidence.

@@ -80,9 +80,10 @@ type reconciler struct {
 // Rule: the plan's covered and remaining sets and the steps of what remains are judged on the
 // graph that every selected change produces together, with the member rule planFor uses, so a
 // residual is described at the point after all selected actions are applied. The individual
-// recommendations are never changed.
+// recommendations are never changed. A plan that picks nothing is judged too: its consolidated
+// graph is the locked graph, and its steps still name the selectors they leave.
 func (p *planSearch) reconcile(plan *ConsolidatedPlan, recommendations, picked []Recommendation) *reconciler {
-	if p == nil || p.search == nil || plan == nil || len(picked) == 0 {
+	if p == nil || p.search == nil || plan == nil {
 		return nil
 	}
 	r := p.passes(plan, recommendations, picked)

@@ -18,14 +18,16 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
+	"github.com/zazzcode/zazzles/audit/internal/parse/yarn"
 	"github.com/zazzcode/zazzles/audit/internal/run"
 )
 
 const driverInputLimit = 64 << 20
 
 // Inventory identifies locked database drivers independently of advisory results.
-// It reports supported portions of a project even when its audit tool could not run.
-func Inventory(target string, projects []model.Project) ([]model.PlatformDriver, []string) {
+// It reports supported portions of a project even when its audit tool could not run. A Yarn
+// project's lockfile is read with its saved declarations, keyed by project directory.
+func Inventory(target string, projects []model.Project, yarnDeclarations map[string][]byte) ([]model.PlatformDriver, []string) {
 	root, err := os.OpenRoot(target)
 	if err != nil {
 		return nil, []string{"driver_inventory_target_unavailable"}
@@ -36,7 +38,7 @@ func Inventory(target string, projects []model.Project) ([]model.PlatformDriver,
 	var limits []string
 	var pythonPlans map[string]run.PythonPlan
 	for _, p := range projects {
-		if !slices.Contains([]string{"npm", "pnpm", "python", "php"}, p.Ecosystem) || p.Status == "excluded" {
+		if !model.NodeEcosystem(p.Ecosystem) && p.Ecosystem != "python" && p.Ecosystem != "php" || p.Status == "excluded" {
 			continue
 		}
 		if !driverSafePath(p.Dir) || driverCheckPath(root, p.Dir, true) != nil {
@@ -46,8 +48,8 @@ func Inventory(target string, projects []model.Project) ([]model.PlatformDriver,
 		var drivers []model.PlatformDriver
 		var partial bool
 		switch p.Ecosystem {
-		case "npm", "pnpm":
-			drivers, partial = lockedNodeDrivers(root, p)
+		case "npm", "pnpm", model.EcosystemYarn:
+			drivers, partial = lockedNodeDrivers(root, p, yarnDeclarations[p.Dir])
 		case "php":
 			drivers, partial = lockedComposerDrivers(root, p)
 		case "python":
@@ -88,12 +90,17 @@ func newDriverEvidence(p model.Project, input, pkg, role, runtime string) model.
 	}
 }
 
-func lockedNodeDrivers(root *os.Root, p model.Project) ([]model.PlatformDriver, bool) {
-	name, read := "package-lock.json", npm.Inventory
-	if p.Ecosystem == "pnpm" {
-		name, read = "pnpm-lock.yaml", pnpm.Inventory
+func lockedNodeDrivers(root *os.Root, p model.Project, yarnDeclarations []byte) ([]model.PlatformDriver, bool) {
+	read := npm.Inventory
+	switch p.Ecosystem {
+	case "pnpm":
+		read = pnpm.Inventory
+	case model.EcosystemYarn:
+		read = func(data []byte, _ []string, scope string) ([]model.LockedPackage, error) {
+			return yarn.Inventory(data, yarnDeclarations, scope)
+		}
 	}
-	file := path.Join(p.Dir, name)
+	file := path.Join(p.Dir, model.NodeLockName(p.Ecosystem))
 	data, err := readDriverInput(root, file, driverInputLimit)
 	if err != nil || !driverLockMatches(p, data) {
 		return nil, true

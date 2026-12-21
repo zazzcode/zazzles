@@ -33,7 +33,7 @@ answers into findings.
 | Which analyzers exist, and how is their knowledge chosen? | [Analyzers and analysis packs](analysis-packs.md) |
 | What is in a request, how is it sent, when may an answer be used again? | [Requests, answers and replay](trace-judgment.md) |
 | How are requests kept small? | [Request size](request-size-and-evidence-relevance.md) |
-| How does a record become Confirmed, Protected or Review? Confidence, answer meanings, strategies | [How a status is decided](decisions.md) |
+| How does a record become a Confirmed vulnerability, a Confirmed data exposure, Protected or Review? Confidence, answer meanings, strategies | [How a status is decided](decisions.md) |
 | What is saved, how is it checked, what do HTML and SARIF show? | [Saved results](saved-results.md) |
 | How are database calls recorded and judged? | [SQL and NoSQL judgment](query-judgment.md) |
 | Information exposure, mass assignment, authorization, account security | [Application-security analyzers](application-security-analyzers.md), [entry access](entry-access-and-authorization.md) |

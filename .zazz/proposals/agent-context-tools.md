@@ -1,6 +1,6 @@
 # Reducing agent context costs in Zazzles
 
-**Draft for review · 2026-12-21 · Claude Code and Codex**
+**Draft for review · 2026-12-21 · Claude Code, Codex and Antigravity**
 
 ## Decision requested
 
@@ -9,7 +9,7 @@ first integration session, introduce **QMD** in a second session, then use both 
 working days. Reserve **Graphicle** for a separate experiment if multi-package investigations still
 consume substantial context. Stop after QMD if those investigations are already inexpensive.
 
-**Plan for three active worktrees and three persistent QMD indexes.** Claude Code and Codex
+**Plan for three active worktrees and three persistent QMD indexes.** Claude Code, Codex and Antigravity
 share the index in each checkout across sessions and the usual 5–10 stacked PRs. Each client runs
 its own gopls process when needed. On a branch switch, keep the index, update changed documents
 and select the new layer's active specification and applicable standards first.
@@ -26,7 +26,7 @@ decision-model requests, project dependencies or CI requirements.
 | C · Next session | Pilot automatic QMD refresh in one stack, then enable it in the other two active worktrees after isolation checks. | Compare C with B on documentation and mixed tasks. Observe all three worktrees for a week. |
 | D · Conditional | Add Graphicle only for recurring cross-package questions. | Compare D with C on the same investigations. Keep it only if the incremental benefit justifies its upkeep. |
 
-The owner can accept different combinations for the two clients. A useful Go navigation improvement
+The owner can accept different combinations for the three clients. A useful Go navigation improvement
 can be retained for its accuracy even if it saves few tokens. Record that as a quality decision.
 
 ## Why start here
@@ -90,7 +90,7 @@ follow-up read, including any repeated context.
 
 ## Worktree isolation and freshness
 
-Use the [maintained layout](../docs/worktree-setup.md#required-model) for both clients. Open the
+Use the [maintained layout](../docs/worktree-setup.md#required-model) for all three clients. Open the
 assigned sibling as the workspace, including in desktop clients. A terminal changing directories
 inside a session launched at the parent cannot rebind an already running language server.
 
@@ -100,7 +100,7 @@ Use the [existing stacked PR workflow](../docs/using-gh-stack.md). A, B and C st
 three active sibling checkouts. Each stack advances at its own pace. Enroll only the assigned
 roots as they are used. Leave other registered worktrees, the parent and `.bare/` unindexed.
 
-| Active checkout | Typical work | Shared by Claude Code and Codex in that checkout |
+| Active checkout | Typical work | Shared by Claude Code, Codex and Antigravity in that checkout |
 | --- | --- | --- |
 | A | PRs 1–10 of one initiative | Index A and its own stack manifest |
 | B | PRs 1–5 of a second initiative | Index B and its own stack manifest |
@@ -113,7 +113,7 @@ revision-qualified read. Keep the live index tied to the current files.
 
 ### Resolve the workspace before lookup
 
-A proposed local helper, `zazz-context`, would be a small CLI shared by both clients. Its commands
+A proposed local helper, `zazz-context`, would be a small CLI shared by all three clients. Its commands
 below are design targets. No helper is installed by this proposal. Start with this manual check
 from the assigned worktree root.
 
@@ -168,10 +168,10 @@ before publishing the new manifest. Keep readers out during updates. A failed up
 the index unusable until a successful retry. Rebuild only a missing, corrupt or incompatible
 index. Expose `doctor`, `status` and `refresh` for troubleshooting.
 
-**Isolation test.** Before expansion, test three synthetic roots at the same revision, two
+**Isolation test.** Before expansion, test three synthetic roots at the same revision, three
 simultaneous clients and a branch switch during refresh. Cover deletion, path escape and
 interrupted updates. Then verify three distinct keys in the active checkouts. Use a harmless
-temporary edit in an approved pilot file. Both clients should see it only in A, then lose it
+temporary edit in an approved pilot file. All three clients should see it only in A, then lose it
 after restoration. Confirm B and C keep their own active specs and unchanged indexes. Never
 edit the integration checkout for the test.
 
@@ -212,7 +212,16 @@ server sees saved files. Check actual tool names against the installed version a
 checks out of routine startup. If the client cannot see the right binary, set its absolute path
 only in the user's configuration.
 
-### Acceptance for both clients
+### Google Antigravity
+
+Identify the actual surface (app, IDE or CLI) and version. Try an agent definition lookup first.
+If it cannot navigate Go, add a user-local stdio server through the
+[Antigravity MCP configuration](https://antigravity.google/docs/mcp/) with command `gopls`
+and arguments `["mcp"]`. Preserve unrelated servers. Restart in the assigned checkout and
+verify the returned paths. An editor hover alone does not establish agent access. If the
+surface cannot bind to the assigned root, turn off that registration and record a pending check.
+
+### Acceptance for all three clients
 
 - Resolve `cli.Run` from [the canonical entry](../../scan/cmd/scan/main.go) and
   [the compatibility entry](../../cmd/scan/main.go) to [scan/cli/main.go](../../scan/cli/main.go).
@@ -220,7 +229,7 @@ only in the user's configuration.
 - Ask for references to `VerifyDiscovery` in
   [discovery_verify.go](../../scan/internal/langjs/discovery_verify.go). Require calls in
   [node_discovery_test.go](../../scan/internal/langjs/node_discovery_test.go). Check the returned
-  root in both clients. Verify even if a server is listed as enabled.
+  root in all three clients. Verify even if a server is listed as enabled.
 - Update the existing guide's Claude smoke test during B. The reviewed checkout has the call to
   `NewDiscoveryVerifier` within `VerifyDiscovery` in the same file. The older example points to
   `scan/cli/discovery.go`. Keep the working example in one guide.
@@ -238,7 +247,7 @@ important paraphrases. Evaluate a hybrid mode separately if necessary.
 
 ### Active specifications and standards first
 
-After the required startup reading, both clients use the same private worktree manifest to
+After the required startup reading, all three clients use the same private worktree manifest to
 locate current work. Keep a mapping from each stack branch to its immediate parent, assigned
 specification paths and layer headings. Seed it from the assigned contract and stack plan.
 Validate it against the checked-out branch and current task on every resume. Store pointers and
@@ -264,7 +273,7 @@ fingerprints only. Keep the specification and standards themselves in their exis
 For example, moving from PR 4 to PR 5 may leave the specification path unchanged. Resolve
 the PR 5 heading and updated acceptance criteria, keep shared requirements in scope and match
 the PR 5 changes against PR 4. If only Go files changed, the QMD index stays warm. If the
-specification changed in place, both clients see the updated text on their next lookup.
+specification changed in place, all three clients see the updated text on their next lookup.
 
 ### Document collections
 
@@ -285,7 +294,7 @@ files and the parent directory. The proposal itself and any benchmark answer key
 the retrieval corpus. Explicitly include the hidden `.zazz` subdirectories by their individual
 paths. Opening the repository root with a generic Markdown glob risks both omissions and noise.
 
-### Implementation for both clients
+### Implementation for all three clients
 
 The proposed helper generates a named QMD configuration from a tracked Markdown allowlist
 intersected with files present on disk. Reject symlinks. Use a private `QMD_CONFIG_DIR` and
@@ -304,7 +313,7 @@ qmd --index "$index" update
 qmd --index "$index" search "saved readers" -c architecture -n 3 --json --line-numbers
 ```
 
-Use one shared shell interface from Claude Code and Codex. For example,
+Use one shared shell interface from Claude Code, Codex and Antigravity. For example,
 `zazz-context docs architecture "saved readers"` would return a relative path, matching heading,
 line range and short excerpt. Resolve QMD hits against the current file, expand to the relevant
 heading when needed and show omissions. On ambiguous matches show heading choices. Validate
@@ -312,7 +321,7 @@ that a given hit still matches on disk. Do not automatically read every document
 
 Keep the routing rule short in [AGENTS.md](../../AGENTS.md) if adopted. The existing
 [Claude entry point](../../CLAUDE.md) imports that file. Put setup details in one linked guide.
-CLI-first access lets both clients use the same limits without loading another permanent tool
+CLI-first access lets all three clients use the same limits without loading another permanent tool
 catalog. If later testing MCP, bind a separate stdio process to each verified key and repeat
 the token comparison including tool definitions.
 
@@ -338,7 +347,7 @@ Otherwise finish with B and C, and retain the evidence for reconsideration.
 
 **Recommendation.** Test a code graph for discovery across packages. Keep QMD responsible for
 document retrieval and gopls responsible for exact Go relationships. Start with the same explicit
-CLI operation in both clients. An always-on memory service would introduce a second source of
+CLI operation in all three clients. An always-on memory service would introduce a second source of
 decisions and extra context on unrelated tasks.
 
 1. Pin a release and verify its [configuration](https://github.com/Graphicle-AI/graphicle/blob/main/docs/configuration.md)
@@ -393,10 +402,10 @@ for each run with no resume, session memory or delegation. Provide the same prom
 path and line citations. Disable unrelated tools consistently. Record tools actually called and
 the active configuration. Rerun any pair with mismatched versions or missing counters.
 
-Start with one paired run per task on its primary comparison. Two clients × six tasks × two
-conditions gives **24 sessions** for screening B and C. Repeat the pairs twice in balanced order
-for **72 sessions total** before deciding. If D qualifies, two mixed tasks × two clients × two
-conditions × three attempts adds **24 sessions**. Run a small smoke pair first and estimate spend
+Start with one paired run per task on its primary comparison. Three clients × six tasks × two
+conditions gives **36 sessions** for screening B and C. Repeat the pairs twice in balanced order
+for **108 sessions total** before deciding. If D qualifies, two mixed tasks × three clients × two
+conditions × three attempts adds **36 sessions**. Run a small smoke pair first and estimate spend
 before expanding. Stop at the approved budget. Treat a small or inconsistent sample as inconclusive.
 If a result depends on one task, add held-out examples before adopting it.
 
@@ -435,12 +444,19 @@ keep them in the usability observations and label measured results as CLI result
 | --- | --- | --- | --- |
 | Codex | One successful `turn.completed.usage` in [JSON Lines](https://developers.openai.com/codex/noninteractive) | `input_tokens` | `I - cached_input_tokens` |
 | Claude Code | Final result `usage` in [JSON output](https://code.claude.com/docs/en/headless) | `input_tokens + cache_creation_input_tokens + cache_read_input_tokens` | `input_tokens + cache_creation_input_tokens` |
+| Antigravity | Check [session usage](https://antigravity.google/docs/cli/reference/) on the installed surface in a fresh session. Record version and provenance. | Only verified total input | Only when cache reads are separately verified |
+
+The counts above budget for three eligible clients. For a client without reproducible per-run
+input, output and cache counters, keep usability observations separate and mark token savings
+inconclusive. Skip its numerical comparisons until the schema is verified. Never treat quota,
+context occupancy or a resumed session total as a task count. The initial offline parsers cover
+Codex and Claude. Validate an Antigravity adapter against a sanitized fixture before relying on it.
 
 The [Codex calculation](https://github.com/openai/codex/blob/main/codex-rs/tui/src/token_usage.rs)
 includes cache reads in reported input. [Claude's cache fields](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)
 are separate. Preserve cache writes, reads, ordinary input and output as available. Record any
 additional write counter separately and check the pinned version's accounting before using it.
-Never sum cumulative totals with per-message counters, or add reasoning tokens twice. Test both
+Never sum cumulative totals with per-message counters, or add reasoning tokens twice. Test available
 parsers with saved synthetic JSON and reconcile a smoke run with the client totals. Unknown fields,
 absent usage, negative counts or multiple possible totals require review. Never substitute zero.
 
@@ -466,7 +482,10 @@ input per correct task = sum(input across all attempts) / number of correct task
 break-even tasks = one-time setup cost / net saving per task after recurring cost
 ```
 
-Mark zero denominators unavailable. Use one consistent unit for break-even, such as seconds or
+Mark percentage changes with a zero baseline unavailable. With positive setup cost and zero
+or negative net savings, report “never breaks even”. For example, a two-second slowdown cannot
+repay a 120-second build. Otherwise divide by positive net savings and round up to whole tasks.
+Use one consistent unit for break-even, such as seconds or
 dollars. Report total input, non-read input, output and elapsed time separately. Include setup,
 MCP definitions, retries, local indexing time and maintenance. Estimate API cost only with a dated
 rate card for the correct model and separate read, write and output rates. Avoid inferring a
@@ -499,7 +518,7 @@ after 20 tasks. These are hypothetical numbers.
   out of the shipped application, dependency manifests and mandatory contributor setup.
 - **Rollback.** Disable the most recent adapter, restore only the user settings changed by the trial,
   restart the affected client and verify scoped file search still works. Retire only the selected
-  worktree's generated state. Recheck the other client's configuration and the sibling's index.
+  worktree's generated state. Recheck the other clients’ configurations and the sibling's index.
 
 The final decision record should show the client, comparison, task count, pass rate, median input
 saving, non-read input per success, output change, cold build time, warm median time, observed

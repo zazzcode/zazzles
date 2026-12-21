@@ -93,7 +93,7 @@ carry the meaning.
 | --- | --- | --- |
 | **Coverage gap** | A limit on what was checked | May make a count incomplete |
 | **known exploited** | An advisory listed in CISA's Known Exploited Vulnerabilities catalog | Changes no count or severity |
-| **binding_not_bound** | A comparison clear on a pair that is not bound | Changes no count |
+| **binding_not_bound** | A comparison clear on a pair that is not bound | Changes no count; the comparison claim becomes partial |
 | **Note** | How the tool read the project | Changes no count |
 
 A flag never replaces or recolours a severity band or an outcome badge; those keep their own

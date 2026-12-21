@@ -256,15 +256,17 @@ func TestYarnReleaseAge(t *testing.T) {
 	}
 }
 
-// #402: Yarn's default release age applies from 4.15.0. Only an exact version is read: a
-// prerelease, a range or a partial version is not known.
+// #402: Yarn's default release age applies from 4.15.0. Only an exact version is read: a range
+// or a partial version is not known. A prerelease is read when its base is past 4.15 (review
+// r1); a prerelease of 4.15.0 or earlier is not known.
 func TestYarnDefaultGate(t *testing.T) {
 	for _, tc := range []struct {
 		version        string
 		applies, known bool
 	}{
 		{"4.15.0", true, true}, {"4.19.0", true, true}, {"5.0.0", true, true}, {"4.14.9", false, true}, {"4.10.0", false, true},
-		{"3.8.7", false, true}, {"1.22.22", false, true}, {"4.15.0-rc.1", false, false}, {"4", false, false}, {"4.15", false, false},
+		{"3.8.7", false, true}, {"1.22.22", false, true}, {"4.15.0-rc.1", false, false},
+		{"4.15.1-rc.1", false, false}, {"4.14.0-rc.1", false, false}, {"4.16.0-rc.1", true, true}, {"5.0.0-rc.1", true, true}, {"4.16.0-", false, false}, {"4", false, false}, {"4.15", false, false},
 		{"^4.15.0", false, false}, {"", false, false}, {"v4.19.0", false, false}, {"4.19.0.1", false, false},
 	} {
 		applies, known := YarnDefaultGate(tc.version)

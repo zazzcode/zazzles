@@ -267,11 +267,12 @@ type YarnGate struct {
 // YarnDefaultGateMinutes is Yarn's default npmMinimalAgeGate, one day, since Yarn 4.15.0.
 const YarnDefaultGateMinutes = 1440
 
-var yarnExactVersion = regexp.MustCompile(`^([0-9]+)\.([0-9]+)\.[0-9]+$`)
+var yarnExactVersion = regexp.MustCompile(`^([0-9]+)\.([0-9]+)\.[0-9]+(-[0-9A-Za-z.-]+)?$`)
 
 // YarnDefaultGate reports whether a Yarn version has the default release age (4.15.0 or later),
-// and whether the version is known. Only an exact major.minor.patch is read: a prerelease, a
-// range or a partial version is not known.
+// and whether the version is known. Only an exact major.minor.patch is read: a range or a
+// partial version is not known. A prerelease is known to apply when its base is past 4.15 (4.16
+// or 5); a prerelease of 4.15.0 or earlier is not known, since the default may not be in it yet.
 func YarnDefaultGate(version string) (applies, known bool) {
 	match := yarnExactVersion.FindStringSubmatch(version)
 	if match == nil {
@@ -282,7 +283,12 @@ func YarnDefaultGate(version string) (applies, known bool) {
 	if errMajor != nil || errMinor != nil {
 		return false, false
 	}
-	return major > 4 || major == 4 && minor >= 15, true
+	applies = major > 4 || major == 4 && minor >= 15
+	if match[3] != "" {
+		past := major > 4 || major == 4 && minor > 15
+		return past, past
+	}
+	return applies, true
 }
 
 var yarnDuration = regexp.MustCompile(`^([0-9]+(?:\.[0-9]+)?)(ms|s|m|h|d|w)?$`)

@@ -170,10 +170,10 @@ func (d *copyDeclarations) readYarnReleaseAge(root *os.Root, target string, proj
 	limits = append(limits, yarnGateOutside(target, project.Dir)...)
 	source := yarnSettings
 	if !found {
-		if evidence := yarnDefaultSource(project.Tool.Pinned, yarnPath, parsed.Version); evidence != "" {
+		if evidence, limit := yarnDefaultSource(project.Tool.Pinned, yarnPath, parsed.Version); evidence != "" {
 			found, minutes, source = true, run.YarnDefaultGateMinutes, evidence
 		} else {
-			limits = append(limits, yarnReleaseAgeDefaultLimit)
+			limits = append(limits, limit)
 		}
 	}
 	if scoped {
@@ -201,14 +201,16 @@ var (
 )
 
 // yarnDefaultSource returns the source of Yarn's default release age for a Berry project without
-// npmMinimalAgeGate, or "" when the default is not applied (#402). The Yarn that runs decides:
-// yarnPath, which Yarn executes in place of itself, then the packageManager pin. A pin to a Yarn
-// before 4.15.0 has no default and wins over the lockfile. A pin whose version cannot be read (a
-// release file without a version such as yarn-berry.cjs, a prerelease, a range, a URL) is
-// unknown, and the next evidence decides; a pin of another manager is no Yarn pin. Without a
-// known Yarn version, a lockfile at metadata 10 or later shows that Yarn 4.15 or later wrote it.
-// An older Yarn at install only makes Audit stricter than Yarn.
-func yarnDefaultSource(pin, yarnPath string, metadata int) string {
+// npmMinimalAgeGate, or "" and the limit that says why the default is not applied (#402). The
+// Yarn that runs decides: yarnPath, which Yarn executes in place of itself, then the project's
+// own packageManager pin (one in an ancestor package.json is not read). A readable pin to a Yarn
+// before 4.15.0 has no default and wins over the lockfile, with its own limit. A pin whose
+// version cannot be read (a release file without a version such as yarn-berry.cjs, a prerelease
+// of 4.15.0 or earlier, a range, a URL) is unknown, and the next evidence decides; so is a Yarn 1
+// pin, since Yarn 1 cannot have written a Berry lockfile; a pin of another manager is no Yarn
+// pin. Without a readable pin, a lockfile at metadata 10 or later shows that Yarn 4.15 or later
+// wrote it. An older Yarn at install only makes Audit stricter than Yarn.
+func yarnDefaultSource(pin, yarnPath string, metadata int) (source, limit string) {
 	for _, evidence := range []struct {
 		version []string
 		source  string
@@ -216,7 +218,7 @@ func yarnDefaultSource(pin, yarnPath string, metadata int) string {
 		{yarnReleaseVersion.FindStringSubmatch(path.Base(yarnPath)), model.YarnDefaultYarnPath},
 		{yarnPinVersion.FindStringSubmatch(pin), model.YarnDefaultPackageManager},
 	} {
-		if evidence.version == nil {
+		if evidence.version == nil || strings.HasPrefix(evidence.version[1], "1.") {
 			continue
 		}
 		applies, known := run.YarnDefaultGate(evidence.version[1])
@@ -224,14 +226,14 @@ func yarnDefaultSource(pin, yarnPath string, metadata int) string {
 			continue
 		}
 		if applies {
-			return evidence.source
+			return evidence.source, ""
 		}
-		return ""
+		return "", yarnReleaseAgeEarlierLimit
 	}
 	if metadata >= 10 {
-		return model.YarnDefaultLockfile
+		return model.YarnDefaultLockfile, ""
 	}
-	return ""
+	return "", yarnReleaseAgeDefaultLimit
 }
 
 // yarnGateOutside returns the limits for the .yarnrc.yml files Yarn reads outside the

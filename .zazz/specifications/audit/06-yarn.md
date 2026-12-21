@@ -1115,6 +1115,25 @@ record Yarn's default instead of `none`? It is stricter and matches the Yarn tha
 but a later install may use another Yarn. The current decision (record `none` with the limit)
 stands until the owner decides.
 
+Raised by slice 5 review r1 (2026-12-21): **a held Yarn project's affected copies stay in the
+signed objective.** The intake puts every project's associations in `Keys`, so `init` needs a
+path grant for each Yarn target, `verify` can clear the npm, pnpm, Python and PHP targets, and
+`finish` is refused while a Yarn association remains: a repository with an affected Yarn project
+cannot reach `finish` or `observed_zero` until the hold lifts. D-11's reason ("lets the npm,
+pnpm, Python and PHP projects of that repository proceed") holds for planning and verification,
+not for finishing. Two answers:
+
+- **Keep the targets in the objective** (current behaviour, as every other hold does: the
+  evaluator-mismatch and `unsupported_assessment` holds also leave their associations in it).
+  The run stays open and its outcome lists the Yarn associations. Documented in the Agent's
+  `recommendations.md` and `running-a-remediation.md`.
+- **Leave held targets out of the bounded objective and the `finish` residual check** while
+  still reporting them, so the other projects' work can finish. This needs a place in the signed
+  record and the outcome that names held targets (a new saved field or outcome value), which D-12
+  does not list, so it is not built until the owner decides.
+
+The current decision, keeping them, stands until the owner decides.
+
 ## 11. Run log protocol
 
 `.zazz/ephemeral/audit-yarn-run-log.md`, local and append-only: phase 0 measurements with their
@@ -1584,9 +1603,9 @@ Lead decisions and departures:
   with `yarnlock.Lock.Resolve`, by the member's locator (v1 may resolve to a member). Berry
   records each member's declarations in its workspace entry; that entry must declare the same
   names with the same ranges, Yarn's default `npm:` aside. v1 records none, so a declaration
-  removed from a v1 manifest is not seen. `resolutions` are not applied: Yarn keys a resolved
-  package by its declared range, so a declaration without its own key is drift and is refused,
-  as npm and pnpm drift is.
+  removed from a v1 manifest is not seen. The root manifest's `resolutions` are applied as
+  Audit's capture reads them (corrected by review r1: v1 keys a resolved package by its declared
+  range, but Berry keys a package a resolution pins by the resolution's value).
 - **The hold comes first.** A Yarn project is held whichever evaluator wrote its companion, so no
   `reevaluate_copy` or `recapture` recovery is offered for work the Agent will not do.
 - **Bundles.** As the npm intake tests do, the AC21 and AC29 bundles are real `audit run` output
@@ -1615,3 +1634,69 @@ Acceptance record, slice 5 (2026-12-21):
 | AC29 | `intake.TestIntakeYarnHeld` (both scopes: `unsupported`, `review_capability`, `yarn_commands_unverified` then the assessment's reasons, no recommendation, plan or group; the npm project keeps its own; `recommendations_available` false); `control.TestValidatePlan` (`yarn.lock` and a nested one refused with `source changes require design`; `package.json`, `package-lock.json`, `pnpm-lock.yaml` accepted) | pass |
 | AC13 | `go test -race ./internal/... ./audit/... ./agent/...`, `go vet ./...`, `go build ./...`, `CGO_ENABLED=0 go build ./audit/...`, `go test ./tools/docguard ./tools/mdlint`, `mdlint -base audit-yarn-candidates`; no golden or saved bundle changed | pass |
 | — | `cli.TestYarnReleaseAgeReadOnce` (carry-over 8b) | pass |
+
+2026-12-21 — Slice 5 review r1 ([fable] independent review; fixes by [opus] slice 5 review fixer).
+
+1. **A held Yarn project's advisories stay in the signed objective, so `finish` is refused**
+   (should-fix). No existing mechanism keeps a target out of the bounded objective and the
+   `finish` residual check while still reporting it: `init` requires a path grant for every
+   original association, `finish` requires no remaining key, and every existing hold
+   (evaluator mismatch, `unsupported_assessment`) leaves its associations in the objective
+   (`how-it-works.md`: neither presence nor absence of recommendations changes the signed
+   objective). Doing otherwise needs a saved field or outcome value outside D-12, so the
+   behaviour is kept: the Agent's `recommendations.md` and `running-a-remediation.md` state that
+   a run with an affected held Yarn project cannot reach `finish` or `observed_zero` until the
+   hold lifts, and §10 holds the owner question with both options.
+2. **Held candidates reached `strategy[].candidates`** (should-fix). `decodeCompanion` withholds
+   a held ecosystem's candidates as an evaluator recovery does and keeps its assessment for the
+   hold's reasons; `heldEcosystem` names the hold once for both. `TestIntakeYarnHeld` asserts no
+   Yarn strategy row carries candidates and the npm row keeps its own. `recommendations.md`
+   reads the plan "for the projects not held"; `how-it-works.md` says the strategy row omits
+   candidate details.
+3. **Berry `resolutions` pinning a direct dependency failed `Bind`** (should-fix). Audit's
+   resolutions reader moved into `internal/yarnlock` (`ReadResolutions`, with the `keep` rule as a
+   parameter: Audit passes its own, the Agent passes none, since it saves nothing and the lockfile
+   key is the check); Audit's capture and drift call it, and the Agent passes the root manifest's
+   resolutions to `Resolve`. `TestReadResolutions`; `TestYarnLockSelectorsSettings` (the
+   berry-resolutions fixture with its drift undone and `"ms": "2.1.2"` declared and in the
+   workspace entry binds; the fixture as committed, the pin missing from the workspace entry and
+   the resolution removed are refused). The slice 5 entry's sentence on resolutions is corrected.
+4. **Exit 128 refused a valid project** (should-fix). The intake reads the pinned saved lockfile
+   of a one-pass detector that exited 128 and accepts the pass only when the lockfile has no
+   registry copy (`lockVersions` empty) and Audit recorded the project `audited` with no library,
+   as Audit reads that exit. `TestIntakeYarnEmptyLock` (an empty v1 lockfile with no dependencies:
+   exit 128 saved, `Inspect` qualified in both scopes, `Bind`).
+5. **`inspect --require-recommendations` always exits 2 with a Yarn project** (docs). Both pages
+   say that exit 2 whose only rows that are not ready are Yarn rows with
+   `yarn_commands_unverified` is the expected state, and that the other projects are planned
+   from their own rows.
+6. **A v1 dependency named like a member binds whatever its range** (nit, recorded). The range
+   matcher is `matchRange` in `audit/internal/parse/npm`, which `internal/yarnlock` and the Agent
+   cannot import, and a member's `version` is not in the declarations; applying it would need a
+   second matcher or a move of the npm range reader. Known edge: in v1, a declaration whose name
+   is a member's binds that member even when its range excludes the member's version, in Audit
+   and in the Agent alike.
+7. **`validatePlan` accepts a no-design plan editing a Yarn project's `package.json`** (nit,
+   recorded). `validatePlan` sees file names, not ecosystems; `Bind` is the backstop (a
+   `package.json` that no longer matches `yarn.lock` fails selector reconciliation), and the
+   recommendations it would follow are held. Known edge.
+8. **`nodeManagers` was not the only list** (nit). The stack-size lockfile names are derived from
+   `nodeManagers` plus the Python and Composer names, so `yarn.lock` is a lockfile there (npm and
+   pnpm unchanged); `TestLockfilesAreDetectedByName` moves `yarn.lock` from the ordinary names to
+   the lockfiles, since the README now lists Yarn, and `bun.lock` stays ordinary. The inventory
+   message names npm, pnpm and Yarn discovery.
+9. **Fail-closed reasons named no cause** (nit). The Agent reads the project's committed
+   `.yarnrc.yml` with `yarnlock.DefaultProtocol` (Audit's reader, moved from `audit/cli`): a
+   setting other than `npm:`, or one that cannot be read, stops a bare range from reading as
+   `npm:`, as in Audit, and a Berry reconciliation failure names that cause.
+   `TestDefaultProtocol`; `TestYarnLockSelectorsSettings` (no setting and `npm:` bind; a changed
+   or unreadable setting fails naming `defaultProtocol`). Known edge: Audit also reads ancestor
+   and home settings and `YARN_DEFAULT_PROTOCOL`, which a committed-tree check cannot see.
+10. **Docs** (nit). `findings.go` names Yarn for the release-age policy; `--remediation-facts` and
+    `--package-freshness` name Yarn on both Agent pages; the root README lists Yarn as an
+    ecosystem Audit supports and states the hold for signed promotion.
+
+Also: `TestIntakeYarnProductionCapture` (a `--scope prod` capture serves the production scope:
+its one OSV-Scanner pass has scope `all`, the row qualifies with `capture_scope` `prod`, and the
+hold is intact). No golden or saved-bundle replay of npm, pnpm, Python or PHP changed; no new
+saved field, enumeration value or reason code.

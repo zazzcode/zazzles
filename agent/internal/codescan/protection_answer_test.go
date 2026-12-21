@@ -15,6 +15,12 @@ import (
 // refused. The scanner's TestSavedProtectionAnswer applies the same edits.
 func TestSavedProtectionAnswer(t *testing.T) {
 	raw := sharedCodeCapture(t, "cards")
+	// The capture saves the key since C2; the cases start from it without.
+	raw = editSharedCode(t, raw, func(r map[string]any) {
+		for _, v := range r["uses"].([]any) {
+			delete(v.(map[string]any)["assessment"].(map[string]any), "protection_answer")
+		}
+	})
 	answers := map[string]string{
 		likeConfirmed: "does_not_protect", // completed, insufficient
 		likePractice:  "protects",         // completed, sufficient, beside a Poor practice
@@ -44,8 +50,14 @@ func TestSavedProtectionAnswer(t *testing.T) {
 		t.Fatalf("the capture has no record %s", like)
 		return nil
 	}
-	if _, err := readSharedCodeReport(raw); err != nil {
+	if r, err := readSharedCodeReport(raw); err != nil {
 		t.Fatalf("without the key: %v", err)
+	} else {
+		for _, u := range r.Uses {
+			if u.Assessment.ProtectionAnswer != nil {
+				t.Fatalf("without the key: %s reads %q", u.ID, *u.Assessment.ProtectionAnswer)
+			}
+		}
 	}
 	r, err := readSharedCodeReport(editSharedCode(t, raw, right))
 	if err != nil {

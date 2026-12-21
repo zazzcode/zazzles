@@ -674,6 +674,12 @@ func schemaTypeMatches(kind string, value any) bool {
 // Agent's TestSavedProtectionAnswer applies the same edits.
 func TestSavedProtectionAnswer(t *testing.T) {
 	raw := sharedCodeCapture(t, "rule3/cards")
+	// The capture saves the key since C2; the cases start from it without.
+	raw = editSharedCode(t, raw, func(r map[string]any) {
+		for _, v := range r["uses"].([]any) {
+			delete(v.(map[string]any)["assessment"].(map[string]any), "protection_answer")
+		}
+	})
 	schema := readSchemaJSON(t, "../../../docs/scan/schema/zazzles.scan.findings.v4.schema.json").(map[string]any)
 	defs := schema["$defs"].(map[string]any)
 	read := func(change func(r map[string]any)) (*analysis.AnalysisReport, error, error) {
@@ -725,6 +731,9 @@ func TestSavedProtectionAnswer(t *testing.T) {
 		}
 		for like, want := range answers {
 			for _, u := range report.Uses {
+				if name == "without the key" && u.Assessment.ProtectionAnswer != "" {
+					t.Errorf("%s: %s reads %q", name, u.ID, u.Assessment.ProtectionAnswer)
+				}
 				if strings.HasSuffix(u.ID, like) && name == "with the key" && u.Assessment.ProtectionAnswer != want {
 					t.Errorf("%s: %s reads %q, want %q", name, like, u.Assessment.ProtectionAnswer, want)
 				}

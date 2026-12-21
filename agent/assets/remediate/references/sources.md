@@ -167,8 +167,9 @@ jq '. as $r | .packets[] | . as $p | {
   positions in `locations`; `linked`, `members` and `other_members` are
   positions in `members`; `site` and `group.roster` are positions in `sites`
   and `groups`. A hold names its triggers by position in `hold_triggers`,
-  where each trigger stands once, whole; the command above resolves them. An item's own row is also in its site: leave it out when
-  you read the others. An item's or a member's `entry_id` names a row of
+  where each trigger stands once, whole; the command above resolves them.
+  An item's own row is also in its site: leave it out when you read the
+  others. An item's or a member's `entry_id` names a row of
   `entries`. An entry of a place without a record there, and an ID in
   `siblings_without`, can have no row: find its route by that `id` in the
   `entries` records of `findings.json`.

@@ -270,11 +270,13 @@ tests require new scan targets. P leaves saved findings unchanged. Use the [HTML
 
 ### PR D1 · guides and internal documents
 
-`docs/scan/analysis/*.md` (14), `docs/scan/detection-capabilities/*.md` (14), `docs/scan/{php,python}-support.md`,
-`docs/philosophy.md`, `docs/technical-approach.md`, `docs/contributing.md`, `.zazz/architecture/{README,query-judgment,configuration-analysis,analysis-packs}.md`,
-`.zazz/standards/{scan-design,pr-process}.md`, `.zazz/docs/zazzles-agent-orientation.md`,
+`docs/scan/analysis/*.md` (15), `docs/scan/detection-capabilities/*.md` (16), `docs/scan/{php,python}-support.md`,
+`docs/philosophy.md`, `docs/technical-approach.md`, `.zazz/architecture/{README,query-judgment,configuration-analysis}.md`,
+`.zazz/standards/scan-design.md`, `.zazz/docs/zazzles-agent-orientation.md`,
 `.zazz/project/vulnerable-sample-apps.md`, and the living plan: `design.md`, `README.md` and steps 05 to 09 of this
-folder. Explain the examples in section 4. Retain the baseline of completed steps.
+folder (06, 08 and 09 hold no outcome word). Explain the examples in section 4, with one owner: the
+[logging outcomes](../../../docs/scan/analysis/sensitive-data-logging.md#outcomes). Retain the baseline of completed
+steps: a completed step gets a pointer in its opening note, and a dated note keeps its words.
 
 ### PR D2 · samples, comments, final grep
 
@@ -747,3 +749,10 @@ say so, and `TestSARIFAssessmentIsTheSavedOne` pins it. The tests that hold an a
 taken before the call. The scanner refuses an empty answer with the words of a wrong one. Outside `internal/scanmeaning` the
 number of `Priority` goes only into `cmp.Compare`, or its function is named with a reason. The merge of C1's review fixes sets
 C1's counted files to 20 and C2's to 35. No saved byte, output or request changes. No outcome, key or criterion changes meaning.
+
+2026-12-20 · D1, guides and living design · Section 3 lists the files D1 changed: 15 analysis guides and 16 capability
+pages hold an outcome word, and `docs/contributing.md`, `.zazz/architecture/analysis-packs.md` and
+`.zazz/standards/pr-process.md` hold only the plain noun "Findings" and do not change. The colour labels of the
+database-injection and XSS outcome lists become outcome words. The sample catalog keeps the status its dated runs saved.
+Steps 05 and 07 keep their baseline and get a pointer or a dated note. 46 counted files. No saved byte, output or
+request changes. No outcome, key or criterion changes meaning.

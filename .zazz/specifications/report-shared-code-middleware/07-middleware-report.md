@@ -158,7 +158,7 @@ for a registration, no status, no new styling: the cards and route lines use the
     `router`, not here” (“runs” only with a placement), with status Review and the label
     “found by comparison, not judged by the model” ([decision 14](README.md#owner-decisions)).
     It is never put on a card. It counts in that route's Review count and never as
-    Confirmed. It has no saved finding and no SARIF result. Whether the missing function
+    Confirmed vulnerability or Confirmed data exposure. It has no saved finding and no SARIF result. Whether the missing function
     leaves a claim open is the model's question about the operation, a separate Feature
     ([08 section 10](08-registration-question.md#10-open-questions)).
   - A function that runs for a route is a fact on the route's record: “Registered for this
@@ -624,3 +624,7 @@ Registration checks use rule 4 and cards based on ties use rule 5. Historical re
 2026-12-19 · Review pass 1 · Sections 3 and 6 pin the version owner and distinguish stable records from digest-bound Agent responses.
 
 2026-12-19 · Review pass 2 and owner direction · Sections 2, 4 and 6 pin notice and field presence, distinguish reach from affected entries, and sequence all repairs by impact.
+
+2026-12-20 · [Issue 350](350-result-columns.md#what-the-six-columns-mean) guides · Section 4 names the six outcome keys,
+`exposed` included. The notes of 2026-12-17 and 2026-12-18 above that say five outcome words describe the plan before
+issue 350. A route gap is never counted as Confirmed vulnerability or Confirmed data exposure.

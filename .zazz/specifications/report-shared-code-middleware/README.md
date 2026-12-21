@@ -183,7 +183,7 @@ implementation. The counts describe the reference examples, never matching rules
 
 | Example | Expected result | Acceptance points |
 | --- | --- | --- |
-| 1 · One helper, different outcomes | `getFromCookie()` has 12 callers. Keep 11 Confirmed and one Review. From `ANY /reset` go directly to its own Review evidence. | [03.2 and 03.9](03-shared-cards.md#6-acceptance-criteria) |
+| 1 · One helper, different outcomes | `getFromCookie()` has 12 callers. Keep 11 Confirmed vulnerability and one Review. From `ANY /reset` go directly to its own Review evidence. | [03.2 and 03.9](03-shared-cards.md#6-acceptance-criteria) |
 | 2 · Two lines in one function | `notify()` has one definition, two problems and 42 callers listed once. Selecting one item in the Agent reveals both lines without selecting other work. | [02.3](02-functions.md#6-acceptance-criteria), [03.3](03-shared-cards.md#6-acceptance-criteria), [05.1](05-agent-packet.md#6-acceptance-criteria) |
 | 3 · Different values at one line | `dvwaHtmlEcho()` keeps 83 records for 25 routes, including overlapping origins and outcomes. `/about.php` links to its own result. | [03.4, 03.8 and 03.9](03-shared-cards.md#6-acceptance-criteria) |
 | 4 · Settings | Move four broad settings out of `/admin`. Keep `/ftp` local and carry the deployment qualifier to the Agent. | [01.1–01.4](01-app-wide-settings.md#6-acceptance-criteria), [05.2](05-agent-packet.md#6-acceptance-criteria) |
@@ -341,7 +341,7 @@ The rows after the two document rows describe future implementation only. Perfor
 | 04 | `report-card-index` | `report-cards` | 54 to 60 | 03 | Corruptions, SARIF membership and export parity | Rule 2 checked, old packet still usable |
 | 05 | `report-packet` | `stage` | 41 | 04 | Old and compact packets, impact counts, installed guidance | v2 available, registration fields null |
 | 350 plan | `report-columns-spec` | `report-packet` | 17 originally, 29 with both reporting packages | 05 | Independent review of the standard, plans and HTML mockups | Implementation contract and plans |
-| [350](350-result-columns.md#review-model) | A, A2, B, E, P, C, D1, D2 | `stage` then immediate parent | Per slice | Reviewed plan | Six outcomes, impact order and one saved protection answer | C supplies the checkpoint build |
+| [350](350-result-columns.md#review-model) | A, A2, B, E, P1, P2, C1, C2, D1, D2 | `stage` then immediate parent | Per slice | Reviewed plan | Six outcomes, impact order and one saved protection answer | C supplies the checkpoint build |
 | 06 | `report-registrations` | `stage` after the approved predecessor | 44 | 350 and owner checkpoint approval, the collection of [issue 328](https://github.com/zazzcode/zazzles/issues/328) merged, the free measurement passed | Rule 4, the rescan message for another rule, blind fixtures, no framework name | Registrations saved and validated. No page change |
 | 07 | `report-middleware` | `report-registrations` | 50 | 06 | Wording of every state, homes by the rule of 05 section 0, saved cards by ties (rule 5), packet limits | Both audiences get registered functions on cards and routes, and the repair order |
 | 08, optional | `report-registration-question` | `stage` | 19 | 07 merged, the owner's request, the paid check passed | Request parity, no status from an answer | Open rows carry a model answer in judged scans |
@@ -667,7 +667,7 @@ selector; the index has its command, rank and order; and the look has a check in
 The layout recommendation, accepted by the owner for the first implementation, followed
 (`39c69894`): one row per place, problems counted once by the `zazzlesProblem/v1` key, one
 grid of eight columns for the three parts, “Entries behind it” and “Shown elsewhere”
-(decision 18). The lead then put settings in the repair list as a fourth kind, `setting`,
+(decision 18; six outcome columns since issue 350). The lead then put settings in the repair list as a fourth kind, `setting`,
 ranked first (`5450422f`).
 
 Review pass 4 (Claude Fable 5.2) found 1 rock, 12 pebbles and 1 sand grain. All were fixed:

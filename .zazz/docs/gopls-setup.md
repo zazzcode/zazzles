@@ -65,7 +65,8 @@ separate background daemon or editor connection. Results reflect saved files.
 1. Start at the assigned root. For an isolated trial select a local Go profile that omits
    unrelated tools. On a machine with a `zazz-go` profile, use `codex -p zazz-go`.
    Keep profiles and machine paths outside Git. Verify the active tool inventory
-   before measuring. Normal editing sessions may need other integrations.
+   before measuring. The profile controls tool availability. Cache write permissions
+   must be checked separately. Normal editing sessions may need other integrations.
 2. Find the call or declaration in a bounded read. Use one-based line and byte column
    positions. Run `gopls definition FILE:LINE:COLUMN` at the called identifier.
    For callers use `gopls references -d FILE:LINE:COLUMN` at the declaration. The

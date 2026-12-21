@@ -63,3 +63,27 @@ At `a5ea5c3f`, both answers passed but neither session reached the language serv
 An isolated probe reproduced a cancelled interactive approval. Narrow per-run approval
 verified the diagnosis. No permanent approval exceptions were added. The direct
 path supersedes that trial. Historical counters remain in the private run log.
+
+## Direct lookup results
+
+At `e078545d`, a separate Sol Medium probe resolved a declaration across packages.
+The two fresh tasks then passed both accuracy and navigation checks. The agent ran
+three successful `gopls definition` commands for G1 and one `gopls references -d`
+command for G2. Returned locations matched both entry points, the shared implementation,
+the verifier declaration and all five callers. Neither task needed a fallback.
+
+| Two tasks | Input | Cache reads | Non-read input | Output | Seconds |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Original baseline | 185,046 | 160,718 | 24,328 | 967 | 30.761 |
+| Earlier routing | 219,724 | 198,981 | 20,743 | 984 | 33.545 |
+| Direct gopls | 209,992 | 187,904 | 22,088 | 1,082 | 33.091 |
+
+Product sources, module files, orientation and task prompts matched the baseline.
+The routing instructions, active integrations and cache state differed. Only the
+private scratch directory was writable during the direct lookups. Sessions used
+warm local caches. The table excludes the diagnostic probes.
+
+Keep direct navigation for symbol accuracy. The 15% median input saving target
+was missed. Overall input rose 13.5% against the original pair while non-read input
+fell 9.2%. The small sample cannot isolate the effect of server startup or caching.
+Claude Code and Antigravity still need separate agent-side verification.

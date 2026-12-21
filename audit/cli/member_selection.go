@@ -67,7 +67,7 @@ func (b *bundle) selectWorkspaceMembers(target string, requested []string) error
 		var declarations []byte
 		if p.Project.Ecosystem == model.EcosystemYarn {
 			// A Yarn graph is read with the members' declarations, as the run captures them.
-			captured, _, captureErr := captureYarnDeclarations(target, p.Project)
+			captured, _, captureErr := captureYarnDeclarations(b.vars, target, p.Project)
 			if declarations, err = captured.Encode(); captureErr != nil || err != nil {
 				return fmt.Errorf("member attribution unavailable for %q: workspace declarations cannot be read", p.Project.Dir)
 			}

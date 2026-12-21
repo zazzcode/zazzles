@@ -78,7 +78,7 @@ func SnapshotComposer(target, dir string) (ComposerSnapshot, error) {
 }
 
 func checkComposer(ctx context.Context, tool CheckedTool, target string) CheckedTool {
-	tool.Path, tool.searchPath = trustedTool(Composer, target)
+	tool.Path, tool.searchPath = trustedTool(tool.vars, Composer, target)
 	tool.target = target
 	hint := InstallHint(Composer, runtime.GOOS)
 	if tool.Path == "" {
@@ -149,7 +149,7 @@ func (tool CheckedTool) composerInvoke(ctx context.Context, snapshot ComposerSna
 	}
 	if runtime.GOOS == "windows" {
 		for _, key := range []string{"SYSTEMROOT", "WINDIR"} {
-			if value := os.Getenv(key); value != "" {
+			if value := tool.vars.Get(key); value != "" {
 				tool.env = append(tool.env, key+"="+value)
 			}
 		}

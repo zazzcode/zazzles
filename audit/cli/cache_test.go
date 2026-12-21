@@ -19,6 +19,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/cachedir"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/run"
+	"github.com/zazzcode/zazzles/audit/internal/sysenv"
 )
 
 // TestMain isolates every test in this package from the developer's environment: no test
@@ -48,7 +49,7 @@ func runIsolated(m *testing.M) int {
 		}
 	}()
 	// Fake npm and pnpm tools have no installation files; no test reads the machine's own.
-	run.ResolveInstallConfig = func(string, string, string) ([]string, bool) { return nil, true }
+	run.ResolveInstallConfig = func(sysenv.Vars, string, string, string) ([]string, bool) { return nil, true }
 	userCacheDir = func() (string, error) { return os.MkdirTemp(base, "user-") }
 	return m.Run()
 }

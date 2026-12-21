@@ -17,6 +17,7 @@ import (
 	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/sysenv"
 )
 
 // yarnReleases is the saved registry the Yarn candidate tests read: each package's releases
@@ -595,7 +596,7 @@ func TestYarnDefaultYarnPathNearest(t *testing.T) {
 			}
 			defer root.Close()
 			var d copyDeclarations
-			limits := d.readYarnReleaseAge(root, target, model.Project{Dir: "app", Ecosystem: model.EcosystemYarn}, lock)
+			limits := d.readYarnReleaseAge(sysenv.Vars{}, root, target, model.Project{Dir: "app", Ecosystem: model.EcosystemYarn}, lock)
 			switch {
 			case tc.source == "" && (d.ReleaseAge != nil || !slices.Equal(limits, []string{yarnReleaseAgeEarlierLimit})):
 				t.Fatalf("%+v %q, want none with the earlier-pin limit", d.ReleaseAge, limits)

@@ -3,30 +3,32 @@ package freshness
 import (
 	"errors"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/run"
+	"github.com/zazzcode/zazzles/audit/internal/sysenv"
 	"gopkg.in/yaml.v3"
 )
 
 // PublicRegistryDefaults checks an npm or pnpm project for routine registry overrides before
-// permitting package names to be sent to the public npm registry.
+// permitting package names to be sent to the public npm registry. It reads the process
+// environment.
 func PublicRegistryDefaults(project string) bool {
-	return PublicRegistryFor(project, model.EcosystemNPM)
+	return PublicRegistryFor(sysenv.Vars{}, project, model.EcosystemNPM)
 }
 
 // PublicRegistryFor checks a Node project for routine registry overrides. npm's and pnpm's
 // settings are read for every Node project. Yarn's are read only for a Yarn project: .yarnrc
 // (registry, @scope:registry) and .yarnrc.yml (npmRegistryServer, npmScopes) in the project, its
 // ancestors and the home directory, and any YARN_ variable that names a registry or another
-// settings file. Anything that names another host, or cannot be read, is not public.
-func PublicRegistryFor(project, ecosystem string) bool {
+// settings file. Anything that names another host, or cannot be read, is not public. vars is
+// the environment it reads.
+func PublicRegistryFor(vars sysenv.Vars, project, ecosystem string) bool {
 	yarnProject := ecosystem == model.EcosystemYarn
-	for _, item := range os.Environ() {
+	for _, item := range vars.Environ() {
 		key, value, _ := strings.Cut(item, "=")
 		key = strings.ToLower(key)
 		if yarnProject && strings.HasPrefix(key, "yarn_") {
@@ -43,17 +45,17 @@ func PublicRegistryFor(project, ecosystem string) bool {
 			return false
 		}
 	}
-	home, err := os.UserHomeDir()
+	home, err := vars.HomeDir()
 	if err != nil || !filepath.IsAbs(home) {
 		return false
 	}
-	pnpm, ok := run.PNPMConfigDir(home)
+	pnpm, ok := run.PNPMConfigDir(vars, home)
 	if !ok || !filepath.IsAbs(pnpm) {
 		return false
 	}
 	paths := []string{"/etc/npmrc", filepath.Join(home, ".npmrc"), filepath.Join(pnpm, "rc"),
 		filepath.Join(pnpm, ".npmrc"), filepath.Join(pnpm, "config.yaml")}
-	if npm, err := exec.LookPath("npm"); err == nil && filepath.IsAbs(npm) {
+	if npm, err := vars.LookPath("npm"); err == nil && filepath.IsAbs(npm) {
 		paths = append(paths, filepath.Join(filepath.Dir(filepath.Dir(npm)), "etc", "npmrc"))
 	}
 	var yarn []string

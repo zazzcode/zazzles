@@ -97,13 +97,13 @@ func (s *pythonSet) functionUses() *functionGraph {
 		m := s.modules[file]
 		if m == nil || testCode(file) || m.tree.RootNode().HasError() {
 			if s.values != nil {
-				s.values.uses.Unread(file, unreadWhy(m == nil, testCode(file)))
+				s.valuesOfSkipped(file, m) // the collection reads a test too, or says why not
 			}
 			continue
 		}
 		s.walkModule("finding the uses of functions", m, func(n *sitter.Node) {
 			if s.values != nil {
-				s.noteValue(m, n, family, names) // the collection of value uses, beside the uses
+				s.noteValue(m, n) // the collection of value uses, beside the uses
 			}
 			if fn := n; fn.Kind() == "function_definition" {
 				for _, d := range decorators(fn) {
@@ -576,42 +576,51 @@ func (s *pythonSet) methodFamily() (map[string][]*pythonOwner, *nameIndex) {
 		if m == nil || testCode(file) || m.tree.RootNode().HasError() {
 			continue
 		}
-		for name, fn := range m.funcs {
-			names.top[name] = append(names.top[name], pythonDefinition{m, fn})
-		}
-		defined, imported := map[string]bool{}, map[string]string{}
-		names.defined[m], names.imported[m] = defined, imported
-		s.walkModule("finding the classes", m, func(n *sitter.Node) {
-			switch n.Kind() {
-			case "function_definition":
-				defined[pyText(m, n.ChildByFieldName("name"))] = true
-			case "import_statement", "import_from_statement":
-				from := n.ChildByFieldName("module_name")
-				for i := uint(0); i < n.NamedChildCount(); i++ {
-					c := n.NamedChild(i)
-					switch {
-					case from != nil && c.Id() == from.Id():
-					case c.Kind() == "wildcard_import":
-						names.star[m] = append(names.star[m], pyText(m, from))
-					case c.Kind() == "aliased_import":
-						imported[pyText(m, c.ChildByFieldName("alias"))] = pyText(m, from) + "." + pyText(m, c.ChildByFieldName("name"))
-					case c.Kind() == "dotted_name" && from != nil:
-						imported[pyText(m, c)] = pyText(m, from) + "." + pyText(m, c)
-					case c.Kind() == "dotted_name":
-						imported[strings.Split(pyText(m, c), ".")[0]] = pyText(m, c)
-					}
-				}
-			case "class_definition":
-				defined[pyText(m, n.ChildByFieldName("name"))] = true
-				o := s.ownerOf(pythonDefinition{m, n})
-				for _, fn := range classFunctions(n) {
-					name := pyText(m, fn.ChildByFieldName("name"))
-					family[name] = append(family[name], o)
-				}
-			}
-		})
+		s.indexNames(m, family, names, func(visit func(*sitter.Node)) { s.walkModule("finding the classes", m, visit) })
+	}
+	if s.values != nil {
+		s.indexValueNames(family, names) // the collection reads the files of tests too
 	}
 	return family, names
+}
+
+// indexNames adds the functions, classes, methods and imports of one module to the family
+// and to the index of names. walk walks the module.
+func (s *pythonSet) indexNames(m *pythonModule, family map[string][]*pythonOwner, names *nameIndex, walk func(func(*sitter.Node))) {
+	for name, fn := range m.funcs {
+		names.top[name] = append(names.top[name], pythonDefinition{m, fn})
+	}
+	defined, imported := map[string]bool{}, map[string]string{}
+	names.defined[m], names.imported[m] = defined, imported
+	walk(func(n *sitter.Node) {
+		switch n.Kind() {
+		case "function_definition":
+			defined[pyText(m, n.ChildByFieldName("name"))] = true
+		case "import_statement", "import_from_statement":
+			from := n.ChildByFieldName("module_name")
+			for i := uint(0); i < n.NamedChildCount(); i++ {
+				c := n.NamedChild(i)
+				switch {
+				case from != nil && c.Id() == from.Id():
+				case c.Kind() == "wildcard_import":
+					names.star[m] = append(names.star[m], pyText(m, from))
+				case c.Kind() == "aliased_import":
+					imported[pyText(m, c.ChildByFieldName("alias"))] = pyText(m, from) + "." + pyText(m, c.ChildByFieldName("name"))
+				case c.Kind() == "dotted_name" && from != nil:
+					imported[pyText(m, c)] = pyText(m, from) + "." + pyText(m, c)
+				case c.Kind() == "dotted_name":
+					imported[strings.Split(pyText(m, c), ".")[0]] = pyText(m, c)
+				}
+			}
+		case "class_definition":
+			defined[pyText(m, n.ChildByFieldName("name"))] = true
+			o := s.ownerOf(pythonDefinition{m, n})
+			for _, fn := range classFunctions(n) {
+				name := pyText(m, fn.ChildByFieldName("name"))
+				family[name] = append(family[name], o)
+			}
+		}
+	})
 }
 
 // mayName reports a name or a dotted name that can stand for a function of the project:

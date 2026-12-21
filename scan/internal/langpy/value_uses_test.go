@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
@@ -216,7 +217,12 @@ def helper(req):
 		{"bus.route('/x').get(helper)", []string{"function@3 value 5 to call by bus"}},
 		{"bus.route('/x').sub.get(helper)", []string{"function@3 value 5 to call by bus"}},
 		{"class App:\n    def setup(self):\n        self.bus.route('/x').get(helper)", []string{"function@3 value 7 to call by self.bus?"}},
-		{"make_server().get(helper)", []string{"function@3 value 5 to call by make_server?"}},
+		// A call on anything else has that object as its text, without a binding.
+		{"make_server().get(helper)", []string{"function@3 value 5 to call by make_server()?"}},
+		{"make_server().route('/x').get(helper)", []string{"function@3 value 5 to call by make_server().route('/x')?"}},
+		{"bus.items[0].use(helper)", []string{"function@3 value 5 to call by bus.items[0]?"}},
+		{"(bus).use(helper)", []string{"function@3 value 5 to call by bus"}},
+		{"async def main():\n    (await make_server()).use(helper)", []string{"function@3 value 6 to call by await make_server()?"}},
 		{"bus.before(h for h in [helper])", []string{"function@3 value 5 to call by bus"}},
 		{"bus.use(lambda r: helper)", []string{"function@3 value 5", "inline@5 inline 5 to call by bus"}},
 		{"x = helper if bus else None", []string{"function@3 value 5"}},
@@ -252,14 +258,25 @@ class Guard:
 		form string
 		want []string
 	}{
-		{"render(1, 't.html', {'users': Guard.objects.all()})", []string{"class@5 value 8"}},
-		{"bus.use(Guard.table['x'])", []string{"class@5 value 8"}},
-		{"bus.use(Guard['x'])", []string{"class@5 value 8"}},
+		// A part of the value, or the result of a call on it: the call and its receiver stay
+		// on the line, under a state of their own.
+		{"render(1, 't.html', {'users': Guard.objects.all()})", []string{"class@5 value 8 to part"}},
+		{"bus.use(Guard.table['x'])", []string{"class@5 value 8 to part by bus"}},
+		{"bus.use(Guard['x'])", []string{"class@5 value 8 to part by bus"}},
+		{"bus.add('/u', Guard.as_view())", []string{"class@5 value 8 to part by bus"}},
+		{"bus.add('/u', view_func=Guard.as_view('users'))", []string{"class@5 value 8 to part by bus"}},
+		{"bus.add('/u', wrap(Guard.as_view()))", []string{"class@5 value 8 to part"}},
+		{"v = Guard.as_view()", []string{"class@5 value 8"}},
+		{"bus.use(Guard.table, Guard)", []string{"class@5 value 8 to call by bus", "class@5 value 8 to part by bus"}},
+		{"@bus.route(Guard.table)\ndef view(req):\n    pass", []string{"class@5 value 8 to part by bus", "function@9 mark 8 to mark by bus"}},
+		// The way to bind is read on the function itself, not on the result of a call.
+		{"bus.before(Guard().__get__(bus))", nil},
+		{"bus.before(helper(1).__get__(bus))", nil},
 		{"bus.before(Guard().check)", []string{"method@6 value 8 to call by bus"}},
 		{"bus.before(helper(10).x)", nil},
 		{"bus.before(helper(10)[0])", nil},
 		{"bus.before(helper(10)(1))", nil},
-		{"bus.before(helper.__name__)", []string{"function@3 value 8"}},
+		{"bus.before(helper.__name__)", []string{"function@3 value 8 to part by bus"}},
 		{"bus.before(helper.__get__(bus))", []string{"function@3 value 8 to call by bus"}},
 		{"bus.before(Guard)", []string{"class@5 value 8 to call by bus"}},
 		{"bus.before(helper(10))", []string{"function@3 value 8 to call by bus result"}},
@@ -293,6 +310,7 @@ def helper(req):
 		{"class App:\n    def setup(self):\n        self.on_error = helper", []string{"function@3 value 7 by self.on_error?"}},
 		{"handlers = [helper]", []string{"function@3 value 5"}},
 		{"bus.name = helper.__name__", []string{"function@3 value 5"}},
+		{"bus.hooks += [helper]", []string{"function@3 value 5 by bus.hooks?"}},
 		{"bus.hooks = [lambda req: req]", []string{"inline@5 inline 5 by bus.hooks?"}},
 	} {
 		t.Run(tc.form, func(t *testing.T) {
@@ -388,10 +406,26 @@ def listed(pairs):
     app = Bus()
     [app, n] = pairs
     app.before(helper)
+def inner():
+    app = Bus()
+    return lambda app: app.before(helper)
+def matched(x):
+    app = Bus()
+    match x:
+        case app:
+            app.before(helper)
+def kept():
+    app = Bus()
+    return lambda req: app.before(helper)
+app = Bus()
+g = lambda app: app.before(helper)
+h = lambda req, app=None: app.before(helper)
 `})
 	want := []string{"function@2 value 14 to call by app?", "function@2 value 17 to call by app?", "function@2 value 30 to call by app",
 		"function@2 value 39 to call by app?", "function@2 value 43 to call by app?", "function@2 value 47 to call by app?",
-		"function@2 value 6 to call by app", "function@2 value 9 to call by b?", "method@19 value 24 to call by bus", "method@19 value 35 to call by bus"}
+		"function@2 value 50 to call by app?", "function@2 value 55 to call by app?", "function@2 value 58 to call by app",
+		"function@2 value 6 to call by app", "function@2 value 60 to call by app?", "function@2 value 61 to call by app?",
+		"function@2 value 9 to call by b?", "inline@50 inline 50", "inline@58 inline 58", "method@19 value 24 to call by bus", "method@19 value 35 to call by bus"}
 	if got := renderValueUses(uses); !slices.Equal(got, want) {
 		t.Fatalf("uses\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
@@ -433,8 +467,8 @@ func TestValueUsesWithEntry(t *testing.T) {
 		"app.py": "from lib import helper\nfrom hub import bus\nbus.use(helper)\n",
 		"far.py": "from lib import helper\nfrom hub import queue\nqueue.consume('jobs', helper)\n",
 		"bad.py": "def broken(:\n",
-		// A test is out of the scope of the scan: not walked and listed as such, in both modes.
-		"tests/test_bus.py": "from lib import helper\nfrom hub import bus\nbus.use(helper)\n",
+		// A test is read as any file is, in both modes: the report can have an entry in it.
+		"tests/test_bus.py": "from lib import helper\nfrom hub import bus\n\n\nbus.use(helper)\n",
 	}))
 	if err != nil {
 		t.Fatal(err)
@@ -447,13 +481,13 @@ func TestValueUsesWithEntry(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"function@1 value 3 to call by bus?", "function@1 value 3 to call by queue?"}
+	want := []string{"function@1 value 3 to call by bus?", "function@1 value 3 to call by queue?", "function@1 value 5 to call by bus?"}
 	if got := renderValueUses(one); !slices.Equal(got, want) || !slices.Equal(renderValueUses(whole), want) {
 		t.Errorf("uses with the entry %v, whole %v, want %v", got, renderValueUses(whole), want)
 	}
 	for mode, uses := range map[string]parse.ValueUses{"entry": one, "whole": whole} {
-		if !slices.Equal(uses.FilesUnread, []string{"bad.py", "tests/test_bus.py"}) || uses.UnreadWhy["bad.py"] != parse.UnreadSyntax || uses.UnreadWhy["tests/test_bus.py"] != parse.UnreadOutOfScope {
-			t.Errorf("%s: files unread %v %v, want bad.py with a syntax error and the test out of scope", mode, uses.FilesUnread, uses.UnreadWhy)
+		if !slices.Equal(uses.FilesUnread, []string{"bad.py"}) || uses.UnreadWhy["bad.py"] != parse.UnreadSyntax {
+			t.Errorf("%s: files unread %v %v, want bad.py with a syntax error only", mode, uses.FilesUnread, uses.UnreadWhy)
 		}
 		if got := uses.FilesHidingUses(); !slices.Equal(got, []string{"bad.py"}) {
 			t.Errorf("%s: files hiding uses %v, want [bad.py]", mode, got)
@@ -526,5 +560,76 @@ bus.use(process)
 	}
 	if a, b := reportJSON(t, plain), reportJSON(t, with); a != b {
 		t.Errorf("the report changed with the collection:\n%s\n---\n%s", a, b)
+	}
+}
+
+// TestValueUsesFollowReport checks the one rule of the scope: a file in which the report
+// has an entry is read by the collection, also when its path is that of a test, in a whole
+// scan and in a scan of that file alike.
+func TestValueUsesFollowReport(t *testing.T) {
+	inv, err := testInventory(pythonFixture(t, map[string]string{
+		"tests/app.py": "from flask import Flask\napp = Flask(__name__)\ndef helper():\n    pass\napp.before_request(helper)\n@app.route('/x')\ndef show():\n    return 'x'\n",
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"function@3 value 5 to call by app", "function@7 mark 6 to mark by app"}
+	for _, entry := range []string{"", "tests/app.py"} {
+		report, uses, err := RunWithValueUses(inv, entry, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(report.Entries) != 1 || report.Entries[0].Location.Span.File != "tests/app.py" {
+			t.Fatalf("entry %q: entries %+v, want the route of tests/app.py", entry, report.Entries)
+		}
+		if got := renderValueUses(uses); !slices.Equal(got, want) {
+			t.Errorf("entry %q: uses %v, want %v", entry, got, want)
+		}
+		if len(uses.FilesUnread) != 0 {
+			t.Errorf("entry %q: files unread %v %v, want none: the report reads the file", entry, uses.FilesUnread, uses.UnreadWhy)
+		}
+	}
+}
+
+// TestValueUsesTestDefinitions checks that the collection has its own index of names for
+// the files of tests, and that the uses keep theirs: a method that only a test defines
+// can be the one behind an object that is not known, for the collection alone.
+func TestValueUsesTestDefinitions(t *testing.T) {
+	files := map[string]string{
+		"app.py":         "from hub import bus\ndef wire(g):\n    bus.before(g.check)\n",
+		"tests/fakes.py": "from hub import bus\nclass Fake:\n    def check(self, req):\n        pass\ndef local(req):\n    pass\nbus.before(local)\n",
+	}
+	want := []string{"function@5 value 7 to call by bus?", "method@3 value 3 to call by bus? unclear"}
+	if got := renderValueUses(valueUsesOf(t, files)); !slices.Equal(got, want) {
+		t.Errorf("uses %v, want %v", got, want)
+	}
+	inv, err := testInventory(pythonFixture(t, files))
+	if err != nil {
+		t.Fatal(err)
+	}
+	plain, err := Run(inv, "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	with, _, err := RunWithValueUses(inv, "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if reportJSON(t, plain) != reportJSON(t, with) {
+		t.Error("the report changed with the collection")
+	}
+	// The walk of the uses keeps its own family of methods, without the files of tests.
+	py, err := openPythonSet(inv)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer py.close()
+	py.values = &pythonValues{resolved: map[uintptr]bool{}, local: map[localKey]*sitter.Node{}}
+	family, names := py.methodFamily()
+	if len(family["check"]) != 0 || len(names.top["local"]) != 0 {
+		t.Errorf("the uses got the definitions of a test: %d methods, %d functions", len(family["check"]), len(names.top["local"]))
+	}
+	if len(py.values.family["check"]) != 1 || len(py.values.names.top["local"]) != 1 {
+		t.Errorf("the collection has %d methods and %d functions of the test, want 1 and 1", len(py.values.family["check"]), len(py.values.names.top["local"]))
 	}
 }

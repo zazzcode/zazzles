@@ -173,8 +173,9 @@ that has no end. So Code Scan will build from what is written and never try to p
 4. **Protections follow the chain.** Each owner on the chain adds the functions registered on it. A level above the chain
    that was not read is a limit and never a protection.
 
-Today Node.js routes already get one entry for each way to the route and this rule for the top. A Python router mounted
-more than once gives one entry with the gap `route_mount_unresolved`.
+Node.js routes move to this model first, in [pull request 420](https://github.com/zazzcode/zazzles/pull/420). Until a
+language has it, the current entries and limits in [Supported scenarios](scan/detection-capabilities.md#supported-scenarios)
+apply.
 
 ## An index instead of a graph
 

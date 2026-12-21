@@ -107,6 +107,6 @@ the exact operation's scope. The judge distinguishes an actor's own participatio
 aggregate from an operation that requires record-specific authorization. The source excerpt
 contains the check, the write, the actor provenance and their containing handler. Names,
 constants and authentication alone cannot establish participation. A missing or uncertain
-policy stays in Review. An established shared interaction is Not Applicable for the ownership
+policy stays in Review. An established shared interaction is Not applicable for the ownership
 claim. A record-specific operation goes through the regular access and protection checks.
 Query syntax and concurrent duplicate handling have separate claims.

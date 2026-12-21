@@ -51,8 +51,8 @@ Accuracy measurements MUST name the source-reviewed corpus and publish counts wi
 Known-positive recall includes missed and unjudged selected cases. Genuine safe controls, justified
 candidate exclusions, unresolved trust, model failures and practice observations are separate
 populations. A Review result is not automatically a false positive, and zero offline Confirmed
-records cannot estimate semantic error rates. Report assessed coverage beside false Confirmed/false
-Protected rates; an empty assessed population is unmeasured. Preserve repeated-context coverage
+vulnerability records cannot estimate semantic error rates. Report assessed coverage beside false
+Confirmed vulnerability/false Protected rates; an empty assessed population is unmeasured. Preserve repeated-context coverage
 alongside source-defect counts so deduplication cannot hide missing paths.
 
 The shared evidence wire format includes an explicit static trace graph and supplied/missing

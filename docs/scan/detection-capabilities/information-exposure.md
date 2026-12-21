@@ -70,7 +70,7 @@ dominates the operation is recorded as a guard, never as a filter. Contract:
 
 For static documentation, Code Scan can trace an unchanged inline object or a verified local
 JSON or YAML read into the client initializer. A Confirmed result requires a sensitive
-content witness. A resolved public API description may be Not Applicable for internal-state
+content witness. A resolved public API description may be Not applicable for internal-state
 disclosure. Dynamic content or an unresolved shared initializer stays in Review.
 [Rendered-document analysis](../analysis/information-exposure.md#rendered-api-documentation)
 

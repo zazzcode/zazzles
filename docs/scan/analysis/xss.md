@@ -210,8 +210,8 @@ server producer. GET and POST at the same path cannot exchange origins or protec
 
 A rendering record whose evidence is over the request limit is judged in path groups: one ordinary
 request per group of dependency paths (by source file, packed while a request still fits; every group is
-judged), each stating how many paths it withholds per source file. One Confirmed group makes the
-record Confirmed for that path; Protected needs every group judged and Protected; anything else is
+judged), each stating how many paths it withholds per source file. One Confirmed vulnerability group makes the
+record a Confirmed vulnerability for that path; Protected needs every group judged and Protected; anything else is
 Review. Groups still over the limit are reported, never read as safe.
 
 The protocol asks output context, encoding adequacy, sanitizer effectiveness, path protection and
@@ -240,7 +240,7 @@ say nothing. The name of a variable says nothing: `user_json` can hold markup, a
 still HTML. Whether the browser renders the text as HTML depends on the framework, so the
 request asks one more closed question, `resolve_named_operation` (`named-operation-v1`): is this value written to the HTTP
 response as HTML (`writes_html`, `not_this_operation`, `unknown`)? `not_this_operation` with a probability of 0.95 or more
-gives Not Applicable; in a judged record `unknown`, a weaker answer or no answer turns a finding into Review, also the Poor
+gives Not applicable; in a judged record `unknown`, a weaker answer or no answer turns a finding into Review, also the Poor
 practice of raw HTML output. When the value is HTML, the XSS questions decide, and the record is never Protected. A record
 that was not judged, or whose judging failed, keeps the Poor practice of the scanner rule, as without a model.
 

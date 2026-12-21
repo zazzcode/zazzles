@@ -11,7 +11,7 @@ Verified APIs span Node `child_process`, Python `os` and `subprocess`, and plain
 
 | Form | Example | What the scanner can establish |
 | --- | --- | --- |
-| Request-derived shell text | A request field is concatenated into the command passed to Node `exec` | A complete raw operand path can be Confirmed |
+| Request-derived shell text | A request field is concatenated into the command passed to Node `exec` | A complete raw operand path can be a Confirmed vulnerability |
 | Shell mode on a process call | A supported `spawn` or Python `subprocess` call uses a verified shell option | Evaluate the effective command text and the paths into it |
 | Fixed executable and constrained operands | A fixed absolute program is used with separate arguments and the shell disabled | The shell facet can be absent or protected according to the effective operands. Options are evaluated separately |
 | Symfony Process shell text | `Process::fromShellCommandline` supplies a shell command | Judge the selected command text and its actual controls |

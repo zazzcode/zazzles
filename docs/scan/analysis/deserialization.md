@@ -43,7 +43,7 @@ The adapter uses supported HTTP, Next.js server, GraphQL and unary gRPC input pa
 ## Outcomes and limits
 
 An unguarded request path with a verified code-execution or object-injection capability can
-become Confirmed. Reporting labels PHP object injection by its own impact. A keyed check must
+become a Confirmed vulnerability. Reporting labels PHP object injection by its own impact. A keyed check must
 enforce integrity for the same bytes before deserialization. A class allow-list must adequately
 restrict the possible classes. The judge can establish Protected when adequate controls cover
 every path. Decoding, format checks and unkeyed hashes alone leave the claim unresolved.

@@ -59,7 +59,7 @@ Credential values in inspected artifacts are omitted.
 
 Confirming sensitive disclosure requires evidence of content serialized into the client
 document, such as a verified runtime-state field or private credential material. A benign
-document can be Not Applicable for the internal-state claim. Unsupported options, dynamic
+document can be Not applicable for the internal-state claim. Unsupported options, dynamic
 documents, nonlocal references, and competing registrations that write the shared initializer
 stay in Review. The runtime diagnostic checks keep their existing protocol.
 

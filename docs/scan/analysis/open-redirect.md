@@ -26,7 +26,7 @@ with `redirect` in its name, whose code is not in the project, gets the destinat
 output stream and gives no record. Because a name such as `record_redirect` or `is_redirect` can say something about a
 redirect without sending one, the request asks one more closed question, `resolve_named_operation`
 (`named-operation-v1`): does this call send the client a redirect to the operand (`sends_redirect`, `not_this_operation`,
-`unknown`)? `not_this_operation` with a probability of 0.95 or more gives Not Applicable; `unknown`, a weaker answer or no
+`unknown`)? `not_this_operation` with a probability of 0.95 or more gives Not applicable; `unknown`, a weaker answer or no
 answer turns a finding into Review. When the call redirects, the questions below decide, and the record is never Protected.
 
 Only the destination operand is the claim. A body, unrelated header or data sent to a fixed
@@ -41,11 +41,11 @@ The questions separate destination control (`full_url`, `host`, `path_only`, `fi
 `unknown`), restrictions and complete protection coverage. A single `/` prefix permits `//host` or
 `/\host`, so it is insufficient. A scheme-only test restricts no host.
 
-- A complete raw path with no effective restriction supports Confirmed.
+- A complete raw path with no effective restriction supports Confirmed vulnerability.
 - An enforcing parsed origin/host allowlist or relative-path check excluding double slash and
   backslash on every path supports Protected.
 - An `includes`/`indexOf` test on the *raw destination string* is bypassable by allowed text in a
-  query and supports Confirmed. An array allowlist of parsed hostnames is a different operation.
+  query and supports Confirmed vulnerability. An array allowlist of parsed hostnames is a different operation.
 - An enforced `startsWith` prefix containing a full trusted origin and trailing slash supports
   Protected. Other raw prefixes are poor practice.
 - Unknown bindings, unresolved relevant helpers, missing status evidence and inconsistent answers

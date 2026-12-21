@@ -35,7 +35,7 @@ step 03. The re-export of D2 was only the first time that both were seen.
 | What repeats | vulnpy | dvwa | juice-shop |
 | --- | ---: | ---: | ---: |
 | **Raw saved records in “Full metadata values”.** Each entry's invocation record is printed whole. In vulnpy 2,214 records hold 4,572 closure parts, and only 1,157 of them differ. | 32.5 MB · 51% | 0.7 MB · 7% | 0.3 MB · 6% |
-| **Source excerpts printed again.** An excerpt is printed once for each card, and the older record layout prints it every time. Printed once for the page it would save: | 0.8 MB · 1% | 2.5 MB · 26% | 0.8 MB · 15% |
+| **Source excerpts printed again.** An excerpt is printed once for each card, and the older record layout prints it every time. Printed once for the page it would save (the owner chose once per card and entry: dvwa 24 percent, juice-shop 9 percent): | 0.8 MB · 1% | 2.5 MB · 26% | 0.8 MB · 15% |
 | **“What this answer means”.** The same question and meanings under every model answer, and again in two attributes. dvwa prints 659 KB of them, and 60 KB differ. | 1.6 MB · 2.5% | 0.8 MB · 8% | 0.2 MB · 3% |
 | **Link targets of 64 hex digits.** Each link and each target carries a whole SHA-256. | 2.4 MB · 4% | 0.1 MB · 1% | 0.1 MB · 3% |
 | **Equal evidence blocks** of the records of one problem. | 1.6 MB · 2.5% | 0.1 MB · 1% | 0.1 MB · 1% |
@@ -49,7 +49,7 @@ Space between tags is 0.3 to 0.5 percent. It is not worth a change.
 Six changes to the page writer. Each prints a repeated text once and links to it.
 
 1. **A part of a long value that repeats is printed once.**
-2. **A source excerpt is printed once for the page.**
+2. **A source excerpt is printed once for each card and each entry.**
 3. **An answer meaning is printed once for the page.**
 4. **Equal evidence blocks of one problem are printed once.**
 5. **A link target has 12 hex digits, not 64.**
@@ -70,8 +70,8 @@ expect a few percent of difference):
 | Page | Today | After this step | Kept |
 | --- | ---: | ---: | ---: |
 | vulnpy | 63.1 MB | 34 MB | 54% |
-| dvwa | 9.6 MB | 6.0 MB | 63% |
-| juice-shop | 5.2 MB | 4.0 MB | 77% |
+| dvwa | 9.6 MB | 6.2 MB | 65% |
+| juice-shop | 5.2 MB | 4.3 MB | 83% |
 
 The saved report, SARIF, text output, every model request and every ID stay byte for byte as they
 are. Only the HTML page changes.
@@ -152,10 +152,11 @@ No refresh of published samples: that is the re-export after 07.
   **Rejected for now:** print only the record's ID and name the saved report as the place of the
   record. It is smaller by another 8 MB, and it takes a text out of the page
   ([open questions](#10-open-questions)).
-- **2 · Excerpts once for the page.** The index that today belongs to one card belongs to the
-  page. The record layouts that print a plain `pre` use the same template. The key stays file, byte
-  range and text. The first use in page order keeps the text. *Why:* the largest single saving for
-  PHP and Node samples, 15 to 26 percent. *Cost:* “shown above” can lead to another card or entry.
+- **2 · Excerpts once for each card and each entry** (owner, 2026-12-21). Each card and each entry
+  section keeps one index, so an excerpt stays near its record. The record layouts that print a plain `pre` use the same template. The key stays file, byte
+  range and text. The first use in page order keeps the text. *Why:* a large saving for PHP and Node samples (dvwa 24 percent, juice-shop 9 percent) while the
+  code stays beside the record. Once for the page would save 26 and 15 percent, but “shown above”
+  could then lead to another card or entry.
   The link handler opens the rows around the target, also with a route filter on, and the browser
   does the same for a plain link without the script.
 - **3 · Meanings once for the page.** Each different meaning block (question, answer, next answer)
@@ -211,7 +212,7 @@ the issue and obtain owner direction.
 | H.7 | **The Agent can still read the section.** Read as text, with no script: the page holds `<section … id="shared-code">` with its heading, and for each shared place the same place label, location and list of entries (label and status words) as the parent's page. Each entry's link names an `id` of the file. | `TestSharedCodeReadableAsText` and the same check on the 11 samples |
 | H.8 | A link to an excerpt, a part or a meaning inside a closed row opens the row and moves focus to the target, also while a route filter hides the row. Without the script the target is reached and its text is in the file. | `TestRevealOpensRows`, extended |
 | H.9 | On the 15 free applications the saved report, SARIF, text output and every request body are byte for byte the parent's. | Free comparison, section 7 |
-| H.10 | Size: vulnpy at most 36 MB, dvwa at most 6.5 MB, juice-shop at most 4.2 MB. No page of the 11 samples is larger than the parent's. The table of all 11, bytes and gzip bytes, is in the pull request. | Size table, section 7 |
+| H.10 | Size: vulnpy at most 36 MB, dvwa at most 6.5 MB, juice-shop at most 4.5 MB. No page of the 11 samples is larger than the parent's. The table of all 11, bytes and gzip bytes, is in the pull request. | Size table, section 7 |
 | H.D | A reader knows what “shown above”, “Full value” and “What this answer means” lead to. | [User guide walkthrough](README.md#user-guide-walkthrough) |
 | H.U | The [Supported scenarios](../../../docs/scan/detection-capabilities.md) table and the language pages state what this step supports: none: the scenarios do not change; the table is checked unchanged. Each changed cell says supported, partial with its reason, or not covered. | Docs diff in the pull request, [README rule 9](README.md#rules-for-every-implementation) |
 | H.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) |
@@ -276,7 +277,9 @@ Each change is its own commit, with the bytes of the three pages before and afte
   about 25 MB, dvwa and juice-shop 5 to 9 percent smaller again). That is the one choice here that
   takes a text out of the page. The Agent's guide never sends the Agent to that list. Or the
   values stay as they are, and vulnpy stays above 50 MB.
-- **How far “shown above” may lead.** This plan prints an excerpt once for the page. Once for each
+- **How far “shown above” may lead: decided** (owner, 2026-12-21): once for each card and each entry,
+  so an excerpt stays near its record. This replaces the plan's once for the page; sections 0 to 9 and
+  the size targets for dvwa and juice-shop follow this answer. As first offered: this plan prints an excerpt once for the page. Once for each
   card and each entry keeps every excerpt near its record. It saves almost the same for dvwa
   (24 percent instead of 26) and less for juice-shop (9 instead of 15).
 - **Quotes written as themselves.** `html/template` writes a quote in text as `&#34;`. A small

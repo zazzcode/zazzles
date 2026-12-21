@@ -573,7 +573,11 @@ and `audit ingest --raw` read only this file and the saved lockfile.
   Understood forms: a bare package name, and v1's `**/name`, whose value is a plain version or
   range, with or without `npm:`. Each becomes an override, as an npm override does, on the copies
   that a dependency declared under that name reaches: Yarn matches a resolution on the declared
-  name, so `ms: 2.1.3` leaves the alias `my-ms: npm:ms@2.0.0` alone (slice 4). Any other form (a parent path, a descriptor with a range, a `patch:`, alias or
+  name, so `ms: 2.1.3` leaves the alias `my-ms: npm:ms@2.0.0` alone (slice 4). The capture marks
+  the copies of a Yarn project (`facts.Node.OverridesByEdgeName`), and the shared rules read that
+  mark, not the manager: the override replaces the range of the edges of its own name only, an
+  alias keeps its range in every refresh and target check, and no next step proposes an override
+  for an alias selector (slice 4 review r1). Any other form (a parent path, a descriptor with a range, a `patch:`, alias or
   URL value) holds the project's candidates with the existing reason
   `overrides_incompletely_captured`.
 - **`defaultProtocol`.** Read as Yarn reads it: `YARN_DEFAULT_PROTOCOL`, else the nearest
@@ -616,11 +620,22 @@ manifest can carry a tokened URL that must not reach a saved file.
   accepts ([§1.c](#1c-measured-before-drafting-2026-12-20)): a non-negative number of minutes, or
   a non-negative number with one of the units `ms`, `s`, `m`, `h`, `d`, `w`, quoted or not,
   decimals allowed. The value is converted to minutes and rounded up to a whole minute, so it is
-  never laxer than Yarn's. Zero is `disabled`. A form Yarn refuses is invalid and is not treated
-  as absent. v1 has no such setting and records `none`.
+  never laxer than Yarn's. Zero is `disabled`. A form Yarn refuses, a file that cannot be read and
+  a file of more than one YAML document are invalid and are not treated as absent. Where Audit
+  12 fails the gate, a Yarn project instead records `declared unknown` (source `unknown`) with the
+  limit `.yarnrc.yml npmMinimalAgeGate could not be read; the release age is not known`: Yarn is
+  never run, so there is no gate to fail, and the project stays audited (slice 4). v1 has no such
+  setting and records `none`.
 - **Per-scope gates.** When `npmScopes.<scope>.npmMinimalAgeGate` is set, the declared minimum is
-  the largest of the top-level value and every per-scope value, with the limit
-  `.yarnrc.yml sets a release age per scope; the longest is applied to every package`.
+  the largest of the top-level value and every positive per-scope value, with the limit
+  `.yarnrc.yml sets a release age per scope; the longest is applied to every package`. A per-scope
+  zero sets nothing: without a top-level value the project records `none` with the default
+  limit below (slice 4 review r1).
+- **Outside the repository.** A `.yarnrc.yml` that Yarn reads in the home directory or above the
+  target is not read for the policy, as Audit 12 reads no user `.npmrc`. One that sets a gate adds
+  `npmMinimalAgeGate is set in a .yarnrc.yml outside the repository; it is not read`; one that
+  cannot be read (not a regular file, over 1 MiB, invalid) adds
+  `a .yarnrc.yml outside the repository could not be read; a release-age gate there is not known`.
 - **Not read, and why it is safe or stated:**
   - `YARN_NPM_MINIMAL_AGE_GATE`, as Audit 12 does not read `npm_config_min_release_age`. The
     user page says that a gate set only in the environment is not seen.
@@ -695,6 +710,7 @@ of a value changes in the slice that first writes it.
 | `Valid` in `report/json.go` | A release-age policy is accepted for `NodeEcosystem`, not only for npm and pnpm | 4 |
 | `releaseAgeSources` in `model/release_age.go` | Gains `.yarnrc.yml` | 4 |
 | `findings.runtimes` | A Yarn project's rows have `ecosystem: "yarn"` and runtime `node` | 4 |
+| `projects[].release_age_policy.declared` | No new field or value. `source` may be `.yarnrc.yml`; `state: unknown` also means that Yarn's `npmMinimalAgeGate` could not be read (D-9), beside its pnpm meaning (the pnpm version that supplies the default is unknown). The descriptions of `ReleaseAgePolicy` and its `declared` in `zazzles.audit.v1.schema.json` and its mirror say so | 4; schema descriptions 5 |
 | `raw/projects/<n>/declarations.json` (`copy_declarations`), `validYarnRun` in `cli/yarn.go` | A Yarn project also saves the copy declarations npm and pnpm save (public registry, release age); the Yarn run check accepts them. No new field | 4 |
 | `remediation.json`, `dependencies.jsonl`, `evidence.json`, comparison files | No new field; `yarn` appears where an ecosystem is named; `comparison_lookup` accepts it | 3, 4 |
 | `zazzles.audit.run.v1.schema.json` (`usage_evidence`), `zazzles.audit.usage.v1.schema.json` (top description) | Descriptions only: the usage scan covers npm, pnpm and Yarn projects with affected copies | 3 |
@@ -1513,3 +1529,35 @@ Acceptance record, slice 4 (2026-12-20):
 | AC19 | `cli.TestYarnRuntime` (runtime row `yarn`/`node`, `mongodb` driver from `yarn.lock`, freshness rows, replay byte-equal); `model.TestRuntimeOfEcosystem`; `platform.TestDriverCoverageByStack` (Yarn v1 row) | pass |
 | — | `cli.TestYarnUnreachedCopy` (lead decision); `cli.TestYarnPackageFreshness`, `TestYarnBundleRenders`, `TestYarnCopies`, `TestCompareYarn` updated | pass |
 | AC13 | `go test -race ./internal/... ./audit/... ./agent/...`, `go vet ./...`, `go build ./...`, `CGO_ENABLED=0 go build ./audit/...`, `go test ./tools/docguard ./tools/mdlint`; no npm, pnpm, Python or PHP golden or replay changed | pass |
+
+2026-12-20 — Slice 4 review r1 ([fable] independent review; fixes by [opus] slice 4 review fixer).
+
+| # | Finding | Fix | Test |
+| --- | --- | --- | --- |
+| 1 | BLOCKER: a Yarn resolution was captured per edge name but evaluated per package, so a same-name resolution admitted a release for an alias that pins the copy (planned `range-refresh`, Left 0), and an alias-only copy was planned through an `override` step no resolution reaches | `facts.Node.OverridesByEdgeName`, set by the Yarn capture in `assessProjectCopies`. `checkSelector` replaces an edge's range with the override's only when `edge.Name == override.Selector`; `overrideRange` gives no package-wide range for such an override, so `resolvesTo` keeps the alias edges; `clearingSteps` offers the `override` step only for parent selectors of the copy's own name, and an alias selector that no parent release admits holds the copy with `upgrade-blocked` (`parent_selector_excludes`) and no other step. npm and pnpm, whose nodes do not carry the mark, are unchanged | `cli.TestYarnResolutions` (A: the plan edits `mini2`, no refresh, `planned 1 left 0`; B: one `upgrade-blocked` step, `planned 0 left 1`) |
+| 2 | A direct dependency its own resolution pins was planned as a bump Yarn will not honour | `clearingSteps`: a verified override that admits no clearing release gives one `upgrade-blocked` step with `override_removal_requires_resolution` and no edit, upgrade or override step. In the shared path: no npm or pnpm golden changed (npm's override has the same effect, so the rule holds there too) | `cli.TestYarnResolutions` (C: `planned 0 left 1`) |
+| 3 | An unreached copy was left with `separate_controller` | `candidateSearch.unreachedRemaining` gives a plan remaining entry of an unreached copy (`facts.Unreached`: inventory-only in a keyed layout) `selectors_unavailable` | `cli.TestYarnUnreachedCopy` (plan remaining, digest group `by_reason`, HTML) |
+| 4 | A per-scope gate of 0 with no top-level gate gave `disabled` | Only a positive per-scope value sets the minimum; the project records `none` with the default and per-scope limits. D-9 amended | `cli.TestYarnReleaseAgeCLI` (`scope zero`, `scope only`) |
+| 5 | Schema and D-12 descriptions | D-12 row for `declared` (`.yarnrc.yml`, Yarn's `unknown`); `findings-schema.md` lists both. **Deferred to slice 5 for size:** the `ReleaseAgePolicy` and `declared` descriptions in `audit/schema/zazzles.audit.v1.schema.json` and `docs/audit/schema/` | — |
+| 6 | `records.md` and `guides/recommendations.md` still say npm and pnpm only | **Deferred to slice 5 for size** | — |
+| 7 | The gate outside the repository was untested; an unreadable outside file was skipped or worded as "is set" | `yarnGateOutside` returns limits: a gate set there, or `a .yarnrc.yml outside the repository could not be read; a release-age gate there is not known` for a file that is not regular, over 1 MiB, invalid or refused | `cli.TestYarnReleaseAgeOutside` (`HOME` with set, scope set, no gate, invalid, refused value, too large, not a file) |
+| 8a | The prefetch asked the registry for an unreached copy | The copies `facts.Unreached` names are not prefetched | `cli.TestYarnUnreachedCopy` (the registry is not asked for `minimist`) |
+| 8b | A second YAML document was ignored | `run.YarnReleaseAge` decodes one document; a second makes the file invalid. **Deferred to slice 5 for size:** reading `.yarnrc.yml` once for `prepareYarn` and `captureCopyDeclarations` needs a `bundle` field in `cli/manifest.go` | `run.TestYarnReleaseAge`, `cli.TestYarnReleaseAgeCLI` (`two documents`) |
+| 8c | `--min-release-age` help says npm or pnpm | **Deferred to slice 5 for size** (`cli/enrich.go`; no help golden holds the text) | — |
+| 8d | `candidates.md` dated the key to Yarn 2 | Yarn 4.10 or later | — |
+| 8e | D-9 body | Amended: the invalid and unreadable cases record `unknown`, two documents, per-scope zero, the outside limits | — |
+
+Not changed, the owner's call: the Python and PHP freshness notice still reads
+`Package freshness covers npm and pnpm.`, because changing it would move Python and PHP goldens.
+
+Pre-existing, not fixed here (npm and pnpm behaviour must not change in this slice):
+
+- npm and pnpm likely bind an override by the declared name too (npm's override set appears to
+  match the edge name, pnpm's overrides the dependency key; not measured here), while Audit binds
+  an npm or pnpm alias by its package. Only Yarn nodes carry the mark until that is measured.
+- When a plan picks no recommendation, the remaining entries are not reconciled, so a
+  `manifest-edit` step whose copy a parent still pins carries no `remaining_selectors`, and the
+  digest can count it as clearing the copy alone. Seen with Yarn's alias case before the fix;
+  the shape exists for npm and pnpm.
+
+No golden or saved-bundle replay of npm, pnpm, Python or PHP changed. `prsize` 49.

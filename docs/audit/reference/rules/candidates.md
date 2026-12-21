@@ -164,10 +164,15 @@ holds the project (`overrides_incompletely_captured`, `declarations_unavailable`
 Yarn applies `resolutions` only from the root `package.json`. A key that is a
 package name, or `**/name`, is a plain override of that name exactly as an npm one is (above).
 It binds the dependencies declared under that name, so `ms: 2.1.3` does not change an alias such
-as `my-ms: npm:ms@2.0.0`. Any other key (`parent/child`, `name@range`) is not modelled: the
-project's candidates are held with `overrides_incompletely_captured`, and the copies it may
-resolve make the assessment `partial`. A member's `resolutions` change nothing, as in Yarn, and
-add a [limit](ecosystems.md#yarn-drift-and-resolutions).
+as `my-ms: npm:ms@2.0.0`: the alias keeps its own range, and a refresh the alias excludes is not
+planned. A next step never proposes an override for an alias; an alias that no parent release
+admits a fix for holds the copy as `upgrade-blocked` (`parent_selector_excludes`). A resolution
+that pins the affected release, on a direct dependency too, holds the copy as `upgrade-blocked`
+with `override_removal_requires_resolution` until the resolution changes. Any other key
+(`parent/child`, `name@range`) is not modelled: the project's candidates are held with
+`overrides_incompletely_captured`, and the copies it may resolve make the assessment `partial`.
+A member's `resolutions` change nothing, as in Yarn, and add a
+[limit](ecosystems.md#yarn-drift-and-resolutions).
 
 ## Every published advisory
 
@@ -210,7 +215,7 @@ have no floor.
 | pnpm `minimum-release-age` in `.npmrc` before pnpm 11 | Minutes |
 | pnpm 11 default | 1,440 minutes |
 | npm `min-release-age` in `.npmrc` | Days |
-| Yarn 2 or later `npmMinimalAgeGate` in `.yarnrc.yml` | Minutes, or a number with `ms`, `s`, `m`, `h`, `d` or `w` |
+| Yarn 4.10 or later `npmMinimalAgeGate` in `.yarnrc.yml` | Minutes, or a number with `ms`, `s`, `m`, `h`, `d` or `w` |
 
 See the [supported configuration locations](execution.md#pinned-package-manager).
 The project's `minimumReleaseAgeExclude` entries can relax its own minimum,
@@ -219,13 +224,15 @@ pattern, `*` matches any characters.
 
 Audit reads `npmMinimalAgeGate` from the nearest `.yarnrc.yml` that sets it in
 the project or a parent directory inside the repository, and rounds it up to whole minutes. A
-value Yarn refuses, such as `3D` or `-1`, or a file that cannot be read, is `declared unknown`
-with a limit, never `none`. A gate in `npmScopes` raises the minimum to the longest gate for
-every package, with a limit. A Yarn 2 or later project without the key is `declared none` with
-the limit `Yarn's default release age is not applied; the Yarn version is not known from yarn.lock`;
+value Yarn refuses, such as `3D` or `-1`, or a file that cannot be read or holds more than one
+YAML document, is `declared unknown` with a limit, never `none`. A positive gate in `npmScopes`
+raises the minimum to the longest gate for every package; any per-scope gate adds a limit. A
+Yarn 2 or later project without a top-level key is `declared none`, unless a per-scope gate sets
+it, with the limit `Yarn's default release age is not applied; the Yarn version is not known from yarn.lock`;
 Audit's floor still applies. A gate in a `.yarnrc.yml` outside the repository, such as in the
-home directory, is not read and is named in a limit. A gate set only in
-`YARN_NPM_MINIMAL_AGE_GATE` is not seen. Yarn 1 has no such setting.
+home directory, is not read and is named in a limit; such a file that cannot be read gets the
+limit `a .yarnrc.yml outside the repository could not be read; a release-age gate there is not known`.
+A gate set only in `YARN_NPM_MINIMAL_AGE_GATE` is not seen. Yarn 1 has no such setting.
 
 If the lowest release that fixes a finding is too new, Audit marks the step
 `upgrade-blocked` with `release_too_new` and the publish time. Rerun after

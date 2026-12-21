@@ -193,7 +193,7 @@ remaining copy's reason.
 | `affected_release` | The release the change would install is itself affected by a captured or published advisory. | Read `next_steps`; check the advisory with `audit query advisories`. |
 | `advisory_range_unknown` | An advisory range for the release is missing or not evaluable; `advisory_scope` becomes `partial`. For Python, a pip-audit advisory that does not list this release as a fix and whose captured OSV record is missing, unreadable or has only commit ranges with no version range. | Read the advisory's ranges and decide by hand, or enrich a copy. In `findings.json`, `fix.target` is the audit tool's own fix and `fix.unresolved` names the advisories that fix leaves open, or, with no target, the advisories with no fixed release. |
 | `selector_unavailable` | A selecting edge has no range, names another package, or uses syntax Audit cannot evaluate. | Run `audit query copy` and read `dependents`; see `unavailable_range` under edge gaps. |
-| `selectors_unavailable` | No selecting edge in scope reaches the package. | Read the edge gaps for a missing declaration. |
+| `selectors_unavailable` | No selecting edge in scope reaches the package. A Yarn copy no declared root reaches is left with it in the plan. | Read the edge gaps for a missing declaration. |
 | `child_routes_unverified` | A clearing child release declares dependencies Audit did not resolve, so a new path to an affected copy cannot be ruled out. A projection is tried. | Read `evaluated[].projected` and `held`; confirm in a preview. |
 | `no_clearing_child_release` | No stable release newer than the locked copy exists to move to. | Read `next_steps`; expect `replace`. |
 | `changed_dependency_route` | A changed release declares a dependency whose route Audit cannot pin to the lock, so it may reach the copy. A projection is tried. | As for `child_routes_unverified`. |
@@ -253,7 +253,8 @@ plan leaves. See [plan and next steps](planning.md#plan-and-next-steps).
 | --- | --- | --- |
 | `selectors_admit` | `refresh`: the current selectors already admit `target`. `resolves_to` and `resolves_status` say what the package manager picks today. | Refresh the lock; if `resolves_status` is not `clears`, pin `target`. |
 | `admits_<release>` | `parent-upgrade`: the parent release in `target` admits this child release, or `name version` of an intermediate for a grandparent step. | Change the parent; `selectors` lists the manifest edits and `through` the expected releases. |
-| `parent_selector_excludes` | Composer `upgrade-blocked`: no parent release admits the fix, and Composer has no override. The detail names the parent and its selector. | Plan the parent's upgrade or replacement. |
+| `parent_selector_excludes` | `upgrade-blocked`: no parent release admits the fix and no override can reach the selector: Composer has no override, and a Yarn resolution does not bind an alias. The detail names the parent and its selector. | Plan the parent's upgrade or replacement. |
+| `override_removal_requires_resolution` | `upgrade-blocked`: a verified override pins the copy to releases that do not clear it, so no edit or upgrade moves it while the override stays. | Change or remove the override and preview the resolution. |
 | `no_clearing_release` | `replace`: no stable release clears the copy. | Replace the package or accept the risk with a recorded reason. |
 | `no_clearing_release_deprecated` | `replace`: only deprecated releases clear the copy, or the newest release is deprecated. | Replace the package. |
 
